@@ -266,19 +266,20 @@ test("Web Send signs offline with broadcast disabled and ChainId includes TON", 
     send.includes("await signEvmOffline("),
     "send.tsx must call the offline EVM signer",
   );
+  // Mainnet broadcast is live (owner order 2026-11-29, Send fix): signing
+  // stays offline and nothing is broadcast until the user taps "Send now"
+  // on the result step. The old "signed, not sent" copy is gone.
   assert.ok(
-    send.includes(
-      "It was not sent anywhere. Sending funds is switched off until it is separately approved.",
-    ),
-    "send.tsx must state signed transactions are not sent anywhere",
+    send.includes("Signed — ready to send"),
+    "send.tsx must describe the result as signed and ready to send",
   );
   assert.ok(
-    send.includes("Sending funds is switched off until it is separately approved"),
-    "send.tsx must retain the warning that sending requires separate authorisation",
+    send.includes("nothing is broadcast until you tap Send now"),
+    "send.tsx must state nothing is broadcast until the user taps Send now",
   );
   assert.ok(
-    send.includes("Send signed, not sent"),
-    "send.tsx must describe the result as signed, not sent",
+    send.includes("Tapping Send now broadcasts it"),
+    "send.tsx must explain that tapping Send now broadcasts the transaction",
   );
 
   for (const signer of [
@@ -340,8 +341,11 @@ test("Web Send signs offline with broadcast disabled and ChainId includes TON", 
   );
 });
 
-test("no mainnet broadcast submission exists; devnet broadcast stays gated and broadcast stays a disabled stub", () => {
-  // Mainnet broadcast must never exist. What DOES exist, by owner order
+test("mainnet broadcast exists only via the approved EVM path behind explicit tap; non-EVM stays disabled; devnet stays gated", () => {
+  // Mainnet broadcast exists (owner order 2026-11-29, Send fix): EVM only,
+  // via broadcastSigned in send.ts calling adapter.broadcast(), behind the
+  // explicit "Send now" tap in send.tsx — never automatic. Non-EVM adapters
+  // still wire the disabled stub. What ALSO exists, by owner order
   // (TEMPORARY devnet mode, 2026-11-22), is a devnet-only broadcast:
   // broadcastSignedDevnet in send.ts calls adapter.broadcast() behind
   // three gates, and createDevnet*Broadcast in devnet-endpoints.ts
@@ -364,6 +368,10 @@ test("no mainnet broadcast submission exists; devnet broadcast stays gated and b
     // viem sendRawTransaction on the Sepolia client, inside the
     // devnet-only createDevnetEthBroadcast (pinned below).
     "apps/web/src/wallet/devnet-endpoints.ts": true,
+    // viem sendRawTransaction in the EVM adapter's broadcast — the single
+    // approved mainnet broadcast path (owner order 2026-11-29, Send fix),
+    // reached only via broadcastSigned behind the explicit Send now tap.
+    "apps/web/src/wallet/adapters/evm.ts": true,
   };
   const broadcastAllowlist = {
     ...submitAllowlist,
@@ -413,12 +421,13 @@ test("no mainnet broadcast submission exists; devnet broadcast stays gated and b
     `broadcast/submission implementation call found in: ${offenders.join(", ")}`,
   );
 
-  // The disabled design itself must stay pinned. The interface promises
-  // a BroadcastResult because the devnet adapters return one on success;
-  // the DISABLED contract lives in the single shared stub
+  // The disabled design must stay pinned for every NON-EVM adapter. The
+  // interface promises a BroadcastResult because the devnet adapters return
+  // one on success; the DISABLED contract lives in the single shared stub
   // (createDisabledBroadcast, one definition since marketing-fix Lane 2),
-  // which every mainnet adapter wires in, and send.ts broadcastSigned
-  // always returns disabled.
+  // which every non-EVM mainnet adapter wires in. The EVM adapter is the
+  // one exception: it carries the approved mainnet broadcast (owner order
+  // 2026-11-29, Send fix), pinned below.
   const adapterTypes = fs.readFileSync(
     path.join(ROOT, "apps/web/src/wallet/adapters/types.ts"),
     "utf8",
@@ -448,7 +457,6 @@ test("no mainnet broadcast submission exists; devnet broadcast stays gated and b
   for (const rel of [
     "apps/web/src/wallet/adapters/btc.ts",
     "apps/web/src/wallet/adapters/doge.ts",
-    "apps/web/src/wallet/adapters/evm.ts",
     "apps/web/src/wallet/adapters/ltc.ts",
     "apps/web/src/wallet/adapters/sol.ts",
     "apps/web/src/wallet/adapters/ton.ts",
@@ -460,41 +468,70 @@ test("no mainnet broadcast submission exists; devnet broadcast stays gated and b
       `${rel} must keep wiring broadcast to the disabled stub`,
     );
   }
+  // The EVM adapter is the one exception: it carries the approved mainnet
+  // broadcast (owner order 2026-11-29, Send fix), not the disabled stub.
+  const evmAdapter = fs.readFileSync(
+    path.join(ROOT, "apps/web/src/wallet/adapters/evm.ts"),
+    "utf8",
+  );
+  assert.ok(
+    !evmAdapter.includes("createDisabledBroadcast()"),
+    "evm.ts must NOT wire the disabled stub — it carries the approved mainnet broadcast",
+  );
+  assert.ok(
+    evmAdapter.includes("sendRawTransaction("),
+    "evm.ts broadcast must submit via sendRawTransaction",
+  );
   const ethAdapter = fs.readFileSync(
     path.join(ROOT, "apps/web/src/wallet/adapters/eth.ts"),
     "utf8",
   );
   assert.ok(
     ethAdapter.includes("return createEvmAdapter("),
-    "eth.ts must keep delegating to createEvmAdapter (whose broadcast is the disabled stub)",
+    "eth.ts must keep delegating to createEvmAdapter (whose broadcast is the approved mainnet path)",
   );
   const send = fs.readFileSync(
     path.join(ROOT, "apps/web/src/wallet/send.ts"),
     "utf8",
   );
+  // broadcastSigned is now a real mainnet broadcast (owner order 2026-11-29,
+  // Send fix): it submits via adapter.broadcast, refuses devnet networks,
+  // and reports unsupported for chains whose adapter still throws disabled.
   assert.ok(
-    send.includes(
-      "return { status: 'disabled', reason: BROADCAST_DISABLED_MESSAGE }",
-    ),
-    "send.ts broadcastSigned must stay returning disabled",
+    send.includes("export async function broadcastSigned("),
+    "send.ts must keep the broadcastSigned entry point",
+  );
+  assert.ok(
+    send.includes("const result = await adapter.broadcast(signedTxHex);"),
+    "broadcastSigned must submit via adapter.broadcast",
+  );
+  assert.ok(
+    send.includes("isDevnetNetworkId(adapter.networkId)"),
+    "broadcastSigned must refuse devnet networks",
+  );
+  assert.ok(
+    send.includes("status: 'unsupported'"),
+    "broadcastSigned must report unsupported for chains without broadcast",
   );
 
-  // The one real broadcast() call in send.ts must be the gated devnet
-  // one: exactly one code match, inside broadcastSignedDevnet, which
-  // keeps all three gates (devnet mode on, no test account, devnet
-  // network id only).
+  // send.ts must contain exactly two broadcast() calls: the mainnet one in
+  // broadcastSigned (owner order 2026-11-29, Send fix) and the gated devnet
+  // one in broadcastSignedDevnet, which keeps all three gates (devnet mode
+  // on, no test account, devnet network id only).
   const sendCode = codeOnly(send);
   const sendBroadcastLines = matchLineNumbers(sendCode, broadcastPattern);
   assert.equal(
     sendBroadcastLines.length,
-    1,
-    `send.ts must contain exactly one broadcast() call, the gated devnet one (found on lines: ${sendBroadcastLines.join(", ")})`,
+    2,
+    `send.ts must contain exactly two broadcast() calls, mainnet + gated devnet (found on lines: ${sendBroadcastLines.join(", ")})`,
   );
   const sendLines = send.split(/\r?\n/);
-  assert.ok(
-    sendLines[sendBroadcastLines[0] - 1].includes("await adapter.broadcast("),
-    "the single broadcast() call in send.ts must be adapter.broadcast()",
-  );
+  for (const lineNo of sendBroadcastLines) {
+    assert.ok(
+      sendLines[lineNo - 1].includes("await adapter.broadcast("),
+      `broadcast() call on send.ts line ${lineNo} must be adapter.broadcast()`,
+    );
+  }
   const devnetFnStart = send.indexOf(
     "export async function broadcastSignedDevnet(",
   );
@@ -557,15 +594,15 @@ test("no mainnet broadcast submission exists; devnet broadcast stays gated and b
     "devnet-endpoints.ts must contain no bare broadcast() call",
   );
 
-  // Every allowlisted adapter test must keep asserting that
-  // adapter.broadcast() rejects with the disabled message.
+  // Every NON-EVM allowlisted adapter test must keep asserting that
+  // adapter.broadcast() rejects with the disabled message. The ETH and EVM
+  // tests are the exception: Lane D rewrote them to test the approved real
+  // broadcast (owner order 2026-11-29, Send fix), pinned below.
   for (const rel of [
     "apps/web/src/wallet/adapters/btc.test.ts",
-    "apps/web/src/wallet/adapters/eth.test.ts",
     "apps/web/src/wallet/adapters/ton.test.ts",
     "apps/web/src/wallet/adapters/trx.test.ts",
     "apps/web/src/wallet/adapters/doge.test.ts",
-    "apps/web/src/wallet/adapters/evm.test.ts",
     "apps/web/src/wallet/adapters/ltc.test.ts",
     "apps/web/src/wallet/adapters/sol.test.ts",
   ]) {
@@ -574,6 +611,19 @@ test("no mainnet broadcast submission exists; devnet broadcast stays gated and b
       text.includes("BROADCAST_DISABLED_MESSAGE") &&
         text.includes("adapter.broadcast("),
       `${rel} must keep asserting adapter.broadcast() rejects with the disabled message`,
+    );
+  }
+  // The ETH and EVM adapter tests must keep testing the approved real
+  // broadcast (mocked sendRawTransaction), not the disabled message.
+  for (const rel of [
+    "apps/web/src/wallet/adapters/eth.test.ts",
+    "apps/web/src/wallet/adapters/evm.test.ts",
+  ]) {
+    const text = fs.readFileSync(path.join(ROOT, rel), "utf8");
+    assert.ok(
+      text.includes("adapter.broadcast(") &&
+        text.includes("sendRawTransaction"),
+      `${rel} must keep testing the approved real broadcast via sendRawTransaction`,
     );
   }
 
