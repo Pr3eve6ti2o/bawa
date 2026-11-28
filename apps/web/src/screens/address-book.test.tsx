@@ -165,6 +165,24 @@ describe('AddressBookScreen', () => {
     const mounted = await mountScreen();
     try {
       expect(mounted.div.textContent).toContain('No addresses yet.');
+      // Polish F2 (S3 A1, S4 I-28): short placeholders that fit a
+      // phone field; (S3 A2) the empty state says what a saved
+      // address unlocks.
+      const labelInput = mounted.div.querySelector(
+        '#address-book-label',
+      ) as HTMLInputElement;
+      const addressInput = mounted.div.querySelector(
+        '#address-book-address',
+      ) as HTMLInputElement;
+      expect(labelInput.getAttribute('placeholder')).toBe(
+        'Maya, Exchange, Savings',
+      );
+      expect(addressInput.getAttribute('placeholder')).toBe(
+        'Address or .eth name',
+      );
+      expect(mounted.div.textContent).toContain(
+        'Save the addresses you send to most',
+      );
       const label = mounted.div.querySelector(
         '#address-book-label',
       ) as HTMLInputElement;

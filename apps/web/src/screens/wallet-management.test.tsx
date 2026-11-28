@@ -121,6 +121,43 @@ describe('wallet management — vault account selection', () => {
     }
   });
 
+  it('puts a copy button beside every address on the list', async () => {
+    // Polish F2 (S4 I-24): the one thing a user wants to do with an
+    // address on this screen is copy it.
+    setWallet(vi.fn(async () => {}));
+    const mounted = await mountScreen();
+    try {
+      for (const name of ['Bitcoin', 'Ethereum', 'TRON', 'TON']) {
+        expect(
+          mounted.div.querySelector(`[aria-label="Copy ${name} address"]`),
+        ).not.toBeNull();
+      }
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('creates a single account at once, with no confirm step', async () => {
+    // Polish F2 (S3 W5): only bulk creates ask first.
+    const createVaultAccounts = vi.fn(async () => [1]);
+    setWallet(vi.fn(async () => {}), { account: 0, index: 0 }, {
+      vaultAccounts: [0],
+      createVaultAccounts,
+    });
+    const mounted = await mountScreen();
+    try {
+      const create = [...mounted.div.querySelectorAll('button')].find(
+        (candidate) => candidate.textContent === 'Create accounts',
+      ) as HTMLButtonElement;
+      await act(async () => {
+        create.click();
+      });
+      expect(createVaultAccounts).toHaveBeenCalledWith(1);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('always shows the accounts section — the vault never locks', async () => {
     // Vault-lock removal: the section used to hide when the vault was
     // locked. There is no locked state any more, so it always renders.
@@ -208,10 +245,18 @@ describe('wallet management — vault account selection', () => {
       expect(mounted.div.textContent).toContain('multichain wallet');
       expect(mounted.div.textContent).toContain('HD wallet');
       expect(mounted.div.textContent).toContain('Addresses for this account');
-      expect(mounted.div.textContent).toContain('Account number');
+      // Polish F2 (S3 W4, S4 I-25): plain-language labels — "HD" is
+      // gone, and the hint says what 0 means for both fields.
       expect(mounted.div.textContent).toContain(
+        'Receiving address number',
+      );
+      expect(mounted.div.textContent).not.toContain(
         'Receiving address number (HD)',
       );
+      expect(mounted.div.textContent).toContain(
+        '0 is your first account; 0 is the first address for it.',
+      );
+      expect(mounted.div.textContent).toContain('Apply changes both.');
       expect(mounted.div.textContent).toContain(
         'Watching only shows what is already public on the network — it cannot send.',
       );
@@ -511,8 +556,17 @@ describe('wallet management — accounts list and bulk creation', () => {
       await act(async () => {
         setInputValue(count, '10');
       });
+      // Polish F2 (S3 W5): a bulk create asks first — the first click
+      // arms, the second creates.
       await act(async () => {
         findButton(mounted.div, 'Create accounts').click();
+      });
+      expect(createVaultAccounts).not.toHaveBeenCalled();
+      expect(mounted.div.textContent).toContain(
+        'Tap again to create 10 accounts',
+      );
+      await act(async () => {
+        findButton(mounted.div, 'Tap again to create 10 accounts').click();
       });
       expect(createVaultAccounts).toHaveBeenCalledWith(10);
       expect(mounted.div.textContent).toContain(
@@ -535,6 +589,13 @@ describe('wallet management — accounts list and bulk creation', () => {
       const pick = mounted.div.querySelector(
         '[aria-label="Create 50 accounts"]',
       ) as HTMLButtonElement;
+      // Polish F2 (S3 W5): a bulk create asks first — the first click
+      // arms, the second creates.
+      await act(async () => {
+        pick.click();
+      });
+      expect(createVaultAccounts).not.toHaveBeenCalled();
+      expect(pick.textContent).toBe('Tap again to create 50');
       await act(async () => {
         pick.click();
       });
