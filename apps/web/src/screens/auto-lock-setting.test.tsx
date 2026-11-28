@@ -98,7 +98,11 @@ describe('AutoLockSetting', () => {
       expect(div.textContent).toContain(
         'No password is set, so there is nothing to lock',
       );
-      expect(div.textContent).toContain(
+      // F3 (polish, I-01): the risk sentence lives once, in the
+      // Set-a-password form on the Security screen — this row only
+      // says why the switch is inert.
+      expect(div.textContent).toContain('Set a password below to lock it.');
+      expect(div.textContent).not.toContain(
         'anyone with this device can open the wallet',
       );
       const toggle = getSwitch(div);

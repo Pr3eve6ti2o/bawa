@@ -194,6 +194,37 @@ describe.sequential('App', () => {
     });
   });
 
+  it('backup keeps navigation chrome: it is a settings screen, not a focused flow', async () => {
+    // F3 (polish, S4 I-06): /mnemonic-backup used to hide the sidebar
+    // and bottom nav (isFocusedFlow), stranding the user with only a
+    // "Back to wallet" link at the bottom of a long page. Every other
+    // settings screen keeps the sidebar; Backup does too now.
+    await withRenderedApp('/mnemonic-backup', (div) => {
+      expect(
+        div.querySelector('nav[aria-label="Main navigation"]'),
+      ).not.toBeNull();
+      expect(div.querySelector('aside')).not.toBeNull();
+      const main = div.querySelector('main');
+      expect(main?.className).toContain('pb-24');
+      expect(main?.className).not.toContain('pb-0');
+    });
+  });
+
+  it('lock hides navigation chrome and de-links the header account name', async () => {
+    // F3 (polish, S4 I-30): the lock screen used to leave the full
+    // bottom nav (mobile) and sidebar (desktop) live, so tapping Home
+    // walked straight back into the wallet. It is a focused flow now,
+    // and the header account name is plain text on /lock — the same
+    // bypass through the header.
+    await withRenderedApp('/lock', (div) => {
+      expect(div.querySelector('nav[aria-label="Main navigation"]')).toBeNull();
+      expect(div.querySelector('aside')).toBeNull();
+      const main = div.querySelector('main');
+      expect(main?.className).toContain('pb-0');
+      expect(div.querySelector('header a[href="/wallets"]')).toBeNull();
+    });
+  });
+
   it('desktop shell switches at the 980px desktop: breakpoint, not lg, with a widening content cap and no sidebar horizontal scroll', async () => {
     // Issue (a): the sidebar's inner nav was w-64 (256px) inside a
     // 224px shell, overflowing a wrapper whose overflow-y-auto computes

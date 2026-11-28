@@ -174,6 +174,10 @@ describe('security settings screen', () => {
     // one line, not a four-bullet essay. The facts stay — the essay
     // lived only here (P0 cut it from Welcome), so deleting it outright
     // would leave the app saying nothing about keys staying on-device.
+    // F3 (polish, I-05): the sending policy is NOT one of those facts
+    // any more — it lives on the Send screen, where sending happens
+    // (send.tsx, send-review.tsx); the Security footer is just the
+    // encryption line.
     setWallet('unlocked');
     const mounted = await mountScreen();
     try {
@@ -184,8 +188,8 @@ describe('security settings screen', () => {
       expect(text).not.toContain('watch-only starter does not create');
       expect(text).not.toContain('kept encrypted in the vault');
       expect(text).toContain('Your phrase stays encrypted on this device');
-      expect(text).toContain('Sending is off until approved');
-      expect(text).toContain('Offline signing only');
+      expect(text).not.toContain('Sending is off until approved');
+      expect(text).not.toContain('Offline signing only');
     } finally {
       await mounted.cleanup();
     }
@@ -247,19 +251,39 @@ describe('security settings screen', () => {
     const { div, cleanup } = await mountScreen();
 
     try {
+      // F3 (polish, I-02): the row label carries "Delete vault", so
+      // the button is just "Delete" — the old row read the same words
+      // twice.
       expect(div.textContent).toContain('Delete vault');
       const deleteButton = Array.from(div.querySelectorAll('button')).find(
-        (button) => button.textContent === 'Delete vault',
+        (button) => button.textContent === 'Delete',
       );
-      expect(deleteButton?.textContent).toBe('Delete vault');
+      expect(deleteButton?.textContent).toBe('Delete');
 
       await act(async () => {
         deleteButton!.click();
       });
 
-      expect(deleteButton?.textContent).toBe('Tap again to confirm delete');
+      // F3 (polish, I-03): the armed state is danger (Primary/coral),
+      // not sun-yellow, and a Cancel disarms it.
+      expect(deleteButton?.textContent).toBe('Tap again to confirm');
+      expect(deleteButton?.className).toContain('bg-coral');
       expect(deleteVault).not.toHaveBeenCalled();
       expect(refreshVaultAccounts).not.toHaveBeenCalled();
+      const cancelButton = Array.from(div.querySelectorAll('button')).find(
+        (button) => button.textContent === 'Cancel',
+      );
+      expect(cancelButton).not.toBeUndefined();
+      await act(async () => {
+        cancelButton!.click();
+      });
+      expect(deleteButton?.textContent).toBe('Delete');
+      expect(deleteVault).not.toHaveBeenCalled();
+
+      await act(async () => {
+        deleteButton!.click();
+      });
+      expect(deleteButton?.textContent).toBe('Tap again to confirm');
 
       await act(async () => {
         deleteButton!.click();
@@ -616,15 +640,24 @@ describe('security settings screen', () => {
     }
   });
 
-  it('warns in the footer that no password means anyone can open the wallet', async () => {
+  it('states the no-password warning once, in the Set-a-password form', async () => {
+    // F3 (polish, I-01/I-05): the warning used to appear three times
+    // (auto-lock row, set-password form, footer) and the footer also
+    // repeated it alongside the sending policy. Now it appears exactly
+    // once — in the form that fixes it — and the footer carries no
+    // repeat and no sending line.
     setWallet('unlocked', { vaultHasPassword: false });
     const mounted = await mountScreen();
     try {
       const text = mounted.div.textContent ?? '';
-      expect(text).toContain(
-        'No password is set: anyone with this device can open the wallet.',
-      );
+      expect(
+        (text.match(
+          /No password is set: anyone with this device can open the wallet\./g,
+        ) ?? []).length,
+      ).toBe(1);
       expect(text).not.toContain('Your phrase stays encrypted on this device');
+      expect(text).not.toContain('Sending is off until approved');
+      expect(text).not.toContain('Offline signing only');
     } finally {
       await mounted.cleanup();
     }

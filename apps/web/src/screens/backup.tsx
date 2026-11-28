@@ -15,7 +15,7 @@ import {
   createBackupShares,
 } from '../wallet/backup-shares';
 import { readBackupDone, writeBackupDone } from '../wallet/backup-state';
-import { profileFor, SUPPORTED_CHAINS } from '../wallet/chains';
+import { chainConfig, profileFor, SUPPORTED_CHAINS } from '../wallet/chains';
 import { Badge } from '../ui/components/badge';
 import { Button } from '../ui/components/button';
 import {
@@ -66,15 +66,19 @@ const BACKUP_PROFILES: readonly string[] = [
   ...new Set(SUPPORTED_CHAINS.map((chain) => profileFor(chain))),
 ];
 
-const PROFILE_LABELS: Record<string, string> = {
-  'bawa-btc-bip84-v1': 'Bitcoin (bawa-btc-bip84-v1)',
-  'bawa-evm-bip44-v1': 'Ethereum (bawa-evm-bip44-v1)',
-  'bawa-trx-bip44-v1': 'TRON (bawa-trx-bip44-v1)',
-  'bawa-ton-v4r2-v1': 'TON (bawa-ton-v4r2-v1)',
-  'bawa-sol-bip44-v1': 'Solana (bawa-sol-bip44-v1)',
-  'bawa-ltc-bip84-v1': 'Litecoin (bawa-ltc-bip84-v1)',
-  'bawa-doge-bip44-v1': 'Dogecoin (bawa-doge-bip44-v1)',
-};
+// F3 (polish, I-07): every profile shows a human name — the display
+// name of the first chain that uses it (Ethereum for the shared EVM
+// profile, Cosmos Hub for bawa-cosmos-bip44-v1, and so on). Derived from
+// the chain table, not a hand-kept map, so a future profile can never
+// fall back to a bare internal ID. The ID stays as small secondary text
+// under the name: it is what a restore log shows, and the user writing
+// the profile down writes the name.
+function profileLabel(profileId: string): string {
+  const chain = SUPPORTED_CHAINS.find(
+    (candidate) => profileFor(candidate) === profileId,
+  );
+  return chain !== undefined ? chainConfig(chain).displayName : profileId;
+}
 
 // Round 2: the four backup reminders are one compact list, not four
 // large cards repeating the same "not verified" note. The section intro
@@ -104,6 +108,12 @@ function RecoveryPhrasePanel({
   const [revealError, setRevealError] = useState<string | null>(null);
   const [isVerifying, setIsVerifying] = useState(false);
   const [words, setWords] = useState<string[] | null>(null);
+  // F3 (polish, I-08): the stored note is said once, above the list —
+  // not on all 27 rows. Rows only carry a note when they are NOT
+  // stored, which is the case that needs flagging.
+  const storedCount = BACKUP_PROFILES.filter((profileId) =>
+    profiles.includes(profileId),
+  ).length;
 
   // The phrase lives in panel state only while revealed; clear it on unmount.
   useEffect(() => () => {
@@ -162,11 +172,13 @@ function RecoveryPhrasePanel({
     setStage('idle');
   }
 
-  // Desktop layout (desktop-layout-v2): at lg this stacks into two
-  // columns — intro spanning both, profiles + guidance left, reveal
-  // right. The lg:order-* classes place the columns; the plain
-  // order-* classes below still govern the mobile stack (intro,
-  // reveal, profiles, guidance), so the mobile layout is untouched.
+  // Desktop layout (desktop-layout-v2, F3 I-10): at lg this stacks into
+  // two columns — intro spanning both, Reveal + Guidance side by side,
+  // Profiles full width below (the Reveal column used to sit beside
+  // the 27-row profiles list with a void under it). The lg:order-*
+  // classes place the columns; the plain order-* classes below still
+  // govern the mobile stack (intro, reveal, profiles, guidance), so
+  // the mobile layout is untouched.
   return (
     <div className="flex flex-col space-y-4 lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start lg:space-y-0">
       {/* P3-A (style B): the phrase panel is flat — uniform radius,
@@ -207,11 +219,16 @@ function RecoveryPhrasePanel({
         </CardContent>
       </Card>
 
-      <div className="order-3 space-y-4 lg:order-2">
-        <section aria-labelledby="backup-profiles" className="space-y-2">
-          <h2 id="backup-profiles" className="font-semibold">
-            Recovery profiles
-          </h2>
+      {/* F3 (polish, I-10): at lg the Reveal column no longer sits
+          beside the 27-row profiles list with a void under it. The
+          grid is now intro (full width) / Reveal + Guidance side by
+          side / Profiles full width below. Mobile order is unchanged
+          (intro, Reveal, Profiles, Guidance) via the order-* classes;
+          the lg:order-* classes place the desktop columns. */}
+      <section aria-labelledby="backup-profiles" className="order-3 space-y-2 lg:order-4 lg:col-span-2">
+        <h2 id="backup-profiles" className="font-semibold">
+          Recovery profiles
+        </h2>
           {/* Lane 5: the 24-row profile list used to sit between the
               intro and the Reveal section, pushing the reveal two
               screens down. The rows are internal derivation ids the
@@ -225,6 +242,11 @@ function RecoveryPhrasePanel({
             <p className="mt-2 text-base leading-6 text-ink">
               Back up the profile names with the words.
             </p>
+            <p className="mt-2 text-sm leading-5 text-muted-foreground">
+              {storedCount === BACKUP_PROFILES.length
+                ? `All ${BACKUP_PROFILES.length} profiles are stored with this vault.`
+                : `${storedCount} of ${BACKUP_PROFILES.length} profiles are stored with this vault.`}
+            </p>
             <ul className="mt-2 divide-y rounded-flat-sm border border-border bg-paper">
               {BACKUP_PROFILES.map((profileId) => {
                 const stored = profiles.includes(profileId);
@@ -233,14 +255,20 @@ function RecoveryPhrasePanel({
                     key={profileId}
                     className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-3 py-2"
                   >
-                    <span className="text-base font-semibold text-ink">
-                      {PROFILE_LABELS[profileId] ?? profileId}
+                    <span className="min-w-0">
+                      <span className="block text-base font-semibold text-ink">
+                        {profileLabel(profileId)}
+                      </span>
+                      <span className="block break-all text-xs leading-relaxed text-muted-foreground">
+                        {profileId}
+                      </span>
                     </span>
-                    <span className="text-xs leading-relaxed text-ink">
-                      {stored
-                        ? 'Stored with this vault.'
-                        : 'Not stored with this vault. Restoring with this profile would recover different addresses.'}
-                    </span>
+                    {!stored && (
+                      <span className="text-xs leading-relaxed text-ink">
+                        Not stored with this vault. Restoring with this
+                        profile would recover different addresses.
+                      </span>
+                    )}
                   </li>
                 );
               })}
@@ -248,29 +276,29 @@ function RecoveryPhrasePanel({
           </details>
         </section>
 
-        <section aria-label="Backup guidance" className="space-y-2">
+        <section aria-label="Backup guidance" className="order-4 space-y-2 lg:order-3">
           <p className="text-base text-ink">
             Reminders, not proof — the app can&apos;t verify them.
           </p>
           {/* S3-A: one 4-line list (Lane D §3 #170 / §4). The long
               bulleted list said the same four facts as this compact
               list, so it is deleted — not shortened. No check mark:
-              these are reminders, not completed steps. */}
+              these are reminders, not completed steps. F3 (polish,
+              I-09): the en-dash markers are gone too — they read as
+              unchecked boxes on a list the app cannot verify. */}
           <ul className="divide-y rounded-flat-sm border border-border bg-paper">
             {guidanceItems.map((item) => (
               <li
                 key={item.id}
-                className="flex items-baseline gap-2 px-3 py-2 text-base text-ink"
+                className="px-3 py-2 text-base text-ink"
               >
-                <span aria-hidden="true" className="text-muted-foreground">–</span>
                 {item.label}
               </li>
             ))}
           </ul>
         </section>
-      </div>
 
-      <section aria-labelledby="reveal-heading" className="order-2 space-y-3 lg:order-3">
+      <section aria-labelledby="reveal-heading" className="order-2 space-y-3 lg:order-2">
         <h2 id="reveal-heading" className="font-semibold">
           Reveal recovery phrase
         </h2>
@@ -546,9 +574,18 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
               deleted (Lane D §4) and only the fourth stays, shortened
               to one line. The header already says the shares split
               the key, not the words. */}
+          {/* F3 (polish, I-13): the password-change consequence voids
+              every share about to be created, so it is its own callout,
+              not a second sentence in a housekeeping note. */}
           <p className="text-base leading-6">
-            New sets don&apos;t cancel old ones. A password change cancels
-            all sets.
+            New sets don&apos;t cancel old ones.
+          </p>
+          <p
+            role="note"
+            className="rounded-flat-sm border border-ink bg-sun/40 px-3 py-2 text-base leading-6 text-ink"
+          >
+            A password change cancels all sets — create fresh shares
+            after changing your password.
           </p>
         </CardContent>
       </Card>
@@ -593,8 +630,18 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
                         })
                       }
                     />
-                    {option.label} — make {option.total}, any{' '}
-                    {option.threshold} restore the vault
+                    {/* F3 (polish, I-11): the tail ("any 2 restore the
+                        vault") never wraps — it orphaned "vault" alone
+                        on line 2 at mobile. The whole label text is one
+                        span inside the flex label: bare text runs would
+                        become separate anonymous flex items and sit
+                        side by side instead of wrapping as a sentence. */}
+                    <span>
+                      {option.label} — make {option.total},{' '}
+                      <span className="whitespace-nowrap">
+                        any {option.threshold} restore the vault
+                      </span>
+                    </span>
                   </label>
                 ))}
               </fieldset>
@@ -723,7 +770,7 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
                     handleCheckInput(index, event.target.value)
                   }
                   disabled={isChecking}
-                  placeholder="Paste a share, starting with bawa-share-v1:"
+                  placeholder="Paste a share here"
                   className="w-full rounded-flat-sm border border-ink bg-paper px-3 py-2 font-mono text-xs break-all"
                 />
               </div>

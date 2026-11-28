@@ -2672,3 +2672,45 @@ Sources: Phantom help centre ("Manage watch-only addresses in Phantom", "Add ano
 **Open follow-up (not in this task's scope):** `usable-lane-h-mining` (tip `0d34505`) still contains `1cf3b3c` as an ancestor, so the WalletConnect code still exists in the repo on that branch — the fork/revert hazard persists in miniature on lane H until that branch is reviewed/deleted by its own lane.
 
 **Gates on the merge tip (coordinator, first-hand on loud-stone):** tsc 0, eslint clean, build exit 0, vitest 3,479 passed + 5 skipped (130 files), bundle 4,536,948 / 6,000,000, build `index-G8M1DjxZ.js`. Nothing pushed — parent verifies and pushes + republishes.
+
+---
+
+## §56 — Polish F3: Security / Backup / Lock fixes (S4 survey I-01–I-13, I-30; coordinator polish programme, 2026-11-29, hands-on, 0 Sol calls)
+
+Base `c631f65`, branch `polish-security-backup`, worktree `bawa-polish-f3`. Every issue below was confirmed first-hand in Chromium (Playwright, profile copy `bawa-polish-profile-f3`, wallet 0xF998…9F88, served at 127.0.0.1:4243) at 390/412/1280px before fixing, and re-verified by eye at all three widths after. No funds moved, no transaction signed, no password set/changed/removed, no phrase revealed, no shares created, no vault deleted — Delete was armed and Cancelled only. No other S4 sections touched: Activity/Networks/Wallets/Address-book/Track (I-14–I-29, I-31–I-33) belong to other lanes; QR-card, hero switcher and Send code untouched per the lane boundaries.
+
+**Setup note (for the coordinator):** the profile's vault lives under the 127.0.0.1:4240 origin (localStorage is per-origin), so a serve on 4243 initially showed "No vault". Fixed inside the private profile copy only by copying the `bawa-*` localStorage envelope keys from the 4240 origin to the 4243 origin in a live page — encrypted envelope bytes only, no decryption, no phrase, values never printed (same method as the S4 §0 recovery). The shared 4240 serve was left running untouched.
+
+**I-01 — No-password warning said 3× on Security.** Now said once, in the Set-a-password form (the place that fixes it). The auto-lock row now reads only "No password is set, so there is nothing to lock. Set a password below to lock it." and the footer carries no repeat.
+
+**I-02 — "Delete vault … [Delete vault]" duplicated in one row.** The label carries the name; the button is now just "Delete", with a subtext: "Removes the wallet from this device. Your recovery phrase can still restore it."
+
+**I-03 — Armed delete was sun-yellow with no Cancel.** Armed state is now Primary (coral) — the button system's own danger colour (`button.tsx`: danger = Primary), not the sun used for Mainnet/active states — and a Cancel button disarms it (verified by click at all widths). Grounded in S5 R2 (destructive action as a red pill) and R1 (Cancel secondary + Confirm primary).
+
+**I-04 — WalletConnect row looked like a dead link.** It is now one muted status line, "WalletConnect — Not set up", with no link-row layout.
+
+**I-05 — Footer dragged sending policy into Security.** The footer is now just the version line (+ the one encryption line for passworded vaults). "Sending is off until approved. Offline signing only." still lives where sending happens (`send.tsx`, `send-review.tsx`); it is no longer on Security.
+
+**I-06 — Backup lost ALL navigation at desktop.** `/mnemonic-backup` is out of `isFocusedFlow` in `app.tsx` (sidebar + bottom nav restored; the "Back to wallet" link stays as a convenience). Backup is a settings screen, not a flow — DESIGN-SYSTEM §6 corrected in place (it called Backup a focused flow; its §4.2 already listed only Send + Create). Leaving mid-reveal is safe: the words live in panel state and are dropped on unmount.
+
+**I-07 — 20 of 27 profiles showed bare internal IDs.** Every row now leads with a human name, derived from the chain table (`profileLabel()` in `backup.tsx`: display name of the first chain using the profile — Cosmos Hub, Osmosis, XRP Ledger, Stellar, Polkadot, NEAR Protocol, Aptos, Tezos, Algorand, Hedera, Injective, Celestia, dYdX, Sei (Cosmos), Axelar, Noble, Juno, Cardano, Kaspa, Starknet; Ethereum for the shared EVM profile). Derived, not a hand-kept map, so a future profile can never fall back to a bare ID. The ID stays as small secondary text under the name.
+
+**I-08 — "Stored with this vault." ×27.** Said once, above the list ("All 27 profiles are stored with this vault." / "N of 27 …" when fewer). Rows carry a note only when NOT stored — the case that needs flagging.
+
+**I-09 — Guidance dashes read as unchecked boxes.** The en-dash markers are gone; the reminders are plain rows in the same bordered list.
+
+**I-10 — Desktop Reveal column mostly empty.** The phrase tab grid is now intro (full width) / Reveal + Guidance side by side / Profiles full width below. Mobile order unchanged (intro, Reveal, Profiles, Guidance).
+
+**I-11 — Radio labels orphaned "vault" at mobile.** The tail ("any 2 restore the vault") is `whitespace-nowrap` inside one wrapping span — first attempt put the nowrap span bare in the flex label, where it became a separate flex item and sat side by side with a gap; wrapping the whole label text in one span fixed it (verified at 390/412).
+
+**I-12 — Share placeholder broke mid-token at mobile.** Placeholder is now "Paste a share here".
+
+**I-13 — Password-change warning read as a footnote.** It is now its own sun callout (`role="note"`, `bg-sun/40`, existing token): "A password change cancels all sets — create fresh shares after changing your password."
+
+**I-30 — Lock screen locked nothing in the no-password state.** `/lock` is now a focused flow (sidebar + bottom nav hidden at all widths) and the header account name renders as plain text on `/lock`, not a link to /wallets — the header was the same bypass through a different chrome. The copy was already honest ("there is nothing to unlock… set a password in Security settings to lock it") and is unchanged; the only exits are now the screen's own: Open wallet (acknowledged continue) and Set a password. The password-set lock case (G-5) was not tested — setting a password would change wallet state.
+
+**Coverage gaps left alone (still open, not forced):** G-1 change/remove-password flows, G-2 backup reveal confirm stage, G-3 create/check-shares flows, G-5 lock screen with a password set. No password was set to test them.
+
+**Files changed:** `apps/web/src/screens/security-settings.tsx`, `auto-lock-setting.tsx`, `backup.tsx`, `app/app.tsx` (+ tests `security-settings.test.tsx`, `auto-lock-setting.test.tsx`, `backup.test.tsx`, `app/app.test.tsx`; `docs/DESIGN-SYSTEM.md` §6). Tests updated where behaviour intentionally changed (footer copy, delete button text, auto-lock copy); 5 new tests (profile names, single stored line, shares callout/placeholder, backup nav chrome, lock chrome). Nothing outside Security/Backup/Lock.
+
+**Gates on the branch tip (first-hand on loud-stone):** tsc 0, eslint clean (full `npm run lint`), build 0 (palette audit passed: 3 files, 48 approved colour literals), vitest 3,484 passed + 5 skipped (130 files; base 3,479 + 5 — the +5 are the new tests), bundle JS 4,537,389 / 6,000,000 (largest chunk 2,906,616 / 3,050,000), entry `index-CsFVVKVJ.js`. Screenshots viewed by eye at 390/412/1280 and deleted after verification, per the lane method. Nothing pushed — parent merges.
