@@ -47,10 +47,11 @@ describe('formatFeePreview', () => {
   it('adaptive precision never shows a non-zero fee as zero (send-fix merge)', () => {
     // OP Mainnet fee ~2.55e10 wei = 0.0000000255 ETH: the default 6 dp
     // rounds it to "0", but the adaptive opt-in widens until the first
-    // significant digit shows. Zero itself stays "0".
+    // significant digit shows (0.0000000255 rounds to 0.00000003 at
+    // 8 dp). Zero itself stays "0".
     expect(formatFeePreview('25500000000', 18, 'ETH', 6)).toBe('0 ETH');
     expect(formatFeePreview('25500000000', 18, 'ETH', 6, true)).toBe(
-      '0.0000000255 ETH',
+      '0.00000003 ETH',
     );
     expect(formatFeePreview('0', 18, 'ETH', 6, true)).toBe('0 ETH');
   });
