@@ -417,6 +417,46 @@ describe('price cache', () => {
     }
   });
 
+  it('round-trips a carried 24h change with its stale marker (F5, L4)', () => {
+    // A movement carried onto a fallback quote (see the usePrices
+    // test below) must stay marked stale after a cold start — the
+    // cache round-trips the flag with the figure, never silently
+    // promoting it to fresh.
+    const entries = parsePriceResponse(
+      {
+        ...freshPayload(),
+        bitcoin: {
+          usd: 62683,
+          last_updated_at: secondsBefore(30_000),
+          usd_24h_change: 2.5,
+        },
+      },
+      NOW_MS,
+    );
+    const btc = entries.btc;
+    expect(btc.status).toBe('fresh');
+    if (btc.status !== 'fresh') throw new Error('expected a fresh BTC quote');
+    const carried = {
+      ...entries,
+      btc: {
+        status: 'fresh' as const,
+        quote: {
+          ...btc.quote,
+          change24hStale: true as const,
+        },
+      },
+    };
+    const store = makeStore();
+
+    saveCachedPrices(carried, NOW_MS, store);
+    const loaded = loadCachedPrices(NOW_MS, store);
+
+    expect(loaded?.btc).toMatchObject({
+      status: 'fresh',
+      quote: { change24hPct: 2.5, change24hStale: true },
+    });
+  });
+
   it('round-trips a fallback quote with its source and provider id', () => {
     const entries = parsePriceResponse(freshPayload(), NOW_MS);
     const fantomFallback = {
@@ -1488,6 +1528,113 @@ describe('usePrices', () => {
       expect(latest!.state.status).toBe('ready');
       expect(latest!.state.entries).toEqual(expected);
       expect(coinGeckoCalls(fetchStub)).toHaveLength(4);
+    } finally {
+      try {
+        await cleanup?.();
+      } finally {
+        localStorage.removeItem(PRICE_CACHE_KEY);
+      }
+    }
+  });
+
+  it('carries the last-good 24h change onto a fallback quote with a stale marker (F5, L4)', async () => {
+    // A fallback quote (DexScreener here) carries no 24 h movement,
+    // so a refresh that falls back after a good CoinGecko load used
+    // to drop the figure until the next successful CoinGecko fetch —
+    // the 24 h column vanished at random across refreshes. The
+    // movement carries onto the fallback quote, marked stale.
+    localStorage.removeItem(PRICE_CACHE_KEY);
+    let cleanup: (() => void | Promise<void>) | undefined;
+
+    try {
+      // Phase 1: CoinGecko fresh, Fantom with a 24 h movement.
+      const payload = {
+        ...freshPayload(),
+        fantom: {
+          usd: 0.02543177,
+          last_updated_at: secondsBefore(30_000),
+          usd_24h_change: 1.5,
+        },
+      };
+      const sleep = vi.fn((_ms: number) => Promise.resolve());
+      // Live shape, DexScreener tokens/v1/fantom/<WFTM>, 2026-11-23:
+      // the top pair is BOO/WFTM, WFTM as the quote token.
+      const wftmPair = {
+        chainId: 'fantom',
+        dexId: 'spookyswap',
+        pairAddress: '0xEc7178F4C41f346b2721907F5cF7628E388A7a58',
+        baseToken: {
+          address: '0x841FAD6EAe12c286d1Fd18d1d525DFfA75C7EFFE',
+          name: 'SpookyToken',
+          symbol: 'BOO',
+        },
+        quoteToken: {
+          address: '0x21be370d5312f44cB42ce377BC9b8a0cEF1A4C83',
+          name: 'Wrapped Fantom',
+          symbol: 'WFTM',
+        },
+        priceNative: '0.8779',
+        priceUsd: '0.02610',
+        liquidity: { usd: 54560.39, base: 2090000, quote: 1835000 },
+      };
+      let coinGeckoCallCount = 0;
+      const fetchStub = vi.fn(async (url: RequestInfo | URL) => {
+        const u = String(url);
+        if (u.includes('tokens/v1/fantom')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => [wftmPair],
+            headers: { get: () => null },
+          };
+        }
+        if (!u.includes('api.coingecko.com')) {
+          return fallbackEmptyResponse();
+        }
+        coinGeckoCallCount += 1;
+        if (coinGeckoCallCount === 1) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => payload,
+            headers: { get: () => null },
+          };
+        }
+        return {
+          ok: false,
+          status: 429,
+          headers: { get: () => '30' },
+        };
+      });
+      vi.stubGlobal('fetch', fetchStub);
+
+      ({ cleanup } = await mountWithSleep(sleep));
+
+      await act(async () => {
+        latest!.refresh();
+      });
+      expect(latest!.state.status).toBe('ready');
+      const first = latest!.state.entries.fantom;
+      expect(first.status).toBe('fresh');
+      if (first.status === 'fresh') {
+        expect(first.quote.source).toBe('CoinGecko');
+        expect(first.quote.change24hPct).toBe(1.5);
+        expect(first.quote.change24hStale).toBeUndefined();
+      }
+
+      await act(async () => {
+        latest!.refresh();
+      });
+      expect(latest!.state.status).toBe('ready');
+      const second = latest!.state.entries.fantom;
+      expect(second.status).toBe('fresh');
+      if (second.status === 'fresh') {
+        // The fallback answered the price; the movement is the
+        // carried last-good one, marked stale — never dropped.
+        expect(second.quote.source).toBe('DexScreener');
+        expect(second.quote.change24hPct).toBe(1.5);
+        expect(second.quote.change24hStale).toBe(true);
+      }
     } finally {
       try {
         await cleanup?.();

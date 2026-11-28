@@ -1203,7 +1203,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     // See refreshBalances: every chain resolves out of 'loading' here.
     // Lane PERF: same batching as refreshBalances for the start states
     // (one update). Fetched results stream: each chain merges the
-    // moment it settles (F4, I-16) instead of waiting for the slowest
+    // moment it settles (F4, I-16; F5, D8 — both lanes implemented
+    // the same streaming independently) instead of waiting for the slowest
     // chain — the all-settled merge below is only a safety net.
     const requests: Partial<Record<ChainId, number>> = {};
     const startMerge: Partial<Record<ChainId, HistoryState>> = {};
@@ -1239,8 +1240,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           fetchWithRetry(() => adapter.getHistory(address, 25)),
         );
         if (request !== historyRequests.current[chain]) return;
-        // F4 (I-16): stream — merge this chain the moment it settles,
-        // instead of holding every result for the slowest chain.
+        // F4 (I-16) + F5 (D8): stream — merge this chain the moment it
+        // settles, instead of holding every result for the slowest chain.
         let next: HistoryState;
         if (result.status === 'ok') {
           const fetchedAtMs = Date.now();
@@ -1256,6 +1257,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           next = { status: 'error', reason: result.reason, txs: [] };
         }
         results[chain] = next;
+        // F5 (polish, D8): the old shape held every chain's result until
+        // Promise.allSettled settled them all, so a fast chain's
+        // history sat behind the slowest chain's fetch and the detail
+        // screen showed a bare "Loading transactions…" for 12 s+.
+        // The request-counter guard above still drops a stale
+        // refresh's results, and the batched update below stays as
+        // the safety net for any result the stream missed.
         update((previousState) => ({
           ...previousState,
           history: { ...previousState.history, [chain]: next },

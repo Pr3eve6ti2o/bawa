@@ -992,9 +992,14 @@ describe('asset list screen', () => {
       vaultState: 'no-vault',
       addresses: {
         eth: [{ address: '0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe' }],
+        // F5 (polish, L3): a second watched chain with a tiny balance
+        // — its share rounds to 0.0%, the case that used to render a
+        // nearly full-length bar.
+        btc: [{ address: '0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe' }],
       },
       balances: balancesFor({
         eth: { status: 'available', value: '1000000000000000000' },
+        btc: { status: 'available', value: '1000' },
       }),
       refreshBalances: vi.fn().mockResolvedValue(undefined),
     } as unknown as ReturnType<typeof useWallet>);
@@ -1007,6 +1012,94 @@ describe('asset list screen', () => {
       expect(mounted.div.textContent).toContain('Watch-only');
       expect(mounted.div.textContent).toContain('Ethereum');
       expect(mounted.div.textContent).toContain('$1,774.93');
+      // F5 (polish, L3): a 0.0% chain renders an (almost) empty
+      // track — the old 2% floor plus the sun track made it read as
+      // nearly full-length. The fill is the exact share (a fraction
+      // of a percent here), never the floor, and the track is the
+      // neutral muted surface, never sun. The label takes its natural
+      // width and never truncates.
+      const allocation = mounted.div.querySelector(
+        '[aria-label="Allocation by chain"]',
+      );
+      const items = [...(allocation?.querySelectorAll('li') ?? [])];
+      // The pct is the row's w-14 span — "0.0%" as a substring would
+      // also match the "100.0%" row.
+      const zero = items.filter(
+        (li) => li.querySelector('span.w-14')?.textContent === '0.0%',
+      );
+      expect(zero.length).toBe(1);
+      for (const li of zero) {
+        const fill = li.querySelector('span span') as HTMLElement | null;
+        expect(fill).not.toBeNull();
+        expect(Number.parseFloat(fill?.style.width ?? '')).toBeLessThan(0.5);
+        expect(li.querySelector('span.bg-muted')).not.toBeNull();
+        expect(li.querySelector('span.bg-sun')).toBeNull();
+        const label = li.querySelector('span.whitespace-nowrap');
+        expect(label).not.toBeNull();
+        expect(label?.className).not.toContain('truncate');
+      }
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('caps list amounts at 6 decimals and labels a native watch row once (F5, L2/L5/D1)', async () => {
+    // L2: an 18-decimal watch balance used to truncate mid-number
+    // with "…" on the row. L5: the native watch row printed
+    // "Watch-only" twice (badge + subline) — the badge stays only
+    // where the subtitle does not already say it (token rows). D1:
+    // the watch row links to its watched detail.
+    stubPriceFetch({
+      ok: true,
+      status: 200,
+      json: async () => freshPayload(),
+    });
+    vi.mocked(useWallet).mockReturnValue({
+      vaultState: 'unlocked',
+      vaultAddresses: {
+        eth: ['0x27Ef5cDBe01777D62438AfFeb695e33fC2335979'],
+      },
+      addresses: {
+        eth: [{ address: '0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe' }],
+      },
+      balances: balancesFor({
+        eth: { status: 'available', value: '1000000000000000000' },
+      }),
+      watchBalances: balancesFor({
+        eth: { status: 'available', value: '4774551794456062094343' },
+      }),
+      tokenBalances: {},
+      watchTokenBalances: {
+        'eth:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48': {
+          status: 'available',
+          value: '1136601177',
+        },
+      },
+      refreshBalances: vi.fn().mockResolvedValue(undefined),
+    } as unknown as ReturnType<typeof useWallet>);
+    const mounted = await mountScreen();
+    try {
+      await waitForText(mounted, '$62,683.00');
+      const rows = [...mounted.div.querySelectorAll('li')];
+      const watchEth = rows.find((row) =>
+        row.textContent?.includes('Ethereum') &&
+        row.textContent?.includes('Watch-only · 0xde0B…7BAe'),
+      );
+      expect(watchEth).not.toBeUndefined();
+      expect(watchEth?.textContent).toContain('4,774.551794 ETH');
+      expect(watchEth?.textContent).not.toContain('4,774.551794456062094343');
+      expect((watchEth?.textContent?.match(/Watch-only/g) ?? []).length).toBe(1);
+      expect(watchEth?.querySelectorAll('[aria-label="Watch-only"]').length).toBe(0);
+      const watchUsdc = rows.find((row) =>
+        row.textContent?.includes('USDC · Ethereum · 0xA0b8…eB48'),
+      );
+      expect(watchUsdc).not.toBeUndefined();
+      expect(watchUsdc?.querySelectorAll('[aria-label="Watch-only"]').length).toBe(1);
+      expect(
+        watchEth?.querySelector(
+          'a[href="/assets/eth?wallet=watch:0xde0b295669a9fd93d5f28d9ec85e40f4cb697bae"]',
+        ),
+      ).not.toBeNull();
     } finally {
       await mounted.cleanup();
     }

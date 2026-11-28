@@ -44,6 +44,11 @@ vi.mock('../wallet/chains', () => {
         );
       });
     },
+    // F5 (polish, D2): the mock must provide mainnetLabel — the
+    // asset rows call it for the detail line. Same rule as the real
+    // helper: a name that already ends in "Mainnet" stands as-is.
+    mainnetLabel: (displayName: string): string =>
+      /mainnet$/i.test(displayName.trim()) ? displayName : `${displayName} mainnet`,
   };
 });
 

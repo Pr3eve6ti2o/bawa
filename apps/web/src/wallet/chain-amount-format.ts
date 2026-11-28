@@ -123,6 +123,36 @@ export function formatNativeWithSymbol(
 }
 
 /**
+ * F5 (polish, L2): a list-row amount — the same exact decimal as
+ * formatNativeAmount, but with the fraction capped at
+ * maxFractionDigits (truncated, never rounded up: a list must never
+ * show more than the wallet holds). Full precision lives on the asset
+ * detail screen; a list row shows at most 6 decimals, so an 18-decimal
+ * balance never collides with the price column or truncates mid-number.
+ */
+export function formatNativeAmountCapped(
+  valueBaseUnits: string,
+  decimals: number,
+  maxFractionDigits: number,
+): string {
+  const full = formatNativeAmount(valueBaseUnits, decimals);
+  const dot = full.indexOf('.');
+  if (dot === -1) return full;
+  const capped = full.slice(0, dot + 1 + maxFractionDigits);
+  const trimmed = capped.replace(/0+$/, '').replace(/\.$/, '');
+  return trimmed;
+}
+
+export function formatNativeWithSymbolCapped(
+  valueBaseUnits: string,
+  decimals: number,
+  symbol: string,
+  maxFractionDigits = 6,
+): string {
+  return `${formatNativeAmountCapped(valueBaseUnits, decimals, maxFractionDigits)} ${symbol}`;
+}
+
+/**
  * Convert a human decimal amount (e.g. "1.5") into smallest units
  * ("1500000000000000000" at 18 decimals). Returns null for an invalid
  * amount or one with more fraction digits than the chain supports.

@@ -91,6 +91,14 @@ describe('price chart', () => {
       expect(div.textContent).toContain('$60,000.00');
       expect(div.textContent).toContain('$62,683.00');
       expect(div.textContent).toContain('+4.47% over 7 days');
+      // F5 (polish, D3): the range parenthetical never splits across
+      // lines ("7 / days") — it rides in one nowrap span.
+      const summary = [...div.querySelectorAll('p')].find((p) =>
+        p.textContent?.includes('over 7 days'),
+      );
+      expect(
+        summary?.querySelector('span.whitespace-nowrap')?.textContent,
+      ).toBe(' (+4.47% over 7 days)');
       expect(div.textContent).toContain('Prices from CoinGecko.');
     } finally {
       await cleanup();

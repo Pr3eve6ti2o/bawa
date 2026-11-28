@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { ensureAdapters, useWallet } from '../state/wallet-context';
 import type { BalanceState } from '../state/wallet-context';
-import { availableFor, chainConfig } from '../wallet/chains';
+import { availableFor, chainConfig, mainnetLabel } from '../wallet/chains';
 import { shortenAddress } from '../wallet/address-detection';
-import { CHAIN_DECIMALS, formatNativeWithSymbol } from '../wallet/chain-amount-format';
+import { CHAIN_DECIMALS, formatNativeWithSymbol, formatNativeWithSymbolCapped } from '../wallet/chain-amount-format';
 import { formatFiatUSD } from '../wallet/money';
 import { fiatValueForBalance, formatChangePct, isFreshQuote, quoteFreshnessLabel, unitPriceForChain } from '../wallet/prices';
 import type {
@@ -82,7 +82,10 @@ function change24hForEntry(
   if (typeof pct !== 'number' || !Number.isFinite(pct)) return undefined;
   return {
     text: `24h ${formatChangePct(pct)}`,
-    stale: !isFreshQuote(entry.quote, nowMs),
+    // F5 (polish, L4): a movement carried over from an older quote
+    // (the price layer keeps the last-known 24h when a fallback quote
+    // arrives without one) reads stale, like an expired quote's.
+    stale: !isFreshQuote(entry.quote, nowMs) || entry.quote.change24hStale === true,
     direction: pct > 0 ? 'up' : pct < 0 ? 'down' : 'flat',
   };
 }
@@ -162,6 +165,13 @@ type AssetRowModel =
       symbol: string;
       balanceStatus: 'zero' | 'available';
       amount: string;
+      /**
+       * F5 (polish, L2): the list-capped amount (at most 6 decimals)
+       * for the table variant — the Assets screen — while `amount`
+       * keeps full precision for the dashboard list variant. The
+       * detail screen keeps full precision too.
+       */
+      listAmount: string;
       valueText: string | undefined;
       detail: string;
       price: PriceCell;
@@ -309,9 +319,8 @@ function fiatDetail(
  * Lane 2 (dashboard row count): a row still loading is still a row —
  * with a link it navigates to its asset detail like a settled row, so
  * the linked-row count is the full list from the first paint, not only
- * after the slowest fetch lands. Watch-only rows pass no link (see
- * ListRow / TableRow): a watched address can never send, so its rows
- * are never links, in any state.
+ * after the slowest fetch lands. Watch-only rows link to their watched
+ * detail (F5, D1) — the detail disables Send/Swap there.
  */
 function RowLoadingStatus({ title, link }: { title: string; link?: string }) {
   const inner = (
@@ -374,9 +383,15 @@ function getNativeRowModel(
     pricesLoading === true && unit.kind === 'unavailable'
       ? { kind: 'missing' }
       : unit;
-  // A watch row is never a link: it points at /wallets (the section
-  // header links there), and ListRow / TableRow never wrap it in one.
-  const link = watch !== undefined ? '/wallets' : `/assets/${chain}`;
+  // F5 (polish, D1): a watch row links to its asset detail with
+  // ?wallet=watch:<address> — the detail shows the watched balance
+  // there (and disables Send/Swap), so the row that shows 4,774 ETH
+  // no longer leads to a screen showing 0 ETH. The old /wallets
+  // target (and the never-a-link rule) predates the detail's wallet
+  // selector; the section header still links to /wallets.
+  const link = watch !== undefined
+    ? `/assets/${chain}?wallet=watch:${watch.address.toLowerCase()}`
+    : `/assets/${chain}`;
   // P0-A: the 24 h movement for this row, computed once — the ready
   // detail line and the price cells share it.
   const change24h = change24hForEntry(entry, nowMs);
@@ -442,7 +457,7 @@ function getNativeRowModel(
           config.symbol,
         );
   let fiatText: string | undefined;
-  let detail = `${config.displayName} mainnet`;
+  let detail = mainnetLabel(config.displayName);
 
   if (entry !== undefined) {
     const fiat = fiatValueForBalance(chain, balance, entry, nowMs);
@@ -472,6 +487,17 @@ function getNativeRowModel(
     // for a zero balance, never the words "Zero balance". The words
     // survive only as the subline (ListRow), as in the table variant.
     amount: value,
+    // F5 (polish, L2): the Assets table shows the capped amount
+    // (≤6 decimals) — the full-precision figure truncated mid-number
+    // with "…" at every width before this.
+    listAmount:
+      balance.value === undefined
+        ? '0'
+        : formatNativeWithSymbolCapped(
+            balance.value,
+            CHAIN_DECIMALS[chain],
+            config.symbol,
+          ),
     valueText: fiatText,
     detail,
     price: priceCell(displayUnit),
@@ -501,7 +527,11 @@ function getTokenRowModel(
 ): AssetRowModel {
   const key = tokenKeyOf(token);
   const chainName = chainConfig(token.chain).displayName;
-  const link = watch !== undefined ? '/wallets' : `/assets/${token.chain}/${tokenSlug(token)}`;
+  // F5 (polish, D1): a watch token row links to its token detail
+  // with ?wallet=watch:<address> — see the native model above.
+  const link = watch !== undefined
+    ? `/assets/${token.chain}/${tokenSlug(token)}?wallet=watch:${watch.address.toLowerCase()}`
+    : `/assets/${token.chain}/${tokenSlug(token)}`;
   // Token gaps, item 2: official tokens carry the VERIFIED tick.
   // Lane 2 (redesign): the short contract STAYS in the subtitle
   // ("USDC · Ethereum · 0xA0b8…eB48") — the verified-tick and Lane 4
@@ -623,6 +653,16 @@ function getTokenRowModel(
     // for a zero balance, never the words "Zero balance" (see the
     // native model above).
     amount: value,
+    // F5 (polish, L2): the Assets table shows the capped amount
+    // (≤6 decimals) — see the native model above.
+    listAmount:
+      balance.value === undefined
+        ? '0'
+        : formatNativeWithSymbolCapped(
+            balance.value,
+            token.decimals,
+            token.symbol,
+          ),
     valueText: fiatText,
     detail,
     price: priceCell(displayUnit),
@@ -643,7 +683,7 @@ function ListRow({ model }: { model: AssetRowModel }) {
     return (
       <RowLoadingStatus
         title={model.title}
-        {...(model.watchOnly === true ? {} : { link: model.link })}
+        link={model.link}
       />
     );
   }
@@ -653,7 +693,9 @@ function ListRow({ model }: { model: AssetRowModel }) {
     // links to its asset detail like a settled row (the detail page
     // shows the same honest failure, never a fabricated balance), so
     // the linked-row count stays the full list even when a balance
-    // fetch 429s. A watch-only row is never a link (see below).
+    // fetch 429s. A failed watch row links to its watched detail
+    // (F5, D1) — the detail disables Send/Swap there, so the old
+    // never-a-link rule no longer applies.
     const inner = (
       <div className="flex items-center gap-3 px-4 py-3">
         <RowLogo model={model} />
@@ -662,7 +704,13 @@ function ListRow({ model }: { model: AssetRowModel }) {
             {model.title}
             {/* (3) A watch-only row is labelled on every state — a
                 failed watched balance must still read as watched. */}
-            {model.watchOnly === true ? (
+            {/* F5 (polish, L5): the badge only when the subtitle does
+                not already say it — a native watch row's subtitle IS
+                "Watch-only · 0x…", so the badge next to it printed
+                the same fact twice. A token watch row's subtitle is
+                the contract line, so the badge stays as its only
+                watch marker. */}
+            {model.watchOnly === true && model.isToken ? (
               <Badge size="sm" className="ml-2 whitespace-nowrap" aria-label="Watch-only">Watch-only</Badge>
             ) : null}
             {/* Lane 4: the tick never splits from its label — "✓" on
@@ -701,9 +749,6 @@ function ListRow({ model }: { model: AssetRowModel }) {
         ) : null}
       </div>
     );
-    if (model.watchOnly === true) {
-      return <li>{inner}</li>;
-    }
     return (
       <li>
         <Link
@@ -716,10 +761,10 @@ function ListRow({ model }: { model: AssetRowModel }) {
     );
   }
 
-  // (3) A watch-only row is never a link: the asset detail page
-  // offers Send, and a watched address can never send. The row
-  // renders the same AssetRow, unlinked, with its watch label as
-  // the subline.
+  // (3) F5 (polish, D1): a watch row links to its watched detail —
+  // the detail disables Send/Swap there, so the old never-a-link
+  // rule no longer applies. The row renders the same AssetRow, with
+  // its watch label as the subline.
   const inner = (
     <AssetRow
       avatar={<RowLogo model={model} />}
@@ -739,9 +784,6 @@ function ListRow({ model }: { model: AssetRowModel }) {
       subline={model.isToken || model.watchOnly === true ? model.subtitle : undefined}
     />
   );
-  if (model.watchOnly === true) {
-    return <li>{inner}</li>;
-  }
   return (
     <li>
       <Link
@@ -798,7 +840,7 @@ function TableRow({ model, hideValue }: { model: AssetRowModel; hideValue?: bool
     return (
       <RowLoadingStatus
         title={model.title}
-        {...(model.watchOnly === true ? {} : { link: model.link })}
+        link={model.link}
       />
     );
   }
@@ -817,7 +859,9 @@ function TableRow({ model, hideValue }: { model: AssetRowModel; hideValue?: bool
             <span className="block text-base font-bold text-foreground">
               {model.title}
               {/* (3) A watch-only row is labelled on every state. */}
-              {model.watchOnly === true ? (
+              {/* F5 (polish, L5): the badge only when the subtitle
+                  does not already say it — see the list row above. */}
+              {model.watchOnly === true && model.isToken ? (
                 <Badge size="sm" className="ml-2 whitespace-nowrap" aria-label="Watch-only">Watch-only</Badge>
               ) : null}
               {/* Lane 1: the wide table's failed row had no mark at
@@ -845,14 +889,16 @@ function TableRow({ model, hideValue }: { model: AssetRowModel; hideValue?: bool
         <span className="hidden text-sm text-muted-foreground @md:col-start-auto @md:row-start-auto @md:block">
           —
         </span>
-        <span className="col-start-1 row-start-2 @md:col-start-auto @md:row-start-auto @md:text-right">
+        {/* F5 (polish, L10 minor): the price sits bottom-right on a
+            failed row, under the (empty) value slot — it used to sit
+            bottom-left in the balance's slot, reading oddly next to
+            the "Could not load balance" subline. Same position as a
+            settled row's price. */}
+        <span className="col-start-2 row-start-2 text-right @md:col-start-auto @md:row-start-auto">
           <TablePriceCell price={model.price} change={model.change24h} />
         </span>
       </div>
     );
-    if (model.watchOnly === true) {
-      return <li>{inner}</li>;
-    }
     return (
       <li>
         <Link
@@ -875,8 +921,9 @@ function TableRow({ model, hideValue }: { model: AssetRowModel; hideValue?: bool
   // "per BTC" appeared in two columns on every row.
   const valueText = model.valueText;
 
-  // (3) A watch-only row is never a link (see ListRow): the asset
-  // detail page offers Send, and a watched address can never send.
+  // (3) F5 (polish, D1): a watch row links to its watched detail —
+  // see ListRow. The detail disables Send/Swap there, so the old
+  // never-a-link rule no longer applies.
   const inner = (
     <div className={hideValue === true ? TABLE_GRID_NO_VALUE : TABLE_GRID}>
       <span className="col-start-1 row-start-1 flex min-w-0 items-center gap-3 @md:col-start-auto @md:row-start-auto">
@@ -888,7 +935,9 @@ function TableRow({ model, hideValue }: { model: AssetRowModel; hideValue?: bool
           <span className="block text-base font-bold text-foreground">
             {model.title}
             {/* (3) A watch-only row is labelled on every state. */}
-            {model.watchOnly === true ? (
+            {/* F5 (polish, L5): the badge only when the subtitle
+                does not already say it — see the list row above. */}
+            {model.watchOnly === true && model.isToken ? (
               <Badge size="sm" className="ml-2 whitespace-nowrap" aria-label="Watch-only">Watch-only</Badge>
             ) : null}
             {/* Lane 4: the tick never splits from its label (see
@@ -906,7 +955,10 @@ function TableRow({ model, hideValue }: { model: AssetRowModel; hideValue?: bool
         </span>
       </span>
       <span className="col-start-1 row-start-2 truncate text-sm text-muted-foreground @md:col-start-auto @md:row-start-auto @md:text-right @md:text-base @md:font-semibold @md:text-foreground">
-        {model.balanceStatus === 'zero' ? `0 ${model.symbol}` : model.amount}
+        {/* F5 (polish, L2): the table shows the capped amount (≤6
+            decimals) — the full-precision figure used to truncate
+            mid-number with "…" here at every width. */}
+        {model.balanceStatus === 'zero' ? `0 ${model.symbol}` : model.listAmount}
       </span>
       <span className="col-start-2 row-start-2 text-right @md:col-start-auto @md:row-start-auto">
         <TablePriceCell price={model.price} change={model.change24h} />
@@ -924,9 +976,6 @@ function TableRow({ model, hideValue }: { model: AssetRowModel; hideValue?: bool
       )}
     </div>
   );
-  if (model.watchOnly === true) {
-    return <li>{inner}</li>;
-  }
   return (
     <li>
       <Link
@@ -1028,8 +1077,8 @@ interface AssetRowsProps {
  * failed, or still loading — so the linked-row count is the full list
  * (43 on the dashboard: 22 natives + 21 default tokens) whatever the
  * network does; a 429 that fails a balance can no longer drop the
- * count to 41–42. Only watch-only rows are never links (a watched
- * address can never send). The row
+ * count to 41–42. Watch-only rows link to their watched detail (F5,
+ * D1) — the detail disables Send/Swap there. The row
  * model itself is Ivy Wallet's feature/accounts pattern (icon + name +
  * balance + one status line, no Retry — patterns only, GPL-3.0, no code
  * copied), and a failed row is an Aceternity Empty States shape
@@ -1518,11 +1567,20 @@ export function AssetRows({
         <ul className="space-y-1 px-4 pt-2" aria-label="Allocation by chain">
           {watchAllocation.chains.slice(0, 5).map((entry) => (
             <li key={entry.chain} className="flex items-center gap-2 text-sm">
-              <span className="w-28 shrink-0 truncate text-ink">{entry.label}</span>
-              <span className="h-2 min-w-0 flex-1 rounded-full bg-sun" aria-hidden="true">
+              {/* F5 (polish, L3): the label takes its natural width —
+                  the fixed w-28 truncated "BNB Smart Ch…" at every
+                  width including 1280, where there is ample room. A
+                  chain name is never cut in its own breakdown. */}
+              <span className="shrink-0 whitespace-nowrap text-ink">{entry.label}</span>
+              {/* F5 (polish, L3): the track is the neutral muted
+                  surface, not sun — a sun track reads as a filled
+                  bar, so a 0.0% chain looked nearly full-length. The
+                  fill is the exact share: 0% renders as an empty
+                  track, never the old 2% floor. */}
+              <span className="h-2 min-w-0 flex-1 rounded-full bg-muted" aria-hidden="true">
                 <span
                   className="block h-2 rounded-full bg-coral"
-                  style={{ width: `${Math.max(2, entry.sharePct)}%` }}
+                  style={{ width: `${entry.sharePct}%` }}
                 />
               </span>
               <span className="w-14 shrink-0 text-right text-panel-text-muted">

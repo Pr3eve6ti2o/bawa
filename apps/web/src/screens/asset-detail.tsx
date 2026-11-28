@@ -1,10 +1,11 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { humanReasonMessage, useWallet } from '../state/wallet-context';
 import type { TrackerActivityResult } from '../wallet/tracker';
 import type { ChainId } from '../engine/boundary';
-import { chainConfig } from '../wallet/chains';
+import { chainConfig, mainnetLabel } from '../wallet/chains';
 import { devnetChainConfigOrUndefined } from '../wallet/devnet-endpoints';
+import { shortenAddress } from '../wallet/address-detection';
 import { CHAIN_DECIMALS, formatNativeWithSymbol } from '../wallet/chain-amount-format';
 import { COMPARE_CHAINS } from '../wallet/swap-providers';
 import { AddressIdenticon } from '../ui/components/address-identicon';
@@ -52,10 +53,30 @@ const DERIVATION_PATHS = {
 } as const;
 
 /**
+ * F5 (polish, D4): a full address in two clean lines — the 42-char
+ * address split at a fixed count (21/21) instead of the browser's
+ * ragged mid-string wrap (break-all broke "…E40f4c / b697BAe" even
+ * at 1280). Both lines stay visible and copyable; the Copy button
+ * still copies the whole address.
+ */
+function SplitAddress({ address }: { address: string }) {
+  return (
+    <code className="min-w-0 flex-1 text-sm">
+      <span className="block break-all">{address.slice(0, 21)}</span>
+      <span className="block break-all">{address.slice(21)}</span>
+    </code>
+  );
+}
+
+/**
  * One derived-address list item, shared by the vault-address list and
  * the plain list below it. The identicon (Lane P2-C, M6) pairs the
  * address with its deterministic picture, so a wrong address is
  * recognisable at a glance.
+ * F5 (polish, D4): these rows are always watch-derived addresses
+ * (the vault list renders separately, labelled "Vault"), so the row
+ * says "Watch-only" — "Index 0" is jargon that means nothing to a
+ * user — and the address uses the two-line split above.
  */
 function DerivedAddressItems({
   addresses,
@@ -71,10 +92,10 @@ function DerivedAddressItems({
           key={`${index}:${address}`}
           className="flex flex-wrap items-center gap-3 rounded-flat-lg border border-ink bg-paper p-3"
         >
-          <span className="text-sm text-muted-foreground">{`Index ${index}`}</span>
+          <span className="text-sm text-muted-foreground">Watch-only</span>
           {' '}
           <AddressIdenticon address={address} size={24} />
-          <code className="min-w-0 flex-1 break-all text-sm">{address}</code>
+          <SplitAddress address={address} />
           <Button
             type="button"
             variant="secondary"
@@ -145,10 +166,12 @@ export function AssetDetailScreen() {
     xpubs,
     addresses,
     vaultAddresses,
+    vaultAccount,
     hydrating,
     uiState,
     errors,
     balances,
+    watchBalances,
     history,
     vaultState,
     refreshChain,
@@ -157,10 +180,62 @@ export function AssetDetailScreen() {
     setSelectedChain,
     customTokens,
     tokenBalances,
+    watchTokenBalances,
     refreshTokenBalances,
     removeCustomToken,
     devnetEnabled,
   } = useWallet();
+
+  // F5 (polish, D1): which wallet this detail shows. The list rows
+  // link with ?wallet= — vault rows plain, watch rows with
+  // ?wallet=watch:<address> — and the selector in the hero card
+  // switches it. Before this the detail always showed the vault's
+  // balance, even when the row that led here showed a watched
+  // 4,774 ETH. No param means the vault when one exists for this
+  // chain (the old behaviour for a direct navigation), else the
+  // watched wallet. The context serves one watched balance per chain
+  // (the first watched address — the same address the Assets list
+  // shows), so the selector offers one watch option per chain.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const vaultList = vaultAddresses?.[chainId] ?? [];
+  const hasVaultAddress = vaultList.length > 0;
+  const firstVaultAddress = vaultList[0];
+  const firstWatchAddress = addresses[chainId]?.[0]?.address;
+  const walletParam = searchParams.get('wallet');
+  const selectedWatchAddress =
+    walletParam !== null && walletParam.startsWith('watch:')
+      ? (firstWatchAddress !== undefined &&
+          firstWatchAddress.toLowerCase() === walletParam.slice('watch:'.length)
+          ? firstWatchAddress
+          : undefined)
+      : undefined;
+  // A ?wallet=watch: param naming an address this chain does not
+  // watch falls back to the vault (or the first watch, when there is
+  // no vault) — a stale link never shows a stranger's wallet.
+  const viewingWatch =
+    selectedWatchAddress !== undefined ||
+    (!hasVaultAddress && walletParam !== 'vault' && firstWatchAddress !== undefined);
+  const viewedWatchAddress = viewingWatch
+    ? (selectedWatchAddress ?? firstWatchAddress)
+    : undefined;
+  const viewedAddress = viewingWatch ? viewedWatchAddress : firstVaultAddress;
+  const viewedWalletValue = viewingWatch
+    ? `watch:${(viewedWatchAddress ?? '').toLowerCase()}`
+    : 'vault';
+  // The watched view's native history needs a direct fetch only when
+  // a vault exists — then the context's history is the vault's. With
+  // no vault the context history already IS the watched address's
+  // (refreshHistory prefers the vault address, else the watched one),
+  // so the watched view reads it like the vault view does. Same rule
+  // as the balance below.
+  const needsWatchHistory = viewingWatch && hasVaultAddress;
+  // The selector only appears when both wallets hold this chain and
+  // differ — one wallet needs no switching.
+  const showWalletSelector =
+    hasVaultAddress &&
+    firstWatchAddress !== undefined &&
+    firstWatchAddress.toLowerCase() !== (firstVaultAddress ?? '').toLowerCase();
+
   const [copyStatus, setCopyStatus] = useState('');
   const navigate = useNavigate();
   // Two-tap Remove (address-book pattern): the first tap arms the
@@ -196,21 +271,12 @@ export function AssetDetailScreen() {
   const isCustomToken =
     tokenRecord !== undefined && !isDefaultToken(tokenRecord);
 
-  // Watch-only display programme: the token route's history. The
-  // address is memoised on its stringified value (the context objects
-  // change identity on every provider update) so the fetch runs once
-  // per address, not once per render.
-  const tokenHistoryAddress = useMemo(
-    () =>
-      vaultAddresses?.[chainId]?.[0] ?? addresses[chainId]?.[0]?.address,
-    // The stringified address lists are the stable deps — the context
-    // objects change identity on every provider update.
-    [
-      chainId,
-      JSON.stringify(vaultAddresses?.[chainId] ?? []),
-      JSON.stringify(addresses[chainId] ?? []),
-    ],
-  );
+  // F5 (polish, D1): the token history follows the wallet being
+  // viewed — the vault address when the vault is viewed, the watched
+  // address when the watch is viewed. Before this it was always the
+  // vault address first, so a watched token's history showed the
+  // vault's transactions.
+  const tokenHistoryAddress = viewedAddress;
   // null = not a token route, or no address to look up; 'loading' =
   // the tokentx fetch is in flight; otherwise the adapter's answer.
   const [tokenHistory, setTokenHistory] = useState<
@@ -276,6 +342,70 @@ export function AssetDetailScreen() {
     };
   }, [tokenRecord, config, chainId, tokenHistoryAddress, devnetEnabled, tokenHistoryAttempt]);
 
+  // F5 (polish, D1): the watched wallet's native history, fetched
+  // directly for the viewed address — the context's history[chainId]
+  // is the vault's (refreshHistory prefers the vault address), so a
+  // watched view would otherwise show the vault's transactions under
+  // a watched balance. Same direct-fetch pattern as the token
+  // history above, with the same delayed retry on a failed fetch.
+  // null = not a watched native route, or no address to look up;
+  // 'loading' = the fetch is in flight; otherwise the adapter's
+  // answer.
+  const [watchHistory, setWatchHistory] = useState<
+    TrackerActivityResult | 'loading' | null
+  >(null);
+  const [watchHistoryAttempt, setWatchHistoryAttempt] = useState(0);
+  useEffect(() => {
+    if (isToken || config === undefined || !needsWatchHistory) {
+      setWatchHistory(null);
+      return;
+    }
+    if (viewedAddress === undefined) {
+      setWatchHistory(null);
+      return;
+    }
+    let cancelled = false;
+    setWatchHistory('loading');
+    void (async () => {
+      // Same lazy-adapter pattern as the token history: load the
+      // adapters first, then ask — a fresh navigation can mount and
+      // call the tracker before registration lands.
+      const [{ ensureAdapters, ensureDevnetAdapters }, { getRecentActivity }] =
+        await Promise.all([
+          import('../state/wallet-context'),
+          import('../wallet/tracker'),
+        ]);
+      if (cancelled) return;
+      await (devnetEnabled === true
+        ? ensureDevnetAdapters()
+        : ensureAdapters());
+      if (cancelled) return;
+      let result = await getRecentActivity(
+        chainId,
+        viewedAddress,
+        5,
+        { devnet: devnetEnabled === true },
+      );
+      // One delayed retry for a failed fetch — same as the token
+      // history above; 'unavailable' is a settled answer, not
+      // retried.
+      if (result.status === 'error' && !cancelled) {
+        await new Promise((resolve) => setTimeout(resolve, 6000));
+        if (cancelled) return;
+        result = await getRecentActivity(
+          chainId,
+          viewedAddress,
+          5,
+          { devnet: devnetEnabled === true },
+        );
+      }
+      if (!cancelled) setWatchHistory(result);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [isToken, config, chainId, needsWatchHistory, viewedAddress, devnetEnabled, watchHistoryAttempt]);
+
   // Per-unit price from the same live price feed as the dashboard
   // strip and the asset list. No price is ever invented: a
   // missing/expired/failed feed reads as such in the Details block.
@@ -308,6 +438,13 @@ export function AssetDetailScreen() {
     // Promise.resolve: the real refreshBalances always returns a promise,
     // but a mocked context may not — history must still run after balances.
     void Promise.resolve(refreshBalances()).finally(() => {
+      // F5 (polish, D1): this runs unconditionally — the watched
+      // view's history is the direct fetch, and the vault's history
+      // refreshes here in the background. It must NOT be gated on
+      // the viewed wallet: refreshChain (above) clears
+      // addresses[chain] while it re-derives, which would flip the
+      // viewed-wallet flag and re-run this effect in a loop (the
+      // ~25 s flicker the first verify probe caught).
       void refreshHistory();
     });
     if (tokenRecord !== undefined) {
@@ -336,9 +473,24 @@ export function AssetDetailScreen() {
   // Token routes show the token balance; native routes show the chain
   // balance. A missing token entry (before the first refresh) reads as
   // loading, never as a premature failure.
-  const balance = tokenRecord !== undefined
+  // F5 (polish, D1): the balance of the wallet being viewed. With a
+  // vault present the context's `balances` are the vault's and the
+  // watched balance lives in `watchBalances` (fetched alongside by
+  // refreshBalances); with no vault the main maps already ARE the
+  // watched value, so the viewed balance is the main map in that
+  // state. A context that does not serve the watch maps at all (an
+  // older test mock) falls back to the main maps.
+  const vaultBalance = tokenRecord !== undefined
     ? ((tokenBalances ?? {})[tokenKeyOf(tokenRecord)] ?? { status: 'loading' as const })
     : balances[chainId];
+  const watchBalance = tokenRecord !== undefined
+    ? (watchTokenBalances === undefined
+        ? vaultBalance
+        : (watchTokenBalances[tokenKeyOf(tokenRecord)] ?? { status: 'loading' as const }))
+    : (watchBalances === undefined
+        ? balances[chainId]
+        : (watchBalances[chainId] ?? { status: 'loading' as const }));
+  const balance = viewingWatch && hasVaultAddress ? watchBalance : vaultBalance;
   const chainHistory = history[chainId];
   const recentTxs = [...chainHistory.txs]
     .sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0))
@@ -348,17 +500,11 @@ export function AssetDetailScreen() {
   // derived addresses and the watch-only xpub's derived addresses. "Not
   // imported" only when BOTH are empty for the chain — the xpub record
   // alone is a watch-only detail, not the wallet-existence test.
-  const vaultList = vaultAddresses?.[chainId] ?? [];
-  const hasVaultAddress = vaultList.length > 0;
-  const firstVaultAddress = vaultList[0];
   const hasWallet = hasVaultAddress || (addresses[chainId]?.length ?? 0) > 0;
-  // Watch-only display programme: the chain's addresses are watched
-  // only (no vault address) — the section header and the sticky
-  // actions both say so instead of offering Send/Swap for a wallet
-  // that can never sign.
-  const hasWatchOnlyAddress =
-    !hasVaultAddress && (addresses[chainId]?.length ?? 0) > 0;
-  const watchOnlyOnly = vaultState === 'no-vault' && hasWallet;
+  // F5 (polish, D1): the viewed wallet is watch-only when the
+  // selector (or the link that led here) picked a watched address —
+  // or when there is no vault at all, as before.
+  const viewingWatchOnly = viewingWatch || (vaultState === 'no-vault' && hasWallet);
   // Lane G: with no vault and no address for this chain, a balance
   // that can never be fetched renders as zero — the same rule as the
   // asset rows. A locked vault also has no addresses in state, so the
@@ -398,7 +544,7 @@ export function AssetDetailScreen() {
   const networkLabel =
     devnetConfig !== undefined
       ? devnetConfig.devnetName
-      : `${config.displayName} mainnet`;
+      : mainnetLabel(config.displayName);
   const displaySubtitle =
     tokenRecord !== undefined
       ? `${tokenRecord.name} on ${config.displayName}`
@@ -422,6 +568,14 @@ export function AssetDetailScreen() {
     priceEntryForSource?.status === 'fresh'
       ? priceEntryForSource.quote.change24hPct
       : undefined;
+  // F5 (polish, L4): whether the 24 h figure above was carried over
+  // from an earlier CoinGecko fetch because the current quote came
+  // from a fallback feed without one — the detail marks it stale
+  // rather than dropping it.
+  const change24hStale =
+    priceEntryForSource?.status === 'fresh'
+      ? priceEntryForSource.quote.change24hStale === true
+      : false;
   // Lane 4 (UX-major, data): the chart's CoinGecko id — the native
   // asset's PRICE_IDS id, or the token's CoinGecko id when it has one.
   // No id means no chart data, and the chart says so honestly.
@@ -479,12 +633,11 @@ export function AssetDetailScreen() {
     return fiat.kind === 'fiat' ? fiat.text : undefined;
   })();
 
-  // Lane 2: the first address for this chain — vault first, then the
-  // watch-only derived address — for the Details card's Address row,
-  // so copying it does not need a scroll past history. The full
-  // derived-address list stays below, unchanged.
-  const firstAddress =
-    firstVaultAddress ?? addresses[chainId]?.[0]?.address;
+  // F5 (polish, D1): the first address of the wallet being viewed —
+  // for the Details card's Address row, so copying it does not need
+  // a scroll past history. (The vault-first rule it replaces lives in
+  // the viewed-address computation above.)
+  const firstAddress = viewedAddress;
 
   // Lane P2-C (F7/F8): the detail owns its actions — Send / Receive /
   // Swap for this asset, native or token. The links carry the asset
@@ -501,6 +654,15 @@ export function AssetDetailScreen() {
   const receiveHref = `/receive?chain=${chainId}${tokenQuery}`;
   const swapHref = `/swap?from=${chainId}${tokenQuery}`;
   const swapCovered = COMPARE_CHAINS.includes(chainId);
+  // F5 (polish, D5): nothing to send — the viewed balance is exactly
+  // zero. A dust balance is not disabled here: only the Send screen
+  // knows the gas, so only it can say whether a dust send is
+  // possible.
+  const sendZeroReason =
+    effectiveBalance.status === 'zero' ||
+    (effectiveBalance.status === 'available' && effectiveBalance.value === '0')
+      ? `Nothing to send — this wallet holds 0 ${displaySymbol}`
+      : undefined;
 
   async function copyAddress(address: string) {
     setCopyStatus('');
@@ -515,7 +677,17 @@ export function AssetDetailScreen() {
   function refreshAll() {
     void refreshChain(chainId);
     void Promise.resolve(refreshBalances()).finally(() => {
-      void refreshHistory();
+      // F5 (polish, D1): the viewed wallet's history refreshes — the
+      // watched view's direct fetch, not the vault's all-chain batch.
+      if (needsWatchHistory) {
+        if (isToken) {
+          setTokenHistoryAttempt((attempt) => attempt + 1);
+        } else {
+          setWatchHistoryAttempt((attempt) => attempt + 1);
+        }
+      } else {
+        void refreshHistory();
+      }
     });
     if (isToken) {
       void refreshTokenBalances();
@@ -581,6 +753,48 @@ export function AssetDetailScreen() {
             <p className="text-base text-ink">{displaySubtitle}</p>
           </div>
         </div>
+        {/* F5 (polish, D1): the wallet selector — same pattern as the
+            dashboard hero switcher (a plain select, visible "Wallet"
+            label). It only appears when both wallets hold this chain.
+            Switching updates ?wallet= in place, so the balance,
+            address, history and actions below all follow the wallet
+            being viewed. */}
+        {showWalletSelector ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor="detail-wallet" className="text-sm font-medium text-ink">
+              Wallet
+            </label>
+            <select
+              id="detail-wallet"
+              value={viewedWalletValue}
+              onChange={(event) => {
+                const next = event.target.value;
+                setSearchParams(
+                  next === 'vault' ? {} : { wallet: next },
+                  { replace: true },
+                );
+              }}
+              className="min-w-0 flex-1 rounded-flat-sm border border-ink bg-paper px-2 py-2 text-base text-ink"
+            >
+              <option value="vault">{`My wallet — Account ${(vaultAccount?.account ?? 0) + 1}`}</option>
+              {firstWatchAddress !== undefined ? (
+                <option value={`watch:${firstWatchAddress.toLowerCase()}`}>
+                  {`${shortenAddress(firstWatchAddress)} — Watch-only`}
+                </option>
+              ) : null}
+            </select>
+          </div>
+        ) : null}
+        {/* F5 (polish, D1): the watched view names itself, like the
+            dashboard hero's "Watching … — view-only, can't send."
+            banner — the detail's Send/Swap are disabled in this view,
+            and the banner says why before the user reaches them. */}
+        {viewingWatch && viewedWatchAddress !== undefined ? (
+          <p className="flex items-center gap-2 text-sm font-medium text-ink">
+            <BawaIcon name="eye" className="size-4 shrink-0" aria-hidden="true" />
+            <span>{`Watching ${shortenAddress(viewedWatchAddress)} — view-only, can't send.`}</span>
+          </p>
+        ) : null}
         {effectiveBalance.status === 'loading' ? (
           // UX-major Lane 2 (DESIGN-SYSTEM §1.7): loading is a skeleton
           // shaped like the hero number, never a spinner and never
@@ -660,6 +874,7 @@ export function AssetDetailScreen() {
             <span className={change24hPct > 0 ? 'text-success' : change24hPct < 0 ? 'text-error' : undefined}>
               {`24h ${formatChangePct(change24hPct)}`}
             </span>
+            {change24hStale ? ' · stale' : ''}
             {` · ${priceSource}`}
           </p>
         ) : null}
@@ -684,12 +899,18 @@ export function AssetDetailScreen() {
         are unchanged otherwise — layout only.
       */}
       <div className="sticky top-0 z-10 -mx-2 flex flex-wrap gap-3 rounded-flat-lg border border-ink bg-paper px-2 py-2">
-        {/* Watch-only display programme (audit F15): a watch-only
-            wallet can never sign, so Send and Swap are disabled here
-            with the reason — Receive stays, since receiving into a
-            watched address is the point of watching it. */}
-        {watchOnlyOnly ? (
+        {/* F5 (polish, D1/D5): Send and Swap are disabled for a
+            watched wallet — a watch-only wallet can never sign
+            (audit F15) — and Send is disabled when the viewed wallet
+            holds exactly 0 of this asset, with the reason. Receive
+            stays, since receiving into a watched address is the point
+            of watching it. */}
+        {viewingWatchOnly ? (
           <Button type="button" size="sm" disabled title="Unavailable for watch-only wallets">
+            Send
+          </Button>
+        ) : sendZeroReason !== undefined ? (
+          <Button type="button" size="sm" disabled title={sendZeroReason}>
             Send
           </Button>
         ) : (
@@ -716,7 +937,7 @@ export function AssetDetailScreen() {
             Receive
           </Link>
         </Button>
-        {watchOnlyOnly ? (
+        {viewingWatchOnly ? (
           <Button type="button" variant="secondary" size="sm" disabled title="Unavailable for watch-only wallets">
             Swap
           </Button>
@@ -945,12 +1166,71 @@ export function AssetDetailScreen() {
               {tokenHistory.status === 'error'
                 ? 'Could not load token transactions.'
                 : 'Token history is unavailable for this chain.'}
-              {` ${tokenHistory.reason}`}
+              {/* F5 (polish, D6): the raw reason ("HTTP 429") never
+                  reaches the user — the same humanReasonMessage the
+                  native history branch already uses, per the Lane G
+                  rule that no screen renders a raw reason. */}
+              {tokenHistory.reason
+                ? ` ${humanReasonMessage(tokenHistory.reason, 'history')}`
+                : ''}
             </p>
             <Button
               type="button"
               variant="secondary"
               onClick={() => setTokenHistoryAttempt((attempt) => attempt + 1)}
+            >
+              Retry
+            </Button>
+          </div>
+        )
+      ) : needsWatchHistory ? (
+        // F5 (polish, D1): the watched wallet's native history — the
+        // direct fetch above, for the viewed address. The context's
+        // history is the vault's and must not render under a watched
+        // balance. No "View all transactions" link here: /transactions
+        // shows the vault's history, not this wallet's.
+        watchHistory === null ? (
+          <p className="rounded-flat-lg border border-ink bg-paper p-4 text-sm text-muted-foreground">
+            No history for this wallet yet.
+          </p>
+        ) : watchHistory === 'loading' ? (
+          <Skeleton className="h-20 w-full" label="Loading transactions…" />
+        ) : watchHistory.status === 'ok' ? (
+          watchHistory.data.length === 0 ? (
+            <p className="rounded-flat-lg border border-ink bg-paper p-4 text-sm text-muted-foreground">
+              No transactions yet for this chain.
+            </p>
+          ) : (
+            <>
+              <ul className="space-y-3">
+                {watchHistory.data.map((tx) => (
+                  <TxRow key={tx.hash} tx={tx} chain={chainId} />
+                ))}
+              </ul>
+              {/* Partials fix (2026-11-28): name the history source
+                  under the list, as the token branch does above. */}
+              <p className="text-sm text-muted-foreground">
+                {`Source: ${watchHistory.source}`}
+                {watchHistory.source === 'routescan'
+                  ? ' — Powered by Routescan.io APIs'
+                  : ''}
+              </p>
+            </>
+          )
+        ) : (
+          <div className="space-y-2 rounded-flat-lg border border-ink bg-paper p-4">
+            <p className="text-base">
+              {watchHistory.status === 'error'
+                ? 'Could not load transactions.'
+                : 'Transaction history is unavailable for this chain.'}
+              {watchHistory.reason
+                ? ` ${humanReasonMessage(watchHistory.reason, 'history')}`
+                : ''}
+            </p>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setWatchHistoryAttempt((attempt) => attempt + 1)}
             >
               Retry
             </Button>
@@ -1008,23 +1288,37 @@ export function AssetDetailScreen() {
         <div className="space-y-6">
       <section aria-labelledby="derived-addresses-heading" className="space-y-3">
         <h2 id="derived-addresses-heading" className="font-semibold">
-          {/* Watch-only display programme (audit F8): the addresses
-              below are watched, not derived from a vault — the header
-              says so when no vault address exists for the chain. */}
+          {/* F5 (polish, D1): the header names the wallet being
+              viewed — "Watched address" for a watched view, never
+              the old "Index 0" jargon (see the row labels below). */}
           {chain === 'ton'
             ? 'Imported address'
-            : hasWatchOnlyAddress
+            : viewingWatch
               ? 'Watched address'
               : 'Derived addresses'}
         </h2>
         {hasWallet ? (
+          // F5 (polish, D1): the section lists the viewed wallet's
+          // addresses only — the vault's when the vault is viewed,
+          // the watched address when the watch is viewed. Before this
+          // it always listed both, so a watched view showed the
+          // vault's address above the watched one with no balance
+          // anywhere.
+          viewingWatch ? (
+            <ul className="space-y-3">
+              <DerivedAddressItems addresses={addresses[chainId]} copyAddress={copyAddress} />
+            </ul>
+          ) : (
           <ul className="space-y-3">
             {vaultList.map((address) => (
               <li key={`vault:${address}`} className="flex flex-wrap items-center gap-3 rounded-flat-lg border border-ink bg-paper p-3">
                 <span className="text-sm text-muted-foreground">Vault</span>
                 {' '}
                 <AddressIdenticon address={address} size={24} />
-                <code className="min-w-0 flex-1 break-all text-sm">{address}</code>
+                {/* F5 (polish, D4): same two-line split as the
+                    watch rows — a vault address wrapped mid-string
+                    the same way. */}
+                <SplitAddress address={address} />
                 <Button
                   type="button"
                   variant="secondary"
@@ -1035,8 +1329,8 @@ export function AssetDetailScreen() {
                 </Button>
               </li>
             ))}
-            <DerivedAddressItems addresses={addresses[chainId]} copyAddress={copyAddress} />
           </ul>
+          )
         ) : state === 'loading' ? (
           // P0-6: the addresses wait was a wordless bordered box. The
           // labelled Skeleton names it inside the box.
@@ -1076,9 +1370,14 @@ export function AssetDetailScreen() {
         <div className="px-4 pb-4">
           <dl className="space-y-4">
             <div>
-              <dt className="text-sm text-muted-foreground">{xpub ? (chain === 'ton' ? 'Imported TON address' : 'Imported xpub') : hasVaultAddress ? 'Vault address' : (chain === 'ton' ? 'Imported TON address' : 'Imported xpub')}</dt>
+              {/* F5 (polish, D1): the import source follows the viewed
+                  wallet — the watched xpub in a watched view, the
+                  vault address in the vault view. Showing the watch
+                  xpub under a vault view would name the wrong source
+                  for the vault's addresses. */}
+              <dt className="text-sm text-muted-foreground">{viewingWatch && xpub ? (chain === 'ton' ? 'Imported TON address' : 'Imported xpub') : hasVaultAddress ? 'Vault address' : (chain === 'ton' ? 'Imported TON address' : 'Imported xpub')}</dt>
               <dd className="break-all font-mono text-sm">
-                {xpub
+                {viewingWatch && xpub
                   ? `${xpub.slice(0, 12)}…${xpub.slice(-8)}`
                   : hasVaultAddress && firstVaultAddress !== undefined
                     ? `${firstVaultAddress.slice(0, 12)}…${firstVaultAddress.slice(-8)}`
