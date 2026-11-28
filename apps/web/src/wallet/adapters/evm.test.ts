@@ -6,7 +6,6 @@ import {
   parseBlockscoutV2TxList,
   type EvmAdapterConfig,
 } from './evm';
-import { BROADCAST_DISABLED_MESSAGE } from './types';
 
 const ADDRESS = '0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7';
 
@@ -164,6 +163,14 @@ describe('evm adapter — fee and tx inputs', () => {
       expect(result.data.feeBaseUnits).toBe((3000000000n * 21000n).toString());
       expect(result.data.unit).toBe('wei');
     }
+  });
+
+  it('errors when the gas price is zero, never quoting a 0 fee', async () => {
+    const adapter = createEvmAdapter(BSC, {
+      client: mockClient({ getGasPrice: vi.fn(async () => 0n) }),
+    });
+    const result = await adapter.estimateFee();
+    expect(result.status).toBe('error');
   });
 
   it('returns the nonce for tx inputs', async () => {
@@ -447,10 +454,101 @@ describe('evm adapter — token history', () => {
   });
 });
 
-describe('evm adapter — broadcast', () => {
-  it('always throws the broadcast-disabled message', async () => {
-    const adapter = createEvmAdapter(BSC, { client: mockClient() });
-    await expect(adapter.broadcast({})).rejects.toThrow(BROADCAST_DISABLED_MESSAGE);
+describe('evm adapter — broadcast (send-fix Lane D)', () => {
+  it('submits the signed raw transaction and returns the hash', async () => {
+    const sendRawTransaction = vi.fn(
+      async () =>
+        '0xabcdef0000000000000000000000000000000000000000000000000000000000' as `0x${string}`,
+    );
+    const adapter = createEvmAdapter(BSC, {
+      client: mockClient({ sendRawTransaction }),
+    });
+    const result = await adapter.broadcast('0x02f801');
+    expect(result).toEqual({
+      txHash:
+        '0xabcdef0000000000000000000000000000000000000000000000000000000000',
+      explorerUrl: null,
+    });
+    expect(sendRawTransaction).toHaveBeenCalledWith({
+      serializedTransaction: '0x02f801',
+    });
+  });
+
+  it('builds the explorer link when the chain has an explorer base', async () => {
+    const adapter = createEvmAdapter(
+      { ...BSC, historyExplorerBase: 'https://bscscan.com' },
+      {
+        client: mockClient({
+          sendRawTransaction: vi.fn(async () => '0xabc' as `0x${string}`),
+        }),
+      },
+    );
+    const result = await adapter.broadcast('0x02f801');
+    expect(result).toEqual({
+      txHash: '0xabc',
+      explorerUrl: 'https://bscscan.com/tx/0xabc',
+    });
+  });
+
+  it('rejects a payload that is not 0x hex without touching the network', async () => {
+    const sendRawTransaction = vi.fn(async () => '0xabc' as `0x${string}`);
+    const adapter = createEvmAdapter(BSC, {
+      client: mockClient({ sendRawTransaction }),
+    });
+    await expect(adapter.broadcast('not hex')).rejects.toThrow(
+      'Invalid signed transaction: expected 0x hex.',
+    );
+    await expect(adapter.broadcast({})).rejects.toThrow(
+      'Invalid signed transaction: expected 0x hex.',
+    );
+    expect(sendRawTransaction).not.toHaveBeenCalled();
+  });
+
+  it('fails over to the backup RPC when the primary is down', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.startsWith('https://bsc-primary.invalid')) {
+          throw new Error('Network error: primary RPC unreachable');
+        }
+        const body = JSON.parse(String(init?.body ?? '{}')) as {
+          id?: unknown;
+          method?: string;
+        };
+        const result =
+          body.method === 'eth_chainId'
+            ? '0x38'
+            : body.method === 'eth_sendRawTransaction'
+              ? '0xabc'
+              : '0x0';
+        return {
+          ok: true,
+          status: 200,
+          headers: new Headers({ 'Content-Type': 'application/json' }),
+          json: async () => ({ jsonrpc: '2.0', id: body.id ?? 1, result }),
+          text: async () =>
+            JSON.stringify({ jsonrpc: '2.0', id: body.id ?? 1, result }),
+        };
+      }),
+    );
+    const adapter = createEvmAdapter(BSC, {
+      rpcUrls: ['https://bsc-primary.invalid', 'https://bsc-backup.invalid'],
+    });
+    const result = await adapter.broadcast('0x02f801');
+    expect(result).toEqual({ txHash: '0xabc', explorerUrl: null });
+  });
+
+  it('throws a node rejection through', async () => {
+    const adapter = createEvmAdapter(BSC, {
+      client: mockClient({
+        sendRawTransaction: vi.fn(async () => {
+          throw new Error('insufficient funds for gas * price + value');
+        }),
+      }),
+    });
+    await expect(adapter.broadcast('0x02f801')).rejects.toThrow(
+      'insufficient funds for gas * price + value',
+    );
   });
 });
 
@@ -638,6 +736,44 @@ describe('evm adapter — history source labels (Lane B)', () => {
 
 // P2-A, M2: live fee data for the Slow / Standard / Fast tiers.
 describe('evm adapter — estimateFeeTiers', () => {
+  const OP: EvmAdapterConfig = {
+    chain: 'op',
+    networkId: 'eip155:10',
+    rpcUrl: 'https://optimism-rpc.publicnode.com',
+    evmChainId: 10,
+    chainName: 'OP Mainnet',
+    nativeSymbol: 'ETH',
+    source: 'publicnode',
+  };
+
+  const encodeUint256 = (value: bigint): string =>
+    '0x' + value.toString(16).padStart(64, '0');
+
+  // The GasPriceOracle read (viem estimateL1Fee -> readContract ->
+  // eth_call) answers with one 32-byte word. The token template's
+  // serialised tx is longer than the native template's, so the
+  // oracle calldata length tells the shapes apart: native ~266
+  // chars, token ~394 chars.
+  const mockOracleRequest = (nativeWei: bigint, tokenWei: bigint) =>
+    vi.fn(async (args: { params?: unknown[] }) => {
+      const params = args.params ?? [];
+      const first = params[0] as { data?: string } | undefined;
+      const data = first?.data ?? '';
+      return encodeUint256(data.length > 300 ? tokenWei : nativeWei);
+    });
+
+  const opClient = (overrides: Record<string, unknown> = {}) =>
+    mockClient({
+      getChainId: vi.fn(async () => 10),
+      chain: { id: 10 },
+      uid: 'op-test',
+      estimateFeesPerGas: vi.fn(async () => ({
+        maxFeePerGas: 1028660n,
+        maxPriorityFeePerGas: 1000000n,
+      })),
+      ...overrides,
+    });
+
   it('returns the live max fee and priority fee from estimateFeesPerGas', async () => {
     const adapter = createEvmAdapter(BSC, {
       client: mockClient({
@@ -653,6 +789,8 @@ describe('evm adapter — estimateFeeTiers', () => {
       expect(result.data.chain).toBe('bsc');
       expect(result.data.maxFeePerGasWei).toBe('50000000000');
       expect(result.data.maxPriorityFeePerGasWei).toBe('50000000');
+      expect(result.data.l1FeeNativeWei).toBeUndefined();
+      expect(result.data.l1FeeUnavailable).toBeUndefined();
     }
   });
 
@@ -685,6 +823,72 @@ describe('evm adapter — estimateFeeTiers', () => {
     });
     const result = await adapter.estimateFeeTiers?.();
     expect(result?.status).toBe('error');
+  });
+
+  it('errors when estimateFeesPerGas reports a zero max fee', async () => {
+    const adapter = createEvmAdapter(BSC, {
+      client: mockClient({
+        estimateFeesPerGas: vi.fn(async () => ({
+          maxFeePerGas: 0n,
+          maxPriorityFeePerGas: 0n,
+        })),
+      }),
+    });
+    const result = await adapter.estimateFeeTiers?.();
+    expect(result?.status).toBe('error');
+  });
+
+  it('errors when the gas-price fallback is also zero', async () => {
+    const adapter = createEvmAdapter(BSC, {
+      client: mockClient({
+        estimateFeesPerGas: vi.fn(async () => {
+          throw new Error('EIP-1559 fees are not supported');
+        }),
+        getGasPrice: vi.fn(async () => 0n),
+      }),
+    });
+    const result = await adapter.estimateFeeTiers?.();
+    expect(result?.status).toBe('error');
+  });
+
+  it('reads the L1 data fee from the GasPriceOracle on OP-stack chains', async () => {
+    // Live-shape values (OP GasPriceOracle, probed 2026-11-29):
+    // the native template answers 601,445,581 wei; the token
+    // template answers a different value here so the test proves
+    // the shapes are mapped to the right fields.
+    const adapter = createEvmAdapter(OP, {
+      client: opClient({
+        request: mockOracleRequest(601445581n, 700000000n),
+      }),
+    });
+    const result = await adapter.estimateFeeTiers?.();
+    expect(result?.status).toBe('ok');
+    if (result?.status === 'ok') {
+      expect(result.data.chain).toBe('op');
+      expect(result.data.maxFeePerGasWei).toBe('1028660');
+      expect(result.data.maxPriorityFeePerGasWei).toBe('1000000');
+      expect(result.data.l1FeeNativeWei).toBe('601445581');
+      expect(result.data.l1FeeTokenWei).toBe('700000000');
+      expect(result.data.l1FeeUnavailable).toBeUndefined();
+    }
+  });
+
+  it('still returns L2 tiers with l1FeeUnavailable when the oracle cannot be read', async () => {
+    const adapter = createEvmAdapter(OP, {
+      client: opClient({
+        request: vi.fn(async () => {
+          throw new Error('oracle down');
+        }),
+      }),
+    });
+    const result = await adapter.estimateFeeTiers?.();
+    expect(result?.status).toBe('ok');
+    if (result?.status === 'ok') {
+      expect(result.data.maxFeePerGasWei).toBe('1028660');
+      expect(result.data.l1FeeNativeWei).toBeUndefined();
+      expect(result.data.l1FeeTokenWei).toBeUndefined();
+      expect(result.data.l1FeeUnavailable).toBe(true);
+    }
   });
 });
 

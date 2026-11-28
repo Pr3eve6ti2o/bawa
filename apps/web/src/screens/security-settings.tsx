@@ -433,17 +433,21 @@ export function SecuritySettingsScreen() {
       <p className="mt-4 text-sm text-muted-foreground">
         Bawa Web Wallet · Version {APP_VERSION}
       </p>
-      {/* F3 (polish, I-01/I-05): the no-password warning is said once,
-          in the Set-a-password form above — not a third time here — and
-          the sending policy lives on the Send screen, where sending
-          happens (send.tsx, send-review.tsx), not in a Security footer.
-          What stays is the one short encryption fact, passworded
-          vaults only. */}
+      {/* F3 (polish, I-01/I-05) + send-fix merge-time fix (upstream
+          section 59): the no-password warning is said once, in the
+          Set-a-password form above - not repeated here - but the
+          sending sentence stays, corrected to the live semantics:
+          sending is on, signed offline, sent only on the Send now
+          tap. What stays is the one short encryption line,
+          passworded vaults only. */}
       {hasVault && vaultHasPassword && (
         <p className="mt-2 text-sm text-muted-foreground">
           Your phrase stays encrypted on this device. Keys never leave it.
+          Sending is on: transactions are signed offline and sent only when
+          you tap Send now.
         </p>
       )}
+
     </section>
   );
 }

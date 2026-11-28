@@ -192,6 +192,122 @@ describe('QrScanner upload fallback', () => {
   });
 });
 
+describe('QrScanner scan frame (Send-fix Lane A)', () => {
+  const originalMediaDevices = Object.getOwnPropertyDescriptor(
+    window.navigator,
+    'mediaDevices',
+  );
+  const originalPlay = HTMLVideoElement.prototype.play;
+
+  function stubCamera(getUserMedia: unknown): void {
+    Object.defineProperty(window.navigator, 'mediaDevices', {
+      value: { getUserMedia },
+      configurable: true,
+    });
+  }
+
+  function restoreCamera(): void {
+    if (originalMediaDevices === undefined) {
+      delete (window.navigator as { mediaDevices?: unknown }).mediaDevices;
+    } else {
+      Object.defineProperty(
+        window.navigator,
+        'mediaDevices',
+        originalMediaDevices,
+      );
+    }
+  }
+
+  function fakeStream(): MediaStream {
+    return { getTracks: () => [] } as unknown as MediaStream;
+  }
+
+  async function flush(): Promise<void> {
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+  }
+
+  async function waitForText(
+    container: HTMLDivElement,
+    text: string,
+  ): Promise<void> {
+    const start = Date.now();
+    while (Date.now() - start < 5000) {
+      if (container.textContent?.includes(text)) return;
+      await flush();
+    }
+    throw new Error('timed out waiting for text: ' + text);
+  }
+
+  beforeEach(() => {
+    vi.spyOn(HTMLVideoElement.prototype, 'play').mockResolvedValue(
+      undefined,
+    );
+  });
+
+  afterEach(() => {
+    restoreCamera();
+    HTMLVideoElement.prototype.play = originalPlay;
+  });
+
+  it('renders no video element when no camera exists — an unavailable panel instead', async () => {
+    const container = await mount(
+      <QrScanner onScan={() => undefined} onCancel={() => undefined} />,
+    );
+    await waitForText(container, 'Camera unavailable');
+    expect(container.querySelector('video')).toBeNull();
+    expect(
+      container.querySelector('[data-testid="qr-scanner-unavailable"]'),
+    ).not.toBeNull();
+    expect(container.textContent).toContain(
+      'Camera is not available in this browser.',
+    );
+    expect(
+      container.querySelector('input[type="file"]'),
+    ).not.toBeNull();
+    expect(container.textContent).toContain('Upload a QR image');
+  });
+
+  it('renders no video element when the camera is denied', async () => {
+    stubCamera(
+      vi.fn(async () => {
+        throw new DOMException('denied', 'NotAllowedError');
+      }),
+    );
+    const container = await mount(
+      <QrScanner onScan={() => undefined} onCancel={() => undefined} />,
+    );
+    await waitForText(container, 'Camera access was denied.');
+    expect(container.querySelector('video')).toBeNull();
+    expect(container.textContent).toContain('Camera unavailable');
+    expect(
+      container.querySelector('input[type="file"]'),
+    ).not.toBeNull();
+  });
+
+  it('renders a capped square scan frame with four corner marks when the camera starts', async () => {
+    stubCamera(vi.fn(async () => fakeStream()));
+    const container = await mount(
+      <QrScanner onScan={() => undefined} onCancel={() => undefined} />,
+    );
+    await waitForText(container, 'Point the camera at a QR code');
+    expect(container.querySelector('video')).not.toBeNull();
+    const frame = container.querySelector(
+      '[data-testid="qr-scan-frame"]',
+    ) as HTMLElement | null;
+    expect(frame).not.toBeNull();
+    expect(frame?.className).toContain('max-w-[280px]');
+    expect(frame?.className).toContain('aspect-square');
+    expect(
+      container.querySelectorAll('[data-testid="scan-corner"]').length,
+    ).toBe(4);
+    expect(
+      container.querySelector('[data-testid="qr-scanner-unavailable"]'),
+    ).toBeNull();
+  });
+});
+
 describe('QrScanner camera start (Lane 7)', () => {
   const originalMediaDevices = Object.getOwnPropertyDescriptor(
     window.navigator,

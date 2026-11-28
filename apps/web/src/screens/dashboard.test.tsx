@@ -375,20 +375,226 @@ describe('dashboard screen', () => {
       expect(mounted.div.textContent).toContain('Watched $1,774.93');
       // The switcher offers All wallets / the vault / the watched
       // wallet; switching to the watched wallet keeps the same total
-      // and shows the watching banner.
-      const switcher = mounted.div.querySelector<HTMLSelectElement>('#hero-wallet');
-      expect(switcher).not.toBeNull();
-      expect(switcher?.value).toBe('all');
-      await act(async () => {
-        const setter = Object.getOwnPropertyDescriptor(
-          window.HTMLSelectElement.prototype,
-          'value',
-        )?.set;
-        setter?.call(switcher, `watch:${EF_ADDRESS.toLowerCase()}`);
-        switcher?.dispatchEvent(new Event('change', { bubbles: true }));
-      });
+      // and shows the view-only banner (without repeating the
+      // address — the button and the address row already name it).
+      expect(heroButtonLabel(mounted)).toContain('All wallets');
+      await selectHeroWallet(mounted, 'Ethereum Foundation');
       expect(heroAmount(mounted)).toBe('$1,774.93');
-      expect(mounted.div.textContent).toContain('Watching');
+      expect(heroButtonLabel(mounted)).toContain('Ethereum Foundation');
+      expect(mounted.div.textContent).toContain('View-only wallet');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it("shows each watched wallet's own total when switched (hero-switcher fix, D1)", async () => {
+    // Lane 1 D1: with EF (1 ETH) and BTC (1 BTC) watched, selecting
+    // either wallet used to leave the figure at the combined
+    // aggregate — the switcher promised what it could not deliver.
+    // Each watched wallet now totals its own chains, so the figure
+    // follows the selection.
+    const EF_ADDRESS = '0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe';
+    const BTC_ADDRESS = '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa';
+    setWallet(
+      balancesFor({
+        btc: { status: 'zero', value: '0' },
+        eth: { status: 'zero', value: '0' },
+        trx: { status: 'zero', value: '0' },
+        ton: { status: 'zero', value: '0' },
+      }),
+      {
+        watchBalances: balancesFor({
+          btc: { status: 'available', value: '100000000' },
+          eth: { status: 'available', value: '1000000000000000000' },
+        }),
+        watchTokenBalances: {},
+        addresses: {
+          eth: [{ index: 0, address: EF_ADDRESS }],
+          btc: [{ index: 0, address: BTC_ADDRESS }],
+        },
+        xpubs: {
+          eth: {
+            chain: 'eth',
+            xpub: EF_ADDRESS,
+            label: 'Ethereum Foundation',
+            derivedCount: 1,
+          },
+          btc: {
+            chain: 'btc',
+            xpub: BTC_ADDRESS,
+            label: 'Satoshi',
+            derivedCount: 1,
+          },
+        },
+        vaultAddresses: {
+          eth: ['0x5Cdd0fBa789b1BCcaab1CC6cEdFe8D9742077E26'],
+        },
+        vaultAccount: { account: 0, index: 0 },
+      },
+    );
+    const mounted = await mountScreen();
+    try {
+      const start = Date.now();
+      while (Date.now() - start < 10_000) {
+        if (heroAmount(mounted) === '$64,457.93') break;
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        });
+      }
+      expect(heroAmount(mounted)).toBe('$64,457.93');
+      expect(mounted.div.textContent).toContain('Watched $64,457.93');
+      // The menu lists each wallet with its own total.
+      await act(async () => {
+        mounted.div.querySelector<HTMLButtonElement>('#hero-wallet')?.click();
+      });
+      const menuText = mounted.div.querySelector('#hero-wallet-menu')?.textContent ?? '';
+      expect(menuText).toContain('Ethereum Foundation');
+      expect(menuText).toContain('$1,774.93');
+      expect(menuText).toContain('Satoshi');
+      expect(menuText).toContain('$62,683.00');
+      await act(async () => {
+        // Close the menu again before selecting via the helper.
+        mounted.div.querySelector<HTMLButtonElement>('#hero-wallet')?.click();
+      });
+      await selectHeroWallet(mounted, 'Ethereum Foundation');
+      await waitForHeroAmount(mounted, '$1,774.93');
+      expect(heroAmount(mounted)).toBe('$1,774.93');
+      await selectHeroWallet(mounted, 'Satoshi');
+      await waitForHeroAmount(mounted, '$62,683.00');
+      expect(heroAmount(mounted)).toBe('$62,683.00');
+      await selectHeroWallet(mounted, 'All wallets');
+      await waitForHeroAmount(mounted, '$64,457.93');
+      expect(heroAmount(mounted)).toBe('$64,457.93');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows a loading skeleton, never Unavailable, before the first settle (hero-switcher fix, D8)', async () => {
+    setWallet(balancesFor({ btc: { status: 'loading' } }));
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.querySelector('[aria-label="Loading balances"]')).not.toBeNull();
+      expect(mounted.div.querySelector('.text-display-lg')).toBeNull();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows no single-wallet address or banner on All wallets with two watched wallets and no vault (hero-switcher fix, D5)', async () => {
+    // Lane 1 D5: All wallets used to show the chain-order-first
+    // wallet's address and a "Watching <that>" banner while the
+    // figure was both wallets. The aggregate view now shows no
+    // single wallet's address at all.
+    const EF_ADDRESS = '0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe';
+    const BTC_ADDRESS = '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa';
+    setWallet(
+      balancesFor({
+        btc: { status: 'available', value: '100000000' },
+        eth: { status: 'available', value: '1000000000000000000' },
+        trx: { status: 'zero', value: '0' },
+        ton: { status: 'zero', value: '0' },
+      }),
+      {
+        vaultState: 'no-vault',
+        watchTokenBalances: {},
+        addresses: {
+          eth: [{ index: 0, address: EF_ADDRESS }],
+          btc: [{ index: 0, address: BTC_ADDRESS }],
+        },
+        xpubs: {
+          eth: {
+            chain: 'eth',
+            xpub: EF_ADDRESS,
+            label: 'Ethereum Foundation',
+            derivedCount: 1,
+          },
+          btc: {
+            chain: 'btc',
+            xpub: BTC_ADDRESS,
+            label: 'Satoshi',
+            derivedCount: 1,
+          },
+        },
+      },
+    );
+    const mounted = await mountScreen();
+    try {
+      const start = Date.now();
+      while (Date.now() - start < 10_000) {
+        if (heroAmount(mounted) === '$64,457.93') break;
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        });
+      }
+      expect(heroAmount(mounted)).toBe('$64,457.93');
+      const header = [...mounted.div.querySelectorAll('p')].find(
+        (candidate) => candidate.textContent === 'Portfolio balance',
+      );
+      const card = header?.closest('div[class*="rounded"]');
+      expect(card).not.toBeUndefined();
+      const cardText = card?.textContent ?? '';
+      expect(cardText).not.toContain('View-only wallet');
+      expect(cardText).not.toContain('0xde0B');
+      expect(cardText).not.toContain('1A1zP1');
+      // Selecting one watched wallet shows its address exactly once
+      // (the address row) — the banner no longer repeats it.
+      await selectHeroWallet(mounted, 'Ethereum Foundation');
+      await waitForHeroAmount(mounted, '$1,774.93');
+      expect(heroAmount(mounted)).toBe('$1,774.93');
+      const cardTextAfter = header?.closest('div[class*="rounded"]')?.textContent ?? '';
+      expect(cardTextAfter).toContain('View-only wallet');
+      expect((cardTextAfter.match(/0xde0B…7BAe/g) ?? []).length).toBe(1);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows the Balances updated stamp on a settled $0.00 vault view (hero-switcher fix, D9)', async () => {
+    // Lane 1 D9: the $0.00 view never got a freshness stamp, so it
+    // looked stuck with Refreshing… pills and no finish time. The
+    // stamps now show for every settled hero, including $0.00.
+    setWallet(
+      balancesFor({
+        btc: { status: 'zero', value: '0' },
+        eth: { status: 'zero', value: '0' },
+        trx: { status: 'zero', value: '0' },
+        ton: { status: 'zero', value: '0' },
+      }),
+      {
+        balancesUpdatedAtMs: Date.now(),
+      },
+    );
+    const mounted = await mountScreen();
+    try {
+      expect(heroAmount(mounted)).toBe('$0.00');
+      expect(mounted.div.textContent).toContain('Balances updated');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('always shows the wallet name in the hero, even with one wallet (hero-switcher fix)', async () => {
+    // Lane 2: Phantom / Trust / OKX always show the wallet name —
+    // Bawa hid the switcher entirely with one wallet, so a
+    // single-wallet user saw no wallet identity in the hero.
+    setWallet(
+      balancesFor({
+        btc: { status: 'zero', value: '0' },
+        eth: { status: 'zero', value: '0' },
+        trx: { status: 'zero', value: '0' },
+        ton: { status: 'zero', value: '0' },
+      }),
+      {
+        vaultAddresses: {
+          eth: ['0x5Cdd0fBa789b1BCcaab1CC6cEdFe8D9742077E26'],
+        },
+        vaultAccount: { account: 0, index: 0 },
+      },
+    );
+    const mounted = await mountScreen();
+    try {
+      expect(heroButtonLabel(mounted)).toContain('My wallet — Account 1');
     } finally {
       await mounted.cleanup();
     }
@@ -671,6 +877,49 @@ describe('dashboard screen', () => {
     return mounted.div.querySelector('.text-display-lg')?.textContent ?? null;
   }
 
+  // Hero-switcher fix: the switcher is a borderless button opening a
+  // menu, not a native select — open it, then click the menu item
+  // whose label matches.
+  async function selectHeroWallet(mounted: { div: HTMLDivElement }, label: string): Promise<void> {
+    const button = mounted.div.querySelector<HTMLButtonElement>('#hero-wallet');
+    expect(button).not.toBeNull();
+    await act(async () => {
+      button?.click();
+    });
+    const item = [...mounted.div.querySelectorAll('#hero-wallet-menu button')].find(
+      (candidate) => candidate.textContent?.includes(label),
+    ) as HTMLButtonElement | undefined;
+    expect(item).not.toBeUndefined();
+    await act(async () => {
+      item?.click();
+    });
+  }
+
+  function heroButtonLabel(mounted: { div: HTMLDivElement }): string | null {
+    return mounted.div.querySelector<HTMLButtonElement>('#hero-wallet')?.textContent ?? null;
+  }
+
+  // Hero-switcher fix (D4): the Partial state is a badge under the
+  // figure now, never a " (Partial)" suffix inside the number.
+  function hasPartialBadge(mounted: { div: HTMLDivElement }): boolean {
+    return [...mounted.div.querySelectorAll('[data-slot="badge"]')].some(
+      (badge) => badge.textContent === 'Partial',
+    );
+  }
+
+  // The hero figure counts to its value (NumberTicker), so a test
+  // asserting a settled figure waits for it instead of reading a
+  // mid-count value.
+  async function waitForHeroAmount(mounted: { div: HTMLDivElement }, expected: string): Promise<void> {
+    const start = Date.now();
+    while (Date.now() - start < 10_000) {
+      if (heroAmount(mounted) === expected) return;
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+    }
+  }
+
   it('shows the live portfolio total with source and freshness after refreshing prices', async () => {
     setWallet(
       balancesFor({
@@ -723,7 +972,9 @@ describe('dashboard screen', () => {
     const mounted = await mountScreen();
     try {
       await clickRefreshPrices(mounted);
-      expect(mounted.div.textContent).toContain('$62,683.00 (Partial)');
+      await waitForHeroAmount(mounted, '$62,683.00');
+      expect(heroAmount(mounted)).toBe('$62,683.00');
+      expect(hasPartialBadge(mounted)).toBe(true);
       expect(mounted.div.textContent).toContain('Partial total');
       // Bug-hunt v2 (C2): the disclosure survives the shortening —
       // a failed balance counts as 0, so the total may understate.
@@ -859,7 +1110,9 @@ describe('dashboard screen', () => {
     const mounted = await mountScreen();
     try {
       await clickRefreshPrices(mounted);
-      expect(mounted.div.textContent).toContain('$62,683.00 (Partial)');
+      await waitForHeroAmount(mounted, '$62,683.00');
+      expect(heroAmount(mounted)).toBe('$62,683.00');
+      expect(hasPartialBadge(mounted)).toBe(true);
       expect(mounted.div.textContent).toContain('Partial total');
       expect(mounted.div.textContent).toContain('Powered by CoinGecko');
     } finally {
@@ -1049,7 +1302,9 @@ describe('dashboard screen', () => {
     try {
       await clickRefreshPrices(mounted);
       expect(mounted.div.textContent).toContain('Price unavailable');
-      expect(mounted.div.textContent).toContain('$62,683.00 (Partial)');
+      await waitForHeroAmount(mounted, '$62,683.00');
+      expect(heroAmount(mounted)).toBe('$62,683.00');
+      expect(hasPartialBadge(mounted)).toBe(true);
     } finally {
       vi.unstubAllGlobals();
       await mounted.cleanup();

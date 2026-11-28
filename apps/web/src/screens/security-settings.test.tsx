@@ -190,6 +190,10 @@ describe('security settings screen', () => {
       expect(text).toContain('Your phrase stays encrypted on this device');
       expect(text).not.toContain('Sending is off until approved');
       expect(text).not.toContain('Offline signing only');
+      expect(text).toContain('Sending is on');
+      expect(text).toContain('signed offline');
+      expect(text).toContain('sent only when you tap Send now');
+
     } finally {
       await mounted.cleanup();
     }
@@ -645,7 +649,8 @@ describe('security settings screen', () => {
     // (auto-lock row, set-password form, footer) and the footer also
     // repeated it alongside the sending policy. Now it appears exactly
     // once — in the form that fixes it — and the footer carries no
-    // repeat and no sending line.
+    // repeat of the warning. (Its passworded line keeps the send-fix
+    // 'Sending is on' sentence, corrected to the live semantics.)
     setWallet('unlocked', { vaultHasPassword: false });
     const mounted = await mountScreen();
     try {

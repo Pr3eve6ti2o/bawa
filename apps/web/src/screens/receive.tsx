@@ -50,7 +50,7 @@ import {
   readLastUsedChain,
   RECEIVE_RECENT_CHAINS_KEY,
 } from './chain-search-select';
-import { QrCard, qrCardSubtitle, qrCardTitle, qrCardTokenLabel, qrCardTokenSubline } from './qr-card';
+import { QrCard, QrCardPageFooter, QrCardPageHeader, qrCardSubtitle, qrCardTitle, qrCardTokenLabel, qrCardTokenSubline } from './qr-card';
 import { ChainLogo, TokenLogo, chainLogoFor, qrCardHeaderLogoFor, tokenLogoFor } from './token-logo';
 import { TokenPickerRow } from './token-picker-row';
 import { Alert, AlertDescription } from '../ui/components/alert';
@@ -1342,6 +1342,25 @@ export function ReceiveScreen() {
             {/* The QR card (UI/UX Round 2, item 1): QR, amount,
                 address, token + chain with both logos — the same
                 card the Share and Download buttons send out. */}
+            {/* QR-colour deep re-fix, Lane B (2026-11-29): Dark Teal
+                is the only template whose header, title, subtitle,
+                footer and link live on the page instead of inside
+                the card (the PNG export's composition) — the header
+                sits here, above the card, and the footer below it,
+                so the card itself fits on one phone screen. Every
+                other template keeps its header and footer in-card. */}
+            {cardTemplate === 'a' && (
+              <QrCardPageHeader
+                token={effectiveToken}
+                chain={chain}
+                networkDisplayName={
+                  devnetEnabled
+                    ? (devnetChainConfigOrUndefined(chain)?.devnetName ??
+                      config.displayName)
+                    : undefined
+                }
+              />
+            )}
             <div id="receive-qr" ref={qrRef} className="w-full max-w-md">
               <QrCard
                 qrValue={mainQr}
@@ -1359,6 +1378,7 @@ export function ReceiveScreen() {
                 template={cardTemplate}
               />
             </div>
+            {cardTemplate === 'a' && <QrCardPageFooter />}
             {/* Lane 4 (redesign): the amount sits directly under the card —
                 it is displayed on the card and encoded in its QR, so its
                 control belongs beside the card, not a screen below the
@@ -1551,6 +1571,24 @@ export function ReceiveScreen() {
               </div>
             )}
           </div>
+        ) : vaultState === 'locked' ? (
+          <div className="space-y-2">
+            {/* QR-colour deep re-fix (D6, Lane E diagnosis, 2026-11-29):
+                a locked vault HAS an address — it is hidden by design
+                (a locked boot never rehydrates persisted addresses,
+                and the lock screen says so) — so the locked empty
+                state must offer Unlock, not Import. Mirrors the Buy
+                panel's locked variant (buyUnavailableState) and the
+                dashboard. This branch only runs when address is
+                undefined, so watch-only Receive while locked (address
+                from the watched entry) still shows its card. Do NOT
+                rehydrate addresses here; that would reverse the
+                locked posture. */}
+            <p className="text-foreground">Unlock your wallet to see your receiving address.</p>
+            <Button asChild variant="primary" size="md">
+              <Link to="/lock">Unlock</Link>
+            </Button>
+          </div>
         ) : (
           <div className="space-y-2">
             <p className="text-foreground">No address for this chain.</p>
@@ -1565,7 +1603,7 @@ export function ReceiveScreen() {
           details step, where the address it names is shown. P1 (Lane
           S4, item 11): it sits below the card now, so the QR is first
           and its Copy sits above the fold. */}
-      <p className="font-display text-xl text-ink">This is your address — share the drawing, keep the keys.</p>
+      <p className="font-display text-xl text-ink">This is your address — share the card, keep the keys.</p>
       {isWatchOnly && (
         <Alert>
           <AlertDescription>

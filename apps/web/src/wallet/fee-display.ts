@@ -85,6 +85,16 @@ export function buildFeeBreakdown(input: {
           value: `${formatGwei(input.tier.maxPriorityFeePerGasWei, 9)} Gwei`,
         });
       }
+      // Send-fix merge (2026-11-29): when the L1 data fee could not be
+      // estimated, the total does not include it — say so, rather than
+      // letting the total read as complete. (Lane C exposes
+      // l1FeeUnavailable on FeeTier for exactly this.)
+      if (input.tier.l1FeeUnavailable === true) {
+        rows.push({
+          label: 'L1 data fee',
+          value: 'Not included — could not be estimated',
+        });
+      }
     } else {
       const fee = BigInt(input.feeBaseUnits);
       if (fee % gasLimit === 0n) {

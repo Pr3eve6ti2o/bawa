@@ -21,16 +21,17 @@
 import {
   createPublicClient,
   defineChain,
+  encodeFunctionData,
   getAddress,
   http,
   isAddress,
   type PublicClient,
 } from 'viem';
+import { estimateL1Fee } from 'viem/op-stack';
 import { isRecord } from '../guards';
 import type { ChainId } from '../../engine/boundary';
 import {
   assertNetworkId,
-  createDisabledBroadcast,
   endpointHost,
   httpFetchTransport,
   resolveEndpoints,
@@ -47,6 +48,97 @@ import {
   type TxInput,
 } from './types';
 import { withRetry } from '../retry';
+
+// OP-stack L2s (2026-11-29): on these chains the L2 gas price is
+// only part of the fee — the L1 data fee is charged on top, via the
+// GasPriceOracle predeploy at 0x4200...000F (viem's op-stack
+// estimateL1Fee reads its getL1Fee). Every chain below answered
+// getL1Fee live on 2026-11-29 with a real value for a native
+// transfer (OP 6.0e8 wei, Base 4.3e8, opBNB 5.5e9, Zora 7.3e9, Mode
+// 7.4e9, Soneium 1.0e9, Boba 3.7e10, Ink 4.9e8, World Chain 8.3e8,
+// Unichain 3.4e8, Manta 1.9e9 wei — on Boba the L1 fee is 174% of
+// the L2 fee, on OP 2.8%). A chain joins this list only with a live
+// probe: chains NOT listed either have no L1 data fee (Ethereum,
+// Polygon, BSC, Avalanche...) or bake it into the gas price
+// (zkSync, Linea, Scroll, Mantle...). Arbitrum was probed live too
+// (NodeInterface precompile): its L1 component is ~1.3e8 wei, 0.03%
+// of its L2 fee — negligible, so no separate estimate there.
+const OP_STACK_CHAIN_IDS: ReadonlySet<number> = new Set([
+  10, 8453, 204, 7777777, 34443, 1868, 288, 57073, 480, 130, 169,
+]);
+
+/** GasPriceOracle predeploy, the same address on every OP-stack chain. */
+const GAS_PRICE_ORACLE_ADDRESS =
+  '0x420000000000000000000000000000000000000F' as const;
+
+/**
+ * Representative 20-byte address for the L1-fee template
+ * transactions below. Only its length feeds the oracle (getL1Fee
+ * prices the serialised bytes); the address itself is never sent
+ * anywhere, and no real recipient or amount is known yet at
+ * estimate time.
+ */
+const L1_FEE_TEMPLATE_ADDRESS =
+  '0x000000000000000000000000000000000000dEaD' as const;
+
+const ERC20_TRANSFER_ABI = [
+  {
+    name: 'transfer',
+    type: 'function',
+    stateMutability: 'nonpayable',
+    inputs: [
+      { name: 'to', type: 'address' },
+      { name: 'amount', type: 'uint256' },
+    ],
+    outputs: [{ name: '', type: 'bool' }],
+  },
+] as const;
+
+/**
+ * The L1 data fee for the two shapes the wallet sends, from the
+ * chain's GasPriceOracle: a native transfer (empty calldata, a
+ * representative 0.001 ETH value) and an ERC-20 transfer (68-byte
+ * transfer calldata for 1,000,000 base units to a representative
+ * address, 0 native value). viem's estimateL1Fee serialises each
+ * template and calls the oracle's getL1Fee — the same call any
+ * OP-stack wallet makes. Read-only eth_calls; nothing is signed
+ * or broadcast.
+ */
+async function estimateL1Fees(
+  client: PublicClient,
+  maxFeePerGas: bigint,
+  maxPriorityFeePerGas: bigint,
+): Promise<{ native: string; token: string }> {
+  const [native, token] = await Promise.all([
+    estimateL1Fee(client, {
+      account: L1_FEE_TEMPLATE_ADDRESS,
+      // viem's op-stack types require the chain key; undefined keeps
+      // the client's own chain (the adapter's defineChain chain).
+      chain: undefined,
+      to: L1_FEE_TEMPLATE_ADDRESS,
+      value: 1000000000000000n,
+      data: '0x',
+      maxFeePerGas,
+      maxPriorityFeePerGas,
+      gasPriceOracleAddress: GAS_PRICE_ORACLE_ADDRESS,
+    }),
+    estimateL1Fee(client, {
+      account: L1_FEE_TEMPLATE_ADDRESS,
+      chain: undefined,
+      to: L1_FEE_TEMPLATE_ADDRESS,
+      value: 0n,
+      data: encodeFunctionData({
+        abi: ERC20_TRANSFER_ABI,
+        functionName: 'transfer',
+        args: [L1_FEE_TEMPLATE_ADDRESS, 1000000n],
+      }),
+      maxFeePerGas,
+      maxPriorityFeePerGas,
+      gasPriceOracleAddress: GAS_PRICE_ORACLE_ADDRESS,
+    }),
+  ]);
+  return { native: native.toString(), token: token.toString() };
+}
 
 export interface EvmAdapterConfig {
   chain: ChainId;
@@ -731,8 +823,20 @@ export function createEvmAdapter(
 
   const estimateFee = async (): Promise<AdapterResult<FeeEstimate>> => {
     try {
-      const { value: gasPrice, source } = await runOnHealthyClient((client) =>
-        client.getGasPrice(),
+      const { value: gasPrice, source } = await runOnHealthyClient(
+        async (client) => {
+          const gasPrice = await client.getGasPrice();
+          // A zero gas price is never a fee: it would never confirm,
+          // and it means the read failed or the RPC lied. Fail this
+          // endpoint so the next one is tried; if every endpoint
+          // reports zero, the estimate is unavailable, never 0.
+          if (gasPrice === 0n) {
+            throw new Error(
+              'Gas price is zero: the network reported a 0 gas price.',
+            );
+          }
+          return gasPrice;
+        },
       );
       return {
         status: 'ok',
@@ -759,35 +863,66 @@ export function createEvmAdapter(
   // fee uses. A chain without EIP-1559 fees throws there, so fall
   // back to the gas price as the max fee with a zero priority fee —
   // the tier still varies a real number, and the priority row is
-  // omitted downstream rather than shown as a fake 0. Both reads
-  // failing means the tiers are unavailable, never guessed.
+  // omitted downstream rather than shown as a fake 0. A zero max fee
+  // from either read is rejected (a 0 Gwei fee would never confirm):
+  // the endpoint is retried, and if every endpoint reports zero the
+  // tiers are unavailable, never zero. On OP-stack chains the L1
+  // data fee is read from the GasPriceOracle on the same healthy
+  // client and added to the tier totals downstream (fee-tiers.ts);
+  // when the oracle cannot be read on any endpoint the tiers still
+  // return with l1FeeUnavailable set, so the UI can say the L1 fee
+  // is not included instead of implying the L2-only total is the
+  // whole fee. Both reads failing means the tiers are unavailable,
+  // never guessed.
   const estimateFeeTiers = async (): Promise<
     AdapterResult<FeeTierData>
   > => {
     try {
       const { value, source } = await runOnHealthyClient(async (client) => {
+        let fees: {
+          maxFeePerGas: bigint;
+          maxPriorityFeePerGas: bigint;
+        };
         try {
-          const fees = await client.estimateFeesPerGas();
-          return {
-            maxFeePerGasWei: fees.maxFeePerGas.toString(),
-            maxPriorityFeePerGasWei: fees.maxPriorityFeePerGas.toString(),
-          };
+          fees = await client.estimateFeesPerGas();
         } catch {
           const gasPrice = await client.getGasPrice();
-          return {
-            maxFeePerGasWei: gasPrice.toString(),
-            maxPriorityFeePerGasWei: '0',
-          };
+          fees = { maxFeePerGas: gasPrice, maxPriorityFeePerGas: 0n };
         }
+        if (fees.maxFeePerGas === 0n) {
+          throw new Error(
+            'Max fee per gas is zero: the network reported a 0 gas price.',
+          );
+        }
+        return {
+          maxFeePerGasWei: fees.maxFeePerGas.toString(),
+          maxPriorityFeePerGasWei: fees.maxPriorityFeePerGas.toString(),
+        };
       });
+      const data: FeeTierData = {
+        chain: config.chain,
+        networkId,
+        maxFeePerGasWei: value.maxFeePerGasWei,
+        maxPriorityFeePerGasWei: value.maxPriorityFeePerGasWei,
+      };
+      if (OP_STACK_CHAIN_IDS.has(evmChainId)) {
+        try {
+          const { value: l1 } = await runOnHealthyClient((client) =>
+            estimateL1Fees(
+              client,
+              BigInt(value.maxFeePerGasWei),
+              BigInt(value.maxPriorityFeePerGasWei),
+            ),
+          );
+          data.l1FeeNativeWei = l1.native;
+          data.l1FeeTokenWei = l1.token;
+        } catch {
+          data.l1FeeUnavailable = true;
+        }
+      }
       return {
         status: 'ok',
-        data: {
-          chain: config.chain,
-          networkId,
-          maxFeePerGasWei: value.maxFeePerGasWei,
-          maxPriorityFeePerGasWei: value.maxPriorityFeePerGasWei,
-        },
+        data,
         source,
         fetchedAt: Date.now(),
       };
@@ -824,9 +959,39 @@ export function createEvmAdapter(
     }
   };
 
-  // Mainnet: always throws. Devnet: the injected devnet broadcast.
+  // Mainnet broadcast (owner order 2026-11-29, send-fix Lane D):
+  // submits the signed raw transaction through the adapter's own
+  // failover clients — runOnHealthyClient checks chain identity per
+  // endpoint before the submit, and the endpoint loop is the failover
+  // (a dead primary falls through to the backup). An injected
+  // override (devnet Sepolia, tests) still wins. Nothing is retried
+  // here beyond that loop: one submit per endpoint. A resubmit of
+  // the identical signed payload cannot double-spend — same nonce,
+  // same hash — so an endpoint that accepted the transaction but lost
+  // the acknowledgement is safe to follow with the next endpoint.
   const broadcast: ChainAdapter['broadcast'] =
-    overrides.broadcast ?? createDisabledBroadcast();
+    overrides.broadcast ??
+    (async (signedTx: unknown): Promise<BroadcastResult> => {
+      if (
+        typeof signedTx !== 'string' ||
+        !/^0x[0-9a-fA-F]+$/.test(signedTx) ||
+        signedTx.length % 2 !== 0
+      ) {
+        throw new Error('Invalid signed transaction: expected 0x hex.');
+      }
+      const { value: txHash } = await runOnHealthyClient((client) =>
+        client.sendRawTransaction({
+          serializedTransaction: signedTx as `0x${string}`,
+        }),
+      );
+      return {
+        txHash,
+        explorerUrl:
+          historyExplorerBase !== undefined
+            ? `${historyExplorerBase}/tx/${txHash}`
+            : null,
+      };
+    });
 
   return {
     chain: config.chain,

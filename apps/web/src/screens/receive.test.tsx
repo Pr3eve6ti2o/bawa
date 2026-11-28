@@ -436,6 +436,63 @@ describe('receive screen', () => {
     }
   });
 
+  // QR-colour deep re-fix (D6, Lane E diagnosis, 2026-11-29): a
+  // locked vault HAS an address — it is hidden by design — so the
+  // details step must offer Unlock, not "Import a wallet". The
+  // no-vault case keeps Import; a locked vault with a watched
+  // address still shows its card (watch-only stays usable locked).
+  it('offers Unlock, not Import, on the details step when the vault is locked', async () => {
+    setWallet({
+      vaultState: 'locked',
+      vaultAddresses: { btc: [], eth: [], trx: [], ton: [] },
+      addresses: { btc: [], eth: [], trx: [], ton: [] },
+    });
+    const mounted = await mountScreen();
+    try {
+      await reachDetails(mounted.div);
+      expect(mounted.div.textContent).toContain('Unlock your wallet to see your receiving address.');
+      expect(mounted.div.querySelector('a[href="/lock"]')).not.toBeNull();
+      expect(mounted.div.textContent).not.toContain('No address for this chain.');
+      expect(mounted.div.querySelector('a[href="/import-wallet"]')).toBeNull();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('still offers Import a wallet when there is no vault at all', async () => {
+    setWallet({
+      vaultState: 'no-vault',
+      vaultAddresses: { btc: [], eth: [], trx: [], ton: [] },
+      addresses: { btc: [], eth: [], trx: [], ton: [] },
+    });
+    const mounted = await mountScreen();
+    try {
+      await reachDetails(mounted.div);
+      expect(mounted.div.textContent).toContain('No address for this chain.');
+      expect(mounted.div.querySelector('a[href="/import-wallet"]')).not.toBeNull();
+      expect(mounted.div.querySelector('a[href="/lock"]')).toBeNull();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('still shows the watch-only card while the vault is locked', async () => {
+    setWallet({
+      vaultState: 'locked',
+      vaultAddresses: { btc: [], eth: [], trx: [], ton: [] },
+    });
+    const mounted = await mountScreen();
+    try {
+      await reachDetails(mounted.div);
+      expect(mounted.div.querySelector('[data-testid="qr-card"]')).not.toBeNull();
+      expect(mounted.div.textContent).toContain('Watch-only: can receive');
+      expect(mounted.div.textContent).not.toContain('Unlock your wallet to see your receiving address.');
+      expect(mounted.div.textContent).not.toContain('No address for this chain.');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   // Lane B (providers Phase 2): the Buy provider picker.
   // Lane X (Lane D #70): the panel is one select bar now — the seven
   // providers are the select's options in rank order, and each
@@ -2075,6 +2132,77 @@ describe('receive screen — card style picker (QR-cards programme, Lane E; Lane
         buttons[6]?.click();
       });
       expect(card()?.getAttribute('data-template')).toBe('d');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('puts Dark Teal header, title, subtitle, footer and link on the page, not in the card', async () => {
+    // QR-colour deep re-fix, Lane B (D1): Dark Teal is the only
+    // template whose header/title/subtitle/footer/link live on the
+    // Receive page — the card is only the QR tile, the amount, the
+    // hairline, the band and the brand row.
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      await reachDetails(mounted.div);
+      const group = mounted.div.querySelector('[aria-label="Card style"]');
+      const darkTeal = [...group!.querySelectorAll('button')].find(
+        (button) => button.textContent === 'Dark Teal',
+      );
+      expect(darkTeal).not.toBeUndefined();
+      await act(async () => {
+        darkTeal?.click();
+      });
+      const card = mounted.div.querySelector('[data-testid="qr-card"]');
+      expect(card?.getAttribute('data-template')).toBe('a');
+      // In the card: no header, title, subtitle, footer or link.
+      expect(card?.querySelector('[data-testid="qr-card-header"]')).toBeNull();
+      expect(card?.querySelector('[data-testid="qr-card-title"]')).toBeNull();
+      expect(card?.querySelector('[data-testid="qr-card-subtitle"]')).toBeNull();
+      expect(card?.querySelector('[data-testid="qr-card-footer"]')).toBeNull();
+      expect(card?.textContent).not.toContain('Open the Bawa link');
+      // On the page: the header carries the title and the subtitle
+      // with the network name bolded, and the footer carries the
+      // tagline and the link line.
+      const header = mounted.div.querySelector(
+        '[data-testid="qr-card-page-header"]',
+      );
+      expect(header).not.toBeNull();
+      expect(
+        header?.querySelector('[data-testid="qr-card-title"]')?.textContent,
+      ).toBe('Receive ETH');
+      expect(
+        header?.querySelector('[data-testid="qr-card-subtitle"]')?.textContent,
+      ).toBe('Only Ethereum network assets can be received here.');
+      expect(
+        header?.querySelector('[data-testid="qr-card-subtitle"] strong')
+          ?.textContent,
+      ).toBe('Ethereum');
+      expect(header?.querySelector('img[alt="ETH logo"]')).not.toBeNull();
+      const footer = mounted.div.querySelector(
+        '[data-testid="qr-card-page-footer"]',
+      );
+      expect(footer).not.toBeNull();
+      expect(
+        footer?.querySelector('[data-testid="qr-card-footer"]')?.textContent,
+      ).toBe('Share the card, keep the keys.');
+      expect(footer?.textContent).toContain('Open the Bawa link');
+      // Order on the page: header, then card, then footer, then the
+      // amount input.
+      const amount = mounted.div.querySelector('#receive-amount');
+      expect(
+        (header as HTMLElement).compareDocumentPosition(card as Node) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(
+        (card as HTMLElement).compareDocumentPosition(footer as Node) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(
+        (footer as HTMLElement).compareDocumentPosition(amount as Node) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
     } finally {
       await mounted.cleanup();
     }

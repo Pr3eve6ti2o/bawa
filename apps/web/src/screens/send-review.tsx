@@ -1,8 +1,9 @@
 // Send review/confirm screen (Phase 4, Sol p3, landed 2026-11-19 in 64.8s).
 // Verbatim: matches the prompt exactly, no corrections needed. Shows the
 // recipient, amount, network fee and total — all real, from the adapter —
-// and the broadcast-disabled reason. The only action is "Sign offline";
-// there is no broadcast button.
+// and the two-step sending note (signing is offline; the send is
+// broadcast only after the user confirms it on the result step).
+// The only action here is "Sign offline"; there is no broadcast button.
 // Phase 2, Lane D: Rabby-style risk rows (catalogue STYLE-03) — the review
 // now states the network and the sending account explicitly, before the
 // recipient, so the three facts a signer must check are all in the list.
@@ -85,11 +86,23 @@ const approvalStageCopy = {
   },
   signed: {
     heading: 'Signed, not broadcast',
-    helper: 'The send has been signed offline. Broadcasting is disabled.',
+    helper: 'The send has been signed offline. Nothing has been sent yet.',
   },
-  'broadcast-disabled': {
-    heading: 'Signed, not broadcast',
-    helper: 'The send is signed offline. Broadcasting remains disabled.',
+  'ready-to-send': {
+    heading: 'Signed — ready to send',
+    helper: 'The send is signed offline. Nothing has been sent — sending needs your confirmation on the next step.',
+  },
+  broadcasting: {
+    heading: 'Sending…',
+    helper: 'Broadcasting the signed transaction to the network.',
+  },
+  sent: {
+    heading: 'Sent',
+    helper: 'The transaction was broadcast to the network.',
+  },
+  'broadcast-failed': {
+    heading: 'Send failed — not sent',
+    helper: 'The broadcast failed. The signed transaction is still here — check the network before retrying.',
   },
   'broadcast-devnet': {
     heading: 'Broadcasting to the test network…',
@@ -99,6 +112,32 @@ const approvalStageCopy = {
   SendApprovalStage,
   { heading: string; helper: string }
 >;
+
+/**
+ * Lane B (Send-flow fix, 2026-11-29): the hero amount's size, by the
+ * length of its number part. At text-4xl a 17-digit amount
+ * ("0.000049978427288 ETH") measures 378 px wide in a 332 px box at
+ * 412 px — and 310 px at 390 px — so it clips at the right screen
+ * edge instead of fitting (measured live in the browser, scrollWidth
+ * 378 > clientWidth 332). Thresholds use the measured 0.62em/char
+ * (Baloo 2 semibold tabular figures) with headroom for a 360 px phone
+ * (280 px box): 11 chars at text-4xl is 246 px, 14 at text-3xl is
+ * 259 px, 17 at text-2xl is 252 px, 21 at text-xl is 259 px, and the
+ * longest realistic number (24 decimals, 26 chars) at text-base is
+ * 257 px. Short amounts keep the big hero; only long ones shrink.
+ * break-words stays on the hero as a backstop, so a wider-than-
+ * expected font wraps instead of clipping — the full amount is
+ * always shown, never truncated.
+ */
+export function reviewHeroSizeClass(amount: string): string {
+  const digits = amount.split(' ')[0] ?? amount;
+  const len = digits.length;
+  if (len <= 11) return 'text-4xl';
+  if (len <= 14) return 'text-3xl';
+  if (len <= 17) return 'text-2xl';
+  if (len <= 21) return 'text-xl';
+  return 'text-base';
+}
 
 export function SendReview({
   chainName,
@@ -145,8 +184,15 @@ export function SendReview({
 
       {/* Redesign Lane 3: the amount is the hero — the eye lands on
           the number first, then checks the rows. It is the same amount
-          string as the Amount row below, not a second figure. */}
-      <p className="text-center text-4xl font-semibold tabular-nums">
+          string as the Amount row below, not a second figure.
+          Lane B: sized by length (reviewHeroSizeClass) — a long amount
+          at text-4xl clips at the right edge on a phone. */}
+      <p
+        className={
+          'break-words text-center font-semibold tabular-nums ' +
+          reviewHeroSizeClass(amount)
+        }
+      >
         {amount}
       </p>
       {fiatAmount && (
@@ -200,7 +246,12 @@ export function SendReview({
 
           <div className="flex items-start justify-between gap-4 py-3">
             <dt className="shrink-0 text-sm text-muted-foreground">Amount</dt>
-            <dd className="min-w-0 break-words text-right text-base tabular-nums">
+            {/* Lane B: no break-words here — an exact figure must never
+                split mid-number (that is how a fee read as nonsense on
+                a phone). It wraps only at spaces; the number token is
+                at most 20 chars at 18 decimals (~192 px) and fits the
+                ~200 px value column at 390 px. */}
+            <dd className="min-w-0 text-right text-base tabular-nums">
               {amount}
             </dd>
           </div>
@@ -216,7 +267,17 @@ export function SendReview({
 
           <div className="flex items-start justify-between gap-4 py-3">
             <dt className="shrink-0 text-sm text-muted-foreground">Estimated fee</dt>
-            <dd className="min-w-0 break-words text-right text-base tabular-nums">
+            {/* Lane B: no break-words here — the fee is one exact number
+                with one unit, and break-words split it mid-number: on
+                the owner's phone "0.000000021572712 ETH" wrapped after
+                "...727", leaving "12 ETH" on the next line, which reads
+                as a garbled fee. It wraps only at spaces now, so the
+                number stays whole and the fiat can drop to the next
+                line ("0.000000032431791" / "ETH (≈ $0.00)"). The fee
+                string itself was already correct — one number, one unit
+                (formatNativeWithSymbol, send.tsx fee prop) — the split
+                was purely presentational. */}
+            <dd className="min-w-0 text-right text-base tabular-nums">
               {fee}
             </dd>
           </div>
@@ -255,7 +316,9 @@ export function SendReview({
 
           <div className="flex items-start justify-between gap-4 pt-3 font-semibold">
             <dt className="shrink-0">Total</dt>
-            <dd className="min-w-0 break-words text-right tabular-nums">
+            {/* Lane B: no break-words — same as Amount above: an exact
+                figure must never split mid-number. */}
+            <dd className="min-w-0 text-right tabular-nums">
               {total}
             </dd>
           </div>
@@ -334,7 +397,7 @@ export function SendReview({
           </>
         ) : (
           <>
-            <p className="font-semibold">Sending is off until approved. Offline signing only.</p>
+            <p className="font-semibold">Signing is offline. Sending needs your confirmation.</p>
             <p className="break-words text-base">{disabledReason}</p>
           </>
         )}

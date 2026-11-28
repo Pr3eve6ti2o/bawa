@@ -11,6 +11,7 @@ import { useWallet } from '../state/wallet-context';
 import { usePrices } from '../wallet/prices';
 import { getAdapterForMode, getDevnetAdapter } from '../wallet/adapters';
 import type { ChainAdapter } from '../wallet/adapters/types';
+import { BROADCAST_DISABLED_MESSAGE } from '../wallet/adapters/types';
 
 vi.mock('../state/wallet-context', async (importOriginal) => {
   const actual =
@@ -433,36 +434,217 @@ describe('send screen', () => {
     }
   });
 
-  it('walks the ETH flow to a signed, not-sent result', async () => {
+  it('walks the ETH flow to a signed, ready-to-send result', async () => {
     setWallet();
     const mounted = await mountScreen();
     try {
-      // Lane X (Lane D #72): "Sending is off until approved."
-      expect(mounted.div.textContent).toContain('Sending is off until approved.');
+      // Send-fix Lane D: the entry banner states the two-step flow —
+      // signing is offline, the send is confirmed after signing.
+      expect(mounted.div.textContent).toContain(
+        'Signing is offline. After signing, you confirm the send before anything is broadcast.',
+      );
       await reachReview(mounted.div);
       expect(mounted.div.textContent).toContain('Review your send');
       expect(mounted.div.textContent).toContain('0.5 ETH');
       expect(mounted.div.textContent).toContain('0.00042 ETH');
       expect(mounted.div.textContent).toContain('0.50042 ETH');
       expect(mounted.div.textContent).toContain('stub fee');
-      // Lane T2 (T2-7): the review heading now uses the one converged
-      // sending-disabled wording, shared with send.tsx and Security.
+      // Send-fix Lane D: the review warning states the two-step flow.
       expect(mounted.div.textContent).toContain(
-        'Sending is off until approved. Offline signing only.',
+        'Signing is offline. Sending needs your confirmation.',
+      );
+      expect(mounted.div.textContent).toContain(
+        'nothing is broadcast until you tap Send now',
       );
       await click(mounted.div, 'Sign offline');
-      await waitForText(mounted.div, 'Send signed, not sent');
+      await waitForText(mounted.div, 'Signed — ready to send');
       expect(mounted.div.textContent).toContain(
-        'Send signed, not sent',
+        'Signed — ready to send',
       );
       expect(mounted.div.textContent).toContain('0xhash1234');
       expect(mounted.div.textContent).toContain('0xdeadbeef');
       expect(mounted.div.textContent).toContain('Signed transaction (hex)');
-      expect(mounted.div.textContent).toContain('not sent anywhere');
-      // Lane P2-B (M4): mainnet never starts a lifecycle toast —
-      // broadcast is disabled, so there is no hash to follow.
+      expect(mounted.div.textContent).toContain('has not been sent anywhere yet');
+      // The result offers the explicit Send now confirmation.
+      expect(mounted.div.textContent).toContain('Send now');
+      // Lane P2-B (M4): signing alone starts no lifecycle toast on
+      // mainnet — the toast starts at the Send now tap instead.
       expect(beginTxLifecycleToast).not.toHaveBeenCalled();
     } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('broadcasts only on the explicit Send now tap, then shows the hash and explorer link', async () => {
+    const broadcast = vi.fn(async () => ({
+      txHash: '0xmainnethash',
+      explorerUrl: 'https://eth.blockscout.com/tx/0xmainnethash',
+    }));
+    const previousBroadcast = ethAdapter.broadcast;
+    ethAdapter.broadcast = broadcast;
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      await reachReview(mounted.div);
+      await click(mounted.div, 'Sign offline');
+      await waitForText(mounted.div, 'Signed — ready to send');
+      // No broadcast before the tap: signing alone sends nothing.
+      expect(broadcast).not.toHaveBeenCalled();
+      expect(beginTxLifecycleToast).not.toHaveBeenCalled();
+      // The confirmation restates what will be sent.
+      expect(mounted.div.textContent).toContain(RECIPIENT);
+      expect(mounted.div.textContent).toContain('0.5 ETH');
+      await click(mounted.div, 'Send now');
+      await waitForText(mounted.div, 'Sent — track it on the explorer.');
+      expect(broadcast).toHaveBeenCalledTimes(1);
+      expect(broadcast).toHaveBeenCalledWith('0xdeadbeef');
+      expect(mounted.div.textContent).toContain('0xmainnethash');
+      expect(mounted.div.textContent).toContain(
+        'https://eth.blockscout.com/tx/0xmainnethash',
+      );
+      // Lane P2-B (M4): the toast starts at the tap and moves to
+      // submitted with the hash and link.
+      expect(beginTxLifecycleToast).toHaveBeenCalledTimes(1);
+      const handle =
+        vi.mocked(beginTxLifecycleToast).mock.results[0]?.value;
+      expect(handle!.submitted).toHaveBeenCalledWith({
+        chain: 'eth',
+        txHash: '0xmainnethash',
+        explorerUrl: 'https://eth.blockscout.com/tx/0xmainnethash',
+        devnet: false,
+      });
+      expect(handle!.failed).not.toHaveBeenCalled();
+    } finally {
+      ethAdapter.broadcast = previousBroadcast;
+      await mounted.cleanup();
+    }
+  });
+
+  it('leaving the result step without tapping Send now never broadcasts', async () => {
+    const broadcast = vi.fn(async () => ({
+      txHash: '0xmainnethash',
+      explorerUrl: 'https://eth.blockscout.com/tx/0xmainnethash',
+    }));
+    const previousBroadcast = ethAdapter.broadcast;
+    ethAdapter.broadcast = broadcast;
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      await reachReview(mounted.div);
+      await click(mounted.div, 'Sign offline');
+      await waitForText(mounted.div, 'Signed — ready to send');
+      expect(broadcast).not.toHaveBeenCalled();
+      const back = mounted.div.querySelector(
+        'a[href="/"]',
+      ) as HTMLAnchorElement | null;
+      expect(back).not.toBeNull();
+      await act(async () => {
+        back?.click();
+      });
+      expect(broadcast).not.toHaveBeenCalled();
+      expect(beginTxLifecycleToast).not.toHaveBeenCalled();
+    } finally {
+      ethAdapter.broadcast = previousBroadcast;
+      await mounted.cleanup();
+    }
+  });
+
+  it('a refused broadcast keeps the hex and offers a retry of the same transaction', async () => {
+    const broadcast = vi
+      .fn()
+      .mockRejectedValueOnce(
+        new Error('insufficient funds for gas * price + value'),
+      )
+      .mockResolvedValueOnce({
+        txHash: '0xmainnethash',
+        explorerUrl: 'https://eth.blockscout.com/tx/0xmainnethash',
+      });
+    const previousBroadcast = ethAdapter.broadcast;
+    ethAdapter.broadcast = broadcast;
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      await reachReview(mounted.div);
+      await click(mounted.div, 'Sign offline');
+      await waitForText(mounted.div, 'Signed — ready to send');
+      await click(mounted.div, 'Send now');
+      await waitForText(mounted.div, 'Send failed — not sent');
+      expect(mounted.div.textContent).toContain(
+        'insufficient funds for gas * price + value',
+      );
+      // The signed transaction stays available for the retry.
+      expect(mounted.div.textContent).toContain('0xdeadbeef');
+      expect(mounted.div.textContent).toContain('0xhash1234');
+      await click(mounted.div, 'Try sending again');
+      await waitForText(mounted.div, 'Sent — track it on the explorer.');
+      expect(broadcast).toHaveBeenCalledTimes(2);
+      expect(broadcast).toHaveBeenNthCalledWith(1, '0xdeadbeef');
+      expect(broadcast).toHaveBeenNthCalledWith(2, '0xdeadbeef');
+      expect(mounted.div.textContent).toContain('0xmainnethash');
+    } finally {
+      ethAdapter.broadcast = previousBroadcast;
+      await mounted.cleanup();
+    }
+  });
+
+  it('an unclear broadcast outcome offers no retry and says to check the network', async () => {
+    const broadcast = vi.fn(async (): Promise<never> => {
+      throw new Error('Network error: request timed out');
+    });
+    const previousBroadcast = ethAdapter.broadcast;
+    ethAdapter.broadcast = broadcast;
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      await reachReview(mounted.div);
+      await click(mounted.div, 'Sign offline');
+      await waitForText(mounted.div, 'Signed — ready to send');
+      await click(mounted.div, 'Send now');
+      await waitForText(mounted.div, 'Send unclear — check the network');
+      expect(mounted.div.textContent).toContain(
+        'It is unclear whether the transaction was sent',
+      );
+      expect(mounted.div.textContent).toContain('0xdeadbeef');
+      // No retry: the transaction may have landed.
+      expect(
+        [...mounted.div.querySelectorAll('button')].find(
+          (candidate) => candidate.textContent === 'Try sending again',
+        ),
+      ).toBeUndefined();
+      expect(broadcast).toHaveBeenCalledTimes(1);
+    } finally {
+      ethAdapter.broadcast = previousBroadcast;
+      await mounted.cleanup();
+    }
+  });
+
+  it('a chain without broadcast shows the guided path instead of a send', async () => {
+    const broadcast = vi.fn(async (): Promise<never> => {
+      throw new Error(BROADCAST_DISABLED_MESSAGE);
+    });
+    const previousBroadcast = ethAdapter.broadcast;
+    ethAdapter.broadcast = broadcast;
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      await reachReview(mounted.div);
+      await click(mounted.div, 'Sign offline');
+      await waitForText(mounted.div, 'Signed — ready to send');
+      await click(mounted.div, 'Send now');
+      await waitForText(mounted.div, 'Signed, not sent yet');
+      expect(mounted.div.textContent).toContain(
+        'Broadcast is not available for Ethereum yet',
+      );
+      expect(mounted.div.textContent).toContain('What is the hex below?');
+      expect(mounted.div.textContent).toContain('0xdeadbeef');
+      // No Send now button: there is nothing to send with.
+      expect(
+        [...mounted.div.querySelectorAll('button')].find(
+          (candidate) => candidate.textContent === 'Send now',
+        ),
+      ).toBeUndefined();
+    } finally {
+      ethAdapter.broadcast = previousBroadcast;
       await mounted.cleanup();
     }
   });
@@ -473,7 +655,7 @@ describe('send screen', () => {
     try {
       await reachReview(mounted.div);
       await click(mounted.div, 'Sign offline');
-      await waitForText(mounted.div, 'Send signed, not sent');
+      await waitForText(mounted.div, 'Signed — ready to send');
       const calls = vi.mocked(signEvmOffline).mock.calls as unknown[][];
       expect(calls).toHaveLength(1);
       const options = calls[0]?.[7] as { intent?: unknown } | undefined;
@@ -505,7 +687,7 @@ describe('send screen', () => {
       await click(mounted.div, 'Review');
       await waitForText(mounted.div, 'Review your send');
       await click(mounted.div, 'Sign offline');
-      await waitForText(mounted.div, 'Send signed, not sent');
+      await waitForText(mounted.div, 'Signed — ready to send');
       const calls = vi.mocked(signEvmOffline).mock.calls as unknown[][];
       expect(calls).toHaveLength(1);
       const options = calls[0]?.[7] as { intent?: unknown } | undefined;
@@ -521,7 +703,7 @@ describe('send screen', () => {
     }
   });
 
-  it('walks the BSC flow to a signed, not-sent result', async () => {
+  it('walks the BSC flow to a signed, ready-to-send result', async () => {
     setWallet({
       vaultAddresses: { btc: [], eth: [FROM], trx: [], ton: [], bsc: [FROM] },
       balances: {
@@ -555,14 +737,14 @@ describe('send screen', () => {
       expect(mounted.div.textContent).toContain('0.50042 BNB');
       expect(mounted.div.textContent).not.toContain("isn't available yet");
       await click(mounted.div, 'Sign offline');
-      await waitForText(mounted.div, 'Send signed, not sent');
-      expect(mounted.div.textContent).toContain('Send signed, not sent');
+      await waitForText(mounted.div, 'Signed — ready to send');
+      expect(mounted.div.textContent).toContain('Signed — ready to send');
       expect(mounted.div.textContent).toContain('0xhash1234');
       expect(mounted.div.textContent).toContain('0xdeadbeef');
       expect(mounted.div.textContent).toContain('Signed transaction (hex)');
-      expect(mounted.div.textContent).toContain('not sent anywhere');
-      // Lane P2-B (M4): mainnet never starts a lifecycle toast —
-      // broadcast is disabled, so there is no hash to follow.
+      expect(mounted.div.textContent).toContain('has not been sent anywhere yet');
+      // Lane P2-B (M4): signing alone starts no lifecycle toast on
+      // mainnet — the toast starts at the Send now tap instead.
       expect(beginTxLifecycleToast).not.toHaveBeenCalled();
     } finally {
       await mounted.cleanup();
@@ -1185,7 +1367,7 @@ describe('send screen', () => {
     }
   });
 
-  it('walks an ETH USDC token send to a signed, not-sent result (Lane 2)', async () => {
+  it('walks an ETH USDC token send to a signed, ready-to-send result (Lane 2)', async () => {
     // Lane 2: the token send no longer shows the honest unavailable
     // state — it previews and signs offline. The stub adapter quotes
     // 420000000000000 wei (20 gwei x 21000), so the token fee is
@@ -1230,12 +1412,12 @@ describe('send screen', () => {
       );
       expect(mounted.div.textContent).not.toContain("isn't available yet");
       await click(mounted.div, 'Sign offline');
-      await waitForText(mounted.div, 'Send signed, not sent');
-      expect(mounted.div.textContent).toContain('Send signed, not sent');
+      await waitForText(mounted.div, 'Signed — ready to send');
+      expect(mounted.div.textContent).toContain('Signed — ready to send');
       expect(mounted.div.textContent).toContain('0xhash1234');
       expect(mounted.div.textContent).toContain('0xdeadbeef');
       expect(mounted.div.textContent).toContain('Signed transaction (hex)');
-      expect(mounted.div.textContent).toContain('not sent anywhere');
+      expect(mounted.div.textContent).toContain('has not been sent anywhere yet');
     } finally {
       await mounted.cleanup();
     }

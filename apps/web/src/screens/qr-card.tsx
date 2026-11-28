@@ -26,6 +26,14 @@
 // label with the FULL address and a copy button, and a footer in
 // Bawa's own words.
 //
+// Template A (Dark Teal) is the exception to that order, since the
+// QR-colour deep re-fix, Lane B, 2026-11-29: its header, title,
+// subtitle, footer and link live on the Receive page
+// (QrCardPageHeader / QrCardPageFooter), and the card itself is only
+// the QR tile, the amount, a full-width hairline, the single-row
+// address band and the brand row — the PNG export's composition, so
+// the card fits on one phone screen. See the template-'a' branch.
+//
 // The address is split into balanced lines (splitAddressLines: a
 // 42-char address reads as two 21-char lines, like Bitget's
 // 21 + 21) — never break-all mid-address, and never a 41 + 1 orphan
@@ -282,11 +290,16 @@ function StarknetWarning({
 
 /**
  * Template A's centre mark as a data URL: the token logo redrawn as
- * a white silhouette on a coral disc, 56 px square (drawn at 28 px
+ * a dark-teal silhouette on a white disc, 56 px square (drawn at 28 px
  * in the code). A dark glyph on the dark inverted code would be
- * invisible; the silhouette is the design's white diamond. Returns
- * undefined while loading, or when the logo cannot load — the code
- * then renders without a mark, exactly as a token with no logo does.
+ * invisible; the silhouette is the design's diamond, dark on white so
+ * it reads on the code's white modules. (QR-colour deep re-fix,
+ * Lane B, 2026-11-29: the disc was coral — one coral accent too many.
+ * The copy disc is the card's single coral now; the centre disc and
+ * the brand mark go white. Lane C mirrors this in the PNG exporter's
+ * centreMark.) Returns undefined while loading, or when the logo
+ * cannot load — the code then renders without a mark, exactly as a
+ * token with no logo does.
  */
 function useDiscLogoImage(src: string | undefined): string | undefined {
   const [dataUrl, setDataUrl] = useState<string | undefined>(undefined);
@@ -327,16 +340,16 @@ function useDiscLogoImage(src: string | undefined): string | undefined {
         silhouetteCtx.putImageData(pixels, 0, 0);
       }
       silhouetteCtx.globalCompositeOperation = 'source-in';
-      silhouetteCtx.fillStyle = '#FFFFFF';
+      silhouetteCtx.fillStyle = '#011F29';
       silhouetteCtx.fillRect(0, 0, mark, mark);
-      // Coral disc carrying the silhouette.
+      // White disc carrying the silhouette.
       const size = 56;
       const disc = document.createElement('canvas');
       disc.width = size;
       disc.height = size;
       const discCtx = disc.getContext('2d');
       if (discCtx === null) return;
-      discCtx.fillStyle = '#FF6B4A';
+      discCtx.fillStyle = '#FFFFFF';
       discCtx.beginPath();
       discCtx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
       discCtx.fill();
@@ -406,7 +419,17 @@ function LogoImage({
   return <FallbackMark label={alt} size={px} className={overlap ? '-ml-2' : ''} />;
 }
 
-function CopyGlyph({ className }: { className: string }): React.ReactElement {
+function CopyGlyph({
+  className,
+  strokeWidth = 1.5,
+}: {
+  className: string;
+  /** Template A uses 2 — its dark-teal glyph on the coral disc needs
+   * the heavier stroke to read at 44 px (QR-colour deep re-fix,
+   * Lane B, D4). Every other template keeps the 1.5 default, so
+   * their glyphs are byte-identical. */
+  strokeWidth?: number;
+}): React.ReactElement {
   return (
     <svg viewBox="0 0 16 16" aria-hidden="true" className={className}>
       <rect
@@ -417,13 +440,13 @@ function CopyGlyph({ className }: { className: string }): React.ReactElement {
         rx="1.5"
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.5"
+        strokeWidth={strokeWidth}
       />
       <path
         d="M10.5 5.5v-2a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3.5v5A1.5 1.5 0 0 0 4 10h1.5"
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.5"
+        strokeWidth={strokeWidth}
         strokeLinecap="round"
       />
     </svg>
@@ -592,6 +615,97 @@ function CentredQrCard({
   );
 }
 
+/**
+ * Template A's page header and footer (QR-colour deep re-fix,
+ * Lane B, 2026-11-29, hands-on, 0 Sol): Dark Teal is the only
+ * template whose header, title, subtitle, footer tagline and link
+ * live on the Receive page instead of inside the card — the PNG
+ * export's composition (and Bitget's): the page carries the
+ * identity, the card carries only the QR, the amount, the address
+ * band and the brand row. The Receive screen renders these around
+ * <QrCard> when the picked template is 'a'; every other template
+ * keeps its header and footer inside the card. The testids stay
+ * qr-card-header / qr-card-title / qr-card-subtitle /
+ * qr-card-footer — the same elements in a different parent.
+ *
+ * DECISION (owner can overrule): the in-card header duplicated the
+ * page — the screen already says "Receive" and "Ethereum · ETH" —
+ * so the card's logo/title/subtitle are removed from the card and
+ * rendered here, compact (one logo+title row, subtitle under it),
+ * instead of restating the whole block. Nothing is dropped: the
+ * title, the subtitle (with the network name bolded — the word
+ * that, if wrong, loses the funds) and the tagline/link all still
+ * render, on the page around the card. The Starknet warning does
+ * NOT move: it stays first inside the card, directly before the QR
+ * it warns about (and it renders only on starknet, so it costs the
+ * fit nothing on every other chain).
+ */
+export function QrCardPageHeader({
+  token,
+  chain,
+  networkDisplayName,
+}: {
+  token: TokenRecord | null;
+  chain: ChainId;
+  networkDisplayName?: string;
+}): React.ReactElement {
+  const config = chainConfig(chain);
+  const tokenSymbol = token === null ? config.symbol : token.symbol;
+  const tokenLogo = qrCardHeaderLogoFor(token, chain);
+  const chainLogo = chainLogoFor(chain) ?? tokenLogoFor(chain);
+  const title = qrCardTitle(token, chain);
+  const subtitle = qrCardSubtitle(chain, networkDisplayName);
+  const networkName = networkDisplayName ?? config.displayName;
+  return (
+    <div
+      data-testid="qr-card-page-header"
+      className="flex w-full flex-col items-center gap-2"
+    >
+      <div className="flex items-center gap-3">
+        <div
+          data-testid="qr-card-header"
+          className="relative rounded-full bg-white p-1 shadow-sm"
+        >
+          <LogoImage src={tokenLogo} alt={`${tokenSymbol} logo`} size="md" />
+          <span className="absolute -bottom-1 -right-1 flex rounded-full border-2 border-white bg-white">
+            <LogoImage
+              src={chainLogo}
+              alt={`${config.displayName} logo`}
+              size="sm"
+            />
+          </span>
+        </div>
+        <h2
+          data-testid="qr-card-title"
+          className="font-display text-[22px] font-extrabold leading-tight text-ink"
+        >
+          {title}
+        </h2>
+      </div>
+      <NetworkSubtitle
+        subtitle={subtitle}
+        networkName={networkName}
+        className="text-center text-[15px] leading-[22px] text-text-secondary-gray"
+        boldClassName="font-bold text-ink"
+      />
+    </div>
+  );
+}
+
+export function QrCardPageFooter(): React.ReactElement {
+  return (
+    <div
+      data-testid="qr-card-page-footer"
+      className="flex w-full flex-col items-center gap-1"
+    >
+      <QrCardFooter className="text-center text-[15px] text-text-secondary-gray" />
+      <p className="text-[15px] text-text-secondary-gray">
+        {QR_CARD_SHARE_LINK_TEXT}
+      </p>
+    </div>
+  );
+}
+
 export function QrCard({
   qrValue,
   amountText,
@@ -626,6 +740,12 @@ export function QrCard({
     <QRCodeSVG
       value={qrValue}
       size={qrVisual.size}
+      // Template A only (D9): the code displays at 63% of the card's
+      // content width, capped at the 218 design size — the svg keeps
+      // its intrinsic 218 size (the PNG export serialises it
+      // unchanged), CSS scales the display. Every other template
+      // renders its code at its fixed size, className untouched.
+      className={template === 'a' ? 'h-auto w-full' : undefined}
       // UX-major Lane 1: C has no tile, so its quiet zone is the
       // margin alone — 6 modules there (was 4 everywhere), the
       // generous breathing Bitget's bare code has. The other
@@ -658,93 +778,99 @@ export function QrCard({
   );
 
   if (template === 'a') {
+    // QR-colour deep re-fix, Lane B (2026-11-29, hands-on, 0 Sol):
+    // the card is restructured toward the PNG export's composition
+    // (Lane A §6/§8 D1–D5, D9) — the colours are untouched, the
+    // shape is not the 324×921 slab any more. The header, title,
+    // subtitle, footer tagline and link live on the Receive page
+    // (QrCardPageHeader / QrCardPageFooter, rendered by receive.tsx
+    // when this template is picked); the card itself is only the QR
+    // tile, the amount, a full-width hairline, the single-row
+    // address band and the anchored brand row. The Starknet warning
+    // stays in the card, first, so it still sits directly before
+    // the QR it warns about (it renders only on starknet).
     return (
       <div
         data-testid="qr-card"
         data-template="a"
-        className="flex w-full flex-col items-center gap-5 rounded-[24px] bg-qr-teal p-6"
+        className="flex w-full flex-col items-center gap-4 rounded-[24px] bg-qr-teal-deep px-6 py-5"
       >
-        <div
-          data-testid="qr-card-header"
-          className="relative rounded-full bg-white p-1"
-        >
-          <LogoImage src={tokenLogo} alt={`${tokenSymbol} logo`} size="lg" />
-          <span className="absolute -bottom-1 -right-1 flex rounded-full border-2 border-white bg-white">
-            <LogoImage
-              src={chainLogo}
-              alt={`${config.displayName} logo`}
-              size="sm"
-            />
-          </span>
-        </div>
-        <h2
-          data-testid="qr-card-title"
-          className="text-center text-[30px] font-extrabold leading-tight text-white"
-        >
-          {title}
-        </h2>
-        <NetworkSubtitle
-          subtitle={subtitle}
-          networkName={networkName}
-          className="text-center text-[15px] leading-[22px] text-qr-muted"
-          boldClassName="font-bold text-white"
-        />
         <StarknetWarning
           chain={chain}
           className="text-center text-[13px] leading-[19px] text-white"
         />
-        <div className="w-full max-w-[352px] overflow-hidden rounded-[24px] bg-qr-teal-deep">
-          <div
-            data-testid="qr-card-tile"
-            className="flex flex-col items-center px-4 pb-6 pt-9"
-          >
-            <div id="qr-card-qr" className="shrink-0">
-              {qrCode}
-            </div>
-            <p className="mt-5 text-center font-display text-xl font-bold text-white">
-              {amountText ?? 'Any amount'}
-            </p>
+        {/* The QR tile: no capped inner container any more — the
+            card IS the tile (one flat field, like the PNG). The code
+            displays at 63% of the card's content width, capped at
+            the 218 design size (D9): 174 px @390, 188 @412, 218
+            @1280. The svg keeps its 218 intrinsic size (the PNG
+            export serialises it unchanged); CSS scales the display,
+            so the quiet zone (4 modules + the card's breathing
+            room) holds at every width. */}
+        <div
+          data-testid="qr-card-tile"
+          className="flex w-full flex-col items-center"
+        >
+          <div id="qr-card-qr" className="w-[63%] max-w-[218px] shrink-0">
+            {qrCode}
           </div>
-          {/* Lane B: stacked band — the address gets the full band
-              width on its own row. CDP-measured (2026-11-28): in the
-              single-row band the address column was 136 px while a
-              21-char line needs 168 px at 14 px bold, so the tail
-              ran under the copy circle at both 16 px and 14 px.
-              Stacking gives the line the whole 236 px band width.
-              The PNG export keeps its measured single-row band
-              (canvas measureText proves 17 px fits its 252 px band). */}
-          <div className="space-y-3 bg-qr-teal-band p-5">
-            <div className="flex items-center gap-3">
-              {/* Lane P2-C (M6): the identicon pairs the receiving
-                  address — the receiver checks the picture, not just
-                  the hex. Same addition in all seven templates. */}
-              <AddressIdenticon address={address} size={32} />
-              <span className="min-w-0 flex-1 text-sm text-qr-muted">Receiving address</span>
-              <button
-                type="button"
-                onClick={onCopyAddress}
-                disabled={onCopyAddress === undefined}
-                aria-label="Copy receiving address"
-                className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-qr-teal-copy text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <CopyGlyph className="size-5 shrink-0" />
-              </button>
-            </div>
+          <p className="mt-4 text-center font-display text-xl font-bold text-white">
+            {amountText ?? 'Any amount'}
+          </p>
+        </div>
+        {/* The hairline spans the FULL card width (D2): it bleeds
+            past the card padding to the card's edges, like the PNG's
+            hairline (full 352 design px) — the old border-t on the
+            band inside the max-w-[352px] tile container spanned only
+            81–86% of the card and read as a content divider. */}
+        <div
+          className="-mx-6 w-[calc(100%+3rem)] border-t border-qr-hairline-teal"
+          aria-hidden="true"
+        />
+        {/* Single-row band (D2), mirroring the PNG's geometry
+            (payment-links.ts:1599–1606, :2063–2080): label + two
+            address lines on the left, the 44 px copy disc centred
+            on the whole label+address block on the right. The
+            re-proof for the first fix's overlap (Lane B, 2026-11-28:
+            the single-row address column was 136 px vs 168 px
+            needed): dropping the identicon (D3) frees 32 px + the
+            gap, and the band now spans the full card content width,
+            so the column is 220 px @390 — a 21-char line at 14 px
+            bold mono measures 168 px (JetBrains Mono), 52 px of
+            slack; a 22-char line is 176 px, still clear; verified
+            in the browser at 390/412/1280, see the lane report. */}
+        <div className="flex w-full items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <span className="block text-sm text-qr-muted">
+              Receiving address
+            </span>
             <AddressLines
               address={address}
               className="font-mono text-[14px] font-bold leading-6 text-white"
             />
           </div>
+          <button
+            type="button"
+            onClick={onCopyAddress}
+            disabled={onCopyAddress === undefined}
+            aria-label="Copy receiving address"
+            className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-coral text-qr-teal-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <CopyGlyph className="size-5 shrink-0" strokeWidth={2} />
+          </button>
         </div>
-        {/* Lane B: the footer tagline lives here too now — A used to
-            end its copy at the link line, and the tagline only ever
-            showed on B. */}
-        <QrCardFooter className="text-center text-[15px] text-qr-muted" />
-        <p className="text-[15px] text-qr-muted">{QR_CARD_SHARE_LINK_TEXT}</p>
-        <div className="flex w-full items-center justify-center gap-3 rounded-[16px] bg-qr-bar px-4 py-5">
+        {/* Brand row, anchored (D5): a hairline above it, like
+            Template B's divider, and a tighter row — 40 px mark,
+            20 px wordmark — so it is ~53 px, not 88 px of empty
+            teal. One coral accent only (D4): the copy disc above is
+            the card's single coral; the centre disc is a white disc
+            with a dark-teal diamond (useDiscLogoImage) and this mark
+            is a white square with a dark-teal B. */}
+        <div className="flex w-full items-center justify-center border-t border-qr-hairline-teal pt-3">
           <BrandMark
-            markClassName="size-12 rounded-[12px] bg-coral text-2xl"
-            textClassName="text-2xl font-extrabold text-white"
+            markClassName="size-10 rounded-[10px] bg-white text-xl"
+            markTextClassName="text-qr-teal-deep"
+            textClassName="text-xl font-extrabold text-white"
           />
         </div>
       </div>

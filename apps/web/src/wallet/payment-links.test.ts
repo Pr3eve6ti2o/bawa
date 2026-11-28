@@ -828,6 +828,10 @@ describe('qrCardToPngFile — sharing the QR card (UI/UX Round 2, item 1; QR-car
     drawImage: ReturnType<typeof vi.fn>;
     fillText: ReturnType<typeof vi.fn>;
     arcTo: ReturnType<typeof vi.fn>;
+    /** Every fillStyle assigned on the MAIN canvas, in order. */
+    fillStyles: string[];
+    /** Every strokeStyle assigned on the MAIN canvas, in order. */
+    strokeStyles: string[];
   } {
     const canvases: { width: number; height: number }[] = [];
     const contexts: {
@@ -838,6 +842,8 @@ describe('qrCardToPngFile — sharing the QR card (UI/UX Round 2, item 1; QR-car
       drawImage: ReturnType<typeof vi.fn>;
       fillText: ReturnType<typeof vi.fn>;
       arcTo: ReturnType<typeof vi.fn>;
+      fillStyles: string[];
+      strokeStyles: string[];
     } | null = null;
     let imageCount = 0;
     const deps: QrRenderDeps = {
@@ -847,6 +853,14 @@ describe('qrCardToPngFile — sharing the QR card (UI/UX Round 2, item 1; QR-car
         const fillText = vi.fn();
         const putImageData = vi.fn();
         const arcTo = vi.fn();
+        // QR-colour deep re-fix (D4): fillStyle/strokeStyle are
+        // accessors that record every colour assigned, so a test
+        // can pin how many times coral is used — the main canvas's
+        // lists stay clean of the silhouette offscreen canvas.
+        const fillStyles: string[] = [];
+        const strokeStyles: string[] = [];
+        let fillValue = '';
+        let strokeValue = '';
         const ctx = {
           fillStyle: '',
           strokeStyle: '',
@@ -881,6 +895,20 @@ describe('qrCardToPngFile — sharing the QR card (UI/UX Round 2, item 1; QR-car
           }),
           putImageData,
         };
+        Object.defineProperty(ctx, 'fillStyle', {
+          get: () => fillValue,
+          set: (value: string) => {
+            fillValue = value;
+            fillStyles.push(value);
+          },
+        });
+        Object.defineProperty(ctx, 'strokeStyle', {
+          get: () => strokeValue,
+          set: (value: string) => {
+            strokeValue = value;
+            strokeStyles.push(value);
+          },
+        });
         contexts.push({ putImageData });
         const canvas = {
           width: 0,
@@ -891,7 +919,9 @@ describe('qrCardToPngFile — sharing the QR card (UI/UX Round 2, item 1; QR-car
           },
         };
         canvases.push(canvas);
-        if (main === null) main = { fillRect, drawImage, fillText, arcTo };
+        if (main === null) {
+          main = { fillRect, drawImage, fillText, arcTo, fillStyles, strokeStyles };
+        }
         return canvas;
       },
       createImage: () => {
@@ -932,6 +962,12 @@ describe('qrCardToPngFile — sharing the QR card (UI/UX Round 2, item 1; QR-car
       },
       get arcTo() {
         return main!.arcTo;
+      },
+      get fillStyles() {
+        return main!.fillStyles;
+      },
+      get strokeStyles() {
+        return main!.strokeStyles;
       },
     };
   }
@@ -1052,7 +1088,7 @@ describe('qrCardToPngFile — sharing the QR card (UI/UX Round 2, item 1; QR-car
     expect(fakes.fillRect).toHaveBeenCalledWith(0, 1273, 640, 138);
     const qrDraw = fakes.drawImage.mock.calls.find((call) => call[3] === 358)!;
     expect(qrDraw.slice(1)).toEqual([141, 453, 358, 358]);
-    // QR, header token, chain badge, white-silhouette centre mark.
+    // QR, header token, chain badge, dark-silhouette centre mark.
     expect(fakes.drawImage).toHaveBeenCalledTimes(4);
     const centreDraw = fakes.drawImage.mock.calls[3]!;
     expect(centreDraw[3]).toBeCloseTo(29.44, 1);
@@ -1085,6 +1121,24 @@ describe('qrCardToPngFile — sharing the QR card (UI/UX Round 2, item 1; QR-car
       'B',
       'Bawa Wallet',
     ]);
+    // QR-colour deep re-fix (D4): Template A has ONE coral accent —
+    // the copy disc. The centre disc and the brand mark are WHITE
+    // with dark-teal #011F29 marks (Lane D reconcile to Lane B's
+    // in-app choice), and the copy glyph is the dark card field on
+    // coral (6.06:1, was white on coral at 2.82:1). No retired
+    // literal is painted anywhere. Hairline teal is assigned once:
+    // the hairline rule only. White is assigned ten times: header
+    // logo disc, chain badge disc, title, bold network word in the
+    // subtitle, centre disc, amount, two address lines, brand mark,
+    // wordmark.
+    expect(fakes.fillStyles.filter((c) => c === '#FF6B4A')).toHaveLength(1);
+    expect(fakes.fillStyles.filter((c) => c === '#2A4A52')).toHaveLength(1);
+    expect(fakes.fillStyles.filter((c) => c === '#FFFFFF')).toHaveLength(10);
+    expect(fakes.fillStyles).not.toContain('#0E2127');
+    expect(fakes.fillStyles).not.toContain('#1B2023');
+    expect(fakes.fillStyles).not.toContain('#121818');
+    expect(fakes.fillStyles).not.toContain('#7A9491');
+    expect(fakes.strokeStyles).toEqual(['#011F29']);
   });
 
   it('draws Template C — minimal, no tile, no footer band', async () => {

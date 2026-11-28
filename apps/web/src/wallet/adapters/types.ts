@@ -77,6 +77,21 @@ export interface FeeTierData {
   networkId: string;
   maxFeePerGasWei: string;
   maxPriorityFeePerGasWei: string;
+  /**
+   * OP-stack chains only: the live L1 data fee, in wei, for a native
+   * transfer (empty calldata) and for an ERC-20 transfer (68-byte
+   * transfer calldata), read from the chain's GasPriceOracle. Absent
+   * on chains with no L1 data fee.
+   */
+  l1FeeNativeWei?: string;
+  l1FeeTokenWei?: string;
+  /**
+   * True on an OP-stack chain whose L1 oracle could not be read on
+   * any endpoint: the tiers carry L2-only totals, and the UI must
+   * say the L1 data fee is not included rather than imply the total
+   * is complete.
+   */
+  l1FeeUnavailable?: boolean;
 }
 
 export interface UtxoInput {
