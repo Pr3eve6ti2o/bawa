@@ -184,8 +184,9 @@ describe('security settings screen', () => {
       expect(text).not.toContain('watch-only starter does not create');
       expect(text).not.toContain('kept encrypted in the vault');
       expect(text).toContain('Your phrase stays encrypted on this device');
-      expect(text).toContain('Sending is off until approved');
-      expect(text).toContain('Offline signing only');
+      expect(text).toContain('Sending is on');
+      expect(text).toContain('signed offline');
+      expect(text).toContain('sent only when you tap Send now');
     } finally {
       await mounted.cleanup();
     }

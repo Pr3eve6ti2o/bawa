@@ -299,3 +299,32 @@ changed. The lanes' reports are the authority for the new behaviour.
    BlueWallet's three-tier BTC model.
 6. **TON fee is unknown until broadcast** (§4): honest, but the user reviews and
    signs without knowing the fee.
+
+## 11. What changed in the fix programme (2026-11-29, dated addition)
+
+The pre-fix state above (§1–§10) is the record at `c631f65`. The fix programme (owner order 2026-11-29 ~01:54 IST, 5 lanes, hands-on, 0 Sol; DECISIONS.md §57) changed the Send flow as follows. Base `c631f65`, merge tip `9d0344b` + merge-time fixes.
+
+### 11.1 Camera scan (§3)
+- **Before:** bare 16:9 preview (358x201 at 390px, 640x360 at 1280px), no overlay, no torch, no zoom; camera-unavailable showed a black video box with the failure note below it.
+- **After:** capped square scan window (max-w 280px, aspect-square, centred, `object-cover`); real scan frame — dimmed surround + 4 white L-bracket corners + "Point the camera at a QR code…" below the frame; camera-unavailable shows NO video element — a paper "Camera unavailable" panel with Upload a QR image as the primary (coral) action. Decoding still reads the full camera frame, so display size costs nothing. Pattern from BlueWallet `ScanQRCode.tsx` + `CameraScreen.tsx` (MIT) and our own Android `QrCodeScanner.kt`.
+
+### 11.2 Amount + fee display (§5, §9)
+- **Before:** the Review hero (36px) clipped a 17-digit amount at the right edge at phone width (378px in a 332px box at 412px); the fee `<dd>` used `break-words` and split the fee mid-number on wrap, so "0.000000021572712 ETH" read as "0.0000000215727 12 ETH".
+- **After:** `reviewHeroSizeClass(amount)` sizes the hero by number length (owner's 17-char amount → `text-2xl`), with break-words as a backstop so it wraps, never clips. The fee/amount/total `<dd>`s wrap only at spaces, so a number can never split mid-number. The fee string itself was always correct (exactly one number + one unit) — the garble was presentational only.
+- **Merge fix:** `formatFeePreview` (`wallet/money.ts`) is now adaptive — a non-zero fee never displays as "0" (OP fees ~2.5e10 wei = 0.0000000255 ETH rounded to "0" at 6 dp; precision now widens to 12 dp until the first significant digit shows). This closes the amount screen's "Estimated fee: 0 ETH (≈ $0.00)" false zero.
+
+### 11.3 Fee estimation — gas price (§4)
+- **Before:** all tiers read "0 Gwei" on OP Mainnet and the fee read "0 ETH", for three separate reasons. (1) Display precision: the RPCs returned REAL non-zero values (OP `eth_gasPrice` 1,023,732 wei = 0.001023 Gwei) but `formatGwei(…, 2)` rounded every tier to "0". (2) Missing L1 data fee: OP is an OP-stack L2 and the L2 execution fee is only part of the cost. (3) Tiers never appeared at all on a fresh boot: the Send fee effects read the lazily-registered adapter registry synchronously without `ensureAdapters()`, so "Fee estimate unavailable" persisted while balances loaded fine.
+- **After:** adaptive `formatGwei` (≥4 decimals below 0.01 Gwei; a non-zero value never rounds to "0"); `deriveFeeTiers` throws on zero max fee. L1 fee via viem's `estimateL1Fee` on the GasPriceOracle predeploy (`0x4200…000F`) for 11 live-probed OP-stack chain IDs, added to `feeBaseUnits`; oracle-down degrades to L2-only with `l1FeeUnavailable: true`, and the fee breakdown now says "L1 data fee: Not included — could not be estimated" in that case. Both fee effects (+ token branch) await `ensureAdapters()` first. Gas source: the chain's own RPC via viem `estimateFeesPerGas` (EIP-1559 `eth_feeHistory` + priority fee) with adapter RPC failover; fallback is the viem gas-price fallback, then zero is REJECTED (tiers unavailable) — never a fake 0. Live after: OP Slow 0.001 / Standard 0.0015 / Fast 0.0021 Gwei; ETH Slow 0.05 / Standard 0.08 / Fast 0.1 Gwei. OP native-transfer L1 fee ≈ 5.6e8 wei; total Slow fee ≈ 2.22e10 wei. No env vars in the fee path.
+
+### 11.4 Broadcast — the post-sign dead end is gone (§7)
+- **Before:** `broadcastSigned` always returned `{status:'disabled'}` on mainnet; the Result screen stranded the user with a hex and nowhere to put it ("Send signed, not sent … Sending funds is switched off until it is separately approved.").
+- **After:** the Result screen reads "Signed — ready to send", restates To / Amount / Network fee, explains the hex, and offers a real "Send now" button — a distinct confirmation step after signing; nothing auto-sent; signing stays offline. On tap, `broadcastSigned` sends via the EVM adapter (viem `sendRawTransaction`, per-endpoint chain-identity check + RPC failover) and reports the tx hash + explorer link. Failure: "Send failed — not sent" (hex kept, "Try sending again", cannot double-send); unknown: "Send unclear — check the network" (NO retry, recorded as pending); unsupported chains get the guided hex path. EVM only; BTC/TRX/SOL/TON unsupported. Live verification: a transport probe (fresh disposable account, offline-signed 0.00005 ETH) reached the live OP node, which received it and rejected it as "insufficient funds for gas * price + value" — proving the `eth_sendRawTransaction` path with nothing sent. A live successful mainnet submission was NOT verified (needs a funded account — only the owner's; the first live success awaits the owner's explicit tap with the tiny test amount). Live devnet broadcast NOT verified (no funded devnet wallet). `security-settings.tsx` copy updated: "Sending is on: transactions are signed offline and sent only when you tap Send now."
+
+### 11.5 §10 baseline observations — status after the fix
+- §10 item 1 (tiers fetched once per details-step entry) — unchanged.
+- §10 item 2 (scanner: bare 16:9 preview, no overlay/torch/zoom) — FIXED by §11.1 (overlay + frame; torch/zoom still absent).
+- §10 item 3 (fee source per chain) — UPDATED by §11.3 (OP L1 fee, adaptive precision, zero rejected, ensure-adapters fix).
+- §10 item 4 (preview/simulation gating) — unchanged.
+- §10 item 5 (BTC one rate, not three) — unchanged.
+- §10 item 6 (TON fee unknown until broadcast) — unchanged.

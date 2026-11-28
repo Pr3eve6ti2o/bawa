@@ -408,8 +408,8 @@ export function SecuritySettingsScreen() {
       </p>
       <p className="mt-2 text-sm text-muted-foreground">
         {hasVault && !vaultHasPassword
-          ? "No password is set: anyone with this device can open the wallet. Sending is off until approved. Offline signing only."
-          : "Your phrase stays encrypted on this device. Keys never leave it. Sending is off until approved. Offline signing only."}
+          ? "No password is set: anyone with this device can open the wallet. Sending is on: transactions are signed offline and sent only when you tap Send now."
+          : "Your phrase stays encrypted on this device. Keys never leave it. Sending is on: transactions are signed offline and sent only when you tap Send now."}
       </p>
     </section>
   );

@@ -110,14 +110,25 @@ export function formatFeePreview(
   }
 
   // Power-of-ten division preserves the input's significant digits.
-  const fixed = toFixedHalfUp(
-    multiplyByPowerOfTen(parseDecimalString(valueBaseUnits), -decimals),
-    displayDecimals,
-  );
-
-  const amount = fixed.includes('.')
-    ? fixed.replace(/0+$/, '').replace(/\.$/, '')
-    : fixed;
+  // Adaptive precision (send-fix merge, 2026-11-29): a non-zero fee
+  // must never display as "0". OP Mainnet fees are ~2.5e10 wei =
+  // 0.0000000255 ETH, which rounds to "0" at the default 6 decimals.
+  // Widen the display until the first significant digit shows
+  // (capped at 12 decimals), so a real fee is never a fake zero.
+  // Mirrors the adaptive formatGwei in wallet/fee-tiers.ts.
+  let precision = displayDecimals;
+  let amount = '';
+  while (true) {
+    const fixed = toFixedHalfUp(
+      multiplyByPowerOfTen(parseDecimalString(valueBaseUnits), -decimals),
+      precision,
+    );
+    amount = fixed.includes('.')
+      ? fixed.replace(/0+$/, '').replace(/\.$/, '')
+      : fixed;
+    if (amount !== '0' || valueBaseUnits === '0' || precision >= 12) break;
+    precision += 2;
+  }
 
   return `${amount} ${symbol}`;
 }
