@@ -44,7 +44,9 @@ export const PROVIDER_INFO: Record<
   lifi: { name: 'LI.FI', feeNote: '0.25% service fee + venue fees' },
   relay: {
     name: 'Relay',
-    feeNote: '0.00% bridge, 0.01–0.15% swaps + $0.02',
+    // S8: the flat fee is glued to its "+" with a non-breaking space,
+    // so "$0.02" can never orphan onto its own line at 390/412.
+    feeNote: '0.00% bridge, 0.01–0.15% swaps +\u00A0$0.02',
   },
   stonfi: { name: 'STON.fi', feeNote: '0.3% pool fee (DEX default)' },
 };

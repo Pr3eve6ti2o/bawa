@@ -247,6 +247,7 @@ function setWallet(overrides: Record<string, unknown> = {}): void {
     },
     tokenBalances: {},
     devnetEnabled: false,
+    refreshBalances: vi.fn(async () => {}),
     ...overrides,
   } as unknown as ReturnType<typeof useWallet>);
 }
@@ -270,17 +271,23 @@ async function mountScreen(initialEntries: string[] = ['/swap']) {
   const root = createRoot(div);
   const previousActEnvironment = testGlobal.IS_REACT_ACT_ENVIRONMENT;
   testGlobal.IS_REACT_ACT_ENVIRONMENT = true;
-  await act(async () => {
-    root.render(
-      <MemoryRouter initialEntries={initialEntries}>
-        <Routes>
-          <Route path="/swap" element={<SwapScreen />} />
-        </Routes>
-      </MemoryRouter>,
-    );
-  });
+  const render = async (): Promise<void> => {
+    await act(async () => {
+      root.render(
+        <MemoryRouter initialEntries={initialEntries}>
+          <Routes>
+            <Route path="/swap" element={<SwapScreen />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+    });
+  };
+  await render();
   return {
     div,
+    // Re-render with the current mocks (e.g. a balance that settled
+    // after a quote landed) without remounting.
+    rerender: render,
     cleanup: async () => {
       try {
         await act(async () => {
@@ -512,7 +519,10 @@ describe('SwapScreen', () => {
       expect(mounted.div.textContent).toContain('167.627101 USDC');
       expect(mounted.div.textContent).toContain('167.627101 USDC');
       expect(mounted.div.textContent).toContain('($167.74)');
-      expect(mounted.div.textContent).toContain('layerswap via LI.FI');
+      // S6 (polish lane F1): the raw LI.FI tool slug is gone — the
+      // row names the provider, never the slug.
+      expect(mounted.div.textContent).toContain('Best route via LI.FI');
+      expect(mounted.div.textContent).not.toContain('layerswap');
       expect(mounted.div.textContent).toContain('$0.02 gas + $0.44 bridge fees');
       expect(mounted.div.textContent).toContain('About 15 seconds');
       expect(mounted.div.textContent).toContain('Slippage tolerance');
@@ -663,18 +673,141 @@ describe('SwapScreen', () => {
     }
   });
 
-  it('warns on an amount above the known balance but still quotes it', async () => {
-    // A quote is free and signs nothing, so the balance warning is
-    // shown, not enforced: an unfunded wallet can still price a swap.
+  it('blocks the quote on an amount above the known balance (S9)', async () => {
+    // Polish lane F1 (Swap S9): the screen used to warn AND quote —
+    // "Amount exceeds available balance." above a live quote with an
+    // enabled Get quote. A quote the user cannot use is not shown:
+    // the warning stays, Get quote disables, and no quote card lands.
     setWallet();
     stubFetch(LIFI_OK_FIXTURE);
     const mounted = await mountScreen();
     try {
       await enterAmount(mounted.div, '2');
       await waitForText(mounted.div, 'Amount exceeds available balance.');
-      expect(findButton(mounted.div, 'Get quote').disabled).toBe(false);
+      expect(findButton(mounted.div, 'Get quote').disabled).toBe(true);
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 900));
+      });
+      expect(mounted.div.textContent).not.toContain('You receive');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('hides a live quote when the balance settles below the amount (S9)', async () => {
+    // The late-balance case: the quote was fetched while the balance
+    // was still loading (unknown), then the balance settles below the
+    // amount. The quote card and the comparison hide; only the warning
+    // and the disabled button stay.
+    setWallet({
+      balances: {
+        eth: { status: 'loading' },
+        matic: { status: 'available', value: '10000000000000000000' },
+      },
+    });
+    stubFetch(LIFI_OK_FIXTURE);
+    const mounted = await mountScreen();
+    try {
+      await enterAmount(mounted.div, '0.1');
       await click(mounted.div, 'Get quote');
       await waitForText(mounted.div, 'You receive');
+      setWallet({
+        balances: {
+          eth: { status: 'available', value: '10000000000000000' },
+          matic: { status: 'available', value: '10000000000000000000' },
+        },
+      });
+      await mounted.rerender();
+      await waitForText(mounted.div, 'Amount exceeds available balance.');
+      expect(mounted.div.textContent).not.toContain('You receive');
+      expect(mounted.div.textContent).not.toContain('Compare providers');
+      expect(findButton(mounted.div, 'Get quote').disabled).toBe(true);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows one helper line under Get quote, never the duplicated pair (S1)', async () => {
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).toContain(
+        'Enter an amount for a quote. Free to check; signs nothing.',
+      );
+      expect(mounted.div.textContent).not.toContain(
+        'Enter an amount to get a quote.',
+      );
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows "Checking balance…" while the balance loads, never "Balance unavailable" (S10)', async () => {
+    setWallet({
+      balances: {
+        eth: { status: 'loading' },
+        matic: { status: 'available', value: '10000000000000000000' },
+      },
+    });
+    const mounted = await mountScreen();
+    try {
+      await waitForText(mounted.div, 'Checking balance…');
+      expect(mounted.div.textContent).not.toContain('Balance unavailable');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows "Balance unavailable" with a Retry only after the balance fetch settles failed (S10)', async () => {
+    setWallet({
+      balances: {
+        eth: { status: 'error', reason: 'no-adapter' },
+        matic: { status: 'available', value: '10000000000000000000' },
+      },
+    });
+    const mounted = await mountScreen();
+    try {
+      await waitForText(mounted.div, 'Balance unavailable');
+      const retry = findButton(mounted.div, 'Retry');
+      expect(retry).not.toBeUndefined();
+      await click(mounted.div, 'Retry');
+      expect(vi.mocked(useWallet)().refreshBalances).toHaveBeenCalled();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('offers USDT on Solana, not just SOL and USDC (S15)', async () => {
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      const group = mounted.div.querySelector(
+        '[aria-label="Token on Solana"]',
+      ) as HTMLElement | null;
+      expect(group).not.toBeNull();
+      const symbols = [...(group as HTMLElement).querySelectorAll('button')].map(
+        (candidate) => candidate.textContent,
+      );
+      expect(symbols).toEqual(['SOL', 'USDC', 'USDT']);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('keeps the "Why quotes only" disclosure short and user-facing (S12)', async () => {
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).toContain(
+        'Nothing here signs or sends anything.',
+      );
+      expect(mounted.div.textContent).not.toContain('0.8.13');
+      expect(mounted.div.textContent).not.toContain('signed BoC');
+      expect(mounted.div.textContent).not.toContain('Partner Portal');
+      expect(mounted.div.textContent).not.toContain('broadcast authorisation');
+      expect(mounted.div.textContent).toContain(
+        'Getting a quote sends your from and to addresses to LI.FI',
+      );
     } finally {
       await mounted.cleanup();
     }
@@ -839,6 +972,79 @@ describe('SwapScreen', () => {
     }
   });
 
+  it('shows one helper line under Get refuel quote, never the duplicated pair (S2)', async () => {
+    setRefuelWallet();
+    stubGasZipFetch();
+    const mounted = await mountScreen();
+    try {
+      await openRefuel(mounted.div);
+      // The idle helper carries it alone; the empty-amount reason
+      // ("Enter an amount to get a refuel quote.") stays hidden.
+      expect(mounted.div.textContent).toContain(
+        'Enter an amount for a refuel quote.',
+      );
+      expect(mounted.div.textContent).not.toContain(
+        'Enter an amount to get a refuel quote.',
+      );
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows no stale Solana line while the refuel destination is Base (S3)', async () => {
+    setRefuelWallet();
+    stubGasZipFetch();
+    const mounted = await mountScreen();
+    try {
+      await openRefuel(mounted.div);
+      expect(mounted.div.textContent).not.toContain(
+        'Solana: no live quotes right now.',
+      );
+      // The Solana note lives in the "How refuel works" disclosure
+      // now, where it belongs.
+      expect(mounted.div.textContent).toContain(
+        'Solana is not offered as a destination',
+      );
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('states the refuel dollar limits under the amount, in dollars (S5)', async () => {
+    setRefuelWallet();
+    stubGasZipFetch();
+    const mounted = await mountScreen();
+    try {
+      await openRefuel(mounted.div);
+      expect(mounted.div.textContent).toContain(
+        'Limit $0.25–$50.00 per destination chain.',
+      );
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('a refuel chain pick does not move the Swap screen From default (S14)', async () => {
+    // The refuel pickers used to share the Swap screen's last-used
+    // chain, so picking a refuel network silently moved the Swap
+    // screen's own From chain. Refuel picks now record into their
+    // own recent-chains list and never touch bawa:last-used-chain.
+    setRefuelWallet();
+    stubGasZipFetch();
+    const mounted = await mountScreen();
+    try {
+      await openRefuel(mounted.div);
+      expect(localStorage.getItem('bawa:last-used-chain')).toBeNull();
+      await pickChain(mounted.div, 'refuel-from-chain', 'base', 'Base');
+      expect(localStorage.getItem('bawa:last-used-chain')).toBeNull();
+      expect(
+        localStorage.getItem('bawa:refuel-recent-chains'),
+      ).toContain('base');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('discloses quote data sharing on the Swap screen', async () => {
     setWallet();
     const mounted = await mountScreen();
@@ -929,7 +1135,7 @@ describe('SwapScreen', () => {
     try {
       await enterAmount(mounted.div, '0.1');
       await waitForText(mounted.div, 'You receive');
-      expect(mounted.div.textContent).toContain('layerswap via LI.FI');
+      expect(mounted.div.textContent).toContain('Best route via LI.FI');
       expect(mounted.div.textContent).toContain('($167.74)');
     } finally {
       await mounted.cleanup();

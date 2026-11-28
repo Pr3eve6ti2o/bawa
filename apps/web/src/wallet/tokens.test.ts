@@ -66,6 +66,16 @@ describe('DEFAULT_TOKENS — UI/UX fixes, item 18', () => {
       coingeckoId: 'usd-coin',
     },
     {
+      // Polish lane F1 (Swap S15, 2026-11-29): Solana USDT — LI.FI
+      // live list + Solana RPC mint check (see tokens.ts).
+      chain: 'sol',
+      contract: 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB',
+      name: 'Tether USD',
+      symbol: 'USDT',
+      decimals: 6,
+      coingeckoId: 'tether',
+    },
+    {
       chain: 'ton',
       contract: 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs',
       name: 'Tether USD',
@@ -163,8 +173,8 @@ describe('DEFAULT_TOKENS — UI/UX fixes, item 18', () => {
     },
   ] as const;
 
-  it('holds 21 verified defaults (8 original + 13 item-18 primaries)', () => {
-    expect(DEFAULT_TOKENS).toHaveLength(21);
+  it('holds 22 verified defaults (8 original + 13 item-18 primaries + Solana USDT)', () => {
+    expect(DEFAULT_TOKENS).toHaveLength(22);
     for (const expected of EXPECTED_NEW) {
       const found = DEFAULT_TOKENS.find(
         (token) => tokenKeyOf(token) === `${expected.chain}:${expected.contract.toLowerCase()}`,

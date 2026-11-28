@@ -188,10 +188,11 @@ describe('sidebar nav — collapse toggle (Lane A)', () => {
   });
 
   it('lets long active labels wrap instead of truncating them', async () => {
-    // P3: the active item adds a coral square (~18px) beside the label,
-    // so at 224px "Mnemonic backup" clipped to "Mnemonic back…". The
-    // labels are copy and must not be shortened; the item lets them wrap
-    // instead.
+    // P3 (updated polish lane F1, S13): the active item used to add a
+    // coral square (~18px) beside the label, so at 224px "Mnemonic
+    // backup" clipped to "Mnemonic back…". The square is gone now —
+    // the yellow highlight alone marks the active item — and the label
+    // still wraps to two lines instead of truncating.
     const mounted = await mountNav({}, '/mnemonic-backup');
     try {
       const link = mounted.div.querySelector('a[href="/mnemonic-backup"]');

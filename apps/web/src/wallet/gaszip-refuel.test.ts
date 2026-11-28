@@ -242,6 +242,32 @@ describe('fetchGasZipQuote', () => {
     }
   });
 
+  it('cleans a misspelled provider error and strips its "Quote: " prefix (S4)', async () => {
+    // Polish lane F1 (Swap S4): gas.zip's live error was shown
+    // verbatim — "gas.zip could not quote this refuel: Quote:
+    // Insufficent Liquidity" (S3 report). The typo arrives as a
+    // per-chain entry in `quotes[]`, which is the only path that
+    // reaches the screen — the reason strips the "Quote: " prefix
+    // and spells Insufficient properly.
+    const result = await fetchGasZipQuote(INPUT, {
+      fetchFn: fetchJson(
+        {
+          error: 'Quote: Calldata Failure',
+          quotes: [{ chain: 8453, error: 'Quote: Insufficent Liquidity' }],
+        },
+        400,
+      ),
+    });
+    expect(result.status).toBe('no-route');
+    if (result.status === 'no-route') {
+      expect(result.reason).toBe(
+        'gas.zip could not quote this refuel: Insufficient Liquidity',
+      );
+      expect(result.reason).not.toContain('Quote: ');
+      expect(result.reason).not.toContain('Insufficent');
+    }
+  });
+
   it('never calls the network for a chain gas.zip does not list', async () => {
     let called = false;
     const spy = (async () => {

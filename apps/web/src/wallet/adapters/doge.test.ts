@@ -198,6 +198,56 @@ describe('dogecoin adapter — balance', () => {
       calls.filter((call) => call[0] === 'https://sochain.com/api/v3/network_info/DOGE'),
     ).toHaveLength(1);
   });
+
+  it('re-serves a failed identity check instead of re-probing it (S10)', async () => {
+    // Polish lane F1 (Swap S10): the success-only cache meant that
+    // while both identity sources were down, every balance/history
+    // call re-ran the whole probe — 12 identical network_info
+    // requests in one Swap visit. A failed check is cached for 60 s,
+    // so the second call costs no new request and returns the same
+    // error.
+    const transport = dogeTransport({
+      ...okHandlers,
+      networkInfo: new Error('Network error: sochain unreachable'),
+      chain: { name: 'BTC', height: 1 },
+    });
+    const adapter = createDogeAdapter({ transport });
+    const identityCalls = (): number =>
+      (transport.request as ReturnType<typeof vi.fn>).mock.calls.filter(
+        (call) => call[0] === 'https://sochain.com/api/v3/network_info/DOGE',
+      ).length;
+    const first = await adapter.getBalance(ADDRESS);
+    expect(first.status).toBe('error');
+    const firstCount = identityCalls();
+    expect(firstCount).toBeGreaterThan(0);
+    const second = await adapter.getBalance(ADDRESS);
+    expect(second.status).toBe('error');
+    expect(second).toEqual(first);
+    expect(identityCalls()).toBe(firstCount);
+  });
+
+  it('re-probes a failed identity check after the 60 s window (S10)', async () => {
+    const transport = dogeTransport({
+      ...okHandlers,
+      networkInfo: new Error('Network error: sochain unreachable'),
+      chain: { name: 'BTC', height: 1 },
+    });
+    const adapter = createDogeAdapter({ transport });
+    const identityCalls = (): number =>
+      (transport.request as ReturnType<typeof vi.fn>).mock.calls.filter(
+        (call) => call[0] === 'https://sochain.com/api/v3/network_info/DOGE',
+      ).length;
+    let now = 1_000_000;
+    vi.spyOn(Date, 'now').mockImplementation(() => now);
+    await adapter.getBalance(ADDRESS);
+    const firstCount = identityCalls();
+    expect(firstCount).toBeGreaterThan(0);
+    await adapter.getBalance(ADDRESS);
+    expect(identityCalls()).toBe(firstCount);
+    now += 61_000;
+    await adapter.getBalance(ADDRESS);
+    expect(identityCalls()).toBeGreaterThan(firstCount);
+  });
 });
 
 describe('sochainConfirmedToKoinu', () => {

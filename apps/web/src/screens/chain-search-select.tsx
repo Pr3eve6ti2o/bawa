@@ -48,6 +48,12 @@ export const SEND_RECENT_CHAINS_KEY = 'bawa:send-recent-chains';
 /** localStorage key for the recently picked Swap chains. Kept apart
     from the send/watch-only recents (same reason as above). */
 export const SWAP_RECENT_CHAINS_KEY = 'bawa:swap-recent-chains';
+/** localStorage key for the recently picked Refuel chains. Kept apart
+    from the swap recents (S14): the refuel pickers used to share the
+    swap key, so a refuel pick surfaced in the swap picker's Recent row
+    — and, through the shared last-used chain below, moved the Swap
+    screen's own default pair. Refuel picks are gas top-ups, not swaps. */
+export const REFUEL_RECENT_CHAINS_KEY = 'bawa:refuel-recent-chains';
 /** localStorage key for the recently picked Receive chains. Kept apart
     from the send/swap/watch-only recents (same reason as above). */
 export const RECEIVE_RECENT_CHAINS_KEY = 'bawa:receive-recent-chains';
@@ -256,6 +262,7 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
   recentKey = RECENT_CHAINS_KEY,
   allowAll = false,
   isDisabled,
+  recordLastUsed = true,
 }: {
   /** Every chain the picker may offer, in display order. */
   chains: readonly ChainId[];
@@ -275,6 +282,12 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
       the reason shown, and cannot be picked (Add Token: chains with
       no token standard). */
   isDisabled?: (chain: ChainId) => string | null;
+  /** Record the pick as the shared last-used chain (default true).
+      False for pickers whose choice must not re-aim the next screen
+      — the Swap screen's Refuel pickers (S14): picking a refuel
+      chain used to rewrite `bawa:last-used-chain`, so the Swap
+      screen's own From default moved with no Swap action at all. */
+  recordLastUsed?: boolean;
 }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
@@ -350,7 +363,7 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
     if (disabled) return;
     if (isDisabled?.(chain) != null) return;
     onChange(chain as T);
-    recordLastUsedChain(chain);
+    if (recordLastUsed) recordLastUsedChain(chain);
     const next = [chain, ...recent.filter((entry) => entry !== chain)].slice(
       0,
       MAX_RECENT_CHAINS,

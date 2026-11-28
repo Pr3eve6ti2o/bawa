@@ -2,8 +2,8 @@
  * Token identity and the default token list (token discovery).
  *
  * A token is identified by network + contract, never by symbol alone
- * (docs/12). The 21 default tokens below are the token half of the
- * default list (22 natives + 21 tokens = 43 rows); the natives come
+ * (docs/12). The 22 default tokens below are the token half of the
+ * default list (22 natives + 22 tokens = 44 rows); the natives come
  * from the chain registry (CHAINS). Contracts were verified twice:
  * in-repo (apps/web/README.md "Token logos") and live against
  * CoinGecko (2026-11-22 for the first 8, 2026-11-23 for the 13
@@ -273,6 +273,27 @@ export const DEFAULT_TOKENS: TokenRecord[] = [
     symbol: 'USDC',
     decimals: 6,
     coingeckoId: 'usd-coin',
+    addedAtMs: 0,
+  },
+  {
+    // Solana USDT (polish lane F1, Swap S15, 2026-11-29): Solana swaps
+    // offered SOL and USDC only, while Ethereum offered 8 tokens.
+    // Contract verified live first-hand on loud-stone 2026-11-29, by
+    // contract address, never by symbol: LI.FI's live /v1/tokens for
+    // its Solana chain lists USDT at this address with 6 decimals,
+    // and the Solana RPC getAccountInfo for the mint returns an
+    // initialised SPL mint with decimals 6 (supply 3839903000254324
+    // base units). CoinGecko's contract endpoint 429'd throughout
+    // the check (shared-egress rate limit, same 429s as the S10
+    // storm) — re-check it there when the quota clears; the
+    // CoinGecko id 'tether' follows every other USDT row in this
+    // file (the id names the coin, the contract is the per-chain key).
+    chain: 'sol',
+    contract: 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB',
+    name: 'Tether USD',
+    symbol: 'USDT',
+    decimals: 6,
+    coingeckoId: 'tether',
     addedAtMs: 0,
   },
   {
@@ -774,7 +795,7 @@ export function removeCustomTokenFromList(
 // --- Persistence (localStorage, versioned keys, public data only) ---
 // Follows the existing precedent (bawa-watch-only-xpubs,
 // bawa-vault-addresses:v1): versioned JSON, best-effort writes, never
-// secrets. The 21 default tokens are NOT stored here — they live in code
+// secrets. The 22 default tokens are NOT stored here — they live in code
 // so a fresh wallet always loads the 43; this key holds user-added
 // tokens only.
 
@@ -801,7 +822,7 @@ function defaultStore(): TokenStore | null {
  * wallet shipped with, in registry order. The registry now holds 87
  * chains, but the default view stays curated — the 65 new chains are
  * reachable via Add Token / chain management, never dumped into the
- * default dashboard (which stays 43 rows: 22 natives + 21 default
+ * default dashboard (which stays 44 rows: 22 natives + 22 default
  * tokens). A stored enabled-chains list still wins over this default.
  */
 export const DEFAULT_ENABLED_CHAINS: readonly ChainId[] = [

@@ -67,6 +67,9 @@ const BLOCKCYPHER_BASE = 'https://api.blockcypher.com/v1/doge/main';
 const SOCHAIN_SOURCE = 'sochain';
 const BLOCKCYPHER_SOURCE = 'blockcypher';
 const DECIMALS = 8;
+/** How long a failed identity check is re-served without re-probing
+    (S10, polish lane F1 — see requireMainnet below). */
+const IDENTITY_FAILURE_CACHE_MS = 60_000;
 
 interface DogeAdapterOverrides {
   /** BlockCypher base URL (fallback). */
@@ -238,9 +241,34 @@ export function createDogeAdapter(
   const readJson = (url: string, operation: string): Promise<unknown> =>
     withRetry(() => transport.request(url), { operation });
   let identityChecked = false;
+  // S10 (polish lane F1): a FAILED identity check is cached briefly
+  // too. `identityChecked` only ever latched on success, so while
+  // both sources were down (SoChain 429 on the shared egress,
+  // BlockCypher 429-without-CORS) every balance/history call re-ran
+  // the whole identity probe — 12 identical network_info requests in
+  // one Swap visit. The failure is re-served for 60 s, so a refresh
+  // burst collapses to one probe; after that the next call re-probes,
+  // so a recovered source is picked up and Retry keeps working.
+  let identityFailedAtMs: number | null = null;
+  let lastIdentityError: AdapterResult<never> | null = null;
+
+  const failIdentity = (
+    error: AdapterResult<never>,
+  ): AdapterResult<never> => {
+    identityFailedAtMs = Date.now();
+    lastIdentityError = error;
+    return error;
+  };
 
   const requireMainnet = async (): Promise<AdapterResult<never> | null> => {
     if (identityChecked) return null;
+    if (
+      lastIdentityError !== null &&
+      identityFailedAtMs !== null &&
+      Date.now() - identityFailedAtMs < IDENTITY_FAILURE_CACHE_MS
+    ) {
+      return lastIdentityError;
+    }
     // Primary identity: SoChain network_info reports a live block count.
     try {
       const raw = await readJson(`${sochainBaseUrl}/network_info/DOGE`, 'doge.identity');
@@ -263,19 +291,19 @@ export function createDogeAdapter(
     try {
       raw = await readJson(baseUrl, 'doge.identity');
     } catch (error: unknown) {
-      return toAdapterError(error);
+      return failIdentity(toAdapterError(error));
     }
     const name = isRecord(raw) ? raw['name'] : undefined;
     if (typeof name !== 'string') {
-      return {
+      return failIdentity({
         status: 'error',
         reason: 'Network identity check failed: no chain name returned.',
-      };
+      });
     }
     try {
       assertNetworkId(name, 'DOGE', BLOCKCYPHER_SOURCE);
     } catch (error: unknown) {
-      return toAdapterError(error);
+      return failIdentity(toAdapterError(error));
     }
     identityChecked = true;
     return null;

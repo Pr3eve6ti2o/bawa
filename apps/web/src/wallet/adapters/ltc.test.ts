@@ -88,6 +88,49 @@ describe('litecoin adapter — balance', () => {
     const calls = (transport.request as ReturnType<typeof vi.fn>).mock.calls;
     expect(calls.filter((call) => String(call[0]).endsWith('/blocks/0'))).toHaveLength(1);
   });
+
+  it('re-serves a failed identity check instead of re-probing it (S10)', async () => {
+    // Polish lane F1 (Swap S10): same mechanism as the DOGE adapter
+    // — a genesis mismatch used to be re-probed before every
+    // balance/history call because only the success latched.
+    const transport = ltcTransport({
+      ...okHandlers,
+      genesis: [{ id: '00'.repeat(32) }],
+    });
+    const adapter = createLtcAdapter({ transport });
+    const identityCalls = (): number =>
+      (transport.request as ReturnType<typeof vi.fn>).mock.calls.filter(
+        (call) => String(call[0]).endsWith('/blocks/0'),
+      ).length;
+    const first = await adapter.getBalance(ADDRESS);
+    expect(first.status).toBe('error');
+    expect(identityCalls()).toBe(1);
+    const second = await adapter.getBalance(ADDRESS);
+    expect(second.status).toBe('error');
+    expect(second).toEqual(first);
+    expect(identityCalls()).toBe(1);
+  });
+
+  it('re-probes a failed identity check after the 60 s window (S10)', async () => {
+    const transport = ltcTransport({
+      ...okHandlers,
+      genesis: [{ id: '00'.repeat(32) }],
+    });
+    const adapter = createLtcAdapter({ transport });
+    const identityCalls = (): number =>
+      (transport.request as ReturnType<typeof vi.fn>).mock.calls.filter(
+        (call) => String(call[0]).endsWith('/blocks/0'),
+      ).length;
+    let now = 1_000_000;
+    vi.spyOn(Date, 'now').mockImplementation(() => now);
+    await adapter.getBalance(ADDRESS);
+    expect(identityCalls()).toBe(1);
+    await adapter.getBalance(ADDRESS);
+    expect(identityCalls()).toBe(1);
+    now += 61_000;
+    await adapter.getBalance(ADDRESS);
+    expect(identityCalls()).toBe(2);
+  });
 });
 
 describe('litecoin adapter — history, fee, inputs', () => {

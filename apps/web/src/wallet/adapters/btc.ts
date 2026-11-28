@@ -38,6 +38,9 @@ const BASE_URL = 'https://mempool.space/api';
 // (mempool-only), so the fee read shape-falls-back per endpoint.
 const FALLBACK_URL = 'https://blockstream.info/api';
 const DECIMALS = 8;
+/** How long a failed identity check is re-served without re-probing
+    (S10, polish lane F1 — see requireNetwork below). */
+const IDENTITY_FAILURE_CACHE_MS = 60_000;
 
 interface BtcAdapterOverrides {
   baseUrl?: string;
@@ -112,9 +115,32 @@ export function createBtcAdapter(
   // hash proves the endpoint serves the pinned network. The endpoint URL
   // is fixed at construction, so one check per instance is enough.
   let identityChecked = false;
+  // S10 (polish lane F1): a FAILED identity check is cached briefly
+  // too — same mechanism as the DOGE adapter. `identityChecked` only
+  // ever latched on success, so while the mempool list was down, every
+  // balance/history call re-ran the whole probe. The failure is
+  // re-served for 60 s; after that the next call re-probes, so a
+  // recovered source is picked up.
+  let identityFailedAtMs: number | null = null;
+  let lastIdentityError: AdapterResult<never> | null = null;
+
+  const failIdentity = (
+    error: AdapterResult<never>,
+  ): AdapterResult<never> => {
+    identityFailedAtMs = Date.now();
+    lastIdentityError = error;
+    return error;
+  };
 
   const requireNetwork = async (): Promise<AdapterResult<never> | null> => {
     if (identityChecked) return null;
+    if (
+      lastIdentityError !== null &&
+      identityFailedAtMs !== null &&
+      Date.now() - identityFailedAtMs < IDENTITY_FAILURE_CACHE_MS
+    ) {
+      return lastIdentityError;
+    }
     let raw: unknown;
     let endpoint = BASE_URL;
     try {
@@ -125,10 +151,10 @@ export function createBtcAdapter(
         'btc.identity',
       ));
     } catch (error: unknown) {
-      return toAdapterError(error);
+      return failIdentity(toAdapterError(error));
     }
     const verified = verifyGenesisBlock(raw, endpoint, genesisHash);
-    if (verified) return verified;
+    if (verified) return failIdentity(verified);
     identityChecked = true;
     return null;
   };

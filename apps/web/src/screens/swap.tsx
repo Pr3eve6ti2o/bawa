@@ -55,7 +55,7 @@
 // No hashing happens anywhere on this screen (no selectors,
 // signatures or address derivation), so the keccak-vs-sha3 trap
 // does not apply here; derivation stays with Wallet Core.
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Button } from '../ui/components/button';
 import { BawaIcon } from '../ui/components/icons';
@@ -72,6 +72,7 @@ import {
 import { DEFAULT_TOKENS, tokenKey } from '../wallet/tokens';
 import {
   ChainSearchSelect,
+  REFUEL_RECENT_CHAINS_KEY,
   readLastUsedChain,
   SWAP_RECENT_CHAINS_KEY,
 } from './chain-search-select';
@@ -104,7 +105,6 @@ import {
   type RelayQuoteResult,
 } from '../wallet/relay-quotes';
 import {
-  STONFI_SDK_EXACT_VERSION,
   STONFI_TON_SIGNING_MESSAGE,
   buildStonfiTonOrderTx,
   fetchStonfiQuote,
@@ -353,7 +353,7 @@ type RefuelQuoteState =
   | { status: 'unavailable'; reason: string };
 
 export function SwapScreen() {
-  const { vaultState, vaultAddresses, vaultAccount, balances, tokenBalances, devnetEnabled } =
+  const { vaultState, vaultAddresses, vaultAccount, balances, tokenBalances, devnetEnabled, refreshBalances } =
     useWallet();
   // P1 (Lane S4, item 10): the From side starts on the last-used
   // chain — the shared last-used pick the picker records on every
@@ -475,23 +475,43 @@ export function SwapScreen() {
     setRefuelQuoteState({ status: 'idle' });
   }, [refuelFromChain, refuelToChain, refuelAmount]);
 
-  // Balance for the amount being swapped (native or token). Missing or
-  // failed balances do not block a quote — the quote is informational
-  // and the balance is shown, not enforced, except when it is known.
+  // Balance for the amount being swapped (native or token). A
+  // still-loading balance is a pending state, never an error: first
+  // paint used to read "Balance unavailable" while the fetch was
+  // still in flight (S10). Only a settled failure reads unavailable,
+  // with a Retry that re-runs the refresh. An unknown balance never
+  // blocks a quote; a KNOWN balance that the amount exceeds does (S9).
+  const fromBalanceEntry =
+    fromToken.kind === 'native'
+      ? balances[fromChain]
+      : (tokenBalances ?? {})[tokenKey(fromChain, fromToken.contract)];
+  // Native balances refresh on unlock, so a missing/loading native
+  // entry is genuinely in flight. Token balances are NOT refreshed
+  // here (they load on demand from the asset rows), so a missing token
+  // entry is unknown, not loading — it must not read "Checking…" for
+  // ever. Only an entry that exists and is loading reads as pending.
+  const fromBalanceLoading =
+    fromToken.kind === 'native'
+      ? fromBalanceEntry === undefined ||
+        fromBalanceEntry.status === 'loading'
+      : fromBalanceEntry !== undefined &&
+        fromBalanceEntry.status === 'loading';
+  const fromBalanceFailed =
+    fromBalanceEntry !== undefined &&
+    (fromBalanceEntry.status === 'error' ||
+      fromBalanceEntry.status === 'unavailable');
   const fromBalanceBaseUnits: string | null = (() => {
-    if (fromToken.kind === 'native') {
-      const balance = balances[fromChain];
-      if (balance === undefined) return null;
-      if (balance.status !== 'available' && balance.status !== 'zero') return null;
-      return balance.value ?? '0';
-    }
-    const entry = (tokenBalances ?? {})[tokenKey(fromChain, fromToken.contract)];
-    if (entry === undefined) return null;
-    if (entry.status !== 'available' && entry.status !== 'zero') return null;
-    return entry.value ?? '0';
+    if (fromBalanceEntry === undefined) return null;
+    if (
+      fromBalanceEntry.status !== 'available' &&
+      fromBalanceEntry.status !== 'zero'
+    )
+      return null;
+    return fromBalanceEntry.value ?? '0';
   })();
-  const fromBalanceText =
-    fromBalanceBaseUnits === null
+  const fromBalanceText = fromBalanceLoading
+    ? 'Checking balance…'
+    : fromBalanceBaseUnits === null
       ? 'Balance unavailable'
       : formatNativeWithSymbol(
           fromBalanceBaseUnits,
@@ -513,12 +533,20 @@ export function SwapScreen() {
             ? 'Amount exceeds available balance.'
             : null;
   const recipientError = recipientShapeError(toChain, recipient);
+  /** True when the amount is above the KNOWN balance. A quote the
+      user cannot use must not be shown (S9): the warning used to sit
+      above a live quote with an enabled Get quote, so the screen
+      warned and quoted at the same time. An unknown balance (still
+      loading, or a failed fetch) never blocks a quote — only a known
+      balance the amount exceeds does. */
+  const amountExceedsBalance =
+    amountError === 'Amount exceeds available balance.';
 
-  // The balance error stays visible next to the field, but it never
-  // blocks the quote: a quote is free and signs nothing, so the
-  // balance gate belongs at execution time, not quote time — an
-  // unfunded wallet can still price a swap before funding it. Only
-  // an amount that is not a number, or zero, blocks the quote.
+  // The balance error stays visible next to the field, and it now
+  // blocks the quote too: a quote is free and signs nothing, but a
+  // quote for an amount the wallet cannot pay is not a price the user
+  // can act on. Only an amount that is not a number, or zero, or
+  // above the known balance, blocks the quote.
   const amountBlockingError =
     amount.trim() === ''
       ? null
@@ -541,11 +569,13 @@ export function SwapScreen() {
         ? 'Enter an amount to get a quote.'
         : amountBlockingError !== null
           ? amountBlockingError
-          : isSamePair
-            ? 'Choose a different network'
-            : recipientError !== null
-              ? recipientError
-              : null;
+          : amountExceedsBalance
+            ? 'Amount exceeds available balance.'
+            : isSamePair
+              ? 'Choose a different network'
+              : recipientError !== null
+                ? recipientError
+                : null;
   const quoteBusy = quoteState.status === 'loading';
 
   async function handleGetQuote(): Promise<void> {
@@ -967,6 +997,22 @@ export function SwapScreen() {
         )
       : null;
 
+  // Network-fee parts for the quote card (S7): each part renders in
+  // its own no-wrap span, so "$0.06 bridge fees" never orphans its
+  // last word at 390/412 — the row may still break at the " + ", never
+  // inside a part. The joined text is unchanged.
+  const networkFeeParts: string[] =
+    quoteState.status === 'ok'
+      ? [
+          quoteState.quote.gasUsd !== null
+            ? `${formatQuoteUsd(quoteState.quote.gasUsd)} gas`
+            : null,
+          quoteState.quote.feeUsd !== null
+            ? `${formatQuoteUsd(quoteState.quote.feeUsd)} bridge fees`
+            : null,
+        ].filter((part): part is string => part !== null)
+      : [];
+
   // Provider comparison for the attempted pair: only live quotes
   // compete, and the cheapest wins (Relay, then STON.fi, then LI.FI
   // on ties). The comparison renders only after a quote attempt, so
@@ -998,8 +1044,15 @@ export function SwapScreen() {
   }
   const bestProvider: SwapProviderId | null = selectBestRoute(comparableQuotes);
   return (
-    <div className="space-y-3">
-      <header className="space-y-2">
+    // S11: at desktop the screen is two columns — the form on the
+    // left, the quote and provider comparison on the right — instead
+    // of one 480px column floating in a 1024px page. Below the
+    // desktop breakpoint the columns stack in the same order, so the
+    // phone layout is unchanged. The 480px shell cap for /swap is
+    // lifted in app.tsx (isWideAtDesktop); without that this grid
+    // would still be squeezed into 480px.
+    <div className="space-y-3 desktop:grid desktop:grid-cols-2 desktop:gap-x-6 desktop:gap-y-3 desktop:space-y-0">
+      <header className="space-y-2 desktop:col-span-2">
         <h1 className="font-bold tracking-tight">Swap</h1>
         <p className="text-sm leading-5 text-muted-foreground">
           Live quotes from LI.FI, Relay and STON.fi.
@@ -1017,7 +1070,9 @@ export function SwapScreen() {
         </details>
       </header>
 
-      <section aria-labelledby="swap-from-heading" className="space-y-2">
+      {/* Form column: From, switch, To, Get quote. */}
+      <div className="space-y-3">
+        <section aria-labelledby="swap-from-heading" className="space-y-2">
         <h2 id="swap-from-heading" className="font-semibold">
           From
         </h2>
@@ -1060,6 +1115,18 @@ export function SwapScreen() {
           )}
           <p className="text-sm text-muted-foreground">
             Balance: {fromBalanceText}
+            {fromBalanceFailed && (
+              <>
+                {' '}
+                <button
+                  type="button"
+                  onClick={() => void refreshBalances()}
+                  className="font-medium text-primary underline underline-offset-4"
+                >
+                  Retry
+                </button>
+              </>
+            )}
           </p>
         </div>
       </section>
@@ -1129,12 +1196,24 @@ export function SwapScreen() {
         >
           {quoteBusy ? 'Getting a quote…' : 'Get quote'}
         </Button>
-        {quoteDisabledReason !== null && (
-          <p className="text-sm text-muted-foreground">{quoteDisabledReason}</p>
-        )}
+        {/* S1: the empty-amount reason ("Enter an amount to get a
+            quote.") duplicates the idle helper below it — one line is
+            enough, so the reason line stays hidden for that case and
+            the idle helper carries it. Every other reason still shows. */}
+        {quoteDisabledReason !== null &&
+          quoteDisabledReason !== 'Enter an amount to get a quote.' && (
+            <p className="text-sm text-muted-foreground">
+              {quoteDisabledReason}
+            </p>
+          )}
+      </div>
       </div>
 
-      {quoteState.status === 'idle' && (
+      {/* Quote column: the quote states, the quote card and the
+          provider comparison. Empty until a quote is fetched, so the
+          form column stands alone until then. */}
+      <div className="space-y-3">
+        {quoteState.status === 'idle' && (
         <p className="text-sm text-muted-foreground">
           Enter an amount for a quote. Free to check; signs nothing.
         </p>
@@ -1169,7 +1248,7 @@ export function SwapScreen() {
           )}
         </div>
       )}
-      {quoteState.status === 'ok' && !isSamePair && (
+      {quoteState.status === 'ok' && !isSamePair && !amountExceedsBalance && (
         <section
           aria-labelledby="swap-quote-heading"
           className="space-y-1 rounded-flat-sm border border-ink bg-paper p-3 text-base"
@@ -1199,23 +1278,25 @@ export function SwapScreen() {
               toToken.symbol,
             )}
           </QuoteRow>
-          <QuoteRow label="Route">
-            {quoteState.quote.tool} via LI.FI
-          </QuoteRow>
+          {/* S6: the raw LI.FI tool slug ("near", "layerswap") is
+              route jargon with no meaning for the user — the row names
+              the provider that found the route, never the slug. The
+              quote's own `tool` stays in the data (tests/fixtures),
+              it is just not shown. */}
+          <QuoteRow label="Route">Best route via LI.FI</QuoteRow>
           <QuoteRow label="Network fee">
-            {quoteState.quote.gasUsd !== null ||
-            quoteState.quote.feeUsd !== null
-              ? [
-                  quoteState.quote.gasUsd !== null
-                    ? `${formatQuoteUsd(quoteState.quote.gasUsd)} gas`
-                    : null,
-                  quoteState.quote.feeUsd !== null
-                    ? `${formatQuoteUsd(quoteState.quote.feeUsd)} bridge fees`
-                    : null,
-                ]
-                  .filter((part) => part !== null)
-                  .join(' + ')
-              : 'Not reported by LI.FI'}
+            {networkFeeParts.length > 0 ? (
+              <>
+                {networkFeeParts.map((part, index) => (
+                  <Fragment key={part}>
+                    {index > 0 ? ' + ' : null}
+                    <span className="whitespace-nowrap">{part}</span>
+                  </Fragment>
+                ))}
+              </>
+            ) : (
+              'Not reported by LI.FI'
+            )}
           </QuoteRow>
           <QuoteRow label="Arrives in">
             {quoteState.quote.executionDurationSeconds !== null
@@ -1245,7 +1326,8 @@ export function SwapScreen() {
 
       {quoteState.status !== 'idle' &&
         quoteState.status !== 'loading' &&
-        !isSamePair && (
+        !isSamePair &&
+        !amountExceedsBalance && (
         <section
           aria-labelledby="swap-compare-heading"
           className="space-y-3 rounded-flat-sm border border-ink bg-paper p-3 text-base"
@@ -1422,10 +1504,11 @@ export function SwapScreen() {
           </p>
         </section>
       )}
+      </div>
 
       <section
         aria-labelledby="refuel-heading"
-        className="space-y-2 rounded-flat-sm border border-ink bg-paper p-3 text-base"
+        className="space-y-2 rounded-flat-sm border border-ink bg-paper p-3 text-base desktop:col-span-2"
       >
         <h2 id="refuel-heading" className="font-semibold">
           Refuel gas
@@ -1447,7 +1530,9 @@ export function SwapScreen() {
             ${GASZIP_MAX_USD_PER_CHAIN.toFixed(2)} per network. Quotes
             are live from gas.zip; the fee lives only in the quote, so
             the expected amount is shown before anything is signed.
-            Nothing here signs or sends anything.
+            Nothing here signs or sends anything. Solana is not offered
+            as a destination — gas.zip lists it but has no live quotes
+            there right now.
           </p>
         </details>
         <Button
@@ -1481,9 +1566,13 @@ export function SwapScreen() {
         )}
         {refuelOpen && refuelChainsState.status === 'ok' && (
           <>
-            <p className="text-sm text-muted-foreground">
-              Solana: no live quotes right now.
-            </p>
+            {/* S3: the old "Solana: no live quotes right now." status
+                line is gone — it named a network the user had not
+                selected (the To network here is Base) and never tracked
+                the selection. Solana is excluded from the destination
+                list itself, and the reason lives in the "How refuel
+                works" disclosure above, where it cannot read as a
+                status about the current pick. */}
             <div className="space-y-2">
               <p className="text-base font-medium">From network</p>
               <ChainSearchSelect
@@ -1491,7 +1580,8 @@ export function SwapScreen() {
                 value={refuelFromChain}
                 onChange={setRefuelFromChain}
                 id="refuel-from-chain"
-                recentKey={SWAP_RECENT_CHAINS_KEY}
+                recentKey={REFUEL_RECENT_CHAINS_KEY}
+                recordLastUsed={false}
               />
             </div>
             <div className="space-y-2">
@@ -1501,7 +1591,8 @@ export function SwapScreen() {
                 value={refuelToChain}
                 onChange={setRefuelToChain}
                 id="refuel-to-chain"
-                recentKey={SWAP_RECENT_CHAINS_KEY}
+                recentKey={REFUEL_RECENT_CHAINS_KEY}
+                recordLastUsed={false}
               />
             </div>
             <div className="space-y-2">
@@ -1530,6 +1621,15 @@ export function SwapScreen() {
                   {refuelAmountError}
                 </p>
               )}
+              {/* S5: the amount is typed in the native coin but the
+                  limit is in dollars — the cap now sits on the field
+                  itself, next to the live dollar value, so the user
+                  never has to convert it in their head. */}
+              <p className="text-sm text-muted-foreground">
+                Limit ${GASZIP_MIN_USD_PER_CHAIN.toFixed(2)}–$
+                {GASZIP_MAX_USD_PER_CHAIN.toFixed(2)} per destination
+                chain.
+              </p>
               <p className="text-sm text-muted-foreground">
                 {refuelEstimatedUsd !== null
                   ? `About $${refuelEstimatedUsd.toFixed(2)} at gas.zip's live price.`
@@ -1550,11 +1650,16 @@ export function SwapScreen() {
               >
                 {refuelBusy ? 'Getting a refuel quote…' : 'Get refuel quote'}
               </Button>
-              {refuelDisabledReason !== null && (
-                <p className="text-sm text-muted-foreground">
-                  {refuelDisabledReason}
-                </p>
-              )}
+              {/* S2: same dedup as the main quote — the empty-amount
+                  reason duplicates the idle helper below, so the reason
+                  line stays hidden for that case. */}
+              {refuelDisabledReason !== null &&
+                refuelDisabledReason !==
+                  'Enter an amount to get a refuel quote.' && (
+                  <p className="text-sm text-muted-foreground">
+                    {refuelDisabledReason}
+                  </p>
+                )}
             </div>
             {refuelQuoteState.status === 'idle' && (
               <p className="text-sm text-muted-foreground">
@@ -1656,7 +1761,7 @@ export function SwapScreen() {
 
       <section
         aria-labelledby="swap-next-heading"
-        className="space-y-2 rounded-flat-sm border border-ink bg-paper p-3 text-base"
+        className="space-y-2 rounded-flat-sm border border-ink bg-paper p-3 text-base desktop:col-span-2"
       >
         <h2 id="swap-next-heading" className="font-semibold">
           What happens next
@@ -1671,21 +1776,13 @@ export function SwapScreen() {
           <summary className="cursor-pointer text-sm font-medium text-foreground">
             Why quotes only
           </summary>
+          {/* S12: the old ~250-word disclosure was build notes shown
+              to the user (SDK version, signed BoC, API-key and proxy
+              setup advice). Two plain lines do the job now. */}
           <p className="mt-2 leading-relaxed text-muted-foreground">
-            Swaps are not executed in this wallet yet. A quote shows what
-            a swap would cost — to run one, the wallet needs a swap
-            provider set up, your approval to sign, and broadcast
-            switched on. A free LI.FI API key (from the LI.FI Partner
-            Portal) would raise the quote rate limit. Relay quotes need
-            a proxy or access-token endpoint — not set up yet. Live
-            STON.fi quotes come from version{' '}
-            {STONFI_SDK_EXACT_VERSION} of its SDK, installed for the TON
-            corridor, and TON order signing is wired. Executing a quote
-            needs the owner&apos;s separate broadcast authorisation,
-            which stays switched off until approved. A STON.fi order
-            whose source is TON can be signed offline here — the signed
-            BoC is shown and nothing is sent. Nothing else on this screen
-            signs or sends anything.
+            Swaps are not executed in this wallet yet — quotes only. A
+            quote shows what a swap would cost. Nothing here signs or
+            sends anything.
           </p>
           <p className="mt-2 leading-relaxed text-muted-foreground">
             Getting a quote sends your from and to addresses to LI.FI so it

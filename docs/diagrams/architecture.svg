@@ -101,7 +101,7 @@
   <rect class="panel" x="16" y="420" width="300" height="64" rx="10"/>
   <rect class="accent" x="28" y="434" width="11" height="11" rx="2"/>
   <text class="t" x="44" y="445" font-size="12.5" font-weight="700">Web wallet — example — optional</text>
-  <text class="b" x="28" y="460" font-size="10.5">Dashboard — 22 natives + 21 tokens = 43 rows</text>
+  <text class="b" x="28" y="460" font-size="10.5">Dashboard — 22 natives + 22 tokens = 44 rows</text>
   <text class="b" x="28" y="474" font-size="10.5">Guide + registry → Builder → apps/web</text>
 
   <rect class="planned" x="328" y="420" width="272" height="64" rx="10"/>
