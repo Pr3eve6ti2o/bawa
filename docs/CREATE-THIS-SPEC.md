@@ -939,22 +939,38 @@ Implementation: `apps/web/src/screens/qr-card.tsx`,
   no-vault fallback) is superseded by the combined hero: the
   homepage total is the vault + all watched wallets together, and
   the hero follows the wallet switcher — All wallets shows the
-  combined total, one wallet shows that wallet's part
-  (`screens/dashboard.tsx:646-660`, `displayTotal`; switcher state
-  `:483`, block `:904-937`, options `:923-935`). Hero switcher
-  placement (2026-11-29, DECISIONS.md §56): the `#hero-wallet`
-  select is its own compact row directly under the "Portfolio
-  balance" header and above the balance figure — width-to-content
-  with a 260 px cap (320 px at `sm`), no visible label
-  (`aria-label="Wallet"`), 12 px clear space above and below. On
-  "All wallets" with both sides the split line reads "Your wallets
-  $X · Watched $Y" (`dashboard.tsx:946-950`) so watched money is
-  never silently
+  combined total, one wallet shows that wallet's own total
+  (`screens/dashboard.tsx:767-782`, `displayTotal`; per-wallet
+  totals `:726`, `tokenContributionFor` `:57-99` with an optional
+  chain filter; switcher state `:486`, button `:1195`, menu
+  `:1230`). Hero switcher v2 re-fix (2026-11-29, DECISIONS.md
+  §61 — supersedes the §56 select): the `#hero-wallet` control
+  is a borderless button, not a native select — the select read
+  as an empty text input at 80% of the card. The button shows the
+  current scope name + chevron, width-to-content ("All wallets"
+  105 px, "EF" 45 px, "My wallet — Account 1" 200 px at 390 px),
+  44 px tall, tight under the small muted "Portfolio balance"
+  caption and above the figure (8 px caption→button, 4 px
+  button→figure). It always renders, even with one wallet. Tap
+  opens a bottom sheet on mobile / a 26 rem dropdown on desktop
+  listing every wallet with its own real total, then Add wallet
+  and Manage wallets rows (`dashboard.tsx:1293`, `:1305`).
+  Before the first settle the figure is a loading skeleton with
+  "Loading balances…", never "Unavailable" (`:1321-1323`).
+  "Partial" is a badge on its own line under the figure, never a
+  suffix inside the 36 px number, so the figure stays one line.
+  On "All wallets" with both sides the split line reads "Your
+  wallets $X · Watched $Y" (`dashboard.tsx:1340-1342`) so watched
+  money is never silently
   counted as the user's own (MetaMask Portfolio pattern). A watched
-  selection gets the eye mark and a persistent "Watching <address>
-  — view-only, can't send." banner (`dashboard.tsx:975-985`); Send/Swap
-  render disabled with the reason when viewing watch-only
-  (`dashboard.tsx:1082-1121`). The per-chain allocation (OKX +
+  selection shows the address row + Copy and a "View-only wallet
+  — can't send." banner that carries no address
+  (`dashboard.tsx:1350`, `:1375`); on All with more than one
+  watched wallet and no vault there is no address row, no banner,
+  and the Copy tile disables. The "Prices/Balances updated"
+  stamps show for every settled hero, including a $0.00 vault
+  (`:1390`, `:1399`). Send/Swap render disabled with the reason
+  when viewing watch-only (`dashboard.tsx:1478-1485`). The per-chain allocation (OKX +
   Zerion pattern): each watched wallet shows its Top-5 chains with
   shares and its total — in the Watch-only section in State A and as
   a standalone section in State B, where the main rows ARE the
@@ -1812,12 +1828,12 @@ were re-measured from that tree (see the rows below).
 | §6.8 remove token | `tokens.ts:762` (`removeCustomTokenFromList`); `wallet-context.tsx:1599`; `asset-detail.tsx:1118` | No remove control existed before `9fc01e9` | Implemented (fix programme, 2026-11-28) |
 | §7.2 chart retry + Coinbase | `prices.ts:963` (`fetchPriceHistory`); `price-fallbacks.ts:749`, `:650` (44 products); `price-chart.tsx:15-16` | Chart was a single CoinGecko call, no retry; ~3/7 loads | Implemented (fix programme, 2026-11-28) |
 | §8 QR sizes + flat style + footer + split | `payment-links.ts:757` (QR sizes), `:770` (`QR_CARD_FOOTER`), `:2457` (canvas twin); `qr-card.tsx:113` (`splitAddressLines`), `:707` (stacked band) | Sizes predated Lane 1 growth; footer location unstated; "untouched by style work" | Fixed in place (Lane D audit, 2026-11-28; Lane B `fec71be`) |
-| §9 watch-only surfacing + TRON + Activity | `dashboard.tsx:855` (`heroAddressIsWatchOnly`); `asset-list.tsx:195`; `app.tsx:134`; `adapters/trx.ts:55`; `transaction-history.tsx:446`, `:529`; `track-transaction.tsx:44`, `:331` | Watch-only invisible outside /wallets; TRON fallback unrecorded; Activity had no switcher | Implemented (fix programme, 2026-11-28) |
+| §9 watch-only surfacing + TRON + Activity | `dashboard.tsx:1031` (`heroAddressIsWatchOnly` — re-traced to the §61 v2 merge tip `86a7f5f`, was `:855`); `asset-list.tsx:195`; `app.tsx:134`; `adapters/trx.ts:55`; `transaction-history.tsx:446`, `:529`; `track-transaction.tsx:44`, `:331` | Watch-only invisible outside /wallets; TRON fallback unrecorded; Activity had no switcher | Implemented (fix programme, 2026-11-28) |
 | §13 shares cancelled by password change | `vault.ts:748`; `backup.tsx:550` | Unstated | Added (Lane D audit, 2026-11-28) |
 | §15.1 /wallets manage | `wallet-management.tsx:339`; `vault.ts:1031` (`renameAccountName`), `:934` (MAX 40) | /wallets screen undescribed; rename/delete absent before `65edc90` | Implemented (fix programme, 2026-11-28) |
 | §15.2 mobile overflow pattern | `ui/components/dialog.tsx:155-166`; `add-token.tsx:715-717`; `chain-search-select.tsx:292-294` | Overflow pattern undescribed; earlier "no overflow" claim wrong for the fixed dialog | Fixed in place (Lane A `aea4b58`, 2026-11-28) |
 | §19 Lane D audit | This lane, hands-on, 0 Sol calls; gates at `7f24ef1` | Not in the guide before | Added |
-| §9 watch-only display programme | `dashboard.tsx:946-950` (split), `:1003` (Balances updated), `:1010` (Missing note); `asset-rows.tsx:1302-1342` (watched tokens), `:1505-1531` (allocation Top-5); `use-live-balances.ts:18` (45 s poll); `transaction-history.tsx:322-355` (Activity default); `wallet-management.tsx:481`, `:1132` (/wallets disclosure + Forget); `track-transaction.tsx:182-279` (/track prefill); `sidebar-nav.tsx:50` (Track link) | Watch-only invisible outside /wallets; hero vault-only; no allocation; no balance polling; /track unlinked | Implemented (watch-only display programme, 2026-11-28, `4728ff1`; DECISIONS.md §51) |
+| §9 watch-only display programme | `dashboard.tsx:1340-1342` (split), `:1390` (Prices updated), `:1399` (Balances updated), `:1406` (Missing note) — hero citations re-traced to the §61 v2 merge tip `86a7f5f`, were split `:946-950`, `:1003`, `:1010`; `asset-rows.tsx:1302-1342` (watched tokens), `:1505-1531` (allocation Top-5); `use-live-balances.ts:18` (45 s poll); `transaction-history.tsx:322-355` (Activity default); `wallet-management.tsx:481`, `:1132` (/wallets disclosure + Forget); `track-transaction.tsx:182-279` (/track prefill); `sidebar-nav.tsx:50` (Track link) | Watch-only invisible outside /wallets; hero vault-only; no allocation; no balance polling; /track unlinked | Implemented (watch-only display programme, 2026-11-28, `4728ff1`; DECISIONS.md §51) |
 | §20 Owner-configured API keys + Relay proxy | `apps/web/src/wallet/buy-providers.ts` (six `VITE_*` env vars, `readEnv`); `relay-quotes.ts` (`RELAY_PROXY_URL_ENV`, `relayProxyBaseUrl()`, `fetchRelayQuote`, `parseQuote`); `screens/swap.tsx:579`; `app/security-headers.ts:55` (CSP, proxy origin at deploy time); no `apiKey` anywhere in `apps/web/src/wallet/adapters/`; `stonfi-quotes.ts:307` (`flexibleIntegratorFee` only) | Not in the guide before | Added (docs-audit Lane A, 2026-11-28, owner orders 2026-11-28 ~20:40 IST; Relay proxy to AI-usable depth per the 2026-11-28 ~20:46 IST refinement) |
 
 **Not verified first-hand (re-check pass, 2026-11-26; providers
