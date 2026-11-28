@@ -22,6 +22,7 @@ import { ChainLogo } from "./token-logo";
 import { Badge } from "../ui/components/badge";
 import { Button } from "../ui/components/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/components/card";
+import { CopyButton } from "../ui/components/copy-button";
 import { Input } from "../ui/components/input";
 import { Label } from "../ui/components/label";
 
@@ -198,6 +199,12 @@ export function WalletManagementScreen() {
   const [isCreating, setIsCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [createSuccess, setCreateSuccess] = useState<string | null>(null);
+  // Polish F2 (S3 W5): creating more than one account at once asks
+  // first — one careless tap used to create 50 accounts, and removing
+  // them is one-by-one. Two-tap arm, like Delete vault and the
+  // address book's Remove (DESIGN-SYSTEM §6). A single account still
+  // creates immediately; the arm clears when the count changes.
+  const [confirmCreateCount, setConfirmCreateCount] = useState<number | null>(null);
   const [switchingAccount, setSwitchingAccount] = useState<number | null>(null);
   const [switchError, setSwitchError] = useState<string | null>(null);
 
@@ -321,6 +328,33 @@ export function WalletManagementScreen() {
     } finally {
       setIsCreating(false);
     }
+  }
+
+  // Polish F2 (S3 W5): bulk create (more than one account) takes two
+  // taps — the first arms the count, the second creates. An invalid
+  // count errors at once, never arms.
+  function requestCreateAccounts(count: number) {
+    if (isCreating || !createVaultAccounts) return;
+    if (
+      !Number.isInteger(count) ||
+      count < 1 ||
+      count > MAX_CREATE_AT_ONCE
+    ) {
+      void createAccounts(count);
+      return;
+    }
+    if (count === 1) {
+      void createAccounts(1);
+      return;
+    }
+    if (confirmCreateCount === count) {
+      setConfirmCreateCount(null);
+      void createAccounts(count);
+      return;
+    }
+    setCreateError(null);
+    setCreateSuccess(null);
+    setConfirmCreateCount(count);
   }
 
   async function switchToAccount(account: number) {
@@ -451,7 +485,10 @@ export function WalletManagementScreen() {
 
       <Card radius="flat" className="lg:col-start-1 lg:row-start-3">
         <CardHeader>
-          <CardTitle>Your accounts</CardTitle>
+          {/* Polish F2 (S3 W1): this was "Your accounts", identical to
+              the list heading directly below it — the card is the
+              vault, so it says so. */}
+          <CardTitle>Your vault</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           {/* S3-A (P1 item 8, F28): the backup-completion state on
@@ -568,7 +605,10 @@ export function WalletManagementScreen() {
                       max={MAX_CREATE_AT_ONCE}
                       step={1}
                       value={countInput}
-                      onChange={(event) => setCountInput(event.target.value)}
+                      onChange={(event) => {
+                        setCountInput(event.target.value);
+                        setConfirmCreateCount(null);
+                      }}
                       disabled={isCreating}
                       width="sm"
                     />
@@ -576,29 +616,46 @@ export function WalletManagementScreen() {
                       type="button"
                       variant="secondary"
                       aria-label="Create 10 accounts"
-                      onClick={() => void createAccounts(10)}
+                      onClick={() => requestCreateAccounts(10)}
                       disabled={isCreating || !createVaultAccounts}
                     >
-                      10
+                      {confirmCreateCount === 10
+                        ? "Tap again to create 10"
+                        : "10"}
                     </Button>
                     <Button
                       type="button"
                       variant="secondary"
                       aria-label="Create 50 accounts"
-                      onClick={() => void createAccounts(50)}
+                      onClick={() => requestCreateAccounts(50)}
                       disabled={isCreating || !createVaultAccounts}
                     >
-                      50
+                      {confirmCreateCount === 50
+                        ? "Tap again to create 50"
+                        : "50"}
                     </Button>
                     <Button
                       type="button"
-                      onClick={() => void createAccounts(Number(countInput))}
+                      onClick={() =>
+                        requestCreateAccounts(Number(countInput))
+                      }
                       disabled={isCreating || !createVaultAccounts}
                     >
-                      {isCreating ? "Creating…" : "Create accounts"}
+                      {isCreating
+                        ? "Creating…"
+                        : confirmCreateCount !== null &&
+                            confirmCreateCount === Number(countInput)
+                          ? `Tap again to create ${confirmCreateCount} accounts`
+                          : "Create accounts"}
                     </Button>
                   </div>
                 </div>
+                {confirmCreateCount !== null && (
+                  <p role="status" className="text-sm text-muted-foreground">
+                    Creating {confirmCreateCount} accounts at once — extra
+                    accounts are deleted one by one.
+                  </p>
+                )}
                 {createError && (
                   <p role="alert" className="text-base text-destructive">
                     {createError}
@@ -761,42 +818,54 @@ export function WalletManagementScreen() {
                 )}
               </div>
 
-              <div className="flex flex-wrap items-end gap-3">
-                <div className="space-y-2">
-                  <Label htmlFor="vault-account">Account number</Label>
-                  <Input
-                    id="vault-account"
-                    type="number"
-                    min={0}
-                    step={1}
-                    value={accountInput}
-                    onChange={(event) => setAccountInput(event.target.value)}
+              {/* Polish F2 (S3 W4, S4 I-25): plain-language labels —
+                  "HD" is gone, each field carries a one-line hint
+                  under the group — and the fields stack on a phone so
+                  the label sits directly above its control, with one
+                  Apply for both, said plainly. Side by side from sm
+                  up, where it already read clearly. */}
+              <div className="space-y-2">
+                <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+                  <div className="space-y-2">
+                    <Label htmlFor="vault-account">Account</Label>
+                    <Input
+                      id="vault-account"
+                      type="number"
+                      min={0}
+                      step={1}
+                      value={accountInput}
+                      onChange={(event) => setAccountInput(event.target.value)}
+                      disabled={isDeriving}
+                      width="sm"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="vault-index">
+                      Receiving address number
+                    </Label>
+                    <Input
+                      id="vault-index"
+                      type="number"
+                      min={0}
+                      step={1}
+                      value={indexInput}
+                      onChange={(event) => setIndexInput(event.target.value)}
+                      disabled={isDeriving}
+                      width="sm"
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    onClick={() => void applyVaultAccount()}
                     disabled={isDeriving}
-                    width="sm"
-                  />
+                  >
+                    {isDeriving ? "Loading…" : "Apply"}
+                  </Button>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="vault-index">
-                    Receiving address number (HD)
-                  </Label>
-                  <Input
-                    id="vault-index"
-                    type="number"
-                    min={0}
-                    step={1}
-                    value={indexInput}
-                    onChange={(event) => setIndexInput(event.target.value)}
-                    disabled={isDeriving}
-                    width="sm"
-                  />
-                </div>
-                <Button
-                  type="button"
-                  onClick={() => void applyVaultAccount()}
-                  disabled={isDeriving}
-                >
-                  {isDeriving ? "Loading…" : "Apply"}
-                </Button>
+                <p className="text-sm text-muted-foreground">
+                  0 is your first account; 0 is the first address for it.
+                  Apply changes both.
+                </p>
               </div>
               {accountError && (
                 <p role="alert" className="text-base text-destructive">
@@ -809,24 +878,37 @@ export function WalletManagementScreen() {
                   they stay a single-column stack (space-y-3, no bare
                   grid class). */}
               <dl className="space-y-3 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0">
-                {chains.map(({ id, name }) => (
-                  <div key={id} className="space-y-1">
-                    <dt className="text-sm font-semibold">{name}</dt>
-                    <dd>
-                      <code className="block break-all rounded-flat bg-muted p-3 text-sm">
-                        {vaultAddresses[id]?.[0] ?? "—"}
-                      </code>
-                    </dd>
-                  </div>
-                ))}
+                {chains.map(({ id, name }) => {
+                  const address = vaultAddresses[id]?.[0];
+                  return (
+                    <div key={id} className="space-y-1">
+                      <dt className="flex items-center justify-between gap-2 text-sm font-semibold">
+                        <span>{name}</span>
+                        {address !== undefined && (
+                          <CopyButton
+                            value={address}
+                            label={`Copy ${name} address`}
+                          />
+                        )}
+                      </dt>
+                      <dd>
+                        {/* Polish F2 (S3 W2, S4 I-24): a copy button
+                            beside every address, and text-balance so a
+                            wrap splits evenly instead of leaving a lone
+                            character on the last line. */}
+                        <code className="block break-all rounded-flat bg-muted p-3 text-sm text-balance">
+                          {address ?? "—"}
+                        </code>
+                      </dd>
+                    </div>
+                  );
+                })}
               </dl>
               <p className="text-sm text-muted-foreground">
                 Solana and TON addresses change with the account as well;
-                account 0 keeps its original address.
-              </p>
-              <p className="text-sm text-muted-foreground">
-                These are the four original chains. Your address on any
-                other chain is on that chain&apos;s asset page — see{' '}
+                account 0 keeps its original address. These are the four
+                original chains. Your address on any other chain is on
+                that chain&apos;s asset page — see{' '}
                 <Link
                   to="/assets"
                   className="font-medium text-primary underline underline-offset-4"
@@ -855,13 +937,8 @@ export function WalletManagementScreen() {
                   Account public keys for your bot
                 </h2>
                 <p className="text-sm text-muted-foreground">
-                  An extended public key lets your bot work out many
-                  receiving addresses for this account without your
-                  recovery phrase. It can see addresses, balances and
-                  history, but it can never spend — no private key is in
-                  it. Keep it to systems you trust. Solana and TON have
-                  no extended public key — their paths are fully hardened
-                  — so use the address itself.
+                  For bots that derive addresses — the keys stay hidden
+                  until you open them.
                 </p>
                 {/* Lane 5: the 87-row key list used to render in full
                     and make this page ~18,000 px tall on a phone,
@@ -872,6 +949,19 @@ export function WalletManagementScreen() {
                   <summary className="cursor-pointer text-sm font-semibold text-ink">
                     Show the extended public keys
                   </summary>
+                  {/* Polish F2 (S4 I-26): the explainer lived on the
+                      main screen as a five-line wall; it now sits
+                      inside this disclosure, same words, shown only to
+                      someone opening the keys. */}
+                  <p className="mt-3 text-sm text-muted-foreground">
+                    An extended public key lets your bot work out many
+                    receiving addresses for this account without your
+                    recovery phrase. It can see addresses, balances and
+                    history, but it can never spend — no private key is in
+                    it. Keep it to systems you trust. Solana and TON have
+                    no extended public key — their paths are fully hardened
+                    — so use the address itself.
+                  </p>
                   {/* Merge (Lane 5 + Lane 6): Lane 6's search lives
                       inside Lane 5's disclosure, so the 87-row list is
                       collapsed until asked for and searchable once open. */}
@@ -882,7 +972,7 @@ export function WalletManagementScreen() {
                     <Input
                       id="export-chain-search"
                       type="search"
-                      placeholder="Search by name, symbol or chain ID"
+                      placeholder="Name, symbol or chain ID"
                       value={exportQuery}
                       onChange={(event) => setExportQuery(event.target.value)}
                       autoComplete="off"
@@ -958,9 +1048,15 @@ export function WalletManagementScreen() {
                                 address={singleAddress}
                                 size={24}
                               />
-                              <code className="min-w-0 flex-1 break-all text-sm">
+                              <code className="min-w-0 flex-1 break-all text-sm text-balance">
                                 {singleAddress}
                               </code>
+                              {/* Polish F2 (S4 I-24): same copy
+                                  affordance as the address list above. */}
+                              <CopyButton
+                                value={singleAddress}
+                                label={`Copy ${name} address`}
+                              />
                             </span>
                           ) : (
                             <code className="block break-all rounded-flat bg-muted p-3 text-sm">
@@ -968,7 +1064,7 @@ export function WalletManagementScreen() {
                             </code>
                           )
                         ) : shown ? (
-                          <code className="block break-all rounded-flat bg-muted p-3 text-sm">
+                          <code className="block break-all rounded-flat bg-muted p-3 text-sm text-balance">
                             {shown}
                           </code>
                         ) : null}
@@ -1157,8 +1253,15 @@ export function WalletManagementScreen() {
         </Card>
       )}
 
+      {/* Polish F2 (S3 W3, S4 I-27): the footnote was a six-line wall
+          restating the xpub paragraph; three short sentences now —
+          what is stored, what is never stored, and the one caveat
+          that matters (a copy cannot be revoked). */}
       <p className="text-sm text-muted-foreground">
-        What is stored here: only extended public keys and TON public addresses, kept in this browser. No recovery phrase or private key is stored anywhere in this wallet. An extended public key lets its holder track this account&apos;s addresses, balances and transaction history — that is all it can do. Forgetting a key removes it from this browser, but it cannot revoke a copy someone already took.
+        Stored here: only extended public keys and TON addresses, in
+        this browser. No phrase or private key is stored anywhere.
+        Forgetting a key removes it here, but cannot revoke a copy
+        someone already took.
       </p>
 
       {hasWallets && (

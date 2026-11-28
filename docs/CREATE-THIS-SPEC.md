@@ -1664,10 +1664,12 @@ The survey's verified facts, which Lane F implemented from:
 
 **Status: IMPLEMENTED.** `/wallets`
 (`screens/wallet-management.tsx`) lists the HD accounts ("Your
-accounts — Account 1 [Current]"), the per-chain addresses, the
-"Backed up" badge (§13), and the watch-only wallets with per-chain
+accounts — Account 1 [Current]"), the per-chain addresses (each with
+a Copy button), the "Backed up" badge (§13), and the watch-only wallets with per-chain
 Forget. **Create more accounts:** a count selector (1 / 10 / 50) +
-"Create accounts"; **switch:** "Switch to Account N" moves Current
+"Create accounts" — creating more than one account at once asks first
+(two-tap arm: the first tap arms that count, the second creates); a
+single account creates immediately. **switch:** "Switch to Account N" moves Current
 and the header together. **Rename (Lane E item 4a, `65edc90`):**
 inline edit on the account row (`wallet-management.tsx:312`);
 `renameAccountName` (`wallet/vault.ts:1066`,

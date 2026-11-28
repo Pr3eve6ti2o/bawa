@@ -171,7 +171,11 @@ export function NetworkSelectionScreen() {
             <Input
               id="network-search"
               type="search"
-              placeholder="Search by name, symbol or chain ID"
+              // Polish F2 (S4 I-21): "Search by name, symbol or chain
+              // ID" clipped mid-word at phone widths; the label above
+              // already says "Search chains", so the placeholder only
+              // needs the searchable fields.
+              placeholder="Name, symbol or chain ID"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               autoComplete="off"

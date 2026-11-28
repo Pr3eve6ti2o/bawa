@@ -165,7 +165,10 @@ export function AddressBookScreen() {
               <Input
                 id="address-book-label"
                 type="text"
-                placeholder="For example: Maya, Exchange, Savings"
+                // Polish F2 (S3 A1, S4 I-28): the "For example: " prefix
+                // pushed the placeholder past the field at phone widths
+                // and clipped it mid-word. The examples alone fit.
+                placeholder="Maya, Exchange, Savings"
                 value={label}
                 onChange={(event) => setLabel(event.target.value)}
                 autoComplete="off"
@@ -183,11 +186,14 @@ export function AddressBookScreen() {
               <Input
                 id="address-book-address"
                 type="text"
+                // Polish F2 (S3 A1, S4 I-28): "Enter an Ethereum address
+                // or .eth name" clipped mid-word at phone widths. The
+                // chain is already named by the selector above, so the
+                // placeholder only needs the shape of what to type.
                 placeholder={
-                  'Enter ' +
-                  (/^[AEIOU]/i.test(chainConfig(chain).displayName) ? 'an ' : 'a ') +
-                  chainConfig(chain).displayName +
-                  (isEvmTxChain(chain) ? ' address or .eth name' : ' address')
+                  isEvmTxChain(chain)
+                    ? 'Address or .eth name'
+                    : chainConfig(chain).displayName + ' address'
                 }
                 value={address}
                 onChange={(event) => setAddress(event.target.value)}
@@ -229,16 +235,22 @@ export function AddressBookScreen() {
         </h2>
         {entries.length === 0 ? (
           <Card radius="flat">
+            {/* Polish F2 (S3 A2): the empty state was one bare line.
+                S5 R1 empty-state shape — title, one line saying what a
+                saved address unlocks, one action — in the app's own
+                empty-state shape (cf. Activity's "No transactions
+                yet"). */}
             <CardContent className="space-y-3">
+              <p className="font-semibold">No addresses yet.</p>
               <p className="text-sm text-muted-foreground">
-                No addresses yet.
+                Save the addresses you send to most — then pick one in
+                Send instead of pasting it every time.
               </p>
-              <Link
-                to="/send"
-                className="inline-block text-base font-medium text-primary underline underline-offset-4"
-              >
-                Go to Send
-              </Link>
+              <div>
+                <Button type="button" size="sm" asChild>
+                  <Link to="/send">Go to Send</Link>
+                </Button>
+              </div>
             </CardContent>
           </Card>
         ) : (
