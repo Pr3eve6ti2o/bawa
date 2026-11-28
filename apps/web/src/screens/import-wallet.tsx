@@ -537,6 +537,12 @@ export function ImportWalletScreen() {
               ? 'That address is already watched on this chain. Nothing changed.'
               : `That address is already watched on all ${skipped.length} chains in its family. Nothing changed.`,
           );
+          // Hero-switcher fix (D6): nothing was added, so no success
+          // toast — the old code fired "Watch-only wallet added."
+          // above this same "Nothing changed." notice, contradicting
+          // itself in one view. The underlying one-address-per-chain
+          // model (a second EVM address can never be added while the
+          // first occupies the family's slots) is a separate follow-up.
         } else {
           setNotice(
             `Watching this address on ${added.length} ${added.length === 1 ? 'chain' : 'chains'}` +
@@ -544,11 +550,12 @@ export function ImportWalletScreen() {
                 ? ` (${skipped.length} ${skipped.length === 1 ? 'chain' : 'chains'} already watched — kept as they were).`
                 : '.'),
           );
+          toast.success('Watch-only wallet added.');
         }
       } else {
         await addXpub(chain, publicKey, label.trim());
+        toast.success('Watch-only wallet added.');
       }
-      toast.success('Watch-only wallet added.');
       setLabel('');
     } catch {
       setError('The wallet could not be added. Please try again.');
