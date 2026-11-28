@@ -143,12 +143,13 @@ export function RecentActivity() {
               // bare div replaced it). The labelled Skeleton renders
               // the compact loader — spinner + dots + the line — inside
               // the box, so the wait is named.
-              <div className="space-y-2">
-                <Skeleton className="h-20 w-full" label="Loading recent activity…" />
+              // The counter rides inside the loading card
+              // (Skeleton children), not as a detached line below it.
+              <Skeleton className="h-20 w-full" label="Loading recent activity…">
                 <p className="text-sm text-panel-text-muted">
                   {`Checked ${settledCount} of ${chains.length} chains…`}
                 </p>
-              </div>
+              </Skeleton>
             ) : anyLoaded ? (
               <div className="rounded-flat-lg border border-ink bg-paper p-4">
                 <p className="text-base font-semibold text-panel-text">No activity yet</p>

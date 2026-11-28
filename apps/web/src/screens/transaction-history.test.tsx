@@ -388,6 +388,25 @@ describe('transaction history screen', () => {
     }
   });
 
+  it('names a failed chain quietly in the empty state (F4, I-17)', async () => {
+    // One chain failed while the rest loaded empty: the empty state
+    // carries a quiet note naming it — no error block, no dead Retry
+    // on a fresh wallet (the Lane C merged rule still holds).
+    setWallet({
+      ...perChainEmpty(),
+      trx: { status: 'unavailable', reason: 'down', txs: [] },
+    });
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).toContain('No transactions yet');
+      expect(mounted.div.textContent).toContain("Couldn't check TRON");
+      expect(mounted.div.textContent).not.toContain('history unavailable');
+      expect(mounted.div.textContent).not.toContain('Retry');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('shows the last-known time from fetchedAtMs for a failed chain with cached transactions', async () => {
     setWallet({
       ...perChainEmpty(),

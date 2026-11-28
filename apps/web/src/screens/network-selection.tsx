@@ -171,11 +171,7 @@ export function NetworkSelectionScreen() {
             <Input
               id="network-search"
               type="search"
-              // Polish F2 (S4 I-21): "Search by name, symbol or chain
-              // ID" clipped mid-word at phone widths; the label above
-              // already says "Search chains", so the placeholder only
-              // needs the searchable fields.
-              placeholder="Name, symbol or chain ID"
+              placeholder="Search chains"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               autoComplete="off"
@@ -187,7 +183,7 @@ export function NetworkSelectionScreen() {
           <div
             role="tablist"
             aria-label="Chain families"
-            className="flex flex-wrap gap-1 rounded-flat-lg border border-ink bg-paper p-1"
+            className="flex flex-nowrap gap-1 overflow-x-auto rounded-flat-lg border border-ink bg-paper p-1"
           >
             {FAMILY_TABS.map((tab) => (
               <button
@@ -218,7 +214,7 @@ export function NetworkSelectionScreen() {
                 }}
                 // 44 px tabs, sun = selected — the same segmented
                 // pattern as the dashboard tabs were (Lane D §2).
-                className={`min-h-11 rounded-flat-sm px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-panel-accent ${
+                className={`min-h-11 shrink-0 rounded-flat-sm px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-panel-accent ${
                   family === tab.id
                     ? 'bg-sun text-ink'
                     : 'text-ink hover:bg-sun'

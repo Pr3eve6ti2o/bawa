@@ -116,6 +116,7 @@ export function DashboardScreen() {
     refreshPrices,
     tokenPricesState,
     tokenPricesLoading,
+    refreshTokenPrices,
     tokenList,
   } = useLivePrices();
 
@@ -1193,7 +1194,7 @@ export function DashboardScreen() {
                   Devnet: 4 test networks only. No total — test tokens have no value. Prices below are live market prices.
                 </p>
               )}
-              <AssetRows hideZero={hideZero} onShowAll={() => setHideZero(false)} prices={pricesState.entries} pricesNowMs={Date.now()} pricesLoading={pricesLoading} tokenPrices={tokenPricesState.entries} tokenPricesNowMs={Date.now()} tokenPricesLoading={tokenPricesLoading} walletFilter={viewingVaultOnly ? 'vault' : selectedWatchAddress !== undefined ? { kind: 'watch', address: selectedWatchAddress } : 'all'} />
+              <AssetRows hideZero={hideZero} onShowAll={() => setHideZero(false)} prices={pricesState.entries} pricesNowMs={Date.now()} pricesLoading={pricesLoading} tokenPrices={tokenPricesState.entries} tokenPricesNowMs={Date.now()} tokenPricesLoading={tokenPricesLoading} walletFilter={viewingVaultOnly ? 'vault' : selectedWatchAddress !== undefined ? { kind: 'watch', address: selectedWatchAddress } : 'all'} onRefreshPrices={() => { refreshPrices(); refreshTokenPrices(); }} />
             </Card>
             {/* P1 item 6 (F1): the breakdown is a disclosure under the
                 list now, not a second copy of the holdings on the page

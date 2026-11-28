@@ -553,7 +553,7 @@ describe('dashboard screen', () => {
     }
   });
 
-  it('shows Price error on zero balances when the feed is rate-limited', async () => {
+  it('names a failed price once above the list on zero balances when the feed is rate-limited (F4, I-19)', async () => {
     window.localStorage.clear();
     setWallet(
       balancesFor({
@@ -575,7 +575,8 @@ describe('dashboard screen', () => {
       await act(async () => {
         await new Promise<void>((resolve) => setTimeout(resolve, 4_000));
       });
-      expect(mounted.div.textContent).toContain('Price error');
+      expect(mounted.div.textContent).toContain("Prices couldn't be loaded");
+      expect(mounted.div.textContent).not.toContain('Price error');
       expect(mounted.div.textContent).toContain('$0.00');
       expect(mounted.div.textContent).not.toContain('$62,683.00');
     } finally {
@@ -1691,7 +1692,7 @@ describe('dashboard screen', () => {
     }
   });
 
-  it('shows the 24h change on the asset row detail line', async () => {
+  it('shows the 24h change on its own line under the price (F4, I-20)', async () => {
     // P0-A (plan P0-2, Lane A F2): the movement the feed already
     // carries shows on the row's existing detail line — no extra row
     // height, no new fetch. The sign carries it; the palette cap
@@ -1721,10 +1722,17 @@ describe('dashboard screen', () => {
       const rows = [...mounted.div.querySelectorAll('[data-slot="asset-row"]')];
       const btc = rows.find((row) => row.textContent?.includes('Bitcoin'));
       expect(btc).not.toBeUndefined();
-      expect(btc?.textContent).toContain('$62,683.00 · 24h +2.50%');
+      // F4 (I-20): price and 24h change are separate block lines
+      // now (the single line wrapped inside the 7rem mobile cap), so
+      // the joined "price · 24h" string no longer appears.
+      expect(btc?.textContent).toContain('$62,683.00');
+      expect(btc?.textContent).toContain('24h +2.50%');
+      expect(btc?.textContent).not.toContain('$62,683.00 · 24h +2.50%');
       const eth = rows.find((row) => row.textContent?.includes('Ethereum'));
       expect(eth).not.toBeUndefined();
-      expect(eth?.textContent).toContain('$1,774.93 · 24h -1.00%');
+      expect(eth?.textContent).toContain('$1,774.93');
+      expect(eth?.textContent).toContain('24h -1.00%');
+      expect(eth?.textContent).not.toContain('$1,774.93 · 24h -1.00%');
     } finally {
       vi.unstubAllGlobals();
       await mounted.cleanup();
@@ -1792,7 +1800,10 @@ describe('dashboard screen', () => {
       const rows = [...mounted.div.querySelectorAll('[data-slot="asset-row"]')];
       const btc = rows.find((row) => row.textContent?.includes('Bitcoin'));
       expect(btc).not.toBeUndefined();
-      expect(btc?.textContent).toContain('Price expired · 24h +2.50% · stale');
+      // F4 (I-20): price and 24h change are separate block lines now.
+      expect(btc?.textContent).toContain('Price expired');
+      expect(btc?.textContent).toContain('24h +2.50% · stale');
+      expect(btc?.textContent).not.toContain('Price expired · 24h +2.50% · stale');
       expect(btc?.textContent).not.toContain('$62,683.00');
     } finally {
       vi.unstubAllGlobals();

@@ -67,8 +67,11 @@ feed are **wrong** and are corrected here — do not repeat them:
   The merge must replace this with a shared-promise coalescer if
   callers are to share one in-flight response.
 - Display: per-unit price per chain when fresh (`BTC $61,596.00 per
-  BTC`); `Price expired`, `Price unavailable`, or `Price error`
-  otherwise. Zero-balance rows and locked rows show no price slot.
+  BTC`); `Price expired`, `Price unavailable`, or a quiet dash (`—`)
+  when the feed errored. The failure is named once above the list
+  (`Prices couldn't be loaded for N assets`, with a Retry), not
+  repeated as `Price error` on every row (F4, 2026-11-29).
+  Zero-balance rows and locked rows show no price slot.
 - The hero total (`portfolioTotal`) honestly returns `unavailable`
   (never `$0.00`) when any balance or price is missing/expired/error,
   and `partial` when only some chains contribute. (Update 2026-11-28, docs-audit-b, token-gaps ceade79: the shipped hero rule sums the chains that loaded and marks the total partial — a failed chain contributes 0 and the hero shows a partial note (`apps/web/src/screens/dashboard.tsx`); "one TON failure blanks the whole portfolio total" describes the 2026-11-20 multichain-create tree, not this one.)
@@ -91,12 +94,15 @@ feed are **wrong** and are corrected here — do not repeat them:
 
 ### 2. Rate limiting
 
-- **Symptom:** intermittent `Price unavailable` / `Price error`.
+- **Symptom:** intermittent `Price unavailable` / a failed price
+  (quiet dash on the row, banner above the list).
 - **Triage:** a 429 is reported as `rate-limited` with the server's
   `Retry-After` honoured as `retryAfterMs`. There is no last-good
   cache to cover the outage — a failed refresh replaces the map with
-  errors — so the honest state is `Price error` with the last
-  successful time, not a fabricated value. Adding last-good retention
+  errors — so the honest state is a quiet dash on the row with the
+  list-level banner naming the failure (`Prices couldn't be loaded
+  for N assets`, with Retry) and the last successful time, not a
+  fabricated value (F4, 2026-11-29). Adding last-good retention
   is merge work (see above), not existing behaviour.
 
 ### 3. Stale hero total

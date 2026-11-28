@@ -306,6 +306,21 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
     // mounts the picker (2026-11-28: 115 tests failed on it).
     if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'nearest' });
   }, [open]);
+  // F4 (I-32): the open dropdown used to sit over the form until the
+  // input blurred — and a pointer click on it never blurs the input —
+  // so Look up stayed covered. A pointerdown outside the dropdown
+  // closes it (pointerdown fires before click, so the tap underneath
+  // still lands on its target; a tap on the input itself reopens it
+  // through onFocus, so typing is unaffected).
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (dropdownRef.current?.contains(event.target as Node)) return;
+      setOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [open]);
   const [activeId, setActiveId] = useState<ChainPickerValue | null>(null);
   const [recent, setRecent] = useState<ChainId[]>(() => readRecentChains(recentKey));
   // Lane P2-C (M5): the active family tab — 'all' is the whole list,
@@ -544,7 +559,7 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
               <div
                 role="tablist"
                 aria-label="Filter chains by family"
-                className="flex flex-wrap gap-1 border-b-2 border-ink p-1"
+                className="flex flex-nowrap gap-1 overflow-x-auto border-b-2 border-ink p-1"
               >
                 {tabs.map((tab) => (
                   <button
@@ -562,7 +577,7 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
                     }}
                     onClick={() => selectFamily(tab.id)}
                     onKeyDown={(event) => handleFamilyTabKeyDown(event, tab.id)}
-                    className={`min-h-11 rounded-flat-sm px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-panel-accent ${
+                    className={`min-h-11 shrink-0 rounded-flat-sm px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-panel-accent ${
                       effectiveFamily === tab.id
                         ? 'bg-sun text-ink'
                         : 'text-ink hover:bg-sun'

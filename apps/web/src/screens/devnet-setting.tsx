@@ -34,7 +34,7 @@ export function DevnetSetting() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Temporary devnet test mode</CardTitle>
+        <CardTitle>Devnet test mode</CardTitle>
       </CardHeader>
 
       <CardContent className="space-y-4">
@@ -66,7 +66,7 @@ export function DevnetSetting() {
         {devnetEnabled && (
           <div className="space-y-3">
             <p className="text-base text-ink">
-              Devnet is on. Temporary test mode. The wallet connects to
+              Devnet is on. Test mode. The wallet connects to
               test networks only, with valueless test tokens. Devnet can be
               removed later without touching mainnet.
             </p>

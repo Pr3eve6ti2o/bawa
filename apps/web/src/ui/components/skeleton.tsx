@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { BawaLoading } from "./loading";
 
@@ -21,8 +21,9 @@ import { BawaLoading } from "./loading";
 export function Skeleton({
   className,
   label,
+  children,
   ...props
-}: ComponentProps<"div"> & { label?: string }) {
+}: ComponentProps<"div"> & { label?: string; children?: ReactNode }) {
   return (
     <div
       {...props}
@@ -58,6 +59,10 @@ export function Skeleton({
       ) : (
         <BawaLoading compact label={label} />
       )}
+      {/* Children render inside the box, under the label — the Activity
+          counter lives here, so the wait and its progress are one card
+          instead of a card with a detached line below it. */}
+      {children}
       <style>{`@keyframes bawa-skeleton-pulse { 0%, 100% { opacity: 0.12; } 50% { opacity: 0.28; } }`}</style>
     </div>
   );

@@ -44,14 +44,17 @@ import { ChainLogo, TokenLogo } from './token-logo';
  */
 type PriceCell =
   | { kind: 'fresh'; text: string }
-  | { kind: 'state'; text: 'Price expired' | 'Price unavailable' | 'Price error' }
+  | { kind: 'state'; text: 'Price expired' | 'Price unavailable' | '—' }
   | { kind: 'missing' };
 
 function priceCell(displayUnit: UnitPrice): PriceCell {
   if (displayUnit.kind === 'fresh') return { kind: 'fresh', text: displayUnit.text };
   if (displayUnit.kind === 'expired') return { kind: 'state', text: 'Price expired' };
   if (displayUnit.kind === 'unavailable') return { kind: 'state', text: 'Price unavailable' };
-  if (displayUnit.kind === 'error') return { kind: 'state', text: 'Price error' };
+  // F4 (I-19): a failed price is a quiet dash on the row, not a
+  // "Price error" label on every row — the failure is named once, in
+  // the list-level banner below.
+  if (displayUnit.kind === 'error') return { kind: 'state', text: '—' };
   return { kind: 'missing' };
 }
 
@@ -243,8 +246,8 @@ function noWalletBalance(balance: BalanceState): BalanceState {
  * (failed balance, stale price on a funded row, valueless devnet
  * balance). The DETAIL is always the bare per-unit price ("$61,706.00",
  * Lane D #49: no "per <symbol>" label) when the feed is fresh, or
- * the price state label ("Price expired" / "Price unavailable" /
- * "Price error") when it is not.
+ * the price state label ("Price expired" / "Price unavailable", or
+ * a quiet "—" when the feed errored) when it is not.
  * The old shape put the per-unit price in the value slot for zero rows
  * (so a zero BTC row headlined $59,090.00 on the dashboard while the
  * asset table headlined $0.00 for the same row) and repeated the
@@ -273,7 +276,7 @@ function fiatDetail(
         : displayUnit.kind === 'unavailable'
           ? 'Price unavailable'
           : displayUnit.kind === 'error'
-            ? 'Price error'
+            ? '—'
             : initialDetail;
   switch (effectiveFiat.kind) {
     case 'fiat':
@@ -297,7 +300,7 @@ function fiatDetail(
     case 'unavailable':
       return { fiatText: undefined, detail: 'Price unavailable' };
     case 'error':
-      return { fiatText: undefined, detail: 'Price error' };
+      return { fiatText: undefined, detail: '—' };
   }
 }
 
@@ -991,6 +994,12 @@ interface AssetRowsProps {
    * caller keep showing everything.
    */
   walletFilter?: 'all' | 'vault' | { kind: 'watch'; address: string };
+  /**
+   * F4 (I-19): retry for the list-level price banner — the dashboard
+   * and the asset list both refresh prices through useLivePrices.
+   * Undefined hides the Retry (a caller with no refresh path).
+   */
+  onRefreshPrices?: () => void;
 }
 
 /**
@@ -1005,9 +1014,9 @@ interface AssetRowsProps {
  * A zero row never headlines the per-unit price. The price freshness
  * ("Updated just now") is stated once above the list, with the
  * sources behind a "Price sources" disclosure, not repeated on 43
- * rows; a failed feed still
- * says so per row ("Price unavailable" / "Price error" / "Price
- * expired"), never a silent empty and never a fabricated number.
+ * rows; a failed feed still says so once above the list, and a failed
+ * row shows a quiet "—", never a silent empty and never a fabricated
+ * number.
  * While the first fetch is still in flight, idle entries read as
  * unavailable, so no price state is shown rather than a premature
  * failure. A failed row never shows a per-row Retry (Lane J, MetaMask
@@ -1063,6 +1072,7 @@ export function AssetRows({
   query,
   onClearQuery,
   walletFilter = 'all',
+  onRefreshPrices,
 }: AssetRowsProps) {
   const wallet = useWallet();
   // Defensive defaults: the existing screen tests mock useWallet with
@@ -1680,10 +1690,39 @@ export function AssetRows({
       </div>
     ) : null;
 
+  // F4 (I-19): a failed price used to print "Price error" on every
+  // row. The rows now show a quiet dash (priceCell / fiatDetail map
+  // the error to '—') and the failure is named once, here, with a
+  // Retry — the same list-level pattern as the locked notice above.
+  // A ready row's detail is '—' only when its price errored (the
+  // missing-price path keeps the row's own detail line); an
+  // unavailable row's price cell is '—' only on an error.
+  const priceErrorCount = visible.filter(
+    (model) =>
+      (model.kind === 'ready' && model.detail === '—') ||
+      (model.kind === 'unavailable' &&
+        model.price.kind === 'state' &&
+        model.price.text === '—'),
+  ).length;
+  const priceErrorNotice =
+    priceErrorCount > 0 ? (
+      <div className="flex items-center justify-between gap-3 px-4 py-3">
+        <p className="text-sm text-muted-foreground">
+          {`Prices couldn't be loaded for ${priceErrorCount} asset${priceErrorCount === 1 ? '' : 's'}. Balances are still shown.`}
+        </p>
+        {onRefreshPrices !== undefined && (
+          <Button type="button" variant="secondary" onClick={() => onRefreshPrices()}>
+            Retry
+          </Button>
+        )}
+      </div>
+    ) : null;
+
   if (variant === 'table') {
     return (
       <>
         {lockedNotice}
+        {priceErrorNotice}
         {/* Watch-only display programme: the watched holdings sit at
             the TOP of the list (audit F4 — they were ~5½ phone-screens
             down), with their allocation, so they are found at 0 taps. */}
@@ -1729,6 +1768,7 @@ export function AssetRows({
   return (
     <>
       {lockedNotice}
+      {priceErrorNotice}
       {/* Watch-only display programme: the watched holdings sit at
           the TOP of the list (audit F4 — they were ~5½ phone-screens
           down), with their allocation, so they are found at 0 taps. */}

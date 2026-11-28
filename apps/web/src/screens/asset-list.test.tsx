@@ -247,7 +247,7 @@ describe('asset list screen', () => {
     }
   });
 
-  it('shows Price error, never a fabricated price, when the feed is rate-limited', async () => {
+  it('names a failed price once above the list, never a fabricated price, when the feed is rate-limited (F4, I-19)', async () => {
     // No Retry-After header, so the hook's back-off is 1000 ms then
     // 2000 ms and the auto-fetch settles within the 4 s wait below.
     stubPriceFetch({
@@ -260,7 +260,8 @@ describe('asset list screen', () => {
       await act(async () => {
         await new Promise<void>((resolve) => setTimeout(resolve, 4_000));
       });
-      expect(mounted.div.textContent).toContain('Price error');
+      expect(mounted.div.textContent).toContain("Prices couldn't be loaded");
+      expect(mounted.div.textContent).not.toContain('Price error');
       expect(mounted.div.textContent).not.toContain('$62,683.00');
       expect(mounted.div.textContent).not.toContain('$0.00');
     } finally {
