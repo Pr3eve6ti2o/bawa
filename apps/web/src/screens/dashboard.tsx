@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router';
 import { BawaIcon } from '../ui/components/icons';
 import { humanReasonMessage, useWallet, type BalanceState } from '../state/wallet-context';
@@ -12,10 +12,10 @@ import {
   PRICE_ATTRIBUTION_TEXT,
   type PortfolioTokenContribution,
 } from '../wallet/prices';
-import { fiatValueForTokenBalance } from '../wallet/token-prices';
+import { fiatValueForTokenBalance, type TokenPriceMap } from '../wallet/token-prices';
 import { sumFiatUSD } from '../wallet/money';
 import { shortenAddress } from '../wallet/address-detection';
-import { tokenKey } from '../wallet/tokens';
+import { tokenKey, type TokenRecord } from '../wallet/tokens';
 import { Button } from '../ui/components/button';
 import { Badge } from '../ui/components/badge';
 import { NumberTicker } from '../ui/components/number-ticker';
@@ -43,6 +43,59 @@ function isNeverFetchable(balance: BalanceState | undefined): boolean {
       balance.reason === 'disabled' ||
       balance.reason === 'devnet-no-tokens')
   );
+}
+
+// Hero-switcher fix (D1): the token fiat for one wallet side — the
+// shared loop behind both whole-side memos below. A token lives on
+// its chain, so one watched wallet's tokens are exactly the tokens
+// on the chains its address occupies: pass those chains and the
+// result is that wallet's token contribution, with the same honesty
+// rules (a token on a chain with no address contributes nothing,
+// never a failure; a funded token with no fresh price marks the
+// total partial and unpriced). `chains === null` keeps the old
+// whole-side behaviour.
+function tokenContributionFor(
+  tokenList: readonly TokenRecord[],
+  tokenBalancesMap: Record<string, BalanceState> | undefined,
+  tokenPriceEntries: TokenPriceMap,
+  chains: readonly ChainId[] | null,
+): PortfolioTokenContribution {
+  const minorUnits: number[] = [];
+  let partial = false;
+  let loadedZero = false;
+  let unpricedNonzero = false;
+  const nowMs = Date.now();
+  for (const token of tokenList) {
+    if (chains !== null && !chains.includes(token.chain)) continue;
+    const balance = (tokenBalancesMap ?? {})[tokenKey(token.chain, token.contract)];
+    // Never-fetchable is not a failure: refreshTokenBalances
+    // stores 'unavailable/no-address' for tokens on chains with
+    // no address (every non-EVM token in the watch-only-only
+    // state), and counting those as failed made the hero Partial
+    // forever with a Missing note that could name nothing — the
+    // same rule the watched-side memo below already applies.
+    if (balance === undefined || isNeverFetchable(balance)) continue;
+    const entry = tokenPriceEntries[tokenKey(token.chain, token.contract)];
+    const value = fiatValueForTokenBalance(balance, token.decimals, entry, nowMs);
+    switch (value.kind) {
+      case 'fiat':
+        minorUnits.push(value.minorUnits);
+        break;
+      case 'zero':
+        loadedZero = true;
+        break;
+      case 'balance-unavailable':
+        partial = true;
+        break;
+      case 'unavailable':
+      case 'expired':
+      case 'error':
+        unpricedNonzero = true;
+        partial = true;
+        break;
+    }
+  }
+  return { minorUnits, partial, loadedZero, unpricedNonzero };
 }
 
 // P1 item 6 (F1/F3): the four money actions — Send, Receive, Swap,
@@ -129,6 +182,16 @@ export function DashboardScreen() {
     quietNote: boolean;
     freshZeroNote: boolean;
     showAttribution: boolean;
+    // Hero-switcher fix (D4): the partial state is a badge beside
+    // the figure, not a " (Partial)" suffix inside the 36px number
+    // — the suffix wrapped the figure to two lines at 390px.
+    isPartial: boolean;
+    // Hero-switcher fix (D9): the freshness stamps (Prices/Balances
+    // updated) show for every SETTLED hero — including a settled
+    // $0.00 — so a fresh-wallet owner can tell the view is done.
+    // They used to be gated on showAttribution, which is false for
+    // zero, so the $0.00 view never got a stamp.
+    showTimestamps: boolean;
     priceError: 'rate-limited' | 'network' | 'provider' | 'timeout' | null;
     balancesFailed: boolean;
   }>({
@@ -139,6 +202,8 @@ export function DashboardScreen() {
     quietNote: false,
     freshZeroNote: false,
     showAttribution: false,
+    isPartial: false,
+    showTimestamps: false,
     priceError: null,
     balancesFailed: false,
   });
@@ -156,41 +221,7 @@ export function DashboardScreen() {
     if (devnetEnabled) {
       return { minorUnits: [], partial: false, loadedZero: false, unpricedNonzero: false };
     }
-    const minorUnits: number[] = [];
-    let partial = false;
-    let loadedZero = false;
-    let unpricedNonzero = false;
-    const nowMs = Date.now();
-    for (const token of tokenList) {
-      const balance = (tokenBalances ?? {})[tokenKey(token.chain, token.contract)];
-      // Never-fetchable is not a failure: refreshTokenBalances
-      // stores 'unavailable/no-address' for tokens on chains with
-      // no address (every non-EVM token in the watch-only-only
-      // state), and counting those as failed made the hero Partial
-      // forever with a Missing note that could name nothing — the
-      // same rule the watched-side memo below already applies.
-      if (balance === undefined || isNeverFetchable(balance)) continue;
-      const entry = tokenPricesState.entries[tokenKey(token.chain, token.contract)];
-      const value = fiatValueForTokenBalance(balance, token.decimals, entry, nowMs);
-      switch (value.kind) {
-        case 'fiat':
-          minorUnits.push(value.minorUnits);
-          break;
-        case 'zero':
-          loadedZero = true;
-          break;
-        case 'balance-unavailable':
-          partial = true;
-          break;
-        case 'unavailable':
-        case 'expired':
-        case 'error':
-          unpricedNonzero = true;
-          partial = true;
-          break;
-      }
-    }
-    return { minorUnits, partial, loadedZero, unpricedNonzero };
+    return tokenContributionFor(tokenList, tokenBalances, tokenPricesState.entries, null);
   }, [devnetEnabled, tokenList, tokenBalances, tokenPricesState.entries]);
 
   // Watch-only display programme: the watched wallets' token fiat,
@@ -201,35 +232,7 @@ export function DashboardScreen() {
     if (devnetEnabled) {
       return { minorUnits: [], partial: false, loadedZero: false, unpricedNonzero: false };
     }
-    const minorUnits: number[] = [];
-    let partial = false;
-    let loadedZero = false;
-    let unpricedNonzero = false;
-    const nowMs = Date.now();
-    for (const token of tokenList) {
-      const balance = (watchTokenBalances ?? {})[tokenKey(token.chain, token.contract)];
-      if (balance === undefined || isNeverFetchable(balance)) continue;
-      const entry = tokenPricesState.entries[tokenKey(token.chain, token.contract)];
-      const value = fiatValueForTokenBalance(balance, token.decimals, entry, nowMs);
-      switch (value.kind) {
-        case 'fiat':
-          minorUnits.push(value.minorUnits);
-          break;
-        case 'zero':
-          loadedZero = true;
-          break;
-        case 'balance-unavailable':
-          partial = true;
-          break;
-        case 'unavailable':
-        case 'expired':
-        case 'error':
-          unpricedNonzero = true;
-          partial = true;
-          break;
-      }
-    }
-    return { minorUnits, partial, loadedZero, unpricedNonzero };
+    return tokenContributionFor(tokenList, watchTokenBalances, tokenPricesState.entries, null);
   }, [devnetEnabled, tokenList, watchTokenBalances, tokenPricesState.entries]);
 
   // Lane 4 (UX-major, data): the portfolio breakdown — one unified
@@ -491,6 +494,40 @@ export function DashboardScreen() {
     selectedWatchAddress !== undefined || (!hasVault && hasWatchAddresses);
   const viewingVaultOnly = heroWallet === 'vault';
 
+  // Hero-switcher fix (D1): the chains one watched wallet occupies.
+  // Each chain holds a single watched address (one xpub slot per
+  // chain), so the chains partition cleanly by wallet address — an
+  // EVM address fans out to its whole family (59 chains) while a
+  // Bitcoin address occupies Bitcoin alone. This partition is what
+  // makes real per-wallet totals possible: a watched wallet's total
+  // is portfolioTotal over exactly its chains plus its tokens.
+  const watchedWalletChains = useMemo(() => {
+    const byAddress = new Map<string, ChainId[]>();
+    const watch = addresses ?? {};
+    for (const chain of Object.keys(watch)) {
+      const first = watch[chain as ChainId]?.[0]?.address;
+      if (typeof first !== 'string' || first === '') continue;
+      const key = first.toLowerCase();
+      const list = byAddress.get(key) ?? [];
+      list.push(chain as ChainId);
+      byAddress.set(key, list);
+    }
+    return byAddress;
+  }, [addresses]);
+  const selectedWatchChains: readonly ChainId[] =
+    selectedWatchAddress === undefined
+      ? []
+      : (watchedWalletChains.get(selectedWatchAddress.toLowerCase()) ?? []);
+  // The selected watched wallet's chains that can actually hold a
+  // balance — the same fetchable filter the aggregate watched side
+  // already uses, so a per-wallet total never goes Partial for a
+  // chain the wallet simply has no address on.
+  const selectedWatchHeroChains = (hasVault ? watchHeroChains : watchOnlyOnlyHeroChains).filter(
+    (chain) => selectedWatchChains.includes(chain),
+  );
+  const selectedWatchNativeMap = hasVault ? (watchBalances ?? {}) : balances;
+  const selectedWatchTokenMap = hasVault ? watchTokenBalances : tokenBalances;
+
   const heroLoading =
     heroBalances.some((b) => b?.status === 'loading') ||
     tokenList.some(
@@ -510,14 +547,48 @@ export function DashboardScreen() {
   // path) and is marked on its own row/strip entry — it never blanks the
   // hero. allHeroFailed is only for the message when NO balance loaded
   // at all, so the hero can say balances (not prices) are the cause.
+  // Hero-switcher fix (D1): it follows the VIEWED wallet, not the
+  // whole portfolio — a failed watched side must not put a Retry on
+  // a settled vault view, and a failed vault must not blank a
+  // settled watched view.
   const heroWatchBalances = watchHeroChains.map(
     (chain) => (watchBalances ?? {})[chain],
   );
+  const viewedHeroBalances: readonly (BalanceState | undefined)[] = viewingVaultOnly
+    ? heroBalances
+    : selectedWatchAddress !== undefined
+      ? selectedWatchHeroChains.map((chain) => selectedWatchNativeMap[chain])
+      : [...heroBalances, ...heroWatchBalances];
   const allHeroFailed =
-    (heroBalances.length > 0 || heroWatchBalances.length > 0) &&
-    [...heroBalances, ...heroWatchBalances].every(
+    viewedHeroBalances.length > 0 &&
+    viewedHeroBalances.every(
       (b) => b?.status === 'unavailable' || b?.status === 'error',
     );
+
+  // Hero-switcher fix (D1): the loading state that holds the hero
+  // follows the VIEWED wallet too — switching to "My wallet" while
+  // a watched chain is still loading must not freeze the hero on
+  // the old All-wallets total. The global heroLoading below still
+  // drives the Refresh button and the breakdown skeleton, which
+  // cover the whole portfolio.
+  const viewedHeroLoading = viewingVaultOnly
+    ? heroBalances.some((b) => b?.status === 'loading') ||
+      tokenList.some(
+        (token) =>
+          (tokenBalances ?? {})[tokenKey(token.chain, token.contract)]?.status ===
+          'loading',
+      )
+    : selectedWatchAddress !== undefined
+      ? selectedWatchHeroChains.some(
+          (chain) => selectedWatchNativeMap[chain]?.status === 'loading',
+        ) ||
+        tokenList.some(
+          (token) =>
+            selectedWatchChains.includes(token.chain) &&
+            (selectedWatchTokenMap ?? {})[tokenKey(token.chain, token.contract)]
+              ?.status === 'loading',
+        )
+      : heroLoading;
 
   const priceEntries = Object.values(pricesState.entries);
   const priceErrorReasons = priceEntries.flatMap(
@@ -611,9 +682,11 @@ export function DashboardScreen() {
     if (minorUnits > 0) {
       return {
         status: partial ? 'partial' : 'total',
-        // The text stays plain: nextHero appends " (Partial)" once
-        // for the partial case. Appending it here too rendered
-        // "$8,233,510.41 (Partial) (Partial)" in the live build.
+        // The text stays plain: the partial state is a badge beside
+        // the figure (hero-switcher fix, D4), never a suffix inside
+        // the 36px number — a suffix there wrapped the figure to two
+        // lines at 390px. (An earlier suffix here too once rendered
+        // "$8,233,510.41 (Partial) (Partial)" in the live build.)
         text: sumFiatUSD([minorUnits]),
         partial,
         minorUnits,
@@ -637,12 +710,60 @@ export function DashboardScreen() {
     return { status: 'unavailable', text: 'Unavailable', partial: false, minorUnits: 0 };
   };
   const combinedTotal = combineTotals(vaultPart, watchPart);
+  // Hero-switcher fix (D1): REAL per-wallet totals for watched
+  // wallets. The old code showed the watched AGGREGATE for every
+  // watched selection and admitted per-wallet attribution was
+  // impossible — it is not: each chain holds one watched address,
+  // so a wallet's chains (watchedWalletChains) plus its tokens on
+  // those chains (tokenContributionFor) total exactly that wallet
+  // through the same portfolioTotal, with the same honesty rules
+  // (a failed chain marks it partial, a funded balance with no
+  // fresh price makes it Unavailable). With no vault the balances
+  // live in the main map; with a vault they live in watchBalances
+  // — same partition either way. A wallet the state cannot place
+  // falls back to the watched aggregate, never to a fabricated
+  // number.
+  const watchedWalletTotals = useMemo(() => {
+    const totals = new Map<string, HeroTotal>();
+    if (devnetEnabled) return totals;
+    for (const wallet of watchedWallets) {
+      const key = wallet.address.toLowerCase();
+      const chains = (watchedWalletChains.get(key) ?? []).filter((chain) =>
+        (hasVault ? watchHeroChains : watchOnlyOnlyHeroChains).includes(chain),
+      );
+      const nativeMap = hasVault ? (watchBalances ?? {}) : balances;
+      const tokenMap = hasVault ? watchTokenBalances : tokenBalances;
+      totals.set(
+        key,
+        portfolioTotal(
+          nativeMap,
+          priceEntriesForTotal,
+          Date.now(),
+          chains,
+          tokenContributionFor(tokenList, tokenMap, tokenPricesState.entries, chains),
+        ),
+      );
+    }
+    return totals;
+  }, [
+    devnetEnabled,
+    watchedWallets,
+    watchedWalletChains,
+    hasVault,
+    watchHeroChains,
+    watchOnlyOnlyHeroChains,
+    watchBalances,
+    balances,
+    watchTokenBalances,
+    tokenBalances,
+    priceEntriesForTotal,
+    tokenList,
+    tokenPricesState.entries,
+  ]);
   // The hero total follows the switcher: All wallets shows the
-  // combined total; one wallet shows that wallet's part. With a
-  // single watched wallet the watched part IS that wallet's total;
-  // with several, the watched part is their aggregate and the split
-  // line says so by showing the watched figure, never a per-wallet
-  // number the state cannot attribute.
+  // combined total; the vault shows its own part; one watched
+  // wallet shows THAT wallet's total — the switcher now changes
+  // the figure it claims to control.
   const displayTotal: HeroTotal = viewingVaultOnly
     ? (vaultPart ?? {
         status: 'unavailable',
@@ -651,7 +772,8 @@ export function DashboardScreen() {
         minorUnits: 0,
       })
     : selectedWatchAddress !== undefined
-      ? (watchPart ?? {
+      ? (watchedWalletTotals.get(selectedWatchAddress.toLowerCase()) ??
+        watchPart ?? {
           status: 'unavailable',
           text: 'Unavailable',
           partial: false,
@@ -714,9 +836,13 @@ export function DashboardScreen() {
     const pushTokens = (
       map: Record<string, BalanceState> | undefined,
       watchOnly: boolean,
+      // Hero-switcher fix (D1): null totals every chain (the All
+      // view); a chain list names only that wallet's tokens.
+      chains: readonly ChainId[] | null,
     ) => {
       const nowMs = Date.now();
       for (const token of tokenList) {
+        if (chains !== null && !chains.includes(token.chain)) continue;
         const balance = (map ?? {})[tokenKey(token.chain, token.contract)];
         if (balance === undefined || isNeverFetchable(balance)) continue;
         const suffix = watchOnly ? ' (watch-only)' : '';
@@ -741,14 +867,32 @@ export function DashboardScreen() {
         }
       }
     };
-    pushNative(balances, heroChains, false);
-    pushNative(watchBalances ?? {}, watchHeroChains, true);
-    pushTokens(tokenBalances, false);
-    pushTokens(watchTokenBalances, true);
+    // Hero-switcher fix (D1): the note names only the VIEWED
+    // wallet's gaps — a partial watched view must not blame the
+    // vault's chains, and a partial vault view must not blame a
+    // watched wallet's.
+    if (viewingVaultOnly) {
+      pushNative(balances, heroChains, false);
+      pushTokens(tokenBalances, false, heroChains);
+    } else if (selectedWatchAddress !== undefined) {
+      pushNative(selectedWatchNativeMap, selectedWatchHeroChains, true);
+      pushTokens(selectedWatchTokenMap, true, selectedWatchChains);
+    } else {
+      pushNative(balances, heroChains, false);
+      pushNative(watchBalances ?? {}, watchHeroChains, true);
+      pushTokens(tokenBalances, false, null);
+      pushTokens(watchTokenBalances, true, null);
+    }
     return names;
-  }, [devnetEnabled, balances, watchBalances, watchHeroChains, heroChains, pricesState.entries, tokenList, tokenBalances, watchTokenBalances, tokenPricesState.entries]);
+  }, [devnetEnabled, balances, watchBalances, watchHeroChains, heroChains, pricesState.entries, tokenList, tokenBalances, watchTokenBalances, tokenPricesState.entries, viewingVaultOnly, selectedWatchAddress, selectedWatchNativeMap, selectedWatchHeroChains, selectedWatchTokenMap, selectedWatchChains]);
 
-  const nextHero: typeof lastHeroRef.current | null = heroLoading
+  // Hero-switcher fix (D1/D8): the hero settles on the VIEWED
+  // wallet's loading state, and the first paint never says
+  // "Unavailable" — while nothing has settled yet, nextHero stays
+  // null and the figure renders a loading skeleton instead (see
+  // hasSettledHero below). The last-settled text is still held
+  // across re-polls, so a refresh never flashes Unavailable.
+  const nextHero: typeof lastHeroRef.current | null = viewedHeroLoading
     ? null
     : (() => {
         // Round 2, item 6: in devnet mode the hero totals against idle
@@ -777,6 +921,8 @@ export function DashboardScreen() {
               // note instead, never both.
               freshZeroNote: !total.partial,
               showAttribution: false,
+              isPartial: false,
+              showTimestamps: true,
               priceError: null,
               balancesFailed: false,
             };
@@ -789,18 +935,25 @@ export function DashboardScreen() {
               quietNote: false,
               freshZeroNote: false,
               showAttribution: true,
+              isPartial: false,
+              showTimestamps: true,
               priceError: null,
               balancesFailed: false,
             };
           case 'partial':
             return {
-              text: `${total.text} (Partial)`,
+              // D4: the figure stays the plain number — the partial
+              // state is a badge beside it, never a suffix that
+              // wraps the 36px figure to two lines at 390px.
+              text: total.text,
               noPriceFeed: false,
               retry: false,
               partialNote: true,
               quietNote: false,
               freshZeroNote: false,
               showAttribution: true,
+              isPartial: true,
+              showTimestamps: true,
               priceError: null,
               balancesFailed: false,
             };
@@ -813,6 +966,8 @@ export function DashboardScreen() {
               quietNote: false,
               freshZeroNote: false,
               showAttribution: false,
+              isPartial: false,
+              showTimestamps: false,
               priceError: sharedPriceError,
               // Balances failed, not (only) prices: the message below names
               // the balances as the cause of the missing total. The price
@@ -835,10 +990,23 @@ export function DashboardScreen() {
     }
   }, [nextHero]);
 
+  // Hero-switcher fix (D8): whether any hero has EVER settled.
+  // Before the first settle the figure is a loading skeleton, never
+  // the word "Unavailable" — the initial lastHeroRef text is only a
+  // held value for mid-refresh, never a first paint.
+  const [hasSettledHero, setHasSettledHero] = useState(false);
+  useEffect(() => {
+    if (nextHero !== null) {
+      setHasSettledHero(true);
+    }
+  }, [nextHero]);
+
   // Magic UI Number Ticker pattern, honest variant (Lane J): the hero
-  // counts between settled dollar values; first load, Partial,
-  // Unavailable, Locked and masked totals render at once (see
-  // use-hero-ticker.ts — it never counts from a fabricated $0.00).
+  // counts between settled dollar values; first load, Unavailable,
+  // Locked and masked totals render at once (see use-hero-ticker.ts
+  // — it never counts from a fabricated $0.00). A partial total is a
+  // plain dollar amount now (the Partial state is a badge, not a
+  // suffix), so it counts like any other total.
   const animatedHeroText = useAnimatedHeroValue(hero.text);
 
   // The toggle masks a real total only; "Unavailable" stays visible so
@@ -849,9 +1017,17 @@ export function DashboardScreen() {
   // switcher — the vault's address, the selected watched address, or
   // the vault address with the watched one as the no-vault fallback
   // (as before) on "All wallets".
+  // Hero-switcher fix (D5): on "All wallets" spanning MORE THAN ONE
+  // watched wallet with no vault, there is no single address to show
+  // — the old code showed the chain-order-first wallet's address
+  // (Bitcoin, not the largest holding) as if it were the whole view.
+  // The address row (and its banner) hide there; the split line
+  // underneath already describes the aggregate honestly.
   const heroAddress =
-    selectedWatchAddress ??
-    (viewingVaultOnly ? primaryAddress : (primaryAddress ?? watchAddress));
+    heroWallet === 'all' && !hasVault && watchedWallets.length > 1
+      ? undefined
+      : (selectedWatchAddress ??
+        (viewingVaultOnly ? primaryAddress : (primaryAddress ?? watchAddress)));
   const heroAddressIsWatchOnly =
     selectedWatchAddress !== undefined ||
     (primaryAddress === undefined && watchAddress !== undefined);
@@ -874,6 +1050,102 @@ export function DashboardScreen() {
     copyTimerRef.current = window.setTimeout(() => setCopyLabel('copy'), 2000);
   }
 
+  // Hero-switcher fix (Phantom / Trust / OKX pattern): the switcher
+  // is a BORDERLESS button — the current scope's name plus a chevron
+  // — not a bordered native <select>, which read as an empty text
+  // input at 80% of the card. The button is width-to-content and
+  // always renders, even with one wallet: a single-wallet user
+  // still sees a wallet identity in the hero, and tapping it opens
+  // the wallet list with Add / Manage. Tap opens a bottom sheet on
+  // mobile and a dropdown menu on desktop, listing each wallet with
+  // its own real total (D1) — never an option that does not change
+  // the figure it claims to control.
+  const [switcherOpen, setSwitcherOpen] = useState(false);
+  const switcherButtonRef = useRef<HTMLButtonElement | null>(null);
+  const switcherItemRefs = useRef<Array<HTMLButtonElement | HTMLAnchorElement | null>>([]);
+  type HeroWalletOption = {
+    value: string;
+    label: string;
+    detail?: string;
+    totalText: string;
+  };
+  const vaultLabel = `My wallet — Account ${(vaultAccount?.account ?? 0) + 1}`;
+  const walletCount = (hasVault ? 1 : 0) + watchedWallets.length;
+  const heroOptions: HeroWalletOption[] = (() => {
+    const options: HeroWalletOption[] = [];
+    const multiple = walletCount > 1;
+    if (multiple) {
+      options.push({ value: 'all', label: 'All wallets', totalText: partText(combinedTotal) });
+    }
+    if (hasVault) {
+      options.push({
+        value: multiple ? 'vault' : 'all',
+        label: vaultLabel,
+        totalText: vaultPart !== null ? partText(vaultPart) : 'Unavailable',
+      });
+    }
+    for (const wallet of watchedWallets) {
+      const total = watchedWalletTotals.get(wallet.address.toLowerCase());
+      options.push({
+        value: multiple ? `watch:${wallet.address.toLowerCase()}` : 'all',
+        label: wallet.label !== '' ? wallet.label : shortenAddress(wallet.address),
+        detail: 'Watch-only',
+        totalText: total !== undefined ? partText(total) : 'Unavailable',
+      });
+    }
+    if (options.length === 0) {
+      options.push({ value: 'all', label: 'All wallets', totalText: partText(combinedTotal) });
+    }
+    return options;
+  })();
+  const heroButtonLabel = (() => {
+    if (heroWallet === 'vault') return vaultLabel;
+    if (selectedWatchAddress !== undefined) {
+      const wallet = watchedWallets.find(
+        (candidate) => candidate.address.toLowerCase() === selectedWatchAddress.toLowerCase(),
+      );
+      return wallet !== undefined
+        ? (wallet.label !== '' ? wallet.label : shortenAddress(wallet.address))
+        : shortenAddress(selectedWatchAddress);
+    }
+    // 'all': with more than one wallet the aggregate has its own
+    // name; with exactly one, the button names that wallet.
+    if (walletCount > 1) return 'All wallets';
+    return heroOptions[0]?.label ?? 'All wallets';
+  })();
+  const closeSwitcher = () => {
+    setSwitcherOpen(false);
+    switcherButtonRef.current?.focus();
+  };
+  const selectHeroWallet = (value: string) => {
+    setHeroWallet(value);
+    setSwitcherOpen(false);
+  };
+  const focusSwitcherItem = (index: number) => {
+    const items = switcherItemRefs.current;
+    if (items.length === 0) return;
+    const next = ((index % items.length) + items.length) % items.length;
+    items[next]?.focus();
+  };
+  const onSwitcherItemKeyDown = (event: KeyboardEvent, index: number) => {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      focusSwitcherItem(index + 1);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      focusSwitcherItem(index - 1);
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      focusSwitcherItem(0);
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      focusSwitcherItem(switcherItemRefs.current.length - 1);
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      closeSwitcher();
+    }
+  };
+
   return (
     <div className="space-y-6 lg:grid lg:grid-cols-[7fr_5fr] lg:gap-6 lg:space-y-0 xl:grid-cols-[2fr_1fr]">
       <h1 className="sr-only">Portfolio</h1>
@@ -884,8 +1156,13 @@ export function DashboardScreen() {
           bawa-marker span is gone: the number the owner checks first
           must feel exact, not annotated). */}
       <div className="space-y-1 rounded-flat-lg border border-ink bg-paper p-4 sm:p-5">
+        {/* Hero-switcher fix: "Portfolio balance" is a small muted
+            caption now, not a second heading — the wallet-name button
+            below it is the title of the balance (Phantom's pattern:
+            the name above the figure IS the control). The eye toggle
+            stays in the caption row. */}
         <div className="flex items-center justify-between gap-3">
-          <p className="text-base font-semibold leading-6 text-ink">Portfolio balance</p>
+          <p className="text-sm font-medium leading-5 text-panel-text-muted">Portfolio balance</p>
           <button
             type="button"
             aria-pressed={hideBalance}
@@ -902,50 +1179,165 @@ export function DashboardScreen() {
           </button>
         </div>
         {/* Hero wallet switcher (Phantom's account switcher pattern) —
-            moved up with the header: it decides what the balance figure
-            means, so it sits directly under "Portfolio balance" and
-            above the figure, as its own compact row — not beside the
-            heading (too little room at 390 px) and not down with the
-            address/banner cluster. pt-2/pb-2 give it >=8 px clear space
-            both sides on top of the card's 4 px space-y-1; the select is
-            width-to-content with a cap, and carries an aria-label
-            instead of a visible label. Only when there is more than one
-            wallet to switch between. */}
-        {((hasVault && hasWatchAddresses) || watchedWallets.length > 1) && (
-          <div className="pt-2 pb-2">
-            <select
-              id="hero-wallet"
-              aria-label="Wallet"
-              value={heroWallet}
-              onChange={(event) => setHeroWallet(event.target.value)}
-              className="w-auto min-w-0 max-w-[min(100%,260px)] rounded-flat-sm border border-ink bg-paper px-2 py-2 text-base text-ink sm:max-w-[320px]"
-            >
-              <option value="all">All wallets</option>
-              {hasVault ? (
-                <option value="vault">{`My wallet — Account ${(vaultAccount?.account ?? 0) + 1}`}</option>
-              ) : null}
-              {watchedWallets.map((wallet) => (
-                <option
-                  key={wallet.address}
-                  value={`watch:${wallet.address.toLowerCase()}`}
+            a borderless button, not a bordered native select: the
+            select read as an empty text input at 80% of the card.
+            The button is width-to-content (name + chevron, ~120–
+            200px at 390px), min-h-11, tight under the caption and
+            above the figure — one visual group with the number it
+            controls. It always renders, even with one wallet. Tap
+            opens a bottom sheet on mobile / dropdown on desktop
+            listing every wallet with its own real total, then Add /
+            Manage. Never beside the header: only ~137px free there
+            at 390px, too narrow for any wallet name. */}
+        <div className="relative pt-1">
+          <button
+            type="button"
+            id="hero-wallet"
+            ref={switcherButtonRef}
+            aria-haspopup="menu"
+            aria-expanded={switcherOpen}
+            aria-controls="hero-wallet-menu"
+            aria-label="Choose wallet"
+            onClick={() => setSwitcherOpen((open) => !open)}
+            onKeyDown={(event) => {
+              if (event.key === 'ArrowDown') {
+                event.preventDefault();
+                setSwitcherOpen(true);
+              } else if (event.key === 'Escape' && switcherOpen) {
+                event.preventDefault();
+                closeSwitcher();
+              }
+            }}
+            className="flex min-h-11 min-w-0 max-w-full items-center gap-1.5 rounded-flat-sm text-base font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral"
+          >
+            <span className="min-w-0 truncate">{heroButtonLabel}</span>
+            <BawaIcon
+              name="chevron-down"
+              className={`size-5 shrink-0 transition-transform ${switcherOpen ? 'rotate-180' : ''}`}
+              aria-hidden="true"
+            />
+          </button>
+          {switcherOpen && (
+            <>
+              <button
+                type="button"
+                aria-label="Close wallet menu"
+                tabIndex={-1}
+                className="fixed inset-0 z-40 cursor-default"
+                onClick={() => setSwitcherOpen(false)}
+              />
+              <div
+                id="hero-wallet-menu"
+                role="menu"
+                aria-label="Wallets"
+                className="fixed inset-x-0 bottom-0 z-50 max-h-[70vh] overflow-y-auto rounded-t-2xl border border-ink bg-paper p-2 shadow-lg sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-0 sm:top-full sm:mt-2 sm:w-[26rem] sm:max-w-[calc(100vw-2rem)] sm:rounded-flat-lg"
+              >
+                <div className="flex items-center justify-between px-3 pb-1 pt-2">
+                  <p className="text-sm font-semibold text-ink">Wallets</p>
+                  <button
+                    type="button"
+                    aria-label="Close wallet menu"
+                    onClick={() => setSwitcherOpen(false)}
+                    className="flex size-9 items-center justify-center rounded-flat-sm text-ink hover:bg-sun focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral"
+                  >
+                    <BawaIcon name="close" className="size-5" aria-hidden="true" />
+                  </button>
+                </div>
+                {heroOptions.map((option, index) => {
+                  const selected = option.value === heroWallet;
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={selected}
+                      ref={(element) => {
+                        switcherItemRefs.current[index] = element;
+                      }}
+                      onClick={() => selectHeroWallet(option.value)}
+                      onKeyDown={(event) => onSwitcherItemKeyDown(event, index)}
+                      className="flex min-h-11 w-full items-center justify-between gap-3 rounded-flat-sm px-3 py-2.5 text-left hover:bg-sun focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral"
+                    >
+                      <span className="flex min-w-0 items-center gap-2">
+                        {selected ? (
+                          <BawaIcon name="check" className="size-4 shrink-0" aria-hidden="true" />
+                        ) : (
+                          <span className="size-4 shrink-0" aria-hidden="true" />
+                        )}
+                        <span className="min-w-0 truncate text-base font-semibold text-ink">
+                          {option.label}
+                        </span>
+                        {option.detail !== undefined ? (
+                          <Badge size="sm" className="shrink-0 whitespace-nowrap" aria-label="Watch-only">
+                            Watch-only
+                          </Badge>
+                        ) : null}
+                      </span>
+                      <span className="shrink-0 tabular-nums text-sm text-panel-text-muted">
+                        {option.totalText}
+                      </span>
+                    </button>
+                  );
+                })}
+                <div className="my-1 border-t border-border" aria-hidden="true" />
+                <Link
+                  to="/import-wallet"
+                  role="menuitem"
+                  ref={(element) => {
+                    switcherItemRefs.current[heroOptions.length] = element;
+                  }}
+                  onClick={() => setSwitcherOpen(false)}
+                  onKeyDown={(event) => onSwitcherItemKeyDown(event, heroOptions.length)}
+                  className="flex min-h-11 w-full items-center rounded-flat-sm px-3 py-2.5 text-base font-semibold text-ink hover:bg-sun focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral"
                 >
-                  {`${wallet.label !== '' ? wallet.label : shortenAddress(wallet.address)} — Watch-only`}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
+                  Add wallet
+                </Link>
+                <Link
+                  to="/wallets"
+                  role="menuitem"
+                  ref={(element) => {
+                    switcherItemRefs.current[heroOptions.length + 1] = element;
+                  }}
+                  onClick={() => setSwitcherOpen(false)}
+                  onKeyDown={(event) => onSwitcherItemKeyDown(event, heroOptions.length + 1)}
+                  className="flex min-h-11 w-full items-center rounded-flat-sm px-3 py-2.5 text-base font-semibold text-ink hover:bg-sun focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral"
+                >
+                  Manage wallets
+                </Link>
+              </div>
+            </>
+          )}
+        </div>
         {/* UX-major Lane 2: break-words — a long total (whale wallet,
-            "$12,345,678.90 (Partial)") wraps inside the card at 390 px
-            instead of clipping past its edge; tabular-nums (break-ui)
-            stops the digits jittering while the ticker counts; normal
-            totals render exactly as before. */}
-        <p className="break-words tabular-nums text-display-lg font-bold tracking-tight text-ink"><NumberTicker text={heroText} /></p>
+            "$12,345,678.90") wraps inside the card at 390 px instead
+            of clipping past its edge; tabular-nums (break-ui) stops
+            the digits jittering while the ticker counts; normal
+            totals render exactly as before.
+            Hero-switcher fix (D8): before the first settle the figure
+            is a loading skeleton, never "Unavailable" in 36px bold.
+            (D4): the Partial state is a badge on its own line under
+            the figure, never a suffix that wraps the number. */}
+        {!hasSettledHero ? (
+          <p role="status" aria-label="Loading balances" className="pt-1">
+            <span className="block h-9 w-48 max-w-full animate-pulse rounded-flat-sm bg-ink/10" />
+            <span className="mt-1 block text-xs leading-4 text-panel-text-muted">Loading balances…</span>
+          </p>
+        ) : (
+          <>
+            <p className="break-words tabular-nums text-display-lg font-bold tracking-tight text-ink"><NumberTicker text={heroText} /></p>
+            {hero.isPartial && (
+              <p className="pt-1">
+                <Badge size="sm" variant="secondary">Partial</Badge>
+              </p>
+            )}
+          </>
+        )}
         {/* Watch-only display programme: the combined total, with the
             watched part shown separately (MetaMask Portfolio's
             pattern) — "Your wallets $X · Watched $Y" — so the two are
-            never confused. Only on "All wallets" with both sides. */}
-        {heroWallet === 'all' && vaultPart !== null && watchPart !== null && !devnetEnabled && (
+            never confused. Only on "All wallets" with both sides, and
+            only once settled: mid-load both sides read Unavailable. */}
+        {hasSettledHero && heroWallet === 'all' && vaultPart !== null && watchPart !== null && !devnetEnabled && (
           <p className="text-sm leading-5 font-medium text-ink">
             {`Your wallets ${partText(vaultPart)} · Watched ${partText(watchPart)}`}
           </p>
@@ -971,16 +1363,16 @@ export function DashboardScreen() {
         )}
         {/* Watch-only display programme: the watching banner — the
             viewed wallet is watched-only, so it is labelled on the
-            hero itself, not only in the rows below. */}
+            hero itself, not only in the rows below.
+            Hero-switcher fix (D2): the banner never prints the
+            address (or the label) — the switcher button above it and
+            the address row beside it already name this wallet, and
+            the old banner was the third copy of the same address in
+            ~200px. It states only the consequence: view-only. */}
         {viewingWatchOnly && heroAddress !== undefined && (
           <p className="flex items-center gap-2 pt-1 text-sm font-medium text-ink">
             <BawaIcon name="eye" className="size-4 shrink-0" aria-hidden="true" />
-            <span>
-              {`Watching ${selectedWatchAddress !== undefined
-                ? (watchedWallets.find((wallet) => wallet.address.toLowerCase() === selectedWatchAddress.toLowerCase())?.label ||
-                  shortenAddress(selectedWatchAddress))
-                : shortenAddress(heroAddress)} — view-only, can't send.`}
-            </span>
+            <span>View-only wallet — can&apos;t send.</span>
           </p>
         )}
         {hero.showAttribution && (
@@ -988,8 +1380,12 @@ export function DashboardScreen() {
         )}
         {/* Lane 4 (UX-major, data): when the prices were last fetched —
             the freshness signal for the total above. Only once a fetch
-            has landed; before that the rows carry their own states. */}
-        {hero.showAttribution && pricesState.lastFetchedAtMs !== null && (
+            has landed; before that the rows carry their own states.
+            Hero-switcher fix (D9): the stamps show for every SETTLED
+            hero (showTimestamps), including a settled $0.00 — the
+            $0.00 view used to carry no stamp at all, so it looked
+            stuck with Refreshing… pills and no finish time. */}
+        {hero.showTimestamps && pricesState.lastFetchedAtMs !== null && (
           <p className="text-xs leading-4 text-panel-text-muted">
             {`Prices updated ${new Date(pricesState.lastFetchedAtMs).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })}.`}
           </p>
@@ -998,7 +1394,7 @@ export function DashboardScreen() {
             refreshed — the freshness signal for the balances half of
             the total, beside the prices line. The 45 s poll keeps it
             moving; a still timestamp means the poll is not running. */}
-        {hero.showAttribution && balancesUpdatedAtMs !== null && (
+        {hero.showTimestamps && balancesUpdatedAtMs !== null && (
           <p className="text-xs leading-4 text-panel-text-muted">
             {`Balances updated ${new Date(balancesUpdatedAtMs).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })}.`}
           </p>

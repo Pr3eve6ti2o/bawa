@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
 import { App } from '../app/app';
+import { toast } from '../ui/components/toast';
 import { expandUniquePrefix } from './import-wallet';
 import { deriveAddresses } from '../wallet/core';
 import { deleteVault, hasVault, vaultProvenance } from '../wallet/vault';
@@ -1058,6 +1059,10 @@ describe.sequential('ImportWalletScreen watch-only address fan-out (Lane B)', ()
   });
 
   it('says nothing changed when the same address is added twice', async () => {
+    // Hero-switcher fix (D6): the second add must not fire the
+    // "Watch-only wallet added." success toast above the "Nothing
+    // changed." notice — the two contradicted each other in one view.
+    const toastSpy = vi.spyOn(toast, 'success');
     const { div, cleanup } = await mountImportScreen();
     try {
       await clickTabTrigger(div, 'Watch-only');
@@ -1077,6 +1082,8 @@ describe.sequential('ImportWalletScreen watch-only address fan-out (Lane B)', ()
           await new Promise((resolve) => setTimeout(resolve, 50));
         }
       });
+      expect(toastSpy).toHaveBeenCalledTimes(1);
+      expect(toastSpy).toHaveBeenCalledWith('Watch-only wallet added.');
       await act(async () => {
         setInputValue(input!, EVM_ADDRESS);
       });
@@ -1091,7 +1098,9 @@ describe.sequential('ImportWalletScreen watch-only address fan-out (Lane B)', ()
         }
       });
       expect(div.textContent).toContain('already watched on all 59 chains');
+      expect(toastSpy).toHaveBeenCalledTimes(1);
     } finally {
+      toastSpy.mockRestore();
       await cleanup();
     }
   });
