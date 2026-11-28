@@ -1230,7 +1230,7 @@ export function DashboardScreen() {
                 id="hero-wallet-menu"
                 role="menu"
                 aria-label="Wallets"
-                className="fixed inset-x-0 bottom-0 z-50 max-h-[70vh] overflow-y-auto rounded-t-2xl border border-ink bg-paper p-2 shadow-lg sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-0 sm:top-full sm:mt-2 sm:w-80 sm:max-w-[calc(100vw-2rem)] sm:rounded-flat-lg"
+                className="fixed inset-x-0 bottom-0 z-50 max-h-[70vh] overflow-y-auto rounded-t-2xl border border-ink bg-paper p-2 shadow-lg sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-0 sm:top-full sm:mt-2 sm:w-[26rem] sm:max-w-[calc(100vw-2rem)] sm:rounded-flat-lg"
               >
                 <div className="flex items-center justify-between px-3 pb-1 pt-2">
                   <p className="text-sm font-semibold text-ink">Wallets</p>
@@ -1320,7 +1320,7 @@ export function DashboardScreen() {
         {!hasSettledHero ? (
           <p role="status" aria-label="Loading balances" className="pt-1">
             <span className="block h-9 w-48 max-w-full animate-pulse rounded-flat-sm bg-ink/10" />
-            <span className="sr-only">Loading balances…</span>
+            <span className="mt-1 block text-xs leading-4 text-panel-text-muted">Loading balances…</span>
           </p>
         ) : (
           <>
