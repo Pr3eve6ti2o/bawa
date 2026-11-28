@@ -57,7 +57,7 @@ Derivation policy, where `i` is the address index:
 ## What works, what is mock, and what is unavailable
 
 - **Balances and transaction history:** live data from the pinned providers, not mock values; they surface as unavailable or error when a provider cannot be reached, never as invented figures. **Prices:** live from CoinGecko, with DexScreener and TonAPI as fallback for tokens CoinGecko does not list, so there is a portfolio fiat total.
-- **Sending:** offline signing is implemented for BTC, ETH, TRX and TON using the vault key via Trust Wallet Core `AnySigner.sign`.
+- **Sending:** offline signing is implemented for the EVM chains (ETH, BSC and the other EVM chains), BTC, TRX and TON using the vault key via Trust Wallet Core `AnySigner.sign`, and for SOL and SPL tokens via `@solana/web3.js`.
   Broadcast is not implemented and remains disabled until separately authorised; no secrets leave the browser.
 - **Swaps:** the `/swap` screen shows live quotes — LI.FI as the broadest aggregator, STON.fi as the TON corridor and Relay quotes-first behind a configurable proxy, plus gas.zip for refuel (never labelled a swap). Swap execution is approved but not implemented, and broadcast stays disabled, so no swap can be executed from the app yet.
 - **Wallet creation in the browser:** available. The create-wallet screen generates a mnemonic, and the mnemonic-backup screen shows it for write-down.

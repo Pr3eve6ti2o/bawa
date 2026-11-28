@@ -2123,3 +2123,40 @@ Base: `panel-rebuild/token-gaps` at `bcf180e` (fix-all merge, DECISIONS.md §55)
 - **Line citations re-traced and fixed:** §2 `SUPPORTED_CHAINS` (`chains.ts:1687` → `:1737`); §9 (body and §17 rows: dashboard hero `:410-421` → `:855`, asset-list banner `:177` → `:195`, HomeScreen `:136` → `:134`, Activity switcher `:398` → `:446`, counted progress `:485` → `:529`, /track retry `:262` → `:331`, token history `evm.ts:392-402` → `:719-729`, asset-detail errors `:640-644` → `:635-644`, `:934` → `:946`, `:1005` → `:1017`, import-wallet `:899-904` → `:920`, `:938` → `:957`, balance stamps `:1133, :1414` → `:1169, :1450`, `FailedBalancesRetry` `:675` → `:1188`, asset-rows errors `:401, :536` → `:421, :570`, `change24hForEntry` `:58` → `:73`, `noWalletBalance` `:222` → `:226`); §17 vault rows (`verifyVaultPassword` `:592` → `:620`, `changePassword` `:771` → `:748`, extractable-key note `:431-433` → `:40`, `auto-lock.ts:13-15` → `:17-19`); Gnosis history (`chains.ts:812-815` → `:839`, `evm.ts:172-181` → `:350-359`); remove-token (`wallet-context.tsx:1411` → `:1599`, `asset-detail.tsx:950` → `:1118`); shares-cancelled (`vault.ts:771` → `:748`, `backup.tsx:504` → `:550`); /wallets manage (`wallet-management.tsx:312` → `:339`, `vault.ts:1066, :969` → `:1031, :934`); overflow pattern (`dialog.tsx` → `ui/components/dialog.tsx`); QR sizes (`payment-links.ts:756` → `:757`, canvas twin `:2439` → `:2457`, `qr-card.tsx:704` → `:707`); /wallets disclosure (`wallet-management.tsx:1080` → `:481`); backup-shares redirect (`app.tsx:496` → `:514`).
 - **Fix-all content recorded:** §9 notes import is purely local (`358675b`); §11 notes both deleted branches (`usable-lane-b-okx-chains`, `usable-lane-c-walletconnect` — DECISIONS.md §55; the WalletConnect commit survives via `usable-lane-h-mining`). Guide §4 (password-only vault) re-verified against `vault.ts` at `bcf180e` — all cited lines hold (`:97`, `:138`, `:353`, `:620`, `:649`, `:672`, `:748`); no change needed. DECISIONS.md §53–§55 re-verified against the code — accurate, no corrections needed.
 - **Docs gates at this pass:** `python tools/check-links.py` OK (183 files); `node tests/diagram-references.test.mjs` 4 pass / 1 fail — the single failure is pre-existing at the base commit (the validation-draft test flags `apps/android/core/src/main/java/com/bawa/wallet/core/EthSendComposer.kt`, tracked since `f9f312b`, untouched by this lane).
+
+## §22. Send-flow fix programme — research + pre-fix reference (2026-11-29, Lane E, hands-on, 0 Sol calls)
+
+Base: `panel-rebuild/token-gaps` at `c631f65` (fix-all merge, DECISIONS.md §55).
+Owner order 2026-11-29 ~01:54 IST. Lane E is the research + docs lane; Lanes A–D own
+the scanner, send flow, gas, broadcast, Receive/QR-card and Wallet-switcher code.
+Their branches (`fix-send-amount-fee`, `fix-send-broadcast`) carried no commits at
+doc time, so no lane tip was available to read — this section records the research
+and the pre-fix reference only, and the lanes' NEW behaviour is recorded in
+DECISIONS.md §56/§57 as it lands.
+
+- **Repo research — recommended: BlueWallet (`BlueWallet/BlueWallet`, MIT).**
+  Full record: `docs/SENDFIX-REPO-RESEARCH.md`. The first source surveyed anywhere
+  in this programme that actually *is* a self-custodial wallet app with all three
+  fix areas — stepped Send flow, Slow / Medium / Fastest fee tiers from live network
+  data (mempool histogram + Core `estimatefee`), full-screen camera scanner (100 ms
+  scan throttle, torch, zoom, denied-permission screen with all four exits). Licence
+  MIT, verified first-hand from the clone's `LICENSE` file; no key, account or backend
+  needed; patterns re-implement with zero new bundle cost. Honest limit: Bitcoin-only
+  — no EIP-1559 contribution; Bawa's EVM tiers stay on viem's `estimateFeesPerGas`.
+  Supporting reference: Electrum (`spesmilo/electrum`, MIT) for fee methodology.
+  Rejected: MetaMask extension (proprietary ConsenSys non-commercial licence — no
+  copying), Rainbow (GPL-3.0), Cake Wallet (Dart/Flutter), Taho (not locatable).
+  Nothing copied verbatim, no dependency added; adoption is a follow-up owner
+  decision.
+- **Pre-fix Send-flow reference:** `docs/SEND-FLOW.md` — the OLD behaviour at
+  `c631f65` at AI-usable depth (steps, vault-only sender with no Send switcher, scan
+  handling, gas-price source per chain, fee tiers, preview/simulation, offline
+  signing, broadcast disabled on mainnet with the devnet-only path under exception E1
+  expiring 2027-02-20). No environment variables in the fee path. The six baseline
+  observations in its §10 are the baseline, not the fix list.
+- **Correction in this pass:** `apps/web/README.md:60` — signing now correctly covers
+  the EVM chains (ETH, BSC and the others), BTC, TRX and TON via Trust Wallet Core,
+  and SOL/SPL via `@solana/web3.js`; the old "BTC, ETH, TRX and TON" wording omitted
+  BSC/the other EVM chains and Solana. Verified against `SIGNING_CHAINS`
+  (`screens/send.tsx:152-158`) and the per-chain signers in `wallet/send.ts`.
+- **Docs gates at this pass:** `python tools/check-links.py` OK (185 files); `node scripts/check-live-claim.mjs` OK — no pinned live-build claim in README.md, apps/web/README.md, ARCHITECTURE.md.
