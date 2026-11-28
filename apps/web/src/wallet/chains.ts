@@ -1806,6 +1806,15 @@ export function chainConfig(chain: ChainId): ChainConfig {
   return config;
 }
 
+/**
+ * F5 (polish, D2): the mainnet label for a chain's display name —
+ * "Ethereum mainnet", but never "OP Mainnet mainnet": a name that
+ * already ends in "Mainnet" is the label as-is.
+ */
+export function mainnetLabel(displayName: string): string {
+  return /mainnet$/i.test(displayName) ? displayName : `${displayName} mainnet`;
+}
+
 export function profileFor(chain: ChainId): string {
   return chainConfig(chain).profileId;
 }

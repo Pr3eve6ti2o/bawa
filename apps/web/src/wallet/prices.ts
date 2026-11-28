@@ -277,6 +277,15 @@ export type PriceQuote = {
    * the movement instead of showing a fabricated 0.00%.
    */
   change24hPct?: number;
+  /**
+   * F5 (polish, L4): true when change24hPct above was carried over
+   * from an earlier CoinGecko fetch because the current quote came
+   * from a fallback feed that carries no 24 h movement. Set only
+   * when true — like change24hPct itself, an absent field means "no
+   * movement", never "stale". The UI marks the figure "· stale"
+   * instead of dropping it.
+   */
+  change24hStale?: boolean;
 };
 
 export type PriceEntry =
@@ -514,6 +523,30 @@ function mergePreservingFreshEntries<
     if (current?.status === 'error' && prev?.status === 'fresh') {
       merged[key] = prev;
     }
+    // F5 (polish, L4): a fallback quote carries no 24 h movement, so
+    // a fresh CoinGecko entry it replaces would drop the figure
+    // until the next successful CoinGecko fetch — the 24 h column
+    // vanished at random across refreshes. When the incoming entry
+    // is fresh/expired without a movement and the previous one is
+    // fresh/expired WITH one, the movement carries onto the incoming
+    // quote, marked stale. An incoming movement always wins and
+    // drops the flag. This completes the P0-A design: the last-good
+    // figure survives a 429 with a "stale" marker, never dropped.
+    if (
+      (current?.status === 'fresh' || current?.status === 'expired') &&
+      typeof current.quote.change24hPct !== 'number' &&
+      (prev?.status === 'fresh' || prev?.status === 'expired') &&
+      typeof prev.quote.change24hPct === 'number'
+    ) {
+      merged[key] = {
+        status: current.status,
+        quote: {
+          ...current.quote,
+          change24hPct: prev.quote.change24hPct,
+          change24hStale: true,
+        },
+      };
+    }
   }
   return merged as T;
 }
@@ -596,6 +629,7 @@ export function saveCachedPrices(entries: PriceMap, nowMs: number, store?: Price
         | 'source'
         | 'providerAssetId'
         | 'change24hPct'
+        | 'change24hStale'
       >
     > = [];
 
@@ -626,6 +660,12 @@ export function saveCachedPrices(entries: PriceMap, nowMs: number, store?: Price
         // field and load without a movement, as before.
         ...(typeof quote.change24hPct === 'number'
           ? { change24hPct: quote.change24hPct }
+          : {}),
+        // F5 (polish, L4): the stale marker rides with the movement
+        // — a carried figure must stay marked stale after a cold
+        // start, never silently become fresh.
+        ...(quote.change24hStale === true
+          ? { change24hStale: true as const }
           : {}),
       });
     }
@@ -726,6 +766,10 @@ export function loadCachedPrices(nowMs: number, store?: PriceCacheStore): PriceM
       // carries a finite one (written since this lane). Old records
       // have none and load without a movement, as before.
       const change24hPctValue = record['change24hPct'];
+      // F5 (polish, L4): restore the stale marker with the movement
+      // (written since this lane) — a carried figure must stay
+      // marked stale after a cold start, never silently become fresh.
+      const change24hStaleValue = record['change24hStale'];
       const quote: PriceQuote = {
         chain: chainId,
         assetId: PRICE_ASSET_IDS[chainId],
@@ -737,6 +781,9 @@ export function loadCachedPrices(nowMs: number, store?: PriceCacheStore): PriceM
         ...(typeof change24hPctValue === 'number' &&
         Number.isFinite(change24hPctValue)
           ? { change24hPct: change24hPctValue }
+          : {}),
+        ...(change24hStaleValue === true
+          ? { change24hStale: true as const }
           : {}),
       };
 

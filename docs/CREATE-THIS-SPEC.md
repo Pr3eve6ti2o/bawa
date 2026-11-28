@@ -983,9 +983,12 @@ Implementation: `apps/web/src/screens/qr-card.tsx`,
   transfers (EVM `tokentx`,
   `wallet/adapters/evm.ts:719-729`) with the adapter registration
   awaited first and one delayed retry on error
-  (`asset-detail.tsx:233-247`), a failed load saying "Could not load
-  token transactions. {reason}" with Retry
-  (`asset-detail.tsx:946`). **/track:** linked from the nav
+  (`asset-detail.tsx:233-247`); a failed load says "Could not load
+  token transactions." followed by the human sentence for the reason
+  (`humanReasonMessage`, e.g. a 429 reads "The network is busy or
+  unreachable. Please try again in a moment.") — never the raw
+  reason — with Retry (polish lane F5, 2026-11-29; DECISIONS.md §56).
+  **/track:** linked from the nav
   (`app/sidebar-nav.tsx:37-50`) and prefilled from `?address=` /
   `?chain=` or the first watched wallet, auto-running its recent
   activity once (`screens/track-transaction.tsx:182-197`,
@@ -1022,6 +1025,37 @@ Implementation: `apps/web/src/screens/qr-card.tsx`,
   the hero count-up still animates from $0 at first paint; amounts
   still render at full precision; "Hide zero balances" is still a
   manual toggle, off by default.
+- **Asset detail respects the wallet being viewed; Assets-screen
+  defects (polish lane F5, 2026-11-29; DECISIONS.md §56).** The
+  detail screen used to show only the vault's balance — 0 ETH while
+  the list row showed the watched 4,774 ETH — with no way to switch.
+  Now: a wallet selector on detail ("My wallet — Account N" /
+  "<shortened> — Watch-only", shown when more than one wallet holds
+  the chain) and `?wallet=vault|watch:<address>` in the URL; the
+  /assets rows link to it (watch rows included — they were never
+  links before). The viewed balance, addresses, history and the
+  Send/Swap disabled state all follow the selection; viewing a
+  watched wallet shows the "Watching <address> — view-only, can't
+  send." banner and disables Send/Swap, like the dashboard hero.
+  History streams per chain as it settles
+  (`state/wallet-context.tsx`, `refreshHistory`) instead of one
+  batched update after all chains. On /assets: list amounts are
+  capped at 6 decimals (truncate, never round up; full precision
+  stays on detail); the 24h change is carried over a fallback feed
+  that lacks it and marked "· stale" (`wallet/prices.ts`,
+  `mergePreservingFreshEntries`, `change24hStale`) — a stale figure
+  is never dropped; the Watch-only allocation track is neutral
+  (`bg-muted`) with an exact fill, so 0.0% renders empty, and chain
+  names never truncate; the Watch-only badge shows only on token
+  watch rows (native rows keep the "Watch-only · addr" subline);
+  a failed row's price sits bottom-right like the ready rows.
+  Send disables on detail at a zero viewed balance. The chart
+  summary's "(… over 7 days)" never splits mid-phrase. Derived
+  addresses split 21/21 across two lines, never mid-string, and the
+  watched address reads "Watch-only", not "Index 0". **Not fixed
+  here:** the detail hero card's empty space at desktop (1280 px)
+  — deferred to the post-merge re-check with the dashboard-hero
+  pattern; the dashboard hero issues stay with their coordinator.
 
 ## §10. Devnet mode — temporary, exception E1, expires 2027-02-20
 

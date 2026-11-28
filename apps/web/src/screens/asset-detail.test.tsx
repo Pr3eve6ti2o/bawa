@@ -7,6 +7,7 @@ import { AssetDetailScreen } from './asset-detail';
 import { useWallet } from '../state/wallet-context';
 import { usePrices } from '../wallet/prices';
 import { chainConfig } from '../wallet/chains';
+import { getRecentTokenActivity } from '../wallet/tracker';
 import type { ChainId } from '../engine/boundary';
 import type { BalanceState, HistoryState } from '../state/wallet-context';
 
@@ -54,6 +55,24 @@ vi.mock('../wallet/chains', async (importOriginal) => {
 vi.mock('./price-chart', () => ({
   PriceChart: () => null,
 }));
+
+// F5 (polish, D6): the token-history direct fetch is stubbed — the
+// detail tests never fire a live indexer call. The default answers
+// an empty history (the same text the live tests saw); the D6 test
+// below overrides it with a 429 to pin the human error sentence.
+vi.mock('../wallet/tracker', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../wallet/tracker')>();
+  const okEmpty = {
+    status: 'ok',
+    data: [],
+    source: 'etherscan',
+  } as unknown as Awaited<ReturnType<typeof actual.getRecentTokenActivity>>;
+  return {
+    ...actual,
+    getRecentTokenActivity: vi.fn(async () => okEmpty),
+    getRecentActivity: vi.fn(async () => okEmpty),
+  };
+});
 
 const testGlobal = globalThis as typeof globalThis & {
   IS_REACT_ACT_ENVIRONMENT?: boolean;
@@ -296,12 +315,23 @@ describe('asset detail screen', () => {
   });
 
   it('shows a spaced zero TON heading and a Send button for TON', async () => {
+    // F5 (polish, D5): at an exact zero the Send button is disabled
+    // with the reason — never a live link to a Send that can only
+    // dead-end at amount entry. The mock is a vault view (a vault
+    // address for TON), so the disable reason is the zero balance,
+    // not watch-only.
     setWallet(
       {
         ...perChain({ status: 'unavailable', reason: 'no-adapter' }),
         ton: { status: 'zero', value: '0' },
       },
       perChain(emptyHistory),
+      {
+        vaultAddresses: {
+          ...perChain([] as string[]),
+          ton: ['0x2222222222222222222222222222222222222222'],
+        },
+      },
     );
     const mounted = await mountScreen('/assets/ton');
     try {
@@ -309,9 +339,14 @@ describe('asset detail screen', () => {
       expect(text).toContain('0 TON');
       expect(text).not.toContain('0TON');
       expect(text).not.toContain('0BTC');
-      const send = mounted.div.querySelector('a[href="/send?chain=ton"]');
-      expect(send).not.toBeNull();
-      expect(send?.textContent).toContain('Send');
+      const send = [...mounted.div.querySelectorAll('button')].find(
+        (button) => button.textContent === 'Send',
+      ) as HTMLButtonElement | undefined;
+      expect(send).not.toBeUndefined();
+      expect(send?.disabled).toBe(true);
+      expect(send?.getAttribute('title')).toBe(
+        'Nothing to send — this wallet holds 0 TON',
+      );
       const receive = mounted.div.querySelector('a[href="/receive?chain=ton"]');
       expect(receive).not.toBeNull();
     } finally {
@@ -959,6 +994,9 @@ describe('asset detail screen', () => {
     // Lane P2-C (F7/F8): the detail owns its actions — the links
     // carry the asset, so Send lands on the amount form and Receive
     // on the QR with it pre-selected, and Swap opens on the From side.
+    // F5 (polish, D1): the mock is a vault view (a vault address for
+    // ETH) — a watched view disables Send/Swap, so the links only
+    // exist for the wallet being viewed.
     setWallet(
       {
         ...perChain({ status: 'unavailable', reason: 'no-adapter' }),
@@ -981,6 +1019,12 @@ describe('asset detail screen', () => {
               explorerUrl: 'https://eth.blockscout.com/tx/0xabc',
             },
           ],
+        },
+      },
+      {
+        vaultAddresses: {
+          ...perChain([] as string[]),
+          eth: ['0x27Ef5cDBe01777D62438AfFeb695e33fC2335979'],
         },
       },
     );
@@ -1007,7 +1051,14 @@ describe('asset detail screen', () => {
     vi.mocked(useWallet).mockReturnValue({
       xpubs: { eth: { xpub: 'xpub6TestWallet1234567890abcdef' } },
       addresses: perChain([{ index: 0, address: '0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7' }]),
-      vaultAddresses: perChain([] as string[]),
+      // F5 (polish, D1): a vault address for ETH, so this is a vault
+      // view — a watched view disables Send/Swap. The USDC balance
+      // is non-zero, so the D5 zero-disable does not apply either:
+      // this test pins that the links carry the token slug.
+      vaultAddresses: {
+        ...perChain([] as string[]),
+        eth: ['0x27Ef5cDBe01777D62438AfFeb695e33fC2335979'],
+      },
       hydrating: false,
       uiState: perChain('loaded'),
       errors: perChain(null),
@@ -1017,8 +1068,8 @@ describe('asset detail screen', () => {
       customTokens: [],
       tokenBalances: {
         'eth:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48': {
-          status: 'zero',
-          value: '0',
+          status: 'available',
+          value: '1000000',
         },
       },
       refreshTokenBalances: vi.fn(async () => {}),
@@ -1042,9 +1093,18 @@ describe('asset detail screen', () => {
     // Swap button is disabled with the reason — never a live button
     // to a screen that cannot swap this asset. Send and Receive still
     // carry the chain.
+    // F5 (polish, D1): the mock is a vault view (a vault address for
+    // Cosmos) — a watched view would disable Swap with the watch-only
+    // reason instead of the coverage reason, and Send with it too.
     setWallet(
       perChain({ status: 'unavailable', reason: 'no-adapter' }),
       perChain(emptyHistory),
+      {
+        vaultAddresses: {
+          ...perChain([] as string[]),
+          cosmos: ['0x3333333333333333333333333333333333333333'],
+        },
+      },
     );
     const mounted = await mountScreen('/assets/cosmos');
     try {
@@ -1061,6 +1121,75 @@ describe('asset detail screen', () => {
       expect(mounted.div.querySelector('a[href="/receive?chain=cosmos"]')).not.toBeNull();
     } finally {
       await mounted.cleanup();
+    }
+  });
+
+  it('shows the watched wallet on the detail when the row links with ?wallet=watch: (F5, D1)', async () => {
+    // D1: the detail used to always show the vault's balance, even
+    // when the row that led here showed the watched balance. A watch
+    // row links with ?wallet=watch:<address>, and the detail shows
+    // that wallet's balance, address and banner — with a selector to
+    // switch back to the vault.
+    const vaultAddress = '0x27Ef5cDBe01777D62438AfFeb695e33fC2335979';
+    const watchAddress = '0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7';
+    vi.mocked(useWallet).mockReturnValue({
+      xpubs: { eth: { xpub: 'xpub6TestWallet1234567890abcdef' } },
+      addresses: perChain([{ index: 0, address: watchAddress }]),
+      vaultAddresses: {
+        ...perChain([] as string[]),
+        eth: [vaultAddress],
+      },
+      vaultAccount: { account: 0, index: 0 },
+      hydrating: false,
+      uiState: perChain('loaded'),
+      errors: perChain(null),
+      balances: {
+        ...perChain({ status: 'unavailable', reason: 'no-adapter' }),
+        eth: { status: 'available', value: '1500000000000000000' },
+      },
+      watchBalances: {
+        ...perChain({ status: 'loading' as const }),
+        eth: { status: 'available', value: '2500000000000000000' },
+      },
+      history: perChain(emptyHistory),
+      vaultState: 'unlocked',
+      refreshChain: vi.fn(async () => {}),
+      refreshBalances: vi.fn(async () => {}),
+      refreshHistory: vi.fn(async () => {}),
+      setSelectedChain: vi.fn(),
+    } as unknown as ReturnType<typeof useWallet>);
+    const mounted = await mountScreen('/assets/eth?wallet=watch:0xa3dcd899c0f3832dfdfed9479a9d828c6a4eb2a7');
+    try {
+      const text = mounted.div.textContent ?? '';
+      // The watched balance, not the vault's 1.5 ETH.
+      expect(text).toContain('2.5 ETH');
+      expect(text).not.toContain('1.5 ETH');
+      expect(text).toContain('Watching 0xA3Dc…B2A7 — view-only, can\'t send.');
+      // Send is disabled for the watched wallet.
+      const send = [...mounted.div.querySelectorAll('button')].find(
+        (button) => button.textContent === 'Send',
+      ) as HTMLButtonElement | undefined;
+      expect(send).not.toBeUndefined();
+      expect(send?.disabled).toBe(true);
+      expect(send?.getAttribute('title')).toBe('Unavailable for watch-only wallets');
+      // The selector offers both wallets, with the watch selected.
+      const select = mounted.div.querySelector('#detail-wallet') as HTMLSelectElement | null;
+      expect(select).not.toBeNull();
+      expect(select?.value).toBe(`watch:${watchAddress.toLowerCase()}`);
+      // The Details Address row is the watched address.
+      expect(text).toContain('0xA3Dcd899…6A4EB2A7');
+    } finally {
+      await mounted.cleanup();
+    }
+    // No param means the vault, as before.
+    const vaultMounted = await mountScreen('/assets/eth');
+    try {
+      const text = vaultMounted.div.textContent ?? '';
+      expect(text).toContain('1.5 ETH');
+      expect(text).not.toContain('2.5 ETH');
+      expect(text).not.toContain('Watching 0xA3Dc');
+    } finally {
+      await vaultMounted.cleanup();
     }
   });
 
@@ -1095,4 +1224,63 @@ describe('asset detail screen', () => {
       await mounted.cleanup();
     }
   });
+
+  it('never shows the raw token-history reason on a 429 (F5, D6)', async () => {
+    // D6: a rate-limited token history used to render the raw
+    // "HTTP 429" after "Could not load token transactions." — the
+    // Lane G rule says no screen renders a raw reason. The human
+    // sentence replaces it, and the raw code never appears.
+    // (The two one-time errors cover the fetch + its delayed retry.)
+    const rateLimited = {
+      status: 'error',
+      reason: 'HTTP 429',
+    } as unknown as Awaited<ReturnType<typeof getRecentTokenActivity>>;
+    vi.mocked(getRecentTokenActivity)
+      .mockResolvedValueOnce(rateLimited)
+      .mockResolvedValueOnce(rateLimited);
+    vi.mocked(useWallet).mockReturnValue({
+      xpubs: { eth: { xpub: 'xpub6TestWallet1234567890abcdef' } },
+      addresses: perChain([{ index: 0, address: '0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7' }]),
+      vaultAddresses: {
+        ...perChain([] as string[]),
+        eth: ['0x27Ef5cDBe01777D62438AfFeb695e33fC2335979'],
+      },
+      hydrating: false,
+      uiState: perChain('loaded'),
+      errors: perChain(null),
+      balances: perChain({ status: 'unavailable', reason: 'no-adapter' }),
+      history: perChain(emptyHistory),
+      vaultState: 'unlocked',
+      customTokens: [],
+      tokenBalances: {
+        'eth:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48': {
+          status: 'zero',
+          value: '0',
+        },
+      },
+      refreshTokenBalances: vi.fn(async () => {}),
+      refreshChain: vi.fn(async () => {}),
+      refreshBalances: vi.fn(async () => {}),
+      refreshHistory: vi.fn(async () => {}),
+      setSelectedChain: vi.fn(),
+    } as unknown as ReturnType<typeof useWallet>);
+    const mounted = await mountScreen('/assets/eth/usdc');
+    try {
+      // The first fetch fails, the effect retries once after 6 s,
+      // then the error state renders.
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 8000));
+      });
+      const text = mounted.div.textContent ?? '';
+      expect(text).toContain('Could not load token transactions.');
+      expect(text).not.toContain('HTTP 429');
+      expect(text).toContain(
+        'The network is busy or unreachable. Please try again in a moment.',
+      );
+    } finally {
+      await mounted.cleanup();
+    }
+    // The fetch + its 6 s delayed retry need more than the 5 s
+    // default test timeout.
+  }, 15000);
 });

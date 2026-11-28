@@ -210,7 +210,13 @@ export function PriceChart({
             {formatUnitPriceUsd(String(first.price))}
             {' → '}
             {formatUnitPriceUsd(String(lastPoint.price))}
-            {periodChange !== null ? ` (${periodChange} over 7 days)` : ''}
+            {/* F5 (polish, D3): the range parenthetical never splits
+                across lines — "(… over 7 / days)" wrapped after the
+                "7" at phone widths. The nowrap span keeps the phrase
+                whole; the line may still break before the "(" instead. */}
+            {periodChange !== null ? (
+              <span className="whitespace-nowrap">{` (${periodChange} over 7 days)`}</span>
+            ) : null}
           </p>
         </>
       )}

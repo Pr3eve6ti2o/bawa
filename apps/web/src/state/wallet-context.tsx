@@ -1201,8 +1201,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     }
     const { resolveAdapter } = await loadAdapters();
     // See refreshBalances: every chain resolves out of 'loading' here.
-    // Lane PERF: same batching as refreshBalances - one update for the
-    // start states + immediate resolutions, one for all fetched results.
+    // Lane PERF: one update for the start states + immediate
+    // resolutions. F5 (polish, D8): fetched results stream per chain
+    // as they land (see below) — the old second batched update held
+    // every chain behind the slowest fetch.
     const requests: Partial<Record<ChainId, number>> = {};
     const startMerge: Partial<Record<ChainId, HistoryState>> = {};
     const results: Partial<Record<ChainId, HistoryState>> = {};
@@ -1237,19 +1239,33 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           fetchWithRetry(() => adapter.getHistory(address, 25)),
         );
         if (request !== historyRequests.current[chain]) return;
+        let nextState: HistoryState;
         if (result.status === 'ok') {
           const fetchedAtMs = Date.now();
-          results[chain] =
+          nextState =
             result.data.length === 0
               ? { status: 'empty', txs: [], fetchedAtMs }
               : { status: 'loaded', txs: result.data, fetchedAtMs };
         } else if (hasLastGood) {
-          results[chain] = { ...previous, refreshing: false, stale: true, reason: result.reason };
+          nextState = { ...previous, refreshing: false, stale: true, reason: result.reason };
         } else if (result.status === 'unavailable') {
-          results[chain] = { status: 'unavailable', reason: result.reason, txs: [] };
+          nextState = { status: 'unavailable', reason: result.reason, txs: [] };
         } else {
-          results[chain] = { status: 'error', reason: result.reason, txs: [] };
+          nextState = { status: 'error', reason: result.reason, txs: [] };
         }
+        results[chain] = nextState;
+        // F5 (polish, D8): stream this chain's result as it lands —
+        // the old shape held every chain's result until
+        // Promise.allSettled settled them all, so a fast chain's
+        // history sat behind the slowest chain's fetch and the detail
+        // screen showed a bare "Loading transactions…" for 12 s+.
+        // The request-counter guard above still drops a stale
+        // refresh's results, and the batched update below stays as
+        // the safety net for any result the stream missed.
+        update((prev) => ({
+          ...prev,
+          history: { ...prev.history, [chain]: nextState },
+        }));
       })();
     });
     if (Object.keys(startMerge).length > 0) {
