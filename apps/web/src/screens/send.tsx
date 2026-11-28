@@ -1300,14 +1300,24 @@ export function SendScreen() {
         if (inputs.data.kind !== 'nonce') {
           throw new Error(`We couldn't prepare your ${config.displayName} transaction. Please retry.`);
         }
-        // The token fee quote is gasPrice x 100000 (see
-        // estimateTokenSendFee); the gas price is recovered by exact
-        // division, as the native branch divides by 21000.
-        const fee = BigInt(previewOk.feeBaseUnits);
-        if (fee % ERC20_GAS_LIMIT !== 0n) {
-          throw new Error('Fee quote does not match a 100000-gas transfer.');
-        }
-        const gasPrice = (fee / ERC20_GAS_LIMIT).toString();
+        // The gas price to sign with is the picked tier's max fee
+        // per gas. The tier's total fee is maxFeePerGas x 100000 PLUS
+        // the OP-stack L1 data fee, so recovering the gas price by
+        // dividing the total by 100000 fails on OP-stack chains (the
+        // L1 fee is not a multiple of 100000) — and the L1 fee is not
+        // part of the signed transaction's gasPrice at all. Without a
+        // tier (flat adapter quote, L2-only) the fee divides exactly
+        // as before, and the division stays the liveness guard there.
+        const gasPrice =
+          selectedFeeTier !== null
+            ? selectedFeeTier.maxFeePerGasWei
+            : (() => {
+                const fee = BigInt(previewOk.feeBaseUnits);
+                if (fee % ERC20_GAS_LIMIT !== 0n) {
+                  throw new Error('Fee quote does not match a 100000-gas transfer.');
+                }
+                return (fee / ERC20_GAS_LIMIT).toString();
+              })();
         const result = await signEvmTokenOffline(
           chain,
           mnemonic,
@@ -1427,13 +1437,24 @@ export function SendScreen() {
           if (inputs.data.kind !== 'nonce') {
             throw new Error(`We couldn't prepare your ${config.displayName} transaction. Please retry.`);
           }
-          const fee = BigInt(previewOk.feeBaseUnits);
-          // The EVM fee quote is gasPrice * 21000 (see adapters/evm.ts);
-          // the gas price is recovered by exact division.
-          if (fee % 21000n !== 0n) {
-            throw new Error('Fee quote does not match a 21000-gas transfer.');
-          }
-          const gasPrice = (fee / 21000n).toString();
+          // The gas price to sign with is the picked tier's max fee
+          // per gas. The tier's total fee is maxFeePerGas x 21000 PLUS
+          // the OP-stack L1 data fee, so recovering the gas price by
+          // dividing the total by 21000 fails on OP-stack chains (the
+          // L1 fee is not a multiple of 21000) — and the L1 fee is not
+          // part of the signed transaction's gasPrice at all. Without a
+          // tier (flat adapter quote, L2-only) the fee divides exactly
+          // as before, and the division stays the liveness guard there.
+          const gasPrice =
+            selectedFeeTier !== null
+              ? selectedFeeTier.maxFeePerGasWei
+              : (() => {
+                  const fee = BigInt(previewOk.feeBaseUnits);
+                  if (fee % 21000n !== 0n) {
+                    throw new Error('Fee quote does not match a 21000-gas transfer.');
+                  }
+                  return (fee / 21000n).toString();
+                })();
           const result = await signEvmOffline(
             chain,
             mnemonic,

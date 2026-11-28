@@ -91,6 +91,44 @@ describe('deriveFeeTiers', () => {
     expect(token[0]?.l1FeeWei).toBe('700000000');
   });
 
+  it('the L1 fee breaks exact division: the sign gas price is maxFeePerGasWei, not fee / gas limit', () => {
+    // Merge-time regression (2026-11-29): the tier total is
+    // maxFeePerGas x gasLimit PLUS the L1 data fee, so it is not an
+    // exact multiple of the gas limit — the old sign path recovered
+    // the gas price by dividing the total by 21000 / 100000 and
+    // threw 'Fee quote does not match a 21000-gas transfer' on every
+    // OP-stack send. The gas price to sign with is the tier's
+    // maxFeePerGasWei; the L1 fee is not part of the signed
+    // transaction's gasPrice.
+    const opBase = {
+      maxFeePerGasWei: '1028660',
+      maxPriorityFeePerGasWei: '1000000',
+      l1FeeNativeWei: '600000000',
+      l1FeeTokenWei: '700000000',
+    };
+    const native = deriveFeeTiers(opBase, 21000n);
+    const tier = native[1]!;
+    // The total is NOT an exact multiple of 21000 (the L1 fee
+    // breaks it) — dividing would not recover the gas price.
+    expect(BigInt(tier.feeBaseUnits) % 21000n).not.toBe(0n);
+    // Subtracting the L1 fee recovers exactly maxFeePerGas x 21000.
+    expect(BigInt(tier.feeBaseUnits) - BigInt(tier.l1FeeWei ?? '0')).toBe(
+      BigInt(tier.maxFeePerGasWei) * 21000n,
+    );
+    const token = deriveFeeTiers(opBase, 100000n);
+    const tokenTier = token[1]!;
+    // The token L1 fee (700,000,000) happens to be a multiple of
+    // 100000, so the total divides exactly — but the division recovers
+    // an INFLATED gas price (maxFeePerGas + l1Fee / 100000), not the
+    // real one. Either way the division does not recover the gas price.
+    expect(BigInt(tokenTier.feeBaseUnits) / 100000n).not.toBe(
+      BigInt(tokenTier.maxFeePerGasWei),
+    );
+    expect(
+      BigInt(tokenTier.feeBaseUnits) - BigInt(tokenTier.l1FeeWei ?? '0'),
+    ).toBe(BigInt(tokenTier.maxFeePerGasWei) * 100000n);
+  });
+
   it('marks L2-only totals when the L1 oracle could not be read', () => {
     const tiers = deriveFeeTiers(
       {
