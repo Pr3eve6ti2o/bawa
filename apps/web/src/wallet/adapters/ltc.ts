@@ -45,6 +45,9 @@ const BASE_URL = 'https://litecoinspace.org/api';
 const BLOCKCYPHER_BASE = 'https://api.blockcypher.com/v1/ltc/main';
 const BLOCKCYPHER_SOURCE = 'blockcypher';
 const DECIMALS = 8;
+/** How long a failed identity check is re-served without re-probing
+    (S10, polish lane F1 — see requireMainnet below). */
+const IDENTITY_FAILURE_CACHE_MS = 60_000;
 
 interface LtcAdapterOverrides {
   baseUrl?: string;
@@ -90,9 +93,32 @@ export function createLtcAdapter(
   // hash proves the endpoint serves Litecoin mainnet. The endpoint URL is
   // fixed at construction, so one check per instance is enough.
   let identityChecked = false;
+  // S10 (polish lane F1): a FAILED identity check is cached briefly
+  // too — same mechanism as the DOGE adapter. `identityChecked` only
+  // ever latched on success, so while the mempool list and BlockCypher
+  // were both down, every balance/history call re-ran the whole probe.
+  // The failure is re-served for 60 s; after that the next call
+  // re-probes, so a recovered source is picked up.
+  let identityFailedAtMs: number | null = null;
+  let lastIdentityError: AdapterResult<never> | null = null;
+
+  const failIdentity = (
+    error: AdapterResult<never>,
+  ): AdapterResult<never> => {
+    identityFailedAtMs = Date.now();
+    lastIdentityError = error;
+    return error;
+  };
 
   const requireMainnet = async (): Promise<AdapterResult<never> | null> => {
     if (identityChecked) return null;
+    if (
+      lastIdentityError !== null &&
+      identityFailedAtMs !== null &&
+      Date.now() - identityFailedAtMs < IDENTITY_FAILURE_CACHE_MS
+    ) {
+      return lastIdentityError;
+    }
     let mempoolError: AdapterResult<never> | null = null;
     try {
       // /blocks/0 is the Esplora path every mempool instance serves
@@ -105,7 +131,7 @@ export function createLtcAdapter(
       if (verified) {
         // A wrong genesis is a chain mismatch, not a transient failure:
         // fail closed, never fall back to BlockCypher for identity.
-        return verified;
+        return failIdentity(verified);
       }
       identityChecked = true;
       return null;
@@ -119,14 +145,19 @@ export function createLtcAdapter(
       const raw = await transport.request(blockcypherBaseUrl);
       const name = isRecord(raw) ? raw['name'] : undefined;
       if (name !== 'LTC.main') {
-        return {
+        return failIdentity({
           status: 'error',
           reason:
             'Network identity check failed: BlockCypher did not report LTC.main.',
-        };
+        });
       }
     } catch {
-      return mempoolError;
+      return mempoolError === null
+        ? failIdentity({
+            status: 'error',
+            reason: 'Network identity check failed.',
+          })
+        : failIdentity(mempoolError);
     }
     identityChecked = true;
     return null;

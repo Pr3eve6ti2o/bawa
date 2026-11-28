@@ -44,7 +44,7 @@ flowchart TB
     registry["Registry — capabilities, engines, profiles, ui"] --> builder
     builder --> webwallet["Example web wallet — apps/web"]
     core["Wallet Core 4.9.3 — WASM"] --> webwallet
-    webwallet --> dashboard["Dashboard — 22 chains enabled, 43 rows"]
+    webwallet --> dashboard["Dashboard — 22 chains enabled, 44 rows"]
 
     classDef guide fill:#FFFDF7,stroke:#2B2B2B,stroke-width:2px,color:#2B2B2B
     classDef sun fill:#FFD93B,stroke:#2B2B2B,stroke-width:2px,color:#2B2B2B
@@ -263,8 +263,8 @@ The full step-by-step version, verified from a clean checkout, is
    creation works.
 5. **Welcome screen** — create a wallet, import one, or add a
    watch-only wallet.
-6. **Dashboard** — a fresh wallet opens on 22 native assets plus 21
-   default tokens: 43 rows. A balance shows as unavailable when its
+6. **Dashboard** — a fresh wallet opens on 22 native assets plus 22
+   default tokens: 44 rows. A balance shows as unavailable when its
    provider cannot be reached; it is never shown as an invented figure.
 
 No account, no API key, and no funds are needed. Everything runs
@@ -279,7 +279,7 @@ locally; balances come from public read-only endpoints.
 | Builder | `scripts/build-wallet.mjs`, `tools/bawa_cli.py` | One prompt in, a real project out |
 | Example web wallet | `apps/web/`, `apps/web/package.json` | The working proof of the guide |
 | Wallet Core 4.9.3 | `apps/web/package.json:39` (`@trustwallet/wallet-core: 4.9.3`), `apps/web/src/engine/boundary.ts:256` (`loadCore`) | WASM core: mnemonic, derivation, address checks |
-| Dashboard — 22 chains enabled by default, 43 rows | `apps/web/src/screens/dashboard.tsx`, `apps/web/src/wallet/chains.ts:1737` (`SUPPORTED_CHAINS`, 87 entries), `apps/web/src/wallet/tokens.ts:182` (`DEFAULT_TOKENS`, 21 entries) | 22 native assets + 21 default tokens |
+| Dashboard — 22 chains enabled by default, 44 rows | `apps/web/src/screens/dashboard.tsx`, `apps/web/src/wallet/chains.ts:1737` (`SUPPORTED_CHAINS`, 87 entries), `apps/web/src/wallet/tokens.ts:182` (`DEFAULT_TOKENS`, 22 entries) | 22 native assets + 22 default tokens |
 | 24-word phrase | `apps/web/src/wallet/core.ts:216` (`createWallet`), `core.ts:232` (`HDWallet.createWithEntropy`, 32 bytes) | 24-word BIP-39 phrase from secure entropy |
 | HDWallet.createWithMnemonic | `apps/web/src/wallet/core.ts:303` (`deriveAddresses`), `apps/web/src/engine/boundary.ts:937` (`deriveAddresses`) | Opens the one HD wallet from the phrase |
 | 87 addresses | `apps/web/src/wallet/core.ts:303` (`deriveAddresses`), `core.ts:319` (the `getAddressForCoin`-path comment, pinned by the wiring test), `core.ts:40-128` (`DEFAULT_PATHS`, 87 entries), `core.ts:523` (`deriveAddressesAt`, per-account SOL/TON), `apps/web/src/wallet/chains.ts:603` (`CHAINS`), `chains.ts:59` (`pathFor` field) | One address per chain from one phrase; SOL/TON rotate per account |

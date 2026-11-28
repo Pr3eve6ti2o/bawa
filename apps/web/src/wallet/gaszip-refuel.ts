@@ -423,7 +423,13 @@ export async function fetchGasZipQuote(
   };
 }
 
-/** The provider's own per-chain error, if the body carries one. */
+/** The provider's own per-chain error, if the body carries one.
+    Cleaned for display before it reaches the screen: gas.zip's own
+    wording ships a misspelling ("Insufficent Liquidity") and a raw
+    "Quote: " prefix that reads like an error key, not user copy (S4).
+    Whether the typo originates in gas.zip or upstream, it is what the
+    user reads — so the display text is fixed here, at the boundary,
+    and the raw provider string is never shown. */
 function perChainErrorMessage(raw: unknown): string | null {
   if (!isRecord(raw)) return null;
   const quotes = ownValue(raw, 'quotes');
@@ -431,7 +437,20 @@ function perChainErrorMessage(raw: unknown): string | null {
   for (const line of quotes) {
     if (!isRecord(line)) continue;
     const error = ownValue(line, 'error');
-    if (typeof error === 'string' && error.length > 0) return error;
+    if (typeof error === 'string' && error.length > 0) {
+      return cleanProviderErrorMessage(error);
+    }
   }
   return null;
+}
+
+/** Display-safe form of a provider error string: drop a leading
+    "Quote: " key prefix and fix the provider's own "Insufficent"
+    misspelling. Nothing else is rewritten — the meaning stays the
+    provider's. */
+export function cleanProviderErrorMessage(error: string): string {
+  return error
+    .replace(/^Quote:\s*/i, '')
+    .replace(/Insufficent/g, 'Insufficient')
+    .replace(/insufficent/g, 'insufficient');
 }

@@ -614,7 +614,7 @@ second deletes, the address-book pattern, DESIGN-SYSTEM §6):
 (`state/wallet-context.tsx:1411`) calls `removeCustomTokenFromList`
 (`wallet/tokens.ts:762`), which drops exactly that chain+contract
 entry and leaves the rest of the list alone; success navigates to
-/assets. Only custom-added tokens can be removed — the 21 default
+/assets. Only custom-added tokens can be removed — the 22 default
 tokens (`DEFAULT_TOKENS`, `tokens.ts:182`) have no Remove control.
 A removed token can be added again later from Add token.
 

@@ -159,7 +159,7 @@ export function SidebarNav({
                   ].join(" ")
                 }
               >
-                {({ isActive }) => (
+                {() => (
                   <>
                     <span aria-hidden="true" className="shrink-0 text-ink">
                       <BawaIcon name={item.icon} className="size-5" />
@@ -172,17 +172,13 @@ export function SidebarNav({
                           : "flex min-w-0 items-center gap-2"
                       }
                     >
-                      {isActive && (
-                        <span
-                          aria-hidden="true"
-                          className="size-2.5 shrink-0 rounded-flat-sm border border-ink bg-coral"
-                        />
-                      )}
-                      {/* P3: the active item's coral square steals ~18px
-                          from the label, so at 224px "Mnemonic backup"
-                          clipped to "Mnemonic back…". The labels are
-                          copy and must not be shortened; the label wraps
-                          to two lines instead. */}
+                      {/* S13 (polish lane F1): the active item used to
+                          carry a coral square before its label as well
+                          as the yellow highlight — the square read as a
+                          notification badge (it means unread/alert
+                          everywhere else) and stole ~18px, clipping
+                          "Mnemonic backup" at 224px. The yellow
+                          highlight alone marks the active item now. */}
                       <span className="min-w-0 leading-snug">{item.label}</span>
                     </span>
                   </>

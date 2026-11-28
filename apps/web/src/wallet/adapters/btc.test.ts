@@ -126,6 +126,40 @@ describe('btc adapter — retry (item 2)', () => {
     expect(result.status).toBe('error');
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+
+  it('re-serves a failed identity check instead of re-probing it (S10)', async () => {
+    // Polish lane F1 (Swap S10): same mechanism as the DOGE/LTC
+    // adapters — a genesis mismatch used to be re-probed before
+    // every balance/history call because only the success latched.
+    const fetchMock = mockFetchRawSequence([
+      okBody([{ id: '00'.repeat(32), height: 0 }]),
+    ]);
+    const adapter = createBtcAdapter();
+    const first = await adapter.getBalance(ADDRESS);
+    expect(first.status).toBe('error');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const second = await adapter.getBalance(ADDRESS);
+    expect(second.status).toBe('error');
+    expect(second).toEqual(first);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('re-probes a failed identity check after the 60 s window (S10)', async () => {
+    const fetchMock = mockFetchRawSequence([
+      okBody([{ id: '00'.repeat(32), height: 0 }]),
+      okBody([{ id: '00'.repeat(32), height: 0 }]),
+    ]);
+    const adapter = createBtcAdapter();
+    let now = 1_000_000;
+    vi.spyOn(Date, 'now').mockImplementation(() => now);
+    await adapter.getBalance(ADDRESS);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await adapter.getBalance(ADDRESS);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    now += 61_000;
+    await adapter.getBalance(ADDRESS);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe('btc adapter — history', () => {

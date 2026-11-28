@@ -179,6 +179,12 @@ export function outletWrapperClass(pathname: string): string | null {
       '/lock',
       '/send',
       '/receive',
+      // S11 (polish lane F1): /swap used to be narrow-only, so at
+      // 1280 its form was a 480px column in a 1024px page (~40% dead
+      // space). The Swap screen is a two-column grid at desktop now
+      // (form + quote side by side), so it joins the wide list: the
+      // 480px cap stays on phones, desktop is uncapped.
+      '/swap',
       '/import-wallet',
       '/mnemonic-backup',
     ].includes(normalized) || isChainDetail;
