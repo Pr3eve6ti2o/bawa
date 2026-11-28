@@ -28,7 +28,7 @@
 //
 // Template A (Dark Teal) is the exception to that order, since the
 // QR-colour deep re-fix, Lane B, 2026-11-29: its header, title,
-// subtitle, footer and link live on the Receive page
+// subtitle and footer live on the Receive page
 // (QrCardPageHeader / QrCardPageFooter), and the card itself is only
 // the QR tile, the amount, a full-width hairline, the single-row
 // address band and the brand row — the PNG export's composition, so
@@ -99,7 +99,6 @@ import {
   DEFAULT_QR_CARD_TEMPLATE,
   QR_CARD_FOOTER,
   QR_CARD_SCAN_LINE,
-  QR_CARD_SHARE_LINK_TEXT,
   QR_CARD_TEMPLATE_QR,
   STARKNET_RECEIVE_ONLY_WARNING,
   type QrCardTemplate,
@@ -295,7 +294,7 @@ function StarknetWarning({
  * invisible; the silhouette is the design's diamond, dark on white so
  * it reads on the code's white modules. (QR-colour deep re-fix,
  * Lane B, 2026-11-29: the disc was coral — one coral accent too many.
- * The copy disc is the card's single coral now; the centre disc and
+ * The copy pill is the card's single coral now; the centre disc and
  * the brand mark go white. Lane C mirrors this in the PNG exporter's
  * centreMark.) Returns undefined while loading, or when the logo
  * cannot load — the code then renders without a mark, exactly as a
@@ -453,6 +452,65 @@ function CopyGlyph({
   );
 }
 
+/**
+ * The chain badge rides on the header mark only when it says
+ * something the mark does not: a native coin's mark IS its chain's
+ * mark (qrCardHeaderLogoFor resolves a native by chain id first),
+ * so the badge would draw the same image twice — the double logo
+ * (Q1, S2-13, 2026-11-29). A token keeps its badge: the token's
+ * own mark plus the network's mark is real information. A token
+ * with no logo keeps the badge too (its mark is the fallback, the
+ * badge is the real network mark).
+ */
+function showChainBadge(
+  tokenLogo: string | undefined,
+  chainLogo: string | undefined,
+): boolean {
+  return chainLogo !== undefined && chainLogo !== tokenLogo;
+}
+
+/**
+ * The one Copy affordance, shared by every template (Q1, S2-15,
+ * 2026-11-29): a labelled pill — copy glyph + "Copy" text — min
+ * 44 px tall, so the same action never reads as three different
+ * controls (labelled pill on B/G, icon-only disc on A, icon-only
+ * glyph on D/E/F, underlined text link on C). Only the colours
+ * differ: the white pill on every template, the coral pill on Dark
+ * Teal — the card's single coral accent there (D4), dark-teal
+ * glyph + text on coral.
+ */
+function CardCopyButton({
+  onCopyAddress,
+  variant,
+  ringClassName,
+}: {
+  onCopyAddress?: () => void;
+  /** 'coral' is Template A's pill; 'white' is every other template's. */
+  variant: 'coral' | 'white';
+  /** Per-template focus ring (coral on light, white on dark). */
+  ringClassName: string;
+}): React.ReactElement {
+  return (
+    <button
+      type="button"
+      onClick={onCopyAddress}
+      disabled={onCopyAddress === undefined}
+      aria-label="Copy receiving address"
+      className={`flex min-h-11 shrink-0 cursor-pointer items-center gap-1 rounded-[10px] px-3 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50 ${
+        variant === 'coral'
+          ? 'bg-coral text-qr-teal-deep'
+          : 'border border-border bg-white text-ink hover:bg-paper'
+      } ${ringClassName}`}
+    >
+      <CopyGlyph
+        className="size-4 shrink-0"
+        strokeWidth={variant === 'coral' ? 2 : 1.5}
+      />
+      Copy
+    </button>
+  );
+}
+
 function BrandMark({
   markClassName,
   textClassName,
@@ -516,7 +574,7 @@ function CentredQrCard({
   brandTextClassName,
   tokenLogo,
   chainLogo,
-  tokenSymbol,
+  headerLogoAlt,
   config,
   title,
   subtitle,
@@ -546,7 +604,9 @@ function CentredQrCard({
   brandTextClassName: string;
   tokenLogo: string | undefined;
   chainLogo: string | undefined;
-  tokenSymbol: string;
+  /** The header mark's alt: the network name for a native coin
+   * (its mark IS the chain's mark), the symbol for a token. */
+  headerLogoAlt: string;
   config: { displayName: string };
   title: string;
   subtitle: string;
@@ -564,14 +624,16 @@ function CentredQrCard({
         data-testid="qr-card-header"
         className="relative rounded-full bg-white p-1"
       >
-        <LogoImage src={tokenLogo} alt={`${tokenSymbol} logo`} size="lg" />
-        <span className="absolute -bottom-1 -right-1 flex rounded-full border-2 border-white bg-white">
-          <LogoImage
-            src={chainLogo}
-            alt={`${config.displayName} logo`}
-            size="sm"
-          />
-        </span>
+        <LogoImage src={tokenLogo} alt={headerLogoAlt} size="lg" />
+        {showChainBadge(tokenLogo, chainLogo) && (
+          <span className="absolute -bottom-1 -right-1 flex rounded-full border-2 border-white bg-white">
+            <LogoImage
+              src={chainLogo}
+              alt={`${config.displayName} logo`}
+              size="sm"
+            />
+          </span>
+        )}
       </div>
       <h2
         data-testid="qr-card-title"
@@ -618,8 +680,8 @@ function CentredQrCard({
 /**
  * Template A's page header and footer (QR-colour deep re-fix,
  * Lane B, 2026-11-29, hands-on, 0 Sol): Dark Teal is the only
- * template whose header, title, subtitle, footer tagline and link
- * live on the Receive page instead of inside the card — the PNG
+ * template whose header, title, subtitle and footer tagline live
+ * on the Receive page instead of inside the card — the PNG
  * export's composition (and Bitget's): the page carries the
  * identity, the card carries only the QR, the amount, the address
  * band and the brand row. The Receive screen renders these around
@@ -634,11 +696,14 @@ function CentredQrCard({
  * rendered here, compact (one logo+title row, subtitle under it),
  * instead of restating the whole block. Nothing is dropped: the
  * title, the subtitle (with the network name bolded — the word
- * that, if wrong, loses the funds) and the tagline/link all still
- * render, on the page around the card. The Starknet warning does
+ * that, if wrong, loses the funds) and the tagline still render,
+ * on the page around the card. The Starknet warning does
  * NOT move: it stays first inside the card, directly before the QR
  * it warns about (and it renders only on starknet, so it costs the
  * fit nothing on every other chain).
+ * Q1 (S2-18, 2026-11-29): the "Open the Bawa link ›" line that
+ * used to sit under the tagline is gone — it was plain text, not
+ * a link, and no other template carries it.
  */
 export function QrCardPageHeader({
   token,
@@ -653,6 +718,11 @@ export function QrCardPageHeader({
   const tokenSymbol = token === null ? config.symbol : token.symbol;
   const tokenLogo = qrCardHeaderLogoFor(token, chain);
   const chainLogo = chainLogoFor(chain) ?? tokenLogoFor(chain);
+  // Q1 (S2-13): a native coin's header mark IS its chain's mark, so
+  // its alt names the network, not the coin symbol ("ETH logo" on
+  // the OP mark mislabels it); a token's mark keeps its symbol alt.
+  const headerLogoAlt =
+    token === null ? `${config.displayName} logo` : `${tokenSymbol} logo`;
   const title = qrCardTitle(token, chain);
   const subtitle = qrCardSubtitle(chain, networkDisplayName);
   const networkName = networkDisplayName ?? config.displayName;
@@ -666,14 +736,16 @@ export function QrCardPageHeader({
           data-testid="qr-card-header"
           className="relative rounded-full bg-white p-1 shadow-sm"
         >
-          <LogoImage src={tokenLogo} alt={`${tokenSymbol} logo`} size="md" />
-          <span className="absolute -bottom-1 -right-1 flex rounded-full border-2 border-white bg-white">
-            <LogoImage
-              src={chainLogo}
-              alt={`${config.displayName} logo`}
-              size="sm"
-            />
-          </span>
+          <LogoImage src={tokenLogo} alt={headerLogoAlt} size="md" />
+          {showChainBadge(tokenLogo, chainLogo) && (
+            <span className="absolute -bottom-1 -right-1 flex rounded-full border-2 border-white bg-white">
+              <LogoImage
+                src={chainLogo}
+                alt={`${config.displayName} logo`}
+                size="sm"
+              />
+            </span>
+          )}
         </div>
         <h2
           data-testid="qr-card-title"
@@ -693,15 +765,17 @@ export function QrCardPageHeader({
 }
 
 export function QrCardPageFooter(): React.ReactElement {
+  // Q1 (S2-18, 2026-11-29): the footer is the tagline only now.
+  // The "Open the Bawa link ›" line is gone: it was plain text, not
+  // a link, in-app and static text in the PNG — dead furniture no
+  // other template carries. The share link itself is still shown
+  // below the card with a working Copy link button.
   return (
     <div
       data-testid="qr-card-page-footer"
       className="flex w-full flex-col items-center gap-1"
     >
       <QrCardFooter className="text-center text-[15px] text-text-secondary-gray" />
-      <p className="text-[15px] text-text-secondary-gray">
-        {QR_CARD_SHARE_LINK_TEXT}
-      </p>
     </div>
   );
 }
@@ -726,6 +800,11 @@ export function QrCard({
   // resolved icon wins; see qrCardHeaderLogoFor in token-logo.
   const tokenLogo = qrCardHeaderLogoFor(token, chain);
   const chainLogo = chainLogoFor(chain) ?? tokenLogoFor(chain);
+  // Q1 (S2-13): a native coin's header mark IS its chain's mark, so
+  // its alt names the network, not the coin symbol ("ETH logo" on
+  // the OP mark mislabels it); a token's mark keeps its symbol alt.
+  const headerLogoAlt =
+    token === null ? `${config.displayName} logo` : `${tokenSymbol} logo`;
   // The mark in the centre of the QR: the asset's logo where the
   // repo has one, else the network's mark, else no mark at all.
   const centreLogoSrc = tokenLogo ?? chainLogo;
@@ -782,7 +861,7 @@ export function QrCard({
     // the card is restructured toward the PNG export's composition
     // (Lane A §6/§8 D1–D5, D9) — the colours are untouched, the
     // shape is not the 324×921 slab any more. The header, title,
-    // subtitle, footer tagline and link live on the Receive page
+    // subtitle and footer tagline live on the Receive page
     // (QrCardPageHeader / QrCardPageFooter, rendered by receive.tsx
     // when this template is picked); the card itself is only the QR
     // tile, the amount, a full-width hairline, the single-row
@@ -829,16 +908,19 @@ export function QrCard({
         />
         {/* Single-row band (D2), mirroring the PNG's geometry
             (payment-links.ts:1599–1606, :2063–2080): label + two
-            address lines on the left, the 44 px copy disc centred
-            on the whole label+address block on the right. The
-            re-proof for the first fix's overlap (Lane B, 2026-11-28:
-            the single-row address column was 136 px vs 168 px
-            needed): dropping the identicon (D3) frees 32 px + the
-            gap, and the band now spans the full card content width,
-            so the column is 220 px @390 — a 21-char line at 14 px
-            bold mono measures 168 px (JetBrains Mono), 52 px of
-            slack; a 22-char line is 176 px, still clear; verified
-            in the browser at 390/412/1280, see the lane report. */}
+            address lines on the left, the coral copy pill on the
+            right (Q1, S2-15: the labelled pill every template
+            shares — the old icon-only disc was one of three
+            different Copy affordances). The re-proof for the first
+            fix's overlap (Lane B, 2026-11-28: the single-row
+            address column was 136 px vs 168 px needed): dropping
+            the identicon (D3) frees 32 px + the gap, and the band
+            now spans the full card content width, so the column is
+            190 px @390 with the ~74 px pill — a 21-char line at
+            14 px bold mono measures 168 px (JetBrains Mono), 22 px
+            of slack; a 22-char line is 176 px, still clear;
+            verified in the browser at 390/412/1280, see the lane
+            report. */}
         <div className="flex w-full items-center gap-3">
           <div className="min-w-0 flex-1">
             <span className="block text-sm text-qr-muted">
@@ -849,20 +931,16 @@ export function QrCard({
               className="font-mono text-[14px] font-bold leading-6 text-white"
             />
           </div>
-          <button
-            type="button"
-            onClick={onCopyAddress}
-            disabled={onCopyAddress === undefined}
-            aria-label="Copy receiving address"
-            className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-coral text-qr-teal-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <CopyGlyph className="size-5 shrink-0" strokeWidth={2} />
-          </button>
+          <CardCopyButton
+            onCopyAddress={onCopyAddress}
+            variant="coral"
+            ringClassName="focus-visible:ring-white"
+          />
         </div>
         {/* Brand row, anchored (D5): a hairline above it, like
             Template B's divider, and a tighter row — 40 px mark,
             20 px wordmark — so it is ~53 px, not 88 px of empty
-            teal. One coral accent only (D4): the copy disc above is
+            teal. One coral accent only (D4): the copy pill above is
             the card's single coral; the centre disc is a white disc
             with a dark-teal diamond (useDiscLogoImage) and this mark
             is a white square with a dark-teal B. */}
@@ -892,7 +970,7 @@ export function QrCard({
         data-template="c"
         className="flex w-full flex-col items-center gap-6 rounded-[24px] border border-border bg-white px-6 py-6 shadow-lg"
       >
-        <LogoImage src={centreLogoSrc} alt={`${tokenSymbol} logo`} size="xl" />
+        <LogoImage src={centreLogoSrc} alt={headerLogoAlt} size="xl" />
         <h2
           data-testid="qr-card-title"
           className="text-center text-[28px] font-semibold leading-tight text-qr-nearblack"
@@ -930,15 +1008,14 @@ export function QrCard({
             className="min-w-0 flex-1 text-center font-mono text-[13px] leading-[19px] text-qr-grey"
           />
         </div>
-        <button
-          type="button"
-          onClick={onCopyAddress}
-          disabled={onCopyAddress === undefined}
-          aria-label="Copy receiving address"
-          className="cursor-pointer px-2 py-3 text-[13px] font-semibold text-qr-nearblack underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          Copy
-        </button>
+        {/* Q1 (S2-15): the underlined text link was the third Copy
+            affordance — now the shared labelled pill, like every
+            other template. */}
+        <CardCopyButton
+          onCopyAddress={onCopyAddress}
+          variant="white"
+          ringClassName="focus-visible:ring-coral"
+        />
         <QrCardFooter className="text-center text-sm text-qr-grey" />
         <p className="text-[13px] font-semibold tracking-wide text-qr-grey">
           Bawa
@@ -998,21 +1075,30 @@ export function QrCard({
         {/* Lane B: the strip is an inset rounded panel now, not a
             full-bleed band — the card's 24 px radius shows on all
             four sides, and the footer tagline sits under it. */}
-        <div className="flex w-full items-center gap-3 rounded-[16px] bg-ink px-4 py-4">
-          <AddressIdenticon address={address} size={28} />
-          <AddressLines
-            address={address}
-            className="min-w-0 flex-1 font-mono text-sm leading-5 text-white"
-          />
-          <button
-            type="button"
-            onClick={onCopyAddress}
-            disabled={onCopyAddress === undefined}
-            aria-label="Copy receiving address"
-            className="-m-3 flex shrink-0 cursor-pointer items-center justify-center p-3 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <CopyGlyph className="size-5 shrink-0" />
-          </button>
+        {/* Q1 (S2-15 + strip fit, 2026-11-29): the strip is two
+            rows now — identicon + the FULL address on the first,
+            the Copy pill right-aligned on the second. The labelled
+            pill beside the address did not fit at 390: the strip's
+            address column is ~116 px there, a 21-char mono line
+            needs ~176 px, so the address was cut mid-string
+            ("…cC6") and the receiver could not see the whole
+            address to check it. The pill keeps its place at the
+            strip's right edge, under the address. */}
+        <div className="flex w-full flex-col gap-3 rounded-[16px] bg-ink px-4 py-4">
+          <div className="flex w-full items-center gap-3">
+            <AddressIdenticon address={address} size={28} />
+            <AddressLines
+              address={address}
+              className="min-w-0 flex-1 font-mono text-sm leading-5 text-white"
+            />
+          </div>
+          <div className="flex w-full justify-end">
+            <CardCopyButton
+              onCopyAddress={onCopyAddress}
+              variant="white"
+              ringClassName="focus-visible:ring-white"
+            />
+          </div>
         </div>
         <QrCardFooter className="text-[15px] text-qr-white-dim" />
         <BrandMark
@@ -1042,21 +1128,26 @@ export function QrCard({
         amountSizeClassName="text-[22px]"
         underlineClassName="bg-coral"
         strip={
-          <div className="flex w-full items-center gap-3 rounded-[16px] bg-ink px-4 py-4">
-            <AddressIdenticon address={address} size={28} />
-            <AddressLines
-              address={address}
-              className="min-w-0 flex-1 font-mono text-sm leading-5 text-white"
-            />
-            <button
-              type="button"
-              onClick={onCopyAddress}
-              disabled={onCopyAddress === undefined}
-              aria-label="Copy receiving address"
-              className="-m-3 flex shrink-0 cursor-pointer items-center justify-center p-3 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <CopyGlyph className="size-5 shrink-0" />
-            </button>
+          <div className="flex w-full flex-col gap-3 rounded-[16px] bg-ink px-4 py-4">
+            <div className="flex w-full items-center gap-3">
+              <AddressIdenticon address={address} size={28} />
+              <AddressLines
+                address={address}
+                className="min-w-0 flex-1 font-mono text-sm leading-5 text-white"
+              />
+            </div>
+            {/* Q1 (S2-15 + strip fit, 2026-11-29): the Copy pill
+                sits under the address, not beside it — beside it
+                the address column was ~116 px at 390 and a 21-char
+                mono line needs ~176 px, so the address was cut
+                mid-string. */}
+            <div className="flex w-full justify-end">
+              <CardCopyButton
+                onCopyAddress={onCopyAddress}
+                variant="white"
+                ringClassName="focus-visible:ring-white"
+              />
+            </div>
           </div>
         }
         footerClassName="text-center text-[15px] text-ink"
@@ -1065,7 +1156,7 @@ export function QrCard({
         brandTextClassName="font-display text-[22px] font-extrabold text-ink"
         tokenLogo={tokenLogo}
         chainLogo={chainLogo}
-        tokenSymbol={tokenSymbol}
+        headerLogoAlt={headerLogoAlt}
         config={config}
         title={title}
         subtitle={subtitle}
@@ -1097,21 +1188,26 @@ export function QrCard({
         amountSizeClassName="text-[22px]"
         underlineClassName="bg-sun"
         strip={
-          <div className="flex w-full items-center gap-3 rounded-[16px] bg-paper px-4 py-4">
-            <AddressIdenticon address={address} size={28} />
-            <AddressLines
-              address={address}
-              className="min-w-0 flex-1 font-mono text-sm leading-5 text-ink"
-            />
-            <button
-              type="button"
-              onClick={onCopyAddress}
-              disabled={onCopyAddress === undefined}
-              aria-label="Copy receiving address"
-              className="-m-3 flex shrink-0 cursor-pointer items-center justify-center p-3 text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <CopyGlyph className="size-5 shrink-0" />
-            </button>
+          <div className="flex w-full flex-col gap-3 rounded-[16px] bg-paper px-4 py-4">
+            <div className="flex w-full items-center gap-3">
+              <AddressIdenticon address={address} size={28} />
+              <AddressLines
+                address={address}
+                className="min-w-0 flex-1 font-mono text-sm leading-5 text-ink"
+              />
+            </div>
+            {/* Q1 (S2-15 + strip fit, 2026-11-29): the Copy pill
+                sits under the address, not beside it — beside it
+                the address column was ~116 px at 390 and a 21-char
+                mono line needs ~176 px, so the address was cut
+                mid-string. */}
+            <div className="flex w-full justify-end">
+              <CardCopyButton
+                onCopyAddress={onCopyAddress}
+                variant="white"
+                ringClassName="focus-visible:ring-coral"
+              />
+            </div>
           </div>
         }
         footerClassName="text-center text-[15px] text-qr-faint"
@@ -1120,7 +1216,7 @@ export function QrCard({
         brandTextClassName="font-display text-[22px] font-extrabold text-white"
         tokenLogo={tokenLogo}
         chainLogo={chainLogo}
-        tokenSymbol={tokenSymbol}
+        headerLogoAlt={headerLogoAlt}
         config={config}
         title={title}
         subtitle={subtitle}
@@ -1142,14 +1238,16 @@ export function QrCard({
           data-testid="qr-card-header"
           className="relative mt-1 rounded-full border border-border bg-paper p-1"
         >
-          <LogoImage src={tokenLogo} alt={`${tokenSymbol} logo`} size="lg" />
-          <span className="absolute -bottom-1 -right-1 flex rounded-full border-2 border-paper bg-paper">
-            <LogoImage
-              src={chainLogo}
-              alt={`${config.displayName} logo`}
-              size="sm"
-            />
-          </span>
+          <LogoImage src={tokenLogo} alt={headerLogoAlt} size="lg" />
+          {showChainBadge(tokenLogo, chainLogo) && (
+            <span className="absolute -bottom-1 -right-1 flex rounded-full border-2 border-paper bg-paper">
+              <LogoImage
+                src={chainLogo}
+                alt={`${config.displayName} logo`}
+                size="sm"
+              />
+            </span>
+          )}
         </div>
         <h2
           data-testid="qr-card-title"
@@ -1200,16 +1298,13 @@ export function QrCard({
               className="min-w-0 flex-1 text-center font-mono text-[13px] leading-[19px] text-ink"
             />
           </div>
-          <button
-            type="button"
-            onClick={onCopyAddress}
-            disabled={onCopyAddress === undefined}
-            aria-label="Copy receiving address"
-            className="flex min-h-11 cursor-pointer items-center gap-1 rounded-[10px] border border-border bg-white px-3 text-xs font-semibold text-ink hover:bg-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <CopyGlyph className="size-4 shrink-0" />
-            Copy
-          </button>
+          {/* Q1 (S2-15): same labelled pill as every other template
+              now — the shared CardCopyButton. */}
+          <CardCopyButton
+            onCopyAddress={onCopyAddress}
+            variant="white"
+            ringClassName="focus-visible:ring-coral"
+          />
           <QrCardFooter className="text-center text-sm text-ink" />
           <div className="flex w-full items-center justify-center border-t border-border pt-3">
             <BrandMark
@@ -1237,19 +1332,22 @@ export function QrCard({
       {/* The header: the asset's mark in a circle, with the network's
           mark as a small badge on its bottom-right edge — the card's
           face, so the receiver knows at a glance which coin and which
-          network this card is for. */}
+          network this card is for. Q1 (S2-13): the badge is omitted
+          when the two marks are the same image (a native coin). */}
       <div
         data-testid="qr-card-header"
         className="relative mt-1 rounded-full bg-white p-1 shadow-sm"
       >
-        <LogoImage src={tokenLogo} alt={`${tokenSymbol} logo`} size="lg" />
-        <span className="absolute -bottom-1 -right-1 flex rounded-full border-2 border-white bg-white">
-          <LogoImage
-            src={chainLogo}
-            alt={`${config.displayName} logo`}
-            size="sm"
-          />
-        </span>
+        <LogoImage src={tokenLogo} alt={headerLogoAlt} size="lg" />
+        {showChainBadge(tokenLogo, chainLogo) && (
+          <span className="absolute -bottom-1 -right-1 flex rounded-full border-2 border-white bg-white">
+            <LogoImage
+              src={chainLogo}
+              alt={`${config.displayName} logo`}
+              size="sm"
+            />
+          </span>
+        )}
       </div>
       <h2
         data-testid="qr-card-title"
@@ -1298,16 +1396,13 @@ export function QrCard({
           <span className="text-sm text-text-secondary-gray">
             Receiving address
           </span>
-          <button
-            type="button"
-            onClick={onCopyAddress}
-            disabled={onCopyAddress === undefined}
-            aria-label="Copy receiving address"
-            className="flex min-h-11 shrink-0 cursor-pointer items-center gap-1 rounded-[10px] border border-border bg-white px-2 py-1 text-xs font-semibold text-ink hover:bg-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <CopyGlyph className="size-4 shrink-0" />
-            Copy
-          </button>
+          {/* Q1 (S2-15): same labelled pill as every other template
+              now — the shared CardCopyButton. */}
+          <CardCopyButton
+            onCopyAddress={onCopyAddress}
+            variant="white"
+            ringClassName="focus-visible:ring-coral"
+          />
         </div>
         <div className="mt-2 flex w-full items-start gap-2">
           <AddressIdenticon address={address} size={24} />

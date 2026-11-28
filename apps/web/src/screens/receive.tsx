@@ -1343,8 +1343,8 @@ export function ReceiveScreen() {
                 address, token + chain with both logos — the same
                 card the Share and Download buttons send out. */}
             {/* QR-colour deep re-fix, Lane B (2026-11-29): Dark Teal
-                is the only template whose header, title, subtitle,
-                footer and link live on the page instead of inside
+                is the only template whose header, title, subtitle
+                and footer live on the page instead of inside
                 the card (the PNG export's composition) — the header
                 sits here, above the card, and the footer below it,
                 so the card itself fits on one phone screen. Every
@@ -1529,7 +1529,12 @@ export function ReceiveScreen() {
                     onClick={() => setTemplate(candidate.id)}
                     className={`flex min-h-11 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-flat-sm p-1.5 text-xs text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral disabled:cursor-not-allowed disabled:opacity-50 ${active ? 'bg-sun' : 'hover:bg-sun'}`}
                   >
-                    <span className="font-semibold">{candidate.label}</span>
+                    {/* Q1 (S2-16, 2026-11-29): the label must not wrap
+                        to two lines at 390/412 — the segment is only
+                        ~102 px wide there, and "Payment request"
+                        wrapped at 13 px (32 px tall). One line at
+                        11 px, never wrapped. */}
+                    <span className="whitespace-nowrap text-[11px] font-semibold">{candidate.label}</span>
                     {reason !== null && (
                       <span className="text-xs leading-tight">{reason}</span>
                     )}
@@ -1552,7 +1557,11 @@ export function ReceiveScreen() {
                 address management, not sharing. */}
             {vaultAddress !== undefined && !isWatchOnly && (
               <p className="w-full text-center text-xs text-ink">
-                {`Address ${receiveIndex + 1}.`}
+                {/* Q1 (S2-17, 2026-11-29): "Address 1." said nothing
+                    about whose address or why there are several —
+                    "Receiving address 1." names it, and the line
+                    below already explains old addresses still work. */}
+                {`Receiving address ${receiveIndex + 1}.`}
               </p>
             )}
             {canRotate && (

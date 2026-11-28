@@ -780,8 +780,6 @@ export const QR_CARD_FOOTER = 'Share the card, keep the keys.';
 /** Template C's instruction line, in Bawa's words. */
 export const QR_CARD_SCAN_LINE =
   'Scan or share this QR code to receive crypto.';
-/** Template A's link line below the card — Bawa's own share-link slot. */
-export const QR_CARD_SHARE_LINK_TEXT = 'Open the Bawa link ›';
 /**
  * The Starknet receive-only warning, in full: a Starknet address is
  * a counterfactual Argent account, and this wallet cannot deploy it
@@ -811,8 +809,6 @@ export interface QrCardPngDetails {
   networkName: string;
   /** e.g. 'USD Coin · Base' — tokens only, omitted for native coins. */
   subline?: string;
-  /** Template A's link line; default 'Open the Bawa link ›'. */
-  shareLinkText?: string;
   /**
    * The Starknet receive-only warning (STARKNET_RECEIVE_ONLY_WARNING),
    * drawn after the subtitle and before the QR tile — the same place
@@ -1015,28 +1011,6 @@ function strokeCircle(
   ctx.beginPath();
   ctx.arc(x, y, radius, 0, Math.PI * 2);
   ctx.closePath();
-  ctx.stroke();
-}
-
-/**
- * The copy mark: two overlapping stroked rounded squares, the back
- * one up-right of the front one. Drawn, not a font glyph, so it
- * renders identically in every browser and in headless Chromium.
- */
-function drawCopyGlyph(
-  ctx: CardContext,
-  x: number,
-  y: number,
-  size: number,
-  color: string,
-): void {
-  ctx.strokeStyle = color;
-  ctx.lineWidth = Math.max(1, size * 0.09);
-  const w = size * 0.52;
-  const r = size * 0.14;
-  roundRectPath(ctx, x + size * 0.3, y, w, w, r);
-  ctx.stroke();
-  roundRectPath(ctx, x, y + size * 0.3, w, w, r);
   ctx.stroke();
 }
 
@@ -1260,10 +1234,9 @@ interface QrCardGeometryA extends QrCardGeometryBase {
   amountY: number;
   labelY: number;
   addressY: number;
-  copyX: number;
-  copyY: number;
-  linkY: number;
-  /** Lane B: the footer tagline, between the link line and the brand bar. */
+  /** Q1 (S2-18): the footer tagline, between the card and the brand
+   * bar. The "Open the Bawa link ›" line that used to sit under it
+   * is gone — plain text, not a link. */
   footerY: number;
   brandY: number;
   brandH: number;
@@ -1304,9 +1277,9 @@ interface QrCardGeometryC extends QrCardGeometryBase {
   instructionY: number;
   amountY: number;
   addressY: number;
-  copyY: number;
-  copyW: number;
-  /** Lane B: the footer tagline, between Copy and the wordmark. */
+  /** Q1 (S2-14): the footer tagline, below the address. The 'Copy'
+   * text + underline that used to sit between them is gone — a
+   * static image cannot copy anything. */
   footerY: number;
   wordmarkY: number;
 }
@@ -1326,8 +1299,6 @@ interface QrCardGeometryE extends QrCardGeometryBase {
   stripY: number;
   stripH: number;
   addressY: number;
-  copyX: number;
-  copyY: number;
   /** Lane B: the footer tagline, between the address strip and the brand row. */
   footerY: number;
   brandY: number;
@@ -1350,8 +1321,6 @@ interface QrCardGeometryF extends QrCardGeometryBase {
   stripY: number;
   stripH: number;
   addressY: number;
-  copyX: number;
-  copyY: number;
   /** Lane B: the footer tagline, between the address strip and the brand row. */
   footerY: number;
   brandY: number;
@@ -1374,9 +1343,9 @@ interface QrCardGeometryG extends QrCardGeometryBase {
   tearY: number;
   amountY: number;
   addressY: number;
-  copyY: number;
-  copyW: number;
-  /** Lane B: the footer tagline, between the Copy pill and the brand rule. */
+  /** Q1 (S2-14): the footer tagline, below the address. The Copy
+   * pill that used to sit between them is gone — a static image
+   * cannot copy anything. */
   footerY: number;
   ruleY: number;
   brandY: number;
@@ -1397,8 +1366,6 @@ interface QrCardGeometryD extends QrCardGeometryBase {
   stripY: number;
   stripH: number;
   addressY: number;
-  copyX: number;
-  copyY: number;
   /** Lane B: the footer tagline, between the address strip and the brand row. */
   footerY: number;
   brandY: number;
@@ -1594,13 +1561,12 @@ function layoutQrCard(
     const warn = warningLayout(340, px(32 + 96 + 20 + 38 + 8), 22, 24);
     const cardY =
       px(32 + 96 + 20 + 38 + 8 + subtitleLines.length * 22 + 24) + warn.shift;
-    // Lane B: the footer tagline takes its own line above the link
-    // line (12 px gap, 18 px line) before the 24 px gap to the brand
-    // bar — the same order as the in-app card (tagline, then link),
-    // and the card grows by exactly 30 design px either way.
+    // Q1 (S2-18): the footer tagline takes its own line below the
+    // card (20 px gap, 18 px line) before the 24 px gap to the
+    // brand bar. The link line that used to sit under it is gone,
+    // so the card is 34 design px shorter than before.
     const footerY = cardY + cardH + px(20);
-    const linkY = footerY + px(18 + 12);
-    const height = linkY + px(22 + 24 + 84);
+    const height = footerY + px(18 + 24 + 84);
     return {
       template: 'a',
       height,
@@ -1619,10 +1585,6 @@ function layoutQrCard(
       amountY: cardY + px(36 + qrSpec.size + 20),
       labelY: cardY + bandH + px(20),
       addressY: cardY + bandH + px(20 + 20 + 6),
-      copyX: px(390 - 19 - 20 - 44),
-      copyY:
-        cardY + bandH + px(20) + Math.round((px(20 + 6 + addressLines.length * 24) - px(44)) / 2),
-      linkY,
       footerY,
       brandY: height - px(84),
       brandH: px(84),
@@ -1660,12 +1622,10 @@ function layoutQrCard(
     y += px(20 + 24);
     const addressY = y;
     y += px(addressLines.length * 18 + 24);
-    const copyY = y;
-    ctx.font = BODY_FONT(px(13), 600);
-    const copyW = ctx.measureText('Copy').width;
-    y += px(18 + 24);
-    // Lane B: the footer tagline takes its own 24 px rhythm slot
-    // between Copy and the wordmark.
+    // Q1 (S2-14): the 'Copy' text + underline slot is gone — a
+    // static image cannot copy anything — so the footer tagline
+    // takes the next 24 px rhythm slot, and the card is 42 design
+    // px shorter than before.
     const footerY = y;
     y += px(18 + 24);
     const wordmarkY = y;
@@ -1685,8 +1645,6 @@ function layoutQrCard(
       instructionY,
       amountY,
       addressY,
-      copyY,
-      copyW,
       footerY,
       wordmarkY,
     };
@@ -1747,12 +1705,6 @@ function layoutQrCard(
       stripY,
       stripH,
       addressY,
-      // Lane B: the strip is inset now (24 px in, 16 px for the
-      // copy glyph), so the glyph sits inside the panel, not flush
-      // with the page edge.
-      copyX: px(390 - 24 - 16 - 20),
-      copyY:
-        stripY + Math.round((stripH - px(20)) / 2),
       footerY,
       brandY,
     };
@@ -1772,8 +1724,6 @@ function layoutQrCard(
       template: 'e',
       subtitleLines,
       ...shared,
-      copyX: px(390 - 24 - 16 - 20),
-      copyY: shared.stripY + Math.round((shared.stripH - px(20)) / 2),
     };
   }
 
@@ -1793,8 +1743,6 @@ function layoutQrCard(
       ...shared,
       stripX: px(24),
       stripW: px(342),
-      copyX: px(390 - 24 - 16 - 20),
-      copyY: shared.stripY + Math.round((shared.stripH - px(20)) / 2),
     };
   }
 
@@ -1822,12 +1770,11 @@ function layoutQrCard(
     const tearY = tileY + tileSize + px(24);
     const amountY = tearY + px(20);
     const addressY = amountY + px(28 + 12);
-    const copyY = addressY + px(addressLines.length * 18 + 16);
-    ctx.font = BODY_FONT(px(12), 600);
-    const copyW = ctx.measureText('Copy').width;
-    // Lane B: the footer tagline takes its own line under the Copy
-    // pill (16 px gap, 18 px line) before the brand rule.
-    const footerY = copyY + px(18 + 16);
+    // Q1 (S2-14): the Copy pill slot is gone — a static image
+    // cannot copy anything — so the footer tagline takes the next
+    // line under the address (16 px gap, 18 px line) before the
+    // brand rule, and the card is 34 design px shorter than before.
+    const footerY = addressY + px(addressLines.length * 18 + 16);
     const ruleY = footerY + px(18 + 12);
     const brandY = ruleY + px(2 + 12);
     const cardH = brandY + px(24 + 20) - cardY;
@@ -1854,8 +1801,6 @@ function layoutQrCard(
       tearY,
       amountY,
       addressY,
-      copyY,
-      copyW,
       footerY,
       ruleY,
       brandY,
@@ -2095,20 +2040,17 @@ function drawQrCard(
     drawText(ctx, details.amountText, width / 2, g.amountY, DISPLAY_FONT(px(20), 700), '#FFFFFF');
     drawText(ctx, 'Receiving address', cardX + px(20), g.labelY, BODY_FONT(px(14)), muted, 'left');
     drawAddressLines(ctx, g.addressLines, cardX + px(20), g.addressY, px(24), MONO_FONT(px(17), 700), '#FFFFFF', 'left');
-    // Coral disc, dark glyph — the control must read as a control,
-    // and it is the card's single coral accent (D4). White on coral
-    // is 2.82:1; the card field on coral is 6.06:1, so the glyph is
-    // the field colour, not white. Stroke stays the in-app weight.
-    fillCircle(ctx, g.copyX + px(22), g.copyY + px(22), px(22), QR_CARD_CORAL);
-    drawCopyGlyph(ctx, g.copyX + px(12), g.copyY + px(12), px(20), '#011F29');
-    // Lane B: the footer tagline, above the link line — the same
-    // order as the in-app card (tagline, then link).
+    // Q1 (S2-14, S2-18): no Copy disc here any more — a static
+    // image cannot copy anything — and no link line under the
+    // tagline: plain text, not a link. The tagline is the last
+    // line before the brand bar, and the PNG carries no coral
+    // accent (in-app, the copy pill keeps it — D4).
     drawText(ctx, QR_CARD_FOOTER, width / 2, g.footerY, BODY_FONT(px(14)), muted);
-    drawText(ctx, details.shareLinkText ?? QR_CARD_SHARE_LINK_TEXT, width / 2, g.linkY, BODY_FONT(px(15)), muted);
     // Brand row: no slab - it sits on the card field, WHITE mark +
     // dark-teal B + white wordmark (D4: the mark is no longer coral
-    // — the copy disc is the single coral accent; Lane D reconcile
-    // to Lane B's in-app white square + dark-teal B). (Bitget's
+    // — the in-app copy pill is the single coral accent, and the
+    // PNG draws no copy control; Lane D reconcile to Lane B's
+    // in-app white square + dark-teal B). (Bitget's
     // black bar is full-bleed at the screen bottom, never a layer
     // inside the card.)
     // UX-major Lane 1: the mark is 48 px and the wordmark 24 px
@@ -2150,10 +2092,9 @@ function drawQrCard(
     // same weight steps as the other templates.
     drawText(ctx, details.amountText, width / 2, g.amountY, BODY_FONT(px(16), 700), '#111111');
     drawAddressLines(ctx, g.addressLines, width / 2, g.addressY, px(18), MONO_FONT(px(13)), '#6B7280');
-    drawText(ctx, 'Copy', width / 2, g.copyY, BODY_FONT(px(13), 600), '#111111');
-    ctx.fillStyle = '#111111';
-    ctx.fillRect(width / 2 - g.copyW / 2, g.copyY + px(17), g.copyW, px(1));
-    // Lane B: the footer tagline, between Copy and the wordmark.
+    // Q1 (S2-14): no 'Copy' text + underline here any more — a
+    // static image cannot copy anything. The tagline follows the
+    // address directly.
     drawText(ctx, QR_CARD_FOOTER, width / 2, g.footerY, BODY_FONT(px(14)), '#6B7280');
     // The wordmark is grey, not faint (was #9CA3AF): still quiet,
     // no longer invisible at a glance.
@@ -2203,7 +2144,8 @@ function drawQrCard(
     // in-app card, whose strip is an inset panel now, not full-bleed.
     fillRoundRect(ctx, px(24), g.stripY, px(342), g.stripH, px(16), QR_CARD_INK);
     drawAddressLines(ctx, g.addressLines, px(40), g.addressY, px(20), MONO_FONT(px(14)), '#FFFFFF', 'left');
-    drawCopyGlyph(ctx, g.copyX, g.copyY, px(20), '#FFFFFF');
+    // Q1 (S2-14): no copy glyph here any more — a static image
+    // cannot copy anything.
     // Lane B: the footer tagline, between the strip and the brand row.
     drawText(ctx, QR_CARD_FOOTER, px(24), g.footerY, BODY_FONT(px(14)), '#FFFFFF', 'left');
     // Brand row, left-aligned.
@@ -2238,7 +2180,8 @@ function drawQrCard(
     // in-app card, whose strip is an inset panel now, not full-bleed.
     fillRoundRect(ctx, px(24), g.stripY, px(342), g.stripH, px(16), QR_CARD_INK);
     drawAddressLines(ctx, g.addressLines, px(40), g.addressY, px(20), MONO_FONT(px(14)), '#FFFFFF', 'left');
-    drawCopyGlyph(ctx, g.copyX, g.copyY, px(20), '#FFFFFF');
+    // Q1 (S2-14): no copy glyph here any more — a static image
+    // cannot copy anything.
     // Lane B: the footer tagline, between the strip and the brand row.
     drawText(ctx, QR_CARD_FOOTER, width / 2, g.footerY, BODY_FONT(px(14)), QR_CARD_INK);
     // Brand row, left-aligned.
@@ -2268,7 +2211,8 @@ function drawQrCard(
     // Address strip: paper, rounded, copy mark at the right.
     fillRoundRect(ctx, g.stripX, g.stripY, g.stripW, g.stripH, px(12), QR_PAPER_COLOR);
     drawAddressLines(ctx, g.addressLines, g.stripX + px(16), g.addressY, px(20), MONO_FONT(px(14)), QR_CARD_INK, 'left');
-    drawCopyGlyph(ctx, g.copyX, g.copyY, px(20), QR_CARD_INK);
+    // Q1 (S2-14): no copy glyph here any more — a static image
+    // cannot copy anything.
     // Lane B: the footer tagline, between the strip and the brand row.
     drawText(ctx, QR_CARD_FOOTER, width / 2, g.footerY, BODY_FONT(px(14)), '#9CA3AF');
     // Brand row: sun mark with an ink B, white wordmark.
@@ -2335,13 +2279,8 @@ function drawQrCard(
     strokeCircle(ctx, g.cardX + g.cardW, g.tearY + px(1), px(8), QR_CARD_INK, px(1));
     drawText(ctx, details.amountText, width / 2, g.amountY, DISPLAY_FONT(px(22), 700), QR_CARD_INK);
     drawAddressLines(ctx, g.addressLines, width / 2, g.addressY, px(18), MONO_FONT(px(13)), QR_CARD_INK);
-    // Copy pill: hairline outline, centred.
-    const pillW = g.copyW + px(24);
-    const pillH = px(24);
-    const pillX = width / 2 - pillW / 2;
-    strokeRoundRect(ctx, pillX, g.copyY - px(4), pillW, pillH, px(6), QR_CARD_INK, px(1));
-    drawText(ctx, 'Copy', width / 2, g.copyY - px(4) + pillH / 2 - px(6), BODY_FONT(px(12), 600), QR_CARD_INK);
-    // Lane B: the footer tagline, between the Copy pill and the brand rule.
+    // Q1 (S2-14): no Copy pill here any more — a static image
+    // cannot copy anything. The tagline follows the address.
     drawText(ctx, QR_CARD_FOOTER, width / 2, g.footerY, BODY_FONT(px(13)), QR_CARD_INK);
     // Brand strip: ink rule, coral B mark, wordmark.
     // UX-major Lane 1: the mark is 28 px and the wordmark 18 px
@@ -2398,15 +2337,9 @@ function drawQrCard(
   ctx.drawImage(images.qr, g.qrX, g.qrY, px(qrSpec.size), px(qrSpec.size));
   centreMark(ctx, deps, images, 'b', g.qrX + px(qrSpec.size) / 2, g.qrY + px(qrSpec.size) / 2, s);
   drawText(ctx, details.amountText, width / 2, g.amountY, DISPLAY_FONT(px(22), 700), QR_CARD_INK);
-  // Address label row: label left, Copy pill right.
+  // Address label row: the label alone now (Q1, S2-14 — the Copy
+  // pill is gone: a static image cannot copy anything).
   drawText(ctx, 'Receiving address', g.cardX + px(20), g.labelY, BODY_FONT(px(14)), QR_CARD_INK, 'left');
-  ctx.font = BODY_FONT(px(12), 600);
-  const copyW = ctx.measureText('Copy').width;
-  const pillW = copyW + px(24);
-  const pillH = px(24);
-  const pillX = g.cardX + g.cardW - px(20) - pillW;
-  strokeRoundRect(ctx, pillX, g.labelY - px(4), pillW, pillH, px(6), QR_CARD_INK, px(1));
-  drawText(ctx, 'Copy', pillX + pillW / 2, g.labelY - px(4) + pillH / 2 - px(6), BODY_FONT(px(12), 600), QR_CARD_INK);
   // Address box: hairline frame, full address, never truncated.
   strokeRoundRect(
     ctx,
@@ -2536,6 +2469,20 @@ export async function qrCardToPngBlob(
     details.chainLogoSrc === undefined
       ? null
       : await loadCardImageOrNull(details.chainLogoSrc, deps, 3_000);
+  // Q1 (S2-13): a native coin's header mark IS its chain's mark
+  // (qrCardHeaderLogoFor resolves a native by chain id first), so
+  // the badge would draw the same image twice — the double logo.
+  // When both srcs are the same image and the token image loaded,
+  // the chain image is dropped: every header draw keys its badge
+  // off images.chain !== null, so one null covers all templates.
+  // The token image must have loaded — if it failed, the chain
+  // image still supplies the single header mark.
+  const chainImage =
+    tokenLogo !== null &&
+    details.tokenLogoSrc !== undefined &&
+    details.tokenLogoSrc === details.chainLogoSrc
+      ? null
+      : chainLogo;
 
   // Measure first: the canvas height depends on the wrapped subtitle
   // and address. The layout is the single source of row positions —
@@ -2555,7 +2502,7 @@ export async function qrCardToPngBlob(
   if (ctx === null) {
     throw new Error('The QR card cannot be drawn on this device.');
   }
-  drawQrCard(ctx, deps, template, details, geometry, { qr: qrImage, token: tokenLogo, chain: chainLogo }, width, s);
+  drawQrCard(ctx, deps, template, details, geometry, { qr: qrImage, token: tokenLogo, chain: chainImage }, width, s);
 
   return canvasToPngBlob(canvas);
 }
