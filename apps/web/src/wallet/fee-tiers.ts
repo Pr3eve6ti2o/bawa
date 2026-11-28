@@ -15,7 +15,11 @@
 // All arithmetic is BigInt: x1.5 is (base * 3) / 2, priority
 // divisions floor. The fee for a tier is maxFeePerGas x gasLimit
 // (21,000 native, 100,000 ERC-20) — the same gas limits the send
-// path already quotes at.
+// path already quotes at — PLUS the chain's L1 data fee when the
+// base carries one (OP-stack L2s: the L2 gas price is only part of
+// what the send costs; the L1 fee is read live from the chain's
+// GasPriceOracle by the adapter, so the tier total is the whole fee,
+// never the L2 part shown as the whole).
 export type FeeTierId = 'slow' | 'standard' | 'fast';
 
 export interface FeeTier {
@@ -29,13 +33,37 @@ export interface FeeTier {
   maxPriorityFeePerGasWei: string;
   /** Total fee for the tier at the tier's gas limit, in wei. */
   feeBaseUnits: string;
+  /**
+   * The L1 data fee inside feeBaseUnits, in wei ('0' when the chain
+   * has none). Optional so tiers built without an L1 read keep
+   * compiling; deriveFeeTiers always sets it.
+   */
+  l1FeeWei?: string;
+  /**
+   * True on an OP-stack chain whose L1 oracle could not be read on
+   * any endpoint: feeBaseUnits is then L2-only, and the breakdown
+   * must say the L1 data fee is not included rather than implying
+   * the total is complete. Optional; deriveFeeTiers always sets it.
+   */
+  l1FeeUnavailable?: boolean;
 }
 
-/** The selection the send preview signs with (no display fields). */
+/**
+ * The selection the send preview signs with: the tier's per-gas
+ * fees, plus the tier's total fee (feeBaseUnits) so the preview
+ * quotes the same total the details step showed — including the L1
+ * data fee on OP-stack chains — instead of recomputing an L2-only
+ * total from the max fee. feeBaseUnits stays optional so selections
+ * built without it (older callers, tests) keep working: the preview
+ * falls back to the recompute then.
+ */
 export type FeeTierSelection = Pick<
   FeeTier,
   'id' | 'label' | 'maxFeePerGasWei' | 'maxPriorityFeePerGasWei'
->;
+> & {
+  feeBaseUnits?: string;
+  l1FeeWei?: string;
+};
 
 export const FEE_TIER_ORDER: readonly FeeTierId[] = [
   'slow',
@@ -86,6 +114,17 @@ const TIER_DEFS: Record<
 export type FeeTierBase = {
   maxFeePerGasWei: string;
   maxPriorityFeePerGasWei: string;
+  /**
+   * OP-stack chains only: the live L1 data fee for a native transfer
+   * (empty calldata) and for an ERC-20 transfer (68-byte transfer
+   * calldata), as read from the chain's GasPriceOracle. Absent on
+   * chains with no L1 data fee. When present, deriveFeeTiers adds
+   * the matching one to the tier total.
+   */
+  l1FeeNativeWei?: string;
+  l1FeeTokenWei?: string;
+  /** True when the L1 oracle could not be read: the tiers are L2-only. */
+  l1FeeUnavailable?: boolean;
 };
 
 export function deriveFeeTiers(
@@ -93,7 +132,28 @@ export function deriveFeeTiers(
   gasLimit: bigint,
 ): FeeTier[] {
   const maxFee = BigInt(base.maxFeePerGasWei);
+  // A zero max fee is never a tier: a 0 Gwei fee would never confirm,
+  // and a zero here means the gas-price read failed or the RPC lied.
+  // Reject it loudly instead of deriving three 0 Gwei tiers from it —
+  // the adapter turns this into "fee unavailable", never a fake 0.
+  if (maxFee === 0n) {
+    throw new Error(
+      'Fee-tier base fee is zero: the network reported a 0 gas price.',
+    );
+  }
   const priority = BigInt(base.maxPriorityFeePerGasWei);
+  // OP-stack L1 data fee: the token shape carries calldata, so its
+  // L1 fee applies whenever the gas limit is above a native transfer
+  // (the wallet only ever passes 21,000 or 100,000 here). When the
+  // base carries only one of the two, it stands for both.
+  const l1Fee =
+    base.l1FeeNativeWei === undefined && base.l1FeeTokenWei === undefined
+      ? 0n
+      : BigInt(
+          gasLimit > 21000n
+            ? (base.l1FeeTokenWei ?? base.l1FeeNativeWei ?? '0')
+            : (base.l1FeeNativeWei ?? '0'),
+        );
   return FEE_TIER_ORDER.map((id) => {
     const def = TIER_DEFS[id];
     const tierMaxFee =
@@ -106,7 +166,9 @@ export function deriveFeeTiers(
       estimatedLabel: def.estimatedLabel,
       maxFeePerGasWei: tierMaxFee.toString(),
       maxPriorityFeePerGasWei: tierPriority.toString(),
-      feeBaseUnits: (tierMaxFee * gasLimit).toString(),
+      feeBaseUnits: (tierMaxFee * gasLimit + l1Fee).toString(),
+      l1FeeWei: l1Fee.toString(),
+      l1FeeUnavailable: base.l1FeeUnavailable === true,
     };
   });
 }
@@ -117,9 +179,32 @@ export function deriveFeeTiers(
  * up. A priority fee of a few thousand wei is 0.000004709 Gwei — it
  * needs maxDecimals 9 to survive; the default 2 is for max-fee
  * display, where sub-0.01 Gwei precision is noise.
+ *
+ * Sub-0.01 Gwei values are real, not noise: OP Mainnet's live max
+ * fee is ~0.001 Gwei (probed 2026-11-29), and at 2 decimals every
+ * tier rounded to "0 Gwei" — a fee that would never confirm, shown
+ * as if the network were free. So below 0.01 Gwei at least 4
+ * decimals are used (Slow 0.001, Standard 0.0015, Fast 0.0021 stay
+ * distinct), and a non-zero value is never allowed to round to
+ * "0": decimals extend to 9 until the first significant digit
+ * survives. Zero stays "0".
  */
 export function formatGwei(wei: string | bigint, maxDecimals = 2): string {
   const value = typeof wei === 'string' ? BigInt(wei) : wei;
+  if (value === 0n) return '0';
+  let decimals = maxDecimals;
+  if (maxDecimals > 0 && value < 10_000_000n) {
+    decimals = Math.max(decimals, 4);
+  }
+  let out = formatGweiAt(value, decimals);
+  while (out === '0' && decimals < 9) {
+    decimals += 1;
+    out = formatGweiAt(value, decimals);
+  }
+  return out;
+}
+
+function formatGweiAt(value: bigint, maxDecimals: number): string {
   const whole = value / 1_000_000_000n;
   const remainder = value % 1_000_000_000n;
   if (maxDecimals <= 0 || remainder === 0n) return whole.toString();

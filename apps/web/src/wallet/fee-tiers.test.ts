@@ -57,6 +57,65 @@ describe('deriveFeeTiers', () => {
     ]);
     expect(tiers[1]?.maxFeePerGasWei).toBe('75000000000');
   });
+
+  it('rejects a zero max fee instead of deriving three 0 Gwei tiers', () => {
+    expect(() =>
+      deriveFeeTiers(
+        { maxFeePerGasWei: '0', maxPriorityFeePerGasWei: '0' },
+        21000n,
+      ),
+    ).toThrow(/zero/i);
+  });
+
+  it('adds the L1 data fee to the tier total, native vs token by gas limit', () => {
+    // Live-shape OP base (estimateFeesPerGas + GasPriceOracle,
+    // probed 2026-11-29): max fee 1,028,660 wei, priority
+    // 1,000,000 wei, L1 fee 600,000,000 wei native / 700,000,000
+    // wei token (distinct here so the test proves the selection).
+    const opBase = {
+      maxFeePerGasWei: '1028660',
+      maxPriorityFeePerGasWei: '1000000',
+      l1FeeNativeWei: '600000000',
+      l1FeeTokenWei: '700000000',
+    };
+    const native = deriveFeeTiers(opBase, 21000n);
+    expect(native[0]?.feeBaseUnits).toBe(
+      (1028660n * 21000n + 600000000n).toString(),
+    );
+    expect(native[0]?.l1FeeWei).toBe('600000000');
+    expect(native[0]?.l1FeeUnavailable).toBe(false);
+    const token = deriveFeeTiers(opBase, 100000n);
+    expect(token[0]?.feeBaseUnits).toBe(
+      (1028660n * 100000n + 700000000n).toString(),
+    );
+    expect(token[0]?.l1FeeWei).toBe('700000000');
+  });
+
+  it('marks L2-only totals when the L1 oracle could not be read', () => {
+    const tiers = deriveFeeTiers(
+      {
+        maxFeePerGasWei: '1028660',
+        maxPriorityFeePerGasWei: '1000000',
+        l1FeeUnavailable: true,
+      },
+      21000n,
+    );
+    expect(tiers[0]?.feeBaseUnits).toBe((1028660n * 21000n).toString());
+    expect(tiers[0]?.l1FeeWei).toBe('0');
+    expect(tiers[0]?.l1FeeUnavailable).toBe(true);
+  });
+
+  it('keeps the OP tiers distinct and non-zero in Gwei', () => {
+    const tiers = deriveFeeTiers(
+      { maxFeePerGasWei: '1028660', maxPriorityFeePerGasWei: '1000000' },
+      21000n,
+    );
+    expect(tiers.map((tier) => formatGwei(tier.maxFeePerGasWei))).toEqual([
+      '0.001',
+      '0.0015',
+      '0.0021',
+    ]);
+  });
 });
 
 describe('formatGwei', () => {
@@ -73,5 +132,17 @@ describe('formatGwei', () => {
 
   it('carries over when rounding crosses a whole Gwei', () => {
     expect(formatGwei('999999999')).toBe('1');
+  });
+
+  it('never rounds a non-zero sub-0.01 Gwei value to "0"', () => {
+    // OP Mainnet live max fees, probed 2026-11-29: Slow 0.001028,
+    // Standard 0.001542, Fast 0.002057 Gwei — at 2 decimals every
+    // one of these read "0 Gwei" on the fee-speed tiers.
+    expect(formatGwei('1028660')).toBe('0.001');
+    expect(formatGwei('1542990')).toBe('0.0015');
+    expect(formatGwei('2057320')).toBe('0.0021');
+    expect(formatGwei('5000')).toBe('0.00001');
+    expect(formatGwei('1')).toBe('0.000000001');
+    expect(formatGwei('0')).toBe('0');
   });
 });

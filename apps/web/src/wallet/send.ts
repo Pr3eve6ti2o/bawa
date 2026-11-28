@@ -628,17 +628,18 @@ export async function previewSendAmount(
   }
 
   // P2-A, M2: the picked fee tier replaces the flat gas-price quote
-  // on EVM chains — the tier's max fee x 21,000 gas, so the reviewed
-  // fee is the fee that signs (the signer recovers the gas price by
-  // the same exact division). The flat adapter quote is still read:
-  // it is the liveness check, and the fallback when no tier is picked.
-  // Non-EVM chains never carry a tier, so their branch is untouched.
+  // on EVM chains — the tier's total fee (max fee x 21,000 gas, plus
+  // the L1 data fee on OP-stack chains), so the reviewed fee is the
+  // fee the details step showed, not an L2-only recompute of it.
+  // The flat adapter quote is still read: it is the liveness check,
+  // and the fallback when no tier is picked. Non-EVM chains never
+  // carry a tier, so their branch is untouched.
   let feeBaseUnits = fee.data.feeBaseUnits;
   let feeNote = fee.data.note;
   if (options?.feeTier !== undefined && isEvmTxChain(chain)) {
-    feeBaseUnits = (
-      BigInt(options.feeTier.maxFeePerGasWei) * 21000n
-    ).toString();
+    feeBaseUnits =
+      options.feeTier.feeBaseUnits ??
+      (BigInt(options.feeTier.maxFeePerGasWei) * 21000n).toString();
     feeNote =
       `${options.feeTier.label} tier at ${formatGwei(options.feeTier.maxFeePerGasWei)} Gwei max fee, 21000 gas; not a final fee`;
   }
@@ -3549,15 +3550,17 @@ export async function estimateTokenSendFee(
   }
   const gasPrice = nativeFee / 21000n;
   // P2-A, M2: the picked fee tier replaces the recovered gas price
-  // on EVM chains — the tier's max fee x 100000 gas. The flat quote
-  // is still read and still must divide exactly: it is the liveness
-  // check, and the fallback when no tier is picked.
+  // on EVM chains — the tier's total fee (max fee x 100000 gas, plus
+  // the L1 data fee on OP-stack chains), so the reviewed fee is the
+  // fee the details step showed, not an L2-only recompute of it.
+  // The flat quote is still read and still must divide exactly: it
+  // is the liveness check, and the fallback when no tier is picked.
   if (options?.feeTier !== undefined && isEvmTxChain(chain)) {
     return {
       ok: true,
-      feeBaseUnits: (
-        BigInt(options.feeTier.maxFeePerGasWei) * ERC20_GAS_LIMIT
-      ).toString(),
+      feeBaseUnits:
+        options.feeTier.feeBaseUnits ??
+        (BigInt(options.feeTier.maxFeePerGasWei) * ERC20_GAS_LIMIT).toString(),
       rentBaseUnits: '0',
       attachedBaseUnits: '0',
       feeNote:
