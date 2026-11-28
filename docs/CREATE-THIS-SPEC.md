@@ -987,7 +987,7 @@ Implementation: `apps/web/src/screens/qr-card.tsx`,
   token transactions." followed by the human sentence for the reason
   (`humanReasonMessage`, e.g. a 429 reads "The network is busy or
   unreachable. Please try again in a moment.") — never the raw
-  reason — with Retry (polish lane F5, 2026-11-29; DECISIONS.md §56).
+  reason — with Retry (polish lane F5, 2026-11-29; DECISIONS.md §60).
   **/track:** linked from the nav
   (`app/sidebar-nav.tsx:37-50`) and prefilled from `?address=` /
   `?chain=` or the first watched wallet, auto-running its recent
@@ -1026,7 +1026,7 @@ Implementation: `apps/web/src/screens/qr-card.tsx`,
   still render at full precision; "Hide zero balances" is still a
   manual toggle, off by default.
 - **Asset detail respects the wallet being viewed; Assets-screen
-  defects (polish lane F5, 2026-11-29; DECISIONS.md §56).** The
+  defects (polish lane F5, 2026-11-29; DECISIONS.md §60).** The
   detail screen used to show only the vault's balance — 0 ETH while
   the list row showed the watched 4,774 ETH — with no way to switch.
   Now: a wallet selector on detail ("My wallet — Account N" /
