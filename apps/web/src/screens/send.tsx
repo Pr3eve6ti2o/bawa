@@ -1610,6 +1610,13 @@ export function SendScreen() {
     let cancelled = false;
     setFeeTierBase(null);
     void (async () => {
+      // Send-fix gas (Lane C): the adapter registry loads lazily
+      // (dynamic import + registerAllAdapters), and this effect reads
+      // it synchronously — on a fresh boot the effect fires before
+      // registration and the tiers never appear (no re-run trigger).
+      // Ensure the adapters first so the tiers load on first visit.
+      await (devnetEnabled ? ensureDevnetAdapters() : ensureAdapters());
+      if (cancelled) return;
       const adapter = getAdapterForMode(chain, devnetEnabled);
       if (adapter?.estimateFeeTiers === undefined) {
         if (!cancelled) setFeeTierBase(null);
@@ -1622,6 +1629,9 @@ export function SendScreen() {
           ? {
               maxFeePerGasWei: result.data.maxFeePerGasWei,
               maxPriorityFeePerGasWei: result.data.maxPriorityFeePerGasWei,
+              l1FeeNativeWei: result.data.l1FeeNativeWei,
+              l1FeeTokenWei: result.data.l1FeeTokenWei,
+              l1FeeUnavailable: result.data.l1FeeUnavailable,
             }
           : null,
       );
@@ -1655,6 +1665,10 @@ export function SendScreen() {
       // standard. The amount itself is tokens; the fee never comes
       // out of it.
       void (async () => {
+        // Send-fix gas (Lane C): same lazy-registry race as the tier
+        // effect above — ensure the adapters before reading them.
+        await (devnetEnabled ? ensureDevnetAdapters() : ensureAdapters());
+        if (cancelled) return;
         // Solana only: pass the recipient so the rent is exact (the
         // recipient token account is checked live); other chains
         // ignore the extra argument.
@@ -1685,6 +1699,10 @@ export function SendScreen() {
       return;
     }
     void (async () => {
+      // Send-fix gas (Lane C): same lazy-registry race as the tier
+      // effect above — ensure the adapters before reading them.
+      await (devnetEnabled ? ensureDevnetAdapters() : ensureAdapters());
+      if (cancelled) return;
       const adapter = getAdapterForMode(chain, devnetEnabled);
       if (!adapter) {
         if (!cancelled) setFeeEstimate({ ok: false, reason: "A fee estimate isn't available for this network." });

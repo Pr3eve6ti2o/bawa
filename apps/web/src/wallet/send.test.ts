@@ -356,6 +356,38 @@ describe('previewSendAmount (Sol p2, corrected hands-on)', () => {
     });
   });
 
+  // Send-fix (gas): when the tier carries its own total fee
+  // (feeBaseUnits — max fee x gas plus the L1 data fee on OP-stack
+  // chains), the preview quotes that total instead of recomputing
+  // an L2-only total from the max fee. Without this the Review fee
+  // on OP Mainnet dropped the L1 fee the details step had shown.
+  it('previews 0.5 ETH with the tier total fee when the tier carries one', async () => {
+    expect(
+      await previewSendAmount(
+        'eth',
+        '0x27Ef5cDBe01777D62438AfFeb695e33fC2335979',
+        '0x27Ef5cDBe01777D62438AfFeb695e33fC2335979',
+        '0.5',
+        {
+          feeTier: {
+            id: 'fast',
+            label: 'Fast',
+            maxFeePerGasWei: '40000000000',
+            maxPriorityFeePerGasWei: '2000000000',
+            feeBaseUnits: '840000601445581',
+            l1FeeWei: '601445581',
+          },
+        },
+      ),
+    ).toEqual({
+      ok: true,
+      amountBaseUnits: '500000000000000000',
+      feeBaseUnits: '840000601445581',
+      totalBaseUnits: '500840000601445581',
+      feeNote: 'Fast tier at 40 Gwei max fee, 21000 gas; not a final fee',
+    });
+  });
+
   it('previews 0.0005 BTC with the real planned fee, not the sat/vB rate', async () => {
     expect(
       await previewSendAmount(

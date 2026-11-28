@@ -166,6 +166,14 @@ describe('evm adapter — fee and tx inputs', () => {
     }
   });
 
+  it('errors when the gas price is zero, never quoting a 0 fee', async () => {
+    const adapter = createEvmAdapter(BSC, {
+      client: mockClient({ getGasPrice: vi.fn(async () => 0n) }),
+    });
+    const result = await adapter.estimateFee();
+    expect(result.status).toBe('error');
+  });
+
   it('returns the nonce for tx inputs', async () => {
     const adapter = createEvmAdapter(BSC, { client: mockClient() });
     const result = await adapter.getTxInputs(ADDRESS);
@@ -638,6 +646,44 @@ describe('evm adapter — history source labels (Lane B)', () => {
 
 // P2-A, M2: live fee data for the Slow / Standard / Fast tiers.
 describe('evm adapter — estimateFeeTiers', () => {
+  const OP: EvmAdapterConfig = {
+    chain: 'op',
+    networkId: 'eip155:10',
+    rpcUrl: 'https://optimism-rpc.publicnode.com',
+    evmChainId: 10,
+    chainName: 'OP Mainnet',
+    nativeSymbol: 'ETH',
+    source: 'publicnode',
+  };
+
+  const encodeUint256 = (value: bigint): string =>
+    '0x' + value.toString(16).padStart(64, '0');
+
+  // The GasPriceOracle read (viem estimateL1Fee -> readContract ->
+  // eth_call) answers with one 32-byte word. The token template's
+  // serialised tx is longer than the native template's, so the
+  // oracle calldata length tells the shapes apart: native ~266
+  // chars, token ~394 chars.
+  const mockOracleRequest = (nativeWei: bigint, tokenWei: bigint) =>
+    vi.fn(async (args: { params?: unknown[] }) => {
+      const params = args.params ?? [];
+      const first = params[0] as { data?: string } | undefined;
+      const data = first?.data ?? '';
+      return encodeUint256(data.length > 300 ? tokenWei : nativeWei);
+    });
+
+  const opClient = (overrides: Record<string, unknown> = {}) =>
+    mockClient({
+      getChainId: vi.fn(async () => 10),
+      chain: { id: 10 },
+      uid: 'op-test',
+      estimateFeesPerGas: vi.fn(async () => ({
+        maxFeePerGas: 1028660n,
+        maxPriorityFeePerGas: 1000000n,
+      })),
+      ...overrides,
+    });
+
   it('returns the live max fee and priority fee from estimateFeesPerGas', async () => {
     const adapter = createEvmAdapter(BSC, {
       client: mockClient({
@@ -653,6 +699,8 @@ describe('evm adapter — estimateFeeTiers', () => {
       expect(result.data.chain).toBe('bsc');
       expect(result.data.maxFeePerGasWei).toBe('50000000000');
       expect(result.data.maxPriorityFeePerGasWei).toBe('50000000');
+      expect(result.data.l1FeeNativeWei).toBeUndefined();
+      expect(result.data.l1FeeUnavailable).toBeUndefined();
     }
   });
 
@@ -685,6 +733,72 @@ describe('evm adapter — estimateFeeTiers', () => {
     });
     const result = await adapter.estimateFeeTiers?.();
     expect(result?.status).toBe('error');
+  });
+
+  it('errors when estimateFeesPerGas reports a zero max fee', async () => {
+    const adapter = createEvmAdapter(BSC, {
+      client: mockClient({
+        estimateFeesPerGas: vi.fn(async () => ({
+          maxFeePerGas: 0n,
+          maxPriorityFeePerGas: 0n,
+        })),
+      }),
+    });
+    const result = await adapter.estimateFeeTiers?.();
+    expect(result?.status).toBe('error');
+  });
+
+  it('errors when the gas-price fallback is also zero', async () => {
+    const adapter = createEvmAdapter(BSC, {
+      client: mockClient({
+        estimateFeesPerGas: vi.fn(async () => {
+          throw new Error('EIP-1559 fees are not supported');
+        }),
+        getGasPrice: vi.fn(async () => 0n),
+      }),
+    });
+    const result = await adapter.estimateFeeTiers?.();
+    expect(result?.status).toBe('error');
+  });
+
+  it('reads the L1 data fee from the GasPriceOracle on OP-stack chains', async () => {
+    // Live-shape values (OP GasPriceOracle, probed 2026-11-29):
+    // the native template answers 601,445,581 wei; the token
+    // template answers a different value here so the test proves
+    // the shapes are mapped to the right fields.
+    const adapter = createEvmAdapter(OP, {
+      client: opClient({
+        request: mockOracleRequest(601445581n, 700000000n),
+      }),
+    });
+    const result = await adapter.estimateFeeTiers?.();
+    expect(result?.status).toBe('ok');
+    if (result?.status === 'ok') {
+      expect(result.data.chain).toBe('op');
+      expect(result.data.maxFeePerGasWei).toBe('1028660');
+      expect(result.data.maxPriorityFeePerGasWei).toBe('1000000');
+      expect(result.data.l1FeeNativeWei).toBe('601445581');
+      expect(result.data.l1FeeTokenWei).toBe('700000000');
+      expect(result.data.l1FeeUnavailable).toBeUndefined();
+    }
+  });
+
+  it('still returns L2 tiers with l1FeeUnavailable when the oracle cannot be read', async () => {
+    const adapter = createEvmAdapter(OP, {
+      client: opClient({
+        request: vi.fn(async () => {
+          throw new Error('oracle down');
+        }),
+      }),
+    });
+    const result = await adapter.estimateFeeTiers?.();
+    expect(result?.status).toBe('ok');
+    if (result?.status === 'ok') {
+      expect(result.data.maxFeePerGasWei).toBe('1028660');
+      expect(result.data.l1FeeNativeWei).toBeUndefined();
+      expect(result.data.l1FeeTokenWei).toBeUndefined();
+      expect(result.data.l1FeeUnavailable).toBe(true);
+    }
   });
 });
 
