@@ -123,7 +123,7 @@ describe('DevnetSetting', () => {
 
     try {
       expect(div.textContent).toContain('Devnet is on');
-      expect(div.textContent).toContain('Temporary test mode');
+      expect(div.textContent).toContain('Devnet is on. Test mode.');
       expect(div.textContent).toContain('valueless test tokens');
       expect(div.textContent).toContain('without touching mainnet');
     } finally {

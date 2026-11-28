@@ -198,6 +198,24 @@ describe('ChainSearchSelect', () => {
     expect(container.textContent).toContain('No chains match');
   });
 
+  it('closes on a pointerdown outside the dropdown (F4, I-32)', () => {
+    renderSelect();
+    openList();
+    expect(container.querySelector('[role="listbox"]')).not.toBeNull();
+    act(() => {
+      document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    });
+    expect(container.querySelector('[role="listbox"]')).toBeNull();
+  });
+
+  it('keeps family tabs on one scrollable row (F4, I-22 pattern)', () => {
+    renderSelect();
+    openList();
+    const tablist = container.querySelector('[role="tablist"]');
+    expect(tablist?.className).toContain('flex-nowrap');
+    expect(tablist?.className).toContain('overflow-x-auto');
+  });
+
   it('picks a chain on click, closes, and remembers it in Recent', () => {
     const onChange = vi.fn();
     renderSelect('btc', onChange);

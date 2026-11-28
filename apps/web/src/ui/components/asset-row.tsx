@@ -10,8 +10,10 @@ interface AssetRowProps extends React.ComponentProps<'div'> {
   value?: string
   detail?: string
   /** P3-B (style B): the 24 h movement, coloured by direction
-      (green up, red down) on the same detail line — the sign (+/-)
-      stays, so colour is never the only signal. */
+      (green up, red down) on its own line under the price — the sign
+      (+/-) stays, so colour is never the only signal. F4 (I-20): the
+      old single line ("$59,248.00 · 24h -0.85%") wrapped inside the
+      7rem mobile cap and orphaned the change on a second line. */
   change24h?: { text: string; stale: boolean; direction: 'up' | 'down' | 'flat' }
   /** Token gaps, item 2: show the VERIFIED tick beside an official token. */
   verified?: boolean
@@ -72,17 +74,19 @@ function AssetRow({
           {' '}
           {detail || change24h !== undefined ? (
             <div className="text-xs text-ink">
-              {detail ?? null}
-              {detail !== undefined && change24h !== undefined ? ' · ' : null}
+              {detail !== undefined ? (
+                <span className="block whitespace-nowrap">{detail}</span>
+              ) : null}
               {change24h !== undefined ? (
                 <span
-                  className={
+                  className={cn(
+                    'block whitespace-nowrap',
                     change24h.direction === 'up'
                       ? 'text-success'
                       : change24h.direction === 'down'
                         ? 'text-error'
-                        : 'text-muted-foreground'
-                  }
+                        : 'text-muted-foreground',
+                  )}
                 >
                   {change24h.text}
                   {change24h.stale ? ' · stale' : ''}

@@ -1201,8 +1201,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     }
     const { resolveAdapter } = await loadAdapters();
     // See refreshBalances: every chain resolves out of 'loading' here.
-    // Lane PERF: same batching as refreshBalances - one update for the
-    // start states + immediate resolutions, one for all fetched results.
+    // Lane PERF: same batching as refreshBalances for the start states
+    // (one update). Fetched results stream: each chain merges the
+    // moment it settles (F4, I-16) instead of waiting for the slowest
+    // chain — the all-settled merge below is only a safety net.
     const requests: Partial<Record<ChainId, number>> = {};
     const startMerge: Partial<Record<ChainId, HistoryState>> = {};
     const results: Partial<Record<ChainId, HistoryState>> = {};
@@ -1237,19 +1239,27 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           fetchWithRetry(() => adapter.getHistory(address, 25)),
         );
         if (request !== historyRequests.current[chain]) return;
+        // F4 (I-16): stream — merge this chain the moment it settles,
+        // instead of holding every result for the slowest chain.
+        let next: HistoryState;
         if (result.status === 'ok') {
           const fetchedAtMs = Date.now();
-          results[chain] =
+          next =
             result.data.length === 0
               ? { status: 'empty', txs: [], fetchedAtMs }
               : { status: 'loaded', txs: result.data, fetchedAtMs };
         } else if (hasLastGood) {
-          results[chain] = { ...previous, refreshing: false, stale: true, reason: result.reason };
+          next = { ...previous, refreshing: false, stale: true, reason: result.reason };
         } else if (result.status === 'unavailable') {
-          results[chain] = { status: 'unavailable', reason: result.reason, txs: [] };
+          next = { status: 'unavailable', reason: result.reason, txs: [] };
         } else {
-          results[chain] = { status: 'error', reason: result.reason, txs: [] };
+          next = { status: 'error', reason: result.reason, txs: [] };
         }
+        results[chain] = next;
+        update((previousState) => ({
+          ...previousState,
+          history: { ...previousState.history, [chain]: next },
+        }));
       })();
     });
     if (Object.keys(startMerge).length > 0) {
@@ -1547,7 +1557,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     ++additions.current[chain];
     changed.current[chain] = true;
     void putWallet(chain, null).finally(() => {
-      void refreshBalances().finally(() => { void refreshHistory(); }).catch(() => {});
+      // F4 (I-16): history runs in parallel with balances — the
+      // shared 4-slot limiter caps the burst, so history no longer
+      // waits for every balance to settle first.
+      void refreshBalances().catch(() => {});
+      void refreshHistory().catch(() => {});
     });
   }, [putWallet, refreshBalances, refreshHistory]);
 
@@ -1745,9 +1759,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     // with zero network requests, and the viewing screens fetch on
     // mount instead (useLiveBalances).
     if (!options?.skipBackgroundRefresh) {
-      void refreshBalances()
-        .finally(() => refreshHistory())
-        .catch(() => {});
+      // F4 (I-16): history runs in parallel with balances (see
+      // removeXpub) — the shared limiter caps the burst.
+      void refreshBalances().catch(() => {});
+      void refreshHistory().catch(() => {});
     }
   }, [update, refreshBalances, refreshHistory]);
 
@@ -2250,7 +2265,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       );
     });
     if (!needsBootRefresh) return;
-    void refreshBalances().finally(() => { void refreshHistory(); }).catch(() => {});
+    // F4 (I-16): history runs in parallel with balances — the shared
+    // 4-slot limiter caps the burst, so Activity starts resolving
+    // while balances are still settling.
+    void refreshBalances().catch(() => {});
+    void refreshHistory().catch(() => {});
   }, [hydrated, refreshBalances, refreshHistory, refreshVaultAccounts]);
 
   const value = useMemo<WalletContextValue>(() => ({

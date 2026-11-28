@@ -583,3 +583,76 @@ describe('TrackTransactionScreen', () => {
     );
   });
 });
+
+describe('TrackTransactionScreen — pasted values (F4, I-31)', () => {
+  // vitalik.eth — a public address, used only as a paste shape.
+  const evmAddress = '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045';
+  // The standard BIP39 test phrase — public, never funded, used only
+  // as a paste shape.
+  const testPhrase =
+    'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
+
+  it('names a pasted EVM address and offers its recent activity', async () => {
+    vi.mocked(getRecentActivity).mockResolvedValue({
+      status: 'ok',
+      data: [],
+      source: 'stub',
+      fetchedAt: 1,
+    });
+    mounted = mount();
+    const { div } = mounted;
+
+    setInputValue(div.querySelector<HTMLInputElement>('#transaction-hash'), evmAddress);
+    await clickButton(div, 'Look up');
+
+    expect(vi.mocked(lookupTransaction)).not.toHaveBeenCalled();
+    expect(div.textContent).toContain('This looks like an Ethereum address, not a transaction hash.');
+    expect(div.textContent).not.toContain('Invalid transaction hash format.');
+
+    await clickButton(div, 'Show recent activity for this address');
+
+    expect(div.querySelector<HTMLInputElement>('#activity-address')?.value).toBe(evmAddress);
+    expect(div.querySelector<HTMLInputElement>('#transaction-hash')?.value).toBe('');
+    expect(vi.mocked(getRecentActivity)).toHaveBeenCalledWith(
+      'eth',
+      evmAddress,
+      10,
+      { devnet: false },
+    );
+  });
+
+  it('names a pasted Bitcoin address instead of calling it a bad hash', async () => {
+    mounted = mount();
+    const { div } = mounted;
+
+    setInputValue(div.querySelector<HTMLInputElement>('#transaction-hash'), btcAddress);
+    await clickButton(div, 'Look up');
+
+    expect(vi.mocked(lookupTransaction)).not.toHaveBeenCalled();
+    expect(div.textContent).toContain('This looks like a Bitcoin address, not a transaction hash.');
+  });
+
+  it('clears a pasted recovery phrase and warns, without looking anything up', async () => {
+    mounted = mount();
+    const { div } = mounted;
+
+    setInputValue(div.querySelector<HTMLInputElement>('#transaction-hash'), testPhrase);
+    await clickButton(div, 'Look up');
+
+    expect(vi.mocked(lookupTransaction)).not.toHaveBeenCalled();
+    expect(div.querySelector<HTMLInputElement>('#transaction-hash')?.value).toBe('');
+    expect(div.textContent).toContain('That looks like a recovery phrase, not a transaction hash.');
+  });
+
+  it('keeps the "Indexers may lag" badge quiet, not coral (F4, I-33)', async () => {
+    mounted = mount();
+    const { div } = mounted;
+
+    const badge = [...div.querySelectorAll('span')].find(
+      (el) => el.textContent === 'Indexers may lag',
+    );
+    expect(badge).not.toBeUndefined();
+    expect(badge?.className).toContain('bg-paper');
+    expect(badge?.className).not.toContain('bg-coral');
+  });
+});

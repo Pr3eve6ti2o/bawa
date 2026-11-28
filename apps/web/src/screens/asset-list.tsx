@@ -98,8 +98,8 @@ export function FailedBalancesRetry(): ReactNode {
  * same live CoinGecko per-unit prices. No portfolio total exists on this
  * screen, so none is shown or fabricated: a row shows its per-unit price
  * when fresh ("$61,706.00", labelled "per BTC") and says Price expired /
- * Price unavailable / Price error otherwise, never a silent empty and
- * never a fabricated number.
+ * Price unavailable — or a quiet dash when the feed errored — otherwise,
+ * never a silent empty and never a fabricated number.
  */
 export function AssetListScreen() {
   // Live balances (watch-only display programme): the 45 s poll that
@@ -139,7 +139,7 @@ export function AssetListScreen() {
       setRefreshing(false);
     }
   }
-  const { pricesState, pricesLoading, tokenPricesState, tokenPricesLoading } =
+  const { pricesState, pricesLoading, refreshPrices, tokenPricesState, tokenPricesLoading, refreshTokenPrices } =
     useLivePrices();
 
   return (
@@ -271,7 +271,7 @@ export function AssetListScreen() {
       <FailedBalancesRetry />
 
       <Card>
-        <AssetRows variant="table" hideZero={hideZero} onShowAll={() => setHideZero(false)} prices={pricesState.entries} pricesNowMs={Date.now()} pricesLoading={pricesLoading} tokenPrices={tokenPricesState.entries} tokenPricesNowMs={Date.now()} tokenPricesLoading={tokenPricesLoading} query={query} onClearQuery={() => setQuery('')} />
+        <AssetRows variant="table" hideZero={hideZero} onShowAll={() => setHideZero(false)} prices={pricesState.entries} pricesNowMs={Date.now()} pricesLoading={pricesLoading} tokenPrices={tokenPricesState.entries} tokenPricesNowMs={Date.now()} tokenPricesLoading={tokenPricesLoading} query={query} onClearQuery={() => setQuery('')} onRefreshPrices={() => { refreshPrices(); refreshTokenPrices(); }} />
       </Card>
         </>
       )}

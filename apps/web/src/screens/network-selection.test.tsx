@@ -291,8 +291,32 @@ describe('NetworkSelectionScreen', () => {
       expect(mounted.div.textContent).not.toContain(
         'Mainnet only. This wallet never connects to a test network.',
       );
-      expect(mounted.div.textContent).toContain('Temporary devnet test mode');
+      expect(mounted.div.textContent).toContain('Devnet test mode');
       expect(mounted.div.textContent).not.toContain('Devnet test mode is on.');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('keeps the search placeholder short enough for a phone (F4, I-21)', async () => {
+    setWallet([...SUPPORTED_CHAINS]);
+    const mounted = await mountScreen();
+    try {
+      expect(
+        mounted.div.querySelector<HTMLInputElement>('#network-search')?.placeholder,
+      ).toBe('Search chains');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('keeps family tabs on one scrollable row (F4, I-22)', async () => {
+    setWallet([...SUPPORTED_CHAINS]);
+    const mounted = await mountScreen();
+    try {
+      const tablist = mounted.div.querySelector('[role="tablist"]');
+      expect(tablist?.className).toContain('flex-nowrap');
+      expect(tablist?.className).toContain('overflow-x-auto');
     } finally {
       await mounted.cleanup();
     }

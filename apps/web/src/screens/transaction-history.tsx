@@ -429,9 +429,8 @@ export function TransactionHistoryScreen() {
       <h1 className="font-bold tracking-tight text-panel-text">Activity</h1>
       <p className="text-sm text-panel-text-muted">
         <Link to="/track" className="text-panel-accent underline underline-offset-4">
-          Look up a hash
-        </Link>{' '}
-        or an address.
+          Look up a hash or an address.
+        </Link>
       </p>
 
       {walletOptions.length > 1 && selectedWallet !== undefined && (
@@ -514,21 +513,20 @@ export function TransactionHistoryScreen() {
             // and the chain filter above stay visible, so the screen
             // never looks blank. Rows stream in as chains settle
             // (this branch only shows while no row has landed yet).
-            // Item 7 (b): the wait itself lives in the context
-            // refresher (balances first, then history, 4 concurrent,
-            // results merged only when every chain settles), which
-            // this screen cannot change — but the wait is now counted:
-            // chains that settled (including the ones that resolved
-            // at once as no-adapter / no-address) are named, so a
-            // 15–20 s wait reads as progress, not a stuck spinner.
-            // On the watch-only path the count is live: each chain
-            // merges into state the moment its fetch lands.
-            <div className="space-y-2">
-              <Skeleton className="h-24 w-full" label="Loading your activity…" />
+            // Item 7 (b): the wait is counted and streams — the
+            // context refresher runs history in parallel with
+            // balances (4 concurrent) and merges each chain the
+            // moment its fetch lands, so the count moves as chains
+            // settle (including the ones that resolve at once as
+            // no-adapter / no-address) and a 15–20 s wait reads as
+            // progress, not a stuck spinner. The counter rides
+            // inside the loading card (Skeleton children), not as a
+            // detached line below it.
+            <Skeleton className="h-24 w-full" label="Loading your activity…">
               <p className="text-sm text-panel-text-muted">
                 {`Checked ${settledCount} of ${shownChains.length} chains…`}
               </p>
-            </div>
+            </Skeleton>
           ) : rows.length === 0 ? (
             vaultState === 'no-vault' && !isWatchOnly ? (
               // Lane 2: no vault, no addresses, no history can exist —
@@ -550,13 +548,32 @@ export function TransactionHistoryScreen() {
               // Lane 2: the settled empty state — a title, the honest
               // line, and the Receive action (DESIGN-SYSTEM §6). The
               // old screen showed the bare line alone.
+              // F4 (I-14): the empty state teaches what comes next —
+              // history appears here after the first transaction.
+              // F4 (I-17): when a chain failed while others loaded
+              // empty, the failure is named quietly here. This is a
+              // note, not the "history unavailable" block: that block
+              // (and its Retry) stays withheld while the wallet has
+              // no activity at all — the Lane C merged rule, pinned
+              // by test — so a fresh wallet never sees a dead Retry.
               <div className="space-y-3 rounded-flat-lg border border-ink bg-paper p-6 text-panel-text">
                 <h2 className="font-semibold text-panel-text">No transactions yet</h2>
+                <p className="text-sm text-panel-text-muted">
+                  Your transaction history will appear here after your first transaction.
+                </p>
                 <div className="flex flex-wrap gap-3 pt-1">
                   <Button type="button" size="sm" asChild>
                     <Link to="/receive">Receive</Link>
                   </Button>
                 </div>
+                {failedChains.length > 0 && (
+                  <p className="text-sm text-panel-text-muted">
+                    Couldn&apos;t check{' '}
+                    {failedChains.map((chain) => chainConfig(chain).displayName).join(', ')}{' '}
+                    — those chains may be temporarily unreachable. Activity
+                    on the chains that loaded would still show here.
+                  </p>
+                )}
               </div>
             ) : failedChains.length > 0 &&
               walletChains.some(

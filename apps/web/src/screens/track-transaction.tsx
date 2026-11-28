@@ -10,6 +10,7 @@ import {
   type TrackerLookupResult,
   type TrackerActivityResult,
 } from '../wallet/tracker';
+import { detectAddressFormat } from '../wallet/address-detection';
 import { Button } from '../ui/components/button';
 import { Input } from '../ui/components/input';
 import { Label } from '../ui/components/label';
@@ -31,7 +32,14 @@ type ChainId = (typeof SUPPORTED_CHAINS)[number];
 type LookupState =
   | { kind: 'idle' }
   | { kind: 'loading' }
-  | { kind: 'result'; result: TrackerLookupResult };
+  | { kind: 'result'; result: TrackerLookupResult }
+  // F4 (I-31): the pasted value was an address, not a hash — named
+  // here with the chain its activity belongs on (null when no
+  // supported chain can show it), instead of letting the tracker
+  // mislabel it as a malformed hash.
+  | { kind: 'address'; value: string; label: string; targetChain: ChainId | null }
+  // F4 (I-31): the pasted value looked like a recovery phrase.
+  | { kind: 'secret' };
 type ActivityState =
   | { kind: 'idle' }
   | { kind: 'loading'; attempt: number }
@@ -61,6 +69,11 @@ function amountLabel(
   return amount === null
     ? 'Not reported by the indexer'
     : formatNativeWithSymbol(amount, CHAIN_DECIMALS[chain], chainConfig(chain).symbol);
+}
+
+// F4 (I-31): "a Bitcoin address" but "an Ethereum address".
+function articleFor(label: string): 'a' | 'an' {
+  return /^[AEIOU]/i.test(label) ? 'an' : 'a';
 }
 
 function dateLabel(value: number | string | null, short = false): string {
@@ -282,6 +295,33 @@ export function TrackTransactionScreen() {
     const value = (hashOverride ?? hash).trim();
     const lookupChain = chainOverride ?? chain;
     if (!value) return;
+    // F4 (I-31): a pasted address or recovery phrase is not a hash —
+    // name it here instead of letting the tracker mislabel it as a
+    // malformed hash ("Invalid … transaction hash format."). A bare
+    // 64-hex string is both a hash and a private-key shape, so it is
+    // NOT treated as a secret — it stays a hash candidate (the
+    // genesis example is 64 hex).
+    const detected = detectAddressFormat(value);
+    if (detected !== null && detected.kind === 'secret' && detected.secret === 'mnemonic') {
+      setHash('');
+      setLookup({ kind: 'secret' });
+      return;
+    }
+    if (detected !== null && detected.kind !== 'secret') {
+      const targetChain: ChainId | null =
+        detected.kind === 'evm'
+          ? 'eth'
+          : (SUPPORTED_CHAINS as readonly string[]).includes(detected.chain)
+            ? (detected.chain as ChainId)
+            : null;
+      setLookup({
+        kind: 'address',
+        value,
+        label: detected.kind === 'evm' ? 'Ethereum' : detected.label,
+        targetChain,
+      });
+      return;
+    }
     const request = ++lookupRequest.current;
     const addressForTon = lookupChain === 'ton' ? tonAddress.trim() : undefined;
     setLookup({ kind: 'loading' });
@@ -293,6 +333,24 @@ export function TrackTransactionScreen() {
         setLookup({ kind: 'result', result: { status: 'error', reason: errorReason(error) } });
       }
     }
+  }
+
+  // F4 (I-31): the pasted address becomes the activity lookup — it
+  // fills the address field, moves to the address's chain (Ethereum
+  // for a 0x address: valid on every EVM chain, and the last-used
+  // chain may be a non-EVM one), and runs the activity. The hash
+  // field is cleared: the address was never a hash.
+  function showActivityForAddress(): void {
+    if (lookup.kind !== 'address' || lookup.targetChain === null) return;
+    const value = lookup.value;
+    const targetChain = lookup.targetChain;
+    setHash('');
+    setAddress(value);
+    setAddressTouched(true);
+    if (targetChain !== chain) changeChain(targetChain);
+    else setLookup({ kind: 'idle' });
+    void runActivity(value, targetChain);
+    document.getElementById('recent-activity-heading')?.scrollIntoView?.();
   }
 
   // Fills the form with the real genesis-transaction example and runs a
@@ -380,7 +438,7 @@ export function TrackTransactionScreen() {
           Look up a hash, or recent activity for an address.
         </p>
         <p>
-          <Badge>Indexers may lag</Badge>
+          <Badge variant="secondary">Indexers may lag</Badge>
         </p>
       </header>
 
@@ -468,6 +526,27 @@ export function TrackTransactionScreen() {
               <Button type='button' variant='secondary' disabled={!canLookup} onClick={() => void runLookup()}>
                 Retry
               </Button>
+            </AlertDescription>
+          </Alert>
+        )}
+        {lookup.kind === 'address' && (
+          <Alert>
+            <AlertDescription className='space-y-2'>
+              <p>This looks like {articleFor(lookup.label)} {lookup.label} address, not a transaction hash.</p>
+              {lookup.targetChain !== null ? (
+                <Button type='button' variant='secondary' onClick={() => showActivityForAddress()}>
+                  Show recent activity for this address
+                </Button>
+              ) : (
+                <p>Recent activity for {lookup.label} addresses isn&apos;t available here yet.</p>
+              )}
+            </AlertDescription>
+          </Alert>
+        )}
+        {lookup.kind === 'secret' && (
+          <Alert variant='destructive'>
+            <AlertDescription className='space-y-2'>
+              <p>That looks like a recovery phrase, not a transaction hash. It was cleared — never paste a recovery phrase here.</p>
             </AlertDescription>
           </Alert>
         )}
