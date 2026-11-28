@@ -752,6 +752,15 @@ export const DEFAULT_QR_CARD_TEMPLATE: QrCardTemplate = 'b';
  * B/G 200 -> 216 (60% of the 360 card), C 216 -> 224, D 210 -> 222
  * (62%), E 210 -> 218, F 208 -> 216. A stays 218 (already 62%).
  * Every logo stays inside the 25% cap at error level H.
+ *
+ * QR-colour deep re-fix (D9, 2026-11-29): A's 218 is VERIFIED, not
+ * changed — 218/352 = 61.9% of the PNG card (the PNG has no
+ * separate tile; the QR sits on the card field), the same at the
+ * 640 and 1080 exports because the PNG is one design scaled, never
+ * reflowed. The D9 defect (79% at 390 vs 62% at 1280) is in-app
+ * only: the in-app QR is a fixed 218 CSS px while its tile grows.
+ * Raising the PNG size would also widen the SVG's 28-unit
+ * excavation hole past the 28 px centre disc, so 218 stays.
  */
 export const QR_CARD_TEMPLATE_QR: Record<
   QrCardTemplate,
@@ -825,6 +834,15 @@ const QR_CARD_DESIGN_WIDTH = 390;
 const QR_CARD_INK = '#2B2B2B';
 const QR_CARD_CORAL = '#FF6B4A';
 const QR_CARD_SUN = '#FFD93B';
+/**
+ * Template A's muted hairline teal (#2A4A52, the --qr-hairline-teal
+ * token). QR-colour deep re-fix (D4, 2026-11-29): after the fix the
+ * copy disc is Template A's ONLY coral accent — the centre disc and
+ * the brand mark use this muted teal instead, so the three coral
+ * spots Lane A measured (centre disc, copy disc, brand mark) are
+ * down to one. dE 19.47 vs the #011F29 field, white on it 9.55:1.
+ */
+const QR_CARD_HAIRLINE_TEAL = '#2A4A52';
 
 /** One word of a subtitle, with whether the network name makes it bold. */
 interface RichWord {
@@ -1946,8 +1964,12 @@ function centreMark(
   const px = (v: number): number => Math.round(v * s);
   const logoPx = px(QR_CARD_TEMPLATE_QR[template].logo);
   if (template === 'a') {
-    // Coral disc carrying the white silhouette — the design's mark.
-    fillCircle(ctx, cx, cy, logoPx / 2, QR_CARD_CORAL);
+    // QR-colour deep re-fix (D4): the centre disc is muted hairline
+    // teal, NOT coral — the copy disc is the card's single coral
+    // accent. The white silhouette stays (9.55:1 on #2A4A52). The
+    // disc stays 28 px so it still covers the excavation hole the
+    // SVG already has, exactly as before.
+    fillCircle(ctx, cx, cy, logoPx / 2, QR_CARD_HAIRLINE_TEAL);
     const silhouette = buildWhiteSilhouette(
       deps,
       centre,
@@ -2022,7 +2044,7 @@ function drawQrCard(
     const g = geometry as QrCardGeometryA;
     const page = '#023139';
     const card = '#011F29';
-    const hairline = '#2A4A52';
+    const hairline = QR_CARD_HAIRLINE_TEAL;
     const muted = '#A7C4C1';
     ctx.fillStyle = page;
     ctx.fillRect(0, 0, width, g.height);
@@ -2067,16 +2089,20 @@ function drawQrCard(
     drawText(ctx, details.amountText, width / 2, g.amountY, DISPLAY_FONT(px(20), 700), '#FFFFFF');
     drawText(ctx, 'Receiving address', cardX + px(20), g.labelY, BODY_FONT(px(14)), muted, 'left');
     drawAddressLines(ctx, g.addressLines, cardX + px(20), g.addressY, px(24), MONO_FONT(px(17), 700), '#FFFFFF', 'left');
-    // Coral disc, white glyph - the control must read as a control.
+    // Coral disc, dark glyph — the control must read as a control,
+    // and it is the card's single coral accent (D4). White on coral
+    // is 2.82:1; the card field on coral is 6.06:1, so the glyph is
+    // the field colour, not white. Stroke stays the in-app weight.
     fillCircle(ctx, g.copyX + px(22), g.copyY + px(22), px(22), QR_CARD_CORAL);
-    drawCopyGlyph(ctx, g.copyX + px(12), g.copyY + px(12), px(20), '#FFFFFF');
+    drawCopyGlyph(ctx, g.copyX + px(12), g.copyY + px(12), px(20), '#011F29');
     // Lane B: the footer tagline, above the link line — the same
     // order as the in-app card (tagline, then link).
     drawText(ctx, QR_CARD_FOOTER, width / 2, g.footerY, BODY_FONT(px(14)), muted);
     drawText(ctx, details.shareLinkText ?? QR_CARD_SHARE_LINK_TEXT, width / 2, g.linkY, BODY_FONT(px(15)), muted);
-    // Brand row: no slab - it sits on the card field, coral mark +
-    // white wordmark unchanged. (Bitget's black bar is full-bleed at the
-    // screen bottom, never a layer inside the card.)
+    // Brand row: no slab - it sits on the card field, muted-teal
+    // mark + white wordmark (D4: the mark is no longer coral — the
+    // copy disc is the single coral accent). (Bitget's black bar is
+    // full-bleed at the screen bottom, never a layer inside the card.)
     // UX-major Lane 1: the mark is 48 px and the wordmark 24 px
     // (was 44/22) — Bitget's bar is a statement, not a footnote.
     ctx.fillStyle = card;
@@ -2088,7 +2114,7 @@ function drawQrCard(
     const groupW = markPx + px(16) + brandW;
     const groupX = (width - groupW) / 2;
     const markY = g.brandY + (g.brandH - markPx) / 2;
-    fillRoundRect(ctx, groupX, markY, markPx, markPx, px(12), QR_CARD_CORAL);
+    fillRoundRect(ctx, groupX, markY, markPx, markPx, px(12), QR_CARD_HAIRLINE_TEAL);
     drawText(ctx, 'B', groupX + markPx / 2, markY + markPx / 2 - px(11), DISPLAY_FONT(px(24), 800), '#FFFFFF');
     drawText(ctx, QR_CARD_BRAND, groupX + markPx + px(16), g.brandY + g.brandH / 2 - px(11), brandFont, '#FFFFFF', 'left');
     return;
