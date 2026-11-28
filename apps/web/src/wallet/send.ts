@@ -31,7 +31,7 @@ import {
   type SigningIntent,
 } from './signing-intent';
 import { chainConfig, pathFor } from './chains';
-import { getAdapterForMode, getDevnetAdapter } from './adapters';
+import { getAdapter, getAdapterForMode, getDevnetAdapter } from './adapters';
 import {
   chainConfigForDevnetNetwork,
   devnetExplorerTxUrl,
@@ -66,11 +66,15 @@ import { tokenStandardFor, type TokenRecord } from './tokens';
 
 /**
  * Send flow (Fix Lane 3, Phase 4). Pure send-domain helpers on top of the
- * Phase 2 adapters and the Wallet Core 4.9.3 WASM engine. Nothing in this
- * module broadcasts on mainnet: broadcast stays DISABLED until separately
- * authorised (see broadcastSigned). The temporary devnet broadcast
- * (broadcastSignedDevnet) submits on devnet only, behind three gates.
- * No function here logs or stores a secret.
+ * Phase 2 adapters and the Wallet Core 4.9.3 WASM engine. Mainnet
+ * broadcast (broadcastSigned, owner order 2026-11-29) submits through
+ * the chain's mainnet adapter, behind the test-provenance guard and
+ * the mainnet-network guard, and only after the send screen's explicit
+ * confirmation — signing itself stays offline. Non-EVM chains still
+ * cannot broadcast (their adapters throw BROADCAST_DISABLED_MESSAGE;
+ * broadcastSigned reports them 'unsupported'). The temporary devnet
+ * broadcast (broadcastSignedDevnet) submits on devnet only, behind
+ * three gates. No function here logs or stores a secret.
  */
 
 /** Devnet threading (temporary devnet mode): pass `{ devnet: true }` to
@@ -1354,8 +1358,8 @@ export async function signEthOffline(
 
 /**
  * Item 36 enforcement (S6b): a test-marked account must never reach a
- * broadcast path. Broadcast itself stays DISABLED until separately
- * authorised; this guard is the second line of defence.
+ * broadcast path. Broadcast is authorised (owner order 2026-11-29);
+ * this guard is the second line of defence.
  */
 export function isBroadcastAllowedFor(provenance: KeyProvenance): boolean {
   return provenance.isTesting !== true;
@@ -1367,8 +1371,8 @@ function assertNotTestAccount(): void {
     testing = isTestVault();
   } catch {
     // No readable vault (for example, no storage in this environment):
-    // there is provably no test-marked account to bar, and broadcast is
-    // disabled regardless, so fall through to the disabled result.
+    // there is provably no test-marked account to bar, so the check
+    // passes and the adapter guards below still apply.
     testing = false;
   }
   if (testing) {
@@ -1377,19 +1381,69 @@ function assertNotTestAccount(): void {
 }
 
 /**
- * Broadcast stub (Sol p5, landed 2026-11-19 in 29.3s; no corrections).
- * Always disabled: broadcast stays DISABLED until separately authorised.
- * This function never touches the network.
+ * Mainnet broadcast (owner order 2026-11-29, send-fix Lane D; the
+ * 2026-11-27 swap-execution approval covers broadcast, and the send
+ * screen confirms explicitly before calling this). Submits a signed
+ * transaction through the chain's mainnet adapter — the adapter owns
+ * the transport (see adapters/evm.ts). Guards, in order: a
+ * test-marked account never reaches a broadcast path; the adapter
+ * must exist; its network id must be a mainnet id (a devnet network
+ * is refused outright, so a mainnet send can never land on a test
+ * network). Signing stays offline — this only sends a transaction
+ * the user already signed and confirmed. The broadcast itself is
+ * never retried here.
+ *
+ * Returns 'submitted' with the network-assigned hash and explorer
+ * link, or 'unsupported' when the chain's adapter cannot broadcast
+ * yet (non-EVM chains today: their broadcast still throws
+ * BROADCAST_DISABLED_MESSAGE). A transport or node rejection throws,
+ * so the caller can tell a clear refusal (safe to retry the identical
+ * payload) from a lost acknowledgement (unknown outcome — never
+ * blindly resend; see markBroadcastUnknown).
  */
+export type MainnetBroadcastResult =
+  | {
+      status: 'submitted';
+      txHash: string;
+      explorerUrl: string | null;
+    }
+  | { status: 'unsupported'; reason: string };
+
 export async function broadcastSigned(
   chain: ChainId,
   signedTxHex: string,
-): Promise<{ status: 'disabled'; reason: string }> {
+): Promise<MainnetBroadcastResult> {
   assertNotTestAccount();
-  void chain;
-  void signedTxHex;
-
-  return { status: 'disabled', reason: BROADCAST_DISABLED_MESSAGE };
+  const adapter = getAdapter(chain);
+  if (!adapter) {
+    throw new Error(`Broadcast unavailable for ${chain}.`);
+  }
+  if (isDevnetNetworkId(adapter.networkId)) {
+    throw new Error(
+      `Refusing to broadcast: adapter network ${adapter.networkId} is not a mainnet network.`,
+    );
+  }
+  try {
+    const result = await adapter.broadcast(signedTxHex);
+    return {
+      status: 'submitted',
+      txHash: result.txHash,
+      explorerUrl: result.explorerUrl,
+    };
+  } catch (error: unknown) {
+    if (
+      error instanceof Error &&
+      error.message === BROADCAST_DISABLED_MESSAGE
+    ) {
+      return {
+        status: 'unsupported',
+        reason:
+          `Broadcast is not available for ${chainConfig(chain).displayName} yet — ` +
+          'this wallet can sign for it, but cannot send it. The signed transaction below stays valid.',
+      };
+    }
+    throw error;
+  }
 }
 
 /**
@@ -1398,7 +1452,7 @@ export async function broadcastSigned(
  * devnet mode must be on, the vault must not have test provenance, and
  * the adapter's network id must be a devnet id. The broadcast itself is
  * never retried here — the adapter owns its own transport. Mainnet
- * broadcast stays disabled (see broadcastSigned): this function never
+ * broadcast lives in broadcastSigned: this function never
  * touches a mainnet adapter or a mainnet network id.
  */
 export async function broadcastSignedDevnet(
@@ -2806,8 +2860,8 @@ export async function signJettonOffline(
 // instructions/associatedTokenAccount.js: Create takes six keys and
 // empty data) and the unit tests decode the hand-built instructions
 // with spl-token's own decoder, so the bytes are still checked against
-// the canonical implementation. Broadcast stays disabled: these
-// functions only produce a signed transaction, never submit one.
+// the canonical implementation. These functions only produce a signed
+// transaction, never submit one — submission is broadcastSigned's job.
 
 type SolSignedTx =
   | {

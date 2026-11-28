@@ -79,6 +79,7 @@ import type {
   FeeEstimate,
   TxInput,
 } from './adapters/types';
+import { BROADCAST_DISABLED_MESSAGE } from './adapters/types';
 
 describe('validateRecipient (Sol p1, assembled hands-on)', () => {
   it('accepts the published ETH vector address', async () => {
@@ -901,15 +902,96 @@ describe('signEvmOffline new EVM chains (Lane 80-APP, 2026-11-24)', () => {
 });
 
 describe('broadcastSigned / markBroadcastUnknown (Sol p5)', () => {
-  it('always returns disabled and never broadcasts', async () => {
-    expect(await broadcastSigned('eth', '0x1234')).toEqual({
-      status: 'disabled',
-      reason: 'Sending funds is switched off until it is separately approved.',
+  // Send-fix Lane D: broadcastSigned submits through the chain's
+  // mainnet adapter. These stubs stand in for real adapters; the
+  // chains used here ('op', 'arb', 'celo') have no adapter registered
+  // anywhere else in this file, so first-registration-wins keeps
+  // these stubs. The eth/btc stubs from the top-level beforeAll keep
+  // their 'disabled' broadcast, so they are not reused here.
+  function broadcastStub(
+    chain: ChainAdapter['chain'],
+    networkId: string,
+    broadcast: ChainAdapter['broadcast'],
+  ): ChainAdapter {
+    return {
+      chain,
+      networkId,
+      getBalance: async () => ({
+        status: 'unavailable',
+        reason: 'stub',
+      }),
+      getHistory: async () => ({
+        status: 'ok',
+        data: [],
+        source: 'stub',
+        fetchedAt: 0,
+      }),
+      estimateFee: async () => ({
+        status: 'unavailable',
+        reason: 'stub',
+      }),
+      getTxInputs: async () => ({
+        status: 'unavailable',
+        reason: 'stub',
+      }),
+      broadcast,
+    };
+  }
+
+  it('submits through the mainnet adapter and returns the hash and explorer link', async () => {
+    registerAdapter(
+      broadcastStub('op', 'eip155:10', async () => ({
+        txHash: '0xabc',
+        explorerUrl: 'https://explorer.optimism.io/tx/0xabc',
+      })),
+    );
+    await expect(broadcastSigned('op', '0x02f801')).resolves.toEqual({
+      status: 'submitted',
+      txHash: '0xabc',
+      explorerUrl: 'https://explorer.optimism.io/tx/0xabc',
     });
-    expect(await broadcastSigned('btc', '0x1234')).toEqual({
-      status: 'disabled',
-      reason: 'Sending funds is switched off until it is separately approved.',
+  });
+
+  it('reports unsupported when the adapter broadcast is still disabled', async () => {
+    registerAdapter(
+      broadcastStub('arb', 'eip155:42161', async (): Promise<never> => {
+        throw new Error(BROADCAST_DISABLED_MESSAGE);
+      }),
+    );
+    await expect(broadcastSigned('arb', '0x02f801')).resolves.toEqual({
+      status: 'unsupported',
+      reason:
+        'Broadcast is not available for Arbitrum One yet — this wallet can sign for it, but cannot send it. The signed transaction below stays valid.',
     });
+  });
+
+  it('refuses a devnet network id without calling broadcast', async () => {
+    const broadcast = vi.fn(async () => ({
+      txHash: '0xabc',
+      explorerUrl: 'https://example.invalid/tx/0xabc',
+    }));
+    registerAdapter(broadcastStub('celo', 'eip155:11155111', broadcast));
+    await expect(broadcastSigned('celo', '0x02f801')).rejects.toThrow(
+      'not a mainnet network',
+    );
+    expect(broadcast).not.toHaveBeenCalled();
+  });
+
+  it('reports no adapter when none is registered', async () => {
+    await expect(broadcastSigned('base', '0x02f801')).rejects.toThrow(
+      'Broadcast unavailable for base.',
+    );
+  });
+
+  it('throws a node rejection through instead of masking it', async () => {
+    registerAdapter(
+      broadcastStub('scroll', 'eip155:534352', async (): Promise<never> => {
+        throw new Error('insufficient funds for gas * price + value');
+      }),
+    );
+    await expect(broadcastSigned('scroll', '0x02f801')).rejects.toThrow(
+      'insufficient funds for gas * price + value',
+    );
   });
 
   it('marks an unknown outcome unresolved without resend permission', () => {
@@ -1287,14 +1369,13 @@ describe('item 36 broadcast guard with real vaults (S6b-2)', () => {
       deleteVault();
       await createVault(mnemonic, password, ['bawa-evm-bip44-v1'], '');
 
-      // Merge 1 (Lane B): repo-study's S6b-2 block expected the old
-      // wording; the merged BROADCAST_DISABLED_MESSAGE is adopt-proper's
-      // ('Sending funds is switched off…'), as everywhere else in the
-      // merged tree (lines 384/388 already expect it).
-      await expect(broadcastSigned('eth', '0x1234')).resolves.toEqual({
-        status: 'disabled',
-        reason: 'Sending funds is switched off until it is separately approved.',
-      });
+      // Send-fix Lane D: a non-test vault passes the guard and reaches
+      // the adapter — the top-level eth stub's broadcast throws plain
+      // 'disabled', and broadcastSigned throws that through (it only
+      // converts the real BROADCAST_DISABLED_MESSAGE to 'unsupported').
+      await expect(broadcastSigned('eth', '0x1234')).rejects.toThrow(
+        'disabled',
+      );
     } finally {
       if (previousStorage === undefined) {
         delete holder.localStorage;
