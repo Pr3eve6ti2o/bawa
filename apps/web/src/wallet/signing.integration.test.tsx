@@ -236,7 +236,13 @@ describe('send approval stages', () => {
       'simulating',
       'signing',
       'signed',
-      'broadcast-disabled',
+      // Send-fix Lane D: the signed send waits for the explicit Send
+      // now tap ('ready-to-send'), then broadcasts ('broadcasting'),
+      // lands ('sent') or fails ('broadcast-failed').
+      'ready-to-send',
+      'broadcasting',
+      'sent',
+      'broadcast-failed',
       // TEMPORARY devnet mode only: the stage the send flow enters
       // after signing when devnet is on (broadcast to the test
       // network). Mainnet never reaches it.
@@ -274,8 +280,23 @@ describe('SendReview approval stages', () => {
       signDisabled: true,
     },
     {
-      stage: 'broadcast-disabled',
-      heading: 'Signed, not broadcast',
+      stage: 'ready-to-send',
+      heading: 'Signed — ready to send',
+      signDisabled: true,
+    },
+    {
+      stage: 'broadcasting',
+      heading: 'Sending…',
+      signDisabled: true,
+    },
+    {
+      stage: 'sent',
+      heading: 'Sent',
+      signDisabled: true,
+    },
+    {
+      stage: 'broadcast-failed',
+      heading: 'Send failed — not sent',
       signDisabled: true,
     },
   ];

@@ -30,7 +30,6 @@ import { isRecord } from '../guards';
 import type { ChainId } from '../../engine/boundary';
 import {
   assertNetworkId,
-  createDisabledBroadcast,
   endpointHost,
   httpFetchTransport,
   resolveEndpoints,
@@ -824,9 +823,39 @@ export function createEvmAdapter(
     }
   };
 
-  // Mainnet: always throws. Devnet: the injected devnet broadcast.
+  // Mainnet broadcast (owner order 2026-11-29, send-fix Lane D):
+  // submits the signed raw transaction through the adapter's own
+  // failover clients — runOnHealthyClient checks chain identity per
+  // endpoint before the submit, and the endpoint loop is the failover
+  // (a dead primary falls through to the backup). An injected
+  // override (devnet Sepolia, tests) still wins. Nothing is retried
+  // here beyond that loop: one submit per endpoint. A resubmit of
+  // the identical signed payload cannot double-spend — same nonce,
+  // same hash — so an endpoint that accepted the transaction but lost
+  // the acknowledgement is safe to follow with the next endpoint.
   const broadcast: ChainAdapter['broadcast'] =
-    overrides.broadcast ?? createDisabledBroadcast();
+    overrides.broadcast ??
+    (async (signedTx: unknown): Promise<BroadcastResult> => {
+      if (
+        typeof signedTx !== 'string' ||
+        !/^0x[0-9a-fA-F]+$/.test(signedTx) ||
+        signedTx.length % 2 !== 0
+      ) {
+        throw new Error('Invalid signed transaction: expected 0x hex.');
+      }
+      const { value: txHash } = await runOnHealthyClient((client) =>
+        client.sendRawTransaction({
+          serializedTransaction: signedTx as `0x${string}`,
+        }),
+      );
+      return {
+        txHash,
+        explorerUrl:
+          historyExplorerBase !== undefined
+            ? `${historyExplorerBase}/tx/${txHash}`
+            : null,
+      };
+    });
 
   return {
     chain: config.chain,

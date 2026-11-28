@@ -6,7 +6,6 @@ import {
   parseBlockscoutV2TxList,
   type EvmAdapterConfig,
 } from './evm';
-import { BROADCAST_DISABLED_MESSAGE } from './types';
 
 const ADDRESS = '0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7';
 
@@ -447,10 +446,101 @@ describe('evm adapter — token history', () => {
   });
 });
 
-describe('evm adapter — broadcast', () => {
-  it('always throws the broadcast-disabled message', async () => {
-    const adapter = createEvmAdapter(BSC, { client: mockClient() });
-    await expect(adapter.broadcast({})).rejects.toThrow(BROADCAST_DISABLED_MESSAGE);
+describe('evm adapter — broadcast (send-fix Lane D)', () => {
+  it('submits the signed raw transaction and returns the hash', async () => {
+    const sendRawTransaction = vi.fn(
+      async () =>
+        '0xabcdef0000000000000000000000000000000000000000000000000000000000' as `0x${string}`,
+    );
+    const adapter = createEvmAdapter(BSC, {
+      client: mockClient({ sendRawTransaction }),
+    });
+    const result = await adapter.broadcast('0x02f801');
+    expect(result).toEqual({
+      txHash:
+        '0xabcdef0000000000000000000000000000000000000000000000000000000000',
+      explorerUrl: null,
+    });
+    expect(sendRawTransaction).toHaveBeenCalledWith({
+      serializedTransaction: '0x02f801',
+    });
+  });
+
+  it('builds the explorer link when the chain has an explorer base', async () => {
+    const adapter = createEvmAdapter(
+      { ...BSC, historyExplorerBase: 'https://bscscan.com' },
+      {
+        client: mockClient({
+          sendRawTransaction: vi.fn(async () => '0xabc' as `0x${string}`),
+        }),
+      },
+    );
+    const result = await adapter.broadcast('0x02f801');
+    expect(result).toEqual({
+      txHash: '0xabc',
+      explorerUrl: 'https://bscscan.com/tx/0xabc',
+    });
+  });
+
+  it('rejects a payload that is not 0x hex without touching the network', async () => {
+    const sendRawTransaction = vi.fn(async () => '0xabc' as `0x${string}`);
+    const adapter = createEvmAdapter(BSC, {
+      client: mockClient({ sendRawTransaction }),
+    });
+    await expect(adapter.broadcast('not hex')).rejects.toThrow(
+      'Invalid signed transaction: expected 0x hex.',
+    );
+    await expect(adapter.broadcast({})).rejects.toThrow(
+      'Invalid signed transaction: expected 0x hex.',
+    );
+    expect(sendRawTransaction).not.toHaveBeenCalled();
+  });
+
+  it('fails over to the backup RPC when the primary is down', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.startsWith('https://bsc-primary.invalid')) {
+          throw new Error('Network error: primary RPC unreachable');
+        }
+        const body = JSON.parse(String(init?.body ?? '{}')) as {
+          id?: unknown;
+          method?: string;
+        };
+        const result =
+          body.method === 'eth_chainId'
+            ? '0x38'
+            : body.method === 'eth_sendRawTransaction'
+              ? '0xabc'
+              : '0x0';
+        return {
+          ok: true,
+          status: 200,
+          headers: new Headers({ 'Content-Type': 'application/json' }),
+          json: async () => ({ jsonrpc: '2.0', id: body.id ?? 1, result }),
+          text: async () =>
+            JSON.stringify({ jsonrpc: '2.0', id: body.id ?? 1, result }),
+        };
+      }),
+    );
+    const adapter = createEvmAdapter(BSC, {
+      rpcUrls: ['https://bsc-primary.invalid', 'https://bsc-backup.invalid'],
+    });
+    const result = await adapter.broadcast('0x02f801');
+    expect(result).toEqual({ txHash: '0xabc', explorerUrl: null });
+  });
+
+  it('throws a node rejection through', async () => {
+    const adapter = createEvmAdapter(BSC, {
+      client: mockClient({
+        sendRawTransaction: vi.fn(async () => {
+          throw new Error('insufficient funds for gas * price + value');
+        }),
+      }),
+    });
+    await expect(adapter.broadcast('0x02f801')).rejects.toThrow(
+      'insufficient funds for gas * price + value',
+    );
   });
 });
 

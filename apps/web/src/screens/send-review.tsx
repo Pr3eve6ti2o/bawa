@@ -1,8 +1,9 @@
 // Send review/confirm screen (Phase 4, Sol p3, landed 2026-11-19 in 64.8s).
 // Verbatim: matches the prompt exactly, no corrections needed. Shows the
 // recipient, amount, network fee and total — all real, from the adapter —
-// and the broadcast-disabled reason. The only action is "Sign offline";
-// there is no broadcast button.
+// and the two-step sending note (signing is offline; the send is
+// broadcast only after the user confirms it on the result step).
+// The only action here is "Sign offline"; there is no broadcast button.
 // Phase 2, Lane D: Rabby-style risk rows (catalogue STYLE-03) — the review
 // now states the network and the sending account explicitly, before the
 // recipient, so the three facts a signer must check are all in the list.
@@ -85,11 +86,23 @@ const approvalStageCopy = {
   },
   signed: {
     heading: 'Signed, not broadcast',
-    helper: 'The send has been signed offline. Broadcasting is disabled.',
+    helper: 'The send has been signed offline. Nothing has been sent yet.',
   },
-  'broadcast-disabled': {
-    heading: 'Signed, not broadcast',
-    helper: 'The send is signed offline. Broadcasting remains disabled.',
+  'ready-to-send': {
+    heading: 'Signed — ready to send',
+    helper: 'The send is signed offline. Nothing has been sent — sending needs your confirmation on the next step.',
+  },
+  broadcasting: {
+    heading: 'Sending…',
+    helper: 'Broadcasting the signed transaction to the network.',
+  },
+  sent: {
+    heading: 'Sent',
+    helper: 'The transaction was broadcast to the network.',
+  },
+  'broadcast-failed': {
+    heading: 'Send failed — not sent',
+    helper: 'The broadcast failed. The signed transaction is still here — check the network before retrying.',
   },
   'broadcast-devnet': {
     heading: 'Broadcasting to the test network…',
@@ -334,7 +347,7 @@ export function SendReview({
           </>
         ) : (
           <>
-            <p className="font-semibold">Sending is off until approved. Offline signing only.</p>
+            <p className="font-semibold">Signing is offline. Sending needs your confirmation.</p>
             <p className="break-words text-base">{disabledReason}</p>
           </>
         )}

@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PublicClient } from 'viem';
 import { createEthAdapter } from './eth';
-import { BROADCAST_DISABLED_MESSAGE } from './types';
 
 const ADDRESS = '0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7';
 const OTHER = '0x000000000000000000000000000000000000dEaD';
@@ -219,10 +218,18 @@ describe('eth adapter — fee, nonce, broadcast', () => {
     if (result.status === 'ok') expect(result.data).toEqual({ kind: 'nonce', nonce: 7 });
   });
 
-  it('broadcast stays disabled', async () => {
-    const adapter = createEthAdapter({ client: mockClient() });
-    await expect(adapter.broadcast('0xdead')).rejects.toThrow(
-      BROADCAST_DISABLED_MESSAGE,
-    );
+  it('broadcasts the signed raw transaction (send-fix Lane D)', async () => {
+    const sendRawTransaction = vi.fn(async () => '0xabc' as `0x${string}`);
+    const adapter = createEthAdapter({
+      client: mockClient({ sendRawTransaction }),
+    });
+    const result = await adapter.broadcast('0x02f801');
+    expect(result).toEqual({
+      txHash: '0xabc',
+      explorerUrl: 'https://eth.blockscout.com/tx/0xabc',
+    });
+    expect(sendRawTransaction).toHaveBeenCalledWith({
+      serializedTransaction: '0x02f801',
+    });
   });
 });
