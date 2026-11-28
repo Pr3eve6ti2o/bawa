@@ -739,7 +739,7 @@ Implementation: `apps/web/src/screens/qr-card.tsx`,
   A "Dark Teal" (showcase variant, closest to the Bitget bar — since the
   2026-11-29 QR-colour fix, `docs/DECISIONS.md` §57: ONE flat teal field
   `#011F29` for the whole card, one 1 px `#2A4A52` hairline above the
-  address band, coral copy disc and coral accents, lighter muted text
+  address band, ONE coral accent — the copy disc (dark `#011F29` glyph, 6.06:1), lighter muted text
   `#A7C4C1`; the old five-dark stack — outer `#023139`, band `#0E2127`,
   copy disc `#1B2023`, brand slab `#121818`, muted `#7A9491` — is retired
   in-app and in the PNG, which stay in parity), B "Paper"
@@ -779,14 +779,7 @@ Implementation: `apps/web/src/screens/qr-card.tsx`,
   (`qr-card.tsx:92`, re-exported there) and in every PNG export, not
   only in B. Template C adds
   "Scan or share this QR code to receive crypto."
-- **Template A centre mark:** the logo is redrawn as a white silhouette
-  (pixels brighter than luminance 160 go transparent, then a `source-in`
-  white fill) in both the PNG exporter (`buildWhiteSilhouette`) and the
-  in-app hook (`useDiscLogoImage`). A plain white fill keeps the whole
-  disc; a light glyph degrades to no mark rather than a white circle.
-  Template A deliberately has NO white ring in place of the
-  bottom-right alignment pattern — the ring alone breaks the repo's own
-  jsQR decoder.
+- **Template A centre mark (deep re-fix, 2026-11-29, DECISIONS §61):** a WHITE disc with a DARK `#011F29` mark — in the PNG exporter the logo is redrawn as a dark silhouette (pixels brighter than luminance 160 go transparent, then a `source-in` dark fill, `buildSilhouette` with fill '#011F29') and in-app the white disc carries a dark-teal diamond via `useDiscLogoImage`. The PNG was reconciled to the in-app choice in this lane (Lane C had the opposite: teal `#2A4A52` disc + white silhouette); the brand mark agrees the same way (white tile + dark B in-app and PNG). A plain white fill keeps the whole disc; a light glyph degrades to no mark rather than a white circle. Template A deliberately has NO white ring in place of the bottom-right alignment pattern — the ring alone breaks the repo's own jsQR decoder.
 - **Address splitting — `splitAddressLines`:** a 42-char EVM address
   reads as two 21-char lines, a 44-char address as 22 + 22, a
   66-char Starknet address as 22 + 22 + 22 — never a 1–2 char orphan
@@ -795,19 +788,9 @@ Implementation: `apps/web/src/screens/qr-card.tsx`,
   twins, kept in step: the in-app one in `qr-card.tsx:113` and the
   canvas twin in `payment-links.ts:2439`.
 - **Starknet receive-only warning (2026-11-28, `77e4473`):** Starknet QR cards carry the shared `STARKNET_RECEIVE_ONLY_WARNING` (`payment-links.ts:786`) in every template, after the subtitle and before the QR tile — in-app (`qr-card.tsx:268`, `StarknetWarning`, rendered at `:688` and `:778`) and in the PNG exporter — never paraphrased or shortened. Ethereum negative control: 0 warnings.
-- **In-app/PNG band difference (Lane B, 2026-11-28):** template A's
-  in-app band is stacked — the address gets the full band width on
-  its own row — because CDP measurement proved the single-row band
-  gave the address column only 136 px while a 21-char line needs
-  168 px at 14 px bold, so the tail ran under the copy circle
-  (`qr-card.tsx:704`). Stacking gives the line the whole 236 px
-  band width. The PNG export keeps its measured single-row band
-  (canvas `measureText` proves 17 px fits its 252 px band), and PNG
-  A's footer/link order was aligned to the in-app card in the same
-  lane. Do not "fix" the in-app/PNG band difference by shrinking
-  the address font below design size or widening the card past the
-  locked layout.
-- **Palette:** the ten `--qr-*` tokens (§0.3) are used ONLY by the QR
+- **In-app/PNG band (deep re-fix, 2026-11-29, DECISIONS §61):** template A's band is SINGLE-ROW in-app and in the PNG — label + two address lines left, copy disc centred on the address block. The first fix stacked the in-app band because CDP measurement proved the single-row band gave the address column only 136 px while a 21-char line needs 168 px at 14 px bold, so the tail ran under the copy circle (`qr-card.tsx:704`). The deep re-fix removed the identicon from A, freeing the column, and a DOM Range re-proof measured the 21-char line at 168 px inside the 220 px column @390 (52 px slack) — the single row fits. The PNG export keeps its measured single-row band (canvas `measureText` proves 17 px fits its 252 px band). Do not re-stack the band, shrink the address font below design size, or widen the card past the locked layout.
+- **Template A restructure (deep re-fix, 2026-11-29, DECISIONS §61):** header, title, subtitle, footer and link live on the Receive page, not in the card — the card is QR + amount + hairline + single-row address band + 53 px brand row with a 1 px `#2A4A52` divider. Card 324×428 @390, 346×442 @412, 434×472 @1280 (was 324×921 / 346×921 / 434×899); address and brand row visible at scroll-top at all three widths. QR is `w-[63%] max-w-[218px]` in-app (174 px @390, 188 px @412, 218 px @1280); the PNG exporter stays 218 design px. Exactly ONE coral accent on A (the copy disc, dark `#011F29` glyph 6.06:1); centre disc and brand mark are white with dark marks, in-app and PNG alike. The identicon is gone from A only (kept on B–G).
+- **Palette:** the eight `--qr-*` tokens (§0.3) are used ONLY by the QR
   card and its PNG exporter. E2E: `e2e/qr-card-templates.spec.ts`
   (every template shares a PNG decoding to the payment URI; viewports
   390/820/1440/1919) and `e2e/png-decode.ts`.
