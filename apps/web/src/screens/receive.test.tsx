@@ -2080,6 +2080,77 @@ describe('receive screen — card style picker (QR-cards programme, Lane E; Lane
     }
   });
 
+  it('puts Dark Teal header, title, subtitle, footer and link on the page, not in the card', async () => {
+    // QR-colour deep re-fix, Lane B (D1): Dark Teal is the only
+    // template whose header/title/subtitle/footer/link live on the
+    // Receive page — the card is only the QR tile, the amount, the
+    // hairline, the band and the brand row.
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      await reachDetails(mounted.div);
+      const group = mounted.div.querySelector('[aria-label="Card style"]');
+      const darkTeal = [...group!.querySelectorAll('button')].find(
+        (button) => button.textContent === 'Dark Teal',
+      );
+      expect(darkTeal).not.toBeUndefined();
+      await act(async () => {
+        darkTeal?.click();
+      });
+      const card = mounted.div.querySelector('[data-testid="qr-card"]');
+      expect(card?.getAttribute('data-template')).toBe('a');
+      // In the card: no header, title, subtitle, footer or link.
+      expect(card?.querySelector('[data-testid="qr-card-header"]')).toBeNull();
+      expect(card?.querySelector('[data-testid="qr-card-title"]')).toBeNull();
+      expect(card?.querySelector('[data-testid="qr-card-subtitle"]')).toBeNull();
+      expect(card?.querySelector('[data-testid="qr-card-footer"]')).toBeNull();
+      expect(card?.textContent).not.toContain('Open the Bawa link');
+      // On the page: the header carries the title and the subtitle
+      // with the network name bolded, and the footer carries the
+      // tagline and the link line.
+      const header = mounted.div.querySelector(
+        '[data-testid="qr-card-page-header"]',
+      );
+      expect(header).not.toBeNull();
+      expect(
+        header?.querySelector('[data-testid="qr-card-title"]')?.textContent,
+      ).toBe('Receive ETH');
+      expect(
+        header?.querySelector('[data-testid="qr-card-subtitle"]')?.textContent,
+      ).toBe('Only Ethereum network assets can be received here.');
+      expect(
+        header?.querySelector('[data-testid="qr-card-subtitle"] strong')
+          ?.textContent,
+      ).toBe('Ethereum');
+      expect(header?.querySelector('img[alt="ETH logo"]')).not.toBeNull();
+      const footer = mounted.div.querySelector(
+        '[data-testid="qr-card-page-footer"]',
+      );
+      expect(footer).not.toBeNull();
+      expect(
+        footer?.querySelector('[data-testid="qr-card-footer"]')?.textContent,
+      ).toBe('Share the card, keep the keys.');
+      expect(footer?.textContent).toContain('Open the Bawa link');
+      // Order on the page: header, then card, then footer, then the
+      // amount input.
+      const amount = mounted.div.querySelector('#receive-amount');
+      expect(
+        (header as HTMLElement).compareDocumentPosition(card as Node) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(
+        (card as HTMLElement).compareDocumentPosition(footer as Node) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(
+        (footer as HTMLElement).compareDocumentPosition(amount as Node) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('puts the amount, then Share, then the pickers — in that order', async () => {
     // Lane 4: the amount input sits directly under the card (it is
     // displayed on the card and encoded in its QR), Share is the first

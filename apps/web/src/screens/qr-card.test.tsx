@@ -444,23 +444,67 @@ describe('QrCard templates (QR-cards programme, Lane E)', () => {
     }
   });
 
-  it('renders Dark Teal with the inverted 218 px code and the Bawa link line', async () => {
+  it('renders Dark Teal as the compact card: responsive code, single-row band, no identicon, one coral accent', async () => {
     const mounted = await mountCard({ ...baseProps, template: 'a' });
     try {
       const card = mounted.div.querySelector('[data-testid="qr-card"]');
       expect(card?.getAttribute('data-template')).toBe('a');
+      // The code keeps its 218 intrinsic size (the PNG export
+      // serialises it unchanged) but displays at 63% of the card,
+      // capped at 218 — the svg scales by CSS, not by its size prop.
       const qrSvg = card?.querySelector('#qr-card-qr svg');
       expect(qrSvg?.getAttribute('width')).toBe('218');
-      expect(card?.querySelector('[data-testid="qr-card-title"]')?.textContent).toBe(
-        'Receive ETH',
+      expect(qrSvg?.getAttribute('class')).toContain('h-auto w-full');
+      expect(card?.querySelector('#qr-card-qr')?.className).toContain('w-[63%]');
+      expect(card?.querySelector('#qr-card-qr')?.className).toContain(
+        'max-w-[218px]',
       );
-      expect(card?.textContent).toContain('Open the Bawa link');
+      // QR-colour deep re-fix, Lane B (D1): the header, title,
+      // subtitle, footer tagline and link live on the Receive page
+      // now, not in the card — the card is only the QR tile, the
+      // amount, the hairline, the band and the brand row.
+      expect(card?.querySelector('[data-testid="qr-card-header"]')).toBeNull();
+      expect(card?.querySelector('[data-testid="qr-card-title"]')).toBeNull();
+      expect(card?.querySelector('[data-testid="qr-card-subtitle"]')).toBeNull();
+      expect(card?.querySelector('[data-testid="qr-card-footer"]')).toBeNull();
+      expect(card?.textContent).not.toContain('Open the Bawa link');
+      // The amount, the full address and the brand row stay in the card.
+      expect(card?.textContent).toContain('0.5 ETH');
+      expect(card?.textContent).toContain(
+        '0x27Ef5cDBe01777D62438AfFeb695e33fC2335979',
+      );
       expect(card?.textContent).toContain('Bawa Wallet');
-      // Lane B: A carries the footer tagline too now, above the link
-      // line — the link line no longer takes its place.
-      expect(card?.querySelector('[data-testid="qr-card-footer"]')?.textContent).toBe(
-        'Share the card, keep the keys.',
+      // D2: the hairline spans the full card width (it bleeds past
+      // the card padding), and the band is one row — the copy button
+      // shares its parent with the address lines.
+      const hairline = [...(card?.querySelectorAll('div') ?? [])].find((div) =>
+        div.className.includes('w-[calc(100%+3rem)]'),
       );
+      expect(hairline).not.toBeUndefined();
+      expect(hairline?.className).toContain('border-qr-hairline-teal');
+      const copy = card?.querySelector('[aria-label="Copy receiving address"]');
+      expect(copy).not.toBeNull();
+      expect(
+        copy?.parentElement?.querySelector('[data-testid="qr-card-address"]'),
+      ).not.toBeNull();
+      // D3: no identicon on A (the PNG draws none); D4: exactly one
+      // coral element — the copy disc, with a dark-teal glyph on it.
+      expect(
+        card?.querySelectorAll('svg[data-testid="address-identicon"]'),
+      ).toHaveLength(0);
+      expect(card?.querySelectorAll('.bg-coral')).toHaveLength(1);
+      expect(copy?.className).toContain('bg-coral');
+      expect(copy?.className).toContain('text-qr-teal-deep');
+      // D5: the brand row is anchored by a hairline divider, with a
+      // white mark (not coral) and a tighter row.
+      const brand = [...(card?.querySelectorAll('div') ?? [])].find(
+        (div) =>
+          div.className.includes('border-t') &&
+          div.textContent?.includes('Bawa Wallet'),
+      );
+      expect(brand).not.toBeUndefined();
+      expect(brand?.className).toContain('border-qr-hairline-teal');
+      expect(brand?.querySelector('.bg-white')).not.toBeNull();
     } finally {
       await mounted.cleanup();
     }
@@ -564,8 +608,11 @@ describe('QrCard templates (QR-cards programme, Lane E)', () => {
     }
   });
 
-  it('bolds the network name in the subtitle in every template', async () => {
-    for (const template of ['a', 'b', 'c', 'd', 'e', 'f', 'g'] as const) {
+  it('bolds the network name in the subtitle in every template that carries it in-card', async () => {
+    // QR-colour deep re-fix, Lane B (D1): Dark Teal's subtitle lives
+    // on the Receive page, not in the card — the page header is
+    // asserted in receive.test.tsx instead.
+    for (const template of ['b', 'c', 'd', 'e', 'f', 'g'] as const) {
       const mounted = await mountCard({ ...baseProps, template });
       try {
         const subtitle = mounted.div.querySelector(
@@ -581,12 +628,12 @@ describe('QrCard templates (QR-cards programme, Lane E)', () => {
     }
   });
 
-  it('pairs the receiving address with its identicon in every template', async () => {
+  it('pairs the receiving address with its identicon in every template but Dark Teal', async () => {
     // Lane P2-C (M6): the address line carries the deterministic
     // identicon, so the receiver checks the picture, not just the
     // hex. The address text itself is untouched — same string, same
     // testid — and the identicon is the only new svg besides the QR.
-    for (const template of ['a', 'b', 'c', 'd', 'e', 'f', 'g'] as const) {
+    for (const template of ['b', 'c', 'd', 'e', 'f', 'g'] as const) {
       const mounted = await mountCard({ ...baseProps, template });
       try {
         const card = mounted.div.querySelector('[data-testid="qr-card"]');
@@ -601,6 +648,22 @@ describe('QrCard templates (QR-cards programme, Lane E)', () => {
       } finally {
         await mounted.cleanup();
       }
+    }
+    // D3 (QR-colour deep re-fix, Lane B): Dark Teal carries no
+    // identicon — the PNG draws none, and the rainbow square was the
+    // only uncontrolled colour on the flat field. The address text
+    // itself is untouched.
+    const darkTeal = await mountCard({ ...baseProps, template: 'a' });
+    try {
+      const card = darkTeal.div.querySelector('[data-testid="qr-card"]');
+      expect(card?.querySelector('[data-testid="qr-card-address"]')?.textContent).toBe(
+        baseProps.address,
+      );
+      expect(
+        card?.querySelectorAll('svg[data-testid="address-identicon"]'),
+      ).toHaveLength(0);
+    } finally {
+      await darkTeal.cleanup();
     }
   });
 });
@@ -638,11 +701,18 @@ describe('QrCard Starknet warning (receive-only Argent account)', () => {
             '[data-testid="qr-card-subtitle"], [data-testid="qr-card-starknet-warning"], [data-testid="qr-card-tile"]',
           ) ?? []),
         ].map((el) => el.getAttribute('data-testid'));
-        expect(ordered).toEqual([
-          'qr-card-subtitle',
-          'qr-card-starknet-warning',
-          'qr-card-tile',
-        ]);
+        // QR-colour deep re-fix, Lane B (D1): Dark Teal's subtitle
+        // lives on the Receive page, so in the card the warning is
+        // first, directly before the tile it warns about.
+        expect(ordered).toEqual(
+          template === 'a'
+            ? ['qr-card-starknet-warning', 'qr-card-tile']
+            : [
+                'qr-card-subtitle',
+                'qr-card-starknet-warning',
+                'qr-card-tile',
+              ],
+        );
       } finally {
         await mounted.cleanup();
       }
