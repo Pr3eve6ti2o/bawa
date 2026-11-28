@@ -108,6 +108,21 @@ function cameraErrorMessage(error: unknown): string {
  * tried first; when the device cannot satisfy that constraint the
  * scanner retries once with any camera (Lane 7: a single attempt was
  * a silent dead end on devices with no rear camera).
+ *
+ * Send-fix Lane A (2026-11-29): the viewfinder is a framed scan
+ * window, not a full-width slab. The camera feed sits in a capped
+ * square (280 px max, centred) with a dimmed surround, white corner
+ * brackets and the guidance line inside the frame — the framing the
+ * wallet repos use (BlueWallet CameraScreen: camera + controls, no
+ * bare feed; our Android QrCodeScanner: a centred 240 dp rounded
+ * framing box + "Point the camera at a QR code" under it). When the
+ * camera is unavailable there is no video element at all — a paper
+ * "Camera unavailable" panel with the failure note and the image
+ * upload as the primary action (BlueWallet: denied → no camera view,
+ * permission note + image/file import + Cancel; Android: denied →
+ * centred message panel, no preview). Before this fix the video was
+ * a full-width 16:9 box that rendered as a huge black rectangle
+ * whenever no feed was showing, and it dominated the screen.
  */
 export function QrScanner({ onScan, onCancel }: QrScannerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -224,41 +239,109 @@ export function QrScanner({ onScan, onCancel }: QrScannerProps) {
     }
   }
 
+  const uploadControl = (
+    <label>
+      Upload a QR image
+      <input
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(event) => void handleUpload(event.target.files?.[0])}
+      />
+    </label>
+  );
+
+  if (cameraMessage !== null) {
+    // Camera unavailable — no <video> at all, so there is no black
+    // void: a paper panel naming the problem, with the image upload
+    // as the primary action and Cancel beside it.
+    return (
+      <div className="space-y-4">
+        <div
+          data-testid="qr-scanner-unavailable"
+          className="space-y-4 rounded-flat-lg border border-ink bg-paper p-4"
+        >
+          <p className="text-base font-semibold text-ink">
+            Camera unavailable
+          </p>
+          <p role="status" className="text-base text-ink">
+            {cameraMessage}
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <Button type="button" variant="primary" asChild>
+              {uploadControl}
+            </Button>
+            <Button type="button" variant="secondary" onClick={onCancel}>
+              Cancel
+            </Button>
+          </div>
+          {uploadMessage && (
+            <p role="alert" className="text-base text-error">
+              {uploadMessage}
+            </p>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
-      {/* Redesign Lane 3 (Send): the preview is 16:9 and cropped, not
-          full-width at the camera's own aspect — unconstrained it ran
-          to ~500 px tall on a phone and pushed the status line and the
-          Cancel / Upload buttons below the fold. */}
-      <video
-        ref={videoRef}
-        playsInline
-        muted
-        className="aspect-video w-full rounded-flat-sm bg-ink object-cover"
-        aria-label="Camera preview"
-      />
-      <canvas ref={canvasRef} className="hidden" aria-hidden="true" />
-      <p role="status">
-        {scanned
-          ? 'Code scanned.'
-          : (cameraMessage ?? 'Point the camera at a QR code…')}
+      {/* Send-fix Lane A: the viewfinder is a capped square scan
+          window (280 px max, centred), not a full-width 16:9 slab —
+          the old shape rendered as a huge black rectangle whenever
+          no feed was showing, and dominated the screen even with a
+          feed. The feed fills the square (object-cover); decoding
+          still reads the full camera frame, so the smaller display
+          size costs nothing. The dimmed surround + white corner
+          brackets mark where to hold the code, and the guidance line
+          sits under the frame. */}
+      <div
+        data-testid="qr-scan-frame"
+        className="relative mx-auto aspect-square w-full max-w-[280px] overflow-hidden rounded-flat-lg bg-ink"
+      >
+        <video
+          ref={videoRef}
+          playsInline
+          muted
+          className="absolute inset-0 h-full w-full object-cover"
+          aria-label="Camera preview"
+        />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+          <div className="absolute inset-x-0 top-0 h-[12%] bg-ink/60" />
+          <div className="absolute inset-x-0 bottom-0 h-[12%] bg-ink/60" />
+          <div className="absolute bottom-[12%] left-0 top-[12%] w-[12%] bg-ink/60" />
+          <div className="absolute bottom-[12%] right-0 top-[12%] w-[12%] bg-ink/60" />
+          <span
+            data-testid="scan-corner"
+            className="absolute left-[12%] top-[12%] h-7 w-7 border-l-4 border-t-4 border-white"
+          />
+          <span
+            data-testid="scan-corner"
+            className="absolute right-[12%] top-[12%] h-7 w-7 border-r-4 border-t-4 border-white"
+          />
+          <span
+            data-testid="scan-corner"
+            className="absolute bottom-[12%] left-[12%] h-7 w-7 border-b-4 border-l-4 border-white"
+          />
+          <span
+            data-testid="scan-corner"
+            className="absolute bottom-[12%] right-[12%] h-7 w-7 border-b-4 border-r-4 border-white"
+          />
+        </div>
+      </div>
+      {/* Guidance sits under the frame, not inside it — the in-frame
+          pill overlapped the bottom corner brackets. */}
+      <p role="status" className="text-center text-base text-ink">
+        {scanned ? 'Code scanned.' : 'Point the camera at a QR code…'}
       </p>
+      <canvas ref={canvasRef} className="hidden" aria-hidden="true" />
       <div className="flex flex-wrap gap-3">
         <Button type="button" variant="secondary" onClick={onCancel}>
           Cancel
         </Button>
         <Button type="button" variant="secondary" asChild>
-          <label>
-            Upload a QR image
-            <input
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(event) =>
-                void handleUpload(event.target.files?.[0])
-              }
-            />
-          </label>
+          {uploadControl}
         </Button>
       </div>
       {uploadMessage && (
