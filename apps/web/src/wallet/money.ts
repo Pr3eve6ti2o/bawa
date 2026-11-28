@@ -100,6 +100,16 @@ export function formatFeePreview(
   decimals: number,
   symbol: string,
   displayDecimals = 6,
+  // Adaptive precision (send-fix merge, 2026-11-29): opt-in ONLY.
+  // The default path keeps the exact displayDecimals contract (the
+  // seeded BigInt oracle in money.test.ts verifies it). When true, a
+  // non-zero fee never displays as "0": OP Mainnet fees are ~2.5e10
+  // wei = 0.0000000255 ETH, which rounds to "0" at the default 6
+  // decimals, so the display widens until the first significant
+  // digit shows (capped at 12 decimals). Mirrors the adaptive
+  // formatGwei in wallet/fee-tiers.ts. Only the Send amount-screen
+  // fee preview opts in.
+  adaptivePrecision = false,
 ): string {
   assertIntegerString(valueBaseUnits, 'valueBaseUnits');
   assertDecimalPlaces(decimals, 'decimals');
@@ -110,24 +120,27 @@ export function formatFeePreview(
   }
 
   // Power-of-ten division preserves the input's significant digits.
-  // Adaptive precision (send-fix merge, 2026-11-29): a non-zero fee
-  // must never display as "0". OP Mainnet fees are ~2.5e10 wei =
-  // 0.0000000255 ETH, which rounds to "0" at the default 6 decimals.
-  // Widen the display until the first significant digit shows
-  // (capped at 12 decimals), so a real fee is never a fake zero.
-  // Mirrors the adaptive formatGwei in wallet/fee-tiers.ts.
-  let precision = displayDecimals;
-  let amount = '';
-  while (true) {
+  const formatAt = (precision: number): string => {
     const fixed = toFixedHalfUp(
       multiplyByPowerOfTen(parseDecimalString(valueBaseUnits), -decimals),
       precision,
     );
-    amount = fixed.includes('.')
+    return fixed.includes('.')
       ? fixed.replace(/0+$/, '').replace(/\.$/, '')
       : fixed;
-    if (amount !== '0' || valueBaseUnits === '0' || precision >= 12) break;
+  };
+
+  if (!adaptivePrecision) return `${formatAt(displayDecimals)} ${symbol}`;
+
+  let precision = displayDecimals;
+  let amount = formatAt(precision);
+  while (
+    amount === '0' &&
+    valueBaseUnits !== '0' &&
+    precision < 12
+  ) {
     precision += 2;
+    amount = formatAt(precision);
   }
 
   return `${amount} ${symbol}`;

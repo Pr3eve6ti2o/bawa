@@ -2733,8 +2733,8 @@ export function SendScreen() {
             {feeDisplay?.kind === 'amount' && feeEstimate?.ok && (
               <p className="text-sm text-muted-foreground">
                 Estimated fee:{' '}
-                {/* Estimated fee is a preview: formatFeePreview widens precision so a non-zero fee never displays as "0" (send-fix merge); the review screen keeps the exact fee. */}
-                {formatFeePreview(feeEstimate.feeBaseUnits, CHAIN_DECIMALS[chain], config.symbol)}
+                {/* Estimated fee is a preview: formatFeePreview opts into adaptive precision here, so a non-zero fee never displays as "0" (send-fix merge); the review screen keeps the exact fee. */}
+                {formatFeePreview(feeEstimate.feeBaseUnits, CHAIN_DECIMALS[chain], config.symbol, 6, true)}
                 {feeFiatText !== null && ` (${feeFiatText})`}
                 {' — it may change before signing.'}
               </p>
