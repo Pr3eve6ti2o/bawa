@@ -2672,3 +2672,87 @@ Sources: Phantom help centre ("Manage watch-only addresses in Phantom", "Add ano
 **Open follow-up (not in this task's scope):** `usable-lane-h-mining` (tip `0d34505`) still contains `1cf3b3c` as an ancestor, so the WalletConnect code still exists in the repo on that branch — the fork/revert hazard persists in miniature on lane H until that branch is reviewed/deleted by its own lane.
 
 **Gates on the merge tip (coordinator, first-hand on loud-stone):** tsc 0, eslint clean, build exit 0, vitest 3,479 passed + 5 skipped (130 files), bundle 4,536,948 / 6,000,000, build `index-G8M1DjxZ.js`. Nothing pushed — parent verifies and pushes + republishes.
+
+## §56 — Send-flow fix programme: research + docs (Lane E, 2026-11-29)
+
+Owner order 2026-11-29 ~01:54 IST: fix programme for the Send flow — scanner, send
+flow, gas, broadcast, Receive/QR-card, Wallet-switcher — coordinator, hands-on,
+0 Sol calls. Base `panel-rebuild/token-gaps` at `c631f65`. Lane E is the research +
+docs lane (branch `fix-send-research-docs`, worktree `bawa-sendfix-research`).
+Lanes A–D own the code; their branches `fix-send-amount-fee` and
+`fix-send-broadcast` existed at doc time but carried no commits yet (both still at
+`c631f65`, verified 2026-11-29) — no lane tip was available to read, so the docs
+below record the pre-fix state from the code at `c631f65` and the research, and the
+NEW behaviour is an open follow-up to be recorded here when the lane tips land.
+
+**1. Repo research — RECOMMENDED: BlueWallet (`BlueWallet/BlueWallet`, MIT).**
+Full record: `docs/SENDFIX-REPO-RESEARCH.md`. The owner asked for "more perfect repo
+which could help you" for the Send flow, fee estimation and camera-scan UI. BlueWallet
+is the first source surveyed anywhere in this programme that actually *is* a
+self-custodial wallet app with all three areas — stepped Send flow (`screen/send/
+SendDetails.tsx` → `Confirm.tsx` → `Broadcast.tsx`), Slow / Medium / Fastest fee
+tiers from live network data (mempool fee histogram + Bitcoin Core `estimatefee` at
+1 / 18 / 144 blocks, 15 s timeout, sanity check, static `(2, 1.5, 1)` fallback,
+distinct-tier bumping; `models/networkTransactionFees.ts`,
+`blue_modules/BlueElectrum.ts:1371`), and a full-screen camera scanner
+(`screen/send/ScanQRCode.tsx`, `components/CameraScreen.tsx`: 100 ms scan throttle
+— the library default 2,000 ms drops animated-QR frames — torch, pinch zoom to 10×,
+denied-permission screen with settings + file + image + cancel, SHA-256 duplicate-scan
+cache, animated-QR progress). Tip read `f6c5721` (2026-11-28). Licence MIT verified
+first-hand from the clone's `LICENSE` file. Why better than the surveyed repos: the
+498-repo wallet-org survey (Bitget, OKX, WalletConnect, Coinbase, Privy) found no
+wallet app at all — the Bitget/OKX apps are closed source and everything usable was
+an SDK/API needing keys, accounts or a backend; BlueWallet needs none, is readable at
+Bawa's scale, and its patterns re-implement with zero new bundle cost (Bawa already
+bundles jsQR lazily and already uses `getUserMedia`). Honest limit: BlueWallet is
+Bitcoin-only — it contributes nothing to EIP-1559 estimation; Bawa's EVM tiers stay
+on viem's `estimateFeesPerGas`. Supporting reference: Electrum (`spesmilo/electrum`,
+MIT, tip `5cda0bf`) — fee methodology upstream (`electrum/fee_policy.py`:
+`FEE_ETA_TARGETS`, `FeePolicy`, static fallback, fee-vs-amount warning). Nothing was
+copied verbatim and no dependency was added; adoption is a follow-up owner decision.
+**Rejected:** MetaMask extension — proprietary ConsenSys non-commercial licence
+(GitHub API `NOASSERTION`; `LICENSE` head read first-hand: "All rights reserved",
+non-commercial use only), so no pattern may be copied; Rainbow — GPL-3.0 (copyleft);
+Cake Wallet — MIT but Dart/Flutter (stack mismatch); Taho — not locatable via the
+GitHub API under either name. The MetaMask clone
+(`/home/boxd/workspace/sendfix-research/metamask-extension/`) was made for licence
+inspection only and is quarantined — do not copy from it, do not add it as a
+dependency. (One read-only `git rev-parse` was run against that clone after an
+execution-risk notice on its content; no further command will be run against it.)
+The skills library (4,079 `SKILL.md` files) holds no wallet Send/gas/QR-scan skill.
+
+**2. Docs written (this lane).** `docs/SEND-FLOW.md` — the pre-fix Send-flow
+reference at `c631f65` at AI-usable depth: the six labelled steps (chain → token →
+details → review → result); the sender is always the vault's first address for the
+chain, with no switcher on Send (switchers live on dashboard/activity) and
+watch-only never a send source; scan handling (`handleScan`: payment URIs / Bawa
+links prefill the whole payment, bare address validates incl. ENS and advances to
+details) and the scanner (jsQR lazy, ~10 fps, rear camera + one retry, upload
+fallback, named failure messages, bare 16:9 preview with no overlay/torch/zoom);
+the gas-price source per chain (EVM flat: viem `getGasPrice` × 21,000 via
+`runOnHealthyClient` failover; EVM tiers: `estimateFeesPerGas` with a gas-price
+fallback and priority `'0'` on legacy chains; tier multipliers Slow ×1 / Standard
+×1.5 / Fast ×2; BTC: mempool.space `/v1/fees/recommended` fastestFee, fallback
+`/fee-estimates` target 1, floor 1 sat/vB, planned from the live UTXO set; TRON:
+`getEnergyFee` SUN per energy, 65,000-energy upper bound for tokens; SOL: 5,000
+lamports per signature, no priority fee; TON: fee unknown at preview, charged at
+broadcast, never invented); preview + simulation gating; offline intent-bound
+signing (`SIGNING_CHAINS`: 16 EVM chains + BTC/TRX/TON/SOL); broadcast disabled on
+mainnet (`broadcastSigned` always `{ status: 'disabled' }`, devnet-only
+`broadcastSignedDevnet` under exception E1 expiring 2027-02-20, `markBroadcastUnknown`
+never-resend rule). No environment variables in the fee path. The file also lists
+six baseline observations at `c631f65` (no Send switcher; no scanner overlay/torch/
+zoom; tier fee shown is the maximum; tiers fetched once per details-step entry; BTC
+has one rate, not three; TON fee unknown until broadcast) — the baseline, not the
+fix list. Guide §22 points at both new docs. `README.md` gains a history bullet.
+`apps/web/README.md:60` corrected: signing covers the EVM chains (ETH, BSC and the
+others), BTC, TRX and TON via Trust Wallet Core — and SOL/SPL via `@solana/web3.js`,
+which the old "BTC, ETH, TRX and TON" wording omitted.
+
+**3. Open follow-ups (not done by this lane).** (a) When Lanes A–D land, record each
+fix's OLD → NEW in `docs/SEND-FLOW.md` (dated addition — the pre-fix text stays as
+the dated record) and in a §57 entry here, verified against the lane tips. (b) The
+`fix-send-amount-fee` / `fix-send-broadcast` branches had no commits at doc time;
+confirm they land and are merged before treating any NEW behaviour as done. (c) Any
+adoption of BlueWallet/Electrum patterns needs the owner's go-ahead first (licence
+permits copying with attribution; no code was taken yet).
