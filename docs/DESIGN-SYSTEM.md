@@ -470,8 +470,10 @@ the current placement is already right — restyle it, don't move it.
   is explicit (one 24-word phrase, one account, each chain's address
   derived from it; EVM chains share one address — the honest copy,
   already agreed). Mnemonic display: words in a numbered grid, copy +
-  "I wrote it down" confirmation before proceeding; backup screen is
-  a focused flow.
+  "I wrote it down" confirmation before proceeding; Backup is a
+  settings screen, not a focused flow — it keeps the sidebar and the
+  bottom nav (polish F3, S4 I-06). The Lock screen is the focused
+  gate: it hides both, and its header account name is plain text.
 - Import: accepts 12/15/18/21/24-word mnemonics (BIP-39; the 15-word
   gate bug is fixed — keep all five counts). Paste field + word-count
   feedback live, error inline at the field.

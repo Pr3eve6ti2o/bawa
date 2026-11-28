@@ -77,9 +77,12 @@ export function AutoLockSetting() {
 
         {hasVault && !vaultHasPassword && (
           <p className="text-base text-ink">
-            No password is set, so there is nothing to lock — anyone with
-            this device can open the wallet. Set a password below to lock
-            it.
+            {/* F3 (polish, I-01): the risk sentence ("anyone with this
+                device can open the wallet") lives once, in the
+                Set-a-password form below — this row only says why the
+                switch is inert. */}
+            No password is set, so there is nothing to lock. Set a
+            password below to lock it.
           </p>
         )}
 

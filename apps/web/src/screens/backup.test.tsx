@@ -276,6 +276,10 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
       expect(text).toContain(
         "Reminders, not proof — the app can't verify them.",
       );
+      // F3 (polish, I-09): the en-dash markers are gone — they read as
+      // unchecked boxes on a list the app cannot verify.
+      const guidance = div.querySelector('[aria-label="Backup guidance"]');
+      expect(guidance?.textContent).not.toContain('–');
       // The long bulleted list said the same four facts as the compact
       // list; it is deleted, not shortened.
       expect(text).not.toContain(
@@ -351,6 +355,76 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
       expect(text).toContain('bawa-doge-bip44-v1');
       const profiles = div.querySelector('[aria-labelledby="backup-profiles"]');
       expect(profiles?.querySelectorAll('li').length).toBe(27);
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('names every recovery profile in plain words, not bare internal IDs', async () => {
+    // F3 (polish, I-07): 20 of 27 rows used to show only an internal
+    // ID ("bawa-cosmos-bip44-v1") while the screen tells the user to
+    // "back up the profile names". Every row now leads with a human
+    // name; the ID stays as small secondary text.
+    await createVault(TEST_MNEMONIC, TEST_PASSWORD, ALL_PROFILES);
+    const { div, cleanup } = await mountApp('/mnemonic-backup');
+    try {
+      const text = div.textContent ?? '';
+      for (const name of [
+        'Bitcoin',
+        'Ethereum',
+        'TRON',
+        'TON',
+        'Solana',
+        'Litecoin',
+        'Dogecoin',
+        'Cosmos Hub',
+        'Osmosis',
+        'XRP Ledger',
+        'Stellar',
+        'Polkadot',
+        'NEAR Protocol',
+        'Aptos',
+        'Tezos',
+        'Algorand',
+        'Hedera',
+        'Injective',
+        'Celestia',
+        'dYdX',
+        'Sei (Cosmos)',
+        'Axelar',
+        'Noble',
+        'Juno',
+        'Cardano',
+        'Kaspa',
+        'Starknet',
+      ]) {
+        expect(text).toContain(name);
+      }
+      // The IDs are still in the DOM as secondary text (restore logs
+      // show them), but no row is a bare ID any more: each list item
+      // carries a human name first.
+      const profiles = div.querySelector('[aria-labelledby="backup-profiles"]');
+      const items = [...(profiles?.querySelectorAll('li') ?? [])];
+      expect(items).toHaveLength(27);
+      for (const item of items) {
+        const name = item.querySelector('span > span')?.textContent ?? '';
+        expect(name).not.toMatch(/^bawa-/);
+      }
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('states the stored-profiles note once, above the list', async () => {
+    // F3 (polish, I-08): "Stored with this vault." used to repeat on
+    // all 27 rows. One line above the list says it; rows only carry a
+    // note when they are NOT stored.
+    await createVault(TEST_MNEMONIC, TEST_PASSWORD, ALL_PROFILES);
+    const { div, cleanup } = await mountApp('/mnemonic-backup');
+    try {
+      const text = div.textContent ?? '';
+      expect(text).toContain('All 27 profiles are stored with this vault.');
+      expect((text.match(/Stored with this vault\./g) ?? []).length).toBe(0);
     } finally {
       await cleanup();
     }
@@ -520,6 +594,30 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
         '#backup-shares-tab',
       ) as HTMLButtonElement;
       expect(sharesTab?.getAttribute('aria-selected')).toBe('true');
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('shares tab: the password-change warning is its own callout, and the check placeholder is short', async () => {
+    // F3 (polish, I-12/I-13): the check placeholder used to break the
+    // example token across lines at mobile ("bawa-shar / e-v1:"), and
+    // the sentence voiding every share sat as a footnote. The
+    // placeholder is short now, and the password-change consequence is
+    // a callout of its own.
+    await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_VAULT_PROFILE_IDS);
+    const { div, cleanup } = await mountApp('/mnemonic-backup?tab=shares');
+    try {
+      const firstBox = div.querySelector(
+        '#check-share-0',
+      ) as HTMLTextAreaElement | null;
+      expect(firstBox?.getAttribute('placeholder')).toBe('Paste a share here');
+      const note = div.querySelector('[role="note"]');
+      expect(note).not.toBeNull();
+      expect(note?.textContent).toContain(
+        'A password change cancels all sets',
+      );
+      expect(div.textContent).toContain("New sets don't cancel old ones.");
     } finally {
       await cleanup();
     }

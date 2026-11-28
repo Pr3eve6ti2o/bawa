@@ -286,22 +286,37 @@ function AppLayout() {
     }
   }, [vaultState, pathname, navigate]);
   // Focused flows hide the navigation chrome (Safe PageLayout pattern):
-  // the create-wallet flow, the send flow, and the backup
-  // flow (Lane 5, redesign: the backup screen is a focused flow —
-  // DESIGN-SYSTEM §6 — the phrase is revealed there, and the bottom
-  // nav is one accidental tap away from leaving mid-reveal). Send
-  // review is a state inside /send rather than its own route, so the
-  // whole /send flow hides the nav; the review step sits inside it.
-  // The desktop header stays: it carries the account context and the
-  // Mainnet pill, not navigation.
+  // the create-wallet flow, the send flow, and the lock screen. Backup
+  // is NOT one (F3, polish S4 I-06): it is a settings screen, and
+  // hiding the chrome there stranded the user with only a "Back to
+  // wallet" link at the bottom of a long page. Leaving mid-reveal is
+  // safe — the words live in panel state and are dropped on unmount.
+  // /lock IS one (F3, polish S4 I-30): a lock screen with live
+  // sidebar/bottom nav lets the user walk straight back into the
+  // wallet, so the gate is decorative. Send review is a state inside
+  // /send rather than its own route, so the whole /send flow hides
+  // the nav; the review step sits inside it. The desktop header
+  // stays: it carries the account context and the Mainnet pill, not
+  // navigation — except on /lock, where the account link is also
+  // de-linked below (it would be the same bypass through the header).
   const isFocusedFlow =
     pathname === '/create-wallet' ||
     pathname === '/send' ||
-    pathname === '/mnemonic-backup';
+    pathname === '/lock';
   // The outlet wrapper class for this route (see outletWrapperClass):
   // null when the screen renders directly in <main>, otherwise the
   // 480px phone cap that widens at desktop: for the task screens.
   const wrapperClass = outletWrapperClass(pathname);
+  // F3 (polish, I-30): on /lock the account name is plain text, not a
+  // link to /wallets — the header link is the same bypass as the nav
+  // chrome, through the header instead of the sidebar.
+  const isLockRoute = pathname === '/lock';
+  const accountLabel =
+    vaultState === 'no-vault'
+      ? hasWatchAddresses
+        ? 'Watch-only'
+        : 'No wallet'
+      : displayAccountName(vaultAccount.account, vaultAccountNames ?? {});
 
   return (
     <div className="min-h-dvh bg-paper sm:py-6 desktop:py-0">
@@ -357,14 +372,20 @@ function AppLayout() {
 
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="hidden h-[72px] shrink-0 items-center justify-between border-b border-ink px-6 desktop:flex xl:px-8">
-            <Link
-              to="/wallets"
-              onMouseEnter={() => preloadRoute('/wallets')}
-              onFocus={() => preloadRoute('/wallets')}
-              className="truncate text-sm font-semibold text-ink hover:underline hover:underline-offset-4"
-            >
-              {vaultState === 'no-vault' ? (hasWatchAddresses ? 'Watch-only' : 'No wallet') : displayAccountName(vaultAccount.account, vaultAccountNames ?? {})} &#8250;
-            </Link>
+            {isLockRoute ? (
+              <span className="truncate text-sm font-semibold text-ink">
+                {accountLabel}
+              </span>
+            ) : (
+              <Link
+                to="/wallets"
+                onMouseEnter={() => preloadRoute('/wallets')}
+                onFocus={() => preloadRoute('/wallets')}
+                className="truncate text-sm font-semibold text-ink hover:underline hover:underline-offset-4"
+              >
+                {accountLabel} &#8250;
+              </Link>
+            )}
             <NetworkModePill />
           </header>
 
@@ -382,14 +403,20 @@ function AppLayout() {
                 <p className="truncate text-base font-bold leading-tight text-ink">
                   Bawa Web Wallet
                 </p>
-                <Link
-                  to="/wallets"
-                  onMouseEnter={() => preloadRoute('/wallets')}
-                  onFocus={() => preloadRoute('/wallets')}
-                  className="block truncate text-xs leading-4 text-ink hover:underline hover:underline-offset-4"
-                >
-                  {vaultState === 'no-vault' ? (hasWatchAddresses ? 'Watch-only' : 'No wallet') : displayAccountName(vaultAccount.account, vaultAccountNames ?? {})} &#8250;
-                </Link>
+                {isLockRoute ? (
+                  <span className="block truncate text-xs leading-4 text-ink">
+                    {accountLabel}
+                  </span>
+                ) : (
+                  <Link
+                    to="/wallets"
+                    onMouseEnter={() => preloadRoute('/wallets')}
+                    onFocus={() => preloadRoute('/wallets')}
+                    className="block truncate text-xs leading-4 text-ink hover:underline hover:underline-offset-4"
+                  >
+                    {accountLabel} &#8250;
+                  </Link>
+                )}
               </div>
             </div>
             <NetworkModePill />
@@ -401,7 +428,7 @@ function AppLayout() {
               /track — scrolled under the nav and was half-untappable.
               pb-24 leaves ~30px clear at max scroll. Desktop is
               unchanged: the nav is desktop:hidden and desktop:py-6 still applies.
-              Focused flows (/send, /create-wallet) hide the bottom nav,
+              Focused flows (/send, /create-wallet, /lock) hide the bottom nav,
               so they take pb-0 instead: with pb-24 the /send chain step
               scrolled 92px into empty space (deep audit, Lane A). */}
           {/* Wide-window content cap: the column steps 1024px -> 1152px

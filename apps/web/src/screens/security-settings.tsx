@@ -220,12 +220,14 @@ export function SecuritySettingsScreen() {
           </Link>
         </li>
 
+        {/* F3 (polish, I-04): WalletConnect is a status, not a link —
+            it has no chevron and goes nowhere, so it must not wear the
+            link rows' two-ended layout. One muted line, no row mimicry. */}
         <li
           aria-disabled="true"
-          className="flex min-h-11 items-center justify-between gap-4 px-4 py-3 text-base text-muted-foreground"
+          className="flex min-h-11 items-center gap-2 px-4 py-3 text-sm text-muted-foreground"
         >
-          WalletConnect
-          <span>Not set up</span>
+          WalletConnect — Not set up
         </li>
 
         {hasVault && (
@@ -367,26 +369,51 @@ export function SecuritySettingsScreen() {
           </li>
         )}
 
+        {/* F3 (polish, I-02/I-03): the label carries the name, so the
+            button is just "Delete" — the old row read "Delete vault …
+            [Delete vault]". The armed state is danger: Primary (coral)
+            is the button system's danger colour (button.tsx: danger =
+            Primary), not the sun-yellow the armed button wore, and a
+            Cancel disarms it — the only exit used to be navigating
+            away. The subtext says what delete does not do: the phrase
+            still restores the wallet. */}
         {hasVault && (
           <li className="flex min-h-11 flex-wrap items-center justify-between gap-4 px-4 py-3">
-            <span className="text-base font-medium text-ink">Delete vault</span>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={async () => {
-                if (!deleteArmed) {
-                  setDeleteArmed(true);
-                  return;
-                }
+            <span className="text-base font-medium text-ink">
+              Delete vault
+              <span className="mt-0.5 block text-sm font-normal text-muted-foreground">
+                Removes the wallet from this device. Your recovery phrase
+                can still restore it.
+              </span>
+            </span>
+            <span className="flex flex-wrap items-center gap-2">
+              {deleteArmed && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setDeleteArmed(false)}
+                >
+                  Cancel
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant={deleteArmed ? "primary" : "secondary"}
+                onClick={async () => {
+                  if (!deleteArmed) {
+                    setDeleteArmed(true);
+                    return;
+                  }
 
-                await deleteVault();
-                // The deleted vault's HD receive rotation goes with it.
-                resetReceiveRotation();
-                await refreshVaultAccounts();
-              }}
-            >
-              {deleteArmed ? 'Tap again to confirm delete' : 'Delete vault'}
-            </Button>
+                  await deleteVault();
+                  // The deleted vault's HD receive rotation goes with it.
+                  resetReceiveRotation();
+                  await refreshVaultAccounts();
+                }}
+              >
+                {deleteArmed ? "Tap again to confirm" : "Delete"}
+              </Button>
+            </span>
           </li>
         )}
       </ul>
@@ -406,11 +433,17 @@ export function SecuritySettingsScreen() {
       <p className="mt-4 text-sm text-muted-foreground">
         Bawa Web Wallet · Version {APP_VERSION}
       </p>
-      <p className="mt-2 text-sm text-muted-foreground">
-        {hasVault && !vaultHasPassword
-          ? "No password is set: anyone with this device can open the wallet. Sending is off until approved. Offline signing only."
-          : "Your phrase stays encrypted on this device. Keys never leave it. Sending is off until approved. Offline signing only."}
-      </p>
+      {/* F3 (polish, I-01/I-05): the no-password warning is said once,
+          in the Set-a-password form above — not a third time here — and
+          the sending policy lives on the Send screen, where sending
+          happens (send.tsx, send-review.tsx), not in a Security footer.
+          What stays is the one short encryption fact, passworded
+          vaults only. */}
+      {hasVault && vaultHasPassword && (
+        <p className="mt-2 text-sm text-muted-foreground">
+          Your phrase stays encrypted on this device. Keys never leave it.
+        </p>
+      )}
     </section>
   );
 }
