@@ -125,4 +125,4 @@ surveyed repos offered nothing.
   these (BlueWallet broadcasts over Electrum, which Bawa must not copy while mainnet
   broadcast stays disabled; it has no Receive QR-card templates and no multi-wallet
   switcher of Bawa's kind). Their docs record the current behaviour in
-  `docs/SEND-FLOW.md` §§7–9 and DECISIONS.md §56.
+  `docs/SEND-FLOW.md` §§7–9 and DECISIONS.md §58.

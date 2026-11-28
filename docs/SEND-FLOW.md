@@ -3,7 +3,7 @@
 **State at:** `panel-rebuild/token-gaps` at `c631f65`, read first-hand from the code on
 2026-11-29 (Lane E of the Send-flow fix programme, hands-on, 0 Sol calls).
 **Purpose:** the OLD behaviour, at AI-usable depth, so the fix lanes' NEW behaviour can
-be diffed against it. The lanes' fixes are recorded in `docs/DECISIONS.md` §56 as
+be diffed against it. The lanes' fixes are recorded in `docs/DECISIONS.md` §58 as
 they land; nothing in this file describes a fix. File:line citations are at `c631f65`
 unless noted. **Broadcast stays disabled on mainnet** (§8) — nothing here enables it.
 
@@ -302,7 +302,7 @@ changed. The lanes' reports are the authority for the new behaviour.
 
 ## 11. What changed in the fix programme (2026-11-29, dated addition)
 
-The pre-fix state above (§1–§10) is the record at `c631f65`. The fix programme (owner order 2026-11-29 ~01:54 IST, 5 lanes, hands-on, 0 Sol; DECISIONS.md §57) changed the Send flow as follows. Base `c631f65`, merge tip `9d0344b` + merge-time fixes.
+The pre-fix state above (§1–§10) is the record at `c631f65`. The fix programme (owner order 2026-11-29 ~01:54 IST, 5 lanes, hands-on, 0 Sol; DECISIONS.md §59) changed the Send flow as follows. Base `c631f65`, merge tip `9d0344b` + merge-time fixes.
 
 ### 11.1 Camera scan (§3)
 - **Before:** bare 16:9 preview (358x201 at 390px, 640x360 at 1280px), no overlay, no torch, no zoom; camera-unavailable showed a black video box with the failure note below it.
@@ -329,7 +329,7 @@ The pre-fix state above (§1–§10) is the record at `c631f65`. The fix program
 - §10 item 5 (BTC one rate, not three) — unchanged.
 - §10 item 6 (TON fee unknown until broadcast) — unchanged.
 
-### 11.6 Merge-time fix: the L1 fee broke signing on OP-stack chains (§57 follow-up, 2026-11-29)
+### 11.6 Merge-time fix: the L1 fee broke signing on OP-stack chains (§59 follow-up, 2026-11-29)
 - **Before:** after the 5 lanes merged, Review showed real Gwei and a clean fee, but tapping "Sign offline" on OP Mainnet threw "Fee quote does not match a 21000-gas transfer" and the flow never reached the Result screen — the user could review but never sign. The sign paths recovered the gas price by dividing the preview fee by the gas limit, and Lane C's L1 fee (added to the tier total) made the total not an exact multiple. The same applied to token sends (100000-gas). When the L1 fee happened to be a multiple of the gas limit, the division "succeeded" but recovered an inflated gas price.
 - **After:** when a fee tier is picked, the gas price to sign with is the tier's `maxFeePerGasWei` directly (the gas price the fee was computed from; the L1 fee is not part of the signed transaction's `gasPrice`). Without a tier (flat adapter quote, L2-only) the division stays as the liveness guard. Native + token paths in `screens/send.tsx` only; no change to the fee, preview, or broadcast paths. Regression test in `src/wallet/fee-tiers.test.ts` pins the invariant (`feeBaseUnits - l1FeeWei == maxFeePerGasWei * gasLimit`; the native total does not divide by 21000; the token division recovers an inflated price).
 - **Verified:** fresh disposable wallet, OP Mainnet, the owner's exact amount, at 390/412/1280px — Review fits at all three widths, fee reads clean, and the Result screen now shows "Signed — ready to send" with a real "Send now" button. Send now was NOT tapped in verification; the first live mainnet submission still awaits the owner's explicit tap.

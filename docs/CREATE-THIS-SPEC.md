@@ -86,11 +86,14 @@ above — Part A is the six lanes only.
    The WalletConnect lazy chunk (348,194 B) was removed with the feature
    in the providers programme (2026-11-26, §11). The P0 verification (2026-11-27, token-gaps `33f1ff1`) re-measured the total on the current tree: 4,473,583 bytes total JS, passing by **1,526,417 bytes (25.4% margin)**; largest chunk 2,906,489 bytes (under the 3,050,000 cap). Re-measured at `7f24ef1` (2026-11-28, Lanes A+B merged, Lane D audit gates): 4,509,097 bytes total JS, passing by 1,490,903 bytes; largest chunk 2,906,616 bytes. Re-measured at `bcf180e` (2026-11-29, fix-all programme merge, coordinator gates): 4,536,948 bytes total JS, passing by 1,463,052 bytes; largest chunk 2,906,616 bytes (re-measured at `bcf180e`, unchanged). Whether the gate should exclude lazy
    chunks is an open owner question, not a lane decision.
-3. **Visual direction: style B (owner pick, 2026-11-27).** Polished financial style everywhere — flat, hairline, tabular, real semantic colour — with illustration kept only for brand moments, plus a tiny bounded fraction of the paper/comic theme (the Welcome illustration, at most one small brand touch per screen — the QR card templates were paper/comic until Lane B flattened them to style B on 2026-11-28, §8). This supersedes the 2026-11-20 drawing-illustration order and its four-colour cap: the cap no longer governs new work. Transition state, stated honestly: the current tree still carries the four `--bawa-*` tokens in `apps/web/src/ui/styles/globals.css:60-63` (`--bawa-paper #FFFDF7`, `--bawa-ink #2B2B2B`, `--bawa-coral #FF6B4A`, `--bawa-sun #FFD93B`) while the P1 style lane migrates screens — do not cite the cap as the current rule, and do not re-impose it on migrated screens. The single confined exception that STANDS is the QR card: exactly ten named `--qr-*` tokens
-   (`--qr-teal`, `--qr-teal-deep`, `--qr-teal-band`, `--qr-teal-copy`,
-   `--qr-bar`, `--qr-muted`, `--qr-grey`, `--qr-faint`, `--qr-nearblack`,
-   `--qr-white-dim`) in `apps/web/src/ui/styles/globals.css`, used ONLY by
-   the QR card and its PNG exporter (`docs/DECISIONS.md` §24, line 2015).
+3. **Visual direction: style B (owner pick, 2026-11-27).** Polished financial style everywhere — flat, hairline, tabular, real semantic colour — with illustration kept only for brand moments, plus a tiny bounded fraction of the paper/comic theme (the Welcome illustration, at most one small brand touch per screen — the QR card templates were paper/comic until Lane B flattened them to style B on 2026-11-28, §8). This supersedes the 2026-11-20 drawing-illustration order and its four-colour cap: the cap no longer governs new work. Transition state, stated honestly: the current tree still carries the four `--bawa-*` tokens in `apps/web/src/ui/styles/globals.css:60-63` (`--bawa-paper #FFFDF7`, `--bawa-ink #2B2B2B`, `--bawa-coral #FF6B4A`, `--bawa-sun #FFD93B`) while the P1 style lane migrates screens — do not cite the cap as the current rule, and do not re-impose it on migrated screens. The single confined exception that STANDS is the QR card: exactly eight named `--qr-*` tokens
+   (`--qr-teal`, `--qr-teal-deep`, `--qr-hairline-teal`, `--qr-muted`,
+   `--qr-grey`, `--qr-faint`, `--qr-nearblack`, `--qr-white-dim`) in
+   `apps/web/src/ui/styles/globals.css`, used ONLY by the QR card and its
+   PNG exporter (`docs/DECISIONS.md` §24, line 2015; token list superseded
+   by §57, 2026-11-29 — the QR-colour fix retired `--qr-teal-band`,
+   `--qr-teal-copy` and `--qr-bar` and added `--qr-hairline-teal`
+   `#2A4A52`; `--qr-muted` lightened `#7A9491` → `#A7C4C1`).
    The QR card was redesigned to the polished flat style-B language by Lane B (2026-11-28, `fec71be`) — the wobbly paper/comic treatment is gone from it; see §8. No further literal colour may be added without a recorded decision there. `docs/DESIGN-SYSTEM.md`
    is owned by the P1 style lane; this spec states the direction, not the
    token list.
@@ -733,7 +736,13 @@ Implementation: `apps/web/src/screens/qr-card.tsx`,
   patterns only — no competitor logo, colour-as-brand, cyan arrow, or
   "Deposit from Bitget Exchange" link is copied; the brand bar is Bawa's
   own wordmark. `QR_CARD_TEMPLATES` (`payment-links.ts:728`):
-  A "Dark Teal" (showcase variant, closest to the Bitget bar), B "Paper"
+  A "Dark Teal" (showcase variant, closest to the Bitget bar — since the
+  2026-11-29 QR-colour fix, `docs/DECISIONS.md` §57: ONE flat teal field
+  `#011F29` for the whole card, one 1 px `#2A4A52` hairline above the
+  address band, coral copy disc and coral accents, lighter muted text
+  `#A7C4C1`; the old five-dark stack — outer `#023139`, band `#0E2127`,
+  copy disc `#1B2023`, brand slab `#121818`, muted `#7A9491` — is retired
+  in-app and in the PNG, which stay in parity), B "Paper"
   (default), C "Minimal" (plain and quiet, the fallback), D "Poster"
   (bold, for sharing), E "Sun" (bright sun field), F "Ink" (dark
   card, safe code), G "Ticket" (two-tone ticket stub). The redesign
@@ -931,15 +940,21 @@ Implementation: `apps/web/src/screens/qr-card.tsx`,
   homepage total is the vault + all watched wallets together, and
   the hero follows the wallet switcher — All wallets shows the
   combined total, one wallet shows that wallet's part
-  (`screens/dashboard.tsx:640-660`, `displayTotal`; switcher state
-  `:483`, options `:939-954`). On "All wallets" with both sides the
-  split line reads "Your wallets $X · Watched $Y"
-  (`dashboard.tsx:913-916`) so watched money is never silently
+  (`screens/dashboard.tsx:646-660`, `displayTotal`; switcher state
+  `:483`, block `:904-937`, options `:923-935`). Hero switcher
+  placement (2026-11-29, DECISIONS.md §56): the `#hero-wallet`
+  select is its own compact row directly under the "Portfolio
+  balance" header and above the balance figure — width-to-content
+  with a 260 px cap (320 px at `sm`), no visible label
+  (`aria-label="Wallet"`), 12 px clear space above and below. On
+  "All wallets" with both sides the split line reads "Your wallets
+  $X · Watched $Y" (`dashboard.tsx:946-950`) so watched money is
+  never silently
   counted as the user's own (MetaMask Portfolio pattern). A watched
   selection gets the eye mark and a persistent "Watching <address>
-  — view-only, can't send." banner (`dashboard.tsx:976`); Send/Swap
+  — view-only, can't send." banner (`dashboard.tsx:975-985`); Send/Swap
   render disabled with the reason when viewing watch-only
-  (`dashboard.tsx:1082-1109`). The per-chain allocation (OKX +
+  (`dashboard.tsx:1082-1121`). The per-chain allocation (OKX +
   Zerion pattern): each watched wallet shows its Top-5 chains with
   shares and its total — in the Watch-only section in State A and as
   a standalone section in State B, where the main rows ARE the
@@ -957,10 +972,10 @@ Implementation: `apps/web/src/screens/qr-card.tsx`,
   — a failed fetch recovers on the next tick and its last-good value
   stays visible meanwhile, so a failed balance never silently counts
   as $0 (`use-live-balances.ts:20-58`). "Balances updated HH:MM"
-  sits beside "Prices updated HH:MM" (`dashboard.tsx:998-1000`;
+  sits beside "Prices updated HH:MM" (`dashboard.tsx:994-1003`;
   stamp set in `state/wallet-context.tsx:1169`, `:1450`). A failed
   or unpriced holding is named in the hero's Missing note
-  ("Missing: Dogecoin balance.", `dashboard.tsx:1007`) — never just
+  ("Missing: Dogecoin balance.", `dashboard.tsx:1010`) — never just
   "(Partial)"; a balance that can never be fetched (no address / no
   adapter / disabled / devnet-no-tokens) no longer forces Partial
   forever (`dashboard.tsx:37-46`).
@@ -1802,7 +1817,7 @@ were re-measured from that tree (see the rows below).
 | §15.1 /wallets manage | `wallet-management.tsx:339`; `vault.ts:1031` (`renameAccountName`), `:934` (MAX 40) | /wallets screen undescribed; rename/delete absent before `65edc90` | Implemented (fix programme, 2026-11-28) |
 | §15.2 mobile overflow pattern | `ui/components/dialog.tsx:155-166`; `add-token.tsx:715-717`; `chain-search-select.tsx:292-294` | Overflow pattern undescribed; earlier "no overflow" claim wrong for the fixed dialog | Fixed in place (Lane A `aea4b58`, 2026-11-28) |
 | §19 Lane D audit | This lane, hands-on, 0 Sol calls; gates at `7f24ef1` | Not in the guide before | Added |
-| §9 watch-only display programme | `dashboard.tsx:916` (split), `:1000` (Balances updated), `:1007` (Missing note); `asset-rows.tsx:1302-1342` (watched tokens), `:1505-1531` (allocation Top-5); `use-live-balances.ts:18` (45 s poll); `transaction-history.tsx:322-355` (Activity default); `wallet-management.tsx:481`, `:1132` (/wallets disclosure + Forget); `track-transaction.tsx:182-279` (/track prefill); `sidebar-nav.tsx:50` (Track link) | Watch-only invisible outside /wallets; hero vault-only; no allocation; no balance polling; /track unlinked | Implemented (watch-only display programme, 2026-11-28, `4728ff1`; DECISIONS.md §51) |
+| §9 watch-only display programme | `dashboard.tsx:946-950` (split), `:1003` (Balances updated), `:1010` (Missing note); `asset-rows.tsx:1302-1342` (watched tokens), `:1505-1531` (allocation Top-5); `use-live-balances.ts:18` (45 s poll); `transaction-history.tsx:322-355` (Activity default); `wallet-management.tsx:481`, `:1132` (/wallets disclosure + Forget); `track-transaction.tsx:182-279` (/track prefill); `sidebar-nav.tsx:50` (Track link) | Watch-only invisible outside /wallets; hero vault-only; no allocation; no balance polling; /track unlinked | Implemented (watch-only display programme, 2026-11-28, `4728ff1`; DECISIONS.md §51) |
 | §20 Owner-configured API keys + Relay proxy | `apps/web/src/wallet/buy-providers.ts` (six `VITE_*` env vars, `readEnv`); `relay-quotes.ts` (`RELAY_PROXY_URL_ENV`, `relayProxyBaseUrl()`, `fetchRelayQuote`, `parseQuote`); `screens/swap.tsx:579`; `app/security-headers.ts:55` (CSP, proxy origin at deploy time); no `apiKey` anywhere in `apps/web/src/wallet/adapters/`; `stonfi-quotes.ts:307` (`flexibleIntegratorFee` only) | Not in the guide before | Added (docs-audit Lane A, 2026-11-28, owner orders 2026-11-28 ~20:40 IST; Relay proxy to AI-usable depth per the 2026-11-28 ~20:46 IST refinement) |
 
 **Not verified first-hand (re-check pass, 2026-11-26; providers
@@ -2132,7 +2147,7 @@ the scanner, send flow, gas, broadcast, Receive/QR-card and Wallet-switcher code
 Their branches (`fix-send-amount-fee`, `fix-send-broadcast`) carried no commits at
 doc time, so no lane tip was available to read — this section records the research
 and the pre-fix reference only, and the lanes' NEW behaviour is recorded in
-DECISIONS.md §56/§57 as it lands.
+DECISIONS.md §58–§60 as it lands.
 
 - **Repo research — recommended: BlueWallet (`BlueWallet/BlueWallet`, MIT).**
   Full record: `docs/SENDFIX-REPO-RESEARCH.md`. The first source surveyed anywhere
