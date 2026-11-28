@@ -1571,6 +1571,24 @@ export function ReceiveScreen() {
               </div>
             )}
           </div>
+        ) : vaultState === 'locked' ? (
+          <div className="space-y-2">
+            {/* QR-colour deep re-fix (D6, Lane E diagnosis, 2026-11-29):
+                a locked vault HAS an address — it is hidden by design
+                (a locked boot never rehydrates persisted addresses,
+                and the lock screen says so) — so the locked empty
+                state must offer Unlock, not Import. Mirrors the Buy
+                panel's locked variant (buyUnavailableState) and the
+                dashboard. This branch only runs when address is
+                undefined, so watch-only Receive while locked (address
+                from the watched entry) still shows its card. Do NOT
+                rehydrate addresses here; that would reverse the
+                locked posture. */}
+            <p className="text-foreground">Unlock your wallet to see your receiving address.</p>
+            <Button asChild variant="primary" size="md">
+              <Link to="/lock">Unlock</Link>
+            </Button>
+          </div>
         ) : (
           <div className="space-y-2">
             <p className="text-foreground">No address for this chain.</p>

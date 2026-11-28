@@ -436,6 +436,63 @@ describe('receive screen', () => {
     }
   });
 
+  // QR-colour deep re-fix (D6, Lane E diagnosis, 2026-11-29): a
+  // locked vault HAS an address — it is hidden by design — so the
+  // details step must offer Unlock, not "Import a wallet". The
+  // no-vault case keeps Import; a locked vault with a watched
+  // address still shows its card (watch-only stays usable locked).
+  it('offers Unlock, not Import, on the details step when the vault is locked', async () => {
+    setWallet({
+      vaultState: 'locked',
+      vaultAddresses: { btc: [], eth: [], trx: [], ton: [] },
+      addresses: { btc: [], eth: [], trx: [], ton: [] },
+    });
+    const mounted = await mountScreen();
+    try {
+      await reachDetails(mounted.div);
+      expect(mounted.div.textContent).toContain('Unlock your wallet to see your receiving address.');
+      expect(mounted.div.querySelector('a[href="/lock"]')).not.toBeNull();
+      expect(mounted.div.textContent).not.toContain('No address for this chain.');
+      expect(mounted.div.querySelector('a[href="/import-wallet"]')).toBeNull();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('still offers Import a wallet when there is no vault at all', async () => {
+    setWallet({
+      vaultState: 'no-vault',
+      vaultAddresses: { btc: [], eth: [], trx: [], ton: [] },
+      addresses: { btc: [], eth: [], trx: [], ton: [] },
+    });
+    const mounted = await mountScreen();
+    try {
+      await reachDetails(mounted.div);
+      expect(mounted.div.textContent).toContain('No address for this chain.');
+      expect(mounted.div.querySelector('a[href="/import-wallet"]')).not.toBeNull();
+      expect(mounted.div.querySelector('a[href="/lock"]')).toBeNull();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('still shows the watch-only card while the vault is locked', async () => {
+    setWallet({
+      vaultState: 'locked',
+      vaultAddresses: { btc: [], eth: [], trx: [], ton: [] },
+    });
+    const mounted = await mountScreen();
+    try {
+      await reachDetails(mounted.div);
+      expect(mounted.div.querySelector('[data-testid="qr-card"]')).not.toBeNull();
+      expect(mounted.div.textContent).toContain('Watch-only: can receive');
+      expect(mounted.div.textContent).not.toContain('Unlock your wallet to see your receiving address.');
+      expect(mounted.div.textContent).not.toContain('No address for this chain.');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   // Lane B (providers Phase 2): the Buy provider picker.
   // Lane X (Lane D #70): the panel is one select bar now — the seven
   // providers are the select's options in rank order, and each

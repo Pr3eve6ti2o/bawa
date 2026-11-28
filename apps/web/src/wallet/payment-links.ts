@@ -837,10 +837,11 @@ const QR_CARD_SUN = '#FFD93B';
 /**
  * Template A's muted hairline teal (#2A4A52, the --qr-hairline-teal
  * token). QR-colour deep re-fix (D4, 2026-11-29): after the fix the
- * copy disc is Template A's ONLY coral accent — the centre disc and
- * the brand mark use this muted teal instead, so the three coral
- * spots Lane A measured (centre disc, copy disc, brand mark) are
- * down to one. dE 19.47 vs the #011F29 field, white on it 9.55:1.
+ * copy disc is Template A's ONLY coral accent. Lane C first painted
+ * the centre disc and the brand mark in this teal; Lane D reconciled
+ * the PNG to Lane B's in-app choice (2026-11-29) — a WHITE disc /
+ * mark carrying a dark-teal #011F29 mark — so this token now colours
+ * only the hairline rule. dE 19.47 vs the #011F29 field.
  */
 const QR_CARD_HAIRLINE_TEAL = '#2A4A52';
 
@@ -1177,27 +1178,29 @@ function drawAddressLines(
 }
 
 /**
- * Template A's centre mark, white on coral: the token logo redrawn
- * as a white silhouette on an offscreen canvas (draw the logo, then
- * fill with 'source-in' so only the logo's own pixels turn white).
- * The design's white ETH diamond on the coral disc, for any token —
- * a dark glyph on coral would not read. Returns null when the
- * offscreen canvas cannot do the composite, and the caller then
- * draws the logo as-is on the disc.
+ * Template A's centre mark: the token logo redrawn as a silhouette
+ * on an offscreen canvas (draw the logo, then fill with 'source-in'
+ * so only the logo's own pixels take the fill colour). Lane D
+ * reconcile (2026-11-29): the fill is the dark card field #011F29
+ * on a WHITE disc, matching Lane B's in-app disc (useDiscLogoImage)
+ * — the design's dark-teal ETH diamond on white, for any token.
+ * Returns null when the offscreen canvas cannot do the composite,
+ * and the caller then draws the logo as-is on the disc.
  *
  * The threshold: the repo's chain logos carry the glyph on a
  * near-white disc (luminance ~244) while the glyph itself is dark
  * (luminance <= ~131, measured on the ETH asset) — without dropping
  * the light background first, the silhouette is the whole disc, a
- * blank white circle on coral instead of the diamond. Pixels
- * brighter than 160 go transparent; the dark glyph stays and is then
- * recoloured white. A logo whose glyph is itself light degrades to
- * no mark rather than a white circle.
+ * blank circle instead of the diamond. Pixels brighter than 160 go
+ * transparent; the dark glyph stays and is then recoloured. A logo
+ * whose glyph is itself light degrades to no mark rather than a
+ * blank circle.
  */
-function buildWhiteSilhouette(
+function buildSilhouette(
   deps: QrRenderDeps,
   image: QrRenderImage,
   sizePx: number,
+  fill: string,
 ): QrRenderCanvas | null {
   const off = deps.createCanvas();
   off.width = sizePx;
@@ -1223,7 +1226,7 @@ function buildWhiteSilhouette(
     octx.putImageData(pixels, 0, 0);
   }
   octx.globalCompositeOperation = 'source-in';
-  octx.fillStyle = '#FFFFFF';
+  octx.fillStyle = fill;
   octx.fillRect(0, 0, sizePx, sizePx);
   return off;
 }
@@ -1964,16 +1967,19 @@ function centreMark(
   const px = (v: number): number => Math.round(v * s);
   const logoPx = px(QR_CARD_TEMPLATE_QR[template].logo);
   if (template === 'a') {
-    // QR-colour deep re-fix (D4): the centre disc is muted hairline
-    // teal, NOT coral — the copy disc is the card's single coral
-    // accent. The white silhouette stays (9.55:1 on #2A4A52). The
-    // disc stays 28 px so it still covers the excavation hole the
-    // SVG already has, exactly as before.
-    fillCircle(ctx, cx, cy, logoPx / 2, QR_CARD_HAIRLINE_TEAL);
-    const silhouette = buildWhiteSilhouette(
+    // QR-colour deep re-fix (D4): the centre disc is WHITE with a
+    // dark-teal #011F29 silhouette — Lane D reconcile (2026-11-29)
+    // to Lane B's in-app choice (useDiscLogoImage: white disc +
+    // dark-teal diamond). The copy disc stays the card's single
+    // coral accent. Dark on white is 17.08:1. The disc stays 28 px
+    // so it still covers the excavation hole the SVG already has,
+    // exactly as before.
+    fillCircle(ctx, cx, cy, logoPx / 2, '#FFFFFF');
+    const silhouette = buildSilhouette(
       deps,
       centre,
       Math.max(1, Math.round(logoPx)),
+      '#011F29',
     );
     const markPx = logoPx * 0.64;
     if (silhouette !== null) {
@@ -2099,10 +2105,12 @@ function drawQrCard(
     // order as the in-app card (tagline, then link).
     drawText(ctx, QR_CARD_FOOTER, width / 2, g.footerY, BODY_FONT(px(14)), muted);
     drawText(ctx, details.shareLinkText ?? QR_CARD_SHARE_LINK_TEXT, width / 2, g.linkY, BODY_FONT(px(15)), muted);
-    // Brand row: no slab - it sits on the card field, muted-teal
-    // mark + white wordmark (D4: the mark is no longer coral — the
-    // copy disc is the single coral accent). (Bitget's black bar is
-    // full-bleed at the screen bottom, never a layer inside the card.)
+    // Brand row: no slab - it sits on the card field, WHITE mark +
+    // dark-teal B + white wordmark (D4: the mark is no longer coral
+    // — the copy disc is the single coral accent; Lane D reconcile
+    // to Lane B's in-app white square + dark-teal B). (Bitget's
+    // black bar is full-bleed at the screen bottom, never a layer
+    // inside the card.)
     // UX-major Lane 1: the mark is 48 px and the wordmark 24 px
     // (was 44/22) — Bitget's bar is a statement, not a footnote.
     ctx.fillStyle = card;
@@ -2114,8 +2122,8 @@ function drawQrCard(
     const groupW = markPx + px(16) + brandW;
     const groupX = (width - groupW) / 2;
     const markY = g.brandY + (g.brandH - markPx) / 2;
-    fillRoundRect(ctx, groupX, markY, markPx, markPx, px(12), QR_CARD_HAIRLINE_TEAL);
-    drawText(ctx, 'B', groupX + markPx / 2, markY + markPx / 2 - px(11), DISPLAY_FONT(px(24), 800), '#FFFFFF');
+    fillRoundRect(ctx, groupX, markY, markPx, markPx, px(12), '#FFFFFF');
+    drawText(ctx, 'B', groupX + markPx / 2, markY + markPx / 2 - px(11), DISPLAY_FONT(px(24), 800), '#011F29');
     drawText(ctx, QR_CARD_BRAND, groupX + markPx + px(16), g.brandY + g.brandH / 2 - px(11), brandFont, '#FFFFFF', 'left');
     return;
   }

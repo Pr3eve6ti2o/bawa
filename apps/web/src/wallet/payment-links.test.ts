@@ -1088,7 +1088,7 @@ describe('qrCardToPngFile — sharing the QR card (UI/UX Round 2, item 1; QR-car
     expect(fakes.fillRect).toHaveBeenCalledWith(0, 1273, 640, 138);
     const qrDraw = fakes.drawImage.mock.calls.find((call) => call[3] === 358)!;
     expect(qrDraw.slice(1)).toEqual([141, 453, 358, 358]);
-    // QR, header token, chain badge, white-silhouette centre mark.
+    // QR, header token, chain badge, dark-silhouette centre mark.
     expect(fakes.drawImage).toHaveBeenCalledTimes(4);
     const centreDraw = fakes.drawImage.mock.calls[3]!;
     expect(centreDraw[3]).toBeCloseTo(29.44, 1);
@@ -1122,13 +1122,18 @@ describe('qrCardToPngFile — sharing the QR card (UI/UX Round 2, item 1; QR-car
       'Bawa Wallet',
     ]);
     // QR-colour deep re-fix (D4): Template A has ONE coral accent —
-    // the copy disc. The centre disc and the brand mark are muted
-    // hairline teal, and the copy glyph is the dark card field on
+    // the copy disc. The centre disc and the brand mark are WHITE
+    // with dark-teal #011F29 marks (Lane D reconcile to Lane B's
+    // in-app choice), and the copy glyph is the dark card field on
     // coral (6.06:1, was white on coral at 2.82:1). No retired
-    // literal is painted anywhere. Hairline teal is assigned three
-    // times: centre disc, hairline rule, brand mark.
+    // literal is painted anywhere. Hairline teal is assigned once:
+    // the hairline rule only. White is assigned ten times: header
+    // logo disc, chain badge disc, title, bold network word in the
+    // subtitle, centre disc, amount, two address lines, brand mark,
+    // wordmark.
     expect(fakes.fillStyles.filter((c) => c === '#FF6B4A')).toHaveLength(1);
-    expect(fakes.fillStyles.filter((c) => c === '#2A4A52')).toHaveLength(3);
+    expect(fakes.fillStyles.filter((c) => c === '#2A4A52')).toHaveLength(1);
+    expect(fakes.fillStyles.filter((c) => c === '#FFFFFF')).toHaveLength(10);
     expect(fakes.fillStyles).not.toContain('#0E2127');
     expect(fakes.fillStyles).not.toContain('#1B2023');
     expect(fakes.fillStyles).not.toContain('#121818');
