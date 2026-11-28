@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
-import { SendReview, type SendReviewProps } from './send-review';
+import { SendReview, reviewHeroSizeClass, type SendReviewProps } from './send-review';
 
 const RECIPIENT = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e';
 
@@ -109,5 +109,87 @@ describe('SendReview transparency (Lane 3)', () => {
     expect(text).toContain('0.001 ETH');
     expect(text).toContain('0.0001 ETH');
     expect(text).toContain('0.0011 ETH');
+  });
+});
+
+describe('SendReview amount/fee display (Lane B, Send-flow fix)', () => {
+  function rowDd(label: string): HTMLElement | null {
+    const dt = [...(container?.querySelectorAll('dt') ?? [])].find(
+      (el) => el.textContent === label,
+    );
+    return dt?.closest('div')?.querySelector('dd') ?? null;
+  }
+
+  it('sizes the hero by the amount length so a long amount fits', () => {
+    // The owner's amount (Step 4 Review, OP Mainnet): at text-4xl it
+    // measured 378 px in a 332 px box at 412 px and clipped at the
+    // right edge. It must render in full, at the smaller hero size.
+    render(
+      baseProps({
+        amount: '0.000049978427288 ETH',
+        fee: '0.000000032431791 ETH (≈ $0.00)',
+        total: '0.000050010859079 ETH',
+      }),
+    );
+    const hero = container?.querySelector('p.text-2xl');
+    expect(hero).not.toBeNull();
+    expect(hero?.textContent).toBe('0.000049978427288 ETH');
+    expect(container?.querySelector('p.text-4xl')).toBeNull();
+  });
+
+  it('keeps the big hero for short amounts', () => {
+    render(baseProps());
+    const hero = container?.querySelector('p.text-4xl');
+    expect(hero).not.toBeNull();
+    expect(hero?.textContent).toBe('0.001 ETH');
+  });
+
+  it('reviewHeroSizeClass steps down at the measured thresholds', () => {
+    expect(reviewHeroSizeClass('0.001 ETH')).toBe('text-4xl');
+    expect(reviewHeroSizeClass('12345678901 ETH')).toBe('text-4xl');
+    expect(reviewHeroSizeClass('123456789012 ETH')).toBe('text-3xl');
+    expect(reviewHeroSizeClass('12345678901234 ETH')).toBe('text-3xl');
+    expect(reviewHeroSizeClass('0.000049978427288 ETH')).toBe('text-2xl');
+    expect(reviewHeroSizeClass('123456789012345678 ETH')).toBe('text-xl');
+    expect(reviewHeroSizeClass('123456789012345678901 ETH')).toBe('text-xl');
+    expect(reviewHeroSizeClass('0.000000000123456789012345 ETH')).toBe(
+      'text-base',
+    );
+  });
+
+  it('shows the fee as one clean number with exactly one unit', () => {
+    // The garbled fee: "0.0000000215727 12 ETH (≈ $0.00)" was the exact
+    // fee "0.000000021572712 ETH" split mid-number by break-words in
+    // the narrow value column. The fee line must contain exactly one
+    // unit, and its value cell must never break a number in two.
+    render(
+      baseProps({
+        amount: '0.000049978427288 ETH',
+        fee: '0.000000032431791 ETH (≈ $0.00)',
+        total: '0.000050010859079 ETH',
+      }),
+    );
+    const feeDd = rowDd('Estimated fee');
+    expect(feeDd).not.toBeNull();
+    expect(feeDd?.textContent).toBe('0.000000032431791 ETH (≈ $0.00)');
+    expect(feeDd?.textContent?.match(/ETH/g)).toHaveLength(1);
+    expect(feeDd?.className).not.toContain('break-words');
+  });
+
+  it('never splits the amount or total mid-number either', () => {
+    render(
+      baseProps({
+        amount: '0.000049978427288 ETH',
+        fee: '0.000000032431791 ETH (≈ $0.00)',
+        total: '0.000050010859079 ETH',
+      }),
+    );
+    for (const label of ['Amount', 'Total']) {
+      const dd = rowDd(label);
+      expect(dd).not.toBeNull();
+      expect(dd?.className).not.toContain('break-words');
+    }
+    expect(rowDd('Amount')?.textContent).toBe('0.000049978427288 ETH');
+    expect(rowDd('Total')?.textContent).toBe('0.000050010859079 ETH');
   });
 });
