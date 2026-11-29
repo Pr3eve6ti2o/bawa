@@ -26,6 +26,14 @@ import {
 } from '../state/wallet-context';
 import { chainConfig, SUPPORTED_CHAINS } from '../wallet/chains';
 import { readAddressBook, shortAddress } from '../wallet/address-book';
+import {
+  buildKnownAddresses,
+  dismissLookalike,
+  findPoisoningDust,
+  lookalikeFamily,
+  readDismissedLookalikes,
+  recogniseAddress,
+} from '../wallet/lookalike';
 import { EVM_TX_CHAINS, isEvmTxChain } from '../engine/watch-only-families';
 import {
   DEVNET_CHAIN_CONFIGS,
@@ -230,7 +238,7 @@ function signedTxResult(
 }
 
 export function SendScreen() {
-  const { vaultState, vaultAddresses, vaultAccount, vaultAccounts: vaultAccountsRaw, vaultAccountNames: vaultAccountNamesRaw, selectVaultAccount, balances, selectedChain, customTokens, tokenBalances, devnetEnabled, refreshBalances, refreshTokenBalances } = useWallet();
+  const { vaultState, vaultAddresses, vaultAccount, vaultAccounts: vaultAccountsRaw, vaultAccountNames: vaultAccountNamesRaw, selectVaultAccount, balances, selectedChain, customTokens, tokenBalances, devnetEnabled, refreshBalances, refreshTokenBalances, history } = useWallet();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   // Older mocked contexts may not provide the account fields; default
@@ -346,6 +354,60 @@ export function SendScreen() {
   // screen, read once here; picking one fills the recipient below.
   const [bookEntries] = useState(() => readAddressBook());
   const bookForChain = bookEntries.filter((entry) => entry.chain === chain);
+  // Survey Lane 2 (Kenning, MIT — see wallet/lookalike.ts):
+  // address-poisoning defence. The recipient is recognised against
+  // the user's known addresses — own wallets, the address book,
+  // history counterparties — plus Kenning's built-in public labels.
+  // A lookalike (same start and end as a known address, different
+  // middle) is flagged BEFORE the send, with the full-address diff
+  // and the poisoning-dust check from the loaded history. Exact
+  // matches win over lookalike detection, and an address the user
+  // marked "This is mine" is remembered locally. `history` may be
+  // absent in older mocked contexts (send.test.tsx) — the optional
+  // chain below keeps those renders working with an empty history.
+  const family = lookalikeFamily(chain);
+  const [dismissedLookalikes, setDismissedLookalikes] = useState<ReadonlySet<string>>(() =>
+    readDismissedLookalikes(),
+  );
+  // One-send acknowledgement: the exact recipient string the user
+  // confirmed with "I checked — continue anyway". It resets whenever
+  // the recipient or the chain changes (see the effect below), so an
+  // acknowledgement never carries over to a different address.
+  const [lookalikeAcknowledged, setLookalikeAcknowledged] = useState('');
+  const knownAddresses = useMemo(
+    () =>
+      buildKnownAddresses(
+        vaultAddresses[chain] ?? [],
+        bookForChain.map((entry) => ({ address: entry.address, label: entry.label })),
+        (history?.[chain]?.txs ?? [])
+          .map((tx) => tx.counterparty)
+          .filter((address): address is string => address !== null),
+        family,
+        dismissedLookalikes,
+      ),
+    [vaultAddresses, chain, bookForChain, history, family, dismissedLookalikes],
+  );
+  const recognition = useMemo(
+    () => recogniseAddress(effectiveRecipient, knownAddresses, family),
+    [effectiveRecipient, knownAddresses, family],
+  );
+  const poisoningDust = useMemo(
+    () =>
+      recognition.state === 'lookalike'
+        ? findPoisoningDust(
+            effectiveRecipient,
+            knownAddresses,
+            history?.[chain]?.txs ?? [],
+            (vaultAddresses[chain] ?? [])[0] ?? '',
+            CHAIN_DECIMALS[chain],
+            family,
+          )
+        : {},
+    [recognition.state, effectiveRecipient, knownAddresses, history, chain, vaultAddresses, family],
+  );
+  useEffect(() => {
+    setLookalikeAcknowledged('');
+  }, [effectiveRecipient, chain]);
   // Lane J: the dashboard Scan tile links to /send?scan=1, so the
   // scanner opens on arrival. Unknown params are ignored by
   // parseBawaSendLink, so ?scan=1 alone never becomes a send link.
@@ -927,6 +989,19 @@ export function SendScreen() {
       setResolvedRecipient(null);
       setEnsStatus('idle');
       setEnsName('');
+    }
+    // Survey Lane 2 (Kenning): a lookalike recipient stops here until
+    // the user picks the known address, marks it as theirs, or
+    // explicitly acknowledges this address. The check runs on `to`
+    // (the resolved address when an ENS name was typed), not only on
+    // the raw field, so a resolved lookalike is caught too. The
+    // warning panel below the field is the same check, so the stop is
+    // never a surprise — the panel explains it and offers the fixes.
+    if (
+      recogniseAddress(to, knownAddresses, family).state === 'lookalike' &&
+      lookalikeAcknowledged !== to.trim()
+    ) {
+      return;
     }
     // Inline insufficient-balance: no preview call — the amount cannot
     // be covered, and the preview would only repeat the same failure
@@ -2673,6 +2748,91 @@ export function SendScreen() {
                 {recipientDetection.text}
               </p>
             )}
+            {/* Survey Lane 2 (Kenning): the lookalike warning. The full
+                addresses are shown with every differing character
+                marked, so the user compares the whole address, not
+                just its start and end — and one click restores the
+                known address. The warning never says "malicious": the
+                address might be a harmless coincidence or the user's
+                own vanity address, which is why "This is mine" is
+                always one click away. Review is gated on this check
+                (see handleDetailsNext) until the user picks the known
+                address, marks it as theirs, or acknowledges it. */}
+            {recognition.state === 'lookalike' && recognition.lookalike !== undefined && (
+              <div role="alert" className="space-y-3 rounded-flat-lg border border-error bg-paper p-3">
+                <p className="font-semibold text-error">{recognition.headline}</p>
+                <p className="text-base text-ink">
+                  {recognition.detail}
+                  {poisoningDust.fromCandidate !== undefined
+                    ? ' This address also sent you a tiny incoming transaction — the classic poisoning pattern.'
+                    : poisoningDust.fromLookalike !== undefined
+                      ? ' A similar address also sent you a tiny incoming transaction.'
+                      : ' Check the full address below before sending — a sent transaction cannot be undone.'}
+                </p>
+                <div className="space-y-1 font-mono text-sm">
+                  <p className="break-all">
+                    <span className="font-sans text-muted-foreground">You entered: </span>
+                    {recognition.lookalike.candidateSpans.map((span, index) => (
+                      <span
+                        key={index}
+                        className={span.same ? undefined : 'font-bold text-error underline'}
+                      >
+                        {span.text}
+                      </span>
+                    ))}
+                  </p>
+                  <p className="break-all">
+                    <span className="font-sans text-muted-foreground">
+                      Your {recognition.lookalike.known.label ?? 'known address'}:{' '}
+                    </span>
+                    {recognition.lookalike.knownSpans.map((span, index) => (
+                      <span
+                        key={index}
+                        className={span.same ? undefined : 'font-bold text-error underline'}
+                      >
+                        {span.text}
+                      </span>
+                    ))}
+                  </p>
+                </div>
+                {lookalikeAcknowledged === effectiveRecipient.trim() ? (
+                  <p className="text-base text-ink">
+                    You confirmed this address for this send — the warning will show again on Review.
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() =>
+                        handleRecipientChange(recognition.lookalike?.known.address ?? '')
+                      }
+                    >
+                      Use {recognition.lookalike.known.label ?? 'the known address'} instead
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => {
+                        dismissLookalike(effectiveRecipient, family);
+                        setDismissedLookalikes(readDismissedLookalikes());
+                      }}
+                    >
+                      This is mine — remember it
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setLookalikeAcknowledged(effectiveRecipient.trim())}
+                    >
+                      I checked — continue anyway
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
             {pasteNote !== null ? (
               <p role="note" className="text-base text-ink">
                 {pasteNote}
@@ -2934,7 +3094,16 @@ export function SendScreen() {
                 ? `Unverified ${selectedToken.symbol} — a verified ${tokenNamesake.symbol} exists on ${config.displayName}. Check the contract address before signing.`
                 : undefined
             }
-            disabledReason="Tapping Send signs the transaction with your vault key and broadcasts it in one tap — check the recipient and amount first, because a sent transaction cannot be undone."
+            lookalikeWarning={
+              recognition.state === 'lookalike'
+                ? `${recognition.headline}. ${recognition.detail}${
+                    poisoningDust.fromCandidate !== undefined
+                      ? ' This address also sent you a tiny incoming transaction.'
+                      : ''
+                  }`
+                : undefined
+            }
+                        disabledReason="Tapping Send signs the transaction with your vault key and broadcasts it in one tap — check the recipient and amount first, because a sent transaction cannot be undone."
             stage={approvalStage}
             devnetNetworkName={devnetName}
             onBack={handleReviewBack}
