@@ -120,7 +120,10 @@ internal fun base58ToHex(input: String): String? {
         value = value.multiply(BigInteger.valueOf(58))
             .add(BigInteger.valueOf(BASE58_ALPHABET.indexOf(ch).toLong()))
     }
-    var hex = value.toString(16)
+    // A zero value contributes no hex digits of its own: "1" is one
+    // leading zero byte ("00"), not "0000". (Validation.decodeBase58
+    // already handles this the same way.)
+    var hex = if (value == BigInteger.ZERO) "" else value.toString(16)
     if (hex.length % 2 == 1) hex = "0$hex"
     val leadingOnes = input.takeWhile { it == '1' }.length
     val leadingZeros = "00".repeat(leadingOnes)

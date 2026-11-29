@@ -1,5 +1,6 @@
 package com.bawa.wallet.data
 
+import com.bawa.wallet.core.Validation
 import com.bawa.wallet.data.network.HttpTransport
 import com.bawa.wallet.data.network.OkHttpHttpTransport
 import com.bawa.wallet.data.network.getText
@@ -75,7 +76,8 @@ class LiveBalanceRepository(
             buildJsonArray {
                 add(JsonPrimitive(address))
                 add(JsonPrimitive("latest"))
-            }
+            },
+            expectedChainId = chain.evmChainId
         ) ?: return BalanceResult.Unavailable(
             "All RPC endpoints failed for ${chain.name}; no balance could be read."
         )
@@ -156,7 +158,10 @@ class LiveBalanceRepository(
         } catch (e: Exception) {
             null
         } ?: return null
-        return first.numberStringField("balance")?.let { BigInteger(it).toString() } ?: "0"
+        // A present account object without a balance field is a malformed
+        // answer, not a zero: fail closed so the sweep tries the next
+        // endpoint instead of reporting an exact "0".
+        return first.numberStringField("balance")?.let { BigInteger(it).toString() }
     }
 
     /** PublicNode POST /wallet/getaccount {address, visible:true}: {balance} in SUN; {} is an exact zero. */
@@ -170,7 +175,10 @@ class LiveBalanceRepository(
         if (root.stringField("Error") != null) return null
         val returned = root.stringField("address")
         if (returned != null && returned != address) return null
-        val balance = root.numberStringField("balance") ?: return "0"
+        // {} is an exact zero (unfunded account); any other object
+        // without a balance field is malformed — fail closed.
+        val balance = root.numberStringField("balance")
+            ?: return if (root.isEmpty()) "0" else null
         return BigInteger(balance).toString()
     }
 
@@ -328,7 +336,7 @@ class LiveBalanceRepository(
             return BalanceResult.Unavailable("Invalid token contract address.")
         }
         val data = BALANCE_OF_SELECTOR + paddedAddressWord(address)
-        val result = sweepEthCall(chain.rpcEndpoints, token.contract, data)
+        val result = sweepEthCall(chain.rpcEndpoints, token.contract, data, chain.evmChainId)
             ?: return BalanceResult.Unavailable(
                 "All RPC endpoints failed for ${chain.name}; " +
                     "no ${token.symbol} balance could be read."
@@ -411,16 +419,26 @@ class LiveBalanceRepository(
     /**
      * One JSON-RPC call swept across [endpoints] in order; the first
      * endpoint that answers HTTP 200 with a result (and no error) wins.
-     * Returns the raw result element, or null when every endpoint failed.
+     * When [expectedChainId] is given, the winning endpoint must also
+     * answer eth_chainId with it — a wrong-chain endpoint answers
+     * balances for the wrong chain, so a mismatch (or a failed check)
+     * disqualifies it and the sweep moves on. Mirrors the web's
+     * getChainId / assertNetworkId check. Returns the raw result
+     * element, or null when every endpoint failed.
      */
     private suspend fun sweepJsonRpc(
         endpoints: List<String>,
         method: String,
-        params: JsonArray
+        params: JsonArray,
+        expectedChainId: Int? = null
     ): JsonElement? {
         for (base in endpoints) {
             try {
-                return jsonRpcCall(base, method, params)
+                val result = jsonRpcCall(base, method, params)
+                if (expectedChainId != null && !chainIdMatches(base, expectedChainId)) {
+                    continue
+                }
+                return result
             } catch (e: Exception) {
                 continue
             }
@@ -428,10 +446,21 @@ class LiveBalanceRepository(
         return null
     }
 
+    /** True when [base] answers eth_chainId with [expected]. */
+    private suspend fun chainIdMatches(base: String, expected: Int): Boolean {
+        return try {
+            val result = jsonRpcCall(base, "eth_chainId", buildJsonArray { })
+            hexToBigInteger(result.jsonPrimitive.content) == BigInteger.valueOf(expected.toLong())
+        } catch (e: Exception) {
+            false
+        }
+    }
+
     private suspend fun sweepEthCall(
         endpoints: List<String>,
         to: String,
-        data: String
+        data: String,
+        expectedChainId: Int? = null
     ): JsonElement? {
         val params = buildJsonArray {
             add(buildJsonObject {
@@ -440,7 +469,7 @@ class LiveBalanceRepository(
             })
             add(JsonPrimitive("latest"))
         }
-        return sweepJsonRpc(endpoints, "eth_call", params)
+        return sweepJsonRpc(endpoints, "eth_call", params, expectedChainId)
     }
 
     private suspend fun jsonRpcCall(
@@ -484,8 +513,13 @@ class LiveBalanceRepository(
         }
 
         fun isTonAddress(address: String): Boolean {
-            if (address.length != 48) return false
-            return address.startsWith("EQ") || address.startsWith("UQ")
+            // Friendly form (48 chars, EQ/UQ) or raw form
+            // ("0:" + 64 hex chars) — both identify the same account,
+            // and TonCenter/TonAPI accept both.
+            if (address.length == 48 && (address.startsWith("EQ") || address.startsWith("UQ"))) {
+                return true
+            }
+            return Validation.isValidTonRaw(address)
         }
 
         /**
