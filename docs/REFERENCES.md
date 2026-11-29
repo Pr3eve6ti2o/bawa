@@ -1,6 +1,6 @@
 # Canonical References
 
-These are the primary specifications and upstream projects Bawa relies on. Re-check current implementation behavior before production releases.
+These are the primary specifications and upstream projects Bawa relies on. Re-check current implementation behaviour before production releases.
 
 Link check 2026-11-28 (Lane A docs audit, from loud-stone): every link
 below resolves or answers as a live service, except the npmjs,
@@ -31,7 +31,7 @@ root 404.
 
 ## Trust Wallet ecosystem
 
-- Trust Wallet organization — https://github.com/trustwallet
+- Trust Wallet organisation — https://github.com/trustwallet
 - Wallet Core — https://github.com/trustwallet/wallet-core
 - Wallet Core README — https://github.com/trustwallet/wallet-core/blob/master/README.md
 - Wallet Core HDWallet API — https://trustwallet.github.io/docc/documentation/walletcore/hdwallet/

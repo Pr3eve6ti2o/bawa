@@ -1,0 +1,46 @@
+# En-GB spellings (Bawa style guide, docs/STYLE-GUIDE.md).
+# American spellings that appear in docs prose. Code spans and code
+# blocks are out of scope (Vale `text` scope excludes them), so
+# identifiers such as `customize()` are not flagged.
+# Deliberately NOT in this list: "gray" — every occurrence in this repo
+# is the retired machine name `gray-pinee`, a proper noun, not a colour;
+# and "center" — every prose occurrence is a proper noun (Help Center,
+# TON Center). Level is `error` so Vale fails CI on a violation.
+extends: substitution
+message: "Use the en-GB spelling '%s' instead of '%s'."
+level: error
+ignorecase: true
+swap:
+  organize: organise
+  organized: organised
+  organizing: organising
+  organization: organisation
+  customize: customise
+  customized: customised
+  customizing: customising
+  behavior: behaviour
+  behaviors: behaviours
+  color: colour
+  colors: colours
+  favor: favour
+  favorite: favourite
+  honor: honour
+  labor: labour
+  neighbor: neighbour
+  realize: realise
+  realized: realised
+  recognize: recognise
+  recognized: recognised
+  optimize: optimise
+  optimized: optimised
+  minimize: minimise
+  maximize: maximise
+  standardize: standardise
+  summarize: summarise
+  analyze: analyse
+  authorize: authorise
+  authorized: authorised
+  initialize: initialise
+  serialize: serialise
+  utilize: utilise
+  catalog: catalogue

@@ -623,7 +623,7 @@ These templates show the structure only; they are not import-ready strings and h
 | Change | `wpkh([<fingerprint>/84'/1'/0']<xpub>/1/*)` |
 | Both branches | `wpkh([<fingerprint>/84'/1'/0']<xpub>/<0;1>/*)` |
 
-Here, `<0;1>` is literal multipath syntax, not a placeholder. It selects branches `0` and `1`; the trailing `*` varies the address index within each branch. In this convention, those remain separate receiving and change sequences, simply written compactly.
+Here, `<0;1>` is literal multipath syntax, not a placeholder. It selects branches `0` and `1`; the trailing `*` varies the address index within each branch. In this convention, those remain separate receiving and change sequences, written compactly.
 
 **Never guess the fingerprint or origin.** Take both from the signer’s own export, including every hardened derivation marker. The illustrated `84'/1'/0'` path is not a replacement for that export. Coin type `1` is the testnet convention; it does not by itself select or confirm the network.
 
@@ -683,7 +683,7 @@ External wallet/node: test-network broadcast
 
 ## What an air-gap must protect
 
-Air-gapping is a boundary across the key’s lifetime, not simply switching networking off before signing. Keys must be generated, held and recovered within the isolated signing domain, never loaded into a networked machine. Disconnecting a computer after it has handled the seed online does not restore that boundary.
+Air-gapping is a boundary across the key’s lifetime, not switching networking off before signing. Keys must be generated, held and recovered within the isolated signing domain, never loaded into a networked machine. Disconnecting a computer after it has handled the seed online does not restore that boundary.
 
 USB hardware can keep keys inside the device without being air-gapped. QR and card routes avoid a live host connection, but still bring untrusted data across the boundary. Physical separation does not make a transaction safe to approve.
 

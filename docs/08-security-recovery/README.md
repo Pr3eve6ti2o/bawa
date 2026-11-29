@@ -1066,7 +1066,7 @@ These are entry bands only. Ask what features, limits and support are included a
 
 #### Inheritance
 
-A nominated recipient can request access once the holder has died, usually through a supported procedure, not simply by possessing a key. At that point, the inactive recipient key becomes usable.
+A nominated recipient can request access once the holder has died, usually through a supported procedure, not by possessing a key. At that point, the inactive recipient key becomes usable.
 
 The process may include a six-month inactivity check, a waiting period and confirmation that the holder is actually deceased. The recipient is expected to have enough identity and location information to be reachable.
 

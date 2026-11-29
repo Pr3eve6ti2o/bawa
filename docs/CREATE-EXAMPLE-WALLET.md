@@ -1,6 +1,6 @@
 # Create the example web wallet
 
-_Last verified: 2026-11-29, from `panel-rebuild/token-gaps` at `bcf180e` (Node v22.23.4; `npm run build` exit 0, total JS 4,536,948, entry `index-G8M1DjxZ.js` at that tip — the live site serves the latest published build of this branch; vitest 130 files, 3,479 passed + 5 skipped). The Welcome screen render in headless Chromium (Create, Import and Watch-a-wallet options) and the preview-root / `wallet-core.wasm` 200s were verified 2026-11-27 at `33f1ff1` (not re-run in this lane — no live browser for a subagent)._
+_Last verified: 2026-11-29, from `panel-rebuild/token-gaps` at `75429bb9` (Node v22.23.4; `npm run build` exit 0, total JS 4,578,155, entry `index-Ba_-F3Kb.js` at that tip — the live site serves this build, gh-pages `4282736b`; vitest 130 files, 3,591 passed + 5 skipped). The Welcome screen render in headless Chromium (Create, Import and Watch-a-wallet options) and the preview-root / `wallet-core.wasm` 200s were verified 2026-11-27 at `33f1ff1` (not re-run in this lane — no live browser for a subagent)._
 
 ## What you will have
 

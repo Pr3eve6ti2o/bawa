@@ -26,7 +26,7 @@ To match CI, use Node.js 22 and Python 3.13. Before running the checks, install 
 
 Before opening a pull request:
 
-~~~
+~~~bash
 npm run check
 npm test
 python3 -m py_compile tools/make_wallet.py tools/decrypt_seed.py
@@ -37,7 +37,7 @@ For the web wallet (`apps/web`), also run `npm ci`, `npm run typecheck`, `npm ru
 
 ## Publishing the live demo
 
-The live demo at https://pr3eve6ti2o.github.io/bawa/ serves the latest published `panel-rebuild/token-gaps` build from the `gh-pages` branch. To publish a new build:
+The live demo at <https://pr3eve6ti2o.github.io/bawa/> serves the latest published `panel-rebuild/token-gaps` build from the `gh-pages` branch. To publish a new build:
 
 1. Build the web wallet from the `panel-rebuild/token-gaps` tip (`apps/web`: `npm ci`, then the web gates — typecheck, lint, test, build).
 2. Publish the built output to the `gh-pages` branch with a message naming the source commit and the served bundle, for example: `Publish Bawa from token-gaps <commit> (..., index-<hash>.js)`.
@@ -73,6 +73,13 @@ the pull request (or the lane report):
 - [ ] **Pin recorded.** The pin and its reason are recorded where the
   dependency is used (package.json comment, ADR, or
   `scripts/check-pinned-dependencies.js`).
+
+## Documentation
+
+- A feature change without its doc update does not merge: update the affected doc in the same change and list it as `docs:affected`.
+- Docs live in `docs/`, mapped by `docs/index.md` (Diátaxis: tutorials, how-to, reference, explanation). The system is `docs/DOCUMENTATION.md`; the style rules are `docs/STYLE-GUIDE.md`; new docs start from `docs/templates/`.
+- A new file under `docs/` must be added to `docs/inventory.md` — CI fails otherwise.
+- Before submitting, run the docs checks locally: `python tools/check-links.py`, `node scripts/check-live-claim.mjs`, markdownlint and Vale (see `docs/DOCUMENTATION.md`).
 
 ## Review and approval
 

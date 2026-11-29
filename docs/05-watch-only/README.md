@@ -259,7 +259,7 @@ For Bitcoin mainnet, single-signature accounts:
 
 An `xpub` is BIP-32’s general public-key serialisation, not proof of legacy addresses. BIP-86 Taproot accounts also use `xpub`, but produce P2TR addresses beginning `bc1p`. Wallets with explicit script policies may use `xpub` for SegWit too.
 
-Match **both the exported format and your wallet’s address policy**. A wrong script wrapper or derivation path can still generate valid, checksummed addresses — simply not the addresses your signing wallet expects. Changing version bytes only re-encodes the same node; it does not move that node onto another derivation path.
+Match **both the exported format and your wallet’s address policy**. A wrong script wrapper or derivation path can still generate valid, checksummed addresses — not the addresses your signing wallet expects. Changing version bytes only re-encodes the same node; it does not move that node onto another derivation path.
 
 Before using the import, compare receiving addresses at several identical indices in both wallets. Compare change addresses where supported. Match complete addresses, not merely familiar initial characters. Stop if they differ.
 

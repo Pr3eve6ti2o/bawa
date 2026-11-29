@@ -171,7 +171,7 @@ blocked state. (Full "I have a key" section: CREATE-THIS-SPEC §20.1.)
 ## 4. UTXO tracking vs account tracking
 
 - **BTC:** Track which outputs belong to the wallet, which are unspent or spent, and which transaction created or spent each output. Keep the state UTXO-oriented. Treat xpubs as **sensitive public material**: they can reveal derived addresses and link their activity.
-- **EVM:** Track native balance, nonce, contract storage and calls, transaction history, logs and events, token balances, token transfers and NFT ownership. An address's native balance is easy to query; “everything that happened to this wallet” is not.
+- **EVM:** Track native balance, nonce, contract storage and calls, transaction history, logs and events, token balances, token transfers and NFT ownership. An address's native balance is straightforward to query; “everything that happened to this wallet” is not.
 - **Solana:** Account for accounts and program-owned/token accounts: SOL balance, SPL token accounts, token mint metadata, program interactions, transactions/instructions and NFT state.
 - **TON:** Reason in messages, contract state and token contracts, not EVM-style transaction receipts.
 - **Cosmos:** Model modules and IBC packet/channel relationships.
