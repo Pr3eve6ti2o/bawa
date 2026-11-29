@@ -186,6 +186,10 @@ export function QrScanner({ onScan, onCancel }: QrScannerProps) {
         setCameraMessage(
           'The camera preview could not start. Upload a QR image instead.',
         );
+        // The stream is live but no preview will ever play: stop it here
+        // instead of leaving the camera on until the panel unmounts
+        // (Lane B L20).
+        stream?.getTracks().forEach((track) => track.stop());
         return;
       }
 
@@ -246,7 +250,13 @@ export function QrScanner({ onScan, onCancel }: QrScannerProps) {
         type="file"
         accept="image/*"
         className="hidden"
-        onChange={(event) => void handleUpload(event.target.files?.[0])}
+        onChange={(event) => {
+          // Reset the input so re-selecting the same file after a failed
+          // decode fires onChange again (Lane B C1).
+          const file = event.target.files?.[0];
+          event.currentTarget.value = '';
+          void handleUpload(file);
+        }}
       />
     </label>
   );

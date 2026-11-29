@@ -9,6 +9,7 @@
 // fetchStonfiQuote suite below.
 import { describe, expect, it } from 'vitest';
 import {
+  STONFI_ASSETS,
   STONFI_QUOTE_TIMEOUT_MS,
   STONFI_SDK_EXACT_VERSION,
   STONFI_SDK_PACKAGE,
@@ -109,6 +110,24 @@ describe('stonfiCoversPair', () => {
     expect(result).toEqual({
       covered: false,
       reason: expect.stringContaining('no live TRON quote has been seen yet'),
+    });
+  });
+});
+
+describe('STON.fi coverage counts (Lane B V5)', () => {
+  it('lists 10 Bawa chains, 8 of them EVM, and says so in the copy', () => {
+    // A new chain added to STONFI_ASSETS must update the user-facing
+    // copy in stonfiCoversPair — this test fails first if it does not.
+    const chains = Object.keys(STONFI_ASSETS);
+    expect(chains).toHaveLength(10);
+    const nonEvm = chains.filter((chain) => chain === 'ton' || chain === 'trx');
+    expect(nonEvm.sort()).toEqual(['ton', 'trx']);
+    expect(chains.length - nonEvm.length).toBe(8);
+    expect(
+      stonfiCoversPair('sol', { kind: 'native', symbol: 'SOL', decimals: 9 }, 'ton', TON_USDT),
+    ).toEqual({
+      covered: false,
+      reason: expect.stringContaining('between TON and 8 EVM chains'),
     });
   });
 });

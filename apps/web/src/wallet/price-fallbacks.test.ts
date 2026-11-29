@@ -11,6 +11,7 @@ import {
   fetchCoinLorePrices,
   fetchCoinbaseChartHistory,
   fetchCoinbaseLtcPrice,
+  fetchCoinbasePrice,
   fetchDexScreenerNativePrices,
   parseCoinLoreResponse,
   parseCoinbaseCandles,
@@ -580,6 +581,25 @@ describe('fetchCoinbaseLtcPrice', () => {
   });
 });
 
+describe('fetchCoinbasePrice', () => {
+  it('fetches the product ticker for the given chain', async () => {
+    const { fetchFn, calls } = stubFetch([
+      { match: 'api.exchange.coinbase.com', body: { price: '0.123456' } },
+    ]);
+    const entry = await fetchCoinbasePrice(fetchFn, 'monad', NOW_MS);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toBe('https://api.exchange.coinbase.com/products/MON-USD/ticker');
+    expect(entry.status).toBe('fresh');
+  });
+
+  it('returns unavailable for a chain with no Coinbase product', async () => {
+    const { fetchFn } = stubFetch([]);
+    const entry = await fetchCoinbasePrice(fetchFn, 'eth', NOW_MS);
+    expect(entry).toEqual({ status: 'unavailable', reason: 'missing' });
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+});
+
 describe('applyPriceFallbacks', () => {
   function cgEntries(overrides: Partial<PriceMap>): PriceMap {
     return { ...idlePriceEntries(), ...overrides };
@@ -664,6 +684,37 @@ describe('applyPriceFallbacks', () => {
     expect(calls.some((u) => u.includes('api.coinlore.net'))).toBe(true);
     expect(calls.some((u) => u.includes('tonapi.io'))).toBe(true);
     expect(calls.some((u) => u.includes('api.exchange.coinbase.com'))).toBe(true);
+  });
+
+  // Lane B V4: Monad and ZetaChain have no CoinLore id and no
+  // DexScreener leg, so the Coinbase leg is their only fallback —
+  // the old LTC-only leg left them unpriceable when CoinGecko
+  // rate-limited. Each product gets its own ticker (stubFetch
+  // matches first-route-wins, so the specific products come first).
+  it('prices Coinbase-only chains (Monad, ZetaChain) from their own tickers', async () => {
+    const errorEntry: PriceEntry = { status: 'error', reason: 'rate-limited' };
+    const cg = cgEntries({ monad: errorEntry, zetachain: errorEntry });
+    for (const chain of Object.keys(cg) as Array<keyof PriceMap>) {
+      if (chain !== 'monad' && chain !== 'zetachain') cg[chain] = freshCg(chain, '1');
+    }
+    const { fetchFn, calls } = stubFetch([
+      { match: 'products/MON-USD/ticker', body: { price: '0.123456' } },
+      { match: 'products/ZETA-USD/ticker', body: { price: '0.789' } },
+    ]);
+    const merged = await applyPriceFallbacks(fetchFn, cg, NOW_MS);
+    expect(merged.monad?.status).toBe('fresh');
+    if (merged.monad?.status === 'fresh') {
+      expect(merged.monad.quote.source).toBe('Coinbase');
+      expect(merged.monad.quote.usdPrice).toBe('0.123456');
+    }
+    expect(merged.zetachain?.status).toBe('fresh');
+    if (merged.zetachain?.status === 'fresh') {
+      expect(merged.zetachain.quote.source).toBe('Coinbase');
+      expect(merged.zetachain.quote.usdPrice).toBe('0.789');
+    }
+    expect(calls).toHaveLength(2);
+    expect(calls.some((u) => u.includes('products/MON-USD/ticker'))).toBe(true);
+    expect(calls.some((u) => u.includes('products/ZETA-USD/ticker'))).toBe(true);
   });
 
   it('leaves a fresh CoinGecko quote untouched and tries no fallback', async () => {

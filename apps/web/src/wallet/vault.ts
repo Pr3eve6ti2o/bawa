@@ -78,6 +78,7 @@
  */
 
 import {
+  BawaError,
   createWalletError,
   ERROR_MESSAGES,
   WalletErrorCodes,
@@ -260,6 +261,9 @@ function validateV1Envelope(parsed: unknown): VaultEnvelope {
     envelope === null ||
     envelope.kdf?.name !== 'PBKDF2' ||
     typeof envelope.kdf?.hash !== 'string' ||
+    // Lane B C11: the KDF hash is live input to WebCrypto — a wrong
+    // value (e.g. 'SHA-1') must be corruption, not a silent downgrade.
+    envelope.kdf?.hash !== PBKDF2_HASH ||
     typeof envelope.kdf?.saltB64 !== 'string' ||
     typeof envelope.ivB64 !== 'string' ||
     typeof envelope.ciphertextB64 !== 'string' ||
@@ -599,6 +603,29 @@ export function vaultHasPassword(): boolean {
 export function vaultProfiles(): string[] | null {
   const envelope = readEnvelope();
   return envelope === null ? null : [...envelope.profileIds];
+}
+
+/**
+ * Stored recovery profileIds, or null when there is no vault — and
+ * null for a corrupt envelope instead of throwing (Lane B L1).
+ * vaultProfiles() throws VAULT_CORRUPTED on a corrupt envelope, and
+ * the wallet context reads profiles at refresh, lock and mount,
+ * where that throw would surface (worst at lock: after vault.lock()
+ * ran, so balances stayed visible while locked). Any other error
+ * still throws.
+ */
+export function safeVaultProfiles(): string[] | null {
+  try {
+    return vaultProfiles();
+  } catch (error) {
+    if (
+      error instanceof BawaError &&
+      error.code === WalletErrorCodes.VAULT_CORRUPTED
+    ) {
+      return null;
+    }
+    throw error;
+  }
 }
 
 /** Stored key provenance, or null when there is no vault. */
@@ -1064,23 +1091,6 @@ export function removeAccountName(
   return next;
 }
 
-/**
- * True only when the backup key holds an envelope this version can read.
- * A corrupt backup, or one with an unknown version, counts as absent
- * and never throws.
- */
-export function hasVaultBackup(): boolean {
-  try {
-    const raw = getStorage().getItem(VAULT_BACKUP_STORAGE_KEY);
-    if (raw === null) {
-      return false;
-    }
-    migrateEnvelope(JSON.parse(raw));
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 /**
  * Copies the current primary envelope verbatim to the backup key.

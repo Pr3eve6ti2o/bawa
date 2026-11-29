@@ -49,7 +49,7 @@
 // screen's chain picker is the wallet chooser.
 import { CHAINS, SUPPORTED_CHAINS, type ChainId } from './chains';
 import { decimalToBaseUnits } from './chain-amount-format';
-import { DEFAULT_TOKENS } from './tokens';
+import { DEFAULT_TOKENS, validateSolMintAddress } from './tokens';
 
 interface PaymentRequest {
   chain: ChainId;
@@ -300,21 +300,38 @@ export function parsePaymentUri(
           candidate.chain === 'sol' &&
           candidate.contract.toLowerCase() === splToken.toLowerCase(),
       );
-      if (token === undefined) {
-        return fail('Unknown SPL token mint in the payment link.');
+      if (token !== undefined) {
+        const amount = params.get('amount') ?? undefined;
+        if (amount !== undefined && !validAmount(amount, token.decimals)) {
+          return fail('Invalid SPL token amount.');
+        }
+        return {
+          ok: true,
+          request: {
+            chain: 'sol',
+            address,
+            amount,
+            tokenContract: token.contract,
+            tokenDecimals: token.decimals,
+          },
+        };
       }
-      const amount = params.get('amount') ?? undefined;
-      if (amount !== undefined && !validAmount(amount, token.decimals)) {
-        return fail('Invalid SPL token amount.');
+      // Solana Pay amounts are already decimal, so the mint lookup is
+      // only validation: accept any well-formed mint (Lane B L18). The
+      // amount cannot be range-checked without the token's decimals —
+      // the send flow resolves them on-chain before building the
+      // transfer, and the prefill names the token as not-yet-added.
+      const mint = validateSolMintAddress(splToken);
+      if (!mint.ok) {
+        return fail('Unknown SPL token mint in the payment link.');
       }
       return {
         ok: true,
         request: {
           chain: 'sol',
           address,
-          amount,
-          tokenContract: token.contract,
-          tokenDecimals: token.decimals,
+          amount: params.get('amount') ?? undefined,
+          tokenContract: mint.normalized,
         },
       };
     }
@@ -333,7 +350,15 @@ export function parsePaymentUri(
     const targetPart = atIndex === -1 ? beforeQuery! : beforeQuery!.slice(0, atIndex);
     const afterAt = atIndex === -1 ? '' : beforeQuery!.slice(atIndex + 1);
     const [chainIdPart, functionName] = afterAt.split('/');
-    const chainId = chainIdPart === '' ? 1 : Number(chainIdPart);
+    // Strict decimal: Number() would accept hex (@0x89 -> 137, Polygon)
+    // and scientific notation (@1e2 -> 100, Gnosis) as valid chain ids
+    // (Lane B L17). The split always yields at least one element; the
+    // ?? '' only satisfies noUncheckedIndexedAccess.
+    const chainIdText = chainIdPart ?? '';
+    if (chainIdText !== '' && !/^\d+$/.test(chainIdText)) {
+      return fail('Invalid EIP-681 chain id.');
+    }
+    const chainId = chainIdText === '' ? 1 : Number(chainIdText);
     if (!Number.isInteger(chainId) || chainId <= 0) {
       return fail('Invalid EIP-681 chain id.');
     }

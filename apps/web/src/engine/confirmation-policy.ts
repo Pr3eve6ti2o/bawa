@@ -381,9 +381,12 @@ export function evaluateTon(obs: TonObservation): Evaluation {
     return unknownEvaluation('not-included');
   }
 
+  // The anchor block itself is the one required confirmation
+  // (TON_REQUIRED_MASTERCHAIN_SEQNO = 1): current >= anchor + 1 - 1.
   const confirmed =
     obs.inclusionAnchorSeqno !== null &&
-    obs.currentMasterchainSeqno >= obs.inclusionAnchorSeqno &&
+    obs.currentMasterchainSeqno >=
+      obs.inclusionAnchorSeqno + TON_REQUIRED_MASTERCHAIN_SEQNO - 1 &&
     obs.outMessageOutcome === 'delivered';
 
   return {

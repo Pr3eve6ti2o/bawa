@@ -29,6 +29,38 @@ import type { ChainId } from './chains';
 import { isRecord } from './guards';
 import { COINGECKO_PLATFORM_FOR_CHAIN, type TokenIconSource } from './tokens';
 
+/** CoinGecko timeout, same 10 s as prices.ts fetchJsonWithTimeout. */
+const TOKEN_SEARCH_TIMEOUT_MS = 10_000;
+
+/**
+ * Fetch with a timeout that always settles: the AbortSignal cancels a
+ * real fetch, and the race rejects even if the transport ignores the
+ * signal (a hung lookup must never hang Add Token — Lane B L16).
+ */
+async function fetchWithTimeout(
+  fetchFn: typeof fetch,
+  url: string,
+  init: RequestInit,
+): Promise<Response> {
+  return new Promise<Response>((resolve, reject) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      controller.abort();
+      reject(new Error('CoinGecko search timed out — try again in a moment.'));
+    }, TOKEN_SEARCH_TIMEOUT_MS);
+    fetchFn(url, { ...init, signal: controller.signal }).then(
+      (response) => {
+        clearTimeout(timer);
+        resolve(response);
+      },
+      (error: unknown) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
 export interface TokenSearchCandidate {
   chain: ChainId;
   contract: string;
@@ -78,7 +110,8 @@ export async function searchTokensByNameOrTicker(
   if (needle === '') return { status: 'not-found' };
   let searchJson: unknown;
   try {
-    const response = await fetchFn(
+    const response = await fetchWithTimeout(
+      fetchFn,
       `https://api.coingecko.com/api/v3/search?query=${encodeURIComponent(needle)}`,
       { headers: { Accept: 'application/json' } },
     );
@@ -139,7 +172,8 @@ export async function searchTokensByNameOrTicker(
     const id = coin['id'];
     let detail: unknown;
     try {
-      const response = await fetchFn(
+      const response = await fetchWithTimeout(
+        fetchFn,
         `https://api.coingecko.com/api/v3/coins/${encodeURIComponent(id)}?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false&sparkline=false`,
         { headers: { Accept: 'application/json' } },
       );

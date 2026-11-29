@@ -1,18 +1,18 @@
 /**
  * Signing-intent model (split from wallet/core.ts, marketing-fix Lane 2).
  *
- * Pure, secret-free value model: intent construction/validation,
- * fingerprinting, the PartialSigner capability interface and its
- * structural checks, and the test-only zero signer. Nothing here
- * touches a mnemonic, a private key, or the WASM core handle — the
- * key-touching operations (createPartialSigner, withSigningKey) stay
- * in wallet/core.ts and import the helpers they need from here.
+ * Pure, secret-free value model: intent construction/validation and
+ * the PartialSigner capability interface and its structural checks.
+ * Nothing here touches a mnemonic, a private key, or the WASM core
+ * handle — the key-touching operations (createPartialSigner,
+ * withSigningKey) stay in wallet/core.ts and import the helpers they
+ * need from here.
  * send.ts depends on this module, not on core. (Fix-all Lane H,
  * item 9: evm-typed-data.ts used to depend on it too; the module was
  * deleted — it had no consumer and no dApp-connect feature to serve.)
  */
 
-import { hashMessage, hexToBytes, sha256, stringToHex } from 'viem';
+import { hashMessage, hexToBytes, sha256 } from 'viem';
 import type { ChainId } from '../engine/boundary';
 import { isEvmTxChain } from '../engine/watch-only-families';
 
@@ -28,19 +28,6 @@ export interface PartialSigner {
   signMessage(message: Uint8Array): Promise<Uint8Array>;
 }
 
-/** Watch-only data, not a signing capability. */
-export type AddressOnlyAccount = {
-  readonly kind: 'address-only';
-  readonly chain: ChainId;
-  readonly address: string;
-};
-
-export type LocalAccount = {
-  readonly kind: 'local';
-  readonly chain: ChainId;
-  readonly address: string;
-  readonly signer: PartialSigner;
-};
 
 export type SigningIntent =
   | {
@@ -114,35 +101,6 @@ export function createTransactionIntent(
   });
 }
 
-/** Encode exact UTF-16 code units as length-prefixed ASCII, avoiding field ambiguity. */
-function encodeSigningIntentField(value: string): string {
-  let hex = '';
-  for (let index = 0; index < value.length; index += 1) {
-    hex += value.charCodeAt(index).toString(16).padStart(4, '0');
-  }
-  return `${hex.length}:${hex}`;
-}
-
-/** Fingerprint fixed-order public fields for approval; hashing is not signing. */
-export function intentFingerprint(intent: SigningIntent): string {
-  const fields: readonly string[] =
-    intent.kind === 'transaction'
-      ? [
-          intent.kind,
-          String(intent.chain),
-          intent.to,
-          intent.amountBaseUnits,
-          intent.sequence,
-          ...(intent.recipient === undefined ? [] : [intent.recipient]),
-        ]
-      : [intent.kind, String(intent.chain), intent.messageHash];
-
-  const canonical =
-    'bawa:signing-intent:v1|' +
-    fields.map(encodeSigningIntentField).join('');
-
-  return sha256(stringToHex(canonical));
-}
 
 /** Call before PartialSigner signing; sign only when the approved intent matches. */
 export function assertIntentMatchesTransaction(
@@ -225,72 +183,5 @@ export function hashPartialSignerMessage(
   );
 }
 
-export function isPartialSigner(value: unknown): value is PartialSigner {
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
-    return false;
-  }
 
-  const candidate = value as Record<string, unknown>;
-
-  // Accounts are wrappers/data: signing requires the capability itself.
-  if (candidate.kind === 'address-only' || candidate.kind === 'local') {
-    return false;
-  }
-
-  return (
-    isPartialSignerChain(candidate.chain) &&
-    typeof candidate.address === 'string' &&
-    typeof candidate.signDigest === 'function' &&
-    typeof candidate.signMessage === 'function'
-  );
-}
-
-function partialSignerBadKind(value: unknown): string {
-  if (value === null) return 'null';
-
-  if (typeof value === 'object') {
-    const candidate = value as Record<string, unknown>;
-    if (typeof candidate.kind === 'string') {
-      return candidate.kind || '(empty kind)';
-    }
-    if (Array.isArray(value)) return 'array';
-  }
-
-  // Do not include arbitrary input values or credentials in errors.
-  return typeof value;
-}
-
-export function assertPartialSigner(
-  value: unknown,
-): asserts value is PartialSigner {
-  if (!isPartialSigner(value)) {
-    throw new Error(
-      `Expected PartialSigner; bad kind: ${partialSignerBadKind(value)}`,
-    );
-  }
-}
-
-/** Test-only: fresh, deterministic all-zero signatures; signs nothing real. */
-export function createNoopSigner(
-  chain: ChainId,
-  address: string,
-): PartialSigner {
-  if (!isPartialSignerChain(chain)) {
-    throw new Error('Unsupported signer chain');
-  }
-  if (typeof address !== 'string') {
-    throw new Error('Signer address must be a string');
-  }
-
-  async function signDigest(digest: Uint8Array): Promise<Uint8Array> {
-    assertPartialSignerDigest(digest);
-    return new Uint8Array(partialSignerSignatureLength(chain));
-  }
-
-  async function signMessage(message: Uint8Array): Promise<Uint8Array> {
-    return signDigest(hashPartialSignerMessage(chain, message));
-  }
-
-  return Object.freeze({ chain, address, signDigest, signMessage });
-}
 

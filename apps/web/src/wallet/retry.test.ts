@@ -2,10 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BawaError } from './errors';
 import {
   classifyRetryableError,
-  fetchJsonWithRetry,
-  getRetryMetrics,
-  resetRetryMetrics,
-  subscribeRetryEvents,
   withRetry,
   type RetryEvent,
 } from './retry';
@@ -30,7 +26,6 @@ function createTiming() {
 }
 
 afterEach(() => {
-  resetRetryMetrics();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -230,93 +225,37 @@ describe('withRetry', () => {
   });
 });
 
-describe('retry telemetry', () => {
-  it('publishes retry events, counts outcomes, and resets metrics', async () => {
-    resetRetryMetrics();
-
+// Lane B Batch 5: the global subscription + metrics API is gone; the
+// per-call onEvent listener is the surviving event path, pinned here.
+describe('retry events via onEvent', () => {
+  it('delivers retry events to the per-call onEvent listener', async () => {
     const { sleep, now, random } = createTiming();
     const events: RetryEvent[] = [];
-    const unsubscribe = subscribeRetryEvents((event) => {
-      events.push(event);
-    });
     const fn = vi.fn()
       .mockRejectedValueOnce(new Error('HTTP 503'))
       .mockResolvedValue('ok');
-
-    try {
-      await expect(withRetry(fn, {
-        operation: 'test',
-        maxAttempts: 2,
-        totalBudgetMs: 10000,
-        baseDelayMs: 200,
-        maxDelayMs: 1000,
-        sleep,
-        now,
-        random,
-      })).resolves.toBe('ok');
-
-      expect(fn).toHaveBeenCalledTimes(2);
-      expect(events.map((event) => event.kind)).toEqual([
-        'retry_attempt',
-        'retry_success',
-      ]);
-      expect(events[0]).toMatchObject({
-        operation: 'test',
-        errorCode: null,
-        delayMs: 200,
-      });
-      expect(events[1]).toMatchObject({
-        operation: 'test',
-        errorCode: null,
-      });
-      expect(getRetryMetrics()).toMatchObject({
-        calls: 1,
-        retries: 1,
-        successes: 1,
-      });
-
-      resetRetryMetrics();
-
-      expect(getRetryMetrics()).toMatchObject({
-        calls: 0,
-        retries: 0,
-        successes: 0,
-      });
-    } finally {
-      unsubscribe();
-    }
-  });
-});
-
-describe('fetchJsonWithRetry', () => {
-  it('retries two HTTP 503 responses and resolves the successful JSON', async () => {
-    const { sleep, now, random } = createTiming();
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce({ ok: false, status: 503 })
-      .mockResolvedValueOnce({ ok: false, status: 503 })
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 200,
-        json: async () => ({ a: 1 }),
-      });
-
-    vi.stubGlobal('fetch', fetchMock);
-
-    await expect(fetchJsonWithRetry(
-      'https://example.test/data',
-      undefined,
-      10000,
-      {
-        maxAttempts: 3,
-        totalBudgetMs: 10000,
-        baseDelayMs: 200,
-        maxDelayMs: 1000,
-        sleep,
-        now,
-        random,
+    await expect(withRetry(fn, {
+      operation: 'test',
+      maxAttempts: 2,
+      totalBudgetMs: 10000,
+      baseDelayMs: 200,
+      maxDelayMs: 1000,
+      sleep,
+      now,
+      random,
+      onEvent: (event) => {
+        events.push(event);
       },
-    )).resolves.toEqual({ a: 1 });
-
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    })).resolves.toBe('ok');
+    expect(events.map((event) => event.kind)).toEqual([
+      'retry_attempt',
+      'retry_success',
+    ]);
+    expect(events[0]).toMatchObject({
+      operation: 'test',
+      errorCode: null,
+      delayMs: 200,
+    });
   });
 });
+

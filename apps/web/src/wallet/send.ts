@@ -50,7 +50,6 @@ import { CHAIN_DECIMALS, decimalToBaseUnits } from './chain-amount-format';
 import { isEnsName, resolveEnsName } from './ens';
 import { formatGwei, type FeeTierSelection } from './fee-tiers';
 import { isTestVault } from './vault';
-import type { KeyProvenance } from './vault';
 import {
   fetchTokenBalance,
 } from './adapters/token-balances';
@@ -596,6 +595,26 @@ export async function previewSendAmount(
       amount,
       '0',
       'TON fee is charged by the network when the transaction is broadcast; it is not known in advance and comes out of your balance on top of this amount.',
+      true,
+    );
+  }
+
+  // TRON (Lane B L7): estimateFee returns the per-unit energy rate
+  // (SUN per unit of energy), not the fee for this transfer —
+  // rendering it as the fee understates the real cost by the energy
+  // the transfer burns. The token path prices energy per transfer
+  // (TRC20_ENERGY_ESTIMATE); the native path has no such per-transfer
+  // figure, so the preview proceeds with the fee marked unknown,
+  // like TON. The estimateFee call stays as the liveness check.
+  if (chain === 'trx') {
+    const trxFee = await adapter.estimateFee();
+    if (trxFee.status !== 'ok') {
+      return { ok: false, code: 'adapter-unavailable', reason: trxFee.reason };
+    }
+    return sendPreviewOk(
+      amount,
+      '0',
+      'TRON fee is charged by the network when the transaction is broadcast; it is not known in advance and comes out of your balance on top of this amount.',
       true,
     );
   }
@@ -1356,14 +1375,6 @@ export async function signEthOffline(
   );
 }
 
-/**
- * Item 36 enforcement (S6b): a test-marked account must never reach a
- * broadcast path. Broadcast is authorised (owner order 2026-11-29);
- * this guard is the second line of defence.
- */
-export function isBroadcastAllowedFor(provenance: KeyProvenance): boolean {
-  return provenance.isTesting !== true;
-}
 
 function assertNotTestAccount(): void {
   let testing = false;

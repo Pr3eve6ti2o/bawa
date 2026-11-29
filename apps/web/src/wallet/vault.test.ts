@@ -12,7 +12,6 @@ import {
   displayAccountName,
   getSessionPassphrase,
   hasVault,
-  hasVaultBackup,
   isLocked,
   isTestVault,
   lock,
@@ -26,6 +25,7 @@ import {
   removeLegacyStoredKey,
   renameAccountName,
   restoreVaultFromBackup,
+  safeVaultProfiles,
   TEST_PROVENANCE,
   unlock,
   VAULT_ACCOUNT_NAMES_KEY,
@@ -243,13 +243,11 @@ describe('vault', () => {
 
   it('deletes the vault and its backup', async () => {
     await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_PROFILES);
-    expect(hasVaultBackup()).toBe(true);
     deleteVault();
     expect(hasVault()).toBe(false);
     expect(vaultProfiles()).toBeNull();
     expect(localStorage.getItem(VAULT_STORAGE_KEY)).toBeNull();
     expect(localStorage.getItem('bawa-vault-key')).toBeNull();
-    expect(hasVaultBackup()).toBe(false);
     expect(localStorage.getItem(VAULT_BACKUP_STORAGE_KEY)).toBeNull();
     expect(() => withMnemonic((m) => m)).toThrow('Vault is not unlocked.');
   });
@@ -451,7 +449,6 @@ describe('session passphrase', () => {
 describe('vault backup', () => {
   it('writes a backup equal to the primary envelope, with no plaintext', async () => {
     await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_PROFILES);
-    expect(hasVaultBackup()).toBe(true);
     const primary = localStorage.getItem(VAULT_STORAGE_KEY) as string;
     const backup = localStorage.getItem(VAULT_BACKUP_STORAGE_KEY) as string;
     expect(backup).toBe(primary);
@@ -535,9 +532,7 @@ describe('vault backup', () => {
 
   it('deletes the backup when the vault is deleted', async () => {
     await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_PROFILES);
-    expect(hasVaultBackup()).toBe(true);
     deleteVault();
-    expect(hasVaultBackup()).toBe(false);
     expect(localStorage.getItem(VAULT_BACKUP_STORAGE_KEY)).toBeNull();
   });
 
@@ -547,6 +542,20 @@ describe('vault backup', () => {
 });
 
 describe('vault migration', () => {
+  // Lane B C11: a wrong KDF hash is corruption, not a silent
+  // downgrade — the vault must refuse to open, not derive with the
+  // wrong hash.
+  it('rejects a wrong KDF hash as corrupted', async () => {
+    await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_PROFILES);
+    const envelope = readRawEnvelope();
+    const kdf = envelope['kdf'] as Record<string, unknown>;
+    localStorage.setItem(
+      VAULT_STORAGE_KEY,
+      JSON.stringify({ ...envelope, kdf: { ...kdf, hash: 'SHA-1' } }),
+    );
+    expect(() => vaultProfiles()).toThrow(VAULT_CORRUPTED);
+  });
+
   it('rejects versions 0 and 99 with the unknown-version code', async () => {
     await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_PROFILES);
     for (const version of [0, 99]) {
@@ -628,6 +637,25 @@ describe('vault errors', () => {
     expect((caught as Error).message).toBe(
       ERROR_MESSAGES[WalletErrorCodes.VAULT_WRONG_PASSWORD],
     );
+  });
+
+  // Lane B L1: a corrupt envelope must not throw out of the safe
+  // profiles read — the wallet context reads profiles at refresh,
+  // lock and mount, where the throw would surface.
+  it('safeVaultProfiles returns null for a corrupt envelope while vaultProfiles still throws', async () => {
+    await createVault(TEST_MNEMONIC, '', TEST_PROFILES);
+    const envelope = readRawEnvelope();
+    localStorage.setItem(
+      VAULT_STORAGE_KEY,
+      JSON.stringify({ ...envelope, version: 'not-a-number' }),
+    );
+    expect(() => vaultProfiles()).toThrow(VAULT_CORRUPTED);
+    expect(safeVaultProfiles()).toBeNull();
+  });
+
+  it('safeVaultProfiles returns the profile ids for a healthy vault', async () => {
+    await createVault(TEST_MNEMONIC, '', TEST_PROFILES);
+    expect(safeVaultProfiles()).toEqual(TEST_PROFILES);
   });
 
   it('throws a plain Error, not a BawaError, when no mnemonic is available', async () => {

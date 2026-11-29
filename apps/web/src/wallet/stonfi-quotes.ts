@@ -44,7 +44,7 @@
 //
 // Asset table: the live chains page
 // (docs.ston.fi/developer-section/omniston/chains.md, fetched
-// 2026-11-26 — 15 chains; the 11 that are Bawa chains are listed
+// 2026-11-26 — 15 chains; the 10 that are Bawa chains are listed
 // here with their contract addresses exactly as published).
 // TRON (open verification #10 — Lane C, 2026-11-27): chains page
 // re-fetched 2026-11-27 (HTTP 200): TRON still listed with USDT
@@ -237,7 +237,7 @@ export function stonfiCoversPair(
     return {
       covered: false,
       reason:
-        'STON.fi covers stablecoins only, between TON and 13 EVM chains — ' +
+        'STON.fi covers stablecoins only, between TON and 8 EVM chains — ' +
         'this pair is outside that corridor.',
     };
   }

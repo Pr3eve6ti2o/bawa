@@ -4,7 +4,6 @@ import {
   MOONPAY_CURRENCY_BY_CHAIN,
   ONRAMPER_CHAINS,
   RAMP_ASSET_BY_CHAIN,
-  banxaCoinFor,
   banxaDestinations,
   buildBanxaUrl,
   buildMercuryoUrl,
@@ -18,10 +17,8 @@ import {
   isRampStablecoinBlockedInTexas,
   isRampUnservedUsState,
   mercuryoWidgetId,
-  moonpayCurrencyFor,
   moonpayPublishableKey,
   onramperApiKey,
-  onramperSupportsChain,
   openBuyProviderUrl,
   rampAssetFor,
   rampAssetToken,
@@ -269,13 +266,8 @@ describe('openBuyProviderUrl', () => {
 });
 
 describe('per-chain gating', () => {
-  it('covers TON on Ramp, MoonPay and Banxa (live lists, 2026-11-26)', () => {
+  it('covers TON on Ramp (live list, 2026-11-26)', () => {
     expect(rampAssetFor('ton')).toBe('TON_GRAM');
-    expect(moonpayCurrencyFor('ton')).toBe('gram');
-    expect(banxaCoinFor('ton')).toEqual({
-      coinType: 'GRAM',
-      blockchain: 'TON',
-    });
   });
 
   it('maps the main chains to the live Ramp asset ids', () => {
@@ -291,39 +283,25 @@ describe('per-chain gating', () => {
     expect(rampAssetFor('doge')).toBe('DOGE');
   });
 
-  it('maps the main chains to the live MoonPay currency codes', () => {
-    expect(moonpayCurrencyFor('btc')).toBe('btc');
-    expect(moonpayCurrencyFor('eth')).toBe('eth');
-    expect(moonpayCurrencyFor('sol')).toBe('sol');
-    expect(moonpayCurrencyFor('trx')).toBe('trx');
-    expect(moonpayCurrencyFor('bsc')).toBe('bnb_bsc');
-    expect(moonpayCurrencyFor('matic')).toBe('pol');
-    expect(moonpayCurrencyFor('arb')).toBe('eth_arbitrum');
-    expect(moonpayCurrencyFor('avax')).toBe('avax_cchain');
-  });
 
   it('offers no native buy where the live list has no native asset', () => {
     // Ramp: Gnosis and Starknet have no native asset in the live list.
     expect(rampAssetFor('gnosis')).toBeNull();
     expect(rampAssetFor('starknet')).toBeNull();
-    // MoonPay: Fantom, Cronos and Kava have no entry in the live list.
-    expect(moonpayCurrencyFor('fantom')).toBeNull();
-    expect(moonpayCurrencyFor('cronos')).toBeNull();
-    expect(moonpayCurrencyFor('kava')).toBeNull();
-    expect(banxaCoinFor('sol')).toBeNull();
   });
 
   it('Onramper covers the union of the Ramp and MoonPay chains', () => {
+    // The union list itself is the pin now that the per-chain
+    // accessor is gone: every Ramp/MoonPay chain is in it, Fantom
+    // (in neither map) is not.
     for (const chain of Object.keys(RAMP_ASSET_BY_CHAIN)) {
-      expect(onramperSupportsChain(chain as keyof typeof RAMP_ASSET_BY_CHAIN)).toBe(true);
+      expect(ONRAMPER_CHAINS).toContain(chain);
     }
     for (const chain of Object.keys(MOONPAY_CURRENCY_BY_CHAIN)) {
-      expect(
-        onramperSupportsChain(chain as keyof typeof MOONPAY_CURRENCY_BY_CHAIN),
-      ).toBe(true);
+      expect(ONRAMPER_CHAINS).toContain(chain);
     }
     expect(ONRAMPER_CHAINS).toContain('ton');
-    expect(onramperSupportsChain('fantom')).toBe(false);
+    expect(ONRAMPER_CHAINS).not.toContain('fantom');
   });
 
   it('resolves destinations like the Receive screen (receive, vault, watch-only)', () => {

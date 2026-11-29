@@ -25,7 +25,6 @@ import { pathFor } from './chains';
 import {
   STONFI_TON_MAX_MESSAGES,
   signStonfiOrderTonOffline,
-  stonfiOrderToTonConnectMessages,
 } from './stonfi-signing';
 
 const TEST_MNEMONIC =
@@ -277,25 +276,6 @@ describe('signStonfiOrderTonOffline (live-shape order)', () => {
     });
   });
 
-  it('converts the live order to TON Connect messages', () => {
-    const messages = stonfiOrderToTonConnectMessages({
-      messages: [LIVE_ORDER_MESSAGE],
-    });
-    expect(messages).toHaveLength(1);
-    const firstMessage = messages[0];
-    expect(firstMessage).toBeDefined();
-    if (firstMessage === undefined) throw new Error('unreachable');
-    expect(firstMessage.address).toBe(LIVE_ORDER_MESSAGE.targetAddress);
-    expect(firstMessage.amount).toBe('400000000');
-    expect(firstMessage.stateInit).toBeUndefined();
-    expect(firstMessage.payload).toBe(
-      Buffer.from(LIVE_ORDER_MESSAGE.payload, 'hex').toString('base64'),
-    );
-    // The converted payload is the same BoC bytes the SDK handed over.
-    expect(
-      Buffer.from(firstMessage.payload as string, 'base64').toString('hex'),
-    ).toBe(LIVE_ORDER_MESSAGE.payload);
-  });
 
   it.each([
     ['empty messages', { messages: [] }, 0, {}, 'invalid-input'],

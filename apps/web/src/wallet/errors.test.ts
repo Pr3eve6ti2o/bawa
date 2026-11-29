@@ -4,9 +4,6 @@ import {
   ERROR_MESSAGES,
   WalletErrorCodes,
   createWalletError,
-  isWalletError,
-  toWalletError,
-  walletErrorCodeOf,
   type WalletErrorCategory,
   type WalletErrorCode,
 } from './errors';
@@ -91,35 +88,6 @@ describe('wallet errors', () => {
     expect(constructed.docs).toBe(docs);
   });
 
-  it('recognizes only wallet errors among the supplied values', () => {
-    expect(isWalletError(new BawaError(1001))).toBe(true);
-    expect(isWalletError(new Error('Incorrect password.'))).toBe(false);
-    expect(isWalletError('Incorrect password.')).toBe(false);
-    expect(isWalletError(null)).toBe(false);
-  });
-
-  it('extracts a wallet error code and returns null for a plain Error', () => {
-    const code: WalletErrorCode = 1001;
-
-    expect(walletErrorCodeOf(new BawaError(code))).toBe(code);
-    expect(walletErrorCodeOf(new Error('Incorrect password.'))).toBeNull();
-  });
-
-  it('preserves wallet error identity and wraps a plain Error with its cause', () => {
-    const walletError = new BawaError(1001);
-    const fallbackCode: WalletErrorCode = 1002;
-
-    expect(toWalletError(walletError, fallbackCode)).toBe(walletError);
-
-    const original = new Error('Underlying failure.');
-    const wrapped = toWalletError(original, fallbackCode);
-
-    expect(wrapped).toBeInstanceOf(BawaError);
-    expect(wrapped).not.toBe(original);
-    expect(wrapped.code).toBe(fallbackCode);
-    expect(wrapped.message).toBe(ERROR_MESSAGES[fallbackCode]);
-    expect(wrapped.cause).toBe(original);
-  });
 
   it('uses the message template rather than stringifying code 1001', () => {
     const code: WalletErrorCode = 1001;

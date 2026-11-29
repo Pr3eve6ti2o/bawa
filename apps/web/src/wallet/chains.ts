@@ -1883,17 +1883,6 @@ export function filterChains(
   });
 }
 
-/** Throws a typed error naming the exact unavailable combination. */
-export function assertSupported(chain: ChainId, capability: CapabilityName): void {
-  const config = chainConfig(chain);
-  const entry = config.capabilities[capability];
-  if (entry.status !== 'verified') {
-    throw new Error(
-      `Unsupported operation: chain ${chain} (${config.networkId}, profile ${config.profileId}) ` +
-        `cannot do ${capability} — status ${entry.status}: ${entry.evidence}`,
-    );
-  }
-}
 
 const MAINNET_NETWORK_IDS: Readonly<Set<string>> = new Set(
   SUPPORTED_CHAINS.map((chain) => CHAINS[chain].networkId),
@@ -2220,14 +2209,6 @@ export function promoteBackupEndpointsAll(
   return changed;
 }
 
-export function resetRpcEndpoints(
-  chain: ChainId,
-  storage?: RpcOverrideStorage,
-): void {
-  const overrides = readStoredOverrides(storage);
-  delete overrides[chain];
-  writeStoredOverrides(overrides, storage);
-}
 
 export function resetAllRpcEndpoints(storage?: RpcOverrideStorage): void {
   const store = storage ?? defaultStorage();

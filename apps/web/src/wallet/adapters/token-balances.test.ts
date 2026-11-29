@@ -451,6 +451,34 @@ describe('fetchTronTokenMetadata', () => {
     expect(urls.some((url) => url.includes('api.trongrid.io'))).toBe(true);
     expect(urls.some((url) => url.includes('tron-rpc.publicnode.com'))).toBe(true);
   });
+
+  // Lane B L8: when every TRON endpoint is down, the probe reports
+  // the token as unreadable — not as "not a token contract".
+  it('reports an unreadable token when every TRON endpoint is down', async () => {
+    const result = await fetchTronTokenMetadata({
+      contract: TRON_USDT,
+      ownerAddress: TRON_OWNER,
+      transport: tronAllDownTransport(),
+    });
+    expect(result).toEqual({
+      ok: false,
+      error: 'Could not read this token \u2014 check the address and try again',
+    });
+  });
+
+  // Lane B L8: a probe that answers with no constant result is still
+  // a non-contract address, not a transport failure.
+  it('still reports a non-contract address as not a token contract', async () => {
+    const result = await fetchTronTokenMetadata({
+      contract: TRON_USDT,
+      ownerAddress: TRON_OWNER,
+      transport: tronTransport({}),
+    });
+    expect(result).toEqual({
+      ok: false,
+      error: 'This address is not a token contract on TRON',
+    });
+  });
 });
 
 describe('resolveTokenCoingeckoId', () => {
@@ -530,6 +558,24 @@ describe('resolveTokenCoingeckoId', () => {
       fetchFn: fetchFn as unknown as typeof fetch,
     });
     expect(result).toBeNull();
+  });
+
+  // Lane B L9: a hung CoinGecko lookup returns null after 10 s instead
+  // of hanging Add Token.
+  it('returns null when the contract lookup hangs', async () => {
+    vi.useFakeTimers();
+    try {
+      const fetchFn = vi.fn(() => new Promise<Response>(() => {}));
+      const resultPromise = resolveTokenCoingeckoId({
+        platform: 'ethereum',
+        contract: USDC,
+        fetchFn: fetchFn as unknown as typeof fetch,
+      });
+      await vi.advanceTimersByTimeAsync(10_000);
+      await expect(resultPromise).resolves.toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

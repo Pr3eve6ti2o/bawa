@@ -17,7 +17,6 @@ import { describe, expect, it } from 'vitest';
 import {
   deriveAddresses,
   deriveAddressesAt,
-  deriveFromXpub,
   getAccountExtendedPublicKey,
 } from './core';
 import type { ChainId } from '../engine/boundary';
@@ -210,17 +209,12 @@ describe('lane-c vectors (ripple fixture, all 22 chains)', () => {
     }
   });
 
-  it('the exported account keys round-trip to the same addresses', async () => {
+  it('exports the recorded account keys', async () => {
     for (const chain of XPUB_CHAINS) {
       const exported = await getAccountExtendedPublicKey(
         RIPPLE_MNEMONIC, '', chain, 0,
       );
       expect(exported, `${chain} export`).toBe(accountXpub(chain));
-      for (const index of [0, 1, 2, 5]) {
-        expect(await deriveFromXpub(chain, exported, index)).toBe(
-          expected(index, chain),
-        );
-      }
     }
   });
 

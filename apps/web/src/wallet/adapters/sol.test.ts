@@ -17,6 +17,7 @@ const BLOCKHASH = 'FyuXxRoUgru9MrwnmRkfFzZiyZ5WR4JePH98mcqPpgHM';
 function solTransport(handlers: {
   getBalance?: unknown;
   getHealth?: unknown;
+  getGenesisHash?: unknown;
   getSignaturesForAddress?: unknown;
   getTransaction?: Record<string, unknown>;
   getLatestBlockhash?: unknown;
@@ -36,6 +37,20 @@ function solTransport(handlers: {
       if (body.method === 'getHealth') {
         if (handlers.getHealth instanceof Error) throw handlers.getHealth;
         return handlers.getHealth;
+      }
+      if (body.method === 'getGenesisHash') {
+        if (handlers.getGenesisHash instanceof Error) {
+          throw handlers.getGenesisHash;
+        }
+        // Mainnet by default: a test that does not care about chain
+        // identity gets the mainnet hash, as the live RPC answers.
+        return (
+          handlers.getGenesisHash ?? {
+            jsonrpc: '2.0',
+            id: 2,
+            result: '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2R8',
+          }
+        );
       }
       if (body.method === 'getLatestBlockhash') {
         if (handlers.getLatestBlockhash instanceof Error) {
@@ -113,6 +128,30 @@ describe('solana adapter — balance', () => {
     expect(result.status).toBe('error');
   });
 
+  // Lane B L5: a devnet RPC answering getHealth 'ok' is refused by
+  // the genesis pin (devnet genesis hash, well-known).
+  it('refuses a devnet RPC whose genesis hash is not mainnet', async () => {
+    const transport = solTransport({
+      getHealth: { jsonrpc: '2.0', id: 2, result: 'ok' },
+      getGenesisHash: {
+        jsonrpc: '2.0',
+        id: 2,
+        result: 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZMiD',
+      },
+      getBalance: {
+        jsonrpc: '2.0',
+        id: 1,
+        result: { context: { slot: 1 }, value: 123456789 },
+      },
+    });
+    const adapter = createSolanaAdapter({ transport });
+    const result = await adapter.getBalance(ADDRESS);
+    expect(result.status).toBe('error');
+    if (result.status === 'error') {
+      expect(result.reason).toContain('genesis hash is not mainnet');
+    }
+  });
+
   it('errors when getHealth does not return ok', async () => {
     const transport = solTransport({
       getHealth: { jsonrpc: '2.0', id: 2, result: 'behind' },
@@ -180,6 +219,7 @@ describe('solana adapter — balance', () => {
       }
       if (url === 'https://solana.publicnode.com') {
         if (body.method === 'getHealth') return { jsonrpc: '2.0', id: 2, result: 'ok' };
+        if (body.method === 'getGenesisHash') return { jsonrpc: '2.0', id: 2, result: '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2R8' };
         if (body.method === 'getBalance') {
           return { jsonrpc: '2.0', id: 1, result: { context: { slot: 1 }, value: 2368210 } };
         }
@@ -203,6 +243,7 @@ describe('solana adapter — balance', () => {
       }
       if (url === 'https://solana.publicnode.com') {
         if (body.method === 'getHealth') return { jsonrpc: '2.0', id: 2, result: 'ok' };
+        if (body.method === 'getGenesisHash') return { jsonrpc: '2.0', id: 2, result: '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2R8' };
         if (body.method === 'getBalance') {
           return { jsonrpc: '2.0', id: 1, result: { context: { slot: 1 }, value: 7 } };
         }
@@ -354,6 +395,7 @@ describe('solana adapter — custom RPC list (UI/UX fixes, item 19)', () => {
       }
       if (url === 'https://third.invalid') {
         if (body.method === 'getHealth') return { jsonrpc: '2.0', id: 2, result: 'ok' };
+        if (body.method === 'getGenesisHash') return { jsonrpc: '2.0', id: 2, result: '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2R8' };
         if (body.method === 'getBalance') {
           return { jsonrpc: '2.0', id: 1, result: { context: { slot: 1 }, value: 99 } };
         }
@@ -380,6 +422,9 @@ describe('solana adapter — custom RPC list (UI/UX fixes, item 19)', () => {
     const request = vi.fn(async (url: string, init?: RequestInit) => {
       const body = JSON.parse(String(init?.body ?? '{}')) as { method?: string };
       if (body.method === 'getHealth') return { jsonrpc: '2.0', id: 2, result: 'ok' };
+      if (body.method === 'getGenesisHash') {
+        return { jsonrpc: '2.0', id: 2, result: '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2R8' };
+      }
       if (body.method === 'getBalance') {
         return { jsonrpc: '2.0', id: 1, result: { context: { slot: 1 }, value: 5 } };
       }
@@ -498,6 +543,201 @@ describe('solana adapter — history', () => {
     const adapter = createSolanaAdapter({ transport });
     const result = await adapter.getHistory(ADDRESS);
     expect(result).toMatchObject({ status: 'ok', data: [] });
+  });
+
+  // Lane B V2: an SPL transfer renders the token leg, not the SOL
+  // dust delta (here the SOL balance only drops by the 5,000-lamport
+  // fee while 24 USDC arrive).
+  it('renders an SPL transfer as the token leg, not the SOL dust delta', async () => {
+    const USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+    const tokenTx = {
+      jsonrpc: '2.0',
+      id: 1,
+      result: {
+        blockTime: 1795392000,
+        meta: {
+          err: null,
+          fee: 5000,
+          preBalances: [5000000, 1000000],
+          postBalances: [4995000, 995000],
+          preTokenBalances: [
+            {
+              accountIndex: 1,
+              mint: USDC_MINT,
+              owner: ADDRESS,
+              uiTokenAmount: { amount: '1000000', decimals: 6 },
+            },
+          ],
+          postTokenBalances: [
+            {
+              accountIndex: 1,
+              mint: USDC_MINT,
+              owner: ADDRESS,
+              uiTokenAmount: { amount: '25000000', decimals: 6 },
+            },
+          ],
+        },
+        transaction: {
+          message: {
+            accountKeys: [
+              { pubkey: 'Other111111111111111111111111111111111111' },
+              { pubkey: ADDRESS },
+            ],
+          },
+        },
+      },
+    };
+    const transport = solTransport({
+      getHealth: HEALTH,
+      getSignaturesForAddress: {
+        jsonrpc: '2.0',
+        id: 1,
+        result: [
+          {
+            signature: SIG_IN,
+            slot: 100,
+            blockTime: 1795392000,
+            confirmationStatus: 'finalized',
+            err: null,
+          },
+        ],
+      },
+      getTransaction: { [SIG_IN]: tokenTx },
+    });
+    const adapter = createSolanaAdapter({ transport });
+    const result = await adapter.getHistory(ADDRESS);
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.data).toHaveLength(1);
+      expect(result.data[0]).toMatchObject({
+        hash: SIG_IN,
+        direction: 'in',
+        amountBaseUnits: '24000000',
+        token: { symbol: 'USDC', decimals: 6 },
+      });
+    }
+  });
+
+  // Lane B V2: an unknown mint still renders as a token leg, with
+  // the shortened contract as the symbol (never the real logo).
+  it('renders an unknown SPL mint with its shortened contract as the symbol', async () => {
+    const UNKNOWN_MINT = '11111111111111111111111111111111';
+    const tokenTx = {
+      jsonrpc: '2.0',
+      id: 1,
+      result: {
+        blockTime: 1795392000,
+        meta: {
+          err: null,
+          fee: 5000,
+          preBalances: [5000000, 1000000],
+          postBalances: [4995000, 995000],
+          preTokenBalances: [
+            {
+              accountIndex: 1,
+              mint: UNKNOWN_MINT,
+              owner: ADDRESS,
+              uiTokenAmount: { amount: '0', decimals: 9 },
+            },
+          ],
+          postTokenBalances: [
+            {
+              accountIndex: 1,
+              mint: UNKNOWN_MINT,
+              owner: ADDRESS,
+              uiTokenAmount: { amount: '5000000', decimals: 9 },
+            },
+          ],
+        },
+        transaction: {
+          message: {
+            accountKeys: [
+              { pubkey: 'Other111111111111111111111111111111111111' },
+              { pubkey: ADDRESS },
+            ],
+          },
+        },
+      },
+    };
+    const transport = solTransport({
+      getHealth: HEALTH,
+      getSignaturesForAddress: {
+        jsonrpc: '2.0',
+        id: 1,
+        result: [
+          {
+            signature: SIG_IN,
+            slot: 100,
+            blockTime: 1795392000,
+            confirmationStatus: 'finalized',
+            err: null,
+          },
+        ],
+      },
+      getTransaction: { [SIG_IN]: tokenTx },
+    });
+    const adapter = createSolanaAdapter({ transport });
+    const result = await adapter.getHistory(ADDRESS);
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.data).toHaveLength(1);
+      expect(result.data[0]).toMatchObject({
+        direction: 'in',
+        amountBaseUnits: '5000000',
+        token: { symbol: '111111\u20261111', decimals: 9 },
+      });
+    }
+  });
+
+  // Lane B L4: the per-signature fetches run concurrently, bounded
+  // to 6 in flight — not one at a time, and never unbounded.
+  it('fetches history transactions concurrently, bounded to 6 in flight', async () => {
+    let inFlight = 0;
+    let maxInFlight = 0;
+    const signatures = Array.from({ length: 12 }, (_, i) => ({
+      signature: `sig-${i}`,
+      slot: 100 - i,
+      blockTime: 1795392000,
+      confirmationStatus: 'finalized',
+      err: null,
+    }));
+    const request = vi.fn(async (_url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body ?? '{}')) as {
+        method?: string;
+        params?: unknown[];
+      };
+      if (body.method === 'getHealth') {
+        return { jsonrpc: '2.0', id: 2, result: 'ok' };
+      }
+      if (body.method === 'getGenesisHash') {
+        return {
+          jsonrpc: '2.0',
+          id: 2,
+          result: '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2R8',
+        };
+      }
+      if (body.method === 'getSignaturesForAddress') {
+        return { jsonrpc: '2.0', id: 1, result: signatures };
+      }
+      if (body.method === 'getTransaction') {
+        inFlight += 1;
+        maxInFlight = Math.max(maxInFlight, inFlight);
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        inFlight -= 1;
+        return txFixture(1000000, 1500000);
+      }
+      throw new Error(`unexpected method ${body.method ?? ''}`);
+    });
+    const adapter = createSolanaAdapter({ transport: { request } });
+    const result = await adapter.getHistory(ADDRESS);
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.data).toHaveLength(12);
+      expect(result.data[0]?.hash).toBe('sig-0');
+      expect(result.data[11]?.hash).toBe('sig-11');
+    }
+    expect(maxInFlight).toBeGreaterThan(1);
+    expect(maxInFlight).toBeLessThanOrEqual(6);
   });
 
   it('skips a signature whose transaction cannot be read', async () => {

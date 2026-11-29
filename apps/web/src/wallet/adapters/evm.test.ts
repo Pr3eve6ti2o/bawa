@@ -226,6 +226,34 @@ describe('evm adapter — history', () => {
     }
   });
 
+  // Lane B L3: history reads come from the indexer, not the RPC — a
+  // dead RPC must not hide history the indexer can still serve.
+  it('reads history even when the RPC health check fails', async () => {
+    mockFetchJson([
+      {
+        hash: '0xabc',
+        from: ADDRESS,
+        to: '0x000000000000000000000000000000000000dEaD',
+        value: '1000',
+        timeStamp: '1700000000',
+        txreceipt_status: '1',
+        isError: '0',
+      },
+    ]);
+    const adapter = createEvmAdapter(
+      { ...BSC, historyBaseUrl: 'https://eth.blockscout.com/api', historyExplorerBase: 'https://eth.blockscout.com' },
+      {
+        client: mockClient({
+          getChainId: vi.fn(async () => {
+            throw new Error('rpc down');
+          }),
+        }),
+      },
+    );
+    const result = await adapter.getHistory(ADDRESS);
+    expect(result.status).toBe('ok');
+  });
+
   it('reads Linea history through Etherscan V2, joining params with & after ?chainid=', async () => {
     // Fix-All Lane A: the Linea base URL carries ?chainid=59144, so the
     // txlist params must join with '&' — a second '?' would make the

@@ -299,27 +299,42 @@ async function triggerConstant(input: {
   parameter: string;
   transport: FetchTransport;
   baseUrls: string[];
-}): Promise<{ ok: boolean; constantResult: string[]; endpoint?: string }> {
+}): Promise<{
+  ok: boolean;
+  constantResult: string[];
+  endpoint?: string;
+  transportFailed: boolean;
+}> {
   const ownerHex = tronAddressToHex(input.ownerAddress);
   const contractHex = tronAddressToHex(input.contract);
   if (ownerHex === null || contractHex === null) {
-    return { ok: false, constantResult: [] };
+    return { ok: false, constantResult: [], transportFailed: false };
   }
+  // Lane B L8: set when the transport itself throws on any endpoint.
+  // An invalid response (a successful "no contract" answer) leaves it
+  // false — the probe got an answer, the address is not a contract.
+  let transportFailed = false;
   const attempt = async (baseUrl: string): Promise<string[]> => {
-    const raw: unknown = await input.transport.request(
-      `${baseUrl}/wallet/triggerconstantcontract`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
-          owner_address: ownerHex,
-          contract_address: contractHex,
-          function_selector: input.functionSelector,
-          parameter: input.parameter,
-          visible: false,
-        }),
-      },
-    );
+    let raw: unknown;
+    try {
+      raw = await input.transport.request(
+        `${baseUrl}/wallet/triggerconstantcontract`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            owner_address: ownerHex,
+            contract_address: contractHex,
+            function_selector: input.functionSelector,
+            parameter: input.parameter,
+            visible: false,
+          }),
+        },
+      );
+    } catch (error) {
+      transportFailed = true;
+      throw error;
+    }
     if (!isRecord(raw)) {
       throw new Error('Invalid TRON triggerconstantcontract response');
     }
@@ -335,9 +350,9 @@ async function triggerConstant(input: {
       () => tryEndpoints(input.baseUrls, attempt),
       { operation: 'trx.triggerconstantcontract' },
     );
-    return { ok: true, constantResult: result, endpoint };
+    return { ok: true, constantResult: result, endpoint, transportFailed };
   } catch {
-    return { ok: false, constantResult: [] };
+    return { ok: false, constantResult: [], transportFailed };
   }
 }
 
@@ -416,7 +431,18 @@ export async function fetchTronTokenMetadata(input: {
     transport,
     baseUrls,
   });
-  if (!probe.ok || probe.constantResult.length === 0) {
+  // Lane B L8: a probe that never got an answer is "could not read",
+  // not "not a token contract". An empty constant result on a probe
+  // that answered is still a non-contract address.
+  if (!probe.ok) {
+    return {
+      ok: false,
+      error: probe.transportFailed
+        ? UNREADABLE_TOKEN
+        : 'This address is not a token contract on TRON',
+    };
+  }
+  if (probe.constantResult.length === 0) {
     return {
       ok: false,
       error: 'This address is not a token contract on TRON',
@@ -1206,11 +1232,26 @@ export async function resolveTokenCoingeckoId(input: {
   if (typeof fetchFn !== 'function') return null;
   // CoinGecko contract endpoints take the lowercase hex address.
   const url = `${PRICE_PROVIDER_BASE_URL}/coins/${input.platform}/contract/${input.contract.toLowerCase()}`;
+  // 10 s timeout, same as prices.ts fetchJsonWithTimeout (Lane B L9):
+  // one timer both aborts the fetch and rejects the race, so the call
+  // settles even if the transport ignores the abort signal.
+  const controller = new AbortController();
+  let timeoutTimer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_resolve, reject) => {
+    timeoutTimer = setTimeout(() => {
+      controller.abort();
+      reject(new Error('CoinGecko contract lookup timed out.'));
+    }, 10_000);
+  });
   try {
-    const response = await fetchFn(url, {
-      method: 'GET',
-      headers: { Accept: 'application/json' },
-    });
+    const response = await Promise.race([
+      fetchFn(url, {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        signal: controller.signal,
+      }),
+      timeout,
+    ]);
     if (!response.ok) return null;
     const payload: unknown = await response.json();
     if (isRecord(payload) && typeof payload['id'] === 'string') {
@@ -1223,6 +1264,8 @@ export async function resolveTokenCoingeckoId(input: {
     return null;
   } catch {
     return null;
+  } finally {
+    clearTimeout(timeoutTimer);
   }
 }
 

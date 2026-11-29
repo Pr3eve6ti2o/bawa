@@ -1949,6 +1949,10 @@ describe('24h change (Lane 4, UX-major data)', () => {
     expect(formatChangePct(-1.2)).toBe('-1.20%');
     expect(formatChangePct(0)).toBe('0.00%');
     expect(formatChangePct(-0.001)).toBe('0.00%');
+    // Lane B C6: exact halves round symmetrically (0.125 is exactly
+    // representable, so this pins the tie-break, not float noise).
+    expect(formatChangePct(0.125)).toBe('+0.13%');
+    expect(formatChangePct(-0.125)).toBe('-0.13%');
   });
 });
 

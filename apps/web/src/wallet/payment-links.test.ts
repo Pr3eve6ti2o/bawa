@@ -24,6 +24,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CHAINS, SUPPORTED_CHAINS, type ChainId } from './chains';
 import { DEFAULT_TOKENS } from './tokens';
+import { encodeBase58 } from '../engine/address-codecs';
 import {
   appBasePath,
   buildBawaSendLink,
@@ -450,6 +451,31 @@ describe('parsePaymentUri — round-trips and rejection', () => {
     expect(parsePaymentUri('not a uri').ok).toBe(false);
   });
 
+  // Lane B L17: Number() would read @0x89 as 137 (Polygon) and @1e2
+  // as 100 (Gnosis) — EIP-681 chain ids are strict decimal.
+  it('rejects hex and scientific-notation EIP-681 chain ids', () => {
+    expect(
+      parsePaymentUri(
+        'ethereum:0x0000000000000000000000000000000000000001@0x89',
+      ).ok,
+    ).toBe(false);
+    expect(
+      parsePaymentUri(
+        'ethereum:0x0000000000000000000000000000000000000001@1e2',
+      ).ok,
+    ).toBe(false);
+    const built = buildPaymentUri({
+      chain: 'matic',
+      address: '0x0000000000000000000000000000000000000001',
+      amount: '0.25',
+    });
+    expect(built.ok).toBe(true);
+    if (!built.ok) throw new Error('build failed');
+    const parsed = parsePaymentUri(built.uri);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) expect(parsed.request.chain).toBe('matic');
+  });
+
   it('rejects an EIP-681 URI with a non-transfer function', () => {
     // erc681.org adoption audit: only native + transfer are supported.
     expect(
@@ -491,10 +517,30 @@ describe('parsePaymentUri — round-trips and rejection', () => {
     }
   });
 
-  it('rejects a Solana Pay URI with an unknown SPL mint', () => {
+  // Lane B L18: a well-formed mint is accepted even when it is not in
+  // DEFAULT_TOKENS — the amount is already decimal, so the mint lookup
+  // was only validation. Only a malformed mint is rejected.
+  it('accepts a Solana Pay URI with a well-formed but unknown SPL mint', () => {
+    const mint = encodeBase58(new Uint8Array(32).fill(7));
+    const parsed = parsePaymentUri(
+      `solana:4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM?amount=1&spl-token=${mint}`,
+    );
+    expect(parsed).toEqual({
+      ok: true,
+      request: {
+        chain: 'sol',
+        address: '4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM',
+        amount: '1',
+        tokenContract: mint,
+        tokenDecimals: undefined,
+      },
+    });
+  });
+
+  it('rejects a Solana Pay URI with a malformed SPL mint', () => {
     expect(
       parsePaymentUri(
-        'solana:4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM?amount=1&spl-token=11111111111111111111111111111111',
+        'solana:4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM?amount=1&spl-token=not-a-mint',
       ).ok,
     ).toBe(false);
   });

@@ -13,6 +13,8 @@
  */
 import type { ChainId } from '../engine/boundary';
 import { chainConfig, SUPPORTED_CHAINS } from './chains';
+import { hexToBytes, sha256 } from 'viem';
+import { encodeBase58 } from '../engine/address-codecs';
 import { isRecord } from './guards';
 import { getAdapterForMode } from './adapters/index';
 import { base64ToHex } from './adapters/ton';
@@ -56,8 +58,18 @@ function isBlockscoutV2Chain(
  * even though the lookup code below already reads the base from the
  * registry. Deriving the gate from the registry entry keeps the two
  * from drifting apart again.
+ *
+ * Linea is excluded (Lane B V1, 2026-11-29, probed live): lineascan.build
+ * has no /api/v2/transactions route — a real just-mined Linea hash 302s
+ * to a 404 page, so every Linea /track lookup reported "not found" for a
+ * confirmed transaction. Linea's historyBaseUrl is the keyed Etherscan V2
+ * API, so there is no keyless hash lookup to fall back to; /track answers
+ * "unsupported" honestly until a Linea lookup is wired.
  */
+const NO_BLOCKSCOUT_V2_LOOKUP: ReadonlySet<ChainId> = new Set(['linea']);
+
 function hasBlockscoutV2Lookup(chain: ChainId): boolean {
+  if (NO_BLOCKSCOUT_V2_LOOKUP.has(chain)) return false;
   return (
     isBlockscoutV2Chain(chain) ||
     chainConfig(chain).historyExplorerBase !== undefined
@@ -269,6 +281,36 @@ export function parseEthTx(
   };
 }
 
+/**
+ * TRC-20 transfer calldata: `a9059cbb` + 32-byte recipient word +
+ * 32-byte amount word. The recipient word is the 20-byte address
+ * left-padded with zeros; the amount word is the base-unit amount.
+ * The recipient is returned in TRON base58 form (0x41 + 20 bytes +
+ * double-SHA-256 checksum, as in tokens.ts tronAddressToHex).
+ * Null unless the data is exactly a transfer call.
+ */
+function decodeTrc20TransferData(data: string): { to: string; amount: string } | null {
+  const clean = data.startsWith('0x') ? data.slice(2) : data;
+  if (!clean.startsWith('a9059cbb') || clean.length < 8 + 64 + 64) return null;
+  const toWord = clean.slice(8, 72);
+  const amountWord = clean.slice(72, 136);
+  if (!/^[0-9a-fA-F]{64}$/.test(toWord) || !/^[0-9a-fA-F]{64}$/.test(amountWord)) {
+    return null;
+  }
+  const payload = hexToBytes(`0x41${toWord.slice(-40)}`);
+  const checksum = hexToBytes(sha256(hexToBytes(sha256(payload))));
+  const full = new Uint8Array(25);
+  full.set(payload, 0);
+  full.set(checksum.subarray(0, 4), 21);
+  let amount: bigint;
+  try {
+    amount = BigInt(`0x${amountWord}`);
+  } catch {
+    return null;
+  }
+  return { to: encodeBase58(full), amount: amount.toString() };
+}
+
 export function parseTrxTx(raw: unknown, devnet = false): TrackedTx | null {
   try {
     if (
@@ -297,13 +339,28 @@ export function parseTrxTx(raw: unknown, devnet = false): TrackedTx | null {
     ) return null;
 
     const contractRet = raw.ret[0].contractRet;
+    // Lane B C9: a TRC-20 transfer's amount and recipient live in the
+    // calldata, not in the value fields — a TriggerSmartContract row
+    // otherwise reports amount '0' with no recipient.
+    const trc20 =
+      isRecord(contract) &&
+      contract.type === 'TriggerSmartContract' &&
+      typeof value.data === 'string'
+        ? decodeTrc20TransferData(value.data)
+        : null;
     return {
       chain: 'trx',
       networkId: devnet ? 'tron:nile' : 'tron:0x2b6653dc',
       hash: raw.txID,
       from: typeof value.owner_address === 'string' ? value.owner_address : null,
-      to: typeof value.to_address === 'string' ? value.to_address : null,
-      amountBaseUnits: amount === undefined ? '0' : String(amount),
+      to:
+        trc20 !== null
+          ? trc20.to
+          : typeof value.to_address === 'string'
+            ? value.to_address
+            : null,
+      amountBaseUnits:
+        trc20 !== null ? trc20.amount : amount === undefined ? '0' : String(amount),
       feeBaseUnits: null,
       timestamp: typeof raw.raw_data.timestamp === 'number' &&
         Number.isFinite(raw.raw_data.timestamp) ? raw.raw_data.timestamp : null,
@@ -574,8 +631,9 @@ async function lookupTon(hash: string, address: string | undefined, devnet = fal
 }
 
 /**
- * Extension point for future chains (Solana is not a ChainId yet): a lane
- * that adds a chain registers its lookup here instead of editing this file.
+ * Extension point for future chains (Solana is not a ChainId yet).
+ * No chain registers today, so the map stays empty and
+ * lookupTransaction falls through to the built-in chains below.
  */
 type LookupHandler = (
   hash: string,
@@ -583,10 +641,6 @@ type LookupHandler = (
 ) => Promise<TrackerLookupResult>;
 
 const trackerLookupHandlers = new Map<string, LookupHandler>();
-
-export function registerLookupHandler(chain: string, handler: LookupHandler): void {
-  trackerLookupHandlers.set(chain, handler);
-}
 
 export async function lookupTransaction(
   chain: ChainId,
@@ -759,7 +813,8 @@ export async function lookupTransaction(
       data = parseBtcTx(raw, tipHeight, devnet);
     } else {
       // Lane B: the Blockscout v2 lookup is shared by every chain
-      // with a historyExplorerBase — the host, network id and explorer
+      // with a historyExplorerBase (except Linea — see
+      // hasBlockscoutV2Lookup) — the host, network id and explorer
       // come from the registry entry. Lookup is mainnet-only for the
       // non-ETH chains: no devnet indexer is configured for them.
       if (devnet && chain !== 'eth') {

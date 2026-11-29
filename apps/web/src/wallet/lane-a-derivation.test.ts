@@ -24,9 +24,7 @@ import {
   pathFor,
 } from './chains';
 import {
-  deriveAddressAt,
   deriveAddressesAt,
-  deriveFromXpub,
   getAccountExtendedPublicKey,
 } from './core';
 
@@ -65,9 +63,6 @@ function oracleValue(
 
 describe('Lane A: SOL multi-address (legacy address unmoved)', () => {
   it('keeps account 0 index 0 byte-identical to the legacy address', async () => {
-    expect(await deriveAddressAt(RIPPLE_MNEMONIC, '', 'sol', 0, 0)).toBe(
-      SOL_ORACLE['0,0'],
-    );
     expect((await deriveAddressesAt(RIPPLE_MNEMONIC, '', 0, 0)).sol).toBe(
       SOL_ORACLE['0,0'],
     );
@@ -82,7 +77,7 @@ describe('Lane A: SOL multi-address (legacy address unmoved)', () => {
       [1, 2],
     ] as const) {
       expect(
-        await deriveAddressAt(RIPPLE_MNEMONIC, '', 'sol', account, index),
+        (await deriveAddressesAt(RIPPLE_MNEMONIC, '', account, index)).sol,
         `sol ${account},${index}`,
       ).toBe(oracleValue(SOL_ORACLE, account, index));
     }
@@ -103,9 +98,6 @@ describe('Lane A: SOL multi-address (legacy address unmoved)', () => {
 
 describe('Lane A: TON second address (legacy address unmoved)', () => {
   it('keeps account 0 index 0 byte-identical to the legacy address', async () => {
-    expect(await deriveAddressAt(RIPPLE_MNEMONIC, '', 'ton', 0, 0)).toBe(
-      TON_ORACLE['0,0'],
-    );
     expect((await deriveAddressesAt(RIPPLE_MNEMONIC, '', 0, 0)).ton).toBe(
       TON_ORACLE['0,0'],
     );
@@ -120,7 +112,7 @@ describe('Lane A: TON second address (legacy address unmoved)', () => {
       [1, 2],
     ] as const) {
       expect(
-        await deriveAddressAt(RIPPLE_MNEMONIC, '', 'ton', account, index),
+        (await deriveAddressesAt(RIPPLE_MNEMONIC, '', account, index)).ton,
         `ton ${account},${index}`,
       ).toBe(oracleValue(TON_ORACLE, account, index));
     }
@@ -182,13 +174,6 @@ describe('Lane A: LTC zpub import', () => {
     );
   });
 
-  it('derives the same LTC addresses from Ltub and zpub (xpub path)', async () => {
-    expect(await deriveFromXpub('ltc', rippleLtcLtub, 0)).toBe(rippleLtcIndex0);
-    expect(await deriveFromXpub('ltc', rippleLtcZpub, 0)).toBe(rippleLtcIndex0);
-    expect(await deriveFromXpub('ltc', rippleLtcZpub, 1)).toBe(
-      await deriveFromXpub('ltc', rippleLtcLtub, 1),
-    );
-  });
 
   it('still rejects a private LTC key and a bad-checksum key', async () => {
     const badChecksum =
@@ -224,14 +209,13 @@ describe('Lane A: CELO shared m/44\'/60\' path, pinned on all surfaces', () => {
     expect(pathFor('celo', 0, 0)).toBe("m/44'/60'/0'/0/0");
   });
 
-  it('round-trips the CELO export to the same addresses via both derivation paths', async () => {
+  it('round-trips the CELO export to the same addresses via the watch-only path', async () => {
     const exported = await getAccountExtendedPublicKey(
       RIPPLE_MNEMONIC, '', 'celo', 0,
     );
     for (const index of [0, 1, 2, 5]) {
       const expected = (await deriveAddressesAt(RIPPLE_MNEMONIC, '', 0, index))
         .celo;
-      expect(await deriveFromXpub('celo', exported, index)).toBe(expected);
       expect(await deriveAddress('celo', exported, index)).toBe(expected);
     }
   });

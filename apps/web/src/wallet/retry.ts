@@ -1,4 +1,3 @@
-import { fetchJson } from './adapters/types';
 import { BawaError, WalletErrorCodes } from './errors';
 
 export interface RetryEvent {
@@ -20,14 +19,6 @@ interface RetryOptions {
   random?: () => number;
   signal?: AbortSignal;
   onEvent?: (event: RetryEvent) => void;
-}
-
-let defaultRetryEventListener: ((event: RetryEvent) => void) | undefined;
-
-function setDefaultRetryEventListener(
-  listener: ((event: RetryEvent) => void) | undefined,
-): void {
-  defaultRetryEventListener = listener;
 }
 
 export function classifyRetryableError(error: unknown): boolean {
@@ -55,7 +46,7 @@ export function classifyRetryableError(error: unknown): boolean {
 
 function emitRetryEvent(options: RetryOptions, event: RetryEvent): void {
   try {
-    (options.onEvent ?? defaultRetryEventListener)?.(event);
+    options.onEvent?.(event);
   } catch {
     // Event listeners must not alter retry outcomes.
   }
@@ -164,7 +155,8 @@ export async function withRetry<T>(
       }
 
       const context =
-        error instanceof BawaError && error.code === 2003
+        error instanceof BawaError &&
+        error.code === WalletErrorCodes.PROVIDER_RATE_LIMITED
           ? error.context
           : undefined;
       const retryAfterMs =
@@ -211,73 +203,3 @@ export async function withRetry<T>(
   }
 }
 
-export function fetchJsonWithRetry(
-  url: Parameters<typeof fetchJson>[0],
-  init?: Parameters<typeof fetchJson>[1],
-  timeoutMs = 10000,
-  options?: Omit<RetryOptions, 'operation'>,
-): Promise<unknown> {
-  return withRetry(() => fetchJson(url, init, timeoutMs), {
-    ...options,
-    operation: 'fetchJson',
-  });
-}
-
-type RetryMetrics = {
-  calls: number;
-  retries: number;
-  successes: number;
-  giveUps: number;
-};
-
-const retryMetricsState: RetryMetrics = {
-  calls: 0,
-  retries: 0,
-  successes: 0,
-  giveUps: 0,
-};
-
-const retryEventSubscribers = new Set<(event: RetryEvent) => void>();
-
-export function subscribeRetryEvents(listener: (event: RetryEvent) => void): () => void {
-  retryEventSubscribers.add(listener);
-
-  return () => {
-    retryEventSubscribers.delete(listener);
-  };
-}
-
-export function getRetryMetrics(): RetryMetrics {
-  return { ...retryMetricsState };
-}
-
-export function resetRetryMetrics(): void {
-  retryMetricsState.calls = 0;
-  retryMetricsState.retries = 0;
-  retryMetricsState.successes = 0;
-  retryMetricsState.giveUps = 0;
-}
-
-setDefaultRetryEventListener((event: RetryEvent): void => {
-  switch (event.kind) {
-    case 'retry_attempt':
-      retryMetricsState.retries += 1;
-      break;
-    case 'retry_success':
-      retryMetricsState.successes += 1;
-      retryMetricsState.calls += 1;
-      break;
-    case 'retry_give_up':
-      retryMetricsState.giveUps += 1;
-      retryMetricsState.calls += 1;
-      break;
-  }
-
-  for (const listener of Array.from(retryEventSubscribers)) {
-    try {
-      listener({ ...event });
-    } catch {
-      // Subscriber failures must not affect retries or other subscribers.
-    }
-  }
-});

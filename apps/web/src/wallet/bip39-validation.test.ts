@@ -273,6 +273,34 @@ describe('splitMnemonicAndPassphrase', () => {
     });
   });
 
+  // Lane B L11: past 24 words the shortest plausible prefix wins. This
+  // brute-forces an entropy whose 24-word mnemonic has a first 12 words
+  // that also pass the 12-word checksum (~1 in 16): under the old
+  // longest-first rule a 12-word mnemonic plus a 13-word passphrase
+  // split at 24 and restored the wrong wallet.
+  it('splits a 25-word input at the shortest valid prefix past 24 words', () => {
+    let colliding: string | null = null;
+    for (let b = 0; b < 256 && colliding === null; b += 1) {
+      const entropy = Uint8Array.from([
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, b, 17, 18, 19,
+        20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
+      ]);
+      const candidate = generateBip39Mnemonic(256, entropy);
+      if (
+        validateBip39Mnemonic(candidate.split(' ').slice(0, 12).join(' '))
+      ) {
+        colliding = candidate;
+      }
+    }
+    expect(colliding).not.toBeNull();
+    if (colliding === null) throw new Error('no colliding mnemonic found');
+    const words = colliding.split(' ');
+    expect(splitMnemonicAndPassphrase(`${colliding} TREZOR`)).toEqual({
+      mnemonic: words.slice(0, 12).join(' '),
+      passphrase: [...words.slice(12), 'TREZOR'].join(' '),
+    });
+  });
+
   it('treats words past a 12-word mnemonic as the passphrase', () => {
     expect(splitMnemonicAndPassphrase(`${MNEMONIC_12} extra`)).toEqual({
       mnemonic: MNEMONIC_12,

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   addCustomRpcEndpoint,
   assertHardenedEd25519Path,
-  assertSupported,
   availableFor,
   canRotateReceiveAddress,
   capabilitiesFor,
@@ -17,7 +16,6 @@ import {
   promoteBackupEndpointsAll,
   removeRpcEndpoint,
   resetAllRpcEndpoints,
-  resetRpcEndpoints,
   resolveRpcEndpoints,
   rpcEndpointHost,
   RPC_OVERRIDES_KEY,
@@ -736,41 +734,6 @@ describe('chains registry', () => {
     ]);
   });
 
-  it('throws a typed error naming the unavailable combination', () => {
-    expect(() => assertSupported('ton', 'fee-quote')).toThrow(
-      /chain ton \(ton:-239, profile bawa-ton-v4r2-v1\) cannot do fee-quote/,
-    );
-    expect(() => assertSupported('ton', 'post-sign-verify')).toThrow(
-      /cannot do post-sign-verify/,
-    );
-    expect(() => assertSupported('ton', 'local-sign')).not.toThrow();
-    expect(() => assertSupported('eth', 'balance')).not.toThrow();
-    expect(() => assertSupported('eth', 'derive')).not.toThrow();
-    expect(() => assertSupported('sol', 'balance')).not.toThrow();
-    expect(() => assertSupported('sol', 'local-sign')).toThrow(
-      /cannot do local-sign/,
-    );
-    expect(() => assertSupported('ltc', 'history')).not.toThrow();
-    expect(() => assertSupported('sol', 'history')).not.toThrow();
-    expect(() => assertSupported('doge', 'history')).not.toThrow();
-    // Lane B: the nine newly-wired EVM history chains (six live-probed
-    // by curl, three more by a headless-Chromium fetch — curl is 403
-    // Cloudflare on those three, the browser answers). Fix-All Lane A
-    // adds Linea (Etherscan V2, keyless, probed live 2026-11-24).
-    expect(() => assertSupported('op', 'history')).not.toThrow();
-    expect(() => assertSupported('avax', 'history')).not.toThrow();
-    expect(() => assertSupported('celo', 'history')).not.toThrow();
-    expect(() => assertSupported('mantle', 'history')).not.toThrow();
-    expect(() => assertSupported('scroll', 'history')).not.toThrow();
-    expect(() => assertSupported('aurora', 'history')).not.toThrow();
-    expect(() => assertSupported('matic', 'history')).not.toThrow();
-    expect(() => assertSupported('arb', 'history')).not.toThrow();
-    expect(() => assertSupported('base', 'history')).not.toThrow();
-    expect(() => assertSupported('linea', 'history')).not.toThrow();
-    expect(() => assertSupported('bsc', 'history')).toThrow(/cannot do history/);
-    expect(() => assertSupported('fantom', 'history')).toThrow(/cannot do history/);
-    expect(() => assertSupported('sol', 'derive')).not.toThrow();
-  });
 
   it('has no non-mainnet network, asset or endpoint string in the registry', () => {
     const registryText = JSON.stringify(CHAINS) + JSON.stringify(SOLANA_PROFILES);
@@ -1728,12 +1691,8 @@ describe('simulation and evidence levels (S7, items 9+23 chains halves)', () => 
     },
   );
 
-  it('lists no chain for simulate and throws naming the combination', () => {
-    expect.assertions(2);
+  it('lists no chain for simulate', () => {
     expect(availableFor('simulate')).toEqual([]);
-    expect(() => assertSupported('eth', 'simulate')).toThrow(
-      /cannot do simulate/,
-    );
   });
 
   it.each(SUPPORTED_CHAINS)(
@@ -1970,15 +1929,10 @@ describe('RPC endpoint overrides (UI/UX fixes, item 19)', () => {
     ]);
   });
 
-  it('resets one chain and all chains back to the registry defaults', () => {
+  it('resets all chains back to the registry defaults', () => {
     const storage = memoryStorage();
     promoteBackupEndpoint('eth', storage);
     addCustomRpcEndpoint('btc', 'https://custom.invalid/btc', storage);
-    resetRpcEndpoints('eth', storage);
-    expect(resolveRpcEndpoints('eth', storage)).toEqual([
-      'https://ethereum-rpc.publicnode.com',
-      'https://eth.drpc.org',
-    ]);
     expect(resolveRpcEndpoints('btc', storage)).toContain(
       'https://custom.invalid/btc',
     );
