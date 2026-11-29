@@ -12,6 +12,7 @@ _How-to guide. Read from top to bottom on your first pass._
 > **Verified on**
 >
 > - Verification status: Partially verified — sections A to K rewritten and checked first-hand on 8 November 2026; the procedures they specify have not been executed end to end.
+> - Status 2026-11-29 (bughunt fix-phase Lane D): the operative pin (§A.6) is now `0b787f8af5807fc44fe401cf61edd59db921ba15` (post-Android-programme: Steps 3–6 done, 148 unit tests); the `e3b65fb832db287fdc8d54794980dd0b3456cc12` pin elsewhere in this guide is the dated 2026-11-08 verification record and is left as written. `apps/android` is checked in — the "no checked-in Android project" line in §B.7 was false and is corrected there; the validation draft itself remains local-only and was never pushed.
 > - Verified on: 2026-11-08.
 > - Verification scope: rewrite of sections A–K of the Android guide, against the pinned repository at e3b65fb832db287fdc8d54794980dd0b3456cc12 and the validation drafts.
 > - Repository commit: e3b65fb832db287fdc8d54794980dd0b3456cc12 (Pr3eve6ti2o/bawa).
@@ -60,14 +61,14 @@ Throughout this guide, each warning explains what could go wrong, tells you what
 
 Use Kotlin for the Android route. (Update 2026-11-28, docs-audit-b: complete sample applications now exist to link — the web starter in `apps/web` (Vite 8, 19 screens) and the Android starter in `apps/android` (Gradle build + debug APK; Step 4 APK 133,308,894 bytes, f9f312b). Wallet creation, restore and testnet spend in them still have not been exercised end to end — OI-031.)
 
-- Use the Bawa repository `Pr3eve6ti2o/bawa`, pinned at `e3b65fb832db287fdc8d54794980dd0b3456cc12`, as the engine reference.
+- Use the Bawa repository `Pr3eve6ti2o/bawa`, pinned at `0b787f8af5807fc44fe401cf61edd59db921ba15`, as the engine reference. (Pin updated 2026-11-29, bughunt fix-phase Lane D — was `e3b65fb832db287fdc8d54794980dd0b3456cc12`, the 2026-11-08 validation pin.)
 - The validation draft is a local-only, unpushed Android project that has never produced a Gradle build, an APK or a device run.
 
 ## A. Scope and boundaries
 
 ### A.1 Scope and responsibilities
 
-Use this guide with the Bawa repository pinned at `e3b65fb832db287fdc8d54794980dd0b3456cc12`. The guide covers the engine and derivation behaviour, the vault (the encrypted store) and its unlock lifecycle, watch-only connectivity, transaction construction, review and signing, tests and the UI contract for a non-custodial, testnet-only Android wallet. Supply the application around those parts, the toolchain, testnet access and a device or emulator for the later device checks. Use published test vectors only.
+Use this guide with the Bawa repository pinned at `0b787f8af5807fc44fe401cf61edd59db921ba15`. (Pin updated 2026-11-29, bughunt fix-phase Lane D — was `e3b65fb832db287fdc8d54794980dd0b3456cc12`, the 2026-11-08 validation pin; the dated verification records elsewhere in this guide keep that pin.) The guide covers the engine and derivation behaviour, the vault (the encrypted store) and its unlock lifecycle, watch-only connectivity, transaction construction, review and signing, tests and the UI contract for a non-custodial, testnet-only Android wallet. Supply the application around those parts, the toolchain, testnet access and a device or emulator for the later device checks. Use published test vectors only.
 
 Non-custodial means the user controls signing and recovery material, with no operator-held recovery copy.
 
@@ -636,7 +637,7 @@ The repository pin is now `4.9.3` (upgraded 2026-11-13 after its qualification r
 
 ### B.7 Gradle, the wrapper, and loopback
 
-The validation draft's `gradlew` is a thin launcher note: `gradle/wrapper` holds only `gradle-wrapper.properties`, and no wrapper JAR is committed. A script without that JAR is not a working wrapper. Bawa has no checked-in Android project in the repository; the draft is local-only.
+The validation draft's `gradlew` is a thin launcher note: `gradle/wrapper` holds only `gradle-wrapper.properties`, and no wrapper JAR is committed. A script without that JAR is not a working wrapper. Bawa now has a checked-in Android project in the repository (`apps/android`, Steps 3–6 done, 148 unit tests — corrected 2026-11-29, bughunt fix-phase Lane D; the "no checked-in Android project" claim was false); the draft is local-only.
 
 Use either a full Gradle 8.9 installation or a complete standard Gradle Wrapper with a genuine wrapper JAR whose provenance you have checked.
 

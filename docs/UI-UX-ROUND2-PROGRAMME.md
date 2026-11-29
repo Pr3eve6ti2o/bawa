@@ -114,7 +114,8 @@ its vite config change was reconciled into this tree instead.
 - Lane E minted a hash-verified Pinggy tunnel for the merged tree
   (alt host `ktqtv-2a04-4e41-4c-4e97--1373-4e97.free.pinggy.net`,
   JS hashes matched dist). Free tunnels expire within about an hour
-  (this one ~18:05 IST 2026-11-23) and resolve IPv6-only; the owner's
+  (this one ~18:05 IST 2026-11-23 — expired; the URLs no longer resolve,
+  annotated 2026-11-29, bughunt fix-phase Lane D) and resolve IPv6-only; the owner's
   DNS cannot resolve them. Do not rely on a tunnel link as the durable
   preview.
 

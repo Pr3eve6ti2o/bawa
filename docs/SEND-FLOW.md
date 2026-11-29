@@ -3,9 +3,9 @@
 **State at:** `panel-rebuild/token-gaps` at `c631f65`, read first-hand from the code on
 2026-11-29 (Lane E of the Send-flow fix programme, hands-on, 0 Sol calls).
 **Purpose:** the OLD behaviour, at AI-usable depth, so the fix lanes' NEW behaviour can
-be diffed against it. The lanes' fixes are recorded in `docs/DECISIONS.md` §58 as
-they land; nothing in this file describes a fix. File:line citations are at `c631f65`
-unless noted. **Broadcast stays disabled on mainnet** (§8) — nothing here enables it.
+be diffed against it. The lanes' fixes are recorded in `docs/DECISIONS.md` §59–§60 as
+they land (see §11 below); nothing in §§1–10 describes a fix. File:line citations are at `c631f65`
+unless noted. **Broadcast stays disabled on mainnet in the pre-fix state recorded here** (§8) — the fix programme (§11.4) later added the EVM-only Send now path (`sendRawTransaction` on tap, nothing auto-sent); nothing in §§1–10 enables it.
 
 ## 1. The stepped flow
 

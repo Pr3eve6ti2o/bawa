@@ -205,7 +205,7 @@ via curl on the tunnel itself, both URLs 200:
 - https://hgknn-185-209-179-229.run.pinggy-free.link
 - https://teahs-185-209-179-229.free.pinggy.net (alt)
 
-Tunnel expires 60 minutes after minting (minted 2026-11-23 18:13 UTC, expires ~19:13 UTC); the
+Tunnel expires 60 minutes after minting (minted 2026-11-23 18:13 UTC, expires ~19:13 UTC) — expired; these URLs no longer resolve, do not follow them (annotated 2026-11-29, bughunt fix-phase Lane D); the
 durable link remains GitHub Pages (which still serves the saved
 `67c48e2` build, not token-gaps — C-11).
 

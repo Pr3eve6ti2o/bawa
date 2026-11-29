@@ -16,9 +16,11 @@ wired from the Step 1 JSON export. Hands-on, 0 Sol calls.
   - `TokenRepository.kt` — loads `tokens.json`: 21 curated tokens on
     10 chains, keyed by contract address.
   - `BalanceRepository.kt` / `HistoryRepository.kt` — the contracts
-    Step 5 will implement, plus the honest Step 3 implementations
-    (`NoProvider*`): without a provider the only answer is
-    `Unavailable`, never $0.00 and never an invented transaction.
+    Step 5 implemented (`LiveBalanceRepository.kt`,
+    `LiveHistoryRepository.kt`, Lane B `66f1708`), plus the honest
+    Step 3 implementations (`NoProvider*`): without a provider the
+    only answer is `Unavailable`, never $0.00 and never an invented
+    transaction.
   - `ChainIconResolver.kt` / `TokenIconResolver.kt` — chain id /
     symbol to bundled logo asset, transcribed from the web wallet's
     `CHAIN_LOGOS` / `TOKEN_LOGOS` (`apps/web/src/screens/token-logo.tsx`).
@@ -41,16 +43,16 @@ wired from the Step 1 JSON export. Hands-on, 0 Sol calls.
   mainnet is the programme default (owner-approved "all", 2026-11-27).
 - Asset rows and the Popular chains strip show the real logo and the
   registry network label ("Mainnet") instead of the hardcoded testnet
-  names. Balances, prices and history still read "unavailable" —
-  honestly, until Step 5.
+  names. Balances, prices and history read live from Step 5 (see below) —
+  before Step 5 they honestly read "unavailable".
 - `AndroidManifest.xml` declares `INTERNET` for the Step 5 network
-  stack. The app makes no network calls in Step 3.
+  stack. The app made no network calls in Step 3; it does now (Step 5).
 
 ## What is NOT done (later steps)
 
-- Live prices, balances, history — Step 5 (network stack).
-- On-device derivation (Trust Wallet Core AAR) — Step 4 DONE 2026-11-28 (f9f312b): the 4.8.4 AAR is built and wired into :core; the on-device fixture gate has still never run.
-- QR scanner — Step 5. UI wiring to real data throughout — Step 6.
+- Live prices, balances, history — Step 5 DONE 2026-11-28 (Lane A `5934887` prices via CoinGecko / DexScreener / TonAPI / CoinLore / Coinbase; Lane B `66f1708` balances + history; merged `dc97f6b`) and wired into the UI in Step 6 DONE 2026-11-28 (`f0a85aa`, merged `5d0bdc0`); 148 unit tests pass. History covers only the keyless-indexer chains; SPL/Jetton balances read Unavailable by design.
+- On-device derivation (Trust Wallet Core AAR) — Step 4 DONE 2026-11-28 (f9f312b): the 4.8.4 AAR is built and wired into :core; `CoreAddressDeriver` is wired into the UI in Step 6 (`f0a85aa`); the on-device fixture gate has still never run.
+- QR scanner — Step 5 DONE 2026-11-28 (Lane C `78d5475`, CameraX + error-correction M); the on-device camera check has never run. UI wiring to real data throughout — Step 6 DONE 2026-11-28 (`f0a85aa`, merged `5d0bdc0`).
 
 ## Regenerating the bundled copies
 
