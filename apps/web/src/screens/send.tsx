@@ -113,7 +113,8 @@ import {
   type TxLifecycleHandle,
 } from '../wallet/tx-lifecycle-toast';
 import { toast } from '../ui/components/toast';
-import { displayAccountName, getSessionPassphrase, withMnemonicAsync } from '../wallet/vault';
+import { displayAccountName } from '../wallet/account-names';
+import { getSessionPassphrase, withMnemonicAsync } from '../wallet/vault';
 import { QrScanner } from '../wallet/qr-scanner';
 import { SendReview } from './send-review';
 import {

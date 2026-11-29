@@ -84,6 +84,7 @@ import {
   WalletErrorCodes,
 } from './errors';
 import { clearBackupDone } from './backup-state';
+import { accountName } from './account-names';
 
 export const VAULT_STORAGE_KEY = 'bawa-vault';
 export const VAULT_BACKUP_STORAGE_KEY = 'bawa-vault-backup';
@@ -857,14 +858,6 @@ export const VAULT_ACCOUNTS_KEY = 'bawa-vault-accounts:v1';
 const MAX_VAULT_ACCOUNTS = 200;
 export const MAX_CREATE_AT_ONCE = 50;
 
-/** "Account 1" for index 0, "Account 2" for index 1, and so on. */
-export function accountName(account: number): string {
-  if (!Number.isSafeInteger(account) || account < 0) {
-    throw new RangeError('account must be a non-negative safe integer');
-  }
-  return `Account ${account + 1}`;
-}
-
 function cleanAccounts(value: unknown): number[] {
   if (!Array.isArray(value)) return [];
   const cleaned = value.filter(
@@ -1032,20 +1025,6 @@ export function writeVaultAccountNames(
 
 export function clearVaultAccountNames(): void {
   localStorage.removeItem(VAULT_ACCOUNT_NAMES_KEY);
-}
-
-/**
- * The name an account shows in the UI: its custom name when one is
- * set, otherwise its default ("Account 1", "Account 2", …). Pure.
- */
-export function displayAccountName(
-  account: number,
-  names: Readonly<Record<number, string>>,
-): string {
-  const custom = names[account];
-  return custom !== undefined && custom.trim() !== ''
-    ? custom
-    : accountName(account);
 }
 
 /**

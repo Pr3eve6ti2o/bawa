@@ -114,30 +114,52 @@ test('adapters never receive secrets', () => {
   assert.deepEqual(bad, [], `secret identifier in an adapter: ${bad.join('; ')}`);
 });
 
-test('wallet-core is imported only by the engine boundary and the offline signer', () => {
-  // The WASM engine has two consumers: engine/boundary.ts (initWasm) and
-  // wallet/send.ts (TW namespace, offline signing). A new importer —
-  // e.g. a screen or the state layer reaching past the boundary — fails.
+test('wallet-core is imported only by the engine boundary and the offline signers', () => {
+  // The WASM engine has three consumers: engine/boundary.ts (initWasm),
+  // wallet/send.ts (TW namespace, offline signing) and
+  // wallet/stonfi-signing.ts (TW TON protobuf, offline signing of
+  // STON.fi Omniston orders — sign only, nothing broadcasts; see its
+  // header). A new importer — e.g. a screen or the state layer reaching
+  // past the boundary — fails.
   const importers = ALL_FILES.filter((f) =>
     importSpecifiers(readFileSync(f, 'utf8')).includes('@trustwallet/wallet-core'),
   ).map(rel);
   assert.deepEqual(
     importers.sort(),
-    ['engine/boundary.ts', 'wallet/send.ts'].sort(),
+    ['engine/boundary.ts', 'wallet/send.ts', 'wallet/stonfi-signing.ts'].sort(),
     `unexpected @trustwallet/wallet-core importer: ${importers.join(', ')}`,
   );
 });
 
-test('broadcast is disabled', () => {
-  // broadcastSigned must stay a hard disabled stub: any real broadcast
-  // path would need separate authorisation. This fails if the function
-  // ever returns anything other than the disabled reason.
+test('broadcast is mainnet-only behind guards', () => {
+  // broadcastSigned used to be a hard disabled stub; the owner
+  // authorised real mainnet broadcast (Send-fix Lane D, 020d6b6,
+  // DECISIONS §59; live-send order 2026-11-29), so the old
+  // disabled-stub pin is stale. What this pins instead is the
+  // authorised shape: broadcastSigned submits a user-signed,
+  // user-confirmed transaction through the chain's mainnet adapter,
+  // behind the test-provenance guard and the mainnet-network guard
+  // (a devnet network is refused outright), and non-EVM chains still
+  // report 'unsupported' (their adapters throw
+  // BROADCAST_DISABLED_MESSAGE). broadcastSignedDevnet stays
+  // devnet-only behind its own gates. A new broadcast path, or a
+  // loosened guard, fails here.
   const send = readFileSync(join(SRC, 'wallet', 'send.ts'), 'utf8');
   assert.match(send, /export async function broadcastSigned\(/);
-  assert.match(
+  assert.doesNotMatch(
     send,
     /return \{ status: 'disabled', reason: BROADCAST_DISABLED_MESSAGE \};/,
   );
+  assert.match(send, /assertNotTestAccount\(\);/);
+  assert.match(send, /await adapter\.broadcast\(signedTxHex\)/);
+  assert.match(send, /status: 'submitted'/);
+  assert.match(send, /isDevnetNetworkId\(adapter\.networkId\)/);
+  assert.match(send, /is not a mainnet network/);
+  assert.match(send, /status: 'unsupported'/);
+  assert.match(send, /export async function broadcastSignedDevnet\(/);
+  assert.match(send, /if \(options\?\.devnet !== true\)/);
+  assert.match(send, /getDevnetAdapter\(chain\)/);
+  assert.match(send, /!isDevnetNetworkId\(adapter\.networkId\)/);
 });
 
 test('engine never imports wallet, state or screens', () => {
@@ -156,9 +178,13 @@ test('engine never imports wallet, state or screens', () => {
   assert.deepEqual(bad, [], `engine layer breach: ${bad.join('; ')}`);
 });
 
-test('the mnemonic has one entry point: the offline signer', () => {
-  // withMnemonicAsync is the only function that yields the mnemonic, and
-  // only the send screen calls it (to sign offline). A second caller —
+test('the mnemonic is yielded only to signing and derivation callers', () => {
+  // withMnemonicAsync is the only function that yields the mnemonic,
+  // and only three callers use it — each keeps the mnemonic inside
+  // the closure: screens/send.tsx signs the send offline,
+  // screens/swap.tsx signs a STON.fi TON order offline, and
+  // state/wallet-context.tsx derives receive addresses and exports
+  // an account xpub (public values only out). A fourth caller —
   // e.g. a balance or history path — fails.
   const callers = [];
   for (const file of ALL_FILES) {
@@ -166,7 +192,11 @@ test('the mnemonic has one entry point: the offline signer', () => {
     const code = stripCommentsAndStrings(readFileSync(file, 'utf8'));
     if (/\bwithMnemonicAsync\s*\(/.test(code)) callers.push(rel(file));
   }
-  assert.deepEqual(callers, ['screens/send.tsx'], `withMnemonicAsync caller: ${callers.join(', ')}`);
+  assert.deepEqual(
+    callers.sort(),
+    ['screens/send.tsx', 'screens/swap.tsx', 'state/wallet-context.tsx'].sort(),
+    `withMnemonicAsync caller: ${callers.join(', ')}`,
+  );
 });
 
 test('vault creation has two entry points', () => {

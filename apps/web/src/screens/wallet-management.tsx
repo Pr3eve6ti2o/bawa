@@ -7,9 +7,8 @@ import {
   CHAIN_DECIMALS,
   formatNativeWithSymbol,
 } from "../wallet/chain-amount-format";
+import { accountName, displayAccountName } from "../wallet/account-names";
 import {
-  accountName,
-  displayAccountName,
   MAX_ACCOUNT_NAME_LENGTH,
   MAX_CREATE_AT_ONCE,
 } from "../wallet/vault";
