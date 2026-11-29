@@ -40,6 +40,7 @@ import { isEnsName, resolveEnsName } from '../wallet/ens';
 import {
   deriveFeeTiers,
   formatGwei,
+  maxSendReserveWei,
   type FeeTier,
   type FeeTierBase,
   type FeeTierId,
@@ -104,6 +105,7 @@ import {
   fetchJettonWalletAddress,
 } from '../wallet/adapters/token-balances';
 import { getAdapterForMode } from '../wallet/adapters';
+import { isOpStackChainId } from '../wallet/adapters/evm';
 import {
   recordPendingBroadcast,
   recordPendingBroadcastDevnet,
@@ -1874,7 +1876,7 @@ export function SendScreen() {
   // (gasPrice x 21000): BTC quotes a sat/vB rate, TRX quotes SUN per unit
   // of energy, and TON has no fee estimate — for those chains Max stays
   // disabled with the honest reason, per spec §8.
-  const maxInfo = ((): { enabled: false; reason: string } | { enabled: true; maxBaseUnits: string } => {
+  const maxInfo = ((): { enabled: false; reason: string } | { enabled: true; maxBaseUnits: string; reserveBaseUnits: string } => {
     if (selectedToken !== null) {
       // Max for a token is the full token balance: the fee is paid in
       // the native coin, so no fee reserve comes out of the token
@@ -1886,16 +1888,38 @@ export function SendScreen() {
       if (BigInt(tokenBalance.value ?? '0') <= 0n) {
         return { enabled: false, reason: 'Max is unavailable: the token balance is zero.' };
       }
-      return { enabled: true, maxBaseUnits: tokenBalance.value ?? '0' };
+      return { enabled: true, maxBaseUnits: tokenBalance.value ?? '0', reserveBaseUnits: '0' };
     }
     if (chain === 'ton') return { enabled: false, reason: 'Max is unavailable: no fee estimate is available for TON.' };
     if (chain === 'btc') return { enabled: false, reason: 'Max is unavailable: the Bitcoin fee is a rate, and the planned fee depends on the transaction.' };
     if (chain === 'trx') return { enabled: false, reason: 'Max is unavailable: TRON fees depend on energy use, not a flat fee.' };
     if (balance.status !== 'available' && balance.status !== 'zero') return { enabled: false, reason: 'Max is unavailable: the balance is not loaded yet.' };
     if (!feeEstimate || !feeEstimate.ok) return { enabled: false, reason: 'Max is unavailable: the fee estimate is not loaded yet.' };
+    // Send-flow fix (Lane A): Max leaves a safety reserve for the
+    // OP-stack L1 data fee — see maxSendReserveWei in
+    // wallet/fee-tiers.ts. The tier's fee is used directly (not the
+    // feeEstimate state) so a tier change cannot leave a stale flat
+    // fee behind for one render.
+    if (selectedFeeTier !== null) {
+      if (selectedFeeTier.l1FeeUnavailable === true) {
+        return { enabled: false, reason: 'Max is unavailable: the L1 data fee could not be read for this network, so the full fee is unknown.' };
+      }
+      const reserve = maxSendReserveWei(selectedFeeTier);
+      const remaining = BigInt(balance.value ?? '0') - BigInt(selectedFeeTier.feeBaseUnits) - reserve;
+      if (remaining <= 0n) return { enabled: false, reason: 'Max is unavailable: the balance does not cover the estimated fee and the safety reserve.' };
+      return { enabled: true, maxBaseUnits: remaining.toString(), reserveBaseUnits: reserve.toString() };
+    }
+    // Flat-quote path (no tier selected): the flat fee is L2-only,
+    // so on an OP-stack chain the L1 fee is unknown — Max stays
+    // disabled rather than guessing a reserve. Chains with no L1
+    // fee keep the old behaviour (reserve 0).
+    const evmChainId = chainConfig(chain).evmChainId;
+    if (isEvmTxChain(chain) && evmChainId !== null && isOpStackChainId(evmChainId)) {
+      return { enabled: false, reason: 'Max is unavailable: the L1 data fee is unknown for this network, so the full fee cannot be covered safely.' };
+    }
     const remaining = BigInt(balance.value ?? '0') - BigInt(feeEstimate.feeBaseUnits);
     if (remaining <= 0n) return { enabled: false, reason: 'Max is unavailable: the balance does not cover the estimated fee.' };
-    return { enabled: true, maxBaseUnits: remaining.toString() };
+    return { enabled: true, maxBaseUnits: remaining.toString(), reserveBaseUnits: '0' };
   })();
 
   function handleMax(): void {
@@ -2714,7 +2738,13 @@ export function SendScreen() {
                 variant="secondary"
                 size="sm"
                 disabled={!maxInfo.enabled}
-                title={maxInfo.enabled ? 'Use the full balance minus the estimated fee' : maxInfo.reason}
+                title={
+                  maxInfo.enabled
+                    ? BigInt(maxInfo.reserveBaseUnits) > 0n
+                      ? 'Use the full balance minus the estimated fee and a safety reserve for the L1 data fee'
+                      : 'Use the full balance minus the estimated fee'
+                    : maxInfo.reason
+                }
                 onClick={handleMax}
               >
                 Max

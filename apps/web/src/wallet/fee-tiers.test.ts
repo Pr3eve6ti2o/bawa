@@ -1,6 +1,6 @@
 // P2-A, M2: fee-tier derivation from live base fees + Gwei formatting.
 import { describe, expect, it } from 'vitest';
-import { deriveFeeTiers, formatGwei } from './fee-tiers';
+import { deriveFeeTiers, formatGwei, maxSendReserveWei } from './fee-tiers';
 
 describe('deriveFeeTiers', () => {
   // Live-shape base: 58.575359 Gwei max fee, 0.000004709 Gwei priority
@@ -153,6 +153,83 @@ describe('deriveFeeTiers', () => {
       '0.0015',
       '0.0021',
     ]);
+  });
+});
+
+describe('maxSendReserveWei', () => {
+  // Live OP Mainnet shape, probed 2026-11-29: maxFeePerGas
+  // 1,019,844 wei; L1 fee min 599,840,970 wei over 4 samples in
+  // ~60s (max 686,387,396, spread 86,546,426 = 14.42% of min).
+  // Balance 0.00005 ETH — the balance of the live sends that
+  // failed for insufficient funds.
+  const opBase = {
+    maxFeePerGasWei: '1019844',
+    maxPriorityFeePerGasWei: '1000000',
+    l1FeeNativeWei: '599840970',
+    l1FeeTokenWei: '686387396',
+  };
+  const balance = 50000000000000n;
+
+  it('leaves a reserve equal to the L1 fee: Max = balance - fee - L1 fee', () => {
+    const standard = deriveFeeTiers(opBase, 21000n)[1]!;
+    // Standard tier: maxFee 1,529,766 wei x 21000 + L1 599,840,970.
+    expect(standard.feeBaseUnits).toBe('32724926970');
+    expect(maxSendReserveWei(standard)).toBe(599840970n);
+    const max =
+      balance -
+      BigInt(standard.feeBaseUnits) -
+      maxSendReserveWei(standard);
+    expect(max).toBe(49966675232060n);
+  });
+
+  it('keeps a Max send within the balance across the observed fee range', () => {
+    const standard = deriveFeeTiers(opBase, 21000n)[1]!;
+    const max =
+      balance -
+      BigInt(standard.feeBaseUnits) -
+      maxSendReserveWei(standard);
+    // The L2 part is bounded by maxFeePerGas x gasLimit, so only
+    // the L1 fee can move: actual fee = L2 + actual L1.
+    const l2Fee = BigInt(standard.maxFeePerGasWei) * 21000n;
+    const l1Estimate = BigInt(standard.l1FeeWei ?? '0');
+    // Overshoots above the estimate seen in live sends, the L1
+    // fee's own 60s move (min -> max sample), and a full doubling
+    // of the L1 fee — the case the reserve is sized for.
+    const actualL1Fees = [
+      l1Estimate + 19747279n,
+      l1Estimate + 67059310n,
+      l1Estimate + 167059310n,
+      686387396n,
+      l1Estimate * 2n,
+    ];
+    for (const actualL1 of actualL1Fees) {
+      expect(max + (l2Fee + actualL1)).toBeLessThanOrEqual(balance);
+    }
+    // At exactly a doubled L1 fee the total lands exactly on the
+    // balance — the reserve is fully used, never exceeded.
+    expect(max + (l2Fee + l1Estimate * 2n)).toBe(balance);
+    // Without the reserve (the old Max = balance - fee) the worst
+    // observed overshoot already breaks the balance — the fix is
+    // what keeps the send inside it.
+    const oldMax = balance - BigInt(standard.feeBaseUnits);
+    expect(oldMax + (l2Fee + l1Estimate + 167059310n)).toBeGreaterThan(
+      balance,
+    );
+  });
+
+  it('is zero on a chain with no L1 fee, leaving Max unchanged', () => {
+    const standard = deriveFeeTiers(
+      { maxFeePerGasWei: '58575359000', maxPriorityFeePerGasWei: '4709' },
+      21000n,
+    )[1]!;
+    expect(standard.l1FeeWei).toBe('0');
+    expect(maxSendReserveWei(standard)).toBe(0n);
+    expect(
+      balance - BigInt(standard.feeBaseUnits) - maxSendReserveWei(standard),
+    ).toBe(balance - BigInt(standard.feeBaseUnits));
+    // A tier built without an L1 read at all also reserves nothing.
+    expect(maxSendReserveWei({})).toBe(0n);
+    expect(maxSendReserveWei({ l1FeeWei: '0' })).toBe(0n);
   });
 });
 

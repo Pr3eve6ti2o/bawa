@@ -67,6 +67,17 @@ const OP_STACK_CHAIN_IDS: ReadonlySet<number> = new Set([
   10, 8453, 204, 7777777, 34443, 1868, 288, 57073, 480, 130, 169,
 ]);
 
+/**
+ * True when the EVM chain id is an OP-stack chain whose sends carry
+ * a separate L1 data fee on top of the L2 gas price (see
+ * OP_STACK_CHAIN_IDS). Exported for the send screen's Max guard: on
+ * the flat-quote path the L1 fee is unknown, so Max stays disabled
+ * there instead of guessing a reserve.
+ */
+export function isOpStackChainId(evmChainId: number): boolean {
+  return OP_STACK_CHAIN_IDS.has(evmChainId);
+}
+
 /** GasPriceOracle predeploy, the same address on every OP-stack chain. */
 const GAS_PRICE_ORACLE_ADDRESS =
   '0x420000000000000000000000000000000000000F' as const;

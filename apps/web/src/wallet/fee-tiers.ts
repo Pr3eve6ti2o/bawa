@@ -174,6 +174,42 @@ export function deriveFeeTiers(
 }
 
 /**
+ * Max-send safety reserve for a fee tier (send-flow fix, Lane A).
+ *
+ * The L2 part of a send's fee is BOUNDED: the signed transaction
+ * can never pay more L2 gas than maxFeePerGas x gasLimit, which is
+ * already inside the tier's feeBaseUnits. The ONLY unbounded part
+ * is the OP-stack L1 data fee — read once from the GasPriceOracle
+ * at estimate time, then moving with the L1 gas price until the
+ * transaction lands. Live OP Mainnet sends overshot the estimate
+ * twice: the actual fee came in 167,059,310 wei above the estimate
+ * once (the total then exceeded a 0.00005 ETH balance by
+ * 67,059,310 wei) and the total exceeded the same balance by
+ * 19,747,279 wei another time. A live probe (2026-11-29, 4 samples
+ * over ~60s) showed the L1 fee itself moving 14.42% in a minute
+ * (min 599,840,970 wei, max 686,387,396 wei, spread 86,546,426
+ * wei), and the worst observed overshoot (~167e6 wei) is ~2x that
+ * 60s spread — the estimate can be wrong by far more than the
+ * minute-to-minute move. Falling gas prices make it worse, not
+ * better: a lower gas price raises the recomputed Max, so the
+ * shortfall grows.
+ *
+ * The reserve is therefore 1x the tier's L1 fee: it covers the L1
+ * fee doubling outright — ~7x the observed 60s spread and ~3.6x
+ * the worst observed overshoot (against a ~6e8 wei L1 fee) — while
+ * staying tiny next to the balance (a ~6e8 wei L1 fee is ~0.0012%
+ * of a 0.00005 ETH balance). It is sized off the L1 fee, not the
+ * gas price, so a falling gas price cannot shrink it. On a chain
+ * with no L1 fee the reserve is 0 and Max is unchanged. When the
+ * tier says the L1 fee is unavailable (l1FeeUnavailable) this
+ * reserve is meaningless — the caller must disable Max instead of
+ * guessing one.
+ */
+export function maxSendReserveWei(tier: Pick<FeeTier, 'l1FeeWei'>): bigint {
+  return BigInt(tier.l1FeeWei ?? '0');
+}
+
+/**
  * Format wei as Gwei with at most `maxDecimals` decimals, trailing
  * zeros trimmed ("58575359" -> "58.58" at 2 decimals). Rounds half
  * up. A priority fee of a few thousand wei is 0.000004709 Gwei — it
