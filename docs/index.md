@@ -2,7 +2,7 @@
 
 This index is the single entry point for Bawa documentation; the root [README.md](../README.md), [WALLET_BUILDER.md](../WALLET_BUILDER.md), and [docs/README.md](README.md) each point here.
 
-This index maps Bawa's wallet reference and AI Wallet Builder: where to start, where the implementation lives, what has been checked and what remains open. It is organised by purpose, after Diátaxis: tutorials teach by doing, how-to guides solve a task, reference states facts, explanation builds understanding. Statuses reflect the evidence recorded on 10 November 2026, with re-verifications through 29 November 2026 named below (engine smoke 440, re-run 2026-11-29 at `bcf180e`; web vitest 130 files — PASSES on loud-stone (3,479 passed + 5 skipped, 0 failed, Node v22.23.4, gates at token-gaps `bcf180e`, 2026-11-29; the 3,437-passed figure was the gates at `1a85258`, the 3,429-passed figure was the gates at `1253bf6`, the earlier 3,416-passed figure was the gates at `7f24ef1`, the 3,351-passed figure the publish gates at `734cfef`); FAILS in this sandbox, timeout-dominated); passing local checks does not establish mainnet readiness.
+This index maps Bawa's wallet reference and AI Wallet Builder: where to start, where the implementation lives, what has been checked and what remains open. It is organised by purpose, after Diátaxis: tutorials teach by doing, how-to guides solve a task, reference states facts, explanation builds understanding. Statuses reflect the evidence recorded on 10 November 2026, with re-verifications through 29 November 2026 named below (engine smoke 440, re-run 2026-11-29 at `0b787f8`; web vitest 130 files — PASSES on loud-stone (3,573 passed + 5 skipped, 0 failed, Node v22.23.4, gates at token-gaps `0b787f8`, 2026-11-29; the 3,479-passed figure was the gates at `bcf180e`, the 3,437-passed figure was the gates at `1a85258`, the 3,429-passed figure was the gates at `1253bf6`, the earlier 3,416-passed figure was the gates at `7f24ef1`, the 3,351-passed figure the publish gates at `734cfef`); FAILS in this sandbox, timeout-dominated); passing local checks does not establish mainnet readiness.
 
 ## Start here
 
@@ -44,7 +44,7 @@ Numbered labels (Doc 01, Doc 02, and so on) follow the guide sequence in docs/01
 - [FAQ](FAQ.md) — `DOCUMENTED_NOT_TESTED`: common questions, via the reference catalogue.
 - [FURTHER-READING](FURTHER-READING.md) — `DOCUMENTED_NOT_TESTED`: supporting reading, via the reference catalogue.
 - [References](REFERENCES.md) — `DOCUMENTED_NOT_TESTED`: supporting sources.
-- [Engine reproducibility](engine-reproducibility.md) — `IMPLEMENTED_AND_VERIFIED`: engine smoke suite 440 checks pass (README proof strip, verified 2026-11-24; re-run 2026-11-29 at `bcf180e`, 412 smoke + 28 register-links, 0 fail, Node v22.23.4); the H7 92/92 figure inside that document is the older recorded baseline. This does not verify on-device Android derivation.
+- [Engine reproducibility](engine-reproducibility.md) — `IMPLEMENTED_AND_VERIFIED`: engine smoke suite 440 checks pass (README proof strip, verified 2026-11-24; re-run 2026-11-29 at `0b787f8`, 412 smoke + 28 register-links, 0 fail, Node v22.23.4); the H7 92/92 figure inside that document is the older recorded baseline. This does not verify on-device Android derivation.
 - [External tools](EXTERNAL-TOOLS.md) — `DOCUMENTED_NOT_TESTED`: evaluated external repositories and packages for building with Bawa.
 - [Tools](TOOLS.md) — persistent installs on the development VM (mmdc / Mermaid CLI path, install and verify commands); never install tools under `/tmp`.
 - [UI/UX catalogue](UI-UX-CATALOGUE.md) — `DOCUMENTED_NOT_TESTED`: design reference and the route into `docs/ui-ux-assets/`.
@@ -127,7 +127,7 @@ The registry covers 87 chains: btc, eth, trx, ton, sol, bsc, matic, arb, op, bas
 
 ## Project structure
 
-Verified against the `panel-rebuild/token-gaps` tree at `bcf180e`
+Verified against the `panel-rebuild/token-gaps` tree at `0b787f8`
 (2026-11-29). Counts are tracked files (`git ls-files`).
 
 ```text
@@ -159,7 +159,7 @@ bawa/
                     (derivation/confirmation policy, key validation, the
                     Trust Wallet Core 4.8.4 AAR binding), data layer
                     over the Step 1 JSON export, ui screens and ViewModel.
-  docs/             (260 files) The guide and programme records, in
+  docs/             (262 files) The guide and programme records, in
                     Diátaxis order (see the sections above): numbered
                     docs 01-16, platform guides, reference, evidence,
                     archive. The single entry point is this index.
