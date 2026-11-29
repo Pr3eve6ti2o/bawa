@@ -65,25 +65,23 @@ beforeEach(() => {
 });
 
 describe('app routing — asset detail (Lane B)', () => {
-  // NOTE (Lane F): this first-navigation test MUST stay first in this
+  // NOTE (Lane 3D): this first-navigation test MUST stay first in this
   // file. It asserts on a cold detail chunk: a lazy detail suspends on
-  // its first render and the 'Loading…' fallback stays up until the
-  // chunk loads, while an eager detail renders in the same flush. Once
-  // any earlier test has loaded the chunk, the import is cached and the
-  // test can no longer tell lazy from eager. Do not reorder it below
-  // the direct-load test.
+  // its first render and the keyed Suspense boundary shows the target
+  // screen's skeleton in the first flush — never the previous screen.
+  // Once any earlier test has loaded the chunk, the import is cached
+  // and the test can no longer tell lazy from eager. Do not reorder it
+  // below the direct-load test.
   it('renders the asset detail on the FIRST navigation to /assets/btc, not the previous screen', async () => {
-    // Lane F (Phase 3): the live browser showed the first click on a
-    // BTC row rendering the previous screen again, with the detail only
-    // appearing on a second click — the detail chunk was lazy and the
-    // Suspense fallback kept the old screen up. In this no-vault jsdom
-    // state there is no clickable BTC row to drive the navigation with:
-    // unavailable rows render without links (asset-rows.tsx), so the
-    // navigation is driven through the router itself — pushState plus a
-    // popstate event, the same client-side transition a link click
-    // performs. One synchronous flush must already show the detail:
-    // with the detail eager, it renders in that flush; with it lazy,
-    // the 'Loading…' fallback would still be showing.
+    // Lane 3D (Rank 7): the detail is a lazy route again. The live
+    // browser used to show the first click on a BTC row rendering the
+    // previous screen again, with the detail only appearing on a second
+    // click — the detail chunk was lazy and the Suspense fallback kept
+    // the old screen up. That was fixed by keying the Suspense boundary
+    // by route pattern, not by making the detail eager: one synchronous
+    // flush must already show the TARGET screen's skeleton (never the
+    // previous screen), and the detail itself appears once the chunk
+    // loads.
     const mounted = await mountApp('/');
     try {
       expect(mounted.div.textContent).toContain('Welcome to Bawa');
@@ -92,6 +90,24 @@ describe('app routing — asset detail (Lane B)', () => {
         window.dispatchEvent(new PopStateEvent('popstate'));
       });
       expect(window.location.pathname).toBe('/assets/btc');
+      // One flush: the target skeleton is up, the previous screen is
+      // gone — the chunk has not loaded yet, so the detail itself is
+      // not there.
+      const skeleton = mounted.div.querySelector(
+        '[data-testid="route-skeleton"]',
+      );
+      expect(skeleton?.getAttribute('data-route')).toBe('asset-detail');
+      expect(mounted.div.textContent).not.toContain('Welcome to Bawa');
+      expect(mounted.div.textContent).not.toContain('Bitcoin');
+      // Then the chunk loads and the detail renders.
+      for (let i = 0; i < 50; i += 1) {
+        if ((mounted.div.textContent ?? '').includes('Bitcoin')) break;
+        await act(async () => {
+          await new Promise((resolve) => {
+            setTimeout(resolve, 100);
+          });
+        });
+      }
       expect(mounted.div.textContent).toContain('Bitcoin');
       expect(mounted.div.textContent).toContain('Recent transactions');
       // Lane G: with no vault and no address the detail shows zero,

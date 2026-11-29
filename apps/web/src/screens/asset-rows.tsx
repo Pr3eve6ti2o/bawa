@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
+import { preloadRoute } from '../app/route-preload';
 import { ensureAdapters, useWallet } from '../state/wallet-context';
 import type { BalanceState } from '../state/wallet-context';
 import { availableFor, chainConfig, mainnetLabel } from '../wallet/chains';
@@ -334,7 +335,7 @@ function RowLoadingStatus({ title, link }: { title: string; link?: string }) {
       {link === undefined ? (
         inner
       ) : (
-        <Link to={link} className="block">
+        <Link to={link} className="block" onMouseEnter={() => preloadRoute(link)} onFocus={() => preloadRoute(link)}>
           {inner}
         </Link>
       )}
@@ -754,6 +755,8 @@ function ListRow({ model, hideBalance }: { model: AssetRowModel; hideBalance?: b
         <Link
           to={model.link}
           className="block"
+          onMouseEnter={() => preloadRoute(model.link)}
+          onFocus={() => preloadRoute(model.link)}
         >
           {inner}
         </Link>
@@ -795,6 +798,8 @@ function ListRow({ model, hideBalance }: { model: AssetRowModel; hideBalance?: b
       <Link
         to={model.link}
         className="block"
+        onMouseEnter={() => preloadRoute(model.link)}
+        onFocus={() => preloadRoute(model.link)}
       >
         {inner}
       </Link>
@@ -910,6 +915,8 @@ function TableRow({ model, hideValue, hideBalance }: { model: AssetRowModel; hid
         <Link
           to={model.link}
           className="block"
+          onMouseEnter={() => preloadRoute(model.link)}
+          onFocus={() => preloadRoute(model.link)}
         >
           {inner}
         </Link>
@@ -1005,6 +1012,8 @@ function TableRow({ model, hideValue, hideBalance }: { model: AssetRowModel; hid
       <Link
         to={model.link}
         className="block"
+        onMouseEnter={() => preloadRoute(model.link)}
+        onFocus={() => preloadRoute(model.link)}
       >
         {inner}
       </Link>
