@@ -24,6 +24,7 @@ import {
 } from '../wallet/bip39-validation';
 import { chainConfig, profileFor, SUPPORTED_CHAINS } from '../wallet/chains';
 import { ChainSearchSelect, readLastUsedChain } from './chain-search-select';
+import { useBeforeUnloadGuard } from './use-beforeunload-guard';
 import { WalletReadyActions } from './wallet-ready-actions';
 import { Alert, AlertDescription } from '../ui/components/alert';
 import { Tabs, TabsList, TabsTrigger } from '../ui/components/tabs';
@@ -315,6 +316,12 @@ export function ImportWalletScreen() {
   const [splitPassphrase, setSplitPassphrase] = useState('');
   const [isRestoring, setIsRestoring] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  // Q3 (DECISIONS §61 follow-up): the restore path creates a vault
+  // with the same async KDF as the create path, so it has the same
+  // silently-aborted window. True only from "Save to vault" until
+  // createVault settles; lifts the moment the vault is persisted.
+  const [isSavingVault, setIsSavingVault] = useState(false);
+  useBeforeUnloadGuard(isSavingVault);
   const [vaultExists, setVaultExists] = useState(false);
   const [addedAccount, setAddedAccount] = useState<number | null>(null);
   const [isAddingAccount, setIsAddingAccount] = useState(false);
@@ -439,6 +446,7 @@ export function ImportWalletScreen() {
       return;
     }
     setIsSaving(true);
+    setIsSavingVault(true);
     try {
       const profileIds = [...new Set(SUPPORTED_CHAINS.map((chainId) => profileFor(chainId)))];
       const mnemonic = normalizedMnemonic;
@@ -450,6 +458,9 @@ export function ImportWalletScreen() {
         source: 'imported',
         isTesting: false,
       });
+      // The vault is persisted now — the guard lifts before the
+      // (recoverable on next load) address refresh below.
+      setIsSavingVault(false);
       // A new phrase starts HD receive rotation at index 0.
       resetReceiveRotation();
       setNormalizedMnemonic(null);
@@ -470,6 +481,7 @@ export function ImportWalletScreen() {
       );
     } finally {
       setIsSaving(false);
+      setIsSavingVault(false);
     }
   }
 
