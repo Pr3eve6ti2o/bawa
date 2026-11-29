@@ -102,8 +102,14 @@ export function formatNativeAmount(
   if (!/^\d+$/.test(valueBaseUnits)) {
     throw new Error('Invalid amount: expected a non-negative integer string.');
   }
-  if (!Number.isSafeInteger(decimals) || decimals < 0) {
-    throw new Error('Invalid amount: decimals must be a non-negative integer.');
+  if (
+    !Number.isSafeInteger(decimals) ||
+    decimals < 0 ||
+    decimals > 255
+  ) {
+    throw new Error(
+      'Invalid amount: decimals must be a non-negative integer no larger than 255.',
+    );
   }
   const digits = valueBaseUnits.replace(/^0+(?=\d)/, '');
   const padded = digits.padStart(decimals + 1, '0');

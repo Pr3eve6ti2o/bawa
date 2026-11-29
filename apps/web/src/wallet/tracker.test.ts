@@ -562,6 +562,16 @@ describe('tracker — Blockscout v2 chains (Lane B)', () => {
     });
   });
 
+  it('reports lookup unsupported for Linea (lineascan has no v2 route)', async () => {
+    // Lane B V1, 2026-11-29, probed live: lineascan.build/api/v2/transactions
+    // 302s to a 404 page, so a Linea lookup used to report "not found" for
+    // confirmed transactions. The gate now excludes Linea before any fetch.
+    expect(await lookupTransaction('linea', ETH_TX.hash)).toMatchObject({
+      status: 'unsupported',
+    });
+    expect(vi.mocked(fetch)).not.toHaveBeenCalled();
+  });
+
   it('reports lookup mainnet-only for the new chains in devnet mode', async () => {
     expect(
       await lookupTransaction('op', ETH_TX.hash, { devnet: true }),

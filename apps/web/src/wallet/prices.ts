@@ -896,7 +896,9 @@ export async function fetchPrices(
  * decides whether a movement exists at all; this formats a known one.
  */
 export function formatChangePct(pct: number): string {
-  const rounded = Math.round(pct * 100) / 100;
+  // Round half away from zero, so -2.345% and +2.345% round symmetrically
+  // (Math.round rounds -2.345 to -2.34 but +2.345 to +2.35).
+  const rounded = (Math.sign(pct) * Math.round(Math.abs(pct) * 100)) / 100;
   const text = Math.abs(rounded).toFixed(2);
   if (rounded > 0) return `+${text}%`;
   if (rounded < 0) return `-${text}%`;

@@ -33,12 +33,12 @@ import { EVM_TX_CHAINS } from '../watch-only-families';
  *   optimism.blockscout.com host 301s to explorer.optimism.io).
  * - Scroll: https://scrollscan.com/api — 200 (scroll.blockscout.com
  *   301s to scrollscan.com).
- * The other twelve non-ETH EVM chains stay unwired, with the probe
- * result per host: base/polygon/arbitrum 403 (Cloudflare "Just a
- * moment"), gnosis 301 to gnosisscan.io which 403s, and
- * bsc/avalanche/linea/mantle/opbnb/metis/aurora/fantom 404 ("default
- * backend"). An Etherscan-family keyed API would cover those — that is
- * an owner decision (keyed service), not a Lane D fix.
+ * The other chains' history bases have since been wired in chains.ts
+ * by the expansion lanes, so this table no longer lists them: it
+ * survives only for the explicit source labels — 'optimism-explorer'
+ * and 'scrollscan' — which the adapter would otherwise derive as plain
+ * 'blockscout' from the URL (see registerAllAdapters). The URL values
+ * here duplicate chains.ts by design; the labels are the override.
  * (2026-11-28: the Gnosis line above is superseded — the 403 was plain
  * curl; a headless-Chromium fetch and an in-page fetch both return 200
  * with real transactions, so Gnosis is wired in chains.ts via

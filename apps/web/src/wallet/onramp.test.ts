@@ -173,6 +173,15 @@ describe('buildOnrampUrl', () => {
       }),
     ).toThrowError();
   });
+
+  it('throws when the addresses object is empty (Lane B L14)', () => {
+    expect(() =>
+      buildOnrampUrl({
+        appId: 'test',
+        addresses: {},
+      }),
+    ).toThrowError(/destination address/);
+  });
 });
 
 describe('openCoinbaseOnramp', () => {

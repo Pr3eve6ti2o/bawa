@@ -5,9 +5,21 @@
 const PASSPHRASE_USED_KEY = 'bawa-vault-passphrase-used';
 
 export function isPassphraseUsed(): boolean {
-  return localStorage.getItem(PASSPHRASE_USED_KEY) === '1';
+  try {
+    return localStorage.getItem(PASSPHRASE_USED_KEY) === '1';
+  } catch {
+    // Storage may be unavailable (SecurityError): fail open — the
+    // unlock flow treats an unreadable flag as "no passphrase used",
+    // matching the sibling modules (auto-lock, backup-state).
+    return false;
+  }
 }
 
 export function setPassphraseUsed(used: boolean): void {
-  localStorage.setItem(PASSPHRASE_USED_KEY, used ? '1' : '0');
+  try {
+    localStorage.setItem(PASSPHRASE_USED_KEY, used ? '1' : '0');
+  } catch {
+    // Storage may be unavailable: the flag is best-effort metadata,
+    // never on the unlock path — ignore the write.
+  }
 }

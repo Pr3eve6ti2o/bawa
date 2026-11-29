@@ -531,6 +531,9 @@ export async function deriveAddressesAt(
   const core = await loadCore();
   assertValidMnemonic(core, mnemonic);
   const wallet = core.HDWallet.createWithMnemonic(mnemonic, passphrase);
+  if (!wallet) {
+    throw new Error('Unable to restore wallet.');
+  }
 
   try {
     return await allChainAddresses((chain) =>

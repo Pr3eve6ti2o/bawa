@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   isPassphraseUsed,
   setPassphraseUsed,
@@ -7,6 +7,10 @@ import {
 
 beforeEach(() => {
   localStorage.clear();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 describe('passphrase flag', () => {
@@ -21,5 +25,16 @@ describe('passphrase flag', () => {
     setPassphraseUsed(false);
     expect(isPassphraseUsed()).toBe(false);
     expect(localStorage.getItem('bawa-vault-passphrase-used')).toBe('0');
+  });
+
+  it('fails open on read and ignores a failed write (Lane B L12)', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('denied');
+    });
+    expect(isPassphraseUsed()).toBe(false);
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('denied');
+    });
+    expect(() => setPassphraseUsed(true)).not.toThrow();
   });
 });

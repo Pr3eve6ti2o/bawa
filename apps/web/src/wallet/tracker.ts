@@ -56,8 +56,18 @@ function isBlockscoutV2Chain(
  * even though the lookup code below already reads the base from the
  * registry. Deriving the gate from the registry entry keeps the two
  * from drifting apart again.
+ *
+ * Linea is excluded (Lane B V1, 2026-11-29, probed live): lineascan.build
+ * has no /api/v2/transactions route — a real just-mined Linea hash 302s
+ * to a 404 page, so every Linea /track lookup reported "not found" for a
+ * confirmed transaction. Linea's historyBaseUrl is the keyed Etherscan V2
+ * API, so there is no keyless hash lookup to fall back to; /track answers
+ * "unsupported" honestly until a Linea lookup is wired.
  */
+const NO_BLOCKSCOUT_V2_LOOKUP: ReadonlySet<ChainId> = new Set(['linea']);
+
 function hasBlockscoutV2Lookup(chain: ChainId): boolean {
+  if (NO_BLOCKSCOUT_V2_LOOKUP.has(chain)) return false;
   return (
     isBlockscoutV2Chain(chain) ||
     chainConfig(chain).historyExplorerBase !== undefined
@@ -759,7 +769,8 @@ export async function lookupTransaction(
       data = parseBtcTx(raw, tipHeight, devnet);
     } else {
       // Lane B: the Blockscout v2 lookup is shared by every chain
-      // with a historyExplorerBase — the host, network id and explorer
+      // with a historyExplorerBase (except Linea — see
+      // hasBlockscoutV2Lookup) — the host, network id and explorer
       // come from the registry entry. Lookup is mainnet-only for the
       // non-ETH chains: no devnet indexer is configured for them.
       if (devnet && chain !== 'eth') {

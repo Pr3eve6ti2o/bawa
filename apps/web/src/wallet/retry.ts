@@ -164,7 +164,8 @@ export async function withRetry<T>(
       }
 
       const context =
-        error instanceof BawaError && error.code === 2003
+        error instanceof BawaError &&
+        error.code === WalletErrorCodes.PROVIDER_RATE_LIMITED
           ? error.context
           : undefined;
       const retryAfterMs =

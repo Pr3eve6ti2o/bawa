@@ -213,7 +213,11 @@ export function buildOnrampUrl({
   defaultNetwork,
   assets,
 }: BuildOnrampUrlOptions): string {
-  if (addresses === undefined || addresses === null) {
+  if (
+    addresses === undefined ||
+    addresses === null ||
+    Object.keys(addresses).length === 0
+  ) {
     throw new Error('Coinbase Onramp needs a destination address.');
   }
   const url = new URL(COINBASE_ONRAMP_HOST);

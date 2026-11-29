@@ -43,6 +43,11 @@ describe('formatNativeAmount', () => {
     expect(() => formatNativeAmount('abc', 8)).toThrow(/integer/);
   });
 
+  it('rejects decimals above 255 (padStart bound, Lane B C12)', () => {
+    expect(() => formatNativeAmount('1', 256)).toThrow(/255/);
+    expect(formatNativeAmount('1', 255)).toBe('0.' + '0'.repeat(254) + '1');
+  });
+
   it('appends the symbol', () => {
     expect(formatNativeWithSymbol('150000000', 8, 'BTC')).toBe('1.5 BTC');
   });
