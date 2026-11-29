@@ -2,7 +2,7 @@
 
 This is the Web starter for Bawa AI Wallet Builder, built on the vendored token-ui
 foundation. It supports in-browser wallet generation and recovery, watch-only import,
-offline signing with broadcast disabled, and read-only balances and transaction history
+offline signing with broadcast for EVM chains via a single Send tap, and read-only balances and transaction history
 via chain adapters. Prices come from CoinGecko, with DexScreener and TonAPI as fallback for tokens CoinGecko does not list, so there is a portfolio fiat total.
 Secrets never leave the browser.
 
@@ -36,13 +36,13 @@ Keep the repository checkout intact: `@bawa/contracts` is a local `file:` depend
   Derivation uses `HDWallet.getPublicKeyFromExtended` and
   `CoinTypeExt.deriveAddressFromPublicKey`.
 - Display a derived address on the Receive screen with a QR code using `qrcode.react`.
-- Navigate all 19 screens, with mock data and unavailable actions labelled as such.
+- Navigate all 20 screens, with mock data and unavailable actions labelled as such.
 
 The screens are `dashboard`, `welcome`, `create-wallet`, `import-wallet`, `mnemonic-backup`,
 `backup-shares`, `asset-list`, `asset-detail`, `receive`, `send`, `swap`, `transaction-history`,
 `transaction-detail`, `track-transaction`, `network-selection`, `wallet-management`,
-`address-book`, `security-settings` and `lock` (routes counted first-hand in
-`src/app/app.tsx` at HEAD `ceade79`; the 14-screen contract in `docs/14` §5.1 is the
+`address-book`, `price-alerts`, `security-settings` and `lock` (routes counted first-hand in
+`src/app/app.tsx` at HEAD `ceade79`, plus the `/alerts` screen added by the survey follow-through, `docs/DECISIONS.md` §75; the 14-screen contract in `docs/14` §5.1 is the
 starting point, and the app has since grown past it). A screen's presence does
 not mean its underlying wallet operation is implemented.
 
@@ -58,11 +58,11 @@ Derivation policy, where `i` is the address index:
 
 - **Balances and transaction history:** live data from the pinned providers, not mock values; they surface as unavailable or error when a provider cannot be reached, never as invented figures. **Prices:** live from CoinGecko, with DexScreener and TonAPI as fallback for tokens CoinGecko does not list, so there is a portfolio fiat total.
 - **Sending:** offline signing is implemented for the EVM chains (ETH, BSC and the other EVM chains), BTC, TRX and TON using the vault key via Trust Wallet Core `AnySigner.sign`, and for SOL and SPL tokens via `@solana/web3.js`.
-  Broadcast is implemented for EVM chains (`broadcastSigned`, tapped via Send now on the Result screen after offline signing); non-EVM chains still cannot broadcast. Nothing auto-sends; no secrets leave the browser.
-- **Swaps:** the `/swap` screen shows live quotes — LI.FI as the broadest aggregator, STON.fi as the TON corridor and Relay quotes-first behind a configurable proxy, plus gas.zip for refuel (never labelled a swap). Swap execution is approved but not implemented, so no swap can be executed from the app yet.
+  Broadcast is implemented for EVM chains (`broadcastSigned`, tapped via a single Send tap on the Review screen — the two-step "Sign offline" → "Send now" flow is gone, `docs/DECISIONS.md` §73); non-EVM chains still cannot broadcast. Nothing auto-sends; no secrets leave the browser. The first live mainnet send succeeded 2026-11-29 (OP Mainnet, 0.000048964274351392 ETH, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250 — see `docs/DECISIONS.md` §73 "Live validation").
+- **Swaps:** the `/swap` screen executes real swaps (`docs/DECISIONS.md` §74): LI.FI cross-chain + same-chain quotes and Velora same-chain EVM quotes, exact-amount ERC-20 approval, offline signing, broadcast → submitted → confirmed with an explorer link, and STON.fi TON broadcast through TonCenter; gas.zip refuel is now a real deposit transaction, not quotes-only; Swap recognises watch-only wallets for quoting (execution stays vault-only) and refreshes the token balance on Swap. The Add Token flow is a two-step add with a pre-add preview (name, icon, ticker, verification state, chain, full contract, live price, real on-chain balance). Relay quotes-first stays behind a configurable proxy and is "Not set up yet" until the owner supplies a key.
 - **Wallet creation in the browser:** available. The create-wallet screen generates a mnemonic, and the mnemonic-backup screen shows it for write-down.
   The repository tools [`tools/make_wallet.py`](../../tools/make_wallet.py) or [`tools/hdwallet-gen/generate.js`](../../tools/hdwallet-gen/generate.js) remain alternatives outside the browser; import only their extended public keys, never secret output.
-  No secrets leave the browser; signing stays offline and nothing is sent until you tap Send now.
+  No secrets leave the browser; signing stays offline and nothing is sent until you tap Send.
 - **TON:** derived at `m/44'/607'/0'` (V4 R2), with balance/history adapters and offline signing; watch-only public-address import remains an option.
   Broadcast on TON is not implemented; no secrets leave the browser.
 - **WalletConnect:** removed in the providers programme (2026-11-26). Connecting Bawa to dApps needs a free Reown Cloud project ID, which has not been set up — without one the relay never connects, so the screen, its client modules and the `@walletconnect/*` dependencies were removed rather than shipped dead. No keys or funds are affected. To bring it back later: create a free account at <https://cloud.reown.com>, create a project, copy the project ID into `VITE_WALLETCONNECT_PROJECT_ID`, and restore the WalletConnect files from git history. The Security screen carries the same note in the app.
@@ -80,7 +80,7 @@ Derivation policy, where `i` is the address index:
 - The vault is a password-only encrypted local vault (BIP-39 24 words, AES-256-GCM, PBKDF2 600k), and the lock is real when auto-lock is enabled. Auto-lock is optional and OFF by default — a toggle plus a duration on `/security`; when enabled the vault locks after the chosen period and unlocking needs the password. The password itself is optional: a vault created without one opens at boot with no prompt and never locks, and anyone with the device can open it. No derived key is ever stored — the old auto-unlock mechanism that persisted the raw key in `localStorage` was removed (owner order 2026-11-28).
 - No secrets reach telemetry or any provider: there is no telemetry and no provider.
 - Mainnet-first in direction (ADR-0003), with read-only mainnet data via adapters.
-  Broadcast remains disabled; mainnet use requires separate approval and real-funds gates.
+  Broadcast is implemented for EVM chains via a single Send tap (`docs/DECISIONS.md` §73); non-EVM chains still cannot broadcast, and nothing auto-sends. Mainnet use requires separate approval and real-funds gates.
   The derivation paths are not a network-enforcement mechanism.
 - Content-Security-Policy (T47): `src/app/security-headers.ts` is the single source
   of truth. The strict policy (`script-src 'self' 'wasm-unsafe-eval'`, no inline

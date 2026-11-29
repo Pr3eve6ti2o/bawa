@@ -347,14 +347,17 @@ The pre-fix state above (§1–§10) is the record at `c631f65`. The fix program
 - **Third attempt — SUCCEEDED (owner order 2026-11-29 ~21:44 IST, option (a): Max minus the 0.000001 ETH buffer).** The republish was live (§73 on the site, build `index-C3lOhZM3.js`), so the attempt ran against the fixed build. Amount sent **48,964,274,351,392 wei = 0.000048964274351392 ETH** (live Max 0.000049964274351392 ETH, which now includes the §73 L1-fee reserve, minus the additional 1,000,000,000,000 wei buffer, exact BigInt). Transaction hash `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block **160,185,250**, receipt status **1 (success)**, gas used **21,000**, from `0xF99847a1E05913Ca2De44530A48b5681cC689F88` to `0x4e2CA414541B24df8761959A5Cd02c27B71bb092` (OP Mainnet, chainId 10). The node accepted it on the first try — no refusal, no retry. Exactly one Send button; result "Step 6 of 6: Result | Sent". Verified on-chain twice (agent curl + parent OP RPC first-hand): sender balance now 1,001,581,644,055 wei, nonce 1; recipient balance increased by the sent amount. This is the first live mainnet send. Full record: `docs/DECISIONS.md` §73 "Live validation".
 - **Standing consequence.** The wallet's Max calculation should leave a buffer for OP L1 fee volatility — that is a code fix, not part of the send, and it is now done (§12.2 — Max = balance − fee − 1× L1 fee) and proven live by the third attempt above. `broadcastSigned` itself is verified working to the node: the refusals prove the `eth_sendRawTransaction` path reaches the OP node and the node answers, and the third attempt proves a send completes.
 - **Update (2026-11-29, §12).** The Max buffer this section calls for is now done (§12.2 — Max = balance − fee − 1× L1 fee). `broadcastSigned` (the submission primitive, `send.ts:1423`) is still called by the merged `handleSend` immediately after signing; only the separate 'Send now' step is gone (§12.3). The single Send tap submits via the same EVM `sendRawTransaction` path the refusals proved.
+
 ## 12. The send-flow fix (2026-11-29, owner order ~14:14 IST, DECISIONS.md §73)
 
 The two-step flow §11 describes ("Sign offline" → "Signed — ready to send" → "Send now") is gone, and Max now leaves a safety reserve. This section records the new behaviour; §11 stands as the history of the flow that shipped and was live at `index-Ba_-F3Kb.js`. Base token-gaps `75429bb9`, merge tip `947bd1db` (branch `send-flow-fix`, no push). Hands-on, 0 Sol calls. No crypto moved, no live send made.
 
 ### 12.1 Why — the live send was refused twice
+
 The owner ordered a live send of the OP ETH wallet's full 0.00005 ETH. The OP node refused it twice: `insufficient funds for gas * price + value` — shortfalls of 19,747,279 wei and 67,059,310 wei. The cause, verified in code: Max was `balance − estimated fee` with **zero headroom**, and the OP L1 data fee is volatile — the actual fee came in above the estimate. A falling gas price also raises the recomputed Max, making the shortfall worse.
 
 ### 12.2 Max leaves a safety reserve (Lane A, `send-flow-max` `95c9cb63`)
+
 - **Rule:** Max = balance − (tier fee) − reserve, where **reserve = 1× the tier's L1 fee** (`maxSendReserveWei(tier)` in `wallet/fee-tiers.ts`). The L2 part is bounded by `maxFeePerGas × gasLimit`, so only the L1 fee is unbounded; the reserve is sized off the L1 fee, not the gas price, so a falling gas price cannot shrink it. Token-Max and non-L1 chains are unchanged (reserve 0).
 - **Evidence (live OP Mainnet probe, 4 samples over ~60s):** maxFeePerGas 1,019,844 wei; L1 fee 686,387,396 / 626,523,294 / 628,263,209 / 599,840,970 wei — spread 86,546,426 wei = 14.42% of min. A 1× L1-fee reserve (~6e8 wei) covers the L1 fee doubling: ~7× the 60s spread, ~3.6× the worst observed overshoot (167,059,310 wei).
 - **Guardrails:** Max is **disabled** when the L1 fee is unavailable, and on the flat-quote path when the chain is OP-stack (flat fee is L2-only, L1 unknown). The Max button title says "…and a safety reserve for the L1 data fee" when a reserve applies.
@@ -362,6 +365,7 @@ The owner ordered a live send of the OP ETH wallet's full 0.00005 ETH. The OP no
 - **Browser proof (merged tip, 412px, mocked RPC):** Max filled `0.09999996631210612` ETH against a 0.1 ETH stubbed balance; the fee read `0.00000003306881994` ETH; the gap below the balance is **619,073,948 wei — inside the live L1-fee probe range** — where the old formula would leave a gap of 0.
 
 ### 12.3 One tap sends — 'Sign offline' is gone (Lane B, `send-flow-send` `fb8f71c3`)
+
 - **Flow:** Review → **Send** (one button) → simulating → signing → broadcasting → sent / broadcast-failed. There is no intermediate 'Signed — ready to send' state — `broadcastSigned` (`send.ts:1423`) is still the submission primitive, now called by the merged `handleSend` immediately after signing, so there is no staged signed transaction waiting for a second tap. The copy is "One tap sends it: tapping Send signs the transaction and broadcasts it."
 - **Retry:** "Try sending again" re-runs the FULL Send (fresh sign, never a replay of a refused payload). Unknown outcome still offers no retry (the hex is kept; the transaction may have gone through). The toast starts at the Send tap ("Transaction submitted / Waiting for confirmation…").
 - **Tests:** 13 flow tests rewritten to pin the single-tap flow (exact broadcast-call count, no 'signed'/'ready-to-send' stage ever emitted). No flow-specific test was deleted.
@@ -369,6 +373,7 @@ The owner ordered a live send of the OP ETH wallet's full 0.00005 ETH. The OP no
 - **Docs updated:** `docs/SECURITY.md` now states the app can submit signed transactions (the Send button) instead of "The app cannot submit a signed transaction"; `security-settings.tsx` copy updated ("transactions are signed and broadcast when you tap Send").
 
 ### 12.4 §11 status after this fix
+
 - §11.1 (camera scan) — unchanged.
 - §11.2 (amount + fee display) — unchanged; the fee line still shows the tier total (which includes the L1 fee).
 - §11.3 (fee estimation) — unchanged; the L1 fee source is the same GasPriceOracle read. Note: the fee breakdown shows an "L1 data fee" row only when the L1 fee could NOT be estimated (as a warning); when it is available it is folded into the total and the reserve is visible only via the Max amount and the Max button title.

@@ -1,7 +1,7 @@
 # Constraints
 
-Last reviewed: 2026-11-29 by the docs-currency pass, Lane A (hands-on, 0 Sol calls).
-Base: `panel-rebuild/token-gaps` at `bcf180e` (fix-all programme merge, live).
+Last reviewed: 2026-11-30 by the docs update (hands-on, 0 Sol calls).
+Base: `panel-rebuild/token-gaps` at `2675504a` (swap programme §74, live).
 
 This is Bawa's written quality contract. It outlives any single session:
 a number here is a decision, not an aspiration. Every enforced row names
@@ -25,7 +25,7 @@ pass.** Tightening the bar is silent; loosening it is loud (see
   are fresh, disposable, and never funded.
 - No fake data: no fabricated balances or prices. A missing value is
   `unavailable` with a reason, never `$0.00`.
-- No broadcast path built or enabled (standing owner order). Exception E1 (temporary devnet only) applies — see Exceptions below.
+- No NEW broadcast path built or enabled without the owner's explicit approval (standing owner order). EVM mainnet broadcast exists behind the user's explicit Send tap (§73, owner-ordered 2026-11-29; the first live mainnet send succeeded 2026-11-29); non-EVM mainnet broadcast still throws. Exception E1 (temporary devnet only) applies — see Exceptions below.
 - This file does not get weakened to make a change pass.
 
 ## Enforced with numbers
@@ -49,10 +49,10 @@ pass.** Tightening the bar is silent; loosening it is loud (see
 
 | Metric | Today (2026-11-26, this tree) | Direction |
 | --- | --- | --- |
-| Web vitest | 130 files — PASSES on loud-stone (3,573 passed + 5 skipped, 0 failed, Node v22.23.4, at fix-c `c747db43`, 2026-11-29, bug-hunt fix phase Lane C, full re-run at the tip; the 3,479-passed figure was the gates at token-gaps `bcf180e`, 2026-11-29; the 3,477-passed figure was the gates at `658937d`, the 3,459-passed figure the gates at `65daa64`, the 3,437-passed figure the gates at `1a85258`, the 3,429-passed figure the gates at `1253bf6`, the 3,416-passed figure the gates at `7f24ef1`, the 3,351-passed figure the publish gates at `734cfef`). FAILS in this sandbox on Node 22 (2026-11-26): 104 failed / 2,841 passed + 5 skipped (guide-update tip), 79 failed / 2,866 passed + 5 skipped (pristine token-gaps `7a170f4`); timeout-dominated, varies run to run — environment artefacts, not code defects | must not fall |
-| Web bundle JS | 4,565,391 bytes total (measured 2026-11-29 at fix-c `c747db43`, fresh `npm run build`, Node v22.23.4, first-hand on loud-stone, bug-hunt fix phase Lane C; was 4,565,386 at token-gaps `0b787f8`, 4,536,948 at `bcf180e`, 4,536,937 at `658937d`, 4,532,436 at `65daa64`, 4,509,960 at `1a85258`, 4,509,662 at `1253bf6`, 4,509,097 at `7f24ef1`, 4,508,592 at `4adbd30`); largest chunk (boundary) 2,906,616 bytes (re-measured 2026-11-29 at fix-c `c747db43`, fresh build — unchanged from `bcf180e`); passes the 6,000,000 budget by 1,434,609 bytes | must not grow (ratchet: budgets above are the owner-ordered 6,000,000) |
+| Web vitest | 137 files — PASSES on the internal VM (3,728 passed + 5 skipped, 0 failed, Node v22.23.4, at token-gaps `2675504a`, 2026-11-30, swap programme §74; 32 sandbox timeout failures, proven environment artefacts by reference comparison against pristine `9ff381eb` — see DECISIONS §74; the 3,692-passed figure was the survey tip at `9ff381eb` on loud-stone; the 3,591-passed figure was the bug-hunt fix-phase tip at `75429bb9`; the 3,573-passed figure was the Lane C tip at fix-c `c747db43`; the 3,479-passed figure was the gates at token-gaps `bcf180e`, 2026-11-29; the 3,477-passed figure was the gates at `658937d`, the 3,459-passed figure the gates at `65daa64`, the 3,437-passed figure the gates at `1a85258`, the 3,429-passed figure the gates at `1253bf6`, the 3,416-passed figure the gates at `7f24ef1`, the 3,351-passed figure the publish gates at `734cfef`). Loud-stone is STOPPED (free credits used up, 2026-11-29); the sandbox FAILS on Node 22 in the same timeout-dominated way (2026-11-26): 104 failed / 2,841 passed + 5 skipped (guide-update tip), 79 failed / 2,866 passed + 5 skipped (pristine token-gaps `7a170f4`); timeout-dominated, varies run to run — environment artefacts, not code defects | must not fall |
+| Web bundle JS | 4,687,695 bytes total (measured 2026-11-30 at token-gaps `2675504a`, fresh `npm run build`, Node v22.23.4, first-hand on the internal VM, docs update; was 4,608,696 at `9ff381eb`, 4,578,155 at `75429bb9`, 4,565,391 at fix-c `c747db43`, 4,565,386 at token-gaps `0b787f8`, 4,536,948 at `bcf180e`, 4,536,937 at `658937d`, 4,532,436 at `65daa64`, 4,509,960 at `1a85258`, 4,509,662 at `1253bf6`, 4,509,097 at `7f24ef1`, 4,508,592 at `4adbd30`); largest chunk (boundary) 2,906,616 bytes (re-measured 2026-11-30 at token-gaps `2675504a`, fresh build — unchanged from `bcf180e`); passes the 6,000,000 budget by 1,312,305 bytes | must not grow (ratchet: budgets above are the owner-ordered 6,000,000) |
 | Web test duration | ~93 s (`vitest run`, 2026-11-27, 92.66 s at token-gaps `33f1ff1`) | must not grow without a reason |
-| Root smoke checks | 440 checks pass, 0 fail (412 smoke + 28 register-links, re-verified 2026-11-29 at token-gaps `bcf180e` on loud-stone, Node v22.23.4, first-hand by docs-currency Lane B; re-verified again 2026-11-29 at fix-c `c747db43` by bug-hunt fix phase Lane C — still 412 + 28 = 440; the 734cfef figure was the previous measurement) | must not fall |
+| Root smoke checks | 440 checks pass, 0 fail (412 smoke + 28 register-links, re-verified 2026-11-30 at token-gaps `2675504a` on the internal VM, Node v22.23.4, first-hand by the docs update — run twice, exit 0 both times; re-verified 2026-11-29 at token-gaps `bcf180e` on loud-stone by docs-currency Lane B; re-verified again 2026-11-29 at fix-c `c747db43` by bug-hunt fix phase Lane C — still 412 + 28 = 440; the 734cfef figure was the previous measurement) | must not fall |
 
 When a number improves, update it here. When it drops, that is the
 finding — not a reason to edit this file.
@@ -61,7 +61,7 @@ finding — not a reason to edit this file.
 
 | ID | Rule | Path | Reason | Owner | Expires |
 | --- | --- | --- | --- | --- | --- |
-| E1 | No broadcast path built or enabled | `apps/web/src/wallet/send.ts` (`broadcastSignedDevnet`), devnet adapter `broadcast()` implementations, `apps/web/src/screens/send.tsx` (devnet broadcast stage) | TEMPORARY devnet mode only (owner order 2026-11-22): broadcast is enabled for the four devnet networks only — Bitcoin testnet4, Ethereum Sepolia, TRON Nile, TON testnet. Every mainnet `broadcast()` still throws `BROADCAST_DISABLED_MESSAGE` unconditionally, and `broadcastSignedDevnet` asserts devnet mode plus a devnet networkId before any network write. | Owner (2026-11-22) | 2027-02-20 |
+| E1 | No broadcast path built or enabled | `apps/web/src/wallet/send.ts` (`broadcastSignedDevnet`), devnet adapter `broadcast()` implementations, `apps/web/src/screens/send.tsx` (devnet broadcast stage) | TEMPORARY devnet mode only (owner order 2026-11-22): broadcast is enabled for the four devnet networks only — Bitcoin testnet4, Ethereum Sepolia, TRON Nile, TON testnet. `broadcastSignedDevnet` asserts devnet mode plus a devnet networkId before any network write. Mainnet EVM broadcast is NOT under this exception — it exists separately behind the user's explicit Send tap (§73, owner order 2026-11-29; the first live mainnet send succeeded 2026-11-29); non-EVM mainnet `broadcast()` still throws. | Owner (2026-11-22) | 2027-02-20 |
 
 An exception with no owner, or an expiry more than 90 days out, is not
 an exception — it is a deleted rule.
@@ -83,7 +83,7 @@ grep -rn "DEFER(" -- apps/web/src scripts tools | grep -v node_modules
 | ID | Deferral | Ceiling / trigger |
 | --- | --- | --- |
 | D1 | Single-attempt `fetchJson` (ADR-0009). No retry in the transport; retries live in callers under a budget. | Ceiling: retries stay caller-side, bounded, reads-only. Trigger: a caller retries a broadcast, or an unbounded retry appears. |
-| D2 | Broadcast disabled (standing owner order). Send is built, signing is local, broadcast throws. | Ceiling: no broadcast path is enabled. Trigger: a separate owner authorisation to enable broadcast. Trigger MET for devnet only (owner order 2026-11-22, exception E1, expires 2027-02-20): a devnet-only broadcast path exists (`broadcastSignedDevnet`); mainnet broadcast remains disabled and every mainnet `broadcast()` still throws. |
+| D2 | Broadcast enabled for EVM only, behind the user's explicit Send tap (§73, owner order 2026-11-29; the first live mainnet send succeeded 2026-11-29). Non-EVM mainnet broadcast still throws. | Ceiling: no NEW broadcast path is enabled without the owner's explicit approval. Trigger MET for devnet (owner order 2026-11-22, exception E1, expires 2027-02-20): a devnet-only broadcast path exists (`broadcastSignedDevnet`); trigger MET for EVM mainnet (§73): `broadcastSigned` behind the single Send tap. |
 | D3 | Price-feed absence on this checkout — CLOSED 2026-11-26 (guide-update pass). The CoinGecko client exists (`apps/web/src/wallet/prices.ts`, `PRICE_IDS` covers all 87 chains) with CoinLore / Coinbase / DexScreener / TonAPI fallbacks (`price-fallbacks.ts`); balances carry fiat values from real sources, never invented. See ADR-0007 and `docs/CREATE-THIS-SPEC.md` §7. | Closed: feed implemented; the ceiling (no fiat value ever invented) still stands as §0.4 of the spec. |
 | D4 | `toBalanceProvider` legacy shim (`adapters/types.ts`) — REMOVED 2026-11-22 (P5 C1, merge 85ba72a). `balance-providers.ts` deleted; zero references to `toBalanceProvider`, `getBalanceProvider`, or `balance-providers` remain in the tree. Trigger met: last consumer removed. | Closed: shim and file deleted; new code uses `getAdapter`. |
 | D5 | ecdsa 0.19.2 accepted residual risk (PYSEC-2026-1325 / CVE-2024-23342). No owner acceptance order is on record. | Ceiling: the acceptance is a lane verdict, not an owner decision. Trigger: owner acceptance, a new signing path, `coincurve` dropped, or `ecdsa` bumped. See `SECURITY-FINDINGS.md`. |

@@ -42,9 +42,13 @@ follow-up.
 - [ ] ecdsa 0.19.2 deferral: owner acceptance obtained, or the launch
   explicitly records that it ships without it. See
   `SECURITY-FINDINGS.md`. Owner: ________. Evidence: ________.
-- [ ] Broadcast decision re-confirmed: broadcast stays disabled unless
-  separately authorised. No broadcast path ships with the launch.
-  Owner: ________. Evidence: ________.
+- [x] Broadcast decision made (2026-11-29): EVM broadcast is enabled via
+  the single Send tap; the first live mainnet send succeeded 2026-11-29
+  ~21:52 IST (OP Mainnet, tx
+  `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`).
+  Non-EVM chains still cannot broadcast. No new broadcast path ships
+  without the owner's explicit approval.
+  Owner: ________. Evidence: `docs/DECISIONS.md` §73.
 
 ## Devnet exception
 

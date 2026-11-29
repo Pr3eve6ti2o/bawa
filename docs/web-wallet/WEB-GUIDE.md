@@ -72,7 +72,7 @@ All links checked: **2026-11-08**.
 ### Open items
 
 - **Live browser work — Section D:** live wallet creation and live restore in a real browser were performed on 2026-11-08 (V2: 14 PASS / 0 FAIL / 3 INFO across 17 steps, real headless browser). Live spend was not exercised (no testnet funds). See Doc 3, Consolidated open-items register, `OI-039`.
-- **Core 4.9.2 EIP-1559 — Section F:** the demonstration was completed on Core 4.9.2 for the construction/signing demonstration scope (D21, 2026-11-08); in-browser offline signing has since been verified (SOL native + SPL in the browser; BTC exact-spend signing re-probed with the real WASM core); broadcast remains disabled and never exercised. See Doc 3, Consolidated open-items register, `OI-004`.
+- **Core 4.9.2 EIP-1559 — Section F:** the demonstration was completed on Core 4.9.2 for the construction/signing demonstration scope (D21, 2026-11-08); in-browser offline signing has since been verified (SOL native + SPL in the browser; BTC exact-spend signing re-probed with the real WASM core); broadcast was never exercised in that demonstration. See Doc 3, Consolidated open-items register, `OI-004`.
 - **Repo documentation:** docs **03** and **12** of the repo guide received a deep pass (D01–D16, 2026-11-08). The docs/12 findings are folded into the repo guide at merge; the docs/03 findings (D01–D09) are recorded in the merge notes and remain to be folded (OI-089). See Doc 3, Consolidated open-items register, `OI-017`.
 
 ## B. Prerequisites and toolchain
@@ -161,7 +161,7 @@ All sources checked on 2026-11-08.
 ### Open items
 
 - CLOSED 2026-11-26 (re-checked 2026-11-28, token-gaps `ceade79`): the repository now ships a root `package-lock.json`; the "missing root lockfile" release blocker (OI-042) is closed. `tools/hdwallet-gen/package-lock.json` exists at e3b65fb832db287fdc8d54794980dd0b3456cc12 (Core 4.8.4 exact).
-- The Core `4.9.2` EIP-1559 signing-proof demonstration is complete for the construction/signing demonstration scope (D21, 2026-11-08); in-browser offline signing has since been verified (SOL native + SPL in the browser; BTC exact-spend signing re-probed with the real WASM core); broadcast remains disabled and never exercised (Section F). See Doc 3, Consolidated open-items register, `OI-004`.
+- The Core `4.9.2` EIP-1559 signing-proof demonstration is complete for the construction/signing demonstration scope (D21, 2026-11-08); in-browser offline signing has since been verified (SOL native + SPL in the browser; BTC exact-spend signing re-probed with the real WASM core); broadcast was never exercised in that demonstration (Section F). See Doc 3, Consolidated open-items register, `OI-004`.
 - The integrated browser flow has had an end-to-end run (Section D): V2, 2026-11-08, 14 PASS / 0 FAIL / 3 INFO across 17 steps in a real headless browser. Live spend was not exercised. See Doc 3, Consolidated open-items register, `OI-039`.
 
 ## C. Engine integration
@@ -340,7 +340,7 @@ Bawa contains no transaction construction or signing implementation in the repos
 
 - **Integrated browser flow:** run on 2026-11-08 (V2: 14 PASS / 0 FAIL / 3 INFO across 17 steps). Live spend was not exercised. See Doc 3, Consolidated open-items register, `OI-039`.
 - **Vault unlock passphrase:** minimum length unset; define and document the required policy. See Doc 3, Consolidated open-items register, `OI-046`.
-- **Core 4.9.2 EIP-1559:** demonstration complete for the construction/signing demonstration scope (D21, 2026-11-08); in-browser offline signing has since been verified (SOL native + SPL in the browser; BTC exact-spend signing re-probed with the real WASM core); broadcast remains disabled and never exercised — Section F. See Doc 3, Consolidated open-items register, `OI-004`.
+- **Core 4.9.2 EIP-1559:** demonstration complete for the construction/signing demonstration scope (D21, 2026-11-08); in-browser offline signing has since been verified (SOL native + SPL in the browser; BTC exact-spend signing re-probed with the real WASM core); broadcast was never exercised in that demonstration — Section F. See Doc 3, Consolidated open-items register, `OI-004`.
 - **Live creation/restore:** performed in the V2 browser run (2026-11-08). See Doc 3, Consolidated open-items register, `OI-039`.
 - **Backup-screen cleanup:** state explicitly what clears the displayed phrase and confirmation text, and when. See Doc 3, Consolidated open-items register, `OI-047`.
 - **FAQ link:** resolved — the per-asset recovery checklist lives in the repo guide's Short FAQ (Doc 1, README section 14).
@@ -411,7 +411,7 @@ Repository docs 06, 07 and 13 confirm all of these requirements.
 2. Verify decimals through chain-appropriate token data or an independently reviewed, network-scoped registry. If decimals are missing or conflicting, leave the asset unresolved: do not guess, format a decimal balance or enable decimal amount entry. Familiar defaults such as 18, 6 or 9 are not verification.
 3. Separate token discovery from balance reading. Treat an indexer’s token list as discovery data, not authority. If a token is omitted, do not infer that its balance is zero: the omission is not a balance result.
 
-Token-balance reading is specified here. Token management (Add Token by contract address) and token sends (one offline signer per token standard in `apps/web/src/wallet/send.ts`; broadcast disabled) are implemented — see Section J.
+Token-balance reading is specified here. Token management (Add Token by contract address) and token sends (one offline signer per token standard in `apps/web/src/wallet/send.ts`; EVM broadcast live via the Send tap, non-EVM chains still cannot broadcast) are implemented — see Section J.
 
 ### Operating rules
 
@@ -444,7 +444,7 @@ Restrict discovery to receiving-branch addresses in the validation draft. Change
 
 ## F. Send and signing
 
-Bawa’s repository tools contain no transaction construction or signing implementation. Signing exists only in the built apps, via Trust Wallet Core 4.9.3 (the web pin; the 4.9.2 testnet source-build pin belongs to the Android guide). The repo’s engine derives public keys and addresses; the app builds unsigned transaction inputs, Core signs them offline, and broadcast stays disabled — the app never broadcasts signed bytes. This guide’s flow is specified for testnet; the live web app is mainnet-only (ADR-0003).
+Bawa’s repository tools contain no transaction construction or signing implementation. Signing exists only in the built apps, via Trust Wallet Core 4.9.3 (the web pin; the 4.9.2 testnet source-build pin belongs to the Android guide). The repo’s engine derives public keys and addresses; the app builds unsigned transaction inputs, Core signs them offline, and the single Send tap broadcasts on EVM chains (signing offline, broadcast on tap, never auto-send); non-EVM chains still cannot broadcast. This guide’s flow is specified for testnet; the live web app is mainnet-only (ADR-0003).
 
 ### QR payment-request scanning — testnet only
 
@@ -578,7 +578,7 @@ All sources checked 2026-11-08.
 
 ### Open items
 
-The EIP-1559 demonstration was completed on Core 4.9.2 for the construction/signing demonstration scope (D21, 2026-11-08). The in-browser proof, send, sign and broadcast remain open. See Doc 3, Consolidated open-items register, `OI-004`.
+The EIP-1559 demonstration was completed on Core 4.9.2 for the construction/signing demonstration scope (D21, 2026-11-08). The in-browser proof, send, sign and broadcast are now implemented for EVM chains in the built app (single Send tap; first live mainnet send 2026-11-29, OP Mainnet); non-EVM chains still cannot broadcast. See Doc 3, Consolidated open-items register, `OI-004`.
 
 - TON compatibility with any specific wallet is unverified. See Doc 3, Consolidated open-items register, `OI-051`.
 - Live creation/restore performed in the V2 browser run (2026-11-08); live spend was not exercised. See Doc 3, Consolidated open-items register, `OI-039`.
@@ -891,7 +891,7 @@ Do not read the validation-draft row as a list of components available in the re
 | Status | Scope |
 | --- | --- |
 | Implemented in the validation draft (local-only, not in any repo) | 14 screens written; vault PBKDF2-600k + AES-256-GCM with AAD `bawa-web-vault-v1`; 10-minute auto-lock (draft evidence only; the current target is optional auto-lock, OFF by default); fixture gate as a startup barrier; four testnet adapters (BTC testnet4, Sepolia, Nile, TON testnet); EIP-1559 signing with `txMode: 1` (demonstration completed on Core 4.9.2 for the construction/signing demonstration scope, D21 2026-11-08; in-browser offline signing has since been verified (SOL native + SPL in the browser; BTC exact-spend signing re-probed with the real WASM core); broadcast remains disabled and never exercised); token-balance reading; 31 offline unit tests passing. |
-| Unimplemented | the Web Worker demanded by the old guide was never built — the worker is an honest recommendation, not a built component, and main-thread boundaries are as validated; cross-tab atomicity was demanded, not implemented — narrow it to a single-tab registry or list it here as unimplemented; no local regtest/signet stage for any chain (Section H); live spend was not exercised (broadcast disabled). Implemented since the validation draft: token management (Add Token adds a whole chain or a single token by contract address) and token sends (offline signers per token standard in `apps/web/src/wallet/send.ts`; broadcast disabled); QR receive (receive.tsx renders the derived address as a QR code; BIP-21 amount URI for BTC, ETH value in wei, plain address for TRX/TON); QR payment-request scanning (Section F) at the decode level — qr-scanner.tsx is a camera scanner wired into the send screen, and payment-request URI parsing is implemented in the Send flow (parsePaymentUri in send.tsx; update 2026-11-28, docs-audit-b, ceade79) — live camera on a real phone still unverified; live wallet creation and live restore in the browser (core.ts createWallet()/restoreWallet), not only in the V2 browser run (2026-11-08). |
+| Unimplemented | the Web Worker demanded by the old guide was never built — the worker is an honest recommendation, not a built component, and main-thread boundaries are as validated; cross-tab atomicity was demanded, not implemented — narrow it to a single-tab registry or list it here as unimplemented; no local regtest/signet stage for any chain (Section H); live spend has been exercised since (first live mainnet send 2026-11-29, OP Mainnet — EVM broadcast live via the Send tap). Implemented since the validation draft: token management (Add Token adds a whole chain or a single token by contract address) and token sends (offline signers per token standard in `apps/web/src/wallet/send.ts`; EVM broadcast live via the Send tap, non-EVM chains still cannot broadcast); QR receive (receive.tsx renders the derived address as a QR code; BIP-21 amount URI for BTC, ETH value in wei, plain address for TRX/TON); QR payment-request scanning (Section F) at the decode level — qr-scanner.tsx is a camera scanner wired into the send screen, and payment-request URI parsing is implemented in the Send flow (parsePaymentUri in send.tsx; update 2026-11-28, docs-audit-b, ceade79) — live camera on a real phone still unverified; live wallet creation and live restore in the browser (core.ts createWallet()/restoreWallet), not only in the V2 browser run (2026-11-08). |
 
 A successful build or testnet send does not replace the release gates below.
 
@@ -936,7 +936,7 @@ Use this as a reader checklist, not as evidence of performed live operations.
 
 - No release gate has passed. See Doc 3, Consolidated open-items register, `OI-058`.
 - Scanner names established 2026-11-28 (token-gaps `ceade79`): the manual `.github/workflows/security-audit.yml` workflow runs `npm audit`, `pip-audit` 2.10.1, Bandit 1.9.4, Ruff 0.17.4, Semgrep 1.185.0 and OSV-Scanner 2.7.1; the `web` CI job runs `npm audit` (0 vulnerabilities at token-gaps `2205f15`). A secret-scan step in CI is still absent (pre-commit `node scripts/secret-scan.mjs` only). See Doc 3, Consolidated open-items register, `OI-059`.
-- Core 4.9.2 EIP-1559 demonstration complete for the construction/signing demonstration scope (D21, 2026-11-08); in-browser offline signing has since been verified (SOL native + SPL in the browser; BTC exact-spend signing re-probed with the real WASM core); broadcast remains disabled and never exercised. See Doc 3, Consolidated open-items register, `OI-004`.
+- Core 4.9.2 EIP-1559 demonstration complete for the construction/signing demonstration scope (D21, 2026-11-08); in-browser offline signing has since been verified (SOL native + SPL in the browser; BTC exact-spend signing re-probed with the real WASM core); broadcast was never exercised in that demonstration. See Doc 3, Consolidated open-items register, `OI-004`.
 - QR receive: RESOLVED — in scope, user decision 2026-11-08. See Doc 3, Consolidated open-items register, `OI-037`.
 - Live creation/restore performed in the V2 browser run (2026-11-08); live spend was not exercised. See Doc 3, Consolidated open-items register, `OI-039`.
 

@@ -7,8 +7,8 @@ _Last verified: 2026-11-29, from `panel-rebuild/token-gaps` at `75429bb9` (Node 
 A running copy of the Bawa example web wallet on your machine. It is a fully
 functional example wallet built using this guide, and it runs entirely in the
 browser. You can create a wallet, import one, or add a watch-only wallet, and
-see real balances for its 22 curated chains (66 chains have balance adapters). Broadcast stays disabled, so the wallet
-cannot send funds. Never fund it with real money.
+see real balances for its 22 curated chains (66 chains have balance adapters). Broadcast is live for EVM chains via the single Send tap, so the wallet
+can send funds on EVM chains; non-EVM chains still cannot broadcast. Never fund it with real money.
 
 ## Prerequisites
 
@@ -107,8 +107,7 @@ proceed until the install succeeds.
 
 ## Safety
 
-- Never fund this wallet with real money. Broadcast is disabled; it cannot
-  send funds.
+- Never fund this wallet with real money — the Send tap broadcasts on EVM chains. Non-EVM chains still cannot broadcast.
 - Never import a phrase that holds real funds. Create a fresh wallet for
   testing and delete the vault afterwards. The lifecycle is documented in
   [docs/wallet-lifecycle.md](wallet-lifecycle.md).
