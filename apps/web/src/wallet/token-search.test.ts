@@ -382,6 +382,53 @@ describe('searchTokensByNameOrTicker', () => {
     expect(result.status).toBe('error');
   });
 
+  // Lane B L16: a hung CoinGecko search errors after 10 s instead of
+  // hanging Add Token.
+  it('times out a hung search instead of hanging', async () => {
+    vi.useFakeTimers();
+    try {
+      const hanging = vi.fn(
+        () => new Promise<Response>(() => {}),
+      ) as unknown as typeof fetch;
+      const resultPromise = searchTokensByNameOrTicker('usdc', hanging);
+      await vi.advanceTimersByTimeAsync(10_000);
+      const result = await resultPromise;
+      expect(result.status).toBe('error');
+      if (result.status === 'error') {
+        expect(result.reason).toContain('timed out');
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // Lane B L16: the detail fetch has the same 10 s timeout — a hung
+  // detail is an error, never a false "no token found".
+  it('times out a hung detail fetch and reports an error', async () => {
+    vi.useFakeTimers();
+    try {
+      const fetchFn = vi.fn(async (url: string) => {
+        if (url.includes('/api/v3/search?')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              coins: [{ id: 'usd-coin', name: 'USD Coin', symbol: 'USDC' }],
+            }),
+            headers: { get: (_name: string): string | null => null },
+          };
+        }
+        return new Promise<Response>(() => {});
+      }) as unknown as typeof fetch;
+      const resultPromise = searchTokensByNameOrTicker('usdc', fetchFn);
+      await vi.advanceTimersByTimeAsync(10_000);
+      const result = await resultPromise;
+      expect(result.status).toBe('error');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   // Lane 1: a partial rate limit still yields the coin that did load.
   it('still returns the loaded coin when another detail fetch is rate-limited', async () => {
     const fetchFn = vi.fn(async (url: string) => {

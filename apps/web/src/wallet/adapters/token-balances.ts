@@ -1206,11 +1206,26 @@ export async function resolveTokenCoingeckoId(input: {
   if (typeof fetchFn !== 'function') return null;
   // CoinGecko contract endpoints take the lowercase hex address.
   const url = `${PRICE_PROVIDER_BASE_URL}/coins/${input.platform}/contract/${input.contract.toLowerCase()}`;
+  // 10 s timeout, same as prices.ts fetchJsonWithTimeout (Lane B L9):
+  // one timer both aborts the fetch and rejects the race, so the call
+  // settles even if the transport ignores the abort signal.
+  const controller = new AbortController();
+  let timeoutTimer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_resolve, reject) => {
+    timeoutTimer = setTimeout(() => {
+      controller.abort();
+      reject(new Error('CoinGecko contract lookup timed out.'));
+    }, 10_000);
+  });
   try {
-    const response = await fetchFn(url, {
-      method: 'GET',
-      headers: { Accept: 'application/json' },
-    });
+    const response = await Promise.race([
+      fetchFn(url, {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        signal: controller.signal,
+      }),
+      timeout,
+    ]);
     if (!response.ok) return null;
     const payload: unknown = await response.json();
     if (isRecord(payload) && typeof payload['id'] === 'string') {
@@ -1223,6 +1238,8 @@ export async function resolveTokenCoingeckoId(input: {
     return null;
   } catch {
     return null;
+  } finally {
+    clearTimeout(timeoutTimer);
   }
 }
 

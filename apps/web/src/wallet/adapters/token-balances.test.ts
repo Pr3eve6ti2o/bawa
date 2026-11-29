@@ -531,6 +531,24 @@ describe('resolveTokenCoingeckoId', () => {
     });
     expect(result).toBeNull();
   });
+
+  // Lane B L9: a hung CoinGecko lookup returns null after 10 s instead
+  // of hanging Add Token.
+  it('returns null when the contract lookup hangs', async () => {
+    vi.useFakeTimers();
+    try {
+      const fetchFn = vi.fn(() => new Promise<Response>(() => {}));
+      const resultPromise = resolveTokenCoingeckoId({
+        platform: 'ethereum',
+        contract: USDC,
+        fetchFn: fetchFn as unknown as typeof fetch,
+      });
+      await vi.advanceTimersByTimeAsync(10_000);
+      await expect(resultPromise).resolves.toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe('TRON address helpers', () => {

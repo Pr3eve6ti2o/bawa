@@ -81,4 +81,18 @@ describe('resolveEnsName', () => {
     await resolveEnsName('cached-name.eth', { client });
     expect(client.getEnsAddress).toHaveBeenCalledTimes(1);
   });
+
+  // Lane B L13: a failed resolution is not cached — the next attempt
+  // re-reads the registry (a transient RPC failure must not stay
+  // failed until reload).
+  it('does not cache a failed resolution: the second call retries', async () => {
+    const client = {
+      getEnsAddress: vi.fn(async () => {
+        throw new Error('boom');
+      }),
+    };
+    await resolveEnsName('retry-me.eth', { client });
+    await resolveEnsName('retry-me.eth', { client });
+    expect(client.getEnsAddress).toHaveBeenCalledTimes(2);
+  });
 });

@@ -16,9 +16,12 @@
 // resolved to an address, and the SEND always uses the resolved
 // address — the name itself is never a transaction destination.
 //
-// Resolutions are cached per session (including misses): a name does
-// not change hands mid-session, and the debounced field plus the
-// submit-path validation would otherwise resolve the same name twice.
+// Successful resolutions are cached per session: a name does not
+// change hands mid-session, and the debounced field plus the submit-path
+// validation would otherwise resolve the same name twice. Failures are
+// never cached (Lane B L13): a transient RPC failure or a name
+// registered mid-session must resolve on the next attempt, not stay
+// failed until reload.
 import { createPublicClient, http, type PublicClient } from 'viem';
 import { mainnet } from 'viem/chains';
 
@@ -53,7 +56,9 @@ const cache = new Map<string, Promise<EnsResolution>>();
 function createEnsClient(): EnsClient {
   return createPublicClient({
     chain: mainnet,
-    transport: http(ENS_RPC_URL, { retryCount: 0 }),
+    // 10 s timeout, pinned explicitly (viem's default is also 10 s, so a
+    // viem upgrade cannot silently leave a hung resolution — Lane B L13).
+    transport: http(ENS_RPC_URL, { retryCount: 0, timeout: 10_000 }),
   });
 }
 
@@ -81,5 +86,9 @@ export async function resolveEnsName(
     }
   })();
   cache.set(normalized, promise);
-  return promise;
+  const result = await promise;
+  // A failed resolution stays out of the cache (see the header): only a
+  // success is kept, so the next attempt re-reads the registry.
+  if (!result.ok) cache.delete(normalized);
+  return result;
 }

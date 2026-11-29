@@ -182,6 +182,42 @@ describe('QrScanner upload fallback', () => {
     expect(onScan).not.toHaveBeenCalled();
   });
 
+  // Lane B C1: the same file can be re-selected after a failed decode.
+  // jsdom fires change events on dispatch whatever the value, so the
+  // re-selection itself cannot be observed here; what this pins is
+  // that each selection runs the decode (createImageBitmap once per
+  // selection) and that the input is reset afterwards — the reset is
+  // what lets a real browser fire the second change event at all.
+  it('lets the same file be re-selected after a failed decode', async () => {
+    const createImageBitmap = vi.fn(
+      async () => ({ width: 10, height: 10, close: () => undefined }),
+    );
+    vi.stubGlobal('createImageBitmap', createImageBitmap);
+    const container = await mount(
+      <QrScanner onScan={() => undefined} onCancel={() => undefined} />,
+    );
+    const input = container.querySelector(
+      'input[type="file"]',
+    ) as HTMLInputElement;
+    const file = new File(['not-an-image'], 'qr.png', {
+      type: 'image/png',
+    });
+    Object.defineProperty(input, 'files', {
+      value: [file],
+      configurable: true,
+    });
+    const select = async (): Promise<void> => {
+      await act(async () => {
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+    };
+    await select();
+    await select();
+    expect(createImageBitmap).toHaveBeenCalledTimes(2);
+    expect(input.value).toBe('');
+  });
+
   it('decodeQrImageFile returns null when the bitmap cannot be drawn', async () => {
     vi.stubGlobal(
       'createImageBitmap',
@@ -442,5 +478,25 @@ describe('QrScanner camera start (Lane 7)', () => {
     );
     await waitForText(container, 'The camera preview could not start.');
     expect(container.textContent).toContain('Upload a QR image instead');
+  });
+
+  // Lane B L20: the stream is live but no preview will ever play — the
+  // tracks must stop here, not stay on until the panel unmounts.
+  it('stops the camera tracks when the preview fails to play', async () => {
+    const stop = vi.fn();
+    stubCamera(
+      vi.fn(
+        async () =>
+          ({ getTracks: () => [{ stop }] }) as unknown as MediaStream,
+      ),
+    );
+    vi.spyOn(HTMLVideoElement.prototype, 'play').mockRejectedValue(
+      new Error('play failed'),
+    );
+    const container = await mount(
+      <QrScanner onScan={() => undefined} onCancel={() => undefined} />,
+    );
+    await waitForText(container, 'The camera preview could not start.');
+    expect(stop).toHaveBeenCalledTimes(1);
   });
 });

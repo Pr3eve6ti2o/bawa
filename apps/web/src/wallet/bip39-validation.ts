@@ -52,9 +52,10 @@ export function generateBip39Mnemonic(
 
 // Lane C, item 5: one import field takes every recovery-phrase form.
 // A 12/15/18/21/24-word phrase is read as-is; anything longer splits at
-// the longest valid BIP-39 mnemonic, and the rest is the passphrase —
-// so a 25-word paste (24 words + an extra word) works in the same field
-// as a 24-word paste, with no second section.
+// the longest valid BIP-39 mnemonic (up to 24 words) or, past 24 words,
+// the shortest plausible prefix (Lane B L11) — and the rest is the
+// passphrase, so a 25-word paste (24 words + an extra word) works in
+// the same field as a 24-word paste, with no second section.
 //
 // Splitting rule, chosen so a mistyped phrase can never silently restore
 // a DIFFERENT wallet: when the total word count is itself a valid
@@ -95,9 +96,19 @@ export function splitMnemonicAndPassphrase(input: string): SplitMnemonic {
     );
   }
 
-  // A longer input is a mnemonic plus a passphrase: longest valid
-  // mnemonic first, the rest is the passphrase (one word or several).
-  for (const count of MNEMONIC_WORD_COUNTS) {
+  // A longer input is a mnemonic plus a passphrase. The order depends
+  // on the length (Lane B L11): up to 24 words the longest valid
+  // mnemonic wins — a 24-word mnemonic plus a one-word passphrase is
+  // the documented case and must keep working. Past 24 words the
+  // shortest plausible prefix is tried first: a 12-word mnemonic with
+  // a long passphrase must not lose to a longer prefix that merely
+  // passes its shorter checksum (a 25-word 12+13 input has a ~5%
+  // false-accept rate longest-first, restoring a different wallet).
+  const counts =
+    words.length > 24
+      ? ([12, 15, 18, 21, 24] as const)
+      : MNEMONIC_WORD_COUNTS;
+  for (const count of counts) {
     if (words.length < count) continue;
     const candidate = words.slice(0, count).join(' ');
     if (validateBip39Mnemonic(candidate)) {
