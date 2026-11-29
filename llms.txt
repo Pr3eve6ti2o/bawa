@@ -1,0 +1,29 @@
+# Bawa
+
+> Bawa is the AI Wallet Builder's wallet-engine and canonical-guide repository: one plain request should produce a real, buildable crypto wallet project. It is not a demonstrated full transaction wallet. Offline signing exists for BTC/ETH/TRX/TON/SOL plus 61 EVM chains; mainnet broadcast is implemented for EVM chains behind the user's explicit Send-now tap. Watch-only is mainnet-only. Never describe documentation as implemented or untested features as working.
+
+## Start here
+
+- [AGENTS.md](https://github.com/Pr3eve6ti2o/bawa/blob/panel-rebuild/token-gaps/AGENTS.md): Repository instructions — read first. Honesty state, routing table, fixed policy, evidence vocabulary, definition of done.
+- [Documentation index](https://github.com/Pr3eve6ti2o/bawa/blob/panel-rebuild/token-gaps/docs/index.md): The single entry point for Bawa documentation; Diátaxis map (tutorials, how-to, reference, explanation).
+- [Create-this spec](https://github.com/Pr3eve6ti2o/bawa/blob/panel-rebuild/token-gaps/docs/CREATE-THIS-SPEC.md): The canonical guide (§0–§25) — every capability as explicit, ordered, machine-readable instructions, each section traced to repo evidence.
+- [Documentation system](https://github.com/Pr3eve6ti2o/bawa/blob/panel-rebuild/token-gaps/docs/DOCUMENTATION.md): How the docs are organised, written and checked (Diátaxis spine, context engineering, docs-as-code, the checks).
+
+## Reference
+
+- [WALLET_BUILDER.md](https://github.com/Pr3eve6ti2o/bawa/blob/panel-rebuild/token-gaps/WALLET_BUILDER.md): Route a request through the builder.
+- [CONSTRAINTS.md](https://github.com/Pr3eve6ti2o/bawa/blob/panel-rebuild/token-gaps/CONSTRAINTS.md): The written quality bar. Do not weaken it to make a change pass.
+- [Decisions](https://github.com/Pr3eve6ti2o/bawa/blob/panel-rebuild/token-gaps/docs/DECISIONS.md): Dated decision log (§1–§70 and later dated notes).
+- [Capability map](https://github.com/Pr3eve6ti2o/bawa/blob/panel-rebuild/token-gaps/docs/CAPABILITY-MAP.md): What the wallet can and cannot do, by capability.
+- [Testing guide](https://github.com/Pr3eve6ti2o/bawa/blob/panel-rebuild/token-gaps/docs/TESTING.md): Test commands, scope and dated verification records.
+- [Style guide](https://github.com/Pr3eve6ti2o/bawa/blob/panel-rebuild/token-gaps/docs/STYLE-GUIDE.md): Bawa writing style (Google developer docs style guide, adapted to en-GB).
+
+## How-to
+
+- [Create the example web wallet](https://github.com/Pr3eve6ti2o/bawa/blob/panel-rebuild/token-gaps/docs/CREATE-EXAMPLE-WALLET.md): Install and build the example wallet on Node 22.
+- [Send-flow reference](https://github.com/Pr3eve6ti2o/bawa/blob/panel-rebuild/token-gaps/docs/SEND-FLOW.md): The Send flow at AI-usable depth, including the live-send record (§11.7).
+- [Android guide](https://github.com/Pr3eve6ti2o/bawa/blob/panel-rebuild/token-gaps/docs/android-wallet/ANDROID-GUIDE.md): The Android wallet how-to guide (Sections A–K).
+
+## Optional
+
+- [llms-full.txt](/bawa/llms-full.txt): The full text of AGENTS.md, docs/index.md, docs/DOCUMENTATION.md and docs/STYLE-GUIDE.md in one file, in read order.
