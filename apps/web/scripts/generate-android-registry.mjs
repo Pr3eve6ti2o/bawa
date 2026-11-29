@@ -156,14 +156,12 @@ function rewriteRelativeImports(code) {
 // removes the throwaway directory (the returned data is plain values
 // by then, so cleanup is safe immediately after extraction).
 async function loadWalletSources() {
+  // The throwaway transpile directory lives under node_modules/.cache.
+  // A fresh `npm ci` creates neither .cache nor .vite, so create it
+  // here instead of failing (L-1): the real precondition is the
+  // TypeScript compiler in node_modules, checked below.
   const cacheDir = join(APP_DIR, 'node_modules', '.cache');
-  if (!existsSync(cacheDir)) {
-    fail(
-      'apps/web/node_modules is missing — run `npm ci` in apps/web first ' +
-        '(the generator loads the wallet sources through the TypeScript ' +
-        'compiler in apps/web/node_modules).',
-    );
-  }
+  mkdirSync(cacheDir, { recursive: true });
   let typescript;
   try {
     const require = createRequire(join(SCRIPT_DIR, 'generate-android-registry.mjs'));
@@ -986,6 +984,7 @@ export async function buildRegistry(options = {}) {
       if (entry.fallbackApiBaseUrl !== null) {
         httpsUrl(entry.fallbackApiBaseUrl, `${id} testnet fallbackApiBaseUrl`, errors);
       }
+      httpsUrl(entry.explorerTxUrl, `${id} testnet explorerTxUrl`, errors);
       testnetEntries.push(entry);
     }
 
@@ -1132,6 +1131,16 @@ function stripGeneratedAt(doc) {
   return copy;
 }
 
+// Key-order-insensitive JSON comparison for --check (L-20): a
+// regeneration that only reorders keys is not drift.
+function stableStringify(value) {
+  if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
+  if (isPlainObject(value)) {
+    return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${stableStringify(value[key])}`).join(',')}}`;
+  }
+  return JSON.stringify(value);
+}
+
 function validateDocs(chainsDoc, tokensDoc) {
   const chainsSchema = loadJson(CHAINS_SCHEMA_PATH, 'registry/schemas/chains.schema.json');
   const tokensSchema = loadJson(TOKENS_SCHEMA_PATH, 'registry/schemas/tokens.schema.json');
@@ -1209,12 +1218,17 @@ async function main(argv) {
       diffs.push(`${relative(REPO_DIR, path)} is not valid JSON: ${error.message}`);
       continue;
     }
-    if (JSON.stringify(stripGeneratedAt(onDisk)) !== JSON.stringify(stripGeneratedAt(doc))) {
+    if (stableStringify(stripGeneratedAt(onDisk)) !== stableStringify(stripGeneratedAt(doc))) {
       diffs.push(`${relative(REPO_DIR, path)} differs from the sources — regenerate with: ${GENERATOR_COMMAND}`);
     }
   }
   if (diffs.length > 0) {
     for (const diff of diffs) console.error(`generate-android-registry: drift: ${diff}`);
+    // Capability-drift warnings are computed from the same build: print
+    // them on the drift path too (L-1), otherwise --check swallows them.
+    for (const warning of warnings) {
+      console.error(`generate-android-registry: WARNING — ${warning}`);
+    }
     return 1;
   }
   console.log('generate-android-registry: OK — registry/chains.json and registry/tokens.json match the sources');
