@@ -3,7 +3,7 @@
 # cryptography — Apache-2.0 OR BSD-3-Clause.
 cryptography==50.0.2
 # bip-utils — MIT.
-bip-utils==2.12.3
+bip-utils==2.13.0
 # trezor/python-mnemonic (MIT licence).
 mnemonic==0.21
 # Security floor pins for transitive deps (see T48 F-10/F-11):
