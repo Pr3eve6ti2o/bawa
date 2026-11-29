@@ -904,6 +904,62 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
     }
   }, 30_000);
 
+  it('warns before leaving while the restored wallet is being saved, and stops warning once it is saved', async () => {
+    // Q3 (DECISIONS §61 follow-up): the restore path creates a vault
+    // with the same async KDF as the create path, so it has the same
+    // silently-aborted window. This test uses the real vault (like
+    // the other save tests here): the poll samples the guard every
+    // 25 ms while the save is in flight, so it observes the guard
+    // armed at least once before 'Wallet restored' appears.
+    const dispatchBeforeUnload = () =>
+      window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+    const { div, cleanup } = await mountImportScreen();
+    try {
+      await openPhraseMode(div);
+      await restorePhrase(div, VALID_MNEMONIC);
+      await waitFor(div, () =>
+        (div.textContent ?? '').includes('Check the restored addresses'),
+      );
+      const password = div.querySelector<HTMLInputElement>(
+        '#import-vault-password',
+      );
+      const confirm = div.querySelector<HTMLInputElement>(
+        '#import-vault-password-confirm',
+      );
+      await act(async () => {
+        setInputValue(password!, TEST_PASSWORD);
+        setInputValue(confirm!, TEST_PASSWORD);
+      });
+      // No guard before saving.
+      expect(dispatchBeforeUnload()).toBe(true);
+      await clickButton(div, 'Save to vault');
+      let warned = false;
+      await act(async () => {
+        for (
+          let i = 0;
+          i < 80 &&
+          !warned &&
+          !(div.textContent ?? '').includes('Wallet restored');
+          i++
+        ) {
+          warned = dispatchBeforeUnload() === false;
+          if (!warned) {
+            await new Promise((resolve) => setTimeout(resolve, 25));
+          }
+        }
+      });
+      expect(warned).toBe(true);
+      await waitFor(div, () =>
+        (div.textContent ?? '').includes('Wallet restored'),
+      );
+      // Vault persisted: the guard is gone.
+      expect(dispatchBeforeUnload()).toBe(true);
+      expect(hasVault()).toBe(true);
+    } finally {
+      await cleanup();
+    }
+  }, 30_000);
+
 });
 
 describe('expandUniquePrefix', () => {

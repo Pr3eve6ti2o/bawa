@@ -14,6 +14,7 @@ import { profileFor, SUPPORTED_CHAINS } from '../wallet/chains';
 import { Alert, AlertDescription } from '../ui/components/alert';
 import { Button } from '../ui/components/button';
 import { WalletReadyActions } from './wallet-ready-actions';
+import { useBeforeUnloadGuard } from './use-beforeunload-guard';
 import { CopyButton } from '../ui/components/copy-button';
 import { RecoveryPhraseGrid } from '../ui/components/recovery-phrase-grid';
 import {
@@ -99,6 +100,14 @@ export function CreateWalletScreen() {
   const [confirmInputs, setConfirmInputs] = useState<Record<number, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
+  // Q3 (DECISIONS §61 follow-up): true only from "Confirm and create
+  // wallet" until createVault settles — the window in which leaving
+  // the page would silently abort vault creation. While true, the
+  // browser warns before leaving; it lifts the moment the vault is
+  // persisted (or creation fails), so the address derivation after it
+  // is never guarded.
+  const [isSavingVault, setIsSavingVault] = useState(false);
+  useBeforeUnloadGuard(isSavingVault);
   const [progress, setProgress] = useState<string | null>(null);
   // Risk check (step 2, Rabby-style): the phrase is generated on password
   // submit but is NOT rendered until the user has ticked all three
@@ -188,11 +197,15 @@ export function CreateWalletScreen() {
       return;
     }
     setIsBusy(true);
+    setIsSavingVault(true);
     try {
       setProgress('Encrypting vault…');
       await yieldFrame();
       const profileIds = [...new Set(SUPPORTED_CHAINS.map((chain) => profileFor(chain)))];
       await createVault(mnemonic, password, profileIds, passphrase);
+      // The vault is persisted now — the guard lifts before the
+      // (recoverable on next load) address derivation below.
+      setIsSavingVault(false);
       // A new phrase starts HD receive rotation at index 0.
       resetReceiveRotation();
       setMnemonic(null);
@@ -221,6 +234,7 @@ export function CreateWalletScreen() {
     } finally {
       setIsBusy(false);
       setProgress(null);
+      setIsSavingVault(false);
     }
   }
 

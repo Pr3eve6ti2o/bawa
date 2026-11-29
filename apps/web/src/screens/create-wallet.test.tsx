@@ -630,4 +630,102 @@ describe('create wallet screen', () => {
       await mounted.cleanup();
     }
   });
+
+  it('warns before leaving while the vault is being created, and stops warning once it is saved', async () => {
+    // Q3 (DECISIONS §61 follow-up): navigating away mid-create used
+    // to silently abort vault creation (no vault, no error). The
+    // screen arms a beforeunload guard for the createVault window
+    // only — not while generating or showing the phrase, and not
+    // after the vault is persisted.
+    let resolveVault: (() => void) | undefined;
+    vi.mocked(createVault).mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveVault = resolve;
+        }),
+    );
+    const dispatchBeforeUnload = () =>
+      window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+    const mounted = await mountScreen();
+    try {
+      await generate(mounted.div);
+      // No guard while the phrase is being shown: nothing is being
+      // persisted yet, so leaving loses nothing but an unshown phrase.
+      expect(dispatchBeforeUnload()).toBe(true);
+      await act(async () => {
+        findButton(mounted.div, 'I have written them down').click();
+      });
+      const words = TEST_MNEMONIC.split(' ');
+      const inputs = [...mounted.div.querySelectorAll('input[id^="confirm-word-"]')];
+      await act(async () => {
+        inputs.forEach((input) => {
+          const position = Number(
+            (input as HTMLInputElement).id.replace('confirm-word-', ''),
+          );
+          setInputValue(input as HTMLInputElement, words[position] as string);
+        });
+      });
+      await act(async () => {
+        findButton(mounted.div, 'Confirm and create wallet').click();
+      });
+      await settle();
+      expect(createVault).toHaveBeenCalledTimes(1);
+      // Guard armed while createVault is in flight: the unload is cancelled.
+      expect(dispatchBeforeUnload()).toBe(false);
+      await act(async () => {
+        resolveVault?.();
+      });
+      await settle();
+      expect(mounted.div.textContent).toContain('Your wallet is ready');
+      // Vault persisted: the guard is gone.
+      expect(dispatchBeforeUnload()).toBe(true);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('stops warning once vault creation has failed', async () => {
+    // Q3: a failed creation is definitive — the error is shown and
+    // the user can retry, so the guard must not linger and trap them.
+    let rejectVault: ((error: Error) => void) | undefined;
+    vi.mocked(createVault).mockImplementationOnce(
+      () =>
+        new Promise<void>((_resolve, reject) => {
+          rejectVault = reject;
+        }),
+    );
+    const dispatchBeforeUnload = () =>
+      window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+    const mounted = await mountScreen();
+    try {
+      await generate(mounted.div);
+      await act(async () => {
+        findButton(mounted.div, 'I have written them down').click();
+      });
+      const words = TEST_MNEMONIC.split(' ');
+      const inputs = [...mounted.div.querySelectorAll('input[id^="confirm-word-"]')];
+      await act(async () => {
+        inputs.forEach((input) => {
+          const position = Number(
+            (input as HTMLInputElement).id.replace('confirm-word-', ''),
+          );
+          setInputValue(input as HTMLInputElement, words[position] as string);
+        });
+      });
+      await act(async () => {
+        findButton(mounted.div, 'Confirm and create wallet').click();
+      });
+      await settle();
+      expect(createVault).toHaveBeenCalledTimes(1);
+      expect(dispatchBeforeUnload()).toBe(false);
+      await act(async () => {
+        rejectVault?.(new Error('save failed'));
+      });
+      await settle();
+      expect(mounted.div.textContent).toContain('could not be saved');
+      expect(dispatchBeforeUnload()).toBe(true);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
 });
