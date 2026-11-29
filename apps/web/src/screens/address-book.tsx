@@ -9,7 +9,7 @@
 // asked. Every saved address is validated for its chain before it is
 // stored (the same validator Send uses), so a saved entry is a
 // sendable entry; Send still re-validates when it is picked.
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { Button } from '../ui/components/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/components/card';
@@ -48,6 +48,20 @@ export function AddressBookScreen() {
   const [note, setNote] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  // Repo-survey follow-through Lane 3: search — a book of up to 100
+  // entries is not scannable by eye. Matches the label or the
+  // address, case-insensitively; an address fragment works too, so
+  // pasting the tail of an address finds its entry.
+  const [query, setQuery] = useState('');
+  const visibleEntries = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    if (needle === '') return entries;
+    return entries.filter(
+      (entry) =>
+        entry.label.toLowerCase().includes(needle) ||
+        entry.address.toLowerCase().includes(needle),
+    );
+  }, [entries, query]);
 
   function resetForm() {
     setLabel('');
@@ -290,43 +304,76 @@ export function AddressBookScreen() {
             </CardContent>
           </Card>
         ) : (
-          <ul className="space-y-3">
-            {entries.map((entry) => (
-              <li key={entry.id}>
-                <Card radius="flat">
-                  <CardContent className="space-y-2">
-                    <span className="flex flex-wrap items-center gap-2">
-                      <ChainLogo chain={entry.chain} size={32} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block font-semibold">{entry.label}</span>
-                        <span className="block text-sm text-muted-foreground">
-                          {chainConfig(entry.chain).displayName}
+          <>
+            <div role="search" aria-label="Search saved addresses">
+              <Input
+                type="search"
+                aria-label="Search saved addresses"
+                placeholder="Search name or address"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                autoComplete="off"
+              />
+            </div>
+            {visibleEntries.length === 0 ? (
+              <Card radius="flat">
+                <CardContent className="space-y-3">
+                  <p className="font-semibold">No match.</p>
+                  <p className="text-sm text-muted-foreground">
+                    No saved address matches “{query.trim()}”.
+                  </p>
+                  <div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => setQuery('')}
+                    >
+                      Clear search
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ) : (
+              <ul className="space-y-3">
+                {visibleEntries.map((entry) => (
+                  <li key={entry.id}>
+                    <Card radius="flat">
+                      <CardContent className="space-y-2">
+                        <span className="flex flex-wrap items-center gap-2">
+                          <ChainLogo chain={entry.chain} size={32} />
+                          <span className="min-w-0 flex-1">
+                            <span className="block font-semibold">{entry.label}</span>
+                            <span className="block text-sm text-muted-foreground">
+                              {chainConfig(entry.chain).displayName}
+                            </span>
+                          </span>
+                          <CopyButton value={entry.address} label={'Copy ' + entry.label + ' address'} />
                         </span>
-                      </span>
-                      <CopyButton value={entry.address} label={'Copy ' + entry.label + ' address'} />
-                    </span>
-                    <span className="flex items-center gap-2 rounded-flat bg-muted p-3">
-                      {/* Lane P2-C (M6): the identicon pairs the saved
-                          address — the entry is recognisable at a
-                          glance, not just by reading hex. */}
-                      <AddressIdenticon address={entry.address} size={24} />
-                      <code className="min-w-0 flex-1 break-all text-sm">
-                        {entry.address}
-                      </code>
-                    </span>
-                    <span className="flex flex-wrap gap-2">
-                      <Button type="button" variant="secondary" onClick={() => handleEdit(entry)}>
-                        Edit
-                      </Button>
-                      <Button type="button" variant="secondary" onClick={() => handleDelete(entry)}>
-                        {confirmDeleteId === entry.id ? 'Tap again to remove' : 'Remove'}
-                      </Button>
-                    </span>
-                  </CardContent>
-                </Card>
-              </li>
-            ))}
-          </ul>
+                        <span className="flex items-center gap-2 rounded-flat bg-muted p-3">
+                          {/* Lane P2-C (M6): the identicon pairs the saved
+                              address — the entry is recognisable at a
+                              glance, not just by reading hex. */}
+                          <AddressIdenticon address={entry.address} size={24} />
+                          <code className="min-w-0 flex-1 break-all text-sm">
+                            {entry.address}
+                          </code>
+                        </span>
+                        <span className="flex flex-wrap gap-2">
+                          <Button type="button" variant="secondary" onClick={() => handleEdit(entry)}>
+                            Edit
+                          </Button>
+                          <Button type="button" variant="secondary" onClick={() => handleDelete(entry)}>
+                            {confirmDeleteId === entry.id ? 'Tap again to remove' : 'Remove'}
+                          </Button>
+                        </span>
+                      </CardContent>
+                    </Card>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
         )}
       </div>
     </section>

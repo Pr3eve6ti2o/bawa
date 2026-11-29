@@ -12,6 +12,7 @@ import { useWallet } from '../state/wallet-context';
 import { usePrices } from '../wallet/prices';
 import { useTokenPrices } from '../wallet/token-prices';
 import { DEFAULT_TOKENS, type TokenRecord } from '../wallet/tokens';
+import { usePriceAlertCheck } from './use-price-alerts';
 
 /**
  * Auto-fetch a price feed when idle, then refresh about every 60 s
@@ -70,6 +71,13 @@ export function useLivePrices() {
     useTokenPrices(tokenList);
   const tokenPricesLoading = tokenPricesState.status === 'loading';
   usePriceFeedAutoRefresh(tokenPricesState.status, refreshTokenPrices);
+
+  // Price alerts (repo-survey follow-through, Lane 3): the checker
+  // runs on every screen that already keeps these two feeds live —
+  // dashboard and asset list via this hook, asset detail directly.
+  // It adds no network call; it evaluates the stored alerts against
+  // the prices above and notifies when one crosses.
+  usePriceAlertCheck(pricesState, tokenPricesState);
 
   return {
     pricesState,

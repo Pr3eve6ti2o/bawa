@@ -48,6 +48,12 @@ export const SIDEBAR_GROUPS: SidebarNavGroup[] = [
       { to: "/swap", label: "Swap", icon: "swap" },
       { to: "/transactions", label: "Activity", icon: "activity" },
       { to: "/track", label: "Track", icon: "search" },
+      // Repo-survey follow-through Lane 3: price alerts (owner-named
+      // 24th UX point) live under Money — they are a daily money
+      // action, not a setting. The mobile bottom nav stays 5 slots,
+      // so phones reach alerts from the asset detail screen and the
+      // Assets filter bar instead.
+      { to: "/alerts", label: "Price alerts", icon: "bell" },
     ],
   },
   {
