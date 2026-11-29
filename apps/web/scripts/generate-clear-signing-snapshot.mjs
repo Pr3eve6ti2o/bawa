@@ -4,9 +4,14 @@
 // Usage:
 //   node scripts/generate-clear-signing-snapshot.mjs [--check] <registry-dir>
 //
-// The registry checkout is the surveyed one (an okxlabs fork,
-// okxlabs/clear-signing-erc7730-registry, commit 3d60345, which merges
-// ethereum:master). The canonical upstream is the Ethereum Foundation
+// The registry checkout is the canonical upstream
+// (ethereum/clear-signing-erc7730-registry, commit 4754709c,
+// 2026-11-26). The surveyed checkout was the okxlabs fork at 3d60345,
+// which merged ethereum:master; the survey follow-through (Lane 1,
+// 2026-11-29) switched the source to upstream and verified the
+// committed snapshot is byte-identical against the upstream checkout
+// (generator --check passes), so the switch is reference-only — no
+// snapshot change. The canonical upstream is the Ethereum Foundation
 // registry at https://github.com/ethereum/clear-signing-erc7730-registry
 // — a future refresh should pull from upstream and re-run this script.
 //

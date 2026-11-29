@@ -266,12 +266,15 @@ jobs:
       # curated copy of the ERC-7730 registry — without this step a
       # registry change would silently stale it while the review
       # screen kept presenting the old labels. The checkout is the
-      # pinned surveyed commit (okxlabs fork @ 3d60345); the
-      # generator fails on any drift.
+      # pinned upstream commit (ethereum/clear-signing-erc7730-registry
+      # @ 4754709c, 2026-11-26; survey follow-through Lane 1 switched
+      # it from the okxlabs fork @ 3d60345 after verifying the snapshot
+      # is byte-identical against upstream); the generator fails on any
+      # drift.
       - name: Clear-signing snapshot drift check (Lane F)
         run: |
-          git clone https://github.com/okxlabs/clear-signing-erc7730-registry.git /tmp/clear-signing-registry
-          git -C /tmp/clear-signing-registry checkout 3d60345850337de3507c172db8d25b25052e6966
+          git clone https://github.com/ethereum/clear-signing-erc7730-registry.git /tmp/clear-signing-registry
+          git -C /tmp/clear-signing-registry checkout 4754709c888d56175e2184252a8017239a8fa8c9
           cd apps/web && node scripts/generate-clear-signing-snapshot.mjs --check /tmp/clear-signing-registry
 
       - name: Android registry tests
