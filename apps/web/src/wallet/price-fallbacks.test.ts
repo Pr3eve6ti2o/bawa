@@ -327,6 +327,10 @@ describe('NATIVE_WRAPPED_TOKENS', () => {
     expect(NATIVE_WRAPPED_TOKENS.ton).toBeUndefined();
     expect(NATIVE_WRAPPED_TOKENS.gnosis).toBeUndefined();
   });
+
+  it('covers exactly 13 chains (Lane B C2: the module comment at price-fallbacks.ts says "a wrapped contract is verified (13 chains)" — update the count there when this map grows)', () => {
+    expect(Object.keys(NATIVE_WRAPPED_TOKENS)).toHaveLength(13);
+  });
 });
 
 describe('parseCoinLoreResponse', () => {

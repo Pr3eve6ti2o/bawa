@@ -102,3 +102,21 @@ describe('pending-broadcasts devnet (temporary devnet mode)', () => {
     expect(listPendingBroadcasts()).toHaveLength(1);
   });
 });
+
+describe('pending-broadcasts storage probe (Lane B C4)', () => {
+  // Loading the module must not create the real storage keys — the
+  // storage probe uses a throwaway key, set then removed. The old
+  // probe wrote the real key with '' when it was absent.
+  it('does not create the broadcast keys just by loading the module', async () => {
+    localStorage.clear();
+    vi.resetModules();
+    try {
+      await import('./pending-broadcasts');
+      expect(localStorage.getItem('bawa-pending-broadcasts')).toBeNull();
+      expect(localStorage.getItem('bawa-pending-broadcasts-devnet')).toBeNull();
+      expect(localStorage.getItem('__bawa_storage_probe__')).toBeNull();
+    } finally {
+      vi.resetModules();
+    }
+  });
+});

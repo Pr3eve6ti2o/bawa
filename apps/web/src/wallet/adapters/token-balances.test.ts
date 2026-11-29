@@ -521,8 +521,10 @@ describe('resolveTokenCoingeckoId', () => {
   it('returns the CoinGecko id for a Jetton via the-open-network', async () => {
     const NOT_MASTER = 'EQAvlWFDxGF2lXm67y4yzC17wYKD9A0guwPkMs1gOsM__NOT';
     const fetchFn = vi.fn(async (url: string) => {
+      // Lane B L19: the TON address keeps its case — only 0x-hex
+      // addresses are lowercased.
       expect(url).toContain(
-        '/coins/the-open-network/contract/eqavlwfdxgf2lxm67y4yzc17wykd9a0guwpkms1gosm__not',
+        '/coins/the-open-network/contract/EQAvlWFDxGF2lXm67y4yzC17wYKD9A0guwPkMs1gOsM__NOT',
       );
       return { ok: true, status: 200, json: async () => ({ id: 'notcoin' }) };
     });
@@ -532,6 +534,43 @@ describe('resolveTokenCoingeckoId', () => {
       fetchFn: fetchFn as unknown as typeof fetch,
     });
     expect(result).toEqual({ id: 'notcoin', image: null });
+  });
+
+  // Lane B L19: only 0x-hex addresses are lowercased. TON addresses
+  // are case-sensitive base64url and Solana mints are case-sensitive
+  // base58 — both keep their exact case in the lookup URL.
+  it('lowercases only 0x addresses, never TON or Solana contracts', async () => {
+    const seen: string[] = [];
+    const fetchFn = vi.fn(async (url: string) => {
+      seen.push(url);
+      return { ok: true, status: 200, json: async () => ({ id: 'some-token' }) };
+    });
+    await resolveTokenCoingeckoId({
+      platform: 'the-open-network',
+      contract: 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs',
+      fetchFn: fetchFn as unknown as typeof fetch,
+    });
+    await resolveTokenCoingeckoId({
+      platform: 'solana',
+      contract: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+      fetchFn: fetchFn as unknown as typeof fetch,
+    });
+    await resolveTokenCoingeckoId({
+      platform: 'ethereum',
+      contract: '0xA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48',
+      fetchFn: fetchFn as unknown as typeof fetch,
+    });
+    expect(seen).toEqual([
+      expect.stringContaining(
+        '/coins/the-open-network/contract/EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs',
+      ),
+      expect.stringContaining(
+        '/coins/solana/contract/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+      ),
+      expect.stringContaining(
+        '/coins/ethereum/contract/0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+      ),
+    ]);
   });
 
   it('returns null on 404 (unknown token still addable, price unavailable)', async () => {

@@ -45,7 +45,12 @@ const devnetStore: BroadcastStore = { key: DEVNET_STORAGE_KEY, memory: [] };
 
 function storageWorks(): boolean {
   try {
-    window.localStorage.setItem(STORAGE_KEY, window.localStorage.getItem(STORAGE_KEY) ?? '');
+    // Lane B C4: probe with a throwaway key, never the real one —
+    // the old probe wrote STORAGE_KEY with '' when it was absent,
+    // leaving a junk key behind (readStored then JSON.parse('')→[]).
+    const probeKey = '__bawa_storage_probe__';
+    window.localStorage.setItem(probeKey, '1');
+    window.localStorage.removeItem(probeKey);
     return true;
   } catch {
     return false;
