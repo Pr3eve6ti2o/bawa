@@ -1013,7 +1013,7 @@ describe('qrCardToPngFile — sharing the QR card (UI/UX Round 2, item 1; QR-car
     expect(logoDraws[1]!.slice(1)).toEqual([342, 147, 33, 33]);
     expect(logoDraws[2]!.slice(1)).toEqual([284.5, 515, 72, 72]);
     // The card's facts, in the on-screen order: title, subtitle
-    // (network bolded, one fillText per word), amount, label, Copy,
+    // (network bolded, one fillText per word), amount, label,
     // address, subline, footer, brand mark, wordmark.
     const texts = fakes.fillText.mock.calls.map((call) => call[0]);
     expect(texts).toEqual([
@@ -1028,7 +1028,6 @@ describe('qrCardToPngFile — sharing the QR card (UI/UX Round 2, item 1; QR-car
       'here.',
       '25 USDC',
       'Receiving address',
-      'Copy',
       ADDRESS,
       'USD Coin · Base',
       'Share the card, keep the keys.',
@@ -1077,20 +1076,22 @@ describe('qrCardToPngFile — sharing the QR card (UI/UX Round 2, item 1; QR-car
       fakes.deps,
     );
     // A at 640: card at 394, band 535 + footer 187 = 722, footer
-    // tagline 30 (Lane B), link 22, brand bar 84 — 1411 tall (the
-    // regrouped px() sums round 1 px shorter than the old 1412;
-    // the design-px total is unchanged). The address splits
+    // tagline 30 (Lane B), brand bar 84 — 1356 tall (Q1: the link
+    // line is gone, −34 design px; the copy disc lived inside the
+    // band, so it costs no height). The address splits
     // balanced 21 + 21 (Lane B), not the greedy 41 + 1.
     expect(fakes.canvas.width).toBe(640);
-    expect(fakes.canvas.height).toBe(1411);
-    expect(fakes.fillRect).toHaveBeenCalledWith(0, 0, 640, 1411);
+    expect(fakes.canvas.height).toBe(1356);
+    expect(fakes.fillRect).toHaveBeenCalledWith(0, 0, 640, 1356);
     // The brand bar is full-bleed at the bottom.
-    expect(fakes.fillRect).toHaveBeenCalledWith(0, 1273, 640, 138);
+    expect(fakes.fillRect).toHaveBeenCalledWith(0, 1218, 640, 138);
     const qrDraw = fakes.drawImage.mock.calls.find((call) => call[3] === 358)!;
     expect(qrDraw.slice(1)).toEqual([141, 453, 358, 358]);
-    // QR, header token, chain badge, dark-silhouette centre mark.
-    expect(fakes.drawImage).toHaveBeenCalledTimes(4);
-    const centreDraw = fakes.drawImage.mock.calls[3]!;
+    // QR, header token, dark-silhouette centre mark — no chain
+    // badge: token and chain are the same image here (eth.webp
+    // twice), so the badge is dropped (Q1, S2-13).
+    expect(fakes.drawImage).toHaveBeenCalledTimes(3);
+    const centreDraw = fakes.drawImage.mock.calls[2]!;
     expect(centreDraw[3]).toBeCloseTo(29.44, 1);
     // The silhouette threshold ran on the offscreen canvas (the
     // second canvas created): the light disc-background pixels were
@@ -1117,28 +1118,31 @@ describe('qrCardToPngFile — sharing the QR card (UI/UX Round 2, item 1; QR-car
       ADDRESS.slice(0, 21),
       ADDRESS.slice(21),
       'Share the card, keep the keys.',
-      'Open the Bawa link ›',
       'B',
       'Bawa Wallet',
     ]);
-    // QR-colour deep re-fix (D4): Template A has ONE coral accent —
-    // the copy disc. The centre disc and the brand mark are WHITE
-    // with dark-teal #011F29 marks (Lane D reconcile to Lane B's
-    // in-app choice), and the copy glyph is the dark card field on
-    // coral (6.06:1, was white on coral at 2.82:1). No retired
-    // literal is painted anywhere. Hairline teal is assigned once:
-    // the hairline rule only. White is assigned ten times: header
-    // logo disc, chain badge disc, title, bold network word in the
-    // subtitle, centre disc, amount, two address lines, brand mark,
-    // wordmark.
-    expect(fakes.fillStyles.filter((c) => c === '#FF6B4A')).toHaveLength(1);
+    // QR-colour deep re-fix (D4), as amended by Q1 (S2-13/14/18):
+    // the PNG carries NO coral accent any more — the copy disc is
+    // gone (a static image cannot copy anything) and the link line
+    // is gone (plain text, not a link). In-app, the copy pill keeps
+    // the single coral accent (D4). The centre disc and the brand
+    // mark are WHITE with dark-teal #011F29 marks (Lane D reconcile
+    // to Lane B's in-app choice). No retired literal is painted
+    // anywhere. Hairline teal is assigned once: the hairline rule
+    // only. White is assigned nine times: header logo disc, title,
+    // bold network word in the subtitle, centre disc, amount, two
+    // address lines, brand mark, wordmark — the chain badge disc
+    // is gone too (same image as the header mark, S2-13). No
+    // stroke is assigned at all any more: the copy glyph was the
+    // only stroke.
+    expect(fakes.fillStyles.filter((c) => c === '#FF6B4A')).toHaveLength(0);
     expect(fakes.fillStyles.filter((c) => c === '#2A4A52')).toHaveLength(1);
-    expect(fakes.fillStyles.filter((c) => c === '#FFFFFF')).toHaveLength(10);
+    expect(fakes.fillStyles.filter((c) => c === '#FFFFFF')).toHaveLength(9);
     expect(fakes.fillStyles).not.toContain('#0E2127');
     expect(fakes.fillStyles).not.toContain('#1B2023');
     expect(fakes.fillStyles).not.toContain('#121818');
     expect(fakes.fillStyles).not.toContain('#7A9491');
-    expect(fakes.strokeStyles).toEqual(['#011F29']);
+    expect(fakes.strokeStyles).toEqual([]);
   });
 
   it('draws Template C — minimal, no tile, no footer band', async () => {
@@ -1159,10 +1163,12 @@ describe('qrCardToPngFile — sharing the QR card (UI/UX Round 2, item 1; QR-car
       fakes.deps,
     );
     expect(fakes.canvas.width).toBe(640);
-    expect(fakes.canvas.height).toBe(1135);
+    expect(fakes.canvas.height).toBe(1066);
     const qrDraw = fakes.drawImage.mock.calls.find((call) => call[3] === 368)!;
     expect(qrDraw.slice(1)).toEqual([136, 308, 368, 368]);
     // QR, top logo, centre mark — no tile badges, no brand bar.
+    // Q1 (S2-14): the 'Copy' text + underline slot is gone, so
+    // the card is 42 design px shorter than before.
     expect(fakes.drawImage).toHaveBeenCalledTimes(3);
     const texts = fakes.fillText.mock.calls.map((call) => call[0]);
     expect(texts).toEqual([
@@ -1178,7 +1184,6 @@ describe('qrCardToPngFile — sharing the QR card (UI/UX Round 2, item 1; QR-car
       'Scan or share this QR code to receive crypto.',
       '0.5 ETH',
       ADDRESS,
-      'Copy',
       'Share the card, keep the keys.',
       'Bawa',
     ]);
@@ -1256,7 +1261,6 @@ describe('qrCardToPngFile — sharing the QR card (UI/UX Round 2, item 1; QR-car
       'here.',
       '0.5 BTC',
       'Receiving address',
-      'Copy',
       longAddress.slice(0, 31),
       longAddress.slice(31),
       'Share the card, keep the keys.',
@@ -1288,7 +1292,6 @@ describe('qrCardToPngFile — sharing the QR card (UI/UX Round 2, item 1; QR-car
       'here.',
       '25 USDC',
       'Receiving address',
-      'Copy',
       ADDRESS,
       'USD Coin · Base',
       'Share the card, keep the keys.',
@@ -1421,16 +1424,17 @@ describe('qrCardToPngFile — sharing the QR card (UI/UX Round 2, item 1; QR-car
       { ...DETAILS, template: 'g' },
       fakes.deps,
     );
-    // px(v) = round(v * 640/390): card (25, 39, 591, 1114), tile 414
+    // px(v) = round(v * 640/390): card (25, 39, 591, 1058), tile 414
     // at (114, 345), QR 354 at (144, 375), tear 798, amount 831,
-    // copy 953, brand 1081, canvas 1192 tall. One subtitle line (460 px
+    // brand 1025, canvas 1136 tall. One subtitle line (460 px
     // fits the 525 px width); one address line (420 px fits 525 px).
     // Tile +53 canvas px vs before (code 216 + 16 px padding a side
     // — UX-major Lane 1). Lane B: the tile has no offset shadow any
-    // more, and the footer tagline sits under the Copy pill (+56).
+    // more, and the footer tagline sits under the address (Q1: the
+    // Copy pill is gone, −56 canvas px).
     expect(fakes.canvas.width).toBe(640);
-    expect(fakes.canvas.height).toBe(1192);
-    expect(fakes.fillRect).toHaveBeenCalledWith(0, 0, 640, 1192);
+    expect(fakes.canvas.height).toBe(1136);
+    expect(fakes.fillRect).toHaveBeenCalledWith(0, 0, 640, 1136);
     // The tile is a flat white round rect now: its top-right corner
     // arc at (114, 345, size 414, radius 33): arcTo(528, 345, 528,
     // 378, 33) — and no shadow rect at the old offset position.
@@ -1456,7 +1460,6 @@ describe('qrCardToPngFile — sharing the QR card (UI/UX Round 2, item 1; QR-car
       'here.',
       '25 USDC',
       ADDRESS,
-      'Copy',
       'Share the card, keep the keys.',
       'B',
       'Bawa Wallet',

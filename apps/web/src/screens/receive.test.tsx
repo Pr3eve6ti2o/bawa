@@ -1251,11 +1251,19 @@ describe('receive screen', () => {
           button.getAttribute('aria-label') === 'Show payment request QR',
       );
       expect(paymentSegment?.textContent).toContain('Payment request');
-      // Lane 4: labels are 12 px semibold (the old 10 px labels sat
-      // below the readability floor); the reason line under a disabled
-      // segment is 12 px too.
+      // Lane 4: labels are semibold (the old 10 px labels sat
+      // below the readability floor); Q1 (S2-16): 11 px, never
+      // wrapped — "Payment request" wrapped to two lines at
+      // 390/412. The reason line under a disabled segment is
+      // 12 px too.
       expect(paymentSegment?.querySelector('span:first-child')?.className).toContain(
         'font-semibold',
+      );
+      expect(paymentSegment?.querySelector('span:first-child')?.className).toContain(
+        'whitespace-nowrap',
+      );
+      expect(paymentSegment?.querySelector('span:first-child')?.className).toContain(
+        'text-[11px]',
       );
       expect(paymentSegment?.querySelector('span:last-child')?.className).toContain(
         'text-xs',
@@ -1425,8 +1433,9 @@ describe('receive screen', () => {
       expect(qrTitle).not.toContain(VAULT_ETH);
       const link = mounted.div.querySelector('[data-testid="receive-share-link"]');
       expect(link?.textContent).toContain(`to=${HD_ETH}`);
-      // Lane X (Lane D #67): "Address 3."
-      expect(mounted.div.textContent).toContain('Address 3.');
+      // Lane X (Lane D #67): "Address 3." — Q1 (S2-17): the line
+      // names the address now, not just its index.
+      expect(mounted.div.textContent).toContain('Receiving address 3.');
       const button = [...mounted.div.querySelectorAll('button')].find(
         (candidate) => candidate.textContent === 'New address',
       );
@@ -1482,8 +1491,9 @@ describe('receive screen', () => {
       // receivable chain — Solana is one search away, no toggle.
       await pickChain(mounted.div, 'sol');
       await clickButton(mounted.div, 'Solana · SOL');
-      // Lane X (Lane D #67): "Address 1."
-      expect(mounted.div.textContent).toContain('Address 1.');
+      // Lane X (Lane D #67): "Address 1." — Q1 (S2-17): the line
+      // names the address now, not just its index.
+      expect(mounted.div.textContent).toContain('Receiving address 1.');
       expect(
         [...mounted.div.querySelectorAll('button')].some(
           (candidate) => candidate.textContent === 'New address',
@@ -2137,11 +2147,13 @@ describe('receive screen — card style picker (QR-cards programme, Lane E; Lane
     }
   });
 
-  it('puts Dark Teal header, title, subtitle, footer and link on the page, not in the card', async () => {
+  it('puts Dark Teal header, title, subtitle and footer on the page, not in the card', async () => {
     // QR-colour deep re-fix, Lane B (D1): Dark Teal is the only
-    // template whose header/title/subtitle/footer/link live on the
+    // template whose header/title/subtitle/footer live on the
     // Receive page — the card is only the QR tile, the amount, the
-    // hairline, the band and the brand row.
+    // hairline, the band and the brand row. (Q1, S2-18: the link
+    // line that used to sit under the tagline is gone — plain
+    // text, not a link, and no other template carries it.)
     setWallet();
     const mounted = await mountScreen();
     try {
@@ -2156,7 +2168,7 @@ describe('receive screen — card style picker (QR-cards programme, Lane E; Lane
       });
       const card = mounted.div.querySelector('[data-testid="qr-card"]');
       expect(card?.getAttribute('data-template')).toBe('a');
-      // In the card: no header, title, subtitle, footer or link.
+      // In the card: no header, title, subtitle or footer.
       expect(card?.querySelector('[data-testid="qr-card-header"]')).toBeNull();
       expect(card?.querySelector('[data-testid="qr-card-title"]')).toBeNull();
       expect(card?.querySelector('[data-testid="qr-card-subtitle"]')).toBeNull();
@@ -2164,7 +2176,7 @@ describe('receive screen — card style picker (QR-cards programme, Lane E; Lane
       expect(card?.textContent).not.toContain('Open the Bawa link');
       // On the page: the header carries the title and the subtitle
       // with the network name bolded, and the footer carries the
-      // tagline and the link line.
+      // tagline only (Q1, S2-18: no link line any more).
       const header = mounted.div.querySelector(
         '[data-testid="qr-card-page-header"]',
       );
@@ -2179,7 +2191,7 @@ describe('receive screen — card style picker (QR-cards programme, Lane E; Lane
         header?.querySelector('[data-testid="qr-card-subtitle"] strong')
           ?.textContent,
       ).toBe('Ethereum');
-      expect(header?.querySelector('img[alt="ETH logo"]')).not.toBeNull();
+      expect(header?.querySelector('img[alt="Ethereum logo"]')).not.toBeNull();
       const footer = mounted.div.querySelector(
         '[data-testid="qr-card-page-footer"]',
       );
@@ -2187,7 +2199,8 @@ describe('receive screen — card style picker (QR-cards programme, Lane E; Lane
       expect(
         footer?.querySelector('[data-testid="qr-card-footer"]')?.textContent,
       ).toBe('Share the card, keep the keys.');
-      expect(footer?.textContent).toContain('Open the Bawa link');
+      expect(footer?.textContent).toBe('Share the card, keep the keys.');
+      expect(footer?.textContent).not.toContain('Open the Bawa link');
       // Order on the page: header, then card, then footer, then the
       // amount input.
       const amount = mounted.div.querySelector('#receive-amount');
@@ -2304,9 +2317,12 @@ describe('receive screen - native BNB header logo (Lane 4, honest remains, 2026-
       await clickButton(mounted.div, 'BNB Smart Chain \u00b7 BNB');
       const header = mounted.div.querySelector('[data-testid="qr-card-header"]');
       expect(header).not.toBeNull();
-      const tokenImg = header?.querySelector('img[alt="BNB logo"]');
+      // Q1 (S2-13): one mark, named for the network — the badge
+      // would be the same image again.
+      const tokenImg = header?.querySelector('img[alt="BNB Smart Chain logo"]');
       expect(tokenImg).not.toBeNull();
       expect(tokenImg?.getAttribute('src')).toContain('smartchain');
+      expect(header?.querySelector('img[alt="BNB logo"]')).toBeNull();
       expect(header?.querySelector('[aria-label="BNB logo unavailable"]')).toBeNull();
     } finally {
       await mounted.cleanup();

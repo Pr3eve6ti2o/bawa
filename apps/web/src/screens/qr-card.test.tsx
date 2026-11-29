@@ -311,7 +311,10 @@ describe('QrCard', () => {
         mounted.div.querySelector('[data-testid="qr-card-subtitle"]')?.textContent,
       ).toBe('Only Ethereum network assets can be received here.');
       expect(mounted.div.textContent).toContain('Ethereum');
-      expect(mounted.div.querySelector('img[alt="ETH logo"]')).not.toBeNull();
+      // Q1 (S2-13): a native coin's header mark IS its chain's
+      // mark, so its alt names the network — "Ethereum logo", not
+      // "ETH logo".
+      expect(mounted.div.querySelector('img[alt="Ethereum logo"]')).not.toBeNull();
       // A native coin needs no token-name line: the title and the
       // subtitle already name it and its network.
       expect(mounted.div.textContent).not.toContain('Native coin');
@@ -359,11 +362,13 @@ describe('QrCard', () => {
   });
 
   it('shows the real chain logo, not a ticker badge or the Ethereum logo, for a formerly icon-less chain', async () => {
-    // Merge (2026-11-24): Lane E wired a real logo for Zora, so the
-    // chain badge is the Zora mark now. The token mark is honestly
-    // the ETH logo (Zora's native coin is ETH); the chain badge must
-    // never be the yellow "ZO" ticker badge (Lane B) or the Ethereum
-    // logo in place of the chain's own mark.
+    // Merge (2026-11-24): Lane E wired a real logo for Zora. Q1
+    // (S2-13, 2026-11-29): a native coin's header mark IS its
+    // chain's mark, so the header shows the Zora mark ONCE — not
+    // the ETH mark plus a Zora badge (the old double logo). The
+    // chain badge must never be the yellow "ZO" ticker badge
+    // (Lane B) or the Ethereum logo in place of the chain's own
+    // mark.
     const mounted = await mountCard({
       qrValue: '0x27Ef5cDBe01777D62438AfFeb695e33fC2335979',
       amountText: null,
@@ -377,12 +382,69 @@ describe('QrCard', () => {
       );
       const header = mounted.div.querySelector('[data-testid="qr-card-header"]');
       expect(header).not.toBeNull();
-      expect(header?.querySelector('img[alt="ETH logo"]')).not.toBeNull();
-      const chainBadge = header?.querySelector('img[alt="Zora logo"]');
-      expect(chainBadge).not.toBeNull();
+      const headerImgs = header?.querySelectorAll('img') ?? [];
+      expect(headerImgs).toHaveLength(1);
+      expect(header?.querySelector('img[alt="Zora logo"]')).not.toBeNull();
+      expect(header?.querySelector('img[alt="ETH logo"]')).toBeNull();
       expect(header?.textContent).not.toContain('ZO');
     } finally {
       await mounted.cleanup();
+    }
+  });
+
+  it('shows one header logo, no chain badge, for a native coin in every template', async () => {
+    // Q1 (S2-13, 2026-11-29): a native coin's header mark IS its
+    // chain's mark — the badge would draw the same image twice.
+    // Count <img> in the whole card: the QR's centre mark is an
+    // SVG <image>, not an <img>, so only the header mark counts.
+    // Template A carries no in-card header (its page header is
+    // asserted in receive.test.tsx), so it has no <img> at all.
+    for (const template of ['a', 'b', 'c', 'd', 'e', 'f', 'g'] as const) {
+      const mounted = await mountCard({
+        qrValue: '0x27Ef5cDBe01777D62438AfFeb695e33fC2335979',
+        amountText: '0.5 ETH',
+        address: '0x27Ef5cDBe01777D62438AfFeb695e33fC2335979',
+        token: null,
+        chain: 'eth',
+        template,
+      });
+      try {
+        const card = mounted.div.querySelector('[data-testid="qr-card"]');
+        expect(card).not.toBeNull();
+        const imgs = card?.querySelectorAll('img') ?? [];
+        expect(imgs).toHaveLength(template === 'a' ? 0 : 1);
+      } finally {
+        await mounted.cleanup();
+      }
+    }
+  });
+
+  it('shows a labelled Copy button in every template', async () => {
+    // Q1 (S2-15, 2026-11-29): the same action read as three
+    // different controls — labelled pill on B/G, icon-only disc
+    // on A, icon-only glyph on D/E/F, underlined text link on C.
+    // Now every template shares one labelled pill, so the button
+    // always carries visible "Copy" text.
+    for (const template of ['a', 'b', 'c', 'd', 'e', 'f', 'g'] as const) {
+      const mounted = await mountCard({
+        qrValue: '0x27Ef5cDBe01777D62438AfFeb695e33fC2335979',
+        amountText: '0.5 ETH',
+        address: '0x27Ef5cDBe01777D62438AfFeb695e33fC2335979',
+        token: null,
+        chain: 'eth',
+        template,
+        onCopyAddress: () => {},
+      });
+      try {
+        const copy = mounted.div.querySelector(
+          '[aria-label="Copy receiving address"]',
+        );
+        expect(copy).not.toBeNull();
+        expect(copy?.textContent).toContain('Copy');
+        expect((copy as HTMLButtonElement).disabled).toBe(false);
+      } finally {
+        await mounted.cleanup();
+      }
     }
   });
 
@@ -460,9 +522,10 @@ describe('QrCard templates (QR-cards programme, Lane E)', () => {
         'max-w-[218px]',
       );
       // QR-colour deep re-fix, Lane B (D1): the header, title,
-      // subtitle, footer tagline and link live on the Receive page
-      // now, not in the card — the card is only the QR tile, the
-      // amount, the hairline, the band and the brand row.
+      // subtitle and footer tagline live on the Receive page now,
+      // not in the card — the card is only the QR tile, the amount,
+      // the hairline, the band and the brand row. (Q1, S2-18: the
+      // link line that used to sit under the tagline is gone.)
       expect(card?.querySelector('[data-testid="qr-card-header"]')).toBeNull();
       expect(card?.querySelector('[data-testid="qr-card-title"]')).toBeNull();
       expect(card?.querySelector('[data-testid="qr-card-subtitle"]')).toBeNull();
@@ -488,13 +551,16 @@ describe('QrCard templates (QR-cards programme, Lane E)', () => {
         copy?.parentElement?.querySelector('[data-testid="qr-card-address"]'),
       ).not.toBeNull();
       // D3: no identicon on A (the PNG draws none); D4: exactly one
-      // coral element — the copy disc, with a dark-teal glyph on it.
+      // coral element — the copy pill, with a dark-teal glyph on it
+      // (Q1, S2-15: the labelled pill every template shares — the
+      // old icon-only disc was one of three Copy affordances).
       expect(
         card?.querySelectorAll('svg[data-testid="address-identicon"]'),
       ).toHaveLength(0);
       expect(card?.querySelectorAll('.bg-coral')).toHaveLength(1);
       expect(copy?.className).toContain('bg-coral');
       expect(copy?.className).toContain('text-qr-teal-deep');
+      expect(copy?.textContent).toContain('Copy');
       // D5: the brand row is anchored by a hairline divider, with a
       // white mark (not coral) and a tighter row.
       const brand = [...(card?.querySelectorAll('div') ?? [])].find(
@@ -736,6 +802,8 @@ describe('QrCard Starknet warning (receive-only Argent account)', () => {
 
   // Lane 4 (honest remains, 2026-11-28): the header circle shows
   // the real icon for native BNB (and a token's own recorded icon).
+  // Q1 (S2-13, 2026-11-29): the mark is the chain's mark once —
+  // no badge, because the badge would be the same image again.
   it('shows the real BNB icon in the header circle for native BNB', async () => {
     const mounted = await mountCard({
       qrValue: 'bnb:0x742d35Cc6634C0532925a3b844Bc454e4438f44e',
@@ -749,10 +817,12 @@ describe('QrCard Starknet warning (receive-only Argent account)', () => {
       expect(card).not.toBeNull();
       const header = card?.querySelector('[data-testid="qr-card-header"]');
       expect(header).not.toBeNull();
-      const tokenImg = header?.querySelector('img[alt="BNB logo"]');
+      const headerImgs = header?.querySelectorAll('img') ?? [];
+      expect(headerImgs).toHaveLength(1);
+      const tokenImg = header?.querySelector('img[alt="BNB Smart Chain logo"]');
       expect(tokenImg).not.toBeNull();
       expect(tokenImg?.getAttribute('src')).toContain('smartchain');
-      expect(header?.querySelector('img[alt="BNB Smart Chain logo"]')).not.toBeNull();
+      expect(header?.querySelector('img[alt="BNB logo"]')).toBeNull();
       expect(header?.querySelector('[aria-label="BNB logo unavailable"]')).toBeNull();
     } finally {
       await mounted.cleanup();
