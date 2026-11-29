@@ -87,9 +87,14 @@ describe('chain registry — token discovery', () => {
       'https://mainnet.aurora.dev',
       'https://aurora.drpc.org',
     ]);
+    // Survey follow-through Lane 4 (2026-11-29): the Tatum free
+    // gateway is a third Fantom RPC, probed live keyless
+    // (eth_chainId 0xfa; eth_getLogs caps at 100 blocks). It is an
+    // RPC node for the eth_getLogs supplement, NOT a history source.
     expect(CHAINS.fantom.rpcEndpoints).toEqual([
       'https://rpc.fantom.network',
       'https://rpc2.fantom.network',
+      'https://fantom-mainnet.gateway.tatum.io',
     ]);
     expect(CHAINS.ltc.rpcEndpoints).toEqual(['https://litecoinspace.org/api']);
     expect(CHAINS.doge.rpcEndpoints).toEqual([
