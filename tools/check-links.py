@@ -4,7 +4,9 @@
 Verifies, for every Markdown file under the repository root (README.md,
 docs/, and the root *.md files):
   - relative link targets resolve to an existing file or directory;
-  - #anchors resolve to a heading in the target file (GitHub slug rules).
+  - #anchors resolve to a heading in the target file (GitHub slug rules,
+    including duplicate-heading -1/-2 suffixes), an explicit <a id>/<a
+    name> anchor, or a #L<n> / #L<n>-L<m> line anchor.
 
 External URLs (http/https/mailto) are out of scope: they need the network and
 go stale for reasons this check cannot judge. Run from the repository root:
@@ -31,6 +33,10 @@ REF_LINK_RE = re.compile(r"!?\[[^\]]*\]\[([^\]]+)\]")
 REF_DEF_RE = re.compile(r"^\s*\[([^\]]+)\]:\s*(\S+)")
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.+)$")
 FENCE_RE = re.compile(r"^\s*(```|~~~)")
+# Explicit anchors: <a id="..."> / <a name="..."> (GitHub renders them
+# as link targets, as do #L<n> line anchors).
+ANCHOR_TAG_RE = re.compile(r"<a\s[^>]*\b(?:id|name)\s*=\s*[\"']([^\"']+)[\"']")
+LINE_ANCHOR_RE = re.compile(r"^L(\d+)(?:-L(\d+))?$")
 
 
 def slugify(text):
@@ -41,14 +47,51 @@ def slugify(text):
     return re.sub(r"\s", "-", text)
 
 
-def headings_of(path):
-    slugs = set()
+def anchors_of(path):
+    """Every linkable anchor in a file: heading slugs (with GitHub's
+    duplicate suffixes: the second identical heading is slug-1, the
+    third slug-2, ...) and explicit <a id>/<a name> anchors.
+
+    L-22: headings inside fenced code blocks are not headings — the old
+    code collected them, so a bad anchor could pass via a ```-fenced
+    "# example" line. #L<n> line anchors are handled separately in
+    check_file via is_line_anchor (a range L<n>-L<m> is one anchor).
+    """
+    anchors = set()
+    counts = {}
+    in_fence = False
     with open(path, encoding="utf-8") as fh:
-        for line in fh:
-            m = HEADING_RE.match(line.rstrip("\n"))
-            if m:
-                slugs.add(slugify(m.group(2)))
-    return slugs
+        lines = fh.readlines()
+    for line in lines:
+        if FENCE_RE.match(line):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        m = HEADING_RE.match(line.rstrip("\n"))
+        if m:
+            slug = slugify(m.group(2))
+            seen = counts.get(slug, 0)
+            counts[slug] = seen + 1
+            anchors.add(slug if seen == 0 else f"{slug}-{seen}")
+        for anchor in ANCHOR_TAG_RE.findall(line):
+            anchors.add(anchor)
+    return anchors
+
+
+def line_count_of(path):
+    with open(path, encoding="utf-8") as fh:
+        return sum(1 for _ in fh)
+
+
+def is_line_anchor(anchor, line_count):
+    """#L<n> / #L<n>-L<m>: valid when every named line exists."""
+    m = LINE_ANCHOR_RE.match(anchor)
+    if not m:
+        return False
+    first = int(m.group(1))
+    last = int(m.group(2)) if m.group(2) else first
+    return 1 <= first <= last <= line_count
 
 
 def markdown_files():
@@ -93,8 +136,11 @@ def check_file(path, cache):
                 continue
             if target.startswith("#"):
                 anchor = urllib.parse.unquote(target[1:])
-                if anchor and anchor not in cache.setdefault(path, headings_of(path)):
-                    failures.append((number, target, "anchor not found"))
+                if anchor and anchor not in cache.setdefault(path, anchors_of(path)):
+                    # #L<n> line anchors resolve against the file's
+                    # line count, not its headings.
+                    if not is_line_anchor(anchor, line_count_of(path)):
+                        failures.append((number, target, "anchor not found"))
                 continue
             if "#" in target:
                 rel, _, anchor = target.partition("#")
@@ -106,8 +152,9 @@ def check_file(path, cache):
             if not os.path.exists(resolved):
                 failures.append((number, target, "target not found"))
             elif anchor:
-                if anchor not in cache.setdefault(resolved, headings_of(resolved)):
-                    failures.append((number, target, "anchor not found"))
+                if anchor not in cache.setdefault(resolved, anchors_of(resolved)):
+                    if not is_line_anchor(anchor, line_count_of(resolved)):
+                        failures.append((number, target, "anchor not found"))
     return failures
 
 

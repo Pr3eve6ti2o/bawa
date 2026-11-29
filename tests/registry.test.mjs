@@ -90,7 +90,8 @@ test('the real registry validates with the expected counts', async () => {
   const { errors, counts } = await validateAll(registryDir);
 
   assert.deepEqual(errors, []);
-  assert.equal(counts.files, 4);
+  // 7 files: two schemas + profiles, capabilities, engines, ui, chains.
+  assert.equal(counts.files, 7);
   // 33 since the multichain-extended-wallet profile (2026-11-20); 32 since
   // E02 (2026-11-13): the trust-wallet-core-4-9-3 engine entry.
   assert.equal(counts.entries, 33);
@@ -218,6 +219,36 @@ test('T44-F9: a profile with empty chains is rejected', async (t) => {
   const { errors } = await validateAll(dir);
   assert.ok(errors.length > 0, 'Expected empty chains to be rejected');
   assertErrorMentions(errors, 'chains');
+});
+
+test('L-4: a profile listing an expansion chain validates (chain vocabulary is chains.json, not the old 13)', async (t) => {
+  const dir = makeFixture(t);
+  mutateRegistry(dir, 'profiles', (profiles) => {
+    profiles[0].chains = [...profiles[0].chains, 'gnosis'];
+  });
+  // chainSupport must stay in lockstep with the profiles listing the
+  // chain (validateOperationsV2): gnosis is listed by no profile, so
+  // its roll-up was ["multichain-extended-wallet"] by the v4 rule;
+  // the vocabulary check is the part under test here, so the roll-up
+  // is updated to the profile now listing it.
+  const capabilitiesPath = path.join(dir, 'capabilities.json');
+  const capabilities = JSON.parse(fs.readFileSync(capabilitiesPath, 'utf8'));
+  capabilities.chainSupport.gnosis.profiles = ['hd-wallet-cli'];
+  fs.writeFileSync(capabilitiesPath, `${JSON.stringify(capabilities, null, 2)}\n`, 'utf8');
+
+  const { errors } = await validateAll(dir);
+  assert.deepEqual(errors, [], `gnosis must validate: ${errors.join('\n')}`);
+});
+
+test('L-4: a profile listing an unknown chain is still rejected', async (t) => {
+  const dir = makeFixture(t);
+  mutateRegistry(dir, 'profiles', (profiles) => {
+    profiles[0].chains = [...profiles[0].chains, 'no-such-chain'];
+  });
+
+  const { errors } = await validateAll(dir);
+  assert.ok(errors.length > 0, 'Expected an unknown chain to be rejected');
+  assertErrorMentions(errors, 'no-such-chain');
 });
 
 test('every profile contains all required profile schema fields', () => {

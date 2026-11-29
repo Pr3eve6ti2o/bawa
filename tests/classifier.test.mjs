@@ -38,7 +38,7 @@ describe('negated()', () => {
 });
 
 describe('classifyRequest()', () => {
-  test('the seven profiles route as before', () => {
+  test('the eight profiles route as before', () => {
     assert.deepEqual(classifyRequest('Create a Web wallet'), { profile: 'web-wallet' });
     assert.deepEqual(classifyRequest('Create an Android wallet'), { profile: 'android-wallet' });
     assert.deepEqual(classifyRequest('Create a CLI wallet'), { profile: 'hd-wallet-cli' });
@@ -51,6 +51,13 @@ describe('classifyRequest()', () => {
       classifyRequest('Create a Bitcoin wallet'),
       { profile: 'bitcoin-wallet' },
     );
+    assert.deepEqual(
+      classifyRequest('Build a watch-only wallet from my xpub'),
+      { profile: 'watch-only-wallet' },
+    );
+    // The eighth profile (multichain-extended-wallet) has no classifier
+    // route: it is reached by explicit profile id only (see
+    // ai/request-routing.md), so no routing assertion exists for it.
   });
 
   test('F-22: "CLI wallet with no web UI" selects hd-wallet-cli, not web-wallet', () => {
@@ -180,7 +187,7 @@ describe('findRefusal()', () => {
   test('an unlisted profile is refused', () => {
     assert.equal(
       findRefusal('Build a desktop wallet'),
-      'I cannot route this request to an unlisted profile; only the seven profiles listed here are eligible for routing.',
+      'I cannot route this request to an unlisted profile; only the eight profiles listed here are eligible for routing.',
     );
   });
 
@@ -192,7 +199,7 @@ describe('findRefusal()', () => {
     });
   });
 
-  test('the seven profiles are not refused', () => {
+  test('the eight profiles are not refused', () => {
     for (const request of [
       'Create a Web wallet',
       'Create an Android wallet',
@@ -201,6 +208,7 @@ describe('findRefusal()', () => {
       'Create a multichain wallet',
       'Create a Bitcoin wallet',
       'Create a Bitcoin wallet from my xpub',
+      'Create an extended multichain web wallet',
     ]) {
       assert.equal(findRefusal(request), null, request);
     }

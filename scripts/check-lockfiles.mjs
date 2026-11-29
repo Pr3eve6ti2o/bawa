@@ -19,8 +19,14 @@ import { isAbsolute, join } from 'node:path';
 const REGISTRY_URL = 'https://registry.npmjs.org/';
 
 const FILES = [
-  'apps/web/package-lock.json',
-  'tools/hdwallet-gen/package-lock.json',
+  // The two trees that pin wallet-core: the version must be 4.9.3.
+  { file: 'apps/web/package-lock.json', required: true },
+  { file: 'tools/hdwallet-gen/package-lock.json', required: true },
+  // L-23: the root lockfile carries no wallet-core dependency, so it
+  // must not resolve one. Absent is the expected state; if an entry
+  // ever appears there it must still be the pinned 4.9.3 with a
+  // registry URL and a sha512 integrity hash.
+  { file: 'package-lock.json', required: false },
 ];
 
 // Reject symlinked parent directories rather than reading outside the worktree.
@@ -40,7 +46,12 @@ function inspect(root, file) {
 
 export function lockfiles(root, files = FILES) {
   let passed = true;
-  for (const file of files) {
+  for (const wanted of files) {
+    // Entries are { file, required } (required: the lockfile must pin
+    // wallet-core 4.9.3). A bare string keeps the old call shape and
+    // means required: true.
+    const file = typeof wanted === 'string' ? wanted : wanted.file;
+    const required = typeof wanted === 'string' ? true : wanted.required !== false;
     try {
       if (!existsSync(join(root, file))) throw new Error('Missing lockfile');
       const { absolute, stat } = inspect(root, file);
@@ -48,6 +59,18 @@ export function lockfiles(root, files = FILES) {
       const lock = JSON.parse(readFileSync(absolute, 'utf8'));
       const spec = lock?.packages?.['']?.dependencies?.['@trustwallet/wallet-core'];
       const entry = lock?.packages?.['node_modules/@trustwallet/wallet-core'];
+      if (entry === undefined) {
+        // No wallet-core entry at all: fine only where the pin is not
+        // required (the root lockfile); a required tree without the
+        // pin fails.
+        if (required) {
+          console.error(
+            `  ${file}: wallet-core pin must be 4.9.3 (spec: ${spec ?? 'missing'}, resolved: missing)`,
+          );
+          passed = false;
+        }
+        continue;
+      }
       const resolved = entry?.version;
       if (spec !== '4.9.3' || resolved !== '4.9.3') {
         console.error(

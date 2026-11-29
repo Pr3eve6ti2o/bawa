@@ -78,6 +78,21 @@ describe('lockfiles (F-27, T44-F5)', () => {
     assert.equal(lockfiles(root, [FILE]), false);
   });
 
+  test('L-23: a lockfile with no wallet-core entry passes when not required (the root lockfile)', () => {
+    write(JSON.stringify({ lockfileVersion: 3, packages: { '': {} } }, null, 2));
+    assert.equal(lockfiles(root, [{ file: FILE, required: false }]), true);
+  });
+
+  test('L-23: a lockfile with no wallet-core entry fails when required', () => {
+    write(JSON.stringify({ lockfileVersion: 3, packages: { '': {} } }, null, 2));
+    assert.equal(lockfiles(root, [{ file: FILE, required: true }]), false);
+  });
+
+  test('L-23: a wrong-version wallet-core entry fails even when not required', () => {
+    write(lockfile({ version: '4.9.1' }));
+    assert.equal(lockfiles(root, [{ file: FILE, required: false }]), false);
+  });
+
   test('a symlinked lockfile fails', () => {
     write(lockfile(), 'real-lock.json');
     symlinkSync(join(root, 'real-lock.json'), join(root, FILE));

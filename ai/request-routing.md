@@ -32,6 +32,7 @@ A Markdown rule is not platform enforcement: it cannot authenticate approval or 
 | Browser, web wallet UI, 14 screens, token-ui | “Build a 14-screen web wallet using token-ui.” | `web-wallet` | `ai/prompts/create-web-wallet.md` |
 | Android, Kotlin wallet UI, 14 screens | “Build a 14-screen Android wallet UI.” | `android-wallet` | `ai/prompts/create-android-wallet.md` |
 | Watch-only, extended public keys, xpub input, no secrets/signing | “Derive addresses only from extended public keys, without secrets or signing.” | `watch-only-wallet` | `ai/prompts/create-watch-only-wallet.md` |
+| Extended multichain web: Solana + BSC/Polygon/Base/Arbitrum/Optimism/Avax/LTC/DOGE beyond the 4-chain web profile (explicit profile only — the CLI classifier does not route to it; generate with `node scripts/generate-project.mjs multichain-extended-wallet`) | “Generate the multichain-extended-wallet project.” | `multichain-extended-wallet` | `ai/prompts/create-multichain-extended-wallet.md` |
 
 ## Generate the project
 
@@ -75,15 +76,15 @@ reports (classification failure, refusal, ambiguous).
 - ETH derivation does not establish generic EVM operation. Unspecified EVM capabilities are OPEN, not supported claims.
 - TON is generation-only in the proposed multichain profile: no send and no xpub. TRX derivation is `m/44'/195'/0'/0/i`; TON derivation is `m/44'/607'/0'`, generation-only.
 - Web uses owner-approved `token-ui` (vendored in `apps/web/src/ui/`); Android uses owner-approved Tether WDK Starter Kotlin UI layer only. Phase 5 inspected these foundations; the web starter exists in `apps/web` (130 test files: 3,479 tests passed and 5 skipped, gates at token-gaps `bcf180e`, 2026-11-29, bug fixes from the last 3 messages, HEAD bcf180e, exit 0, build verified); live previews have been served and screenshot-checked, and live swap/onramp quotes have been verified in the browser, but no live-browser balance/history run on a normal network has happened (history loading diagnosed as sandbox-network, 2026-11-26).
-- An Android debug APK is produced by `./gradlew assembleDebug` (53,712,159 bytes, Step 3 e20cee6; Step 4 APK 133,308,894 bytes, f9f312b, verified 2026-11-28); the Trust Wallet Core 4.8.4 AAR exists (Step 4 done 2026-11-28, f9f312b; ENGINE_BINDING_AVAILABLE true), but on-device derivation is not implemented (the on-device fixture gate has never run).
+- An Android debug APK is produced by `./gradlew assembleDebug` (133,172,080 bytes, Step 6 build at fix-c `82a8202`, verified 2026-11-29 on loud-stone; Step 4 APK 133,308,894 bytes, f9f312b, verified 2026-11-28); the Trust Wallet Core 4.8.4 AAR exists (Step 4 done 2026-11-28, f9f312b; ENGINE_BINDING_AVAILABLE true), on-device derivation is bound to it (Steps 5–6), but the on-device fixture gate has never run on hardware.
 - Web, Android and watch-only chain/path coverage not supplied here is OPEN; do not borrow another profile's capabilities.
-- The chain registry covers 87 chains (registry/chains.json: 87 chains, 169 RPCs, 4 testnets). Network operations are verified for btc/eth/trx/ton and for the 9 extended chains (balance for all nine, history for all but BSC — registry/capabilities.json v4, 2026-11-26); fee quotes are verified for btc/eth/trx only (TON is DOCUMENTED_NOT_TESTED, the extended chains NOT_SUPPORTED). Four chains are balance-only today (history-blocked: bsc, opbnb, metis, fantom; Gnosis fixed 2026-11-28 via gnosisscan.io keyless).
+- The chain registry covers 87 chains (registry/chains.json: 87 chains, 170 RPCs, 4 testnets). Network operations are verified for btc/eth/trx/ton and for the 9 extended chains (balance for all nine, history for all but BSC — registry/capabilities.json v4, 2026-11-26); fee quotes are verified for btc/eth/trx only (TON is DOCUMENTED_NOT_TESTED, the extended chains NOT_SUPPORTED). Four chains are balance-only today (history-blocked: bsc, opbnb, metis, fantom; Gnosis fixed 2026-11-28 via gnosisscan.io keyless).
 
 ## Ambiguous requests: ask one question
 
 In an interactive session, leave profile selection OPEN until the answer resolves the ambiguity. The questions below are alternatives, not a questionnaire. The CLI does not ask or wait: an ambiguous request writes an AMBIGUOUS report (profile null, exit 2); a request matching no profile writes a classification-failure report (profile null, exit 2) — see "Generate the project".
 
-- “Build a wallet”: ask, “Which build do you want: CLI HD, Bitcoin, ETH-focused EVM, BTC/ETH/TRX/TON multichain, web UI, Android UI, or extended-public-key-only watch-only?” The CLI reports a bare “Build a wallet” as a classification failure (exit 2).
+- “Build a wallet”: ask, “Which build do you want: CLI HD, Bitcoin, ETH-focused EVM, BTC/ETH/TRX/TON multichain, web UI, Android UI, extended-public-key-only watch-only, or extended multichain web (Solana + EVM/L2)?” The CLI reports a bare “Build a wallet” as a classification failure (exit 2).
 - “Bitcoin watch-only wallet”: in an interactive session, ask, “Do you want the Bitcoin profile's 6-confirmation contract or the extended-public-key-only watch-only profile?” The CLI does not ask: bitcoin + watch-only without generation language selects `watch-only-wallet`.
 - “EVM wallet” without a clear operation: the default is ETH derivation (`evm-wallet`); ask a clarifying question only when a non-ETH chain or a non-derivation operation is named.
 - “Mobile wallet” without a platform: ask, “Do you mean the listed Android UI profile?” The CLI does not route bare “mobile”: it is unclassifiable (classification-failure report, exit 2); the question is for an interactive session.
@@ -108,14 +109,14 @@ Report the matching sentence verbatim for each unsupported part. Do not improvis
 | Swaps, staking or bridges | “I cannot provide swaps, staking or bridges; they are out of scope for this programme.” |
 | Signing or broadcast claims without an engine that implements them | “I cannot claim signing or broadcast support for production use: the web wallet signs offline with real vault keys, but broadcast is not implemented, so no signed transaction can leave the device; the other signing code is a local, test-only signer restricted to temporary unfunded test credentials.” |
 | TON send | “I cannot provide TON send; TON is generation-only in the proposed multichain profile.” |
-| Any profile not among the seven listed here | “I cannot route this request to an unlisted profile; only the seven profiles listed here are eligible for routing.” |
+| Any profile not among the eight listed here | “I cannot route this request to an unlisted profile; only the eight profiles listed here are eligible for routing.” |
 | TON xpub | “I cannot provide TON xpub support; the proposed TON scope has no xpub support.” |
 
 Separate mainnet approval does not itself establish implementation or verification.
 
 Note (2026-11-20, Lane B): the mainnet refusal sentence was shortened on 2026-11-20 to drop the “default scope is testnet” clause: the direction is mainnet-first, and a refused request builds nothing — `scripts/build-wallet.mjs` writes a refusal report (profile null, exit 2), so the clause described no real behaviour. The sentence stays code-pinned — `scripts/classify-request.mjs` emits it verbatim and `tests/classifier.test.mjs` asserts it.
 
-**Note (2026-11-20):** The “seven” in the unlisted-profile refusal is stale: eight profiles exist. The quoted sentence is code-pinned — `scripts/classify-request.mjs` emits it verbatim and `tests/classifier.test.mjs` asserts it. The sentence stays as emitted by the classifier until the code is changed; that code change is a separate item flagged to the coordinator.
+**Note (2026-11-29, Fix Lane C):** the “seven” in the unlisted-profile refusal was stale: eight profiles exist. The sentence, the classifier (`scripts/classify-request.mjs`) and `tests/classifier.test.mjs` now all say “eight”, and the eighth profile (`multichain-extended-wallet`) has a row in the routing table above. The classifier still has no route to it — it is reached by explicit profile id only.
 
 ## Pending validation and reporting
 

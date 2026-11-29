@@ -31,7 +31,7 @@ function codes(result) {
   return result.errors.map((e) => e.code);
 }
 
-test('Solana on web-wallet is rejected with CHAIN_NOT_SUPPORTED (the misroute)', () => {
+test('Solana on web-wallet is rejected with CHAIN_NOT_SUPPORTED (solana aliases to sol; web-wallet does not list it)', () => {
   const result = planFromRequest(
     request({ networks: [{ id: 'solana', profile: 'web-wallet' }] }),
     REGISTRY_DIR,
@@ -43,10 +43,9 @@ test('Solana on web-wallet is rejected with CHAIN_NOT_SUPPORTED (the misroute)',
   const error = result.errors.find(
     (e) => e.code === 'CHAIN_NOT_SUPPORTED',
   );
-  assert.match(error.message, /solana/);
+  assert.match(error.message, /sol/);
   assert.match(error.message, /web-wallet/);
-  assert.match(error.message, /btc, eth, trx, ton/);
-  assert.match(error.message, /no profile in the registry supports solana/);
+  assert.match(error.message, /multichain-extended-wallet/);
 });
 
 test('Solana is rejected the same way through the natural-language entry point', () => {
@@ -64,9 +63,45 @@ test('Solana is rejected the same way through the natural-language entry point',
   );
 });
 
-test('unknown chain (cosmos) is rejected with UNKNOWN_CHAIN', () => {
+test('solana aliases to sol and plans on multichain-extended-wallet', () => {
+  const result = planFromNaturalLanguage(
+    'multichain-extended-wallet',
+    ['solana'],
+    ['create', 'derive', 'receive'],
+    'opt-in-read-only',
+    'disabled',
+    REGISTRY_DIR,
+  );
+  assert.equal(result.ok, true, JSON.stringify(result.errors));
+  assert.deepEqual(result.plan.chains, ['sol']);
+});
+
+test('polygon aliases to matic and plans on multichain-extended-wallet', () => {
+  const result = planFromRequest(
+    request({
+      networks: [{ id: 'polygon', profile: 'multichain-extended-wallet' }],
+    }),
+    REGISTRY_DIR,
+  );
+  assert.equal(result.ok, true, JSON.stringify(result.errors));
+  assert.deepEqual(result.plan.chains, ['matic']);
+});
+
+test('a registry chain no profile lists is CHAIN_NOT_SUPPORTED (cosmos)', () => {
   const result = planFromRequest(
     request({ networks: [{ id: 'cosmos', profile: 'web-wallet' }] }),
+    REGISTRY_DIR,
+  );
+  assert.ok(
+    codes(result).includes('CHAIN_NOT_SUPPORTED'),
+    JSON.stringify(result.errors),
+  );
+  assert.ok(!codes(result).includes('UNKNOWN_CHAIN'));
+});
+
+test('unknown chain (monero) is rejected with UNKNOWN_CHAIN', () => {
+  const result = planFromRequest(
+    request({ networks: [{ id: 'monero', profile: 'web-wallet' }] }),
     REGISTRY_DIR,
   );
   assert.ok(
@@ -228,7 +263,7 @@ test('all errors are collected, not just the first', () => {
   const result = planFromRequest(
     request({
       broadcast: 'enabled',
-      networks: [{ id: 'cosmos', profile: 'web-wallet' }],
+      networks: [{ id: 'monero', profile: 'web-wallet' }],
     }),
     REGISTRY_DIR,
   );

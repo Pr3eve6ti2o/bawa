@@ -34,12 +34,24 @@ import { validateAll } from './validate-registry.mjs';
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const generatedRoot = join(repoRoot, 'generated');
 
-const PATHS = {
-  btc: "m/84'/0'/0'/0/i",
-  eth: "m/44'/60'/0'/0/i",
-  trx: "m/44'/195'/0'/0/i",
-  ton: "m/44'/607'/0' generation-only",
-};
+// V-11: derivation paths come from the registry (registry/chains.json),
+// not a hard-coded 4-chain map: the multichain-extended profile's nine
+// chains rendered "(undefined)". derivationTemplate is
+// "m/84'/0'/{account}'/0/{index}" — account 0, index i. Chains with no
+// template get an honest note instead of a fabricated path: TON keeps its
+// generation-only marker (m/44'/607'/0'), SOL has no template in the
+// registry (its path is fully-hardened Ed25519, one address per wallet).
+const registryChains = JSON.parse(
+  readFileSync(join(repoRoot, 'registry', 'chains.json'), 'utf8'),
+);
+const PATHS = {};
+for (const chain of registryChains.chains ?? []) {
+  PATHS[chain.id] = chain.derivationTemplate
+    ? chain.derivationTemplate.replace('{account}', '0').replace('{index}', 'i')
+    : chain.id === 'ton'
+      ? "m/44'/607'/0' generation-only"
+      : null;
+}
 
 function usageError(message) {
   console.error('Usage: node scripts/generate-project.mjs <profile-id> [--out <dir>] [--force]');
@@ -171,18 +183,20 @@ function readmeFor(profile) {
       'Receive-QR display',
       'Import of extended public keys only',
       'Read-only mainnet balances and transaction history via per-chain adapters',
+      'Live prices via the CoinGecko provider (ADR-0007)',
       'Offline send: transaction construction (plan-transfer) and local signing via wallet-core AnySigner for all four chains, with post-sign verification for BTC/ETH/TRX',
     ],
     android: [
-      'Extended-public-key validation (no secrets, no derivation on-device)',
-      '14-screen UI navigation with mock data and unavailable actions labelled as such',
-      'QR display of an address',
+      'Extended-public-key validation (no secrets)',
+      'On-device address derivation bound to the Trust Wallet Core 4.8.4 AAR (Step 4)',
+      '14-screen UI navigation with live balances, prices and transaction history via public providers',
+      'Receive with a derived address and QR display, plus a QR scanner',
     ],
   };
   const fallbackMissing = {
     cli: ['send', 'sign', 'broadcast', 'balances', 'prices', 'history'],
-    web: ['broadcast', 'prices'],
-    android: ['on-device derivation', 'send', 'sign', 'broadcast', 'balances', 'prices', 'history', 'wallet creation and backup (repository tools only)'],
+    web: ['broadcast'],
+    android: ['send', 'broadcast', 'wallet creation and backup (repository tools only)'],
   };
   const implemented = Array.isArray(profile.implemented)
     ? profile.implemented
@@ -191,7 +205,7 @@ function readmeFor(profile) {
     ? profile.missing
     : fallbackMissing[profile.platform];
   const chains = profile.chains
-    .map((chain) => '- ' + chain + ' (' + PATHS[chain] + ')')
+    .map((chain) => '- ' + chain + ' (' + (PATHS[chain] ?? 'no derivation template in registry') + ')')
     .join('\n');
   const scope =
     profile.platform === 'cli'
@@ -203,20 +217,31 @@ function readmeFor(profile) {
       : profile.platform === 'web'
         ? 'Install dependencies with `npm ci`, build with `npm run build`, run the tests with `npx vitest run`. The wallet-core WASM file is copied into `public/` by the prebuild step; never commit it. The starter\'s own README is preserved as `README-starter.md` in this directory. This copy still depends on the repository checkout for `@bawa/contracts` (a local `file:` dependency).'
         : 'Build with `./gradlew assembleDebug` and run the unit tests with `./gradlew testDebugUnitTest` (needs `JAVA_HOME` pointing at JDK 17 and `ANDROID_HOME` pointing at an Android SDK with platform 35). The starter\'s own README is preserved as `README-starter.md` in this directory.';
+  // V-10: the boundary strings were Step-3-era (no price feed, no AAR,
+  // testnet-only, no signing code anywhere). They now state the Step-6
+  // state per platform; the CLI scaffold never had a price feed or a
+  // network stack, so its boundaries stay the conservative ones.
   const boundaries =
     profile.platform === 'web'
       ? [
           '- Mainnet only. Testnet addresses are rejected as wrong-network.',
           '- Offline send and signing exist in this starter; broadcast is not implemented anywhere.',
-          '- Read-only mainnet balances and transaction history exist in this starter via per-chain adapters; prices are unavailable \u2014 no provider selected.',
+          '- Read-only mainnet balances and transaction history exist in this starter via per-chain adapters; prices come from the CoinGecko provider (ADR-0007).',
           '- Secrets (mnemonics, seeds, private keys, private extended keys) never leave the trusted key/vault boundary and never enter adapters, UI state, logs or telemetry.',
         ]
-      : [
-          '- Testnet only. Mainnet is out of scope without separate approval.',
-          '- No send, sign or broadcast code exists in this project.',
-          '- No balances, prices or transaction history: no provider is selected.',
-          '- Secrets (mnemonics, seeds, private keys, private extended keys) never leave the trusted key/vault boundary and never enter adapters, UI state, logs or telemetry.',
-        ];
+      : profile.platform === 'android'
+        ? [
+            '- Mainnet first (ADR-0003); testnet is shown only where the registry lists it.',
+            '- No send or broadcast: the engine can sign a frozen payload (CoreWalletEngine.signFrozenPayload), but no send flow calls it and nothing broadcasts.',
+            '- Live balances, prices and transaction history via public providers; no provider receives secrets.',
+            '- Secrets (mnemonics, seeds, private keys, private extended keys) never leave the trusted key/vault boundary and never enter adapters, UI state, logs or telemetry.',
+          ]
+        : [
+            '- Mainnet derivation primitives via the repository tools.',
+            '- No send, sign or broadcast code exists in this project.',
+            '- No balances, prices or transaction history: no provider is selected.',
+            '- Secrets (mnemonics, seeds, private keys, private extended keys) never leave the trusted key/vault boundary and never enter adapters, UI state, logs or telemetry.',
+          ];
   return [
     '# Generated ' + profile.id,
     '',
