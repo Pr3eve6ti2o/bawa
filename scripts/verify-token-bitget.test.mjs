@@ -46,9 +46,7 @@ function auditEntry(overrides = {}) {
 
 // Mock fetch: first call is batchGetBaseInfo, second is security/audits.
 function mockFetch(info, audit) {
-  let calls = 0;
   return async (url) => {
-    calls += 1;
     const isAudit = String(url).includes('security/audits');
     const payload = isAudit
       ? { status: 0, data: [audit] }
