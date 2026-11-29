@@ -288,7 +288,7 @@ exists.
   EVM chain IDs, adapter capabilities. No testnet entries.
 - 0.4 Delete-or-gate demo data first: `src/state/demo-fixtures.ts` is deleted
   (or, if deletion breaks the build mid-migration, emptied to zero entries with
-  a TODO that blocks the phase). Nothing in the new UI reads it.
+  an open item that blocks the phase). Nothing in the new UI reads it.
 
 **Phase 1 — Vault + wallet creation/import (fixes diagnosis 1, 4; correction §2).**
 

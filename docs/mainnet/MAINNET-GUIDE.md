@@ -2354,7 +2354,7 @@ There is no single verified USDT transfer cost to quote from this evidence.
 - **Base-energy claims reconciled.** Secondary sources quoted **65,000** and **14,650 energy**, both described as base energy for a USDT transfer. They measure different quantities, not conflicting ones: the 2026-11-12 dry run returned **14,650 base energy** and **49,635 dynamic-energy penalty**, totalling **64,285 energy** — the penalty is part of the total (TRON docs: "Subtract `energy_penalty` from `energy_used` if you want only the base Energy"). The proposed **13,000–65,000 energy** range spans base to penalised total and must not be presented as an empirical operating range.  
   *Sources: m09 F07–F10; m12 §3. Check: 2026-11-09 ~11:54 UTC, muse-vm. Reconciliation: 2026-11-12 dry run, muse-vm; developers.tron.network/docs/set-feelimit.*
 
-- **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL — new-holder cost.** A defensible total is now established: **130,285 energy ≈ 13.03 TRX (+ ~0.35 TRX bandwidth)**, from Dwellir’s 365 on-chain receipts, TronSave and two fresh dry runs. The total remains dated and pre-rehearsal; a small-amount rehearsal remains prudent before a real transfer. Extra bandwidth and activation must be accounted for; the existing-holder estimate cannot simply be carried across.  
+- **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL — new-holder cost.** A defensible total is now established: **130,285 energy ≈ 13.03 TRX (+ ~0.35 TRX bandwidth)**, from Dwellir’s 365 on-chain receipts, TronSave and two fresh dry runs. The total remains dated and pre-rehearsal; a small-amount rehearsal remains prudent before a real transfer. Extra bandwidth and activation must be accounted for; the existing-holder estimate cannot be carried across.  
   *Sources: m09 F07–F10; m12 §3.*
 
 The record also contains a **reverted dry run for 1 USDT**, reporting **8,624 energy** and **6,640 penalty**. These are failed-simulation readings, not a transfer receipt. They must never be quoted as a USDT transfer cost.  
@@ -3131,7 +3131,7 @@ Unperformed operational checks may remain open when the writing is complete, but
 3. **Action-level coverage.** Every money-movement instruction locally names its loss modes, teaches prevention and states when to stop.
 4. **Consistency and navigation.** Warning copies agree with §2, links reach their sections, and no shortcut bypasses a prerequisite or stop condition.
 5. **Evidence and wording.** Every value, count and date is checked against cited evidence. Repository facts are attributed to `56396a20` without presenting that head as an approved mainnet revision. There are no “safe”, “secure” or “production-ready” claims, and no legal or tax advice.
-6. **Register coverage.** Every uncertainty, deferral and TODO maps to an M- entry with all required fields. Shared issues retain separate scope-specific rows.
+6. **Register coverage.** Every uncertainty, deferral and open item maps to an M- entry with all required fields. Shared issues retain separate scope-specific rows.
 7. **Gate independence.** Each mainnet criterion has an observable check, required evidence and an explicit consequence if unmet. Testnet results are not treated as mainnet passes.
 8. **Outstanding-item treatment.** No writing blocker remains unresolved. Unperformed operational checks stay visibly unperformed, with dependent action stopped. Registering a gap does not clear it.
 9. **Separate review.** An inspectable review record identifies the reviewed prose revision, scope and remaining restrictions. A testnet review is not a substitute; neither scope’s review replaces the other’s. This prose review also does not satisfy the independent security review gate.
@@ -3149,7 +3149,7 @@ Clearing these blockers completes the writing decision only. It does not perform
 
 ### Recording gate items in §21
 
-Each gate’s open work belongs in the **M- series in §21**, using all required register fields. The entry must identify the gate and its mainnet scope, state what remains uncertain or unperformed, name the dependent action that is stopped, and specify the clearance condition and required evidence. Every uncertainty, deferral and TODO needs that traceable entry.
+Each gate’s open work belongs in the **M- series in §21**, using all required register fields. The entry must identify the gate and its mainnet scope, state what remains uncertain or unperformed, name the dependent action that is stopped, and specify the clearance condition and required evidence. Every uncertainty, deferral and open item needs that traceable entry.
 
 A status change must cite inspectable evidence meeting the entry’s clearance condition for its exact scope. Without that evidence, the item remains open or unperformed and the dependent action remains stopped. Neither a status label nor a note that another document has closed an issue is clearance evidence.
 
@@ -3930,7 +3930,7 @@ The audit also records 103 exclusions: 26 testnet, 18 refchain, 40 Android, 7 De
 
 **Status:** OPEN.
 
-At `5e7eb1d`, the lock has been removed: there is no lock screen and no auto-lock code. The Web-timer description above is historical, not current behavior. The owner order of 2026-11-20 at approximately 23:11 IST calls for restoring auto-lock as **OPTIONAL, OFF by default**, on `/security`, with a toggle and duration choices of **Immediately / 1 minute / 5 minutes / 15 minutes / 1 hour / 1 day**. Once implemented and enabled, the vault will lock after the chosen period, and unlocking will require the password. The ordered restoration is not yet implemented; M-22 remains **OPEN**.
+At `5e7eb1d`, the lock has been removed: there is no lock screen and no auto-lock code. The Web-timer description above is historical, not current behaviour. The owner order of 2026-11-20 at approximately 23:11 IST calls for restoring auto-lock as **OPTIONAL, OFF by default**, on `/security`, with a toggle and duration choices of **Immediately / 1 minute / 5 minutes / 15 minutes / 1 hour / 1 day**. Once implemented and enabled, the vault will lock after the chosen period, and unlocking will require the password. The ordered restoration is not yet implemented; M-22 remains **OPEN**.
 
 **Operational restriction:** Describe auto-lock as optional and OFF by default (toggle plus duration on /security). At 5e7eb1d no auto-lock exists: the vault stays unlocked by default, and no lock screen exists. Do not describe a 10-minute timer as the current default.
 

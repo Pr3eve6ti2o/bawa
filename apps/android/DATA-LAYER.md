@@ -50,7 +50,7 @@ wired from the Step 1 JSON export. Hands-on, 0 Sol calls.
 
 ## What is NOT done (later steps)
 
-- Live prices, balances, history — Step 5 DONE 2026-11-28 (Lane A `5934887` prices via CoinGecko / DexScreener / TonAPI / CoinLore / Coinbase; Lane B `66f1708` balances + history; merged `dc97f6b`) and wired into the UI in Step 6 DONE 2026-11-28 (`f0a85aa`, merged `5d0bdc0`); 148 unit tests pass. History covers only the keyless-indexer chains; SPL/Jetton balances read Unavailable by design.
+- Live prices, balances, history — Step 5 DONE 2026-11-28 (Lane A `5934887` prices via CoinGecko / DexScreener / TonAPI / CoinLore / Coinbase; Lane B `66f1708` balances + history; merged `dc97f6b`) and wired into the UI in Step 6 DONE 2026-11-28 (`f0a85aa`, merged `5d0bdc0`); 148 unit tests pass (Step 6 gates). 175 `@Test` annotations counted at `75429bb9` (re-counted 2026-11-29, bug-hunt fix-phase Lane D (docs) — the 27 added since Step 6 are the bug-hunt fix-phase Lane C Android fixes, merged `ebc9758f`; the executed passing count at this tip was not re-run here). History covers only the keyless-indexer chains; SPL/Jetton balances read Unavailable by design.
 - On-device derivation (Trust Wallet Core AAR) — Step 4 DONE 2026-11-28 (f9f312b): the 4.8.4 AAR is built and wired into :core; `CoreAddressDeriver` is wired into the UI in Step 6 (`f0a85aa`); the on-device fixture gate has still never run.
 - QR scanner — Step 5 DONE 2026-11-28 (Lane C `78d5475`, CameraX + error-correction M); the on-device camera check has never run. UI wiring to real data throughout — Step 6 DONE 2026-11-28 (`f0a85aa`, merged `5d0bdc0`).
 
@@ -71,7 +71,7 @@ cd apps/android && ./gradlew testDebugUnitTest   # drift test fails if a copy dr
 
 - `./gradlew assembleDebug` BUILD SUCCESSFUL
 - `./gradlew testDebugUnitTest` — new data-layer tests (counts below)
-  + all pre-existing tests pass
+  - all pre-existing tests pass
 - Registry counts verified: 87 chains, 4 testnets, 169 RPC endpoints,
   21 tokens on 10 chains, 87 chain logos, 8 token logos.
 

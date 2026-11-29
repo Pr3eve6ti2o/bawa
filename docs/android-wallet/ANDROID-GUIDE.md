@@ -12,7 +12,7 @@ _How-to guide. Read from top to bottom on your first pass._
 > **Verified on**
 >
 > - Verification status: Partially verified — sections A to K rewritten and checked first-hand on 8 November 2026; the procedures they specify have not been executed end to end.
-> - Status 2026-11-29 (bughunt fix-phase Lane D): the operative pin (§A.6) is now `0b787f8af5807fc44fe401cf61edd59db921ba15` (post-Android-programme: Steps 3–6 done, 148 unit tests); the `e3b65fb832db287fdc8d54794980dd0b3456cc12` pin elsewhere in this guide is the dated 2026-11-08 verification record and is left as written. `apps/android` is checked in — the "no checked-in Android project" line in §B.7 was false and is corrected there; the validation draft itself remains local-only and was never pushed.
+> - Status 2026-11-29 (bughunt fix-phase Lane D (docs)): the operative pin (§A.6) is now `75429bb9b7ce3875904e94e24547d7f987b9334e` (bug-hunt fix-phase tip: Steps 3–6 done, 175 `@Test` annotations); the `0b787f8af5807fc44fe401cf61edd59db921ba15` pin was the 2026-11-29 polish-programme tip and the `e3b65fb832db287fdc8d54794980dd0b3456cc12` pin elsewhere in this guide is the dated 2026-11-08 verification record and is left as written. `apps/android` is checked in — the "no checked-in Android project" line in §B.7 was false and is corrected there; the validation draft itself remains local-only and was never pushed.
 > - Verified on: 2026-11-08.
 > - Verification scope: rewrite of sections A–K of the Android guide, against the pinned repository at e3b65fb832db287fdc8d54794980dd0b3456cc12 and the validation drafts.
 > - Repository commit: e3b65fb832db287fdc8d54794980dd0b3456cc12 (Pr3eve6ti2o/bawa).
@@ -61,14 +61,14 @@ Throughout this guide, each warning explains what could go wrong, tells you what
 
 Use Kotlin for the Android route. (Update 2026-11-28, docs-audit-b: complete sample applications now exist to link — the web starter in `apps/web` (Vite 8, 19 screens) and the Android starter in `apps/android` (Gradle build + debug APK; Step 4 APK 133,308,894 bytes, f9f312b). Wallet creation, restore and testnet spend in them still have not been exercised end to end — OI-031.)
 
-- Use the Bawa repository `Pr3eve6ti2o/bawa`, pinned at `0b787f8af5807fc44fe401cf61edd59db921ba15`, as the engine reference. (Pin updated 2026-11-29, bughunt fix-phase Lane D — was `e3b65fb832db287fdc8d54794980dd0b3456cc12`, the 2026-11-08 validation pin.)
+- Use the Bawa repository `Pr3eve6ti2o/bawa`, pinned at `75429bb9b7ce3875904e94e24547d7f987b9334e`, as the engine reference. (Pin updated 2026-11-29, bughunt fix-phase Lane D (docs) — was `0b787f8af5807fc44fe401cf61edd59db921ba15`, the 2026-11-29 polish-programme tip; the 2026-11-08 validation pin was `e3b65fb832db287fdc8d54794980dd0b3456cc12`.)
 - The validation draft is a local-only, unpushed Android project that has never produced a Gradle build, an APK or a device run.
 
 ## A. Scope and boundaries
 
 ### A.1 Scope and responsibilities
 
-Use this guide with the Bawa repository pinned at `0b787f8af5807fc44fe401cf61edd59db921ba15`. (Pin updated 2026-11-29, bughunt fix-phase Lane D — was `e3b65fb832db287fdc8d54794980dd0b3456cc12`, the 2026-11-08 validation pin; the dated verification records elsewhere in this guide keep that pin.) The guide covers the engine and derivation behaviour, the vault (the encrypted store) and its unlock lifecycle, watch-only connectivity, transaction construction, review and signing, tests and the UI contract for a non-custodial, testnet-only Android wallet. Supply the application around those parts, the toolchain, testnet access and a device or emulator for the later device checks. Use published test vectors only.
+Use this guide with the Bawa repository pinned at `75429bb9b7ce3875904e94e24547d7f987b9334e`. (Pin updated 2026-11-29, bughunt fix-phase Lane D (docs) — was `0b787f8af5807fc44fe401cf61edd59db921ba15`, the 2026-11-29 polish-programme tip; the dated verification records elsewhere in this guide keep the 2026-11-08 pin `e3b65fb832db287fdc8d54794980dd0b3456cc12`.) The guide covers the engine and derivation behaviour, the vault (the encrypted store) and its unlock lifecycle, watch-only connectivity, transaction construction, review and signing, tests and the UI contract for a non-custodial, testnet-only Android wallet. Supply the application around those parts, the toolchain, testnet access and a device or emulator for the later device checks. Use published test vectors only.
 
 Non-custodial means the user controls signing and recovery material, with no operator-held recovery copy.
 
@@ -247,21 +247,25 @@ Replace `<wallet-jdk-root>` and `<core-jdk-root>` with your own installation roo
 ```sh
 "<wallet-jdk-root>/bin/java" -version
 ```
+
 **Expected result:** The wallet installation's `java` reports major 21.
 
 ```sh
 "<wallet-jdk-root>/bin/javac" -version
 ```
+
 **Expected result:** The wallet installation's `javac` reports major 21.
 
 ```sh
 "<core-jdk-root>/bin/java" -version
 ```
+
 **Expected result:** The Core installation's `java` reports major 17.
 
 ```sh
 "<core-jdk-root>/bin/javac" -version
 ```
+
 **Expected result:** The Core installation's `javac` reports major 17.
 
 **Windows (PowerShell)**
@@ -269,21 +273,25 @@ Replace `<wallet-jdk-root>` and `<core-jdk-root>` with your own installation roo
 ```powershell
 & "<wallet-jdk-root>\bin\java.exe" -version
 ```
+
 **Expected result:** The wallet installation's `java` reports major 21.
 
 ```powershell
 & "<wallet-jdk-root>\bin\javac.exe" -version
 ```
+
 **Expected result:** The wallet installation's `javac` reports major 21.
 
 ```powershell
 & "<core-jdk-root>\bin\java.exe" -version
 ```
+
 **Expected result:** The Core installation's `java` reports major 17.
 
 ```powershell
 & "<core-jdk-root>\bin\javac.exe" -version
 ```
+
 **Expected result:** The Core installation's `javac` reports major 17.
 
 **Select and check the build JDK**
@@ -1607,7 +1615,7 @@ In every other state, block creation, import, unlock, derivation, address displa
 
 Use the repository's canonical BTC/ETH pair from the published ripple test vector, with the recorded TRX and TON outputs from the same mnemonic. In these records, "passphrase" means the BIP-39 passphrase, which Bawa keeps empty by policy.
 
-BTC — mnemonic: ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal; passphrase: ""; path: m/84'/0'/0'/0/0; address: bc1qpsp72plnsqe6e2dvtsetxtww2cz36ztmfxghpd. Source: Trust Wallet Core's own published HDWallet test example (Core repository, src/HDWallet.h: https://github.com/trustwallet/wallet-core/blob/4.9.2/src/HDWallet.h).
+BTC — mnemonic: ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal; passphrase: ""; path: m/84'/0'/0'/0/0; address: bc1qpsp72plnsqe6e2dvtsetxtww2cz36ztmfxghpd. Source: Trust Wallet Core's own published HDWallet test example (Core repository, src/HDWallet.h: <https://github.com/trustwallet/wallet-core/blob/4.9.2/src/HDWallet.h>).
 
 ETH — same mnemonic and passphrase; path: m/44'/60'/0'/0/0; address: 0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7. Same source.
 
@@ -1997,7 +2005,6 @@ Gather funding transactions, nonces, account resources, account state and fee in
 Require the built application’s offline engine to validate ownership, destinations, amounts, contract calls, change, network binding and fee limits independently of the adapter. Preserve the existing derivation and signing policy.
 
 Use chain-tagged types instead of interchangeable address and transaction-ID strings. Store amounts in integer base units, never floating-point values.
-
 
 ### F.2 — Endpoint selection and build-time checks
 
@@ -2736,7 +2743,7 @@ Do not let the signer **discover accounts, fetch balances, select coins, choose 
 
 ### G.1 Required sequence
 
-Applies: shared security baseline (repository guide, Doc 1, section 5.1); supported-capabilities contract: pending OI-062 (repository guide, Doc 1, section 5.2): TON send is not supported (generation only). *(As of 2026-11-08.)*
+Applies: shared security baseline (repository guide, Doc 1, section 5.1); supported-capabilities contract: pending OI-062 (repository guide, Doc 1, section 5.2): TON send is not supported (generation only). _(As of 2026-11-08.)_
 
 > **Warning** A poisoned address can direct your payment to the wrong recipient. Compare the **full address** with an independently confirmed destination, using only chain-defined normalisation. Reject any mismatch; do not guess or silently “correct” it.
 
@@ -3204,7 +3211,6 @@ As of 2026-11-08, use these draft mappings as implementation targets for the tes
 | `Screens.Send`<br><br>**Warning** — Private-key output exposes keys beyond the signer → return public signing results only → check that no private keys leave the signing boundary.<br><br>**5. Authorise signing explicitly.** | **VERIFIED** — `app/src/main/java/com/bawa/wallet/signing/SigningCoordinator.kt` — `SigningCoordinator.signApproved`.<br><br>`core/src/main/java/com/bawa/wallet/core/WalletEngine.kt:37` — `WalletEngine.signFrozenPayload`. | Enter `SigningCoordinator.signApproved(review, currentPayload)` after explicit approval; use `WalletEngine.signFrozenPayload(FrozenPayload): Result<ByteArray>` as the signing boundary.<br><br>**OPEN** — NO DRAFT API — adapter requirement for collecting approval and handling authorisation.<br><br>**VERIFIED** — `CoreWalletEngine` returns `out.encoded` for BTC/ETH and `out.json` for TRX (R04 F25/F27). | **Return public signing results only.** Return the required signatures or signature components, or the chain-specific signed transaction representation, in either case together with public metadata. Return no private keys. Treat any returned transaction as a candidate, not as authority to replace or modify the frozen approved transaction. | Check that explicit approval and agreement with the frozen scope precede signing. Check that results contain only the permitted public signing material and reach the coordinator’s pre-broadcast checks before any broadcast. |
 | `Screens.Send`<br><br>**Warning** — Broadcasting an altered candidate can submit an unapproved transaction → complete every pre-broadcast check → reject any mismatch or validation failure.<br><br>**6. Validate and broadcast the final transaction.** | **VERIFIED** — `app/src/main/java/com/bawa/wallet/signing/SigningCoordinator.kt` — `SigningCoordinator.signApproved`.<br><br>`core/src/main/java/com/bawa/wallet/core/NetworkConfig.kt:121` — `ChainAdapter.broadcastSigned`. | Within `SigningCoordinator.signApproved(review, currentPayload)`, broadcast through `adapter.broadcastSigned(signedBytes, expectedTxId)`.<br><br>**VERIFIED** — `CoreWalletEngine` checks transaction-ID agreement only (R04 F25/F27).<br><br>**OPEN** — NO DRAFT API — adapter requirement for candidate assembly/decoding, candidate-field and signing-context checks, independent signature verification and final-transaction validation. | Perform the checks inside the coordinator before its broadcast call. Assemble a candidate from the frozen transaction if the signer returns signatures or components. **(a)** Decode the candidate and check its fields, signing parameters and chain context against the frozen scope, allowing only expected signature-related additions. **(b)** Verify every required signature independently using the expected public keys and the signing preimages and context from the frozen scope. **(c)** Validate the actual final transaction that you will broadcast. Calculate its transaction ID locally before submission; compare the adapter-returned ID afterwards as an additional consistency check only. | Test altered candidate fields, signing parameters and chain context; missing or invalid required signatures; and invalid final transactions. Confirm that matching transaction IDs cannot bypass these checks and that only the validated final transaction reaches `broadcastSigned`. |
 | `Screens.Send`<br><br>**Warning** — Creating another payment can duplicate an uncertain submission → reconcile the original transaction → check its history and confirmation state.<br><br>**7. Reconcile uncertain submission.** | **VERIFIED** — `core/src/main/java/com/bawa/wallet/core/NetworkConfig.kt:121` — `ChainAdapter.trackConfirmation` and `ChainAdapter.getHistory`. | Use the draft surfaces `ChainAdapter.trackConfirmation()` and, where needed, `ChainAdapter.getHistory()`.<br><br>**OPEN** — NO DRAFT API — adapter requirement for submission reconciliation. | Reconcile the original final transaction using its locally calculated transaction ID. Track its outcome rather than preparing or signing another payment to resolve uncertainty. | Test an uncertain broadcast outcome. Confirm that tracking and history refer to the original transaction and that reconciliation does not create, sign or submit another payment. |
-
 
 The owner decided on 2026-11-08 to keep both receive-QR and scanning in scope.
 
@@ -5502,13 +5508,13 @@ Until then, treat this as a testnet guide for a testnet wallet. Mainnet is absen
 
 ### Sources
 
-- https://github.com/thunderbiscuit/devkit-wallet — checked 2026-11-08.
-- https://thunderbiscuit.github.io/devkit-wallet/ui/ — checked 2026-11-08.
-- https://github.com/bitcoindevkit/devkit-wallet — checked 2026-11-08.
-- https://github.com/android/compose-samples — checked 2026-11-08.
-- https://github.com/android/nowinandroid — checked 2026-11-08.
-- https://github.com/eu-digital-identity-wallet/eudi-app-android-wallet-ui — checked 2026-11-08.
-- https://github.com/seve-andre/jetpack-compose-template — checked 2026-11-08.
+- <https://github.com/thunderbiscuit/devkit-wallet> — checked 2026-11-08.
+- <https://thunderbiscuit.github.io/devkit-wallet/ui/> — checked 2026-11-08.
+- <https://github.com/bitcoindevkit/devkit-wallet> — checked 2026-11-08.
+- <https://github.com/android/compose-samples> — checked 2026-11-08.
+- <https://github.com/android/nowinandroid> — checked 2026-11-08.
+- <https://github.com/eu-digital-identity-wallet/eudi-app-android-wallet-ui> — checked 2026-11-08.
+- <https://github.com/seve-andre/jetpack-compose-template> — checked 2026-11-08.
 
 ## Improve this guide
 

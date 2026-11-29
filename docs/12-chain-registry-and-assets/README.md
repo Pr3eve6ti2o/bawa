@@ -118,7 +118,7 @@ Verification recorded on 8 November 2026, on muse-vm, for repository snapshot e3
 
 ### Nine-chain pins (Core 4.9.3)
 
-The following mainnet metadata pins were verified against [Wallet Core 4.9.3 `registry.json`](https://raw.githubusercontent.com/trustwallet/wallet-core/4.9.3/registry.json) and the `registry/capabilities.json` catalog. The nine rows were **prospective** metadata when verified; the nine chains are now implemented Bawa `CHAINS` entries (create, derive, restore, receive and balance verified — see [Bawa's own chain support](#bawas-own-chain-support)). This 4.9.3 check is separate from the existing four-chain 4.9.2 pin.
+The following mainnet metadata pins were verified against [Wallet Core 4.9.3 `registry.json`](https://raw.githubusercontent.com/trustwallet/wallet-core/4.9.3/registry.json) and the `registry/capabilities.json` catalogue. The nine rows were **prospective** metadata when verified; the nine chains are now implemented Bawa `CHAINS` entries (create, derive, restore, receive and balance verified — see [Bawa's own chain support](#bawas-own-chain-support)). This 4.9.3 check is separate from the existing four-chain 4.9.2 pin.
 
 | Registry id | `coinId` | `slip44` | EVM `chainId` | Derivation path | Status |
 | --- | --- | --- | --- | --- | --- |

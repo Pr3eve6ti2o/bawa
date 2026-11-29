@@ -3,7 +3,7 @@
 ## Context
 
 - `@scure/bip39`: supply BIP-39 validation and support tests/docs without replacing wallet-core.
-- `bip39`: provide a separate JavaScript test oracle for BIP-39 behavior.
+- `bip39`: provide a separate JavaScript test oracle for BIP-39 behaviour.
 - `mnemonic`: cross-check Python seeds against `bip_utils` with a second implementation.
 - `decimal.js`: support decimal fee/fiat/display math while base units stay `BigInt`.
 - `mnemonic-words`: supply the 2,048-word mnemonic list as JSON data.

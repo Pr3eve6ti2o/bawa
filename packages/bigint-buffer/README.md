@@ -15,7 +15,7 @@ In many applications, manipulating 64, 128 or even 256 bit numbers is quite comm
 
 BigInts solve this problem by introducing a primitive that can hold
 arbitrary precision integers, reducing memory pressure and allowing
-the runtime to better optimize arithmetic operations. This results in significant performance improvements - 10x-100x for simple equality comparisons (using `===` vs `Buffer.compare()`):
+the runtime to better optimise arithmetic operations. This results in significant performance improvements - 10x-100x for simple equality comparisons (using `===` vs `Buffer.compare()`):
 
 ```
 Buffer equality comparison: 11916844±4.23% ops/s 83.91±17.293 ns/op (91 runs)

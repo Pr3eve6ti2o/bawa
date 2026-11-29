@@ -13,7 +13,7 @@
 
 ## This tree (not the reference)
 
-- No version catalog and no GitHub Packages repo. `core/build.gradle.kts`
+- No version catalogue and no GitHub Packages repo. `core/build.gradle.kts`
   uses literal versions (AGP 8.2.2, Kotlin 1.9.22, matching the root
   `build.gradle.kts`), `compileSdk 35`, `minSdk 33`, Java 17.
 - The 4.8.4 AAR + proto JAR come ONLY from `core/libs/` (flatDir).

@@ -10,7 +10,7 @@ Required coverage — not all items below are implemented:
 - BIP-32 master and child vectors, including hardened and leading-zero cases;
 - BIP-84 Bitcoin native-SegWit outputs;
 - BIP-44 Ethereum outputs;
-- extended-key serialization and checksum behavior.
+- extended-key serialization and checksum behaviour.
 
 Current automated coverage comprises BTC/ETH/TRX watch-only smoke derivations at indices 0–1 on both the receiving and change branches, CLI and daemon checks (including branch rejection), an address-only differential test for BIP-84 Bitcoin and BIP-44 Ethereum at indices 0–1, BIP-44 TRON at indices 0–1, BTC change 0, TON, BIP-84 abandon anchors, Hardhat account 0 and BIP-32 test-vector-1 xpubs (T30), and a payment-record schema/arithmetic check (`test/payment_record_check.py`, stdlib-only; shipped example PASS, tampered copy rejected). It does not cover BIP-39 mnemonic validation or mnemonic-to-seed vectors, BIP-32 master/child vectors including hardened and leading-zero cases, or extended-key serialisation/checksum behaviour.
 
@@ -20,7 +20,7 @@ The current Trust Wallet Core generator contains public regression fixtures. **F
 
 Bawa uses bip_utils only as an independent reference implementation for overlapping standards and paths.
 
-~~~
+~~~text
 official vector
       ↓
 Trust Wallet Core ──────┐
@@ -32,7 +32,7 @@ The pinned bip-utils==2.12.3 dependency is not imported by runtime wallet-genera
 
 Run from the repository root:
 
-~~~
+~~~bash
 python3 -m venv .venv
 . .venv/bin/activate
 python3 -m pip install -r requirements.txt
@@ -86,7 +86,7 @@ Planned application integration tests: no payment-tracking implementation, integ
 
 Payment tracking must be tested separately from wallet derivation:
 
-~~~
+~~~text
 address allocation
       ↓
 known funding event
@@ -119,5 +119,7 @@ Verification record (2026-11-28, loud-stone, token-gaps `734cfef`, docs-currency
 Verification record (2026-11-28, loud-stone, token-gaps `1253bf6`, honest-remains Lane 4 — hands-on, 0 Sol calls; tip `ceade79` is docs-only past it): web gates as verified first-hand by the lane before pushing: typecheck 0, eslint clean, build exit 0, vitest 129 files / 3,429 passed + 5 skipped / 0 failed, total JS 4,509,662 bytes (budget 6,000,000, passing by 1,490,338); live site root 200 serving `index-Brm7r34g.js` (gh-pages `c0cf697`). The root smoke + register-links suites were not re-run at this tip — the 440-check figure above (at `734cfef`) is the last fresh full run of those suites.
 
 Verification record (2026-11-29, loud-stone, Node v22.23.4, token-gaps `bcf180e`, docs-currency Lane B — hands-on, 0 Sol calls): root `npm test` re-run first-hand, exit 0 — smoke suite 412 ok / 0 not-ok, register-links 28 PASS (440 checks, 0 fail); web gates re-run first-hand: typecheck 0, eslint clean, build exit 0, vitest 130 files / 3,479 passed + 5 skipped / 0 failed (96.14 s), total JS 4,536,948 bytes (budget 6,000,000, passing by 1,463,052), largest chunk (boundary) 2,906,616 bytes, entry `index-G8M1DjxZ.js` at that tip (the live site serves the latest published build of this branch). This supersedes the 440-check provenance in the `1253bf6` record above — the root suites are now freshly re-run at `bcf180e`.
+
+Verification record (2026-11-29, loud-stone, Node v22.23.4, token-gaps `75429bb9`, bug-hunt fix-phase Lane D (docs) — hands-on, 0 Sol calls): root `npm test` re-run first-hand, exit 0 — smoke suite 412 ok / 0 not-ok, register-links 28 PASS (440 checks, 0 fail); web gates re-run first-hand: typecheck 0, eslint clean, build exit 0, vitest 130 files / 3,591 passed + 5 skipped / 0 failed (98.43 s), total JS 4,578,155 bytes (budget 6,000,000, passing by 1,421,845), largest chunk (boundary) 2,906,616 bytes, entry `index-Ba_-F3Kb.js` at that tip (the live site serves this build, gh-pages `4282736b`); `python tools/check-links.py` OK (185 files); `node scripts/check-live-claim.mjs` OK. This supersedes the `bcf180e` record above.
 
 The CI workflow is `.github/workflows/ci.yml`.

@@ -29,7 +29,7 @@ The root `README.md` routes readers to a section by the job they need to do.
 
 The branch history shows the split was built section by section, with one commit per section, followed by refinements and then the audit-and-sync commit `c0be1eb`.
 
-The branch contains only the guide: the root `README.md` and 10 section READMEs, totaling 3,265 lines. It has no code, tests, or CI. The decision was not measured or tested; this record describes what the artifact and branch history show.
+The branch contains only the guide: the root `README.md` and 10 section READMEs, totalling 3,265 lines. It has no code, tests, or CI. The decision was not measured or tested; this record describes what the artifact and branch history show.
 
 Superseded by ADR-0010 (2026-11-20): the guide scope is now docs/01–16 plus the Web, Android and mainnet guides and the implementation plan. This record is kept as history; its ten-section scope no longer describes the guide.
 

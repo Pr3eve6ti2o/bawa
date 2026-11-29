@@ -1,0 +1,15 @@
+# Banned filler words (Bawa style guide, docs/STYLE-GUIDE.md).
+# Deliberately short: "just" and "clearly" are NOT in this list.
+# They are legitimate in this repo's voice ("just now", "just-locked",
+# "clearly marked", "clearly intentional") and a ban would false-positive
+# on every dated record. The style guide asks writers to avoid them as
+# intensifiers; only the four unambiguous fillers below are CI-enforced.
+extends: existence
+message: "'%s' is filler — cut it."
+level: error
+ignorecase: true
+tokens:
+  - simply
+  - easily
+  - obviously
+  - easy

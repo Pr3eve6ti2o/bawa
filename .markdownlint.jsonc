@@ -1,0 +1,55 @@
+{
+  // markdownlint config for Bawa (bughunt fix-phase Lane D (docs), 2026-11-29).
+  // Deliberate relaxations, each with a reason — not a blanket off:
+  // - MD013 (line length): OFF. The guide (docs/CREATE-THIS-SPEC.md) and
+  //   DECISIONS.md keep one paragraph per line by convention; long lines
+  //   are the house style, not a defect.
+  // - MD033 (inline HTML): allowed. Docs use <details>/<summary> and
+  //   <span> for copy-pasteable values; no raw HTML blocks are rendered
+  //   as layout.
+  // - MD024 (duplicate headings): allowed. Dated records repeat section
+  //   titles (e.g. "Verification record") by design.
+  // - MD026 (trailing punctuation in heading): allowed. Headings carry
+  //   dates and commit hashes, e.g. "§70 — Android Steps 5–6 ... (2026-11-28)".
+  // - MD025 (single H1): allowed. Long programme records use one H1 per
+  //   appended section.
+  // - MD060 (table column style): OFF. Tables in this repo use compact
+  //   pipes (`|a|b|`) in places (notably the ANDROID-GUIDE and
+  //   MAINNET-GUIDE); pipe spacing is a formatting preference, not a
+  //   defect, and normalising 2,278 pipes would churn those guides.
+  // - MD029 (ordered list prefix): OFF. Lists are renumbered by edits
+  //   constantly; the numbering style is not enforced.
+  // - MD036 (emphasis as heading): OFF. Bold lines are used as section
+  //   labels in the long programme and guide records; converting them
+  //   to headings would restructure those files.
+  // - MD028 (blank line inside blockquote): OFF. Blank `>` lines
+  //   separate paragraphs inside blockquotes — notably the dated update
+  //   blocks in `docs/CAPABILITY-MAP.md` and the status block in
+  //   `docs/android-wallet/ANDROID-GUIDE.md`.
+  // - MD041 (first line H1): every doc in scope starts with an H1.
+  //   `CLAUDE.md` is the one exception — a one-line include pointer
+  //   (`@AGENTS.md`), not a document — so it is left out of the CI
+  //   markdownlint scope (see ci.yml) rather than given a fake heading.
+  //   (`overrides` in this config did not take effect for it in
+  //   markdownlint-cli2 0.24.2, tested 2026-11-29, so the scope list
+  //   is the exclusion mechanism.)
+  // - MD038 (spaces inside code spans): ON, with one known quirk — a
+  //   bare `$` amount earlier in the same paragraph pairs as a math
+  //   delimiter and swallows a following backtick, so MD038 can flag a
+  //   line that looks clean. If MD038 flags a clean-looking line, check
+  //   for a bare `$` earlier in the paragraph and fence the amount in
+  //   backticks.
+  // - MD034 (bare URLs): ON. Bare URLs must be linkified or fenced.
+  // - MD009 (trailing spaces), MD010 (hard tabs), MD047 (trailing
+  //   newline), MD012 (multiple blank lines): ON, defaults.
+  "default": true,
+  "MD013": false,
+  "MD033": false,
+  "MD024": false,
+  "MD026": false,
+  "MD025": false,
+  "MD060": false,
+  "MD029": false,
+  "MD036": false,
+  "MD028": false
+}

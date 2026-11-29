@@ -22,7 +22,7 @@ and every active remote branch the same day, per the owner's order.
 | 6 | Same phrase, different wallet | Fixed: importing the same phrase offers a new account instead of failing or replacing the wallet (Lane C — `vault.ts`, `wallet-context.tsx`). |
 | 7 | Bulk account creation | "Create wallet" button at the top where Account 1 is displayed, with a count (write 10 or 50); each new wallet is named Account 2, 3, 4… with distinct derived addresses (Lane C — `wallet-management.tsx`, `create-hub.tsx`). |
 | 8 | Multichain vs HD | Both working: multichain (one address per chain) and HD (fresh address + QR per payment) (Lane C — `core.ts`, `chains.ts`). |
-| 9 | Welcome | Rebuilt as an introduction explaining what Bawa is — a guide for humans and AI agents to create crypto/web/Android/HD wallets and smart contracts easily with a few prompts; other sections filled with proper writing; "create wallet" removed from the welcome section (Lane C — `welcome.tsx`). |
+| 9 | Welcome | Rebuilt as an introduction explaining what Bawa is — a guide for humans and AI agents to create crypto/web/Android/HD wallets and smart contracts with a few prompts; other sections filled with proper writing; "create wallet" removed from the welcome section (Lane C — `welcome.tsx`). |
 | 10 | "SOON" for the web wallet | Every instance found and fixed — the web wallet exists (Lane C). |
 | 11 | Bug hunt | Bugs found across the app and fixed, including the price-blanking fix (Lane A — `prices.ts`, `token-prices.ts`). |
 | 12 | Asset homepage | Balance, current value and current price display properly (Lane A — `asset-rows`, `token-prices.ts`). |
