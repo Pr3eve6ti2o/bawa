@@ -8,7 +8,7 @@
 // "Copy" — the phrase screens pass "Copy all 24 words"); `label`
 // stays the accessible name and is unchanged. `flat` passes the
 // flat Button shape through.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from './button';
 
 export function CopyButton({
@@ -27,11 +27,26 @@ export function CopyButton({
   className?: string;
 }) {
   const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const resetTimerRef = useRef<number | null>(null);
 
   // A new value is a new thing to copy: drop a stale "Copied".
   useEffect(() => {
     setStatus('idle');
   }, [value]);
+
+  // C-15: the confirmation resets after 2 s, as the backup shares
+  // panel's copy does — the button used to read "Copied" until the
+  // value changed. The timer is cleared on unmount / value change.
+  useEffect(() => {
+    if (status === 'idle') return;
+    resetTimerRef.current = window.setTimeout(() => setStatus('idle'), 2000);
+    return () => {
+      if (resetTimerRef.current !== null) {
+        window.clearTimeout(resetTimerRef.current);
+        resetTimerRef.current = null;
+      }
+    };
+  }, [status]);
 
   async function copy() {
     try {
@@ -46,7 +61,16 @@ export function CopyButton({
     <Button
       type="button"
       variant="secondary"
-      aria-label={label}
+      // C-15: the accessible name follows the visible label — the
+      // button used to keep aria-label "Copy … address" while its
+      // visible text read "Copied" (WCAG 2.5.3 Label in Name).
+      aria-label={
+        status === 'copied'
+          ? 'Copied'
+          : status === 'failed'
+            ? 'Copy failed'
+            : label
+      }
       flat={flat}
       onClick={() => void copy()}
       className={className}

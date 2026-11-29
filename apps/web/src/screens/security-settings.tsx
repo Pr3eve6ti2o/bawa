@@ -49,6 +49,13 @@ export function SecuritySettingsScreen() {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [changeError, setChangeError] = useState<string | null>(null);
+  // L-1: which field the change error is about — "New passwords do
+  // not match" is about the new/confirm fields, never the current
+  // password. null = the error is about no single field (e.g. the
+  // re-encryption itself failed).
+  const [changeErrorField, setChangeErrorField] = useState<
+    'current' | 'new' | 'confirm' | null
+  >(null);
   const [changeSuccess, setChangeSuccess] = useState<string | null>(null);
   const [isChanging, setIsChanging] = useState(false);
   const [removePassword, setRemovePassword] = useState("");
@@ -64,6 +71,7 @@ export function SecuritySettingsScreen() {
     setNewPassword("");
     setConfirmPassword("");
     setChangeError(null);
+    setChangeErrorField(null);
     setChangeSuccess(null);
     setIsChanging(false);
     setRemovePassword("");
@@ -98,15 +106,18 @@ export function SecuritySettingsScreen() {
     event.preventDefault();
     if (isChanging) return;
     setChangeError(null);
+    setChangeErrorField(null);
     setChangeSuccess(null);
     if (newPassword.length < MIN_PASSWORD_LENGTH) {
       setChangeError(
         `Vault password must be at least ${MIN_PASSWORD_LENGTH} characters.`,
       );
+      setChangeErrorField('new');
       return;
     }
     if (newPassword !== confirmPassword) {
       setChangeError("New passwords do not match.");
+      setChangeErrorField('confirm');
       return;
     }
     setIsChanging(true);
@@ -114,6 +125,7 @@ export function SecuritySettingsScreen() {
       if (vaultHasPassword) {
         if (!(await verifyVaultPassword(currentPassword))) {
           setChangeError("Incorrect password.");
+          setChangeErrorField('current');
           setCurrentPassword("");
           return;
         }
@@ -136,6 +148,7 @@ export function SecuritySettingsScreen() {
       await refreshVaultAccounts();
     } catch (cause) {
       setChangeError(cause instanceof Error ? cause.message : String(cause));
+      setChangeErrorField(null);
       setCurrentPassword("");
     } finally {
       setIsChanging(false);
@@ -256,9 +269,9 @@ export function SecuritySettingsScreen() {
                     value={currentPassword}
                     onChange={(event) => setCurrentPassword(event.target.value)}
                     disabled={isChanging}
-                    aria-invalid={changeError !== null}
+                    aria-invalid={changeErrorField === 'current'}
                     aria-describedby={
-                      changeError ? "change-password-error" : undefined
+                      changeErrorField === 'current' ? "change-password-error" : undefined
                     }
                   />
                 </div>
@@ -275,6 +288,11 @@ export function SecuritySettingsScreen() {
                   value={newPassword}
                   onChange={(event) => setNewPassword(event.target.value)}
                   disabled={isChanging}
+                  // L-1: a too-short new password marks this field.
+                  aria-invalid={changeErrorField === 'new'}
+                  aria-describedby={
+                    changeErrorField === 'new' ? "change-password-error" : undefined
+                  }
                 />
               </div>
 
@@ -289,6 +307,12 @@ export function SecuritySettingsScreen() {
                   value={confirmPassword}
                   onChange={(event) => setConfirmPassword(event.target.value)}
                   disabled={isChanging}
+                  // L-1: a mismatch marks the confirm field, not the
+                  // current password.
+                  aria-invalid={changeErrorField === 'confirm'}
+                  aria-describedby={
+                    changeErrorField === 'confirm' ? "change-password-error" : undefined
+                  }
                 />
               </div>
 

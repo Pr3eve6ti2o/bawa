@@ -175,8 +175,11 @@ export function RecentActivity() {
             ) : anyLoaded ? (
               <div className="rounded-flat-lg border border-ink bg-paper p-4">
                 <p className="text-base font-semibold text-panel-text">No activity yet</p>
+                {/* C-6: the subline used to repeat the heading ("No
+                    transactions yet."). It now says what will appear
+                    here instead. */}
                 <p className="mt-1 text-sm text-panel-text-soft">
-                  No transactions yet.
+                  Transactions you send or receive will appear here.
                 </p>
               </div>
             ) : null}

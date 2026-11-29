@@ -220,9 +220,14 @@ export function PriceChart({
           </p>
         </>
       )}
-      <p className="text-xs leading-4 text-panel-text-muted">
-        Prices from {state.status === 'ready' ? state.source : 'CoinGecko'}.
-      </p>
+      {/* C-12: the source line only renders when a price was actually
+          served — it used to assert "Prices from CoinGecko" on the
+          unavailable/error states too, where there is no price at all. */}
+      {state.status === 'ready' ? (
+        <p className="text-xs leading-4 text-panel-text-muted">
+          Prices from {state.source}.
+        </p>
+      ) : null}
     </section>
   );
 }

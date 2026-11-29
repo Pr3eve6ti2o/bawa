@@ -1,4 +1,6 @@
 import { Component, type ReactNode } from "react";
+import { Button } from "../ui/components/button";
+import { appBasePath } from "../wallet/payment-links";
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -38,13 +40,26 @@ export class ErrorBoundary extends Component<
       return this.props.children;
     }
 
+    // L-8: the fallback used to be raw unstyled markup with "Try
+    // again" as the only escape — a deterministically crashing screen
+    // looped (try, crash, try) with no way out. The app Button (44 px,
+    // on-brand) plus a Back to dashboard link, so a crashing screen
+    // always has an exit. The link is a plain anchor, not a router
+    // Link: the fallback must not depend on the router tree that just
+    // crashed. The base path keeps it inside the app on GitHub Pages.
+    const base = appBasePath();
     return (
-      <div role="alert">
+      <div role="alert" className="mx-auto w-full max-w-2xl space-y-4 px-4 py-8">
         <h2>{this.props.fallbackTitle ?? "Something went wrong"}</h2>
-        <p>{SAFE_ERROR_MESSAGE}</p>
-        <button type="button" onClick={this.resetError}>
-          Try again
-        </button>
+        <p className="text-base text-muted-foreground">{SAFE_ERROR_MESSAGE}</p>
+        <div className="flex flex-wrap gap-3">
+          <Button type="button" onClick={this.resetError}>
+            Try again
+          </Button>
+          <Button type="button" variant="secondary" asChild>
+            <a href={base === "" ? "/" : `${base}/`}>Back to dashboard</a>
+          </Button>
+        </div>
       </div>
     );
   }

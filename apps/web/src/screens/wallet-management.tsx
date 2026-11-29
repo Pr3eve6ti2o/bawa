@@ -1138,12 +1138,12 @@ export function WalletManagementScreen() {
                           with Lane 6's Watch-only badge on the group, so
                           the label is visible without scrolling to the
                           section heading. */}
-                      <span className="flex items-center gap-2">
+                      <div className="flex items-center gap-2">
                         <CardTitle>
                           {first.wallet.label || 'Unlabelled wallet'}
                         </CardTitle>
                         <Badge>Watch-only</Badge>
-                      </span>
+                      </div>
                     </CardHeader>
                     <CardContent className="space-y-3">
                       <span className="sr-only">

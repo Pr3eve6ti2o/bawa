@@ -40,9 +40,9 @@ describe('T47 security headers', () => {
       .map((directive) => directive.trim())
       .find((directive) => directive.startsWith('connect-src '));
     expect(connectSrc).toBe(EXPECTED_CONNECT_SRC);
-    // Exactly two hundred and twelve https: origins in the whole policy: the
+    // Exactly two hundred and thirteen https: origins in the whole policy: the
     // five img-src token-icon origins (Lane A, 2026-11-24 — see below) plus
-    // the two hundred and seven connect-src origins: mempool.space (BTC), ethereum-rpc.publicnode.com (ETH RPC)
+    // the two hundred and eight connect-src origins: mempool.space (BTC), ethereum-rpc.publicnode.com (ETH RPC)
     // + eth.blockscout.com (ETH history), api.trongrid.io (TRX),
     // toncenter.com (TON), api.coingecko.com (CoinGecko price feed) +
     // api.dexscreener.com (DexScreener fallback price feed, item D,
@@ -99,8 +99,8 @@ describe('T47 security headers', () => {
     // no runtime path uses the default — the pin is belt-and-braces
     // for the devnet mode).
     // Devnet is TEMPORARY: the removal checklist in docs/DECISIONS.md
-    // reverts this test and security-headers.ts to the one hundred and
-    // seventy-nine mainnet origins.
+    // reverts this test and security-headers.ts to the two hundred and
+    // two mainnet origins.
     // Plus the four Lane A trusted-list origins (token-verify,
     // 2026-11-24): tokens.1inch.io (1inch list), tokens.pancakeswap.finance
     // (PancakeSwap lists), tokens.uniswap.org (Uniswap Default list) and

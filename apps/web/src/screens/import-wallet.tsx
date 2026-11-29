@@ -639,7 +639,6 @@ export function ImportWalletScreen() {
                     autoCapitalize="none"
                     spellCheck={false}
                     placeholder="12 to 24 words, in order"
-                    required
                   />
                   {/* Lane 5: live word count (DESIGN-SYSTEM §6). The
                       old placeholder carried the whole instruction and
@@ -932,7 +931,7 @@ export function ImportWalletScreen() {
                 value={xpub}
                 onChange={(event) => handleWatchOnlyInput(event.target.value)}
                 autoComplete="off" autoCapitalize="none" spellCheck={false}
-                placeholder={inputConfigByChain[chain].placeholder} required disabled={isAdding}
+                placeholder={inputConfigByChain[chain].placeholder} disabled={isAdding}
                 aria-invalid={error !== null}
                 aria-describedby={error ? 'watch-only-notice import-error' : 'watch-only-notice'}
               />

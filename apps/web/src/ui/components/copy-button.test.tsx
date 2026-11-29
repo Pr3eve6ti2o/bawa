@@ -52,6 +52,8 @@ describe('CopyButton', () => {
       });
       expect(writeText).toHaveBeenCalledWith('0xTestAddress');
       expect(button?.textContent).toBe('Copied');
+      // C-15: the accessible name follows the visible label.
+      expect(button?.getAttribute('aria-label')).toBe('Copied');
     } finally {
       await mounted.cleanup();
     }
@@ -72,6 +74,7 @@ describe('CopyButton', () => {
         button?.click();
       });
       expect(button?.textContent).toBe('Copy failed');
+      expect(button?.getAttribute('aria-label')).toBe('Copy failed');
     } finally {
       await mounted.cleanup();
     }

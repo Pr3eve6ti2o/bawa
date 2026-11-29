@@ -291,7 +291,7 @@ describe('lock screen', () => {
     const mounted = await mountScreen();
     try {
       expect(mounted.div.textContent).not.toContain(
-        'Auto-lock affects signing only.',
+        'Auto-lock hides derived addresses and pauses signing.',
       );
     } finally {
       await mounted.cleanup();
