@@ -3,8 +3,8 @@
   "generator": "node apps/web/scripts/generate-android-registry.mjs",
   "registry": "chains",
   "version": 1,
-  "generatedAt": "2026-11-29T03:40:57.720Z",
-  "sourceCommit": "7637f5b09b977610e1a4c2ee7257e5bb9cb42be5",
+  "generatedAt": "2026-11-29T16:19:18.166Z",
+  "sourceCommit": "4bee1a5c2e3375aa9fd54ddd60ed53224ea568ca",
   "sourceDirty": false,
   "chainCount": 87,
   "chains": [
@@ -990,7 +990,8 @@
       "decimals": 18,
       "rpcEndpoints": [
         "https://rpc.fantom.network",
-        "https://rpc2.fantom.network"
+        "https://rpc2.fantom.network",
+        "https://fantom-mainnet.gateway.tatum.io"
       ],
       "explorerUrl": null,
       "explorerTxUrlPattern": null,
@@ -3963,7 +3964,7 @@
   "coverage": {
     "chains": 87,
     "testnets": 4,
-    "rpcEndpoints": 170,
+    "rpcEndpoints": 171,
     "chainsWithExplorer": 75,
     "chainsWithDerivationTemplate": 85,
     "chainsWithAddressFormat": 81,

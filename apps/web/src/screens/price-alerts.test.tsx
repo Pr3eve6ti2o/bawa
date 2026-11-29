@@ -1,0 +1,316 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createRoot } from 'react-dom/client';
+import { act } from 'react-dom/test-utils';
+import { MemoryRouter } from 'react-router';
+import { PriceAlertsScreen } from './price-alerts';
+import { useLivePrices } from './use-live-prices';
+import { useWallet } from '../state/wallet-context';
+import { readPriceAlerts } from '../wallet/price-alerts';
+import type { PriceEntry, PriceMap, PricesState } from '../wallet/prices';
+import type { TokenPriceMap } from '../wallet/token-prices';
+
+vi.mock('../state/wallet-context', () => ({
+  useWallet: vi.fn(),
+}));
+
+vi.mock('./use-live-prices', () => ({
+  useLivePrices: vi.fn(),
+  usePriceFeedAutoRefresh: vi.fn(),
+}));
+
+const testGlobal = globalThis as typeof globalThis & {
+  IS_REACT_ACT_ENVIRONMENT?: boolean;
+};
+
+/** The global object as a plain record, so tests can stub and restore
+    the Notification constructor without fighting lib.dom's required
+    typing for it. */
+function globalRecord(): Record<string, unknown> {
+  return globalThis as unknown as Record<string, unknown>;
+}
+
+// The screen reads the live clock (Date.now) for freshness, so the
+// fixture quotes are stamped at the real now — a fixed far-future or
+// far-past stamp would read expired and the screen would show
+// "Price unavailable".
+const NOW = Date.now();
+
+function freshEntry(price: string): PriceEntry {
+  return {
+    status: 'fresh',
+    quote: {
+      chain: 'eth',
+      assetId: 'ethereum',
+      providerAssetId: 'ethereum',
+      usdPrice: price,
+      providerUpdatedAtMs: NOW,
+      fetchedAtMs: NOW,
+      source: 'CoinGecko',
+    },
+  };
+}
+
+function mockPrices(price: string): void {
+  vi.mocked(useLivePrices).mockReturnValue({
+    pricesState: {
+      status: 'ready',
+      entries: { eth: freshEntry(price) } as PriceMap,
+      lastFetchedAtMs: NOW,
+    } satisfies PricesState,
+    pricesLoading: false,
+    refreshPrices: vi.fn(),
+    tokenPricesState: {
+      status: 'ready',
+      entries: {
+        'eth:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48': freshEntry('1.00'),
+      } as TokenPriceMap,
+      lastFetchedAtMs: NOW,
+    },
+    tokenPricesLoading: false,
+    refreshTokenPrices: vi.fn(),
+    tokenList: [],
+  } as unknown as ReturnType<typeof useLivePrices>);
+}
+
+function setInputValue(input: HTMLInputElement, value: string): void {
+  const setter = Object.getOwnPropertyDescriptor(
+    window.HTMLInputElement.prototype,
+    'value',
+  )?.set;
+  if (!setter) throw new Error('no input value setter');
+  setter.call(input, value);
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+function findButton(div: HTMLDivElement, text: string): HTMLButtonElement {
+  const button = [...div.querySelectorAll('button')].find(
+    (candidate) => candidate.textContent === text,
+  );
+  if (!button) throw new Error('button not found: ' + text);
+  return button as HTMLButtonElement;
+}
+
+async function mountScreen(initialEntry = '/alerts') {
+  const previousActEnvironment = testGlobal.IS_REACT_ACT_ENVIRONMENT;
+  const div = document.createElement('div');
+  document.body.appendChild(div);
+  const root = createRoot(div);
+  testGlobal.IS_REACT_ACT_ENVIRONMENT = true;
+  await act(async () => {
+    root.render(
+      <MemoryRouter initialEntries={[initialEntry]}>
+        <PriceAlertsScreen />
+      </MemoryRouter>,
+    );
+  });
+  return {
+    div,
+    cleanup: async () => {
+      try {
+        await act(async () => {
+          root.unmount();
+        });
+      } finally {
+        div.remove();
+        if (previousActEnvironment === undefined) {
+          delete testGlobal.IS_REACT_ACT_ENVIRONMENT;
+        } else {
+          testGlobal.IS_REACT_ACT_ENVIRONMENT = previousActEnvironment;
+        }
+      }
+    },
+  };
+}
+
+async function createEthAlert(
+  div: HTMLDivElement,
+  threshold: string,
+): Promise<void> {
+  const input = div.querySelector(
+    '#price-alert-threshold',
+  ) as HTMLInputElement;
+  await act(async () => {
+    setInputValue(input, threshold);
+  });
+  await act(async () => {
+    findButton(div, 'Watch this price').click();
+  });
+}
+
+describe('PriceAlertsScreen', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    vi.mocked(useWallet).mockReturnValue({
+      customTokens: [],
+    } as unknown as ReturnType<typeof useWallet>);
+    mockPrices('2500');
+  });
+
+  afterEach(() => {
+    window.localStorage.clear();
+    vi.clearAllMocks();
+  });
+
+  it('states the foreground-only limit and shows the empty state', async () => {
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).toContain('Alerts work while Bawa is open');
+      expect(mounted.div.textContent).toContain('No price alerts yet.');
+      expect(mounted.div.textContent).toContain('Now $2,500.00');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('creates a native alert and stores it', async () => {
+    const mounted = await mountScreen();
+    try {
+      await createEthAlert(mounted.div, '3000');
+      expect(mounted.div.textContent).toContain('ETH (Ethereum)');
+      expect(mounted.div.textContent).toContain('Above $3,000.00');
+      expect(mounted.div.textContent).toContain('never fired');
+      const stored = readPriceAlerts();
+      expect(stored).toHaveLength(1);
+      expect(stored[0]?.target).toEqual({ kind: 'native', chain: 'eth' });
+      expect(stored[0]?.thresholdUsd).toBe(3000);
+      expect(stored[0]?.enabled).toBe(true);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('creates a token alert from the asset buttons', async () => {
+    const mounted = await mountScreen();
+    try {
+      await act(async () => {
+        findButton(mounted.div, 'USDC').click();
+      });
+      await createEthAlert(mounted.div, '0.99');
+      expect(mounted.div.textContent).toContain('USDC on Ethereum');
+      const stored = readPriceAlerts();
+      expect(stored).toHaveLength(1);
+      expect(stored[0]?.target).toEqual({
+        kind: 'token',
+        chain: 'eth',
+        contract: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+        symbol: 'USDC',
+        name: 'USD Coin',
+      });
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('rejects an empty threshold and a duplicate alert', async () => {
+    const mounted = await mountScreen();
+    try {
+      await act(async () => {
+        findButton(mounted.div, 'Watch this price').click();
+      });
+      expect(mounted.div.textContent).toContain('Enter a price above $0');
+      await createEthAlert(mounted.div, '3000');
+      await createEthAlert(mounted.div, '3000');
+      expect(mounted.div.textContent).toContain('already watch');
+      expect(readPriceAlerts()).toHaveLength(1);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('edits, pauses, resumes and deletes an alert', async () => {
+    const mounted = await mountScreen();
+    try {
+      await createEthAlert(mounted.div, '3000');
+      await act(async () => {
+        findButton(mounted.div, 'Edit').click();
+      });
+      const input = mounted.div.querySelector(
+        '#price-alert-threshold',
+      ) as HTMLInputElement;
+      expect(input.value).toBe('3000');
+      await act(async () => {
+        setInputValue(input, '3500');
+      });
+      await act(async () => {
+        findButton(mounted.div, 'Save changes').click();
+      });
+      expect(mounted.div.textContent).toContain('Above $3,500.00');
+      expect(readPriceAlerts()[0]?.thresholdUsd).toBe(3500);
+
+      await act(async () => {
+        findButton(mounted.div, 'Pause').click();
+      });
+      expect(readPriceAlerts()[0]?.enabled).toBe(false);
+      expect(mounted.div.textContent).toContain('Paused');
+      await act(async () => {
+        findButton(mounted.div, 'Resume').click();
+      });
+      expect(readPriceAlerts()[0]?.enabled).toBe(true);
+
+      await act(async () => {
+        findButton(mounted.div, 'Remove').click();
+      });
+      expect(readPriceAlerts()).toHaveLength(1);
+      await act(async () => {
+        findButton(mounted.div, 'Tap again to remove').click();
+      });
+      expect(readPriceAlerts()).toHaveLength(0);
+      expect(mounted.div.textContent).toContain('No price alerts yet.');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('prefills the asset from the ?asset= deep link', async () => {
+    const mounted = await mountScreen(
+      '/alerts?asset=token:eth:0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+    );
+    try {
+      const usdc = findButton(mounted.div, 'USDC');
+      expect(usdc.getAttribute('aria-pressed')).toBe('true');
+      await createEthAlert(mounted.div, '1.01');
+      expect(readPriceAlerts()[0]?.target).toEqual({
+        kind: 'token',
+        chain: 'eth',
+        contract: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+        symbol: 'USDC',
+        name: 'USD Coin',
+      });
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('offers browser notifications when permission is still default', async () => {
+    const requestPermission = vi.fn(
+      async (): Promise<NotificationPermission> => 'granted',
+    );
+    const NotificationStub = class {
+      static permission: NotificationPermission = 'default';
+      static requestPermission = requestPermission;
+    };
+    const previous = globalRecord().Notification;
+    globalRecord().Notification = NotificationStub;
+    try {
+      const mounted = await mountScreen();
+      try {
+        await act(async () => {
+          findButton(mounted.div, 'Enable browser notifications').click();
+        });
+        expect(requestPermission).toHaveBeenCalledTimes(1);
+        expect(mounted.div.textContent).toContain(
+          'Browser notifications on',
+        );
+      } finally {
+        await mounted.cleanup();
+      }
+    } finally {
+      if (previous === undefined) {
+        delete globalRecord().Notification;
+      } else {
+        globalRecord().Notification = previous;
+      }
+    }
+  });
+});

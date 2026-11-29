@@ -37,6 +37,8 @@ import { Card, CardContent } from '../ui/components/card';
 import { CopyButton } from '../ui/components/copy-button';
 import { Skeleton } from '../ui/components/skeleton';
 import { usePriceFeedAutoRefresh } from './use-live-prices';
+import { usePriceAlertCheck } from './use-price-alerts';
+import { priceAlertTargetParam } from '../wallet/price-alerts';
 import { ChainLogo, TokenLogo } from './token-logo';
 import { recordLastUsedChain } from './chain-search-select';
 import type { BalanceState } from '../state/wallet-context';
@@ -425,6 +427,12 @@ export function AssetDetailScreen() {
     refreshTokenPrices();
   }, [tokenRecord, tokenPricesState.status, refreshTokenPrices]);
 
+  // Price alerts (repo-survey follow-through, Lane 3): the checker
+  // runs here too, on this screen's own two feeds — it adds no
+  // network call, it evaluates the stored alerts against the prices
+  // above and notifies when one crosses.
+  usePriceAlertCheck(pricesState, tokenPricesState);
+
   // Mount / chain refresh (Lane G, Phase 3): a direct load or a move to
   // another chain re-fetches for that chain. Gated on hydration so the
   // first call has the rehydrated addresses — without an address a fetch
@@ -684,6 +692,21 @@ export function AssetDetailScreen() {
   const sendHref = `/send?chain=${chainId}${tokenQuery}`;
   const receiveHref = `/receive?chain=${chainId}${tokenQuery}`;
   const swapHref = `/swap?from=${chainId}${tokenQuery}`;
+  // Price alerts (repo-survey follow-through, Lane 3): the detail is
+  // the held-asset entry point — the link prefills the alerts screen
+  // for this asset (native or token). Needs no wallet: alerts watch
+  // public prices.
+  const alertHref = `/alerts?asset=${priceAlertTargetParam(
+    tokenRecord === undefined
+      ? { kind: 'native', chain: chainId }
+      : {
+          kind: 'token',
+          chain: chainId,
+          contract: tokenRecord.contract,
+          symbol: tokenRecord.symbol,
+          name: tokenRecord.name,
+        },
+  )}`;
   const swapCovered = COMPARE_CHAINS.includes(chainId);
   // F5 (polish, D5): nothing to send — the viewed balance is exactly
   // zero. A dust balance is not disabled here: only the Send screen
@@ -1014,6 +1037,9 @@ export function AssetDetailScreen() {
             Refresh
           </Button>
         )}
+        <Button asChild variant="secondary" size="sm">
+          <Link to={alertHref}>Set alert</Link>
+        </Button>
       </div>
 
       {/* Lane 4 (UX-major, data): the 7-day price chart, lazy-loaded

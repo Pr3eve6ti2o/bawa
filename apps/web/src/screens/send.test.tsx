@@ -1975,3 +1975,77 @@ describe('send screen', () => {
     }
   });
 });
+
+describe('send screen lookalike warning (survey Lane 2, Kenning)', () => {
+  // A poisoned lookalike of the test wallet's own address FROM: the
+  // same first 6 and last 4 characters, a different middle — the
+  // classic poisoning pair (Kenning corpus case 1, 6 + 6, is the same
+  // shape; here the suffix is 4, still above the 3 + 3 / 7 floor).
+  const POISONED = '0x27ef5c' + 'a'.repeat(30) + '5979';
+
+  async function enterRecipient(div: HTMLDivElement, value: string): Promise<void> {
+    await pickChain(div, 'Ethereum');
+    await clickContaining(div, 'Ethereum · ETH');
+    const recipient = div.querySelector('#send-recipient') as HTMLInputElement;
+    await act(async () => {
+      setInputValue(recipient, value);
+    });
+  }
+
+  it('flags a lookalike of your own address and blocks Review until it is dealt with', async () => {
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      await enterRecipient(mounted.div, POISONED);
+      await waitForText(mounted.div, 'This is not your My wallet');
+      expect(mounted.div.textContent).toContain('Matches 6 + 4 characters');
+      // The full addresses are shown with the differing characters
+      // marked, so the check is on the whole address.
+      expect(mounted.div.textContent).toContain('You entered:');
+      // Review does not advance while the warning is unacknowledged.
+      const amount = await waitForInput(mounted.div, '#send-amount');
+      await act(async () => {
+        setInputValue(amount, '0.5');
+      });
+      await click(mounted.div, 'Review');
+      expect(mounted.div.textContent).not.toContain('Review your send');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('Use My wallet instead restores the known address and clears the warning', async () => {
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      await enterRecipient(mounted.div, POISONED);
+      await waitForText(mounted.div, 'This is not your My wallet');
+      await click(mounted.div, 'Use My wallet instead');
+      const recipient = mounted.div.querySelector('#send-recipient') as HTMLInputElement;
+      expect(recipient.value).toBe(FROM);
+      expect(mounted.div.textContent).not.toContain('This is not your My wallet');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('acknowledging the lookalike lets Review through and the warning shows again on Review', async () => {
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      await enterRecipient(mounted.div, POISONED);
+      await waitForText(mounted.div, 'This is not your My wallet');
+      await click(mounted.div, 'I checked — continue anyway');
+      const amount = await waitForInput(mounted.div, '#send-amount');
+      await act(async () => {
+        setInputValue(amount, '0.5');
+      });
+      await click(mounted.div, 'Review');
+      await waitForText(mounted.div, 'Review your send');
+      expect(mounted.div.textContent).toContain('Check the recipient — lookalike address');
+      expect(mounted.div.textContent).toContain('This is not your My wallet');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+});

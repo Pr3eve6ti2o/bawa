@@ -58,6 +58,7 @@ import com.bawa.wallet.ui.scanner.QrCodeScanner
 fun SendScreen(vm: WalletViewModel) {
     val selectedChain by vm.selectedChain.collectAsState()
     val sendRecipient by vm.sendRecipient.collectAsState()
+    val scannedPayment by vm.scannedPayment.collectAsState()
     val scanTarget by vm.scanTarget.collectAsState()
     val scanError by vm.scanError.collectAsState()
 
@@ -162,7 +163,18 @@ fun SendScreen(vm: WalletViewModel) {
                             sendRecipient
                         }
                     )
-                    Text("Amount: not entered.")
+                    // A scanned payment URI prefills the request
+                    // here (survey follow-through Lane 4): the amount
+                    // stays a prefill only — sending is not
+                    // implemented, so nothing here can be acted on.
+                    if (scannedPayment != null) {
+                        Text(
+                            vm.scannedPaymentSummary()
+                                ?: "Requested: see scanned payment link."
+                        )
+                    } else {
+                        Text("Amount: not entered.")
+                    }
                     Text("Fee: not available — fee estimation is not implemented.")
                 }
             }

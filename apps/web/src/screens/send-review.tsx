@@ -58,6 +58,14 @@ export type SendReviewProps = {
    */
   tokenWarning?: string;
   /**
+   * Lookalike warning from the details step (survey Lane 2, Kenning):
+   * the recipient resembles a known address. Shown again here as its
+   * own alert, because Review is the last gate before signing — the
+   * user acknowledged it once on the details step to get here, and
+   * the reminder makes the acknowledgement a deliberate one.
+   */
+  lookalikeWarning?: string;
+  /**
    * EVM contract call this send makes, when it makes one (ERC-20
    * token sends). Shown as a human-readable clear-signing section
    * when the vendored ERC-7730 snapshot matches the call, and as the
@@ -145,6 +153,7 @@ export function SendReview({
   fiatAmount,
   tokenContract,
   tokenWarning,
+  lookalikeWarning,
   contractCall,
   disabledReason,
   stage,
@@ -331,6 +340,16 @@ export function SendReview({
         >
           <p className="font-semibold">Check the token</p>
           <p className="break-words text-base">{tokenWarning}</p>
+        </div>
+      )}
+
+      {lookalikeWarning !== undefined && (
+        <div
+          role="alert"
+          className="space-y-2 rounded-flat-lg border border-error bg-paper p-3"
+        >
+          <p className="font-semibold text-error">Check the recipient — lookalike address</p>
+          <p className="break-words text-base text-ink">{lookalikeWarning}</p>
         </div>
       )}
 
