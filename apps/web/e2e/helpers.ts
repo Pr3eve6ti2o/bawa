@@ -59,8 +59,13 @@ export async function gotoInApp(page: Page, label: string): Promise<void> {
  * ready" step. The recovery phrase is read from the page only to answer
  * the confirm step: the words are never printed, logged, or asserted on.
  * The vault password is the disposable TEST_PASSWORD.
+ *
+ * Returns the 24 words, so a spec that needs the wallet's own addresses
+ * (e.g. to build a lookalike of one) can derive them with viem's
+ * mnemonicToAccount instead of driving the Receive screen. Callers that
+ * do not need them ignore the return value.
  */
-export async function createTestWallet(page: Page, password: string = TEST_PASSWORD): Promise<void> {
+export async function createTestWallet(page: Page, password: string = TEST_PASSWORD): Promise<string[]> {
   await page.goto('/create-wallet');
   await page.getByLabel('Vault password', { exact: true }).fill(password);
   await page.getByLabel('Repeat vault password').fill(password);
@@ -102,4 +107,34 @@ export async function createTestWallet(page: Page, password: string = TEST_PASSW
   // "…and your wallet is ready" inside its summary paragraph, which
   // a substring getByText also matches (strict-mode violation).
   await page.getByText('Your wallet is ready', { exact: true }).waitFor();
+  return words;
+}
+
+/**
+ * Unlocks the vault with the disposable test password, when the Send
+ * screen says it is locked. Base 6d60fb53 (owner order 2026-11-28):
+ * with auto-lock OFF the vault still locks on reload, and gotoInApp
+ * reboots the app with a full page load — so a spec that navigates
+ * after creating a wallet lands on the locked Send screen. The unlock
+ * navigates in-app to "/" (no reload), so the vault stays unlocked
+ * for in-app navigation afterwards. No-op when already unlocked.
+ */
+export async function unlockTestWallet(page: Page, password: string = TEST_PASSWORD): Promise<void> {
+  // The locked state renders a beat after navigation (the vault state
+  // loads async) — wait for the screen to settle into locked or
+  // unlocked before deciding, or the count below reads 0 too early
+  // and the helper no-ops on a locked vault.
+  await page.waitForFunction(
+    () =>
+      document.querySelector('#send-recipient') !== null ||
+      document.body.innerText.includes('Your wallet is locked'),
+    undefined,
+    { timeout: 30_000 },
+  );
+  const locked = page.getByText('Your wallet is locked. Unlock it to send.');
+  if ((await locked.count()) === 0) return;
+  await page.getByRole('link', { name: 'Unlock your wallet' }).click();
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Unlock', exact: true }).click();
+  await expect(page.getByText('Unlock your wallet')).toHaveCount(0);
 }
