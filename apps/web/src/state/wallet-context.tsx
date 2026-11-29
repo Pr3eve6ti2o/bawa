@@ -1250,6 +1250,25 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         } else {
           results[chain] = { status: 'error', reason: result.reason, txs: [] };
         }
+        // H1 (S1 H8): merge this chain as it lands, instead of
+        // waiting for the slowest chain. refreshBalances deliberately
+        // batches (one update for ~44 chains, each re-rendering every
+        // consumer) — history is the opposite shape: a handful of
+        // fetchable chains behind the same 4-wide limiter, each with
+        // up to 3 retried attempts, so the old single merge made the
+        // Recent activity preview sit on "Checked 14 of 18 chains…"
+        // until the last chain resolved. The per-chain write is
+        // guarded by the same request counter as the final merge
+        // below, which stays as the safety net (and the rejection
+        // contract is unchanged: a throwing chain still rejects
+        // after the other chains' results have landed).
+        const landed = results[chain];
+        if (landed !== undefined) {
+          update((previousState) => ({
+            ...previousState,
+            history: { ...previousState.history, [chain]: landed },
+          }));
+        }
       })();
     });
     if (Object.keys(startMerge).length > 0) {

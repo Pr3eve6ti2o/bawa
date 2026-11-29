@@ -351,6 +351,68 @@ describe('wallet context — boot rehydration (Lane G)', () => {
   });
 });
 
+describe('wallet context — progressive history merge (H1 H8)', () => {
+  it('lands a fast chain while a slow chain is still loading', async () => {
+    // S1 H8: the preview used to wait for the slowest chain, because
+    // refreshHistory merged every chain in one update after
+    // Promise.allSettled. Each chain now merges the moment its own
+    // fetch lands, so the rows appear while the slow chain is still
+    // being checked.
+    const tx: AdapterTx = {
+      hash: '0xabc',
+      chain: 'eth',
+      networkId: 'eip155:1',
+      direction: 'in',
+      amountBaseUnits: '1000',
+      counterparty: null,
+      timestamp: 1700000000000,
+      status: 'confirmed',
+      explorerUrl: null,
+    };
+    let releaseBtc: () => void = () => {};
+    const btcGate = new Promise<void>((resolve) => {
+      releaseBtc = resolve;
+    });
+    const btcAdapter = stubAdapter('btc', okBalance('0'), okTxs([]));
+    btcAdapter.getHistory = async () => {
+      await btcGate;
+      return okTxs([]);
+    };
+    registerAdapter(stubAdapter('eth', okBalance('0'), okTxs([tx])));
+    registerAdapter(btcAdapter);
+    registerAdapter(stubAdapter('trx', okBalance('0'), okTxs([])));
+    registerAdapter(stubAdapter('ton', okBalance('0'), okTxs([])));
+    const mounted = await mountProvider();
+    try {
+      await act(async () => {
+        await createVault(VECTOR_MNEMONIC, TEST_PASSWORD, TEST_PROFILES);
+        await latest?.refreshVaultAccounts();
+      });
+      // The fast chain lands while BTC is still gated: the preview
+      // can show the ETH row already, instead of waiting for BTC.
+      expect(
+        await waitFor(() => latest?.history.eth.status === 'loaded'),
+      ).toBe(true);
+      expect(latest?.history.eth.txs).toHaveLength(1);
+      expect(latest?.history.btc.status).toBe('loading');
+      await act(async () => {
+        releaseBtc();
+      });
+      // BTC holds no transactions, so it settles 'empty' — the point
+      // is that it settles at all once released, after ETH already
+      // landed.
+      expect(
+        await waitFor(() => latest?.history.btc.status === 'empty'),
+      ).toBe(true);
+    } finally {
+      // Never strand the gated fetch: a timeout above would leave
+      // BTC's history task pending into the next test.
+      releaseBtc();
+      await mounted.cleanup();
+    }
+  }, 20000);
+});
+
 describe('wallet context — last-good retention and retries (Lane G)', () => {
   it('keeps the last good balance/history labelled stale after a failure', async () => {
     const tx: AdapterTx = {

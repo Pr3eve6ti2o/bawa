@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { decimalToBaseUnits, formatNativeAmount, formatNativeWithSymbol } from './chain-amount-format';
+import {
+  decimalToBaseUnits,
+  formatListAmountWithSymbol,
+  formatNativeAmount,
+  formatNativeWithSymbol,
+} from './chain-amount-format';
 
 describe('formatNativeAmount', () => {
   it('formats zero', () => {
@@ -40,6 +45,38 @@ describe('formatNativeAmount', () => {
 
   it('appends the symbol', () => {
     expect(formatNativeWithSymbol('150000000', 8, 'BTC')).toBe('1.5 BTC');
+  });
+});
+
+describe('formatListAmountWithSymbol', () => {
+  it('caps the fraction at 6 decimals, truncating never rounding up', () => {
+    // The live 18-decimal rows that wrapped at 390 px (S1 L1).
+    expect(
+      formatListAmountWithSymbol('4774551794456062094343', 18, 'ETH'),
+    ).toBe('4,774.551794 ETH');
+    expect(
+      formatListAmountWithSymbol('2854912749994', 18, 'ETH'),
+    ).toBe('0.000002 ETH');
+    expect(
+      formatListAmountWithSymbol('1500000000000000000', 18, 'ETH'),
+    ).toBe('1.5 ETH');
+  });
+
+  it('keeps short amounts exact', () => {
+    expect(formatListAmountWithSymbol('0', 18, 'ETH')).toBe('0 ETH');
+    expect(formatListAmountWithSymbol('1136601177', 6, 'USDC')).toBe(
+      '1,136.601177 USDC',
+    );
+    expect(formatListAmountWithSymbol('500000', 6, 'MNT')).toBe('0.5 MNT');
+  });
+
+  it('never renders a funded dust balance as zero', () => {
+    expect(formatListAmountWithSymbol('122900000', 18, 'ETH')).toBe(
+      '0.00000000012 ETH',
+    );
+    expect(formatListAmountWithSymbol('2900400000', 18, 'BNB')).toBe(
+      '0.0000000029 BNB',
+    );
   });
 });
 

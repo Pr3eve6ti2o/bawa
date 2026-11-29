@@ -33,7 +33,18 @@ export function RecentActivity() {
 
   return (
     <section aria-label="Activity" className="space-y-3">
-      <h2 className="font-semibold text-panel-text">Recent activity</h2>
+      {/* H1 (S1 H7): the one Activity destination lives here now —
+          the Assets header's ghost "Activity" control is gone, so a
+          navigation link no longer masquerades as a filter. */}
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-semibold text-panel-text">Recent activity</h2>
+        <Link
+          to="/transactions"
+          className="text-sm font-semibold text-ink underline underline-offset-4"
+        >
+          See all
+        </Link>
+      </div>
 
       {(() => {
         const chains = availableFor('history');
@@ -118,25 +129,36 @@ export function RecentActivity() {
         return (
           <>
             {rows.length > 0 ? (
-              <ul className="divide-y divide-panel-border overflow-hidden rounded-flat-lg border border-ink bg-paper">
-                {/*
-                  Lane 2: the rows are the shared TxRow (direction tile,
-                  counterparty, amount, date + status) — the old inline
-                  row showed direction · symbol / amount / date with no
-                  counterparty and no status word. The row's outer shape
-                  is the list's own (padding, no border): the card +
-                  dividers provide the container.
-                */}
-                {rows.map(({ chain, tx }) => (
-                  <TxRow
-                    key={`${chain}:${tx.hash}`}
-                    tx={tx}
-                    chain={chain}
-                    showChainSymbol
-                    className="px-4 py-3"
-                  />
-                ))}
-              </ul>
+              <>
+                <ul className="divide-y divide-panel-border overflow-hidden rounded-flat-lg border border-ink bg-paper">
+                  {/*
+                    Lane 2: the rows are the shared TxRow (direction tile,
+                    counterparty, amount, date + status) — the old inline
+                    row showed direction · symbol / amount / date with no
+                    counterparty and no status word. The row's outer shape
+                    is the list's own (padding, no border): the card +
+                    dividers provide the container.
+                  */}
+                  {rows.map(({ chain, tx }) => (
+                    <TxRow
+                      key={`${chain}:${tx.hash}`}
+                      tx={tx}
+                      chain={chain}
+                      showChainSymbol
+                      className="px-4 py-3"
+                    />
+                  ))}
+                </ul>
+                {/* H1 (S1 H8): rows land per chain now (refreshHistory
+                    merges each chain as it settles), so a list that is
+                    still growing says so — the counted line used to
+                    appear only while zero rows existed. */}
+                {loading ? (
+                  <p className="text-sm text-panel-text-muted">
+                    {`Checked ${settledCount} of ${chains.length} chains…`}
+                  </p>
+                ) : null}
+              </>
             ) : loading ? (
               // P0-6: the loading state was a plain bordered box with
               // no words (a Skeleton overflowed here first-hand, so a

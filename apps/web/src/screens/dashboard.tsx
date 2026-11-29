@@ -1274,7 +1274,7 @@ export function DashboardScreen() {
                         ) : null}
                       </span>
                       <span className="shrink-0 tabular-nums text-sm text-panel-text-muted">
-                        {option.totalText}
+                        {hideBalance ? '••••••' : option.totalText}
                       </span>
                     </button>
                   );
@@ -1336,10 +1336,15 @@ export function DashboardScreen() {
             watched part shown separately (MetaMask Portfolio's
             pattern) — "Your wallets $X · Watched $Y" — so the two are
             never confused. Only on "All wallets" with both sides, and
-            only once settled: mid-load both sides read Unavailable. */}
+            only once settled: mid-load both sides read Unavailable.
+            H1 (S1 H3): while hidden both parts read •••••• — the old
+            line printed the exact amounts one line under a masked
+            figure, so the toggle hid nothing. */}
         {hasSettledHero && heroWallet === 'all' && vaultPart !== null && watchPart !== null && !devnetEnabled && (
           <p className="text-sm leading-5 font-medium text-ink">
-            {`Your wallets ${partText(vaultPart)} · Watched ${partText(watchPart)}`}
+            {hideBalance
+              ? 'Your wallets •••••• · Watched ••••••'
+              : `Your wallets ${partText(vaultPart)} · Watched ${partText(watchPart)}`}
           </p>
         )}
         {heroAddress !== undefined && (
@@ -1572,12 +1577,10 @@ export function DashboardScreen() {
                 >
                   Hide zero balances
                 </Button>
-                {/* P1 item 6 (F5): the one Activity destination — the
-                    old Activity tab became this link to /transactions.
-                    Ghost is the Lane T navigation-only variant. */}
-                <Button variant="ghost" size="sm" asChild>
-                  <Link to="/transactions">Activity</Link>
-                </Button>
+                {/* H1 (S1 H7): the Activity destination is the Recent
+                    activity section's own "See all" link now, not a
+                    third control in this filter row — a navigation
+                    link must not masquerade as a filter. */}
               </div>
             </div>
             {/* P1 (Lane S4, P0-C follow-up): the list-level retry —
@@ -1592,7 +1595,7 @@ export function DashboardScreen() {
                   Devnet: 4 test networks only. No total — test tokens have no value. Prices below are live market prices.
                 </p>
               )}
-              <AssetRows hideZero={hideZero} onShowAll={() => setHideZero(false)} prices={pricesState.entries} pricesNowMs={Date.now()} pricesLoading={pricesLoading} tokenPrices={tokenPricesState.entries} tokenPricesNowMs={Date.now()} tokenPricesLoading={tokenPricesLoading} walletFilter={viewingVaultOnly ? 'vault' : selectedWatchAddress !== undefined ? { kind: 'watch', address: selectedWatchAddress } : 'all'} />
+              <AssetRows hideZero={hideZero} hideBalance={hideBalance} onShowAll={() => setHideZero(false)} prices={pricesState.entries} pricesNowMs={Date.now()} pricesLoading={pricesLoading} tokenPrices={tokenPricesState.entries} tokenPricesNowMs={Date.now()} tokenPricesLoading={tokenPricesLoading} walletFilter={viewingVaultOnly ? 'vault' : selectedWatchAddress !== undefined ? { kind: 'watch', address: selectedWatchAddress } : 'all'} />
             </Card>
             {/* P1 item 6 (F1): the breakdown is a disclosure under the
                 list now, not a second copy of the holdings on the page
@@ -1685,7 +1688,13 @@ export function DashboardScreen() {
             </p>
             <AddTokenDialog open={addTokenOpen} onOpenChange={setAddTokenOpen} />
           </section>
-            <div className="hidden lg:block">
+            {/* H1 (S1 H7): the activity preview renders at every
+                width now. It used to be `hidden lg:block` — the
+                phone, the owner's device, got no preview at all
+                while desktop did. On mobile it stacks below the
+                Assets section; on desktop it keeps its right-column
+                place beside the list. One instance, one feed. */}
+            <div className="mt-6 lg:mt-0">
               <RecentActivity />
             </div>
           </div>

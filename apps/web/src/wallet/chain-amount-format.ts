@@ -123,6 +123,40 @@ export function formatNativeWithSymbol(
 }
 
 /**
+ * H1 (S1 L1): the amount as a LIST row shows it — the fraction caps
+ * at 6 decimals. The full-precision amount (18 decimals on EVM
+ * chains) wrapped mid-number in the row and crowded the price
+ * column at 390 px ("4,774.551794456062094343 ETH", "0.000002859291005984
+ * ETH"); the detail screen keeps the exact amount
+ * (formatNativeWithSymbol), so nothing is lost — the list just
+ * stops pretending to be the ledger. Truncation, never rounding up:
+ * a row never shows more than the wallet holds. Dust that would
+ * truncate to 0.000000 keeps its first two significant digits
+ * instead ("0.00000000012 ETH"), so a funded dust row never reads
+ * as zero.
+ */
+export function formatListAmountWithSymbol(
+  valueBaseUnits: string,
+  decimals: number,
+  symbol: string,
+): string {
+  const full = formatNativeAmount(valueBaseUnits, decimals);
+  const dot = full.indexOf('.');
+  if (dot === -1) return `${full} ${symbol}`;
+  const integerPart = full.slice(0, dot);
+  const fraction = full.slice(dot + 1);
+  if (fraction.length <= 6) return `${full} ${symbol}`;
+  const kept = fraction.slice(0, 6).replace(/0+$/, '');
+  if (kept !== '') return `${integerPart}.${kept} ${symbol}`;
+  const firstSignificant = fraction.search(/[1-9]/);
+  if (firstSignificant === -1) return `${integerPart} ${symbol}`;
+  const significant = fraction
+    .slice(firstSignificant, firstSignificant + 2)
+    .replace(/0+$/, '');
+  return `${integerPart}.${fraction.slice(0, firstSignificant)}${significant} ${symbol}`;
+}
+
+/**
  * Convert a human decimal amount (e.g. "1.5") into smallest units
  * ("1500000000000000000" at 18 decimals). Returns null for an invalid
  * amount or one with more fraction digits than the chain supports.

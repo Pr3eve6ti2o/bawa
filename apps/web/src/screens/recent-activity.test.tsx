@@ -138,6 +138,80 @@ describe('recent activity', () => {
     }
   });
 
+  it('links the section header to /transactions', async () => {
+    // H1 (S1 H7): the single Activity destination is the "See all"
+    // link in the Recent activity header — the preview now renders
+    // at every width, so the link must live here, not only in a
+    // desktop column.
+    setWallet(
+      historyFor({
+        eth: {
+          status: 'loaded',
+          txs: [
+            {
+              hash: '0xabc',
+              chain: 'eth',
+              networkId: 'eip155:1',
+              direction: 'out',
+              amountBaseUnits: '250000000000000000',
+              counterparty: '0xRecipient',
+              timestamp: 1700000000000,
+              status: 'confirmed',
+              explorerUrl: 'https://eth.blockscout.com/tx/0xabc',
+            },
+          ],
+        },
+      }),
+    );
+    const mounted = await mountComponent();
+    try {
+      const link = mounted.div.querySelector(
+        'section[aria-label="Activity"] a[href="/transactions"]',
+      ) as HTMLAnchorElement | null;
+      expect(link).not.toBeNull();
+      expect(link?.textContent).toBe('See all');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('names the chains still loading under the rows (H1 H8)', async () => {
+    // H1 (S1 H8): history lands per chain, so the preview shows its
+    // rows as soon as the first chain answers — and says plainly
+    // which chains are still being checked, instead of leaving the
+    // preview blank until the slowest chain settles.
+    setWallet(
+      historyFor({
+        eth: {
+          status: 'loaded',
+          txs: [
+            {
+              hash: '0xabc',
+              chain: 'eth',
+              networkId: 'eip155:1',
+              direction: 'out',
+              amountBaseUnits: '250000000000000000',
+              counterparty: '0xRecipient',
+              timestamp: 1700000000000,
+              status: 'confirmed',
+              explorerUrl: 'https://eth.blockscout.com/tx/0xabc',
+            },
+          ],
+        },
+        btc: { status: 'loading', txs: [] },
+        trx: { status: 'loading', txs: [] },
+        ton: { status: 'loading', txs: [] },
+      }),
+    );
+    const mounted = await mountComponent();
+    try {
+      expect(mounted.div.textContent).toContain('0.25 ETH');
+      expect(mounted.div.textContent).toContain('Checked 1 of 4 chains…');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('while locked, unavailable history offers Unlock instead of Retry', async () => {
     setWallet(
       historyFor({

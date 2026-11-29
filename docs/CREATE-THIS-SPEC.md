@@ -828,7 +828,7 @@ Implementation: `apps/web/src/screens/qr-card.tsx`,
   2026-11-28, `e6a2727`).** A watch-only wallet is no longer invisible
   outside /wallets: the dashboard reads the watched addresses — the
   hero copies a watched address when no vault address exists,
-  labelled Watch-only (`screens/dashboard.tsx:855`,
+  labelled Watch-only (`screens/dashboard.tsx:1031`,
   `heroAddressIsWatchOnly`), the fresh-zero "Nothing here yet" note
   stays off while watched balances sit below it, and the /assets
   list shows a "Watch-only — showing balances for addresses you
@@ -972,7 +972,7 @@ Implementation: `apps/web/src/screens/qr-card.tsx`,
   stays visible meanwhile, so a failed balance never silently counts
   as $0 (`use-live-balances.ts:20-58`). "Balances updated HH:MM"
   sits beside "Prices updated HH:MM" (`dashboard.tsx:994-1003`;
-  stamp set in `state/wallet-context.tsx:1169`, `:1450`). A failed
+  stamp set in `state/wallet-context.tsx:1169`, `:1469`). A failed
   or unpriced holding is named in the hero's Missing note
   ("Missing: Dogecoin balance.", `dashboard.tsx:1010`) — never just
   "(Partial)"; a balance that can never be fetched (no address / no
@@ -1034,8 +1034,37 @@ Implementation: `apps/web/src/screens/qr-card.tsx`,
   failures (no global IPv6 route; DNS returns AAAA records first).
   **Not changed by this programme:**
   the hero count-up still animates from $0 at first paint; amounts
-  still render at full precision; "Hide zero balances" is still a
-  manual toggle, off by default.
+  still render at full precision (changed by Lane H1, 2026-11-29 —
+  see the H1 bullet below: list amounts cap at 6 decimals, the
+  asset-detail screen keeps full precision); "Hide zero balances" is
+  still a manual toggle, off by default.
+- **Hero re-check + fix (Lane H1, 2026-11-29; DECISIONS.md §63).**
+  Re-checked S1's hero issues live at 390/412/1280 with the EF
+  watch-only wallet: H1 was already fixed by the §62 switcher re-fix
+  (Partial is a badge, never inside the figure). Fixed here:
+  **H3** — hide-balance now masks the split line, both Watch-only
+  card totals, every row amount/fiat value and the switcher menu
+  totals (the per-unit price stays — public market data);
+  **H6** — the watch section no longer filters by the 22 curated
+  `enabledChains`, so a funded holding on a non-curated chain
+  (Ethereum Classic, $62.48 — the whole ~$62.8 hero/card gap) now
+  renders in the rows and the card total, and the hero's watched
+  part equals the card total to the cent at all widths
+  (`screens/asset-rows.tsx:1164` `watchedChains`, `:1361`
+  `watchTokens`); **L1** — list amounts cap at 6 decimals by
+  truncation, dust keeping its first 2 significant digits
+  (`wallet/chain-amount-format.ts:138`
+  `formatListAmountWithSymbol`; detail keeps full precision);
+  **H7** — Recent activity renders at every width (stacks below
+  Assets on mobile) with a "See all" link to `/transactions`
+  (`screens/recent-activity.tsx:45`), and the ghost Activity control
+  is gone from the Assets header; **H8** — `refreshHistory` merges
+  each chain as it lands (`state/wallet-context.tsx:1253`), so a real
+  row renders while slower chains are still being checked ("Checked
+  17 of 18 chains…"). **Not fixed, recorded:** the split line
+  transiently reads "Your wallets Unavailable · Watched $…" while
+  the vault side loads — gating it would flicker every 45 s on the
+  Dogecoin re-poll retry (DECISIONS.md §63).
 
 ## §10. Devnet mode — temporary, exception E1, expires 2027-02-20
 
@@ -1816,7 +1845,7 @@ were re-measured from that tree (see the rows below).
 | §15.1 /wallets manage | `wallet-management.tsx:339`; `vault.ts:1031` (`renameAccountName`), `:934` (MAX 40) | /wallets screen undescribed; rename/delete absent before `65edc90` | Implemented (fix programme, 2026-11-28) |
 | §15.2 mobile overflow pattern | `ui/components/dialog.tsx:155-166`; `add-token.tsx:715-717`; `chain-search-select.tsx:292-294` | Overflow pattern undescribed; earlier "no overflow" claim wrong for the fixed dialog | Fixed in place (Lane A `aea4b58`, 2026-11-28) |
 | §19 Lane D audit | This lane, hands-on, 0 Sol calls; gates at `7f24ef1` | Not in the guide before | Added |
-| §9 watch-only display programme | `dashboard.tsx:1340-1342` (split), `:1390` (Prices updated), `:1399` (Balances updated), `:1406` (Missing note) — hero citations re-traced to the §62 v2 merge tip `86a7f5f`, were split `:946-950`, `:1003`, `:1010`; `asset-rows.tsx:1302-1342` (watched tokens), `:1505-1531` (allocation Top-5); `use-live-balances.ts:18` (45 s poll); `transaction-history.tsx:322-355` (Activity default); `wallet-management.tsx:481`, `:1132` (/wallets disclosure + Forget); `track-transaction.tsx:182-279` (/track prefill); `sidebar-nav.tsx:50` (Track link) | Watch-only invisible outside /wallets; hero vault-only; no allocation; no balance polling; /track unlinked | Implemented (watch-only display programme, 2026-11-28, `4728ff1`; DECISIONS.md §51) |
+| §9 watch-only display programme | `dashboard.tsx:1346` (split), `:1395` (Prices updated), `:1404` (Balances updated), `:1411` (Missing note) — hero citations re-traced to the H1 branch (2026-11-29, DECISIONS.md §63), were split `:1340-1342`, `:1390`, `:1399`, `:1406` at the §62 v2 merge tip `86a7f5f`; `asset-rows.tsx:1361` (`watchTokens`), `:1472-1475` (allocation token loop), `:1568` (Allocation by chain) — were `:1302-1342` (watched tokens), `:1505-1531` (allocation Top-5) at the §62 tip; `use-live-balances.ts:18` (45 s poll); `transaction-history.tsx:322-355` (Activity default); `wallet-management.tsx:481`, `:1132` (/wallets disclosure + Forget); `track-transaction.tsx:182-279` (/track prefill); `sidebar-nav.tsx:50` (Track link) | Watch-only invisible outside /wallets; hero vault-only; no allocation; no balance polling; /track unlinked | Implemented (watch-only display programme, 2026-11-28, `4728ff1`; DECISIONS.md §51) |
 | §20 Owner-configured API keys + Relay proxy | `apps/web/src/wallet/buy-providers.ts` (six `VITE_*` env vars, `readEnv`); `relay-quotes.ts` (`RELAY_PROXY_URL_ENV`, `relayProxyBaseUrl()`, `fetchRelayQuote`, `parseQuote`); `screens/swap.tsx:579`; `app/security-headers.ts:55` (CSP, proxy origin at deploy time); no `apiKey` anywhere in `apps/web/src/wallet/adapters/`; `stonfi-quotes.ts:307` (`flexibleIntegratorFee` only) | Not in the guide before | Added (docs-audit Lane A, 2026-11-28, owner orders 2026-11-28 ~20:40 IST; Relay proxy to AI-usable depth per the 2026-11-28 ~20:46 IST refinement) |
 
 **Not verified first-hand (re-check pass, 2026-11-26; providers

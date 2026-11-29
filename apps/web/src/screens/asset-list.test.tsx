@@ -69,6 +69,7 @@ const CHAINS = {
   fantom: { displayName: 'Fantom', symbol: 'FTM' },
   ltc: { displayName: 'Litecoin', symbol: 'LTC' },
   doge: { displayName: 'Dogecoin', symbol: 'DOGE' },
+  etc: { displayName: 'Ethereum Classic', symbol: 'ETC' },
 } as const;
 
 type ChainKey = keyof typeof CHAINS;
@@ -99,6 +100,7 @@ function balancesFor(
     fantom: { status: 'unavailable', reason: 'no-adapter' },
     ltc: { status: 'unavailable', reason: 'no-adapter' },
     doge: { status: 'unavailable', reason: 'no-adapter' },
+    etc: { status: 'unavailable', reason: 'no-adapter' },
   };
   return { ...base, ...overrides };
 }
@@ -971,6 +973,100 @@ describe('asset list screen', () => {
       await type('trx');
       expect(mounted.div.textContent).toContain('TRON');
       expect(mounted.div.textContent).not.toContain('Bitcoin');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('caps list amounts at 6 decimals instead of printing all 18 (H1 L1)', async () => {
+    // S1 L1: the full-precision amount wrapped mid-number and crowded
+    // the price column at 390 px ("4,774.551794456062094343 ETH").
+    // The list shows at most 6 decimals; the detail screen keeps the
+    // exact amount.
+    stubPriceFetch({
+      ok: true,
+      status: 200,
+      json: async () => freshPayload(),
+    });
+    vi.mocked(useWallet).mockReturnValue({
+      balances: balancesFor({
+        eth: { status: 'available', value: '4774551794456062094343' },
+      }),
+      refreshBalances: vi.fn().mockResolvedValue(undefined),
+    } as unknown as ReturnType<typeof useWallet>);
+    const mounted = await mountScreen();
+    try {
+      await waitForText(mounted, '4,774.551794 ETH');
+      expect(mounted.div.textContent).toContain('4,774.551794 ETH');
+      expect(mounted.div.textContent).not.toContain(
+        '4,774.551794456062094343',
+      );
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows a funded watched holding on a non-enabled chain (H1 H6)', async () => {
+    // S1 H6: the hero totals every balance chain, but the watch
+    // section used to filter by enabledChains (the 22 curated
+    // chains) — Ethereum Classic is not among them, so its $62.48
+    // counted in the hero and vanished from the rows and the card
+    // total (hero $8,223,263.35 vs card $8,223,200.45 live). A
+    // watched chain shows here whenever the watched wallet holds
+    // on it, so the card total and the hero's watched part agree.
+    vi.mocked(availableFor).mockReturnValue([
+      'btc',
+      'eth',
+      'trx',
+      'ton',
+      'etc',
+    ]);
+    stubPriceFetch({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        ...freshPayload(),
+        'ethereum-classic': {
+          usd: 20,
+          last_updated_at: Math.floor(Date.now() / 1000) - 30,
+        },
+      }),
+    });
+    vi.mocked(useWallet).mockReturnValue({
+      vaultState: 'unlocked',
+      vaultAddresses: {
+        eth: ['0x3333333333333333333333333333333333333333'],
+        etc: ['0x1111111111111111111111111111111111111111'],
+      },
+      addresses: {
+        eth: [{ address: '0x4444444444444444444444444444444444444444' }],
+        etc: [{ address: '0x2222222222222222222222222222222222222222' }],
+      },
+      balances: balancesFor({
+        eth: { status: 'zero', value: '0' },
+        etc: { status: 'zero', value: '0' },
+      }),
+      watchBalances: {
+        etc: { status: 'available', value: '3000000000000000000' },
+      },
+      enabledChains: [
+        'btc', 'eth', 'trx', 'ton', 'sol', 'bsc', 'matic', 'arb', 'op',
+        'base', 'avax', 'ltc', 'doge', 'gnosis', 'celo', 'linea',
+        'mantle', 'scroll', 'opbnb', 'metis', 'aurora', 'fantom',
+      ],
+      refreshBalances: vi.fn().mockResolvedValue(undefined),
+      refreshTokenBalances: vi.fn().mockResolvedValue(undefined),
+    } as unknown as ReturnType<typeof useWallet>);
+    const mounted = await mountScreen();
+    try {
+      await waitForText(mounted, '$60.00');
+      const watchSection = mounted.div.querySelector(
+        'section[aria-label="Watch-only balances"]',
+      );
+      expect(watchSection).not.toBeNull();
+      expect(watchSection?.textContent).toContain('Ethereum Classic');
+      expect(watchSection?.textContent).toContain('3 ETC');
+      expect(watchSection?.textContent).toContain('$60.00');
     } finally {
       await mounted.cleanup();
     }
