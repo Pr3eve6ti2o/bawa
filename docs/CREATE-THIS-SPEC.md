@@ -1640,12 +1640,16 @@ wired — the wallet has no EIP-712 signing surface. A call the snapshot
 does not resolve falls back to raw calldata; a reading is never
 invented. Refresh: re-run
 `apps/web/scripts/generate-clear-signing-snapshot.mjs`, pulling the
-registry from upstream (`ethereum/clear-signing-erc7730-registry`);
-the surveyed checkout was the okxlabs fork at `3d60345`.
+registry from upstream (`ethereum/clear-signing-erc7730-registry`,
+pinned at `4754709c`, 2026-11-26). The surveyed checkout was the
+okxlabs fork at `3d60345`; the survey follow-through (Lane 1,
+2026-11-29) switched the source to upstream after verifying the
+committed snapshot is byte-identical against the upstream checkout.
 
 The survey's verified facts, which Lane F implemented from:
 
-- **Data:** `clear-signing-erc7730-registry` (okxlabs), **CC0 1.0**,
+- **Data:** `clear-signing-erc7730-registry` (ethereum, upstream),
+  **CC0 1.0**,
   ERC-7730 clear-signing metadata (JSON) for human-readable EVM
   contract-call / message display. Source:
   `/home/boxd/workspace/wallet-repos/clear-signing-erc7730-registry/`.
@@ -1653,8 +1657,9 @@ The survey's verified facts, which Lane F implemented from:
 - **Purpose:** show the user, in plain language, what an EVM
   contract call or signed message actually does — before they approve it.
   This is a signing-safety feature, not a new signing method.
-- **Upstream preference:** the okxlabs copy is a fork — **prefer the
-  upstream ERC-7730 registry as canonical if ever adopted**. Record
+- **Upstream:** the okxlabs copy was a fork — the upstream ERC-7730
+  registry is canonical and is now the vendored source (pinned at
+  `4754709c`, 2026-11-26; switched 2026-11-29, Lane 1). Record
   which registry (upstream or fork) and which commit/pin is vendored.
 - **Related dev tool (not shipped):** `sonar` (okxlabs, MIT, Rust CLI)
   for local Solana transaction simulation (LiteSVM), transaction parsing,
