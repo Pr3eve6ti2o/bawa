@@ -30,7 +30,7 @@ class RegistryParsingTest {
     @Test
     fun exportIsNotDirty() {
         val registry = registry()
-        assertEquals("7efba143e2ba1238ba0f3a4f4ac06e0a21fd4168", registry.sourceCommit)
+        assertEquals("82a8202d12dc3f5acd32772a49c093944c2f07f5", registry.sourceCommit)
         assertEquals(false, registry.sourceDirty)
     }
 
