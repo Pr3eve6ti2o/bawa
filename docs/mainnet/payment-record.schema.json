@@ -1,5 +1,5 @@
 {
-  "$id": "https://github.com/Pr3eve6ti2o/bawa/blob/56396a20/docs/mainnet/payment-record.schema.json",
+  "$id": "https://github.com/Pr3eve6ti2o/bawa/blob/b184a09/docs/mainnet/payment-record.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "description": "Storage format for the five-group payment record in Doc 4 \u00a712. This is a guide record format, not a Bawa API schema. Seeds, mnemonics, private keys and xpubs/zpubs have no place in this record. Validated by test/payment_record_check.py (stdlib-only structural and arithmetic checks), not a full JSON Schema validator.",

@@ -123,7 +123,7 @@ Per-chain history status (probed live 2026-11-23 unless noted):
 | Chain | History source | Status |
 |---|---|---|
 | Bitcoin | mempool.space / Blockstream | Verified |
-| Ethereum | eth.blockscout.com | Verified |
+| Ethereum | Routescan (`api.routescan.io`, Blockscout v2 fallback) | Verified (moved from `eth.blockscout.com` 2026-11-28, DECISIONS.md §53 — Blockscout v1 429s on the shared egress IP) |
 | TRON | TronGrid | Verified |
 | TON | TonCenter | Verified |
 | Solana | Solana RPC | Verified |
