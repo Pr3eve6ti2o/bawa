@@ -97,7 +97,7 @@ Start the one-prompt workflow from the repo root:
 node scripts/build-wallet.mjs "Create a Web wallet"
 ```
 
-Replace the Web request with an Android or multi-chain request for those targets. Or use the menu launcher:
+Replace the Web request with a multi-chain request for those targets. There is no one-prompt Android create: the Android starter is watch-only and cannot create a wallet on-device, so `build-wallet` rejects Android create requests at the planner (`create: NOT_SUPPORTED` in `registry/profiles.json`). Scaffold the Android starter explicitly with `node scripts/generate-project.mjs android-wallet` — see [Sample requests](docs/sample-requests.md). Or use the menu launcher:
 
 ```sh
 python3 tools/bawa_cli.py
@@ -182,7 +182,7 @@ The single entry point for Bawa documentation is [docs/index.md](docs/index.md).
 
 | Item | Value or command |
 | --- | --- |
-| Builder request | `"Create a Web wallet"`; use an Android or multi-chain request for those targets |
+| Builder request | `"Create a Web wallet"`; use a multi-chain request for those targets. Android has no one-prompt create — scaffold it with `node scripts/generate-project.mjs android-wallet` (see [Sample requests](docs/sample-requests.md)) |
 | Menu launcher | `python3 tools/bawa_cli.py` |
 | Routed launcher | `python3 tools/bawa_cli.py --route "Create a Web wallet"` |
 | Wallet engine | `@trustwallet/wallet-core` `4.9.3` |

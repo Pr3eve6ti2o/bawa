@@ -17,20 +17,37 @@ node scripts/build-wallet.mjs "Create a Web wallet" --out reports/web-report.jso
 - Expected outcome: generate, setup, build and test are each `VERIFIED`.
 - Capability boundary: Web derives in-browser via wallet-core WASM, as documented. Balances and history are now implemented via read-only mainnet adapters, and send is now implemented as offline signing with a local-sign builder for 65 chains: the generalised EVM signer covers all 61 EVM chains (`signEvmOffline`, `send.ts:1170`, generalised via `evmChainId` at `:1194-1202`), plus BTC, TRX, TON and SOL (native SOL and SPL tokens) — `signBtcOffline` `:1493`, `signTrxOffline` `:1717`, `signTonOffline` `:1936`, `signSolOffline` `:2975`, `signSplOffline` `:3197` — with ERC-20, TRC-20 and Jetton token transfers. The capability record verifies local-sign for the four adapter chains only (BTC, ETH, TRX, TON); the other builders are implemented but not verified to the record's bar, so do not claim the record verifies them. Broadcast remains disabled and unauthorised, and prices are implemented via a CoinGecko feed covering all 87 chains, with per-chain fresh/expired/unavailable/error states and portfolio totals that include only fresh-quoted balances. Verification does not remove these limitations.
 
-## 2. Create an Android wallet
+## 2. Create an Android wallet — NOT a one-prompt request
+
+There is no one-prompt Android create. The Android starter is watch-only
+and cannot create a wallet on-device (no vault design; no screen wires
+`CoreWalletEngine.createWallet`), so the one-prompt workflow rejects the
+request at the planner:
 
 ~~~sh
 node scripts/build-wallet.mjs "Create an Android wallet" --out reports/android-report.json
 ~~~
 
-- Expected profile: `android-wallet`.
-- Expected platforms: `[android]`.
-- Expected outcome: generate, setup, build and test are each `VERIFIED` when
-  the required toolchain is present. If either `JAVA_HOME` or `ANDROID_HOME`
-  is missing, Android setup is `SKIPPED`, not `FAILED` or `VERIFIED`; this
+- Expected outcome: `PLAN REJECTED`, exit 2, nothing generated. The report
+  carries `planRejection` with `OPERATION_NOT_SUPPORTED` (`create` is
+  `NOT_SUPPORTED` for `android-wallet` in `registry/profiles.json`).
+- Expected profile: `android-wallet` (classification succeeds; the planner
+  rejects it).
+
+Scaffold the Android starter explicitly instead:
+
+~~~sh
+node scripts/generate-project.mjs android-wallet
+~~~
+
+- Expected outcome: the starter is copied into `generated/android-wallet`
+  (177 files), with a README stating what is implemented and what is missing.
+- Verify the generated starter (or `apps/android` directly) with the Android
+  toolchain (`JAVA_HOME` JDK 17, `ANDROID_HOME` SDK with platform 35):
+  `./gradlew assembleDebug` and `./gradlew testDebugUnitTest`. If either
+  variable is missing, setup is `SKIPPED`, not `FAILED` or `VERIFIED`; this
   must not be presented as a verified Android build or test.
-- Capability boundary: on-device derivation is bound via the source-built Trust Wallet Core 4.8.4 AAR (Step 4 DONE, `f9f312b`, 2026-11-28 — `apps/android/core/libs/wallet-core-4.8.4.aar`, `ENGINE_BINDING_AVAILABLE` is `true`); on-device derivation execution is still unverified. The data layer is done (Step 3, `e20cee6`: 87 chains, 169 RPCs, 4 testnets, 21 tokens, 77 unit tests).
-  Balances (no provider) and send are not implemented.
+- Capability boundary: on-device derivation is bound via the source-built Trust Wallet Core 4.8.4 AAR (Step 4 DONE, `f9f312b`, 2026-11-28 — `apps/android/core/libs/wallet-core-4.8.4.aar`, `ENGINE_BINDING_AVAILABLE` is `true`); on-device derivation is implemented (Step 6, `f0a85aa`, `CoreAddressDeriver`) for BTC/ETH/TRX, covered by JVM unit tests (175 `@Test` across 21 files, counted first-hand 2026-11-29) — the on-device fixture gate has never run on hardware. Live balances, prices and transaction history run over keyless public providers (Steps 5–6). Wallet creation and backup are repository-tools only (`tools/make_wallet.py`, `tools/hdwallet-gen/generate.js`); send, sign and broadcast are not implemented.
 
 ## 3. Create a multi-chain wallet
 

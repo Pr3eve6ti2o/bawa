@@ -48,7 +48,7 @@ Examples inherit the mainnet-first direction; a request that explicitly names te
 | Build an Ethereum testnet wallet | `evm-wallet` | Plan; Docs 01–16; Mainnet guide policy/gates |
 | Build a BTC/ETH/TRX/TON wallet | `multichain-wallet` | Plan; Docs 01–16; fixed TON restriction |
 | Build a browser wallet | `web-wallet` | Plan; Web wallet; Doc 14 §5.1 |
-| Build an Android wallet | `android-wallet` | Plan; Android wallet; Doc 14 §5.1 |
+| Build an Android wallet (watch-only starter; no on-device creation) | `android-wallet` | Generate explicitly (`node scripts/generate-project.mjs android-wallet`); the one-prompt planner rejects Android `create` (`create: NOT_SUPPORTED`) because the app cannot create a wallet on-device — create with the repo tools, then import only the extended public key. Doc 14 §5.1 |
 | Show public-address balances without holding keys | `watch-only-wallet` | Plan; Docs 01–16; registries if present |
 
 ## Execute the 12 steps
