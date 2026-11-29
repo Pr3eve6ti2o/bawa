@@ -1,15 +1,14 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { accountName, displayAccountName } from './account-names';
 import { writeAutoLockEnabled } from './auto-lock';
 import {
-  accountName,
   changePassword,
   clearVaultAccountNames,
   clearVaultAccounts,
   createVault,
   deleteVault,
   deleteVaultBackup,
-  displayAccountName,
   getSessionPassphrase,
   hasVault,
   isLocked,

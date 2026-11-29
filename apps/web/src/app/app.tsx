@@ -113,7 +113,7 @@ function preloadRoute(to: string): void {
 import { WalletProvider, useWallet } from '../state/wallet-context';
 import { useDevnetToggle } from '../state/use-devnet-toggle';
 import { appBasePath } from '../wallet/payment-links';
-import { displayAccountName } from '../wallet/vault';
+import { displayAccountName } from '../wallet/account-names';
 import { ErrorBoundary } from './error-boundary';
 import { Toaster } from '../ui/components/sonner';
 import { SidebarNav } from './sidebar-nav';

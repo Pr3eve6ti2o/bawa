@@ -16,7 +16,8 @@ import {
   restoreWallet,
   type WalletAddresses,
 } from '../wallet/core';
-import { accountName, createVault, hasVault } from '../wallet/vault';
+import { accountName } from '../wallet/account-names';
+import { createVault, hasVault } from '../wallet/vault';
 import { setPassphraseUsed } from '../wallet/passphrase';
 import {
   IMPORT_PHRASE_HINT,
