@@ -21,31 +21,32 @@ import type {
 const testGlobal = globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean };
 async function mountReview(props: SendReviewProps) { const div = document.createElement('div'); document.body.appendChild(div); const root = createRoot(div); const previousActEnvironment = testGlobal.IS_REACT_ACT_ENVIRONMENT; testGlobal.IS_REACT_ACT_ENVIRONMENT = true; await act(async () => { root.render(<SendReview {...props} />); }); return { div, cleanup: async () => { try { await act(async () => { root.unmount(); }); } finally { div.remove(); if (previousActEnvironment === undefined) { delete testGlobal.IS_REACT_ACT_ENVIRONMENT; } else { testGlobal.IS_REACT_ACT_ENVIRONMENT = previousActEnvironment; } } } }; }
 
-function getSignOfflineButton(div: HTMLDivElement): HTMLButtonElement {
+function getSendButton(div: HTMLDivElement): HTMLButtonElement {
   const buttons = Array.from(div.querySelectorAll('button'));
-  const signButtons = buttons.filter(
-    (button) => button.textContent?.trim() === 'Sign offline',
+  const sendButtons = buttons.filter(
+    (button) => button.textContent?.trim() === 'Send',
   );
 
-  expect(signButtons).toHaveLength(1);
+  expect(sendButtons).toHaveLength(1);
+  // No separate sign or broadcast button: Send does both in one tap.
   expect(
-    buttons.some((button) => /\bbroadcast\b/i.test(button.textContent ?? '')),
+    buttons.some((button) => /\b(sign offline|send now|broadcast)\b/i.test(button.textContent ?? '')),
   ).toBe(false);
 
-  const signButton = signButtons[0];
-  if (signButton === undefined) {
-    throw new Error('Expected one Sign offline button');
+  const sendButton = sendButtons[0];
+  if (sendButton === undefined) {
+    throw new Error('Expected one Send button');
   }
 
-  return signButton;
+  return sendButton;
 }
 
 describe('offline signing integration', () => {
 function simStub(balance: string, decimals: number, fee: AdapterResult<FeeEstimate>, inputs: AdapterResult<TxInput>): ChainAdapter { return { chain: 'eth', networkId: 'test', getBalance: async () => ({ status: 'ok', data: { chain: 'eth', address: 'stub', networkId: 'test', valueBaseUnits: balance, decimals, source: 'stub', fetchedAt: 0 }, source: 'stub', fetchedAt: 0 }), getHistory: async () => ({ status: 'ok', data: [], source: 'stub', fetchedAt: 0 }), estimateFee: async () => fee, getTxInputs: async () => inputs, broadcast: async () => { throw new Error('disabled'); } }; }
 
 
-  it('only calls onSign after an explicit click, never on mount or remount', async () => {
-    const onSign = vi.fn();
+  it('only calls onSend after an explicit click, never on mount or remount', async () => {
+    const onSend = vi.fn();
     const props: SendReviewProps = {
       chainName: 'Ethereum',
       symbol: 'ETH',
@@ -54,40 +55,40 @@ function simStub(balance: string, decimals: number, fee: AdapterResult<FeeEstima
       fee: '0.00042 ETH',
       total: '0.01042 ETH',
       feeNote: 'Estimated fee from the live adapter.',
-      disabledReason: 'Broadcast is disabled until separately authorised.',
+      disabledReason: 'Tapping Send signs the transaction and broadcasts it in one tap.',
       stage: 'review',
       onBack: () => {},
-      onSign,
+      onSend,
     };
 
     const mounted = await mountReview(props);
     try {
-      expect(onSign).not.toHaveBeenCalled();
+      expect(onSend).not.toHaveBeenCalled();
 
-      const signButton = getSignOfflineButton(mounted.div);
+      const sendButton = getSendButton(mounted.div);
       await act(async () => {
-        signButton.click();
+        sendButton.click();
       });
 
-      expect(onSign).toHaveBeenCalledTimes(1);
+      expect(onSend).toHaveBeenCalledTimes(1);
 
       // Count any subsequent unmount/remount calls independently.
-      onSign.mockClear();
+      onSend.mockClear();
     } finally {
       await mounted.cleanup();
     }
 
-    expect(onSign).not.toHaveBeenCalled();
+    expect(onSend).not.toHaveBeenCalled();
 
     const remounted = await mountReview(props);
     try {
-      getSignOfflineButton(remounted.div);
-      expect(onSign).not.toHaveBeenCalled();
+      getSendButton(remounted.div);
+      expect(onSend).not.toHaveBeenCalled();
     } finally {
       await remounted.cleanup();
     }
 
-    expect(onSign).not.toHaveBeenCalled();
+    expect(onSend).not.toHaveBeenCalled();
   });
 
   it('produces byte-identical ETH signatures and hashes for identical inputs', async () => {
@@ -235,11 +236,11 @@ describe('send approval stages', () => {
       'review',
       'simulating',
       'signing',
-      'signed',
-      // Send-fix Lane D: the signed send waits for the explicit Send
-      // now tap ('ready-to-send'), then broadcasts ('broadcasting'),
-      // lands ('sent') or fails ('broadcast-failed').
-      'ready-to-send',
+      // Send-flow fix (owner order 2026-11-29): one tap sends — the
+      // Send tap signs and broadcasts in the same tap, so there is
+      // no 'signed' or 'ready-to-send' stage. From 'signing' the flow
+      // goes straight to broadcasting ('broadcasting'), lands
+      // ('sent') or fails ('broadcast-failed').
       'broadcasting',
       'sent',
       'broadcast-failed',
@@ -261,49 +262,39 @@ describe('SendReview approval stages', () => {
   const cases: ReadonlyArray<{
     stage: SendApprovalStage;
     heading: string;
-    signDisabled: boolean;
+    sendDisabled: boolean;
   }> = [
-    { stage: 'review', heading: 'Review your send', signDisabled: false },
+    { stage: 'review', heading: 'Review your send', sendDisabled: false },
     {
       stage: 'simulating',
       heading: 'Checking the send can go ahead…',
-      signDisabled: true,
+      sendDisabled: true,
     },
     {
       stage: 'signing',
-      heading: 'Signing offline…',
-      signDisabled: true,
-    },
-    {
-      stage: 'signed',
-      heading: 'Signed, not broadcast',
-      signDisabled: true,
-    },
-    {
-      stage: 'ready-to-send',
-      heading: 'Signed — ready to send',
-      signDisabled: true,
+      heading: 'Sending…',
+      sendDisabled: true,
     },
     {
       stage: 'broadcasting',
       heading: 'Sending…',
-      signDisabled: true,
+      sendDisabled: true,
     },
     {
       stage: 'sent',
       heading: 'Sent',
-      signDisabled: true,
+      sendDisabled: true,
     },
     {
       stage: 'broadcast-failed',
       heading: 'Send failed — not sent',
-      signDisabled: true,
+      sendDisabled: true,
     },
   ];
 
-  for (const { stage, heading, signDisabled } of cases) {
-    it(`shows the ${stage} stage and gates offline signing`, async () => {
-      const onSign = vi.fn();
+  for (const { stage, heading, sendDisabled } of cases) {
+    it(`shows the ${stage} stage and gates the single-tap Send`, async () => {
+      const onSend = vi.fn();
       const onBack = vi.fn();
       const props: SendReviewProps = {
         chainName: 'Ethereum',
@@ -313,26 +304,26 @@ describe('SendReview approval stages', () => {
         fee: '0.00042 ETH',
         total: '0.01042 ETH',
         feeNote: 'Estimated fee from the live adapter.',
-        disabledReason: 'Broadcast is disabled until separately authorised.',
+        disabledReason: 'Tapping Send signs the transaction and broadcasts it in one tap.',
         stage,
         onBack,
-        onSign,
+        onSend,
       };
 
       const mounted = await mountReview(props);
       try {
         expect(mounted.div.querySelector('h1')?.textContent).toBe(heading);
 
-        const signButton = getSignOfflineButton(mounted.div);
-        expect(signButton.disabled).toBe(signDisabled);
+        const sendButton = getSendButton(mounted.div);
+        expect(sendButton.disabled).toBe(sendDisabled);
         expect(
           mounted.div.querySelector('[role="alert"]')?.textContent,
-        ).toContain('Broadcast is disabled');
+        ).toContain('One tap sends it');
 
         await act(async () => {
-          signButton.click();
+          sendButton.click();
         });
-        expect(onSign).toHaveBeenCalledTimes(signDisabled ? 0 : 1);
+        expect(onSend).toHaveBeenCalledTimes(sendDisabled ? 0 : 1);
 
         if (stage === 'review') {
           const backButton = Array.from(

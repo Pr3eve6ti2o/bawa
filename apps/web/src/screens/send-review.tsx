@@ -1,9 +1,10 @@
 // Send review/confirm screen (Phase 4, Sol p3, landed 2026-11-19 in 64.8s).
 // Verbatim: matches the prompt exactly, no corrections needed. Shows the
 // recipient, amount, network fee and total — all real, from the adapter —
-// and the two-step sending note (signing is offline; the send is
-// broadcast only after the user confirms it on the result step).
-// The only action here is "Sign offline"; there is no broadcast button.
+// and the one-tap sending note (tapping Send signs and broadcasts in
+// one tap; there is no signed-not-sent step).
+// The only action here is "Send"; there is no separate sign or
+// broadcast button.
 // Phase 2, Lane D: Rabby-style risk rows (catalogue STYLE-03) — the review
 // now states the network and the sending account explicitly, before the
 // recipient, so the three facts a signer must check are all in the list.
@@ -66,7 +67,7 @@ export type SendReviewProps = {
   disabledReason: string;
   stage: SendApprovalStage;
   onBack: () => void;
-  onSign: () => void;
+  onSend: () => void;
   /** TEMPORARY devnet mode: the test network this send broadcasts to. */
   devnetNetworkName?: string;
 };
@@ -74,23 +75,15 @@ export type SendReviewProps = {
 const approvalStageCopy = {
   review: {
     heading: 'Review your send',
-    helper: 'Review the recipient, amount and fee before signing offline.',
+    helper: 'Review the recipient, amount and fee — tapping Send signs and broadcasts in one tap.',
   },
   simulating: {
     heading: 'Checking the send can go ahead…',
-    helper: 'Simulating the send to check it can go ahead before signing.',
+    helper: 'Simulating the send to check it can go ahead before sending.',
   },
   signing: {
-    heading: 'Signing offline…',
-    helper: 'Signing the send offline. Nothing will be broadcast.',
-  },
-  signed: {
-    heading: 'Signed, not broadcast',
-    helper: 'The send has been signed offline. Nothing has been sent yet.',
-  },
-  'ready-to-send': {
-    heading: 'Signed — ready to send',
-    helper: 'The send is signed offline. Nothing has been sent — sending needs your confirmation on the next step.',
+    heading: 'Sending…',
+    helper: 'Signing the send with your vault key, then broadcasting it.',
   },
   broadcasting: {
     heading: 'Sending…',
@@ -102,7 +95,7 @@ const approvalStageCopy = {
   },
   'broadcast-failed': {
     heading: 'Send failed — not sent',
-    helper: 'The broadcast failed. The signed transaction is still here — check the network before retrying.',
+    helper: 'The broadcast failed. Nothing was sent — the signed transaction is still here.',
   },
   'broadcast-devnet': {
     heading: 'Broadcasting to the test network…',
@@ -156,7 +149,7 @@ export function SendReview({
   disabledReason,
   stage,
   onBack,
-  onSign,
+  onSend,
   devnetNetworkName,
 }: SendReviewProps) {
   const { heading, helper } = approvalStageCopy[stage];
@@ -397,7 +390,7 @@ export function SendReview({
           </>
         ) : (
           <>
-            <p className="font-semibold">Signing is offline. Sending needs your confirmation.</p>
+            <p className="font-semibold">One tap sends it.</p>
             <p className="break-words text-base">{disabledReason}</p>
           </>
         )}
@@ -407,8 +400,8 @@ export function SendReview({
           viewport while the review scrolls (DESIGN-SYSTEM §1: one
           primary action, at thumb height, sticky when the content is
           taller than the screen). At 390 px the review runs ~100 px
-          past the fold even after tightening — without this, Sign
-          offline sits below the fold on the step where trust is
+          past the fold even after tightening — without this, Send
+          sits below the fold on the step where trust is
           decided. When the content fits, the row simply sits in flow.
           It is the last thing in the section, so nothing slides under
           it. */}
@@ -420,10 +413,10 @@ export function SendReview({
           <Button
             type="button"
             size="md"
-            onClick={onSign}
+            onClick={onSend}
             disabled={stage !== 'review'}
           >
-            Sign offline
+            Send
           </Button>
         </div>
       </div>

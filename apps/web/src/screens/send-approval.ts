@@ -8,15 +8,13 @@ export const SEND_APPROVAL_STAGES = [
   'review',
   'simulating',
   'signing',
-  'signed',
-  // Send-fix Lane D (owner order 2026-11-29): mainnet broadcast is live
-  // behind an explicit confirmation. After signing, the flow waits on
-  // 'ready-to-send' until the user taps Send now; 'broadcasting' is the
-  // submit in flight, 'sent' is the submitted broadcast, and
-  // 'broadcast-failed' is a refused or unclear broadcast (the signed
-  // transaction stays available either way). The old
+  // Send-flow fix (owner order 2026-11-29): one tap sends. The Send tap
+  // signs AND broadcasts in the same tap, so there is no 'signed' or
+  // 'ready-to-send' stage — no signed-not-sent step exists anywhere.
+  // 'broadcasting' is the submit in flight, 'sent' is the submitted
+  // broadcast, and 'broadcast-failed' is a refused or unclear broadcast
+  // (the signed transaction stays available either way). The old
   // 'broadcast-disabled' stage is gone with the disabled broadcast.
-  'ready-to-send',
   'broadcasting',
   'sent',
   'broadcast-failed',

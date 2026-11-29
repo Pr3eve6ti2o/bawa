@@ -461,14 +461,14 @@ export function SecuritySettingsScreen() {
           section 59): the no-password warning is said once, in the
           Set-a-password form above - not repeated here - but the
           sending sentence stays, corrected to the live semantics:
-          sending is on, signed offline, sent only on the Send now
-          tap. What stays is the one short encryption line,
-          passworded vaults only. */}
+          sending is on, one tap sends (Send signs offline and
+          broadcasts in the same tap). What stays is the one short
+          encryption line, passworded vaults only. */}
       {hasVault && vaultHasPassword && (
         <p className="mt-2 text-sm text-muted-foreground">
           Your phrase stays encrypted on this device. Keys never leave it.
-          Sending is on: transactions are signed offline and sent only when
-          you tap Send now.
+          Sending is on: tapping Send signs the transaction offline and
+          broadcasts it in one tap.
         </p>
       )}
 

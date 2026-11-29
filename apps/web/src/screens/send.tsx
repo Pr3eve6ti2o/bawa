@@ -1,16 +1,15 @@
 // Send screen (Phase 4, assembled hands-on from Sol p1/p2/p3/p5 + probes).
 // Stepped flow (Round 2, item 8): chain → token → address + amount in
-// one place → review → offline sign → result. Each step fits the
+// one place → review → send → result. Each step fits the
 // viewport without scrolling to reach the next control: the chain step
 // is chips only, the token step lists one chain's assets, and the
-// recipient and amount share one step. Broadcast is DISABLED until
-// separately authorised: the flow signs offline and stops there. Nothing
-// here broadcasts, and the UI never presents send as working — the review
-// and result both state the broadcast block plainly, and the only action
-// after review is "Sign offline".
-// TEMPORARY devnet mode (owner order 2026-11-22) is the one exception:
-// when devnet is on, the signed transaction broadcasts to the test
-// network via broadcastSignedDevnet. Mainnet still never broadcasts.
+// recipient and amount share one step. Send-flow fix (owner order
+// 2026-11-29): one tap sends — the review's Send button signs offline
+// with the vault key and broadcasts in the same tap. There is no
+// signed-not-sent step and no second confirmation.
+// TEMPORARY devnet mode (owner order 2026-11-22): when devnet is on,
+// the signed transaction broadcasts to the test network via
+// broadcastSignedDevnet instead of mainnet.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { AddressIdenticon } from '../ui/components/address-identicon';
@@ -187,12 +186,13 @@ type DevnetBroadcastState =
   | { status: 'error'; reason: string };
 
 // Send-fix Lane D (owner order 2026-11-29): the outcome of the mainnet
-// broadcast after the user taps Send now on the result step. 'error'
+// broadcast after the user taps Send on the review step. 'error'
 // splits in two: a clear refusal (the network rejected the transaction
-// before it could land — the identical payload is safe to retry) and
-// an unknown outcome (the acknowledgement was lost — the transaction
-// may have landed, so there is no retry, only the network check).
-// 'unsupported' is a chain whose adapter cannot broadcast yet.
+// before it could land — nothing was sent, so the retry re-runs the
+// whole send with live fees) and an unknown outcome (the
+// acknowledgement was lost — the transaction may have landed, so there
+// is no retry, only the network check). 'unsupported' is a chain whose
+// adapter cannot broadcast yet.
 type MainnetBroadcastState =
   | { status: 'idle' }
   | { status: 'broadcasting' }
@@ -356,7 +356,7 @@ export function SendScreen() {
   const [preview, setPreview] = useState<SendPreview | TokenSendPreview | null>(null);
   // A-7: the signing intent created when the send entered review,
   // from the exact details the review screen shows. Null outside a
-  // review; handleSign refuses to sign without one.
+  // review; handleSend refuses to sign without one.
   const [reviewIntent, setReviewIntent] = useState<SigningIntent | null>(null);
   const [previewBusy, setPreviewBusy] = useState(false);
   const [signState, setSignState] = useState<SignState>({ status: 'idle' });
@@ -1128,7 +1128,7 @@ export function SendScreen() {
   }
 
   // A-7: entering review snapshots the reviewed send into the
-  // intent and stores it; handleSign passes that stored intent to
+  // intent and stores it; handleSend passes that stored intent to
   // the signer, so signing binds to what the user reviewed. If the
   // intent cannot be built from the reviewed details, review is not
   // entered — the send stays on the details step with the failure
@@ -1155,7 +1155,7 @@ export function SendScreen() {
 
   async function handleAmountNext(to: string): Promise<void> {
     // A token send previews against the cached token balance (the
-    // sign step re-reads it live — see handleSign). Native sends on
+    // sign step re-reads it live — see handleSend). Native sends on
     // chains without offline signing are not built: say so here
     // instead of previewing a native send the user did not ask for
     // (token gaps, item 4). `to` is the effective recipient — the
@@ -1232,7 +1232,15 @@ export function SendScreen() {
     setStep('details');
   }
 
-  async function handleSign(): Promise<void> {
+  // Send-flow fix (owner order 2026-11-29): one tap sends. The Send
+  // tap simulates, signs AND broadcasts in one go — there is no
+  // signed-not-sent step and no second confirmation. A clear broadcast
+  // refusal ends on 'broadcast-failed' with "Try sending again", which
+  // re-runs this whole function (fresh simulate -> sign -> broadcast
+  // with live fees, never a replay of the refused payload); an unknown
+  // outcome offers no retry. Devnet still broadcasts immediately
+  // after signing, to the test network only.
+  async function handleSend(): Promise<void> {
     // Merge 2: BOTH guards. The lock guard is the rebuild's (Lane A2
     // restores the 'locked' VaultState, so the guard and its message
     // are live again); the double-submit guard is repo-study's.
@@ -1241,14 +1249,23 @@ export function SendScreen() {
         status: 'error',
         reason: 'Your vault is locked. Unlock it on the lock screen to sign.',
       });
+      setApprovalStage('review');
+      setStep('review');
       return;
     }
-    if (approvalStage === 'simulating' || approvalStage === 'signing') return;
+    if (
+      approvalStage === 'simulating' ||
+      approvalStage === 'signing' ||
+      approvalStage === 'broadcasting'
+    )
+      return;
     if (!preview || !preview.ok) return;
     try {
       await (devnetEnabled ? ensureDevnetAdapters() : ensureAdapters());
     } catch {
       setSignState({ status: 'error', reason: "We couldn't load this network's balance. Please retry." });
+      setApprovalStage('review');
+      setStep('review');
       return;
     }
     const previewOk = preview;
@@ -1263,8 +1280,20 @@ export function SendScreen() {
         reason:
           'The reviewed transaction is no longer available. Go back and review it again.',
       });
+      setApprovalStage('review');
+      setStep('review');
       return;
     }
+    // A retry from the result step re-runs the whole send: clear the
+    // previous broadcast outcome first, so the result shows the send
+    // in flight instead of the old failure (and the retry button
+    // hides while the fresh send runs).
+    setMainnetBroadcast({ status: 'idle' });
+    // Send-flow fix: the lifecycle toast starts at the Send tap — it
+    // covers the whole single tap (signing + broadcast), so it begins
+    // before the simulation, not at a second confirmation that no
+    // longer exists.
+    txToastRef.current = beginTxLifecycleToast();
     setApprovalStage('simulating');
     // P2-A, M1: the simulation and every signer below use the
     // effective recipient — the resolved address when the user typed
@@ -1280,6 +1309,9 @@ export function SendScreen() {
     if (!simulation.ok) {
       setSignState({ status: 'error', reason: simulation.reason });
       setApprovalStage('review');
+      setStep('review');
+      txToastRef.current?.failed();
+      txToastRef.current = null;
       return;
     }
 
@@ -1421,14 +1453,6 @@ export function SendScreen() {
 
     setApprovalStage('signing');
     setSignState({ status: 'signing' });
-    // Lane P2-B (M4): the lifecycle toast starts when signing starts
-    // — "Waiting for wallet…" — and only for a devnet send, whose
-    // broadcast follows signing immediately. A mainnet send starts
-    // its toast at the Send now tap instead (handleSendNow): signing
-    // alone sends nothing, so it starts no toast.
-    if (devnetEnabled) {
-      txToastRef.current = beginTxLifecycleToast();
-    }
     try {
       const signed = await withMnemonicAsync(async (mnemonic) => {
         if (token !== null) return signTokenSend(mnemonic, token);
@@ -1545,6 +1569,10 @@ export function SendScreen() {
       });
       if (!signed.ok) {
         setSignState({ status: 'error', reason: signed.reason });
+        // A failed sign returns to review so the send can be tried
+        // again — the Send button is only enabled at the review stage.
+        setApprovalStage('review');
+        setStep('review');
         txToastRef.current?.failed();
         txToastRef.current = null;
         return;
@@ -1555,7 +1583,6 @@ export function SendScreen() {
         payload: signed.payload,
         payloadLabel: signed.payloadLabel,
       });
-      setApprovalStage('signed');
       setStep('result');
       if (devnetEnabled) {
         // TEMPORARY devnet mode: broadcast the signed transaction to the
@@ -1594,10 +1621,66 @@ export function SendScreen() {
           txToastRef.current = null;
         }
       } else {
-        // Send-fix Lane D: mainnet does NOT broadcast here. Signing
-        // ends on 'ready-to-send' — the result step shows what will be
-        // sent and waits for the explicit Send now tap (handleSendNow).
-        setApprovalStage('ready-to-send');
+        // Send-flow fix (owner order 2026-11-29): one tap sends — the
+        // broadcast follows signing in the same tap, never on a second
+        // confirmation. The lifecycle toast started at the Send tap,
+        // so no second toast begins here.
+        setMainnetBroadcast({ status: 'broadcasting' });
+        setApprovalStage('broadcasting');
+        try {
+          const broadcast: MainnetBroadcastResult = await broadcastSigned(
+            chain,
+            signed.payload,
+          );
+          if (broadcast.status === 'unsupported') {
+            dismissLifecycleToast();
+            setMainnetBroadcast({
+              status: 'unsupported',
+              reason: broadcast.reason,
+            });
+            setApprovalStage('broadcast-failed');
+            return;
+          }
+          recordPendingBroadcast({ txHash: broadcast.txHash, chain });
+          setMainnetBroadcast({
+            status: 'submitted',
+            txHash: broadcast.txHash,
+            explorerUrl: broadcast.explorerUrl,
+          });
+          setApprovalStage('sent');
+          if (broadcast.explorerUrl !== null) {
+            txToastRef.current?.submitted({
+              chain,
+              txHash: broadcast.txHash,
+              explorerUrl: broadcast.explorerUrl,
+              devnet: false,
+            });
+          } else {
+            // No explorer link for this chain: the toast cannot offer a
+            // "View on Explorer" action, so dismiss its "Waiting for
+            // wallet…" instead of leaving it hanging. The result step
+            // itself carries the hash.
+            dismissLifecycleToast();
+          }
+        } catch (error: unknown) {
+          const reason =
+            error instanceof Error ? error.message : 'Broadcast failed.';
+          const unknownOutcome = isUnknownBroadcastOutcome(reason);
+          if (unknownOutcome) {
+            // The transaction may have landed: record it pending so the
+            // ambiguous broadcast is not forgotten (reconciled on load).
+            recordPendingBroadcast({ txHash: signed.txHash, chain });
+            // Do NOT fail the toast: "failed" claims the transaction
+            // never landed, which is exactly what is unknown here. The
+            // result step carries the check-first guidance instead.
+            dismissLifecycleToast();
+          } else {
+            txToastRef.current?.failed();
+            txToastRef.current = null;
+          }
+          setMainnetBroadcast({ status: 'error', reason, unknownOutcome });
+          setApprovalStage('broadcast-failed');
+        }
       }
     } catch (error: unknown) {
       setSignState({
@@ -1606,6 +1689,7 @@ export function SendScreen() {
           error instanceof Error ? error.message : 'Signing failed.',
       });
       setApprovalStage('review');
+      setStep('review');
       txToastRef.current?.failed();
       txToastRef.current = null;
     }
@@ -1618,89 +1702,26 @@ export function SendScreen() {
   // errors never offer a retry: only an independent network check
   // resolves them (see markBroadcastUnknown). Any other rejection —
   // insufficient funds, a bad nonce, an invalid transaction — is a
-  // clear refusal before landing, so retrying the identical signed
-  // payload is safe (same nonce, same hash: it cannot double-send).
+  // clear refusal before landing: nothing was sent, so the retry
+  // re-runs the whole send with live fees instead of replaying the
+  // refused payload, whose fee or amount was wrong.
   function isUnknownBroadcastOutcome(reason: string): boolean {
     return /timed? ?out|took too long|network error|failed to fetch|fetch failed|abort|econnreset|socket hang up/i.test(
       reason,
     );
   }
 
-  // Send-fix Lane D: the explicit confirmation step. Runs only on the
-  // user's Send now tap, after signing — never automatically, never
-  // twice for one tap (the broadcasting state disables the button).
-  // A submitted broadcast records the pending broadcast (so an
-  // ambiguous outcome is never forgotten) and moves the lifecycle
-  // toast to submitted; a chain without broadcast reports
-  // 'unsupported' and the result step shows the guided path instead.
-  // The toast starts here, when the broadcast is in flight — signing
-  // alone starts none on mainnet, because it sends nothing.
+  // Send-flow fix: the lifecycle toast's dismiss helper — used when
+  // the broadcast ends without a submitted hash (an unsupported
+  // chain, an unknown outcome, or no explorer link for the toast's
+  // "View on Explorer" action). A submitted broadcast records the
+  // pending broadcast (so an ambiguous outcome is never forgotten)
+  // and moves the toast to submitted; a chain without broadcast
+  // reports 'unsupported' and the result step shows the guided path.
   function dismissLifecycleToast(): void {
     if (txToastRef.current !== null) {
       toast.dismiss(txToastRef.current.id);
       txToastRef.current = null;
-    }
-  }
-
-  async function handleSendNow(): Promise<void> {
-    if (signState.status !== 'signed') return;
-    if (mainnetBroadcast.status === 'broadcasting') return;
-    setMainnetBroadcast({ status: 'broadcasting' });
-    setApprovalStage('broadcasting');
-    txToastRef.current = beginTxLifecycleToast();
-    try {
-      const broadcast: MainnetBroadcastResult = await broadcastSigned(
-        chain,
-        signState.payload,
-      );
-      if (broadcast.status === 'unsupported') {
-        dismissLifecycleToast();
-        setMainnetBroadcast({
-          status: 'unsupported',
-          reason: broadcast.reason,
-        });
-        setApprovalStage('ready-to-send');
-        return;
-      }
-      recordPendingBroadcast({ txHash: broadcast.txHash, chain });
-      setMainnetBroadcast({
-        status: 'submitted',
-        txHash: broadcast.txHash,
-        explorerUrl: broadcast.explorerUrl,
-      });
-      setApprovalStage('sent');
-      if (broadcast.explorerUrl !== null) {
-        txToastRef.current?.submitted({
-          chain,
-          txHash: broadcast.txHash,
-          explorerUrl: broadcast.explorerUrl,
-          devnet: false,
-        });
-      } else {
-        // No explorer link for this chain: the toast cannot offer a
-        // "View on Explorer" action, so dismiss its "Waiting for
-        // wallet…" instead of leaving it hanging. The result step
-        // itself carries the hash.
-        dismissLifecycleToast();
-      }
-    } catch (error: unknown) {
-      const reason =
-        error instanceof Error ? error.message : 'Broadcast failed.';
-      const unknownOutcome = isUnknownBroadcastOutcome(reason);
-      if (unknownOutcome) {
-        // The transaction may have landed: record it pending so the
-        // ambiguous broadcast is not forgotten (reconciled on load).
-        recordPendingBroadcast({ txHash: signState.txHash, chain });
-        // Do NOT fail the toast: "failed" claims the transaction
-        // never landed, which is exactly what is unknown here. The
-        // result step carries the check-first guidance instead.
-        dismissLifecycleToast();
-      } else {
-        txToastRef.current?.failed();
-        txToastRef.current = null;
-      }
-      setMainnetBroadcast({ status: 'error', reason, unknownOutcome });
-      setApprovalStage('broadcast-failed');
     }
   }
 
@@ -2201,7 +2222,7 @@ export function SendScreen() {
             ? devnetName
               ? `Devnet test mode. This send broadcasts to the ${devnetName} test network only. Test tokens have no value.`
               : `Devnet test mode. ${config.displayName} has no test network — pick a chain with one.`
-            : 'Signing is offline. After signing, you confirm the send before anything is broadcast.'}
+            : 'One tap sends it: tapping Send signs the transaction and broadcasts it.'}
         </p>
         )}
         {step === 'details' && devnetEnabled && entryStep === 'chain' && (
@@ -2215,8 +2236,10 @@ export function SendScreen() {
 
       {(() => {
         // Round 2, item 8: chain → token → address + amount → review →
-        // sign → result. The recipient and amount are one step now.
-        const steps = ['Chain', 'Token', 'Address & amount', 'Review', 'Sign', 'Result'] as const;
+        // send → result. The recipient and amount are one step now.
+        // Send-flow fix: the Send tap is one step — simulating and
+        // signing are its first half, broadcasting its second.
+        const steps = ['Chain', 'Token', 'Address & amount', 'Review', 'Send', 'Result'] as const;
         const activeIndex =
           step === 'chain'
             ? 0
@@ -2227,10 +2250,8 @@ export function SendScreen() {
               : step === 'review' || step === 'result'
                 ? {
                     review: 3,
-                    simulating: 3,
+                    simulating: 4,
                     signing: 4,
-                    signed: 5,
-                    'ready-to-send': 5,
                     broadcasting: 5,
                     sent: 5,
                     'broadcast-failed': 5,
@@ -2913,11 +2934,11 @@ export function SendScreen() {
                 ? `Unverified ${selectedToken.symbol} — a verified ${tokenNamesake.symbol} exists on ${config.displayName}. Check the contract address before signing.`
                 : undefined
             }
-            disabledReason="Signing happens offline with your vault key. After signing, you confirm the send on the next step — nothing is broadcast until you tap Send now."
+            disabledReason="Tapping Send signs the transaction with your vault key and broadcasts it in one tap — check the recipient and amount first, because a sent transaction cannot be undone."
             stage={approvalStage}
             devnetNetworkName={devnetName}
             onBack={handleReviewBack}
-            onSign={() => void handleSign()}
+            onSend={() => void handleSend()}
           />
           {signState.status === 'signing' && (
             <p aria-live="polite" className="text-sm text-muted-foreground">
@@ -2960,7 +2981,7 @@ export function SendScreen() {
                         ? 'Send unclear — check the network'
                         : mainnetBroadcast.status === 'error'
                           ? 'Send failed — not sent'
-                          : 'Signed — ready to send'}
+                          : 'Sending…'}
           </h2>
           <p className="text-sm leading-5 text-muted-foreground">
             {devnetEnabled && devnetBroadcast.status === 'error'
@@ -2978,11 +2999,11 @@ export function SendScreen() {
                         ? 'It is unclear whether the transaction was sent — it stays unresolved. Do not resend it and do not create a replacement without checking the network first.'
                         : mainnetBroadcast.status === 'error'
                           ? 'The network refused the transaction, so nothing was sent.'
-                          : `This is a real send on ${config.displayName}. The transaction was signed offline with your vault key and has not been sent anywhere yet. Tapping Send now broadcasts it — check the recipient and amount below first, because a sent transaction cannot be undone.`}
+                          : `Sending to the ${config.displayName} network…`}
           </p>
-          {/* Send-fix Lane D: the confirmation restates what is about
-              to be — or was — sent, so the Send now tap is an informed
-              one. Same values as the review step, never re-derived. */}
+          {/* Send-flow fix: the result restates what was sent (or
+              failed to send) — the same values as the review step,
+              never re-derived. There is no second tap to inform. */}
           {!devnetEnabled && (
             <dl className="space-y-1 text-base">
               <div className="flex justify-between gap-3">
@@ -3085,8 +3106,8 @@ export function SendScreen() {
                 </p>
               ) : (
                 <p className="text-muted-foreground">
-                  Signed, not sent. You can try sending the same
-                  transaction again — it cannot double-send.
+                  Not sent. Try sending again — the send is rebuilt
+                  from scratch with live fees, then signed and broadcast.
                 </p>
               )}
             </div>
@@ -3154,22 +3175,6 @@ export function SendScreen() {
               {copied ? 'Copied' : 'Copy signed transaction'}
             </Button>
           </div>
-          {!devnetEnabled && mainnetBroadcast.status === 'idle' && (
-            <p className="text-sm leading-5 text-muted-foreground">
-              The signed transaction (hex) above is the complete signed
-              transaction. You only need it if you submit it yourself
-              instead of tapping Send now.
-            </p>
-          )}
-          {!devnetEnabled && mainnetBroadcast.status === 'idle' && (
-            <Button
-              type="button"
-              size="md"
-              onClick={() => void handleSendNow()}
-            >
-              Send now
-            </Button>
-          )}
           {!devnetEnabled && mainnetBroadcast.status === 'broadcasting' && (
             <Button type="button" size="md" disabled>
               Sending…
@@ -3181,7 +3186,7 @@ export function SendScreen() {
               <Button
                 type="button"
                 size="md"
-                onClick={() => void handleSendNow()}
+                onClick={() => void handleSend()}
               >
                 Try sending again
               </Button>

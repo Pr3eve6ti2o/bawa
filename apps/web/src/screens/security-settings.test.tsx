@@ -191,8 +191,10 @@ describe('security settings screen', () => {
       expect(text).not.toContain('Sending is off until approved');
       expect(text).not.toContain('Offline signing only');
       expect(text).toContain('Sending is on');
-      expect(text).toContain('signed offline');
-      expect(text).toContain('sent only when you tap Send now');
+      expect(text).toContain(
+        'tapping Send signs the transaction offline and broadcasts it in one tap',
+      );
+      expect(text).not.toContain('Send now');
 
     } finally {
       await mounted.cleanup();

@@ -2,7 +2,7 @@
 // Lane 3 (UX-major): the review screen's transparency additions —
 // shortened recipient with the full address on tap, the self-send
 // note, and the copycat token warning. No signing or broadcast is
-// exercised here: the Sign button is never clicked.
+// exercised here: the Send button is never clicked.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
@@ -23,7 +23,7 @@ function baseProps(extra: Partial<SendReviewProps> = {}): SendReviewProps {
     disabledReason: 'Sending is switched off.',
     stage: 'review',
     onBack: () => {},
-    onSign: () => {},
+    onSend: () => {},
     ...extra,
   };
 }
@@ -109,6 +109,40 @@ describe('SendReview transparency (Lane 3)', () => {
     expect(text).toContain('0.001 ETH');
     expect(text).toContain('0.0001 ETH');
     expect(text).toContain('0.0011 ETH');
+  });
+});
+
+describe('SendReview single-tap Send (Send-flow fix, 2026-11-29)', () => {
+  it('offers one Send button and no Sign offline or Send now button', () => {
+    render(baseProps());
+    const buttons = [...(container?.querySelectorAll('button') ?? [])];
+    expect(
+      buttons.filter((button) => button.textContent?.trim() === 'Send'),
+    ).toHaveLength(1);
+    expect(
+      buttons.some((button) =>
+        /sign offline|send now/i.test(button.textContent ?? ''),
+      ),
+    ).toBe(false);
+  });
+
+  it('says one tap sends it, and the review helper says the same', () => {
+    render(baseProps());
+    const text = container?.textContent ?? '';
+    expect(text).toContain('One tap sends it.');
+    expect(text).toContain(
+      'tapping Send signs and broadcasts in one tap',
+    );
+    expect(text).not.toContain('Signing is offline. Sending needs');
+    expect(text).not.toContain('Sign offline');
+  });
+
+  it('disables Send while the send is in flight', () => {
+    render(baseProps({ stage: 'signing' }));
+    const sendButton = [...(container?.querySelectorAll('button') ?? [])].find(
+      (button) => button.textContent?.trim() === 'Send',
+    );
+    expect(sendButton?.disabled).toBe(true);
   });
 });
 

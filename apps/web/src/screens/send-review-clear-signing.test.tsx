@@ -53,7 +53,7 @@ const baseProps: Omit<SendReviewProps, 'contractCall'> = {
   disabledReason: 'Broadcast is disabled until separately authorised.',
   stage: 'review',
   onBack: () => {},
-  onSign: () => {},
+  onSend: () => {},
 };
 
 describe('SendReview contract call', () => {

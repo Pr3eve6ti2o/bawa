@@ -7,9 +7,11 @@
  * offline-send / gated-signing facts it states must hold: the web wallet
  * signs offline with real vault keys (BTC, ETH, TRX and TON); the
  * T25-isolated tool signs only with temporary unfunded test credentials.
- * Mainnet broadcast does not exist: broadcastSigned in send.ts always
- * returns disabled and every mainnet adapter broadcast() throws. The
- * one broadcast path that DOES exist is the TEMPORARY devnet broadcast
+ * Mainnet broadcast is live (owner order 2026-11-29, Send fix): the
+ * review's single Send tap signs offline and broadcasts in the same
+ * tap, via broadcastSigned in send.ts calling adapter.broadcast() —
+ * there is no signed-not-sent step. The other broadcast path is the
+ * TEMPORARY devnet broadcast
  * (owner order 2026-11-22): broadcastSignedDevnet submits only through
  * a devnet adapter whose network id is a devnet id, and
  * createDevnet*Broadcast in devnet-endpoints.ts submits only to the
@@ -243,7 +245,7 @@ test("validation-draft files stay out of the repo", () => {
   }
 });
 
-test("Web Send signs offline with broadcast disabled and ChainId includes TON", () => {
+test("Web Send signs offline and broadcasts in one tap, and ChainId includes TON", () => {
   const send = fs.readFileSync(
     path.join(ROOT, "apps/web/src/screens/send.tsx"),
     "utf8",
@@ -273,20 +275,58 @@ test("Web Send signs offline with broadcast disabled and ChainId includes TON", 
     send.includes("await signEvmOffline("),
     "send.tsx must call the offline EVM signer",
   );
-  // Mainnet broadcast is live (owner order 2026-11-29, Send fix): signing
-  // stays offline and nothing is broadcast until the user taps "Send now"
-  // on the result step. The old "signed, not sent" copy is gone.
+  // Mainnet broadcast is live (owner order 2026-11-29, Send fix, single
+  // tap): the review's Send button signs offline and broadcasts in the
+  // same tap. There is no signed-not-sent step — no "Sign offline"
+  // button, no "Send now" button, no 'signed'/'ready-to-send' stage.
   assert.ok(
-    send.includes("Signed — ready to send"),
-    "send.tsx must describe the result as signed and ready to send",
+    !send.includes("Sign offline"),
+    "send.tsx must not offer a Sign offline button",
   );
   assert.ok(
-    send.includes("nothing is broadcast until you tap Send now"),
-    "send.tsx must state nothing is broadcast until the user taps Send now",
+    !send.includes("Send now"),
+    "send.tsx must not offer a Send now button",
   );
   assert.ok(
-    send.includes("Tapping Send now broadcasts it"),
-    "send.tsx must explain that tapping Send now broadcasts the transaction",
+    !send.includes("Signed — ready to send"),
+    "send.tsx must not describe a signed-not-sent result",
+  );
+  assert.ok(
+    !send.includes("ready-to-send"),
+    "send.tsx must not reference a ready-to-send stage",
+  );
+  assert.ok(
+    send.includes(
+      "One tap sends it: tapping Send signs the transaction and broadcasts it.",
+    ),
+    "send.tsx must state the single-tap flow at entry",
+  );
+  assert.ok(
+    send.includes(
+      "Tapping Send signs the transaction with your vault key and broadcasts it in one tap",
+    ),
+    "send.tsx must explain the review Send button signs and broadcasts in one tap",
+  );
+
+  // The stage list itself pins the single tap: no signed-not-sent stage.
+  const approval = fs.readFileSync(
+    path.join(ROOT, "apps/web/src/screens/send-approval.ts"),
+    "utf8",
+  );
+  const stagesMatch = approval.match(
+    /export const SEND_APPROVAL_STAGES = \[([\s\S]*?)\] as const/,
+  );
+  assert.ok(stagesMatch, "send-approval.ts must export SEND_APPROVAL_STAGES");
+  // Comments inside the literal may name the removed stages; only the
+  // listed stage strings count.
+  const stagesBody = stagesMatch[1]
+    .split("\n")
+    .filter((line) => !line.trim().startsWith("//"))
+    .join("\n");
+  assert.ok(
+    !stagesBody.includes("'signed'") &&
+      !stagesBody.includes("'ready-to-send'"),
+    "SEND_APPROVAL_STAGES must not contain a signed or ready-to-send stage",
   );
 
   for (const signer of [
@@ -351,8 +391,8 @@ test("Web Send signs offline with broadcast disabled and ChainId includes TON", 
 test("mainnet broadcast exists only via the approved EVM path behind explicit tap; non-EVM stays disabled; devnet stays gated", () => {
   // Mainnet broadcast exists (owner order 2026-11-29, Send fix): EVM only,
   // via broadcastSigned in send.ts calling adapter.broadcast(), behind the
-  // explicit "Send now" tap in send.tsx — never automatic. Non-EVM adapters
-  // still wire the disabled stub. What ALSO exists, by owner order
+  // single "Send" tap in send.tsx — never automatic, never a second tap.
+  // Non-EVM adapters still wire the disabled stub. What ALSO exists, by owner order
   // (TEMPORARY devnet mode, 2026-11-22), is a devnet-only broadcast:
   // broadcastSignedDevnet in send.ts calls adapter.broadcast() behind
   // three gates, and createDevnet*Broadcast in devnet-endpoints.ts

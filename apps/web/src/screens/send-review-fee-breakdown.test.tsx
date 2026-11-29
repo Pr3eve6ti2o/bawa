@@ -50,7 +50,7 @@ const baseProps: SendReviewProps = {
   disabledReason: 'Broadcast is disabled until separately authorised.',
   stage: 'review',
   onBack: () => {},
-  onSign: () => {},
+  onSend: () => {},
 };
 
 describe('SendReview fee breakdown', () => {
