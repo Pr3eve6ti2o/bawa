@@ -1073,6 +1073,7 @@ interface AssetRowsProps {
    * Undefined hides the Retry (a caller with no refresh path).
    */
   onRefreshPrices?: () => void;
+  /**
    * H1 (S1 H3): hide-balance — masks every fiat value and every
    * balance amount in the rows, plus the Watch-only section total.
    * The dashboard passes its live eye-toggle state; every other

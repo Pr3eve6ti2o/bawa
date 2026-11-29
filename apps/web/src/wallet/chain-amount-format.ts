@@ -150,6 +150,9 @@ export function formatNativeWithSymbolCapped(
   maxFractionDigits = 6,
 ): string {
   return `${formatNativeAmountCapped(valueBaseUnits, decimals, maxFractionDigits)} ${symbol}`;
+}
+
+/**
  * H1 (S1 L1): the amount as a LIST row shows it — the fraction caps
  * at 6 decimals. The full-precision amount (18 decimals on EVM
  * chains) wrapped mid-number in the row and crowded the price
