@@ -3,7 +3,7 @@
 Step 5 (network stack) + Step 6 (UI wiring to live data). Hands-on,
 0 Sol calls, on loud-stone. Base: `panel-rebuild/token-gaps` at
 `dc97f6b` (all three Step 5 lanes merged, 126 unit tests green).
-Step 6 branch: `android-step6-ui` (local commits only, never pushed).
+Step 6 branch: `android-step6-ui` (commit `f0a85aa`, merged `5d0bdc0`).
 
 ## Step 5 — what was built
 
@@ -256,8 +256,7 @@ derivation; no signing/broadcast call sites exist.
   `LiveDataFormattingTest`, 5 `NativePricesTest`). One compile fix
   during the run: smart-cast on delegated properties in
   `TransactionDetailScreen` (local vals instead).
-- Step 6 commit: local on `android-step6-ui`, never pushed (see
-  `git log` for the hash).
+- Step 6 commit: `f0a85aa` on `android-step6-ui`, merged `5d0bdc0`.
 
 ## Honest gaps (still open)
 

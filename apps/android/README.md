@@ -3,7 +3,7 @@
 This is a watch-only Android wallet built on the UI layer of the Tether WDK Starter Kotlin foundation
 (Apache-2.0, pinned at `a4fa2172`; see [upstream notes](../../templates/android/UPSTREAM.md)).
 It validates extended public keys; it never generates, stores or displays a mnemonic, seed, private key,
-private extended key, vault key or data key. It derives no address on-device yet: the Trust Wallet Core 4.8.4 AAR is wired into :core (Step 4, f9f312b), but on-device derivation has never been exercised (the on-device fixture gate has never run).
+private extended key, vault key or data key. Addresses are derived on-device through `CoreAddressDeriver` (Trust Wallet Core 4.8.4 AAR, wired into :core in Step 4, `f9f312b`; wired into the UI in Step 6, `f0a85aa`, merged `5d0bdc0`), but on-device derivation has never been exercised end to end (the on-device fixture gate has never run).
 
 ## Layout (Phase 2 makeover)
 
@@ -74,14 +74,14 @@ Open the installed app from the emulator's launcher.
 
 - Import one extended public key (xpub) per supported chain: BTC, ETH and TRX. Keys are validated before being stored in memory.
 - Pure-Kotlin validation covers Base58Check decoding and checksum verification, private extended-key rejection, a per-chain version allow-list and secp256k1 point validation.
-- The 14 welcome, portfolio and management screens show explicit mock or unavailable states where functionality is missing.
-- Receive shows the imported xpub and derivation path, with instructions to derive addresses using the repository tools. It does not derive an address itself.
-- QR display support exists in the vendored components for future use; it is not a working receive-address QR flow or a scanner.
+- Portfolio, AssetList, AssetDetail, Receive and History show live balances, prices and history (Steps 5–6, 2026-11-28); screens whose functions are still unimplemented show explicit mock or unavailable states.
+- Receive shows the derived address + QR and opens the scanner (Step 6, `f0a85aa`, via `CoreAddressDeriver`); Send takes a scanned recipient (sending itself is not implemented).
+- QR scanning is implemented (Step 5 Lane C, `78d5475`, CameraX + error-correction M) and wired into Receive/Send; the on-device camera check has never run.
 
 ## What is mock or unavailable
 
-- **On-device address derivation:** open. The Trust Wallet Core 4.8.4 AAR is wired into :core (Step 4, f9f312b; ENGINE_BINDING_AVAILABLE true), but on-device derivation has never been exercised (the on-device fixture gate has never run). The app validates extended public keys and displays paths only.
-- **Balances, prices and transaction history:** mock or unavailable. The Step 3 data layer is in place (87 chains, 169 RPCs, 21 tokens bundled), but no provider has been selected and no network calls are made yet (Step 5).
+- **On-device address derivation:** wired, unproven end to end. The Trust Wallet Core 4.8.4 AAR is wired into :core (Step 4, f9f312b; ENGINE_BINDING_AVAILABLE true) and `CoreAddressDeriver` is wired into the UI (Step 6, `f0a85aa`), but on-device derivation has never been exercised (the on-device fixture gate has never run).
+- **Balances, prices and transaction history:** live (Steps 5–6, 2026-11-28). Live prices (Lane A, `5934887`, CoinGecko / DexScreener / TonAPI / CoinLore / Coinbase), live balances + history (Lane B, `66f1708`) and the QR scanner (Lane C, `78d5475`) are implemented and wired into the UI (Step 6, `f0a85aa`, merged `5d0bdc0`); 148 unit tests pass. History covers only the keyless-indexer chains; SPL/Jetton balances read Unavailable by design; TON watch-only import is unsupported.
 - **Sending, signing and broadcast:** not implemented. There is no signing code.
 - **Wallet creation on-device:** unavailable. Use [tools/make_wallet.py](../../tools/make_wallet.py) or [tools/hdwallet-gen/generate.js](../../tools/hdwallet-gen/generate.js) outside the app, then import only an extended public key.
 - **TON:** generation-only in repository policy; unsupported by the Android starter.
@@ -105,16 +105,16 @@ on-device derivations or live confirmation checks.
 - The validator receives public extended-key input only, never secrets. Keep all secret material outside the app.
 - Imported xpubs live in memory only in `ui/WalletViewModel.kt`; they are not persisted. Treat them as privacy-sensitive public data.
 - Lock is a UI state only, not a security boundary.
-- No secrets reach telemetry or any provider: there is no telemetry and no provider.
-- The app requests `INTERNET` permission (declared in `AndroidManifest.xml` since Step 3, for the Step 5 network stack; the app makes no network calls yet).
+- No secrets reach telemetry or any provider: there is no telemetry, and the Step 5 providers (CoinGecko, DexScreener, TonAPI, CoinLore, Coinbase) receive public price/balance/history requests only — no keys, no secrets.
+- The app requests `INTERNET` permission (declared in `AndroidManifest.xml` since Step 3) and now makes network calls to the Step 5 providers over HTTPS only.
 - Backups disabled (T47): `android:allowBackup="false"` — wallet data must never
   leave the device in a cloud or adb backup.
 - Screenshots blocked (T47): `MainActivity` sets `FLAG_SECURE`, so receive QR codes
   and xpubs do not appear in screenshots, screen recordings or recent-apps
   thumbnails. UI hardening only — the starter holds no secrets.
 - Network posture explicit (T47): `res/xml/network_security_config.xml` forbids
-  cleartext traffic. The app makes no network calls; the file exists so a future
-  network addition cannot silently re-enable cleartext.
+  cleartext traffic. The app makes network calls to the Step 5 providers; the file
+  exists so no network addition can silently re-enable cleartext.
 - Testnet only by policy; mainnet is out of scope.
 
 ## File map
@@ -123,12 +123,13 @@ Paths below are relative to `app/src/main/java/com/bawa/wallet/`.
 
 - `ui/` — vendored WDK UI components, plus `BawaTheme.kt` (Bawa Balanced tokens + theme — direction-04 tokens still in code; style B picked 2026-11-27, §34, not yet applied to the Android theme).
 - `ui/screens/` — 14 screens in `WelcomeScreens.kt`, `PortfolioScreens.kt` and `ManagementScreens.kt`.
-- `ui/WalletViewModel.kt` — in-memory xpub state, UI-only locking, navigation back stack, hide-balance toggle.
+- `ui/WalletViewModel.kt` — in-memory xpub state, UI-only locking, navigation back stack, hide-balance toggle, plus live-data refresh (`refreshLiveData`, `liveAvailable`, `requestRefresh`, Step 6).
+- `data/` — live repositories (`LiveBalanceRepository.kt`, `LiveHistoryRepository.kt`, `network/PriceRepository.kt`) and `CoreAddressDeriver` (`AddressDeriver.kt`, Step 5–6).
 - `core/` — pure-Kotlin validation in `ExtendedKeyValidator.kt`; derivation and confirmation policy in `DerivationPolicy.kt`.
-- `MainActivity.kt` — Android entry point.
+- `MainActivity.kt` — Android entry point; constructs the three repositories and `CoreAddressDeriver(CoreWalletEngine())` (Step 6).
 
 ## Evidence
 
-The validator tests run on the JVM with `./gradlew testDebugUnitTest`. Build and emulator evidence
+The unit tests run on the JVM with `./gradlew testDebugUnitTest` — 148 tests pass at Step 6 (2026-11-28, merged `5d0bdc0`). Build and emulator evidence
 live in [docs/android-evidence.md](../../docs/android-evidence.md); they do not establish on-device
-address derivation support.
+address derivation support (the on-device fixture gate and the on-device camera check have never run).

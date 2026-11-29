@@ -29,9 +29,10 @@
 - `consumer-rules.pro` is written for this tree (the reference module
   had none): keep rules for `wallet.core.jni`, `wallet.core.java`,
   `wallet.core.jni.proto`, and native methods.
-- No UI call sites yet: `:app` depends on `:core`
-  (`implementation(project(":core"))`) but nothing calls the engine.
-  Steps 5/6 wire usage.
+- UI call sites wired in Step 6: `:app` depends on `:core`
+  (`implementation(project(":core"))`) and `MainActivity` constructs
+  `CoreAddressDeriver(CoreWalletEngine())` (`f0a85aa`, merged `5d0bdc0`)
+  for on-device derivation. The on-device fixture gate has still never run.
 
 ## DerivationPolicy merge (Step 4, Lane B)
 
@@ -78,7 +79,7 @@ different classes and coexist; no other reference top-level name
 
 `CoreWalletEngine.kt` and `EthSendComposer.kt` compile ONLY when the
 4.8.4 AAR (`wallet-core-4.8.4.aar`) and proto JAR
-(`wallet-core-proto-4.8.4.jar`) are in `core/libs/`. (Update 2026-11-28, docs-audit-b, Step 4 f9f312b: the artefacts are in `core/libs/` and `:core` compiles — `./gradlew assembleDebug` BUILD SUCCESSFUL, 77 unit tests pass. The "ready for AAR" state below is the 2026-11-02 record.)
+(`wallet-core-proto-4.8.4.jar`) are in `core/libs/`. (Update 2026-11-28, docs-audit-b, Step 4 f9f312b: the artefacts are in `core/libs/` and `:core` compiles — `./gradlew assembleDebug` BUILD SUCCESSFUL, 77 unit tests pass at Step 4. Update 2026-11-29, bughunt fix-phase Lane D: 148 unit tests pass at Step 6, `f0a85aa`, merged `5d0bdc0`. The "ready for AAR" state below is the 2026-11-02 record.)
 
 Verified 2026-11-02 against the 4.8.4 tag (NOT substitute versions):
 
@@ -123,9 +124,7 @@ re-implemented in Kotlin.
 
 ## Tests
 
-Pure-module JVM harness (no Android, no AAR):
-`app-android/jvmtests/PureModuleTests.kt`, 55 checks, all passing
-2026-11-02 (kotlinc 2.1.0, JDK 21). (Update 2026-11-28, docs-audit-b: the Gradle gate now also exists — `./gradlew testDebugUnitTest`, 77 unit tests pass at Step 4, f9f312b. The 55-check harness record above is the 2026-11-02 run.) Run from `app-android/`:
+Pure-module JVM harness (no Android, no AAR) — **2026-11-02 validation draft, not a checked-in path:** the harness below ran from a draft layout outside this repo (`app-android/jvmtests/PureModuleTests.kt` and `app/src/main/java/com/bawa/wallet/storage/VaultEnvelope.kt` do not exist in the repo — do not run these commands as written). It recorded 55 checks, all passing 2026-11-02 (kotlinc 2.1.0, JDK 21). (Update 2026-11-28, docs-audit-b: the Gradle gate now also exists — `./gradlew testDebugUnitTest`, 77 unit tests pass at Step 4, f9f312b. Update 2026-11-29, bughunt fix-phase Lane D: 148 unit tests pass at Step 6, `f0a85aa`, merged `5d0bdc0` — run that gate, not the draft harness.) Draft commands, for the record only:
 
 ```
 kotlinc $(ls core/src/main/java/com/bawa/wallet/core/*.kt | grep -v CoreWalletEngine) \
