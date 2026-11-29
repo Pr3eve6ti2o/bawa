@@ -149,13 +149,14 @@ class WalletViewModelLiveDataTest {
         val transport = FakeTransport()
         transport.onRpc("https://rpc1.example", "eth_getBalance", rpcResult("\"0xde0b6b3a7640000\""))
         transport.onRpc("https://rpc1.example", "eth_call", rpcResult("\"0x2625a0\""))
+        transport.onRpc("https://rpc1.example", "eth_chainId", rpcResult("\"0x1\""))
         transport.onGet(
             "https://api.coingecko.com",
             """{"ethereum": {"usd": 2000.0, "last_updated_at": ${nowSec()}, "usd_24h_change": 2.5},
                "usd-coin": {"usd": 1.0, "last_updated_at": ${nowSec()}}}"""
         )
         transport.onGet(
-            "https://eth.blockscout.com/api",
+            "https://api.routescan.io/v2/network/mainnet/evm/1/etherscan/api",
             """{"status":"1","message":"OK","result":[
                 {"hash":"0xaaa","from":"$address","to":"0x0000000000000000000000000000000000000001",
                  "value":"1000","timeStamp":"1700000000","txreceipt_status":"1","isError":"0"},
@@ -255,6 +256,7 @@ class WalletViewModelLiveDataTest {
         val transport = FakeTransport()
         transport.onRpc("https://rpc1.example", "eth_getBalance", rpcResult("\"0xde0b6b3a7640000\""))
         transport.onRpc("https://rpc1.example", "eth_call", rpcResult("\"0x2625a0\""))
+        transport.onRpc("https://rpc1.example", "eth_chainId", rpcResult("\"0x1\""))
         // CoinGecko prices the token but not the native asset.
         transport.onGet(
             "https://api.coingecko.com",

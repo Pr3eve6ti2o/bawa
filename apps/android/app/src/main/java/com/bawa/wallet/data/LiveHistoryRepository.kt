@@ -21,16 +21,17 @@ import kotlinx.serialization.json.put
 // sources (apps/web/src/wallet/chains.ts + adapters/evm.ts, sol.ts,
 // trx.ts, ton.ts, btc.ts, ltc.ts, doge.ts):
 //  - EVM: the 12 chains whose keyless indexer the web probed live —
-//    Blockscout txlist (eth, matic, arb, op, base, celo, scroll,
-//    aurora), Etherscan V2 keyless (linea), gnosisscan.io (gnosis),
-//    Routescan (avax, mantle). Every other EVM chain answers
+//    Blockscout txlist (matic, arb, op, base, celo, scroll,
+//    aurora), Routescan (eth, avax, mantle), Etherscan V2 keyless
+//    (linea), gnosisscan.io (gnosis). Every other EVM chain answers
 //    Unavailable: no keyless indexer covers it.
 //  - SOL: getSignaturesForAddress (confirmationStatus distinguishes
 //    Pending / Included / Confirmed; err marks Failed).
 //  - TRX: Trongrid account transactions, TronScan as fallback.
-//  - TON: TonCenter getTransactions.
+//  - TON: TonCenter getTransactions (every registry endpoint in
+//    turn), TonAPI as fallback.
 //  - BTC/LTC: Esplora /address/{address}/txs.
-//  - DOGE: SoChain in+out, BlockCypher as fallback.
+//  - DOGE: SoChain in+out (merged newest-first), BlockCypher as fallback.
 // The five statuses stay distinct; nothing is merged and nothing is
 // invented. lookup() resolves one hash through the same source (for
 // EVM chains, through the RPC: receipt present -> Confirmed/Failed,
@@ -280,11 +281,9 @@ class LiveHistoryRepository(
                         })
                     }
                 )
-                if (result.toString() == "null") {
-                    return HistoryResult.Unavailable(
-                        "Transaction not found on ${chain.name}."
-                    )
-                }
+                // A JSON null result means "not found" on this endpoint;
+                // keep sweeping rather than reporting it.
+                if (result.toString() == "null") continue
                 val meta = try {
                     result.jsonObject.objectField("meta")
                 } catch (e: Exception) {
@@ -469,46 +468,102 @@ class LiveHistoryRepository(
     // --- TON ---------------------------------------------------------------
 
     private suspend fun tonHistory(chain: ChainRecord, address: String): HistoryResult {
-        val base = chain.rpcEndpoints.firstOrNull()
-            ?: return HistoryResult.Unavailable(
-                "No TON endpoint is configured; no history could be read."
-            )
-        return try {
-            val result = jsonRpcCall(base, "getTransactions", buildJsonObject {
-                put("address", address)
-                put("limit", 20)
-            })
-            val list = try {
-                result.jsonArray
-            } catch (e: Exception) {
-                null
-            } ?: return HistoryResult.Unavailable(
-                "The TON history answer was not a transaction list."
-            )
-            HistoryResult.Available(list.mapNotNull { entry ->
-                try {
-                    val obj = entry.jsonObject
-                    val txId = obj.objectField("transaction_id") ?: return@mapNotNull null
-                    val hashBase64 = txId.stringField("hash") ?: return@mapNotNull null
-                    val hashHex = base64ToHex(hashBase64) ?: return@mapNotNull null
-                    // TonCenter getTransactions only returns transactions
-                    // already on chain.
-                    TransactionRecord(
-                        hash = hashHex,
-                        chainId = chain.id,
-                        status = TransactionStatus.Confirmed,
-                        explorerUrl = "https://tonviewer.com/transaction/$hashHex"
-                    )
+        var lastError: String? = null
+        for (base in chain.rpcEndpoints) {
+            try {
+                val result = jsonRpcCall(base, "getTransactions", buildJsonObject {
+                    put("address", address)
+                    put("limit", 20)
+                })
+                val list = try {
+                    result.jsonArray
                 } catch (e: Exception) {
                     null
                 }
-            })
-        } catch (e: Exception) {
-            HistoryResult.Unavailable(
-                "History request failed for ${chain.name}: " +
-                    (e.message ?: e.javaClass.simpleName)
-            )
+                if (list == null) {
+                    lastError = "unexpected response shape from $base"
+                    continue
+                }
+                return HistoryResult.Available(list.mapNotNull { entry ->
+                    try {
+                        val obj = entry.jsonObject
+                        val txId = obj.objectField("transaction_id") ?: return@mapNotNull null
+                        val hashBase64 = txId.stringField("hash") ?: return@mapNotNull null
+                        val hashHex = base64ToHex(hashBase64) ?: return@mapNotNull null
+                        // TonCenter getTransactions only returns transactions
+                        // already on chain.
+                        TransactionRecord(
+                            hash = hashHex,
+                            chainId = chain.id,
+                            status = TransactionStatus.Confirmed,
+                            explorerUrl = "https://tonviewer.com/transaction/$hashHex"
+                        )
+                    } catch (e: Exception) {
+                        null
+                    }
+                })
+            } catch (e: Exception) {
+                lastError = "${e.message ?: e.javaClass.simpleName} ($base)"
+            }
         }
+        // TonAPI REST fallback — the same fallback tonBalance uses.
+        // Shape from the TonAPI v2 docs (not verified live from this
+        // sandbox): {"transactions": [{"transaction_id": {"hash": <base64>},
+        // "utime": ...}, ...]}. Any other shape is a failure to report,
+        // never a wrong answer.
+        try {
+            val text = transport.getText(
+                "${LiveBalanceRepository.TONAPI_BASE_URL}/v2/blockchain/accounts/$address/transactions?limit=20"
+            )
+            val txs = parseTonApiTxs(text, chain.id)
+            if (txs != null) return HistoryResult.Available(txs)
+            lastError = "unexpected response shape from ${LiveBalanceRepository.TONAPI_BASE_URL}"
+        } catch (e: Exception) {
+            lastError = "${e.message ?: e.javaClass.simpleName} (${LiveBalanceRepository.TONAPI_BASE_URL})"
+        }
+        return HistoryResult.Unavailable(
+            "All TON history endpoints failed; no history could be read." +
+                (lastError?.let { " Last error: $it" } ?: "")
+        )
+    }
+
+    /**
+     * TonAPI /v2/blockchain/accounts/{address}/transactions, parsed
+     * defensively: null when the envelope is not a transaction list.
+     * A hash may arrive base64 (TonCenter-style) or as 64 hex chars;
+     * either normalises to lowercase hex for the tonviewer link.
+     */
+    private fun parseTonApiTxs(text: String, chainId: String): List<TransactionRecord>? {
+        val txs = parseJsonObject(text)?.let {
+            try {
+                it["transactions"]?.jsonArray
+            } catch (e: Exception) {
+                null
+            }
+        } ?: return null
+        return txs.mapNotNull { entry ->
+            try {
+                val obj = entry.jsonObject
+                val hashRaw = obj.objectField("transaction_id")?.stringField("hash")
+                    ?: obj.stringField("hash")
+                    ?: return@mapNotNull null
+                val hashHex = tonHashToHex(hashRaw) ?: return@mapNotNull null
+                TransactionRecord(
+                    hash = hashHex,
+                    chainId = chainId,
+                    status = TransactionStatus.Confirmed,
+                    explorerUrl = "https://tonviewer.com/transaction/$hashHex"
+                )
+            } catch (e: Exception) {
+                null
+            }
+        }
+    }
+
+    /** A TON transaction hash in either wire form, as lowercase hex, or null. */
+    private fun tonHashToHex(hash: String): String? {
+        if (hash.matches(Regex("[0-9a-fA-F]{64}"))) return hash.lowercase()
+        return base64ToHex(hash)
     }
 
     // --- BTC / LTC (Esplora) ------------------------------------------------
@@ -576,13 +631,17 @@ class LiveHistoryRepository(
         } else {
             "https://litecoinspace.org"
         }
+        var lastError: String? = null
         for (base in chain.rpcEndpoints) {
             try {
                 val text = transport.getText("$base/tx/$txHash")
                 val obj = parseJsonObject(text)
-                    ?: return HistoryResult.Unavailable(
-                        "The ${chain.name} answer was not a transaction."
-                    )
+                if (obj == null) {
+                    // Invalid JSON from this endpoint is that
+                    // endpoint's failure, not a "not found": sweep on.
+                    lastError = "unexpected response shape from $base"
+                    continue
+                }
                 val confirmed = obj.objectField("status")?.let {
                     try {
                         it["confirmed"]?.jsonPrimitive?.content == "true"
@@ -606,11 +665,13 @@ class LiveHistoryRepository(
                         "Transaction not found on ${chain.name}."
                     )
                 }
+                lastError = "${e.message ?: e.javaClass.simpleName} ($base)"
                 continue
             }
         }
         return HistoryResult.Unavailable(
-            "Transaction not found on ${chain.name}."
+            "Transaction not found on ${chain.name}." +
+                (lastError?.let { " Last error: $it" } ?: "")
         )
     }
 
@@ -627,7 +688,14 @@ class LiveHistoryRepository(
             val inTxs = parseSochainTxs(inText, chain.id)
             val outTxs = parseSochainTxs(outText, chain.id)
             if (inTxs != null && outTxs != null) {
-                return HistoryResult.Available(inTxs + outTxs)
+                // Each direction arrives newest-first; the merged list
+                // must be newest-first too, so sort by the SoChain
+                // timestamp instead of concatenating the two groups.
+                return HistoryResult.Available(
+                    (inTxs + outTxs)
+                        .sortedByDescending { it.first }
+                        .map { it.second }
+                )
             }
         } catch (e: Exception) {
             // Fall through to BlockCypher.
@@ -673,7 +741,12 @@ class LiveHistoryRepository(
         }
     }
 
-    private fun parseSochainTxs(text: String, chainId: String): List<TransactionRecord>? {
+    /**
+     * SoChain /transactions entries as (unix time, record) pairs — the
+     * caller sorts the merged in+out lists by time. An entry without a
+     * usable time sorts last (time 0), never dropped.
+     */
+    private fun parseSochainTxs(text: String, chainId: String): List<Pair<Long, TransactionRecord>>? {
         val root = parseJsonObject(text) ?: return null
         if (root.stringField("status") != "success") return null
         val txs = root.objectField("data")?.let {
@@ -687,8 +760,9 @@ class LiveHistoryRepository(
             try {
                 val obj = entry.jsonObject
                 val hash = obj.stringField("hash") ?: return@mapNotNull null
+                val time = obj.numberStringField("time")?.toLongOrNull() ?: 0L
                 // SoChain lists confirmed transactions only.
-                TransactionRecord(
+                time to TransactionRecord(
                     hash = hash,
                     chainId = chainId,
                     status = TransactionStatus.Confirmed,
@@ -796,7 +870,7 @@ class LiveHistoryRepository(
          * keyless indexer and answer Unavailable.
          */
         val EVM_HISTORY_SOURCES: Map<String, Pair<String, String?>> = mapOf(
-            "eth" to ("https://eth.blockscout.com/api" to "https://eth.blockscout.com"),
+            "eth" to ("https://api.routescan.io/v2/network/mainnet/evm/1/etherscan/api" to "https://eth.blockscout.com"),
             "matic" to ("https://polygon.blockscout.com/api" to "https://polygon.blockscout.com"),
             "arb" to ("https://arbitrum.blockscout.com/api" to "https://arbitrum.blockscout.com"),
             "op" to ("https://explorer.optimism.io/api" to "https://explorer.optimism.io"),
