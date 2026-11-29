@@ -522,7 +522,7 @@ export function parseDexScreenerNativeResponse(
   };
 }
 
-/** Coinbase Exchange ticker: {"price": "42.956", ...} — LTC only. */
+/** Coinbase Exchange ticker: {"price": "42.956", ...} — one product per chain. */
 export function parseCoinbaseResponse(
   payload: unknown,
   chain: ChainId,
@@ -612,19 +612,55 @@ export async function fetchDexScreenerNativePrices(
   return merged;
 }
 
-export async function fetchCoinbaseLtcPrice(
+/**
+ * Coinbase Exchange ticker for one chain's product (Lane B V4: the
+ * LTC-only fetch generalised — every chain in COINBASE_PRODUCT_IDS
+ * gets its own product ticker, parsed by the already-generic
+ * parseCoinbaseResponse). A chain with no product is unavailable
+ * without a fetch.
+ */
+export async function fetchCoinbasePrice(
   fetchFn: FetchFn,
+  chain: ChainId,
   nowMs?: number,
 ): Promise<PriceEntry> {
   const resolvedNowMs = nowMs ?? Date.now();
+  const productId = COINBASE_PRODUCT_IDS[chain];
+  if (productId === undefined) {
+    return { status: 'unavailable', reason: 'missing' };
+  }
   const result = await fetchJson(
     fetchFn,
-    `${COINBASE_BASE_URL}/products/LTC-USD/ticker`,
+    `${COINBASE_BASE_URL}/products/${productId}/ticker`,
   );
   if (result.status === 'error') {
     return { ...result.entries };
   }
-  return parseCoinbaseResponse(result.payload, 'ltc', resolvedNowMs);
+  return parseCoinbaseResponse(result.payload, chain, resolvedNowMs);
+}
+
+/** One Coinbase ticker per chain, concurrently — same shape as the
+ * DexScreener leg (a map back, so the caller takes fresh entries). */
+export async function fetchCoinbasePrices(
+  fetchFn: FetchFn,
+  chains: readonly ChainId[],
+  nowMs?: number,
+): Promise<Partial<Record<ChainId, PriceEntry>>> {
+  const resolvedNowMs = nowMs ?? Date.now();
+  const merged: Partial<Record<ChainId, PriceEntry>> = {};
+  await Promise.all(
+    chains.map(async (chain) => {
+      merged[chain] = await fetchCoinbasePrice(fetchFn, chain, resolvedNowMs);
+    }),
+  );
+  return merged;
+}
+
+export async function fetchCoinbaseLtcPrice(
+  fetchFn: FetchFn,
+  nowMs?: number,
+): Promise<PriceEntry> {
+  return fetchCoinbasePrice(fetchFn, 'ltc', nowMs);
 }
 
 /**
@@ -769,12 +805,12 @@ export async function fetchCoinbaseChartHistory(
  * Fill the gaps in a CoinGecko price map from the fallbacks, in
  * the order the live research justifies: CoinLore batch first,
  * then DexScreener per wrapped native, then TonAPI for TON and
- * Coinbase for LTC. A chain whose CoinGecko quote is already
- * fresh is never re-fetched. A chain no fallback prices keeps its
- * original CoinGecko entry — the honest expired/error/
- * unavailable state, never an invented price. One provider's
- * failure never blocks the others: each leg is caught and the
- * merge continues with the chains it did price.
+ * Coinbase for every chain with a Coinbase product. A chain whose
+ * CoinGecko quote is already fresh is never re-fetched. A chain
+ * no fallback prices keeps its original CoinGecko entry — the
+ * honest expired/error/unavailable state, never an invented price.
+ * One provider's failure never blocks the others: each leg is
+ * caught and the merge continues with the chains it did price.
  */
 export async function applyPriceFallbacks(
   fetchFn: FetchFn,
@@ -843,12 +879,24 @@ export async function applyPriceFallbacks(
     }
   }
 
-  if (!isFresh('ltc')) {
-    try {
-      takeFresh('ltc', await fetchCoinbaseLtcPrice(fetchFn, resolvedNowMs));
-    } catch {
-      // Coinbase down: keep the CoinGecko entry for LTC.
+  // Lane B V4: the Coinbase leg is no longer LTC-only — every chain
+  // with a product that still needs a quote gets its ticker. Monad
+  // and ZetaChain have no CoinLore id and no DexScreener leg, so
+  // without this they could never get a fresh quote at all.
+  try {
+    const coinbaseChains = (Object.keys(merged) as ChainId[]).filter(
+      (chain) => !isFresh(chain) && COINBASE_PRODUCT_IDS[chain] !== undefined,
+    );
+    if (coinbaseChains.length > 0) {
+      const entries = await fetchCoinbasePrices(
+        fetchFn,
+        coinbaseChains,
+        resolvedNowMs,
+      );
+      for (const chain of coinbaseChains) takeFresh(chain, entries[chain]);
     }
+  } catch {
+    // Coinbase down: keep the CoinGecko entries.
   }
 
   return merged;
