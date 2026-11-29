@@ -1,0 +1,791 @@
+@import "tailwindcss";
+
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/inter/700.css";
+/* Lane PERF: Noto Sans SC ships latin-only subsets (see below). The full
+   weight files carry ~101 @font-face rules each (~105 KB of CSS per
+   weight, ~315 KB total) for CJK/emoji unicode blocks the English-only
+   UI never renders; the built stylesheet was 368 KB, render-blocking
+   on every cold load. Latin glyphs stay (Inter is first in the stack,
+   Noto Sans SC latin is its fallback); any CJK glyph now falls through
+   to system-ui instead of the Noto Sans SC webfont - still rendered,
+   just not in that face. Revert by restoring the three full-weight
+   imports if CJK webfont rendering is ever wanted back.
+   The @fontsource-variable/noto-sans import is dropped too: the
+   "Noto Sans" family is referenced by no font stack in this file
+   (stacks use Inter, Noto Sans SC, Baloo 2), so its 8 @font-face
+   rules were dead CSS. */
+@import "@fontsource/noto-sans-sc/latin-400.css";
+@import "@fontsource/noto-sans-sc/latin-600.css";
+@import "@fontsource/noto-sans-sc/latin-700.css";
+@import "@fontsource-variable/baloo-2/index.css";
+@import "@fontsource/jetbrains-mono/400.css";
+
+@import "tw-animate-css";
+
+@source "../../../apps/**/*.{ts,tsx}";
+@source "../**/*.{ts,tsx}";
+
+/* Bawa design tokens, formalised in the instalanding.ai Linework
+ * structure (dot-grid paper + architectural line drawing, 66 tokens),
+ * restyled under style B (owner decision 2026-11-27, P3-B):
+ *   Paper    — the page and every surface (--bawa-paper, and every
+ *              --surface-* / --card / --popover alias, all paper).
+ *   Ink      — the one drawing colour: all text, borders, marks
+ *              (--bawa-ink and every --foreground/--border alias).
+ *   Accent   — the two drawing inks used sparingly, never as text on
+ *              paper except Ink: Coral (primary action) and Sun
+ *              (highlight, hover, the action-tile disc).
+ *   Semantic — restored by P3-B: green success, red error, grey
+ *              secondary text (--bawa-success / --bawa-error /
+ *              --bawa-muted). Status is now carried by colour AND
+ *              label, never by colour alone.
+ *   Shape    — flat, not hand-drawn: 1px hairline borders, uniform
+ *              12/10/8px radii (--radius-flat-lg / --radius-flat /
+ *              --radius-flat-sm), no hard offset shadow. The wobbly
+ *              --bawa-radius tokens survive only for the QR card and
+ *              the Welcome illustration, which own them.
+ * Only Ink is text on Paper, plus the semantic colours above. No
+ * token value changes with this comment.
+ */
+:root {
+  /* Bawa design tokens — formalised after instalanding.ai's Linework
+     system (dot-grid paper, architectural line drawing, 66 tokens):
+     Linework's structure is paper / ink / accent / mono annotation;
+     Bawa's four colours do the same jobs under a hard 4-colour cap,
+     and the Fintech palette system (uupm.cc) maps them as
+     Background / Text+Border / CTA / Selected. One colour, one job:
+     - Paper (#FFFDF7): the background — the page and every card.
+     - Ink (#2B2B2B): the only text colour, and every border and
+       line. Ink on paper is 13.9:1, ink on sun 10.3:1 — both clear
+       the 4.5:1 bar (ui-ux-pro-max checklist).
+     - Coral (#FF6B4A): the CTA — the primary action only, never
+       body text (ink on coral is 5.0:1, still passing).
+     - Sun (#FFD93B): Selected — the current choice, highlight.
+     P3-B (style B): the hard 4-colour cap is lifted for semantic
+     colour only — green success, red error, grey secondary text
+     (see --bawa-success / --bawa-error / --bawa-muted above).
+     The shadow is the Oishi system's hard offset shadow (cream
+     paper, ink borders, hard offset shadows): one fixed offset in
+     ink, never a blur. P3-B: the hard shadow is retired on
+     functional surfaces (flat + hairline, no shadow); the token
+     survives for the QR card, which owns it. */
+  --bawa-paper: #FFFDF7;
+  --bawa-ink: #2B2B2B;
+  --bawa-coral: #FF6B4A;
+  /* P3-B (style B, 2026-11-28; decision in docs/DECISIONS.md §42):
+     semantic colours, restored. The 4-colour cap collapsed success
+     and warning into the same yellow and left errors with no colour
+     of their own, so a financial app could not signal state. The
+     brand palette above is unchanged; these four are the semantic
+     layer only — success green, error red, secondary grey, and the
+     light-green success surface. All ratios computed first-hand on
+     paper #FFFDF7: green #177245 5.85:1, red #B42318 6.46:1, grey
+     #5B5850 6.98:1 (all pass AA normal 4.5:1); green on the tint
+     #E7F3EA 5.22:1. Green on sun is only 4.32:1, so green text never
+     sits on a sun fill — success surfaces use the tint, not sun. */
+  --bawa-success: #177245;
+  --bawa-error: #B42318;
+  --bawa-muted: #5B5850;
+  --bawa-success-surface: #E7F3EA;
+  /* Lane T2 (F1/F4, 2026-11-28): deep coral is the LINK-TEXT colour
+     only. Coral text on paper is 2.77:1, below WCAG AA 4.5:1 for
+     normal text (and below 3:1 for the destructive icon), so link
+     text and destructive text use this darker burnt shade instead:
+     #C23A1D on paper #FFFDF7 is 5.27:1, computed first-hand. The
+     CTA button keeps bg-coral + ink text (5.03:1) and is unaffected. */
+  --bawa-coral-deep: #C23A1D;
+  --bawa-sun: #FFD93B;
+
+  /* QR-card template colours (QR-cards programme, Lane E,
+     2026-11-25; design/DESIGN.md in bawa-qr-cards). The 4-colour
+     cap above still governs the whole app — these eight values are
+     the one confined exception, used ONLY by the Receive QR card's
+     four templates (screens/qr-card.tsx) and the PNG exporter that
+     draws the same card (wallet/payment-links.ts). Template A
+     (Dark Teal) is a single flat field; Template C (Minimal)
+     needs its greys; Template D's subtitle is white at 85% over
+     coral, pre-blended to a solid so no rgba literal is needed
+     (--qr-white-dim is that blend, not a new colour job). No other
+     screen may use them; the palette audit allowlists exactly
+     these literals (scripts/palette-audit.mjs).
+     QR-colour fix, Lane B, 2026-11-29 (owner order ~01:34 IST):
+     Template A stacked five near-identical darks (dE 4-10 between
+     neighbours) and read as one uneven, dirty wash. Collapsed to
+     Bitget's structure: ONE flat field --qr-teal-deep, with a 1px
+     hairline --qr-hairline-teal above the address band, a solid
+     coral copy disc, and the brand row directly on the field.
+     --qr-teal is Bitget's PAGE colour, kept only as the PNG
+     export's outer backdrop (payment-links.ts, Lane C owns it);
+     the in-app card no longer uses it. The retired band/copy/bar
+     tokens are gone from this file; --qr-muted is lightened for
+     crisp secondary text on the field. */
+  --qr-teal: #023139;
+  --qr-teal-deep: #011F29;
+  --qr-hairline-teal: #2A4A52;
+  --qr-muted: #A7C4C1;
+  --qr-grey: #6B7280;
+  --qr-faint: #9CA3AF;
+  --qr-nearblack: #111111;
+  --qr-white-dim: #FFE9E4;
+
+  --bawa-stroke: 2px;
+  --bawa-border: 2px solid var(--bawa-ink);
+  --bawa-border-dashed: 2px dashed var(--bawa-ink);
+  --bawa-shadow: 4px 4px 0 var(--bawa-ink);
+  --bawa-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  --bawa-radius-sm: 15px 225px 15px 255px / 255px 15px 225px 15px;
+
+  --background: var(--bawa-paper);
+  --card: var(--bawa-paper);
+  --popover: var(--bawa-paper);
+  --secondary: var(--bawa-paper);
+  --muted: var(--bawa-paper);
+  --input: var(--bawa-paper);
+  --input-background: var(--bawa-paper);
+  --switch-background: var(--bawa-paper);
+  --surface-page: var(--bawa-paper);
+  --surface-blue: var(--bawa-paper);
+  --surface-blue-info: var(--bawa-paper);
+  --surface-cool: var(--bawa-paper);
+  --surface-light: var(--bawa-paper);
+  --surface-ai-tinted: var(--bawa-paper);
+  --surface-glass-page: var(--bawa-paper);
+  --surface-glass-elevated: var(--bawa-paper);
+  --surface-glass-modal: var(--bawa-paper);
+  --progress-track: var(--bawa-paper);
+  --info-surface: var(--bawa-paper);
+  --ai-subtle-bg: var(--bawa-paper);
+  --chart-4: var(--bawa-paper);
+  --primary-disabled: var(--bawa-paper);
+
+  --foreground: var(--bawa-ink);
+  --card-foreground: var(--bawa-ink);
+  --popover-foreground: var(--bawa-ink);
+  --secondary-foreground: var(--bawa-ink);
+  --primary-disabled-foreground: var(--bawa-ink);
+  --step-pending-text: var(--bawa-ink);
+  /* P3-B (style B): secondary text is the grey, not ink — ink for
+     secondary copy destroyed the hierarchy (primary and secondary
+     read as the same weight). 6.98:1 on paper, AA. */
+  --muted-foreground: var(--bawa-muted);
+  --text-secondary-gray: var(--bawa-muted);
+  --placeholder: var(--bawa-muted);
+  --text-tertiary: var(--bawa-muted);
+  --text-disabled: var(--bawa-ink);
+  --ai-text: var(--bawa-ink);
+  /* P3-B (style B): error text is the red, not ink — an error must
+     read as an error, not an emphasis. 6.46:1 on paper, AA. */
+  --error-text: var(--bawa-error);
+  --error: var(--bawa-error);
+  --success-text: var(--bawa-success);
+  --warning-text: var(--bawa-ink);
+  --info: var(--bawa-ink);
+  --positive: var(--bawa-success);
+  --tx-dropped: var(--bawa-ink);
+  --chart-1: var(--bawa-ink);
+  --chart-5: var(--bawa-ink);
+  --brand-deep: var(--bawa-ink);
+  --border: var(--bawa-ink);
+  --border-strong: var(--bawa-ink);
+  --border-subtle: var(--bawa-ink);
+  /* P3-B: --success-border lives in the semantic block below (green);
+     it is not defined here any more — one definition, no duplicate. */
+  --warning-border: var(--bawa-ink);
+  --info-border: var(--bawa-ink);
+  --ai-subtle-border: var(--bawa-ink);
+
+  --primary: var(--bawa-coral);
+  --link: var(--bawa-coral-deep);
+  --primary-hover: var(--bawa-coral);
+  --primary-active: var(--bawa-coral);
+  --primary-solid: var(--bawa-coral);
+  --primary-solid-hover: var(--bawa-coral);
+  --primary-solid-active: var(--bawa-coral);
+  --destructive: var(--bawa-coral);
+  --destructive-hover: var(--bawa-coral);
+  --brand: var(--bawa-coral);
+  --brand-hover: var(--bawa-coral);
+  --ai-primary: var(--bawa-coral);
+  --ai-emphasis: var(--bawa-coral);
+  --chart-2: var(--bawa-coral);
+  --tx-failed: var(--bawa-coral);
+  --danger-border: var(--bawa-coral);
+  --ring: var(--bawa-coral);
+
+  --primary-foreground: var(--bawa-ink);
+  --destructive-foreground: var(--bawa-ink);
+
+  --accent: var(--bawa-sun);
+  --primary-soft: var(--bawa-sun);
+  /* P3-B (style B): success is the green, not sun — success and
+     warning were the same yellow. Confirmed transactions, up-moves
+     and success states read green; warning/pending stay sun. */
+  --success: var(--bawa-success);
+  --success-surface: var(--bawa-success-surface);
+  --success-surface-tint: var(--bawa-success-surface);
+  --success-border: var(--bawa-success);
+  --warning: var(--bawa-sun);
+  --warning-surface: var(--bawa-sun);
+  --positive: var(--bawa-success);
+  --positive-surface: var(--bawa-success-surface);
+  --tx-pending: var(--bawa-sun);
+  --tx-confirmed: var(--bawa-success);
+  /* P3-B (style B): a failed transaction is the red, not coral —
+     coral is the primary-action colour, and a failure must not look
+     like a CTA. */
+  --tx-failed: var(--bawa-error);
+  --chart-3: var(--bawa-sun);
+  --brand-secondary: var(--bawa-sun);
+  /* P3-B (style B): error surfaces are paper, not sun — a yellow
+     error box reads as a warning. The red border/text carries it. */
+  --error-surface: var(--bawa-paper);
+  --surface-blue-light: var(--bawa-sun);
+  --surface-blue-dim: var(--bawa-sun);
+
+  --text-inverse: var(--bawa-paper);
+
+  --sidebar: var(--bawa-paper);
+  --sidebar-foreground: var(--bawa-ink);
+  --sidebar-primary: var(--bawa-coral);
+  --sidebar-primary-foreground: var(--bawa-ink);
+  --sidebar-accent: var(--bawa-sun);
+  --sidebar-accent-foreground: var(--bawa-ink);
+  --sidebar-border: var(--bawa-ink);
+  --sidebar-ring: var(--bawa-coral);
+
+  /*
+   * Deprecated panel shims: only so old screens keep rendering on Paper;
+   * new code uses --bawa-*; screen lanes delete them.
+   */
+  --panel-surface: var(--bawa-paper);
+  --panel-surface-raised: var(--bawa-paper);
+  --panel-border: var(--bawa-ink);
+  --panel-text: var(--bawa-ink);
+  /* P3-B (style B): panel secondary text is the grey too — the same
+     hierarchy fix as --muted-foreground above. */
+  --panel-text-muted: var(--bawa-muted);
+  --panel-text-soft: var(--bawa-muted);
+  --panel-accent: var(--bawa-coral);
+  --panel-accent-from: var(--bawa-coral);
+  --panel-accent-to: var(--bawa-sun);
+  --panel-success-pill-bg: var(--bawa-sun);
+  --panel-success-pill-text: var(--bawa-ink);
+  --panel-icon-tile: var(--bawa-sun);
+  --panel-shell-from: var(--bawa-paper);
+  --panel-shell-to: var(--bawa-paper);
+  --panel-hover: var(--bawa-paper);
+  --panel-active: var(--bawa-sun);
+  --panel-active-hover: var(--bawa-sun);
+  --panel-border-strong: var(--bawa-ink);
+  --panel-action-hover: var(--bawa-paper);
+
+  --dark-surface: var(--bawa-ink);
+}
+
+:root {
+  --font-weight-medium: 500;
+  --font-weight-normal: 400;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  --ease-emphasis: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 150ms;
+  --duration-normal: 240ms;
+  --duration-soft: 360ms;
+  --duration-hero: 500ms;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-link: var(--link);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-active: var(--primary-active);
+  --color-primary-disabled: var(--primary-disabled);
+  --color-primary-solid: var(--primary-solid);
+  --color-primary-solid-hover: var(--primary-solid-hover);
+  --color-primary-solid-active: var(--primary-solid-active);
+  --color-primary-disabled-foreground: var(--primary-disabled-foreground);
+  --color-step-pending-text: var(--step-pending-text);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-hover: var(--destructive-hover);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-border-subtle: var(--border-subtle);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-input-background: var(--input-background);
+  --color-switch-background: var(--switch-background);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --color-brand: var(--brand);
+  --color-brand-secondary: var(--brand-secondary);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-deep: var(--brand-deep);
+  --color-surface-cool: var(--surface-cool);
+  --color-surface-light: var(--surface-light);
+  --color-surface-ai-tinted: var(--surface-ai-tinted);
+  --color-surface-glass-page: var(--surface-glass-page);
+  --color-surface-glass-elevated: var(--surface-glass-elevated);
+  --color-surface-glass-modal: var(--surface-glass-modal);
+  --color-dark-surface: var(--dark-surface);
+
+  --color-panel-surface: var(--panel-surface);
+  --color-panel-surface-raised: var(--panel-surface-raised);
+  --color-panel-border: var(--panel-border);
+  --color-panel-text: var(--panel-text);
+  --color-panel-text-muted: var(--panel-text-muted);
+  --color-panel-text-soft: var(--panel-text-soft);
+  --color-panel-accent: var(--panel-accent);
+  --color-panel-accent-from: var(--panel-accent-from);
+  --color-panel-accent-to: var(--panel-accent-to);
+  --color-panel-success-pill-bg: var(--panel-success-pill-bg);
+  --color-panel-success-pill-text: var(--panel-success-pill-text);
+  --color-panel-icon-tile: var(--panel-icon-tile);
+  --color-panel-shell-from: var(--panel-shell-from);
+  --color-panel-shell-to: var(--panel-shell-to);
+  --color-panel-hover: var(--panel-hover);
+  --color-panel-active: var(--panel-active);
+  --color-panel-active-hover: var(--panel-active-hover);
+  --color-panel-border-strong: var(--panel-border-strong);
+  --color-panel-action-hover: var(--panel-action-hover);
+
+  --color-surface-page: var(--surface-page);
+  --color-surface-blue: var(--surface-blue);
+  --color-surface-blue-light: var(--surface-blue-light);
+  --color-surface-blue-dim: var(--surface-blue-dim);
+  --color-surface-blue-info: var(--surface-blue-info);
+
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-text: var(--success-text);
+  --color-success-surface: var(--success-surface);
+  --color-success-border: var(--success-border);
+  --color-success-surface-tint: var(--success-surface-tint);
+  --color-warning: var(--warning);
+  --color-warning-text: var(--warning-text);
+  --color-warning-surface: var(--warning-surface);
+  --color-warning-border: var(--warning-border);
+  --color-danger-border: var(--danger-border);
+  --color-error: var(--error);
+  --color-error-text: var(--error-text);
+  --color-error-surface: var(--error-surface);
+  --color-info: var(--info);
+  --color-info-surface: var(--info-surface);
+  --color-info-border: var(--info-border);
+  --color-positive: var(--positive);
+  --color-positive-surface: var(--positive-surface);
+  --color-tx-pending: var(--tx-pending);
+  --color-tx-confirmed: var(--tx-confirmed);
+  --color-tx-failed: var(--tx-failed);
+  --color-tx-dropped: var(--tx-dropped);
+
+  --color-text-tertiary: var(--text-tertiary);
+  --color-text-secondary-gray: var(--text-secondary-gray);
+  --color-text-disabled: var(--text-disabled);
+  --color-placeholder: var(--placeholder);
+  --color-text-inverse: var(--text-inverse);
+  --color-text-ai: var(--text-ai);
+  --color-ai-primary: var(--ai-primary);
+  --color-ai-subtle-bg: var(--ai-subtle-bg);
+  --color-ai-subtle-border: var(--ai-subtle-border);
+  --color-ai-emphasis: var(--ai-emphasis);
+  --color-ai-text: var(--ai-text);
+  --color-ai-icon: var(--ai-icon);
+  --color-progress-track: var(--progress-track);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --color-paper: var(--bawa-paper);
+  --color-ink: var(--bawa-ink);
+  --color-coral: var(--bawa-coral);
+  --color-sun: var(--bawa-sun);
+
+  /* QR-card template colours — see the --qr-* note in :root above.
+     Utilities: bg-qr-teal, text-qr-muted, and so on. */
+  --color-qr-teal: var(--qr-teal);
+  --color-qr-teal-deep: var(--qr-teal-deep);
+  --color-qr-hairline-teal: var(--qr-hairline-teal);
+  --color-qr-muted: var(--qr-muted);
+  --color-qr-grey: var(--qr-grey);
+  --color-qr-faint: var(--qr-faint);
+  --color-qr-nearblack: var(--qr-nearblack);
+  --color-qr-white-dim: var(--qr-white-dim);
+
+  --radius-bawa: var(--bawa-radius);
+  --radius-bawa-sm: var(--bawa-radius-sm);
+
+  /* P3-A (style B, 2026-11-28) + P3-B: flat radii for the whole app
+     under style B. Every --radius-* token above still resolves to
+     the wobbly --bawa-radius — the QR card and the Welcome
+     illustration own those tokens now — so no clean radius exists in
+     the token set; these three flat tokens are the clean variant
+     every functional surface uses (tiles 8px, buttons 10px, cards
+     12px). Components default to them (Card radius="flat",
+     Button flat); raw rounded-bawa classes survive only inside the
+     QR card and the Welcome illustration. */
+  --radius-flat-sm: 8px;
+  --radius-flat: 10px;
+  --radius-flat-lg: 12px;
+
+  --shadow-bawa: var(--bawa-shadow);
+  --radius-xs: var(--bawa-radius-sm);
+  --radius-sm: var(--bawa-radius-sm);
+  --radius-10: var(--bawa-radius-sm);
+  --radius-md: var(--bawa-radius);
+  --radius-lg: var(--bawa-radius);
+  --radius-xl: var(--bawa-radius);
+  --radius-2xl: var(--bawa-radius);
+  --radius-3xl: var(--bawa-radius);
+  --radius-4xl: var(--bawa-radius);
+  --radius-pill: var(--bawa-radius);
+  --radius-full-pill: var(--bawa-radius);
+  --radius-18: var(--bawa-radius);
+  --radius-20: var(--bawa-radius);
+  --radius-28: var(--bawa-radius);
+  --radius-34: var(--bawa-radius);
+
+  --font-sans: "Inter", "Noto Sans SC", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-heading: "Inter", "Noto Sans SC", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Baloo 2", "Inter", "Noto Sans SC", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-prototype-sans: var(--font-sans);
+  --font-chinese: "Noto Sans SC", "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  /* Lane T (P1, item 3): ONE type scale, one line-height each.
+     * Display 36/600/40 Baloo 2 (hero numbers only), Title h1
+     * 28/700/36, H2 24/600/32, H3 20/600/28, Body 16/400/24,
+     * Body small 14/400/20 (secondary only), Caption 12/500/16
+     * (floor, never below), Label/button 14/600/20, Mono 14/400/20.
+     * The 11px / 13px / 15px sizes are deleted. */
+  --text-display-lg: 2.25rem;
+  --text-display-lg--line-height: 2.5rem;
+  --text-title-lg: 1.75rem;
+  --text-title-lg--line-height: 2.25rem;
+  --text-title-md: 1.5rem;
+  --text-title-md--line-height: 2rem;
+  --text-title-sm: 1.25rem;
+  --text-title-sm--line-height: 1.75rem;
+  --text-body-lg: 1rem;
+  --text-body-lg--line-height: 1.5rem;
+  --text-body-md: 0.875rem;
+  --text-body-md--line-height: 1.25rem;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+
+  --tracking-tight: -0.4px;
+  --tracking-snug: -0.2px;
+  --tracking-normal: 0px;
+  --tracking-wide: 0.5px;
+  --tracking-wider: 0.8px;
+
+  --spacing: 0.25rem;
+}
+
+/*
+ * Shell breakpoint: 980px (61.25rem). Chrome and Brave force the layout
+ * viewport to exactly 980 CSS px when "Desktop site" is enabled, which
+ * is below Tailwind lg (1024px) — so the shell keyed off lg: rendered
+ * the mobile layout on a phone in desktop mode. The desktop: variant
+ * switches the SHELL ONLY (app.tsx: sidebar, headers, bottom nav,
+ * outlet cap). Every in-page lg: grid stays at 1024px, and genuine
+ * phone/tablet browsing below 980px is untouched. Nothing here keys
+ * off the user-agent string. Ported from desktop-layout-v2 bf00f54
+ * (Fix-All Lanes H and I); the Retry-gate half of that commit is superseded
+ * by the finish-product Lane J Retry work already on this tree. */
+@theme {
+  --breakpoint-desktop: 61.25rem;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-sans);
+    font-size: var(--text-body-lg);
+    line-height: var(--text-body-lg--line-height);
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Round 2, item 7 (mobile-native §2, §5): no grey tap flash, and taps
+     fire immediately instead of waiting out the double-tap-zoom delay.
+     UX-major Lane 2 (mobile-native §6 + baseline): overscroll none
+     (an app shell, not a document — pull-to-refresh must not hijack
+     scroll) and no font inflation in landscape. */
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    overscroll-behavior: none;
+  }
+
+  button,
+  a,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+
+  /* Controls are not selectable text (mobile-native §8): a long-press
+     on a button must not select its label, and iOS must not pop the
+     copy/share callout on a control. Content — addresses, error
+     messages, hashes — stays selectable. */
+  button,
+  [role="button"] {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  ::selection {
+    background-color: var(--bawa-sun);
+    color: var(--bawa-ink);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+  }
+
+  h1 {
+    font-size: var(--text-title-lg);
+    line-height: var(--text-title-lg--line-height);
+    font-weight: 700;
+    letter-spacing: var(--tracking-tight);
+  }
+
+  h2 {
+    font-size: var(--text-title-md);
+    line-height: var(--text-title-md--line-height);
+    letter-spacing: var(--tracking-snug);
+  }
+
+  h3 {
+    font-size: var(--text-title-sm);
+    line-height: var(--text-title-sm--line-height);
+    letter-spacing: var(--tracking-normal);
+  }
+
+  h4 {
+    font-size: var(--text-body-lg);
+    line-height: var(--text-body-lg--line-height);
+    font-weight: 600;
+  }
+
+  /* Lane T (P1, item 3): labels and buttons are the Label role
+     * (14px/600/20px); inputs, textareas and selects are body text
+     * (16px/400/24px). The 16px input size used to apply only on
+     * coarse pointers (the iOS zoom guard) — it is now the size
+     * everywhere, so the coarse-pointer override below is retired. */
+  label,
+  button {
+    font-size: var(--text-body-md);
+    line-height: var(--text-body-md--line-height);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  input,
+  textarea,
+  select {
+    font-size: var(--text-body-lg);
+    line-height: var(--text-body-lg--line-height);
+    font-weight: var(--font-weight-normal);
+  }
+
+  /* P3-B (style B, 2026-11-28; decision in docs/DECISIONS.md §42):
+     focus is the solid 2px ink outline ONLY. The old rule added a
+     wavy coral underline to every focused link/button — the
+     "teacher's correction" cue Lane F inventoried — on top of the
+     outline. The outline stays (it is the affordance, WCAG 2.4.11);
+     the squiggle is gone everywhere. No other focus rule may add a
+     wavy underline back. */
+  :focus-visible {
+    outline: 2px solid var(--bawa-ink);
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  /* P3-B (style B): .bawa-marker stays — the Welcome title keeps its
+     highlighter (a brand moment, not money). It is gone from the
+     balance figure and every other money/security surface. */
+  .bawa-marker {
+    background-color: var(--bawa-sun);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    padding: 0 0.15em;
+  }
+
+  /* P3-B (style B): .bawa-squiggle-underline is DELETED — it was the
+     wavy coral underline on every form error, link, active nav item
+     and focus state, and P3-B removed the last usage (Send/Swap/
+     Receive errors, the ghost button, the bottom nav, the focus
+     rule, the QR scanner). Errors are red text, links underline
+     plainly, nav selection is a tinted fill, focus is the solid
+     2px outline. Do not re-add it. */
+
+  @keyframes bawa-draw {
+    from {
+      stroke-dashoffset: 100;
+    }
+
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @keyframes bawa-dot-hop {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+
+    50% {
+      transform: translateY(-4px);
+    }
+  }
+
+  .bawa-draw-circle {
+    stroke-dasharray: 100;
+    animation: bawa-draw 1.2s ease-in-out infinite;
+  }
+
+  .bawa-dot {
+    animation: bawa-dot-hop 0.9s ease-in-out infinite;
+  }
+
+  .bawa-dot:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+
+  .bawa-dot:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bawa-draw-circle,
+    .bawa-dot {
+      animation: none;
+    }
+
+    /* UX-major Lane 2 (Front-End-Checklist motion rule): the two
+       bawa animations above were the only ones that switched off.
+       Everything else — sidebar width, button press scale, hover
+       transitions — now also renders at once for reduced-motion
+       users. No visual change otherwise. */
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Lane T2 (F1/F4, 2026-11-28): link text renders in the deep-coral
+   link colour, not the CTA coral. text-primary is used ONLY for link
+   text in this app (17 sites, all Link/a with an underline; the
+   primary button uses bg-coral, never text-primary), so overriding
+   the text utility here fixes every site, including the ones in
+   files this lane does not own, without touching those files.
+   New link code should use text-link directly.
+   P3-B (style B, 2026-11-28): error text is the semantic red, not
+   the link colour — T2 mapped .text-destructive onto --link because
+   no red existed yet; now one does (see --bawa-error above). */
+@layer utilities {
+  .text-primary {
+    color: var(--link);
+  }
+
+  .text-destructive {
+    color: var(--bawa-error);
+  }
+}
+
+/* P3-A (style B, 2026-11-28) + P3-B: the flat button shape. Button's
+   variants carry the wobbly radius + 2px ink border (P1's system);
+   .btn-flat — applied via Button's `flat` prop, which defaults to
+   true since P3-B, never via className — flattens both to a 1px
+   hairline + uniform 10px radius, and drops the wavy press
+   underline. Same layer, later in file, so it wins over the variant
+   utilities (the same override pattern as the Lane T2 block above).
+   Ghost buttons never get .btn-flat: ghost is borderless by
+   contract, and .btn-flat would add a border to it — they get
+   .btn-flat-ghost (radius only) instead, so the size variant's
+   rounded-bawa does not show on the :focus-visible outline. */
+@layer utilities {
+  .btn-flat {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-flat);
+  }
+
+  /* P3-B: the flat GHOST shape — radius only, never a border. Ghost
+     is borderless by contract, so it never gets .btn-flat (which
+     would add a border), but its size variant still emits
+     rounded-bawa — and that wobble shows on the :focus-visible
+     outline, which follows the border radius. .btn-flat-ghost
+     overrides the radius the same way .btn-flat does (same layer,
+     later in the file), and adds nothing else. */
+  .btn-flat-ghost {
+    border-radius: var(--radius-flat);
+  }
+
+  .btn-flat:active {
+    text-decoration-line: none;
+  }
+
+  /* P3-A + P3-B: the flat alert shape — applied via Alert's `flat`
+     prop, which defaults to true since P3-B. Width + radius only,
+     never the border colour: the destructive variant's coral border
+     stays. */
+  .alert-flat {
+    border-width: 1px;
+    border-radius: var(--radius-flat-lg);
+  }
+}

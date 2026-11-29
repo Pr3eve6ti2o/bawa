@@ -1,20 +1,25 @@
 # Documentation index
 
-This index is the single entry point for Bawa documentation on `main`; the root [README.md](../README.md) and [docs/README.md](README.md) each point here.
+This index is the single entry point for Bawa documentation; the root [README.md](../README.md), [WALLET_BUILDER.md](../WALLET_BUILDER.md), and [docs/README.md](README.md) each point here.
 
-The AI Wallet Builder itself — registries, starters, scripts, and the example web wallet — lives on the active development branch (`panel-rebuild/token-gaps`); this index lists only what exists on `main`.
-
-This index maps Bawa's wallet reference and guide: where to start, where the implementation lives, what has been checked and what remains open. It is organised by purpose, after Diátaxis: tutorials teach by doing, how-to guides solve a task, reference states facts, explanation builds understanding. Statuses reflect the evidence recorded on 10 November 2026, with re-verifications through 25 November 2026 named below. On `main` itself (verified 28 November 2026, re-confirmed by running at `985a4a3` on 29 November 2026): engine smoke 136 checks, 0 failures; launcher 48 tests OK; `make_wallet` 26 tests OK; differential test PASS; no web wallet and no vitest on `main`. Passing local checks does not establish mainnet readiness. Live wallet: [https://pr3eve6ti2o.github.io/bawa/](https://pr3eve6ti2o.github.io/bawa/) — the latest published build of the example wallet from `panel-rebuild/token-gaps` (87 chains, dashboard 43 rows).
+This index maps Bawa's wallet reference and AI Wallet Builder: where to start, where the implementation lives, what has been checked and what remains open. It is organised by purpose, after Diátaxis: tutorials teach by doing, how-to guides solve a task, reference states facts, explanation builds understanding. Statuses reflect the evidence recorded on 10 November 2026, with re-verifications through 29 November 2026 named below (engine smoke 440, re-run 2026-11-29 at `75429bb9`; web vitest 130 files — PASSES on loud-stone (3,591 passed + 5 skipped, 0 failed, Node v22.23.4, gates at token-gaps `75429bb9`, 2026-11-29; the 3,573-passed figure was the gates at `0b787f8`, the 3,479-passed figure was the gates at `bcf180e`, the 3,437-passed figure was the gates at `1a85258`, the 3,429-passed figure was the gates at `1253bf6`, the earlier 3,416-passed figure was the gates at `7f24ef1`, the 3,351-passed figure the publish gates at `734cfef`); FAILS in this sandbox, timeout-dominated); passing local checks does not establish mainnet readiness. How the docs are organised, written and checked is [DOCUMENTATION.md](DOCUMENTATION.md).
 
 ## Start here
 
+- **For agents (and humans in a hurry)** — the smallest high-signal set first: [AGENTS.md](../AGENTS.md) (repo rules), [llms.txt](../apps/web/public/llms.txt) (agent-readable map — generated, never hand-edited; see [DOCUMENTATION.md](DOCUMENTATION.md)), this index, then [CREATE-THIS-SPEC.md](CREATE-THIS-SPEC.md) (the full spec, §0–§25). Detail just-in-time, never the whole corpus up front.
+
 - [AGENTS.md](../AGENTS.md) — `DOCUMENTED_NOT_TESTED`: read first for repository instructions.
+- [WALLET_BUILDER.md](../WALLET_BUILDER.md) — `DOCUMENTED_NOT_TESTED`: route a request through the builder.
+- [CREATE-THIS-SPEC.md](CREATE-THIS-SPEC.md) — the single "create this" specification: every capability as explicit, ordered, machine-readable instructions with real files, numbers and constraints, each section traced to repo evidence; Part A sections (Bitget verifier, Cardano/Starknet/Kaspa, Coinbase Onramp, Shamir, ERC-7730) have all landed; WalletConnect was REMOVED in the providers programme (2026-11-26), not implemented. Read this with `WALLET_BUILDER.md` and `AGENTS.md`.
+- [Implementation plan](AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md) — `DOCUMENTED_NOT_TESTED`: Phases 0–10, evidence vocabulary and outstanding milestones.
+- [Workflow command](../scripts/build-wallet.mjs) — `IMPLEMENTED_AND_VERIFIED` for sample request 1 (Create a Web wallet: 3/3 steps VERIFIED) and sample request 3 (Create a multi-chain wallet: 6/6 steps VERIFIED). Sample request 2 (Create an Android wallet) is rejected by the planner (`create: NOT_SUPPORTED` \u2014 the Android starter cannot create a wallet on-device); the starter is scaffolded explicitly with `node scripts/generate-project.mjs android-wallet`. Exercise dates are not stated in this index.
 - [README](../README.md) — `DOCUMENTED_NOT_TESTED`: the front door — what Bawa is, quickstart, and where to go next.
-- [Full manual (preserved README)](README-FULL.md) — `DOCUMENTED_NOT_TESTED`: the previous 1,285-line README, preserved as a frozen 2026-11-08 archive (not a verbatim copy of that commit's root README).
+- [Full manual (preserved README)](README-FULL.md) — `DOCUMENTED_NOT_TESTED`: the previous 1,316-line README (80,655 bytes), an expanded manual verified 2026-11-10 at b438d3a7 — substantially reworked from the e3b65fb8 root README, not a verbatim copy.
 
 ## Tutorials — learn by doing
 
 Numbered labels (Doc 01, Doc 02, and so on) follow the guide sequence in docs/01 to docs/16; the unnumbered entries below (Web wallet, Android wallet, Mainnet) are platform references, not steps in that sequence.
+
 - [Doc 01 — Fundamentals](01-fundamentals/README.md) — `DOCUMENTED_NOT_TESTED`.
 - [Web wallet](web-wallet/WEB-GUIDE.md) — `DOCUMENTED_NOT_TESTED`: specialist guide; verified starter checks are listed below.
 - [Android wallet](android-wallet/ANDROID-GUIDE.md) — `DOCUMENTED_NOT_TESTED`: specialist guide; the Android Add path remains `UNVERIFIED`.
@@ -31,7 +36,6 @@ Numbered labels (Doc 01, Doc 02, and so on) follow the guide sequence in docs/01
 - [Doc 14 — Wallet App Implementation](14-wallet-app-implementation/README.md) — `DOCUMENTED_NOT_TESTED`.
 - [RECOVERY](RECOVERY.md) — `DOCUMENTED_NOT_TESTED`: recovery guidance, via the reference catalogue.
 - [Create the example wallet](CREATE-EXAMPLE-WALLET.md) — `DOCUMENTED_NOT_TESTED`: create the pre-built example web wallet from a clean checkout.
-- [Wallet lifecycle](wallet-lifecycle.md) — `DOCUMENTED_NOT_TESTED`: unlock, sign, broadcast and refresh order for the web wallet on `panel-rebuild/token-gaps`.
 
 ## Reference — accurate information
 
@@ -43,16 +47,24 @@ Numbered labels (Doc 01, Doc 02, and so on) follow the guide sequence in docs/01
 - [FAQ](FAQ.md) — `DOCUMENTED_NOT_TESTED`: common questions, via the reference catalogue.
 - [FURTHER-READING](FURTHER-READING.md) — `DOCUMENTED_NOT_TESTED`: supporting reading, via the reference catalogue.
 - [References](REFERENCES.md) — `DOCUMENTED_NOT_TESTED`: supporting sources.
-- [ADR-0011 — E2E root-base build](adr/0011-e2e-root-base-build.md) — `DOCUMENTED_NOT_TESTED`: E2E harness runs against a root-base build (ADR).
+- [Engine reproducibility](engine-reproducibility.md) — `IMPLEMENTED_AND_VERIFIED`: engine smoke suite 440 checks pass (README proof strip, verified 2026-11-24; re-run 2026-11-29 at `0b787f8`, 412 smoke + 28 register-links, 0 fail, Node v22.23.4); the H7 92/92 figure inside that document is the older recorded baseline. This does not verify on-device Android derivation.
+- [External tools](EXTERNAL-TOOLS.md) — `DOCUMENTED_NOT_TESTED`: evaluated external repositories and packages for building with Bawa.
+- [Tools](TOOLS.md) — persistent installs on the development VM (mmdc / Mermaid CLI path, install and verify commands); never install tools under `/tmp`.
+- [UI/UX catalogue](UI-UX-CATALOGUE.md) — `DOCUMENTED_NOT_TESTED`: design reference and the route into `docs/ui-ux-assets/`.
+- [UI template registry](UI-TEMPLATE-REGISTRY.yaml) — `DOCUMENTED_NOT_TESTED`: template metadata.
 
 ## Explanation — concepts, context, reasons
 
 - [Doc 13 — Wallet App Architecture](13-wallet-app-architecture/README.md) — `DOCUMENTED_NOT_TESTED`.
 - [Doc 15 — Threat Model & Theft Prevention](15-threat-model-and-theft-prevention/README.md) — `DOCUMENTED_NOT_TESTED`.
 - [Doc 16 — Security Decision Guide](16-security-decision-guide/README.md) — `DOCUMENTED_NOT_TESTED`.
-- [How Bawa works](HOW-IT-WORKS.md) — `DOCUMENTED_NOT_TESTED`: system map and accuracy trace; describes the wallet as built on `panel-rebuild/token-gaps`.
 - [Mainnet](mainnet/MAINNET-GUIDE.md) — `DOCUMENTED_NOT_TESTED`: activation is `EXTERNALLY_DEPENDENT`; §5 SHA staleness is RESOLVED (M-33, 2026-11-10; T07 re-verification note 2026-11-12).
+- [Capability map](CAPABILITY-MAP.md) — `DOCUMENTED_NOT_TESTED`: what is implemented, implemented-and-tested, documented-but-needs-AI, needs-external, or not implemented.
+- [Mainnet gap assessment](archive/mainnet-gap-assessment.md) — `DOCUMENTED_NOT_TESTED`: honest mainnet readiness per chain; all four chains NOT ready.
+- [Branch audit](archive/branch-audit.md) — `DOCUMENTED_NOT_TESTED`: what each of the five branches holds and where they differ.
 - [Architecture](../ARCHITECTURE.md) — `DOCUMENTED_NOT_TESTED`: code map, invariants, and boundaries.
+- [Architecture decisions](adr/README.md) — `DOCUMENTED_NOT_TESTED`: numbered decision records (ADRs).
+- [How Bawa works](HOW-IT-WORKS.md) — how the repository works, how it starts, and what it can do; two Mermaid diagrams with every box traced to a real file.
 - [Decisions](DECISIONS.md) — owner-delegated decisions register (ECDSA, confirmation policy, merges).
 - [UI/UX Fixes programme](UI-UX-FIXES-PROGRAMME.md) — programme record: 21 items, merged into `panel-rebuild/token-gaps` (merge commit `4eb0242`).
 - [UI/UX Round 2 programme](UI-UX-ROUND2-PROGRAMME.md) — programme record: 10 items, merged into `panel-rebuild/token-gaps` (merge commit `6147b74`).
@@ -61,20 +73,140 @@ Numbered labels (Doc 01, Doc 02, and so on) follow the guide sequence in docs/01
 - [Marketing Fix + Found-Bugs programme](MARKETING-FIX-PROGRAMME.md) — programme record: first-impression defects, found bugs, value proposition, README rewrite, architecture diagrams, branch cleanup, QR templates, browser-first re-verification; merged into `panel-rebuild/token-gaps` (merge commit `571f0fb`).
 - [Fix-All programme](FIX-ALL-PROGRAMME.md) — programme record: 10 lanes, branches under 4, file renames, 980 px breakpoint, docs to the new state; merged into `panel-rebuild/token-gaps` (merge commit `7c98420`).
 - [README Marketing programme](README-MARKETING-PROGRAMME.md) — programme record: Showcase grid, Create-your-own block, marketing gaps; 7 of 10 landed, 3 blocked items later landed via the expansion programme; merged into `panel-rebuild/token-gaps` (commit `f065128`).
+- [BSC Send Fix](BSC-SEND-FIX.md) — fix record: generalised EVM signer to chainId 56; merged into `panel-rebuild/token-gaps` (commit `31012a6`).
 - [Token Everywhere programme](TOKEN-EVERYWHERE-PROGRAMME.md) — programme record: Add Token by ticker, verified marks, token send/receive, full names, QR card; merged into `panel-rebuild/token-gaps` (commit `047232e`).
+- [Devnet Send Crash Fix](DEVNET-SEND-CRASH-FIX.md) — fix record: picker offers only devnet chains in devnet mode; merged into `panel-rebuild/token-gaps` (commit `89a5804`).
+- [Scan QR Fix](SCAN-QR-FIX.md) — fix record: bare-address scan advances and prefills; merged into `panel-rebuild/token-gaps` (merge commit `2e8f128`).
 - [Expansion programme](EXPANSION-PROGRAMME.md) — programme record: diagrams redrawn, captcha merge + FuckCaptcha import onto `main`, Solana sending, 22 → 84 chains, cold-load −43%; merged into `token-gaps` (commit `6c93e66`); `main` `7f9d364`.
 - [Token Verify programme](TOKEN-VERIFY-PROGRAMME.md) — programme record: token verification by contract address, new-chains bug hunt, bundle gate kept, npm audit 9 → 0, all 28 icon-less chains get real icons; merged into `token-gaps` (commit `7f12de4`).
-- [Deep Audit + Devnet E2E programme](DEEP-AUDIT-DEVNET-PROGRAMME.md) — programme record: 5-lane Deep Audit + Devnet E2E programme, merged into `panel-rebuild/token-gaps` (2026-11-23), branch `panel-rebuild/deep-audit-devnet`.
-- [Finish Product programme](FINISH-PRODUCT-PROGRAMME.md) — programme record: Lane F merge record, merged into `panel-rebuild/token-gaps` as `8191b2c` (2026-11-23).
+
+## The builder
+
+- Registries — `IMPLEMENTED_AND_VERIFIED` (the 10/10 claim was withdrawn 2026-11-26 and re-earned 2026-11-27): [profiles](../registry/profiles.json) (8 profiles), [capabilities](../registry/capabilities.json), [engines](../registry/engines.json) and [UI](../registry/ui.json). `node scripts/validate-registry.mjs` exits 0 with 0 errors on this tree — the validator was upgraded to the v4 model on 2026-11-27 (version check 4, the 87-chain `chainSupport` vocabulary from the schema, the v4 profiles rule for the 74 expansion chains). Note: `chainSupport.history` I&V is 17 in the registry, while `chains.ts` history covers 18 — Gnosis joined via keyless gnosisscan.io on 2026-11-28 (`d06a224`) and the registry entry has not caught up yet; that is a registry lag, not a docs fix. The 149-error state (13-chain universe, v3 version check, history lag 10 vs 17) is recorded in the git history.
+- Price feed: CoinGecko, see ADR-0007 (`docs/adr/0007-price-feed-provider.md`).
+- [Schema validation](../scripts/validate-registry.mjs) — `IMPLEMENTED_AND_VERIFIED`: validation entry point for `registry/schemas/`. Exits 0 with 0 errors on this tree (validator upgraded to the v4 model, 2026-11-27).
+- [AI request routing](../ai/request-routing.md) — `DOCUMENTED_NOT_TESTED`: routing guidance and the route into prompts in `ai/`.
+- [Capability detection](../ai/detect-capabilities.mjs) — `IMPLEMENTED_AND_VERIFIED` for reporting: executed in Phases 3 and 8 and its output checked against the registries and starters.
+- [UI candidates](../research/ui-candidates.md) — `PROPOSED`: candidate research, not implementation evidence.
+- [Web template upstream](../templates/web/UPSTREAM.md) — `DOCUMENTED_NOT_TESTED`: upstream provenance.
+- [Android template upstream](../templates/android/UPSTREAM.md) — `DOCUMENTED_NOT_TESTED`: upstream provenance.
+- [Web starter](../apps/web/README.md) — `IMPLEMENTED_AND_VERIFIED`: `apps/web/` — build passes and engine smoke is 440/440, and web vitest PASSES on loud-stone (130 files, 3,591 passed + 5 skipped, 0 failed, Node v22.23.4, gates at `75429bb9`, 2026-11-29). It does NOT pass in this sandbox on Node 22 (2026-11-26): 104 failed / 2,841 passed + 5 skipped on the guide-update tip, and 79 failed / 2,866 passed + 5 skipped on pristine token-gaps `7a170f4` (110 files, 2,950 tests) — failures dominated by 5 s timeouts (76 and 59), varying run to run. The sandbox failures are environment artefacts, not code defects; the passing-test state rests on the loud-stone run.
+- [Android starter](../apps/android/README.md) — `IMPLEMENTED_AND_VERIFIED` for the starter build scope only: `apps/android/`, 175 `@Test` annotations counted across the Android tree (re-counted 2026-11-29 at `75429bb9`, bug-hunt fix-phase Lane D (docs) — 148 at Step 6, `f0a85aa`, merged `5d0bdc0`, 2026-11-28 — was 77 at Step 4, 126 at Step 5); Steps 5–6 are done: live prices / balances / history + QR scanner (Step 5 lanes `5934887` / `66f1708` / `78d5475`) wired into the UI (Step 6), `ENGINE_BINDING_AVAILABLE` is `true`. The executed passing count IS established: 148 pass, 0 fail on `./gradlew testDebugUnitTest` (Step 6 gates). The earlier "57/57 pass by a clean Gradle run" note is unsourced in `docs/android-evidence.md`. APK build and emulator install/launch; Add remains `UNVERIFIED`; on-device derivation execution remains unverified (bound in `:core`, fixture gate never run on device).
+- [Contracts](../packages/contracts/src/index.ts) — `IMPLEMENTED_AND_VERIFIED` for compilation: imported by `apps/web` and checked by the web typecheck and build. One consumer today (`apps/web`); see `ARCHITECTURE.md`.
+- Scripts — `IMPLEMENTED_AND_VERIFIED` for the exercised workflow: [setup](../scripts/setup.mjs), [build](../scripts/build-platforms.mjs), [test](../scripts/run-test-suites.mjs) and [wallet build](../scripts/build-wallet.mjs) (web 3/3, multi-chain 6/6 steps VERIFIED).
+- [Registry tests](../tests/registry.test.mjs) — `IMPLEMENTED_AND_VERIFIED` (the 10/10 claim was withdrawn 2026-11-26 and re-earned 2026-11-27): 29/29 pass on loud-stone (Node 22, 2026-11-27; re-run 29/29 by docs-currency Lane B, 2026-11-28). The two stale v2 tests were corrected to the v4 rule (version 4, the 87-chain `chainSupport` vocabulary, the v4 profiles rule).
+- [Negative-input tests](../tests/negative-inputs.test.mjs) — `IMPLEMENTED_AND_VERIFIED`: 36/36.
+- [Chain-fixture tests](../tests/chain-fixtures.test.mjs) — `IMPLEMENTED_AND_VERIFIED`: 8 tests, run first-hand (part of the 17 pass / 0 fail / 1 skipped Phase 9 run).
+- [Failure-mode tests](../tests/failure-modes.test.mjs) — `IMPLEMENTED_AND_VERIFIED`: 10 test declarations; the suite passed in the 2026-11-20 phase9 run (157/158 pass overall; the single failure was in stale-data, not here).
+- [Stale-data tests](../tests/stale-data.test.mjs) — `FAIL` on the 2026-11-20 phase9 run: 7 test declarations, 6 passed and 1 failed — Mainnet guide §21 M-31 disposition (the test still asserts OPEN; the guide correctly records CLOSED since 2026-11-13).
+- [Clean-checkout tests](../tests/clean-checkout.test.mjs) — `IMPLEMENTED_AND_VERIFIED`: 3/3.
 
 ## Evidence and gates
 
 - [Testing guide](TESTING.md) — `DOCUMENTED_NOT_TESTED`: test commands and scope; use the named results rather than assuming blanket coverage.
+- [Sample requests](sample-requests.md) — `IMPLEMENTED_AND_VERIFIED` for sample request 1 (Create a Web wallet: 3/3 steps VERIFIED) and sample request 3 (Create a multi-chain wallet: 6/6 steps VERIFIED). Sample request 2 (Create an Android wallet) is rejected by the planner (`create: NOT_SUPPORTED` \u2014 the Android starter cannot create a wallet on-device); the starter is scaffolded explicitly with `node scripts/generate-project.mjs android-wallet`. Exercise dates are not stated in this index.
+- [Android evidence](android-evidence.md) — `IMPLEMENTED_AND_VERIFIED` for install/launch only: 175 `@Test` annotations counted (re-counted 2026-11-29 at `75429bb9` — 148 at Step 6, `f0a85aa`, merged `5d0bdc0`, 2026-11-28); executed passing 148 pass, 0 fail (Step 6 gates); APK and emulator install/launch only; the Add path is `UNVERIFIED`; on-device fixture gate and camera check never run.
+- [Accessibility review](accessibility-review.md) — `DOCUMENTED_NOT_TESTED`: review material; GUI verification remains outstanding.
+- [Security release gates](SECURITY-RELEASE-GATES.md) — `DOCUMENTED_NOT_TESTED`: independent review and release gates are not cleared by local test results.
+- [Registry maintenance](registry-maintenance.md) — `DOCUMENTED_NOT_TESTED`: registry update guidance.
 - [Security guidance](SECURITY.md) — `DOCUMENTED_NOT_TESTED`: security documentation, not independent approval.
+- [Quality gates](../scripts/quality-gates.mjs) — `FAIL` on the 2026-11-20 run on this tree (`--skip-android`): 2 gates failed — `phase9-tests` (stale-data: Mainnet guide §21 M-31 disposition; the test still asserts OPEN, the guide correctly records CLOSED) and `secret-scan`; 4 skipped (android-tests, audit-pip, sast-bandit, sast-ruff). The earlier 11/11 and 13/13 figures are earlier runs, not this tree's current result; not mainnet or independent-review clearance.
+- [Handoff](archive/handoff-2026-11-10.md) — `DOCUMENTED_NOT_TESTED`: handover record and unresolved work.
+- [Launch checklist](launch-checklist.md) — `DOCUMENTED_NOT_TESTED`: pre-B-1 checklist.
+- [Release procedure](release-procedure.md) — `DOCUMENTED_NOT_TESTED`: tagged baseline + rollback (full ceremony deferred).
 - [Gap analysis](GAP-ANALYSIS.md) — `DOCUMENTED_NOT_TESTED`: what the wallet still lacks, which public repositories solve each gap (stars and licences checked live 2026-11-23), and where the fix belongs in the guide (Lane E, Deep Audit + Devnet E2E programme, 2026-11-23; gaps 21+ added by the coordinator from Lane B findings).
 
 ## Open items
 
+- [Independent review — M-31/M-15](SECURITY-RELEASE-GATES.md) — `CLOSED`: owner accepted Sol's fresh-context re-audit (R02) on 2026-11-13 in place of the Astra audit the rows name. Closure covers the review gate only; it does not authorise funding, rehearsal, or any real-funds use.
+- [M-35 execution](AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md) — `CLOSED`: owner declined funding on 2026-11-13. The four rehearsal addresses are retired and must never be funded; the isolated credentials were destroyed. The execution path is closed.
+- [M-39 GUI test](AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md) — `UNVERIFIED`: GUI verification remains outstanding.
 - [Mainnet activation](mainnet/MAINNET-GUIDE.md) — `EXTERNALLY_DEPENDENT`: activation remains gated.
+- [On-device Android derivation](android-evidence.md) — `EXTERNALLY_DEPENDENT`: Step 3 done (`e20cee6`), Step 4 done (`f9f312b`, 2026-11-28 — Trust Wallet Core 4.8.4 AAR built from source, `:core` wired in, `ENGINE_BINDING_AVAILABLE` is `true`); on-device derivation execution remains unverified (bound, not run on device).
+- [R-01 invalid-point validation](archive/handoff-2026-11-10.md) — `RESOLVED`: implemented in the shared validator (`tools/hdwallet-gen/extended-key.js`, bad-point rejection) and mirrored in `apps/web/src/engine/boundary.ts` (R-01). The earlier OPEN note in this index was stale.
+- [Android Add path](android-evidence.md) — `UNVERIFIED`: APK installation and launch do not verify Add.
 
-Note: the registry lives on `panel-rebuild/token-gaps`, not on `main` — there is no `registry/` directory on `main`. It covers 87 chains; network operations are verified for btc, eth, trx, ton only. See [Doc 12 — Chain Registry & Asset Metadata](12-chain-registry-and-assets/README.md), which interprets the upstream Trust Wallet Core registry.
+The registry covers 87 chains: btc, eth, trx, ton, sol, bsc, matic, arb, op, base, avax, ltc, doge, gnosis, celo, linea, mantle, scroll, opbnb, metis, aurora, fantom, zksync, cronos, kava, filecoin, zora, mode, fraxtal, berachain, sei, arbnova, worldchain, manta, unichain, ink, abstract, soneium, apechain, sonic, hyperevm, monad, ronin, immutable, fuse, velas, syscoin, theta, iotex, xlayer, boba, taiko, astar, telos, conflux, core, songbird, rootstock, pulsechain, xdc, chiliz, etc, flare, zetachain, hemi, bob, flowevm, cosmos, osmosis, xrp, stellar, polkadot, near, aptos, tezos, algorand, hedera, injective, celestia, dydx, seicosmos, axelar, noble, juno, cardano, kaspa, starknet. Chain-level IMPLEMENTED_AND_VERIFIED means verified in at least one explicitly identified profile. Network operations are verified for btc, eth, trx, ton only. The 65 additional chains are scoped to the multichain-extended-wallet profile. The registry grew from 13 chains (merged into adopt-proper from panel-rebuild/multichain-create) to 87 on panel-rebuild/token-gaps: 22 curated + 65 expansion, including the 3 OKX-reference chains (Cardano, Starknet, Kaspa).
+
+## Project structure
+
+Verified against the `panel-rebuild/token-gaps` tree at `0b787f8`
+(2026-11-29). Counts are tracked files (`git ls-files`).
+
+```text
+bawa/
+  README.md, WALLET_BUILDER.md, ARCHITECTURE.md, CONSTRAINTS.md,
+  AGENTS.md, NAMING-MAP.md, SECURITY.md, CHANGELOG.md, CONTRIBUTING.md,
+  DEVNET-ISSUES.md, PERF.md, SECURITY-FINDINGS.md,
+  NOV18-TRUTH-REPRODUCIBILITY-EVIDENCE.md,
+  NOV18-WALLET-GENERATION-SDK-PICK.md, NOV18-WALLET-PANEL-RESEARCH.md
+    Root docs: the front door, the builder entry point, the code map and
+    invariants, the test/quality floor, repo instructions, naming
+    decisions, security posture, history, contribution guide; plus the
+    devnet issues log, performance and security-findings records, and
+    the dated 2026-11-18 research reports.
+  apps/
+    web/            (502 files) The wallet web app: React 19 + TypeScript
+                    + Vite + vitest. Entry `src/main.tsx`; `src/app`
+                    (routing, shell), `src/screens` (69 files, one
+                    screen per route), `src/state` (wallet context; the refresh lives
+                    in wallet-context), `src/wallet` (136 files: chains, vault,
+                    adapters, send, prices, tokens), `src/engine`
+                    (address codecs, boundary,
+                    confirmation policy), `src/ui` (components, styles),
+                    `src/assets` (chain/token icons), `e2e/` (20
+                    files: 17 Playwright specs, plus helpers and manifest),
+                    `scripts/` (wasm copy,
+                    palette audit, chains generation).
+    android/        (174 files) The Android starter (Kotlin): app, core
+                    (derivation/confirmation policy, key validation, the
+                    Trust Wallet Core 4.8.4 AAR binding), data layer
+                    over the Step 1 JSON export, ui screens and ViewModel.
+  docs/             (262 files) The guide and programme records, in
+                    Diátaxis order (see the sections above): numbered
+                    docs 01-16, platform guides, reference, evidence,
+                    archive. The single entry point is this index.
+  registry/         (10 files) Machine-readable registries: 6 JSON
+                    (`capabilities`, `chains`, `engines`, `profiles`,
+                    `tokens`, `ui`) + 4 schemas (`chains`, `profile`,
+                    `registry`, `tokens`).
+  packages/
+    contracts/      The `@bawa/contracts` package (package + index).
+  scripts/          (23 files) Builder and gate scripts (`.mjs`):
+                    `build-wallet`, `generate-project`, `plan-build`,
+                    `classify-request`, `quality-gates`, `gate-verdict`,
+                    `secret-scan`, `check-wallet-cycles`,
+                    `check-lockfiles`, `check-pinned-dependencies`,
+                    `validate-registry`, `check-live-prices`, `setup`,
+                    `build-platforms`, `run-test-suites`, plus
+                    `crypto-architecture` and `build-wallet` /
+                    `plan-build` test files, and `generate-templates/`.
+  tools/            (20 files) Python CLIs (`bawa_cli`, `make_wallet`,
+                    `decrypt_seed`, `check-links`) and Node tools:
+                    `hdwallet-gen/` (Trust Wallet Core derivation),
+                    `mainnet-fees/`, `mainnet-guards/`,
+                    `mainnet-signing/`, `mainnet-tx/`, `verify-sign/`.
+  tests/            (32 files) Node `.mjs` suites run by
+                    `scripts/quality-gates.mjs`: registry, derivation
+                    vectors, mainnet guards/fees/signing, failure modes,
+                    lockfiles, secret scan, gate verdicts.
+  test/             (12 files) The older Python + JS smoke suite
+                    (`test_*.py`, `smoke.test.js`,
+                    `register-links.test.js`, `differential_test.py`,
+                    `fixture-oracle.py`): run by CI `python-tests` and
+                    by the root `npm test` (via `tools/hdwallet-gen`).
+                    `test/` and `tests/` are different runners; merging
+                    them is a runner-consolidation decision, not a
+                    rename (Lane E, 2026-11-23).
+  ai/               (19 files) Builder capability detection and
+                    profiles for the AI Wallet Builder.
+  .github/workflows/ `ci.yml` (web, node-tests, python-tests,
+                    docs-checks, e2e, floor-guard) and `security-audit.yml`.
+```
+
+Naming: source files are kebab-case throughout `apps/web/src`
+(`secret-handoff.ts`, not `secretHandoff.ts` — renamed Lane E,
+2026-11-23). The Android tree keeps Java/Kotlin PascalCase by
+convention. Deliberate near-duplicate names are recorded in
+[NAMING-MAP.md](../NAMING-MAP.md) (for example the
+`confirmation-policy.md` spec beside `confirmation-policy.ts`).

@@ -10,6 +10,24 @@ file reference below was checked live on 2026-11-23 — on the repository
 itself or against the live endpoint — not guessed. Where a claim could
 not be checked, the document says so instead of filling the gap.
 
+> **Status update (2026-11-28, Lane A docs audit, token-gaps `ceade79`).**
+> The body below is the 2026-11-23/24 Lane E record, left as written.
+> What has changed since: **Gap 1 — Gnosis fixed** (`d06a224`,
+> 2026-11-28, keyless gnosisscan.io): history now covers **18 chains**,
+> and the four still blocked are **BSC, opBNB, Metis, Fantom** (the
+> "five remain" in the summary table and in "Decisions needed" §1, and
+> the "17 verified / five blocked" in the §3 guide-update note, are
+> the pre-Gnosis state). The "16 EVM chains" framing in §1 is the
+> curated-22 era — the tree now wires **61 EVM chains**. **Gap 8 —
+> the dashboard Retry is gone:** the fix programme (`3db591e`,
+> `docs/DECISIONS.md` §47) made every main-list row a link in every
+> state, so the "single remaining Retry (`retryCount: 1`)" measured
+> 2026-11-23 no longer exists. **Gap 19 — Receive tagline kept:**
+> "Share the card, keep the keys." stays on every QR card
+  (`QR_CARD_FOOTER`, `payment-links.ts:770`); the Networks "Mainnet
+  only" copy pick is still open. Everything else in the summary table
+  stands as recorded.
+
 ## How to read it
 
 Status words mean the same thing throughout:
@@ -452,6 +470,8 @@ use only and are never displayed. This is recorded in
 a mainnet gap too, not only a devnet one: the same chains have no
 adapter on mainnet either.
 
+**Update (2026-11-27, guide-currency pass):** this gap is closed — adapters have landed for all nine chains (`apps/web/src/wallet/adapters/sol.ts`, `ltc.ts`, `doge.ts`, and the generic EVM adapter `evm.ts` serving BSC/MATIC/ARB/OP/Base/AVAX, registered in `registerAllAdapters`). The 2026-11-23 text above is kept as the dated record.
+
 **Why it matters.** The dashboard lists 22 chains and the Receive
 screen lists them, so a reader reasonably expects each one to work.
 Nine of them cannot do anything past showing an address. The token
@@ -501,8 +521,9 @@ live record of this gap.
 All nine chains are registered with balance adapters on mainnet
 (`registerAllAdapters` in `apps/web/src/wallet/adapters/index.ts`:
 generic EVM adapter for the six EVM chains, Solana, Litecoin and
-Dogecoin adapters; `availableFor('balance')` is all 22 chains,
-proved by `chains.test.ts`), and the six ERC-20 logos ARE displayed
+Dogecoin adapters; `availableFor('balance')` is 66 chains — all 22
+curated plus 44 expansion chains — proved by
+`chain-registry.test.ts:100`), and the six ERC-20 logos ARE displayed
 by the token rows (`asset-rows.tsx:135` renders `TokenLogo`; the
 six tokens are in `DEFAULT_TOKENS` in `tokens.ts`). History is
 verified for SOL/LTC/DOGE (Lane C) plus Celo/Optimism/Scroll (gap
@@ -512,6 +533,8 @@ a missing adapter. `DEVNET-ISSUES.md` issue 8 is updated to match.
 The devnet half (no devnet adapters for these chains) is unchanged
 by design: no devnet equivalent was pursued because the app cannot
 exercise them on devnet either.
+
+**Guide-update note (2026-11-26) — gap 1 reframed for the 87-chain tree.** The nine-chain gap above is closed on mainnet: all 22 curated chains have balance adapters, and history is verified for 17 of them (the five blocked are BNB Smart Chain, Gnosis, opBNB, Metis, Fantom). The missing-adapter gap now applies to the expansion chains: 44 of the 65 have balance adapters and 21 do not (`availableFor('balance')` is 66 of 87). History is verified for 17 chains overall. The fix stays chain-by-chain; rows that cannot act must still say so.
 
 ## 4. E2E harness against the `/bawa/` build — fixed here
 

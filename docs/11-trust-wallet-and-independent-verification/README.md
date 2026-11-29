@@ -1,6 +1,6 @@
 ---
 title: Trust Wallet Core and Independent Verification
-description: Use Trust Wallet Core 4.9.3 as the pinned reference engine and bip-utils as the independent verifier; publish fixtures, compare public outputs, and keep every release gate blocked until it has its own evidence.
+description: Use Trust Wallet Core 4.9.3 as the reference engine and bip-utils as the independent verifier; publish fixtures, compare public outputs, and keep every release gate blocked until it has its own evidence.
 last-updated: 2026-11-09
 ---
 
@@ -12,10 +12,13 @@ How-to guide.
 > **Verification status:** Partially verified  
 > **Scope:** repo guide docs/11 against the pinned repo at 754721cd, with previously recorded live link checks retained as historical evidence
 > **Repository commit:** 754721cd
-> **Tool versions:** bip-utils 2.12.2 (captured-run version; `requirements.txt` pins `bip-utils==2.12.3`), cryptography 50.0.2, Python 3.12.3, Node v24.22.2 (VM), outside the repo's declared >=22 <23 range  
-> **Actually run:** `python3 test/differential_test.py` (PASS, exit 0); the Core 4.9.2 tag and registry checks; live wallet creation under a real pty plus decrypt round trip byte-identical (V1, PASS, repair commit e3b65fb8; verification was not against pushed head 082f7915); TRX address confirmed by Core 4.8.4 (V3) and re-confirmed on Core 4.9.2 (D31, 2026-11-08)  
-> **Not run:** no live testnet spend.
+> **Tool versions:** bip-utils 2.12.2, cryptography 50.0.2, Python 3.12.3, Node v24.22.2 (VM), outside the repo's declared >=22 <23 range  
+> **Pin note (2026-11-20):** The current `bip-utils` pin in `requirements.txt` is **2.12.3**. Mentions of **2.12.2** record the version the fixtures were verified against on **2026-11-08**.
+> **Actually run:** `python3 test/differential_test.py` (PASS, exit 0); the Core 4.9.2 tag and registry checks; live wallet creation under a real pty plus decrypt round trip byte-identical (V1, PASS, pushed head 082f7915); TRX address confirmed by Core 4.8.4 (V3) and re-confirmed on Core 4.9.2 (D31, 2026-11-08)  
+> **Not run:** no live testnet spend (2026-11-08 record). **Update 2026-11-28 (Lane A docs audit):** devnet TON test sends have since run on `panel-rebuild/devnet-temp`; no MAINNET send has ever run. In-browser offline signing is now implemented (`apps/web/src/wallet/send.ts` signers for BTC/ETH/TRX/TON/SOL + generalised EVM signer for 61 EVM chains, Core 4.9.3 WASM); mainnet broadcast remains disabled.
 > **Completed:** The Wallet Core side of the differential comparison for the xpub mapping was captured (D31, 2026-11-08).
+>
+> **Currency note (2026-11-28, Lane A docs audit):** this guide's verification record above is dated 2026-11-08 against `754721cd`; the repo is now at token-gaps `ceade79`. The body below is a dated record except where a 2026-11-28 update is marked inline.
 
 Mark the checks listed as not run above `blocked-unverified`.
 
@@ -35,8 +38,6 @@ Mark the checks listed as not run above `blocked-unverified`.
 - [Integration testing](#integration-testing)
 - [CI discipline, reproducible checks and build verification](#ci-discipline-reproducible-checks-and-build-verification)
 - [Compare release bytes as well as test results](#compare-release-bytes-as-well-as-test-results)
-- [Give every release gate its own record](#give-every-release-gate-its-own-record)
-- [Record Bawa's differential check accurately](#record-bawas-differential-check-accurately)
 - [Reader checklist](#reader-checklist)
 
 ## Trust Wallet Core
@@ -56,6 +57,40 @@ References:
 
 - [Wallet Core](https://github.com/trustwallet/wallet-core)
 - [HDWallet API](https://trustwallet.github.io/docc/documentation/walletcore/hdwallet/)
+
+### Derivation and oracle sources the wallet is built from
+
+> Lane C, FIX-ALL programme, 2026-11-24. Every entry below is a source the wallet or its tooling actually imports or runs. Free / paid is stated per entry; all of them are free open-source libraries except where noted, and none of them is a keyed or paid service.
+
+**Trust Wallet Core 4.9.3 — the derivation and signing engine.** What it is: Trust Wallet's cross-platform wallet-crypto library, used here as WebAssembly in the browser (`loadCore`, `apps/web/src/wallet/core.ts`) and as Node WASM in the CLI tools. How the wallet uses it: the mnemonic (`HDWallet.createWithMnemonic` / `createWithEntropy`, `Mnemonic.isValid`), all 87 chains' addresses (`getAddressForCoin`, `CoinTypeExt.deriveAddressFromPublicKey`, `CoinTypeExt.validate`), xpub derivation (`HDWallet.getPublicKeyFromExtended`) and offline signing (`AnySigner.sign`). The app never implements cryptography itself. Pin: tag `4.9.3`, commit `7a21615fad32edd8dc0b040d845de3973cde2c5a`, published 2026-11-11 (recorded in docs/12). Direct links: <https://github.com/trustwallet/wallet-core>, <https://trustwallet.github.io/docc/documentation/walletcore/hdwallet/>.
+
+- Free: MIT licence, no fee, no paid tier, no key. Re-pin and re-verify whenever the pin moves.
+
+**bip_utils 2.12.3 — the independent verifier.** What it is: a Python library for BIP-32/39/44/49/84/86, SLIP-0010 and chain-specific schemes. How Bawa uses it: as the independent reference in the differential test harness only — it checks Wallet Core's derivation against published vectors and never runs as a second production engine. Pinned in `requirements.txt` (with `cryptography==50.0.2`, `mnemonic==0.21`, `pynacl==1.6.2`, `requests==2.34.2`). Direct link: <https://github.com/ebellocchia/bip_utils>.
+
+- Free: MIT licence, no fee, no paid tier.
+
+**@scure/bip39 2.4.0 — BIP-39 validation and test vectors only.** What it is: a small focused BIP-39 implementation. How the wallet uses it: validation, test vectors and docs examples only (`apps/web/src/wallet/bip39-validation.ts`); Trust Wallet Core 4.9.3 WASM remains the production mnemonic engine and is not replaced. Direct link: <https://github.com/paulmillr/scure-bip39>.
+
+- Free: MIT licence, no fee, no paid tier.
+
+**bip39 3.1.2 — devDependency test oracle only.** What it is: the bitcoinjs BIP-39 implementation. How Bawa uses it: a test oracle (`apps/web/src/wallet/bip39-oracle.test.ts`), never imported by runtime code. Direct link: <https://github.com/bitcoinjs/bip39>.
+
+- Free: ISC licence, no fee, no paid tier.
+
+**mnemonic-words 2.0.0 — wordlist data only.** What it is: the BIP-39 English wordlist as JSON data. How Bawa uses it: as data only (`apps/web/src/wallet/bip39-wordlist.test.ts`), never as code.
+
+- Free: MIT licence, no fee, no paid tier.
+
+**viem 2.58.0 — the EVM RPC client.** What it is: the TypeScript Ethereum library. How the wallet uses it: every EVM balance read and chain-id check goes through `createPublicClient` with an `http` transport (`apps/web/src/wallet/adapters/evm.ts`, `eth.ts`), plus address utilities (`getAddress`, `isAddress`) and ERC-20 `balanceOf` reads for token balances. Direct link: <https://github.com/wevm/viem>.
+
+- Free: MIT licence, no fee, no paid tier.
+
+**tools/hdwallet-gen — the CLI derivation tools.** What they are: the repo's own Node tools on Trust Wallet Core 4.9.3 WASM (`generate.js`, `derive.js`, `derive-daemon.js`, `derive-ton.js`, `extended-key.js`, `compare.js`; `tools/hdwallet-gen/package.json`). How they are used: offline wallet generation and watch-only address derivation outside the browser; import only their extended public keys, never secret output. The daemon keeps one outstanding request per worker because replies carry no request identifier.
+
+- Free: MIT licence (repo licence), no fee, no paid tier.
+
+**Derivation test vectors — adopted vectors, not adopted code.** The cross-checks against the published go-ethereum-hdwallet and hd-wallet-derive vectors live in `tests/mainnet-derivation-vectors.test.mjs`; only the vectors were adopted, not the tools' code (hd-wallet-derive is GPL-3.0, so its code must not be copied into this MIT-licensed repo).
 
 ## Why Bawa uses an independent verifier
 
@@ -87,23 +122,21 @@ Use public deterministic fixtures:
 - BIP-44 Ethereum addresses;
 - any additional chain where both implementations explicitly document the same rule.
 
-Never place a real production mnemonic, seed, xprv, xpub, zpub, hardware seed, or wallet backup in CI. The commit prohibition alone does not establish safeguards for CI inputs, logs, or artifacts.
+Never place a real production mnemonic, seed, xprv, hardware seed, or wallet backup in CI.
 
 ## Trust Wallet registry
 
-Wallet Core publishes [`registry.json`](https://github.com/trustwallet/wallet-core/blob/17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3/registry.json) and [registry-field documentation](https://github.com/trustwallet/wallet-core/blob/17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3/docs/registry-fields.md).
+Wallet Core publishes [`registry.json`](https://github.com/trustwallet/wallet-core/blob/master/registry.json) and [registry-field documentation](https://github.com/trustwallet/wallet-core/blob/master/docs/registry-fields.md).
 
-At Wallet Core tag `4.9.2`, the registry provides per-entry implementation metadata, with optional fields and coverage that varies by entry. Depending on the entry, it may include:
+The registry is useful for implementation metadata such as:
 
-- Wallet Core coin identifiers (`coinId`) and optional SLIP-44 coin-type values (`slip44`, present in 12 of 168 entries);
+- coin IDs and optional SLIP-44 values;
 - derivation paths and alternate derivations;
 - xpub/xprv serialisation variants;
 - curves and public-key types;
 - address prefixes and HRPs;
-- network chain IDs (`chainId`), distinct from `coinId` and `slip44`;
+- chain IDs;
 - explorer/documentation metadata.
-
-Registry inclusion and populated metadata do not constitute a security assurance.
 
 Use the registry to understand implementation compatibility. Do not treat it as a replacement for the protocol specification.
 
@@ -130,9 +163,9 @@ clean-install CI
 Where no independent implementation or published vector exists, document the limitation instead of implying equivalent assurance.
 ## Verification, differential fixtures
 
-Use Trust Wallet Core **4.9.2** as Bawa’s reference engine (tag commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`, published **2026-11-06**, npm registry returns **200**). At repository commit `754721cd`, `tools/hdwallet-gen/package.json` and `tools/hdwallet-gen/package-lock.json` still pin **4.8.4**. Running `npm ci` in `tools/hdwallet-gen` installs **4.8.4**, so the repository's tool commands exercise **4.8.4**, not **4.9.2**. Keep bip-utils in the test layer and identify the Core version for each verification run.
+Use Trust Wallet Core **4.9.3** as Bawa's reference engine, matching the repository pin qualified by R08 on 2026-11-12 and applied by E02 on 2026-11-13. The former reference engine, **4.9.2** (tag commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`, published 2026-11-06, npm registry returned 200), is a GitHub prerelease. At commit `754721cd`, the tools still pinned **4.8.4**; the current revision installs **4.9.3**. Keep bip-utils in the test layer and identify the Core version for each verification run.
 
-The live EIP-1559 signing proof was demonstrated on Core 4.9.2 for the construction/signing demonstration scope (D21, 2026-11-08); the in-browser proof, send, sign and broadcast remain open.
+The live EIP-1559 signing proof was demonstrated on Core 4.9.2 for the construction/signing demonstration scope (D21, 2026-11-08) and re-run on 4.9.3 (D31); in-browser offline signing is implemented (`apps/web/src/wallet/send.ts` signers; devnet TON sends ran on `panel-rebuild/devnet-temp`); mainnet broadcast remains disabled and no mainnet send has ever run.
 
 Apply Bawa’s differential-verification rule: document both implementations’ support for the same standard, exact derivation path, chain, network and output format. Keep a fixture blocked if any setting is unresolved or differs. Capture both implementations’ public outputs and diff them before marking the fixture eligible. Treat a match as evidence for that fixture only, not blanket equivalence across chains or paths.
 
@@ -144,9 +177,9 @@ Use this 15-word fixture mnemonic from Trust Wallet Core’s own published HDWal
 
 Use an **empty BIP-39 passphrase** and record the entropy as `ba5821e8c356c05ba5f025d9532fe0f21f65d594`.
 
-Do not copy the passphrase `TREZOR` from Core’s own test table. It gives a different seed and different addresses; Bawa uses the empty passphrase.
+Do not copy the passphrase `TREZOR` from Core’s own test table. It gives a different seed and, by BIP-39's construction, different addresses; Bawa uses the empty passphrase.
 
-Keep this word-count rule explicit: the fixture retains the published test vector's 15-word mnemonic; 15 words is a valid BIP-39 mnemonic length. This guide uses 24 words as its production default, not as a BIP-39 validity requirement. The seed depends on the complete normalised mnemonic and normalised passphrase; word count is not a separate parameter. Never mix a 15-word test phrase into a 24-word wallet flow.
+Keep this word-count rule explicit: the fixture phrase is 15 words because it is a published test vector; real wallets created by this guide are 24 words. The word count changes the seed; never mix a 15-word test phrase into a 24-word wallet flow.
 
 ### Provisional public nodes and TRX anchor
 
@@ -158,13 +191,13 @@ Use these ripple-fixture account-0 public nodes, derived with **bip-utils 2.12.2
 | ETH xpub | `m/44'/60'/0'` | `xpub6BsRBaXawwf5vGydzpBSDXrQJ5rZKrZQGPTWkXRTWXz1KZ11D8TixEwX3uBWHwZE1DzQJuyLT9hgZcp4bFKfYNCx5cYCYBQqP5jbxcVQumc` | Core-confirmed (D31, 2026-11-08) |
 | TRX xpub | `m/44'/195'/0'` | `xpub6BuGaD9QhYL3taLFfDBrnJJTd6NnLniCBKVJsRsev1Ct9ZUfwPTwqDZSfPhFkmWvM9CA8veqHQWeBMnUgxPEv41H1Bqb3QbkZ3zpCRzzaeF` | Core-confirmed (D31, 2026-11-08) |
 
-Treat this derivation as confirmation of reproducibility, not independence: bip-utils is the same library used by `test/differential_test.py`. The recorded Core **4.9.2** run using the ripple mnemonic and empty passphrase (D31, 2026-11-08) shows address agreement, but address agreement alone does not establish derivation provenance. These public nodes remain provisional.
+Treat this derivation as confirmation of reproducibility, not independence: bip-utils is the same library used by `test/differential_test.py`. Every public node was confirmed against Core’s `getExtendedPublicKeyAccount` in a recorded **4.9.2** run using the ripple mnemonic and empty passphrase (D31, 2026-11-08); treat them as canonical.
 
-Use the ripple TRX address **`TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c`** at `m/44'/195'/0'/0/0` as the TRX anchor. It was derived with bip-utils **2.12.2** and confirmed by Trust Wallet Core 4.8.4 (V3 live verification, 8 November 2026: `getAddressForCoin(tron)` returns this address) and re-confirmed on Core 4.9.2 (D31, 2026-11-08). The ripple TRX index-1 address at `m/44'/195'/0'/0/1` is **`TWuKAx5ibV2fa65UL4Rg4W4hke3LdE2G8B`**.
+Use the ripple TRX address **`TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c`** at `m/44'/195'/0'/0/0` as the TRX anchor. It was derived with bip-utils **2.12.2** and confirmed by Trust Wallet Core 4.8.4 (V3 live verification, 8 November 2026: `getAddressForCoin(tron)` returns this address) and re-confirmed on Core 4.9.2 (D31, 2026-11-08).
 
 Do not count this separate derivation as repository-test coverage.
 
-Do not feed BTC testnet `vpub` or `tpub` keys to this `derive.js` workflow: at the audit baseline, a valid BTC testnet `vpub` is explicitly rejected during pre-validation (since commit `d2f0960`), with exit status `2` and the message `extended key version 045f1cf6 is not allowed for btc`; no address is produced. Changing only the derivation path does not fix this `vpub` rejection; a `zpub` with a testnet-looking path can instead produce a mainnet address. The path's first three levels are the caller's responsibility: Core derives from the key at the trailing change/index levels only.
+Do not feed BTC testnet `vpub` or `tpub` keys to this `derive.js` workflow: with the tested Core WASM builds these inputs produce no address, only an opaque WASM-abort error. Changing only the derivation path does not fix this; a `zpub` with a testnet-looking path can instead produce a mainnet address. The path's first three levels are the caller's responsibility: Core derives from the key at the trailing change/index levels only.
 
 ### Agreed comparison paths
 
@@ -174,11 +207,11 @@ Use the paths verified first-hand in the actual `tools/hdwallet-gen/compare.js` 
 - **ETH:** `m/44'/60'/0'/0/i`.
 - **TRX:** `m/44'/195'/0'/0/i`.
 
-The path-difference blocker is retired: the BTC and ETH paths agree with the repository reference checks at `i = 0`.
+Remove the stale path-difference blocker: the BTC and ETH paths agree with the repository reference checks at `i = 0`.
 
 The xpub-to-vector mapping is supplied by the values above and is Core-confirmed (D31, 2026-11-08: recorded `getExtendedPublicKeyAccount` run). The TRX address anchor is separately Core-confirmed (see above). Continue to require both implementations’ support references and confirmed shared settings.
 
-### Captured evidence and recorded Wallet Core run
+### Captured evidence and pending Core run
 
 Preserve the captured reference run with the following record:
 
@@ -192,7 +225,7 @@ Preserve the captured reference run with the following record:
 | Reported output | `bip_utils reference checks: PASS` |
 | Exit code | **0** |
 
-Retain the captured addresses against their published expectations. The Wallet Core run is recorded (D31, 2026-11-08); see the **Wallet Core 4.9.2 observed** column in the table below for the captured Core outputs.
+Retain the captured addresses against their published expectations. The Wallet Core column is now recorded (D31, 2026-11-08).
 
 | Chain and reference path | Published expected address | Wallet Core 4.9.2 observed | bip-utils 2.12.2 observed |
 |---|---|---|---|
@@ -217,7 +250,7 @@ Keep the fixtures **ineligible** until both sides are captured and diffed under 
 
 Use these published fixtures only as test vectors, never for funds. Keep each mnemonic, passphrase, path, address (or extended key) and source together. Never pair one fixture's words with another fixture's address.
 
-Treat the three fixture mnemonics as deliberate anchors drawn from the published BIP-84 standard and the published test vectors of the Hardhat and Trust Wallet Core implementations, not as three phrases used by the wallet. Ripple-based regenerated outputs must not be presented as the original BIP-84 or Hardhat test vectors. For the Core anchor, retain the complete mnemonic, passphrase, path and address recorded in the preceding ripple-fixture section, with the repo's own fixture and Trust Wallet Core's published test vector as its sources.
+Treat the three fixture mnemonics as deliberate anchors for different published standards (BIP-84, Hardhat and Core), not as three phrases used by the wallet. For the Core anchor, retain the complete mnemonic, passphrase, path and address recorded in the preceding ripple-fixture section, with the repo's own fixture and Trust Wallet Core's published test vector as its source.
 
 Prefer unifying repo fixtures on the ripple mnemonic as the single canonical set of words, because it is both the repo's own fixture and Trust Wallet Core's published test vector. Treat this as a recommendation, not a requirement. Preserve the original inputs and outputs of the independently published BIP-84 and Hardhat anchors below.
 
@@ -249,23 +282,25 @@ Use the mnemonic `test test test test test test test test test test test junk`, 
 
 ### Published negative test vectors
 
-Use the BIP-84 account-0 zprv vector, BIP-32 test-vector-1 root xprv, BIP-32 test-vector-5 bad-checksum xprv and BIP-32 test-vector-5 version-mismatch xpub. At the repository's Trust Wallet Core 4.9.3 pin, use `derive.js` to verify explicit private extended-key rejection; `compare.js` also rejects the first two vectors with a `FATAL` rejection before WASM initialization. The validator reports bad-checksum and wrong-version defects distinctly; only the alleged WASM-abort output would not distinguish them.
+Use the BIP-84 account-0 zprv vector, BIP-32 test-vector-1 root xprv, BIP-32 test-vector-5 bad-checksum xprv and BIP-32 test-vector-5 version-mismatch xpub. At the repository's Trust Wallet Core 4.9.3 pin, use `derive.js` to verify explicit private extended-key rejection; `compare.js` does not reject the first two vectors. Each tool's validator message distinguishes bad-checksum from wrong-version rejection for the test-vector-5 pair below.
 
 - **BIP-84 account-0 zprv (test vector, never for funds).** Use the abandon mnemonic above, an empty passphrase and the account path `m/84'/0'/0'`. Exercise rejection of private extended-key input with `zprvAdG4iTXWBoARxkkzNpNh8r6Qag3irQB8PzEMkAFeTRXxHpbF9z4QgEvBRmfvqWvGp42t42nvgGpNgYSJA9iefm1yYNZKEm7z6qUWCroSQnE`.
 
-  > Expected result with `derive.js` at the repository's Trust Wallet Core 4.9.3 pin: reject with exit 2 and `extended public key required (private extended keys are rejected)`. `compare.js` also rejects private extended keys: it validates all inputs with `validateExtendedKey` before WASM initialization and exits 1 with `FATAL: btc: extended public key required (private extended keys are rejected)` (reproduced 2026-11-16).
+  > Expected result with `derive.js` at the repository's Trust Wallet Core 4.9.3 pin: reject with exit 2 and `extended public key required (private extended keys are rejected)`. This expectation is not met by `compare.js`, which prints the same BTC address for indices 0, 1 and 2 and exits 0 without an error or warning.
 
 - **BIP-32 test vector 1 root xprv (test vector, never for funds).** Retain its seed-based provenance: seed `000102030405060708090a0b0c0d0e0f`, root path `m`. Exercise rejection of private extended-key input with `xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6LnF5kejMRNNU3TGtRBeJgk33yuGBxrMPHi`.
 
-  > Expected result with `derive.js` at the repository's Trust Wallet Core 4.9.3 pin: reject with exit 2 and `extended public key required (private extended keys are rejected)`. The shared private-key guard covers this BIP-32 test-vector-1 root `xprv`; `compare.js` validates all inputs with `validateExtendedKey` before WASM initialization, so the code-supported expectation is rejection with exit 1 and `FATAL: btc: extended public key required (private extended keys are rejected)`.
+  > Expected result with `derive.js` at the repository's Trust Wallet Core 4.9.3 pin: reject with exit 2 and `extended public key required (private extended keys are rejected)`. This expectation is not met by `compare.js`, which prints the same BTC address for indices 0, 1 and 2 and exits 0 without an error or warning.
 
 - **BIP-32 test vector 5 invalid-checksum xprv (test vector, never for funds).** Exercise the bad-checksum defect with `xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6LnF5kejMRNNU3TGtRBeJgk33yuGBxrMPHL`.
 
-  > Expected result with `derive.js` at Trust Wallet Core 4.9.3 after the `e3b65fb8` repair: no address, exit 2, and an explicit rejection before WASM. `compare.js` exits 1 with a `FATAL` rejection, also before WASM. For the published BIP-32 test-vector-5 bad-checksum xprv, the validator explicitly reports `extended key checksum verification failed`. No WASM abort occurs on this path. The alleged opaque-abort behaviour was not reproduced; the claim that output does not distinguish checksum and version defects applies only to that alleged abort, not to daemon validation.
+  > Expected result with `derive.js` at the repository's Trust Wallet Core pin: no address, exit 2 with `extended key checksum verification failed` on stderr. `compare.js` exits 1 with `FATAL: btc: extended key checksum verification failed` and no address. The published BIP-32 test-vector-5 bad-checksum xprv identifies the checksum defect; its validator message distinguishes it from the version-mismatch vector below.
 
 - **BIP-32 test vector 5 version-mismatch xpub (test vector, never for funds).** Exercise the wrong-version defect with `xpub661MyMwAqRbcEYS8w7XLSVeEsBXy79zSzH1J8vCdxAZningWLdN3zgtU6LBpB85b3D2yc8sfvZU521AAwdZafEz7mnzBBsz4wKY5fTtTQBm`.
 
-  > Expected result with `derive.js` at Trust Wallet Core 4.9.3 after the `e3b65fb8` repair: no address, exit 2, and an explicit rejection before WASM. `compare.js` exits 1 with a `FATAL` rejection, also before WASM. For the published BIP-32 test-vector-5 version-mismatch xpub, the validator reports a version rejection, distinguishing it from a bad-checksum failure. No WASM abort occurs on this path. The alleged opaque-abort behaviour was not reproduced; the claim that output does not distinguish version and checksum defects applies only to that alleged abort, not to daemon validation.
+  > Expected result with `derive.js` at the repository's Trust Wallet Core pin: no address, exit 2 with `extended public key required (private extended keys are rejected)` on stderr. `compare.js` exits 1 with `FATAL: btc: extended public key required (private extended keys are rejected)` and no address. The published BIP-32 test-vector-5 version-mismatch xpub identifies the version defect: its public-key version bytes are paired with a private-key payload, so the validator reports a private-key rejection rather than a wrong-version message.
+
+  > Note: an earlier revision of this section expected "exit 1 and an opaque WASM abort" for both vectors. That expectation is stale: both tools run `validateAccountKey` before WASM initialisation, so invalid input never reaches WASM. T20 confirmed the same behaviour on Trust Wallet Core 4.8.4 and 4.9.1, and the different validator messages distinguish the two vectors.
 
 ### Fixture and parity gaps
 
@@ -279,7 +314,7 @@ Demand reproduction of the TON fixture in every applicable check (Android D.7 ch
 - coin: CoinType.ton = 607
 - ed25519 public key (at `m/44'/607'/0'`): `c8aeb00a8adb5879a58d031af01d6031fb743e1971a679c6ecea1354f022d0c9`
 - contract: Wallet V4 R2
-- wallet ID / subwallet: `698983191` (0x29A9A317; the @ton/ton V4 default)
+- wallet ID / subwallet: `698983191` (0x29A9A317; the V4 default)
 - workchain: `0`
 - seqno at derivation: `0`
 - address (raw): `0:bb819bc655d0b16613c06b3663e376da80171261f36fc1066899e8de98ce700f`
@@ -292,11 +327,11 @@ Verified two independent ways (V3, 8 November 2026): Trust Wallet Core 4.8.4 (`g
 
 The upstream WASM parity corpus exists (`wasm/tests/` at tag 4.9.2, 22 files). Node parity was 6/6 MATCH on Core 4.9.2 and 4.8.4 (D30, 2026-11-08); the in-browser run on 4.9.2 remains open.
 
-Do not require a separate Sepolia address fixture, because ETH addresses are network-agnostic. The BTC testnet fixture is the re-encoded Bawa address `tb1qpsp72plnsqe6e2dvtsetxtww2cz36ztmrqny67` (witness program `0c03e507f38033aca9ac5c32b32dce56051d097b`, from `m/84'/0'` index 0); the standards `m/84'/1'` witness program `01c252d7b62c638895aa976479d608a14eb9daf3` encodes to `tb1qq8p994ak933c39d2jaj8n4sg598tnkhnyk5sg5` (D31, 2026-11-08). With the same BIP-39 passphrase, a testnet wallet restricted to discovery under `m/84'/1'/…` derives a different account subtree and will not find Bawa's existing addresses or their spending keys there; those remain recoverable from the same seed using Bawa's `m/84'/0'/0'/…` path and testnet address encoding.
+Do not require a separate Sepolia address fixture, because ETH addresses are network-agnostic. The BTC testnet fixture is the re-encoded Bawa address `tb1qpsp72plnsqe6e2dvtsetxtww2cz36ztmrqny67` (witness program `0c03e507f38033aca9ac5c32b32dce56051d097b`, from `m/84'/0'` index 0); the standards `m/84'/1'` witness program `01c252d7b62c638895aa976479d608a14eb9daf3` encodes to `tb1qq8p994ak933c39d2jaj8n4sg598tnkhnyk5sg5` (D31, 2026-11-08) (encoding arithmetic verified exact; fixture-seed derivation not independently re-derived here). With the same BIP-39 passphrase, a testnet wallet restricted to discovery under `m/84'/1'/…` derives a different account subtree and will not find Bawa's existing addresses or their spending keys there; those remain recoverable from the same seed using Bawa's `m/84'/0'/0'/…` path and testnet address encoding.
 
 ## Verification and testing
 
-Bawa contains no transaction construction or signing implementation. Place signing in the Android wallet you build; the repository tools pin Trust Wallet Core 4.9.3.
+Transaction construction and offline signing exist in the built apps, via Trust Wallet Core 4.9.3 (`apps/web/src/wallet/send.ts` — `signBtcOffline`, `signEvmOffline`, `signTrxOffline`, `signTonOffline`, `signSolOffline`, `signSplOffline`; the generalised EVM signer covers all 61 EVM chains). Broadcast remains disabled and no MAINNET send has ever run; devnet TON test sends ran on `panel-rebuild/devnet-temp`. (The "no transaction construction or signing implementation" sentence below is the 2026-11-08 record, superseded.)
 
 Use this file as verification guidance for public outputs, not as a signing capability.
 
@@ -308,15 +343,15 @@ For the standards and paths covered by Bawa’s differential tests, require Wall
 
 ### Use the reference engine and independent verifier
 
-Use Trust Wallet Core **4.9.3**, matching the existing `tools/hdwallet-gen` package and lockfile pin, as the reference engine for wallet cryptography, including wallet creation and import, receiving-address derivation and custom derivation paths, and `bip-utils` as the independent verifier. Consult the [Wallet Core repository](https://github.com/trustwallet/wallet-core) and the [HDWallet API](https://trustwallet.github.io/docc/documentation/walletcore/hdwallet/) (link checked live on 8 November 2026). The developer.trustwallet.com deep links redirect to the marketing homepage; the docs home returns HTTP 302 when redirects are not followed and redirects to the Trust Wallet marketing homepage, not documentation (checked live 2026-11-09). Link it only as the vendor's home page, not as documentation.
+Use Trust Wallet Core 4.9.3, packaged as `@trustwallet/wallet-core`, as Bawa’s reference engine for wallet cryptography, including wallet creation and import, receiving-address derivation and custom derivation paths. R08 qualified 4.9.3 on 2026-11-12 and E02 applied it on 2026-11-13, establishing 4.9.3 as the repository pin. The 4.9.2 GitHub prerelease is the former reference engine, not the current pin; the former pin 4.9.1 is superseded (Doc 4 section 21 M-21). Consult the [Wallet Core repository](https://github.com/trustwallet/wallet-core) and the [HDWallet API](https://trustwallet.github.io/docc/documentation/walletcore/hdwallet/) (link checked live on 8 November 2026). The developer.trustwallet.com deep links redirect to the marketing homepage; the docs home returns HTTP 302 when redirects are not followed and redirects to the Trust Wallet marketing homepage, not documentation (checked live 2026-11-09). Link it only as the vendor's home page, not as documentation.
 
 Report source checks as “source-verified against the Trust Wallet Core 4.9.2 tag” only when the check was made against that tag. Reserve “device-proven” for results supported by a device run.
 
 Do not expect Wallet Core to communicate with blockchain nodes, fetch balances or broadcast transactions. Keep those tasks in Bawa’s application and infrastructure code.
 
-Keep the independent verifier pinned to [bip-utils](https://pypi.org/project/bip-utils/) 2.12.3. Consult its documentation for coverage of its separate implementations of HD-wallet standards and chain-specific key and address schemes. Use it only for standards and paths supported by both implementations.
+Keep the independent verifier pinned to [bip-utils](https://pypi.org/project/bip-utils/) 2.12.2. Consult its documentation for coverage of its separate implementations of HD-wallet standards and chain-specific key and address schemes. Use it only for standards and paths supported by both implementations.
 
-Keep bip-utils in the test layer to challenge the reference engine on fixed fixtures. Do not import it into runtime wallet-generation code or make it a production alternative or fallback. Treat a disagreement as a failed check requiring investigation, not a reason to switch engines. Retain one production engine to keep live wallet behaviour separate from the verification machinery.
+Keep bip-utils in the test layer to challenge the reference engine on fixed fixtures. Do not import it into runtime wallet-generation code or make it a production alternative or fallback. Treat a disagreement as a failure to investigate, not a reason to switch engines. Retain one production engine to keep live wallet behaviour separate from the verification machinery.
 
 ### Keep the comparison boundary public
 
@@ -324,7 +359,7 @@ Use this order:
 
 1. **Choose published test material.** Use the vectors linked by [BIP-39](https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki) or those included in [BIP-84](https://github.com/bitcoin/bips/blob/master/bip-0084.mediawiki) and [BIP-86](https://github.com/bitcoin/bips/blob/master/bip-0086.mediawiki). Record the fixture, chain, network and derivation path explicitly. Follow the specifications that define the standards; do not substitute library agreement for them.
 2. **Derive and capture independently.** Give each implementation the same published fixture inputs and declared parameters. Require each to perform its own derivation. Do not pass computed intermediates from one engine to the other. Capture each result separately, retaining only public outputs such as receiving addresses and public keys.
-3. **Compare only after both captures are complete.** Never fill either result from the other, or copy one engine’s answer into an expected-result file. Where a published vector defines an expected public value, check both implementations against it as well. Treat any disagreement as a failed check requiring investigation.
+3. **Compare only after both captures are complete.** Never fill either result from the other, or copy one engine’s answer into an expected-result file. Where a published vector defines an expected public value, check both implementations against it as well. Treat any disagreement as a failure to investigate.
 
 Exclude mnemonics, seeds, private keys and data keys from comparison artefacts, even when they come from published fixtures. Never use real-wallet secrets or backups in tests, including xprvs and hardware-wallet secrets.
 
@@ -346,7 +381,7 @@ python3 test/differential_test.py
 
 ### Independent verification and chain fixtures
 
-`bip_utils` is pinned to **2.12.3** for verification tests. It provides a separate implementation against which to check the Trust Wallet Core generator. The runtime generation code does **not** import it.
+`bip_utils` is pinned to **2.12.2** for verification tests. It provides a separate implementation against which to check the Trust Wallet Core generator. The runtime generation code does **not** import it.
 
 The [bip_utils documentation](https://pypi.org/project/bip-utils/) lists implementations of BIP-39, BIP-32, BIP-44, BIP-49 and BIP-84, together with P2PKH, P2SH and P2WPKH address generation and Base58/Bech32 encoding. The BIP specifications define the standards; library documentation establishes which combinations an implementation supports. Neither a feature list nor a library version proves that a particular repository test has run.
 
@@ -380,7 +415,7 @@ These gates remain open:
 
 2. **Chain-specific fixtures.** Every supported chain needs published expectations for its claimed configurations, with documented overlap between the generator and an independent verifier. Generic BIP support does not establish chain coverage.
 
-3. **TON fixtures.** Each fixture must specify the mnemonic scheme, exact derivation path, wallet contract and version, workchain, mainnet or testnet presentation, wallet/subwallet ID, and both bounceable and non-bounceable address forms. Do not infer TON mnemonic compatibility from BIP-39 support. A parser accepting a TON address, or accepting its checksum, proves only a formatting property; it does not establish that the intended derivation and wallet parameters produced that account. The TON fixture in "Fixture and parity gaps" records the listed fields except the mnemonic scheme, which it does not explicitly specify.
+3. **TON fixtures.** Each fixture must specify the mnemonic scheme, exact derivation path, wallet contract and version, workchain, mainnet or testnet presentation, wallet/subwallet ID, and both bounceable and non-bounceable address forms. Do not infer TON mnemonic compatibility from BIP-39 support. A parser accepting a TON address, or accepting its checksum, proves only a formatting property; it does not establish that the intended derivation and wallet parameters produced that account. The TON fixture in "Fixture and parity gaps" records all of these fields.
 
 #### Adding one eligible chain fixture
 
@@ -410,7 +445,7 @@ If no compatible independent implementation is documented, describe any publishe
 
 ### Negative and security testing
 
-Work in a disposable directory, away from live wallets. Use published [BIP-32 test vectors](https://github.com/bitcoin/bips/blob/e373a69b96c03329cbf4196cb236a2dec4353154/bip-0032.mediawiki#test-vectors), [BIP-39 reference tests](https://github.com/trezor/python-mnemonic/tree/b57a5ad77a981e743f4167ab2f7927a55c1e82a8/tests) (`vectors.json`: entropy, mnemonic, seed and xprv records) and [NIST AES-GCM vectors](https://csrc.nist.gov/projects/cryptographic-algorithm-validation-program/cavp-testing-block-cipher-modes#GCMVS) as recovery fixtures, in the formats those publications use. Use published invalid vectors where available; otherwise corrupt disposable copies without generating new secrets. Obtain replacement credentials only from published vectors. Never print secret fields.
+Work in a disposable directory, away from live wallets. Use published [BIP-32 vectors](https://github.com/bitcoin/bips/blob/master/bip-0032.mediawiki#test-vectors), [BIP-39 reference tests](https://github.com/trezor/python-mnemonic/tree/master/tests) and [NIST AES-GCM vectors](https://csrc.nist.gov/projects/cryptographic-algorithm-validation-program/cavp-testing-block-cipher-modes#GCMVS), plus published recovery fixtures in the supported format. Use published invalid vectors where available; otherwise corrupt disposable copies without generating new secrets. Obtain replacement credentials only from published vectors. Never print secret fields.
 
 Cipher vectors alone do not verify recovery-file handling. Mark cases without compatible published fixtures **not run**.
 
@@ -424,17 +459,17 @@ Unless noted below, rejection means a non-zero CLI exit or explicit library erro
 
 - **Invalid chain names:** Use names outside the documented accepted set. Expect an unsupported-chain error, never selection of a default chain.
 
-- **Inherited-property inputs:** Try `constructor`, `toString` and `__proto__` as lookup names. At object-taking APIs, supply required fields only through a prototype. Build `__proto__` fixtures with `Object.create(null)` for own-key payloads or a fresh object literal whose prototype is set only in the fixture literal; never mutate an existing object's prototype in the test harness. After fixture construction and before the API call, snapshot `Object.prototype` and the target object's own prototype (identity and own property descriptors). Expect rejection, no inherited configuration values and no changes to either prototype.
+- **Inherited-property inputs:** Try `constructor`, `toString` and `__proto__` as lookup names. At object-taking APIs, supply required fields only through a prototype. Expect rejection, no inherited configuration values and unchanged prototypes.
 
 - **Negative indexes:** Submit `-1` to each index input. Expect a range error before derivation, without unsigned conversion or clamping.
 
 - **Indexes at or above 2³¹:** Test `2147483648` and larger integers wherever public or unhardened child indexes are required. Expect range rejection, not wrapping or silent hardened derivation.
 
-- **Oversized JSON lines:** Record the enforced per-line byte limit, encoding, whether newline bytes count, a per-case timeout and a numeric peak-memory ceiling for the implementation under test (measurement metric and baseline, if any). Use otherwise valid single-line JSON records; record the encoded payload-byte count, newline-byte count and effective byte count compared with the limit. Test `limit + 1` counted bytes and a recorded substantially larger counted size (e.g. `10 × limit`), each with and without a final newline. Use a spy at the record-processing entry point and record-specific output/state checks as the processing oracle. Pass only if every case is rejected within the recorded timeout, measured peak memory stays at or below the same ceiling, and the offending record triggers zero processing calls and no record-derived output or state changes. No enforced limit means this check fails.
+- **Oversized JSON lines:** Record the enforced byte limit first. Test just above it and substantially larger, with and without a final newline. Expect bounded-memory rejection within the recorded timeout, without processing the offending record. No enforced limit means this check fails.
 
 - **Invalid Base58:** Put a forbidden character, such as `0`, into a copied public-key encoding. Expect decoding failure, not character stripping or fallback interpretation.
 
-- **Invalid mnemonic checksum:** Use the checksum-invalid fixture `abandon` repeated 12 times with the BIP-39 English wordlist (`bitcoin/bips`, `bip-0039/english.txt`). This fixture is derived from the published 128-bit zero-entropy English vector in `trezor/python-mnemonic`’s `vectors.json` by replacing its final `about` with `abandon`; word count and vocabulary remain valid. Under this guide’s strict checksum-validation policy, expect rejection before the seed KDF. BIP-39 calls for checksum checking and a warning on invalid checksums, but does not universally mandate rejection before its seed KDF. Do not substitute a spelling-error test.
+- **Invalid mnemonic checksum:** Use a published checksum-invalid fixture with an otherwise valid word count and vocabulary. Expect rejection before seed derivation. Do not substitute a spelling-error test.
 
 - **Wrong passphrase:** BIP-39 does not identify an unintended passphrase: it derives another valid wallet. Record that expectation and compare public output with the intended wallet’s reference output; they should differ. For passphrase-protected authenticated recovery, expect authentication failure and no plaintext.
 
@@ -442,15 +477,15 @@ Unless noted below, rejection means a non-zero CLI exit or explicit library erro
 
 - **Missing files:** Remove each required input independently. Expect a file-not-found error, without creating a replacement input, empty wallet or recovery output.
 
-- **Symlinked paths:** Under this guide’s no-symlink hardening policy—not a universal correctness requirement—test links at each input-file or output-destination leaf and at every ancestor directory below a declared trusted root (including the immediate parent, but excluding the root and ancestors above it). The trusted root is the recorded, prevalidated non-symlink directory anchoring the fixture paths; its integrity and that of its ancestors are setup assumptions. Use separate cases with links to disposable protected targets. Expect refusal before following the tested link; links and targets must remain unchanged. Static checks do not prove protection against path-swap races.
+- **Symlinked paths:** Test input files, output destinations and parent directories linked to disposable protected targets. Expect refusal before following links; links and targets must remain unchanged. Static checks do not prove protection against path-swap races.
 
 - **Malformed JSON:** Test incomplete objects, invalid quoting and trailing non-whitespace data. Expect a parse error, with no partial record processing or interpretation as another format.
 
 - **Corrupted AES-GCM ciphertext:** Flip a ciphertext bit while retaining the original nonce and tag. Expect authentication failure and no released plaintext.
 
-- **Wrong data keys:** Supply a different published key of the required length whose decoded bytes differ from the correct key's decoded bytes. Expect authentication failure, not fallback to another key or acceptance of unauthenticated bytes.
+- **Wrong data keys:** Supply a different published key of the required length. Expect authentication failure, not fallback to another key or acceptance of unauthenticated bytes.
 
-- **Truncated recovery artefacts:** Test empty artefacts and cuts within headers, nonces, payloads and tags, where present. These cases must produce structural or authentication errors, never best-effort or partial recovery. Cuts that produce a complete, still-valid prefix are not required to fail.
+- **Truncated recovery artefacts:** Test empty artefacts and cuts within headers, nonces, payloads and tags, where present. Expect structural or authentication errors, never best-effort or partial recovery.
 
 - **Unexpected existing outputs:** Place existing files and directories at output locations. With overwrite disabled, expect refusal before modification. Existing contents and directory entries must remain unchanged, without truncation, merging or replacement.
 
@@ -502,9 +537,9 @@ Restore the baseline between independent cases. Redelivery is normal; duplicate 
 
 ### CI discipline, reproducible checks and build verification
 
-Use Trust Wallet Core **4.9.3**, as pinned in `tools/hdwallet-gen/package.json` and its lockfile, as the reference engine. **4.9.2** was a GitHub prerelease, never the installed reference engine. The **4.8.4 → 4.9.3** re-pin was completed 2026-11-18: the M05 O3 qualification run passed (npm test, launcher suite 48/48, differential test PASS, fixture addresses match on 4.9.3; WASM sha256 `13a18a38…77217`, 10,422,325 bytes).
+Use the repository pin, Trust Wallet Core **4.9.3**, in CI (upgraded 2026-11-13, E02). Trust Wallet Core **4.9.2** (tag commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`, published 2026-11-06, npm registry response 200) is the version the D21 EIP-1559 demonstration ran on; it is a GitHub prerelease, not the pin, and it does not supersede `4.9.3`. The 4.9.3 qualification run is complete (Doc 4 section 21 M-21, R08; applied by E02).
 
-The live EIP-1559 signing proof was demonstrated on Core 4.9.2 for the construction/signing demonstration scope (D21, 2026-11-08); the in-browser proof, send, sign and broadcast remain open. Do not carry that demonstration forward as proof of the in-browser flow.
+The live EIP-1559 signing proof was demonstrated on Core 4.9.2 for the construction/signing demonstration scope (D21, 2026-11-08) and re-run on 4.9.3 (D31); in-browser offline signing is implemented (`apps/web/src/wallet/send.ts` signers; devnet TON sends ran on `panel-rebuild/devnet-temp`); mainnet broadcast remains disabled and no mainnet send has ever run. Do not carry that demonstration forward as proof of the in-browser flow.
 
 Use only published public fixtures in CI. Record their origin and revision so changes to upstream test data cannot silently change a run. Never generate a real wallet in CI, even as a throwaway test. Keep private wallet material out of job inputs, environment variables, logs, caches and artefacts.
 
@@ -542,7 +577,7 @@ python3 test/differential_test.py
 
 > **Expected result:** On success, the check prints "bip_utils reference checks: PASS".
 
-Retain the complete log and successful exit status, together with the candidate revision and the `bip_utils` version used. Record this result as **differential-testing evidence** (`test/differential_test.py`, bip-utils 2.12.2), not as Wallet Core evidence. Do not substitute it for the Wallet Core side of the comparison; the D31 artefacts were never supplied.
+Retain the complete log and successful exit status, together with the candidate revision and the `bip_utils` version used. Record this result as **differential-testing evidence**. Do not substitute it for the Wallet Core side of the comparison (now captured, D31, 2026-11-08).
 
 Limit the claim supported by that line to the comparisons the script actually performed. Do not treat it, by itself, as establishing complete BIP-32/BIP-39 vector coverage, chain coverage, offline operation, reproducibility or security review. Do not change any of those records merely because the reference check passed.
 
@@ -558,7 +593,7 @@ Where a project publishes a signed checksum file:
 2. Verify the checksum file’s signature with that key.
 3. Only then trust its sums when checking the downloaded artefact.
 
-An unsigned checksum fetched over an unauthenticated channel can detect an accidental transfer error but cannot authenticate a release; one obtained through an independently authenticated channel can authenticate the release bytes. Someone who replaces the binary can replace the unsigned checksum file as well.
+An unsigned checksum can detect an accidental transfer error, but it cannot authenticate a release. Someone who replaces the binary can replace the unsigned checksum file as well.
 
 When comparing projects, explicitly record **“no documented reproducible-build procedure”** where that is the case. A source repository, installation guide or lockfile is not a substitute for a documented rebuild-and-compare process.
 

@@ -1,0 +1,2947 @@
+{
+  "registry": "capabilities",
+  "version": 4,
+  "updated": "2026-11-26",
+  "iv-semantics": "IMPLEMENTED_AND_VERIFIED in chainSupport means verified in at least one explicitly identified profile in that chain's profiles list, not repo-wide verification. Chain ids are the registry's own ids, not English words: the chainSupport key \"etc\" is Ethereum Classic, matching the etc id in apps/web/src/wallet/chains.ts — the bare-word key is a known wart, kept because renaming it would break every consumer that keys on it. chainSupport covers 87 chains: 22 curated (btc, eth, trx, ton, sol, bsc, matic, arb, op, base, avax, ltc, doge, gnosis, celo, linea, mantle, scroll, opbnb, metis, aurora, fantom) plus 65 expansion chains, including the 3 OKX-reference chains (cardano, kaspa, starknet); 83 of the 87 are scoped to the multichain-extended-wallet profile alone. Create, derive, restore and receive are IMPLEMENTED_AND_VERIFIED on all 87; balance on 66; history on 18 in this registry; fee-quote on 3, and plan-transfer and local-sign on the 4 adapter chains (btc, eth, trx, ton) only. The entries array has 8 entries covering only the 4 chains (btc, eth, trx, ton). In entries, send/sign/broadcast/confirm mean the end-to-end flow including broadcast, which is not implemented anywhere; plan-transfer and local-sign in chainSupport are the implemented offline steps (transaction construction and local signing without broadcast).",
+  "chainSupport": {
+    "btc": {
+      "profiles": [
+        "hd-wallet-cli",
+        "bitcoin-wallet",
+        "multichain-wallet",
+        "web-wallet",
+        "android-wallet",
+        "watch-only-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "IMPLEMENTED_AND_VERIFIED",
+        "fee-quote": "IMPLEMENTED_AND_VERIFIED",
+        "plan-transfer": "IMPLEMENTED_AND_VERIFIED",
+        "local-sign": "IMPLEMENTED_AND_VERIFIED",
+        "verify-signature": "IMPLEMENTED_AND_VERIFIED"
+      }
+    },
+    "eth": {
+      "profiles": [
+        "hd-wallet-cli",
+        "evm-wallet",
+        "multichain-wallet",
+        "web-wallet",
+        "android-wallet",
+        "watch-only-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "IMPLEMENTED_AND_VERIFIED",
+        "fee-quote": "IMPLEMENTED_AND_VERIFIED",
+        "plan-transfer": "IMPLEMENTED_AND_VERIFIED",
+        "local-sign": "IMPLEMENTED_AND_VERIFIED",
+        "verify-signature": "IMPLEMENTED_AND_VERIFIED"
+      }
+    },
+    "trx": {
+      "profiles": [
+        "hd-wallet-cli",
+        "multichain-wallet",
+        "web-wallet",
+        "android-wallet",
+        "watch-only-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "IMPLEMENTED_AND_VERIFIED",
+        "fee-quote": "IMPLEMENTED_AND_VERIFIED",
+        "plan-transfer": "IMPLEMENTED_AND_VERIFIED",
+        "local-sign": "IMPLEMENTED_AND_VERIFIED",
+        "verify-signature": "IMPLEMENTED_AND_VERIFIED"
+      }
+    },
+    "ton": {
+      "profiles": [
+        "hd-wallet-cli",
+        "multichain-wallet",
+        "web-wallet",
+        "android-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "IMPLEMENTED_AND_VERIFIED",
+        "fee-quote": "DOCUMENTED_NOT_TESTED",
+        "plan-transfer": "IMPLEMENTED_AND_VERIFIED",
+        "local-sign": "IMPLEMENTED_AND_VERIFIED",
+        "verify-signature": "DOCUMENTED_NOT_TESTED"
+      }
+    },
+    "sol": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "IMPLEMENTED_AND_VERIFIED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "bsc": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "matic": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "IMPLEMENTED_AND_VERIFIED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "arb": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "IMPLEMENTED_AND_VERIFIED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "op": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "IMPLEMENTED_AND_VERIFIED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "base": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "IMPLEMENTED_AND_VERIFIED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "avax": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "IMPLEMENTED_AND_VERIFIED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "ltc": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "IMPLEMENTED_AND_VERIFIED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "doge": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "IMPLEMENTED_AND_VERIFIED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "gnosis": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "IMPLEMENTED_AND_VERIFIED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "celo": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "IMPLEMENTED_AND_VERIFIED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "linea": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "IMPLEMENTED_AND_VERIFIED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "mantle": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "IMPLEMENTED_AND_VERIFIED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "scroll": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "IMPLEMENTED_AND_VERIFIED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "opbnb": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "metis": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "aurora": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "IMPLEMENTED_AND_VERIFIED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "fantom": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "zksync": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "cronos": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "kava": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "filecoin": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "NOT_SUPPORTED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "zora": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "mode": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "fraxtal": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "berachain": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "sei": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "arbnova": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "worldchain": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "manta": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "unichain": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "ink": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "abstract": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "soneium": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "apechain": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "sonic": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "hyperevm": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "monad": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "ronin": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "immutable": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "fuse": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "velas": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "syscoin": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "theta": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "iotex": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "xlayer": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "boba": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "taiko": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "astar": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "telos": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "conflux": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "core": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "songbird": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "rootstock": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "pulsechain": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "xdc": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "chiliz": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "etc": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "flare": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "zetachain": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "hemi": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "bob": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "flowevm": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "IMPLEMENTED_AND_VERIFIED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "cosmos": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "NOT_SUPPORTED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "osmosis": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "NOT_SUPPORTED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "xrp": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "NOT_SUPPORTED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "stellar": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "NOT_SUPPORTED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "polkadot": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "NOT_SUPPORTED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "near": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "NOT_SUPPORTED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "aptos": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "NOT_SUPPORTED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "tezos": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "NOT_SUPPORTED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "algorand": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "NOT_SUPPORTED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "hedera": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "NOT_SUPPORTED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "injective": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "NOT_SUPPORTED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "celestia": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "NOT_SUPPORTED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "dydx": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "NOT_SUPPORTED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "seicosmos": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "NOT_SUPPORTED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "axelar": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "NOT_SUPPORTED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "noble": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "NOT_SUPPORTED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "juno": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "NOT_SUPPORTED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "cardano": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "NOT_SUPPORTED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "kaspa": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "NOT_SUPPORTED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    },
+    "starknet": {
+      "profiles": [
+        "multichain-extended-wallet"
+      ],
+      "operations": {
+        "create": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "restore": "IMPLEMENTED_AND_VERIFIED",
+        "receive": "IMPLEMENTED_AND_VERIFIED",
+        "balance": "NOT_SUPPORTED",
+        "history": "NOT_SUPPORTED",
+        "fee-quote": "NOT_SUPPORTED",
+        "plan-transfer": "NOT_SUPPORTED",
+        "local-sign": "NOT_SUPPORTED",
+        "verify-signature": "NOT_SUPPORTED"
+      }
+    }
+  },
+  "coins": {
+    "bitcoin": {
+      "registryId": "bitcoin",
+      "bawaChainId": "btc",
+      "coinTypeName": "bitcoin",
+      "coinId": 0,
+      "slip44": null,
+      "symbol": "BTC",
+      "registrySymbol": "BTC",
+      "decimals": 8,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/84'/0'/{account}'/0/{index}",
+      "xpubVersion": "0x04b24746",
+      "evmChainId": null,
+      "status": "supported",
+      "displayName": "Bitcoin",
+      "networkId": "bip122:000000000019d6689c085ae165831e93",
+      "assetId": "bip122:000000000019d6689c085ae165831e93/slip44:0",
+      "profileId": "bawa-btc-bip84-v1",
+      "rpcEndpoints": [
+        "https://mempool.space/api",
+        "https://blockstream.info/api"
+      ]
+    },
+    "ethereum": {
+      "registryId": "ethereum",
+      "bawaChainId": "eth",
+      "coinTypeName": "ethereum",
+      "coinId": 60,
+      "slip44": null,
+      "symbol": "ETH",
+      "registrySymbol": "ETH",
+      "decimals": 18,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
+      "xpubVersion": "0x0488b21e",
+      "evmChainId": 1,
+      "status": "supported",
+      "displayName": "Ethereum",
+      "networkId": "eip155:1",
+      "assetId": "eip155:1/slip44:60",
+      "profileId": "bawa-evm-bip44-v1",
+      "rpcEndpoints": [
+        "https://ethereum-rpc.publicnode.com",
+        "https://eth.drpc.org"
+      ]
+    },
+    "tron": {
+      "registryId": "tron",
+      "bawaChainId": "trx",
+      "coinTypeName": "tron",
+      "coinId": 195,
+      "slip44": null,
+      "symbol": "TRX",
+      "registrySymbol": "TRX",
+      "decimals": 6,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/195'/{account}'/0/{index}",
+      "xpubVersion": "0x0488b21e",
+      "evmChainId": null,
+      "status": "supported",
+      "displayName": "TRON",
+      "networkId": "tron:0x2b6653dc",
+      "assetId": "tron:0x2b6653dc/slip44:195",
+      "profileId": "bawa-trx-bip44-v1",
+      "rpcEndpoints": [
+        "https://api.trongrid.io",
+        "https://tron-rpc.publicnode.com"
+      ]
+    },
+    "ton": {
+      "registryId": "ton",
+      "bawaChainId": "ton",
+      "coinTypeName": "ton",
+      "coinId": 607,
+      "slip44": null,
+      "symbol": "TON",
+      "registrySymbol": "GRAM",
+      "decimals": 9,
+      "curve": "ed25519",
+      "derivationTemplate": "m/44'/607'/0'",
+      "xpubVersion": null,
+      "evmChainId": null,
+      "status": "supported",
+      "displayName": "TON",
+      "networkId": "ton:-239",
+      "assetId": "ton:-239/slip44:607",
+      "profileId": "bawa-ton-v4r2-v1",
+      "rpcEndpoints": [
+        "https://toncenter.com/api/v2/jsonRPC"
+      ]
+    },
+    "solana": {
+      "registryId": "solana",
+      "bawaChainId": null,
+      "coinTypeName": "solana",
+      "coinId": 501,
+      "slip44": null,
+      "symbol": "SOL",
+      "registrySymbol": "SOL",
+      "decimals": 9,
+      "curve": "ed25519",
+      "derivationTemplate": "m/44'/501'/0'",
+      "xpubVersion": null,
+      "evmChainId": null,
+      "status": "prospective",
+      "displayName": "Solana",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "scroll": {
+      "registryId": "scroll",
+      "bawaChainId": null,
+      "coinTypeName": "scroll",
+      "coinId": 534352,
+      "slip44": 60,
+      "symbol": "ETH",
+      "registrySymbol": "ETH",
+      "decimals": 18,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": 534352,
+      "status": "prospective",
+      "displayName": "Scroll",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "smartchain": {
+      "registryId": "smartchain",
+      "bawaChainId": null,
+      "coinTypeName": "smartChain",
+      "coinId": 20000714,
+      "slip44": 714,
+      "symbol": "BNB",
+      "registrySymbol": "BNB",
+      "decimals": 18,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": 56,
+      "status": "prospective",
+      "displayName": "BNB Smart Chain",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "polygon": {
+      "registryId": "polygon",
+      "bawaChainId": null,
+      "coinTypeName": "polygon",
+      "coinId": 966,
+      "slip44": null,
+      "symbol": "POL",
+      "registrySymbol": "POL",
+      "decimals": 18,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": 137,
+      "status": "prospective",
+      "displayName": "Polygon",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "arbitrum": {
+      "registryId": "arbitrum",
+      "bawaChainId": null,
+      "coinTypeName": "arbitrum",
+      "coinId": 10042221,
+      "slip44": 60,
+      "symbol": "ETH",
+      "registrySymbol": "ETH",
+      "decimals": 18,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": 42161,
+      "status": "prospective",
+      "displayName": "Arbitrum One",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "mantle": {
+      "registryId": "mantle",
+      "bawaChainId": null,
+      "coinTypeName": "mantle",
+      "coinId": 5000,
+      "slip44": null,
+      "symbol": "MNT",
+      "registrySymbol": "MNT",
+      "decimals": 18,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": 5000,
+      "status": "prospective",
+      "displayName": "Mantle",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "metis": {
+      "registryId": "metis",
+      "bawaChainId": null,
+      "coinTypeName": "metis",
+      "coinId": 10001088,
+      "slip44": null,
+      "symbol": "METIS",
+      "registrySymbol": "METIS",
+      "decimals": 18,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": 1088,
+      "status": "prospective",
+      "displayName": "Metis",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "opbnb": {
+      "registryId": "opbnb",
+      "bawaChainId": null,
+      "coinTypeName": "opBNB",
+      "coinId": 204,
+      "slip44": null,
+      "symbol": "BNB",
+      "registrySymbol": "BNB",
+      "decimals": 18,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": 204,
+      "status": "prospective",
+      "displayName": "opBNB",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "optimism": {
+      "registryId": "optimism",
+      "bawaChainId": null,
+      "coinTypeName": "optimism",
+      "coinId": 10000070,
+      "slip44": 60,
+      "symbol": "ETH",
+      "registrySymbol": "ETH",
+      "decimals": 18,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": 10,
+      "status": "prospective",
+      "displayName": "Optimism",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "base": {
+      "registryId": "base",
+      "bawaChainId": null,
+      "coinTypeName": "base",
+      "coinId": 8453,
+      "slip44": null,
+      "symbol": "ETH",
+      "registrySymbol": "ETH",
+      "decimals": 18,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": 8453,
+      "status": "prospective",
+      "displayName": "Base",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "aurora": {
+      "registryId": "aurora",
+      "bawaChainId": null,
+      "coinTypeName": "aurora",
+      "coinId": 1323161554,
+      "slip44": null,
+      "symbol": "ETH",
+      "registrySymbol": "ETH",
+      "decimals": 18,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": 1313161554,
+      "status": "prospective",
+      "displayName": "Aurora",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "avalanchec": {
+      "registryId": "avalanchec",
+      "bawaChainId": null,
+      "coinTypeName": "avalancheCChain",
+      "coinId": 10009000,
+      "slip44": null,
+      "symbol": "AVAX",
+      "registrySymbol": "AVAX",
+      "decimals": 18,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": 43114,
+      "status": "prospective",
+      "displayName": "Avalanche C-Chain",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "fantom": {
+      "registryId": "fantom",
+      "bawaChainId": null,
+      "coinTypeName": "fantom",
+      "coinId": 10000250,
+      "slip44": null,
+      "symbol": "FTM",
+      "registrySymbol": "FTM",
+      "decimals": 18,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": 250,
+      "status": "prospective",
+      "displayName": "Fantom",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "linea": {
+      "registryId": "linea",
+      "bawaChainId": null,
+      "coinTypeName": "linea",
+      "coinId": 59144,
+      "slip44": null,
+      "symbol": "ETH",
+      "registrySymbol": "ETH",
+      "decimals": 18,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": 59144,
+      "status": "prospective",
+      "displayName": "Linea",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "litecoin": {
+      "registryId": "litecoin",
+      "bawaChainId": null,
+      "coinTypeName": "litecoin",
+      "coinId": 2,
+      "slip44": null,
+      "symbol": "LTC",
+      "registrySymbol": "LTC",
+      "decimals": 8,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/84'/2'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": null,
+      "status": "prospective",
+      "displayName": "Litecoin",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "celo": {
+      "registryId": "celo",
+      "bawaChainId": null,
+      "coinTypeName": "celo",
+      "coinId": 52752,
+      "slip44": null,
+      "symbol": "CELO",
+      "registrySymbol": "CELO",
+      "decimals": 18,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": 42220,
+      "status": "prospective",
+      "displayName": "Celo",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "doge": {
+      "registryId": "doge",
+      "bawaChainId": null,
+      "coinTypeName": "dogecoin",
+      "coinId": 3,
+      "slip44": null,
+      "symbol": "DOGE",
+      "registrySymbol": "DOGE",
+      "decimals": 8,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/3'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": null,
+      "status": "prospective",
+      "displayName": "Dogecoin",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "xdai": {
+      "registryId": "xdai",
+      "bawaChainId": null,
+      "coinTypeName": "xdai",
+      "coinId": 10000100,
+      "slip44": null,
+      "symbol": "XDAI",
+      "registrySymbol": "XDAI",
+      "decimals": 18,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": 100,
+      "status": "prospective",
+      "displayName": "Gnosis",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "zksync": {
+      "registryId": "zksync",
+      "bawaChainId": null,
+      "coinTypeName": "zksync",
+      "coinId": 10000324,
+      "slip44": null,
+      "symbol": "ETH",
+      "registrySymbol": "ETH",
+      "decimals": 18,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": 324,
+      "status": "prospective",
+      "displayName": "ZKsync Era",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "cronos": {
+      "registryId": "cronos",
+      "bawaChainId": null,
+      "coinTypeName": "cronos",
+      "coinId": 10000025,
+      "slip44": null,
+      "symbol": "CRO",
+      "registrySymbol": "CRO",
+      "decimals": 18,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": 25,
+      "status": "prospective",
+      "displayName": "Cronos",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "kavaevm": {
+      "registryId": "kavaevm",
+      "bawaChainId": null,
+      "coinTypeName": "kavaevm",
+      "coinId": 10002222,
+      "slip44": null,
+      "symbol": "KAVA",
+      "registrySymbol": "KAVA",
+      "decimals": 18,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": 2222,
+      "status": "prospective",
+      "displayName": "Kava",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "filecoin": {
+      "registryId": "filecoin",
+      "bawaChainId": null,
+      "coinTypeName": "filecoin",
+      "coinId": 461,
+      "slip44": null,
+      "symbol": "FIL",
+      "registrySymbol": "FIL",
+      "decimals": 18,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/461'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": 314,
+      "status": "prospective",
+      "displayName": "Filecoin",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "seievm": {
+      "registryId": "seievm",
+      "bawaChainId": null,
+      "coinTypeName": "seievm",
+      "coinId": 1329,
+      "slip44": null,
+      "symbol": "SEI",
+      "registrySymbol": "SEI",
+      "decimals": 18,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": 1329,
+      "status": "prospective",
+      "displayName": "Sei",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "arbitrumnova": {
+      "registryId": "arbitrumnova",
+      "bawaChainId": null,
+      "coinTypeName": "arbitrumnova",
+      "coinId": 10042170,
+      "slip44": null,
+      "symbol": "ETH",
+      "registrySymbol": "ETH",
+      "decimals": 18,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": 42170,
+      "status": "prospective",
+      "displayName": "Arbitrum Nova",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "manta": {
+      "registryId": "manta",
+      "bawaChainId": null,
+      "coinTypeName": "manta",
+      "coinId": 169,
+      "slip44": null,
+      "symbol": "ETH",
+      "registrySymbol": "ETH",
+      "decimals": 18,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": 169,
+      "status": "prospective",
+      "displayName": "Manta Pacific",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "sonic": {
+      "registryId": "sonic",
+      "bawaChainId": null,
+      "coinTypeName": "sonic",
+      "coinId": 10000146,
+      "slip44": null,
+      "symbol": "S",
+      "registrySymbol": "S",
+      "decimals": 18,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": 146,
+      "status": "prospective",
+      "displayName": "Sonic",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "hyperevm": {
+      "registryId": "hyperevm",
+      "bawaChainId": null,
+      "coinTypeName": "hyperevm",
+      "coinId": 10000999,
+      "slip44": null,
+      "symbol": "HYPE",
+      "registrySymbol": "HYPE",
+      "decimals": 18,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": 999,
+      "status": "prospective",
+      "displayName": "HyperEVM",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "monad": {
+      "registryId": "monad",
+      "bawaChainId": null,
+      "coinTypeName": "monad",
+      "coinId": 10143,
+      "slip44": null,
+      "symbol": "MON",
+      "registrySymbol": "MON",
+      "decimals": 18,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": 143,
+      "status": "prospective",
+      "displayName": "Monad",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "ronin": {
+      "registryId": "ronin",
+      "bawaChainId": null,
+      "coinTypeName": "ronin",
+      "coinId": 10002020,
+      "slip44": null,
+      "symbol": "RON",
+      "registrySymbol": "RON",
+      "decimals": 18,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": 2020,
+      "status": "prospective",
+      "displayName": "Ronin",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "tfuelevm": {
+      "registryId": "tfuelevm",
+      "bawaChainId": null,
+      "coinTypeName": "tfuelevm",
+      "coinId": 361,
+      "slip44": null,
+      "symbol": "TFUEL",
+      "registrySymbol": "TFUEL",
+      "decimals": 18,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/500'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": 361,
+      "status": "prospective",
+      "displayName": "Theta",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "iotexevm": {
+      "registryId": "iotexevm",
+      "bawaChainId": null,
+      "coinTypeName": "iotexevm",
+      "coinId": 10004689,
+      "slip44": null,
+      "symbol": "IOTX",
+      "registrySymbol": "IOTX",
+      "decimals": 18,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/304'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": 4689,
+      "status": "prospective",
+      "displayName": "IoTeX",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "boba": {
+      "registryId": "boba",
+      "bawaChainId": null,
+      "coinTypeName": "boba",
+      "coinId": 10000288,
+      "slip44": null,
+      "symbol": "ETH",
+      "registrySymbol": "ETH",
+      "decimals": 18,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": 288,
+      "status": "prospective",
+      "displayName": "Boba Network",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "cfxevm": {
+      "registryId": "cfxevm",
+      "bawaChainId": null,
+      "coinTypeName": "cfxevm",
+      "coinId": 1030,
+      "slip44": null,
+      "symbol": "CFX",
+      "registrySymbol": "CFX",
+      "decimals": 18,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": 1030,
+      "status": "prospective",
+      "displayName": "Conflux eSpace",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "rootstock": {
+      "registryId": "rootstock",
+      "bawaChainId": null,
+      "coinTypeName": "rootstock",
+      "coinId": 137,
+      "slip44": null,
+      "symbol": "RBTC",
+      "registrySymbol": "RBTC",
+      "decimals": 18,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/137'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": 30,
+      "status": "prospective",
+      "displayName": "Rootstock",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "classic": {
+      "registryId": "classic",
+      "bawaChainId": null,
+      "coinTypeName": "classic",
+      "coinId": 61,
+      "slip44": null,
+      "symbol": "ETC",
+      "registrySymbol": "ETC",
+      "decimals": 18,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/61'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": 61,
+      "status": "prospective",
+      "displayName": "Ethereum Classic",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "zetaevm": {
+      "registryId": "zetaevm",
+      "bawaChainId": null,
+      "coinTypeName": "zetaevm",
+      "coinId": 20007000,
+      "slip44": null,
+      "symbol": "ZETA",
+      "registrySymbol": "ZETA",
+      "decimals": 18,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": 7000,
+      "status": "prospective",
+      "displayName": "ZetaChain",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "cosmos": {
+      "registryId": "cosmos",
+      "bawaChainId": null,
+      "coinTypeName": "cosmos",
+      "coinId": 118,
+      "slip44": null,
+      "symbol": "ATOM",
+      "registrySymbol": "ATOM",
+      "decimals": 6,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/118'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": null,
+      "status": "prospective",
+      "displayName": "Cosmos Hub",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "osmosis": {
+      "registryId": "osmosis",
+      "bawaChainId": null,
+      "coinTypeName": "osmosis",
+      "coinId": 10000118,
+      "slip44": null,
+      "symbol": "OSMO",
+      "registrySymbol": "OSMO",
+      "decimals": 6,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/118'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": null,
+      "status": "prospective",
+      "displayName": "Osmosis",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "ripple": {
+      "registryId": "ripple",
+      "bawaChainId": null,
+      "coinTypeName": "ripple",
+      "coinId": 144,
+      "slip44": null,
+      "symbol": "XRP",
+      "registrySymbol": "XRP",
+      "decimals": 6,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/144'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": null,
+      "status": "prospective",
+      "displayName": "XRP Ledger",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "stellar": {
+      "registryId": "stellar",
+      "bawaChainId": null,
+      "coinTypeName": "stellar",
+      "coinId": 148,
+      "slip44": null,
+      "symbol": "XLM",
+      "registrySymbol": "XLM",
+      "decimals": 7,
+      "curve": "ed25519",
+      "derivationTemplate": "m/44'/148'/{account}'",
+      "xpubVersion": null,
+      "evmChainId": null,
+      "status": "prospective",
+      "displayName": "Stellar",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "polkadot": {
+      "registryId": "polkadot",
+      "bawaChainId": null,
+      "coinTypeName": "polkadot",
+      "coinId": 354,
+      "slip44": null,
+      "symbol": "DOT",
+      "registrySymbol": "DOT",
+      "decimals": 10,
+      "curve": "ed25519",
+      "derivationTemplate": "m/44'/354'/{account}'/0'/{index}'",
+      "xpubVersion": null,
+      "evmChainId": null,
+      "status": "prospective",
+      "displayName": "Polkadot",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "near": {
+      "registryId": "near",
+      "bawaChainId": null,
+      "coinTypeName": "near",
+      "coinId": 397,
+      "slip44": null,
+      "symbol": "NEAR",
+      "registrySymbol": "NEAR",
+      "decimals": 24,
+      "curve": "ed25519",
+      "derivationTemplate": "m/44'/397'/{account}'",
+      "xpubVersion": null,
+      "evmChainId": null,
+      "status": "prospective",
+      "displayName": "NEAR Protocol",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "aptos": {
+      "registryId": "aptos",
+      "bawaChainId": null,
+      "coinTypeName": "aptos",
+      "coinId": 637,
+      "slip44": null,
+      "symbol": "APT",
+      "registrySymbol": "APT",
+      "decimals": 8,
+      "curve": "ed25519",
+      "derivationTemplate": "m/44'/637'/{account}'/0'/{index}'",
+      "xpubVersion": null,
+      "evmChainId": null,
+      "status": "prospective",
+      "displayName": "Aptos",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "tezos": {
+      "registryId": "tezos",
+      "bawaChainId": null,
+      "coinTypeName": "tezos",
+      "coinId": 1729,
+      "slip44": null,
+      "symbol": "XTZ",
+      "registrySymbol": "XTZ",
+      "decimals": 6,
+      "curve": "ed25519",
+      "derivationTemplate": "m/44'/1729'/{account}'/0'/{index}'",
+      "xpubVersion": null,
+      "evmChainId": null,
+      "status": "prospective",
+      "displayName": "Tezos",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "algorand": {
+      "registryId": "algorand",
+      "bawaChainId": null,
+      "coinTypeName": "algorand",
+      "coinId": 283,
+      "slip44": null,
+      "symbol": "ALGO",
+      "registrySymbol": "ALGO",
+      "decimals": 6,
+      "curve": "ed25519",
+      "derivationTemplate": "m/44'/283'/{account}'/0'/{index}'",
+      "xpubVersion": null,
+      "evmChainId": null,
+      "status": "prospective",
+      "displayName": "Algorand",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "hedera": {
+      "registryId": "hedera",
+      "bawaChainId": null,
+      "coinTypeName": "hedera",
+      "coinId": 3030,
+      "slip44": null,
+      "symbol": "HBAR",
+      "registrySymbol": "HBAR",
+      "decimals": 8,
+      "curve": "ed25519",
+      "derivationTemplate": "m/44'/3030'/{account}'/0'/{index}",
+      "xpubVersion": null,
+      "evmChainId": null,
+      "status": "prospective",
+      "displayName": "Hedera",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "nativeinjective": {
+      "registryId": "nativeinjective",
+      "bawaChainId": null,
+      "coinTypeName": "nativeinjective",
+      "coinId": 10000060,
+      "slip44": null,
+      "symbol": "INJ",
+      "registrySymbol": "INJ",
+      "decimals": 18,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": null,
+      "status": "prospective",
+      "displayName": "Injective",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "tia": {
+      "registryId": "tia",
+      "bawaChainId": null,
+      "coinTypeName": "tia",
+      "coinId": 21000118,
+      "slip44": null,
+      "symbol": "TIA",
+      "registrySymbol": "TIA",
+      "decimals": 6,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/118'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": null,
+      "status": "prospective",
+      "displayName": "Celestia",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "dydx": {
+      "registryId": "dydx",
+      "bawaChainId": null,
+      "coinTypeName": "dydx",
+      "coinId": 22000118,
+      "slip44": null,
+      "symbol": "DYDX",
+      "registrySymbol": "DYDX",
+      "decimals": 18,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/118'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": null,
+      "status": "prospective",
+      "displayName": "dYdX",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "sei": {
+      "registryId": "sei",
+      "bawaChainId": null,
+      "coinTypeName": "sei",
+      "coinId": 19000118,
+      "slip44": null,
+      "symbol": "SEI",
+      "registrySymbol": "SEI",
+      "decimals": 6,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/118'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": null,
+      "status": "prospective",
+      "displayName": "Sei (Cosmos)",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "axelar": {
+      "registryId": "axelar",
+      "bawaChainId": null,
+      "coinTypeName": "axelar",
+      "coinId": 50000118,
+      "slip44": null,
+      "symbol": "AXL",
+      "registrySymbol": "AXL",
+      "decimals": 6,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/118'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": null,
+      "status": "prospective",
+      "displayName": "Axelar",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "noble": {
+      "registryId": "noble",
+      "bawaChainId": null,
+      "coinTypeName": "noble",
+      "coinId": 18000118,
+      "slip44": null,
+      "symbol": "USDC",
+      "registrySymbol": "USDC",
+      "decimals": 6,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/118'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": null,
+      "status": "prospective",
+      "displayName": "Noble",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    },
+    "juno": {
+      "registryId": "juno",
+      "bawaChainId": null,
+      "coinTypeName": "juno",
+      "coinId": 30000118,
+      "slip44": null,
+      "symbol": "JUNO",
+      "registrySymbol": "JUNO",
+      "decimals": 6,
+      "curve": "secp256k1",
+      "derivationTemplate": "m/44'/118'/{account}'/0/{index}",
+      "xpubVersion": null,
+      "evmChainId": null,
+      "status": "prospective",
+      "displayName": "Juno",
+      "networkId": null,
+      "assetId": null,
+      "profileId": null,
+      "rpcEndpoints": null
+    }
+  },
+  "entries": [
+    {
+      "id": "btc-mainnet",
+      "name": "Bitcoin mainnet",
+      "status": "DOCUMENTED_NOT_TESTED",
+      "chains": [
+        "BTC"
+      ],
+      "networks": [
+        "mainnet"
+      ],
+      "operations": [
+        "generate",
+        "derive",
+        "watch-only",
+        "receive-address",
+        "import",
+        "recover",
+        "send",
+        "sign",
+        "broadcast",
+        "confirm"
+      ],
+      "capabilities": {
+        "generate": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "watch-only": "IMPLEMENTED_AND_VERIFIED",
+        "receive-address": "DOCUMENTED_NOT_TESTED",
+        "import": "DOCUMENTED_NOT_TESTED",
+        "recover": "DOCUMENTED_NOT_TESTED",
+        "send": "DOCUMENTED_NOT_TESTED",
+        "sign": "DOCUMENTED_NOT_TESTED",
+        "broadcast": "DOCUMENTED_NOT_TESTED",
+        "confirm": "DOCUMENTED_NOT_TESTED"
+      },
+      "notes": "Mainnet is the default (ADR-0003); verification covers network-independent repo tools for 24-word BIP-39 generation with an empty passphrase and watch-only derivation at the fixed path m/84'/0'/0'/0/i, not live-network flows. M-38 requires 6 confirmations as policy only, without enforcement code; transaction construction and local signing are implemented in the web profile (offline, wallet-core AnySigner); local signing also exists as a test-only signer in tools/mainnet-signing (temporary unfunded credentials only); broadcast is not implemented anywhere; BTC/ETH/TRX share xpub version 0488b21e, so cross-chain xpub misuse is undetectable from serialisation alone. The CoinGecko price feed via apps/web/src/wallet/prices.ts covers all 87 chains and is IMPLEMENTED_AND_VERIFIED."
+    },
+    {
+      "id": "btc-testnet4",
+      "name": "Bitcoin testnet4",
+      "status": "DOCUMENTED_NOT_TESTED",
+      "chains": [
+        "BTC"
+      ],
+      "networks": [
+        "testnet4"
+      ],
+      "operations": [
+        "generate",
+        "derive",
+        "watch-only",
+        "receive-address",
+        "import",
+        "recover",
+        "send",
+        "sign",
+        "broadcast",
+        "confirm"
+      ],
+      "capabilities": {
+        "generate": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "watch-only": "IMPLEMENTED_AND_VERIFIED",
+        "receive-address": "DOCUMENTED_NOT_TESTED",
+        "import": "DOCUMENTED_NOT_TESTED",
+        "recover": "DOCUMENTED_NOT_TESTED",
+        "send": "DOCUMENTED_NOT_TESTED",
+        "sign": "DOCUMENTED_NOT_TESTED",
+        "broadcast": "DOCUMENTED_NOT_TESTED",
+        "confirm": "DOCUMENTED_NOT_TESTED"
+      },
+      "notes": "BTC testnet4 uses the fixed mainnet derivation path m/84'/0'/0'/0/i by documented policy deviation; verified repo tools cover network-independent 24-word BIP-39 generation with an empty passphrase and watch-only derivation. M-38 requires 6 confirmations as policy only, without enforcement code; transaction construction and local signing are implemented in the web profile (offline, wallet-core AnySigner); local signing also exists as a test-only signer in tools/mainnet-signing (temporary unfunded credentials only); broadcast is not implemented anywhere; BTC/ETH/TRX share xpub version 0488b21e, so cross-chain xpub misuse is undetectable from serialisation alone."
+    },
+    {
+      "id": "eth-mainnet",
+      "name": "Ethereum mainnet",
+      "status": "DOCUMENTED_NOT_TESTED",
+      "chains": [
+        "ETH"
+      ],
+      "networks": [
+        "mainnet"
+      ],
+      "operations": [
+        "generate",
+        "derive",
+        "watch-only",
+        "receive-address",
+        "import",
+        "recover",
+        "send",
+        "sign",
+        "broadcast",
+        "confirm"
+      ],
+      "capabilities": {
+        "generate": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "watch-only": "IMPLEMENTED_AND_VERIFIED",
+        "receive-address": "DOCUMENTED_NOT_TESTED",
+        "import": "DOCUMENTED_NOT_TESTED",
+        "recover": "DOCUMENTED_NOT_TESTED",
+        "send": "DOCUMENTED_NOT_TESTED",
+        "sign": "DOCUMENTED_NOT_TESTED",
+        "broadcast": "DOCUMENTED_NOT_TESTED",
+        "confirm": "DOCUMENTED_NOT_TESTED"
+      },
+      "notes": "Mainnet is the default (ADR-0003); verification covers network-independent repo tools for 24-word BIP-39 generation with an empty passphrase and watch-only derivation at the fixed path m/44'/60'/0'/0/i, not live-network flows. M-38 requires finalised status as policy only, without enforcement code; transaction construction and local signing are implemented in the web profile (offline, wallet-core AnySigner); local signing also exists as a test-only signer in tools/mainnet-signing (temporary unfunded credentials only); broadcast is not implemented anywhere; BTC/ETH/TRX share xpub version 0488b21e, so cross-chain xpub misuse is undetectable from serialisation alone. The CoinGecko price feed via apps/web/src/wallet/prices.ts covers all 87 chains and is IMPLEMENTED_AND_VERIFIED."
+    },
+    {
+      "id": "eth-testnet",
+      "name": "Ethereum testnet (selection OPEN)",
+      "status": "DOCUMENTED_NOT_TESTED",
+      "chains": [
+        "ETH"
+      ],
+      "networks": [
+        "testnet (selection OPEN)"
+      ],
+      "operations": [
+        "generate",
+        "derive",
+        "watch-only",
+        "receive-address",
+        "import",
+        "recover",
+        "send",
+        "sign",
+        "broadcast",
+        "confirm"
+      ],
+      "capabilities": {
+        "generate": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "watch-only": "IMPLEMENTED_AND_VERIFIED",
+        "receive-address": "DOCUMENTED_NOT_TESTED",
+        "import": "DOCUMENTED_NOT_TESTED",
+        "recover": "DOCUMENTED_NOT_TESTED",
+        "send": "DOCUMENTED_NOT_TESTED",
+        "sign": "DOCUMENTED_NOT_TESTED",
+        "broadcast": "DOCUMENTED_NOT_TESTED",
+        "confirm": "DOCUMENTED_NOT_TESTED"
+      },
+      "notes": "Testnet selection is OPEN; verified repo tools cover network-independent 24-word BIP-39 generation with an empty passphrase and watch-only derivation at the fixed path m/44'/60'/0'/0/i. M-38 requires finalised status as policy only, without enforcement code; transaction construction and local signing are implemented in the web profile (offline, wallet-core AnySigner); local signing also exists as a test-only signer in tools/mainnet-signing (temporary unfunded credentials only); broadcast is not implemented anywhere; BTC/ETH/TRX share xpub version 0488b21e, so cross-chain xpub misuse is undetectable from serialisation alone."
+    },
+    {
+      "id": "trx-mainnet",
+      "name": "TRON mainnet",
+      "status": "DOCUMENTED_NOT_TESTED",
+      "chains": [
+        "TRX"
+      ],
+      "networks": [
+        "mainnet"
+      ],
+      "operations": [
+        "generate",
+        "derive",
+        "watch-only",
+        "receive-address",
+        "import",
+        "recover",
+        "send",
+        "sign",
+        "broadcast",
+        "confirm"
+      ],
+      "capabilities": {
+        "generate": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "watch-only": "IMPLEMENTED_AND_VERIFIED",
+        "receive-address": "DOCUMENTED_NOT_TESTED",
+        "import": "DOCUMENTED_NOT_TESTED",
+        "recover": "DOCUMENTED_NOT_TESTED",
+        "send": "DOCUMENTED_NOT_TESTED",
+        "sign": "DOCUMENTED_NOT_TESTED",
+        "broadcast": "DOCUMENTED_NOT_TESTED",
+        "confirm": "DOCUMENTED_NOT_TESTED"
+      },
+      "notes": "Mainnet is the default (ADR-0003); verification covers network-independent repo tools for 24-word BIP-39 generation with an empty passphrase and watch-only derivation at the fixed path m/44'/195'/0'/0/i, not live-network flows. M-38 requires confirmation by 19 distinct SRs of 27 as policy only, without enforcement code; transaction construction and local signing are implemented in the web profile (offline, wallet-core AnySigner); local signing also exists as a test-only signer in tools/mainnet-signing (temporary unfunded credentials only); broadcast is not implemented anywhere; BTC/ETH/TRX share xpub version 0488b21e, so cross-chain xpub misuse is undetectable from serialisation alone. The CoinGecko price feed via apps/web/src/wallet/prices.ts covers all 87 chains and is IMPLEMENTED_AND_VERIFIED."
+    },
+    {
+      "id": "trx-testnet",
+      "name": "TRON testnet (selection OPEN)",
+      "status": "DOCUMENTED_NOT_TESTED",
+      "chains": [
+        "TRX"
+      ],
+      "networks": [
+        "testnet (selection OPEN)"
+      ],
+      "operations": [
+        "generate",
+        "derive",
+        "watch-only",
+        "receive-address",
+        "import",
+        "recover",
+        "send",
+        "sign",
+        "broadcast",
+        "confirm"
+      ],
+      "capabilities": {
+        "generate": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "IMPLEMENTED_AND_VERIFIED",
+        "watch-only": "IMPLEMENTED_AND_VERIFIED",
+        "receive-address": "DOCUMENTED_NOT_TESTED",
+        "import": "DOCUMENTED_NOT_TESTED",
+        "recover": "DOCUMENTED_NOT_TESTED",
+        "send": "DOCUMENTED_NOT_TESTED",
+        "sign": "DOCUMENTED_NOT_TESTED",
+        "broadcast": "DOCUMENTED_NOT_TESTED",
+        "confirm": "DOCUMENTED_NOT_TESTED"
+      },
+      "notes": "Testnet selection is OPEN; verified repo tools cover network-independent 24-word BIP-39 generation with an empty passphrase and watch-only derivation at the fixed path m/44'/195'/0'/0/i. M-38 requires confirmation by 19 distinct SRs of 27 as policy only, without enforcement code; transaction construction and local signing are implemented in the web profile (offline, wallet-core AnySigner); local signing also exists as a test-only signer in tools/mainnet-signing (temporary unfunded credentials only); broadcast is not implemented anywhere; BTC/ETH/TRX share xpub version 0488b21e, so cross-chain xpub misuse is undetectable from serialisation alone."
+    },
+    {
+      "id": "ton-mainnet",
+      "name": "TON mainnet",
+      "status": "DOCUMENTED_NOT_TESTED",
+      "chains": [
+        "TON"
+      ],
+      "networks": [
+        "mainnet"
+      ],
+      "operations": [
+        "generate",
+        "derive",
+        "watch-only",
+        "receive-address",
+        "import",
+        "recover",
+        "send",
+        "sign",
+        "broadcast",
+        "confirm"
+      ],
+      "capabilities": {
+        "generate": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "OPEN",
+        "watch-only": "OPEN",
+        "receive-address": "DOCUMENTED_NOT_TESTED",
+        "import": "DOCUMENTED_NOT_TESTED",
+        "recover": "DOCUMENTED_NOT_TESTED",
+        "send": "DOCUMENTED_NOT_TESTED",
+        "sign": "DOCUMENTED_NOT_TESTED",
+        "broadcast": "DOCUMENTED_NOT_TESTED",
+        "confirm": "DOCUMENTED_NOT_TESTED"
+      },
+      "notes": "Mainnet is the default (ADR-0003); verified repo tooling is network-independent and generation-only, using 24-word BIP-39 with an empty passphrase and fixed path m/44'/607'/0'; TON has no xpub; TON watch-only derivation is a public-key-only route via tools/hdwallet-gen/derive-ton.js (single V4 R2 address from a 32-byte Ed25519 public key, no index). M-38 requires 1 masterchain seqno plus an outgoing-message outcome check as policy only, without enforcement code; transaction construction and local signing are implemented in the web profile (offline, wallet-core AnySigner); local signing also exists as a test-only signer in tools/mainnet-signing (temporary unfunded credentials only); broadcast is not implemented anywhere. The CoinGecko price feed via apps/web/src/wallet/prices.ts covers all 87 chains and is IMPLEMENTED_AND_VERIFIED."
+    },
+    {
+      "id": "ton-testnet",
+      "name": "TON testnet (selection OPEN)",
+      "status": "DOCUMENTED_NOT_TESTED",
+      "chains": [
+        "TON"
+      ],
+      "networks": [
+        "testnet (selection OPEN)"
+      ],
+      "operations": [
+        "generate",
+        "derive",
+        "watch-only",
+        "receive-address",
+        "import",
+        "recover",
+        "send",
+        "sign",
+        "broadcast",
+        "confirm"
+      ],
+      "capabilities": {
+        "generate": "IMPLEMENTED_AND_VERIFIED",
+        "derive": "OPEN",
+        "watch-only": "OPEN",
+        "receive-address": "DOCUMENTED_NOT_TESTED",
+        "import": "DOCUMENTED_NOT_TESTED",
+        "recover": "DOCUMENTED_NOT_TESTED",
+        "send": "DOCUMENTED_NOT_TESTED",
+        "sign": "DOCUMENTED_NOT_TESTED",
+        "broadcast": "DOCUMENTED_NOT_TESTED",
+        "confirm": "DOCUMENTED_NOT_TESTED"
+      },
+      "notes": "Testnet selection is OPEN; verified repo tooling is network-independent and generation-only, using 24-word BIP-39 with an empty passphrase and fixed path m/44'/607'/0'; TON has no xpub; TON watch-only derivation is a public-key-only route via tools/hdwallet-gen/derive-ton.js (single V4 R2 address from a 32-byte Ed25519 public key, no index). M-38 requires 1 masterchain seqno plus an outgoing-message outcome check as policy only, without enforcement code; transaction construction and local signing are implemented in the web profile (offline, wallet-core AnySigner); local signing also exists as a test-only signer in tools/mainnet-signing (temporary unfunded credentials only); broadcast is not implemented anywhere."
+    }
+  ]
+}

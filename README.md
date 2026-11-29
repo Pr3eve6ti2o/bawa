@@ -1,53 +1,52 @@
 # Bawa
 
-[![CI (static-checks)](https://github.com/Pr3eve6ti2o/bawa/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Pr3eve6ti2o/bawa/actions/workflows/ci.yml?query=branch%3Amain)
-[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
+[![CI build status for panel-rebuild/token-gaps](https://github.com/Pr3eve6ti2o/bawa/actions/workflows/ci.yml/badge.svg?branch=panel-rebuild%2Ftoken-gaps)](https://github.com/Pr3eve6ti2o/bawa/actions/workflows/ci.yml?query=branch%3Apanel-rebuild%2Ftoken-gaps)
+[![MIT licence](https://img.shields.io/github/license/Pr3eve6ti2o/bawa)](LICENSE)
 [![GitHub stars](https://img.shields.io/github/stars/Pr3eve6ti2o/bawa?style=social)](https://github.com/Pr3eve6ti2o/bawa)
 [![GitHub forks](https://img.shields.io/github/forks/Pr3eve6ti2o/bawa?style=social)](https://github.com/Pr3eve6ti2o/bawa/fork)
-[![Last commit](https://img.shields.io/github/last-commit/Pr3eve6ti2o/bawa/main)](https://github.com/Pr3eve6ti2o/bawa/commits/main)
+[![Last commit](https://img.shields.io/github/last-commit/Pr3eve6ti2o/bawa/panel-rebuild/token-gaps)](https://github.com/Pr3eve6ti2o/bawa/commits/panel-rebuild/token-gaps)
 [![Live demo](https://img.shields.io/badge/demo-live-brightgreen)](https://pr3eve6ti2o.github.io/bawa)
 
-Bawa is an HD-wallet reference and command-line launcher for generating encrypted seed files, deriving watch-only addresses, and security and recovery checks, with AI-guided build routes. It is written for two readers: a developer — or an AI agent — building HD-wallet tooling from scratch, and anyone who wants to understand how a self-custodial wallet actually works. If you want a wallet to hold funds, this is not it — use a production wallet application instead. Unlike a generated wallet tutorial, every step resolves to something real — a tool in this repo, a guide, or a public-root derivation. Nothing in the guide is a placeholder. Built on Trust Wallet Core 4.9.3 (WebAssembly), with Python tooling and a Node.js generator.
+**One plain request in, a real, buildable wallet project out.**
 
-**[Try the example wallet live](https://pr3eve6ti2o.github.io/bawa)** — no install, no clone. It serves the latest build of the example wallet, developed on `panel-rebuild/token-gaps`, not on `main`.
+![Bawa architecture: purpose, HD core, vault, providers, outputs, send flow and storage](docs/diagrams/architecture.svg)
 
-**136 checks** passing (smoke) · **48 launcher tests** · **26 make_wallet tests** · **0 funds ever sent** — no signing or broadcast code on `main`. (Counts verified at `667527e` on 2026-11-20 and re-confirmed by running at `985a4a3` on 2026-11-29; the test files are unchanged between `667527e` and `985a4a3` — see [Verification](#verification).)
+![One phrase, one account, 87 chains](docs/diagrams/explainer.svg)
+
+How it fits together — the full box-by-box trace is in [How Bawa works](docs/HOW-IT-WORKS.md).
+
+**[Try the example wallet live](https://pr3eve6ti2o.github.io/bawa)** — no install, no clone. It serves the latest build of this branch.
+
+**87 chains** in the example wallet (22 enabled by default) · **168 chains** in the guide · **21 default tokens** · **440 checks** passing in a clean clone · **0 funds ever sent** — broadcast stays disabled.
 
 ## Showcase
 
-Real screenshots of the example web wallet running from the active development branch (`panel-rebuild/token-gaps`), taken with a fresh unfunded test wallet (zero balances, live prices). Desktop is 1440 px, mobile is 390 px. The shots below are from the current live build — try it at [https://pr3eve6ti2o.github.io/bawa/](https://pr3eve6ti2o.github.io/bawa/) (the latest published build of the example wallet, 87 chains, dashboard 43 rows).
+Real screenshots of the example web wallet running from this branch, taken with a fresh unfunded test wallet (zero balances, live prices). Desktop is 1440 px, mobile is 390 px. Both shots show the dashboard, the wallet homepage.
 
-<!-- Screenshots are served from the token-gaps branch via raw.githubusercontent.com so this page always shows the current wallet without duplicating images into main. To extend this grid, add a row to the table below: one image per cell, height="360" on every image so all shots render at the same height. -->
+<!-- To extend this grid, add a row to the table below: one image per cell, height="360" on every image so all shots render at the same height. -->
 
 | Dashboard (desktop) | Dashboard (mobile) |
 | --- | --- |
-| <img src="https://raw.githubusercontent.com/Pr3eve6ti2o/bawa/panel-rebuild/token-gaps/docs/preview/home-desktop.png" alt="Dashboard of the Bawa web wallet on desktop" height="360"> | <img src="https://raw.githubusercontent.com/Pr3eve6ti2o/bawa/panel-rebuild/token-gaps/docs/preview/home-mobile.png" alt="Dashboard of the Bawa web wallet on mobile" height="360"> |
+| <img src="docs/images/web-wallet-dashboard-desktop.png" alt="Dashboard of the Bawa web wallet on desktop" height="360"> | <img src="docs/images/web-wallet-dashboard-mobile.png" alt="Dashboard of the Bawa web wallet on mobile" height="360"> |
 | Portfolio, assets and recent activity. | The same wallet on mobile. |
 
-| Wallets (desktop) | Wallets (mobile) |
-| --- | --- |
-| <img src="https://raw.githubusercontent.com/Pr3eve6ti2o/bawa/panel-rebuild/token-gaps/docs/preview/wallets-desktop.png" alt="Wallets screen of the Bawa web wallet on desktop" height="360"> | <img src="https://raw.githubusercontent.com/Pr3eve6ti2o/bawa/panel-rebuild/token-gaps/docs/preview/wallets-mobile.png" alt="Wallets screen of the Bawa web wallet on mobile" height="360"> |
-| Vault and watch-only wallets, rename and per-account delete. | The same screen on mobile. |
+### Key screens
 
-| Receive (desktop) | Receive (mobile) |
-| --- | --- |
-| <img src="https://raw.githubusercontent.com/Pr3eve6ti2o/bawa/panel-rebuild/token-gaps/docs/preview/receive-desktop.png" alt="Receive screen of the Bawa web wallet on desktop" height="360"> | <img src="https://raw.githubusercontent.com/Pr3eve6ti2o/bawa/panel-rebuild/token-gaps/docs/preview/receive-mobile.png" alt="Receive screen of the Bawa web wallet on mobile" height="360"> |
-| Receive with QR card and chain picker. | The same screen on mobile. |
+Every key screen of the wallet, desktop (1280 px) and mobile (390 px), shot 2026-11-28 from the `7f24ef1` build served locally — the build with the mobile-overflow fix, the redesigned Receive QR card and the fix programme below. The live demo always serves the latest published build of this branch; the shots were taken from the `7f24ef1` build, so small details on the live site may be newer (the Receive shots here show Ethereum, so they predate the BNB header icon on QR cards for BNB — and they predate the QR-colour fix, DECISIONS.md §57, so the card colours here are the pre-fix palette). All shots use a fresh unfunded test wallet (zero balances, live prices); the Receive QR code encodes that disposable wallet's address. No screen scrolls sideways at either width.
 
-The earlier dashboard screenshots (`docs/images/web-wallet-dashboard-desktop.png` and `docs/images/web-wallet-dashboard-mobile.png`) are kept in the tree as the record of the 2026-11-23 showcase.
+| Screen | Desktop (1280 px) | Mobile (390 px) |
+| --- | --- | --- |
+| Home | <img src="docs/preview/home-desktop.png" alt="Home dashboard of the Bawa web wallet on desktop" height="360"> | <img src="docs/preview/home-mobile.png" alt="Home dashboard of the Bawa web wallet on mobile" height="360"> |
+| Assets | <img src="docs/preview/assets-desktop.png" alt="Assets list of the Bawa web wallet on desktop" height="360"> | <img src="docs/preview/assets-mobile.png" alt="Assets list of the Bawa web wallet on mobile" height="360"> |
+| Receive | <img src="docs/preview/receive-desktop.png" alt="Receive QR card of the Bawa web wallet on desktop" height="360"> | <img src="docs/preview/receive-mobile.png" alt="Receive QR card of the Bawa web wallet on mobile" height="360"> |
+| Send | <img src="docs/preview/send-desktop.png" alt="Send flow of the Bawa web wallet on desktop" height="360"> | <img src="docs/preview/send-mobile.png" alt="Send flow of the Bawa web wallet on mobile" height="360"> |
+| Swap | <img src="docs/preview/swap-desktop.png" alt="Swap screen of the Bawa web wallet on desktop" height="360"> | <img src="docs/preview/swap-mobile.png" alt="Swap screen of the Bawa web wallet on mobile" height="360"> |
+| Add Token | <img src="docs/preview/add-token-desktop.png" alt="Add Token dialog of the Bawa web wallet on desktop" height="360"> | <img src="docs/preview/add-token-mobile.png" alt="Add Token dialog of the Bawa web wallet on mobile" height="360"> |
+| Wallets | <img src="docs/preview/wallets-desktop.png" alt="Wallet management of the Bawa web wallet on desktop" height="360"> | <img src="docs/preview/wallets-mobile.png" alt="Wallet management of the Bawa web wallet on mobile" height="360"> |
+| Security | <img src="docs/preview/security-desktop.png" alt="Security settings of the Bawa web wallet on desktop" height="360"> | <img src="docs/preview/security-mobile.png" alt="Security settings of the Bawa web wallet on mobile" height="360"> |
+| Activity | <img src="docs/preview/activity-desktop.png" alt="Activity history of the Bawa web wallet on desktop" height="360"> | <img src="docs/preview/activity-mobile.png" alt="Activity history of the Bawa web wallet on mobile" height="360"> |
 
-## Live wallet (current state)
-
-**Try it now: [https://pr3eve6ti2o.github.io/bawa/](https://pr3eve6ti2o.github.io/bawa/)** — no install, no clone. It serves the latest published build of the example wallet from `panel-rebuild/token-gaps`, not from `main`: `main` has no web wallet code.
-
-What the live wallet is today (verified 2026-11-28):
-
-- **87 chains**, dashboard **43 rows** (22 native assets + 21 default tokens), history verified on 18 chains; 4 stay history-blocked (bsc, opbnb, metis, fantom).
-- **Fix programme landed:** remove a user-added token, change password, watch-only balances, wallets rename and per-account delete, native TRX PublicNode fallback, price-chart retry, Activity wallet switcher.
-- **QR-card redesign:** polished flat style (the paper/comic treatment is kept only for the QR share-card templates and the Welcome illustration).
-- **Honest remains fixed:** BSC third RPC (DeFiBit), dashboard row count, BNB header icon (real chain logo, no fallback mark).
-- **Auto-lock is optional and off by default** (toggle plus duration on /security; 5-minute default when enabled).
-- **Fixed 2026-11-28 (after `ceade79`, at `1a85258`):** TRON USDT token-path PublicNode fallback (Trongrid → PublicNode sweep), wallet creation under `vite dev` (base + favicon rebase now runs in dev and build), and a persistent path for `mmdc` (`docs/TOOLS.md` on `token-gaps`).
+Home is the portfolio dashboard with one-tap Copy on the address. Assets lists every token with live price and 24h change. Receive is the redesigned flat QR card (Ethereum here — pick any chain, then any token). Send is the stepped flow with broadcast disabled. Swap shows live quotes only. Add Token searches by ticker or name (here: "pengu" — verified Pudgy Penguin results with real logos) or adds by contract. Wallets renames accounts and deletes per-account. Security holds auto-lock, backup and the change-password form. Activity is the wallet-switchable transaction history.
 
 ### Create your own
 
@@ -64,162 +63,170 @@ npm run preview
 
 Then open <http://localhost:4173>. No account, no API key, no funds needed — everything runs locally, and broadcast stays disabled so the wallet cannot send funds.
 
-![Bawa architecture: guide, HD core, vault, providers, flows and storage](docs/diagrams/architecture.svg)
-
-![One phrase, one account, 87 chains](docs/diagrams/explainer.svg)
-
-How it fits together — the full box-by-box trace is in [How Bawa works](docs/HOW-IT-WORKS.md).
+Bawa is an open-source reference for HD-wallet workflows and an AI Wallet Builder. Give it one plain request — "Create a Web wallet" — and it produces a real project from resources that actually exist: real derivation, real balances and prices from public endpoints, no invented figures, no fake money. The example wallet cannot send funds: broadcast stays disabled. It is written for two readers: a developer — or an AI agent — building a wallet from scratch, and anyone who wants to understand how a self-custodial wallet actually works. If you want a wallet to hold funds, this is not it — see [If you want a wallet to use](#if-you-want-a-wallet-to-use). Unlike a generated wallet tutorial, every step resolves to something real — a file in this repo, an entry in the registry, or a public endpoint. Nothing in the guide is a placeholder. What it cannot do is stated as plainly as what it can: the [mainnet gap assessment](docs/archive/mainnet-gap-assessment.md) and [Security and honest limits](#security-and-honest-limits) list the gaps instead of hiding them.
 
 **Ask yourself:**
 
 1. Where do your wallet's keys live — on your machine, or on someone else's server?
-2. Could your wallet send funds without you meaning it to?
-3. Where does each balance come from — a real public endpoint, or a number something made up?
+2. Where does each balance come from — a real public endpoint, or a number something made up?
+3. Could your wallet send funds without you meaning it to?
 
-Bawa exists so you can answer the first two from the code, not from a promise. Keys are generated locally by `tools/make_wallet.py` and stored encrypted; the launcher only prints routes and never executes them, and there is no signing or broadcast code on `main`, so nothing can be sent. Balances are out of scope on `main` — use a wallet application for balances, signing or broadcast.
+Bawa exists so you can answer all three from the code, not from a promise. Keys are generated and held locally in the browser. Balances and prices come from public read-only endpoints. Broadcast stays disabled, so the example wallet cannot send funds at all.
+
+- **Self-custodial by construction.** Keys are generated and held locally in the browser; your recovery phrase never leaves your machine. See [How Bawa works](docs/HOW-IT-WORKS.md).
+- **Real data only.** Balances and prices come from public read-only endpoints. When a provider cannot be reached, a balance shows as unavailable — never as an invented figure. See [Chain support](#chain-support).
+- **87 chains out of the box, 168 in the guide.** The example wallet ships with 87 chains (22 enabled by default) and 21 default tokens. The guide covers the full Trust Wallet Core registry of 168 chains. See [Chain support](#chain-support).
+- **Built on Trust Wallet Core 4.9.3.** The wallet engine is Trust Wallet Core as WebAssembly, loaded by a React 19 + Vite + Tailwind web starter and a Kotlin + Compose + Material 3 Android starter. See [Configuration](#configuration).
 
 > If Bawa helped you, please give it a star. ⭐ It costs nothing, it tells other builders this reference is worth their time, and it is the simplest way to support an open-source project maintained by one person. Thank you.
 
+If you arrived looking for a wallet to hold funds, read [If you want a wallet to use](#if-you-want-a-wallet-to-use) first. Bawa is builder material, not a wallet product.
+
 ## Quickstart
 
-Run this route check from the repository root:
+Install Node **22** (`22.23.4` verified) and Python **3.12+**. For the Android starter, also install **JDK 17** and **Android SDK 35**.
 
-```bash
-python3 tools/bawa_cli.py --route "create an HD wallet"
+```sh
+git clone --branch panel-rebuild/token-gaps https://github.com/Pr3eve6ti2o/bawa.git
+cd bawa
 ```
 
-Expected output:
+Start the one-prompt workflow from the repo root:
+
+```sh
+node scripts/build-wallet.mjs "Create a Web wallet"
+```
+
+Replace the Web request with a multi-chain request for those targets. There is no one-prompt Android create: the Android starter is watch-only and cannot create a wallet on-device, so `build-wallet` rejects Android create requests at the planner (`create: NOT_SUPPORTED` in `registry/profiles.json`). Scaffold the Android starter explicitly with `node scripts/generate-project.mjs android-wallet` — see [Sample requests](docs/sample-requests.md). Or use the menu launcher:
+
+```sh
+python3 tools/bawa_cli.py
+```
+
+To run the example web wallet directly, follow [Create the example web wallet](docs/CREATE-EXAMPLE-WALLET.md): `cd apps/web && npm ci && npm run build && npm run preview`.
+
+Then open `http://localhost:4173`. You should see the Welcome screen, with Create, Import, and watch-only options.
+
+Check the generator from the repo root:
+
+```sh
+cd tools/hdwallet-gen && npm ci && npm test
+```
+
+**Verified expected result:** in a clean clone of this branch, exit `0`, `440` checks pass, `0` fail. The output includes:
 
 ```text
-Route: Create an HD Cryptocurrency Wallet
-Kind: [EXISTING TOOL]
-Details: python3 tools/make_wallet.py
-Runs with inherited stdio; exact YES confirmation is required.
-Command (shown, not executed): python3 tools/make_wallet.py
+All register-links checks passed
 ```
 
-`--route` prints a route and never executes it. If no route matches, it prints `No route matched for: <request>`, then the main menu, and exits with status `2`.
+## The example web wallet
 
-## Installation
+The web wallet in `apps/web` is a fully functional example wallet built using this guide. It runs entirely in the browser: create or import a wallet, add a watch-only wallet, and see real balances. Broadcast stays disabled, so it cannot send funds.
 
-- Node.js `>=22 <23`, tested with `v22.23.4`.
-- Python `>=3.11`, tested with `3.12.3`; CI uses `3.13`.
+- Create, import (24/25 words) and watch-only wallets; multiple accounts from one phrase; bulk account creation. Accounts can be renamed inline on /wallets, and any account except the last can be deleted (deleting the current account moves to the first remaining).
+- 22 native assets plus 21 default tokens (43 rows), with live prices and 24h change on every row. Watch-only wallets show real balances on the dashboard and /assets too, with a TRON fallback to the PublicNode RPC; a row whose balance cannot be checked stays visible with its honest error instead of vanishing.
+- The dashboard hero shows the wallet's primary address with a one-tap Copy button (flips to "Copied!" for 2 s).
+- Receive with a QR card — three QR modes (address, payment request, share link) and seven card templates — plus copy and share. The card is flat and hairline now, not wobbly-bordered paper.
+- Add Token adds a token by contract address, and can enable any of the 87 chains. An added token can be removed again from its asset detail (two taps).
+- Send walks through a stepped flow, but broadcast stays disabled, so nothing is ever sent.
+- Security holds auto-lock (off by default, with a duration) and change password: the current password is verified by trial decrypt, the vault is re-encrypted, and the old password stops working.
+- Activity is the wallet-switchable transaction history with counted progress ("Checked N of 18 chains…") and auto-retry on /track. Asset price charts retry and fall back to Coinbase daily candles. History now covers 18 chains — Gnosis joined via keyless gnosisscan.io; bsc, opbnb, metis and fantom are still balance-only and need a keyed source (see [docs/DECISIONS.md](docs/DECISIONS.md)).
+- Buy lists Ramp, MoonPay, Onramper, Banxa, Transak, Mercuryo and Coinbase on Receive — but none is set up yet, and each row says so plainly; no provider key has been configured. Swap shows live quotes only (LI.FI, STON.fi); swap execution is not implemented and broadcast stays disabled.
 
-Requirements: `cryptography 50.0.2`, `bip-utils 2.12.3`, and `mnemonic 0.21`.
+To run it, follow [docs/CREATE-EXAMPLE-WALLET.md](docs/CREATE-EXAMPLE-WALLET.md). To understand how it fits together, read [How Bawa works](docs/HOW-IT-WORKS.md) — two Mermaid diagrams (how it starts, what it can do), each box traced to a real file.
 
-Clone `main`, install the Node.js dependencies, then create and activate a Python virtual environment and install the Python requirements:
+## What Bawa has produced
 
-```bash
-git clone --branch main https://github.com/Pr3eve6ti2o/bawa.git
-cd bawa
-npm --prefix tools/hdwallet-gen install
+One prompt in, a real project out — the builder routes the request to a starter, and the starter is a complete project, not a sketch.
 
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-```
+- **Web starter** (`apps/web`) — React 19 + Vite + Tailwind; MIT. The example wallet in this repo is built from it.
+- **Android starter** (`apps/android`) — Kotlin + Compose + Material 3; Apache-2.0.
+- **Machine-readable registries** (`registry/`) — capabilities, engines, profiles, and UI, so a builder (human or agent) works from data, not from prose.
 
-## Usage
+If you build something with Bawa, tell us — open an issue and it will be listed here.
 
-| Option | Purpose | Tools or route |
-| --- | --- | --- |
-| 1 | HD wallet | Existing tool: `tools/make_wallet.py` |
-| 2 | Watch-only wallet | Existing tools: `tools/hdwallet-gen/derive.js`, `tools/hdwallet-gen/derive_daemon.js`, `tools/hdwallet-gen/compare.js` |
-| 3 | Wallet application (Web/Android) | AI-guided; starters unavailable on `main` |
-| 4 | Cryptocurrency tools | AI-guided |
-| 5 | Security, recovery and development | Existing tools plus AI-guided work |
+## Chain support
 
-**Verified results:** At `667527e`, smoke tests reported `SMOKE TESTS PASSED`, with 136 checks and 0 failures; the launcher suite ran 48 tests, `OK`; the `make_wallet` suite ran 26 tests, `OK`; the differential test reported `bip_utils reference checks: PASS`. At index 0, BTC was `bc1qpsp72plnsqe6e2dvtsetxtww2cz36ztmfxghpd` and ETH was `0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7`.
+The example wallet supports **87 chains**: btc, eth, trx, ton, sol, bsc, matic, arb, op, base, avax, ltc, doge, gnosis, celo, linea, mantle, scroll, opbnb, metis, aurora, fantom, zksync, cronos, kava, filecoin, zora, mode, fraxtal, berachain, sei, arbnova, worldchain, manta, unichain, ink, abstract, soneium, apechain, sonic, hyperevm, monad, ronin, immutable, fuse, velas, syscoin, theta, iotex, xlayer, boba, taiko, astar, telos, conflux, core, songbird, rootstock, pulsechain, xdc, chiliz, etc, flare, zetachain, hemi, bob, flowevm, cosmos, osmosis, xrp, stellar, polkadot, near, aptos, tezos, algorand, hedera, injective, celestia, dydx, seicosmos, axelar, noble, juno, cardano, kaspa, starknet. Twenty-two are enabled by default (the curated set: btc, eth, trx, ton, sol, bsc, matic, arb, op, base, avax, ltc, doge, gnosis, celo, linea, mantle, scroll, opbnb, metis, aurora, fantom); the other 65 are reachable via Add Token. The list is `SUPPORTED_CHAINS` in `apps/web/src/wallet/chains.ts` and `chainSupport` in `registry/capabilities.json`.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the `bip-utils` version caveat.
+Do not confuse that number with the guide's number. The guide covers the full Trust Wallet Core registry of **168 chains**. The example wallet supports 87 of them, 22 enabled by default. Add Token adds more tokens by contract address and can enable any of the 87 chains; a chain outside the 87 cannot be added from the wallet, it needs a change to the registry first.
 
-Do not treat these checks as a mainnet or production-readiness claim.
+Network operations are verified for btc, eth, trx, ton only. The other 83 chains are not network-verified; see the [docs index](docs/index.md) for the per-chain status.
 
-## Architecture
+## How it works
 
-Verified at `29b4b62` on 2026-11-28, Bawa's launcher prints routes and never executes them. Secret-handling tools sit inside a trust boundary; public-roots-only tools, documentation routes and unavailable printed routes sit outside it.
+The guide (`docs/`, sixteen sections, plus the machine-readable `registry/`) tells a person — or an AI agent — how to build a complete wallet from resources that actually exist. The example web wallet (`apps/web/`) is the working proof of that guide. The builder (`scripts/build-wallet.mjs`, `tools/bawa_cli.py`) routes one plain request to the right starter and build steps.
 
-*The two diagrams above are static SVG images so they display in every viewer, including the GitHub mobile app.*
+[How Bawa works](docs/HOW-IT-WORKS.md) explains it in plain terms, with two Mermaid diagrams kept as text in the Markdown file — not images — so they stay in step with the code. The full step-by-step version is [Create the example web wallet](docs/CREATE-EXAMPLE-WALLET.md).
 
+## Documentation
 
-The CLI prints routes without executing them; secret-handling tools sit inside a trust boundary: M uses Trust Wallet Core 4.9.3 WASM and writes encrypted seed.enc.json using AES-256-GCM with AAD nova-shop-seed-v1 and file mode 0600; G exports verifySeedBundle and readDataKeyFromFd; D defaults to secrets/seed.enc.json. Outside the boundary, H lives in tools/hdwallet-gen/ and holds public-roots-only tools: derive_daemon.js is a JSONL daemon; compare.js compares addresses from public roots; the paths are BTC m/84'/0'/0'/0'/i, ETH m/44'/60'/0'/0'/i and TRX m/44'/195'/0'/0'/i; extended-key.js validates extended keys before WASM. Also outside the boundary, the AI-guided documentation route covers guides 01 to 16, and four launcher targets are unavailable.
+The single entry point for Bawa documentation is [docs/index.md](docs/index.md).
 
-### Inside the trust boundary
-
-- **Option 1, `tools/make_wallet.py`:** an interactive 24-word BIP-39 generator using Trust Wallet Core 4.9.3 WASM. It writes encrypted `seed.enc.json` using AES-256-GCM, AAD `nova-shop-seed-v1` and file mode `0600`. It passes the data key to `generate.js` over the inherited pipe `BAWA_DATA_KEY_FD`, not through the environment. At `667527e`, `tools/make_wallet.py` calls `assert_bundle_decrypts` in its main flow.
-- **`tools/hdwallet-gen/generate.js`:** reports the TON path `m/44'/607'/0'` for a single address, with no xpub. It exports `verifySeedBundle` and `readDataKeyFromFd`.
-- **Option 5, `tools/decrypt_seed.py`:** a decryption check, not a completed recovery rehearsal.
-
-### Outside the trust boundary
-
-- **Public-roots-only tools:** `derive.js`, `derive_daemon.js`, `compare.js` and `extended-key.js`. The paths are BTC `m/84'/0'/0'/0/i`, ETH `m/44'/60'/0'/0/i` and TRX `m/44'/195'/0'/0/i`.
-- **Documentation routes, options 3 and 4:** guides 01 to 16. The `main` branch has no wallet app code, no `apps/web`, no `WALLET_BUILDER.md`, no signing or broadcast code, and no balance retriever.
-- **Unavailable printed routes:** `scripts/build-wallet.mjs`, `scripts/generate-project.mjs` and `tools/hdwallet-gen/derive-ton.js`.
-
-For the detailed design, see [ARCHITECTURE.md](ARCHITECTURE.md).
-
-## Repository structure
-
-The diagram below is text (Mermaid), so it reads in the source as well as on GitHub. It shows `main` as it is: `apps/web`, `apps/android` and `registry/` are planned and not in this tree yet.
-
-```mermaid
-flowchart TB
-    accTitle: Bawa repository structure on main
-    accDescr: Top-level layout of the main branch. The wallet apps and the machine-readable registry are planned and not in this tree yet.
-
-    root["bawa/ — guide and blueprint first"]
-    root --> rootfiles["Root files<br/>AGENTS.md · ARCHITECTURE.md · CHANGELOG.md<br/>CONTRIBUTING.md · IMPLEMENTATION.md · SECURITY.md<br/>LICENSE · README.md · package.json · requirements.txt<br/>.env.example · .editorconfig · .gitignore · .github/"]
-    root --> tools["tools/<br/>bawa_cli.py · make_wallet.py · decrypt_seed.py<br/>hdwallet-gen/ — derive.js · derive_daemon.js<br/>compare.js · extended-key.js · generate.js · package.json"]
-    root --> docs["docs/<br/>Guides 01–16 · HOW-IT-WORKS.md · FAQ.md<br/>GLOSSARY.md · DECISIONS.md · diagrams/"]
-    root --> captcha["captcha/<br/>run-captcha-check · package.json · vendors/<br/>Vendored third-party reference code"]
-    root --> test["test/<br/>test_bawa_cli.py · test_make_wallet.py<br/>differential_test.py · smoke.test.js<br/>fixture-oracle-vectors.json"]
-    root --> appsweb["apps/web — planned<br/>Web wallet starter; not on main yet"]
-    root --> appsandroid["apps/android — planned<br/>Android wallet starter; not on main yet"]
-    root --> registry["registry/ — planned<br/>Machine-readable chain registry;<br/>registry content now lives in docs/12"]
-```
-
-## Why this exists
-
-Bawa separates mnemonic generation and encrypted storage from public-root derivation, with executable checks for the covered results. It is a guide and blueprint first, not a hosted wallet, custodian, exchange or security audit, and provides no node client.
-
-Use a wallet application instead for balances, signing or broadcast. The `main` branch has no signing, broadcast or balance-retrieval code. Do not mistake documentation for implemented functionality.
-
-## Features and status
-
-**Existing tools:** Bawa includes `tools/make_wallet.py`; `derive.js`, `derive_daemon.js` and `compare.js` in `tools/hdwallet-gen`; and `tools/decrypt_seed.py`.
-
-**AI-guided build routes:** Options 3 and 4 provide AI-guided build routes following guides 01 to 16 and the web-wallet and android-wallet guides. Starters are unavailable on `main`.
-
-**Recorded test results:** All at `667527e`: smoke, 136 checks with 0 failures; launcher, 48 tests OK; `make_wallet`, 26 tests OK; differential `bip_utils` reference checks, PASS. See the [Verification](#verification) section below. Passing tests do not establish production readiness.
-
-**Mainnet-first direction:** The owner’s direction is mainnet-first, with testnet secondary. This has not yet been delivered. The [mainnet guide](docs/mainnet/MAINNET-GUIDE.md) exists but does not establish mainnet readiness.
-
-## Security
-
-Never share mnemonics, private keys or data keys; xpubs and zpubs are privacy-sensitive. Generate secrets in a trusted offline environment and keep online work watch-only. Keep `secrets/` at `0700` and `seed.enc.json` and `.env` at `0600`. See [SECURITY.md](SECURITY.md) and [docs/SECURITY.md](docs/SECURITY.md) for guidance.
-
-## Documentation map
-
-Use the full catalogue for individual document links rather than duplicating it here.
-
-| Documentation | Where to find it |
+| You need | Read |
 | --- | --- |
-| Tutorials, How-to, Reference and Explanation | [Full catalogue](docs/README.md) |
-| Guides 01 to 16 | [Full catalogue](docs/README.md) |
-| FAQ, GLOSSARY, REFERENCES, RECOVERY, SECURITY and TESTING | [Full catalogue](docs/README.md) |
-| web-wallet, android-wallet and mainnet guides | [Full catalogue](docs/README.md) |
-| Architecture | [ARCHITECTURE.md](ARCHITECTURE.md) |
-| Changelog | [CHANGELOG.md](CHANGELOG.md) |
-| Contributing | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| Full manual | [docs/README-FULL.md](docs/README-FULL.md) — the previous 1,316-line README (80,655 bytes), substantially reworked from the e3b65fb8 root README — not a verbatim copy |
+| Guide map | [docs/README.md](docs/README.md) |
+| Docs index | [docs/index.md](docs/index.md) |
+| How it works | [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) |
+| Create the example wallet | [docs/CREATE-EXAMPLE-WALLET.md](docs/CREATE-EXAMPLE-WALLET.md) |
+| Builder routing | [WALLET_BUILDER.md](WALLET_BUILDER.md) |
+| Repository instructions | [AGENTS.md](AGENTS.md) |
+| Capability map | [docs/CAPABILITY-MAP.md](docs/CAPABILITY-MAP.md) |
+| Wallet lifecycle | [docs/wallet-lifecycle.md](docs/wallet-lifecycle.md) |
 | Security | [SECURITY.md](SECURITY.md) |
+| Changelog | [CHANGELOG.md](CHANGELOG.md) |
+| Licence | [LICENSE](LICENSE) |
+
+## Configuration
+
+| Item | Value or command |
+| --- | --- |
+| Builder request | `"Create a Web wallet"`; use a multi-chain request for those targets. Android has no one-prompt create — scaffold it with `node scripts/generate-project.mjs android-wallet` (see [Sample requests](docs/sample-requests.md)) |
+| Menu launcher | `python3 tools/bawa_cli.py` |
+| Routed launcher | `python3 tools/bawa_cli.py --route "Create a Web wallet"` |
+| Wallet engine | `@trustwallet/wallet-core` `4.9.3` |
+| Web starter libraries | Dependencies: `@scure/bip39` `2.4.0`; devDependencies (test oracles): `bip39` `3.1.2` (bitcoinjs/bip39), `decimal.js` `10.6.0`, `mnemonic-words` `2.0.0`. (`dinero.js` was removed by the token-verify programme; `decimal.js` is the differential-test oracle for the BigInt `decimal.ts`.) Python requirement: `mnemonic==0.21` (trezor/python-mnemonic). See ADR-0005. |
+
+Use the starters:
+
+- [Web starter](WALLET_BUILDER.md): `apps/web` — React 19 + Vite + Tailwind; MIT.
+- [Android starter](WALLET_BUILDER.md): `apps/android` — Kotlin + Compose + Material 3; Apache-2.0.
+
+![Bawa Balanced UI direction for builder output](docs/ui-ux-assets/direction-04-bawa-balanced.png)
+
+*Bawa Balanced UI direction for builder output — not a screenshot of the running starter.*
+
+Design direction (owner decision, 2026-11-27): style B — polished financial style everywhere, illustration only for brand moments (the QR share-card templates, the Welcome illustration), with a tiny fraction of the paper/comic theme kept. The build live on GitHub Pages is always the latest published build of this branch. The design system ([docs/DESIGN-SYSTEM.md](docs/DESIGN-SYSTEM.md)) was rewritten to style B alongside it.
+
+## Security and honest limits
+
+Use Bawa as a reference for [HD-wallet workflows](docs/README-FULL.md) and as a [builder](WALLET_BUILDER.md) that turns one plain request into a real, buildable project. It is **not** a hosted wallet, custody service, or exchange.
+
+- Mainnet send/broadcast is not implemented; broadcast stays disabled. The repository is mainnet-first in direction but testnet-safe in behaviour; read the [mainnet gap assessment](docs/archive/mainnet-gap-assessment.md).
+- The example wallet has never sent a transaction on any network, has no backup store for the vault, and recovery rehearsal has never been executed. If you want a ready-made wallet to hold funds, use a production wallet instead.
+
+### Passphrase policy
+
+Bawa uses BIP-39, 24 words, with an empty BIP-39 passphrase. Record the passphrase policy alongside the mnemonic: the same mnemonic with a different passphrase is a different wallet.
+
+If a restored wallet looks empty, re-derive your recorded first address with the recorded path and recorded BIP-39 passphrase policy. If it matches, the restore used the recorded inputs — that alone does not prove funds exist. If the recorded first address itself shows no funds on the recorded network, do not conclude the funds were never sent to that address: the address may have received and subsequently spent funds. Never re-fund a guess. See the [full manual](docs/README-FULL.md) for the troubleshooting table.
+
+Found a security issue? Report it through [GitHub Issues](https://github.com/Pr3eve6ti2o/bawa/issues), and never include a mnemonic, private key or other recovery material — in an issue, a screenshot, or a support message.
+
+## If you want a wallet to use
+
+Bawa is builder material: a reference and a starter kit, not a wallet product. If you arrived looking for a wallet to hold funds:
+
+1. **Do not use this repository as your wallet.** The web starter is a reference implementation.
+2. **Use a production wallet** (for example Trust Wallet, whose engine this repo's starter is built on) for real funds.
+3. **If you want to try the starter**, cold-test it with a disposable wallet: create a fresh wallet in `apps/web`, write the phrase down on paper, lock and unlock it, import it watch-only, and delete the vault afterwards. Never fund it, and never import a phrase that holds real funds. The lifecycle is documented in [docs/wallet-lifecycle.md](docs/wallet-lifecycle.md).
 
 ## Contributing
 
-- Open an issue first.
-- Report bugs through [GitHub Issues](https://github.com/Pr3eve6ti2o/bawa/issues).
-- Fork the repository and submit a pull request to `main`.
-- Run the checks in the [canonical command list in CONTRIBUTING.md](CONTRIBUTING.md) before requesting review.
-- Link the issue in your pull request.
+Follow [CONTRIBUTING.md](CONTRIBUTING.md) when you contribute. Report bugs through [GitHub Issues](https://github.com/Pr3eve6ti2o/bawa/issues) using the bug report template there.
+
+**First step:** open an issue before starting substantial work, so the approach can be agreed first.
 
 ## Contributors
 
@@ -229,81 +236,55 @@ Thanks to everyone who has contributed to Bawa.
   <img src="https://contrib.rocks/image?repo=Pr3eve6ti2o/bawa" alt="Bawa contributors" />
 </a>
 
-New contributors: open an issue first (see [CONTRIBUTING.md](CONTRIBUTING.md)). You will be listed here.
-
-## Help
-
-For troubleshooting answers and terminology, find the FAQ and GLOSSARY through the [documentation index](docs/README.md).
+New contributors: open an issue first, so the approach can be agreed before substantial work starts (see [CONTRIBUTING.md](CONTRIBUTING.md)). You will be listed here.
 
 ## Licence
 
-Bawa is licensed under the MIT licence.
+MIT — see [LICENSE](LICENSE).
 
 ## Maintainers
 
-Owner: `Pr3eve6ti2o`.
+The repository owner, **Pr3eve6ti2o**, maintains Bawa.
 
-## Verification
+## Project history
 
-Verified at commit `667527e` on 2026-11-20, re-confirmed at `af828a9` on 2026-11-28, and re-confirmed by running at `985a4a3` on 2026-11-29: the test files (`test/`, `tools/`) are unchanged between `667527e` and `985a4a3`, the smoke suite is deterministic and network-free, and the counts at `985a4a3` are 48 launcher tests (`test/test_bawa_cli.py`) and 26 `make_wallet` tests (`test/test_make_wallet.py`).
+Recent programmes, each with its full record, gates and branch state in `docs/`:
 
-- Smoke: `136 checks 0 failures`
-- Launcher: `48 tests OK`
-- `make_wallet`: `26 tests OK`
-- Differential: `bip_utils reference checks: PASS`
+- **UI/UX Fixes programme (2026-11-23)** — 21 items, merged into `panel-rebuild/token-gaps` (merge commit `4eb0242`). Record: [docs/UI-UX-FIXES-PROGRAMME.md](docs/UI-UX-FIXES-PROGRAMME.md).
+- **UI/UX Round 2 programme (2026-11-23)** — 10 items, merged into `panel-rebuild/token-gaps` (merge commit `6147b74`). Record: [docs/UI-UX-ROUND2-PROGRAMME.md](docs/UI-UX-ROUND2-PROGRAMME.md).
+- **Reverify + Professional Polish programme (2026-11-23)** — five lanes, merged into `panel-rebuild/token-gaps` (fast-forward to `ccb8195`). Record: [docs/REVERIFY-PROGRAMME.md](docs/REVERIFY-PROGRAMME.md).
+- **Marketing Fix + Found-Bugs programme (2026-11-23)** — first-impression defects, found bugs, value proposition, README rewrite, architecture diagrams, branch cleanup, QR templates, browser-first re-verification; merged into `panel-rebuild/token-gaps` (merge commit `571f0fb`). Record: [docs/MARKETING-FIX-PROGRAMME.md](docs/MARKETING-FIX-PROGRAMME.md).
+- **FIX-ALL programme (2026-11-24)** — branches under 4 (unique work merged into `token-gaps` first, only fully-merged branches deleted), file renames, the 980 px desktop-shell breakpoint ported from `desktop-layout-v2`, docs brought to the new state; merged into `token-gaps` (merge commit `7c98420`). Record: [docs/FIX-ALL-PROGRAMME.md](docs/FIX-ALL-PROGRAMME.md).
+- **README Marketing programme (2026-11-24)** — Showcase grid, Create-your-own block, marketing gaps; 7 of 10 landed, the 3 blocked items later landed via the expansion programme. Merged into `token-gaps` (commit `f065128`); doc-only to `main` (`a550175`). Record: [docs/README-MARKETING-PROGRAMME.md](docs/README-MARKETING-PROGRAMME.md).
+- **BSC native send fix (2026-11-24)** — generalised the EVM signer to chainId 56; merged into `token-gaps` (commit `31012a6`). Record: [docs/BSC-SEND-FIX.md](docs/BSC-SEND-FIX.md).
+- **Token Everywhere programme (2026-11-24)** — Add Token by ticker, verified marks everywhere, token send/receive, full token names, Bitget-style QR card; merged into `token-gaps` (commit `047232e`). Record: [docs/TOKEN-EVERYWHERE-PROGRAMME.md](docs/TOKEN-EVERYWHERE-PROGRAMME.md).
+- **Devnet Send crash fix (2026-11-24)** — picker offers only devnet chains in devnet mode; merged into `token-gaps` (commit `89a5804`). Record: [docs/DEVNET-SEND-CRASH-FIX.md](docs/DEVNET-SEND-CRASH-FIX.md).
+- **Scan QR fix (2026-11-24)** — bare-address scan advances and prefills; merged into `token-gaps` (merge commit `2e8f128`). Record: [docs/SCAN-QR-FIX.md](docs/SCAN-QR-FIX.md).
+- **Expansion programme (2026-11-24)** — diagrams redrawn, captcha merge + FuckCaptcha import onto `main`, Solana sending via @solana/web3.js, 22 → 84 chains, cold-load −43%; merged into `token-gaps` (commit `6c93e66`); `main` `7f9d364`. Record: [docs/EXPANSION-PROGRAMME.md](docs/EXPANSION-PROGRAMME.md).
+- **Token Verify programme (2026-11-24)** — token verification by contract address, new-chains bug hunt, bundle gate kept under budget, npm audit 9 → 0, all 28 icon-less chains get real icons; merged into `token-gaps` (commit `7f12de4`); Pages republished from the final tip. Record: [docs/TOKEN-VERIFY-PROGRAMME.md](docs/TOKEN-VERIFY-PROGRAMME.md).
+- **CI budget align (2026-11-25)** — CI bundle budget aligned to `CONSTRAINTS.md` (4,177,711); merged into `token-gaps` (commit `6a91cbd`). Superseded the same day by the owner-ordered re-baseline below.
+- **Bundle budget re-baseline (2026-11-25)** — budget re-baselined to 4,650,000 by owner order; merged tree measures 4,648,952 total JS, passing by 1,048 bytes (commit `7a170f4`). Record: [docs/DECISIONS.md](docs/DECISIONS.md) §27.
+- **Providers programme (2026-11-26)** — WalletConnect fully removed; Buy picker on Receive (Ramp, MoonPay, Onramper, Banxa, Transak, Mercuryo, Coinbase — none set up yet, no key invented); Swaps button with gas.zip refuel and Relay quotes-first; STON.fi as the TON corridor (SDK 0.8.13, live quote on screen); LI.FI stays as the broadest aggregator; merged into `token-gaps` (commit `e9d3d3d`). Swap execution is not implemented and broadcast stays disabled.
+- **Bundle budget re-baseline to 6,000,000 (2026-11-26)** — budget re-baselined to 6,000,000 by owner order (commit `2a0fa75`); the P0 build below measures 4,473,583 total JS. Record: [docs/DECISIONS.md](docs/DECISIONS.md).
+- **Desktop-layout merge + bug hunt (2026-11-27)** — desktop layout merged into `token-gaps` (merge commit `34849a2`, then `b65e8c3`); full-repo bug hunt, 69 findings fixed (commit `7efba14`); Android registry export (commit `58d85c5`).
+- **UI/UX style-B P0 build (2026-11-27)** — hero Copy button, 24h change on asset rows, no-wallet $0.00 rows hidden on /assets, /create hub deleted, Welcome shortened to one headline + one line + two cards, one error pattern everywhere (reason + gated Retry), Wallets desktop grid fixed at 1280 px, tx-detail resolves any real hash; merged into `token-gaps` (commit `33f1ff1`); was live on GitHub Pages (Pages `d50fda0`, serving `index-YvzSzcRD.js`). Gates at the push: typecheck 0, lint 0, build 0, vitest 3,216 passed + 5 skipped, diagram test 5/5, bundle 4,473,583 / 6,000,000.
+- **UI/UX style-B P2/P3 + 122-defect bug hunt (2026-11-28)** — P2: ENS names resolve in Send, Slow/Standard/Fast fee tiers from real gas estimates, fee-breakdown disclosure, scan-or-paste as one row, persistent tx-lifecycle toast, tx detail resolves any real hash, Blockie identicons, asset-detail Send/Receive/Swap deep links, chain-family tabs in the picker (M9 okx-dex-market NOT built — needs an OKX API key or funded x402); P3: recovery phrase flat numbered mono tiles + Copy-all, money screens flat, 4 new semantic colours, solid 2px ink focus outline, DESIGN-SYSTEM.md rewritten; 122 defects fixed (merge commit `b64d83a`); merged into `token-gaps` (merge commit `2205f15`); live on GitHub Pages (Pages `5d64609`, serving `index-B2tRFRuM.js`, root 200). Gates at the push: typecheck 0, lint 0, build 0, vitest 3,347 passed + 5 skipped (129 files), diagram test 5/5, bundle 4,482,619 / 6,000,000.
+- **Wobbly-cards lane (2026-11-28)** — money screens flattened (flat + hairline) across Network-selection, Wallet-management, Address-book and Backup; transaction-history and track-transaction were out of scope then; merged into `token-gaps` (commit `67c7610`); live on GitHub Pages (Pages `77a5e52`, serving `index-C1aZXmgC.js`, root 200). Gates at the push: build PASS, vitest 3,347 passed + 5 skipped (129 files), bundle 4,480,322 / 6,000,000.
+- **Starknet QR warning (2026-11-28)** — receive-only warning for Starknet on the QR share card, all seven templates plus the PNG export; merged into `token-gaps` (commit `77e4473`); live on GitHub Pages (Pages `2d981c1`, serving `index-FDxC9g5C.js`, root 200). Gates at the push: build PASS, vitest 3,351 passed + 5 skipped (129 files), bundle 4,482,627 / 6,000,000.
+- **Web follow-ups (2026-11-28)** — transaction-history and track-transaction flattened, dead Card `radius="xl"` branch removed, S3-a backup-done flag set at the end of Create; merged into `token-gaps` (commit `734cfef`); live on GitHub Pages (Pages `43fe69f`, serving `index-BxW-qfX0.js`, root 200, asset 200). Gates at the push: build PASS, typecheck 0, lint 0, vitest 3,351 passed + 5 skipped (129 files), bundle 4,482,622 / 6,000,000.
+- **Fix programme — remove token, change password, watch balances, wallets rename/delete, TRON fallback, chart retry, Activity switcher, Gnosis history (2026-11-28)** — seven fixes on `token-gaps` (`f77b803`–`4adbd30`, hands-on, 0 Sol calls): change password on /security (current verified by trial decrypt, vault re-encrypted, old password rejected); remove an added token from asset detail; Activity wallet switcher with counted history progress and /track auto-retry (3 attempts); /wallets inline rename + per-account delete; asset chart retry + Coinbase daily-candles fallback; watch-only balances on dashboard + /assets with a TRON PublicNode fallback and failed rows kept visible; Gnosis history via keyless gnosisscan.io (browser fetch — plain curl is Cloudflare-403), so history now covers 18 chains. Four chains stay balance-only (bsc, opbnb, metis, fantom — no keyless source exists; they need a keyed source, owner decision pending). Gates at `4adbd30` (the programme's own verification): build PASS, typecheck 0, eslint 0, vitest 3,409 passed + 5 skipped (129 files), bundle 4,508,592 / 6,000,000. Record: [docs/DECISIONS.md](docs/DECISIONS.md) §46.
+- **Mobile-overflow fix + Receive QR-card redesign + README preview (2026-11-28)** — Lane A fixed the horizontal overflow on the Add Token dialog at phone widths (helper text and chain tabs were cut off; the owner's phone showed "Search finds chain + contract. Not found? Add by contra" truncated mid-word) and Lane B redesigned the Receive QR card and all seven share templates A–G to the polished flat style; merged into `token-gaps` (merge commit `7f24ef1`, hands-on, 0 Sol calls). Lane C shot every key screen at 390 px and 1280 px from the merged build (see [Showcase](#showcase)) and brought the docs to the new state. Gates at `7f24ef1`, verified first-hand on loud-stone (Node 22): build PASS (tsc 0, palette audit passed), total JS 4,509,097 / 6,000,000, `index-DY516Vr9.js`; vitest 3,416 passed + 5 skipped (129 files, 0 failures). Republished as part of the honest-remains publish below.
+- **Honest remains — BSC third RPC, dashboard 43 linked rows, BNB header icon (2026-11-28)** — three fixes on `token-gaps` (`ff63077`, `3db591e`, `1253bf6`, hands-on, 0 Sol calls), recorded in [docs/DECISIONS.md](docs/DECISIONS.md) §47–§48: a third BSC RPC (`https://bsc-dataseed1.defibit.io`) so CAKE adds by contract; every dashboard row is a link in every state so the linked-row count stays 43; the QR-card header resolves a real BNB icon (`qrCardHeaderLogoFor`) instead of the fallback mark. Gates at `1253bf6`: tsc 0, eslint clean, build exit 0, vitest 3,429 passed + 5 skipped (129 files), total JS 4,509,662 / 6,000,000. Pushed; live on GitHub Pages (Pages `c0cf697`, serving `index-Brm7r34g.js`, root 200).
+- **Honest partials — Ethereum history via Routescan + Blockscout v2 fallback (2026-11-28)** — Ethereum history now reads the keyless Routescan Etherscan-compatible API, with a Blockscout v2 fallback after a transient primary error; the v1 429 was a tiny shared 10-request bucket, not a ban; attribution 'Powered by Routescan.io APIs' under the token-history and /track lists. Merged into `token-gaps` (merge commit `65daa64`, hands-on, 0 Sol calls); live on GitHub Pages (Pages `2189a27`, serving `index-CQv3c1AG.js`, root 200). Gates at `65daa64`: tsc 0, eslint clean, build exit 0, vitest 3,459 passed + 5 skipped (129 files), bundle 4,532,436 / 6,000,000. Record: [docs/DECISIONS.md](docs/DECISIONS.md) §53.
+- **Password-only vault — autoUnlock removed, password optional (2026-11-28)** — no stored device key: password optional at create/import (≥8 chars when entered); no-password vaults derive the envelope key from the empty password; changing or removing the password re-encrypts under a new key and cancels existing Shamir share sets; any legacy stored key is deleted on boot. Merged into `token-gaps` (merge commit `658937d`, hands-on, 0 Sol calls); live on GitHub Pages (Pages `b3248ae`, serving `index-DShv8S5N.js`, root 200). Gates at `658937d`: tsc 0, eslint clean, build exit 0, vitest 3,477 passed + 5 skipped (129 files), bundle 4,536,937 / 6,000,000. Record: [docs/DECISIONS.md](docs/DECISIONS.md) §54.
+- **Fix all found bugs from the last 3 messages (2026-11-29)** — import-wallet made purely local (no balance/history refresh on Add/Save; the phrase paths pass `skipBackgroundRefresh`; balances refresh once on mount via `useLiveBalances`), so the `ERR_NAME_NOT_RESOLVED` burst on import is gone; the README live-site claim unpinned (no build hash in present-tense claims) with `scripts/check-live-claim.mjs` enforcing it; the OKX lane B branch (`usable-lane-b-okx-chains`, `d50b72d`) and the WalletConnect lane C branch (`usable-lane-c-walletconnect`, `1cf3b3c`) deleted (both local-only, never on the remote; the WalletConnect commit survives via `usable-lane-h-mining`). Merged into `token-gaps` (merge commit `bcf180e`, hands-on, 0 Sol calls); live on GitHub Pages (Pages `1a6c21a`, serving `index-G8M1DjxZ.js`, root 200). Gates at `bcf180e`: tsc 0, eslint clean, build exit 0, vitest 3,479 passed + 5 skipped (130 files), bundle 4,536,948 / 6,000,000. Record: [docs/DECISIONS.md](docs/DECISIONS.md) §55.
 
-To re-run these checks, see [docs/10-operations-and-testing/README.md](docs/10-operations-and-testing/README.md) and [docs/TESTING.md](docs/TESTING.md).
-
-[`docs/README-FULL.md`](docs/README-FULL.md) is the frozen 2026-11-08 archive, with 1,285 lines and 81,316 bytes, whose header names the `e3b65fb8` snapshot. It is not a verbatim copy of that commit’s root README, which has 1,019 lines and 55,192 bytes, and it is not the file of the same name at tag `archive/hd-wallet-professional`.
-
-## UI/UX Fixes programme (2026-11-23)
-
-The 21-item UI/UX Fixes programme (sticky-scroll fixes, devnet toggle,
-mobile checks, QR image sharing, one-section 24/25-word import,
-same-phrase accounts, bulk account creation, multichain + HD, rebuilt
-Welcome, "SOON" cleanup, bug hunt, asset values, Add Token for every
-chain, 9 new chains, copy button, watch wallet for all chains,
-multi-account without deleting, HD primary tokens, RPC failover,
-stepped Send/Receive flow, and this documentation) is complete and
-merged into `panel-rebuild/token-gaps` (merge commit `4eb0242`).
-Full record, gates and branch state:
-[docs/UI-UX-FIXES-PROGRAMME.md](docs/UI-UX-FIXES-PROGRAMME.md).
-
-No code from the programme was merged into `adopt-proper` or `main`.
-The durable preview (GitHub Pages) still serves the saved
-token-gaps-based build; to preview the programme, check out
-`panel-rebuild/token-gaps` and run the web starter locally.
-
-## UI/UX Round 2 programme (2026-11-23)
-
-The 10-item UI/UX Round 2 programme (QR card with auto-select,
-shared-link deep-link fix, watch-wallet search, Baloo 2 font,
-plain-English copy rewrite, devnet prices, mobile layout pass,
-no-scroll Send/Receive flow, scan icon, and this documentation) is
-complete and merged into `panel-rebuild/token-gaps` (merge commit
-`6147b74`). Full record, gates and branch state:
-[docs/UI-UX-ROUND2-PROGRAMME.md](docs/UI-UX-ROUND2-PROGRAMME.md).
-
-No code from the programme was merged into `adopt-proper` or `main`.
-The durable preview (GitHub Pages) still serves the saved
-token-gaps-based build; to preview the programme, check out
-`panel-rebuild/token-gaps` and run the web starter locally.
-
-## Reverify + Professional Polish programme (2026-11-23)
-
-The five-lane Reverify + Professional Polish programme (reverify
-checklist of every owner order from 2026-11-22 through 2026-11-23,
-real wallet screenshots in the README, professional polish of the
-README and docs, architecture/duplicates/dead-code pass, skills gap)
-is complete and merged into `panel-rebuild/token-gaps` (fast-forward
-to `ccb8195`). It fixed
-three genuinely missed items in place: the 40 px Receive fix
-restored to the token-gaps tree, a "Continue to your send" button
-added to the import flow, and the item-14 chain list recorded. Full
-record, gates and branch state:
-[docs/REVERIFY-PROGRAMME.md](docs/REVERIFY-PROGRAMME.md).
-
-No code from the programme was merged into `adopt-proper` or `main`.
-The durable preview (GitHub Pages) still serves the saved
-token-gaps-based build; to preview the programme, check out
-`panel-rebuild/token-gaps` and run the web starter locally.
+- **Hero wallet-switcher placement fix (2026-11-28)** — the `#hero-wallet` switcher was a native select that read as an empty text input at 80% of the card; it is now a borderless button showing the current scope name + chevron, width-to-content, 44 px tall, opening a bottom sheet on mobile / dropdown on desktop. Merged into `token-gaps` (merge commit `d94d4b1`, hands-on, 0 Sol calls); live on GitHub Pages (Pages `94327f3`, serving `index-YSAVjlxk.js`). Gates at `d94d4b1`: tsc 0, eslint clean, build exit 0, vitest 3,479 passed + 5 skipped (130 files), bundle 4,536,877 / 6,000,000. Record: [docs/DECISIONS.md](docs/DECISIONS.md) §56.
+- **QR-card colour fix (2026-11-28)** — the Receive screen + generated QR card colours "looked bad" (owner order 2026-11-29 ~01:34 IST): Template A stacked five near-identical Bitget darks inside one card and parsed as one uneven, dirty gradient. Template A was collapsed to one flat teal field + coral accents, mirroring template F's proven structure; B–G, the picker and the QR code are untouched. Lanes B (`7ae78e7`) and C (`a422f54`), merged `cc61f49` / `191dc58` (hands-on, 0 Sol calls); merged bundle 4,536,931 / 6,000,000, entry `index-DjmikQDB.js`; live on GitHub Pages (Pages `181d846`, serving `index-BH4UZJFr.js`). Record: [docs/DECISIONS.md](docs/DECISIONS.md) §57.
+- **Send-flow fix programme — research + docs (2026-11-29)** — owner order 2026-11-29 ~01:54 IST; Lane E (research + docs, hands-on, 0 Sol calls) on `token-gaps` (`c631f65`): repo research recommends **BlueWallet** (`BlueWallet/BlueWallet`, MIT — stepped Send flow, Slow/Medium/Fastest fee tiers from mempool-histogram + Core `estimatefee`, full-screen camera scanner with 100 ms throttle, torch, zoom and a denied-permission screen; first surveyed source that actually *is* a wallet app with all three fix areas) with Electrum (MIT) as fee-methodology support; MetaMask rejected (proprietary ConsenSys non-commercial licence), Rainbow (GPL-3.0), Cake Wallet (Dart/Flutter), Taho (not locatable). Nothing copied, no dependency added. Pre-fix Send-flow reference at AI-usable depth (`docs/SEND-FLOW.md`: steps, vault-only sender, scan handling, gas-price source per chain, fee tiers, broadcast disabled on mainnet) and the research record (`docs/SENDFIX-REPO-RESEARCH.md`); `apps/web/README.md` signing line corrected (EVM chains + SOL/SPL were omitted). The fix itself has since landed — see the next bullet. Record: [docs/DECISIONS.md](docs/DECISIONS.md) §58.
+- **Send-flow fix (2026-11-28)** — all 5 lanes merged (merge commit `9d0344b`, hands-on, 0 Sol calls): capped square scan window with a real scan frame + graceful no-camera state; amount clipping, garbled fee, 0 Gwei everywhere and the post-sign dead end fixed; gas fee shown from real estimates with Slow/Standard/Fast tiers from `maxFeePerGasWei`; EVM-only Send now path with review/sign. Merge-time fix (§60): the L1 fee broke signing on OP-stack chains. Merged into `token-gaps` (merge commit `9d0344b`); live on GitHub Pages (Pages `db8154e`, serving `index-DD5TdV2P.js`). Gates at `9d0344b`: tsc 0, eslint clean, build exit 0, vitest 3,516 passed + 5 skipped (130 files), bundle 4,550,937 / 6,000,000, entry `index-DORytyTW.js`. Records: [docs/DECISIONS.md](docs/DECISIONS.md) §59–§60.
+- **QR-card colour deep re-fix (2026-11-28)** — Template A restructured toward the PNG composition (single-row band, label + two address lines left, copy pill right), PNG reconciled to in-app lockstep, locked-vault Receive state fixed. (The "Open the Bawa link ›" line was kept by this lane and removed later by Q1, §69.) Merged into `token-gaps` (`6395b91`, hands-on, 0 Sol calls); live on GitHub Pages (Pages `e7762f5`, serving `index-6MchxSZO.js`). Gates at `6395b91`: tsc 0, eslint clean, build exit 0, vitest 3,520 passed + 5 skipped (130 files), bundle 4,551,953 / 6,000,000. Record: [docs/DECISIONS.md](docs/DECISIONS.md) §61 (docs commit `0cf6ab2`).
+- **Hero wallet-switcher v2 re-fix (2026-11-28)** — real per-wallet totals in the switcher menu, borderless menu button, bottom sheet on mobile / 26 rem dropdown on desktop; the select is gone for good. Merged into `token-gaps` (merge commit `86a7f5f`, hands-on, 0 Sol calls); live on GitHub Pages (Pages `0fac616`, serving `index-DbfJ3xut.js`). Gates at `86a7f5f`: tsc 0, eslint clean, build exit 0, vitest 3,521 passed + 5 skipped (130 files), bundle 4,556,423 / 6,000,000, entry `index-054NeaBu.js`. Record: [docs/DECISIONS.md](docs/DECISIONS.md) §62.
+- **Polish programme (2026-11-29)** — F3 Security / Backup / Lock (§63), F2 Wallets + Address book (§64), F1 Swap — all 15 S3 survey issues (§65), F4 Activity / Track / Networks / Settings (§66), F5 asset detail + Assets screen (§67), H1 hero re-check — hide-balance scope, watch-section chain coverage, capped amounts, mobile Activity, progressive history (§68), Q1 QR re-check — double logo, dead PNG Copy, one Copy pill, link line gone (§69). Merged into `token-gaps` (combine tip `0b787f8`, hands-on, 0 Sol calls); live on GitHub Pages (Pages `4307145`, serving `index-DUbPZ0vn.js`, root 200). Gates at `0b787f8`: tsc 0, eslint clean, build exit 0, vitest 3,573 passed + 5 skipped (130 files), bundle 4,565,386 / 6,000,000. Records: [docs/DECISIONS.md](docs/DECISIONS.md) §63–§69.
+- **Bug-hunt fix phase (2026-11-29)** — held-items from the 2026-11-28 bug hunt, fixed in four lanes on `token-gaps` and merged to tip `75429bb9` (hands-on, 0 Sol calls): Lane B wallet logic (`ccad793e`), Lane C Android + scripts + registry (`ebc9758f`, Android 148 → 175 `@Test` annotations), registry regeneration (`e1019b27`), AGENTS.md vitest figure fix (`75429bb9`); Lane D (docs) corrected the guide's line citations (re-traced at this tip), the broadcast state (mainnet broadcast implemented for EVM — two OP node refusals, no funds moved) and the headline gates. Live on GitHub Pages (Pages `4282736b`, serving `index-Ba_-F3Kb.js`, root 200). Gates at `75429bb9`, verified first-hand on loud-stone (Node v22.23.4): tsc 0, eslint clean, build exit 0, vitest 3,591 passed + 5 skipped (130 files), bundle 4,578,155 / 6,000,000, root smoke + register-links 440 checks pass.
+No code from these programmes was merged into `adopt-proper`. Lanes E and F (captcha generalisation, FuckCaptcha guides) merged into `main` at `7f9d364`. The durable preview (GitHub Pages) serves the latest published `token-gaps` build. To preview this branch, check out `panel-rebuild/token-gaps` and run the web starter locally.

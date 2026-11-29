@@ -1,0 +1,614 @@
+// @vitest-environment jsdom
+
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  chainFamily,
+  ChainSearchSelect,
+  filterChains,
+  groupChainsByFamily,
+  LAST_USED_CHAIN_KEY,
+  MAX_RECENT_CHAINS,
+  pickerFamilyTabs,
+  readLastUsedChain,
+  readRecentChains,
+  RECENT_CHAINS_KEY,
+  recordLastUsedChain,
+  SEND_RECENT_CHAINS_KEY,
+} from './chain-search-select';
+import type { ChainId } from '../engine/boundary';
+
+// UI/UX Round 2, item 3: the watch-only chain picker was one horizontal
+// row of 22 pills that slid sideways and cut chains off past the edge.
+// It is now a search bar that opens the full list on click, with the
+// chains the user picked before in a Recent row right below it.
+const CHAINS: ChainId[] = [
+  'btc',
+  'eth',
+  'trx',
+  'ton',
+  'sol',
+  'bsc',
+  'matic',
+  'arb',
+  'op',
+  'base',
+  'avax',
+  'gnosis',
+  'celo',
+  'linea',
+  'mantle',
+  'scroll',
+  'opbnb',
+  'metis',
+  'aurora',
+  'fantom',
+  'ltc',
+  'doge',
+];
+
+const actGlobal = globalThis as typeof globalThis & {
+  IS_REACT_ACT_ENVIRONMENT?: boolean;
+};
+
+describe('filterChains', () => {
+  it('returns every chain for an empty query', () => {
+    expect(filterChains(CHAINS, '')).toEqual(CHAINS);
+    expect(filterChains(CHAINS, '   ')).toEqual(CHAINS);
+  });
+
+  it('matches by display name', () => {
+    // 'bit' is a substring of both Bitcoin and Arbitrum — substring
+    // matching is the point, the list shows the full name either way.
+    expect(filterChains(CHAINS, 'bit')).toEqual(['btc', 'arb']);
+    expect(filterChains(CHAINS, 'bitcoin')).toEqual(['btc']);
+    expect(filterChains(CHAINS, 'SOLANA')).toEqual(['sol']);
+  });
+
+  it('matches by chain id', () => {
+    expect(filterChains(CHAINS, 'opbnb')).toEqual(['opbnb']);
+    expect(filterChains(CHAINS, 'matic')).toEqual(['matic']);
+  });
+
+  it('matches by symbol, including shared symbols', () => {
+    // Arbitrum One, OP Mainnet, Base, Linea, Scroll and Aurora all
+    // settle in ETH, so 'eth' must list them all — the row shows the
+    // chain name, not just the symbol, so they stay distinguishable.
+    expect(filterChains(CHAINS, 'eth')).toEqual([
+      'eth',
+      'arb',
+      'op',
+      'base',
+      'linea',
+      'scroll',
+      'aurora',
+    ]);
+  });
+
+  it('returns nothing when nothing matches', () => {
+    expect(filterChains(CHAINS, 'zzz')).toEqual([]);
+  });
+});
+
+describe('ChainSearchSelect', () => {
+  let container: HTMLDivElement;
+  let root: Root;
+  let previousActEnvironment: boolean | undefined;
+
+  function renderSelect(
+    value: ChainId = 'btc',
+    onChange: (chain: ChainId) => void = () => {},
+  ) {
+    act(() => {
+      root.render(
+        <ChainSearchSelect
+          chains={CHAINS}
+          value={value}
+          onChange={onChange}
+          id="test-chain-search"
+        />,
+      );
+    });
+    return container;
+  }
+
+  function input(): HTMLInputElement {
+    const found = container.querySelector<HTMLInputElement>('#test-chain-search');
+    if (!found) throw new Error('chain search input not found');
+    return found;
+  }
+
+  function options(): Element[] {
+    return [...container.querySelectorAll('[role="option"]')];
+  }
+
+  function openList(): void {
+    if (!open) return;
+    act(() => {
+      input().blur();
+      input().focus();
+      input().click();
+    });
+  }
+
+  function setInputValue(value: string): void {
+    const setter = Object.getOwnPropertyDescriptor(
+      window.HTMLInputElement.prototype,
+      'value',
+    )?.set;
+    if (!setter) throw new Error('no input value setter');
+    act(() => {
+      setter.call(input(), value);
+      input().dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  }
+
+  beforeEach(() => {
+    previousActEnvironment = actGlobal.IS_REACT_ACT_ENVIRONMENT;
+    actGlobal.IS_REACT_ACT_ENVIRONMENT = true;
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    window.localStorage.clear();
+  });
+
+  afterEach(async () => {
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+    window.localStorage.clear();
+    if (previousActEnvironment === undefined) {
+      delete actGlobal.IS_REACT_ACT_ENVIRONMENT;
+    } else {
+      actGlobal.IS_REACT_ACT_ENVIRONMENT = previousActEnvironment;
+    }
+  });
+
+  it('shows the selected chain name while closed and no list', () => {
+    renderSelect('sol');
+    expect(input().value).toBe('Solana');
+    expect(container.querySelector('[role="listbox"]')).toBeNull();
+    expect(container.textContent).not.toContain('Recent');
+  });
+
+  it('opens the full list on click, with every chain as an option', () => {
+    renderSelect();
+    openList();
+    expect(container.querySelector('[role="listbox"]')).not.toBeNull();
+    expect(options()).toHaveLength(CHAINS.length);
+    expect(options().map((option) => option.textContent)).toContain('Solana SOL');
+    expect(options().map((option) => option.textContent)).toContain('Dogecoin DOGE');
+  });
+
+  it('filters the list as the user types', () => {
+    renderSelect();
+    openList();
+    setInputValue('sol');
+    expect(options().map((option) => option.textContent)).toEqual(['Solana SOL']);
+  });
+
+  it('says so honestly when nothing matches', () => {
+    renderSelect();
+    openList();
+    setInputValue('zzz');
+    expect(options()).toHaveLength(0);
+    expect(container.textContent).toContain('No chains match');
+  });
+
+  it('closes on a pointerdown outside the dropdown (F4, I-32)', () => {
+    renderSelect();
+    openList();
+    expect(container.querySelector('[role="listbox"]')).not.toBeNull();
+    act(() => {
+      document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    });
+    expect(container.querySelector('[role="listbox"]')).toBeNull();
+  });
+
+  it('keeps family tabs on one scrollable row (F4, I-22 pattern)', () => {
+    renderSelect();
+    openList();
+    const tablist = container.querySelector('[role="tablist"]');
+    expect(tablist?.className).toContain('flex-nowrap');
+    expect(tablist?.className).toContain('overflow-x-auto');
+  });
+
+  it('picks a chain on click, closes, and remembers it in Recent', () => {
+    const onChange = vi.fn();
+    renderSelect('btc', onChange);
+    openList();
+    const solana = options().find(
+      (option) => option.textContent === 'Solana SOL',
+    );
+    expect(solana).not.toBeUndefined();
+    act(() => {
+      solana!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      (solana as HTMLElement).click();
+    });
+    expect(onChange).toHaveBeenCalledWith('sol');
+    expect(container.querySelector('[role="listbox"]')).toBeNull();
+    expect(container.textContent).toContain('Recent');
+    expect(container.textContent).toContain('Solana');
+    expect(readRecentChains()).toEqual(['sol']);
+    expect(JSON.parse(window.localStorage.getItem(RECENT_CHAINS_KEY) ?? '[]')).toEqual([
+      'sol',
+    ]);
+  });
+
+  it('keeps the most recent picks first, capped, without the current chain', () => {
+    const onChange = vi.fn();
+    renderSelect('btc', onChange);
+    // Pick SOL, then ETH, then SOL again: SOL moves back to the front.
+    for (const name of ['Solana SOL', 'Ethereum ETH', 'Solana SOL']) {
+      openList();
+      const option = options().find((candidate) => candidate.textContent === name);
+      expect(option).not.toBeUndefined();
+      act(() => {
+        option!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+        (option as HTMLElement).click();
+      });
+    }
+    expect(readRecentChains()).toEqual(['sol', 'eth']);
+    // The current chain (BTC) never appears in its own Recent row, and
+    // the row lists the picks newest first.
+    const recentGroup = container.querySelector('[role="group"]');
+    expect(recentGroup).not.toBeNull();
+    expect([...(recentGroup as Element).querySelectorAll('button')].map((button) => button.textContent)).toEqual([
+      'Solana',
+      'Ethereum',
+    ]);
+    expect(MAX_RECENT_CHAINS).toBe(5);
+  });
+
+  it('picks a recent chain straight from the Recent row', () => {
+    const onChange = vi.fn();
+    window.localStorage.setItem(RECENT_CHAINS_KEY, JSON.stringify(['sol', 'eth']));
+    renderSelect('btc', onChange);
+    const recentSol = [...container.querySelectorAll('[role="group"] button')].find(
+      (button) => button.textContent === 'Solana',
+    );
+    expect(recentSol).not.toBeUndefined();
+    act(() => {
+      (recentSol as HTMLButtonElement).click();
+    });
+    expect(onChange).toHaveBeenCalledWith('sol');
+  });
+
+  it('drops stale ids stored under the recent key', () => {
+    window.localStorage.setItem(
+      RECENT_CHAINS_KEY,
+      JSON.stringify(['sol', 'not-a-chain', 42, 'eth']),
+    );
+    expect(readRecentChains()).toEqual(['sol', 'eth']);
+  });
+
+  it('keeps Send recents under the Send key, apart from watch-only recents', () => {
+    // Redesign Lane 3 (Send): Send passes SEND_RECENT_CHAINS_KEY so
+    // the chains a user sends on never mix with the chains they watch
+    // — and a watch-only recent never surfaces on the Send step.
+    window.localStorage.setItem(RECENT_CHAINS_KEY, JSON.stringify(['eth']));
+    const onChange = vi.fn();
+    act(() => {
+      root.render(
+        <ChainSearchSelect
+          chains={CHAINS}
+          value="btc"
+          onChange={onChange}
+          id="test-chain-search"
+          recentKey={SEND_RECENT_CHAINS_KEY}
+        />,
+      );
+    });
+    // No Recent row from the watch-only key.
+    expect(container.textContent).not.toContain('Recent');
+    openList();
+    const solana = options().find(
+      (option) => option.textContent === 'Solana SOL',
+    );
+    expect(solana).not.toBeUndefined();
+    act(() => {
+      solana!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      (solana as HTMLElement).click();
+    });
+    expect(onChange).toHaveBeenCalledWith('sol');
+    expect(readRecentChains(SEND_RECENT_CHAINS_KEY)).toEqual(['sol']);
+    expect(readRecentChains()).toEqual(['eth']);
+    expect(
+      JSON.parse(
+        window.localStorage.getItem(SEND_RECENT_CHAINS_KEY) ?? '[]',
+      ),
+    ).toEqual(['sol']);
+  });
+
+  it('selects with ArrowDown and Enter, and closes with Escape', () => {
+    const onChange = vi.fn();
+    renderSelect('btc', onChange);
+    openList();
+    // Focus opens with the current chain active; one ArrowDown moves to
+    // the next chain in group order — EVM first, then Solana, then
+    // Bitcoin — so BTC is followed by LTC, not ETH.
+    // (P1 Lane S1: the list is family-grouped now.)
+    act(() => {
+      input().dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
+      );
+    });
+    act(() => {
+      input().dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+      );
+    });
+    expect(onChange).toHaveBeenCalledWith('ltc');
+    expect(container.querySelector('[role="listbox"]')).toBeNull();
+
+    // Escape closes the open list without picking anything.
+    openList();
+    expect(container.querySelector('[role="listbox"]')).not.toBeNull();
+    act(() => {
+      input().dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      );
+    });
+    expect(container.querySelector('[role="listbox"]')).toBeNull();
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('groups the list by chain family, Recent first', () => {
+    window.localStorage.setItem(RECENT_CHAINS_KEY, JSON.stringify(['sol', 'eth']));
+    renderSelect('btc');
+    openList();
+    const headings = [...container.querySelectorAll('[role="presentation"]')].map(
+      (el) => el.textContent,
+    );
+    expect(headings).toEqual(['Recent', 'EVM', 'Bitcoin', 'TRON', 'TON']);
+    // The Recent group leads with the recent picks, newest first, and
+    // a recent chain never repeats in its family group.
+    const texts = [...container.querySelectorAll('[role="option"]')].map(
+      (option) => option.textContent,
+    );
+    expect(texts[0]).toBe('Solana SOL');
+    expect(texts[1]).toBe('Ethereum ETH');
+    expect(texts.filter((text) => text === 'Solana SOL')).toHaveLength(1);
+  });
+
+  it('shows the real chain logo on every row', () => {
+    renderSelect();
+    openList();
+    const solana = options().find((option) => option.textContent === 'Solana SOL');
+    expect(solana).not.toBeUndefined();
+    const img = solana!.querySelector('img');
+    expect(img).not.toBeNull();
+    expect(img?.getAttribute('alt')).toBe('Solana logo');
+  });
+
+  it('records the last-used chain on every pick', () => {
+    const onChange = vi.fn();
+    renderSelect('btc', onChange);
+    openList();
+    const solana = options().find((option) => option.textContent === 'Solana SOL');
+    expect(solana).not.toBeUndefined();
+    act(() => {
+      solana!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      (solana as HTMLElement).click();
+    });
+    expect(onChange).toHaveBeenCalledWith('sol');
+    expect(readLastUsedChain()).toBe('sol');
+    expect(JSON.parse(window.localStorage.getItem(LAST_USED_CHAIN_KEY) ?? '[]')).toBe(
+      'sol',
+    );
+  });
+
+  it('drops a stale last-used chain', () => {
+    window.localStorage.setItem(LAST_USED_CHAIN_KEY, JSON.stringify('not-a-chain'));
+    expect(readLastUsedChain()).toBeNull();
+    window.localStorage.setItem(LAST_USED_CHAIN_KEY, JSON.stringify(['sol']));
+    expect(readLastUsedChain()).toBeNull();
+    recordLastUsedChain('eth');
+    expect(readLastUsedChain()).toBe('eth');
+    expect(readLastUsedChain(['btc', 'sol'])).toBeNull();
+    expect(readLastUsedChain(['btc', 'eth'])).toBe('eth');
+  });
+
+  it('groups chains by family, EVM first', () => {
+    expect(chainFamily('eth')).toBe('EVM');
+    expect(chainFamily('sol')).toBe('Solana');
+    expect(chainFamily('btc')).toBe('Bitcoin');
+    expect(chainFamily('trx')).toBe('TRON');
+    expect(chainFamily('ton')).toBe('TON');
+    expect(
+      groupChainsByFamily(['ton', 'btc', 'eth', 'sol']).map((group) => group.heading),
+    ).toEqual(['EVM', 'Solana', 'Bitcoin', 'TON']);
+  });
+
+  it('offers an All chains row when allowAll', () => {
+    const onChange = vi.fn();
+    act(() => {
+      root.render(
+        <ChainSearchSelect
+          chains={CHAINS}
+          value="all"
+          onChange={onChange}
+          id="test-chain-search"
+          allowAll
+        />,
+      );
+    });
+    expect(input().value).toBe('All chains');
+    openList();
+    const all = options().find((option) =>
+      option.textContent?.startsWith('All chains'),
+    );
+    expect(all).not.toBeUndefined();
+    act(() => {
+      all!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      (all as HTMLElement).click();
+    });
+    expect(onChange).toHaveBeenCalledWith('all');
+  });
+
+  it('shows a disabled chain with its reason and never picks it', () => {
+    const onChange = vi.fn();
+    act(() => {
+      root.render(
+        <ChainSearchSelect
+          chains={CHAINS}
+          value="btc"
+          onChange={onChange}
+          id="test-chain-search"
+          isDisabled={(chain) => (chain === 'sol' ? 'No token standard' : null)}
+        />,
+      );
+    });
+    openList();
+    const solana = options().find((option) =>
+      option.textContent?.includes('Solana'),
+    );
+    expect(solana).not.toBeUndefined();
+    expect(solana?.getAttribute('aria-disabled')).toBe('true');
+    expect(solana?.textContent).toContain('No token standard');
+    act(() => {
+      solana!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      (solana as HTMLElement).click();
+    });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('counts family tabs from the offered chains, omitting empty families', () => {
+    expect(pickerFamilyTabs(CHAINS)).toEqual([
+      { id: 'all', label: 'All', count: 22 },
+      { id: 'evm', label: 'EVM', count: 16 },
+      { id: 'solana', label: 'Solana', count: 1 },
+      { id: 'bitcoin', label: 'Bitcoin', count: 3 },
+      { id: 'tron', label: 'TRON', count: 1 },
+      { id: 'ton', label: 'TON', count: 1 },
+    ]);
+    expect(pickerFamilyTabs(['eth', 'base'])).toEqual([
+      { id: 'all', label: 'All', count: 2 },
+      { id: 'evm', label: 'EVM', count: 2 },
+    ]);
+  });
+
+  it('shows family tabs with counts, All selected, when the list opens', () => {
+    renderSelect();
+    openList();
+    const tablist = container.querySelector('[role="tablist"]');
+    expect(tablist).not.toBeNull();
+    expect(tablist?.getAttribute('aria-label')).toBe('Filter chains by family');
+    const tabs = [...container.querySelectorAll('[role="tab"]')].map(
+      (tab) => tab.textContent,
+    );
+    expect(tabs).toEqual([
+      'All (22)',
+      'EVM (16)',
+      'Solana (1)',
+      'Bitcoin (3)',
+      'TRON (1)',
+      'TON (1)',
+    ]);
+    const selected = container.querySelector('[role="tab"][aria-selected="true"]');
+    expect(selected?.textContent).toBe('All (22)');
+    // Roving tabindex: only the selected tab is in the tab order.
+    expect(
+      [...container.querySelectorAll('[role="tab"]')].map((tab) =>
+        tab.getAttribute('tabindex'),
+      ),
+    ).toEqual(['0', '-1', '-1', '-1', '-1', '-1']);
+  });
+
+  it('filters the list to one family on tab click, and back on All', () => {
+    renderSelect();
+    openList();
+    const evmTab = [...container.querySelectorAll('[role="tab"]')].find(
+      (tab) => tab.textContent === 'EVM (16)',
+    );
+    expect(evmTab).not.toBeUndefined();
+    act(() => {
+      evmTab!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      (evmTab as HTMLButtonElement).click();
+    });
+    // Still open, EVM only — the EVM rows are the sub-chain selector.
+    expect(container.querySelector('[role="listbox"]')).not.toBeNull();
+    expect(options()).toHaveLength(16);
+    expect(options().map((option) => option.textContent)).not.toContain('Solana SOL');
+    expect(options().map((option) => option.textContent)).not.toContain('Bitcoin BTC');
+    expect(options().map((option) => option.textContent)).toContain('Ethereum ETH');
+    // The tab already names the family, so the group headings are gone.
+    expect(container.querySelectorAll('[role="presentation"]')).toHaveLength(0);
+    const allTab = [...container.querySelectorAll('[role="tab"]')].find(
+      (tab) => tab.textContent === 'All (22)',
+    );
+    act(() => {
+      allTab!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      (allTab as HTMLButtonElement).click();
+    });
+    expect(options()).toHaveLength(CHAINS.length);
+    expect(container.querySelectorAll('[role="presentation"]').length).toBeGreaterThan(0);
+  });
+
+  it('searches inside the active family, not the whole list', () => {
+    renderSelect();
+    openList();
+    const bitcoinTab = [...container.querySelectorAll('[role="tab"]')].find(
+      (tab) => tab.textContent === 'Bitcoin (3)',
+    );
+    act(() => {
+      bitcoinTab!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      (bitcoinTab as HTMLButtonElement).click();
+    });
+    // 'bit' matches Bitcoin and Arbitrum in the whole list — under the
+    // Bitcoin tab only Bitcoin stays. (The row also carries the
+    // 'Selected' marker: the fixture's current chain is Bitcoin.)
+    setInputValue('bit');
+    expect(options()).toHaveLength(1);
+    expect(options()[0]?.textContent).toContain('Bitcoin BTC');
+    expect(options().map((option) => option.textContent)).not.toContain(
+      'Arbitrum One ETH',
+    );
+  });
+
+  it('moves between family tabs with arrow keys', () => {
+    renderSelect();
+    openList();
+    const allTab = container.querySelector(
+      '[role="tab"][aria-selected="true"]',
+    ) as HTMLButtonElement;
+    act(() => {
+      allTab.focus();
+      allTab.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+      );
+    });
+    const evmTab = document.getElementById('test-chain-search-family-evm-tab');
+    expect(document.activeElement).toBe(evmTab);
+    expect(evmTab?.getAttribute('aria-selected')).toBe('true');
+    expect(options()).toHaveLength(16);
+    act(() => {
+      evmTab!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Home', bubbles: true }),
+      );
+    });
+    expect(document.activeElement?.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement?.textContent).toBe('All (22)');
+    expect(options()).toHaveLength(CHAINS.length);
+  });
+
+  it('hides the tab row when the offered chains span one family', () => {
+    const onChange = vi.fn();
+    act(() => {
+      root.render(
+        <ChainSearchSelect
+          chains={['eth', 'base']}
+          value="eth"
+          onChange={onChange}
+          id="test-chain-search"
+        />,
+      );
+    });
+    openList();
+    expect(container.querySelector('[role="tablist"]')).toBeNull();
+    expect(options()).toHaveLength(2);
+  });
+});

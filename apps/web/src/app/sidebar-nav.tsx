@@ -1,0 +1,217 @@
+import { NavLink } from "react-router";
+
+import { BawaIcon, type BawaIconName } from "../ui/components/icons";
+
+type NavItem = {
+  to: string;
+  label: string;
+  icon: BawaIconName;
+  end?: boolean;
+};
+
+type SidebarNavProps = {
+  collapsed?: boolean;
+  onToggleCollapse?: () => void;
+  onPreloadRoute?: (to: string) => void;
+  /**
+   * Watch-only display programme: whether a vault exists. When false
+   * the "Mnemonic backup" item is hidden — there is no phrase to back
+   * up. Undefined (older callers, tests) renders the full list.
+   */
+  hasVault?: boolean;
+};
+
+type SidebarNavGroup = {
+  heading: string;
+  items: NavItem[];
+};
+
+// P1 (Lane S1): the 15-link flat sidebar is grouped — Money / Wallets /
+// Settings, no Welcome. The More menu is gone; its remaining items live
+// under the header "Account 1 ›" → Wallets screen, and the grouped
+// sidebar mirrors that split: Money holds the daily actions (Swap and
+// Activity promoted out of More), Wallets holds account management,
+// Settings holds Security, Networks and Mnemonic backup. Add wallet
+// (Create + Import merged) lives on the Wallets screen itself, which
+// already offers both. No route is deleted — only nav entries.
+// Watch-only display programme (audit F12/F16): Track is linked from
+// Money now (it used to live inside Transactions only), and Mnemonic
+// backup is hidden when there is no vault (see the hasVault prop).
+export const SIDEBAR_GROUPS: SidebarNavGroup[] = [
+  {
+    heading: "Money",
+    items: [
+      { to: "/", label: "Home", icon: "home", end: true },
+      { to: "/assets", label: "Assets", icon: "coins" },
+      { to: "/receive", label: "Receive", icon: "receive" },
+      { to: "/send", label: "Send", icon: "send" },
+      { to: "/swap", label: "Swap", icon: "swap" },
+      { to: "/transactions", label: "Activity", icon: "activity" },
+      { to: "/track", label: "Track", icon: "search" },
+    ],
+  },
+  {
+    heading: "Wallets",
+    items: [
+      { to: "/wallets", label: "Wallets", icon: "wallet" },
+      { to: "/address-book", label: "Address book", icon: "book" },
+    ],
+  },
+  {
+    heading: "Settings",
+    items: [
+      { to: "/security", label: "Security", icon: "shield" },
+      { to: "/networks", label: "Networks", icon: "network" },
+      { to: "/mnemonic-backup", label: "Mnemonic backup", icon: "key" },
+    ],
+  },
+];
+
+/** Every sidebar destination, flat, in display order. */
+export const SIDEBAR_LINKS: NavItem[] = SIDEBAR_GROUPS.flatMap(
+  (group) => group.items,
+);
+
+export function SidebarNav({
+  collapsed = false,
+  onToggleCollapse = () => {},
+  onPreloadRoute,
+  hasVault,
+}: SidebarNavProps) {
+  const collapseLabel = collapsed ? "Expand sidebar" : "Collapse sidebar";
+  // Watch-only display programme: with no vault there is no recovery
+  // phrase, so "Mnemonic backup" has nothing to back up. The exported
+  // SIDEBAR_GROUPS / SIDEBAR_LINKS stay the full list (tests pin them);
+  // only the rendered groups drop the item.
+  const visibleGroups =
+    hasVault === false
+      ? SIDEBAR_GROUPS.map((group) => ({
+          ...group,
+          items: group.items.filter((item) => item.to !== "/mnemonic-backup"),
+        }))
+      : SIDEBAR_GROUPS;
+
+  return (
+    // Width is owned by the shell in app.tsx (desktop:w-[224px] / desktop:w-[72px]);
+    // this aside fills it exactly. A fixed width here drifted from the
+    // shell — w-64 is 256px against the shell's 224px (w-20 is 80px
+    // against 72px) — and overflowed the shell's sticky wrapper, whose
+    // overflow-y-auto computes overflow-x to auto: a permanent
+    // horizontal scrollbar on every desktop page.
+    <aside className="flex h-full w-full shrink-0 flex-col border-r border-ink bg-paper text-ink">
+      <div
+        className={[
+          "flex shrink-0 items-center p-4",
+          collapsed ? "justify-center" : "",
+        ].join(" ")}
+      >
+        <div
+          aria-hidden="true"
+          className="flex size-10 shrink-0 items-center justify-center rounded-flat-sm border border-ink bg-paper text-ink"
+        >
+          <BawaIcon name="wallet" className="size-6" />
+        </div>
+        {/* Brand wordmark (Lane 1): the desktop shell showed the name
+            "Bawa" nowhere above the fold — the sidebar had a bare icon
+            tile and the header only the account link. The wordmark
+            renders only when expanded; collapsed stays icon-only, and
+            it is a plain label, not a nav item (no route or order
+            change — the 11 links below are untouched). */}
+        {!collapsed && (
+          <span className="ml-3 truncate font-display text-xl font-bold tracking-tight text-ink">
+            Bawa
+          </span>
+        )}
+      </div>
+
+      <nav
+        aria-label="Main navigation"
+        className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 pb-4"
+      >
+        {visibleGroups.map((group) => (
+          <div key={group.heading} role="group" aria-label={group.heading}>
+            {!collapsed && (
+              <p
+                aria-hidden="true"
+                className="px-3 pb-1 pt-4 text-xs font-bold uppercase tracking-wide text-ink/70"
+              >
+                {group.heading}
+              </p>
+            )}
+            {group.items.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                title={collapsed ? item.label : undefined}
+                onMouseEnter={() => onPreloadRoute?.(item.to)}
+                onFocus={() => onPreloadRoute?.(item.to)}
+                className={({ isActive }) =>
+                  [
+                    // UX-major Lane 2: py-3 (44 px row) — the old py-2
+                    // rows were 36 px, below the DESIGN-SYSTEM §2.5
+                    // touch rule for nav items.
+                    "flex w-full items-center gap-3 rounded-flat px-3 py-3 text-sm font-semibold transition-colors",
+                    collapsed ? "justify-center" : "",
+                    isActive
+                      ? "bg-sun font-semibold text-ink"
+                      : "bg-paper text-ink hover:bg-sun",
+                  ].join(" ")
+                }
+              >
+                {() => (
+                  <>
+                    <span aria-hidden="true" className="shrink-0 text-ink">
+                      <BawaIcon name={item.icon} className="size-5" />
+                    </span>
+
+                    <span
+                      className={
+                        collapsed
+                          ? "sr-only"
+                          : "flex min-w-0 items-center gap-2"
+                      }
+                    >
+                      {/* S13 (polish lane F1): the active item used to
+                          carry a coral square before its label as well
+                          as the yellow highlight — the square read as a
+                          notification badge (it means unread/alert
+                          everywhere else) and stole ~18px, clipping
+                          "Mnemonic backup" at 224px. The yellow
+                          highlight alone marks the active item now. */}
+                      <span className="min-w-0 leading-snug">{item.label}</span>
+                    </span>
+                  </>
+                )}
+              </NavLink>
+            ))}
+          </div>
+        ))}
+      </nav>
+
+      <footer className="mt-auto shrink-0 border-t border-ink p-3">
+        <button
+          type="button"
+          onClick={onToggleCollapse}
+          aria-label={collapseLabel}
+          aria-expanded={!collapsed}
+          title={collapseLabel}
+          className={[
+            "flex w-full items-center gap-3 rounded-flat bg-paper px-3 py-3 text-sm font-semibold text-ink transition-colors hover:bg-sun",
+            collapsed ? "justify-center" : "",
+          ].join(" ")}
+        >
+          <span aria-hidden="true" className="shrink-0 text-ink">
+            <BawaIcon
+              name={collapsed ? "expand" : "collapse"}
+              className="size-5"
+            />
+          </span>
+          <span className={collapsed ? "sr-only" : "truncate"}>
+            {collapseLabel}
+          </span>
+        </button>
+      </footer>
+    </aside>
+  );
+}

@@ -5,7 +5,7 @@
 Start with the cheapest chain-native setup:
 
 - **BTC:** Use Blockstream's public Esplora API for address state, UTXOs, confirmed and mempool history, and transaction details. Follow the [Esplora API reference](https://github.com/Blockstream/esplora/blob/master/API.md).
-- **EVM:** Call JSON-RPC directly: `eth_getBalance`, `eth_getTransactionCount`, `eth_getBlockByNumber`, `eth_getTransactionReceipt` and `eth_getLogs`. Follow the [Ethereum JSON-RPC documentation](https://ethereum.org/developers/docs/apis/json-rpc/).
+- **EVM:** Call JSON-RPC directly: `eth_getBalance`, `eth_getTransactionCount`, `eth_getBlockByNumber`, `eth_getTransactionReceipt` and `eth_getLogs`. Follow the [Ethereum JSON-RPC specification](https://ethereum.org/developers/docs/apis/json-rpc/).
 - **Solana:** Use the public cluster RPC endpoint for your network:
   - Mainnet: <https://api.mainnet.solana.com>
   - Devnet: <https://api.devnet.solana.com>
@@ -15,7 +15,7 @@ Start with the cheapest chain-native setup:
 - **TON:** Use the TON-native SDK/HTTP ecosystem, not an Ethereum RPC abstraction.
 - **Cosmos:** Use chain-specific RPC/LCD/gRPC, plus the Cosmos Chain Registry for chain metadata.
 
-Treat $0 as a target, not a promise of a free tier. Free public endpoints have provider quotas; no stated uptime SLA was found. Check your chosen provider's current limits.
+Treat $0 as a target, not a promise of a free tier. Free public endpoints have provider quotas and no uptime guarantee. Check your chosen provider's current limits.
 
 ## 2. The ladder: manual to self-hosted
 
@@ -54,7 +54,7 @@ Choose an indexed wallet API when you need “show every ERC-20 transfer”, “
 
 You pay someone to follow blocks, interpret events, reconcile token formats, fetch metadata and repair records after reorgs.
 
-Check pagination caps, endpoint charges, rate limits, chain coverage and the earliest indexed block (if available). Do not mistake endpoint uptime for index freshness or completeness.
+Check pagination caps, endpoint charges, rate limits, chain coverage and the earliest indexed block. Do not mistake endpoint uptime for index freshness or completeness.
 
 An indexed API is not a drop-in RPC endpoint: check Bawa's reader compatibility.
 
@@ -72,121 +72,11 @@ Plan a separate index and backfill: an RPC node does not automatically supply an
 
 Your endpoint has no provider-imposed quota, but CPU, disk and sync lag still limit throughput. Own the reliability work: upgrades, alerts, backups, reorg handling and tested resynchronisation. If nobody owns that work, stay hosted.
 
-As you climb, control and privacy rise—and so do complexity and cost—while reliability may improve.
-
-### Provider fallback: if one fails, try the next
-
-Never depend on one provider for a chain. List two or more providers per chain in a fixed order, try them in that order, and move to the next one when the first fails. A provider fails when it times out, returns an HTTP error, returns `429` (rate-limited), or returns stale data. Retry the same provider once, then move on. Record which provider answered each request, so a dead provider is visible instead of silent.
-
-Two providers are not independent fallbacks when they share one upstream. Two URLs can share one underlying outage, and an "independent" RPC can be one upstream behind several names. Prefer providers that run their own infrastructure, and keep at least one fallback that is a different kind of source (for example, a hosted RPC plus an indexed explorer API).
-
-Prices and limits below were checked on 2026-11-17. Providers change them; check the linked pricing page before you commit to a tier.
-
-#### TRON
-
-| Order | Provider | What it is | Key |
-| 1 | TronGrid — <https://www.trongrid.io/> | TRON node API plus V1 indexed API (account history, TRC-20 transfers, event logs) | API key from the TronGrid dashboard, sent as `TRON-PRO-API-KEY` |
-| 2 | TronScan API | TRON explorer API (token metadata, transfers, account and contract statistics) | Its own API key from TronScan, sent as `TRON-PRO-API-KEY` |
-
-TronGrid and TronScan are separate services run by separate teams, with separate keys. Both use the same header name (`TRON-PRO-API-KEY`), but a TronGrid key does not work on the TronScan API and a TronScan key does not work on TronGrid. That separation is what makes them genuine fallbacks for each other: when one is down, the other is a different system, not the same upstream under another name. Do not use the TronScan API as the primary dependency for production transaction flow; it is an explorer API for ad-hoc queries and display data. On TronScan mainnet a key is required — anonymous calls are heavily limited and some endpoints return `401` without one.
-
-Endpoints: TronGrid mainnet <https://api.trongrid.io>; Shasta testnet <https://api.shasta.trongrid.io>; Nile testnet <https://nile.trongrid.io>. Shasta and Nile do not need an API key at present; mainnet does. TronScan API mainnet base: <https://apilist.tronscanapi.com>. TronGrid docs: <https://www.trongrid.io/documents>. TronScan API keys: <https://docs.tronscan.org/en/api/api-keys>.
-
-**TronGrid and TronScan accounts: 1 to 50 API keys each, basic and paid.** Configure between 1 and 50 API keys per provider. 1 is the minimum — a tracker with no key cannot call mainnet. 50 is the maximum this guide supports. The steps are the same for both providers; the keys are not interchangeable, so keep one list per provider (`trongrid_keys[0]` … `trongrid_keys[49]`, `tronscan_keys[0]` … `tronscan_keys[49]`).
-
-1. Create an account — TronGrid at <https://www.trongrid.io/>, TronScan at <https://tronscan.org/> (log in, then account menu → API keys page) — and open the dashboard.
-2. Create an API key. Choose the **basic** tier to start (free) or a **paid** plan when you need higher limits; check the current prices on the site before you pay.
-3. Copy the key. Treat it as a secret: store it in your tracker config or secret store, never in the repo and never in browser code.
-4. Add the key to the tracker as `trongrid_keys[0]` or `tronscan_keys[0]`.
-5. For each extra account, repeat steps 1–4 and add the key as `[1]`, `[2]`, and so on, up to `[49]`.
-6. The tracker tries the keys in order. When a key is rate-limited (`429`) or its quota is exhausted, the tracker moves to the next key and logs the switch. A key that keeps failing is parked until its quota resets; the others keep working.
-
-One key per account: each key carries that account's own quota, so more keys mean more headroom, not a way around one account's limits. Do not share keys between trackers.
-
-#### EVM: Ethereum, Base, Arbitrum, BNB Smart Chain
-
-The Etherscan family shares one API (Etherscan API V2): a single key covers 50+ chains, including Ethereum, Arbitrum, Base and BNB Smart Chain. Plans checked 2026-11-17: Free $0 (3 calls/second, 100,000 calls/day, selected chains, community endpoints only); Lite $49/month; Standard $199/month (10 calls/second, 200,000 calls/day, API Pro endpoints); Advanced $299/month; Professional $399/month. Pricing: <https://etherscan.io/api/pricing>. Docs: <https://docs.etherscan.io/introduction>.
-
-| Order | Provider | What it is | Key |
-| 1 | Etherscan API V2 | Indexed API for 50+ EVM chains, one key | Free or paid API key |
-| 2 | RouteScan | Data API, Etherscan-compatible API, Archive RPC | Free (no key) or Standard (paid) |
-| 3 | Blockscout | Open-source explorer; run your own instance or use a public one | No key for public instances |
-
-Per-chain entry points (all covered by the same Etherscan V2 key): Ethereum (<https://etherscan.io/>); Arbitrum <https://arbiscan.io/> — API <https://arbiscan.io/api>, sign in <https://arbiscan.io/login>, register <https://arbiscan.io/register>; Base <https://basescan.org/> — API <https://basescan.org/api>; BNB Smart Chain <https://bscscan.com/>.
-
-**RouteScan: free and Standard.** Free with no key: $0, 2 calls/second, 10,000 calls/day, Data API and Etherscan-compatible API, no account needed. Free with an API key: $0, 5 calls/second, 100,000 calls/day, plus $100 Streams credit on sign-up. Standard: $200/month, 10 calls/second, 200,000 calls/day, Blockscout-compatible API included, Archive RPC 100M RU per 30 days. One key works on every supported chain. The Blockscout-compatible API is included in every paid plan and in no free plan. Free plans need a backlink or a "Powered by Routescan.io APIs" mention, except for private use. Pricing: <https://routescan.io/pricing>. Docs: <https://docs.routescan.io/>. Main site: <https://routescan.io/>. Sign in: <https://routescan.io/auth/login>.
-
-**Blockscout.** The open-source explorer: docs <https://docs.blockscout.com/>, code <https://github.com/blockscout/blockscout>, main site <https://www.blockscout.com/>. Running your own instance removes the provider quota entirely and is the strongest fallback — it is also the most work, so treat it as Level 6 (self-hosted) in the ladder above.
-
-#### Solana
-
-| Order | Provider | What it is | Key |
-| 1 | Helius | Solana RPC plus indexed APIs (DAS, parsed events, webhooks) | API key from the dashboard |
-| 2 | Solscan API | Solana explorer API | Free or Pro API key |
-| 3 | Public cluster RPC | <https://api.mainnet.solana.com> | None (shared, rate-limited) |
-
-**Helius.** Plans checked 2026-11-17: Free $0 (1M credits/month, 10 RPC requests/second); Developer $49/month (10M credits, 50 RPS); Business $499/month (100M credits, 200 RPS); Professional $999/month (200M credits, 500 RPS); Enterprise custom. Most RPC calls cost 1 credit. Pricing: <https://www.helius.dev/pricing>. Billing and plans: <https://www.helius.dev/docs/billing/plans>. Docs: <https://www.helius.dev/docs>. Dashboard sign-in: <https://dashboard.helius.dev/login>. Main site: <https://www.helius.dev/>.
-
-**Solscan.** Explorer API with free and Pro plans; check current limits on the pricing page. Main site: <https://solscan.io/>. APIs: <https://solscan.io/apis>. Pricing: <https://solscan.io/apis/pricing>.
-
-#### Bitcoin and multi-chain
-
-- **Blockchain.com Explorer** — explorer and API for Bitcoin (and other chains). Main: <https://www.blockchain.com/explorer>. Pricing: <https://www.blockchain.com/explorer/pricing>.
-- **OKLink** — multi-chain explorer and API (including BSC). Docs: <https://www.oklink.com/docs/en/#developer-tools>. Main site: <https://www.oklink.com/>. BSC: <https://www.oklink.com/bsc>.
-
-Use OKLink as a second source when the chain-native provider fails: it is a different company and different infrastructure, so it is a genuine fallback rather than the same upstream under another name.
-
-#### How to add a provider
-
-1. Pick the chain and the gap: which call fails today (balance, history, token transfers)?
-2. Start on the free tier. Create the account, create the API key, and note the rate limit and daily cap.
-3. Add the key to the tracker config. Never commit a key; keep it in a secret store or environment variable.
-4. Put the new provider in the fallback order for that chain, after the provider you already use.
-5. Add a second provider for the same chain before you need it — a fallback you add during an outage is already late.
-6. Test the fallback: disable the first provider and confirm the tracker still answers from the second.
-7. Set a spending alert before you add a payment method, and check what happens when the allowance runs out (rejected calls, paused service, or chargeable usage).
-
-#### When a provider fails
-
-1. Retry the same provider once, with a short back-off.
-2. Move to the next provider in the order and log the switch.
-3. If every provider for the chain fails, log the outage, keep the last good state, and alert — do not serve stale data as fresh.
-4. After the outage, check why it failed (quota, downtime, or a bad key) before you put the provider back first in the order.
-
-#### Fallback loop (for AI)
-
-The machine-readable form of this section is `providers.json` in this directory: one ordered provider list per chain, with each provider's type, endpoint, key and what it answers, plus the loop rules. An AI agent (or a tracker) runs the loop below. It is quick on purpose: a 5-second timeout per provider, no retry on a hard failure, one full pass over a chain's list in at most 15 seconds.
-
-1. **Input:** the chain and the query (balance, history, token transfers, token metadata).
-2. **Load** the ordered provider list for that chain from `providers.json`.
-3. **For each provider in order:** health-check it (the cheapest query the provider documents for the chain, or a GET to its base URL; 5-second timeout). Alive is any HTTP response within 5 seconds, including `401` (server up, key missing) and `429` (server up, rate-limited). Dead is no response within 5 seconds, a connection error, or a `5xx`.
-4. **First provider that answers wins.** Use it for the query.
-5. **On a `429` or quota-exhausted:** rotate to the next API key for that provider (TronGrid and TronScan each take 1–50 keys) and log the switch. If no keys remain for that provider, move to the next provider.
-6. **On a hard failure** (timeout, connection error, `5xx`): do not retry the same provider. Move to the next provider immediately.
-7. **If every provider for the chain fails:** log the outage, keep the last good state, alert, and do not serve stale data as fresh. Wait 30 seconds and run one more pass; then stop and report the outage.
-8. **Record** which provider answered each request, so a dead provider is visible instead of silent.
-
-**TRON loop, worked:** TronGrid first (`https://api.trongrid.io`, key `trongrid_keys[0]`). If it times out or returns a `5xx`, switch to the TronScan API (`https://apilist.tronscanapi.com`, key `tronscan_keys[0]`) — a different system run by a different team, with its own key. If that fails too, switch to OKLink, a different company and infrastructure. If the TronScan *website* (`https://tronscan.org/`) does not load, that is a browser/UI failure, not an API failure: use the TronScan API or OKLink for the data, and treat the website as down. Never wait on one provider while another that supports the same chain is available.
-
-#### Scanners, APIs and RPCs — what each link is
-
-The 39 links in this section fall into four kinds. A **scanner** is a block explorer UI for humans (browse an address, transaction or token). An **indexer API** is the machine query layer (balances, history, token transfers, metadata). An **RPC** is a node (state, execution, current block) with no universal wallet-history method. An **explorer API** is an explorer's API — the same company as its scanner, a different system from its RPC. Do not confuse a scanner with its API: a scanner that does not load in a browser does not mean its API is down, and an API that is down does not mean the scanner is down.
-
-| Chain | Scanner (human UI) | Indexer / explorer API (machine) | RPC (node) |
-|---|---|---|---|
-| TRON | TronScan — <https://tronscan.org/> | TronGrid API — <https://api.trongrid.io>; TronScan API — <https://apilist.tronscanapi.com> | TronGrid node API (same endpoint as its indexer API) |
-| Ethereum | Etherscan — <https://etherscan.io/> | Etherscan API V2 (one key, 50+ EVM chains); RouteScan Data API — <https://routescan.io/>; Blockscout API — <https://www.blockscout.com/> | — (use Etherscan V2 / RouteScan / Blockscout; a self-hosted Blockscout is Level 6) |
-| Arbitrum | Arbiscan — <https://arbiscan.io/> | Etherscan API V2 (Arbiscan); RouteScan; Blockscout | — |
-| Base | Basescan — <https://basescan.org/> | Etherscan API V2 (Basescan); RouteScan; Blockscout | — |
-| BNB Smart Chain | BscScan — <https://bscscan.com/>; OKLink — <https://www.oklink.com/bsc> | Etherscan API V2 (BscScan); RouteScan; OKLink API | — |
-| Solana | Solscan — <https://solscan.io/> | Helius (RPC + indexed APIs); Solscan API — <https://solscan.io/apis> | Helius; Solana public cluster — <https://api.mainnet.solana.com> (shared, rate-limited, last resort) |
-| Bitcoin | Blockchain.com Explorer — <https://www.blockchain.com/explorer>; OKLink — <https://www.oklink.com/> | Blockchain.com Explorer API; OKLink API | — |
-
-The remaining links in this section are the supporting pages for those providers, not providers themselves: docs (TronGrid <https://www.trongrid.io/documents>, TronScan API keys <https://docs.tronscan.org/en/api/api-keys>, Etherscan <https://docs.etherscan.io/introduction>, RouteScan <https://docs.routescan.io/>, Blockscout <https://docs.blockscout.com/>, Helius <https://www.helius.dev/docs>, OKLink <https://www.oklink.com/docs/en/#developer-tools>), pricing (Etherscan <https://etherscan.io/api/pricing>, RouteScan <https://routescan.io/pricing>, Helius <https://www.helius.dev/pricing>, Solscan <https://solscan.io/apis/pricing>, Blockchain.com <https://www.blockchain.com/explorer/pricing>, Helius billing <https://www.helius.dev/docs/billing/plans>), sign-in and registration (Arbiscan <https://arbiscan.io/login> / <https://arbiscan.io/register>, RouteScan <https://routescan.io/auth/login>, Helius dashboard <https://dashboard.helius.dev/login>), testnets (TronGrid Shasta <https://api.shasta.trongrid.io>, Nile <https://nile.trongrid.io>), and the Blockscout source (<https://github.com/blockscout/blockscout>).
+As you climb, control, privacy and reliability rise—and so do complexity and cost.
 
 ## 3. RPC is not an indexer
 
-Use normal RPC to answer questions about state and execution. On EVM chains, examples include `eth_blockNumber`, `eth_getBalance`, `eth_getCode` (which reads contract bytecode, not storage), `eth_call`, `eth_getLogs`, `eth_getTransactionByHash` and `eth_getTransactionReceipt`.
+Use normal RPC to answer questions about state and execution. On EVM chains, examples include `eth_blockNumber`, `eth_getBalance`, `eth_getCode`, `eth_call`, `eth_getLogs`, `eth_getTransactionByHash` and `eth_getTransactionReceipt`.
 
 Use an indexer for wallet history, all token transfers, NFT ownership, token metadata, historical prices, wallet net worth, contract interactions and swaps. An indexer builds those answers through this pipeline:
 
@@ -194,29 +84,115 @@ Use an indexer for wallet history, all token transfers, NFT ownership, token met
 
 Apply this rule: **a standard RPC has no universal wallet-history method**. For fuller EVM history, scan blocks and logs, use tracing where supported, or use an indexer.
 
+### History indexers the wallet actually uses
+
+> Lane C, FIX-ALL programme, 2026-11-24. This is the history half of the live-services record; the RPC half (endpoints per chain, provider tiers, and the rate limits the app enforces on itself) lives in [docs/13](../13-wallet-app-architecture/README.md#live-services-the-app-is-built-from). Every indexer below is wired in `apps/web/src/wallet/chains.ts` (`historyBaseUrl`) or in the chain's adapter, and was probed live returning real transactions — mostly on 2026-11-23 (Lane B, finish-the-product) — before it was listed. A chain with no entry here has no history in the wallet, and the wallet says so instead of inventing one.
+>
+> How to read an entry: **Title** — what the indexer is and how the wallet uses it, in short — then the direct links, then one short line per thing it does for the wallet, then **Free** / **Paid**.
+
+**Blockscout (per-instance hosts)** — the open-source EVM block explorer, run as one instance per chain, with an Etherscan-compatible `?module=account&action=txlist` API. The wallet reads history from the instance for each chain: ETH via Routescan (`https://api.routescan.io/v2/network/mainnet/evm/1/etherscan/api`, Blockscout v2 REST as the fallback since 2026-11-28 — Blockscout v1 429s on the shared egress IP; see `docs/DECISIONS.md` §53), Polygon (`https://polygon.blockscout.com/api`), Arbitrum (`https://arbitrum.blockscout.com/api`), Base (`https://base.blockscout.com/api`), Celo (`https://celo.blockscout.com/api`), Scroll via Scrollscan (below), Aurora (`https://explorer.aurora.dev/api`), Optimism (`https://explorer.optimism.io/api`). The Blockscout hosts also answer the Blockscout v2 hash lookup the tracker uses (see `apps/web/src/wallet/tracker.ts`, `BLOCKSCOUT_V2_CHAINS`); ETH's lookup still reads `eth.blockscout.com`, which is also the fallback host. Links: <https://blockscout.com>, <https://docs.blockscout.com>.
+
+- Free: the per-instance hosts answered keyless in live probes on 2026-11-23 — but Blockscout moved all API traffic to its keyed Pro API on 1 July 2026 and retired the per-instance APIs. The keyless calls work today; they sit on a retired path, so treat them as borrowed time. The Pro API free tier is 100,000 credits/day at 5 requests/second, key required (most endpoints cost 20 credits, so about 5,000 calls/day).
+- Paid: Builder $49/month (100 million credits, 15 requests/second); Pro $199/month (500 million credits, 30 requests/second); Enterprise custom. The explorer software itself is source-available under the Blockscout Software Licence v1.0 since 22 April 2026 (it was GPL-3.0 before that); self-hosting is free in licence terms and costs servers, an archive node and engineering time.
+- If the keyless hosts stop answering, history on those eight chains needs a Pro key — an owner decision (keyed service), not a code fix.
+
+**Routescan** — a multichain explorer with an Etherscan-compatible API. The wallet reads history for Avalanche (`https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api`) and Mantle (`https://api.routescan.io/v2/network/mainnet/evm/5000/etherscan/api`) from it. Hash lookup is not supported there (its tx-info shape differs), so history works but hash lookup stays unsupported on those two chains. Links: <https://routescan.io>, <https://routescan.io/pricing>.
+
+- Free: keyless 2 calls/second and 10,000 calls/day; a free key raises that to 5 calls/second and 100,000 calls/day. Free plans need a backlink or a "Powered by Routescan.io APIs" mention, except for private use.
+- Paid: Standard $200/month (10 calls/second, 200,000 calls/day); Advanced $300/month (20/second, 500,000/day); Professional $400/month (30/second, 1,000,000/day); Pro Plus $550/month (30/second, 1,500,000/day).
+
+**Scrollscan (Etherscan family)** — Scroll's Etherscan-family explorer. The wallet reads Scroll history from `https://scrollscan.com/api`. Link: <https://scrollscan.com>.
+
+- Free: the Etherscan-family free tier is 5 calls/second and 100,000 calls/day with a key (source: <https://info.etherscan.com>). The wallet sends no key and the host answered keyless in the live probes — the same borrowed-time note as Blockscout applies.
+- Paid: paid tiers start at $199/month (secondary source — the figure was not re-verified on Etherscan's own pricing page). The wallet uses no Etherscan key anywhere.
+
+**mempool.space / Blockstream Esplora** — Bitcoin history (and balances). The wallet reads BTC history from mempool.space (`https://mempool.space/api`) with Blockstream Esplora (`https://blockstream.info/api`) as the backup, both Esplora-shaped. Free and paid tiers are listed in full in [docs/13](../13-wallet-app-architecture/README.md#live-services-the-app-is-built-from): both are keyless with no published numeric limit.
+
+**TronGrid** — TRON history (and balances, and TRC-20 reads). The wallet reads TRX history from `https://api.trongrid.io`. Free and paid tiers are listed in full in [docs/13](../13-wallet-app-architecture/README.md#live-services-the-app-is-built-from): keyless is throttled, a free key gives about 100,000 requests/day, paid is custom-only with no public price.
+
+**TonCenter** — TON history (and balances). The wallet reads TON history from `https://toncenter.com/api/v2/jsonRPC`. Free and paid tiers are listed in full in [docs/13](../13-wallet-app-architecture/README.md#live-services-the-app-is-built-from): keyless 1 request/second, free key 10/second, Plus 25/second, Advanced 100/second.
+
+**Solana RPC** — Solana history is read from the Solana RPC itself (`getSignaturesForAddress`), primary PublicNode, backup Vibe Station. Free and paid tiers are listed in full in [docs/13](../13-wallet-app-architecture/README.md#live-services-the-app-is-built-from).
+
+**Litecoinspace / BlockCypher** — Litecoin history. The wallet reads LTC history from `https://litecoinspace.org/api` with BlockCypher (`https://api.blockcypher.com/v1/ltc/main`) as the fallback. Free and paid tiers are listed in full in [docs/13](../13-wallet-app-architecture/README.md#live-services-the-app-is-built-from).
+
+**SoChain / BlockCypher** — Dogecoin history. The wallet reads DOGE history from `https://sochain.com/api/v3` with BlockCypher (`https://api.blockcypher.com/v1/doge/main`) as the fallback. Free and paid tiers are listed in full in [docs/13](../13-wallet-app-architecture/README.md#live-services-the-app-is-built-from): SoChain keyless 2,500 lookups/day per IP, free key 75,000/month, paid from $35/month; BlockCypher 3 requests/second and 100/hour free.
+
+Per-chain history status (probed live 2026-11-23 unless noted):
+
+| Chain | History source | Status |
+|---|---|---|
+| Bitcoin | mempool.space / Blockstream | Verified |
+| Ethereum | Routescan (`api.routescan.io`, Blockscout v2 fallback) | Verified (moved from `eth.blockscout.com` 2026-11-28, DECISIONS.md §53 — Blockscout v1 429s on the shared egress IP) |
+| TRON | TronGrid | Verified |
+| TON | TonCenter | Verified |
+| Solana | Solana RPC | Verified |
+| BNB Smart Chain | — | **Blocked — no keyless indexer answers** |
+| Polygon | polygon.blockscout.com | Verified (headless-Chromium fetch; plain curl gets 403 Cloudflare) |
+| Arbitrum One | arbitrum.blockscout.com | Verified (headless-Chromium fetch; plain curl gets 403 Cloudflare) |
+| OP Mainnet | explorer.optimism.io | Verified |
+| Base | base.blockscout.com | Verified (headless-Chromium fetch; plain curl gets 403 Cloudflare) |
+| Avalanche C-Chain | Routescan | Verified (hash lookup unsupported — shape differs) |
+| Litecoin | Litecoinspace / BlockCypher | Verified |
+| Dogecoin | SoChain / BlockCypher | Verified |
+| Gnosis | gnosisscan.io | Verified (`d06a224`, keyless Etherscan v1 API, `chains.ts:832`; 10 real transactions rendered in the app) |
+| Celo | celo.blockscout.com | Verified |
+| Linea | Etherscan V2 | Verified (wired 2026-11-24, `HISTORY_EVIDENCE_2026_11_24_LINEA`, `apps/web/src/wallet/chains.ts:868`) |
+| Mantle | Routescan | Verified (hash lookup unsupported — shape differs) |
+| Scroll | scrollscan.com | Verified |
+| opBNB | — | **Blocked — no keyless indexer answers** |
+| Metis | — | **Blocked — no keyless indexer answers** |
+| Aurora | explorer.aurora.dev | Verified |
+| Fantom | — | **Blocked — no keyless indexer answers** |
+
+The four blocked chains — BNB Smart Chain, opBNB, Metis, Fantom — were each probed and no keyless public history indexer answers for them (the Etherscan-family hosts 404 or 403). Their history stays blocked, never faked. (Linea was blocked until 2026-11-24, when it was wired via Etherscan V2 — see the table above — and Gnosis was blocked until 2026-11-28, when it was wired via gnosisscan.io keyless, `d06a224`.) Unblocking them needs an Etherscan API key or another indexer — an owner decision, because it is a keyed service. Note the stale comment in `apps/web/src/wallet/adapters/index.ts` (`EVM_HISTORY_SOURCES`) still says "the other twelve non-ETH EVM chains stay unwired": it predates the Lane B verification above and is out of date.
+
+### History keys — "I have a key, what do I do?" (2026-11-28, docs-audit Lane A)
+
+**No key slot exists today.** No `apiKey` appears anywhere in
+`apps/web/src/wallet/adapters/` (verified 2026-11-28 at token-gaps
+`1a85258`). The four blocked chains are balance-only; history is
+blocked, never faked. Per-chain probe reasons (DECISIONS §46): BSC —
+Etherscan V2 refuses keyless, no Blockscout, BscScan V1 needs a key;
+opBNB — Etherscan V2 502s, opbnbscan is HTML-only with no JSON API, no
+Blockscout; Fantom — Etherscan V2 dropped the chain id, Blockscout
+503, ftmscout 522; Metis — Andromeda returns real transactions to
+curl but sends no CORS header, so the browser blocks every fetch
+(wiring was built, then reverted).
+
+**Options for a user who has a key:** (a) a free Etherscan/BscScan API
+key, (b) a NodeReal free-tier key, or (c) Blockscout PRO. Which one,
+and where it goes, is an owner decision and code work — there is no
+env var or config file to drop a key into today, and no key value
+should be invented. **What the app shows without a key:** balances
+load; history for these four chains stays blocked with the honest
+blocked state. (Full "I have a key" section: CREATE-THIS-SPEC §20.1.)
+
 ## 4. UTXO tracking vs account tracking
 
 - **BTC:** Track which outputs belong to the wallet, which are unspent or spent, and which transaction created or spent each output. Keep the state UTXO-oriented. Treat xpubs as **sensitive public material**: they can reveal derived addresses and link their activity.
-- **EVM:** Track native balance, nonce, contract bytecode (`eth_getCode`), contract storage and calls, transaction history, logs and events, token balances, token transfers and NFT ownership. An address's native balance is easy to query; “everything that happened to this wallet” is not.
+- **EVM:** Track native balance, nonce, contract storage and calls, transaction history, logs and events, token balances, token transfers and NFT ownership. An address's native balance is straightforward to query; “everything that happened to this wallet” is not.
 - **Solana:** Account for accounts and program-owned/token accounts: SOL balance, SPL token accounts, token mint metadata, program interactions, transactions/instructions and NFT state.
-- **TON:** Reason in messages, contract state and token contracts, not EVM-style transaction receipts. Smart contracts store code and persistent data and communicate via messages; jetton tokens use master and owner-specific wallet contracts. General reference: [TON documentation](https://docs.ton.org/).
-- **Cosmos:** Model modules and IBC packet/channel relationships. Cosmos SDK applications compose modules that manage state and process messages; IBC packets identify source and destination ports and channels, linking packet activity to channels. General reference: [Cosmos SDK documentation](https://docs.cosmos.network/).
+- **TON:** Reason in messages, contract state and token contracts, not EVM-style transaction receipts.
+- **Cosmos:** Model modules and IBC packet/channel relationships.
 
 **Store the raw chain-native facts first; normalise into your own common schema second.**
 ## 5. EVM token and NFT tracking
+
+> **Guide-only reference (owner decision, 2026-11-28, `docs/DECISIONS.md` §44):** NFT indexing is documented here as reference for building a tracker. The live Bawa wallet has no NFT support and no NFT indexer — the dashboard says so plainly ("NFTs aren't listed yet — no indexer connected"). Do not read this section as a live or planned wallet feature.
 
 Do not trust symbols alone. Anyone can reuse symbols such as USDC, USDT and WETH, or give different tokens the same name. The contract address identifies a token on a specific chain; matching contract addresses across chains are still separate identities.
 
 Always store `chain_id` and `contract_address`, plus `token_id` when applicable. Treat the symbol as metadata. Give every EVM asset an unambiguous key:
 
 - Use `(chain_id, contract_address)` for ERC-20 assets and NFT collections.
-- Add `token_id` for individual ERC-721 items and ERC-1155 items: `(chain_id, contract_address, token_id)`. An ERC-1155 `_id` identifies a token or a token type, so this tuple does not necessarily distinguish an individual unit.
+- Add `token_id` for individual ERC-721 and ERC-1155 items: `(chain_id, contract_address, token_id)`.
 
 Build indexed records around the wallet, contract, asset type, chain, block, transaction, log index, token ID/amount, decimals and metadata.
 
 - **[ERC-20](https://eips.ethereum.org/EIPS/eip-20):** Retain `Transfer` movements and exact integer amounts, plus token decimals and metadata when available. Use decimals to scale display values; names, symbols and decimals are optional metadata under the standard.
-- **ERC-721 ([EIP-721](https://eips.ethereum.org/EIPS/eip-721)):** Record ownership per token ID and retain transfer history, including mint and burn transitions. Reconcile transfer-derived holdings with `ownerOf`.
-- **ERC-1155 ([EIP-1155](https://eips.ethereum.org/EIPS/eip-1155)):** Record balances as quantities per holder and token ID, not a single owner. Transfers can be batched: handle `TransferSingle` and expand `TransferBatch`, preserving each batch item's position alongside the log index in the tracker.
+- **ERC-721 (EIP-721):** Record ownership per token ID and retain transfer history, including mint and burn transitions. Reconcile transfer-derived holdings with `ownerOf`.
+- **ERC-1155 (EIP-1155):** Record balances as quantities per holder and token ID, not a single owner. Transfers are often batched: handle `TransferSingle` and expand `TransferBatch`, preserving each batch item's position alongside the log index.
 
 Treat metadata as untrusted presentation data. Check a price provider's chain-and-contract mapping rather than matching ticker text. Mark unmatched holdings as unpriced, not worthless.
 
@@ -233,8 +209,8 @@ Distinguish seen, included, confirmed, finalised and economically final. Their e
 Apply the chain's own rules:
 
 - **Bitcoin:** Count inclusion as 1 confirmation; each following block adds another. Nodes follow the valid chain with the greatest accumulated work, so depth reduces reversal risk without creating a protocol-finalised state. Treat six confirmations as a customary acceptance threshold, not a network requirement.
-- **Ethereum:** Casper FFG justifies checkpoints using votes representing at least two-thirds of staked ETH. A supermajority link from a justified checkpoint to its immediate successor finalises the earlier checkpoint and its ancestors. Follow the node's finalised view rather than trusting a timer. Under the protocol's assumptions, conflicting finality makes at least one-third of stake slashable.
-- **Solana:** Choose the commitment explicitly rather than relying on defaults. If a method or subscription accepts commitment and it is omitted, the default is typically `finalized`. `processed` reflects a node's processed block, potentially on a fork that will be discarded. `confirmed` has supermajority voting support. `finalized` has reached maximum vote lockout.
+- **Ethereum:** Casper FFG justifies checkpoints using votes representing at least two-thirds of staked ETH. A supermajority link from a justified checkpoint to its immediate successor finalises the earlier checkpoint and its ancestors. Finalisation normally takes around two epochs; follow the node's finalised view rather than trusting a timer. Under the protocol's assumptions, conflicting finality makes at least one-third of stake slashable.
+- **Solana:** Choose the commitment explicitly. `processed` reflects a node's processed block, potentially on a fork that will be discarded. `confirmed` has supermajority voting support. `finalized` has reached maximum vote lockout.
 
 Treat an API provider's required confirmation count as its acceptance policy, not a new consensus rule. Do not mark an order "paid forever" on one RPC result.
 
@@ -244,7 +220,7 @@ At minimum, store `first_seen_at`, block/slot, transaction hash/signature, confi
 
 Keep address derivation separate from wallet discovery. If an account has addresses 0–5 and you have only ever received at 5, a discovery process with a small gap limit can stop after a few unused addresses and miss the receiving address.
 
-Read docs/05 §9 for the full gap-limit treatment. [BIP-44](https://github.com/bitcoin/bips/blob/master/bip-0044.mediawiki) uses gap limit 20: its external-chain scan stops after 20 consecutive addresses with no transaction history. Count an emptied address as used. Other wallets may use different windows. If indices 0–19 have no history, a BIP-44-default scan can stop before a payment at 20.
+Read docs/05 §9 for the full gap-limit treatment. [BIP-44](https://github.com/bitcoin/bips/blob/master/bip-0044.mediawiki) uses gap limit 20: its external-chain scan stops after 20 consecutive addresses with no transaction history. Count an emptied address as used. Other wallets may use different windows. If indices 0–19 have no history, a default scan can stop before a payment at 20.
 
 For a payment system, store the indexes you allocate; do not force the tracker to rediscover your own order database from the chain. Durably record the wallet/account, derivation scheme, branch, index, address and order reference **before issuing the address**.
 
@@ -252,7 +228,7 @@ Back up this allocation ledger and track its entries directly, including address
 
 ## 8. Privacy: xpubs are sensitive public material
 
-Treat xpubs as sensitive public material. An xpub does not normally let an attacker spend, but its holder can derive many receiving and change addresses below that public node. When payments are observable, this can reveal account structure, address reuse patterns, payment history and balances. Observers who link that activity to known customer identities may also infer customer relationships; an xpub alone does not identify customers.
+Treat xpubs as sensitive public material. An xpub does not normally let an attacker spend, but its holder can derive many receiving and change addresses below that public node. When payments are observable, this can reveal account structure, address reuse patterns, payment history, balances and customer relationships.
 
 A BIP-44 account node covers receiving and change branches; hardened boundaries prevent public derivation beyond them. In a multi-account application, decide whether each subsystem really needs the account-level xpub or whether a narrower public node suffices. Give each subsystem individual addresses or a narrower public branch where sufficient.
 
@@ -275,9 +251,9 @@ For each collection cycle, fetch, preserve raw chain facts with their chain/netw
 | Poller | Schedule reads; handle indexer lag, RPC outages, retries, duplicates and reorgs. |
 | Dashboard | Present the stored view locally, including chain/network, freshness and reorg/finality state. |
 
-Bawa names SQLite as a common choice for personal local storage and proposes a logical schema in section 10, but does not document reader code, polling interval, retry policy, duplicate-identification rules, reorg handling rules or finality thresholds. Choose and record these for your build, and write the reader code.
+Bawa does not document a database engine or schema, reader code, polling interval, retry policy, duplicate-identification rules, reorg handling rules or finality thresholds. Choose and record these for your build, and write the reader code.
 
-SQLite is one option for personal local storage. Set a polling interval, use bounded retries with backoff and choose a stable fact identity: a canonical key for the underlying fact, independent of which observation reports it. For a transaction output, the identity is `(transaction id, output index)`, and the watch-scoped key is `(watch, transaction id, output index)`. Observations with the same normalized transaction ID and output index for the same watch resolve to the same fact. Raw-observation record IDs, block references and confirmation/reorg/finality state are not part of the identity.
+SQLite is a common choice for personal local storage. Set a polling interval, use bounded retries with backoff and choose a stable fact identity such as `(watch, transaction id, output index)`.
 
 Configure a finality rule per chain, for example a chosen number of Bitcoin confirmations. Mark facts settled only once they meet it. Until a finality rule is configured, keep freshness and finality as `UNKNOWN`.
 
@@ -296,7 +272,7 @@ Use these Esplora reads against the Blockstream endpoint. The paths include `/ap
 
 Use the [Esplora API documentation](https://github.com/Blockstream/esplora/blob/master/API.md) for response schemas, history pagination and the chain/mempool variants.
 
-For EVM reads, use `eth_getBalance`, `eth_getTransactionCount`, `eth_getBlockByNumber`, `eth_getTransactionReceipt`, `eth_getLogs` and `eth_call`.
+For EVM reads, use `eth_getBalance`, `eth_getTransactionCount`, `eth_getBlockByNumber`, `eth_getTransactionReceipt` and `eth_getLogs`.
 
 ### Run the read probe
 
@@ -308,7 +284,7 @@ Run the sourced read probe after making that replacement:
 curl https://blockstream.info/api/address/bc1qpsp72plnsqe6e2dvtsetxtww2cz36ztmfxghpd
 ```
 
-Expect address-state data from Esplora. Bawa documents the `chain_stats` JSON fields in MAINNET-GUIDE:1145-1160; use that passage.
+Expect address-state data from Esplora. Bawa does not document the exact JSON fields; use the Esplora reference.
 
 ### Complete the setup
 
@@ -329,7 +305,7 @@ Keep these logical records:
 
 - **watches**: ID; unique `(chain, network, address)`.
 - **observations**: ID; watch; source; read time; raw payload if available; request outcome.
-- **facts**: unique `(watch, fact identity)` so equivalent observations resolve to one fact; raw-observation links; block reference if available; confirmation/reorg/finality state. Reconciliation/reorgs update links, block references and state without changing the existing fact's identity; a different transaction or output is a different fact.
+- **facts**: unique `(watch, fact identity)`; raw-observation link; block reference if available; confirmation/reorg/finality state.
 - **sync**: `(watch, source)`; last attempt/success; checkpoint; source anchor if available; freshness.
 
 Keep raw observations unchanged so you can rebuild dashboard facts. Use each fact's watch reference to keep chain and network explicit.
@@ -353,8 +329,6 @@ Model overlapping data. Update or insert using the same stable fact identity.
 **(3) Lag, then outage**
 
 Compare the source's progress with a current chain view where available; otherwise, leave freshness unknown. Retain the last good view. Retry with bounded back-off.
-
-This guide's retry policy—not a sourced standard—is exponential back-off with a 1-second base delay, a 30-second cap and a maximum of 6 retries after the initial attempt (7 attempts total) per polling cycle. Retry delays are 1, 2, 4, 8, 16 and 30 seconds. On exhaustion, stop this retry cycle and wait for the next scheduled poll.
 
 **Expected:** attempts recorded separately from successful polls; stale or unknown values labelled, not treated as zero balances. A successful request alone is not a freshness check.
 
@@ -468,7 +442,7 @@ For fuller EVM history, scan blocks and logs, use tracing where supported, or us
 
 For a small watchlist, try shared public access before paying for dedicated infrastructure. Cache results, stagger polls and honour throttling. Do not treat free access as reserved capacity.
 
-Use a common tracking flow: address and network → chain-specific read → native result plus observation context → Bawa display fields. Treat HTTP as a protocol and JSON as an encoding, not as evidence that two chains share an account or transaction model.
+Use a common tracking flow: address and network → chain-specific read → native result plus observation context → Bawa display fields. Treat HTTP and JSON as transport choices, not evidence that two chains share an account or transaction model.
 
 ### Solana
 
@@ -478,29 +452,23 @@ Use `getBalance` to read native SOL as an integer number of lamports, alongside 
 
 Use `getTokenAccountsByOwner` to read token accounts matching an owner plus a mint or token-program filter. Decode the amounts and mint identities, then use each mint's decimals for display. Include Token-2022 where relevant: querying the original Token Program does not enumerate both programmes. Do not treat an empty result under one filter as proof that there are no other holdings. Neither read reconstructs transfers or proves that the observer can spend the funds.
 
-Use `getGenesisHash` to identify the network served by an RPC endpoint. It takes no parameters and returns the base58-encoded genesis hash; compare this with the expected cluster's hash before interpreting balances or transaction statuses.
-
-Use `getSlot` with an explicit `commitment` (`processed`, `confirmed`, or `finalized`) to query the node's current slot at that confirmation level. The result is an integer slot number, not a timestamp or proof that a particular transaction is confirmed.
-
-Use `getSignatureStatuses` to check confirmation and execution status for transaction signatures. The returned `value` entries match the input order; inspect `confirmationStatus` for the confirmation level and `err` for an execution error (`null` means no execution error in a returned status). The method does not accept a commitment parameter; compare the reported level with the level you require. By default it searches the recent status cache; set `searchTransactionHistory: true` to search the node's available transaction history. A `null` entry means no status was found, not proof that the transaction never occurred.
-
 ### TON
 
 Use a shared service such as TON Center (https://toncenter.com/) to avoid running a node. Check its public-access terms, authentication rules and allowances; installing an SDK does not grant extra capacity. Historical coverage depends on the service and its archival support.
 
-Use the v2 API's `getAddressInformation` for the native balance in nanotons (1 TON = 1,000,000,000 nanotons; see the [TON Center v2 API reference](https://toncenter.com/api/v2/)), account state and last-transaction reference. Use `getTransactions` to read transactions and their incoming and outgoing messages.
+Use the v2 API's `getAddressInformation` for the native balance in nanotons, account state and last-transaction reference. Use `getTransactions` to read transactions and their incoming and outgoing messages.
 
 Do not label a payment complete merely because its first transaction exists. An outgoing message can cause another account's transaction later. Inspect the relevant recipient-side execution and any bounce. Avoid an Ethereum receipt adapter here: it would obscure the distinction between one transaction and the wider message flow.
 
-For Jettons, make separate contract reads (https://github.com/ton-blockchain/TEPs/blob/master/text/0074-jettons-standard.md). Use a trusted master's [`get_wallet_address`](https://github.com/ton-blockchain/TEPs/blob/master/text/0074-jettons-standard.md) to derive the owner's token-wallet address. Call that wallet's [`get_wallet_data`](https://github.com/ton-blockchain/TEPs/blob/master/text/0074-jettons-standard.md) for its token balance, owner and master. Verify those identities rather than trusting a symbol. Keep these holdings separate from the native TON balance, which excludes them.
+For Jettons, make separate contract reads (https://docs.ton.org/contracts/standard/tokens/jettons/overview). Use a trusted master's `get_wallet_address` to derive the owner's token-wallet address. Call that wallet's `get_wallet_data` for its token balance, owner and master. Verify those identities rather than trusting a symbol. Keep these holdings separate from the native TON balance, which excludes them.
 
 ### Cosmos
 
 Pick the chain first. Use the Cosmos Chain Registry for chain IDs, address prefixes, endpoints and asset metadata, not as an availability guarantee. Try a listed public service, but verify its network and latest height. Shared services may lag, restrict queries or discard historical state.
 
-Use that chain's REST/LCD or gRPC application queries for balances. Use its CometBFT RPC for blocks and consensus information (https://docs.cosmos.network/cometbft/latest/api-reference/rpc). Do not treat these interfaces as interchangeable URLs.
+Use that chain's REST/LCD or gRPC application queries for balances. Use its CometBFT RPC for blocks and consensus information (https://docs.cosmos.network/cometbft/latest/docs/README). Do not treat these interfaces as interchangeable URLs.
 
-Use the bank module's `AllBalances` query for one address on one chain (see the [Cosmos SDK bank module documentation](https://docs.cosmos.network/sdk/v0.53/build/modules/bank/README)). It returns a paginated list of denominations and integer amounts, so read every page. This query is scoped to the address's bank-module balances; staked or unbonding positions and unclaimed staking rewards require separate module queries. Apply asset metadata for display units and, for IBC hash denominations, resolve denomination traces when available rather than guessing from a ticker.
+Use the bank module's `AllBalances` query for one address on one chain. It returns a paginated list of denominations and integer amounts, so read every page. Apply asset metadata for display units and resolve IBC denomination traces rather than guessing from a ticker.
 
 Bank balances exclude delegated stake, unbonding positions, unclaimed rewards and separate contract-token balances. Locked vesting coins may still appear, so do not treat the total as necessarily spendable.
 
@@ -537,7 +505,7 @@ Use a standard node RPC to answer specific questions about chain state and execu
 
 Do not rely on logs alone: they miss native-coin movements. Reconstructing value moved inside contract calls may require execution traces; check client and provider support before relying on them. Identify the token contract before calling `balanceOf`. Do not assume access to old state automatically solves asset discovery.
 
-Use an indexer to turn these scattered facts into address activity, token-transfer histories and NFT holdings. Match balances to the correct asset price data before calculating net worth: balances alone cannot establish value. Use price data from the relevant time for historical valuations. Distinguish endpoints by the processing behind them, not their request format.
+Use an indexer to turn these scattered facts into address activity, token-transfer histories and NFT holdings. Match balances to the correct asset price data before calculating net worth: balances alone cannot establish value. Use price data from the relevant time for historical valuations. Distinguish endpoints by the processing behind them, not their request format; providers sometimes expose indexed methods through JSON-RPC themselves.
 
 ### Build the ingestion pipeline
 
@@ -580,7 +548,7 @@ Distinguish HD derivation from discovery. HD derivation calculates an address at
 
 Account for [BIP-44](https://github.com/bitcoin/bips/blob/master/bip-0044.mediawiki)’s external-chain scan: it stops after **20 consecutive addresses with no transaction history**. Count an emptied address as used, and allow for other wallets to use different windows. If indices **0–19** have no history, a default scan can stop before a payment at **20**.
 
-See the allocation-ledger paragraph in section 7.
+Durably record the wallet/account, derivation scheme, branch, index, address and order reference **before issuing the address**. Back up this allocation ledger and track its entries directly, including expired invoices. Do not rely on a seed to recover those records: it regenerates keys, not your allocation history. When importing without those records, extend discovery deliberately rather than assuming the default scan found everything.
 
 ### Protect the watch-only view
 
@@ -609,7 +577,7 @@ watch list (chain, network, public address)
 ### Local contracts
 
 - **Address list:** Assign a watch identity to each `(chain, network, address)`. Never infer the network from the address text alone.
-- **Reader:** Restrict calls to an allowlist of read routes and methods (explicitly approved provider route/method pairs that do not mutate provider state; deny all unlisted pairs). Return the provider payload with retrieval time and source identity. Leave presentation calculations for later.
+- **Reader:** Restrict calls to an allowlist of read routes and methods. Return the provider payload with retrieval time and source identity. Leave presentation calculations for later.
 - **Database:** Save raw observations before deriving balances and activity. Retain chain/network, available block hashes and heights, and confirmation state so you can correct records later.
 - **Poller:** Keep scheduling, timeouts and bounded retries with backoff in the poller. Expect indexer lag, outages, repeated records and reorgs. Do not let retries multiply records.
 - **Dashboard:** Read the database, not a wallet. Show chain/network, last successful collection and freshness/finality labels. Never turn a failed fetch into a zero balance.
@@ -644,7 +612,7 @@ Store Bitcoin amounts as integer satoshis; convert only for display.
 
 Use `eth_getBalance`, `eth_getTransactionCount`, `eth_getBlockByNumber`, `eth_getTransactionReceipt` and `eth_getLogs`. Follow the JSON-RPC reference for their semantics.
 
-Bawa does not prescribe an endpoint, request bodies or a complete wallet/token/NFT collection strategy. Choose a provider for the exact network, check its current terms, implement the requests and test asset coverage before treating the dashboard as comprehensive.
+Bawa prescribes the default network endpoint URLs used by its read-only wallet adapters, but does not prescribe request bodies or a complete wallet/token/NFT collection strategy. Choose a provider for the exact network, check its current terms, implement the requests and test asset coverage before treating the dashboard as comprehensive. For the prescribed endpoints, see `apps/web/src/wallet/balance-providers.ts` and [doc 13](../13-wallet-app-architecture/README.md).
 ## 18. Commit evidence before progress; make stale and provisional visible; finish the local installation; polling cadence, backoff and WebSockets
 
 ### Commit evidence before progress
@@ -662,12 +630,12 @@ Follow this persistence order:
 
 1. Poll and commit each raw observation before decoding or deriving anything.
 2. Normalise and reconcile the batch.
-3. Only for a complete, validated batch (all expected pages retrieved, all payloads parsed and schema-checked, and block hashes verified as consistent with the captured source tip), commit the reconciled facts, success time and checkpoint together in a separate transaction.
+3. Only for a complete, validated batch, commit the reconciled facts, success time and checkpoint together in a separate transaction.
 4. Refresh the dashboard from the committed facts.
 
-If parsing fails, a page is missing or the fact transaction aborts, keep the observations but roll back derived changes. Leave both the checkpoint and last-success time unchanged. Record the failure in attempt and error metadata (the schema's request outcome, recording request success or failure and any failure details) without advancing either.
+If parsing fails, a page is missing or the fact transaction aborts, keep the observations but roll back derived changes. Leave both the checkpoint and last-success time unchanged. Record the failure in attempt and error metadata without advancing either.
 
-Capture the source tip with each batch and compare block hashes, not just heights. Do not assume separate HTTP reads form a consistent snapshot. On a reorg, replay from a verified common ancestor (a block whose hash has been confirmed in both the stored pre-reorg chain and the current chain ending at the captured source tip) and revise the affected facts and checkpoint together. Leave earlier observations untouched.
+Capture the source tip with each batch and compare block hashes, not just heights. Do not assume separate HTTP reads form a consistent snapshot. On a reorg, replay from a verified common ancestor and revise the affected facts and checkpoint together. Leave earlier observations untouched.
 
 If you cannot establish a consistent anchor, retain the previous view and report uncertainty. Use bounded retries with backoff and prevent overlapping polls.
 
@@ -686,7 +654,7 @@ Keep finality separate from freshness:
 
 ### Finish the local installation
 
-Bawa documents endpoint/network mapping, but does not document tracking-specific dependency installation, database creation, ingestion code, cron configuration, dashboard setup or reliability tests. Finish these parts locally:
+Bawa does not document endpoint/network mapping, dependency installation, database creation, ingestion code, cron configuration, dashboard setup or reliability tests. Finish these parts locally:
 
 - Record your network-to-URL choices.
 - Install dependencies and create the database.
@@ -699,11 +667,11 @@ Bawa documents endpoint/network mapping, but does not document tracking-specific
 
 Keep tracking read-only. Aim for $0 running costs, but check the provider’s current quotas and prices. Do not assume guaranteed uptime or lasting free access.
 
-For a polling-only setup, try one cycle per network every 60 seconds. This interval is this guide's starting-point policy, not a sourced requirement or a quota guarantee. Avoid overlapping cycles, count every request they make and lengthen the interval to fit your allowance. Applying the same approach to Esplora services without subscriptions is also this guide's starting-point policy, not a sourced requirement.
+For a polling-only setup, try one cycle per network every 60 seconds. Treat this as a starting point, not a quota guarantee. Avoid overlapping cycles, count every request they make and lengthen the interval to fit your allowance. Use the same approach for Esplora services without subscriptions.
 
 On HTTP 429, pause that provider’s queue. Use capped exponential backoff with jitter, but never wait less than `Retry-After` specifies. Try a limit of three retries per cycle; once exhausted, defer further work. Make scheduled polls respect the same cooldown rather than resetting it.
 
-For geth-backed connections, prefer WebSocket `eth_subscribe` streams for `newHeads` and relevant `logs` where supported. Reserve `eth_blockNumber` checks for times when subscriptions cannot be used. Treat events as best-effort notifications, not durable history. After every reconnect, verify the stored chain view, fetch missed ranges and reconcile before marking the dashboard current.
+On EVM networks, prefer WebSocket `eth_subscribe` streams for `newHeads` and relevant `logs` where supported. Reserve `eth_blockNumber` checks for times when subscriptions cannot be used. Treat events as best-effort notifications, not durable history. After every reconnect, verify the stored chain view, fetch missed ranges and reconcile before marking the dashboard current.
 
 For `eth_getLogs`, use short block windows and the relevant contract-address filter. If a window is rejected for size, split it instead of repeating a broad scan.
 
@@ -715,10 +683,10 @@ If fetching or reconciliation remains uncertain, keep the previously committed b
 
 - **Watches:** assign an ID and enforce uniqueness on `(chain, network, address)`.
 - **Observations:** assign an ID and retain the watch reference, source, read timestamp, request outcome and any available raw response. Preserve the raw response unchanged so you can rebuild derived facts.
-- **Facts:** uniquely identify output-based activity with the canonical key `(watch, transaction_id, output_index)`. For other event types, use `(watch, transaction_id, event_type, transaction_event_index)` and document how each chain adapter derives a deterministic index within the transaction’s complete event list (all events produced by that transaction in deterministic transaction-local order, before watch or event-type filtering). Do not use a block-wide log index, which can shift across a reorg. Update the same fact on repeated reads; never make confirmation changes or reorgs change its identity. Retain the supporting observation link, available block reference and confirmation/reorg/finality state.
+- **Facts:** key output-based activity uniquely by `(watch, transaction_id, output_index)`. For other event types, use `(watch, transaction_id, event_type, transaction_event_index)` and document how each chain adapter derives a deterministic index within the transaction’s complete event list. Do not use a block-wide log index, which can shift across a reorg. Update the same fact on repeated reads; never make confirmation changes or reorgs change its identity. Retain the supporting observation link, available block reference and confirmation/reorg/finality state.
 - **Sync:** keep one record per `(watch, source)`, containing the last attempt, last success, checkpoint, available source anchor and freshness. Record failed attempts without advancing the success timestamp.
 
-Supply chain and network for every fact through its watch reference. Do not assume either can always be inferred from an address alone; Bitcoin segwit prefixes `bc1` (mainnet) and `tb1` (testnet) encode the network.
+Supply chain and network for every fact through its watch reference. Never infer either from an address alone.
 
 Build the data flow as follows:
 
@@ -752,18 +720,18 @@ Treat request success, freshness and finality as separate states. A successful r
 
 Implement database and replay operations for your storage engine before scheduling polls: Bawa does not document database or replay commands. Keep freshness and finality `UNKNOWN` until you have implemented and checked block/checkpoint mappings, progress comparisons and a per-chain finality rule.
 
-Verify network identity for **every chain**, not only ETH. Check each source’s chain-id or network identifier **plus known block anchors** (trusted block hashes at specified heights for the expected network) against the watch configuration. Reject mismatches before ingestion.
+Verify network identity for **every chain**, not only ETH. Check each source’s chain-id or network identifier **plus known block anchors** against the watch configuration. Reject mismatches before ingestion.
 
 Configure an eligible processing boundary:
 
-- **Bitcoin:** choose `C >= 1` confirmations. A canonical block (one on the verified chain with the greatest cumulative proof of work) at height `h`, with verified tip `H`, has `H-h+1` confirmations. Eligibility ends at `H-C+1`.
+- **Bitcoin:** choose `C >= 1` confirmations. A canonical block at height `h`, with verified tip `H`, has `H-h+1` confirmations. Eligibility ends at `H-C+1`.
 - **Ethereum:** use a checked `finalized` block as the boundary where supported. Verify provider support before relying on it.
 
 Record your choice. Treat a confirmation threshold as a risk policy, not protection against every reorg.
 
 Store checkpoint height and hash. Process bounded batches from `checkpoint+1` to the eligible boundary, plus a configured overlap scan. Run the overlap scan even when the boundary has not advanced.
 
-Enforce output-level uniqueness using the canonical key `(watch, transaction_id, output_index)`. Use the watch ID for `watch` and the stored `transaction_id` as the transaction identifier; obtain chain and network from the watch reference rather than including them in the key.
+Enforce output-level uniqueness using `(chain, network, watch, txid, output_index)`. Use the watch ID for `watch`, map `txid` to the stored `transaction_id`, and obtain chain and network from the watch reference.
 
 Follow this ingestion flow:
 
@@ -771,16 +739,14 @@ Follow this ingestion flow:
 retain raw response
   → check progress, ancestry and eligibility
   → reconcile normalised facts
-  → commit facts, totals and checkpoint without letting the checkpoint outrun the facts
+  → commit facts, totals and checkpoint atomically
 ```
 
-Keep raw observations when a derived-state commit fails. Never advance a checkpoint across an incomplete batch (one whose requested range, including all required pages, has not been fully fetched and validated, or whose observations have not all been processed) or a failed commit.
+Keep raw observations when a derived-state commit fails. Never advance a checkpoint across an incomplete batch or a failed commit.
 
 ### Run local acceptance checks
 
 Use this local fixture:
-
-The fixture’s block numbers and one-block lag limit are test policy only, not general rules. Use a retry budget of three retries per cycle for this fixture.
 
 - `C=3` — test policy only.
 - Verified tip: `102`.
@@ -796,7 +762,7 @@ Run these checks against **your implementation**. Bawa does not document a test 
 
    Reset the fixture and fail a write. Keep derived state unchanged and the checkpoint at `99`; do not leave partially updated facts or totals.
 
-   Without the required verification (confirmation against independent node data that the relevant blocks are canonical and satisfy the configured finality rule), a complete response still cannot establish finality.
+   Without the required verification, a complete response still cannot establish finality.
 
 2. **Repeat poll**
 
@@ -806,7 +772,7 @@ Run these checks against **your implementation**. Bawa does not document a test 
 
 3. **Lag, then outage**
 
-   With this fixture’s one-block lag limit, move the independently checked tip to `104` while the source remains at `102`. Then fail requests.
+   With a one-block lag limit, move the independently checked tip to `104` while the source remains at `102`. Then fail requests.
 
    Keep the last good value labelled stale, not zero. Retry with bounded back-off and retain separate attempt and success timestamps. Do not advance the success timestamp on failed requests.
 
@@ -814,9 +780,9 @@ Run these checks against **your implementation**. Bawa does not document a test 
 
 4. **Possible reorg**
 
-   Report `BLOCK_B` at height `100`, omitting `FACT_A`. Treat missing history alone as inconclusive: check canonical ancestry against a current node view (the canonical head and block-hash ancestry returned by a fresh query to an authoritative node).
+   Report `BLOCK_B` at height `100`, omitting `FACT_A`. Treat missing history alone as inconclusive: check canonical ancestry against a current node view.
 
-   For a verified replacement branch (one confirmed as canonical by checking its block hashes and parent links against the current node view) without that fact, mark old-branch facts inactive and roll back to the last verified common checkpoint (the latest stored checkpoint at a common ancestor whose block hash is confirmed in both branches’ ancestry) — `99` here — then replay. Apply the changes to facts, totals and checkpoint atomically, and retain the raw observations.
+   For a verified replacement branch without that fact, mark old-branch facts inactive and roll back to the last verified common checkpoint — `99` here — then replay. Apply the changes to facts, totals and checkpoint atomically, and retain the raw observations.
 
    Remove `FACT_A` from totals. Keep unresolved differences flagged; do not give them settled status.
 
@@ -825,11 +791,11 @@ Run these checks against **your implementation**. Bawa does not document a test 
 | Symptom | Check and recover |
 |---|---|
 | **RPC down** | Check endpoint reachability, DNS/TLS errors and provider status. Preserve stored state and retry only within your budget. |
-| **Rate-limited (`429`)** | A rate or usage limit was reached. Honour `Retry-After` when present, reduce request pressure and cap retries at three per cycle. |
+| **Rate-limited (`429`)** | A rate or usage limit was reached. Honour `Retry-After` when present, reduce request pressure and cap retries. |
 | **Wrong chain or network** | Compare RPC network identifiers and known block anchors with the watch configuration. Apply these checks to every chain and reject mismatches before ingestion. |
 | **Stale data** | Allow for cached responses. Compare source block progress and time since the last verified update. HTTP success proves neither freshness nor finality. |
 | **Indexer lag** | Compare the advancing chain with the stalled indexed height. Monitor catch-up or use another checked source. |
-| **Duplicates** | Inspect stable-key construction and any implementation-level uniqueness or deduplication checks. Consolidate dashboard facts without deleting observation history. |
+| **Duplicates** | Inspect stable-key construction and database uniqueness constraints. Consolidate dashboard facts without deleting observation history. |
 | **Checkpoint will not advance** | Check whether the eligible boundary has moved. Otherwise, inspect incomplete batches and failed commits. Never force progress across unprocessed data. |
 
 For `429`, refer to [RFC 6585](https://www.rfc-editor.org/info/rfc6585/), section 4, **“429 Too Many Requests”**:
@@ -851,11 +817,9 @@ Use primary sources only:
 - [Etherscan rate limits](https://docs.etherscan.io/rate-limits).
 - [RFC 6585](https://www.rfc-editor.org/info/rfc6585/), especially section 4, “429 Too Many Requests”.
 - [CometBFT documentation home](https://docs.cosmos.network/cometbft/latest/docs/README).
-- [TEP-74: Jettons standard](https://github.com/ton-blockchain/TEPs/blob/master/text/0074-jettons-standard.md).
 - [TON Jettons standard overview](https://docs.ton.org/contracts/standard/tokens/jettons/overview).
-- Solana documentation from version-controlled source files in `solana-foundation/solana-com` under `apps/docs/content/docs/en/rpc/http/`, not rendered pages:
+- Solana documentation from version-controlled source files in `solana-foundation/solana-com`, not rendered pages:
   - [`getGenesisHash`](https://github.com/solana-foundation/solana-com/blob/main/apps/docs/content/docs/en/rpc/http/getgenesishash.mdx).
   - [`getSlot`](https://github.com/solana-foundation/solana-com/blob/main/apps/docs/content/docs/en/rpc/http/getslot.mdx).
   - [`getSignatureStatuses`](https://github.com/solana-foundation/solana-com/blob/main/apps/docs/content/docs/en/rpc/http/getsignaturestatuses.mdx).
-- [Wallet Core repository](https://github.com/trustwallet/wallet-core).
 - Trust Wallet: [documentation home](https://developer.trustwallet.com/) and [Wallet Core repository](https://github.com/trustwallet/wallet-core).

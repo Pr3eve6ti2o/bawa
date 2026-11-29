@@ -1,0 +1,1397 @@
+/**
+ * CoinGecko public API: https://api.coingecko.com/api/v3 (terms 2026-11-20).
+ * GET /simple/price?ids=bitcoin,ethereum,tron,the-open-network&vs_currencies=usd&include_last_updated_at=true&include_24hr_change=true
+ * IDs: btc=bitcoin; eth=ethereum; trx=tron; ton=the-open-network;
+ * sol=solana; bsc=binancecoin; matic=polygon-ecosystem-token;
+ * arb=ethereum (Arbitrum native asset is ETH — NOT 'arbitrum', the ARB
+ * governance token); op=ethereum (OP native asset is ETH — NOT
+ * 'optimism', the OP governance token); base=ethereum (Base native
+ * base, avalanche; ltc=litecoin; doge=dogecoin.
+ * gnosis=xdai; celo=celo; linea=ethereum (Linea native asset is ETH);
+ * mantle=mantle; scroll=ethereum (Scroll native asset is ETH);
+ * opbnb=binancecoin (opBNB native asset is BNB); metis=metis-token;
+ * aurora=ethereum (Aurora native asset is ETH); fantom=fantom.
+ * matic-network is the STALE MATIC listing (last updated 2026-02-03,
+ * verified live 2026-11-22): its quote would parse as expired forever.
+ * polygon-ecosystem-token is the live POL listing.
+ * Keyless: ~5 calls/min/shared IP; back off on 429; not recommended for production.
+ * Optional import.meta.env.VITE_COINGECKO_DEMO_KEY -> x-cg-demo-api-key.
+ * Demo tier: 10,000 credits/month; 100 calls/min.
+ * Paid integration allowed; prominent "Powered by CoinGecko" (font 10+) required.
+ * CoinPaprika rejected: Free personal-use only; customer display needs Enterprise.
+ * DexPaprika rejected: forbids third-party display; no BTC; ETH/TRX only WETH/WTRX.
+ * Live 2026-11-19: 'toncoin' returns {}; correct TON id is 'the-open-network'.
+ * Refresh ~60s; MAX_QUOTE_AGE_MS permits at most 10 minutes of quote age.
+ * Fallbacks (Lane C, 2026-11-23; see wallet/price-fallbacks.ts for
+ * the live evidence): when a chain's CoinGecko quote is not fresh —
+ * rate-limited, error, or expired, as Fantom's `fantom` id is
+ * (~8h stale live, so it read "Price expired" forever) — usePrices
+ * fills the gap from CoinLore (batched, first), DexScreener wrapped
+ * natives (base-side, or the exact priceUsd/priceNative implied
+ * price for quote-side pairs), TonAPI for TON, Coinbase for LTC.
+ * 80 of 87 chains have a fallback (Lane B, 2026-11-25: Cardano,
+ * Kaspa and Starknet add CoinLore for all three and Coinbase for
+ * Cardano and Starknet; the seven CoinGecko-only chains are
+ * unchanged. Lane 80-APP, 2026-11-24: the
+ * 62 expanded chains add CoinLore for 53 and Coinbase for 44; the
+ * seven CoinGecko-only chains are Fraxtal, Velas, Telos, Songbird,
+ * Rootstock, PulseChain and XDC — no second source answers for them,
+ * named honestly in wallet/price-fallbacks.ts. Lane B, 2026-11-24: Gnosis xDAI via
+ * CoinLore DAI, Mantle MNT via CoinLore + DexScreener WMNT, Fantom
+ * FTM via CoinLore Sonic (S) + DexScreener implied — see
+ * wallet/price-fallbacks.ts for the live evidence). The 62 expanded
+ * chains' CoinGecko ids are in PRICE_IDS below (same native-asset
+ * rule — an EVM chain whose native asset is ETH/BNB/etc. maps to
+ * that asset's id, never a governance token). Rejected
+ * live: Binance (451 geo-block; binance.us FTM $0.4806 is a frozen
+ * quote, ~16x the live ~$0.03), CoinPaprika (same frozen FTM
+ * $0.4803), CoinCodex (fantom "not_trading_anymore"), Kraken (no
+ * CORS header, no FTM pair). The row label shows the quote's real
+ * source.
+ */
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { isPlainObject, ownValue } from './guards';
+import {
+  applyPriceFallbacks,
+  fetchCoinbaseChartHistory,
+} from './price-fallbacks';
+import {
+  multiplyByPowerOfTen,
+  parseDecimalString,
+  toFixedHalfUp,
+  type DecimalParts,
+} from './decimal';
+import type { ChainId } from '../engine/boundary';
+import { CHAIN_DECIMALS } from './chain-amount-format';
+import { SUPPORTED_CHAINS } from './chains';
+import { fiatMinorUnits, formatFiatUSD, sumFiatUSD } from './money';
+import type { BalanceState } from './balance-state';
+
+import { PRICE_ASSET_IDS, fetchJsonWithTimeout } from './price-helpers';
+// Re-exported for existing importers (chains-expanded-wiring.test.ts
+// reads PRICE_ASSET_IDS from here). The definitions live in
+// price-helpers.ts so the prices <-> price-fallbacks <-> dex-prices
+// import cycle stays broken (Fix Lane C, L-3).
+export { PRICE_ASSET_IDS, fetchJsonWithTimeout };
+
+export const PRICE_PROVIDER_BASE_URL = 'https://api.coingecko.com/api/v3';
+
+export const PRICE_IDS: Record<ChainId, string> = {
+  btc: 'bitcoin',
+  eth: 'ethereum',
+  trx: 'tron',
+  ton: 'the-open-network',
+  sol: 'solana',
+  bsc: 'binancecoin',
+  matic: 'polygon-ecosystem-token',
+  arb: 'ethereum',
+  op: 'ethereum',
+  base: 'ethereum',
+  avax: 'avalanche-2',
+  ltc: 'litecoin',
+  doge: 'dogecoin',
+  gnosis: 'xdai',
+  celo: 'celo',
+  linea: 'ethereum',
+  mantle: 'mantle',
+  scroll: 'ethereum',
+  opbnb: 'binancecoin',
+  metis: 'metis-token',
+  aurora: 'ethereum',
+  fantom: 'fantom',
+  zksync: 'ethereum',
+  cronos: 'crypto-com-chain',
+  kava: 'kava',
+  filecoin: 'filecoin',
+  zora: 'ethereum',
+  mode: 'ethereum',
+  fraxtal: 'frax-ether',
+  berachain: 'berachain-bera',
+  sei: 'sei-network',
+  arbnova: 'ethereum',
+  worldchain: 'ethereum',
+  manta: 'ethereum',
+  unichain: 'ethereum',
+  ink: 'ethereum',
+  abstract: 'ethereum',
+  soneium: 'ethereum',
+  apechain: 'apecoin',
+  sonic: 'sonic-3',
+  hyperevm: 'hyperliquid',
+  monad: 'monad',
+  ronin: 'ronin',
+  immutable: 'immutable-x',
+  fuse: 'fuse-network-token',
+  velas: 'velas',
+  syscoin: 'syscoin',
+  theta: 'theta-fuel',
+  iotex: 'iotex',
+  xlayer: 'okb',
+  boba: 'ethereum',
+  taiko: 'ethereum',
+  astar: 'astar',
+  telos: 'telos',
+  conflux: 'conflux-token',
+  core: 'coredaoorg',
+  songbird: 'songbird',
+  rootstock: 'bitcoin',
+  pulsechain: 'pulsechain',
+  xdc: 'xdce-crowd-sale',
+  chiliz: 'chiliz',
+  etc: 'ethereum-classic',
+  flare: 'flare-networks',
+  zetachain: 'zetachain',
+  hemi: 'ethereum',
+  bob: 'ethereum',
+  flowevm: 'flow',
+  cosmos: 'cosmos',
+  osmosis: 'osmosis',
+  xrp: 'ripple',
+  stellar: 'stellar',
+  polkadot: 'polkadot',
+  near: 'near',
+  aptos: 'aptos',
+  tezos: 'tezos',
+  algorand: 'algorand',
+  hedera: 'hedera-hashgraph',
+  injective: 'injective-protocol',
+  celestia: 'celestia',
+  dydx: 'dydx-chain',
+  seicosmos: 'sei-network',
+  axelar: 'axelar',
+  noble: 'usd-coin',
+  juno: 'juno-network',
+  cardano: 'cardano',
+  kaspa: 'kaspa',
+  starknet: 'starknet',
+};
+
+
+export const MAX_QUOTE_AGE_MS = 10 * 60 * 1000;
+export const PRICE_ATTRIBUTION_TEXT = 'Powered by CoinGecko';
+
+export type PriceSource = 'CoinGecko' | 'DexScreener' | 'TonAPI' | 'CoinLore' | 'Coinbase';
+
+export type PriceQuote = {
+  chain: ChainId;
+  assetId: string;
+  providerAssetId: string;
+  usdPrice: string;
+  providerUpdatedAtMs: number;
+  fetchedAtMs: number;
+  source: PriceSource;
+  /**
+   * Lane 4 (UX-major, data): the 24 h price movement in percent, from
+   * CoinGecko's `usd_24h_change` on /simple/price. Present only when
+   * the provider returned a finite number — a fallback quote
+   * (CoinLore / DexScreener / TonAPI / Coinbase) or a CoinGecko
+   * response without the field carries no change, and the UI omits
+   * the movement instead of showing a fabricated 0.00%.
+   */
+  change24hPct?: number;
+  /**
+   * F5 (polish, L4): true when change24hPct above was carried over
+   * from an earlier CoinGecko fetch because the current quote came
+   * from a fallback feed that carries no 24 h movement. Set only
+   * when true — like change24hPct itself, an absent field means "no
+   * movement", never "stale". The UI marks the figure "· stale"
+   * instead of dropping it.
+   */
+  change24hStale?: boolean;
+};
+
+export type PriceEntry =
+  | { status: 'fresh'; quote: PriceQuote }
+  | { status: 'expired'; quote: PriceQuote }
+  | {
+      status: 'unavailable';
+      reason: 'missing' | 'missing-timestamp' | 'invalid-price';
+    }
+  | {
+      status: 'error';
+      reason: 'rate-limited' | 'network' | 'provider' | 'timeout';
+      retryAfterMs?: number;
+    };
+
+export type PriceMap = Record<ChainId, PriceEntry>;
+
+export type PricesState = {
+  status: 'idle' | 'loading' | 'ready';
+  entries: PriceMap;
+  lastFetchedAtMs: number | null;
+};
+
+export function isFreshQuote(quote: PriceQuote, nowMs: number): boolean {
+  const providerAgeMs = nowMs - quote.providerUpdatedAtMs;
+  const fetchAgeMs = nowMs - quote.fetchedAtMs;
+
+  return (
+    Number.isFinite(quote.providerUpdatedAtMs) &&
+    providerAgeMs >= -60_000 &&
+    providerAgeMs <= MAX_QUOTE_AGE_MS &&
+    fetchAgeMs >= 0 &&
+    fetchAgeMs <= MAX_QUOTE_AGE_MS
+  );
+}
+
+
+/**
+ * CoinGecko request headers: JSON accept plus the optional demo key.
+ * Read the key with a direct member access on the cast env object.
+ * Verified first-hand (2026-11-20): in this repo's Vitest, the direct form
+ * `(import.meta.env as Record).VITE_...` tracks vi.stubEnv and process env,
+ * while a cast on `import.meta` itself (or a bracket read) is statically
+ * replaced with undefined at transform time. In a production build
+ * import.meta.env is the inlined env object, so the same read works there.
+ */
+function coingeckoHeaders(): Record<string, string> {
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  const demoKey: unknown = (import.meta.env as Record<string, unknown>)
+    .VITE_COINGECKO_DEMO_KEY;
+  if (typeof demoKey === 'string' && demoKey.length > 0) {
+    headers['x-cg-demo-api-key'] = demoKey;
+  }
+  return headers;
+}
+
+
+/**
+ * One CoinGecko /simple/price entry, shared by parsePriceResponse
+ * (per chain) and parseTokenPriceResponse (per token): the payload
+ * shape, timestamp rule and freshness rule are identical — only the
+ * quote identity (chain, asset id, provider id) differs per caller.
+ * The caller checks the payload root (null means a provider error)
+ * and resolves the per-key entry before calling this.
+ */
+export function parseCoingeckoPriceEntry(
+  entry: unknown,
+  identity: {
+    chain: PriceQuote['chain'];
+    assetId: string;
+    providerAssetId: string;
+  },
+  nowMs: number,
+): PriceEntry {
+  if (!isPlainObject(entry)) {
+    return { status: 'unavailable', reason: 'missing' };
+  }
+  // A timestamp is mandatory, regardless of whether a price is present.
+  const updatedAt = ownValue(entry, 'last_updated_at');
+  if (typeof updatedAt !== 'number' || !Number.isFinite(updatedAt)) {
+    return { status: 'unavailable', reason: 'missing-timestamp' };
+  }
+  const price = ownValue(entry, 'usd');
+  if (typeof price !== 'number' || !Number.isFinite(price) || price <= 0) {
+    return { status: 'unavailable', reason: 'invalid-price' };
+  }
+  // Lane 4 (UX-major, data): the 24 h movement, when CoinGecko sent
+  // it. A missing / non-numeric / non-finite value means no movement
+  // is shown — never a 0.00% invented from an absent field. The field
+  // is set only when finite, so existing exact-equality tests on
+  // quotes without the field keep passing.
+  const change24h = ownValue(entry, 'usd_24h_change');
+  const quote: PriceQuote = {
+    chain: identity.chain,
+    assetId: identity.assetId,
+    providerAssetId: identity.providerAssetId,
+    usdPrice: String(price),
+    // CoinGecko timestamps are seconds, not milliseconds.
+    providerUpdatedAtMs: updatedAt * 1000,
+    fetchedAtMs: nowMs,
+    source: 'CoinGecko',
+    ...(typeof change24h === 'number' && Number.isFinite(change24h)
+      ? { change24hPct: change24h }
+      : {}),
+  };
+  return isFreshQuote(quote, nowMs)
+    ? { status: 'fresh', quote }
+    : { status: 'expired', quote };
+}
+
+/** A USD price string is well-formed for caching: no surrounding space, decimal syntax, finite and positive. */
+export function isValidUsdPriceString(value: string): boolean {
+  return (
+    value.trim() === value &&
+    /^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(value) &&
+    Number.isFinite(Number(value)) &&
+    Number(value) > 0
+  );
+}
+
+/** A fresh quote with a well-formed price and finite timestamps may be cached. */
+export function isCacheableQuote(quote: PriceQuote, nowMs: number): boolean {
+  return (
+    typeof quote.usdPrice === 'string' &&
+    isValidUsdPriceString(quote.usdPrice) &&
+    Number.isFinite(quote.providerUpdatedAtMs) &&
+    Number.isFinite(quote.fetchedAtMs) &&
+    isFreshQuote(quote, nowMs)
+  );
+}
+
+/**
+ * Item 11/12: a failed refresh must not blank prices already on
+ * screen. Keep the last good quote for a key when the new fetch ends
+ * in error; only keys with no previous quote show the error. Generic
+ * over the map type so the native and token feeds share it.
+ */
+function mergePreservingFreshEntries<
+  T extends Record<string, PriceEntry>,
+>(next: T, previous: T): T {
+  // A generic map cannot be indexed for writing (TS2862), so merge over
+  // a plain record and cast back: the keys are unchanged, only values
+  // are carried over from the previous map.
+  const merged: Record<string, PriceEntry> = { ...next };
+  for (const key of Object.keys(merged)) {
+    const current = merged[key];
+    const prev = previous[key];
+    if (current?.status === 'error' && prev?.status === 'fresh') {
+      merged[key] = prev;
+    }
+    // F5 (polish, L4): a fallback quote carries no 24 h movement, so
+    // a fresh CoinGecko entry it replaces would drop the figure
+    // until the next successful CoinGecko fetch — the 24 h column
+    // vanished at random across refreshes. When the incoming entry
+    // is fresh/expired without a movement and the previous one is
+    // fresh/expired WITH one, the movement carries onto the incoming
+    // quote, marked stale. An incoming movement always wins and
+    // drops the flag. This completes the P0-A design: the last-good
+    // figure survives a 429 with a "stale" marker, never dropped.
+    if (
+      (current?.status === 'fresh' || current?.status === 'expired') &&
+      typeof current.quote.change24hPct !== 'number' &&
+      (prev?.status === 'fresh' || prev?.status === 'expired') &&
+      typeof prev.quote.change24hPct === 'number'
+    ) {
+      merged[key] = {
+        status: current.status,
+        quote: {
+          ...current.quote,
+          change24hPct: prev.quote.change24hPct,
+          change24hStale: true,
+        },
+      };
+    }
+  }
+  return merged as T;
+}
+
+/**
+ * Retry delay for a failed price fetch: null when the fetch settled
+ * (not every entry is a retryable error, or attempts are exhausted),
+ * otherwise the backoff — 1s per attempt, or the provider's
+ * Retry-After capped at 30s when rate-limited. Shared by usePrices
+ * and useTokenPrices.
+ */
+function priceRetryDelayMs(
+  values: readonly PriceEntry[],
+  attempt: number,
+): number | null {
+  if (
+    attempt >= 2 ||
+    values.length === 0 ||
+    !values.every(
+      (entry) =>
+        entry.status === 'error' &&
+        (entry.reason === 'rate-limited' ||
+          entry.reason === 'network' ||
+          entry.reason === 'timeout'),
+    )
+  ) {
+    return null;
+  }
+  let delayMs = 1000 * (attempt + 1);
+  const rateLimited = values.find(
+    (entry) => entry.status === 'error' && entry.reason === 'rate-limited',
+  );
+  if (
+    rateLimited?.status === 'error' &&
+    rateLimited.reason === 'rate-limited'
+  ) {
+    const retryAfterMs = rateLimited.retryAfterMs;
+    delayMs = Math.min(
+      30_000,
+      Math.max(
+        0,
+        typeof retryAfterMs === 'number' && Number.isFinite(retryAfterMs)
+          ? retryAfterMs
+          : 1000,
+      ),
+    );
+  }
+  return delayMs;
+}
+
+/** Sleep used by the price hooks: the injected one in tests, else setTimeout. */
+function resolvePriceWait(
+  sleep?: (ms: number) => Promise<void>,
+): (ms: number) => Promise<void> {
+  return (
+    sleep ??
+    ((ms: number) =>
+      new Promise<void>((resolve) => {
+        setTimeout(resolve, ms);
+      }))
+  );
+}
+
+export const PRICE_CACHE_KEY = 'bawa:prices-cache:v1';
+
+type PriceCacheStore = {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+};
+
+export function saveCachedPrices(entries: PriceMap, nowMs: number, store?: PriceCacheStore): void {
+  try {
+    const quotes: Array<
+      Pick<
+        PriceQuote,
+        | 'chain'
+        | 'usdPrice'
+        | 'providerUpdatedAtMs'
+        | 'fetchedAtMs'
+        | 'source'
+        | 'providerAssetId'
+        | 'change24hPct'
+        | 'change24hStale'
+      >
+    > = [];
+
+    for (const chain of Object.keys(PRICE_IDS) as ChainId[]) {
+      const entry = entries[chain];
+      if (entry?.status !== 'fresh') continue;
+
+      const quote = entry.quote;
+      if (!isCacheableQuote(quote, nowMs)) {
+        continue;
+      }
+
+      quotes.push({
+        chain,
+        usdPrice: quote.usdPrice,
+        providerUpdatedAtMs: quote.providerUpdatedAtMs,
+        fetchedAtMs: quote.fetchedAtMs,
+        // Lane C: a fallback quote (CoinLore/DexScreener/TonAPI/
+        // Coinbase) must reload with its real source and provider
+        // id, or the row would misattribute it to CoinGecko. Old
+        // v1 records have neither field and still load as
+        // CoinGecko below.
+        source: quote.source,
+        providerAssetId: quote.providerAssetId,
+        // P0-A: the 24 h movement rides with the quote, so a cold
+        // start on a rate-limited feed still shows the last known
+        // movement with its stale marker. Old v1 records have no
+        // field and load without a movement, as before.
+        ...(typeof quote.change24hPct === 'number'
+          ? { change24hPct: quote.change24hPct }
+          : {}),
+        // F5 (polish, L4): the stale marker rides with the movement
+        // — a carried figure must stay marked stale after a cold
+        // start, never silently become fresh.
+        ...(quote.change24hStale === true
+          ? { change24hStale: true as const }
+          : {}),
+      });
+    }
+
+    writePriceCache(store, PRICE_CACHE_KEY, 1, quotes);
+  } catch {
+    // Cache persistence is best-effort, including access to localStorage.
+  }
+}
+
+export function loadCachedPrices(nowMs: number, store?: PriceCacheStore): PriceMap | null {
+  try {
+    const cacheStore = store ?? globalThis.localStorage;
+    if (!cacheStore) return null;
+
+    const serialized = cacheStore.getItem(PRICE_CACHE_KEY);
+    if (serialized === null) return null;
+
+    const parsed: unknown = JSON.parse(serialized);
+    if (
+      typeof parsed !== 'object' ||
+      parsed === null ||
+      Object.getPrototypeOf(parsed) !== Object.prototype
+    ) {
+      return null;
+    }
+
+    const cache = parsed as Record<string, unknown>;
+    const hasOwn = Object.prototype.hasOwnProperty;
+    if (
+      !hasOwn.call(cache, 'version') ||
+      cache.version !== 1 ||
+      !hasOwn.call(cache, 'quotes') ||
+      !Array.isArray(cache.quotes)
+    ) {
+      return null;
+    }
+
+    const entries = {} as PriceMap;
+    for (const chain of Object.keys(PRICE_IDS) as ChainId[]) {
+      entries[chain] = { status: 'unavailable', reason: 'missing' };
+    }
+
+    let hasUsableRecord = false;
+    for (const value of cache.quotes as unknown[]) {
+      if (
+        typeof value !== 'object' ||
+        value === null ||
+        Object.getPrototypeOf(value) !== Object.prototype
+      ) {
+        continue;
+      }
+
+      const record = value as Record<string, unknown>;
+      if (
+        !['chain', 'usdPrice', 'providerUpdatedAtMs', 'fetchedAtMs'].every(
+          (key) => hasOwn.call(record, key),
+        )
+      ) {
+        continue;
+      }
+
+      const { chain, usdPrice, providerUpdatedAtMs, fetchedAtMs } = record;
+      if (
+        typeof chain !== 'string' ||
+        !hasOwn.call(PRICE_IDS, chain) ||
+        typeof usdPrice !== 'string' ||
+        !isValidUsdPriceString(usdPrice) ||
+        typeof providerUpdatedAtMs !== 'number' ||
+        !Number.isFinite(providerUpdatedAtMs) ||
+        typeof fetchedAtMs !== 'number' ||
+        !Number.isFinite(fetchedAtMs)
+      ) {
+        continue;
+      }
+
+      const chainId = chain as ChainId;
+      // Lane C: restore the cached quote's real source when the
+      // record carries one (fallback quotes, written since this
+      // lane). Anything else — old records, or a forged/unknown
+      // value — loads as CoinGecko, which is what every record
+      // written before this lane was.
+      const sourceValue = record['source'];
+      const source: PriceSource =
+        sourceValue === 'CoinGecko' ||
+        sourceValue === 'DexScreener' ||
+        sourceValue === 'TonAPI' ||
+        sourceValue === 'CoinLore' ||
+        sourceValue === 'Coinbase'
+          ? sourceValue
+          : 'CoinGecko';
+      const providerAssetIdValue = record['providerAssetId'];
+      const providerAssetId =
+        typeof providerAssetIdValue === 'string' && providerAssetIdValue !== ''
+          ? providerAssetIdValue
+          : PRICE_IDS[chainId];
+      // P0-A: restore the cached 24 h movement when the record
+      // carries a finite one (written since this lane). Old records
+      // have none and load without a movement, as before.
+      const change24hPctValue = record['change24hPct'];
+      // F5 (polish, L4): restore the stale marker with the movement
+      // (written since this lane) — a carried figure must stay
+      // marked stale after a cold start, never silently become fresh.
+      const change24hStaleValue = record['change24hStale'];
+      const quote: PriceQuote = {
+        chain: chainId,
+        assetId: PRICE_ASSET_IDS[chainId],
+        providerAssetId,
+        usdPrice,
+        providerUpdatedAtMs,
+        fetchedAtMs,
+        source,
+        ...(typeof change24hPctValue === 'number' &&
+        Number.isFinite(change24hPctValue)
+          ? { change24hPct: change24hPctValue }
+          : {}),
+        ...(change24hStaleValue === true
+          ? { change24hStale: true as const }
+          : {}),
+      };
+
+      entries[chainId] = isFreshQuote(quote, nowMs)
+        ? { status: 'fresh', quote }
+        : { status: 'expired', quote };
+      hasUsableRecord = true;
+    }
+
+    return hasUsableRecord ? entries : null;
+  } catch {
+    return null;
+  }
+}
+
+export function parsePriceResponse(
+  payload: unknown,
+  nowMs: number,
+): PriceMap {
+  const root = isPlainObject(payload) ? payload : null;
+
+  const parseChain = (chain: ChainId): PriceEntry => {
+    if (root === null) {
+      return { status: 'error', reason: 'provider' };
+    }
+
+    return parseCoingeckoPriceEntry(ownValue(root, PRICE_IDS[chain]), {
+      chain,
+      assetId: PRICE_ASSET_IDS[chain],
+      providerAssetId: PRICE_IDS[chain],
+    }, nowMs);
+  };
+
+  // Built from PRICE_IDS (the 87-chain id map) so a new chain can never
+  // silently miss its parsed entry.
+  return Object.fromEntries(
+    (Object.keys(PRICE_IDS) as ChainId[]).map((chain) => [
+      chain,
+      parseChain(chain),
+    ]),
+  ) as PriceMap;
+}
+
+/**
+ * Shared CoinGecko /simple/price fetch: build the URL from the ids,
+ * fetch with the demo-key header, map a transport failure to the
+ * all-error result, parse the payload on success. fetchPrices and
+ * fetchCoingeckoTokenPrices differ only in the ids, the all-error map
+ * and the parse step.
+ */
+export async function fetchCoingeckoSimplePrices<T>(
+  fetchFn: typeof fetch,
+  ids: string,
+  allError: (entry: Extract<PriceEntry, { status: 'error' }>) => T,
+  parse: (payload: unknown) => T,
+): Promise<T> {
+  const url =
+    `${PRICE_PROVIDER_BASE_URL}/simple/price?ids=${ids}` +
+    // Lane 4 (UX-major, data): the 24 h movement rides on the same
+    // call — one extra query flag, no extra request against the
+    // keyless ~5 calls/min budget.
+    '&vs_currencies=usd&include_last_updated_at=true&include_24hr_change=true';
+  const result = await fetchJsonWithTimeout(fetchFn, url, coingeckoHeaders());
+  if (result.status === 'error') {
+    return allError(result.error);
+  }
+  return parse(result.payload);
+}
+
+/** Shared last-good-cache write tail (native v1, token v2). */
+export function writePriceCache(
+  store: PriceCacheStore | undefined,
+  key: string,
+  version: number,
+  quotes: unknown[],
+): void {
+  if (quotes.length === 0) return;
+  const cacheStore = store ?? globalThis.localStorage;
+  if (!cacheStore) return;
+  cacheStore.setItem(key, JSON.stringify({ version, quotes }));
+}
+
+export async function fetchPrices(
+  fetchFn: typeof fetch,
+  nowMs?: number,
+): Promise<PriceMap> {
+  // Lane 80-APP (2026-11-24): the error map used to hardcode the 22
+  // pre-expansion chains, so any CoinGecko outage silently dropped the
+  // 62 new chains' quotes (and "keeps the last good quotes" lost them
+  // after a 429). It now covers every priced chain, like
+  // idlePriceEntries() below.
+  const chains = Object.keys(PRICE_IDS) as ChainId[];
+  const allError = (
+    entry: Extract<PriceEntry, { status: 'error' }>,
+  ): PriceMap =>
+    Object.fromEntries(chains.map((chain) => [chain, { ...entry }])) as PriceMap;
+
+  const resolvedNowMs = nowMs ?? Date.now();
+  return fetchCoingeckoSimplePrices(
+    fetchFn,
+    [...new Set(Object.values(PRICE_IDS))].join(','),
+    allError,
+    (payload) => parsePriceResponse(payload, resolvedNowMs),
+  );
+}
+
+/**
+ * Lane 4 (UX-major, data): a price movement as the UI shows it —
+ * signed, two decimals (`+2.34%`, `-1.20%`, `0.00%`). The caller
+ * decides whether a movement exists at all; this formats a known one.
+ */
+export function formatChangePct(pct: number): string {
+  // Round half away from zero, so -2.345% and +2.345% round symmetrically
+  // (Math.round rounds -2.345 to -2.34 but +2.345 to +2.35).
+  const rounded = (Math.sign(pct) * Math.round(Math.abs(pct) * 100)) / 100;
+  const text = Math.abs(rounded).toFixed(2);
+  if (rounded > 0) return `+${text}%`;
+  if (rounded < 0) return `-${text}%`;
+  return '0.00%';
+}
+
+/** One point of a CoinGecko market chart: epoch ms + USD price. */
+export type PriceHistoryPoint = { timeMs: number; price: number };
+
+export type PriceHistoryResult =
+  | {
+      status: 'ok';
+      source: 'CoinGecko' | 'Coinbase';
+      points: PriceHistoryPoint[];
+    }
+  | { status: 'unavailable' }
+  | {
+      status: 'error';
+      reason: 'rate-limited' | 'network' | 'provider' | 'timeout';
+    };
+
+/**
+ * Lane 4 (UX-major, data): parse a CoinGecko /market_chart payload
+ * (`{ prices: [[ms, usd], …] }`) into chart points. Only finite
+ * [time, price] pairs with a positive price survive; fewer than two
+ * points is not a chart — `unavailable`, never a line through one
+ * point or a flat line invented from a single price.
+ */
+export function parsePriceHistory(payload: unknown): PriceHistoryResult {
+  if (!isPlainObject(payload)) return { status: 'unavailable' };
+  const raw = ownValue(payload, 'prices');
+  if (!Array.isArray(raw)) return { status: 'unavailable' };
+  const points: PriceHistoryPoint[] = [];
+  for (const pair of raw) {
+    if (!Array.isArray(pair) || pair.length < 2) continue;
+    const timeMs = pair[0];
+    const price = pair[1];
+    if (
+      typeof timeMs !== 'number' ||
+      !Number.isFinite(timeMs) ||
+      typeof price !== 'number' ||
+      !Number.isFinite(price) ||
+      price <= 0
+    ) {
+      continue;
+    }
+    points.push({ timeMs, price });
+  }
+  if (points.length < 2) return { status: 'unavailable' };
+  return { status: 'ok', source: 'CoinGecko', points };
+}
+
+/**
+ * One CoinGecko /market_chart attempt, keeping the provider's
+ * Retry-After (when it sent one) for the caller's backoff. The `ok`
+ * result carries its source so the chart can label it.
+ */
+async function fetchCoinGeckoHistory(
+  fetchFn: typeof fetch,
+  coingeckoId: string,
+  days: number,
+): Promise<{
+  result: PriceHistoryResult;
+  retryAfterMs?: number;
+}> {
+  const url =
+    `${PRICE_PROVIDER_BASE_URL}/coins/${encodeURIComponent(coingeckoId)}` +
+    `/market_chart?vs_currency=usd&days=${days}`;
+  const result = await fetchJsonWithTimeout(fetchFn, url, coingeckoHeaders());
+  if (result.status === 'error') {
+    return {
+      result: { status: 'error', reason: result.error.reason },
+      ...(typeof result.error.retryAfterMs === 'number'
+        ? { retryAfterMs: result.error.retryAfterMs }
+        : {}),
+    };
+  }
+  return { result: parsePriceHistory(result.payload) };
+}
+
+/**
+ * Lane 4 (UX-major, data): 7-day price history for one CoinGecko id
+ * (a native asset's PRICE_IDS id, or a token's coingeckoId) — the
+ * chart's data source, now with retry + a second source (chart
+ * reliability fix, 2026-11-28). Lane B measured the chart loading
+ * only ~3 of 7 visits: a single CoinGecko /market_chart call with
+ * no retry, so a 429 on the keyless ~5 calls/min shared budget was
+ * a coin flip. The order below spends the CoinGecko budget
+ * sparingly and recovers fast on the failure the lane saw:
+ * 1. CoinGecko once. A success returns immediately — one call, the
+ *    same as before — and the chart labels its source CoinGecko.
+ * 2. A 429 goes straight to the Coinbase candles fallback (no
+ *    re-hit of a rate-limited endpoint: the budget is spent, waiting
+ *    on it is not a recovery). A network / timeout / provider
+ *    failure retries CoinGecko once after a 1 s backoff, then falls
+ *    back. An id with no Coinbase product retries CoinGecko once
+ *    after min(Retry-After, 5 s) on a 429 — a chart is not worth a
+ *    longer skeleton.
+ * 3. The fallback is Coinbase Exchange daily candles (keyless,
+ *    CORS `*`, already in CSP connect-src, verified live
+ *    2026-11-28) — see fetchCoinbaseChartHistory in
+ *    price-fallbacks.ts for the verified product map. Daily closes,
+ *    not intraday points: the chart is a 7-day shape, and the
+ *    component labels the source Coinbase when it serves.
+ * 4. When the fallback also fails, the CoinGecko failure is what
+ *    the chart reports — the primary source's reason, never a
+ *    blended one. No invented points anywhere: fewer than two
+ *    points from either source is `unavailable`, and the chart says
+ *    so honestly. The sleep is injectable so tests never wait.
+ */
+export async function fetchPriceHistory(
+  fetchFn: typeof fetch,
+  coingeckoId: string,
+  days = 7,
+  sleep: (ms: number) => Promise<void> = resolvePriceWait(),
+): Promise<PriceHistoryResult> {
+  const first = await fetchCoinGeckoHistory(fetchFn, coingeckoId, days);
+  if (first.result.status === 'ok') return first.result;
+  if (first.result.status === 'unavailable') {
+    const fallback = await fetchCoinbaseChartHistory(
+      fetchFn,
+      coingeckoId,
+      days,
+    );
+    return fallback.status === 'ok' ? fallback : first.result;
+  }
+  const firstError = first.result;
+  if (firstError.reason === 'rate-limited') {
+    const fallback = await fetchCoinbaseChartHistory(
+      fetchFn,
+      coingeckoId,
+      days,
+    );
+    if (fallback.status === 'ok') return fallback;
+    if (fallback.status === 'unavailable') {
+      // No Coinbase product for this id (or its candles are empty):
+      // one retry after the provider's Retry-After, capped at 5 s.
+      await sleep(
+        Math.min(
+          5_000,
+          Math.max(
+            0,
+            typeof first.retryAfterMs === 'number' &&
+              Number.isFinite(first.retryAfterMs)
+              ? first.retryAfterMs
+              : 1_000,
+          ),
+        ),
+      );
+      const retried = await fetchCoinGeckoHistory(fetchFn, coingeckoId, days);
+      return retried.result;
+    }
+    return firstError;
+  }
+  // Transient failure (network / timeout / provider): one retry
+  // after a 1 s backoff, then the fallback.
+  await sleep(1_000);
+  const second = await fetchCoinGeckoHistory(fetchFn, coingeckoId, days);
+  if (second.result.status === 'ok') return second.result;
+  if (second.result.status === 'unavailable') {
+    const fallback = await fetchCoinbaseChartHistory(
+      fetchFn,
+      coingeckoId,
+      days,
+    );
+    return fallback.status === 'ok' ? fallback : second.result;
+  }
+  const fallback = await fetchCoinbaseChartHistory(fetchFn, coingeckoId, days);
+  return fallback.status === 'ok' ? fallback : second.result;
+}
+
+export function usdPriceToMinorUnitsPerWhole(usdPrice: string): string {
+  const invalidMessage =
+    'Invalid USD price: expected a finite decimal string greater than zero.';
+  let price: DecimalParts;
+  try {
+    price = parseDecimalString(usdPrice);
+  } catch {
+    throw new Error(invalidMessage);
+  }
+  if (price.isZero || price.neg) {
+    throw new Error(invalidMessage);
+  }
+
+  // Exact BigInt arithmetic: price * 100, rounded half-up to an integer.
+  return toFixedHalfUp(multiplyByPowerOfTen(price, 2), 0);
+}
+
+// Per-unit price for display (Lane A): the price of one whole unit of the
+// chain's native asset, e.g. "$61,706.00" for BTC. Shown on every asset
+// row regardless of balance, so the feed is observable even on a
+// zero-balance or locked wallet — previously no surface rendered a
+// per-unit price at all, and a working feed looked identical to a dead
+// one. Never a balance value: it is shown bare at the call site
+// (Lane D #49: no "per <symbol>" label), and it is never used in totals.
+export type UnitPrice =
+  | { kind: 'fresh'; text: string }
+  | { kind: 'expired' }
+  | { kind: 'unavailable' }
+  | {
+      kind: 'error';
+      reason: 'rate-limited' | 'network' | 'provider' | 'timeout';
+    }
+  | { kind: 'missing' };
+
+export function formatUnitPriceUsd(usdPrice: string): string {
+  const invalidPriceMessage =
+    'Invalid USD price: expected a finite decimal string greater than zero.';
+
+  if (
+    typeof usdPrice !== 'string' ||
+    !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(usdPrice)
+  ) {
+    throw new Error(invalidPriceMessage);
+  }
+
+  let price: DecimalParts;
+  try {
+    price = parseDecimalString(usdPrice);
+  } catch {
+    throw new Error(invalidPriceMessage);
+  }
+
+  if (price.isZero || price.neg) {
+    throw new Error(invalidPriceMessage);
+  }
+
+  // Exact BigInt arithmetic: two decimals at or above $1; below $1,
+  // four decimals, extended just far enough to show two significant
+  // digits (capped at 18) so a sub-$0.0001 price never renders as
+  // "$0.00" — a token worth $0.0000004 shows as $0.0000004. (P0-A:
+  // 6-decimal prices round to 2–4 decimals — $0.985873 reads $0.9859.)
+  const places =
+    price.exp >= 0 ? 2 : Math.min(18, Math.max(4, 1 - price.exp));
+  const fixed = toFixedHalfUp(price, places);
+  const [whole = '0', fraction = ''] = fixed.split('.');
+  const groupedWhole = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const trimmedFraction = fraction.replace(/0+$/, '').padEnd(2, '0');
+
+  return `$${groupedWhole}.${trimmedFraction}`;
+}
+
+export function unitPriceForChain(
+  entry: PriceEntry | undefined,
+  nowMs: number,
+): UnitPrice {
+  if (entry === undefined) {
+    return { kind: 'missing' };
+  }
+
+  switch (entry.status) {
+    case 'error':
+      return { kind: 'error', reason: entry.reason };
+    case 'unavailable':
+      return { kind: 'unavailable' };
+    case 'expired':
+      return { kind: 'expired' };
+    case 'fresh':
+      return isFreshQuote(entry.quote, nowMs)
+        ? {
+            kind: 'fresh',
+            text: formatUnitPriceUsd(entry.quote.usdPrice),
+          }
+        : { kind: 'expired' };
+  }
+}
+
+export type FiatValueResult =
+  | { kind: 'zero' }
+  | { kind: 'fiat'; minorUnits: number; text: string }
+  | { kind: 'unavailable' }
+  | { kind: 'expired' }
+  | {
+      kind: 'error';
+      reason: 'rate-limited' | 'network' | 'provider' | 'timeout';
+    }
+  | { kind: 'balance-unavailable' };
+
+/**
+ * Fiat value of a priced balance, shared by fiatValueForBalance
+ * (native: decimals from the chain) and fiatValueForTokenBalance
+ * (token: decimals from the token record). An entry of undefined
+ * means the token was never fetched — unavailable, not an error.
+ */
+export function fiatValueForPricedBalance(
+  balance: BalanceState,
+  decimals: number,
+  entry: PriceEntry | undefined,
+  nowMs: number,
+): FiatValueResult {
+  if (
+    balance.status === 'loading' ||
+    balance.status === 'unavailable' ||
+    balance.status === 'error'
+  ) {
+    return { kind: 'balance-unavailable' };
+  }
+
+  if (
+    balance.status === 'zero' ||
+    (balance.status === 'available' && balance.value === '0')
+  ) {
+    return { kind: 'zero' };
+  }
+  if (balance.value === undefined) {
+    return { kind: 'balance-unavailable' };
+  }
+
+  if (entry === undefined) {
+    return { kind: 'unavailable' };
+  }
+  if (entry.status === 'error') {
+    return { kind: 'error', reason: entry.reason };
+  }
+  if (entry.status === 'unavailable') {
+    return { kind: 'unavailable' };
+  }
+  if (entry.status === 'expired' || !isFreshQuote(entry.quote, nowMs)) {
+    return { kind: 'expired' };
+  }
+
+  const minorUnits = fiatMinorUnits(
+    balance.value,
+    decimals,
+    usdPriceToMinorUnitsPerWhole(entry.quote.usdPrice),
+  );
+  return { kind: 'fiat', minorUnits, text: formatFiatUSD(minorUnits) };
+}
+
+export function fiatValueForBalance(
+  chain: ChainId,
+  balance: BalanceState,
+  entry: PriceEntry,
+  nowMs: number,
+): FiatValueResult {
+  return fiatValueForPricedBalance(balance, CHAIN_DECIMALS[chain], entry, nowMs);
+}
+
+/** Token fiat folded into the hero portfolio total (token gaps, item 7). */
+export interface PortfolioTokenContribution {
+  /** Fiat minor units of priced, non-zero token balances. */
+  minorUnits: number[];
+  /** True when a token balance failed to load or has no fresh price. */
+  partial: boolean;
+  /** True when at least one token balance loaded as zero. */
+  loadedZero: boolean;
+  /** True when a loaded non-zero token balance has no fresh price. */
+  unpricedNonzero: boolean;
+}
+
+export function portfolioTotal(
+  balances: Record<ChainId, BalanceState>,
+  entries: PriceMap,
+  nowMs: number,
+  // Chains to total. Defaults to all 87 registry chains; the dashboard
+  // passes availableFor('balance') so the hero totals exactly the chains
+  // its loading/failed detection counts (in the screen tests that mock
+  // is the original 4, which keeps the hero's 4-chain expectations).
+  // Token values ARE in this total (token gaps, item 7): the hero is the
+  // whole portfolio — natives plus the priced token balances the caller
+  // folds in via tokenContribution. Token fiat values also show on
+  // their own rows.
+  chains: readonly ChainId[] = SUPPORTED_CHAINS,
+  tokenContribution?: PortfolioTokenContribution,
+): {
+  status: 'zero' | 'total' | 'partial' | 'unavailable';
+  text: string;
+  partial: boolean;
+  // Priced subtotal in fiat minor units (0 when nothing priced).
+  // Watch-only display programme (2026-11-28): the dashboard totals
+  // the vault and the watched wallets separately and sums the two, so
+  // the combined hero and its "Your wallets $X · Watched $Y" split
+  // share one honest number.
+  minorUnits: number;
+} {
+  const list = chains.map((chain) => balances[chain]);
+  // A chain still loading means the total is not decidable yet; the
+  // dashboard holds the previous hero text in that case. Loading is not
+  // a failure, so it is the one status that still yields 'unavailable'.
+  if (list.some((balance) => balance?.status === 'loading')) {
+    return { status: 'unavailable', text: 'Unavailable', partial: false, minorUnits: 0 };
+  }
+  const tokensSettledZero =
+    tokenContribution === undefined ||
+    (tokenContribution.minorUnits.length === 0 &&
+      !tokenContribution.partial &&
+      !tokenContribution.unpricedNonzero);
+  if (
+    tokensSettledZero &&
+    list.every(
+      (balance) =>
+        balance !== undefined &&
+        (balance.status === 'zero' || (balance.status === 'available' && balance.value === '0')),
+    )
+  ) {
+    return { status: 'zero', text: '$0.00', partial: false, minorUnits: 0 };
+  }
+
+  // Partial total (Safe's aggregateBalance shape): sum the chains that
+  // loaded; a failed chain contributes 0 and marks the total partial.
+  // No all-or-nothing gate — one chain's failure never blanks the total.
+  // A missing balance record counts as a failed chain, never as zero.
+  const contributed: number[] = [];
+  let partial = false;
+  // A loaded non-zero balance whose price is not fresh: its value is
+  // genuinely unknown, so the total is undecidable (unlike a failed
+  // load, which the partial shape treats as 0 and discloses).
+  let hasUnpricedNonzero = false;
+  let loadedZero =
+    tokenContribution !== undefined && tokenContribution.loadedZero;
+  for (const chain of chains) {
+    const balance = balances[chain];
+    if (balance === undefined) {
+      partial = true;
+      continue;
+    }
+    if (balance.status === 'zero' || balance.value === '0') {
+      loadedZero = true;
+      continue;
+    }
+    if (balance.status === 'unavailable' || balance.status === 'error') {
+      partial = true;
+      continue;
+    }
+    const entry = entries[chain];
+    if (
+      balance.value === undefined ||
+      entry === undefined ||
+      entry.status !== 'fresh' ||
+      !isFreshQuote(entry.quote, nowMs)
+    ) {
+      partial = true;
+      if (balance.value !== undefined && balance.value !== '0') {
+        hasUnpricedNonzero = true;
+      }
+      continue;
+    }
+    contributed.push(
+      fiatMinorUnits(
+        balance.value,
+        CHAIN_DECIMALS[chain],
+        usdPriceToMinorUnitsPerWhole(entry.quote.usdPrice),
+      ),
+    );
+  }
+  if (tokenContribution !== undefined) {
+    contributed.push(...tokenContribution.minorUnits);
+    partial = partial || tokenContribution.partial;
+    hasUnpricedNonzero = hasUnpricedNonzero || tokenContribution.unpricedNonzero;
+  }
+  if (contributed.length === 0) {
+    // Nothing priced. A known non-zero amount with no fresh price makes
+    // the total undecidable — never report $0.00 for it. But when every
+    // balance that did load is zero and only failed loads are unknown,
+    // the loaded total is genuinely $0.00: report it as a clean zero
+    // total with partial: true (the dashboard shows the plain $0.00
+    // hero plus a quiet "couldn't check every balance" note, never the
+    // alarming "$0.00 (Partial)" a fresh wallet used to see). Nothing
+    // loaded at all stays 'unavailable'.
+    if (hasUnpricedNonzero || !loadedZero) {
+      return { status: 'unavailable', text: 'Unavailable', partial: false, minorUnits: 0 };
+    }
+    return { status: 'zero', text: '$0.00', partial: true, minorUnits: 0 };
+  }
+  return {
+    status: partial ? 'partial' : 'total',
+    text: sumFiatUSD(contributed),
+    partial,
+    minorUnits: contributed.reduce((sum, value) => sum + value, 0),
+  };
+}
+
+export function quoteFreshnessLabel(quote: PriceQuote, nowMs: number): string {
+  const ageMs = nowMs - quote.providerUpdatedAtMs;
+  if (ageMs < 60_000) {
+    return 'Updated just now';
+  }
+  if (ageMs < 3_600_000) {
+    return `Updated ${Math.max(1, Math.floor(ageMs / 60_000))} min ago`;
+  }
+  const time = new Date(quote.providerUpdatedAtMs).toLocaleTimeString('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+  return `Updated ${time}`;
+}
+
+/**
+ * The all-unavailable price map (idle / no feed yet). Exported for the
+ * dashboard: in devnet mode the hero total is computed against idle
+ * entries, so test balances are never valued at mainnet prices.
+ */
+export function idlePriceEntries(): PriceMap {
+  return Object.fromEntries(
+    (Object.keys(PRICE_IDS) as ChainId[]).map((chain) => [
+      chain,
+      { status: 'unavailable', reason: 'missing' } as const,
+    ]),
+  ) as PriceMap;
+}
+
+
+type PriceRefreshState<E extends Record<string, PriceEntry>> = {
+  status: 'idle' | 'loading' | 'ready';
+  entries: E;
+  lastFetchedAtMs: number | null;
+};
+
+/**
+ * Shared refresh loop for usePrices and useTokenPrices (Fix-all Lane H,
+ * item 12: jscpd family R). The two hooks were the same scaffolding —
+ * idle/loading/ready, mounted + in-flight guards, a network-error
+ * state when fetch is absent, 3 attempts with the same backoff, fresh
+ * entries merged over the previous set, cache saved when anything is
+ * fresh — and differed only in four injected pieces: the initial
+ * entries (with cache load), the network-error entries, the
+ * per-attempt fetch, and the cache save.
+ *
+ * The injected pieces are read through a ref so the refresh callback
+ * keeps the callers' exact dependencies (state.status, sleep, and the
+ * token requestKey) instead of being recreated every render. One
+ * deliberate micro-difference: the native hook used to check mounted
+ * between its two per-attempt fetches (CoinGecko, then fallbacks);
+ * the shared loop checks before and after the combined fetch. The
+ * only effect is one fallback fetch still firing after an unmount —
+ * its result is discarded by the post-fetch mounted check, so no
+ * state update and no cache write can follow an unmount in either
+ * version.
+ */
+export function usePriceRefresh<E extends Record<string, PriceEntry>>(args: {
+  initialEntries: () => E;
+  networkEntries: () => E;
+  fetchEntries: () => Promise<E>;
+  saveCache: (entries: E) => void;
+  sleep?: (ms: number) => Promise<void>;
+  refreshKey?: string;
+}): { state: PriceRefreshState<E>; refresh: () => void } {
+  const implRef = useRef(args);
+  implRef.current = args;
+  const [state, setState] = useState<PriceRefreshState<E>>(() => ({
+    status: 'idle',
+    entries: implRef.current.initialEntries(),
+    lastFetchedAtMs: null,
+  }));
+
+  const inFlight = useRef(false);
+  const mounted = useRef(true);
+  const sleep = args.sleep;
+  const refreshKey = args.refreshKey;
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  const refresh = useCallback(() => {
+    const impl = implRef.current;
+    if (!mounted.current || state.status === 'loading' || inFlight.current) return;
+
+    const network = impl.networkEntries();
+    const networkError: PriceRefreshState<E> = {
+      status: 'ready',
+      entries: network,
+      lastFetchedAtMs: null,
+    };
+
+    if (typeof globalThis.fetch !== 'function') {
+      setState((previous) => ({
+        ...networkError,
+        entries: mergePreservingFreshEntries(network, previous.entries),
+      }));
+      return;
+    }
+
+    const wait = resolvePriceWait(sleep);
+
+    inFlight.current = true;
+    setState((previous) => ({ ...previous, status: 'loading' }));
+
+    void (async () => {
+      try {
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+          if (!mounted.current) return;
+
+          const entries = await impl.fetchEntries();
+          if (!mounted.current) return;
+
+          const values = Object.values(entries);
+          const retryDelayMs = priceRetryDelayMs(values, attempt);
+          if (retryDelayMs !== null) {
+            await wait(retryDelayMs);
+            continue;
+          }
+
+          setState((previous) => ({
+            status: 'ready',
+            entries: mergePreservingFreshEntries(entries, previous.entries),
+            lastFetchedAtMs: Date.now(),
+          }));
+
+          if (values.some((entry) => entry.status === 'fresh')) {
+            try {
+              impl.saveCache(entries);
+            } catch {
+              // Cache writes are best-effort.
+            }
+          }
+          return;
+        }
+      } catch {
+        if (mounted.current) {
+          setState((previous) => ({
+            ...networkError,
+            entries: mergePreservingFreshEntries(network, previous.entries),
+          }));
+        }
+      } finally {
+        inFlight.current = false;
+      }
+    })();
+  }, [state.status, sleep, refreshKey]);
+
+  return { state, refresh };
+}
+
+export function usePrices(
+  options?: { sleep?: (ms: number) => Promise<void> },
+): { state: PricesState; refresh: () => void } {
+  // Round 2, item 6: the price feed is public market data for the native
+  // asset, so it loads in devnet mode too — a testnet BTC balance is
+  // still priced per BTC, and the rows show that per-unit price. What
+  // stays off in devnet is the FIAT VALUATION of test balances: the
+  // dashboard hero totals against idle entries, and the asset rows show
+  // the per-unit price instead of a fiat value (see dashboard.tsx and
+  // asset-rows.tsx). Test tokens are valueless, so no dollar value is
+  // ever computed from a devnet balance.
+  return usePriceRefresh<PriceMap>({
+    initialEntries: () => {
+      try {
+        return loadCachedPrices(Date.now()) ?? idlePriceEntries();
+      } catch {
+        return idlePriceEntries();
+      }
+    },
+    networkEntries: () => {
+      const entries: PriceMap = { ...idlePriceEntries() };
+      for (const chain of Object.keys(entries) as Array<keyof PriceMap>) {
+        entries[chain] = { status: 'error', reason: 'network' };
+      }
+      return entries;
+    },
+    fetchEntries: async () => {
+      // Lane C: CoinGecko first, then the keyless fallbacks
+      // (price-fallbacks.ts) for every chain whose quote is
+      // not fresh — a 429, an error, or an expired quote such
+      // as Fantom's. A chain no fallback prices keeps its
+      // CoinGecko entry, so the retry/backoff below still sees
+      // the real all-error state when nothing resolved.
+      const cgEntries = await fetchPrices(globalThis.fetch, Date.now());
+      return applyPriceFallbacks(globalThis.fetch, cgEntries, Date.now());
+    },
+    saveCache: (entries) => {
+      saveCachedPrices(entries, Date.now());
+    },
+    sleep: options?.sleep,
+  });
+}

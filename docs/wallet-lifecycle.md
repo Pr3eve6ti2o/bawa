@@ -1,10 +1,8 @@
 # Wallet lifecycle — unlock, sign, broadcast, refresh
 
-> Scope: this guide describes the web wallet on `panel-rebuild/token-gaps`; there is no `apps/web/` on `main`.
-
 This is the integration guide for the web wallet's lifecycle. It states the
 order of operations and what each step does and does not do. It is a map,
-not a second implementation: the code in `apps/web/src/` on `panel-rebuild/token-gaps` is authoritative
+not a second implementation: the code in `apps/web/src/` is authoritative
 where the two disagree, and a disagreement is a bug in this document.
 
 ## The lifecycle, in order
@@ -37,7 +35,9 @@ create / restore vault → unlock → derive addresses → refresh balances/hist
    (`apps/web/src/wallet/adapters/`). They run in the background after
    unlock, so the wallet shows immediately. A failed background refresh
    leaves the per-chain error/unavailable state (or the previous state);
-   Refresh
+   the gated Retry buttons re-run it (dashboard: one list-level Retry
+   when at least one balance failed, never per-row; history: only when
+   a failed chain has an address to refetch). Refresh
    is explicit: there is no automatic recovery, no silent retry in the
    transport (ADR-0009), and a failed fetch is never reported as zero.
    See `docs/runbooks/refresh-failure.md` for the failure states.
@@ -50,9 +50,12 @@ create / restore vault → unlock → derive addresses → refresh balances/hist
    signatures, never key bytes. Signing never touches the network.
 7. **Broadcast — DISABLED.** Broadcast is built but disabled by standing
    owner order (`BROADCAST_DISABLED_MESSAGE` in
-   `apps/web/src/wallet/adapters/types.ts`). No send has ever run on any
-   network. A pending broadcast is never auto-resubmitted: if a broadcast
-   outcome is unknown, it stays unknown (`markBroadcastUnknown`).
+   `apps/web/src/wallet/adapters/types.ts`). No send has ever run on
+   token-gaps on any network. (Devnet TON test sends ran on the
+   separate `panel-rebuild/devnet-temp` branch — see
+   `docs/DEVNET-ISSUES.md` — not on token-gaps.) A pending broadcast
+   is never auto-resubmitted: if a broadcast outcome is unknown, it
+   stays unknown (`markBroadcastUnknown`).
 8. **Explicit history refresh.** After any send attempt, history is
    re-read explicitly. There is no background poller that would turn an
    unknown broadcast into a presumed success.
@@ -66,19 +69,22 @@ create / restore vault → unlock → derive addresses → refresh balances/hist
   and is cleared afterwards. Deletion from JavaScript memory is not
   guaranteed erasure; the wallet documents that limit where it matters
   instead of claiming otherwise.
-- Auto-lock is optional and off by default (toggle plus duration on /security; 5-minute default when enabled — `apps/web/src/wallet/auto-lock.ts`). When on, it clears in-memory vault access and vault-derived addresses. Locking is not a security boundary for public xpubs, which remain in state and storage.
+- Auto-lock (OFF by default; a toggle plus a duration — Immediately / 1 minute / 5 minutes / 15 minutes / 1 hour / 1 day) clears in-memory
+  vault access and vault-derived addresses when enabled. Locking is not a security
+  boundary for public xpubs, which remain in state and storage.
 
 ## What does not exist yet
 
 - No automatic recovery: there is no backup store for the vault envelope
   beyond what the vault module provides, and no whole-profile recovery.
   Recovery rehearsal has never been executed.
+- Prices are live (CoinGecko first, with CoinLore, Coinbase, DexScreener and TonAPI fallbacks; a chain no source prices shows unavailable, never a guessed price). Balances are native amounts; no fiat value is ever invented.
 - No background transaction monitor. History is read when the user (or
   the unlock flow) asks for it.
 
 ## Related documents
 
-- [CONSTRAINTS.md](https://github.com/Pr3eve6ti2o/bawa/blob/panel-rebuild/token-gaps/CONSTRAINTS.md) — the quality bar this lifecycle is held to (lives on `panel-rebuild/token-gaps`, not on `main`).
-- [docs/adr/0009-fetchjson-no-retry.md](https://github.com/Pr3eve6ti2o/bawa/blob/panel-rebuild/token-gaps/docs/adr/0009-fetchjson-no-retry.md) — why the transport never retries (lives on `panel-rebuild/token-gaps`, not on `main`).
-- [docs/runbooks/refresh-failure.md](https://github.com/Pr3eve6ti2o/bawa/blob/panel-rebuild/token-gaps/docs/runbooks/refresh-failure.md) — what each refresh failure state means (lives on `panel-rebuild/token-gaps`, not on `main`).
-- [docs/adr/0001-wallet-core-pin.md](https://github.com/Pr3eve6ti2o/bawa/blob/panel-rebuild/token-gaps/docs/adr/0001-wallet-core-pin.md) — the engine pin the lifecycle runs on (lives on `panel-rebuild/token-gaps`, not on `main`).
+- `CONSTRAINTS.md` — the quality bar this lifecycle is held to.
+- `docs/adr/0009-fetchjson-no-retry.md` — why the transport never retries.
+- `docs/runbooks/refresh-failure.md` — what each refresh failure state means.
+- `docs/adr/0001-wallet-core-pin.md` — the engine pin the lifecycle runs on.

@@ -1,0 +1,1506 @@
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { humanReasonMessage, useWallet } from '../state/wallet-context';
+import type { TrackerActivityResult } from '../wallet/tracker';
+import type { ChainId } from '../engine/boundary';
+import { chainConfig, mainnetLabel } from '../wallet/chains';
+import { devnetChainConfigOrUndefined } from '../wallet/devnet-endpoints';
+import { shortenAddress } from '../wallet/address-detection';
+import { CHAIN_DECIMALS, formatNativeWithSymbol } from '../wallet/chain-amount-format';
+import { COMPARE_CHAINS } from '../wallet/swap-providers';
+import { AddressIdenticon } from '../ui/components/address-identicon';
+import { TxRow } from './tx-row';
+import {
+  PRICE_IDS,
+  fiatValueForBalance,
+  formatChangePct,
+  unitPriceForChain,
+  usePrices,
+} from '../wallet/prices';
+import { fiatValueForTokenBalance, useTokenPrices } from '../wallet/token-prices';
+import {
+  DEFAULT_TOKENS,
+  iconSourceLabel,
+  isDefaultToken,
+  isVerifiedToken,
+  tokenKeyOf,
+  tokenSlug,
+  verificationSourceOf,
+  verifiedSourceLabel,
+  type TokenRecord,
+} from '../wallet/tokens';
+import { Alert, AlertDescription } from '../ui/components/alert';
+import { Badge } from '../ui/components/badge';
+import { Button } from '../ui/components/button';
+import { BawaIcon } from '../ui/components/icons';
+import { Card, CardContent } from '../ui/components/card';
+import { CopyButton } from '../ui/components/copy-button';
+import { Skeleton } from '../ui/components/skeleton';
+import { usePriceFeedAutoRefresh } from './use-live-prices';
+import { ChainLogo, TokenLogo } from './token-logo';
+import { recordLastUsedChain } from './chain-search-select';
+import type { BalanceState } from '../state/wallet-context';
+
+// Lane 4 (UX-major, data): the 7-day price chart is lazy-loaded —
+// its code (and its market-chart fetch) only exists once the asset
+// screen mounts, never in the main bundle.
+const PriceChart = lazy(() => import('./price-chart').then((module) => ({ default: module.PriceChart })));
+
+const DERIVATION_PATHS = {
+  btc: "m/84'/0'/0'/0/i",
+  eth: "m/44'/60'/0'/0/i",
+  trx: "m/44'/195'/0'/0/i",
+} as const;
+
+/**
+ * F5 (polish, D4): a full address in two clean lines — the 42-char
+ * address split at a fixed count (21/21) instead of the browser's
+ * ragged mid-string wrap (break-all broke "…E40f4c / b697BAe" even
+ * at 1280). Both lines stay visible and copyable; the Copy button
+ * still copies the whole address.
+ */
+function SplitAddress({ address }: { address: string }) {
+  return (
+    <code className="min-w-0 flex-1 text-sm">
+      <span className="block break-all">{address.slice(0, 21)}</span>
+      <span className="block break-all">{address.slice(21)}</span>
+    </code>
+  );
+}
+
+/**
+ * One derived-address list item, shared by the vault-address list and
+ * the plain list below it. The identicon (Lane P2-C, M6) pairs the
+ * address with its deterministic picture, so a wrong address is
+ * recognisable at a glance.
+ * F5 (polish, D4): these rows are always watch-derived addresses
+ * (the vault list renders separately, labelled "Vault"), so the row
+ * says "Watch-only" — "Index 0" is jargon that means nothing to a
+ * user — and the address uses the two-line split above.
+ */
+function DerivedAddressItems({
+  addresses,
+  copyAddress,
+}: {
+  addresses: Array<{ index: number; address: string }>;
+  copyAddress: (address: string) => Promise<void>;
+}) {
+  return (
+    <>
+      {addresses.map(({ index, address }) => (
+        <li
+          key={`${index}:${address}`}
+          className="flex flex-wrap items-center gap-3 rounded-flat-lg border border-ink bg-paper p-3"
+        >
+          <span className="text-sm text-muted-foreground">Watch-only</span>
+          {' '}
+          <AddressIdenticon address={address} size={24} />
+          <SplitAddress address={address} />
+          <Button
+            type="button"
+            variant="secondary"
+            aria-label={`Copy address at index ${index}`}
+            onClick={() => void copyAddress(address)}
+          >
+            Copy
+          </Button>
+        </li>
+      ))}
+    </>
+  );
+}
+
+/**
+ * Locked-state vs retry action shared by the balance and history
+ * sections: a locked vault shows the unlock action, an unlocked one
+ * shows Retry for the section's refresh. Lane G: with no vault and no
+ * address for the chain there is no Retry to offer — the balance
+ * section shows zero instead (see effectiveBalance below) and the
+ * history section shows its empty state — so this never renders a
+ * dead Retry in the no-wallet state. Lane C (C-5): the balance
+ * section passes hideRetry when the reason is 'no-adapter' — a
+ * chain with no balance adapter can never succeed on refresh, so
+ * it gets no Retry (the dashboard rows show "Balance unavailable"
+ * with no Retry either).
+ */
+function LockedOrRetry({
+  lockedMessage,
+  onRetry,
+  hideRetry = false,
+}: {
+  lockedMessage: string;
+  onRetry: () => void;
+  // Lane C (C-5): a refresh that can never succeed gets no Retry.
+  // Set for the balance section on a chain with no balance adapter
+  // (reason 'no-adapter'): the balance is blocked, never faked, so
+  // retrying only spins back to the same message. The locked branch
+  // still offers Unlock — that is not a Retry.
+  hideRetry?: boolean;
+}) {
+  const { vaultState } = useWallet();
+  if (vaultState === 'locked') {
+    return (
+      <>
+        <p className="text-sm text-panel-text-muted">{lockedMessage}</p>
+        <Button type="button" variant="secondary" asChild>
+          <Link to="/lock">Unlock</Link>
+        </Button>
+      </>
+    );
+  }
+  if (hideRetry) return null;
+  return (
+    <Button type="button" variant="secondary" onClick={onRetry}>
+      Retry
+    </Button>
+  );
+}
+
+export function AssetDetailScreen() {
+  const { chain, token: tokenParam } = useParams<{ chain: string; token?: string }>();
+  // useParams types chain as string | undefined (the optional token
+  // param widens it). After the unknown-chain early return below it
+  // is a valid registry chain; chainId carries that assertion once.
+  const chainId = chain as ChainId;
+  const {
+    xpubs,
+    addresses,
+    vaultAddresses,
+    vaultAccount,
+    hydrating,
+    uiState,
+    errors,
+    balances,
+    watchBalances,
+    history,
+    vaultState,
+    refreshChain,
+    refreshBalances,
+    refreshHistory,
+    setSelectedChain,
+    customTokens,
+    tokenBalances,
+    watchTokenBalances,
+    refreshTokenBalances,
+    removeCustomToken,
+    devnetEnabled,
+  } = useWallet();
+
+  // F5 (polish, D1): which wallet this detail shows. The list rows
+  // link with ?wallet= — vault rows plain, watch rows with
+  // ?wallet=watch:<address> — and the selector in the hero card
+  // switches it. Before this the detail always showed the vault's
+  // balance, even when the row that led here showed a watched
+  // 4,774 ETH. No param means the vault when one exists for this
+  // chain (the old behaviour for a direct navigation), else the
+  // watched wallet. The context serves one watched balance per chain
+  // (the first watched address — the same address the Assets list
+  // shows), so the selector offers one watch option per chain.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const vaultList = vaultAddresses?.[chainId] ?? [];
+  const hasVaultAddress = vaultList.length > 0;
+  const firstVaultAddress = vaultList[0];
+  const firstWatchAddress = addresses[chainId]?.[0]?.address;
+  const walletParam = searchParams.get('wallet');
+  const selectedWatchAddress =
+    walletParam !== null && walletParam.startsWith('watch:')
+      ? (firstWatchAddress !== undefined &&
+          firstWatchAddress.toLowerCase() === walletParam.slice('watch:'.length)
+          ? firstWatchAddress
+          : undefined)
+      : undefined;
+  // A ?wallet=watch: param naming an address this chain does not
+  // watch falls back to the vault (or the first watch, when there is
+  // no vault) — a stale link never shows a stranger's wallet.
+  const viewingWatch =
+    selectedWatchAddress !== undefined ||
+    (!hasVaultAddress && walletParam !== 'vault' && firstWatchAddress !== undefined);
+  const viewedWatchAddress = viewingWatch
+    ? (selectedWatchAddress ?? firstWatchAddress)
+    : undefined;
+  const viewedAddress = viewingWatch ? viewedWatchAddress : firstVaultAddress;
+  const viewedWalletValue = viewingWatch
+    ? `watch:${(viewedWatchAddress ?? '').toLowerCase()}`
+    : 'vault';
+  // The watched view's native history needs a direct fetch only when
+  // a vault exists — then the context's history is the vault's. With
+  // no vault the context history already IS the watched address's
+  // (refreshHistory prefers the vault address, else the watched one),
+  // so the watched view reads it like the vault view does. Same rule
+  // as the balance below.
+  const needsWatchHistory = viewingWatch && hasVaultAddress;
+  // The selector only appears when both wallets hold this chain and
+  // differ — one wallet needs no switching.
+  const showWalletSelector =
+    hasVaultAddress &&
+    firstWatchAddress !== undefined &&
+    firstWatchAddress.toLowerCase() !== (firstVaultAddress ?? '').toLowerCase();
+
+  const [copyStatus, setCopyStatus] = useState('');
+  const navigate = useNavigate();
+  // Two-tap Remove (address-book pattern): the first tap arms the
+  // button, the second tap removes the token and leaves for /assets.
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  const [removeStatus, setRemoveStatus] = useState('');
+
+  // The registry is the source of truth for "known chain": chainConfig
+  // throws on an unknown chain (the screen tests mock it to return
+  // undefined instead), so both shapes read as unknown here. This
+  // replaces the old hardcoded 4-chain guard — all 87 chains have a
+  // detail screen now (Lane B C2: the route is generic, /assets/:chain).
+  const config = (() => {
+    try {
+      return chainConfig(chainId);
+    } catch {
+      return undefined;
+    }
+  })();
+
+  // Token route (/assets/:chain/:token): the slug is the lowercased
+  // symbol for a default token, the lowercased contract for a
+  // user-added one (see tokenSlug). An unknown slug is "Unknown token".
+  const tokenRecord: TokenRecord | undefined = useMemo(() => {
+    if (tokenParam === undefined || config === undefined) return undefined;
+    return [...DEFAULT_TOKENS, ...(customTokens ?? [])].find(
+      (candidate) => candidate.chain === chain && tokenSlug(candidate) === tokenParam,
+    );
+  }, [tokenParam, config, customTokens, chain]);
+  const isToken = tokenRecord !== undefined;
+  // Only a user-added token can be removed: the 21 default tokens
+  // are curated into the wallet and never sit in the custom list.
+  const isCustomToken =
+    tokenRecord !== undefined && !isDefaultToken(tokenRecord);
+
+  // F5 (polish, D1): the token history follows the wallet being
+  // viewed — the vault address when the vault is viewed, the watched
+  // address when the watch is viewed. Before this it was always the
+  // vault address first, so a watched token's history showed the
+  // vault's transactions.
+  const tokenHistoryAddress = viewedAddress;
+  // null = not a token route, or no address to look up; 'loading' =
+  // the tokentx fetch is in flight; otherwise the adapter's answer.
+  const [tokenHistory, setTokenHistory] = useState<
+    TrackerActivityResult | 'loading' | null
+  >(null);
+  const [tokenHistoryAttempt, setTokenHistoryAttempt] = useState(0);
+  useEffect(() => {
+    if (tokenRecord === undefined || config === undefined) {
+      setTokenHistory(null);
+      return;
+    }
+    if (tokenHistoryAddress === undefined) {
+      setTokenHistory(null);
+      return;
+    }
+    let cancelled = false;
+    setTokenHistory('loading');
+    void (async () => {
+      // The tracker reads the adapter registry, which only exists
+      // after ensureAdapters() registers it — the adapter chunk is
+      // lazy (~271 KB), so a fresh navigation to this route can mount
+      // and call the tracker before registration lands, and the call
+      // then reports "No history adapter is available for this
+      // chain" for a chain whose adapter exists. Same pattern as the
+      // Activity screen: load the adapters first, then ask.
+      const [{ ensureAdapters, ensureDevnetAdapters }, { getRecentTokenActivity }] =
+        await Promise.all([
+          import('../state/wallet-context'),
+          import('../wallet/tracker'),
+        ]);
+      if (cancelled) return;
+      await (devnetEnabled === true
+        ? ensureDevnetAdapters()
+        : ensureAdapters());
+      if (cancelled) return;
+      let result = await getRecentTokenActivity(
+        chainId,
+        tokenRecord.contract,
+        tokenHistoryAddress,
+        5,
+        { devnet: devnetEnabled === true },
+      );
+      // One delayed retry for a failed fetch: the keyless indexers
+      // rate-limit in bursts (Blockscout 429s), and a token-history
+      // error must not sit there until the user finds the Retry
+      // button. 'unavailable' is not retried — it is a settled
+      // answer, not a transient failure.
+      if (result.status === 'error' && !cancelled) {
+        await new Promise((resolve) => setTimeout(resolve, 6000));
+        if (cancelled) return;
+        result = await getRecentTokenActivity(
+          chainId,
+          tokenRecord.contract,
+          tokenHistoryAddress,
+          5,
+          { devnet: devnetEnabled === true },
+        );
+      }
+      if (!cancelled) setTokenHistory(result);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [tokenRecord, config, chainId, tokenHistoryAddress, devnetEnabled, tokenHistoryAttempt]);
+
+  // F5 (polish, D1): the watched wallet's native history, fetched
+  // directly for the viewed address — the context's history[chainId]
+  // is the vault's (refreshHistory prefers the vault address), so a
+  // watched view would otherwise show the vault's transactions under
+  // a watched balance. Same direct-fetch pattern as the token
+  // history above, with the same delayed retry on a failed fetch.
+  // null = not a watched native route, or no address to look up;
+  // 'loading' = the fetch is in flight; otherwise the adapter's
+  // answer.
+  const [watchHistory, setWatchHistory] = useState<
+    TrackerActivityResult | 'loading' | null
+  >(null);
+  const [watchHistoryAttempt, setWatchHistoryAttempt] = useState(0);
+  useEffect(() => {
+    if (isToken || config === undefined || !needsWatchHistory) {
+      setWatchHistory(null);
+      return;
+    }
+    if (viewedAddress === undefined) {
+      setWatchHistory(null);
+      return;
+    }
+    let cancelled = false;
+    setWatchHistory('loading');
+    void (async () => {
+      // Same lazy-adapter pattern as the token history: load the
+      // adapters first, then ask — a fresh navigation can mount and
+      // call the tracker before registration lands.
+      const [{ ensureAdapters, ensureDevnetAdapters }, { getRecentActivity }] =
+        await Promise.all([
+          import('../state/wallet-context'),
+          import('../wallet/tracker'),
+        ]);
+      if (cancelled) return;
+      await (devnetEnabled === true
+        ? ensureDevnetAdapters()
+        : ensureAdapters());
+      if (cancelled) return;
+      let result = await getRecentActivity(
+        chainId,
+        viewedAddress,
+        5,
+        { devnet: devnetEnabled === true },
+      );
+      // One delayed retry for a failed fetch — same as the token
+      // history above; 'unavailable' is a settled answer, not
+      // retried.
+      if (result.status === 'error' && !cancelled) {
+        await new Promise((resolve) => setTimeout(resolve, 6000));
+        if (cancelled) return;
+        result = await getRecentActivity(
+          chainId,
+          viewedAddress,
+          5,
+          { devnet: devnetEnabled === true },
+        );
+      }
+      if (!cancelled) setWatchHistory(result);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [isToken, config, chainId, needsWatchHistory, viewedAddress, devnetEnabled, watchHistoryAttempt]);
+
+  // Per-unit price from the same live price feed as the dashboard
+  // strip and the asset list. No price is ever invented: a
+  // missing/expired/failed feed reads as such in the Details block.
+  const { state: pricesState, refresh: refreshPrices } = usePrices();
+  usePriceFeedAutoRefresh(pricesState.status, refreshPrices);
+
+  // Token price (token route only): the same price feed, one call
+  // for the single token. Gated on the token existing — native routes
+  // never fetch here.
+  const tokenList = useMemo(
+    () => (tokenRecord === undefined ? [] : [tokenRecord]),
+    [tokenRecord],
+  );
+  const { state: tokenPricesState, refresh: refreshTokenPrices } = useTokenPrices(tokenList);
+  useEffect(() => {
+    if (tokenRecord === undefined || tokenPricesState.status !== 'idle') return;
+    refreshTokenPrices();
+  }, [tokenRecord, tokenPricesState.status, refreshTokenPrices]);
+
+  // Mount / chain refresh (Lane G, Phase 3): a direct load or a move to
+  // another chain re-fetches for that chain. Gated on hydration so the
+  // first call has the rehydrated addresses — without an address a fetch
+  // cannot run and Retry would be dead. The provider also refreshes once
+  // after hydration; this covers later :chain changes. Token routes
+  // also refresh the token balance.
+  useEffect(() => {
+    if (config === undefined) return;
+    if (hydrating) return;
+    void refreshChain(chainId);
+    // Promise.resolve: the real refreshBalances always returns a promise,
+    // but a mocked context may not — history must still run after balances.
+    void Promise.resolve(refreshBalances()).finally(() => {
+      // F5 (polish, D1): this runs unconditionally — the watched
+      // view's history is the direct fetch, and the vault's history
+      // refreshes here in the background. It must NOT be gated on
+      // the viewed wallet: refreshChain (above) clears
+      // addresses[chain] while it re-derives, which would flip the
+      // viewed-wallet flag and re-run this effect in a loop (the
+      // ~25 s flicker the first verify probe caught).
+      void refreshHistory();
+    });
+    if (tokenRecord !== undefined) {
+      void refreshTokenBalances();
+    }
+  }, [chain, config, hydrating, refreshChain, refreshBalances, refreshHistory, tokenRecord, refreshTokenBalances]);
+
+  if (config === undefined) {
+    // V-2: a stale deep link used to strand the user on a bare
+    // heading. Name the problem and offer the way back, as the
+    // app-level NotFound does.
+    return (
+      <div className="space-y-4 px-4 py-8">
+        <h1 className="font-bold">Unknown chain</h1>
+        <p className="text-base text-muted-foreground">
+          This chain is not in the wallet — the link may be out of date,
+          or the chain may have been removed.
+        </p>
+        <Link
+          to="/"
+          className="inline-block text-base font-medium text-primary underline underline-offset-4"
+        >
+          Back to dashboard
+        </Link>
+      </div>
+    );
+  }
+
+  if (tokenParam !== undefined && tokenRecord === undefined) {
+    return (
+      <div className="space-y-4 px-4 py-8">
+        <h1 className="font-bold">Unknown token</h1>
+        <p className="text-base text-muted-foreground">
+          This token is not in the wallet — the link may be out of date,
+          or the token may have been removed.
+        </p>
+        <div className="flex flex-wrap gap-4">
+          <Link
+            to="/assets"
+            className="text-base font-medium text-primary underline underline-offset-4"
+          >
+            Back to Assets
+          </Link>
+          <Link
+            to="/"
+            className="text-base font-medium text-primary underline underline-offset-4"
+          >
+            Back to dashboard
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const xpub = xpubs[chainId]?.xpub;
+  const state = uiState[chainId];
+  // Token routes show the token balance; native routes show the chain
+  // balance. A missing token entry (before the first refresh) reads as
+  // loading, never as a premature failure.
+  // F5 (polish, D1): the balance of the wallet being viewed. With a
+  // vault present the context's `balances` are the vault's and the
+  // watched balance lives in `watchBalances` (fetched alongside by
+  // refreshBalances); with no vault the main maps already ARE the
+  // watched value, so the viewed balance is the main map in that
+  // state. A context that does not serve the watch maps at all (an
+  // older test mock) falls back to the main maps.
+  const vaultBalance = tokenRecord !== undefined
+    ? ((tokenBalances ?? {})[tokenKeyOf(tokenRecord)] ?? { status: 'loading' as const })
+    : balances[chainId];
+  const watchBalance = tokenRecord !== undefined
+    ? (watchTokenBalances === undefined
+        ? vaultBalance
+        : (watchTokenBalances[tokenKeyOf(tokenRecord)] ?? { status: 'loading' as const }))
+    : (watchBalances === undefined
+        ? balances[chainId]
+        : (watchBalances[chainId] ?? { status: 'loading' as const }));
+  const balance = viewingWatch && hasVaultAddress ? watchBalance : vaultBalance;
+  const chainHistory = history[chainId];
+  const recentTxs = [...chainHistory.txs]
+    .sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0))
+    .slice(0, 5);
+  // Single source of truth for "is there a wallet for this chain" (Lane G,
+  // Phase 3; Rabby's one-account-list pattern): the union of the vault's
+  // derived addresses and the watch-only xpub's derived addresses. "Not
+  // imported" only when BOTH are empty for the chain — the xpub record
+  // alone is a watch-only detail, not the wallet-existence test.
+  const hasWallet = hasVaultAddress || (addresses[chainId]?.length ?? 0) > 0;
+  // F5 (polish, D1): the viewed wallet is watch-only when the
+  // selector (or the link that led here) picked a watched address —
+  // or when there is no vault at all, as before.
+  const viewingWatchOnly = viewingWatch || (vaultState === 'no-vault' && hasWallet);
+  // Lane G: with no vault and no address for this chain, a balance
+  // that can never be fetched renders as zero — the same rule as the
+  // asset rows. A locked vault also has no addresses in state, so the
+  // vaultState test is load-bearing: locked keeps "Balance
+  // unavailable" with its Unlock prompt, never a zero that would hide
+  // real funds. A watch-only address keeps the real fetch (and its
+  // Retry on a genuine failure).
+  const noWallet =
+    vaultState === 'no-vault' && !hasWallet;
+  const effectiveBalance: BalanceState =
+    noWallet &&
+    (balance.status === 'loading' ||
+      ((balance.status === 'unavailable' || balance.status === 'error') &&
+        (balance.reason === 'no-address' ||
+          balance.reason === 'devnet-no-tokens')))
+      ? { status: 'zero', value: '0' }
+      : balance;
+  const showHistoryList =
+    chainHistory.status === 'loaded'
+    || (chainHistory.status === 'loading' && recentTxs.length > 0);
+  const displaySymbol = tokenRecord !== undefined ? tokenRecord.symbol : config.symbol;
+  const displayDecimals = tokenRecord !== undefined ? tokenRecord.decimals : CHAIN_DECIMALS[chainId];
+  const displayTitle = tokenRecord !== undefined ? tokenRecord.symbol : config.displayName;
+  // Lane A: the header tick names who verified the token, so a
+  // Verified tick is never a mystery ("Verified (CoinGecko)").
+  const verifiedDetailSource =
+    tokenRecord !== undefined ? verificationSourceOf(tokenRecord) : null;
+  const verifiedDetailLabel =
+    verifiedDetailSource !== null
+      ? `Verified (${verifiedSourceLabel(verifiedDetailSource)})`
+      : 'Verified';
+  // Round 2, item 6: in devnet mode the network is the test network, not
+  // mainnet — the label must say so, now that live prices show here too.
+  const devnetConfig = devnetEnabled
+    ? devnetChainConfigOrUndefined(chainId)
+    : undefined;
+  const networkLabel =
+    devnetConfig !== undefined
+      ? devnetConfig.devnetName
+      : mainnetLabel(config.displayName);
+  const displaySubtitle =
+    tokenRecord !== undefined
+      ? `${tokenRecord.name} on ${config.displayName}`
+      : networkLabel;
+  const unitPrice = tokenRecord !== undefined
+    ? unitPriceForChain(tokenPricesState.entries[tokenKeyOf(tokenRecord)], Date.now())
+    : unitPriceForChain(pricesState.entries[chainId], Date.now());
+  // The row label names the quote's real source (CoinGecko for listed
+  // tokens, DexScreener / TonAPI for unlisted ones — see token-prices);
+  // it only renders when the quote is fresh, so the entry is fresh here.
+  const priceEntryForSource =
+    tokenRecord !== undefined
+      ? tokenPricesState.entries[tokenKeyOf(tokenRecord)]
+      : pricesState.entries[chainId];
+  const priceSource =
+    priceEntryForSource?.status === 'fresh' ? priceEntryForSource.quote.source : 'CoinGecko';
+  // Lane 4 (UX-major, data): the 24 h movement, when the feed sent
+  // one — a fallback quote carries none, and the line is omitted
+  // rather than showing a fabricated 0.00%.
+  const change24hPct =
+    priceEntryForSource?.status === 'fresh'
+      ? priceEntryForSource.quote.change24hPct
+      : undefined;
+  // F5 (polish, L4): whether the 24 h figure above was carried over
+  // from an earlier CoinGecko fetch because the current quote came
+  // from a fallback feed without one — the detail marks it stale
+  // rather than dropping it.
+  const change24hStale =
+    priceEntryForSource?.status === 'fresh'
+      ? priceEntryForSource.quote.change24hStale === true
+      : false;
+  // Lane 4 (UX-major, data): the chart's CoinGecko id — the native
+  // asset's PRICE_IDS id, or the token's CoinGecko id when it has one.
+  // No id means no chart data, and the chart says so honestly.
+  const chartCoingeckoId =
+    tokenRecord !== undefined
+      ? (tokenRecord.coingeckoId ?? null)
+      : (PRICE_IDS[chainId] ?? null);
+  const detailsBalance =
+    effectiveBalance.status === 'loading'
+      ? 'Loading…'
+      : effectiveBalance.status === 'zero'
+        ? `0 ${displaySymbol}`
+        : effectiveBalance.status === 'available'
+          ? formatNativeWithSymbol(
+              effectiveBalance.value ?? '0',
+              displayDecimals,
+              displaySymbol,
+            )
+          : 'Balance unavailable';
+  const detailsBalanceStale =
+    (effectiveBalance.status === 'available' || effectiveBalance.status === 'zero') && effectiveBalance.stale === true
+      ? ' (stale)'
+      : '';
+
+  // Lane 2: the hero shows what the holding is worth, from the same
+  // live price feed as the rows (the same helpers, so the number can
+  // never disagree with the list). Zero shows $0.00; a funded devnet
+  // balance shows the per-unit price instead — test tokens are
+  // valueless, as on the rows; a stale feed shows no fiat line at all,
+  // and Details carries the state. The old hero showed the native
+  // amount only, so the dollar value took a scroll to find.
+  const heroFiatText: string | undefined = (() => {
+    if (effectiveBalance.status === 'zero') return '$0.00';
+    if (effectiveBalance.status !== 'available') return undefined;
+    if (devnetEnabled) {
+      return unitPrice.kind === 'fresh'
+        ? `${unitPrice.text} per ${displaySymbol}`
+        : undefined;
+    }
+    if (priceEntryForSource === undefined) return undefined;
+    const fiat =
+      tokenRecord !== undefined
+        ? fiatValueForTokenBalance(
+            effectiveBalance,
+            tokenRecord.decimals,
+            priceEntryForSource,
+            Date.now(),
+          )
+        : fiatValueForBalance(
+            chainId,
+            effectiveBalance,
+            priceEntryForSource,
+            Date.now(),
+          );
+    return fiat.kind === 'fiat' ? fiat.text : undefined;
+  })();
+
+  // F5 (polish, D1): the first address of the wallet being viewed —
+  // for the Details card's Address row, so copying it does not need
+  // a scroll past history. (The vault-first rule it replaces lives in
+  // the viewed-address computation above.)
+  const firstAddress = viewedAddress;
+
+  // Lane P2-C (F7/F8): the detail owns its actions — Send / Receive /
+  // Swap for this asset, native or token. The links carry the asset
+  // (?chain=&token=, ?from=&token=) so the flows land with it
+  // pre-selected: Send on the amount form, Receive on the QR, Swap on
+  // the From side. Swap is offered only when a provider covers the
+  // chain (COMPARE_CHAINS); the rest show it disabled with the reason,
+  // never a live button to a screen that cannot swap this asset.
+  const assetTokenSlug =
+    tokenRecord !== undefined ? tokenSlug(tokenRecord) : null;
+  const tokenQuery =
+    assetTokenSlug !== null ? `&token=${assetTokenSlug}` : '';
+  const sendHref = `/send?chain=${chainId}${tokenQuery}`;
+  const receiveHref = `/receive?chain=${chainId}${tokenQuery}`;
+  const swapHref = `/swap?from=${chainId}${tokenQuery}`;
+  const swapCovered = COMPARE_CHAINS.includes(chainId);
+  // F5 (polish, D5): nothing to send — the viewed balance is exactly
+  // zero. A dust balance is not disabled here: only the Send screen
+  // knows the gas, so only it can say whether a dust send is
+  // possible.
+  const sendZeroReason =
+    effectiveBalance.status === 'zero' ||
+    (effectiveBalance.status === 'available' && effectiveBalance.value === '0')
+      ? `Nothing to send — this wallet holds 0 ${displaySymbol}`
+      : undefined;
+
+  async function copyAddress(address: string) {
+    setCopyStatus('');
+    try {
+      await navigator.clipboard.writeText(address);
+      setCopyStatus('Address copied.');
+    } catch {
+      setCopyStatus('Unable to copy the address. Please copy it manually.');
+    }
+  }
+
+  function refreshAll() {
+    void refreshChain(chainId);
+    void Promise.resolve(refreshBalances()).finally(() => {
+      // F5 (polish, D1): the viewed wallet's history refreshes — the
+      // watched view's direct fetch, not the vault's all-chain batch.
+      if (needsWatchHistory) {
+        if (isToken) {
+          setTokenHistoryAttempt((attempt) => attempt + 1);
+        } else {
+          setWatchHistoryAttempt((attempt) => attempt + 1);
+        }
+      } else {
+        void refreshHistory();
+      }
+    });
+    if (isToken) {
+      void refreshTokenBalances();
+    }
+  }
+
+  function handleRemoveToken() {
+    if (tokenRecord === undefined) return;
+    if (!confirmRemove) {
+      setConfirmRemove(true);
+      return;
+    }
+    const result = removeCustomToken(tokenRecord.chain, tokenRecord.contract);
+    if (!result.ok) {
+      setRemoveStatus('Could not remove this token. Please try again.');
+      setConfirmRemove(false);
+      return;
+    }
+    navigate('/assets');
+  }
+
+  return (
+    <div className="space-y-6">
+      <Link
+        to="/assets"
+        aria-label="Back to assets"
+        className="flex h-11 w-11 items-center justify-center rounded-full text-panel-text hover:bg-panel-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-panel-accent"
+      >
+        <BawaIcon name="arrow-left" className="size-5" aria-hidden="true" />
+      </Link>
+
+      <div className="space-y-4 rounded-flat-lg border border-ink bg-paper p-4">
+        <div className="flex items-center gap-3">
+          {/* Lane G: the real chain/token mark — the hand-drawn blob
+              with the ticker text inside rendered as a crossed-out
+              logo. The tile stays (flat since P3-B, 1px hairline). */}
+          <span aria-hidden="true" className="inline-flex size-12 shrink-0 items-center justify-center rounded-flat-sm border border-ink bg-sun text-ink">
+            {isToken && tokenRecord !== undefined ? (
+              <TokenLogo
+                symbol={displaySymbol}
+                size={40}
+                iconUrl={tokenRecord.iconUrl ?? null}
+                allowSymbolLogo={isDefaultToken(tokenRecord)}
+              />
+            ) : (
+              <ChainLogo chain={chainId} size={40} />
+            )}
+          </span>
+          <div>
+            <h1 className="font-bold text-ink">
+              {displayTitle}
+              {/* Lane 1: the verified mark on the token detail — the
+                  token header says whether it is verified or not. */}
+              {tokenRecord !== undefined &&
+                (isVerifiedToken(tokenRecord) ? (
+                  <Badge size="sm" className="ml-2 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />} aria-label="Verified token">
+                    {verifiedDetailLabel}
+                  </Badge>
+                ) : (
+                  <span className="ml-2 text-sm font-normal" aria-label="Unverified token">Unverified</span>
+                ))}
+            </h1>
+            <p className="text-base text-ink">{displaySubtitle}</p>
+          </div>
+        </div>
+        {/* F5 (polish, D1): the wallet selector — same pattern as the
+            dashboard hero switcher (a plain select, visible "Wallet"
+            label). It only appears when both wallets hold this chain.
+            Switching updates ?wallet= in place, so the balance,
+            address, history and actions below all follow the wallet
+            being viewed. */}
+        {showWalletSelector ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor="detail-wallet" className="text-sm font-medium text-ink">
+              Wallet
+            </label>
+            <select
+              id="detail-wallet"
+              value={viewedWalletValue}
+              onChange={(event) => {
+                const next = event.target.value;
+                setSearchParams(
+                  next === 'vault' ? {} : { wallet: next },
+                  { replace: true },
+                );
+              }}
+              className="min-w-0 flex-1 rounded-flat-sm border border-ink bg-paper px-2 py-2 text-base text-ink"
+            >
+              <option value="vault">{`My wallet — Account ${(vaultAccount?.account ?? 0) + 1}`}</option>
+              {firstWatchAddress !== undefined ? (
+                <option value={`watch:${firstWatchAddress.toLowerCase()}`}>
+                  {`${shortenAddress(firstWatchAddress)} — Watch-only`}
+                </option>
+              ) : null}
+            </select>
+          </div>
+        ) : null}
+        {/* F5 (polish, D1): the watched view names itself, like the
+            dashboard hero's "Watching … — view-only, can't send."
+            banner — the detail's Send/Swap are disabled in this view,
+            and the banner says why before the user reaches them. */}
+        {viewingWatch && viewedWatchAddress !== undefined ? (
+          <p className="flex items-center gap-2 text-sm font-medium text-ink">
+            <BawaIcon name="eye" className="size-4 shrink-0" aria-hidden="true" />
+            <span>{`Watching ${shortenAddress(viewedWatchAddress)} — view-only, can't send.`}</span>
+          </p>
+        ) : null}
+        {effectiveBalance.status === 'loading' ? (
+          // UX-major Lane 2 (DESIGN-SYSTEM §1.7): loading is a skeleton
+          // shaped like the hero number, never a spinner and never
+          // blank. A plain placeholder div, NOT the shared Skeleton —
+          // measured first-hand (probe): Skeleton drew a ~105 px
+          // BawaLoading inside its box, so it overflowed at every
+          // height used here (h-10 +59 px, h-20 +19 px, h-24 +3 px;
+          // the "Loading…" label straddled the card edge on screen).
+          // P0-6: the box alone is still wordless, so the line sits
+          // under it in plain text — the shape stays, and the wait is
+          // named ("Loading balance…"). The labelled Skeleton (compact
+          // loader) is what the taller boxes below use now.
+          <div role="status" className="space-y-2">
+            <div
+              aria-hidden="true"
+              className="h-10 w-48 rounded-flat-lg border border-ink bg-paper"
+            />
+            <p className="text-sm text-panel-text-muted">Loading balance…</p>
+          </div>
+        ) : effectiveBalance.status === 'zero' ? (
+          <>
+            {/* break-words (Lane 2): a long native amount wraps inside
+                the 390 px card instead of clipping past its edge. */}
+            <p className="break-words text-4xl font-semibold leading-10 text-ink">
+              {`0 ${displaySymbol}`}
+            </p>
+            <p className="text-base font-semibold text-ink">
+              {heroFiatText}
+            </p>
+          </>
+        ) : effectiveBalance.status === 'available' ? (
+          <>
+            <p className="break-words text-4xl font-semibold leading-10 text-panel-text">
+              {formatNativeWithSymbol(
+                effectiveBalance.value ?? '0',
+                displayDecimals,
+                displaySymbol,
+              )}
+            </p>
+            {heroFiatText !== undefined ? (
+              <p className="text-base font-semibold text-panel-text">
+                {heroFiatText}
+              </p>
+            ) : null}
+          </>
+        ) : (
+          <>
+            <p className="text-base font-semibold text-panel-text">Balance unavailable</p>
+            <p className="text-sm text-panel-text-muted">
+              {effectiveBalance.status === 'error'
+                ? 'Could not load the balance.'
+                : 'Balance unavailable for this network.'}
+              {/* Watch-only display programme (audit F8): a
+                  'no-address' reason is false when the address is
+                  imported — the Details card below shows it — so it
+                  never reads as "No address is available" here. It
+                  is a load failure; Retry is the action. */}
+              {effectiveBalance.reason === 'no-address' && hasWallet
+                ? ' The address is imported — this is a load failure. Try Retry below.'
+                : effectiveBalance.reason
+                  ? ` ${humanReasonMessage(effectiveBalance.reason, 'balance')}`
+                  : ''}
+            </p>
+            <LockedOrRetry
+              lockedMessage="Locked. Unlock to see balances."
+              onRetry={() => void (isToken ? refreshTokenBalances() : refreshBalances())}
+              hideRetry={effectiveBalance.reason === 'no-adapter'}
+            />
+          </>
+        )}
+        {/* Lane 4 (UX-major, data): the 24 h movement next to the
+            holding, from the same live feed as the per-unit price.
+            Omitted when the feed did not send one — never 0.00%. */}
+        {change24hPct !== undefined ? (
+          <p className="text-base text-ink">
+            <span className={change24hPct > 0 ? 'text-success' : change24hPct < 0 ? 'text-error' : undefined}>
+              {`24h ${formatChangePct(change24hPct)}`}
+            </span>
+            {change24hStale ? ' · stale' : ''}
+            {` · ${priceSource}`}
+          </p>
+        ) : null}
+        {(effectiveBalance.status === 'available' || effectiveBalance.status === 'zero') && effectiveBalance.stale === true ? (
+          <p className="text-sm text-panel-text-muted">
+            Last loaded balance — may be out of date.
+          </p>
+        ) : null}
+      </div>
+
+      {/*
+        Sticky actions (MetaMask's asset-sticky-actions.tsx): Send /
+        Receive / Swap / Refresh stay pinned to the top of the viewport
+        while the transactions and addresses below scroll, using the
+        same translucent panel treatment as the app's sticky bottom nav.
+        Lane P2-C (F7/F8): the detail owns its actions — Send, Receive
+        and Swap for this asset, native or token (token sends exist:
+        the old "No Send for tokens" guard was stale). The links carry
+        the asset, so Send lands on the amount form with it
+        pre-selected instead of back on Send step 1 (Chain) — the old
+        shortcut cost 3 taps and saved nothing. Order and behaviour
+        are unchanged otherwise — layout only.
+      */}
+      <div className="sticky top-0 z-10 -mx-2 flex flex-wrap gap-3 rounded-flat-lg border border-ink bg-paper px-2 py-2">
+        {/* F5 (polish, D1/D5): Send and Swap are disabled for a
+            watched wallet — a watch-only wallet can never sign
+            (audit F15) — and Send is disabled when the viewed wallet
+            holds exactly 0 of this asset, with the reason. Receive
+            stays, since receiving into a watched address is the point
+            of watching it. */}
+        {viewingWatchOnly ? (
+          <Button type="button" size="sm" disabled title="Unavailable for watch-only wallets">
+            Send
+          </Button>
+        ) : sendZeroReason !== undefined ? (
+          <Button type="button" size="sm" disabled title={sendZeroReason}>
+            Send
+          </Button>
+        ) : (
+          <Button asChild size="sm">
+            <Link
+              to={sendHref}
+              onClick={() => {
+                setSelectedChain(chainId);
+                recordLastUsedChain(chainId);
+              }}
+            >
+              Send
+            </Link>
+          </Button>
+        )}
+        <Button asChild variant="secondary" size="sm">
+          <Link
+            to={receiveHref}
+            onClick={() => {
+              setSelectedChain(chainId);
+              recordLastUsedChain(chainId);
+            }}
+          >
+            Receive
+          </Link>
+        </Button>
+        {viewingWatchOnly ? (
+          <Button type="button" variant="secondary" size="sm" disabled title="Unavailable for watch-only wallets">
+            Swap
+          </Button>
+        ) : swapCovered ? (
+          <Button asChild variant="secondary" size="sm">
+            <Link
+              to={swapHref}
+              onClick={() => {
+                recordLastUsedChain(chainId);
+              }}
+            >
+              Swap
+            </Link>
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            disabled
+            title={`Swap doesn't cover ${config.displayName} yet`}
+            aria-label={`Swap — doesn't cover ${config.displayName} yet`}
+          >
+            Swap
+          </Button>
+        )}
+        {/*
+          While locked there is no derived address in state, so refreshAll
+          can only land back on unavailable/no-address — the same dead
+          refetch the balance/history Retries already replace with Unlock.
+        */}
+        {vaultState === 'locked' ? (
+          <Button asChild variant="secondary" size="sm">
+            <Link to="/lock">Unlock</Link>
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={state === 'loading'}
+            onClick={refreshAll}
+            size="sm"
+          >
+            Refresh
+          </Button>
+        )}
+      </div>
+
+      {/* Lane 4 (UX-major, data): the 7-day price chart, lazy-loaded
+          (see the lazy import above) — real CoinGecko history only,
+          with its honest empty/error states inside the component. */}
+      {/* Lane 4 (UX-major, data): the fallback is a labelled Skeleton,
+          not a wordless box — the old plain placeholder carried the
+          wait in an sr-only span only. The label reads "Loading price
+          chart…", never the bare "Loading…" the Lane F
+          first-navigation regression test (app-routing.test.tsx)
+          asserts never appears on the first render of this screen.
+          The detail itself stays eager; only the chart area waits for
+          its chunk. */}
+      <Suspense
+        fallback={
+          <Skeleton className="h-[120px] w-full" label="Loading price chart…" />
+        }
+      >
+        <PriceChart coingeckoId={chartCoingeckoId} label={displayTitle} />
+      </Suspense>
+
+      {/*
+        Desktop layout (desktop-layout-v2): below the sticky actions,
+        Details + Recent transactions sit in the left column and
+        Derived addresses + the import source in the right one. The
+        wrapper is still a single-column stack below lg (space-y-6, no
+        bare grid class), so the mobile layout is untouched. The sticky
+        bar stays outside the grid, full-width above it, so its pinning
+        behaviour is unchanged.
+      */}
+      <div className="space-y-6 lg:grid lg:grid-cols-2 lg:gap-6 lg:space-y-0 lg:items-start">
+        <div className="space-y-6">
+      {/*
+        Details block, in MetaMask's market position (after the actions,
+        before activity). The per-unit price comes from the same live
+        price feed as the dashboard strip and the asset list; the
+        other rows are the on-chain details the screen already had
+        (balance, network).
+      */}
+      <section aria-labelledby="asset-details-heading" className="space-y-3">
+        <h2 id="asset-details-heading" className="font-semibold">
+          Details
+        </h2>
+        <Card radius="flat" borderWidth="hairline">
+          <CardContent className="pt-6">
+            <dl className="space-y-2 text-base">
+              <div className="flex items-center justify-between gap-3">
+                <dt className="text-muted-foreground">Balance</dt>
+                <dd className="font-semibold">
+                  {detailsBalance}
+                  {detailsBalanceStale}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <dt className="text-muted-foreground">Address</dt>
+                <dd className="flex min-w-0 items-center justify-end gap-2">
+                  {firstAddress !== undefined ? (
+                    <>
+                      <AddressIdenticon address={firstAddress} size={20} />
+                      <code className="min-w-0 truncate font-mono text-xs font-semibold">
+                        {`${firstAddress.slice(0, 10)}…${firstAddress.slice(-8)}`}
+                      </code>
+                      <CopyButton value={firstAddress} label="Copy address" />
+                    </>
+                  ) : (
+                    <span className="font-semibold">Not imported</span>
+                  )}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <dt className="text-muted-foreground">Price</dt>
+                <dd className="text-right font-semibold">
+                  {unitPrice.kind === 'fresh' ? (
+                    <>
+                      <span>{unitPrice.text}</span>
+                      <span className="block text-xs font-normal text-muted-foreground">
+                        {`per ${displaySymbol} · ${priceSource}`}
+                      </span>
+                    </>
+                  ) : unitPrice.kind === 'expired' ? (
+                    'Price expired'
+                  ) : unitPrice.kind === 'error' ? (
+                    'Price error'
+                  ) : (
+                    'Price unavailable'
+                  )}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <dt className="text-muted-foreground">Network</dt>
+                <dd className="font-semibold">{networkLabel}</dd>
+              </div>
+              {tokenRecord !== undefined && (
+                <>
+                  <div className="flex items-center justify-between gap-3">
+                    <dt className="text-muted-foreground">Contract</dt>
+                    <dd className="min-w-0 break-all font-mono text-xs font-semibold">
+                      {tokenRecord.contract}
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <dt className="text-muted-foreground">Decimals</dt>
+                    <dd className="font-semibold">{tokenRecord.decimals}</dd>
+                  </div>
+                  {verifiedDetailSource !== null && (
+                    <div className="flex items-center justify-between gap-3">
+                      <dt className="text-muted-foreground">Verified by</dt>
+                      <dd className="font-semibold">
+                        {verifiedSourceLabel(verifiedDetailSource)}
+                      </dd>
+                    </div>
+                  )}
+                  {tokenRecord.iconSource !== undefined && tokenRecord.iconSource !== null && (
+                    <div className="flex items-center justify-between gap-3">
+                      <dt className="text-muted-foreground">Icon from</dt>
+                      <dd className="font-semibold">{iconSourceLabel(tokenRecord.iconSource)}</dd>
+                    </div>
+                  )}
+                </>
+              )}
+            </dl>
+          </CardContent>
+        </Card>
+      </section>
+
+      <section aria-labelledby="recent-transactions-heading" className="space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="recent-transactions-heading" className="font-semibold">
+            Recent transactions
+          </h2>
+          <Link
+            to={`/track?chain=${chain}`}
+            className="text-base text-panel-accent underline underline-offset-4"
+          >
+            Track a transaction
+          </Link>
+        </div>
+      {/*
+        Watch-only display programme: the token route fetches the
+        token's transfers (Etherscan tokentx via the adapter) and
+        shows them like the native list. No address means no lookup —
+        the honest note stays for that case — and a chain whose
+        adapter has no token history says so instead of pretending
+        the token never moved.
+      */}
+      {isToken ? (
+        // L-3: tokenHistory === null means there is no address to look
+        // the history up from (locked vault, no derived address yet) —
+        // not "this token has never moved". Say so, with the Unlock
+        // prompt when that is the reason.
+        tokenHistory === null ? (
+          tokenHistoryAddress === undefined ? (
+            vaultState === 'locked' ? (
+              <div className="flex flex-wrap items-center gap-3 rounded-flat-lg border border-ink bg-paper p-4">
+                <p className="text-base text-ink">Locked. Unlock to see history.</p>
+                <Button type="button" variant="secondary" size="sm" asChild>
+                  <Link to="/lock">Unlock</Link>
+                </Button>
+              </div>
+            ) : (
+              <p className="rounded-flat-lg border border-ink bg-paper p-4 text-sm text-muted-foreground">
+                No address to look the history up from yet — history will
+                appear once the wallet loads.
+              </p>
+            )
+          ) : (
+            <p className="rounded-flat-lg border border-ink bg-paper p-4 text-sm text-muted-foreground">
+              No history for this token yet.
+            </p>
+          )
+        ) : tokenHistory === 'loading' ? (
+          <Skeleton className="h-20 w-full" label="Loading transactions…" />
+        ) : tokenHistory.status === 'ok' ? (
+          tokenHistory.data.length === 0 ? (
+            <p className="rounded-flat-lg border border-ink bg-paper p-4 text-sm text-muted-foreground">
+              No transactions yet for this token.
+            </p>
+          ) : (
+            <>
+              <ul className="space-y-3">
+                {tokenHistory.data.map((tx) => (
+                  <TxRow key={tx.hash} tx={tx} chain={chainId} />
+                ))}
+              </ul>
+              {/* Partials fix (2026-11-28): name the history source
+                  under the list, as /track already does for its
+                  lookup — and carry Routescan's free-plan "Powered by
+                  Routescan.io APIs" mention when it answered. */}
+              <p className="text-sm text-muted-foreground">
+                {`Source: ${tokenHistory.source}`}
+                {tokenHistory.source === 'routescan'
+                  ? ' — Powered by Routescan.io APIs'
+                  : ''}
+              </p>
+            </>
+          )
+        ) : (
+          <div className="space-y-2 rounded-flat-lg border border-ink bg-paper p-4">
+            <p className="text-base">
+              {tokenHistory.status === 'error'
+                ? 'Could not load token transactions.'
+                : 'Token history is unavailable for this chain.'}
+              {/* F5 (polish, D6): the raw reason ("HTTP 429") never
+                  reaches the user — the same humanReasonMessage the
+                  native history branch already uses, per the Lane G
+                  rule that no screen renders a raw reason. */}
+              {tokenHistory.reason
+                ? ` ${humanReasonMessage(tokenHistory.reason, 'history')}`
+                : ''}
+            </p>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setTokenHistoryAttempt((attempt) => attempt + 1)}
+            >
+              Retry
+            </Button>
+          </div>
+        )
+      ) : needsWatchHistory ? (
+        // F5 (polish, D1): the watched wallet's native history — the
+        // direct fetch above, for the viewed address. The context's
+        // history is the vault's and must not render under a watched
+        // balance. No "View all transactions" link here: /transactions
+        // shows the vault's history, not this wallet's.
+        // L-3: as with the token branch, null means no address to look
+        // up from — not "this wallet has never moved".
+        watchHistory === null ? (
+          viewedAddress === undefined ? (
+            vaultState === 'locked' ? (
+              <div className="flex flex-wrap items-center gap-3 rounded-flat-lg border border-ink bg-paper p-4">
+                <p className="text-base text-ink">Locked. Unlock to see history.</p>
+                <Button type="button" variant="secondary" size="sm" asChild>
+                  <Link to="/lock">Unlock</Link>
+                </Button>
+              </div>
+            ) : (
+              <p className="rounded-flat-lg border border-ink bg-paper p-4 text-sm text-muted-foreground">
+                No address to look the history up from yet — history will
+                appear once the wallet loads.
+              </p>
+            )
+          ) : (
+            <p className="rounded-flat-lg border border-ink bg-paper p-4 text-sm text-muted-foreground">
+              No history for this wallet yet.
+            </p>
+          )
+        ) : watchHistory === 'loading' ? (
+          <Skeleton className="h-20 w-full" label="Loading transactions…" />
+        ) : watchHistory.status === 'ok' ? (
+          watchHistory.data.length === 0 ? (
+            <p className="rounded-flat-lg border border-ink bg-paper p-4 text-sm text-muted-foreground">
+              No transactions yet for this chain.
+            </p>
+          ) : (
+            <>
+              <ul className="space-y-3">
+                {watchHistory.data.map((tx) => (
+                  <TxRow key={tx.hash} tx={tx} chain={chainId} />
+                ))}
+              </ul>
+              {/* Partials fix (2026-11-28): name the history source
+                  under the list, as the token branch does above. */}
+              <p className="text-sm text-muted-foreground">
+                {`Source: ${watchHistory.source}`}
+                {watchHistory.source === 'routescan'
+                  ? ' — Powered by Routescan.io APIs'
+                  : ''}
+              </p>
+            </>
+          )
+        ) : (
+          <div className="space-y-2 rounded-flat-lg border border-ink bg-paper p-4">
+            <p className="text-base">
+              {watchHistory.status === 'error'
+                ? 'Could not load transactions.'
+                : 'Transaction history is unavailable for this chain.'}
+              {watchHistory.reason
+                ? ` ${humanReasonMessage(watchHistory.reason, 'history')}`
+                : ''}
+            </p>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setWatchHistoryAttempt((attempt) => attempt + 1)}
+            >
+              Retry
+            </Button>
+          </div>
+        )
+      ) : chainHistory.status === 'loading' && recentTxs.length === 0 ? (
+          // P0-6: the history wait was a wordless bordered box. The
+          // labelled Skeleton names it inside the box.
+          <Skeleton className="h-20 w-full" label="Loading transactions…" />
+        ) : showHistoryList ? (
+          <>
+            {chainHistory.status === 'loading' ? (
+              <p className="text-sm text-muted-foreground">Updating transactions…</p>
+            ) : null}
+            <ul className="space-y-3">
+              {recentTxs.map((tx) => (
+                <TxRow key={tx.hash} tx={tx} chain={chainId} />
+              ))}
+            </ul>
+            <Link
+              to="/transactions"
+              className="inline-block text-base text-panel-accent underline underline-offset-4"
+            >
+              View all transactions
+            </Link>
+          </>
+        ) : chainHistory.status === 'empty' ||
+          (vaultState !== 'locked' && recentTxs.length === 0) ? (
+          // No known transactions for this chain (and the vault open):
+          // a failed history fetch is not an error the user can act on,
+          // so this reads as the empty state, never as "history
+          // unavailable" + a dead Retry. Only while locked does the
+          // failure surface — with an Unlock prompt, not a Retry — and
+          // only a chain with known transactions keeps its Retry.
+          <p className="rounded-flat-lg border border-ink bg-paper p-4 text-sm text-muted-foreground">
+            No transactions yet for this chain.
+          </p>
+        ) : (
+          <div className="space-y-2 rounded-flat-lg border border-ink bg-paper p-4">
+            <p className="text-base">
+              {chainHistory.status === 'error'
+                ? 'Could not load transactions.'
+                : 'Transaction history is unavailable for this chain.'}
+              {chainHistory.reason ? ` ${humanReasonMessage(chainHistory.reason, 'history')}` : ''}
+            </p>
+            <LockedOrRetry
+              lockedMessage="Locked. Unlock to see activity."
+              onRetry={() => void refreshHistory()}
+            />
+          </div>
+        )}
+      </section>
+
+        </div>
+        <div className="space-y-6">
+      <section aria-labelledby="derived-addresses-heading" className="space-y-3">
+        <h2 id="derived-addresses-heading" className="font-semibold">
+          {/* F5 (polish, D1): the header names the wallet being
+              viewed — "Watched address" for a watched view, never
+              the old "Index 0" jargon (see the row labels below). */}
+          {chain === 'ton'
+            ? 'Imported address'
+            : viewingWatch
+              ? 'Watched address'
+              : 'Derived addresses'}
+        </h2>
+        {hasWallet ? (
+          // F5 (polish, D1): the section lists the viewed wallet's
+          // addresses only — the vault's when the vault is viewed,
+          // the watched address when the watch is viewed. Before this
+          // it always listed both, so a watched view showed the
+          // vault's address above the watched one with no balance
+          // anywhere.
+          viewingWatch ? (
+            <ul className="space-y-3">
+              <DerivedAddressItems addresses={addresses[chainId]} copyAddress={copyAddress} />
+            </ul>
+          ) : (
+          <ul className="space-y-3">
+            {vaultList.map((address) => (
+              <li key={`vault:${address}`} className="flex flex-wrap items-center gap-3 rounded-flat-lg border border-ink bg-paper p-3">
+                <span className="text-sm text-muted-foreground">Vault</span>
+                {' '}
+                <AddressIdenticon address={address} size={24} />
+                {/* F5 (polish, D4): same two-line split as the
+                    watch rows — a vault address wrapped mid-string
+                    the same way. */}
+                <SplitAddress address={address} />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  aria-label="Copy vault address"
+                  onClick={() => void copyAddress(address)}
+                >
+                  Copy
+                </Button>
+              </li>
+            ))}
+          </ul>
+          )
+        ) : state === 'loading' ? (
+          // P0-6: the addresses wait was a wordless bordered box. The
+          // labelled Skeleton names it inside the box.
+          <Skeleton className="h-20 w-full" label="Loading derived addresses…" />
+        ) : state === 'empty' ? (
+          <div className="space-y-2 rounded-flat-lg border border-ink bg-paper p-4">
+            <p>No wallet imported for this chain</p>
+            <Button asChild variant="secondary" size="md">
+              <Link to="/import-wallet">Import a wallet</Link>
+            </Button>
+          </div>
+        ) : state === 'error' ? (
+          <Alert variant="destructive">
+            <AlertDescription>
+              {errors[chainId] ?? 'Unable to load derived addresses.'}
+            </AlertDescription>
+          </Alert>
+        ) : (
+          <ul className="space-y-3">
+            <DerivedAddressItems addresses={addresses[chainId]} copyAddress={copyAddress} />
+          </ul>
+        )}
+        <p role="status" className="text-sm text-muted-foreground">{copyStatus}</p>
+      </section>
+
+      {/*
+        Import source + Derivation, last: the xpub / vault address
+        behind the addresses above, with the path. Lane X #56 deleted
+        the import-source card on the premise it duplicated the
+        address shown above — it did not: the xpub is shown nowhere
+        else, so with several imports there was no way to tell which
+        xpub a chain's addresses came from (T1-12). The row is
+        restored here, inside the disclosure, truncated like before.
+      */}
+      <details className="rounded-flat-lg border border-ink bg-paper">
+        <summary className="cursor-pointer px-4 py-3 text-base font-semibold text-ink">Import source &amp; derivation</summary>
+        <div className="px-4 pb-4">
+          <dl className="space-y-4">
+            <div>
+              {/* F5 (polish, D1): the import source follows the viewed
+                  wallet — the watched xpub in a watched view, the
+                  vault address in the vault view. Showing the watch
+                  xpub under a vault view would name the wrong source
+                  for the vault's addresses. */}
+              <dt className="text-sm text-muted-foreground">{viewingWatch && xpub ? (chain === 'ton' ? 'Imported TON address' : 'Imported xpub') : hasVaultAddress ? 'Vault address' : (chain === 'ton' ? 'Imported TON address' : 'Imported xpub')}</dt>
+              <dd className="break-all font-mono text-sm">
+                {viewingWatch && xpub
+                  ? `${xpub.slice(0, 12)}…${xpub.slice(-8)}`
+                  : hasVaultAddress && firstVaultAddress !== undefined
+                    ? `${firstVaultAddress.slice(0, 12)}…${firstVaultAddress.slice(-8)}`
+                    : 'Not imported'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-sm text-muted-foreground">Derivation</dt>
+              <dd className="break-all text-base">
+                {chain === 'ton' ? (
+                  'Single imported address, no derivation. TON path m/44\'/607\'/0\' is fully hardened.'
+                ) : (
+                  // The three documented templates first; every other
+                  // chain falls back to its registry path (account 0,
+                  // index 0) so the row is never blank.
+                  <code>
+                    {(DERIVATION_PATHS as Partial<Record<ChainId, string>>)[chainId]
+                      ?? config.pathFor(0, 0)}
+                  </code>
+                )}
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </details>
+        </div>
+      </div>
+
+      {/* Lane C §6b fix: a user-added token can be removed from here —
+          verified or unverified alike. Two taps (address-book
+          pattern) so a stray tap never deletes. After removal the
+          screen navigates to /assets: the token no longer exists, so
+          staying here would show "Unknown token". */}
+      {isCustomToken && tokenRecord !== undefined ? (
+        <section aria-labelledby="remove-token-heading" className="space-y-3">
+          <h2 id="remove-token-heading" className="font-semibold">
+            Remove token
+          </h2>
+          <div className="space-y-3 rounded-flat-lg border border-ink bg-paper p-4">
+            <p className="text-sm text-muted-foreground">
+              {`Remove ${tokenRecord.symbol} from your wallet. You can add it again later from Add token.`}
+            </p>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={handleRemoveToken}
+            >
+              {confirmRemove ? 'Tap again to remove' : 'Remove token'}
+            </Button>
+            {removeStatus !== '' ? (
+              <p role="status" className="text-sm text-muted-foreground">{removeStatus}</p>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
+    </div>
+  );
+}

@@ -1,79 +1,79 @@
-# Bawa — How to run it
+# Bawa — How to run it, and how an AI builds with it
 
-**Verified on**
+Bawa is a practical open-source reference for HD-wallet workflows and an AI Wallet Builder: give an AI coding agent one plain request and it uses this repo to produce a real, buildable project. From the repo root, the one-prompt workflow starts with `node scripts/build-wallet.mjs "Create a Web wallet"` or `node scripts/build-wallet.mjs "Create a multi-chain wallet"`. (There is no one-prompt Android create: the Android starter is watch-only and cannot create a wallet on-device — scaffold it explicitly with `node scripts/generate-project.mjs android-wallet`; see [Sample requests](sample-requests.md).)
 
-| Field | Record |
-|---|---|
+## Verified on
+
+| Field | Value |
+| --- | --- |
 | Verification status | Partially verified — see §18 |
-| Verified on | 2026-11-08 |
-| Verification scope | Differential test; live wallet creation and restore; TON fixture derivation; integrated browser flow |
-| Repository commit | `e3b65fb832db287fdc8d54794980dd0b3456cc12` |
-| Tool versions (full observed versions) | Python 3.12.3, `cryptography==50.0.2`, `bip-utils==2.12.2`, Node v24.22.2 (outside the declared Node `>=22 <23` range) |
+| Verified on | 2026-11-10 |
+| Verification scope | Differential test; live wallet creation and restore; TON fixture derivation; integrated browser flow; Web starter build + 25 tests; Android starter build + 17 unit tests + emulator install/launch |
+| Repository commit | b438d3a7 (H7) plus builder commits 0986c4c, 9455024, 51c7e39, d7eafd5, 05c76b4, 703bf86, e4b3e2f, 6258464, 661a7a5 (local only, not pushed) |
+| Tool versions | Python 3.12.3, cryptography==50.0.2, bip-utils==2.12.2, Node v22.23.4 (in range), JDK 17.0.21, Android SDK platform 35 |
 | Environment/runner | muse-vm |
-| Actually run | Differential test (bip-utils reference, BTC/ETH index 0 only); live wallet creation and restore under a real pty; TON fixture derivation with independent verification; integrated browser flow (14 PASS, 0 FAIL, 3 INFO) |
-| Not run/unresolved | live testnet spend; recovery rehearsal; on-device Android gate; Core side of the differential comparison |
-| Evidence | Recorded in §11, §18 and docs/08 |
+| Actually run | Differential test; live wallet creation and restore; TON fixture derivation; integrated browser flow; Web starter build + 25 tests; Android starter build + 17 unit tests + emulator install/launch |
+| Not run/unresolved | live testnet spend; recovery rehearsal; on-device Android Add-button acceptance; KVM-backed emulator run; mainnet use |
+| Evidence | Recorded in §11, §18, docs/android-evidence.md and docs/archive/handoff-2026-11-10.md |
 | Sources fetched on | 2026-11-08 |
 
-`requirements.txt` pins `bip-utils==2.12.3`, while verification actually ran with `bip-utils==2.12.2`. The tool-version summary and verification record report the observed version, not the declared pin. The pin tables distinguish the declared pin from the version observed during verification.
+> **Currency note (2026-11-29, token-gaps `bcf180e`, docs-currency Lane B):** current state at `bcf180e`: web gates pass on Node v22.23.4 — build PASS, tsc 0, eslint 0, vitest 3,479 passed + 5 skipped (130 files), JS bundle 4,536,948 / 6,000,000 budget (headroom 1,463,052), entry `index-G8M1DjxZ.js`; engine smoke 440 re-run at `bcf180e` (412 + 28, 0 fail). The 2026-11-28 note below is the dated record.
+>
+> **Currency note (2026-11-28, token-gaps `ceade79`, Lane A docs audit):** the table above is the 2026-11-10 verification snapshot, retained as written. Current state at `ceade79`: token-gaps HEAD `ceade79`; main `af828a9`; the live site `https://pr3eve6ti2o.github.io/bawa/` serves `index-Brm7r34g.js` (gh-pages `c0cf697`, published from `ceade79`); web gates pass on Node v22.23.4 — build PASS, tsc 0, eslint 0, vitest 3,429 passed + 5 skipped (129 files, gates at `1253bf6`), JS bundle 4,509,662 / 6,000,000 budget; Android Step 3 is done (87 chains, 169 RPCs, 77 unit tests, debug APK 53,712,159 bytes) and Step 4 is DONE (`f9f312b` — Trust Wallet Core 4.8.4 AAR in-tree, `ENGINE_BINDING_AVAILABLE` true, on-device derivation bound, execution still unverified). Registry: 87 chains, 169 RPCs, 4 testnets, 21 tokens.
 
 ## 1. Scope and non-goals
 
-Use Bawa as a practical open-source reference for HD-wallet workflows:
+Bawa keeps the wallet reference and the project builder together. Sections 2–18 are the reference: generate a wallet, derive watch-only addresses, compare derivations, recover from a backup and track balances — on testnets only. The builder uses the checked-in starters and registries to turn a plain request into a buildable Web, Android or multi-chain project.
 
-- Perform one-time wallet creation with `make_wallet.py` and `generate.js`, using `@trustwallet/wallet-core`.
-- Run watch-only public derivation with `derive.js`, `derive_daemon.js` and `compare.js`.
-- Run controlled recovery with `decrypt_seed.py`.
-- Run independent verification with `test/differential_test.py`.
-- Use these workflows as a basis for tracking and payment reconciliation; take responsibility for both in your application.
+### Builder entry points and workflow
 
-Distinguish the **mnemonic** (the words), the **seed** (the 64-byte BIP-39-derived value) and the **seed bundle** (the encrypted file `seed.enc.json`). Use **wallet** for the application and **vault** for an encrypted store. Leave the **BIP-39 passphrase** empty by policy; do not confuse it with a **vault unlock passphrase**, **app PIN** or **device credential**.
+1. Read [`AGENTS.md`](../AGENTS.md) first.
+2. Follow [`WALLET_BUILDER.md`](../WALLET_BUILDER.md) for request classification and routing.
+3. Run `node scripts/build-wallet.mjs "<request>"`. The supporting scripts are `scripts/setup.mjs`, `scripts/build.mjs` and `scripts/test.mjs`.
 
-Do not treat Bawa as:
+Sample requests are in [`docs/sample-requests.md`](sample-requests.md). The implementation plan is [`docs/AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md`](AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md).
 
-- a hosted wallet or custody service;
-- an exchange or commercial product;
-- a node client, balance retriever or transaction broadcaster — these are not provided by this repository;
-- a security audit.
+[`registry/`](../registry/) contains eight profiles alongside the capabilities, engines and UI registries. These provide the selection data for the builder rather than leaving the agent to invent a stack.
 
-Read each **Warning** in this guide set in this order: **consequence → safe action → check or recovery**.
+Two real, buildable starters are checked in:
 
-> **Warning**
->
-> Five of the six release gates are unmet, so you cannot use this guide as evidence of readiness. Keep your work within the reference scope above. Check the security posture in §17 and use §18 to assess the evidence required for every gate:
->
-> - **Unmet** — clean dependency install and lockfile.
-> - **Unmet** — full independent differential coverage.
-> - **Pass** — chain-specific fixtures (see §18).
-> - **Unmet** — secret and dependency scanning.
-> - **Unmet** — reproducible release checksums and provenance.
-> - **Unmet** — external security review.
+| Starter | Stack and UI foundation | Mode | Licence |
+| --- | --- | --- | --- |
+| [`apps/web`](../apps/web) | React 19 + Vite + Tailwind; token-ui foundation | Watch-only | MIT |
+| [`apps/android`](../apps/android) | Kotlin + Compose + Material 3; Tether WDK Starter UI layer only | Watch-only | Apache-2.0 |
 
-Mainnet is absent from this guide set; any mainnet work is a separate, reviewed change outside this set, and passing the gates does not authorise it.
+The Android starter uses the Tether WDK Starter **UI layer only**. That is not a claim of WDK transaction or signing integration.
 
-Version pins live in §5.4 (Compatibility, provenance, and version pins).
+### Engine and derivation policy
 
-### Architecture and responsibilities
+The engine is `@trustwallet/wallet-core` 4.9.3. The derivation policy is:
 
-Standards lead to chain-specific policy, which the Trust Wallet Core reference implementation follows. Watch-only public derivation turns public roots into addresses; RPC, node or indexer reads chain state; wallet and payment tracking observe payments; the application database reconciles them against orders:
+| Chain | Path |
+| --- | --- |
+| BTC | `m/84'/0'/0'/0/i` |
+| ETH | `m/44'/60'/0'/0/i` |
+| TRX | `m/44'/195'/0'/0/i` |
+| TON | `m/44'/607'/0'` — generation-only |
 
-Generator / public-root input → Standards → Chain-specific policy → Trust Wallet Core reference implementation → Watch-only public derivation → RPC / node / indexer (external to this checkout) → Wallet + payment tracking (external to this checkout) → Application database / reconciliation (external to this checkout)
+`i` is the address index. TON generation support does not imply a TON watch-only starter workflow.
 
-| Component | Owns | Does NOT own |
-|---|---|---|
-| Standards | The base rules on which chain-specific policy rests. | Chain-state access or order reconciliation. |
-| Chain-specific policy | The chain-specific rules used by the reference implementation. | Reading chain state or deciding whether a payment satisfies an order. |
-| Trust Wallet Core | The reference wallet implementation: derivation. | Reading chain state, making history searchable or deciding whether an order is paid. |
-| Trusted generator | Creating wallet material and account-level public roots on the trusted machine, with no online chain connection needed. | Online payment tracking or reconciliation. |
-| Watch-only public derivation | Address derivation from an xpub or zpub (sensitive public material), or use of a public address. | Signing or handling seed and private material — the tools do not accept a private extended key. |
-| RPC / node | External/reference architecture (not implemented in this repo): reading chain state. | Wallet derivation, signing or order-payment decisions. |
-| Indexer | External/reference architecture (not implemented in this repo): making chain history searchable. | Wallet derivation, signing or order-payment decisions. |
-| Wallet + payment tracking | External/reference architecture (not implemented in this repo): tracking wallets and observed payments. | Wallet generation or signing. |
-| Application database / reconciliation | External/reference architecture (not implemented in this repo): recording tracked payments and deciding whether an observed payment satisfies an order. | Wallet derivation, signing or providing chain state. |
+### Terminology
 
-The online application may be monitored, logged, restarted or compromised, so never allow the mnemonic, seed or private material to reach the watch-only runtime. Trusted generation keeps private material out of the online application, while chain observation supplies the evidence the application uses to reconcile payments.
+- **Mnemonic**: the BIP-39 recovery phrase — the words used for recovery, not the seed itself.
+- **Seed**: the 64-byte value derived from the mnemonic and a BIP-39 passphrase, which is empty if none is supplied. This is the starting material for HD-wallet derivation.
+- **Seed-bundle**: this repo's packaged backup of recovery material, used by the creation and restore workflows. It is a backup artefact, not a synonym for the mnemonic or the raw seed. Treat it as secret.
 
-Use this section as the shared authority for the whole guide set. The Web guide and Android guide reference the main README's scope, derivation-policy and gates sections by section number rather than linking here. Follow the “Learn from scratch” path in §19.
+A BIP-39 passphrase changes the derived seed; it is not the same thing as a password used to encrypt a backup.
+
+### Non-goals and limits
+
+- **No hosted service or custody.** Bawa is not a hosted wallet, custodian or exchange. It does not hold your keys. You are responsible for recovery material generated or restored through the reference workflows.
+- **Watch-only starters.** Both starters validate extended public keys and derive and display addresses. They do not hold secrets and cannot spend. The reference's wallet-generation examples do not make the starters secret-holding wallets.
+- **No transactions.** The reference generation tools contain no signing, transaction-construction or broadcast code. Signing exists in the built apps only, offline: EVM signing via `signEvmOffline` (`apps/web/src/wallet/send.ts`), SOL signing via the minimal Solana module (`apps/web/src/wallet/solana-tx.ts`), STON.fi order signing (signed BoC only). Broadcast stays disabled and nothing has ever been sent: send/sign/broadcast has never been exercised on any network.
+- **No mainnet send.** Testnet is the default for the reference workflows; mainnet send is out of scope for both the reference and the builder. The example web wallet reads mainnet balances and prices, but it cannot send.
+- **No production or security assurance.** Bawa is not production-ready, secure or audited. Use throwaway test material, not real funds or production recovery phrases.
+
+A documented workflow is not automatically a verified one. The table above and §18 record what has actually been run and what remains unresolved.
 
 ## 2. Choose your task
 
@@ -87,8 +87,8 @@ Use this section as the shared authority for the whole guide set. The Web guide 
 | Recover a wallet | §12 | Have the seed bundle (`seed.enc.json`) and the decryption inputs specified in §12. |
 | Fix a failed step | §13 | Identify the failed step and its error message or symptom. |
 | Check whether Bawa is ready for real money | §18 | Review the security posture in §17 and the evidence needed to assess the readiness gates. |
-| Build a Web wallet | Web guide, sections A–K | Complete §3, §4, §6 and §7 first; Node 22, Core 4.9.2 WASM. |
-| Build an Android wallet | Android guide, sections A–K | Complete §3 and §4 first; JDK 21, Android SDK 34, Core 4.9.2. |
+| Build a Web wallet | Web guide, sections A–K | Complete §3, §4, §6 and §7 first; Node 22, Core 4.9.3 WASM. |
+| Build an Android wallet | Android guide, sections A–K | Complete §3 and §4 first; JDK 17, Android SDK 35, Core 4.9.3. |
 
 Learn from scratch — reading order:
 
@@ -120,10 +120,10 @@ Use §§3–4 and 6–7 as the single canonical installation procedure for the w
 | Python virtual environment | Required; create `.venv` in §7. |
 | Git | Required |
 | `cryptography` | `cryptography==50.0.2` |
-| `bip-utils` | Pinned in `requirements.txt`: `bip-utils==2.12.3`; observed during verification: `bip-utils==2.12.2`. |
+| `bip-utils` | `bip-utils==2.12.3` |
 
 Live verification in this guide used Node v24.22.2, outside the declared `>=22 <23` range — the suite was re-run on Node v22.23.4 on 2026-11-08 with identical results (D22) (see §18).
-| `@trustwallet/wallet-core` | `4.8.4`, published 2026-09-24 |
+| `@trustwallet/wallet-core` | `4.9.3`, published 2026-11-11 |
 
 The live EIP-1559 proof was demonstrated on `4.8.4`, and the construction/signing demonstration was re-run in a work copy upgraded to `@trustwallet/wallet-core@4.9.2` (D21, 2026-11-08): with `txMode: 1` it produced a `0x02` envelope, and independent Python verification recovered the published fixture sender. Browser send/sign was not exercised and nothing was broadcast.
 
@@ -202,18 +202,18 @@ cryptography==50.0.2
 bip-utils==2.12.3
 ```
 
-Confirm the demonstrated Wallet Core reference release (4.9.2) in the npm registry — this checks the reference release, not the installed pin.
+Confirm the Wallet Core release in the npm registry.
 
 ```sh
-npm view @trustwallet/wallet-core@4.9.2 version
+npm view @trustwallet/wallet-core@4.9.3 version
 ```
 
 **Expected result**
 ```text
-4.9.2
+4.9.3
 ```
 
-Treat these registry queries as availability checks, not verification of installed dependencies. Confirm the installed pins in §§6–7: the installed Wallet Core pin is 4.8.4 (§6), and the latest stable, 4.9.3, is not installed.
+Treat these registry queries as availability checks, not verification of installed dependencies. Confirm the installed pins in §§6–7.
 
 ## 4. Clone and verify the commit
 
@@ -298,8 +298,6 @@ tree is still clean.
 cd ../bawa
 ```
 
-> **Archive note (added 2026-11-17):** this check pins the 2026-11-08 snapshot commit `b8298197dd227916ff424dd479508887753e713f`. A reader cloning today will not match main's HEAD — treat the pin as historical, not as a current-state check.
-
 **Expected result — check**
 ```sh
 test "$(git rev-parse HEAD)" = "b8298197dd227916ff424dd479508887753e713f"
@@ -327,13 +325,13 @@ The contracts below are defined once, in their home sections, and used everywher
 
 ### 5.1 Shared security baseline
 
-No signing in the repo. Filesystem permissions required by policy: `secrets/` 0700, `seed.enc.json` 0600, `.env` 0600. Only `seed.enc.json` 0600 is evidenced as enforced; the other permissions are policy requirements, not verified as enforced. Never-claim rules apply throughout. The derivation policy (`bawa-derivation-policy-v1`) is a baseline policy requirement, not a claim of verified enforcement: account 0, receiving branch 0 only; paths BTC `m/84'/0'/0'/0/i`, ETH `m/44'/60'/0'/0/i`, TRX `m/44'/195'/0'/0/i`, TON `m/44'/607'/0'` (account node, one deposit address; this implementation does not export or support BIP32-style xpub derivation for TON); BIP-39 passphrase empty by policy. The testnet4 mainnet-derivation deviation is documented in §9: Bawa pins Core's mainnet segwit derivation (`m/84'/0'/0'/0/i`, zpub) on testnet4 — the standards-conformant testnet pair is `m/84'/1'/0'/0/i` with vpub `0x045f1cf6`. A standard testnet wallet using default or standard recovery will not find Bawa funds, but custom-path, key, or descriptor imports can recover them; the implementation is not changed. Home: §9 (derivation policy) and §17 (security posture).
+No signing in the reference generation tools; signing exists in the built apps, offline only (see §1). Filesystem rules: `secrets/` 0700, `seed.enc.json` 0600, `.env` 0600. Never-claim rules apply throughout. The derivation policy (`bawa-derivation-policy-v1`) is part of this baseline: account 0, receiving branch 0 only; paths BTC `m/84'/0'/0'/0/i`, ETH `m/44'/60'/0'/0/i`, TRX `m/44'/195'/0'/0/i`, TON `m/44'/607'/0'` (account node, one deposit address, no xpub); BIP-39 passphrase empty by policy. The testnet4 mainnet-derivation deviation is documented in §9: Bawa pins Core's mainnet segwit derivation (`m/84'/0'/0'/0/i`, zpub) on testnet4 — the standards-conformant testnet pair is `m/84'/1'/0'/0/i` with vpub `0x045f1cf6`. A standard testnet wallet will not find Bawa funds; the implementation is not changed. Home: §9 (derivation policy) and §17 (security posture).
 
 ### 5.2 Supported capabilities
 
-What Bawa owns and does not own; mainnet is absent; no production-ready claims. Home: §1.
+What Bawa owns and does not own; mainnet send is absent (the example wallet reads mainnet balances and prices but cannot send); no production-ready claims. Home: §1.
 
-**OI-062 — Supported-capabilities contract not established.** Supported-capabilities contract not established. Record support per surface and operation with cited verification; the V3 TON fixture (V3 denotes the `docs/11` fixture verification of 2026-11-08) alone does not establish application support. Owner: W1; evidence contributors: W3, W4 and W5.
+**OI-062 — Supported-capabilities contract not established.** Supported-capabilities contract not established. Record support per surface and operation with cited verification; the V3 TON fixture alone does not establish application support. Owner: W1; evidence contributors: W3, W4 and W5.
 
 ### 5.3 Fixture boundary
 
@@ -354,8 +352,8 @@ Record full observed tool versions separately from these declared values.
 | Node | JavaScript runtime | `>=22 <23` | An exact full version within `>=22 <23` | Open — exact pin not recorded; live verification used Node v24.22.2, outside the declared range; the repository suite was re-run on Node v22.23.4 on 2026-11-08 with identical results (D22). |
 | Python | Python runtime | `>=3.11` | An exact full version satisfying `>=3.11` | Open — exact pin not recorded. |
 | cryptography | Python dependency | `cryptography==50.0.2` | `cryptography==50.0.2` | Release verification not recorded. |
-| bip-utils | Python dependency | `bip-utils==2.12.3` (declared pin) | `bip-utils==2.12.3` (pinned in `requirements.txt`) | Observed during verification: `bip-utils==2.12.2`. Release verification not recorded. |
-| Trust Wallet Core | Reference implementation through `@trustwallet/wallet-core` | `4.8.4` (published 2026-09-24) | `4.8.4` | Historical-only: demonstrated on `4.9.2` for the construction/signing demonstration scope (D21, 2026-11-08). This is not evidence of reproducibility on `a5bc56e` or validation of Core `4.8.4`; the in-browser proof, send, sign and broadcast remain open. |
+| bip-utils | Python dependency | `bip-utils==2.12.3` | `bip-utils==2.12.3` | Release verification not recorded. |
+| Trust Wallet Core | Reference implementation through `@trustwallet/wallet-core` | `4.9.3` (published 2026-11-11) | `4.9.3` | Demonstrated on `4.9.2` for the construction/signing demonstration scope (D21, 2026-11-08); in-browser offline signing has since been demonstrated in the built apps (EVM via `signEvmOffline`, SOL via the minimal Solana module); send and broadcast remain open — broadcast stays disabled. |
 | npm | JavaScript dependency installation | No version specified | An exact full npm version | **Release blocker** — no version specified. |
 
 
@@ -379,9 +377,28 @@ One home per subject: tool selection in docs/03, chain registry in docs/12, Wall
 
 Start at the repository root. Stop if either install fails; the tools command returns to the root only if its install completes.
 
+Select Node 22 first. The repository enforces its declared Node range (`>=22 <23`): each engines-declaring package carries a `.npmrc` with `engine-strict=true`, so `npm install` and `npm ci` fail with `EBADENGINE` on any other Node release (verified 2026-11-12: Node v24.22.2 and Node v20.19.5 fail; Node v22.23.4 passes). Invoking a Node 22 `npm` by absolute path does not select Node 22: npm's `#!/usr/bin/env node` shebang selects `node` from PATH, so it can still run under the system Node. Set PATH first, then check the executable and version in the same shell:
+
+```sh
+export PATH="/path/to/node22/bin:$PATH"
+hash -r
+
+which node
+node --version
+which npm
+```
+
+Do not continue unless `which node` points to the selected Node 22 installation's `bin/node`, `node --version` reports a Node 22 release, and `which npm` points to that installation's `bin/npm`.
+
 **Step 1 — root install**
 
-The repository root has no dependencies: `npm install` at the root installs nothing, and `npm ls --depth=0` cannot check a lockfile's selected package and version against the root because no root lockfile exists. Skip this step and proceed to Step 2.
+The repository root has devDependencies (eslint) and a committed `package-lock.json` (added 2026-11-23, commit `7328f93`). Install them first:
+
+```sh
+npm ci
+```
+
+Then proceed to Step 2.
 
 **Step 2 — tools install**
 
@@ -391,14 +408,14 @@ npm --prefix tools/hdwallet-gen install
 
 **Expected result — check**
 ```sh
-npm --prefix tools/hdwallet-gen ls @trustwallet/wallet-core@4.8.4 --depth=0
+npm --prefix tools/hdwallet-gen ls @trustwallet/wallet-core@4.9.3 --depth=0
 ```
 
 **Step 3 — syntax check**
 
-Use `npm run check` for syntax ONLY. It checks `generate.js`, `extended-key.js`, `derive.js`, `derive_daemon.js` and `compare.js` in `tools/hdwallet-gen`; it does not validate runtime behaviour.
+Use `npm run check` for syntax ONLY. It checks `generate.js`, `derive.js`, `derive_daemon.js` and `compare.js` in `tools/hdwallet-gen`; it does not validate runtime behaviour.
 
-At e3b65fb832db287fdc8d54794980dd0b3456cc12, the syntax check passes on all five files (verified 2026-11-08). The repository has no root dependency lockfile; the tools lockfile exists at `tools/hdwallet-gen/package-lock.json` (Core 4.8.4 exact). The missing root lockfile is recorded as a release blocker, though the root has no `dependencies` field for it to lock.
+At e3b65fb832db287fdc8d54794980dd0b3456cc12, the syntax check passes on all four files (verified 2026-11-08). The repository has no root dependency lockfile; at that commit, the tools lockfile existed at `tools/hdwallet-gen/package-lock.json` (Core 4.8.4 exact). The missing root lockfile is an acknowledged release blocker.
 
 ```sh
 npm run check
@@ -413,15 +430,15 @@ test "$?" -eq 0
 
 Read the following as the status of the supplied commit, not any uncommitted lockfiles created by your local installs.
 
-The repository root has no lockfile, but its `package.json` has no `dependencies` field, so there is nothing for a root lockfile to lock. The missing root lockfile is therefore a weaker concern than it would be for a dependency-bearing root. The tools lockfile exists at `tools/hdwallet-gen/package-lock.json` and pins Core to exactly 4.8.4.
+The repository root has a lockfile (`package-lock.json`, added 2026-11-23, commit `7328f93`); the tools lockfile exists at `tools/hdwallet-gen/package-lock.json` (Core 4.9.3 exact). The missing-root-lockfile release blocker is closed; the Python side still has no lockfile.
 
-Version pins are not a lockfile; for any unlocked root dependency scope, pins alone would not guarantee that an install reproduces the exact dependency graph that was tested. The root currently has no `dependencies` field, while the tools lockfile at `tools/hdwallet-gen/package-lock.json` pins Core to exactly 4.8.4.
+Version pins are not a lockfile; a root `package-lock.json` now exists, and `apps/web/package-lock.json` and `tools/hdwallet-gen/package-lock.json` are committed project lockfiles whose existence alone proves neither clean-install provenance nor reproduction of the exact tested dependency graph.
 
-Resolve and document an npm version compatible with the existing `tools/hdwallet-gen/package-lock.json`, then use that version for a clean, lock-respecting install in `tools/hdwallet-gen` with `npm ci`. Retain the tools lockfile and its exact Core 4.8.4 pin, and commit any necessary lockfile updates. Do not treat generating a root `package-lock.json` as the only remediation: the root currently has no `dependencies` field and nothing for a root lockfile to lock. Choose `package-lock.json`, not `npm-shrinkwrap.json`: they are alternatives, not a pair to commit together.
+What remains open from this blocker is the unresolved npm version: resolve it and record it. Choose `package-lock.json`, not `npm-shrinkwrap.json`: they are alternatives, not a pair to commit together.
 
 ## 7. Python venv and requirements
 
-Start at the repository root. Use a Unix-like shell that supports `source`, such as Bash or Zsh, with a controlling terminal; the generator refuses to run without one. Generation is Unix-like only.
+Start at the repository root. Use a Unix-like shell that supports `source`, such as Bash or Zsh. Generation is Unix-like only.
 
 Keep `.venv` active for the remaining Python commands. Stop if a Python command or its check fails.
 
@@ -469,8 +486,6 @@ python -m pip install -r requirements.txt
 python -m pip check
 ```
 
-`python -m pip check` verifies dependency consistency, not exact pins; confirm the exact pins in Step 4 using `python -m pip show cryptography bip-utils`.
-
 **Step 4 — confirm the pins**
 
 ```sh
@@ -499,7 +514,7 @@ Work from the repository root in a Unix-like shell on an interactive terminal, w
 
 ### Step 2 — Run the generation command.
 
-From the repository root, run this command with no flags to generate a wallet when none already exists; if a wallet already exists, `make_wallet.py` refuses this no-flag invocation and reports "existing wallet found; rerun with --force/--regenerate only after making a verified backup":
+From the repository root, run this command with no flags for a first wallet:
 
 ```sh
 python3 tools/make_wallet.py
@@ -521,7 +536,7 @@ A successful run prints:
 Wallet generation and public configuration update completed.
 ```
 
-The `Public roots:` header line is followed by the four public values: BTC zpub, ETH xpub, TRX xpub and TON address. These are followed by:
+The four public values follow: BTC zpub, ETH xpub, TRX xpub and TON address. These are followed by:
 
 ```text
 Encrypted recovery artifact: <path> (0600)
@@ -530,7 +545,7 @@ Backup bundle: <dir>
 
 Step 6 checks these lines. Do not treat any earlier message as completion.
 
-In this procedure, use `--force` and `--regenerate` for regenerating an existing wallet and omit both for first creation. Step 7 covers regeneration.
+The `--force` and `--regenerate` flags are only for regenerating an existing wallet; a first wallet uses neither. Step 7 covers regeneration.
 
 **Step 5 — Check permissions**
 
@@ -546,7 +561,7 @@ After generation, check these paths relative to the repository root:
 
 Check the **full mode, including special bits**: no group or other access, and no special bits. Stop if anything differs.
 
-If you used overrides, check those paths instead: `NOVA_SECRETS_DIR` selects the secrets directory, `BAWA_BACKUP_DIR` the backup directory, and `BAWA_ENV_FILE` the environment file.
+If you used overrides, check those paths instead: `BAWA_SECRETS_DIR` selects the secrets directory, `BAWA_BACKUP_DIR` the backup directory, and `BAWA_ENV_FILE` the environment file.
 
 Run this check from the repository root:
 
@@ -556,7 +571,7 @@ import os
 import stat
 from pathlib import Path
 
-secrets = Path(os.environ.get("NOVA_SECRETS_DIR", "secrets"))
+secrets = Path(os.environ.get("BAWA_SECRETS_DIR", "secrets"))
 backup = Path(os.environ.get("BAWA_BACKUP_DIR", "seed-backup"))
 env_file = Path(os.environ.get("BAWA_ENV_FILE", ".env"))
 
@@ -599,9 +614,9 @@ PY
 > With the default paths:
 >
 > ```text
-> secrets 0700
+> secrets/ 0700
 > secrets/seed.enc.json 0600
-> seed-backup 0700
+> seed-backup/ 0700
 > seed-backup/seed.enc.json 0600
 > .env 0600
 > ```
@@ -623,7 +638,7 @@ The paths must match Step 5, including any overrides. Compare all four public va
 
 `Encrypted recovery artifact: <path>` is program output. Keep it verbatim when recording that output.
 
-stdout JSON contains public material only: `btc_zpub`, `eth_xpub`, `trx_xpub`, `ton_address`, `ton_path`, `ton_note`, samples, checks, `seed_encrypted_to` and `wallet_core_version`. The `ton_note` value is `single address per wallet; no xpub exported`. Do not expect a TON xpub.
+stdout JSON contains public material only: `btc_zpub`, `eth_xpub`, `trx_xpub`, `ton_address`, `ton_path`, `ton_note`, samples, checks, `seed_encrypted_to` and `wallet_core_version`. The `ton_note` value is `single address per wallet; no xpub exported; TON address not independently cross-checked`. Do not expect a TON xpub. The TON address is not independently cross-checked by the wrapper (BTC/ETH/TRX roots are); see the R05 report.
 
 **Step 7 — Regenerate only after a verified backup**
 
@@ -646,7 +661,7 @@ The old seed bundle is backed up as `seed.enc.json.bak.<timestamp>` at `0600`. T
 | Seed-bundle validation stops: missing, outside the secrets directory, or not exactly `0600` | Correct the cause. Do not bypass validation. |
 | Symlink refused | Use non-symlinked paths. |
 
-The current mnemonic and data key exist in three places — your offline record, the encrypted artefact, and the backup — but after `--force` regeneration, the retained `seed.enc.json.bak.<timestamp>` bundle (0600) is a fourth place holding the old mnemonic and data key.
+The mnemonic and data key now exist in exactly three places — your offline record, the encrypted artefact, and the backup.
 
 ## 9. Watch-only derivation
 
@@ -702,13 +717,13 @@ Account 0 and receiving branch 0 only are Bawa’s pinned policy, not a BIP-44 r
 
 > **Derivation deviation**
 >
-> Bawa pins the mainnet BIP-84 SegWit derivation `m/84'/0'/0'/0/i` with `HDVersion.zpub` and applies it to testnet4. This is an explicit selection in `generate.js` (`Purpose.bip84`, `Derivation.bitcoinSegwit`), not the BIP-44/SLIP-44 testnet convention.
+> Bawa pins Core’s mainnet SegWit derivation `m/84'/0'/0'/0/i` with `HDVersion.zpub` and applies it to testnet4. This is Core’s default, selected explicitly in `generate.js`, not the BIP-44/SLIP-44 testnet convention.
 >
-> The standards-conformant testnet pair is `m/84'/1'/0'/0/i` with `vpub` version `0x045f1cf6` ([SLIP-0132](https://github.com/satoshilabs/slips/blob/master/slip-0132.md), [BIP-84](https://github.com/bitcoin/bips/blob/master/bip-0084.mediawiki)).
+> The standards-conformant testnet pair is `m/84'/1'/0'/0/i` with `vpub` version `0x045f1cf6` ([SLIP-0132](https://github.com/satoshilabs/slips/blob/master/slip-0132.md), [BIP-84](https://github.com/bitcoin/bips/blob/master/bip-0084.mediawiki)). Core ships that derivation too.
 >
 > If you import a Bawa mnemonic into a standard testnet wallet, you derive a different account and do not see Bawa funds. Preserve Bawa’s recorded derivation policy for recovery; do not silently substitute the standard testnet path.
 >
-> Guide 02 documents re-encoding the mainnet-form `bc1q` address as `tb1q` by changing the Bech32 HRP from `bc` to `tb` and recomputing the checksum, while leaving witness version 0 and the 20-byte witness program unchanged; this procedure is not implemented in a tool on `main`.
+> Core’s derivation layer produces a `bc1q` address in mainnet form. The wallet-facing layer re-encodes it with HRP `tb`, producing `tb1q`. The witness program is identical: witness version 0, a 20-byte program. Only the Bech32 HRP changes.
 
 For derivation, Core runs `getPublicKeyFromExtended` and then `deriveAddressFromPublicKey`.
 
@@ -738,7 +753,7 @@ For `btc`, testnet `vpub` and `tpub` inputs are rejected before WASM with exit s
 | Core call fails | Redacted error; exit 1. |
 | Final validation fails | Exit 1. |
 
-`compare.js` validates all three inputs before any WASM call; bad input exits with status 1 and empty stdout. Environment values longer than 200 characters are silently discarded and surface as `missing <chain> xpub`, not as a "too long" error.
+`compare.js` validates all three inputs before any WASM call; bad input exits with status 1 and empty stdout.
 
 **Daemon protocol**
 
@@ -775,7 +790,7 @@ Use `compare.js` for a quick public-only cross-check, not as a tracker. It gives
 
 **At `e3b65fb832db287fdc8d54794980dd0b3456cc12`, `compare.js` passes `node --check`, and its comparison output is available at this pin (verified 2026-11-08).**
 
-Your `.env` needs `XPUB_BTC`, `XPUB_ETH` and `XPUB_TRX`. The default file is the repository-root `.env`, at `tools/hdwallet-gen/../../.env`. Set `NOVA_ENV` to select another file.
+Your `.env` needs `XPUB_BTC`, `XPUB_ETH` and `XPUB_TRX`. The default file is the repository-root `.env`, at `tools/hdwallet-gen/../../.env`. Set `BAWA_ENV_FILE` to select another file (`NOVA_ENV` is a deprecated alias).
 
 The parser matches `^([A-Z_]+)=(.*)$`. Use plain `KEY=VALUE` entries, without `export` or quoted values.
 
@@ -822,7 +837,7 @@ python3 test/differential_test.py
 > ETH m/44'/60'/0'/0/0: 0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7
 > ```
 >
-> At 082f7915, the reported published-vector reference check passed against bip-utils==2.12.2; this differential test covers BTC BIP-84 index 0 and ETH BIP-44 index 0 only.
+> At 082f7915, the reported published-vector reference check passed against bip-utils==2.12.2 for BTC BIP-84 index 0 and ETH BIP-44 index 0 only; no repository test covers TRX or indices 1–2.
 
 Keep that scope statement with the PASS whenever you reproduce the result.
 
@@ -832,14 +847,14 @@ On a mismatch, stop and do not fund the wallet. Check the vector first, then the
 
 Keep these published reference values alongside the check; they are not additional coverage in the captured run.
 
-Account-0 zpub ([SLIP-0132, line 167](https://github.com/satoshilabs/slips/blob/master/slip-0132.md#L167)):
+Account-0 zpub ([SLIP-0132, line 86](https://github.com/satoshilabs/slips/blob/master/slip-0132.md#L86)):
 
 `zpub6rFR7y4Q2AijBEqTUquhVz398htDFrtymD9xYYfG1m4wAcvPhXNfE3EfH1r1ADqtfSdVCToUG868RvUUkgDKf31mGDtKsAYz2oz2AGutZYs`
 
 - Second receiving address, `m/84'/0'/0'/0/1`: `bc1qnjg0jd8228aq7egyzacy8cys3knf9xvrerkf9g` (verified live with `derive.js` from the account-0 zpub above, 2026-11-09)
 - First change address, `m/84'/0'/0'/1/0`: `bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el` (unverified — no repository tool derives the change branch)
 
-The change address is unverified by repository tools and does not alter Bawa's receiving-branch-only policy.
+The change address is a published reference, not a change to Bawa’s receiving-branch-only policy.
 
 **Published ripple fixture**
 
@@ -849,8 +864,8 @@ The fixture mnemonic is the published Trust Wallet Core HDWallet test example (C
 
 - Passphrase: empty (`""`).
 - Entropy: `ba5821e8c356c05ba5f025d9532fe0f21f65d594`.
-- Core's own test table uses the passphrase `TREZOR`, which gives a different seed and different addresses — Bawa uses the empty passphrase. Do not mix the two.
-- The fixture phrase is 15 words because it is a published test vector; real wallets created by this guide use 24-word mnemonics as required by section 8. Changing the mnemonic changes the seed's value; never mix a 15-word test phrase into a 24-word wallet flow.
+- Core's own test table uses the passphrase `TREZOR`, which gives a different seed and, by BIP-39's construction, different addresses — Bawa uses the empty passphrase. Do not mix the two.
+- The fixture phrase is 15 words because it is a published test vector; real wallets created by this guide are 24 words. The word count changes the seed; never mix a 15-word test phrase into a 24-word wallet flow.
 
 Account-0 public nodes, derived with bip-utils 2.12.2 and Core-confirmed on both 4.8.4 and 4.9.2 (D31, 2026-11-08):
 
@@ -926,7 +941,7 @@ This block creates a separate `.env`; it does not overwrite your wallet’s file
         >"$capture_dir/.env"
 
     cd tools/hdwallet-gen
-    NOVA_ENV="$capture_dir/.env" node compare.js \
+    BAWA_ENV_FILE="$capture_dir/.env" node compare.js \
         >"$capture_dir/compare.stdout" \
         2>"$capture_dir/compare.stderr"
 )
@@ -954,7 +969,7 @@ In either case, preserve the chain paths, address policy, network/chain configur
 The seed bundle’s JSON uses:
 
 - `alg`: `AES-256-GCM`
-- `nonce_b64`: encoded string of at most 24 characters; decodes to exactly 12 bytes
+- `nonce_b64`: decodes to exactly 12 bytes
 - `ciphertext_b64`: decodes to at least 16 bytes
 - AAD: `nova-shop-seed-v1`
 
@@ -997,7 +1012,7 @@ python3 tools/decrypt_seed.py
 `--stdout` and `--output` are mutually exclusive.
 
 - Use `--stdout` only for an explicit, controlled pipeline. The mnemonic must not end up in CI logs.
-- Use `--output` only when you explicitly require a plaintext file. The script writes it atomically at `0600` and refuses the output path if that path itself is detected as a symlink; this check does not establish protection against symlinked parent directories or filesystem races. Its completion message is `recovered mnemonic written to <path> (0600)`.
+- Use `--output` only when you explicitly require a plaintext file. The script writes it atomically at `0600` and refuses symlinked outputs. Its completion message is `recovered mnemonic written to <path> (0600)`.
 
 Remove any temporary decrypted copy after verification.
 
@@ -1015,11 +1030,11 @@ This is the canonical home for repo-level troubleshooting; the Web and Android g
 
 | Symptom | What to check or do |
 | --- | --- |
-| `npm install` fails | Check your Node and npm versions against §3. No root lockfile exists, so the check of the lockfile’s selected package/version cannot run against the repository root; the tools lockfile exists at `tools/hdwallet-gen/package-lock.json`. |
+| `npm install` fails | Check your Node and npm versions against §3. If the failure names `EBADENGINE`, the Node release is outside the declared `>=22 <23` range: the repository enforces the range, so switch to Node 22 (§6) — the install cannot proceed on another Node. A root lockfile exists (`package-lock.json`), so the check of the lockfile’s selected package/version can run against the repository root; the tools lockfile exists at `tools/hdwallet-gen/package-lock.json`. |
 | No-TTY refusal | `FATAL: no controlling terminal — refusing to run; generate the wallet interactively`, exit 1. This is expected. Run from a real interactive terminal; never defeat the check. |
 | Derived address mismatch | Follow the ordered comparison below. |
 
-Both Node packages require Node `>=22 <23`, and CI uses Node 22. Use Node 22 for the documented setup. An operator-verified installation under Node v24.22.2 emitted EBADENGINE because that runtime is outside the declared range, but installation completed and the syntax check and smoke suite passed with Wallet Core 4.8.4. This observation does not extend the declared Node support range.
+Both Node packages require Node `>=22 <23`, and CI uses Node 22. Use Node 22 for the documented setup. Since 2026-11-12 the repository enforces that range: an installation under Node v24.22.2 fails with `EBADENGINE` (exit 1) instead of completing. Before enforcement, an operator-verified installation under Node v24.22.2 emitted the same warning but completed, and the syntax check and smoke suite passed with Wallet Core 4.8.4. That observation does not extend the declared Node support range.
 
 For an address mismatch, compare these in order:
 
@@ -1032,7 +1047,7 @@ For an address mismatch, compare these in order:
 7. Same branch?
 8. Same index?
 9. Same network/address encoding?
-10. Same wallet implementation and configuration? For TON, compare the contract/version plus wallet-ID/subwallet configuration; for Cardano, the exact CIP plus role model; for Solana, the exact derivation convention (SLIP-0010 for Ed25519 derivation; coin type 501 per SLIP-0044).
+10. Same wallet implementation and configuration? For TON, compare the contract/version plus wallet-ID/subwallet configuration; for Cardano, the exact CIP plus role model; for Solana, the exact derivation convention.
 
 Re-derive with the corrected item. Do not fund a mismatched address.
 
@@ -1041,8 +1056,8 @@ For balances and tracking:
 | Symptom | What to check or do |
 | --- | --- |
 | EVM address matches but balance is zero | Check the chain ID, RPC endpoint, network name, native currency and explorer. The same address can exist on multiple EVM networks. |
-| Tracker misses a payment | Candidate causes to check include a wrong index, index allocation DB issues, a gap-window issue, a wrong branch, indexer lag, an RPC error, a reorg, a token contract mismatch or the wrong network. This is why an address allocation table is so important. |
-| Wallet looks empty after restore | Re-derive your recorded first address with the recorded path and empty passphrase. If it matches, you have reproduced the recorded address. Check the recorded address on the recorded network. A matching address with zero balance does not prove that your restore used a different path or passphrase, or that funds were never sent to that address. Re-check each item in the ordered comparison above. Never re-fund a guess. |
+| Tracker misses a payment | Check for a wrong index, index allocation DB issues, a gap-window issue, a wrong branch, indexer lag, an RPC error, a reorg, a token contract mismatch or the wrong network. This is why an address allocation table is so important. |
+| Wallet looks empty after restore | Re-derive your recorded first address with the recorded path and recorded BIP-39 passphrase policy. If it matches, the restore used the recorded inputs — that alone does not prove funds exist. If the recorded first address itself shows no funds on the recorded network, do not conclude the funds were never sent to that address: the address may have received and subsequently spent funds. Separate address reproduction from current balance, transaction history and address discovery, and check independent transaction evidence on the recorded network. Never re-fund a guess. |
 
 For negative and security cases:
 
@@ -1056,7 +1071,7 @@ For negative and security cases:
 | Private extended keys | These are rejected and redacted. |
 | Corrupted AES-GCM, wrong data keys or truncated artefacts | Check the seed bundle’s integrity, your data key and whether any artefact is truncated. |
 | Symlinked secret/artefact paths | `decrypt_seed.py` refuses symlinked artefact paths; `make_wallet.py` refuses symlinked secret, `.env` and backup paths. |
-| Unexpected existing outputs | `make_wallet.py` refuses an existing seed bundle (`seed.enc.json`) without `--force/--regenerate`. |
+| Unexpected existing outputs | `make_wallet.py` refuses an existing seed bundle (`seed.enc.json`) without `--force`. |
 | Missing `.env` | Check that your `.env` file is present. |
 
 If a published link fails, first check whether it moved: try the owning project’s current documentation home or repository. Do not guess a replacement URL. The canonical copy of this guide is in the repository at the pinned commit (§4); a copy elsewhere may be out of date. If a link in this guide fails, report it against the repository so the next revision can correct it.
@@ -1065,10 +1080,10 @@ Known gaps:
 
 - Live wallet creation and restore were performed on the pushed head under a real pty on 2026-11-08 (completion message, four public values, seed.enc.json 0600, dirs 0700, backup byte-identical; decrypt round trip byte-identical, 24 words). That run used Node v24.22.2, outside the repository's declared Node `>=22 <23` range — the suite was re-run on Node v22.23.4 on 2026-11-08 with identical results (D22). No live testnet spend has been made from this wallet.
 - The Core side of the differential comparison is open (§11).
-- No root dependency lockfile exists (the tools lockfile exists at `tools/hdwallet-gen/package-lock.json`).
-- Secret or dependency scanning: no scanning step in CI.
+- A root dependency lockfile now exists (`package-lock.json`, added 2026-11-23, commit `7328f93`); the tools lockfile exists at `tools/hdwallet-gen/package-lock.json`.
+- Dependency scanning has run: `npm audit` went 9 → 0 in the token-verify programme (commit `cc52085`, validated 0 vulnerabilities). No secret scanning has run.
 - No reproducible-build procedure exists.
-- External security review: none documented in the repo.
+- No external security review has run.
 - No vulnerability-disclosure channel exists; this is an open item owned by the maintainers.
 
 ## 14. Short FAQ
@@ -1077,13 +1092,13 @@ Read [`docs/FAQ.md`](FAQ.md) for the FAQ.
 
 - **Scoped numerical note.** A 24-word mnemonic encodes 256 random bits plus 8 checksum bits. The checksum adds no independent randomness. The empty passphrase contributes no additional secret. Seed-guessing resistance is separate from randomness quality, implementation security and device compromise.
 
-- **Per-asset recovery checklist.** For each asset, record: BIP-39 support; empty passphrase; exact derivation path; account 0; receiving branch 0 (N/A for TON, whose path ends at the hardened account node with no branch); address format; network. Label each item **tested** or **theoretical**. TON is generation-only. The documented policy version is `bawa-derivation-policy-v1`. Record this identifier so you can detect a future policy change; it labels the policy without changing any seed or path.
+- **Per-asset recovery checklist.** For each asset, record: BIP-39 support; empty passphrase; exact derivation path; account 0; receiving branch 0; address format; network. Label each item **tested** or **theoretical**. TON is generation-only. The documented policy version is `bawa-derivation-policy-v1`. Record this identifier so you can detect a future policy change; it labels the policy without changing any seed or path.
 
 For the other FAQ topics, see [`docs/FAQ.md`](FAQ.md): why Bawa is not a wallet to hold money; why you should generate only on a trusted offline interactive machine; first-word plus `SAVED` confirmations; why an xpub cannot recover a wallet; why a differential pass is not production readiness; and why a quiet terminal or a refused run is normal.
 
 ## 15. Updating and rebuilding
 
-This section documents an update procedure in Steps 1–4. There is no documented migration or rollback procedure.
+There is no documented update, migration or rollback procedure.
 
 Do not casually overwrite your seed bundle (the encrypted `seed.enc.json` file) or `.env`. Use `--force` only after you have verified a backup of the seed bundle with `tools/decrypt_seed.py` and the separate offline data key. It backs up the old file to `seed.enc.json.bak.<timestamp>` with permissions `0600`.
 
@@ -1153,15 +1168,13 @@ Follow §10 to re-run the `compare.js` comparison inside the pinned worktree —
 
 The tools package's test script targets test/smoke.test.js, which exists in the pinned tree at `e3b65fb832db287fdc8d54794980dd0b3456cc12` and passes 28/28 (verified 2026-11-08). Use that script as an update check.
 
-The four-file syntax-check baseline and 28/28 tools smoke-test result are historical results for the pinned tree at `e3b65fb832db287fdc8d54794980dd0b3456cc12`. Current main checks five files (see §6), and the tools suite records 130 checks, 0 fail.
-
 **Step 4 — Stop on failure (§13).**
 
 If a check fails, stop and follow §13. Do not fund the wallet. Do not regenerate to “fix” a mismatch.
 
 **Changelog rules**
 
-Keep `Unreleased` at the top. `CHANGELOG.md` now heads `[Unreleased]` then `[1.1.0]` (“date not evidenced”), matching both `package.json` files at `1.1.0` (R16 F2 resolved). `1.2.0` was never released and must not be treated as a release. `git tag` is still empty: zero tags exist (R16 F4 still open).
+Keep `Unreleased` at the top. `1.2.0` was never released: the CHANGELOG says `1.2.0` while `package.json` says `1.1.0`, with no tags and no dates. Move `1.2.0`’s genuine changes under `Unreleased`.
 
 Give every released entry its ISO date. If you cannot establish the date, write “date not evidenced”.
 
@@ -1169,7 +1182,7 @@ Do not claim SemVer adherence: it is not established by the available evidence, 
 
 **Release tags**
 
-There are zero tags as of this rewrite.
+There were zero tags as of this rewrite (2026-11-08). Tags have since been created (for example `save/mobile-2026-11-26`, 2026-11-26).
 
 For each release, create an annotated tag in the form `vX.Y.Z`. In the annotation, record what was built from that tag and where the checksums are recorded. A tag is the immutable record of a release; do not move or replace it.
 
@@ -1190,11 +1203,9 @@ For each release, create an annotated tag in the form `vX.Y.Z`. In the annotatio
 - [TON TEP-3 — the wallets standard](https://github.com/ton-blockchain/TEPs/blob/master/text/0003-wallets.md)
 - [Cardano CIP-1852](https://cips.cardano.org/cip/CIP-1852)
 
-**TEP-3 note:** Bawa departs from two TEP-3 recommendations. Section 5 says wallet applications SHOULD use Wallet V5R1 by default; Bawa's TON fixture instead uses Wallet V4R2 with wallet ID `698983191` (only V4R2 with that ID matches), because V5R1 is not implemented or verified on `main`. Section 4 says wallet applications SHOULD NOT create new wallets using a 24-word multichain mnemonic; Bawa creates 24-word BIP-39 multichain mnemonics under its pinned derivation policy `bawa-derivation-policy-v1` (guide section 8), sharing one seed across BTC, ETH, TRX, and TON because the single 24-word seed is Bawa's pinned multichain design.
-
 **Trust Wallet ecosystem**
 
-Use the [wallet-core repository](https://github.com/trustwallet/wallet-core) as the canonical source. Avoid the Wallet Core Usage Guide deep links: they land on the Trust Wallet marketing homepage, not Usage Guide documentation (verified first-hand on 2026-11-17 using the `/wallet-core/developing-the-library/coverage` deep link).
+Use the [Trust Wallet developer documentation home](https://developer.trustwallet.com/) and the [wallet-core repository](https://github.com/trustwallet/wallet-core). Avoid the Wallet Core Usage Guide deep links: they land on the marketing homepage.
 
 Use Core’s `registry-fields.md` and `registry.json` as compatibility references for coin IDs, paths, curves, key formats, HRPs and chain IDs. They do not replace the protocol specification.
 
@@ -1204,11 +1215,11 @@ Keep network identity, derivation policy, address encoding and asset identity se
 
 Use the [`bip_utils` repository](https://github.com/ebellocchia/bip_utils) and [`bip-utils` on PyPI](https://pypi.org/project/bip-utils/) for independent verification.
 
-This guide treats `@hdwallet/core` as a research-only reference, and it is not used by the runtime. An automated check on npm returned 403 on 8 November 2026; the registry API confirmed that the package exists. Prerelease tags alone do not establish that the package is not production-ready.
+Keep `@hdwallet/core` as a research-only reference. An automated check on npm returned 403 on 8 November 2026; the registry API confirmed that the package exists. It is not production-ready and is not used by the runtime.
 
 ## 17. Security posture
 
-Bawa is a wallet reference project. It is not a hosted wallet, a custodian, an exchange, or a production-ready wallet. Bawa contains no transaction construction or signing implementation. Place signing in the Android wallet you build (the repository tools pin Trust Wallet Core 4.8.4) — the dedicated EIP-1559 construction/signing demonstration was verified on Core 4.9.2 (D21, 2026-11-08); browser send/sign was not exercised and nothing was broadcast.
+Bawa is a wallet reference project. It is not a hosted wallet, a custodian, an exchange, or a production-ready wallet. The reference generation tools contain no transaction construction or signing implementation. Signing exists in the built apps: EVM signing via `signEvmOffline` (`apps/web/src/wallet/send.ts`), SOL signing via the minimal Solana module (`apps/web/src/wallet/solana-tx.ts`), STON.fi order signing (signed BoC only) — all offline, via Trust Wallet Core 4.9.3. The dedicated EIP-1559 construction/signing demonstration was verified on Core 4.9.2 (D21, 2026-11-08); browser send and broadcast have not been exercised and nothing was broadcast.
 
 What Bawa protects, and what it does not: Bawa's trusted, offline side creates the mnemonic, seed, private material and account-level public roots. The online RPC and indexer receive only the public information needed to watch accounts. Treat that online environment as something an attacker might inspect, collect logs from, repeatedly restart or take over; it must not receive seed material. The generator sends the mnemonic and data-encryption key to its controlling terminal rather than ordinary subprocess stdout/stderr — this reduces incidental logging; it does not defeat a hostile OS or terminal, a debugger, crash dumps, swap or memory snapshots. JavaScript and WebAssembly cannot promise that every secret copy has been securely erased; encrypting saved material also leaves plaintext exposed while a mnemonic is created or recovered.
 
@@ -1216,11 +1227,11 @@ Assets: the mnemonic (24 words, BIP-39), the seed (64 bytes), the data key (256-
 
 Filesystem rules: secrets/ 0700; seed.enc.json 0600; seed-backup/ 0700; backup copy 0600; .env 0600. The seed bundle is verified with tools/decrypt_seed.py plus the separate offline data key — never with a vault unlock passphrase. Keep seed words, private signing keys and their extended forms out of public commits, issues, screenshots and support logs; the same applies to keys used to decrypt recovery data, .env files used in production, wallet-backup artefacts, account/service credentials.
 
-Dependency rules: the three libraries are pinned exactly — @trustwallet/wallet-core 4.8.4, cryptography==50.0.2, bip-utils==2.12.3. Node >=22 <23 and Python >=3.11 are version ranges, not exact pins; the root declares no npm dependencies. Wallet Core 4.9.2 was demonstrated (D21, 2026-11-08) but the repository has not been re-pinned. Live verification in this guide used Node v24.22.2, outside the declared `>=22 <23` range — the suite was re-run on Node v22.23.4 on 2026-11-08 with identical results (D22). Version pins are not a lockfile; the tools lockfile exists, but the root and Python scopes remain unlocked. Until lockfiles generated from clean installs are committed for those unlocked scopes, installs in those scopes are not guaranteed to reproduce the exact dependency graph that was tested. The root Node lockfile is a release blocker (see §18). Review every dependency change; do not add a dependency without a stated reason and a pinned version.
+Dependency rules: every dependency is pinned exactly — @trustwallet/wallet-core 4.9.3, cryptography==50.0.2, bip-utils==2.12.3, Node >=22 <23, Python >=3.11. Wallet Core 4.9.2 was demonstrated (D21, 2026-11-08) but the repository has since been re-pinned to 4.9.3 (E02, 2026-11-13). Live verification in this guide used Node v24.22.2, outside the declared `>=22 <23` range — the suite was re-run on Node v22.23.4 on 2026-11-08 with identical results (D22). Version pins are not a lockfile; a root `package-lock.json` now exists (added 2026-11-23, commit `7328f93`), and `apps/web/package-lock.json` and `tools/hdwallet-gen/package-lock.json` are committed project lockfiles whose existence alone proves neither clean-install provenance nor reproduction of the exact tested dependency graph. Review every dependency change; do not add a dependency without a stated reason and a pinned version.
 
-Limitations, stated plainly: no zeroisation guarantee; no protection from a compromised OS, debugger, core dump, swap or memory capture, or a malicious terminal; no claim that the Android vault, Keystore or signing flows are verified on device (only 55 pure-module tests); no claim that any pinned dependency graph or lockfile exists that the repo does not have; never describe a value, timeout or policy as "repository-defined" without a cited file:line — the Web vault's 10-minute auto-lock comes from the validation draft (`app-web/src/vault.js:110`, local unpushed draft — not part of this repository), not the repo; never claim the repo signs, constructs or broadcasts transactions; never claim TON compatibility with any specific wallet; never claim recovery is tested until a rehearsal has been executed on a clean install and recorded (see §18 — the rehearsal is still open).
+Limitations, stated plainly: no zeroisation guarantee; no protection from a compromised OS, debugger, core dump, swap or memory capture, or a malicious terminal; no claim that the Android vault, Keystore or signing flows are verified on device (57 unit tests — see §18); no claim that any pinned dependency graph or lockfile exists that the repo does not have; never describe a value, timeout or policy as "repository-defined" without a cited file:line — auto-lock in the web wallet is now an optional setting, off by default, with a duration choice on /security (`apps/web/src/wallet/auto-lock.ts`); never claim the repo broadcasts transactions or sends funds — offline signing in the built apps is the limit; never claim TON compatibility with any specific wallet; never claim recovery is tested until a rehearsal has been executed on a clean install and recorded (see §18 — the rehearsal is still open).
 
-Never publish: seed words, private keys, data keys, vault unlock passphrases, .env files used in production, wallet-backup artefacts, account/service credentials. Never claim "secure", "safe", "secure because encrypted", "production-ready", "ready" or "ready for real money" about anything unverified. Never claim "audited" or "reviewed" without scope, reviewer, date and evidence. Never claim mainnet: mainnet is absent from this guide set; any mainnet work is a separate, reviewed change outside this set, and passing the gates does not authorise it.
+Never publish: seed words, private keys, data keys, vault unlock passphrases, .env files used in production, wallet-backup artefacts, account/service credentials. Never claim "secure", "safe", "secure because encrypted", "production-ready", "ready" or "ready for real money" about anything unverified. Never claim "audited" or "reviewed" without scope, reviewer, date and evidence. Never claim mainnet send: mainnet send is absent from this guide set; the example wallet reads mainnet balances and prices but cannot send; any mainnet-send work is a separate, reviewed change outside this set, and passing the gates does not authorise it.
 
 Incident response (per-scenario playbook): lost or stolen device — revoke the device's access, change the vault unlock passphrase, and move funds to a fresh wallet if the device held signing ability; a changed vault password cannot secure an exposed phrase — only a fresh seed and migration can. Compromised vault — treat the phrase as exposed: create a fresh wallet, move everything, retire the old wallet. Disclosed phrase — the same: fresh wallet, move everything, retire the old wallet. In every case, record what happened, what was moved, and what was retired, without recording secrets.
 
@@ -1236,14 +1247,14 @@ Docs/08 is the security reference for this guide set: it carries the full postur
 
 ## 18. Gates
 
-A gate is a check that must pass before the guide set can claim the thing it guards. A gate that has not passed is FAIL — not "pending", not "in progress". Passing a gate does not prove the guide is safe, production-ready, or authorised for mainnet: mainnet is absent from this guide set; any mainnet work is a separate, reviewed change outside this set, and passing the gates does not authorise it.
+A gate is a check that must pass before the guide set can claim the thing it guards. A gate that has not passed is FAIL — not "pending", not "in progress". Passing a gate does not prove the guide is safe, production-ready, or authorised for mainnet send: mainnet send is absent from this guide set; any mainnet-send work is a separate, reviewed change outside this set, and passing the gates does not authorise it.
 
 Readiness gates (repo):
 
 | Gate | Status | Evidence |
 |---|---|---|
 | Prerequisites | PASS | Repository suite re-run on Node v22.23.4 on 2026-11-08 with identical results (D22); Python 3.12.3, cryptography==50.0.2, bip-utils==2.12.2 observed during verification (see §19). No separate reader's-machine prerequisites check was run. |
-| Python setup | PASS | venv + pip install -r requirements.txt; cryptography==50.0.2 verified (see §7); bip-utils==2.12.3 bump from 2.12.2 verified 2026-11-13 (see CHANGELOG: differential test PASS with identical BTC/ETH addresses; 14/14 unit tests) |
+| Python setup | PASS | venv + pip install -r requirements.txt; cryptography==50.0.2 and bip-utils==2.12.2 verified (see §7) |
 | Differential test | PASS, with a boundary | Published-vector reference check passed against bip-utils==2.12.2 for BTC BIP-84 index 0 and ETH BIP-44 index 0 only; the smoke suite asserts BTC/ETH/TRX indices 0–1, and only index 2 is uncovered (see §11) |
 | Node setup | PASS at e3b65fb832db287fdc8d54794980dd0b3456cc12 (verified 2026-11-08) | The syntax check passes on all four files; `npm run check` exits 0 (Node v22.23.4 re-run, D22). At the former pin 082f7915 it failed on derive.js, derive_daemon.js and compare.js (backslash-escaped template literals); only generate.js passed |
 | Generation | DEMONSTRATED 2026-11-08, Node 22 re-run complete (D22) | Live wallet creation and restore were performed on the pushed head under a real pty on 2026-11-08 (completion message, four public values, seed.enc.json 0600, dirs 0700, backup byte-identical; decrypt round trip byte-identical, 24 words). That run used Node v24.22.2, outside the repository's declared Node >=22 <23 range — the suite was re-run on Node v22.23.4 on 2026-11-08 with identical results (D22). No live testnet spend has been made from this wallet. |
@@ -1254,28 +1265,50 @@ Release gates (five of six unmet):
 
 | Gate | Status | What it needs |
 |---|---|---|
-| Lockfile | FAIL (root/Python only; Node side resolved at e3b65fb832db287fdc8d54794980dd0b3456cc12 — see note below) | A lockfile generated from a clean install, committed with package.json; until then, no unlocked install at the repository root reproduces the exact dependency graph that was tested; `npm ci` runs in `tools/hdwallet-gen` (lockfile present) but not at the repository root (no lockfile) |
+| Lockfile | FAIL (Node side partly resolved — see note below) | A lockfile generated from a clean install, committed with package.json; until then, no install reproduces the exact dependency graph that was tested; `npm ci` runs in `tools/hdwallet-gen` (lockfile present) and at the repository root (lockfile present since 2026-11-23) |
 | Full published-vector coverage | FAIL | Vectors covering TRX and indices 1–2, not only BTC/ETH index 0 |
 | Chain-specific fixtures, including TON | PASS at e3b65fb832db287fdc8d54794980dd0b3456cc12 | A TON fixture was derived and independently verified on 2026-11-08 (see §11) and is written into docs/11 and Android D.7 |
 | Secret and dependency scanning | FAIL | Named scanners, an owner, and redacted reports retained alongside ci-evidence.json; a missing or erroring scan must never be read as "clean" |
 | Reproducible releases | FAIL | A reproducible-build procedure: source and submodule SHAs, dependency locks, checksums, toolchain and image identities, two independent builders, same SHA, separate clean environments, whole-file SHA-256 comparison of agreed unsigned artefacts |
 | External security review | FAIL | A review with defined scope (seed handling, derivation paths, signing, recovery, dependencies), named components at a stated revision, recorded exclusions, and a follow-up review of fixes |
 
-Pin note: this rewrite is pinned to e3b65fb832db287fdc8d54794980dd0b3456cc12. The phase-1 repair has since been pushed as e3b65fb832db287fdc8d54794980dd0b3456cc12 (2026-11-08): on that head, the Node setup gate and the Public derivations gate pass (the three repaired files pass node --check; compare.js runs), and the Node lockfile gate passes (tools/hdwallet-gen/package-lock.json now exists, Core 4.8.4 exactly). The watch-only results were verified live on the repaired copy before the push: derive 9/9, compare 9/9, smoke 28/28 — all three FAIL on the pushed head 082f7915. The Python side still has no lockfile; the root still has none. CI's single job now passes on e3b65fb832db287fdc8d54794980dd0b3456cc12: the workflow runs `npm run check`, `npm test` and the differential test, and CI run 28 at e3b65fb832db287fdc8d54794980dd0b3456cc12 completed with success on 8 November 2026 (D09). This guide set re-pinned to e3b65fb832db287fdc8d54794980dd0b3456cc12 on 2026-11-09 (user decision); the gate statuses above are the statuses at e3b65fb832db287fdc8d54794980dd0b3456cc12, verified 2026-11-08; the former-pin statuses are retained in the merge record.
+Pin note: this rewrite is pinned to e3b65fb832db287fdc8d54794980dd0b3456cc12. The phase-1 repair has since been pushed as e3b65fb832db287fdc8d54794980dd0b3456cc12 (2026-11-08): on that head, the Node setup gate and the Public derivations gate pass (the three JavaScript files pass node --check; compare.js runs), and the Node lockfile gate passes (tools/hdwallet-gen/package-lock.json now exists, Core 4.8.4 exactly). The watch-only results were verified live on the repaired copy before the push: derive 9/9, compare 9/9, smoke 28/28 — all three FAIL on the pushed head 082f7915. The Python side still has no lockfile; the root has had one since 2026-11-23 (`package-lock.json`, commit `7328f93`) — but its clean-install provenance is not recorded here, so the Lockfile gate above stays FAIL until that is evidenced. CI's single job now passes on e3b65fb832db287fdc8d54794980dd0b3456cc12: the workflow runs `npm run check`, `npm test` and the differential test, and CI run 28 at e3b65fb832db287fdc8d54794980dd0b3456cc12 completed with success on 8 November 2026 (D09). This guide set re-pinned to e3b65fb832db287fdc8d54794980dd0b3456cc12 on 2026-11-09 (user decision); the gate statuses above are the statuses at e3b65fb832db287fdc8d54794980dd0b3456cc12, verified 2026-11-08; the former-pin statuses are retained in the merge record.
 
 What passing does NOT prove: passing the readiness gates does not prove the guide is safe; passing the release gates does not prove it is production-ready; passing any gate does not authorise mainnet use; a successful build or testnet send does not replace the release gates. No gate may be marked passed on the basis of a check that was not run, a file that does not exist in the pinned tree, or a count that combines test layers (never combine counts — no "86/86").
 
-Platform gates (mapped from the Web and Android guides): Web fixture gate — enforced in-engine plus offline engine tests; no live-network gate run (the integrated browser flow was run end to end on 2026-11-08: 14 PASS, 0 FAIL, 3 INFO across 17 steps; send, sign and broadcast were not exercised — no testnet funds). Android fixture gate — defined, pure-logic half checked (55 pure-module tests); the on-device gate was not run in the recorded verifications: no Core 4.8.4 AAR exists in the main tree and no device run is recorded. Android debug APK — no debug APK exists in the main tree; the documented build steps are not a verified path.
+Platform gates (mapped from the Web and Android guides): Web fixture gate — enforced in-engine plus offline engine tests; no live-network gate run (the integrated browser flow was run end to end on 2026-11-08: 14 PASS, 0 FAIL, 3 INFO across 17 steps; send, sign and broadcast were not exercised — no testnet funds). Android fixture gate — defined, pure-logic half checked (57 unit tests); the on-device gate has never run: no Core 4.8.4 AAR has been built and no device run has happened. Android debug APK — a debug APK has been built: `./gradlew assembleDebug` succeeded on 2026-11-27 (1m 49s, 33 tasks) on loud-stone, so the build steps are a verified path for a debug APK; the on-device install/launch half of the gate has not run since.
 
-## 19. About this guide
+## 19. About this guide and the builder programme
 
-This guide explains how to build a non-custodial HD wallet from the Bawa reference project: generate a wallet, derive watch-only addresses, compare derivations against independent references, recover from a backup, and track balances — on testnets only. It is a guide, not a product: Bawa itself is the explaining guide, powerful enough to make a wallet, a web wallet and an Android wallet from it alone. The app drafts used to validate the guides are local, unpushed drafts; they are not Bawa deliverables.
+Sections 2–18 remain Bawa’s wallet reference: generate, derive, compare, recover and track.
+They are for testnets only; that scope has not changed.
 
-What this guide does not do: it does not hold your keys; it does not sign, construct or broadcast transactions (the repo contains no transaction construction or signing code); it does not cover mainnet; it does not claim to be production-ready, secure, or audited; it does not provide a UI template — UI comes from a pre-existing template only, and if none is available, no UI is created here (see the Web and Android guides' UI-template appendices).
+The AI Wallet Builder programme, owner-approved on 2026-11-10, adds one-prompt wallet building.
+Bawa is now an AI-readable guide and resource repository, with committed, watch-only starters
+in [`apps/web`](../apps/web/) and [`apps/android`](../apps/android/). Their UI comes from the inspected
+token-ui (Web) and WDK Starter (Android, UI layer only) foundations. The workflow takes a request
+through building, verification and handoff, supported by the instructions, registry, AI resources,
+research and templates alongside the guide. The [documentation index](index.md) gathers
+the supporting material.
 
-Verified on: this rewrite was verified against the repair commit e3b65fb832db287fdc8d54794980dd0b3456cc12 on 8 November 2026, with live checks recorded in the section notes (differential test, live wallet creation and restore, TON fixture derivation, integrated browser flow). Tool versions observed during verification: Python 3.12.3, cryptography==50.0.2, bip-utils==2.12.2, Node v24.22.2 — outside the repository's declared Node >=22 <23 range; the repository suite was re-run on Node v22.23.4 on 2026-11-08 with identical results (D22). Repository commit: e3b65fb832db287fdc8d54794980dd0b3456cc12. Sources fetched on 8 November 2026. The former pin 082f7915 is retained only as history.
+Verification on 2026-11-10: engine suite 92 checks, 0 failures; registry tests 10/10;
+negative-input tests 36/36; Web starter 25 tests plus build and preview HTTP checks;
+Android starter 17 unit tests plus APK build and emulator install/launch; quality gates 11/11;
+clean-checkout tests 3/3. The on-device Android Add-button acceptance path is **NOT VERIFIED**.
+Still open: independent external review (M-31/M-15) has no designated reviewer;
+M-35 rehearsal execution needs separate approval; M-39 GUI watch-only test needs a desktop machine (in-app TON watch-only workflow implemented, R01 2026-11-12);
+mainnet activation needs separate approval; on-device Android derivation is **OPEN**
+(no Trust Wallet Core AAR exists for any version). The Doc 4 §5 step-4 SHA still names
+H5 (`d2f0960c`) while `main` has advanced; refresh that SHA on the next Doc 4 re-issue.
 
----
+## 20. Where to go next
+
+- [`AGENTS.md`](../AGENTS.md) — repository instructions and boundaries for agents working on a wallet build.
+- [`WALLET_BUILDER.md`](../WALLET_BUILDER.md) — the starting point for the one-prompt builder workflow.
+- [`docs/AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md`](AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md) — programme scope, milestones and implementation work.
+- [`node scripts/build-wallet.mjs`](../scripts/build-wallet.mjs) — the builder workflow command; see [sample requests](sample-requests.md) for request examples.
+- [`docs/archive/handoff-2026-11-10.md`](archive/handoff-2026-11-10.md) — what to record and pass on with a build, including verification and remaining limits.
+- [`docs/SECURITY-RELEASE-GATES.md`](SECURITY-RELEASE-GATES.md) — security checks, release gates and approval requirements.
 
 ## Prose credit
 

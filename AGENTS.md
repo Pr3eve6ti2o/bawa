@@ -1,65 +1,144 @@
 # AGENTS.md
 
-## Purpose and baseline
+## 1. Purpose and baseline
 
-Bawa (`Pr3eve6ti2o/bawa`, `main` branch) is a practical open-source reference for HD-wallet generation, watch-only derivation, recovery, tracking and reconciliation — not a hosted wallet, custody service or exchange. The owner's direction is **mainnet-first**, with **testnet secondary**, but that direction is not yet delivered; chain-guide examples use mainnet format unless explicitly labelled testnet. Mainnet work is gated behind a separate reviewed change, and real-funds gates remain mandatory; no mainnet execution without separate explicit approval.
+Bawa (`Pr3eve6ti2o/bawa`, `panel-rebuild/token-gaps` line, base commit `75429bb9`) is the AI Wallet Builder’s wallet-engine and canonical-guide repository: one plain request should produce a real, buildable project. It is not a demonstrated full transaction wallet. (The `panel-rebuild/adopt-proper` line, base `e493720`, is a separate owner-locked line with the saved mobile UI; this file tracks the token-gaps line the guide is written against.)
 
-Verified snapshot (2026-11-28): main at `af828a9` — the test files are unchanged since the 2026-11-20 run at `667527e`, and the counts were re-confirmed statically at `af828a9` (48 launcher tests, 26 `make_wallet` tests; smoke 136 checks stands by file identity, the suite being deterministic and network-free — see README Verification). Earlier snapshot (2026-11-20): main at `667527e`; (2026-11-14): main at `16c074e`. Separate later update (2026-11-18): the engine was re-pinned from 4.8.4 to Trust Wallet Core **4.9.3** WASM on owner order; the qualification run passed. The tools suite (`npm --prefix tools/hdwallet-gen test`) records 136 checks, 0 fail. This is supplied baseline evidence, not a new test run or evidence for untested capabilities.
+**Honesty state:** As of 2026-11-26, offline signing for BTC/ETH/TRX/TON/SOL exists in `apps/web/src/wallet/send.ts` (`signBtcOffline`, `signTrxOffline`, `signTonOffline`, `signSolOffline` + `signSplOffline`), and the generalised EVM signer covers all 61 EVM chains; unsigned-transaction builders exist in `tools/mainnet-tx/unsigned-tx.mjs`. `broadcastSigned` submits for EVM chains when the user taps Send (single-tap flow, §73 — the two-step "Sign offline" → "Send now" is gone); non-EVM chains still cannot broadcast. The first two live mainnet attempts on OP Mainnet (2026-11-29) were both refused by the node; the third attempt (2026-11-29 ~21:52 IST) SUCCEEDED — 0.000048964274351392 ETH sent, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250, receipt status 1 (see `docs/DECISIONS.md` §73 "Live validation" and `docs/SEND-FLOW.md` §11.7). (Devnet TON test sends have run: `docs/DEVNET-ISSUES.md:50-66`.) (Corrected 2026-11-29, bughunt fix-phase Lane D (docs).) A debug APK was built, installed and launched on an emulator at Step 3 (53,712,159 bytes, `e20cee6`); welcome and import screens were verified visually. The current Step 6 debug APK is 133,373,612 bytes (bug-hunt fix phase Lane C tip, `./gradlew assembleDebug --offline`); it has not been installed or launched in this lane. The on-device Add-button acceptance path remains **NOT VERIFIED** (taps were swallowed under TCG emulation). Android Steps 3–6 are done: the Step 3 data layer over the Step 1 JSON export (87 chains, 170 RPCs, 4 testnets, 22 tokens, 175 unit tests); Step 4 Trust Wallet Core 4.8.4 AAR built from source, commit `f9f312b`, 2026-11-28 — `apps/android/core/libs/wallet-core-4.8.4.aar`, `ENGINE_BINDING_AVAILABLE` is `true`, on-device derivation is bound, not stubbed (see `apps/android/TWC-AAR.md`); Steps 5–6 live balances, prices and history over keyless sources, on-device derivation behind the fixture gate, Receive QR + scanner. The on-device fixture gate has never run on hardware. Recovery rehearsal has never been executed. Existing helpers do not establish end-to-end transaction capability. Never describe documentation as implemented or untested features as working. Never mark mainnet/production readiness **PASS**.
 
-There is NO signing, broadcast or transaction-construction code on this branch, and send/sign/broadcast has never been exercised on any network. **Do not mark mainnet/production readiness as PASS.** The full AI Wallet Builder — profiles, registry, starters, mainnet tools, TON watch-only derivation — lives on the `panel-rebuild/token-gaps` branch, not here.
+## 2. Read order
 
-## Read order
+1. `AGENTS.md`.
+2. `CONSTRAINTS.md` — the written quality bar. Read it before writing code. **Do not weaken it to make a change pass.**
+3. `WALLET_BUILDER.md`.
+4. `docs/AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md`.
+5. `README.md`, then only the request-relevant documents below; use `docs/README.md` as the documentation map.
 
-1. `AGENTS.md` — these repository-wide instructions.
-2. `README.md` — the short entry point; the preserved full README is `docs/README-FULL.md`.
-3. `docs/01-fundamentals/README.md` through `docs/16-security-decision-guide/README.md` — the canonical guides.
-4. Specialist guides: Doc 2 `docs/web-wallet/WEB-GUIDE.md`, Doc 3 `docs/android-wallet/ANDROID-GUIDE.md`, Doc 4 `docs/mainnet/MAINNET-GUIDE.md`.
-5. `docs/SECURITY.md`, `docs/RECOVERY.md`, `docs/TESTING.md`, `docs/GLOSSARY.md`, `docs/FAQ.md`.
+Before starting a phase of work, check for an applicable skill in §7
+below. A lane prompt that names no skill must say why none applies.
+Review rules, severity taxonomy, and report templates live in
+`docs/review-rules.md`.
 
-Note: The numbered guides are `docs/01-fundamentals/README.md` through `docs/16-security-decision-guide/README.md`. The specialist guides are `docs/web-wallet/WEB-GUIDE.md`, `docs/android-wallet/ANDROID-GUIDE.md` and `docs/mainnet/MAINNET-GUIDE.md`.
+Follow: **parse → plan → profile → engine → chains → template → inspect → scaffold → implement → verify → audit claims → report**.
 
-Do not invent filenames for numbered guides or treat documentation as execution evidence. Inspect executable code, dependencies and interfaces before use; do not infer arguments from filenames.
+**Routing precedence:** Follow the mainnet-first direction (ADR-0003): mainnet is the **PRIMARY** target; testnet is secondary/testing. Do not delete testnet code or restrictions.
 
-## Routing table
+## 3. THE ROUTING TABLE
 
-| Plain-language request | Route on this branch |
-|---|---|
-| Create an HD wallet | `python3 tools/bawa_cli.py` (menu 1), or `python3 tools/make_wallet.py` |
-| Derive a watch-only address from an xpub | `python3 tools/bawa_cli.py` (menu 2), or `echo "<xpub>" \| node tools/hdwallet-gen/derive.js <chain> <index>` |
-| Build a cryptocurrency wallet application | AI-guided implementation — read `docs/13-wallet-app-architecture/README.md` and `docs/14-wallet-app-implementation/README.md`; no one-prompt builder exists on this branch |
-| Build cryptocurrency tools / track payments | AI-guided implementation — read `docs/06-tracking/README.md` and `docs/07-payment-tracking/README.md`; no tracker executable exists on this branch |
-| Decrypt / recover a seed bundle | `python3 tools/bawa_cli.py` (menu 5), or `python3 tools/decrypt_seed.py` |
-| Security, verification and safety tests | `python3 tools/bawa_cli.py` (menu 5), or `npm --prefix tools/hdwallet-gen test` and `python3 test/differential_test.py` |
-| TON watch-only derivation | **Not available on this branch** — no TON derivation mode is provided; see `docs/05-watch-only/README.md` |
-| Mainnet fee quote / signing / broadcast | **Not available on this branch** — procedure only; see `docs/mainnet/MAINNET-GUIDE.md` |
+Resolve validated profiles and supported capability/engine/UI choices through `registry/profiles.json`, `registry/capabilities.json`, `registry/engines.json`, `registry/ui.json` and `registry/schemas/`. For profile requests, read `ai/profiles/<profile>.md` and the matching `ai/prompts/create-*.md`. Check expected outcomes against `docs/sample-requests.md`.
 
-`python3 tools/bawa_cli.py` is the one-command entry point. It never executes a shell string and never echoes secret material. Some of its options point to tools and docs that exist only on the feature branch; on this branch those options report "unavailable in this checkout" instead of running. That is the correct behaviour — do not work around it.
+**Shared builder:** `node scripts/build-wallet.mjs "<request>"` classifies, generates into `generated/<profile-id>`, verifies and writes a JSON report. Alternatively, use `node scripts/generate-project.mjs <profile-id>` for explicit-profile generation.
 
-## Fixed policy and hard constraints
+Inspect executable code, dependencies and interfaces before use; do not infer arguments from filenames. Run watch-only derivation tools from `tools/hdwallet-gen`, using public roots only.
 
-- **Engine:** Trust Wallet Core 4.9.3 WASM. Do not silently re-pin or change the engine version.
-- **Derivation:** BTC `m/84'/0'/0'/0/i` (BIP-84, zpub), ETH `m/44'/60'/0'/0/i`, TRX `m/44'/195'/0'/0/i`, TON `m/44'/607'/0'` generation-only, single deposit address, no xpub. Account 0, receiving branch 0 only. BIP-39 256-bit, 24 words, **empty passphrase**. Do not change paths, the passphrase policy, or the AAD `nova-shop-seed-v1`.
-- **Permissions:** `secrets/` 0700, `seed.enc.json` 0600, `.env` 0600.
-- **Networks:** mainnet-first, with testnet secondary; the mainnet-first direction is not yet delivered. Chain-guide examples use mainnet format unless explicitly labelled testnet. Mainnet work is gated behind a separate reviewed change; real-funds gates remain mandatory; no mainnet execution without separate explicit approval.
+For Web/Android UI selection, consult `docs/UI-TEMPLATE-REGISTRY.yaml` and `docs/UI-UX-CATALOGUE.md`.
+
+| Request | Profile | Read first (exact doc paths) | Existing scripts/tools | Status/limits |
+| --- | --- | --- | --- | --- |
+| Create an HD wallet | `hd-wallet-cli` | `ai/prompts/create-hd-wallet.md`; `docs/01-fundamentals/README.md`; `docs/SECURITY.md` | Shared builder; `python3 tools/make_wallet.py`; `python3 tools/decrypt_seed.py` | Validated profile. Interactive generator uses Trust Wallet Core 4.9.3 WASM; this is not evidence of transaction functionality. |
+| Build the Android watch-only starter (no on-device wallet creation) | `android-wallet` | `ai/prompts/create-android-wallet.md`; `docs/android-wallet/ANDROID-GUIDE.md`; `templates/android/UPSTREAM.md` | Explicit-profile generation (`node scripts/generate-project.mjs android-wallet`), not the one-prompt builder; `apps/android` | On-device wallet creation is NOT available: no vault design, no screen wires `CoreWalletEngine.createWallet` — create wallets with the repo tools (`tools/make_wallet.py`, `tools/hdwallet-gen/generate.js`) and import only the extended public key. The one-prompt planner therefore rejects Android `create` requests (`create: NOT_SUPPORTED` in `registry/profiles.json`). Watch-only UI starter plus Steps 3–6: the Step 3 data layer (87 chains, 170 RPCs, 4 testnets, 22 tokens), Step 4 Trust Wallet Core 4.8.4 AAR (commit `f9f312b`, 2026-11-28 — AAR in-tree, `ENGINE_BINDING_AVAILABLE` is `true`, on-device derivation bound; see `apps/android/TWC-AAR.md`), Steps 5–6 live balances, prices and history over keyless sources, on-device derivation behind the fixture gate, Receive QR + scanner. 175 unit tests, all passing on loud-stone (`./gradlew testDebugUnitTest`, 2026-11-29, bug-hunt fix phase Lane C). Debug APK 133,373,612 bytes (Step 6 build, Lane C tip); emulator launch was verified at Step 3 (53,712,159 bytes, `e20cee6`) and has not been re-run for the Step 6 APK in this lane. On-device Add-button acceptance **NOT VERIFIED**; the fixture gate has never run on hardware. “professional” is a target, not a readiness claim. |
+| Create a Bitcoin watch-only wallet | `watch-only-wallet` | `ai/prompts/create-watch-only-wallet.md`; `docs/01-fundamentals/README.md`; `docs/TESTING.md` | Shared builder; `tools/hdwallet-gen/derive.js`; `tools/hdwallet-gen/derive-daemon.js`; `tools/hdwallet-gen/compare.js` | Validated profile, scoped to BTC for this request. Public roots only; no secret inputs or signing. |
+| Create a Bitcoin wallet | `bitcoin-wallet` | `ai/prompts/create-bitcoin-wallet.md`; `docs/01-fundamentals/README.md`; `docs/SECURITY.md` | Shared builder | Validated profile; BTC scaffolding does not establish spending or broadcast capability. |
+| Create a Web wallet | `web-wallet` | `ai/prompts/create-web-wallet.md`; `docs/web-wallet/WEB-GUIDE.md`; `templates/web/UPSTREAM.md` | Shared builder; `apps/web` | Starter with in-browser wallet generation/recovery (`create-wallet` and `mnemonic-backup` screens), offline signing for BTC/ETH/TRX/TON/SOL + 61 EVM chains (broadcast implemented for EVM via `broadcastSigned`; non-EVM still cannot broadcast), and read-only balances/history via `apps/web/src/wallet/adapters/`. Vitest on 2026-11-29: 130 test files — 3,591 passed + 5 skipped on loud-stone at token-gaps `e1019b27` (bug-hunt fix phase, all four lanes merged; the 3,578-passed figure was the Lanes A+C+D tip at `ebc9758f`; the 3,573-passed figure was the Lane C tip at fix-c `7637f5b0`; the 3,479-passed figure was the gates at token-gaps `bcf180e`; the 3,437-passed figure was the three-findings gates at `1a85258`; the 3,429-passed figure was the honest-remains gates at `1253bf6`; the earlier 3,351-passed figure was the publish gates at token-gaps `734cfef`); it did NOT reproduce in this sandbox on Node 22 (104 failed / 2,841 passed + 5 skipped on the guide-update tip; 79 failed / 2,866 passed + 5 skipped on pristine token-gaps `7a170f4`; timeout-dominated, varies run to run — see docs/index.md). A price feed exists (CoinGecko, see ADR-0007, docs/adr/0007-price-feed-provider.md, and apps/web/src/wallet/prices.ts). There is no fee estimator — price is not a fee estimate. The first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250 — see `docs/DECISIONS.md` §73 "Live validation"); the first two attempts were node-refused (see `docs/SEND-FLOW.md` §11.7). |
+| Create a multi-chain (BTC/ETH/TRX/TON) wallet | `multichain-wallet` | `ai/prompts/create-multichain-wallet.md`; `docs/01-fundamentals/README.md`; `docs/TESTING.md` | Shared builder | Validated profile; scaffolding does not prove end-to-end operation on all four chains. |
+| Create an EVM wallet | `evm-wallet` | `ai/prompts/create-evm-wallet.md`; `docs/01-fundamentals/README.md`; `docs/SECURITY.md` | Shared builder | Validated profile; EVM scaffolding is not verified transaction functionality. |
+| Create a payment tracker | None — AI-guided implementation | `docs/06-tracking/README.md`; `docs/07-payment-tracking/README.md`; `docs/08-security-recovery/README.md`; `docs/RECOVERY.md` | No implemented tracker product; read-only transaction history display exists in `apps/web` via adapters | **DOCUMENTED_NOT_TESTED**. Implement from the guides; do not present documentation or a wallet scaffold as a working tracker. |
+| Create a wallet recovery utility | None — AI-guided implementation | `docs/06-tracking/README.md`; `docs/07-payment-tracking/README.md`; `docs/08-security-recovery/README.md`; `docs/RECOVERY.md`; `docs/SECURITY.md` | `python3 tools/decrypt_seed.py` — decryption check only; default `secrets/seed.enc.json`. In-browser recovery also exists in `apps/web` (import/mnemonic-backup screens). | **DOCUMENTED_NOT_TESTED** for the recovery utility. No recovery tool beyond the decryption check; recovery rehearsal **NOT-RUN**. |
+| Verify derivation / run the differential test | Selected profile | `docs/TESTING.md`; `docs/mainnet/MAINNET-VECTORS.md` | `python3 test/differential_test.py`; `tools/hdwallet-gen/compare.js` | Independent differential coverage is BTC/ETH/TRX index 0 and 1, BTC change 0, and TON (`test/differential_test.py:10,44-46,119-135`). Report actual execution results. |
+| Mainnet fee check / unsigned transaction / local signing | Helper request; no separate validated profile | `docs/SECURITY-RELEASE-GATES.md`; `docs/mainnet/MAINNET-GUIDE.md`; `docs/mainnet/MAINNET-GUARDS.md`; `docs/mainnet/MAINNET-UNSIGNED-TX.md`; `docs/mainnet/MAINNET-SIGNING.md`; `docs/mainnet/MAINNET-VECTORS.md`; `docs/mainnet/M35-REHEARSAL-PROCEDURE.md` | `tools/mainnet-fees/fees.mjs`; `tools/mainnet-guards/mainnet-guards.mjs`; `tools/mainnet-tx/unsigned-tx.mjs`; `tools/mainnet-signing/local-signing.mjs` | Helpers exist; inspect before use. Signing is local-only and never broadcasts. Verification must not sign or broadcast; real-funds gates and required approvals still apply. |
+
+Profiles: 8
+Chains: 87 (22 curated by default + 65 expansion — see registry/capabilities.json)
+
+ADR reference: ADR-0007 (docs/adr/0007-price-feed-provider.md)
+ADR reference: ADR-0008 (docs/adr/0008-ecdsa-residual-risk.md)
+
+## 4. Fixed policy and hard constraints
+
+Vault locking and key storage are governed by the following fixed policy.
+
+The vault stays unlocked by default. Auto-lock is an optional setting on the /security page: a toggle plus a duration — Immediately / 1 minute / 5 minutes / 15 minutes / 1 hour / 1 day. When enabled, the vault locks after the chosen period and unlocking needs the password. Key-storage invariant: while auto-lock is on, the raw derived key is NOT stored (the lock must be real); while auto-lock is off, the raw derived key IS stored under `bawa-vault-key` so the vault can auto-unlock.
+
+Auto-lock IS implemented (owner order 2026-11-20): an optional setting on the /security page, off by default — toggle plus duration (Immediately / 1 minute / 5 minutes / 15 minutes / 1 hour / 1 day). Key-storage invariant: while auto-lock is on, the raw derived key is NOT stored under `bawa-vault-key` (the lock is real); while auto-lock is off, it IS stored so the vault can auto-unlock. See `apps/web/src/wallet/auto-lock.ts` and `apps/web/src/wallet/vault.ts`, and `docs/CREATE-THIS-SPEC.md` §4.
+
+Never silently change these settings or boundaries:
+
+- **Derivation:** BTC `m/84'/0'/0'/0/i`; ETH `m/44'/60'/0'/0/i`; TRX `m/44'/195'/0'/0/i`; TON `m/44'/607'/0'`.
+- **Seed and vault:** BIP-39, 24 words, empty passphrase; AAD `nova-shop-seed-v1`. Permissions: `secrets/` **0700**, `seed.enc.json` **0600**, `.env` **0600**.
+- **Adapter boundary:** Chain adapters NEVER receive mnemonics, seeds, private keys, xprvs or vault keys, including in tests.
+- **UI boundary:** UI is presentation only — never derivation, storage or signing policy.
 - **Test keys:** fresh, real, functional test seed phrases / private keys MAY be generated for testing only (user-approved 2026-11-10). They are test-only: never production or existing keys, never funded with real mainnet funds. Placeholders are not required.
-- **Secrets:** never use real user mnemonics or private keys as test fixtures. Never log, print or store a wallet secret. Redact secrets everywhere, including prompts, logs and reports.
-- **Chain adapters and UI:** chain adapters own endpoints, fees, broadcast and confirmation; they NEVER receive mnemonics, seeds, private keys, private extended keys, vault keys or secret-bearing objects, including during tests. UI is presentation only — never derivation, storage or signing policy.
-- **Honesty:** do not invent capabilities, files, paths, versions, interfaces, commands or results. Missing facts are OPEN.
+- **Secrets:** Never use real user mnemonics or private keys as test fixtures. Redact secrets everywhere, including prompts, logs and reports.
+- **Network direction:** Mainnet is the **PRIMARY** target; testnet is secondary/testing. Do not delete testnet code or restrictions. Mainnet work remains subject to real-funds gates and separate approval wherever required.
+- **Transaction safety:** Never sign or broadcast during verification on any network. Any future transaction functionality requires a documented preflight/dry-run, with broadcast disabled by default.
 
-## Evidence vocabulary
+## 5. Evidence vocabulary
 
-- **Verified:** reproduced by a command run first-hand, with the command and its output recorded.
-- **Implemented:** code exists in this checkout and has been run.
-- **Documented-untested:** described in a guide, not run.
-- **Not tested:** no evidence either way.
-- **Blocked:** a named dependency or gate prevents the check.
+- **IMPLEMENTED_AND_VERIFIED** — Implemented behaviour supported by scoped, performed verification.
+- **STARTER_IMPLEMENTED_AND_VERIFIED** — Verified starter behaviour only; not a complete transaction wallet.
+- **DOCUMENTED_NOT_TESTED** — Documented design or procedure without execution evidence.
+- **PROPOSED** — Suggested work or a plan, not implementation.
+- **OPEN** — Unresolved decision, issue or gate.
+- **EXTERNALLY_DEPENDENT** — Progress requires an external prerequisite.
+- **UNVERIFIED** — Code or a claim without sufficient verification evidence.
 
-## Unsupported requests and reporting rules
+## 6. Unsupported requests and reporting rules
 
-- Unsupported requests are **AI-guided implementation** or **unavailable**, never silently treated as working. Say which, and name the doc or gate that decides it.
-- Report results as an evidence table (claim, verdict, evidence, date). Record the exact command and its actual output. Never claim an unexecuted test passed. Never describe documentation as implemented.
-- When a check contradicts a claim, trust the check and record the contradiction.
+If no validated profile or available capability covers the request, state the gap, ask only necessary clarifications and propose AI-guided implementation through the relevant guides. Do not invent profile IDs, tools, interfaces or evidence, or silently substitute a starter for the requested feature.
 
-## Changelog note
+Every report must include:
 
-`docs/README-FULL.md` is the frozen 2026-11-08 archive (1,285 lines, 81,316 bytes) whose header names the `e3b65fb8` snapshot; it is not a verbatim copy of that commit's root README (1,019 lines, 55,192 bytes). This `AGENTS.md` replaces the earlier feature-branch version for this branch; the feature-branch AGENTS.md (routing table, profiles, registry) remains on `panel-rebuild/token-gaps`.
+- Selected profile and actual scope.
+- Changed files and observed generated output/report locations.
+- What works, what is mocked, what failed or was not run.
+- Unresolved items, external dependencies and the next gate.
+- An evidence table:
+
+| Item / scope | Evidence label | Check | Evidence or reason not run | Mocks / limits | Next gate |
+| --- | --- | --- | --- | --- | --- |
+| … | … | PASS / FAIL / NOT-RUN | … | … | … |
+
+Use **PASS** only for a performed check with supporting evidence, **FAIL** for a performed check that failed, and **NOT-RUN** for anything not performed, including blocked checks. **NOT-RUN is never a pass.** Test counts and file presence are not proof that tests passed. Audit every capability claim against its evidence and scope before reporting.
+
+## 7. Skill routing (check before starting)
+
+| Phase | Check first |
+| --- | --- |
+| Any code change | `code-review-and-quality` (five axes); `test-driven-development` (failing test first) |
+| Setting or changing the quality bar | `constraint-driven-development` (`CONSTRAINTS.md`); never weaken it to pass |
+| CI / gates / releases | `ci-cd-and-automation`; `shipping-and-launch` (release procedure) |
+| Browser-facing change | `browser-testing-with-devtools` (verify in a real browser); `webapp-testing` (harness shape) |
+| A failure you cannot explain | `debugging-and-error-recovery` (triage checklist, root cause, guard) |
+| Adding logging, metrics, retries | `observability-and-instrumentation` (questions first, sanitised fields only) |
+| Docs or a decision | `documentation-and-adrs` (ADR for reversible-expensive decisions); `docs-governance` principles (one home per fact) |
+| Simplification | `simplify-codebase` (survey mode first: coverage map, proof record, no deletions without proof) |
+| Planning / splitting work | `planning-and-task-breakdown` (`tasks/plan.md`, `tasks/todo.md`) |
+| Commits, branches, releases | `git-workflow-and-versioning` (worktrees for parallel agents; `tasks/` discipline) |
+
+## 8. Definition of Done
+
+A change is done when all of these hold:
+
+- The checks in `CONSTRAINTS.md` pass on its files (types, lint,
+  tests, build, audit, bundle-size gate, E2E where applicable).
+- No test was skipped or deleted without a reason in the commit
+  message; no suppression comment was added; no threshold was moved.
+- Every code change lists its affected docs (`docs:affected`), and
+  those docs are current (drift check green).
+- The report states what was verified (with counts and commands),
+  what was not run, and what remains open. A green suite on an
+  unreviewed scope is not done.
+- No broadcast was performed during verification on any network; no real crypto was moved; no NEW broadcast path was built or enabled (mainnet broadcast for EVM exists behind the user's explicit Send-now tap — Send-fix merge `9d0344b`; nothing auto-sends, signing stays offline);
+  (Exception E1, CONSTRAINTS.md, owner 2026-11-22, expires 2027-02-20: a devnet-only broadcast path exists behind gates. See docs/CREATE-THIS-SPEC.md §0.1 and §10.)
+  no fake data was introduced; no secret entered source, logs, or
+  fixtures.
+- The change is on a local-only branch until verified and the owner
+  gives the go-ahead (fix-review rule). Nothing is pushed on the
+  strength of this file alone.
+
+## Documentation entry points (bughunt fix-phase Lane D (docs), 2026-11-29)
+
+- Agent-readable map: `apps/web/public/llms.txt` (+ `llms-full.txt`) — generated by `scripts/generate-llms-txt.mjs`, never hand-edited; CI checks it is fresh.
+- Human map: `docs/index.md` (Diátaxis quadrants: tutorials, how-to, reference, explanation).
+- Documentation system (how docs are organised, written and checked): `docs/DOCUMENTATION.md`. Style: `docs/STYLE-GUIDE.md`. Templates: `docs/templates/`.
+- Canonical spec: `docs/CREATE-THIS-SPEC.md` (§0–§25). Decisions: `docs/DECISIONS.md`.

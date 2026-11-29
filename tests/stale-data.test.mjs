@@ -1,0 +1,188 @@
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const repoRoot = fileURLToPath(new URL('../', import.meta.url));
+
+function read(relativePath) {
+  return readFileSync(join(repoRoot, relativePath), 'utf8');
+}
+
+function git(...args) {
+  const result = spawnSync('git', args, {
+    cwd: repoRoot,
+    encoding: 'utf8',
+  });
+  const diagnostic =
+    `git ${args.join(' ')} failed:\n${result.stderr ?? ''}` +
+    (result.error ? `\n${result.error.message}` : '');
+
+  assert.equal(result.status, 0, diagnostic);
+  return result.stdout.trim();
+}
+
+describe('stale data', () => {
+  test('engine pin matches the declared pin in both lockfiles', () => {
+    for (const directory of ['tools/hdwallet-gen', 'apps/web']) {
+      const packagePath = `${directory}/package.json`;
+      const manifest = JSON.parse(read(packagePath));
+
+      assert.equal(
+        manifest.dependencies?.['@trustwallet/wallet-core'],
+        '4.9.3',
+        `${packagePath} must pin @trustwallet/wallet-core to 4.9.3`,
+      );
+
+      const lockPath = `${directory}/package-lock.json`;
+      assert.ok(
+        read(lockPath).includes('"@trustwallet/wallet-core": "4.9.3"'),
+        `${lockPath} must contain the declared wallet-core pin`,
+      );
+    }
+  });
+
+  test('Doc 4 section 5 step-4 SHA names a real ancestor commit (staleness reported, not hidden)', () => {
+    const head = git('rev-parse', 'HEAD');
+    const guide = read('docs/mainnet/MAINNET-GUIDE.md');
+    const match = guide.match(/git rev-parse HEAD\)" = "([0-9a-f]{40})"/);
+
+    assert.ok(match, 'Doc 4 §5 step-4 SHA not found');
+    const sha = match[1];
+
+    git('merge-base', '--is-ancestor', sha, 'HEAD');
+
+    if (sha !== head) {
+      console.log(`INFO: Doc 4 §5 names ${sha} while HEAD is ${head}`);
+    }
+  });
+
+  test('registry reviewed_at dates are present and parse as dates', () => {
+    const now = Date.now();
+    let oldest = null;
+
+    function visit(value, location) {
+      if (value === null || typeof value !== 'object') return;
+
+      if (Object.hasOwn(value, 'reviewed_at')) {
+        const reviewedAt = value.reviewed_at;
+        const timestamp = Date.parse(reviewedAt);
+
+        assert.ok(
+          Number.isFinite(timestamp),
+          `${location}: reviewed_at does not parse as a date: ${JSON.stringify(reviewedAt)}`,
+        );
+        assert.ok(
+          timestamp <= now,
+          `${location}: reviewed_at is in the future: ${JSON.stringify(reviewedAt)}`,
+        );
+
+        if (oldest === null || timestamp < oldest.timestamp) {
+          oldest = { reviewedAt, timestamp, location };
+        }
+      }
+
+      for (const [key, child] of Object.entries(value)) {
+        visit(child, `${location}.${key}`);
+      }
+    }
+
+    for (const path of [
+      'registry/ui.json',
+      'registry/engines.json',
+      'registry/profiles.json',
+    ]) {
+      visit(JSON.parse(read(path)), path);
+    }
+
+    assert.ok(oldest, 'No registry reviewed_at dates found');
+    console.log(
+      `INFO: Oldest registry reviewed_at is ${oldest.reviewedAt} (${oldest.location})`,
+    );
+  });
+
+  test('plan front matter records the Astra-only rule', () => {
+    const plan = read('docs/AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md');
+
+    assert.ok(plan.includes('gpt-6-astra'), 'Plan must name gpt-6-astra');
+    assert.ok(
+      plan.includes('Astra is the only authorised'),
+      'Plan must record the Astra-only rule',
+    );
+  });
+
+  test('Doc 4 section 16 QR verification does not claim Web has no encoder (M-30)', () => {
+    const guide = read('docs/mainnet/MAINNET-GUIDE.md');
+
+    assert.ok(
+      !guide.includes('Web has no encoder'),
+      'Doc 4 §16 must not claim Web has no encoder: the Web draft renders a receive QR (qrcode.react)',
+    );
+
+    const section = guide.slice(guide.indexOf('#### QR verification'));
+    assert.ok(
+      section.includes('neither implements scanning or decoding'),
+      'Doc 4 §16 QR verification must state that neither draft scans/decodes',
+    );
+    assert.ok(
+      section.includes('no round-trip evidence exists'),
+      'Doc 4 §16 QR verification must state that no round-trip evidence exists',
+    );
+  });
+
+  test('Doc 4 section 21 M-30–M-34 dispositions hold (T12)', () => {
+    const guide = read('docs/mainnet/MAINNET-GUIDE.md');
+
+    function row(id, nextId) {
+      const start = guide.indexOf(`### ${id} `);
+      assert.ok(start !== -1, `Doc 4 §21 row ${id} not found`);
+      const end = guide.indexOf(`### ${nextId} `, start);
+      assert.ok(end !== -1, `Doc 4 §21 row after ${id} not found`);
+      return guide.slice(start, end);
+    }
+
+    assert.ok(row('M-30', 'M-31').includes('**Status:** OPEN'), 'M-30 must stay OPEN');
+    assert.ok(row('M-31', 'M-32').includes('**Status:** CLOSED'), 'M-31 must stay CLOSED');
+    assert.ok(row('M-33', 'M-34').includes('RESOLVED'), 'M-33 must stay RESOLVED');
+    assert.ok(row('M-34', 'M-35').includes('RESOLVED'), 'M-34 must stay RESOLVED');
+
+    for (const id of ['M-30', 'M-31', 'M-32', 'M-33', 'M-34']) {
+      assert.ok(
+        row(id, id === 'M-34' ? 'M-35' : `M-${Number(id.slice(2)) + 1}`).includes('2026-11-12'),
+        `Doc 4 §21 row ${id} must carry the dated 2026-11-12 T12 verification note`,
+      );
+    }
+  });
+
+  test('Doc 4 section 5 step-4 proof matches the section 4 pinned revision (M-33)', () => {
+    const guide = read('docs/mainnet/MAINNET-GUIDE.md');
+    const proof = guide.match(/git rev-parse HEAD\)" = "([0-9a-f]{40})"/);
+
+    assert.ok(proof, 'Doc 4 §5 step-4 SHA not found');
+    const step4Sha = proof[1];
+
+    const pin = guide.match(/Use `Pr3eve6ti2o\/bawa` at `([0-9a-f]+)`/);
+    assert.ok(pin, 'Doc 4 §4 pinned revision not found');
+    assert.ok(
+      step4Sha.startsWith(pin[1]),
+      'Doc 4 §5 step-4 SHA must be the full SHA of the §4 pinned revision',
+    );
+
+    const lines = guide.match(/wc -l < README\.md \| tr -d ' '\)" = (\d+)/);
+    assert.ok(lines, 'Doc 4 §5 step-4 README line count not found');
+    const atSha = spawnSync(
+      'git',
+      ['show', `${step4Sha}:README.md`],
+      { cwd: repoRoot, encoding: 'utf8' },
+    );
+    assert.equal(atSha.status, 0, 'git show of the step-4 SHA failed');
+    assert.equal(
+      atSha.stdout.split('\n').length - 1,
+      Number(lines[1]),
+      'Doc 4 §5 step-4 README line count must match README at the step-4 SHA',
+    );
+  });
+
+});

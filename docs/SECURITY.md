@@ -3,16 +3,12 @@
 Bawa's intended deployment trust boundary is:
 
 ~~~
-trusted/offline region (signing domain)
+trusted/offline generation
         │
-        ├── generation
-        │       └── mnemonic / seed / private material
-        │
-        ├── separate offline signer
+        ├── mnemonic / seed / private material
         │
         └── account-level public roots
                     │
-                    │  hand-carried media only (air gap)
                     ▼
              online watch-only
                     │
@@ -20,7 +16,7 @@ trusted/offline region (signing domain)
              RPC / indexer
 ~~~
 
-Trusted/offline generation and signing are operating requirements. A controlling terminal and a public-only hand-off do not themselves establish host trust or network isolation. Host trust means a machine you control, with verified software provenance, no untrusted code or remote access, and no history of compromise. Network isolation means no live data link between the signing/generation environment and any internet-connected computer (an air gap), with data moving only by hand-carried media. Private keys and seeds must never leave the signing domain.
+Trusted/offline generation is an operating requirement. A controlling terminal and a public-only hand-off do not themselves establish host trust or network isolation.
 
 ## Assets to protect
 
@@ -29,17 +25,13 @@ Highest sensitivity:
 1. BIP-39 mnemonic and passphrase;
 2. private keys / private extended keys;
 3. recovery data key;
-4. encrypted recovery artifacts before controlled backup. A controlled backup
-   is a copy made and stored under recorded physical access controls in a
-   location without a shared fire or flood risk with the other copies (per
-   docs/08 and docs/15). The "before controlled backup" condition ends once
-   such a copy exists and has been checked for completeness and legibility.
+4. encrypted recovery artifacts before controlled backup.
 
 Privacy-sensitive:
 
 - account xpub/zpub;
-- derived address inventories (lists of addresses derived from an account-level public root);
-- payment/order associations (linkages between a derived address or payment and the specific order or payment request it satisfies).
+- derived address inventories;
+- payment/order associations.
 
 ## Threat model
 
@@ -49,27 +41,38 @@ Generation requires a controlling terminal. At startup, `generate.js` opens `/de
 
 ## Filesystem rules
 
-`generate.js` sets its secrets directory to mode 0700, and `make_wallet.py` uses mode 0700 for its secrets and backup directories. For recovery output, `decrypt_seed.py` writes the recovered mnemonic to `/dev/tty` by default, to standard output with `--stdout`, or as plaintext to the file specified by `--output`. For `--output`, the script sets the temporary file's mode to 0600 with `os.fchmod` before installing it at the requested path with `os.replace`. The primary encrypted seed bundle in `generate.js` is written to a mode-0600 temporary file and installed atomically with `fs.renameSync`. Backups made by `generate.js --force` and `make_wallet.py`'s `_copy_0600` are non-atomic copies followed by chmod to 0600. Symlink checks differ by tool. `make_wallet.py` checks the secrets directory, `.env`, backup directory and `_copy_0600` source/destination paths. `decrypt_seed.py` checks the encrypted artefact and `--output` paths. `generate.js` does not check `secretsDir`, `encPath`, `tmpPath` or the `--force` `.bak` path, and `compare.js` does not check `.env` before reading it.
+`generate.js` sets its secrets directory to mode 0700, and `make_wallet.py` uses mode 0700 for its secrets and backup directories. Recovery output is separate: `decrypt_seed.py` writes the recovered mnemonic to `/dev/tty` by default, to standard output with `--stdout`, or as plaintext to the file specified by `--output`. The `--output` file is written using a mode-0600 temporary file followed by `os.replace` and chmod to 0600. The primary encrypted seed bundle in `generate.js` is written to a mode-0600 temporary file and installed atomically with `fs.renameSync`. Backups made by `generate.js --force` and `make_wallet.py`'s `_copy_0600` are non-atomic copies followed by chmod to 0600. Symlink checks differ by tool. `make_wallet.py` checks the secrets directory, `.env`, backup directory and `_copy_0600` source/destination paths. `decrypt_seed.py` checks the encrypted artefact and `--output` paths. `generate.js` does not check `secretsDir`, `encPath`, `tmpPath` or the `--force` `.bak` path, and `compare.js` does not check `.env` before reading it.
 
 `.env` must not be used to store mnemonics or private keys. `make_wallet.py` writes public xpub values into `.env` using mode 0600. Treat extended public keys as privacy-sensitive.
 
-Recovery encryption uses AES-256-GCM with the additional authenticated data (AAD) string `nova-shop-seed-v1`, a Nova Shop identifier used by the current code. `generate.js` and `decrypt_seed.py` use the same AAD bytes. The recovery bundle records the value in its `aad` field, but that field is informational: `decrypt_seed.py` does not read it and instead uses the constant AAD value. AAD is authenticated context, not an encryption secret; recovery must use the same AAD bytes used for encryption.
+Recovery encryption uses AES-256-GCM with the additional authenticated data (AAD) string `nova-shop-seed-v1`. This is a legacy Nova Shop identifier used by the current code. `generate.js` and `decrypt_seed.py` use the same AAD bytes, and the recovery bundle records the value in its `aad` field. AAD is authenticated context, not an encryption secret; recovery must use the AAD used for encryption.
 
 ## Dependency and supply chain
 
-- Trust Wallet Core is pinned to an exact package version.
+- Trust Wallet Core is pinned to an exact tested package version.
 - bip_utils is pinned and used only for independent verification.
 - Do not treat a version range as a tested dependency graph.
-- The tools lockfile is committed and records Core `4.9.3` exactly. No root lockfile is committed; the root `package.json` has no dependencies. Before a production release, verify and document the tools lockfile's clean-install origin and reproducibility.
-- The current `ci.yml` contains no dependency- or secret-scanning steps, and scanning evidence is recorded as `blocked-unverified`. Add and verify both kinds of scanning in CI/release workflows, and record the results.
+- The tools lockfile is committed and records Core `4.9.3` exactly. A root lockfile is committed too (`package-lock.json`, since the 2026-11-26 lockfile repair); the root `package.json` still has no dependencies. Before a production release, verify and document the lockfiles' clean-install origin and reproducibility.
+- The current `ci.yml` runs `npm audit` for the web app (0 vulnerabilities at token-gaps `734cfef`, re-verified first-hand on loud-stone 2026-11-28) but contains no secret-scanning step; secret scanning is pre-commit only (`node scripts/secret-scan.mjs`), and its CI evidence is recorded as `blocked-unverified`. Add and verify secret scanning in CI/release workflows, and record the results.
+- `ecdsa` 0.19.2 carries PYSEC-2026-1325 / CVE-2024-23342 (Minerva P-256 timing) with no fix version; it is an accepted residual risk, not a silently dropped finding. Reachability was adjudicated first-hand (coincurve backend active at runtime, our tools never sign, P-256 unreached). Full record: `docs/SECURITY-FINDINGS.md` §1 and `docs/SECURITY-AUDIT-TOOLCHAIN.md` §6. See also ADR-0008 (`docs/adr/0008-ecdsa-residual-risk.md`), which records the accepted residual risk and the 2027-05-20 re-review date.
 - Prefer signed/tagged releases. No release checksums or provenance are recorded in the repository. Record checksums and provenance where practical.
 
 ## Known limitations
 
-JavaScript/WebAssembly memory cannot provide a cryptographic guarantee of perfect zeroization. Encryption at rest protects stored ciphertext but does not eliminate plaintext exposure while a mnemonic is being generated or recovered.
+JavaScript/WebAssembly memory cannot provide a cryptographic guarantee of perfect zeroization. Encryption at rest protects stored ciphertext but does not eliminate plaintext exposure while a mnemonic is being generated or recovered. (A-7: the `generate.js` mnemonic is held as a JS string and cannot be zeroed; best-effort wiping only. Record only; no code change.)
 
-An external security review is required before any real funds are involved, whether in production or non-production use.
+An external security review is required before treating this as production custody infrastructure.
 
-Vulnerability reports go through [GitHub Issues](https://github.com/Pr3eve6ti2o/bawa/issues) — there is no separate private disclosure channel (maintainer decision, 2026-11-18; OI-065 closed; see [SECURITY.md](../SECURITY.md)). Do not post exploit details publicly; describe the issue at a level that lets the maintainer reproduce it without publishing working exploit material.
+A vulnerability-disclosure procedure is documented in the Vulnerability disclosure procedure section below. No private email contact is published; publishing one remains an open maintainer action. Do not post exploit details publicly.
 
-No session or inactivity timeout is implemented in the repository code on `main`. The live web wallet (on `panel-rebuild/token-gaps`) implements auto-lock as an optional setting, off by default, with a toggle plus duration on /security (5-minute default when enabled). The 120-second subprocess timeout in `make_wallet.py` applies to generation, not inactivity; the daemon has no timeout.
+The vault unlocks by password only, and the password itself is optional (owner order 2026-11-28, `a606beb`): a password vault boots locked and unlocks with the password; a passwordless vault derives its envelope key from the empty password, so it is effectively unprotected and the UI says so plainly. Auto-lock is an optional setting on the /security page: a toggle plus a duration — Immediately / 1 minute / 5 minutes / 15 minutes / 1 hour / 1 day. When enabled on a password vault, the vault locks after the chosen period and unlocking needs the password; on a passwordless vault auto-lock is inert — there is nothing to lock. Key-storage invariant: the derived key is never stored — no `bawa-vault-key`, no `autoUnlock()`; any legacy entry is deleted on boot, never read (`removeLegacyStoredKey()`, `vault.ts:353`). The derived key lives in memory only while the vault is open. Current implementation (token-gaps `bcf180e`, 2026-11-29; `auto-lock.ts` last changed at `7efba14`, unchanged since — verified first-hand by `git log`): auto-lock is implemented (`apps/web/src/wallet/auto-lock.ts`, owner order 2026-11-20); the stored-key mechanism the pre-`a606beb` text above described was removed by owner order 2026-11-28 (`a606beb`, DECISIONS §54). The 120-second subprocess timeout in `make_wallet.py` applies to generation, not inactivity; the daemon has no timeout.
+
+The 1,000-digit input cap for `formatFeePreview` is in this tree (`apps/web/src/wallet/money.ts:22`, asserted by the cap tests in `money.test.ts`); the 100-display-decimal cap is in this branch (`money.ts:17`). See `docs/SECURITY-FINDINGS.md` §2–§3.
+
+## Vulnerability disclosure procedure
+
+1. Report security issues privately. Never post exploit details, proof-of-concept code, mnemonics, private keys or recovery material in a public issue, discussion, pull request or chat.
+2. Include the affected component and the repository commit where you found the issue; a plain description of the issue; steps to reproduce it; the impact (what an attacker could do and what they could not); and whether the issue is already publicly known.
+3. Submit the report privately through GitHub's private vulnerability reporting for the `Pr3eve6ti2o/bawa` repository. If that channel is unavailable, contact the maintainer privately and do not post details publicly.
+4. The maintainer confirms receipt, assesses the report, prepares a fix, and coordinates disclosure of the fix.
+5. No private email contact is published in this procedure; publishing one remains an open maintainer action. This procedure does not authorise testing against any live service or funded wallet, and it does not change the real-funds gates.

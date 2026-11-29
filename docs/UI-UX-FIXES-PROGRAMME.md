@@ -22,7 +22,7 @@ and every active remote branch the same day, per the owner's order.
 | 6 | Same phrase, different wallet | Fixed: importing the same phrase offers a new account instead of failing or replacing the wallet (Lane C — `vault.ts`, `wallet-context.tsx`). |
 | 7 | Bulk account creation | "Create wallet" button at the top where Account 1 is displayed, with a count (write 10 or 50); each new wallet is named Account 2, 3, 4… with distinct derived addresses (Lane C — `wallet-management.tsx`, `create-hub.tsx`). |
 | 8 | Multichain vs HD | Both working: multichain (one address per chain) and HD (fresh address + QR per payment) (Lane C — `core.ts`, `chains.ts`). |
-| 9 | Welcome | Rebuilt as an introduction explaining what Bawa is — a guide for humans and AI agents to create crypto/web/Android/HD wallets and smart contracts easily with a few prompts; other sections filled with proper writing; "create wallet" removed from the welcome section (Lane C — `welcome.tsx`). |
+| 9 | Welcome | Rebuilt as an introduction explaining what Bawa is — a guide for humans and AI agents to create crypto/web/Android/HD wallets and smart contracts with a few prompts; other sections filled with proper writing; "create wallet" removed from the welcome section (Lane C — `welcome.tsx`). |
 | 10 | "SOON" for the web wallet | Every instance found and fixed — the web wallet exists (Lane C). |
 | 11 | Bug hunt | Bugs found across the app and fixed, including the price-blanking fix (Lane A — `prices.ts`, `token-prices.ts`). |
 | 12 | Asset homepage | Balance, current value and current price display properly (Lane A — `asset-rows`, `token-prices.ts`). |
@@ -88,6 +88,17 @@ serve nothing.
 
 ## Still open
 
+**Resolved since (2026-11-28, Lane A docs audit):** TON Issue 5
+(first-send state init) is CLOSED with live proof and Issue 6
+(`/track` TON message-hash resolution) is FIXED — see
+`docs/DEEP-AUDIT-DEVNET-PROGRAMME.md` Lane B (2026-11-23). Item 7's
+`create-hub.tsx` no longer exists — the `/create` hub was deleted
+in P0 (2026-11-27, `33f1ff1`); bulk account creation lives in
+`wallet-management.tsx`. The GitHub Pages preview now serves the
+token-gaps build (`1a85258`, `index-B9gxTjOm.js`), not the saved
+adopt-proper build named in "Preview / Pages pointers" below.
+The remaining items below are as recorded 2026-11-23 unless noted.
+
 - E2E-03/06 need a stable-network run; non-zero DOGE watch-row render
   unproven; 1919 settled widths not captured (open from token-gaps).
 - TON Issue 5 (first send from a fresh wallet cannot deploy — no state
@@ -97,10 +108,33 @@ serve nothing.
 - Devnet exception E1 expires 2027-02-20 — renew or remove devnet by
   then (removal checklist in `docs/DECISIONS.md` §9).
 - Mobile Receive screen 40 px shorter than the saved mobile build —
-  owner decision pending (keep or revert).
-- Item 14: the chains that could not be added and why are not recorded
-  in the repo; the coordinator's lane report is the source to confirm
-  against.
+  DECIDED 2026-11-23 ~14:17 IST: the owner tapped "Keep the 40 px
+  fix". The P8 dead-space removal stays; do not re-ask. (Reverify
+  lane 1, 2026-11-23: the fix itself had been lost from the token-gaps
+  tree by the Receive rework — restored in `receive.tsx`, see
+  `docs/REVERIFY-CHECKLIST.md` item R-14.)
+- Item 14 — chains added and why the rest were not (recorded by
+  reverify lane 1, 2026-11-23; this closes the "not recorded in the
+  repo" gap). Trust Wallet Core 4.9.3 lists 168 chains; the wallet
+  enables 22. The 9 added by this programme, each with two
+  independent keyless endpoints verified live (see
+  `apps/web/src/wallet/chains.ts`):
+  Scroll 534352 (scroll-rpc.publicnode.com, rpc.scroll.io), Mantle
+  5000 (mantle-rpc.publicnode.com, rpc.mantle.xyz), Metis 1088
+  (metis-rpc.publicnode.com, andromeda.metis.io), opBNB 204
+  (opbnb-rpc.publicnode.com, opbnb-mainnet-rpc.bnbchain.org), Aurora
+  1313161554 (mainnet.aurora.dev, 1rpc.io/aurora), Fantom 250
+  (rpc.fantom.network, rpc2.fantom.network), Linea 59144
+  (linea-rpc.publicnode.com, rpc.linea.build), Celo 42220
+  (celo-rpc.publicnode.com, forno.celo.org), Gnosis 100
+  (gnosis-rpc.publicnode.com, rpc.gnosischain.com). A chain was added
+  only on that bar — two keyless endpoints, both answering live. The
+  remaining Core chains were not added because they failed it: a
+  single keyless endpoint, no keyless endpoint, a 403/401, or a dead
+  provider (per the 2026-11-23 ~09:29 completion record). No
+  per-chain enumeration of all 146 remaining chains was preserved in
+  the repo, and none is invented here; re-auditing the full Core list
+  is a separate job if the owner wants more chains.
 - Out of scope, unchanged: M-39 (GUI TON withdrawal), broadcast
   authorisation (mainnet broadcast still disabled), Android Gradle
   build (no SDK/JDK on gray-pinee).

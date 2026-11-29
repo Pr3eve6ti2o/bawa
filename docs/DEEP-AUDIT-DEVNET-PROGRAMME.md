@@ -187,7 +187,9 @@ blacklisted by it (error 430); BlueWallet's rate-freshness rule is
   https://bdtev-2a04-4e41-8-9c4--bbb8-9c4.free.pinggy.net/bawa/
   (use the alt — the `.run.pinggy-free.link` domain resolves
   IPv6-only and the owner's DNS cannot resolve it). Live until
-  ~15:45 IST (free tunnel, ~60 min from mint). Served JS
+  ~15:45 IST (free tunnel, ~60 min from mint) — expired 2026-11-23;
+  these URLs no longer resolve, do not follow them (annotated
+  2026-11-29, bughunt fix-phase Lane D). Served JS
   `index-BjMt1q_R.js` sha256
   `d9a65a40b9c1974c21121f085b8a077504df2cf35e09ce46d31549dd80665ca7`
   — matches the dist build exactly. Served from gray-pinee :4261
@@ -195,6 +197,11 @@ blacklisted by it (error 430); BlueWallet's rate-freshness rule is
   tunnel minted from the sandbox through the proxy forwarder.
 
 ## Still open (owner decisions)
+
+**Resolved since (2026-11-28, Lane A docs audit):** item 3 is
+closed — the owner decided 2026-11-23 that watch-only stays
+mainnet-only; devnet is not threaded through watch-only. The
+remaining items below are as recorded 2026-11-23 unless noted.
 
 1. Faucets: complete the captchas in the owner's own browser
    (wallet-A addresses in the Lane B report) — until then

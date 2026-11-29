@@ -1,13 +1,13 @@
 # Create the example web wallet
 
-_Last verified: 2026-11-23, from a clean checkout of `panel-rebuild/readme-showcase-token` at `bded0df` (Node v22.23.4; `npm ci` exit 0; `npm run build` exit 0; preview served the app and the Welcome screen rendered in headless Chromium). Current state (2026-11-28): the steps below still match `panel-rebuild/token-gaps` at `1a85258` (`apps/web/package.json` scripts and `apps/web/.npmrc` `engine-strict=true` re-checked); or skip the build and open the live site at [https://pr3eve6ti2o.github.io/bawa/](https://pr3eve6ti2o.github.io/bawa/) (the latest published build)._
+_Last verified: 2026-11-29, from `panel-rebuild/token-gaps` at `75429bb9` (Node v22.23.4; `npm run build` exit 0, total JS 4,578,155, entry `index-Ba_-F3Kb.js` at that tip — the live site serves this build, gh-pages `4282736b`; vitest 130 files, 3,591 passed + 5 skipped). The Welcome screen render in headless Chromium (Create, Import and Watch-a-wallet options) and the preview-root / `wallet-core.wasm` 200s were verified 2026-11-27 at `33f1ff1` (not re-run in this lane — no live browser for a subagent)._
 
 ## What you will have
 
 A running copy of the Bawa example web wallet on your machine. It is a fully
 functional example wallet built using this guide, and it runs entirely in the
 browser. You can create a wallet, import one, or add a watch-only wallet, and
-see real balances for its 87 chains. Broadcast stays disabled, so the wallet
+see real balances for its 22 curated chains (66 chains have balance adapters). Broadcast stays disabled, so the wallet
 cannot send funds. Never fund it with real money.
 
 ## Prerequisites
@@ -61,7 +61,11 @@ npm run preview
 
 Expected: Vite preview serves the built app at `http://localhost:4173`.
 For development with hot reload, run `npm run dev` instead and open
-`http://localhost:5173`.
+`http://localhost:5173`. Note (2026-11-28): wallet creation under `npm run dev` was broken — the wallet-core
+WASM 404d in dev (dev serves `public/` under `/bawa/` while `<base href="/">`
+made the loader request `/wallet-core.wasm`) — and is fixed at token-gaps `ae07a45`
+(2026-11-28); `npm run dev` now serves the WASM under `/bawa/` and wallet
+creation works.
 
 ### Step 5: Open it in the browser
 
@@ -113,9 +117,9 @@ proceed until the install succeeds.
 ## What to read next
 
 - [README](../README.md) — what Bawa is, and the note on the 87 chains
-  this wallet enables versus the 168 chains the guide covers.
+  this wallet supports versus the 168 chains the guide covers.
 - [Guide index](index.md) — the full guide.
-- [Web starter README](https://github.com/Pr3eve6ti2o/bawa/blob/panel-rebuild/token-gaps/apps/web/README.md) — what works, what is mock,
+- [Web starter README](../apps/web/README.md) — what works, what is mock,
   and the security notes.
 - [Wallet lifecycle](wallet-lifecycle.md) — cold-test the wallet safely,
   then delete the vault.

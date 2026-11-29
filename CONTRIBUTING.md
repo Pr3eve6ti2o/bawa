@@ -1,83 +1,96 @@
 # Contributing
 
-Thanks for taking the time to help Bawa. We're a small team. You can contribute by reporting or fixing bugs, suggesting features, or improving documentation. Documentation changes, broken-link fixes and typo corrections are valid first contributions.
+Thank you for considering contributing to Bawa. It is people like you that make Bawa such a useful reference. This guide covers the practical steps; the repository instructions in `AGENTS.md` cover how the work itself is done.
 
-## Scope and secrets
+Keep wallet generation/recovery separate from the online watch-only and payment layers.
 
-Keep wallet generation/recovery separate from watch-only CLI tooling (`tools/hdwallet-gen/`) and documentation-only payment tracking (guides only; no tracker executable).
+## Issues
 
-Never commit `.env`, `secrets/`, `seed-backup/`, mnemonics, private keys, production xpubs/zpubs or real recovery material.
+Report bugs and propose changes at [github.com/Pr3eve6ti2o/bawa/issues](https://github.com/Pr3eve6ti2o/bawa/issues). Open an issue before starting substantial work, so the approach can be agreed first.
 
-## Reporting bugs and suggesting features
-
-**Reporting location:** [GitHub Issues](https://github.com/Pr3eve6ti2o/bawa/issues).
-
-For a bug report, include:
-
-- Steps to reproduce the problem.
-- Expected behaviour.
-- Actual behaviour.
-
-Do not include secrets or real recovery material.
-
-For a feature suggestion, describe the problem you want to solve and the behaviour you propose.
-
-Before starting work, open an issue in [GitHub Issues](https://github.com/Pr3eve6ti2o/bawa/issues) to report the problem or propose the change.
-
-### Good-first issues: guidance for maintainers
-
-Label issues suitable for a first contribution so contributors can find them. Before applying the label:
-
-- Choose a task that stands alone and does not depend on unfinished work.
-- Keep its scope bounded and state what completion looks like.
-- Describe the problem and give pointers to the relevant files, documentation and checks.
-- Tell contributors where to ask for help, and make sure a person answers their questions.
+For bug reports, include reproduction steps, expected behaviour and actual behaviour. Link the relevant issue in the pull request where applicable. Do not include secrets or real recovery material.
 
 ## Branch workflow
 
-Fork [`Pr3eve6ti2o/bawa`](https://github.com/Pr3eve6ti2o/bawa) on GitHub and create a working branch from `main` in your fork. All work builds from `main`. Existing branches use `panel-rebuild/<topic>`, `redesign/<topic>` and `usable-<topic>` patterns; use these as naming examples. Make your changes, push the branch to your fork, and open a pull request targeting `main` in `Pr3eve6ti2o/bawa`. CI runs on pushes and pull requests.
+Create your change branch from `panel-rebuild/token-gaps`, the working line (not `main` — `main` is a docs-sweep tip, currently `af828a9`). Name the branch after the work, for example `panel-rebuild/guide-update`. Target the pull request at the branch the work belongs to; ask in the issue if you are unsure.
 
-These are the repository's rules: open an issue before starting work (see "Before starting work" above); contribute through a fork and a pull request targeting `main`; branch names follow the `panel-rebuild/<topic>`, `redesign/<topic>` and `usable-<topic>` patterns.
+The repo's branch families are `panel-rebuild/*`, `redesign/*`, `usable-*`, `gh-pages` and `main`.
 
 ## Code style
 
-Match the conventions of the surrounding code in the language you are changing. Keep your change focused and leave unrelated formatting changes out of the pull request.
+Match the conventions of the surrounding code in the language you are changing. Keep unrelated formatting changes out of the pull request. Run the checks below before requesting review.
 
 ## Local setup and checks
 
-Use Node.js 22 and Python 3.13 to match CI; see `.github/workflows/ci.yml`. The reported local versions were Node v22.23.4 and Python 3.12.3. The [README Verification section](README.md#verification) records verification output for `npm install`, `npm test` (136 checks), the differential test, the launcher unit tests (48 tests), and the `make_wallet` unit tests (26 tests), all verified at main HEAD `667527e` on 2026-11-20. The differential test passes with the pinned `bip-utils==2.12.3` (`bip_utils reference checks: PASS`, verified 2026-11-13 and re-verified at main HEAD `29b4b62` on 2026-11-28); the `smoke.test.js` header's mention of 2.12.2 describes the 2026-11-08 fixture verification, not the differential run.
+To match CI, use Node.js 22 and Python 3.13. Before running the checks, install the Node dependencies with `npm ci` in `tools/hdwallet-gen` (CI uses `npm ci`, not `npm install`). Run the checks below from the repository root.
 
-Create and activate a Python virtual environment. From the repository root, install the Node dependencies in `tools/hdwallet-gen` and the Python dependencies from `requirements.txt`:
+Before opening a pull request:
 
-```sh
-npm --prefix tools/hdwallet-gen install
-python -m pip install -r requirements.txt
-```
-
-Verification scope for the check list below: the README Verification section has no recorded verification output for `npm run check`, `python3 -m py_compile tools/make_wallet.py tools/decrypt_seed.py`, or the venv/pip-install setup steps.
-
-Run all four checks from the repository root before requesting review:
-
-```sh
+~~~bash
 npm run check
 npm test
 python3 -m py_compile tools/make_wallet.py tools/decrypt_seed.py
 python3 test/differential_test.py
-```
+~~~
+
+For the web wallet (`apps/web`), also run `npm ci`, `npm run typecheck`, `npm run lint`, `npm run test`, and `npm run build` there. The quality bar for all of this is `CONSTRAINTS.md`; do not weaken it to make a change pass.
+
+## Publishing the live demo
+
+The live demo at <https://pr3eve6ti2o.github.io/bawa/> serves the latest published `panel-rebuild/token-gaps` build from the `gh-pages` branch. To publish a new build:
+
+1. Build the web wallet from the `panel-rebuild/token-gaps` tip (`apps/web`: `npm ci`, then the web gates — typecheck, lint, test, build).
+2. Publish the built output to the `gh-pages` branch with a message naming the source commit and the served bundle, for example: `Publish Bawa from token-gaps <commit> (..., index-<hash>.js)`.
+3. Verify first-hand with curl that the live root returns 200 and serves the published bundle (`curl -s https://pr3eve6ti2o.github.io/bawa/` — the page references `assets/index-<hash>.js`).
+4. Run `node scripts/check-live-claim.mjs` — it fails if any README pins a live build hash. Add a dated bullet to the `Project history` section of `README.md` for the publish (source commit, `gh-pages` commit, served bundle, gates).
+
+Never pin the live build in a present-tense claim: the README live-site claim always says "the latest published build of this branch", with no commit or bundle hash, so there is nothing to go stale. Bundle hashes belong only in dated `Project history` bullets, which record what was live, when.
+
+## Adopting a dependency
+
+Every new dependency is a decision, recorded, not a silent addition.
+Before adding a dependency, complete this checklist and record it in
+the pull request (or the lane report):
+
+- [ ] **Source link.** The exact repository/package URL and the pinned
+  version (or revision). An abbreviated name is not a source.
+- [ ] **Warning.** What the dependency costs: size, maintenance,
+  licence, supply-chain surface, and what breaks if it goes
+  unmaintained. If you cannot name a cost, you have not inspected it.
+- [ ] **Owner confirmation.** Who owns the dependency going forward
+  (a person, not a team), and who re-reviews it when it changes.
+- [ ] **One real use case.** The single concrete use in this repo that
+  justifies the dependency. "Might need it later" is not a use case.
+  A dependency with no consumer is not added.
+- [ ] **Licence check.** The licence is MIT, Apache-2.0, or ISC — or
+  the dependency is patterns-only (study the idea, write fresh code)
+  because its licence blocks adaptation. Per-file verification for
+  mixed-licence sources (MetaMask, Aptos, Sui); the two-year FSL→MIT
+  conversion checked for safe-transaction-service.
+- [ ] **Lockfile.** The lockfile diff is reviewed, never hand-edited.
+  A version range is never used where an exact pin is the policy
+  (notably `@trustwallet/wallet-core` 4.9.3 — see ADR-0001).
+- [ ] **Pin recorded.** The pin and its reason are recorded where the
+  dependency is used (package.json comment, ADR, or
+  `scripts/check-pinned-dependencies.js`).
+
+## Documentation
+
+- A feature change without its doc update does not merge: update the affected doc in the same change and list it as `docs:affected`.
+- Docs live in `docs/`, mapped by `docs/index.md` (Diátaxis: tutorials, how-to, reference, explanation). The system is `docs/DOCUMENTATION.md`; the style rules are `docs/STYLE-GUIDE.md`; new docs start from `docs/templates/`.
+- A new file under `docs/` must be added to `docs/inventory.md` — CI fails otherwise.
+- Before submitting, run the docs checks locally: `python tools/check-links.py`, `node scripts/check-live-claim.mjs`, markdownlint and Vale (see `docs/DOCUMENTATION.md`).
 
 ## Review and approval
 
-In your pull request, explain what changed, why it is needed and the results of the checks you ran. Link the relevant issue where applicable.
-
-- Reviewer: the repository maintainer reviews pull requests.
-- Approval and merge requirements: one maintainer approval, and CI must pass, before merge.
+Request review from the repository owner (Pr3eve6ti2o). Merge only after the checks above pass and the owner approves.
 
 ## Derivation changes and deterministic public fixtures
 
 For derivation changes, update the relevant standards/chain documentation and add deterministic public fixtures. Document the exact path, curve, address format, network assumptions and compatibility effects.
 
-A deterministic public fixture is a deliberately public, non-secret test case with fixed inputs and expected public outputs that can be reproduced under the documented assumptions.
+A deterministic public fixture is a deliberately public, non-secret test case with fixed inputs and expected public outputs that can be reproduced under the documented assumptions. Use `docs/11-trust-wallet-and-independent-verification` as the canonical fixture home (see `docs/README-FULL.md` §5.3). Record the inputs, expected outputs and the steps needed to reproduce the result.
 
-Use `docs/11-trust-wallet-and-independent-verification/` as the canonical fixture home; `docs/11` is shorthand used across the guides, not a literal directory path. See the derivation-paths table in [README](README.md), §1. Record the inputs, expected outputs and the steps needed to reproduce the result.
+The "Never commit" rule below also applies to fixtures.
 
-The “Never commit” rule above applies to fixtures too.
+Never commit .env, secrets/, seed-backup/, mnemonics, private keys, production xpubs/zpubs or real recovery material.

@@ -1,0 +1,1184 @@
+// @vitest-environment jsdom
+import { describe, expect, it, vi } from 'vitest';
+import { createRoot } from 'react-dom/client';
+import { act } from 'react-dom/test-utils';
+import { MemoryRouter } from 'react-router';
+import { WalletManagementScreen } from './wallet-management';
+import { ensureAdapters, useWallet } from '../state/wallet-context';
+import { clearBackupDone, writeBackupDone } from '../wallet/backup-state';
+
+vi.mock('../state/wallet-context', () => ({
+  useWallet: vi.fn(),
+  ensureAdapters: vi.fn(),
+}));
+
+const testGlobal = globalThis as typeof globalThis & {
+  IS_REACT_ACT_ENVIRONMENT?: boolean;
+};
+
+const TEST_ADDRESSES = {
+  btc: ['bc1qtest'],
+  eth: ['0xTestEthAddress'],
+  trx: ['TTestTrxAddress'],
+  ton: ['UQTestTonAddress'],
+};
+
+function setWallet(
+  setVaultAccount: (account: number, index: number) => Promise<void>,
+  vaultAccount = { account: 0, index: 0 },
+  options: {
+    vaultAccounts?: number[];
+    vaultAccountNames?: Record<number, string>;
+    vaultPassphraseNeeded?: boolean;
+    createVaultAccounts?: (count: number) => Promise<number[]>;
+    selectVaultAccount?: (account: number) => Promise<void>;
+    renameVaultAccount?: (account: number, name: string) => void;
+    deleteVaultAccount?: (
+      account: number,
+    ) => Promise<
+      | { ok: true; current: number }
+      | { ok: false; reason: 'last-account' }
+    >;
+  } = {},
+): void {
+  vi.mocked(useWallet).mockReturnValue({
+    xpubs: { btc: null, eth: null, trx: null, ton: null },
+    removeXpub: vi.fn(),
+    vaultAccount,
+    setVaultAccount,
+    vaultAddresses: TEST_ADDRESSES,
+    vaultAccounts: options.vaultAccounts ?? [0],
+    vaultAccountNames: options.vaultAccountNames ?? {},
+    vaultPassphraseNeeded: options.vaultPassphraseNeeded ?? false,
+    createVaultAccounts: options.createVaultAccounts ?? vi.fn(async () => []),
+    selectVaultAccount: options.selectVaultAccount ?? vi.fn(async () => {}),
+    renameVaultAccount: options.renameVaultAccount ?? vi.fn(),
+    deleteVaultAccount:
+      options.deleteVaultAccount ??
+      vi.fn(async () => ({ ok: true as const, current: 0 })),
+  } as unknown as ReturnType<typeof useWallet>);
+}
+
+function setInputValue(input: HTMLInputElement, value: string): void {
+  const setter = Object.getOwnPropertyDescriptor(
+    window.HTMLInputElement.prototype,
+    'value',
+  )?.set;
+  if (!setter) throw new Error('no input value setter');
+  setter.call(input, value);
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+async function mountScreen() {
+  const div = document.createElement('div');
+  document.body.appendChild(div);
+  const root = createRoot(div);
+  const previousActEnvironment = testGlobal.IS_REACT_ACT_ENVIRONMENT;
+  testGlobal.IS_REACT_ACT_ENVIRONMENT = true;
+  await act(async () => {
+    root.render(
+      <MemoryRouter initialEntries={['/wallets']}>
+        <WalletManagementScreen />
+      </MemoryRouter>,
+    );
+  });
+  return {
+    div,
+    cleanup: async () => {
+      try {
+        await act(async () => {
+          root.unmount();
+        });
+      } finally {
+        div.remove();
+        if (previousActEnvironment === undefined) {
+          delete testGlobal.IS_REACT_ACT_ENVIRONMENT;
+        } else {
+          testGlobal.IS_REACT_ACT_ENVIRONMENT = previousActEnvironment;
+        }
+      }
+    },
+  };
+}
+
+describe('wallet management — vault account selection', () => {
+  it('shows the derived addresses and the Solana/TON note (the vault is always unlocked)', async () => {
+    setWallet(vi.fn(async () => {}));
+    const mounted = await mountScreen();
+    try {
+      expect(
+        mounted.div.querySelector('#vault-account'),
+      ).not.toBeNull();
+      expect(mounted.div.textContent).toContain('bc1qtest');
+      expect(mounted.div.textContent).toContain('0xTestEthAddress');
+      expect(mounted.div.textContent).toContain('TTestTrxAddress');
+      expect(mounted.div.textContent).toContain('UQTestTonAddress');
+      expect(mounted.div.textContent).toContain(
+        'Solana and TON addresses change with the account as well',
+      );
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('puts a copy button beside every address on the list', async () => {
+    // Polish F2 (S4 I-24): the one thing a user wants to do with an
+    // address on this screen is copy it.
+    setWallet(vi.fn(async () => {}));
+    const mounted = await mountScreen();
+    try {
+      for (const name of ['Bitcoin', 'Ethereum', 'TRON', 'TON']) {
+        expect(
+          mounted.div.querySelector(`[aria-label="Copy ${name} address"]`),
+        ).not.toBeNull();
+      }
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('creates a single account at once, with no confirm step', async () => {
+    // Polish F2 (S3 W5): only bulk creates ask first.
+    const createVaultAccounts = vi.fn(async () => [1]);
+    setWallet(vi.fn(async () => {}), { account: 0, index: 0 }, {
+      vaultAccounts: [0],
+      createVaultAccounts,
+    });
+    const mounted = await mountScreen();
+    try {
+      const create = [...mounted.div.querySelectorAll('button')].find(
+        (candidate) => candidate.textContent === 'Create accounts',
+      ) as HTMLButtonElement;
+      await act(async () => {
+        create.click();
+      });
+      expect(createVaultAccounts).toHaveBeenCalledWith(1);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('always shows the accounts section — the vault never locks', async () => {
+    // Vault-lock removal: the section used to hide when the vault was
+    // locked. There is no locked state any more, so it always renders.
+    setWallet(vi.fn(async () => {}));
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.querySelector('#vault-account')).not.toBeNull();
+      expect(mounted.div.textContent).toContain('Your accounts');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('applies the entered account/index and clamps invalid input to 0', async () => {
+    const setVaultAccount = vi.fn(async () => {});
+    setWallet(setVaultAccount);
+    const mounted = await mountScreen();
+    try {
+      const index = mounted.div.querySelector(
+        '#vault-index',
+      ) as HTMLInputElement;
+      await act(async () => {
+        setInputValue(index, '1');
+      });
+      const apply = [...mounted.div.querySelectorAll('button')].find(
+        (candidate) => candidate.textContent === 'Apply',
+      ) as HTMLButtonElement;
+      await act(async () => {
+        apply.click();
+      });
+      expect(setVaultAccount).toHaveBeenCalledWith(0, 1);
+
+      const account = mounted.div.querySelector(
+        '#vault-account',
+      ) as HTMLInputElement;
+      await act(async () => {
+        setInputValue(account, '-3');
+        setInputValue(index, 'not a number');
+      });
+      await act(async () => {
+        apply.click();
+      });
+      expect(setVaultAccount).toHaveBeenCalledWith(0, 0);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows the error when setVaultAccount throws', async () => {
+    setWallet(async () => {
+      throw new RangeError('index must be a non-negative safe integer below 0x80000000');
+    });
+    const mounted = await mountScreen();
+    try {
+      const index = mounted.div.querySelector(
+        '#vault-index',
+      ) as HTMLInputElement;
+      await act(async () => {
+        setInputValue(index, '2147483648');
+      });
+      const apply = [...mounted.div.querySelectorAll('button')].find(
+        (candidate) => candidate.textContent === 'Apply',
+      ) as HTMLButtonElement;
+      await act(async () => {
+        apply.click();
+      });
+      expect(mounted.div.textContent).toContain(
+        'index must be a non-negative safe integer below 0x80000000',
+      );
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('explains in plain English what Wallets is for and how accounts work', async () => {
+    setWallet(vi.fn(async () => {}));
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).toContain(
+        'Wallets is where you manage the wallets this app knows about.',
+      );
+      expect(mounted.div.textContent).toContain(
+        'Your recovery phrase holds all your accounts.',
+      );
+      expect(mounted.div.textContent).toContain('multichain wallet');
+      expect(mounted.div.textContent).toContain('HD wallet');
+      expect(mounted.div.textContent).toContain('Addresses for this account');
+      // Polish F2 (S3 W4, S4 I-25): plain-language labels — "HD" is
+      // gone, and the hint says what 0 means for both fields.
+      expect(mounted.div.textContent).toContain(
+        'Receiving address number',
+      );
+      expect(mounted.div.textContent).not.toContain(
+        'Receiving address number (HD)',
+      );
+      expect(mounted.div.textContent).toContain(
+        '0 is your first account; 0 is the first address for it.',
+      );
+      expect(mounted.div.textContent).toContain('Apply changes both.');
+      expect(mounted.div.textContent).toContain(
+        'Watching only shows what is already public on the network — it cannot send.',
+      );
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('lists a watch-only Solana wallet, not just the four original chains', async () => {
+    // Token gaps, item 6 + item 8: the Wallets screen only listed
+    // watch-only wallets for BTC/ETH/TRX/TON, so an imported SOL
+    // wallet was invisible here even though it was stored.
+    vi.mocked(useWallet).mockReturnValue({
+      xpubs: {
+        btc: null,
+        eth: null,
+        trx: null,
+        ton: null,
+        sol: {
+          chain: 'sol',
+          xpub: '4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM',
+          label: '',
+          derivedCount: 1,
+        },
+      },
+      removeXpub: vi.fn(),
+      vaultAccount: { account: 0, index: 0 },
+      setVaultAccount: vi.fn(async () => {}),
+      vaultAddresses: TEST_ADDRESSES,
+      vaultAccounts: [0],
+      vaultPassphraseNeeded: false,
+      createVaultAccounts: vi.fn(async () => []),
+      selectVaultAccount: vi.fn(async () => {}),
+    } as unknown as ReturnType<typeof useWallet>);
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).toContain('Solana');
+      expect(mounted.div.textContent).toContain('4uQeVj5tqViQ');
+      expect(mounted.div.textContent).toContain('WCJziofM');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('forgetting all stored keys takes two taps', async () => {
+    // UX-major Lane 5: a one-tap destructive action with no confirm
+    // (DESIGN-SYSTEM §6). The first tap arms it; only the second
+    // forgets anything.
+    const removeXpub = vi.fn();
+    vi.mocked(useWallet).mockReturnValue({
+      xpubs: {
+        btc: null,
+        eth: null,
+        trx: null,
+        ton: null,
+        sol: {
+          chain: 'sol',
+          xpub: '4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM',
+          label: '',
+          derivedCount: 1,
+        },
+      },
+      removeXpub,
+      vaultAccount: { account: 0, index: 0 },
+      setVaultAccount: vi.fn(async () => {}),
+      vaultAddresses: TEST_ADDRESSES,
+      vaultAccounts: [0],
+      vaultPassphraseNeeded: false,
+      createVaultAccounts: vi.fn(async () => []),
+      selectVaultAccount: vi.fn(async () => {}),
+    } as unknown as ReturnType<typeof useWallet>);
+    const mounted = await mountScreen();
+    try {
+      const first = [...mounted.div.querySelectorAll('button')].find(
+        (candidate) => candidate.textContent === 'Forget all stored keys',
+      ) as HTMLButtonElement;
+      expect(first).toBeDefined();
+      await act(async () => {
+        first.click();
+      });
+      expect(removeXpub).not.toHaveBeenCalled();
+      const armed = [...mounted.div.querySelectorAll('button')].find(
+        (candidate) =>
+          candidate.textContent === 'Tap again to forget all stored keys',
+      ) as HTMLButtonElement;
+      expect(armed).toBeDefined();
+      await act(async () => {
+        armed.click();
+      });
+      expect(removeXpub).toHaveBeenCalledTimes(87);
+      expect(removeXpub).toHaveBeenCalledWith('btc');
+      expect(removeXpub).toHaveBeenCalledWith('sol');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('forgetting one watched wallet takes two taps on its card', async () => {
+    // Watch-only display programme (audit F11): the 59 per-chain
+    // "Forget stored key" buttons are gone — forgetting is one
+    // two-tap control per card. The first tap arms it; only the
+    // second forgets the wallet's chains.
+    const removeXpub = vi.fn();
+    vi.mocked(useWallet).mockReturnValue({
+      xpubs: {
+        btc: null,
+        eth: null,
+        trx: null,
+        ton: null,
+        sol: {
+          chain: 'sol',
+          xpub: '4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM',
+          label: '',
+          derivedCount: 1,
+        },
+      },
+      removeXpub,
+      vaultAccount: { account: 0, index: 0 },
+      setVaultAccount: vi.fn(async () => {}),
+      vaultAddresses: TEST_ADDRESSES,
+      vaultAccounts: [0],
+      vaultPassphraseNeeded: false,
+      createVaultAccounts: vi.fn(async () => []),
+      selectVaultAccount: vi.fn(async () => {}),
+    } as unknown as ReturnType<typeof useWallet>);
+    const mounted = await mountScreen();
+    try {
+      const first = [...mounted.div.querySelectorAll('button')].find(
+        (candidate) => candidate.textContent === 'Forget this wallet',
+      ) as HTMLButtonElement;
+      expect(first).toBeDefined();
+      await act(async () => {
+        first.click();
+      });
+      expect(removeXpub).not.toHaveBeenCalled();
+      const armed = [...mounted.div.querySelectorAll('button')].find(
+        (candidate) =>
+          candidate.textContent === 'Tap again to forget this wallet',
+      ) as HTMLButtonElement;
+      expect(armed).toBeDefined();
+      await act(async () => {
+        armed.click();
+      });
+      expect(removeXpub).toHaveBeenCalledTimes(1);
+      expect(removeXpub).toHaveBeenCalledWith('sol');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('lays the vault card beside the imported wallets on desktop widths', async () => {
+    // Follow-up: the vault card sat left and the imported list
+    // underneath it in a full-width two-column grid, which left the
+    // "No wallets imported" card mostly empty and the vault card with
+    // dead space bottom-right. The screen is now two columns at lg —
+    // vault card left, imported list (or the empty card), note and
+    // Forget-all button in a right rail. The vault address list keeps
+    // its own two columns inside the vault card. Below lg the same
+    // blocks stack in one column in the same order (space-y-6, no bare
+    // grid class), so the mobile layout is untouched. Adapted from the
+    // tag's test: HEAD's setWallet takes no xpubs, so the imported
+    // wallet is mocked directly, as HEAD's watch-only tests do.
+    vi.mocked(useWallet).mockReturnValue({
+      xpubs: {
+        btc: {
+          chain: 'btc',
+          xpub: 'xpub6TestBtc1234567890abcdef',
+          label: '',
+          derivedCount: 1,
+        },
+        eth: null,
+        trx: null,
+        ton: null,
+      },
+      removeXpub: vi.fn(),
+      vaultAccount: { account: 0, index: 0 },
+      setVaultAccount: vi.fn(async () => {}),
+      vaultAddresses: TEST_ADDRESSES,
+      vaultAccounts: [0],
+      vaultPassphraseNeeded: false,
+      createVaultAccounts: vi.fn(async () => []),
+      selectVaultAccount: vi.fn(async () => {}),
+    } as unknown as ReturnType<typeof useWallet>);
+    const mounted = await mountScreen();
+    try {
+      const section = mounted.div.querySelector('section');
+      expect(section?.className).toContain('space-y-6');
+      expect(section?.className).toContain('lg:grid');
+      expect(section?.className).toContain('lg:grid-cols-[7fr_5fr]');
+      expect(section?.className).not.toMatch(
+        /(^|\s)grid-cols-\[7fr_5fr\](\s|$)/,
+      );
+      // P0 (plan P0-7, Lane B B-3): explicit placement — the About
+      // Wallets disclosure spans both columns, the vault card is row 3
+      // column 1 (the wide column) and the rail is row 3 column 2.
+      // Without this, grid auto-placement put the disclosure in column
+      // 1 and the vault card flowed into the narrow rail.
+      const about = mounted.div.querySelector(
+        'details[class~="lg:col-span-2"]',
+      );
+      expect(about?.textContent).toContain('About Wallets');
+      const vaultCard = mounted.div.querySelector(
+        '[class~="lg:col-start-1"][class~="lg:row-start-3"]',
+      );
+      expect(vaultCard?.textContent).toContain('Your accounts');
+      const rail = mounted.div.querySelector(
+        '[class~="lg:col-start-2"][class~="lg:row-start-3"]',
+      );
+      expect(rail?.textContent).toContain('Watch-only wallets');
+      const dl = mounted.div.querySelector('dl');
+      expect(dl?.className).toContain('lg:grid');
+      expect(dl?.className).toContain('lg:grid-cols-2');
+      expect(dl?.className).toContain('space-y-3');
+      expect(dl?.className).not.toMatch(/(^|\s)grid-cols-2(\s|$)/);
+      // Watch-only display programme (audit F11): the 59 per-chain
+      // "Forget stored key" buttons are gone — forgetting is one
+      // two-tap "Forget this wallet" per card now — so the cards list
+      // is found by that button instead.
+      const list = [...mounted.div.querySelectorAll('ul')].find((el) =>
+        [...el.querySelectorAll('button')].some(
+          (button) => button.textContent === 'Forget this wallet',
+        ),
+      );
+      expect(list?.className).toContain('lg:grid');
+      expect(list?.className).toContain('lg:grid-cols-1');
+      expect(list?.className).not.toContain('lg:grid-cols-2');
+      expect(list?.className).toContain('space-y-4');
+      expect(list?.className).not.toMatch(/(^|\s)grid-cols-2(\s|$)/);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+});
+
+describe('wallet management — accounts list and bulk creation', () => {
+  // Lane C, items 7 + 17: one recovery phrase holds many named accounts.
+  // The Wallets screen lists them (Account 1, Account 2, …), lets the
+  // user create more in bulk, and switches between them — without ever
+  // asking them to delete anything.
+  function findButton(div: HTMLElement, text: string): HTMLButtonElement {
+    const found = [...div.querySelectorAll('button')].find(
+      (candidate) => candidate.textContent === text,
+    );
+    if (!found) throw new Error(`no button with text ${text}`);
+    return found as HTMLButtonElement;
+  }
+
+  it('lists the accounts with a Current badge and a Switch button', async () => {
+    setWallet(vi.fn(async () => {}), { account: 0, index: 0 }, {
+      vaultAccounts: [0, 1],
+    });
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).toContain('Account 1');
+      expect(mounted.div.textContent).toContain('Account 2');
+      expect(mounted.div.textContent).toContain('Current');
+      expect(
+        [...mounted.div.querySelectorAll('button')].some(
+          (candidate) =>
+            candidate.textContent === 'Switch to Account 2',
+        ),
+      ).toBe(true);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('switching calls selectVaultAccount with the account index', async () => {
+    const selectVaultAccount = vi.fn(async () => {});
+    setWallet(vi.fn(async () => {}), { account: 0, index: 0 }, {
+      vaultAccounts: [0, 1],
+      selectVaultAccount,
+    });
+    const mounted = await mountScreen();
+    try {
+      await act(async () => {
+        findButton(mounted.div, 'Switch to Account 2').click();
+      });
+      expect(selectVaultAccount).toHaveBeenCalledWith(1);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('creates 10 new accounts from the bulk control and names them', async () => {
+    const created = Array.from({ length: 10 }, (_, i) => i + 1);
+    const createVaultAccounts = vi.fn(async () => created);
+    setWallet(vi.fn(async () => {}), { account: 0, index: 0 }, {
+      vaultAccounts: [0],
+      createVaultAccounts,
+    });
+    const mounted = await mountScreen();
+    try {
+      const count = mounted.div.querySelector(
+        '#create-accounts-count',
+      ) as HTMLInputElement;
+      await act(async () => {
+        setInputValue(count, '10');
+      });
+      // Polish F2 (S3 W5): a bulk create asks first — the first click
+      // arms, the second creates.
+      await act(async () => {
+        findButton(mounted.div, 'Create accounts').click();
+      });
+      expect(createVaultAccounts).not.toHaveBeenCalled();
+      expect(mounted.div.textContent).toContain(
+        'Tap again to create 10 accounts',
+      );
+      await act(async () => {
+        findButton(mounted.div, 'Tap again to create 10 accounts').click();
+      });
+      expect(createVaultAccounts).toHaveBeenCalledWith(10);
+      expect(mounted.div.textContent).toContain(
+        'Account 2 to Account 11 created',
+      );
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('quick pick 50 creates 50 accounts', async () => {
+    const created = Array.from({ length: 50 }, (_, i) => i + 1);
+    const createVaultAccounts = vi.fn(async () => created);
+    setWallet(vi.fn(async () => {}), { account: 0, index: 0 }, {
+      vaultAccounts: [0],
+      createVaultAccounts,
+    });
+    const mounted = await mountScreen();
+    try {
+      const pick = mounted.div.querySelector(
+        '[aria-label="Create 50 accounts"]',
+      ) as HTMLButtonElement;
+      // Polish F2 (S3 W5): a bulk create asks first — the first click
+      // arms, the second creates.
+      await act(async () => {
+        pick.click();
+      });
+      expect(createVaultAccounts).not.toHaveBeenCalled();
+      expect(pick.textContent).toBe('Tap again to create 50');
+      await act(async () => {
+        pick.click();
+      });
+      expect(createVaultAccounts).toHaveBeenCalledWith(50);
+      expect(mounted.div.textContent).toContain(
+        'Account 2 to Account 51 created',
+      );
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('rejects a count outside 1–50 without calling create', async () => {
+    const createVaultAccounts = vi.fn(async () => []);
+    setWallet(vi.fn(async () => {}), { account: 0, index: 0 }, {
+      vaultAccounts: [0],
+      createVaultAccounts,
+    });
+    const mounted = await mountScreen();
+    try {
+      const count = mounted.div.querySelector(
+        '#create-accounts-count',
+      ) as HTMLInputElement;
+      await act(async () => {
+        setInputValue(count, '0');
+      });
+      await act(async () => {
+        findButton(mounted.div, 'Create accounts').click();
+      });
+      expect(createVaultAccounts).not.toHaveBeenCalled();
+      expect(mounted.div.textContent).toContain('between 1 and 50');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows the passphrase notice with a link to unlock', async () => {
+    setWallet(vi.fn(async () => {}), { account: 0, index: 0 }, {
+      vaultAccounts: [0],
+      vaultPassphraseNeeded: true,
+    });
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).toContain('recovery passphrase');
+      const link = mounted.div.querySelector(
+        'a[href="/lock"]',
+      ) as HTMLAnchorElement;
+      expect(link).not.toBeNull();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows an empty state with no vault, and a way to create one', async () => {
+    setWallet(vi.fn(async () => {}), { account: 0, index: 0 }, {
+      vaultAccounts: [],
+    });
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).toContain(
+        "You don't have a wallet yet",
+      );
+      expect(
+        mounted.div.querySelector('a[href="/create-wallet"]'),
+      ).not.toBeNull();
+      expect(mounted.div.querySelector('#vault-account')).toBeNull();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+});
+
+describe('wallet management — watch-only balances (Lane B)', () => {
+  // Lane B (Finish the Product, 2026-11-23): balances[chain] is
+  // vault-shadowed — refreshBalances reads the vault address first —
+  // so a watch-only balance never reaches the asset rows while a vault
+  // exists. The Wallets screen is where a watch-only account lives as
+  // an entity, so its row shows its own balance, fetched for the
+  // watched address. Vitalik's address holds 5.799564 ETH (live
+  // mainnet value 2026-11-23; the test uses the recorded figure).
+  const VITALIK = '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045';
+  const VITALIK_WEI = '5799564000000000000';
+
+  async function flush(): Promise<void> {
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+  }
+
+  function setWatchOnlyEth(
+    getBalance: ReturnType<typeof vi.fn>,
+  ): void {
+    vi.mocked(ensureAdapters).mockResolvedValue({
+      getAdapter: () => ({ getBalance }),
+    } as unknown as Awaited<ReturnType<typeof ensureAdapters>>);
+    vi.mocked(useWallet).mockReturnValue({
+      xpubs: {
+        btc: null,
+        eth: {
+          chain: 'eth',
+          xpub: VITALIK,
+          label: 'Vitalik',
+          derivedCount: 1,
+        },
+        trx: null,
+        ton: null,
+        sol: null,
+      },
+      addresses: { eth: [{ address: VITALIK }] },
+      removeXpub: vi.fn(),
+      vaultAccount: { account: 0, index: 0 },
+      setVaultAccount: vi.fn(async () => {}),
+      vaultAddresses: TEST_ADDRESSES,
+      vaultAccounts: [0],
+      vaultPassphraseNeeded: false,
+      createVaultAccounts: vi.fn(async () => []),
+      selectVaultAccount: vi.fn(async () => {}),
+    } as unknown as ReturnType<typeof useWallet>);
+  }
+
+  function findButton(div: HTMLElement, text: string): HTMLButtonElement {
+    const found = [...div.querySelectorAll('button')].find(
+      (candidate) => candidate.textContent === text,
+    );
+    if (!found) throw new Error(`no button with text ${text}`);
+    return found as HTMLButtonElement;
+  }
+
+  it('shows the watched address balance on its row', async () => {
+    const getBalance = vi.fn(async () => ({
+      status: 'ok',
+      data: { valueBaseUnits: VITALIK_WEI },
+    }));
+    setWatchOnlyEth(getBalance);
+    const mounted = await mountScreen();
+    try {
+      await flush();
+      expect(getBalance).toHaveBeenCalledWith(VITALIK);
+      expect(mounted.div.textContent).toContain('5.799564 ETH');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows an honest failure with a retry that refetches', async () => {
+    const getBalance = vi.fn()
+      .mockResolvedValueOnce({ status: 'error', reason: 'rate-limited' })
+      .mockResolvedValue({
+        status: 'ok',
+        data: { valueBaseUnits: VITALIK_WEI },
+      });
+    setWatchOnlyEth(getBalance);
+    const mounted = await mountScreen();
+    try {
+      await flush();
+      expect(mounted.div.textContent).toContain('Could not load balance');
+      expect(getBalance).toHaveBeenCalledTimes(1);
+      await act(async () => {
+        findButton(mounted.div, 'Retry balance').click();
+      });
+      await flush();
+      expect(getBalance).toHaveBeenCalledTimes(2);
+      expect(mounted.div.textContent).toContain('5.799564 ETH');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+});
+
+describe('wallet management — export list search (Lane 6)', () => {
+  it('filters the 87-chain export list by name and shows the count', async () => {
+    setWallet(vi.fn(async () => {}));
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).toContain('87 of 87 chains');
+      const input =
+        mounted.div.querySelector<HTMLInputElement>('#export-chain-search');
+      expect(input).not.toBeNull();
+      await act(async () => {
+        setInputValue(input!, 'gnosis');
+      });
+      expect(mounted.div.textContent).toContain('1 of 87 chains');
+      expect(mounted.div.textContent).toContain('Gnosis');
+      // Zora is export-list-only, so it must be gone after filtering.
+      expect(mounted.div.textContent).not.toContain('Zora');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('labels each watch-only card Watch-only', async () => {
+    vi.mocked(useWallet).mockReturnValue({
+      xpubs: {
+        btc: null,
+        eth: null,
+        trx: null,
+        ton: null,
+        sol: {
+          chain: 'sol',
+          xpub: '4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM',
+          label: '',
+          derivedCount: 1,
+        },
+      },
+      removeXpub: vi.fn(),
+      vaultAccount: { account: 0, index: 0 },
+      setVaultAccount: vi.fn(async () => {}),
+      vaultAddresses: TEST_ADDRESSES,
+      vaultAccounts: [0],
+      vaultPassphraseNeeded: false,
+      createVaultAccounts: vi.fn(async () => []),
+      selectVaultAccount: vi.fn(async () => {}),
+    } as unknown as ReturnType<typeof useWallet>);
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).toContain('Solana');
+      expect(mounted.div.textContent).toContain('Watch-only');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+});
+
+describe('wallet management — backup-completion state (S3-A, F28)', () => {
+  it('shows a Backed up badge once the phrase was revealed or shares were created', async () => {
+    writeBackupDone();
+    setWallet(vi.fn(async () => {}));
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).toContain('Backed up');
+      expect(mounted.div.textContent).not.toContain(
+        'Back up your recovery phrase',
+      );
+    } finally {
+      await mounted.cleanup();
+      clearBackupDone();
+    }
+  });
+
+  it('nudges to the Backup screen while the wallet is not backed up', async () => {
+    clearBackupDone();
+    setWallet(vi.fn(async () => {}));
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).not.toContain('Backed up');
+      const link = mounted.div.querySelector(
+        'a[href="/mnemonic-backup"]',
+      ) as HTMLAnchorElement | null;
+      expect(link).not.toBeNull();
+      expect(link?.textContent).toContain('Back up your recovery phrase');
+    } finally {
+      await mounted.cleanup();
+      clearBackupDone();
+    }
+  });
+
+  it('shows neither badge nor nudge without a vault', async () => {
+    writeBackupDone();
+    setWallet(vi.fn(async () => {}), { account: 0, index: 0 }, { vaultAccounts: [] });
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).not.toContain('Backed up');
+      expect(mounted.div.textContent).not.toContain(
+        'Back up your recovery phrase',
+      );
+    } finally {
+      await mounted.cleanup();
+      clearBackupDone();
+    }
+  });
+});
+
+describe('wallet management — address identicons (Lane P2-C, M6)', () => {
+  function setWalletWithXpubs(xpubs: Record<string, unknown>): void {
+    vi.mocked(useWallet).mockReturnValue({
+      xpubs,
+      removeXpub: vi.fn(),
+      vaultAccount: { account: 0, index: 0 },
+      setVaultAccount: vi.fn(async () => {}),
+      vaultAddresses: TEST_ADDRESSES,
+      vaultAccounts: [0],
+      vaultPassphraseNeeded: false,
+      createVaultAccounts: vi.fn(async () => []),
+      selectVaultAccount: vi.fn(async () => {}),
+    } as unknown as ReturnType<typeof useWallet>);
+  }
+
+  // The watch-only rail, scoped so the vault card's own identicons
+  // (the TON/SOL export rows below) never leak into the count.
+  function watchOnlyRail(div: HTMLDivElement): Element | null {
+    return div.querySelector(
+      '[class~="lg:col-start-2"][class~="lg:row-start-3"]',
+    );
+  }
+
+  it('pairs a watch-only address import with its identicon', async () => {
+    // SOL's stored value is always the address itself — it gets an
+    // identicon beside the truncated value.
+    setWalletWithXpubs({
+      btc: null,
+      eth: null,
+      trx: null,
+      ton: null,
+      sol: {
+        chain: 'sol',
+        xpub: '4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM',
+        label: '',
+        derivedCount: 1,
+      },
+    });
+    const mounted = await mountScreen();
+    try {
+      const rail = watchOnlyRail(mounted.div);
+      expect(rail?.textContent).toContain('Watch-only wallets');
+      expect(rail?.textContent).toContain('4uQeVj5tqViQ');
+      expect(
+        rail?.querySelectorAll('svg[data-testid="address-identicon"]'),
+      ).toHaveLength(1);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('gives no identicon to a stored extended public key', async () => {
+    // An xpub is a key, not an address — the identicon belongs on
+    // address displays only.
+    setWalletWithXpubs({
+      btc: {
+        chain: 'btc',
+        xpub: 'xpub6TestBtc1234567890abcdef',
+        label: '',
+        derivedCount: 1,
+      },
+      eth: null,
+      trx: null,
+      ton: null,
+    });
+    const mounted = await mountScreen();
+    try {
+      const rail = watchOnlyRail(mounted.div);
+      // The card shows the truncated key (shortXpub), not the full one.
+      expect(rail?.textContent).toContain('xpub6TestBtc');
+      expect(
+        rail?.querySelectorAll('svg[data-testid="address-identicon"]'),
+      ).toHaveLength(0);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('pairs the TON vault address in the export list with its identicon', async () => {
+    setWallet(vi.fn(async () => {}));
+    const mounted = await mountScreen();
+    try {
+      const disclosure = [...mounted.div.querySelectorAll('details')].find(
+        (details) =>
+          details.textContent?.includes('Show the extended public keys'),
+      );
+      expect(disclosure).not.toBeUndefined();
+      expect(disclosure?.textContent).toContain('UQTestTonAddress');
+      // TON has a vault address here; SOL has none (TEST_ADDRESSES
+      // has no sol entry), so exactly one identicon in the list.
+      expect(
+        disclosure?.querySelectorAll('svg[data-testid="address-identicon"]'),
+      ).toHaveLength(1);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+});
+
+describe('wallet management — rename and per-account delete', () => {
+  // Lane E, item 4a: an account can be renamed (the name shows in the
+  // list and in the Switch button, with its default beside it) and
+  // deleted with a two-tap confirm, like Delete vault and the address
+  // book's Remove. Deleting the Current account moves Current; the
+  // only account has no Delete button at all.
+  function rowFor(div: HTMLElement, text: string): HTMLLIElement {
+    const row = [...div.querySelectorAll('li')].find((candidate) =>
+      candidate.textContent?.includes(text),
+    );
+    if (!row) throw new Error(`no account row containing ${text}`);
+    return row as HTMLLIElement;
+  }
+
+  function buttonIn(row: HTMLElement, text: string): HTMLButtonElement {
+    const found = [...row.querySelectorAll('button')].find(
+      (candidate) => candidate.textContent === text,
+    );
+    if (!found) throw new Error(`no button with text ${text}`);
+    return found as HTMLButtonElement;
+  }
+
+  it('shows a custom name in the list and the Switch button', async () => {
+    setWallet(vi.fn(async () => {}), { account: 0, index: 0 }, {
+      vaultAccounts: [0, 1],
+      vaultAccountNames: { 1: 'Trading' },
+    });
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).toContain('Trading');
+      // The default stays visible beside the custom name.
+      expect(rowFor(mounted.div, 'Trading').textContent).toContain(
+        'Account 2',
+      );
+      expect(
+        [...mounted.div.querySelectorAll('button')].some(
+          (candidate) => candidate.textContent === 'Switch to Trading',
+        ),
+      ).toBe(true);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('renames an account from the inline editor', async () => {
+    const renameVaultAccount = vi.fn();
+    setWallet(vi.fn(async () => {}), { account: 0, index: 0 }, {
+      vaultAccounts: [0, 1],
+      renameVaultAccount,
+    });
+    const mounted = await mountScreen();
+    try {
+      await act(async () => {
+        buttonIn(rowFor(mounted.div, 'Account 2'), 'Rename').click();
+      });
+      const input = mounted.div.querySelector(
+        '#rename-account-1',
+      ) as HTMLInputElement;
+      expect(input).not.toBeNull();
+      expect(input.value).toBe('Account 2');
+      await act(async () => {
+        setInputValue(input, 'Savings');
+      });
+      await act(async () => {
+        buttonIn(rowFor(mounted.div, 'Account 2'), 'Save name').click();
+      });
+      expect(renameVaultAccount).toHaveBeenCalledWith(1, 'Savings');
+      expect(
+        mounted.div.querySelector('#rename-account-1'),
+      ).toBeNull();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('cancelling a rename leaves the name unchanged', async () => {
+    const renameVaultAccount = vi.fn();
+    setWallet(vi.fn(async () => {}), { account: 0, index: 0 }, {
+      vaultAccounts: [0, 1],
+      renameVaultAccount,
+    });
+    const mounted = await mountScreen();
+    try {
+      await act(async () => {
+        buttonIn(rowFor(mounted.div, 'Account 2'), 'Rename').click();
+      });
+      await act(async () => {
+        buttonIn(rowFor(mounted.div, 'Account 2'), 'Cancel').click();
+      });
+      expect(renameVaultAccount).not.toHaveBeenCalled();
+      expect(
+        mounted.div.querySelector('#rename-account-1'),
+      ).toBeNull();
+      expect(mounted.div.textContent).toContain('Account 2');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('a blank rename clears the custom name', async () => {
+    const renameVaultAccount = vi.fn();
+    setWallet(vi.fn(async () => {}), { account: 0, index: 0 }, {
+      vaultAccounts: [0, 1],
+      vaultAccountNames: { 1: 'Trading' },
+      renameVaultAccount,
+    });
+    const mounted = await mountScreen();
+    try {
+      await act(async () => {
+        buttonIn(rowFor(mounted.div, 'Trading'), 'Rename').click();
+      });
+      const input = mounted.div.querySelector(
+        '#rename-account-1',
+      ) as HTMLInputElement;
+      expect(input.value).toBe('Trading');
+      await act(async () => {
+        setInputValue(input, '   ');
+      });
+      await act(async () => {
+        // The editor row no longer contains 'Trading' in its text, so
+        // scope from the input instead of re-finding the row by name.
+        buttonIn(
+          input.closest('li') as HTMLLIElement,
+          'Save name',
+        ).click();
+      });
+      expect(renameVaultAccount).toHaveBeenCalledWith(1, '');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('deleting a non-current account takes two taps', async () => {
+    const deleteVaultAccount = vi.fn(async () => ({
+      ok: true as const,
+      current: 0,
+    }));
+    setWallet(vi.fn(async () => {}), { account: 0, index: 0 }, {
+      vaultAccounts: [0, 1],
+      deleteVaultAccount,
+    });
+    const mounted = await mountScreen();
+    try {
+      await act(async () => {
+        buttonIn(rowFor(mounted.div, 'Account 2'), 'Delete').click();
+      });
+      expect(deleteVaultAccount).not.toHaveBeenCalled();
+      expect(
+        buttonIn(rowFor(mounted.div, 'Account 2'), 'Tap again to delete'),
+      ).not.toBeNull();
+      await act(async () => {
+        buttonIn(
+          rowFor(mounted.div, 'Account 2'),
+          'Tap again to delete',
+        ).click();
+      });
+      expect(deleteVaultAccount).toHaveBeenCalledWith(1);
+      expect(mounted.div.textContent).toContain('Account 2 deleted.');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('deleting the current account says where Current moves', async () => {
+    const deleteVaultAccount = vi.fn(async () => ({
+      ok: true as const,
+      current: 0,
+    }));
+    setWallet(vi.fn(async () => {}), { account: 1, index: 0 }, {
+      vaultAccounts: [0, 1],
+      deleteVaultAccount,
+    });
+    const mounted = await mountScreen();
+    try {
+      await act(async () => {
+        buttonIn(rowFor(mounted.div, 'Account 2'), 'Delete').click();
+      });
+      await act(async () => {
+        buttonIn(
+          rowFor(mounted.div, 'Account 2'),
+          'Tap again to delete',
+        ).click();
+      });
+      expect(deleteVaultAccount).toHaveBeenCalledWith(1);
+      expect(mounted.div.textContent).toContain(
+        'Account 2 deleted. Current account is now Account 1.',
+      );
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('offers no Delete button for the only account, and points at Delete vault', async () => {
+    setWallet(vi.fn(async () => {}), { account: 0, index: 0 }, {
+      vaultAccounts: [0],
+    });
+    const mounted = await mountScreen();
+    try {
+      expect(
+        [...mounted.div.querySelectorAll('button')].some(
+          (candidate) => candidate.textContent === 'Delete',
+        ),
+      ).toBe(false);
+      expect(mounted.div.textContent).toContain(
+        'This is your only account.',
+      );
+      expect(
+        mounted.div.querySelector('a[href="/security"]'),
+      ).not.toBeNull();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+});

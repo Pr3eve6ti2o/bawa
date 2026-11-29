@@ -2,35 +2,20 @@
 
 Bawa handles wallet recovery material and is security-sensitive software.
 
+See docs/SECURITY.md for the threat model, trust boundaries, secret-handling rules and known limitations. Auto-lock is implemented (owner order 2026-11-20): an optional setting on the `/security` page, off by default — a toggle plus a duration (Immediately / 1 minute / 5 minutes / 15 minutes / 1 hour / 1 day). When enabled, the vault locks after the chosen period and the raw derived key is NOT stored (`apps/web/src/wallet/auto-lock.ts`); see docs/SECURITY.md.
+
 ## Supported versions
 
-The `main` branch is the supported line (verified 2026-11-28; historical snapshot `da82fe3`, 2026-11-17). Both `package.json` files list version `1.1.0`, but the repository has no release tags.
+No versioned releases exist yet. Tags exist in the repository but are save-points, not releases (`save/mobile-2026-11-25`, `save/mobile-2026-11-26`, `save/mobile-loved-2026-11-22`). Security fixes are applied to the maintained branches (`main` and `panel-rebuild/token-gaps`). Report against the tip of the branch you use, and say which branch and commit you tested.
 
-## Reporting a vulnerability
+Never publish:
 
-Report vulnerabilities through [GitHub Issues](https://github.com/Pr3eve6ti2o/bawa/issues). There is no separate private disclosure channel: this is a guide repository, and GitHub Issues is the single reporting route (maintainer decision, 2026-11-18; OI-065 closed). Do not post exploit details publicly; describe the issue at a level that lets the maintainer reproduce it without publishing working exploit material.
-
-## Handling reports
-
-The documented report-handling procedure is:
-
-1. Acknowledge receipt of the report.
-2. Triage the report.
-3. Prepare a fix for confirmed vulnerabilities.
-4. Coordinate disclosure with the reporter.
-
-These steps describe handling expectations, not a guaranteed response or timetable.
-
-## Never publish
-
-- mnemonics, except the deliberate 15-word test mnemonic fixture published in `docs/11`;
+- mnemonics;
 - private keys;
-- `xprv`/`zprv` or other private extended keys;
+- xprv/zprv or other private extended keys;
 - recovery data keys;
-- `.env` and `.env.*` files, except `.env.example`;
-- wallet backup artefacts;
+- production .env files;
+- wallet backup artifacts;
 - credentials or API secrets.
 
-## Threat model
-
-See [docs/SECURITY.md](docs/SECURITY.md) for the threat model, trust boundaries, secret-handling rules and known limitations. See also [docs/15-threat-model-and-theft-prevention](docs/15-threat-model-and-theft-prevention/README.md). No session or inactivity timeout is implemented in the repository code.
+A disclosure procedure is documented in [`docs/SECURITY.md`](docs/SECURITY.md#vulnerability-disclosure-procedure), with private reporting through GitHub's private vulnerability reporting for this repository. No private email contact is published. Do not post exploit details publicly.

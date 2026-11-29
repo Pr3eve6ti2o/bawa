@@ -1,0 +1,379 @@
+import type { ChainId } from '../../engine/boundary';
+import { BawaError, WalletErrorCodes } from '../errors';
+
+/**
+ * Shared adapter contract (Fix Lane 2, Phase 2). Adapters are read-only
+ * mainnet providers: they take public addresses only and never see a seed,
+ * mnemonic, private key or xpub. Chain identity is checked, never inferred
+ * from an address prefix. Broadcast is built but DISABLED (see
+ * BROADCAST_DISABLED_MESSAGE) until separately authorised.
+ */
+
+
+export type AdapterResult<T> =
+  | { status: 'ok'; data: T; source: string; fetchedAt: number }
+  | { status: 'unavailable'; reason: string }
+  | { status: 'error'; reason: string };
+
+export interface AdapterBalance {
+  chain: ChainId;
+  address: string;
+  networkId: string;
+  /** Raw smallest-unit integer as a decimal string; never a float, never fiat. */
+  valueBaseUnits: string;
+  decimals: number;
+  source: string;
+  fetchedAt: number;
+}
+
+type TxDirection = 'in' | 'out' | 'self';
+export type TxStatus = 'confirmed' | 'pending' | 'failed';
+
+export interface AdapterTx {
+  hash: string;
+  chain: ChainId;
+  networkId: string;
+  direction: TxDirection;
+  /** Raw smallest-unit integer as a decimal string. */
+  amountBaseUnits: string;
+  /** The other side of the transfer, or null for self / unknown. */
+  counterparty: string | null;
+  /** Unix epoch milliseconds, or null when unknown. */
+  timestamp: number | null;
+  status: TxStatus;
+  explorerUrl: string | null;
+  /**
+   * Watch-only display programme: the token a transfer moved, when
+   * the row came from a token-transfer list (getTokenHistory). The
+   * amount is then in this token's smallest units, not the chain's —
+   * TxRow formats it with these decimals + symbol instead of the
+   * native ones. Absent for native transfers.
+   */
+  token?: { symbol: string; decimals: number };
+}
+
+export interface FeeEstimate {
+  chain: ChainId;
+  networkId: string;
+  /** Fee amount in the smallest unit (see `unit`), as a decimal string. */
+  feeBaseUnits: string;
+  unit: string;
+  note: string;
+  source: string;
+  fetchedAt: number;
+}
+
+/**
+ * Live EVM fee data for the Slow / Standard / Fast tiers (P2-A, M2):
+ * the max fee per gas and max priority fee per gas the chain's RPC
+ * reports right now (viem estimateFeesPerGas), in wei. A legacy chain
+ * with no EIP-1559 fees reports the gas price as the max fee and '0'
+ * for the priority fee — the tier still varies the max fee, and the
+ * priority row is omitted from the breakdown rather than shown as a
+ * fake 0. Tiers are derived from this in wallet/fee-tiers.ts.
+ */
+export interface FeeTierData {
+  chain: ChainId;
+  networkId: string;
+  maxFeePerGasWei: string;
+  maxPriorityFeePerGasWei: string;
+  /**
+   * OP-stack chains only: the live L1 data fee, in wei, for a native
+   * transfer (empty calldata) and for an ERC-20 transfer (68-byte
+   * transfer calldata), read from the chain's GasPriceOracle. Absent
+   * on chains with no L1 data fee.
+   */
+  l1FeeNativeWei?: string;
+  l1FeeTokenWei?: string;
+  /**
+   * True on an OP-stack chain whose L1 oracle could not be read on
+   * any endpoint: the tiers carry L2-only totals, and the UI must
+   * say the L1 data fee is not included rather than imply the total
+   * is complete.
+   */
+  l1FeeUnavailable?: boolean;
+}
+
+export interface UtxoInput {
+  txid: string;
+  vout: number;
+  valueBaseUnits: string;
+}
+
+/** Transaction-construction inputs for Phase 4. One shape per chain family. */
+export type TxInput =
+  | { kind: 'utxo'; utxos: UtxoInput[] }
+  | { kind: 'nonce'; nonce: number }
+  | { kind: 'account'; balanceSun: string }
+  | {
+      kind: 'blockhash';
+      /**
+       * Solana recent blockhash (base58, 32 bytes): the transaction's
+       * expiry proof, fetched live via getLatestBlockhash. A legacy
+       * Solana transaction is only valid against a recent blockhash,
+       * so the signer takes it as an input exactly like an EVM nonce.
+       */
+      blockhash: string;
+    }
+  | {
+      kind: 'seqno';
+      seqno: number;
+      /**
+       * TON wallet contract version the seqno was read for (item 4).
+       * Present when the adapter was configured with a version; `send.ts`
+       * (P3, item 8) must dispatch on this value instead of assuming V4R2.
+       */
+      walletVersion?: TonWalletVersion;
+    };
+
+/**
+ * TON wallet contract versions the adapter understands (item 4, adapter
+ * half). V4R2 is the default and the only version `send.ts` pins today;
+ * V3R2 and V5R1 are the other versioned contracts in ton-org/ton
+ * (`WalletContractV3R2`, `WalletContractV4`, `WalletContractV5R1`).
+ * Unknown versions fail loudly at adapter construction — the wallet must
+ * never silently disagree with itself about which contract an address
+ * belongs to. The send-side dispatch is P3's (item 8); this lane only
+ * records the version here and in the adapter.
+ */
+export type TonWalletVersion = 'v3r2' | 'v4r2' | 'v5r1';
+
+export const TON_WALLET_VERSIONS: readonly TonWalletVersion[] = [
+  'v3r2',
+  'v4r2',
+  'v5r1',
+];
+
+export const DEFAULT_TON_WALLET_VERSION: TonWalletVersion = 'v4r2';
+
+/** Returns the version, or throws INVALID_INPUT on an unknown version. */
+export function assertTonWalletVersion(version: string): TonWalletVersion {
+  if (
+    version === 'v3r2' ||
+    version === 'v4r2' ||
+    version === 'v5r1'
+  ) {
+    return version;
+  }
+  throw new BawaError(WalletErrorCodes.INVALID_INPUT, {
+    operation: 'ton.version',
+  });
+}
+
+/**
+ * Shared transport interface (item 2, viem V3, small form). One interface
+ * plus a registry-free default: http today, ws/fallback tomorrow, without
+ * a client-composition rewrite. A transport performs one single-attempt
+ * request; retry lives above it in `wallet/retry.ts` (`withRetry`), never
+ * inside the transport. Adapters accept an optional `transport` override
+ * so tests can inject a fake without stubbing the global `fetch`.
+ */
+export interface FetchTransport {
+  request(url: string, init?: RequestInit, timeoutMs?: number): Promise<unknown>;
+}
+
+/** Default transport: one single-attempt `fetchJson` call, no retries. */
+export const httpFetchTransport: FetchTransport = {
+  request: (url, init, timeoutMs) => fetchJson(url, init, timeoutMs),
+};
+
+export const BROADCAST_DISABLED_MESSAGE =
+  'Sending funds is switched off until it is separately approved.';
+
+/**
+ * Broadcast that always throws: mainnet broadcast stays disabled
+ * until separately authorised. One definition — seven adapters had
+ * their own copy of the same throw (marketing-fix Lane 2).
+ */
+export function createDisabledBroadcast(): ChainAdapter['broadcast'] {
+  return async (_signedTx: unknown): Promise<never> => {
+    throw new Error(BROADCAST_DISABLED_MESSAGE);
+  };
+}
+
+/**
+ * What a broadcast returns. Mainnet adapters never return one: their
+ * broadcast() always throws BROADCAST_DISABLED_MESSAGE. Devnet adapters
+ * (temporary, see wallet/devnet-endpoints.ts) return this on success.
+ */
+export interface BroadcastResult {
+  txHash: string;
+  explorerUrl: string | null;
+}
+
+export interface ChainAdapter {
+  chain: ChainId;
+  /** CAIP-2 mainnet network identifier (see chains.ts). */
+  networkId: string;
+  getBalance(address: string): Promise<AdapterResult<AdapterBalance>>;
+  getHistory(
+    address: string,
+    limit?: number,
+  ): Promise<AdapterResult<AdapterTx[]>>;
+  /**
+   * Watch-only display programme: the transfers of one token for one
+   * address (Etherscan-compatible `tokentx`), so an asset-detail
+   * token route can show real history instead of "No history for this
+   * token yet". Optional: only the EVM adapter implements it. Absent,
+   * the detail shows the honest "not available for this chain" note.
+   * The returned txs carry `token` (symbol + decimals) so the amount
+   * formats in the token's units, not the chain's.
+   */
+  getTokenHistory?(
+    contract: string,
+    address: string,
+    limit?: number,
+  ): Promise<AdapterResult<AdapterTx[]>>;
+  estimateFee(): Promise<AdapterResult<FeeEstimate>>;
+  /**
+   * Live fee data for the Slow / Standard / Fast tiers (P2-A, M2).
+   * Optional: only the EVM adapter implements it. Absent, the send
+   * screen shows the single flat fee exactly as before — tiers are
+   * never derived from a guessed number.
+   */
+  estimateFeeTiers?: () => Promise<AdapterResult<FeeTierData>>;
+  getTxInputs(address: string): Promise<AdapterResult<TxInput>>;
+  /**
+   * Mainnet adapters: built but DISABLED, always throws
+   * BROADCAST_DISABLED_MESSAGE. Devnet adapters: broadcasts on the
+   * devnet only and returns the transaction hash.
+   */
+  broadcast(signedTx: unknown): Promise<BroadcastResult>;
+}
+
+/**
+ * Single-attempt JSON fetch with a timeout. No retries: a failed fetch is
+ * reported (unavailable/error), never silently retried or replaced.
+ */
+export async function fetchJson(
+  url: string,
+  init?: RequestInit,
+  timeoutMs = 10000,
+): Promise<unknown> {
+  const response = await fetchWithTimeout(url, init, timeoutMs);
+  try {
+    return (await response.json()) as unknown;
+  } catch {
+    throw new Error('Invalid response: expected JSON');
+  }
+}
+
+/**
+ * Single-attempt fetch with a timeout, returning the Response.
+ * Fix-all Lane H, item 12: fetchJson above and the devnet BTC
+ * broadcast each had this same timeout/abort/HTTP-error shape inline
+ * — one helper now owns it; callers only differ in how they read
+ * the body (JSON here, plain text there).
+ */
+export async function fetchWithTimeout(
+  url: string,
+  init?: RequestInit,
+  timeoutMs = 10000,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    let response: Response;
+    try {
+      response = await fetch(url, { ...init, signal: controller.signal });
+    } catch (error: unknown) {
+      if (error instanceof Error && error.name === 'AbortError') {
+        throw new Error('Network error: request timed out');
+      }
+      throw new Error(
+        `Network error: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+    return response;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+/** Throws naming expected vs actual when the network identity differs. */
+export function assertNetworkId(
+  actual: string,
+  expected: string,
+  source: string,
+): void {
+  if (actual !== expected) {
+    throw new Error(
+      `Network identity mismatch from ${source}: expected ${expected}, got ${actual}.`,
+    );
+  }
+}
+
+// Single shared error-message helper for adapters and state.
+export function messageOf(error: unknown): string {
+  if (error instanceof Error) {
+    return error.message;
+  }
+
+  if (
+    typeof error === 'object' &&
+    error !== null &&
+    'message' in error &&
+    typeof error.message === 'string'
+  ) {
+    return error.message;
+  }
+
+  return String(error);
+}
+
+export function toAdapterError(
+  error: unknown,
+): { status: 'error'; reason: string } {
+  return { status: 'error', reason: messageOf(error) };
+}
+
+/** Unavailable result for a not-connected adapter capability (DOGE/SOL fee-quote and tx-input stubs). */
+export function unavailableResult<T>(reason: string): AdapterResult<T> {
+  return { status: 'unavailable', reason };
+}
+
+/**
+ * RPC failover (UI/UX fixes, item 19): tries each endpoint in order
+ * for one read and returns the first success with the endpoint that
+ * answered. A per-endpoint failure is swallowed and the next endpoint
+ * is tried; only when every endpoint fails does the last error surface,
+ * so the caller's withRetry can retry the whole sweep. The Solana
+ * adapter's per-call primary→fallback is the pattern this generalises.
+ * Never returns a partial result.
+ */
+export async function tryEndpoints<T>(
+  endpoints: string[],
+  attempt: (endpoint: string) => Promise<T>,
+): Promise<{ result: T; endpoint: string }> {
+  let lastError: unknown = new Error('No RPC endpoints configured.');
+  for (const endpoint of endpoints) {
+    try {
+      return { result: await attempt(endpoint), endpoint };
+    } catch (error: unknown) {
+      lastError = error;
+    }
+  }
+  throw lastError;
+}
+
+/** An endpoint list, or a resolver that returns the current list. */
+export type EndpointList = string[] | (() => string[]);
+
+/** Resolves an EndpointList to the concrete list for this call. */
+export function resolveEndpoints(list: EndpointList | undefined, fallback: string[]): string[] {
+  if (list === undefined) return [...fallback];
+  const resolved = typeof list === 'function' ? list() : list;
+  return resolved.length > 0 ? [...resolved] : [...fallback];
+}
+
+/** The hostname of an endpoint URL, or the raw string when unparseable. */
+export function endpointHost(url: string): string {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return url;
+  }
+}

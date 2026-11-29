@@ -114,11 +114,25 @@ its vite config change was reconciled into this tree instead.
 - Lane E minted a hash-verified Pinggy tunnel for the merged tree
   (alt host `ktqtv-2a04-4e41-4c-4e97--1373-4e97.free.pinggy.net`,
   JS hashes matched dist). Free tunnels expire within about an hour
-  (this one ~18:05 IST 2026-11-23) and resolve IPv6-only; the owner's
+  (this one ~18:05 IST 2026-11-23 — expired; the URLs no longer resolve,
+  annotated 2026-11-29, bughunt fix-phase Lane D) and resolve IPv6-only; the owner's
   DNS cannot resolve them. Do not rely on a tunnel link as the durable
   preview.
 
 ## Still open
+
+**Resolved since (2026-11-28, Lane A docs audit):** the Receive
+tagline was restored by fix-all Lane H ("This is your address —
+share the drawing, keep the keys."; the QR card footer is now
+"Share the card, keep the keys."); TON Issue 5 is CLOSED with live
+proof and Issue 6 is FIXED (see
+`docs/DEEP-AUDIT-DEVNET-PROGRAMME.md` Lane B, 2026-11-23); the E2E
+harness was fixed by deep-audit Lane E (root-base `build:e2e` +
+`preview:e2e`) and E2E has run on later merged trees; the GitHub
+Pages preview now serves the token-gaps build (`1a85258`,
+`index-B9gxTjOm.js`), not the saved adopt-proper build named in
+"Preview / Pages pointers" above. The remaining items below are as
+recorded 2026-11-23 unless noted.
 
 - E2E harness versus `base: '/bawa/'` — needs a decision (see Gates).
 - The camera path itself is unverified on a real device (items 1
@@ -148,8 +162,11 @@ its vite config change was reconciled into this tree instead.
 - External wallet apps were not tested for deep links (item 2). This
   lane covers the Bawa web link only.
 - Mobile Receive screen 40 px shorter than the saved mobile build —
-  owner decision pending (keep or revert). Carried forward from the
-  UI/UX Fixes programme.
+  DECIDED 2026-11-23 ~14:17 IST: the owner tapped "Keep the 40 px
+  fix". The P8 dead-space removal stays; do not re-ask. (Reverify
+  lane 1, 2026-11-23: the fix itself had been lost from the token-gaps
+  tree by the Receive rework — restored in `receive.tsx`, see
+  `docs/REVERIFY-CHECKLIST.md` item R-14.)
 - Devnet exception E1 expires 2027-02-20 — renew or remove devnet by
   then (removal checklist in `docs/DECISIONS.md` §9).
 - TON Issue 5 (first send from a fresh wallet cannot deploy — no

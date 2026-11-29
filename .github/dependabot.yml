@@ -1,0 +1,50 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    target-branch: main
+
+  - package-ecosystem: npm
+    directory: /tools/hdwallet-gen
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    target-branch: main
+    # Never bump @trustwallet/wallet-core to a new major version without a qualification run.
+    ignore:
+      - dependency-name: "@trustwallet/wallet-core"
+        update-types: ["version-update:semver-major"]
+
+  # The web wallet's own dependencies (React, Vite, wallet-core) had no
+  # Dependabot coverage; the wallet's audit and bundle gates live in CI,
+  # but its dependency updates were invisible. Added by repo-study
+  # Phase 3, item 26.
+  - package-ecosystem: npm
+    directory: /apps/web
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    target-branch: main
+    # Never bump @trustwallet/wallet-core to a new major version without a qualification run (ADR-0001).
+    ignore:
+      - dependency-name: "@trustwallet/wallet-core"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    target-branch: main
+
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    target-branch: main
+    # Keep requirements.txt dependencies (cryptography, bip-utils) pinned with exact == versions; never float.
+    versioning-strategy: increase

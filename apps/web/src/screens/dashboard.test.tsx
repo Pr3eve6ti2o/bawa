@@ -1,0 +1,2134 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createRoot } from 'react-dom/client';
+import { act } from 'react-dom/test-utils';
+import { MemoryRouter } from 'react-router';
+import { DashboardScreen } from './dashboard';
+import { useWallet } from '../state/wallet-context';
+import { availableFor, chainConfig } from '../wallet/chains';
+import type { ChainId } from '../engine/boundary';
+import type { BalanceState } from '../state/wallet-context';
+
+vi.mock('../state/wallet-context', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../state/wallet-context')>()),
+  useWallet: vi.fn(),
+}));
+
+vi.mock('../wallet/chains', () => {
+  const chainConfig = vi.fn();
+  return {
+    availableFor: vi.fn(),
+    chainConfig,
+    // P1 Lane S1: add-token now statically imports the shared
+    // ChainSearchSelect, which reads SUPPORTED_CHAINS at module scope
+    // — the mock must provide it or the suite fails to collect. The
+    // dashboard's own 22-chain fixture set, not the full 87.
+    SUPPORTED_CHAINS: [
+      'btc', 'eth', 'trx', 'ton', 'sol', 'bsc', 'matic', 'arb', 'op',
+      'base', 'avax', 'gnosis', 'celo', 'linea', 'mantle', 'scroll',
+      'opbnb', 'metis', 'aurora', 'fantom', 'ltc', 'doge',
+    ],
+    // Merge fix (Lane 5 moved filterChains here from
+    // chain-search-select): the mock must provide it, because the
+    // dashboard's import graph loads the picker, which re-exports it.
+    // Same rule as the real helper, driven by the mocked chainConfig.
+    filterChains: (chains: readonly ChainId[], query: string): ChainId[] => {
+      const needle = String(query).trim().toLowerCase();
+      if (needle === '') return [...chains];
+      return chains.filter((chain) => {
+        const config = chainConfig(chain);
+        return (
+          config.displayName.toLowerCase().includes(needle) ||
+          config.symbol.toLowerCase().includes(needle) ||
+          chain.toLowerCase().includes(needle)
+        );
+      });
+    },
+    // F5 (polish, D2): the mock must provide mainnetLabel — the
+    // asset rows call it for the detail line. Same rule as the real
+    // helper: a name that already ends in "Mainnet" stands as-is.
+    mainnetLabel: (displayName: string): string =>
+      /mainnet$/i.test(displayName.trim()) ? displayName : `${displayName} mainnet`,
+  };
+});
+
+const testGlobal = globalThis as typeof globalThis & {
+  IS_REACT_ACT_ENVIRONMENT?: boolean;
+};
+
+const CHAINS = {
+  btc: { displayName: 'Bitcoin', symbol: 'BTC' },
+  eth: { displayName: 'Ethereum', symbol: 'ETH' },
+  trx: { displayName: 'TRON', symbol: 'TRX' },
+  ton: { displayName: 'TON', symbol: 'TON' },
+  sol: { displayName: 'Solana', symbol: 'SOL' },
+  bsc: { displayName: 'BNB Smart Chain', symbol: 'BNB' },
+  matic: { displayName: 'Polygon', symbol: 'POL' },
+  arb: { displayName: 'Arbitrum One', symbol: 'ETH' },
+  op: { displayName: 'OP Mainnet', symbol: 'ETH' },
+  base: { displayName: 'Base', symbol: 'ETH' },
+  avax: { displayName: 'Avalanche C-Chain', symbol: 'AVAX' },
+  gnosis: { displayName: 'Gnosis', symbol: 'XDAI' },
+  celo: { displayName: 'Celo', symbol: 'CELO' },
+  linea: { displayName: 'Linea', symbol: 'ETH' },
+  mantle: { displayName: 'Mantle', symbol: 'MNT' },
+  scroll: { displayName: 'Scroll', symbol: 'ETH' },
+  opbnb: { displayName: 'opBNB', symbol: 'BNB' },
+  metis: { displayName: 'Metis', symbol: 'METIS' },
+  aurora: { displayName: 'Aurora', symbol: 'ETH' },
+  fantom: { displayName: 'Fantom', symbol: 'FTM' },
+  ltc: { displayName: 'Litecoin', symbol: 'LTC' },
+  doge: { displayName: 'Dogecoin', symbol: 'DOGE' },
+} as const;
+
+type ChainKey = keyof typeof CHAINS;
+
+function balancesFor(
+  overrides: Partial<Record<ChainKey, BalanceState>>,
+): Record<ChainKey, BalanceState> {
+  const base: Record<ChainKey, BalanceState> = {
+    btc: { status: 'unavailable', reason: 'no-adapter' },
+    eth: { status: 'unavailable', reason: 'no-adapter' },
+    trx: { status: 'unavailable', reason: 'no-adapter' },
+    ton: { status: 'unavailable', reason: 'no-adapter' },
+    sol: { status: 'unavailable', reason: 'no-adapter' },
+    bsc: { status: 'unavailable', reason: 'no-adapter' },
+    matic: { status: 'unavailable', reason: 'no-adapter' },
+    arb: { status: 'unavailable', reason: 'no-adapter' },
+    op: { status: 'unavailable', reason: 'no-adapter' },
+    base: { status: 'unavailable', reason: 'no-adapter' },
+    avax: { status: 'unavailable', reason: 'no-adapter' },
+    gnosis: { status: 'unavailable', reason: 'no-adapter' },
+    celo: { status: 'unavailable', reason: 'no-adapter' },
+    linea: { status: 'unavailable', reason: 'no-adapter' },
+    mantle: { status: 'unavailable', reason: 'no-adapter' },
+    scroll: { status: 'unavailable', reason: 'no-adapter' },
+    opbnb: { status: 'unavailable', reason: 'no-adapter' },
+    metis: { status: 'unavailable', reason: 'no-adapter' },
+    aurora: { status: 'unavailable', reason: 'no-adapter' },
+    fantom: { status: 'unavailable', reason: 'no-adapter' },
+    ltc: { status: 'unavailable', reason: 'no-adapter' },
+    doge: { status: 'unavailable', reason: 'no-adapter' },
+  };
+  return { ...base, ...overrides };
+}
+
+const mockRefreshBalances = vi.fn();
+
+function setWallet(balances: Record<ChainKey, BalanceState>, extra: Record<string, unknown> = {}): void {
+  vi.mocked(useWallet).mockReturnValue({
+    balances,
+    refreshBalances: mockRefreshBalances,
+    vaultState: 'unlocked',
+    ...extra,
+  } as unknown as ReturnType<typeof useWallet>);
+}
+
+async function mountScreen() {
+  const div = document.createElement('div');
+  document.body.appendChild(div);
+  const root = createRoot(div);
+  const previousActEnvironment = testGlobal.IS_REACT_ACT_ENVIRONMENT;
+  testGlobal.IS_REACT_ACT_ENVIRONMENT = true;
+  await act(async () => {
+    root.render(
+      <MemoryRouter initialEntries={['/']}>
+        <DashboardScreen />
+      </MemoryRouter>,
+    );
+  });
+  return {
+    div,
+    cleanup: async () => {
+      try {
+        await act(async () => {
+          root.unmount();
+        });
+      } finally {
+        div.remove();
+        if (previousActEnvironment === undefined) {
+          delete testGlobal.IS_REACT_ACT_ENVIRONMENT;
+        } else {
+          testGlobal.IS_REACT_ACT_ENVIRONMENT = previousActEnvironment;
+        }
+      }
+    },
+  };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mockRefreshBalances.mockResolvedValue(undefined);
+  vi.mocked(availableFor).mockReturnValue(['btc', 'eth', 'trx', 'ton']);
+  vi.mocked(chainConfig).mockImplementation(
+    (chain: ChainId) => CHAINS[chain as ChainKey] as unknown as ReturnType<typeof chainConfig>,
+  );
+});
+
+describe('dashboard screen', () => {
+  // The dashboard fetches prices on mount now, so every test stubs the
+  // price feed with fresh prices by default — no test ever hits the real
+  // CoinGecko API. Tests that need a different feed re-stub it themselves.
+  let fetchMock: ReturnType<typeof vi.fn>;
+  beforeEach(() => {
+    fetchMock = stubPriceFetch({ ok: true, status: 200, json: async () => freshPayload() });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('shows skeletons while balances load', async () => {
+    setWallet(balancesFor({ btc: { status: 'loading' } }));
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.querySelector('[role="status"]')).not.toBeNull();
+      expect(mounted.div.textContent).toContain('Loading Bitcoin balance');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows an exact zero and hides it behind the toggle', async () => {
+    setWallet(
+      balancesFor({
+        btc: { status: 'zero', value: '0' },
+        eth: { status: 'available', value: '1500000000000000000' },
+      }),
+    );
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).toContain('0 BTC');
+      expect(mounted.div.textContent).toContain('1.5 ETH');
+      const toggle = [...mounted.div.querySelectorAll('button')].find(
+        (candidate) => candidate.textContent === 'Hide zero balances',
+      ) as HTMLButtonElement;
+      expect(toggle).not.toBeUndefined();
+      expect(toggle.getAttribute('aria-pressed')).toBe('false');
+      await act(async () => {
+        toggle.click();
+      });
+      const toggleAfter = [...mounted.div.querySelectorAll('button')].find(
+        (candidate) => candidate.textContent === 'Hide zero balances',
+      ) as HTMLButtonElement;
+      expect(toggleAfter.getAttribute('aria-pressed')).toBe('true');
+      expect(mounted.div.textContent).not.toContain('Zero balance');
+      expect(mounted.div.textContent).toContain('1.5 ETH');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows unavailable, never zero, on a failed fetch', async () => {
+    setWallet(balancesFor({ btc: { status: 'error', reason: 'boom' } }));
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).toContain('Could not load balance');
+      expect(mounted.div.textContent).not.toContain('0 BTC');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows a clean $0.00 hero when every loaded balance is zero and a chain failed', async () => {
+    // Marketing fix, Lane 1: a fresh wallet whose only failure is one
+    // chain (the old SOL 403 / DOGE 429 shape) must not read the
+    // alarming "$0.00 (Partial)" — the loaded total is genuinely $0.00,
+    // so the hero is clean and the failure is a quiet note underneath.
+    setWallet(
+      balancesFor({
+        btc: { status: 'zero', value: '0' },
+        eth: { status: 'error', reason: 'rpc-error' },
+        trx: { status: 'zero', value: '0' },
+        ton: { status: 'zero', value: '0' },
+      }),
+    );
+    const mounted = await mountScreen();
+    try {
+      expect(heroAmount(mounted)).toBe('$0.00');
+      expect(mounted.div.textContent).not.toContain('(Partial)');
+      expect(mounted.div.textContent).not.toContain('Nothing here yet');
+      expect(mounted.div.textContent).not.toContain('Partial total. Some balances or prices are missing');
+      expect(mounted.div.textContent).toContain("Some balances couldn't be checked.");
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows a quiet note under a genuinely fresh $0.00', async () => {
+    // Fix-all Lane H, item 4b: every balance loaded as zero and nothing
+    // failed — the hero is a clean $0.00, and the note under it says the
+    // wallet holds nothing yet (as opposed to the partial case above,
+    // where the same $0.00 carries the failure note instead).
+    setWallet(
+      balancesFor({
+        btc: { status: 'zero', value: '0' },
+        eth: { status: 'zero', value: '0' },
+        trx: { status: 'zero', value: '0' },
+        ton: { status: 'zero', value: '0' },
+      }),
+    );
+    const mounted = await mountScreen();
+    try {
+      expect(heroAmount(mounted)).toBe('$0.00');
+      expect(mounted.div.textContent).not.toContain('(Partial)');
+      expect(mounted.div.textContent).toContain('Nothing here yet.');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('adds priced token values to the hero total', async () => {
+    // Token gaps, item 7: 1 BTC ($62,683.00) + 25 USDC ($25.00).
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => ({
+        ok: true,
+        status: 200,
+        json: async () =>
+          url.includes('usd-coin')
+            ? {
+                ...freshPayload(),
+                'usd-coin': { usd: 1, last_updated_at: Math.floor(Date.now() / 1000) - 30 },
+              }
+            : freshPayload(),
+        headers: { get: () => null },
+      })),
+    );
+    setWallet(
+      balancesFor({
+        btc: { status: 'available', value: '100000000' },
+        eth: { status: 'zero', value: '0' },
+        trx: { status: 'zero', value: '0' },
+        ton: { status: 'zero', value: '0' },
+      }),
+      {
+        tokenBalances: {
+          'eth:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48': {
+            status: 'available',
+            value: '25000000',
+          },
+        },
+      },
+    );
+    const mounted = await mountScreen();
+    try {
+      const start = Date.now();
+      while (Date.now() - start < 10_000) {
+        if (heroAmount(mounted) === '$62,708.00') break;
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        });
+      }
+      expect(heroAmount(mounted)).toBe('$62,708.00');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('totals the vault and the watched wallet together, with the watched part shown separately', async () => {
+    // Watch-only display programme (audit F2): a fresh HD wallet
+    // ($0.00) plus a watched wallet holding 1 ETH ($1,774.93). The
+    // hero used to be HD-only — $0.00 while the watched wallet held
+    // real funds. Now it totals both, names the watched part, and
+    // offers the switcher to view either wallet alone.
+    const EF_ADDRESS = '0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe';
+    setWallet(
+      balancesFor({
+        btc: { status: 'zero', value: '0' },
+        eth: { status: 'zero', value: '0' },
+        trx: { status: 'zero', value: '0' },
+        ton: { status: 'zero', value: '0' },
+      }),
+      {
+        watchBalances: balancesFor({
+          eth: { status: 'available', value: '1000000000000000000' },
+        }),
+        watchTokenBalances: {},
+        addresses: {
+          eth: [{ index: 0, address: EF_ADDRESS }],
+        },
+        xpubs: {
+          eth: {
+            chain: 'eth',
+            xpub: EF_ADDRESS,
+            label: 'Ethereum Foundation',
+            derivedCount: 1,
+          },
+        },
+        vaultAddresses: {
+          eth: ['0x5Cdd0fBa789b1BCcaab1CC6cEdFe8D9742077E26'],
+        },
+        vaultAccount: { account: 0, index: 0 },
+      },
+    );
+    const mounted = await mountScreen();
+    try {
+      const start = Date.now();
+      while (Date.now() - start < 10_000) {
+        if (heroAmount(mounted) === '$1,774.93') break;
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        });
+      }
+      expect(heroAmount(mounted)).toBe('$1,774.93');
+      expect(mounted.div.textContent).toContain('Your wallets $0.00');
+      expect(mounted.div.textContent).toContain('Watched $1,774.93');
+      // The switcher offers All wallets / the vault / the watched
+      // wallet; switching to the watched wallet keeps the same total
+      // and shows the view-only banner (without repeating the
+      // address — the button and the address row already name it).
+      expect(heroButtonLabel(mounted)).toContain('All wallets');
+      await selectHeroWallet(mounted, 'Ethereum Foundation');
+      expect(heroAmount(mounted)).toBe('$1,774.93');
+      expect(heroButtonLabel(mounted)).toContain('Ethereum Foundation');
+      expect(mounted.div.textContent).toContain('View-only wallet');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it("shows each watched wallet's own total when switched (hero-switcher fix, D1)", async () => {
+    // Lane 1 D1: with EF (1 ETH) and BTC (1 BTC) watched, selecting
+    // either wallet used to leave the figure at the combined
+    // aggregate — the switcher promised what it could not deliver.
+    // Each watched wallet now totals its own chains, so the figure
+    // follows the selection.
+    const EF_ADDRESS = '0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe';
+    const BTC_ADDRESS = '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa';
+    setWallet(
+      balancesFor({
+        btc: { status: 'zero', value: '0' },
+        eth: { status: 'zero', value: '0' },
+        trx: { status: 'zero', value: '0' },
+        ton: { status: 'zero', value: '0' },
+      }),
+      {
+        watchBalances: balancesFor({
+          btc: { status: 'available', value: '100000000' },
+          eth: { status: 'available', value: '1000000000000000000' },
+        }),
+        watchTokenBalances: {},
+        addresses: {
+          eth: [{ index: 0, address: EF_ADDRESS }],
+          btc: [{ index: 0, address: BTC_ADDRESS }],
+        },
+        xpubs: {
+          eth: {
+            chain: 'eth',
+            xpub: EF_ADDRESS,
+            label: 'Ethereum Foundation',
+            derivedCount: 1,
+          },
+          btc: {
+            chain: 'btc',
+            xpub: BTC_ADDRESS,
+            label: 'Satoshi',
+            derivedCount: 1,
+          },
+        },
+        vaultAddresses: {
+          eth: ['0x5Cdd0fBa789b1BCcaab1CC6cEdFe8D9742077E26'],
+        },
+        vaultAccount: { account: 0, index: 0 },
+      },
+    );
+    const mounted = await mountScreen();
+    try {
+      const start = Date.now();
+      while (Date.now() - start < 10_000) {
+        if (heroAmount(mounted) === '$64,457.93') break;
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        });
+      }
+      expect(heroAmount(mounted)).toBe('$64,457.93');
+      expect(mounted.div.textContent).toContain('Watched $64,457.93');
+      // The menu lists each wallet with its own total.
+      await act(async () => {
+        mounted.div.querySelector<HTMLButtonElement>('#hero-wallet')?.click();
+      });
+      const menuText = mounted.div.querySelector('#hero-wallet-menu')?.textContent ?? '';
+      expect(menuText).toContain('Ethereum Foundation');
+      expect(menuText).toContain('$1,774.93');
+      expect(menuText).toContain('Satoshi');
+      expect(menuText).toContain('$62,683.00');
+      await act(async () => {
+        // Close the menu again before selecting via the helper.
+        mounted.div.querySelector<HTMLButtonElement>('#hero-wallet')?.click();
+      });
+      await selectHeroWallet(mounted, 'Ethereum Foundation');
+      await waitForHeroAmount(mounted, '$1,774.93');
+      expect(heroAmount(mounted)).toBe('$1,774.93');
+      await selectHeroWallet(mounted, 'Satoshi');
+      await waitForHeroAmount(mounted, '$62,683.00');
+      expect(heroAmount(mounted)).toBe('$62,683.00');
+      await selectHeroWallet(mounted, 'All wallets');
+      await waitForHeroAmount(mounted, '$64,457.93');
+      expect(heroAmount(mounted)).toBe('$64,457.93');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows a loading skeleton, never Unavailable, before the first settle (hero-switcher fix, D8)', async () => {
+    setWallet(balancesFor({ btc: { status: 'loading' } }));
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.querySelector('[aria-label="Loading balances"]')).not.toBeNull();
+      expect(mounted.div.querySelector('.text-display-lg')).toBeNull();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows no single-wallet address or banner on All wallets with two watched wallets and no vault (hero-switcher fix, D5)', async () => {
+    // Lane 1 D5: All wallets used to show the chain-order-first
+    // wallet's address and a "Watching <that>" banner while the
+    // figure was both wallets. The aggregate view now shows no
+    // single wallet's address at all.
+    const EF_ADDRESS = '0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe';
+    const BTC_ADDRESS = '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa';
+    setWallet(
+      balancesFor({
+        btc: { status: 'available', value: '100000000' },
+        eth: { status: 'available', value: '1000000000000000000' },
+        trx: { status: 'zero', value: '0' },
+        ton: { status: 'zero', value: '0' },
+      }),
+      {
+        vaultState: 'no-vault',
+        watchTokenBalances: {},
+        addresses: {
+          eth: [{ index: 0, address: EF_ADDRESS }],
+          btc: [{ index: 0, address: BTC_ADDRESS }],
+        },
+        xpubs: {
+          eth: {
+            chain: 'eth',
+            xpub: EF_ADDRESS,
+            label: 'Ethereum Foundation',
+            derivedCount: 1,
+          },
+          btc: {
+            chain: 'btc',
+            xpub: BTC_ADDRESS,
+            label: 'Satoshi',
+            derivedCount: 1,
+          },
+        },
+      },
+    );
+    const mounted = await mountScreen();
+    try {
+      const start = Date.now();
+      while (Date.now() - start < 10_000) {
+        if (heroAmount(mounted) === '$64,457.93') break;
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        });
+      }
+      expect(heroAmount(mounted)).toBe('$64,457.93');
+      const header = [...mounted.div.querySelectorAll('p')].find(
+        (candidate) => candidate.textContent === 'Portfolio balance',
+      );
+      const card = header?.closest('div[class*="rounded"]');
+      expect(card).not.toBeUndefined();
+      const cardText = card?.textContent ?? '';
+      expect(cardText).not.toContain('View-only wallet');
+      expect(cardText).not.toContain('0xde0B');
+      expect(cardText).not.toContain('1A1zP1');
+      // Selecting one watched wallet shows its address exactly once
+      // (the address row) — the banner no longer repeats it.
+      await selectHeroWallet(mounted, 'Ethereum Foundation');
+      await waitForHeroAmount(mounted, '$1,774.93');
+      expect(heroAmount(mounted)).toBe('$1,774.93');
+      const cardTextAfter = header?.closest('div[class*="rounded"]')?.textContent ?? '';
+      expect(cardTextAfter).toContain('View-only wallet');
+      expect((cardTextAfter.match(/0xde0B…7BAe/g) ?? []).length).toBe(1);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows the Balances updated stamp on a settled $0.00 vault view (hero-switcher fix, D9)', async () => {
+    // Lane 1 D9: the $0.00 view never got a freshness stamp, so it
+    // looked stuck with Refreshing… pills and no finish time. The
+    // stamps now show for every settled hero, including $0.00.
+    setWallet(
+      balancesFor({
+        btc: { status: 'zero', value: '0' },
+        eth: { status: 'zero', value: '0' },
+        trx: { status: 'zero', value: '0' },
+        ton: { status: 'zero', value: '0' },
+      }),
+      {
+        balancesUpdatedAtMs: Date.now(),
+      },
+    );
+    const mounted = await mountScreen();
+    try {
+      expect(heroAmount(mounted)).toBe('$0.00');
+      expect(mounted.div.textContent).toContain('Balances updated');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('always shows the wallet name in the hero, even with one wallet (hero-switcher fix)', async () => {
+    // Lane 2: Phantom / Trust / OKX always show the wallet name —
+    // Bawa hid the switcher entirely with one wallet, so a
+    // single-wallet user saw no wallet identity in the hero.
+    setWallet(
+      balancesFor({
+        btc: { status: 'zero', value: '0' },
+        eth: { status: 'zero', value: '0' },
+        trx: { status: 'zero', value: '0' },
+        ton: { status: 'zero', value: '0' },
+      }),
+      {
+        vaultAddresses: {
+          eth: ['0x5Cdd0fBa789b1BCcaab1CC6cEdFe8D9742077E26'],
+        },
+        vaultAccount: { account: 0, index: 0 },
+      },
+    );
+    const mounted = await mountScreen();
+    try {
+      expect(heroButtonLabel(mounted)).toContain('My wallet — Account 1');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows the full token name on the row, not just the symbol (Lane 4)', async () => {
+    // Owner report: the complete token name was not displayed on the
+    // mobile homepage — a token row showed only its symbol (USDC),
+    // never its name (USD Coin). The row title is the full name; the
+    // symbol stays visible in the subline with the chain and the
+    // short contract. The title element must not truncate: a name
+    // that does not fit wraps instead of hiding behind an ellipsis.
+    setWallet(
+      balancesFor({
+        btc: { status: 'zero', value: '0' },
+        eth: { status: 'zero', value: '0' },
+        trx: { status: 'zero', value: '0' },
+        ton: { status: 'zero', value: '0' },
+      }),
+      {
+        tokenBalances: {
+          'eth:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48': {
+            status: 'zero',
+            value: '0',
+          },
+          'eth:0xdac17f958d2ee523a2206206994597c13d831ec7': {
+            status: 'zero',
+            value: '0',
+          },
+        },
+      },
+    );
+    const mounted = await mountScreen();
+    try {
+      const rows = [...mounted.div.querySelectorAll('[data-slot="asset-row"]')];
+      const usdcRow = rows.find((row) =>
+        (row.textContent ?? '').includes('USDC · Ethereum'),
+      );
+      expect(usdcRow).not.toBeUndefined();
+      // The first .text-base in the row is the title (the value is the
+      // second): it carries the full name, in full, with no truncate.
+      const title = usdcRow?.querySelectorAll('.text-base')[0] as HTMLElement | undefined;
+      expect(title?.textContent).toContain('USD Coin');
+      expect(title?.className).not.toContain('truncate');
+      expect(usdcRow?.textContent).toContain('USDC · Ethereum · 0xA0b8…eB48');
+      const usdtRow = rows.find((row) =>
+        (row.textContent ?? '').includes('USDT · Ethereum'),
+      );
+      expect(usdtRow).not.toBeUndefined();
+      const usdtTitle = usdtRow?.querySelectorAll('.text-base')[0] as HTMLElement | undefined;
+      expect(usdtTitle?.textContent).toContain('Tether USD');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows the empty state when no balances are available', async () => {
+    vi.mocked(availableFor).mockReturnValue([]);
+    setWallet(balancesFor({}));
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).toContain("Balances aren't available yet.");
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows no onboarding banner when there is no vault', async () => {
+    // Lane C (spec §5): the locked/no-vault banners were removed from the
+    // dashboard — onboarding lives on the Welcome screen now.
+    setWallet(balancesFor({}), { vaultState: 'no-vault' });
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).not.toContain('No wallet yet');
+      expect(mounted.div.textContent).not.toContain('Create wallet');
+      expect(mounted.div.textContent).not.toContain('Vault locked');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows real unit prices on failed balances without fabricating a total', async () => {
+    window.localStorage.clear();
+    setWallet(balancesFor({}));
+    stubPriceFetch({
+      ok: true,
+      status: 200,
+      json: async () => freshPayload(),
+    });
+    const mounted = await mountScreen();
+    try {
+      await clickRefreshPrices(mounted);
+      // Failed balances must not be blamed on the price feed and no
+      // fiat total may be fabricated: the hero stays Unavailable.
+      expect(mounted.div.textContent).toContain('Unavailable');
+      expect(mounted.div.textContent).not.toContain('No prices loaded yet');
+      expect(mounted.div.textContent).not.toContain('No fresh prices');
+      expect(mounted.div.textContent).not.toContain('$0.00');
+      // But the live market price per unit IS real public data, not a
+      // balance value: each row shows it bare (the "per <symbol>"
+      // label lives only on a ready row's detail line — P0-A, Lane D
+      // #49 — never on a failed row's price block).
+      expect(mounted.div.textContent).toContain('$62,683.00');
+      expect(mounted.div.textContent).not.toContain('per BTC');
+    } finally {
+      vi.unstubAllGlobals();
+      await mounted.cleanup();
+    }
+  });
+
+  it('fetches prices on mount without waiting for the Refresh button', async () => {
+    setWallet(balancesFor({}));
+    const mounted = await mountScreen();
+    try {
+      // Two CoinGecko feeds now: native prices and token prices
+      // (token discovery), each auto-fetching on mount.
+      // Lane C: the native hook also runs the price-fallback chain
+      // (CoinLore + DexScreener + Coinbase) through this same stub
+      // for the chains the stub's 4-coin payload leaves missing, so
+      // the total call count is 11, not 2. Count CoinGecko calls
+      // only — the fallback legs are asserted in
+      // price-fallbacks.test.ts and prices.test.tsx.
+      const cgCalls = fetchMock.mock.calls.filter(([url]) =>
+        String(url).includes('api.coingecko.com'),
+      );
+      expect(cgCalls).toHaveLength(2);
+      const urls = cgCalls.map((call) => String(call[0]));
+      expect(urls.every((url) => url.includes('api.coingecko.com'))).toBe(true);
+      expect(urls.some((url) => url.includes('ids=bitcoin,ethereum'))).toBe(true);
+      expect(urls.some((url) => url.includes('ids=usd-coin,tether'))).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows the real unit price on a zero balance, never a silent empty', async () => {
+    window.localStorage.clear();
+    setWallet(
+      balancesFor({
+        btc: { status: 'zero', value: '0' },
+        eth: { status: 'zero', value: '0' },
+        trx: { status: 'zero', value: '0' },
+        ton: { status: 'zero', value: '0' },
+      }),
+    );
+    stubPriceFetch({
+      ok: true,
+      status: 200,
+      json: async () => freshPayload(),
+    });
+    const mounted = await mountScreen();
+    try {
+      await clickRefreshPrices(mounted);
+      // The portfolio total is honestly $0.00 (every balance is zero),
+      // but each row still shows the live market price per unit.
+      expect(mounted.div.textContent).toContain('$0.00');
+      expect(mounted.div.textContent).not.toContain('Zero balance');
+      expect(mounted.div.textContent).toContain('$62,683.00');
+      expect(mounted.div.textContent).not.toContain('per BTC');
+      expect(mounted.div.textContent).toContain('$1,774.93');
+      expect(mounted.div.textContent).not.toContain('per ETH');
+      expect(mounted.div.textContent).toContain('Updated just now');
+    } finally {
+      vi.unstubAllGlobals();
+      await mounted.cleanup();
+    }
+  });
+
+  it('names a failed price once above the list on zero balances when the feed is rate-limited (F4, I-19)', async () => {
+    window.localStorage.clear();
+    setWallet(
+      balancesFor({
+        btc: { status: 'zero', value: '0' },
+        eth: { status: 'zero', value: '0' },
+        trx: { status: 'zero', value: '0' },
+        ton: { status: 'zero', value: '0' },
+      }),
+    );
+    // No Retry-After header, so the hook's back-off is 1000 ms then
+    // 2000 ms and the auto-fetch settles within the 4 s wait below.
+    stubPriceFetch({
+      ok: false,
+      status: 429,
+      headers: { get: () => null },
+    });
+    const mounted = await mountScreen();
+    try {
+      await act(async () => {
+        await new Promise<void>((resolve) => setTimeout(resolve, 4_000));
+      });
+      expect(mounted.div.textContent).toContain("Prices couldn't be loaded");
+      expect(mounted.div.textContent).not.toContain('Price error');
+      expect(mounted.div.textContent).toContain('$0.00');
+      expect(mounted.div.textContent).not.toContain('$62,683.00');
+    } finally {
+      vi.unstubAllGlobals();
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows balance, fiat value and per-unit price on a non-zero row', async () => {
+    // Item 12: a funded row must show all three — the balance (0.5 BTC),
+    // its current value ($31,341.50) and the current price per unit
+    // ($62,683.00, labelled per BTC). The row is named Bitcoin, not just
+    // BTC: OP Mainnet and Base natives are ETH too, so the symbol alone
+    // cannot tell them apart.
+    window.localStorage.clear();
+    setWallet(
+      balancesFor({
+        btc: { status: 'available', value: '50000000' },
+        eth: { status: 'zero', value: '0' },
+        trx: { status: 'zero', value: '0' },
+        ton: { status: 'zero', value: '0' },
+      }),
+    );
+    stubPriceFetch({
+      ok: true,
+      status: 200,
+      json: async () => freshPayload(),
+    });
+    const mounted = await mountScreen();
+    try {
+      await clickRefreshPrices(mounted);
+      const rows = [...mounted.div.querySelectorAll('[data-slot="asset-row"]')];
+      const btcRow = rows.find((row) => row.textContent?.includes('0.5 BTC'));
+      expect(btcRow).not.toBeUndefined();
+      expect(btcRow?.textContent).toContain('0.5 BTC');
+      expect(btcRow?.textContent).toContain('$31,341.50');
+      expect(btcRow?.textContent).toContain('$62,683.00');
+      expect(btcRow?.textContent).not.toContain('per BTC');
+      expect(btcRow?.textContent).toContain('Bitcoin');
+    } finally {
+      vi.unstubAllGlobals();
+      await mounted.cleanup();
+    }
+  });
+
+  function stubPriceFetch(response: {
+    ok: boolean;
+    status: number;
+    json?: () => Promise<unknown>;
+    headers?: { get: (name: string) => string | null };
+  }): ReturnType<typeof vi.fn> {
+    const mock = vi.fn(async () => ({
+      ok: response.ok,
+      status: response.status,
+      json: response.json ?? (async () => ({})),
+      headers: response.headers ?? { get: () => null },
+    }));
+    vi.stubGlobal('fetch', mock);
+    return mock;
+  }
+  function freshPayload(ageSeconds = 30): Record<string, { usd: number; last_updated_at: number }> {
+    const lastUpdatedAt = Math.floor(Date.now() / 1000) - ageSeconds;
+    return {
+      bitcoin: { usd: 62683, last_updated_at: lastUpdatedAt },
+      ethereum: { usd: 1774.93, last_updated_at: lastUpdatedAt },
+      tron: { usd: 0.310229, last_updated_at: lastUpdatedAt },
+      'the-open-network': { usd: 1.028, last_updated_at: lastUpdatedAt },
+    };
+  }
+  async function clickRefreshPrices(mounted: { div: HTMLDivElement }): Promise<void> {
+    const button = [...mounted.div.querySelectorAll('button')].find(
+      (candidate) => candidate.textContent === 'Refresh prices',
+    ) as HTMLButtonElement;
+    expect(button).not.toBeUndefined();
+    await act(async () => {
+      button.click();
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+  }
+
+  // The hero total element (the big display figure), so a test can assert
+  // on the hero alone without the asset rows' fiat values interfering.
+  function heroAmount(mounted: { div: HTMLDivElement }): string | null {
+    return mounted.div.querySelector('.text-display-lg')?.textContent ?? null;
+  }
+
+  // Hero-switcher fix: the switcher is a borderless button opening a
+  // menu, not a native select — open it, then click the menu item
+  // whose label matches.
+  async function selectHeroWallet(mounted: { div: HTMLDivElement }, label: string): Promise<void> {
+    const button = mounted.div.querySelector<HTMLButtonElement>('#hero-wallet');
+    expect(button).not.toBeNull();
+    await act(async () => {
+      button?.click();
+    });
+    const item = [...mounted.div.querySelectorAll('#hero-wallet-menu button')].find(
+      (candidate) => candidate.textContent?.includes(label),
+    ) as HTMLButtonElement | undefined;
+    expect(item).not.toBeUndefined();
+    await act(async () => {
+      item?.click();
+    });
+  }
+
+  function heroButtonLabel(mounted: { div: HTMLDivElement }): string | null {
+    return mounted.div.querySelector<HTMLButtonElement>('#hero-wallet')?.textContent ?? null;
+  }
+
+  // Hero-switcher fix (D4): the Partial state is a badge under the
+  // figure now, never a " (Partial)" suffix inside the number.
+  function hasPartialBadge(mounted: { div: HTMLDivElement }): boolean {
+    return [...mounted.div.querySelectorAll('[data-slot="badge"]')].some(
+      (badge) => badge.textContent === 'Partial',
+    );
+  }
+
+  // The hero figure counts to its value (NumberTicker), so a test
+  // asserting a settled figure waits for it instead of reading a
+  // mid-count value.
+  async function waitForHeroAmount(mounted: { div: HTMLDivElement }, expected: string): Promise<void> {
+    const start = Date.now();
+    while (Date.now() - start < 10_000) {
+      if (heroAmount(mounted) === expected) return;
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+    }
+  }
+
+  it('shows the live portfolio total with source and freshness after refreshing prices', async () => {
+    setWallet(
+      balancesFor({
+        btc: { status: 'available', value: '100000000' },
+        eth: { status: 'available', value: '0' },
+        trx: { status: 'available', value: '0' },
+        ton: { status: 'available', value: '0' },
+      }),
+    );
+    stubPriceFetch({
+      ok: true,
+      status: 200,
+      json: async () => freshPayload(),
+    });
+    const mounted = await mountScreen();
+    try {
+      await clickRefreshPrices(mounted);
+      expect(mounted.div.textContent).toContain('$62,683.00');
+      expect(mounted.div.textContent).toContain('Powered by CoinGecko');
+      expect(mounted.div.textContent).toContain('Updated just now');
+      // Lane X (Lane D #50): the sources sit behind a "Price sources"
+      // disclosure now; the line itself is just the freshness label.
+      expect(mounted.div.textContent).toContain('Price sources');
+      expect(mounted.div.textContent).not.toContain('(Partial)');
+    } finally {
+      vi.unstubAllGlobals();
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows a Partial total when one balance has failed', async () => {
+    // Phase 3, Lane H: one chain's failure no longer blanks the hero —
+    // the loaded chains sum to a partial total and only the failed row
+    // is marked. (Lane J: the 'Unavailable' wording used to come from
+    // the removed Popular chains strip; the row itself says
+    // 'Could not load balance'.)
+    setWallet(
+      balancesFor({
+        btc: { status: 'available', value: '100000000' },
+        eth: { status: 'error', reason: 'rpc-error' },
+        trx: { status: 'available', value: '0' },
+        ton: { status: 'available', value: '0' },
+      }),
+    );
+    stubPriceFetch({
+      ok: true,
+      status: 200,
+      json: async () => freshPayload(),
+    });
+    const mounted = await mountScreen();
+    try {
+      await clickRefreshPrices(mounted);
+      await waitForHeroAmount(mounted, '$62,683.00');
+      expect(heroAmount(mounted)).toBe('$62,683.00');
+      expect(hasPartialBadge(mounted)).toBe(true);
+      expect(mounted.div.textContent).toContain('Partial total');
+      // Bug-hunt v2 (C2): the disclosure survives the shortening —
+      // a failed balance counts as 0, so the total may understate.
+      expect(mounted.div.textContent).toContain('Failed balances count as 0');
+      expect(mounted.div.textContent).toContain('Powered by CoinGecko');
+      // Only the failed chain is marked; the hero itself is a total.
+      expect(mounted.div.textContent).toContain('Could not load balance');
+      expect(mounted.div.textContent).not.toContain('Balances could not be loaded');
+    } finally {
+      vi.unstubAllGlobals();
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows a clean total (never Partial) for a watch-only wallet when the only unloaded chains have no address', async () => {
+    // Watch-only display programme: chains with no watched address
+    // sit at 'unavailable/no-address', which is not a failure — the
+    // watched wallet simply has no address there. Before this fix
+    // the watch-only-only hero totalled all hero chains, so it was
+    // Partial forever for that reason alone, with a Missing note
+    // that could name nothing.
+    setWallet(
+      balancesFor({
+        btc: { status: 'available', value: '100000000' },
+        eth: { status: 'available', value: '0' },
+        trx: { status: 'unavailable', reason: 'no-address' },
+        ton: { status: 'unavailable', reason: 'no-address' },
+      }),
+      {
+        vaultState: 'no-vault',
+        addresses: {
+          eth: [{ address: '0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe' }],
+        },
+        // A token on a chain with no watched address: refresh
+        // stores 'unavailable/no-address' for it, and the hero
+        // must not count that as a failure either (same rule as
+        // the natives above — the token memo used to count it).
+        tokenBalances: {
+          'sol:epjfwdd5aufqssqem2qn1xzybapc8g4weggkzwytdt1v': {
+            status: 'unavailable',
+            reason: 'no-address',
+          },
+        },
+      },
+    );
+    stubPriceFetch({
+      ok: true,
+      status: 200,
+      json: async () => freshPayload(),
+    });
+    const mounted = await mountScreen();
+    try {
+      await clickRefreshPrices(mounted);
+      expect(heroAmount(mounted)).toBe('$62,683.00');
+      expect(mounted.div.textContent).not.toContain('(Partial)');
+      expect(mounted.div.textContent).not.toContain('Partial total');
+    } finally {
+      vi.unstubAllGlobals();
+      await mounted.cleanup();
+    }
+  });
+
+  it('persists the hide-balance toggle across mounts', async () => {
+    // Phase 3, Lane H: the toggle is persisted in localStorage (Rabby
+    // persists it). Clear first so no earlier test can leak a value in,
+    // and clear again at the end so no later test inherits the hidden
+    // state.
+    window.localStorage.clear();
+    setWallet(
+      balancesFor({
+        btc: { status: 'available', value: '100000000' },
+        eth: { status: 'available', value: '0' },
+        trx: { status: 'available', value: '0' },
+        ton: { status: 'available', value: '0' },
+      }),
+    );
+    stubPriceFetch({
+      ok: true,
+      status: 200,
+      json: async () => freshPayload(),
+    });
+    const mounted = await mountScreen();
+    try {
+      await clickRefreshPrices(mounted);
+      expect(heroAmount(mounted)).toBe('$62,683.00');
+      const hideButton = mounted.div.querySelector(
+        'button[aria-label="Hide balance"]',
+      ) as HTMLButtonElement;
+      expect(hideButton).not.toBeNull();
+      await act(async () => {
+        hideButton.click();
+      });
+      // H1 (S1 H3): the toggle masks EVERYTHING that names the
+      // money — the hero figure, the split line, the switcher menu
+      // totals, and the rows' amounts and fiat values. The old shape
+      // masked the hero only and left the exact total readable one
+      // line down. The per-unit price stays: it is public market
+      // data, not the user's money, so '$62,683.00' still appears
+      // on the page as the BTC price — assert on the row cells,
+      // not on the whole page.
+      expect(heroAmount(mounted)).toBe('••••••');
+      expect(window.localStorage.getItem('bawa:hide-balance:v1')).toBe('1');
+      const rowCells = (root: HTMLDivElement): string[] =>
+        [...root.querySelectorAll('[data-slot="asset-row"]')].flatMap((row) => {
+          const amount = row.querySelector('div.text-base.text-ink');
+          const right = row.querySelector('div[class*="max-w-"]');
+          const value = right?.querySelector('div.text-base.font-semibold');
+          return [
+            amount?.textContent ?? '',
+            value?.textContent ?? '',
+          ];
+        });
+      const hiddenCells = rowCells(mounted.div);
+      expect(hiddenCells.length).toBeGreaterThan(0);
+      expect(hiddenCells.every((cell) => cell === '••••••')).toBe(true);
+      expect(mounted.div.textContent).toContain('$62,683.00');
+    } finally {
+      await mounted.cleanup();
+    }
+    // A fresh mount reads the persisted value: the total stays hidden.
+    const remounted = await mountScreen();
+    try {
+      await clickRefreshPrices(remounted);
+      expect(heroAmount(remounted)).toBe('••••••');
+      expect(
+        remounted.div.querySelector('button[aria-label="Show balance"]'),
+      ).not.toBeNull();
+      const remountedCells = [...remounted.div.querySelectorAll('[data-slot="asset-row"]')].flatMap((row) => {
+        const amount = row.querySelector('div.text-base.text-ink');
+        const right = row.querySelector('div[class*="max-w-"]');
+        const value = right?.querySelector('div.text-base.font-semibold');
+        return [amount?.textContent ?? '', value?.textContent ?? ''];
+      });
+      expect(remountedCells.length).toBeGreaterThan(0);
+      expect(remountedCells.every((cell) => cell === '••••••')).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+      await remounted.cleanup();
+      window.localStorage.clear();
+    }
+  });
+
+  it('shows a Partial total when one price is expired', async () => {
+    setWallet(
+      balancesFor({
+        btc: { status: 'available', value: '100000000' },
+        eth: { status: 'available', value: '1500000000000000000' },
+        trx: { status: 'available', value: '0' },
+        ton: { status: 'available', value: '0' },
+      }),
+    );
+    const payload = freshPayload(11 * 60);
+    payload.bitcoin!.last_updated_at = Math.floor(Date.now() / 1000) - 30;
+    stubPriceFetch({
+      ok: true,
+      status: 200,
+      json: async () => payload,
+    });
+    const mounted = await mountScreen();
+    try {
+      await clickRefreshPrices(mounted);
+      await waitForHeroAmount(mounted, '$62,683.00');
+      expect(heroAmount(mounted)).toBe('$62,683.00');
+      expect(hasPartialBadge(mounted)).toBe(true);
+      expect(mounted.div.textContent).toContain('Partial total');
+      expect(mounted.div.textContent).toContain('Powered by CoinGecko');
+    } finally {
+      vi.unstubAllGlobals();
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows expired prices as expired, never as current', async () => {
+    setWallet(
+      balancesFor({
+        btc: { status: 'available', value: '100000000' },
+        eth: { status: 'available', value: '0' },
+        trx: { status: 'available', value: '0' },
+        ton: { status: 'available', value: '0' },
+      }),
+    );
+    stubPriceFetch({
+      ok: true,
+      status: 200,
+      json: async () => freshPayload(11 * 60),
+    });
+    const mounted = await mountScreen();
+    try {
+      await clickRefreshPrices(mounted);
+      expect(mounted.div.textContent).toContain('Price expired');
+      expect(mounted.div.textContent).toContain('Unavailable');
+      expect(mounted.div.textContent).not.toContain('$62,683.00');
+    } finally {
+      vi.unstubAllGlobals();
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows an honest error on a rate-limited price feed, never $0.00', async () => {
+    window.localStorage.clear();
+    setWallet(
+      balancesFor({
+        btc: { status: 'available', value: '100000000' },
+        eth: { status: 'available', value: '0' },
+        trx: { status: 'available', value: '0' },
+        ton: { status: 'available', value: '0' },
+      }),
+    );
+    // No Retry-After header, so the hook's back-off is 1000 ms then
+    // 2000 ms and the auto-fetch settles within the 4 s wait below.
+    stubPriceFetch({
+      ok: false,
+      status: 429,
+      headers: { get: () => null },
+    });
+    const mounted = await mountScreen();
+    try {
+      // The auto-fetch on mount produces the error state; no click needed.
+      await act(async () => {
+        await new Promise<void>((resolve) => setTimeout(resolve, 4_000));
+      });
+      expect(mounted.div.textContent).toContain('Price feed rate-limited');
+      expect(mounted.div.textContent).toContain('Unavailable');
+      expect(mounted.div.textContent).not.toContain('$');
+    } finally {
+      vi.unstubAllGlobals();
+      await mounted.cleanup();
+    }
+  });
+
+  it('loads the portfolio total on mount without clicking', async () => {
+    window.localStorage.clear();
+    setWallet(
+      balancesFor({
+        btc: { status: 'available', value: '100000000' },
+        eth: { status: 'available', value: '0' },
+        trx: { status: 'available', value: '0' },
+        ton: { status: 'available', value: '0' },
+      }),
+    );
+    stubPriceFetch({
+      ok: true,
+      status: 200,
+      json: async () => freshPayload(),
+    });
+    const mounted = await mountScreen();
+    try {
+      await act(async () => {
+        await Promise.resolve();
+        await Promise.resolve();
+        await Promise.resolve();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(mounted.div.textContent).toContain('$62,683.00');
+      expect(mounted.div.textContent).toContain('Powered by CoinGecko');
+    } finally {
+      vi.unstubAllGlobals();
+      await mounted.cleanup();
+    }
+  });
+
+  it('retries the price fetch about every minute while mounted', async () => {
+    window.localStorage.clear();
+    vi.useFakeTimers();
+    try {
+      setWallet(
+        balancesFor({
+          btc: { status: 'available', value: '100000000' },
+          eth: { status: 'available', value: '0' },
+          trx: { status: 'available', value: '0' },
+          ton: { status: 'available', value: '0' },
+        }),
+      );
+      stubPriceFetch({
+        ok: true,
+        status: 200,
+        json: async () => freshPayload(),
+      });
+      const mounted = await mountScreen();
+      try {
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(0);
+        });
+        // Two CoinGecko feeds (native + token) on mount. Lane C:
+        // count CoinGecko calls only — the fallback chain rides the
+        // same stub (see the mount test above).
+        const cgCalls = () =>
+          (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls.filter(
+            ([url]) => String(url).includes('api.coingecko.com'),
+          );
+        expect(cgCalls()).toHaveLength(2);
+
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(60_000);
+        });
+        // Both feeds retry about every minute.
+        expect(cgCalls()).toHaveLength(4);
+      } finally {
+        await mounted.cleanup();
+      }
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
+  it('shows the rate-limited line even when a balance has failed', async () => {
+    window.localStorage.clear();
+    setWallet(
+      balancesFor({
+        btc: { status: 'error', reason: 'rpc-error' },
+      }),
+    );
+    stubPriceFetch({
+      ok: false,
+      status: 429,
+      headers: { get: () => null },
+    });
+    const mounted = await mountScreen();
+    try {
+      await act(async () => {
+        await new Promise<void>((resolve) => setTimeout(resolve, 4_000));
+      });
+      expect(mounted.div.textContent).toContain(
+        'Price feed rate-limited — try again shortly.',
+      );
+      expect(mounted.div.textContent).toContain('Unavailable');
+    } finally {
+      vi.unstubAllGlobals();
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows a missing price as unavailable, never $0.00', async () => {
+    setWallet(
+      balancesFor({
+        btc: { status: 'available', value: '100000000' },
+        eth: { status: 'available', value: '0' },
+        trx: { status: 'available', value: '0' },
+        ton: { status: 'available', value: '1000000000' },
+      }),
+    );
+    const payload = freshPayload();
+    delete payload['the-open-network'];
+    stubPriceFetch({
+      ok: true,
+      status: 200,
+      json: async () => payload,
+    });
+    const mounted = await mountScreen();
+    try {
+      await clickRefreshPrices(mounted);
+      expect(mounted.div.textContent).toContain('Price unavailable');
+      await waitForHeroAmount(mounted, '$62,683.00');
+      expect(heroAmount(mounted)).toBe('$62,683.00');
+      expect(hasPartialBadge(mounted)).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+      await mounted.cleanup();
+    }
+  });
+
+  it('links Activity to /transactions instead of an inline tab', async () => {
+    // P1 item 6 (F5): one Activity destination — the tab is gone.
+    // H1 (S1 H7): the destination lives in the Recent activity
+    // section's own "See all" link now, at every width — the Assets
+    // header no longer carries a ghost "Activity" control in its
+    // filter row, and the preview renders on mobile too (it used to
+    // be hidden below lg).
+    setWallet(balancesFor({}), {
+      history: {
+        btc: { status: 'empty', txs: [] },
+        eth: {
+          status: 'loaded',
+          txs: [
+            {
+              hash: '0xabc',
+              chain: 'eth',
+              networkId: 'eip155:1',
+              direction: 'out',
+              amountBaseUnits: '250000000000000000',
+              counterparty: '0xRecipient',
+              timestamp: 1700000000000,
+              status: 'confirmed',
+              explorerUrl: 'https://eth.blockscout.com/tx/0xabc',
+            },
+          ],
+        },
+        trx: { status: 'empty', txs: [] },
+        ton: { status: 'empty', txs: [] },
+      },
+      refreshHistory: vi.fn(),
+    });
+    const mounted = await mountScreen();
+    try {
+      const link = mounted.div.querySelector(
+        'section[aria-label="Activity"] a[href="/transactions"]',
+      ) as HTMLAnchorElement | null;
+      expect(link).not.toBeNull();
+      expect(link?.textContent).toBe('See all');
+      expect(
+        [...mounted.div.querySelectorAll('button')].find(
+          (candidate) => candidate.textContent === 'Activity',
+        ),
+      ).toBeUndefined();
+      expect(mounted.div.querySelector('[role="tablist"]')).toBeNull();
+      // The Recent activity section still shows the real tx.
+      expect(mounted.div.textContent).toContain('Recent activity');
+      expect(mounted.div.textContent).toContain('Sent');
+      expect(mounted.div.textContent).toContain('0.25 ETH');
+      expect(
+        mounted.div.querySelector('a[href="/transactions/0xabc"]'),
+      ).not.toBeNull();
+      // No NFTs tab: no NFT support exists — the NFT line is one line
+      // of text, not a tab.
+      expect(mounted.div.textContent).toContain("NFTs aren't listed yet");
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows the empty activity state when there is no history', async () => {
+    setWallet(balancesFor({}), {
+      history: {
+        btc: { status: 'empty', txs: [] },
+        eth: { status: 'empty', txs: [] },
+        trx: { status: 'empty', txs: [] },
+        ton: { status: 'empty', txs: [] },
+      },
+      refreshHistory: vi.fn(),
+    });
+    const mounted = await mountScreen();
+    try {
+      // P1 item 6: no Activity tab to open — the Recent activity
+      // section renders the empty state inline.
+      expect(mounted.div.textContent).toContain('No activity yet');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('renders the wallet real state on the layout page, never fixtures', async () => {
+    // Layout-page correctness (§6 item 5): the home screen shows the
+    // context's real balances and history — no demo total, no testnet label.
+    setWallet(
+      balancesFor({
+        btc: { status: 'zero', value: '0' },
+        eth: { status: 'available', value: '1500000000000000000' },
+      }),
+      {
+        history: {
+          btc: { status: 'empty', txs: [] },
+          eth: {
+            status: 'loaded',
+            txs: [
+              {
+                hash: '0xabc',
+                chain: 'eth',
+                networkId: 'eip155:1',
+                direction: 'out',
+                amountBaseUnits: '250000000000000000',
+                counterparty: '0xRecipient',
+                timestamp: 1700000000000,
+                status: 'confirmed',
+                explorerUrl: 'https://eth.blockscout.com/tx/0xabc',
+              },
+            ],
+          },
+          trx: { status: 'empty', txs: [] },
+          ton: { status: 'empty', txs: [] },
+        },
+        refreshHistory: vi.fn(),
+      },
+    );
+    const mounted = await mountScreen();
+    try {
+      const text = mounted.div.textContent ?? '';
+      // Real balances from the context, formatted from base units.
+      expect(text).toContain('1.5 ETH');
+      expect(text).toContain('0 BTC');
+      // Real actions exist: Send / Receive / Swap / Copy (P1 item 6).
+      // No Buy tile — no on-ramp provider is configured.
+      expect(text).toContain('Send');
+      expect(text).toContain('Receive');
+      expect(text).toContain('Swap');
+      expect(mounted.div.querySelector('a[href="/swap"]')).not.toBeNull();
+      expect(text).not.toContain('Buy');
+      // No fixture or demo content anywhere on the page.
+      expect(text).not.toContain('$12,480');
+      expect(text).not.toContain('Testnet');
+      expect(text).not.toContain('TESTNET');
+      expect(text).not.toContain('demo');
+      // Real history, linked to the detail page, in the Recent
+      // activity section; the See all link goes to /transactions.
+      expect(
+        mounted.div.querySelector('a[href="/transactions"]'),
+      ).not.toBeNull();
+      expect(mounted.div.textContent).toContain('0.25 ETH');
+      expect(
+        mounted.div.querySelector('a[href="/transactions/0xabc"]'),
+      ).not.toBeNull();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows no per-row Retry for a failed asset row; the list-level Retry re-fetches', async () => {
+    // Lane J: the failed ETH row shows "Could not load balance" with
+    // no Retry button on the row itself. P1 (Lane S4, P0-C follow-up):
+    // the retry lives one level up — one line above the list naming
+    // the failed balance, with a Retry that re-fetches. The hero's
+    // "Refresh balances" is the same refetch by another name (the
+    // hero is a Partial total here, so its button reads "Refresh
+    // balances", never "Retry").
+    setWallet(
+      balancesFor({
+        btc: { status: 'available', value: '100000000' },
+        eth: { status: 'error', reason: 'rpc-error' },
+        trx: { status: 'available', value: '0' },
+        ton: { status: 'available', value: '0' },
+      }),
+    );
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).toContain('Could not load balance');
+      // One list-level Retry for the one failed balance — and the
+      // line sits in the Assets section, above the rows.
+      expect(mounted.div.textContent).toContain('1 balance failed');
+      const retryButtons = [...mounted.div.querySelectorAll('button')].filter(
+        (candidate) => candidate.textContent === 'Retry',
+      );
+      expect(retryButtons).toHaveLength(1);
+      const assetsSection = mounted.div.querySelector(
+        'section[aria-label="Assets"]',
+      );
+      expect(assetsSection?.textContent).toContain('1 balance failed');
+      const refresh = [...mounted.div.querySelectorAll('button')].find(
+        (candidate) => candidate.textContent === 'Refresh balances',
+      ) as HTMLButtonElement;
+      expect(refresh).not.toBeUndefined();
+      await act(async () => {
+        refresh.click();
+      });
+      // fix-import-err-name-not-resolved: the mount tick already
+      // called it once, so Refresh makes 2 and Retry makes 3.
+      expect(mockRefreshBalances).toHaveBeenCalledTimes(2);
+      // The list-level Retry re-fetches too.
+      await act(async () => {
+        retryButtons[0]?.click();
+      });
+      expect(mockRefreshBalances).toHaveBeenCalledTimes(3);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('links every asset row in every state, so the row count never drops on a failed fetch', async () => {
+    // Lane 2 (dashboard row count): the settled linked-row count varied
+    // 41–43 live because failed rows rendered as a plain <li> with no
+    // link — a Dogecoin 429 and a TRON USDT 429 left them unlinked, so
+    // any count of navigable rows dropped with the network. Every
+    // main-list row is a link in every state now (ready, failed, still
+    // loading), so the count is the full list whatever the network does.
+    // The mock's 4 balance chains + the 9 default tokens on them = 13 rows.
+    setWallet(
+      balancesFor({
+        btc: { status: 'error', reason: 'rpc-error' },
+        eth: { status: 'available', value: '1500000000000000000' },
+        trx: { status: 'zero', value: '0' },
+        ton: { status: 'loading' },
+      }),
+    );
+    const mounted = await mountScreen();
+    try {
+      const assetsSection = mounted.div.querySelector(
+        'section[aria-label="Assets"]',
+      );
+      const links = [...(assetsSection?.querySelectorAll('a[href^="/assets/"]') ?? [])];
+      expect(links).toHaveLength(13);
+      // The failed row links to its detail page (which shows the same
+      // honest failure), and a still-loading token row links too.
+      expect(assetsSection?.querySelector('a[href="/assets/btc"]')).not.toBeNull();
+      expect(assetsSection?.querySelector('a[href="/assets/eth/usdc"]')).not.toBeNull();
+      expect(assetsSection?.querySelector('a[href="/assets/eth/weth"]')).not.toBeNull();
+      expect(assetsSection?.querySelector('a[href="/assets/ton"]')).not.toBeNull();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows four money actions on the homepage: Send, Receive, Swap, Copy', async () => {
+    // P1 item 6 (F1/F3): the dashboard action row is the four money
+    // actions only. Buy left the row (no on-ramp provider is
+    // configured; the Buy panel still lives at /receive?buy=1), Scan
+    // left it (the scanner still opens from Send), and Activity left
+    // it (the one Activity destination is the /transactions link).
+    // Copy copies the hero's primary address in one tap.
+    setWallet(
+      balancesFor({
+        btc: { status: 'available', value: '100000000' },
+        eth: { status: 'available', value: '0' },
+        trx: { status: 'available', value: '0' },
+        ton: { status: 'available', value: '0' },
+      }),
+    );
+    const mounted = await mountScreen();
+    try {
+      const send = mounted.div.querySelector(
+        'a[href="/send"]',
+      ) as HTMLAnchorElement | null;
+      expect(send).not.toBeNull();
+      expect(send?.textContent).toContain('Send');
+      const receive = mounted.div.querySelector(
+        'a[href="/receive"]',
+      ) as HTMLAnchorElement | null;
+      expect(receive).not.toBeNull();
+      expect(receive?.textContent).toContain('Receive');
+      const swap = mounted.div.querySelector(
+        'a[href="/swap"]',
+      ) as HTMLAnchorElement | null;
+      expect(swap).not.toBeNull();
+      expect(swap?.textContent).toContain('Swap');
+      expect(mounted.div.querySelector('a[href="/send?scan=1"]')).toBeNull();
+      expect(mounted.div.querySelector('a[href="/receive?buy=1"]')).toBeNull();
+      const actions = [...mounted.div.querySelectorAll('a')].filter(
+        (candidate) =>
+          candidate.textContent === 'Send' ||
+          candidate.textContent === 'Receive' ||
+          candidate.textContent === 'Swap',
+      );
+      expect(actions).toHaveLength(3);
+      // The fourth action is a Copy button, not a link — it copies
+      // the hero's primary address. Scoped to the actions grid: the
+      // hero carries its own Copy button above.
+      const actionsGrid = swap?.parentElement;
+      expect(actionsGrid?.className).toContain('grid-cols-4');
+      const copyTiles = [...(actionsGrid?.querySelectorAll('button') ?? [])].filter(
+        (candidate) => candidate.textContent === 'Copy',
+      );
+      expect(copyTiles).toHaveLength(1);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('while locked, failed asset rows offer Unlock instead of a dead Retry', async () => {
+    // While the vault is locked there is no derived address in state,
+    // so a balance refetch can only fail again with no-address: the
+    // per-row Retry must not be offered, and the page must point at
+    // the unlock screen instead. The hero already swaps its own
+    // Retry for Unlock while locked; this covers the asset rows.
+    setWallet(
+      balancesFor({
+        btc: { status: 'error', reason: 'no-address' },
+        eth: { status: 'error', reason: 'no-address' },
+        trx: { status: 'error', reason: 'no-address' },
+        ton: { status: 'error', reason: 'no-address' },
+      }),
+      { vaultState: 'locked' },
+    );
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).toContain('Could not load balance');
+      const retryButtons = [...mounted.div.querySelectorAll('button')].filter(
+        (candidate) => candidate.textContent === 'Retry',
+      );
+      expect(retryButtons).toHaveLength(0);
+      // fix-import-err-name-not-resolved: the mount tick refreshes once
+      // on mount; no Retry button is offered while locked.
+      expect(mockRefreshBalances).toHaveBeenCalledTimes(1);
+      expect(mounted.div.querySelector('a[href="/lock"]')).not.toBeNull();
+      expect(mounted.div.textContent).toContain('Locked. Unlock to see balances.');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows only the empty state for unavailable history when the wallet has no activity', async () => {
+    // Marketing fix, Lane 1: a fresh wallet with no transactions must
+    // not show "history unavailable" + a dead Retry for a 429 that
+    // would only 429 again — just "No activity yet".
+    const mockRefreshHistory = vi.fn().mockResolvedValue(undefined);
+    setWallet(
+      balancesFor({
+        btc: { status: 'zero', value: '0' },
+        eth: { status: 'zero', value: '0' },
+        trx: { status: 'zero', value: '0' },
+        ton: { status: 'zero', value: '0' },
+      }),
+      {
+        history: {
+          btc: { status: 'unavailable', reason: 'no-address', txs: [] },
+          eth: { status: 'empty', txs: [] },
+          trx: { status: 'empty', txs: [] },
+          ton: { status: 'empty', txs: [] },
+        },
+        refreshHistory: mockRefreshHistory,
+      },
+    );
+    const mounted = await mountScreen();
+    try {
+      // P1 item 6: no Activity tab to open — the Recent activity
+      // section renders the empty state inline.
+      expect(mounted.div.textContent).toContain('No activity yet');
+      expect(mounted.div.textContent).not.toContain('history unavailable');
+      const retryButtons = [...mounted.div.querySelectorAll('button')].filter(
+        (candidate) => candidate.textContent === 'Retry',
+      );
+      expect(retryButtons).toHaveLength(0);
+      // fix-import-err-name-not-resolved: the mount tick refreshes once
+      // on mount; no Retry button is offered for the empty state.
+      expect(mockRefreshHistory).toHaveBeenCalledTimes(1);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('while locked, unavailable history offers Unlock instead of a dead Retry', async () => {
+    // History refresh needs a derived address too, so while locked
+    // it fails the same way balances do: no Retry, an Unlock prompt.
+    const mockRefreshHistory = vi.fn().mockResolvedValue(undefined);
+    setWallet(
+      balancesFor({
+        btc: { status: 'zero', value: '0' },
+        eth: { status: 'zero', value: '0' },
+        trx: { status: 'zero', value: '0' },
+        ton: { status: 'zero', value: '0' },
+      }),
+      {
+        vaultState: 'locked',
+        history: {
+          btc: { status: 'unavailable', reason: 'no-address', txs: [] },
+          eth: { status: 'empty', txs: [] },
+          trx: { status: 'empty', txs: [] },
+          ton: { status: 'empty', txs: [] },
+        },
+        refreshHistory: mockRefreshHistory,
+      },
+    );
+    const mounted = await mountScreen();
+    try {
+      // P1 item 6: no Activity tab to open — the Recent activity
+      // section renders the locked-history state inline.
+      expect(mounted.div.textContent).toContain('Bitcoin history unavailable');
+      const retryButtons = [...mounted.div.querySelectorAll('button')].filter(
+        (candidate) => candidate.textContent === 'Retry',
+      );
+      expect(retryButtons).toHaveLength(0);
+      // fix-import-err-name-not-resolved: the mount tick refreshes once
+      // on mount; no Retry button is offered while locked.
+      expect(mockRefreshHistory).toHaveBeenCalledTimes(1);
+      expect(mounted.div.textContent).toContain('Locked. Unlock to see activity.');
+      expect(mounted.div.querySelector('a[href="/lock"]')).not.toBeNull();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows live per-unit prices in devnet mode but never values test balances', async () => {
+    // Round 2, item 6: the price feed loads in devnet mode too — the
+    // per-unit price is public market data. What stays off is the fiat
+    // valuation: 1.5 test ETH must never read as $2,662.40, and the
+    // hero shows no dollar total at all.
+    setWallet(
+      balancesFor({
+        btc: { status: 'zero', value: '0' },
+        eth: { status: 'available', value: '1500000000000000000' },
+      }),
+      { devnetEnabled: true },
+    );
+    const mounted = await mountScreen();
+    try {
+      // Wait for the price fetch to land (auto-fetch on mount).
+      const start = Date.now();
+      while (
+        !(mounted.div.textContent ?? '').includes('$1,774.93') &&
+        Date.now() - start < 5000
+      ) {
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        });
+      }
+      const text = mounted.div.textContent ?? '';
+      // Real balances from the context, formatted from base units.
+      expect(text).toContain('1.5 ETH');
+      expect(text).toContain('0 BTC');
+      // The feed IS hit in devnet mode now, and the live per-unit
+      // price shows on the row and the strip.
+      expect(fetchMock).toHaveBeenCalled();
+      expect(text).toContain('$1,774.93');
+      expect(text).not.toContain('per ETH');
+      // ...but the test balance is never valued: no fiat value for the
+      // 1.5 ETH row, and no dollar total in the hero.
+      expect(text).not.toContain('$2,662.40');
+      expect(heroAmount(mounted)).toBe('Unavailable');
+      expect(text).toContain('test tokens have no market value');
+      // Bug-hunt v2 (C3): the devnet banner says the prices below
+      // are live market prices.
+      expect(text).toContain('Prices below are live market prices');
+      // The dashboard itself never invents a testnet label; the only
+      // devnet marker is the app header pill.
+      expect(text).not.toContain('Testnet');
+      expect(text).not.toContain('TESTNET');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('suppresses fiat on token rows in devnet mode but keeps the live per-unit price', async () => {
+    // Fix-all Lane H, item 2: token rows had the devnet suppression
+    // missing (they hardcoded devnet=false in fiatDetail), so 25 test
+    // USDC would have read as $25.00. Same rule as the native rows:
+    // the per-unit price is public market data and shows; the test
+    // balance is never valued.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => ({
+        ok: true,
+        status: 200,
+        json: async () =>
+          url.includes('usd-coin')
+            ? {
+                ...freshPayload(),
+                'usd-coin': { usd: 1, last_updated_at: Math.floor(Date.now() / 1000) - 30 },
+              }
+            : freshPayload(),
+        headers: { get: () => null },
+      })),
+    );
+    setWallet(
+      balancesFor({
+        btc: { status: 'zero', value: '0' },
+        eth: { status: 'zero', value: '0' },
+        trx: { status: 'zero', value: '0' },
+        ton: { status: 'zero', value: '0' },
+      }),
+      {
+        devnetEnabled: true,
+        tokenBalances: {
+          'eth:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48': {
+            status: 'available',
+            value: '25000000',
+          },
+        },
+      },
+    );
+    const mounted = await mountScreen();
+    try {
+      const start = Date.now();
+      while (
+        !(mounted.div.textContent ?? '').includes('$1.00') &&
+        Date.now() - start < 5000
+      ) {
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        });
+      }
+      const text = mounted.div.textContent ?? '';
+      expect(text).toContain('25 USDC');
+      expect(text).toContain('$1.00');
+      expect(text).not.toContain('per USDC');
+      expect(text).not.toContain('$25.00');
+      // All-zero natives + a valueless test token: the hero is a clean
+      // $0.00 (the same rule as the natives in devnet — zero values to
+      // $0.00, only a nonzero test balance reads Unavailable), with the
+      // fresh-wallet note, never a $25.00 valuation of the test token.
+      expect(heroAmount(mounted)).toBe('$0.00');
+      expect(text).toContain('Nothing here yet.');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  // TEST-DATA-008 (rule: the portfolio breakdown lists funded
+  // holdings largest first with value, share and 24 h movement, counts
+  // zero balances in a footnote, and names NFTs as unconnected rather
+  // than valuing them at $0.00).
+  it('shows the portfolio breakdown with share and 24h movement', async () => {
+    window.localStorage.clear();
+    setWallet(
+      balancesFor({
+        btc: { status: 'available', value: '100000000' },
+        eth: { status: 'available', value: '1000000000000000000' },
+        trx: { status: 'zero', value: '0' },
+        ton: { status: 'zero', value: '0' },
+      }),
+    );
+    const lastUpdatedAt = Math.floor(Date.now() / 1000) - 30;
+    stubPriceFetch({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        bitcoin: { usd: 62683, last_updated_at: lastUpdatedAt, usd_24h_change: 2.5 },
+        ethereum: { usd: 1774.93, last_updated_at: lastUpdatedAt, usd_24h_change: -1 },
+        tron: { usd: 0.310229, last_updated_at: lastUpdatedAt },
+        'the-open-network': { usd: 1.028, last_updated_at: lastUpdatedAt },
+      }),
+    });
+    const mounted = await mountScreen();
+    try {
+      await clickRefreshPrices(mounted);
+      const breakdown = mounted.div.querySelector(
+        '[aria-label="Portfolio breakdown"]',
+      );
+      expect(breakdown).not.toBeNull();
+      const text = breakdown?.textContent ?? '';
+      expect(text).toContain('Bitcoin');
+      expect(text).toContain('$62,683.00');
+      expect(text).toContain('97.2% of portfolio');
+      expect(text).toContain('24h +2.50%');
+      expect(text).toContain('Ethereum');
+      expect(text).toContain('$1,774.93');
+      expect(text).toContain('2.8% of portfolio');
+      expect(text).toContain('24h -1.00%');
+      expect(text.indexOf('Bitcoin')).toBeLessThan(text.indexOf('Ethereum'));
+      expect(text).toContain('2 assets at zero balance');
+      // P1 item 6 (F1): the NFT box is one line under the list now,
+      // with a link to the asset list — no owner-decision copy.
+      expect(mounted.div.textContent).toContain(
+        "NFTs aren't listed yet — no indexer connected.",
+      );
+      expect(mounted.div.querySelector('a[href="/assets"]')).not.toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+      await mounted.cleanup();
+    }
+  });
+
+  it('copies the receiving address from the hero Copy button in one tap', async () => {
+    // P0-A (plan P0-1, Lane E M8): copy address is 1 tap from Home —
+    // the hero carries its own Copy button beside the shortened
+    // address, and the button itself flips to "Copied!" for 2 s on
+    // success, not a status line elsewhere. Receive keeps its own
+    // copy button.
+    const address = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e';
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    type ClipboardStub = {
+      clipboard?: { writeText: (value: string) => Promise<void> };
+    };
+    const navigatorStub = navigator as unknown as ClipboardStub;
+    const previousClipboard = navigatorStub.clipboard;
+    navigatorStub.clipboard = { writeText };
+    setWallet(balancesFor({}), {
+      vaultAddresses: { eth: [address] },
+    });
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).toContain('0x742d…f44e');
+      const copy = [...mounted.div.querySelectorAll('button')].find(
+        (candidate) => candidate.textContent === 'Copy',
+      ) as HTMLButtonElement | undefined;
+      expect(copy).not.toBeUndefined();
+      await act(async () => {
+        copy?.click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(writeText).toHaveBeenCalledWith(address);
+      expect(copy?.textContent).toBe('Copied!');
+      // The label flips back after 2 s.
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 2100));
+      });
+      expect(copy?.textContent).toBe('Copy');
+    } finally {
+      navigatorStub.clipboard = previousClipboard;
+      await mounted.cleanup();
+    }
+  });
+
+  it('copies the receiving address from the Copy action tile in one tap', async () => {
+    // P1 item 6: the fourth money action is a Copy tile — same
+    // address, same one-tap copy as the hero button, same "Copied!"
+    // flip. The tile is disabled with no address to copy.
+    const address = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e';
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    type ClipboardStub = {
+      clipboard?: { writeText: (value: string) => Promise<void> };
+    };
+    const navigatorStub = navigator as unknown as ClipboardStub;
+    const previousClipboard = navigatorStub.clipboard;
+    navigatorStub.clipboard = { writeText };
+    setWallet(balancesFor({}), {
+      vaultAddresses: { eth: [address] },
+    });
+    const mounted = await mountScreen();
+    try {
+      const swap = mounted.div.querySelector('a[href="/swap"]');
+      const actionsGrid = swap?.parentElement;
+      const tile = [...(actionsGrid?.querySelectorAll('button') ?? [])].find(
+        (candidate) => candidate.textContent === 'Copy',
+      ) as HTMLButtonElement | undefined;
+      expect(tile).not.toBeUndefined();
+      expect(tile?.disabled).toBe(false);
+      await act(async () => {
+        tile?.click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(writeText).toHaveBeenCalledWith(address);
+      expect(tile?.textContent).toBe('Copied!');
+    } finally {
+      navigatorStub.clipboard = previousClipboard;
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows the 24h change on its own line under the price (F4, I-20)', async () => {
+    // P0-A (plan P0-2, Lane A F2): the movement the feed already
+    // carries shows on the row's existing detail line — no extra row
+    // height, no new fetch. The sign carries it; the palette cap
+    // allows no green/red class in the app.
+    setWallet(
+      balancesFor({
+        btc: { status: 'available', value: '100000000' },
+        eth: { status: 'available', value: '0' },
+        trx: { status: 'available', value: '0' },
+        ton: { status: 'available', value: '0' },
+      }),
+    );
+    const lastUpdatedAt = Math.floor(Date.now() / 1000) - 30;
+    stubPriceFetch({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        bitcoin: { usd: 62683, last_updated_at: lastUpdatedAt, usd_24h_change: 2.5 },
+        ethereum: { usd: 1774.93, last_updated_at: lastUpdatedAt, usd_24h_change: -1 },
+        tron: { usd: 0.310229, last_updated_at: lastUpdatedAt },
+        'the-open-network': { usd: 1.028, last_updated_at: lastUpdatedAt },
+      }),
+    });
+    const mounted = await mountScreen();
+    try {
+      await clickRefreshPrices(mounted);
+      const rows = [...mounted.div.querySelectorAll('[data-slot="asset-row"]')];
+      const btc = rows.find((row) => row.textContent?.includes('Bitcoin'));
+      expect(btc).not.toBeUndefined();
+      // F4 (I-20): price and 24h change are separate block lines
+      // now (the single line wrapped inside the 7rem mobile cap), so
+      // the joined "price · 24h" string no longer appears.
+      expect(btc?.textContent).toContain('$62,683.00');
+      expect(btc?.textContent).toContain('24h +2.50%');
+      expect(btc?.textContent).not.toContain('$62,683.00 · 24h +2.50%');
+      const eth = rows.find((row) => row.textContent?.includes('Ethereum'));
+      expect(eth).not.toBeUndefined();
+      expect(eth?.textContent).toContain('$1,774.93');
+      expect(eth?.textContent).toContain('24h -1.00%');
+      expect(eth?.textContent).not.toContain('$1,774.93 · 24h -1.00%');
+    } finally {
+      vi.unstubAllGlobals();
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows "0 BTC" as the amount with no "Zero balance" subline', async () => {
+    // P0-A double-zero (Lane A asset-list audit, Lane D #49): one
+    // balance line per row — the list variant matches the table.
+    setWallet(
+      balancesFor({
+        btc: { status: 'zero', value: '0' },
+        eth: { status: 'available', value: '0' },
+        trx: { status: 'available', value: '0' },
+        ton: { status: 'available', value: '0' },
+      }),
+    );
+    stubPriceFetch({
+      ok: true,
+      status: 200,
+      json: async () => freshPayload(),
+    });
+    const mounted = await mountScreen();
+    try {
+      await clickRefreshPrices(mounted);
+      const rows = [...mounted.div.querySelectorAll('[data-slot="asset-row"]')];
+      const btc = rows.find((row) => row.textContent?.includes('Bitcoin'));
+      expect(btc).not.toBeUndefined();
+      expect(btc?.textContent).toContain('0 BTC');
+      // Lane X (Lane D #49): no "Zero balance" subline any more —
+      // the amount line ("0 BTC") is the only balance line.
+      expect(btc?.textContent).not.toContain('Zero balance');
+    } finally {
+      vi.unstubAllGlobals();
+      await mounted.cleanup();
+    }
+  });
+
+  it('falls back to the last known 24h change with a stale marker when the quote ages out', async () => {
+    // P0-A stale fallback: when CoinGecko 429s, the row keeps the
+    // last known movement and says it is stale, rather than dropping
+    // the line. The aged-out price itself is never shown as current.
+    setWallet(
+      balancesFor({
+        btc: { status: 'available', value: '100000000' },
+        eth: { status: 'available', value: '0' },
+        trx: { status: 'available', value: '0' },
+        ton: { status: 'available', value: '0' },
+      }),
+    );
+    const lastUpdatedAt = Math.floor(Date.now() / 1000) - 11 * 60;
+    stubPriceFetch({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        bitcoin: { usd: 62683, last_updated_at: lastUpdatedAt, usd_24h_change: 2.5 },
+        ethereum: { usd: 1774.93, last_updated_at: lastUpdatedAt, usd_24h_change: -1 },
+        tron: { usd: 0.310229, last_updated_at: lastUpdatedAt },
+        'the-open-network': { usd: 1.028, last_updated_at: lastUpdatedAt },
+      }),
+    });
+    const mounted = await mountScreen();
+    try {
+      await clickRefreshPrices(mounted);
+      const rows = [...mounted.div.querySelectorAll('[data-slot="asset-row"]')];
+      const btc = rows.find((row) => row.textContent?.includes('Bitcoin'));
+      expect(btc).not.toBeUndefined();
+      // F4 (I-20): price and 24h change are separate block lines now.
+      expect(btc?.textContent).toContain('Price expired');
+      expect(btc?.textContent).toContain('24h +2.50% · stale');
+      expect(btc?.textContent).not.toContain('Price expired · 24h +2.50% · stale');
+      expect(btc?.textContent).not.toContain('$62,683.00');
+    } finally {
+      vi.unstubAllGlobals();
+      await mounted.cleanup();
+    }
+  });
+
+  it('lays the hero and quick actions out in two columns on desktop widths', async () => {
+    // Desktop layout (desktop-layout-v2), adapted from the tag's rail
+    // test: the dashboard was md5-identical to the saved build on
+    // desktop, which is what the owner reported as "still mobile
+    // layout". HEAD already arranges the hero and the quick actions
+    // side by side at lg in a 7fr/5fr grid — the actions are the
+    // grid's second column, aligned to the hero's baseline — with
+    // four money actions (Send / Receive / Swap / Copy) in one
+    // row in that column, not the tag's three-link vertical rail
+    // (grid-cols-3 / lg:grid-cols-1 / lg:flex-row). This pins HEAD's
+    // two-column arrangement, which no HEAD test covers. Below lg the
+    // grid collapses to one column, so the mobile layout is untouched.
+    setWallet(balancesFor({}));
+    const mounted = await mountScreen();
+    try {
+      const sendLink = mounted.div.querySelector('a[href="/send"]');
+      expect(sendLink).not.toBeNull();
+      const actions = sendLink?.parentElement;
+      expect(actions?.className).toContain('grid-cols-4');
+      expect(actions?.className).toContain('lg:self-end');
+      const heroGrid = actions?.parentElement;
+      expect(heroGrid?.className).toContain('lg:grid-cols-[7fr_5fr]');
+      // The whole actions column is four money actions: three links
+      // plus the Copy button, nothing added or removed.
+      expect(actions?.querySelectorAll(':scope > a')).toHaveLength(3);
+      expect(actions?.querySelectorAll(':scope > button')).toHaveLength(1);
+      expect(actions?.children).toHaveLength(4);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+});
+
