@@ -2544,6 +2544,296 @@ export async function signEvmTokenOffline(
 
 type Trc20SignedTx = TrxSignedTx;
 
+/** Signing intent for a general EVM contract call (Lane 3,
+    refuel deposit): the call target, the payable value, the exact
+    calldata, the nonce, the chain id and the gas limit — all
+    asserted by verifyEvmCallSignedTx after signing. */
+export type EvmCallSignIntent = {
+  from: string;
+  /** Contract the call targets (the gas.zip deposit address). */
+  to: string;
+  /** Payable value in base units (the deposit amount). */
+  valueBaseUnits: string;
+  /** Exact calldata (the quote's depositData). */
+  data: string;
+  nonce: string;
+  chainId: number;
+  gasLimitBaseUnits: string;
+};
+
+/**
+ * Post-sign verification for a general EVM contract call (mirrors
+ * verifyEvmTokenSignedTx): the signed transaction is re-decoded
+ * with viem and target / value / calldata / nonce / chain id / gas
+ * limit are asserted against the signing intent, and the sender is
+ * recovered from the signature. Never throws.
+ */
+export async function verifyEvmCallSignedTx(
+  signedTxHex: `0x${string}`,
+  intent: EvmCallSignIntent,
+): Promise<{ ok: true } | { ok: false; reason: string }> {
+  try {
+    const parsed = parseTransaction(signedTxHex);
+    if (parsed.to?.toLowerCase() !== intent.to.toLowerCase()) {
+      return {
+        ok: false,
+        reason: 'Signed contract-call destination does not match the signing intent.',
+      };
+    }
+    if (parsed.value !== BigInt(intent.valueBaseUnits)) {
+      return {
+        ok: false,
+        reason: 'Signed contract-call value does not match the signing intent.',
+      };
+    }
+    if ((parsed.data ?? '0x').toLowerCase() !== intent.data.toLowerCase()) {
+      return {
+        ok: false,
+        reason: 'Signed contract-call calldata does not match the signing intent.',
+      };
+    }
+    if (
+      parsed.nonce === null ||
+      parsed.nonce === undefined ||
+      BigInt(parsed.nonce) !== BigInt(intent.nonce)
+    ) {
+      return {
+        ok: false,
+        reason: 'Signed contract-call nonce does not match the signing intent.',
+      };
+    }
+    if (parsed.chainId !== intent.chainId) {
+      return {
+        ok: false,
+        reason: 'Signed contract-call chain id does not match the signing intent.',
+      };
+    }
+    if (parsed.gas !== BigInt(intent.gasLimitBaseUnits)) {
+      return {
+        ok: false,
+        reason: 'Signed contract-call gas limit does not match the signing intent.',
+      };
+    }
+    if (
+      parsed.gasPrice === undefined ||
+      parsed.r === undefined ||
+      parsed.s === undefined ||
+      parsed.v === undefined
+    ) {
+      return {
+        ok: false,
+        reason: 'Signed contract-call failed post-sign verification.',
+      };
+    }
+    const payload = serializeTransaction({
+      chainId: parsed.chainId,
+      nonce: parsed.nonce,
+      gasPrice: parsed.gasPrice,
+      gas: parsed.gas,
+      to: parsed.to,
+      value: parsed.value ?? 0n,
+      data: parsed.data ?? '0x',
+    });
+    const recovered = await recoverAddress({
+      hash: keccak256(payload),
+      signature: {
+        r: parsed.r as `0x${string}`,
+        s: parsed.s as `0x${string}`,
+        yParity: Number((parsed.v as bigint) - 35n - BigInt(parsed.chainId) * 2n),
+      },
+    });
+    if (recovered.toLowerCase() !== intent.from.toLowerCase()) {
+      return {
+        ok: false,
+        reason: 'Signed contract-call sender does not match the signing intent.',
+      };
+    }
+    return { ok: true };
+  } catch {
+    return {
+      ok: false,
+      reason: 'Signed contract-call failed post-sign verification.',
+    };
+  }
+}
+
+/**
+ * Offline general EVM contract-call signing (Lane 3, refuel
+ * deposit, 2026-11-29): the generalised EVM signer, call form.
+ * The transaction calls `to` with `data` and a payable `value`,
+ * at `gasLimit` — the shape the gas.zip deposit needs, which the
+ * native signer (21000 gas, no data) and the token signer (value 0,
+ * transfer calldata) cannot express. The chain id comes from the
+ * registry, the from address from deriveAddresses()[chain], and the
+ * signing key is the chain's own key (Lane 80-APP: the 60'-path
+ * chains share the ETH key, the five non-60'-path EVM chains use
+ * their own coin path). The signing intent binds the call target,
+ * the payable value, the nonce and the reviewed destination
+ * recipient (passed as options.recipient — the address on the
+ * destination chain the refuel pays gas to, so signing binds to
+ * the recipient the user reviewed, not just the deposit contract);
+ * the calldata and gas limit are bound by verifyEvmCallSignedTx
+ * after signing, before anything is returned for broadcast.
+ * Devnet: only Ethereum Sepolia exists, as for native sends.
+ * Nothing here broadcasts.
+ */
+export async function signEvmCallOffline(
+  chain: ChainId,
+  mnemonic: string,
+  passphrase: string,
+  to: string,
+  valueBaseUnits: string,
+  data: string,
+  nonce: string,
+  gasPriceBaseUnits: string,
+  gasLimitBaseUnits: string,
+  options?: SendDevnetOptions & { recipient?: string },
+): Promise<EthSignedTx> {
+  const devnet = options?.devnet === true;
+  let chainId: number;
+  if (devnet) {
+    if (chain !== 'eth') {
+      return {
+        ok: false,
+        code: 'invalid-input',
+        reason: `${chainConfig(chain).displayName} has no devnet network in this wallet.`,
+      };
+    }
+    chainId = 11155111;
+  } else {
+    const evmChainId = chainConfig(chain).evmChainId;
+    if (evmChainId === null) {
+      return {
+        ok: false,
+        code: 'invalid-input',
+        reason: `${chainConfig(chain).displayName} is not an EVM chain.`,
+      };
+    }
+    chainId = evmChainId;
+  }
+  if (
+    ![
+      valueBaseUnits,
+      nonce,
+      gasPriceBaseUnits,
+      gasLimitBaseUnits,
+    ].every(
+      (value) => typeof value === 'string' && /^[0-9]+$/.test(value),
+    ) ||
+    !/^0x[0-9a-fA-F]{40}$/.test(normalizeEvmAddress(to)) ||
+    !/^0x[0-9a-fA-F]*$/.test(data) ||
+    BigInt(gasLimitBaseUnits) <= 0n
+  ) {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason:
+        'Value, nonce, gas price and gas limit must be unsigned decimal integer strings, the call target an EVM address, and the calldata 0x hex.',
+    };
+  }
+
+  const toAddress = normalizeEvmAddress(to);
+  let from: string;
+  try {
+    from = devnet
+      ? (await deriveDevnetAddressesAt(mnemonic, passphrase, 0, 0)).eth
+      : (await deriveAddresses(mnemonic, passphrase))[chain];
+  } catch (error: unknown) {
+    return {
+      ok: false,
+      code:
+        error instanceof Error && error.message === 'Invalid mnemonic.'
+          ? 'invalid-mnemonic'
+          : 'unknown',
+      reason:
+        error instanceof Error && error.message === 'Invalid mnemonic.'
+          ? 'Invalid mnemonic.'
+          : `Failed to sign ${chainConfig(chain).displayName} contract-call transaction offline.`,
+    };
+  }
+
+  // The intent binds the call target, the payable value, the nonce
+  // and — when the caller reviewed one — the destination recipient
+  // the deposit pays gas to. The calldata itself is not in the
+  // intent (it is not an intent field); verifyEvmCallSignedTx binds
+  // it after signing, before the signed transaction is returned.
+  const intent = createTransactionIntent(
+    chain,
+    toAddress,
+    valueBaseUnits,
+    nonce,
+    options?.recipient,
+  );
+  try {
+    if (options?.intent !== undefined) {
+      assertIntentMatchesTransaction(options.intent, {
+        chain,
+        to: toAddress,
+        amountBaseUnits: valueBaseUnits,
+        sequence: nonce,
+        recipient: options.recipient,
+      });
+    }
+    assertIntentMatchesTransaction(intent, {
+      chain,
+      to: toAddress,
+      amountBaseUnits: valueBaseUnits,
+      sequence: nonce,
+      recipient: options?.recipient,
+    });
+  } catch {
+    return {
+      ok: false,
+      code: 'intent-mismatch',
+      reason: 'Transaction does not match the approved intent.',
+    };
+  }
+
+  const unsigned = {
+    chainId,
+    nonce: BigInt(nonce) as unknown as number,
+    gasPrice: BigInt(gasPriceBaseUnits),
+    gas: BigInt(gasLimitBaseUnits),
+    to: toAddress as `0x${string}`,
+    value: BigInt(valueBaseUnits),
+    data: data as `0x${string}`,
+  };
+
+  let unsignedHex: `0x${string}`;
+  try {
+    unsignedHex = serializeTransaction(unsigned);
+  } catch {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason: `Invalid ${chainConfig(chain).displayName} contract-call transaction input.`,
+    };
+  }
+
+  const digest = hexToBytes(keccak256(unsignedHex));
+  const signer = await createPartialSigner(mnemonic, passphrase, chain);
+  const sig = await signer.signDigest(digest);
+  const r = bytesToHex(sig.slice(0, 32));
+  const s = bytesToHex(sig.slice(32, 64));
+  const v = BigInt(sig[64]! + 35 + 2 * chainId);
+
+  try {
+    const signed = serializeTransaction(unsigned, { r, s, v });
+    return {
+      ok: true,
+      signedTxHex: signed,
+      txHash: keccak256(signed),
+      from,
+    };
+  } catch {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason: `Invalid ${chainConfig(chain).displayName} contract-call transaction input.`,
+    };
+  }
+}
+
 /**
  * Offline TRC-20 transfer signing (mirrors signTrxOffline). Wallet
  * Core's dedicated transferTrc20Contract builds the

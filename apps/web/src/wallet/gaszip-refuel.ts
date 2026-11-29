@@ -46,10 +46,14 @@
 // Limits (docs overview): $0.25–$50.00 USD per destination chain.
 // Quotes expire (`expires` in the response) — re-quote if stale.
 //
-// QUOTES ONLY. Nothing here signs, sends or bridges anything: the
-// deposit transaction (one user-signed transaction to the quote's
-// deposit address with the returned calldata) needs the owner's
-// separate go-ahead, and mainnet broadcast stays DISABLED until then.
+// QUOTES ONLY in this module. Nothing here signs, sends or bridges
+// anything: the deposit transaction (one user-signed transaction to
+// the quote's deposit address with the returned calldata) is built
+// by buildGasZipDepositTx below, signed by signEvmCallOffline in
+// wallet/send.ts and broadcast by broadcastSigned there — the Swap
+// screen's Refuel panel drives that path (Lane 3, 2026-11-29).
+// Mainnet broadcast for the deposit follows the same owner
+// authorisation as the Send screen's one-tap send.
 import { chainConfig, SUPPORTED_CHAINS } from './chains';
 import { isRecord, ownValue } from './guards';
 import type { ChainId } from '../engine/boundary';
@@ -67,6 +71,103 @@ export const GASZIP_SOLANA_CHAIN_ID = 501474;
 const GASZIP_QUOTE_STALE_MS = 60_000;
 /** One quote attempt gets 15 s; a hung provider must not hang the form. */
 const GASZIP_QUOTE_TIMEOUT_MS = 15_000;
+/** Gas-limit fallback for the deposit transaction when the chain
+    cannot estimate gas for the call (eth_estimateGas failed): a cap,
+    not a charge — the network burns only the gas actually used, and
+    the screen says the fee is an upper bound at this limit. */
+export const GASZIP_DEPOSIT_GAS_LIMIT_FALLBACK = '300000';
+/** Margin on a live gas estimate for the deposit call (+20%): the
+    estimate prices the call as it stands, and a deposit must not
+    fail for running a little over it. */
+const GASZIP_DEPOSIT_GAS_MARGIN_NUMERATOR = 6n;
+const GASZIP_DEPOSIT_GAS_MARGIN_DENOMINATOR = 5n;
+
+/** The deposit transaction a gas.zip quote describes: one payable
+    contract call to the quote's own deposit address, with the
+    quote's calldata, for exactly the deposit amount. Built only
+    from a parsed quote — never from a raw response. */
+export interface GasZipDepositTx {
+  /** Deposit address for THIS deposit chain, from the live quote. */
+  to: string;
+  /** Deposit value, decimal base units — the quoted deposit amount. */
+  valueBaseUnits: string;
+  /** Calldata for the deposit transaction, from the live quote. */
+  data: string;
+}
+
+/**
+ * Build the deposit transaction for a live gas.zip quote (Lane 3,
+ * 2026-11-29): the quote's depositTo + depositData, with the value
+ * pinned to the deposit amount the user entered and was quoted for.
+ * The quote's own depositValueHex must equal that amount exactly —
+ * a quote whose value differs (a stale quote, a provider change) is
+ * refused here, before any key is used, never silently re-priced.
+ * Pure: no network, no signing.
+ */
+export function buildGasZipDepositTx(
+  quote: GasZipQuote,
+  fromAmountBaseUnits: string,
+): { ok: true; tx: GasZipDepositTx } | { ok: false; reason: string } {
+  if (!/^0x[0-9a-fA-F]{40}$/.test(quote.depositTo)) {
+    return { ok: false, reason: 'The refuel quote has no valid deposit address.' };
+  }
+  if (!/^0x[0-9a-fA-F]*$/.test(quote.depositData)) {
+    return { ok: false, reason: 'The refuel quote has no valid deposit calldata.' };
+  }
+  let quotedValue: bigint;
+  let enteredValue: bigint;
+  try {
+    quotedValue = BigInt(quote.depositValueHex);
+    enteredValue = BigInt(fromAmountBaseUnits);
+  } catch {
+    return { ok: false, reason: 'The refuel quote has no valid deposit amount.' };
+  }
+  if (quotedValue !== enteredValue) {
+    return {
+      ok: false,
+      reason:
+        'The refuel quote changed its deposit amount — fetch a fresh quote and try again.',
+    };
+  }
+  if (enteredValue <= 0n) {
+    return { ok: false, reason: 'Enter an amount above zero.' };
+  }
+  return {
+    ok: true,
+    tx: {
+      to: quote.depositTo,
+      valueBaseUnits: fromAmountBaseUnits,
+      data: quote.depositData,
+    },
+  };
+}
+
+/**
+ * Gas limit for the deposit call: a live estimate plus the margin,
+ * or the fixed fallback when no estimate is available. The caller
+ * reports which one it used — an estimated limit prices the fee,
+ * a fallback limit prices an upper bound.
+ */
+export function gasZipDepositGasLimit(
+  estimatedBaseUnits: string | null,
+): { gasLimitBaseUnits: string; estimated: boolean } {
+  if (estimatedBaseUnits !== null && /^[0-9]+$/.test(estimatedBaseUnits)) {
+    const estimated = BigInt(estimatedBaseUnits);
+    if (estimated > 0n) {
+      return {
+        gasLimitBaseUnits: (
+          (estimated * GASZIP_DEPOSIT_GAS_MARGIN_NUMERATOR) /
+          GASZIP_DEPOSIT_GAS_MARGIN_DENOMINATOR
+        ).toString(),
+        estimated: true,
+      };
+    }
+  }
+  return {
+    gasLimitBaseUnits: GASZIP_DEPOSIT_GAS_LIMIT_FALLBACK,
+    estimated: false,
+  };
+}
 
 const GASZIP_NOT_COVERED_SOLANA_MESSAGE =
   'Solana is listed by gas.zip but live quotes fail there right now ' +

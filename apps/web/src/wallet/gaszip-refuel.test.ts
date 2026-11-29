@@ -7,13 +7,16 @@ import { describe, expect, it } from 'vitest';
 import {
   GASZIP_MAX_USD_PER_CHAIN,
   GASZIP_MIN_USD_PER_CHAIN,
+  buildGasZipDepositTx,
   fetchGasZipChains,
   fetchGasZipQuote,
   gasZipChainIdFor,
   gasZipDepositChains,
+  gasZipDepositGasLimit,
   gasZipLimitCheck,
   gasZipLimitMessage,
   isGasZipQuoteStale,
+  type GasZipQuote,
   type GasZipQuoteInput,
 } from './gaszip-refuel';
 
@@ -332,5 +335,92 @@ describe('isGasZipQuoteStale', () => {
     expect(
       isGasZipQuoteStale({ ...quote, expiresAtMs: now + 30_000 }, now + 31_000),
     ).toBe(true);
+  });
+});
+
+describe('buildGasZipDepositTx (Lane 3, refuel execution)', () => {
+  const QUOTE: GasZipQuote = {
+    depositTo: '0x2a37D63EAdFe4b4682a3c28C1c2cD4F109Cc2762',
+    depositData:
+      '0xc9630cb00000000000000000000000000000000000000000000000000000000000000036eafd154aed18c7b98205d008dd21f5de29122042000000000000000000000000',
+    depositValueHex: '0x11c37937e08000',
+    expiresAtMs: Date.now() + 300_000,
+    quotes: [
+      {
+        chainId: 8453,
+        expectedBaseUnits: '4999610396600102',
+        expectedNative: '4999610396600102',
+        gasWei: '126000000000',
+        speedSeconds: 3,
+        usd: 8.5351,
+      },
+    ],
+    fetchedAtMs: Date.now(),
+  };
+
+  it('builds the deposit from the live quote: the quote address, its calldata, exactly the quoted amount', () => {
+    const built = buildGasZipDepositTx(QUOTE, '5000000000000000');
+    expect(built.ok).toBe(true);
+    if (!built.ok) return;
+    expect(built.tx.to).toBe('0x2a37D63EAdFe4b4682a3c28C1c2cD4F109Cc2762');
+    expect(built.tx.data).toBe(QUOTE.depositData);
+    // 0x11c37937e08000 is exactly 0.005 ETH — the deposit value is
+    // the quoted amount, never re-priced.
+    expect(built.tx.valueBaseUnits).toBe('5000000000000000');
+  });
+
+  it('refuses a quote whose deposit value moved from the quoted amount', () => {
+    const moved = buildGasZipDepositTx(
+      { ...QUOTE, depositValueHex: '0x11c37937e08001' },
+      '5000000000000000',
+    );
+    expect(moved.ok).toBe(false);
+    if (moved.ok) return;
+    expect(moved.reason).toContain('changed its deposit amount');
+  });
+
+  it('refuses a quote with no valid deposit address or calldata', () => {
+    expect(
+      buildGasZipDepositTx({ ...QUOTE, depositTo: 'not-an-address' }, '5000000000000000'),
+    ).toEqual({
+      ok: false,
+      reason: 'The refuel quote has no valid deposit address.',
+    });
+    expect(
+      buildGasZipDepositTx({ ...QUOTE, depositData: 'zz' }, '5000000000000000'),
+    ).toEqual({
+      ok: false,
+      reason: 'The refuel quote has no valid deposit calldata.',
+    });
+  });
+
+  it('refuses a zero deposit amount', () => {
+    expect(
+      buildGasZipDepositTx({ ...QUOTE, depositValueHex: '0x0' }, '0'),
+    ).toEqual({ ok: false, reason: 'Enter an amount above zero.' });
+  });
+});
+
+describe('gasZipDepositGasLimit (Lane 3)', () => {
+  it('adds the 20% margin to a live estimate', () => {
+    expect(gasZipDepositGasLimit('150000')).toEqual({
+      gasLimitBaseUnits: '180000',
+      estimated: true,
+    });
+  });
+
+  it('falls back to the fixed limit when no estimate is available', () => {
+    expect(gasZipDepositGasLimit(null)).toEqual({
+      gasLimitBaseUnits: '300000',
+      estimated: false,
+    });
+    expect(gasZipDepositGasLimit('0')).toEqual({
+      gasLimitBaseUnits: '300000',
+      estimated: false,
+    });
+    expect(gasZipDepositGasLimit('not-a-number')).toEqual({
+      gasLimitBaseUnits: '300000',
+      estimated: false,
+    });
   });
 });

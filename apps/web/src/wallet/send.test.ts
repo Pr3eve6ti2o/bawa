@@ -40,12 +40,14 @@ import {
   buildErc20TransferData,
   previewTokenSendAmount,
   signEvmTokenOffline,
+  signEvmCallOffline,
   signJettonOffline,
   signSolOffline,
   signSplOffline,
   signTrc20Offline,
   simulateTokenSend,
   verifyEvmTokenSignedTx,
+  verifyEvmCallSignedTx,
 } from './send';
 import { createTransactionIntent } from './signing-intent';
 import { chainConfig } from './chains';
@@ -4308,5 +4310,237 @@ describe('review-time signing intent binding (A-7)', () => {
       { intent },
     );
     expect(signed.ok).toBe(true);
+  });
+});
+
+describe('signEvmCallOffline (Lane 3, refuel deposit)', () => {
+  // The live gas.zip deposit for 0.005 ETH -> Base (2026-11-26):
+  // the quote's own deposit address, calldata and value.
+  const DEPOSIT_TO = '0x2a37D63EAdFe4b4682a3c28C1c2cD4F109Cc2762';
+  const DEPOSIT_DATA =
+    '0xc9630cb00000000000000000000000000000000000000000000000000000000000000036eafd154aed18c7b98205d008dd21f5de29122042000000000000000000000000';
+  const DEPOSIT_VALUE = '5000000000000000';
+  const RECIPIENT = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e';
+
+  it('signs the gas.zip deposit: to is the deposit address, value is the deposit, calldata is the quote data, chain id 1, gas 180000', async () => {
+    const mnemonic = await createWallet();
+    const signed = await signEvmCallOffline(
+      'eth',
+      mnemonic,
+      '',
+      DEPOSIT_TO,
+      DEPOSIT_VALUE,
+      DEPOSIT_DATA,
+      '3',
+      '20000000000',
+      '180000',
+    );
+    expect(signed.ok).toBe(true);
+    if (!signed.ok) return;
+    expect(signed.txHash).toBe(keccak256(signed.signedTxHex));
+    const parsed = parseTransaction(signed.signedTxHex);
+    expect(parsed.to?.toLowerCase()).toBe(DEPOSIT_TO.toLowerCase());
+    expect(parsed.value).toBe(5000000000000000n);
+    expect(parsed.data?.toLowerCase()).toBe(DEPOSIT_DATA.toLowerCase());
+    expect(parsed.nonce).toBe(3);
+    expect(parsed.chainId).toBe(1);
+    expect(parsed.gas).toBe(180000n);
+    expect(parsed.gasPrice).toBe(20000000000n);
+    // The in-module verifier accepts the signed tx against its intent.
+    await expect(
+      verifyEvmCallSignedTx(signed.signedTxHex, {
+        from: signed.from,
+        to: DEPOSIT_TO,
+        valueBaseUnits: DEPOSIT_VALUE,
+        data: DEPOSIT_DATA,
+        nonce: '3',
+        chainId: 1,
+        gasLimitBaseUnits: '180000',
+      }),
+    ).resolves.toEqual({ ok: true });
+    // And it rejects the same tx against a wrong value, wrong
+    // calldata, wrong gas limit and a wrong chain id.
+    await expect(
+      verifyEvmCallSignedTx(signed.signedTxHex, {
+        from: signed.from,
+        to: DEPOSIT_TO,
+        valueBaseUnits: '5000000000000001',
+        data: DEPOSIT_DATA,
+        nonce: '3',
+        chainId: 1,
+        gasLimitBaseUnits: '180000',
+      }),
+    ).resolves.toEqual({
+      ok: false,
+      reason: 'Signed contract-call value does not match the signing intent.',
+    });
+    await expect(
+      verifyEvmCallSignedTx(signed.signedTxHex, {
+        from: signed.from,
+        to: DEPOSIT_TO,
+        valueBaseUnits: DEPOSIT_VALUE,
+        data: '0x010036',
+        nonce: '3',
+        chainId: 1,
+        gasLimitBaseUnits: '180000',
+      }),
+    ).resolves.toEqual({
+      ok: false,
+      reason:
+        'Signed contract-call calldata does not match the signing intent.',
+    });
+    await expect(
+      verifyEvmCallSignedTx(signed.signedTxHex, {
+        from: signed.from,
+        to: DEPOSIT_TO,
+        valueBaseUnits: DEPOSIT_VALUE,
+        data: DEPOSIT_DATA,
+        nonce: '3',
+        chainId: 1,
+        gasLimitBaseUnits: '300000',
+      }),
+    ).resolves.toEqual({
+      ok: false,
+      reason:
+        'Signed contract-call gas limit does not match the signing intent.',
+    });
+    await expect(
+      verifyEvmCallSignedTx(signed.signedTxHex, {
+        from: signed.from,
+        to: DEPOSIT_TO,
+        valueBaseUnits: DEPOSIT_VALUE,
+        data: DEPOSIT_DATA,
+        nonce: '3',
+        chainId: 56,
+        gasLimitBaseUnits: '180000',
+      }),
+    ).resolves.toEqual({
+      ok: false,
+      reason:
+        'Signed contract-call chain id does not match the signing intent.',
+    });
+  });
+
+  it('binds the reviewed destination recipient: a mismatched recipient refuses', async () => {
+    const mnemonic = await createWallet();
+    const { createTransactionIntent } = await import('./signing-intent');
+    const intent = createTransactionIntent(
+      'eth',
+      DEPOSIT_TO,
+      DEPOSIT_VALUE,
+      '',
+      RECIPIENT,
+    );
+    const signed = await signEvmCallOffline(
+      'eth',
+      mnemonic,
+      '',
+      DEPOSIT_TO,
+      DEPOSIT_VALUE,
+      DEPOSIT_DATA,
+      '0',
+      '1000000000',
+      '180000',
+      { intent, recipient: RECIPIENT },
+    );
+    expect(signed.ok).toBe(true);
+    expect(
+      await signEvmCallOffline(
+        'eth',
+        mnemonic,
+        '',
+        DEPOSIT_TO,
+        DEPOSIT_VALUE,
+        DEPOSIT_DATA,
+        '0',
+        '1000000000',
+        '180000',
+        {
+          intent,
+          recipient: '0x27Ef5cDBe01777D62438AfFeb695e33fC2335979',
+        },
+      ),
+    ).toEqual({
+      ok: false,
+      code: 'intent-mismatch',
+      reason: 'Transaction does not match the approved intent.',
+    });
+  });
+
+  it('refuses a non-EVM chain, a bad data hex and a zero gas limit', async () => {
+    const mnemonic = await createWallet();
+    expect(
+      await signEvmCallOffline(
+        'sol',
+        mnemonic,
+        '',
+        DEPOSIT_TO,
+        DEPOSIT_VALUE,
+        DEPOSIT_DATA,
+        '0',
+        '1',
+        '180000',
+      ),
+    ).toEqual({
+      ok: false,
+      code: 'invalid-input',
+      reason: 'Solana is not an EVM chain.',
+    });
+    expect(
+      await signEvmCallOffline(
+        'eth',
+        mnemonic,
+        '',
+        DEPOSIT_TO,
+        DEPOSIT_VALUE,
+        'zz',
+        '0',
+        '1',
+        '180000',
+      ),
+    ).toEqual({
+      ok: false,
+      code: 'invalid-input',
+      reason:
+        'Value, nonce, gas price and gas limit must be unsigned decimal integer strings, the call target an EVM address, and the calldata 0x hex.',
+    });
+    expect(
+      await signEvmCallOffline(
+        'eth',
+        mnemonic,
+        '',
+        DEPOSIT_TO,
+        DEPOSIT_VALUE,
+        DEPOSIT_DATA,
+        '0',
+        '1',
+        '0',
+      ),
+    ).toEqual({
+      ok: false,
+      code: 'invalid-input',
+      reason:
+        'Value, nonce, gas price and gas limit must be unsigned decimal integer strings, the call target an EVM address, and the calldata 0x hex.',
+    });
+  });
+
+  it('rejects an invalid mnemonic', async () => {
+    expect(
+      await signEvmCallOffline(
+        'eth',
+        'abandon abandon',
+        '',
+        DEPOSIT_TO,
+        DEPOSIT_VALUE,
+        DEPOSIT_DATA,
+        '0',
+        '1',
+        '180000',
+      ),
+    ).toEqual({
+      ok: false,
+      code: 'invalid-mnemonic',
+      reason: 'Invalid mnemonic.',
+    });
   });
 });
