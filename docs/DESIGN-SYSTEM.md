@@ -6,6 +6,14 @@ P3-B (2026-11-28). **Date:** 2026-11-28 (original 2026-11-25).
 (`apps/web/src/app/app.tsx`, `apps/web/src/app/sidebar-nav.tsx`,
 `apps/web/src/ui/styles/globals.css`, `apps/web/src/screens/*`,
 `apps/web/src/ui/components/*`, `docs/DECISIONS.md` §24).
+**Verified 2026-11-29 (repo-survey follow-through, Lane 3):** re-read
+against `panel-rebuild/token-gaps 6d60fb53` — every token, component
+and placement below was checked against the code at that tip. The
+drift found is corrected in place and dated (§2.3, §2.4, §2.5, §3,
+§4.2, §4.3, §6, §9); nothing was rewritten from scratch. The
+corrections are code truth, not a re-design: where the doc and the
+code disagreed, the code as built at `6d60fb53` wins and the doc now
+says so.
 **Authority:** owner order — full redesign, both mobile and desktop; the
 2026-11-22 mobile UI/UX lock is LIFTED for this programme only.
 **Style authority (owner, 2026-11-27 ~18:26 IST):** style B — polished
@@ -156,22 +164,32 @@ do NOT silently add it.
 ### 2.3 Type
 
 - **Display / headings:** Baloo 2 (`--font-display`), weight 600.
-  `h1` = 35 px / 36 px lh, `h2` = 30 px / 32 px, `h3` = 25 px / 28 px
-  (all `calc(title * 1.25)` in `globals.css`). Headings are the only
-  Baloo 2 text; everything else is Inter.
+  `h1` = 28 px / 36 px lh (700, tight), `h2` = 24 px / 32 px (snug),
+  `h3` = 20 px / 28 px — the headings map straight onto the title
+  tokens below, no multiplier. (Corrected 2026-11-29, Lane 3: the
+  35/30/25 px figures this section used to state were never in
+  `globals.css` — the base `h1/h2/h3` rules read
+  `--text-title-lg/md/sm`.) Headings are the only Baloo 2 text;
+  everything else is Inter.
 - **Body / UI:** Inter (`--font-sans`), weights 400/500/600/700.
   Fallback stack: `"Inter", "Noto Sans SC" (latin subsets only),
   ui-sans-serif, system-ui, -apple-system, sans-serif`.
 - **Mono (addresses, hashes, amounts-as-code):** JetBrains Mono
   (`--font-mono`), fallback `ui-monospace, SFMono-Regular, Menlo`.
-- **Type scale in use** (`--text-*`): display-lg 40/48, title-lg 28/36,
+- **Type scale in use** (`--text-*`): display-lg 36/40, title-lg 28/36,
   title-md 24/32, title-sm 20/28, body-lg 16/24, body-md 14/20,
-  body-sm 13/20, caption 12/16, 2xs 11/16. **Floors (huashu-design
+  caption 12/16. (Corrected 2026-11-29, Lane 3: display-lg is
+  36/40, not 40/48; there is no `--text-body-sm` and no `--text-2xs`
+  token in `globals.css` — the 13 px and 11 px steps this section
+  used to list do not exist as tokens.) **Floors (huashu-design
   readability rule, adopted): body ≥ 14 px, labels ≥ 12 px, nothing
-  below 11 px anywhere.** The mobile bottom-nav labels are 11 px —
-  that is the floor, do not go smaller.
-- **iOS zoom rule (already in `globals.css`, keep it):** on coarse
-  pointers, `input / textarea / select` are 16 px. Never disable zoom.
+  below 11 px anywhere.** The mobile bottom-nav labels are 12 px
+  (`text-xs` in `app.tsx`), not 11 px as this section used to state —
+  12 px is the smallest text in the app; do not go smaller.
+- **Input size (already in `globals.css`, keep it):** `input /
+  textarea / select` are 16 px everywhere, not only on coarse
+  pointers — the coarse-pointer-only form was retired (Lane T) and
+  the 16 px size is now the size at every width. Never disable zoom.
 - **Tracking:** tight −0.4 px (h1), snug −0.2 px (h2), normal 0 (h3).
 - **Line length:** body copy caps with the content column (§4); never
   run body text edge-to-edge on desktop.
@@ -179,8 +197,11 @@ do NOT silently add it.
 ### 2.4 Spacing, radii, stroke, shadow, motion
 
 - **Spacing scale:** 4 px base (`--spacing: 0.25rem`). Section rhythm
-  16 / 24 / 32 / 48. Density presets already in `globals.css`:
-  compact 8×12, comfortable 16×24, spacious 24×32, airy 32×48.
+  16 / 24 / 32 / 48. (Corrected 2026-11-29, Lane 3: the density
+  presets this section used to list — compact 8×12, comfortable
+  16×24, spacious 24×32, airy 32×48 — do not exist in
+  `globals.css`; there is no density-preset rule anywhere in the
+  app. Spacing is the 4 px base + the section rhythm, nothing else.)
   Use the 8 px rhythm for gaps between touch targets (minimum 8 px
   gap, ui-ux-pro-max `touch-spacing`).
 - **Stroke:** 1 px hairline ink border on every card, input, button
@@ -188,15 +209,26 @@ do NOT silently add it.
   variant for disabled/empty states are gone from money screens —
   disabled is 40% opacity + `not-allowed` cursor, never a dashed
   border. Borderless controls are still a defect in this style.
+  (Two tokens still define the old stroke — `--bawa-border: 2px
+  solid` and `--bawa-border-dashed: 2px dashed` in `globals.css` —
+  but they have zero call sites anywhere in `src/`; they are dead
+  tokens, recorded here so a later lane removes them rather than
+  reusing them. The Button variants still emit `border-2`, but the
+  `.btn-flat` utility every Button gets by default overrides it to
+  the 1 px hairline — the rendered stroke is 1 px.)
 - **Radii (flat, geometric — style B):** `--radius-flat-sm 8px`,
   `--radius-flat 10px`, `--radius-flat-lg 12px` (P3-A tokens, now the
   app-wide default). `rounded-flat*` everywhere on money screens.
   The old hand-drawn wobble radii (`--bawa-radius`,
-  `--bawa-radius-sm`) survive ONLY as an explicit opt-in for the
-  Welcome illustration, which owns them — the QR card no longer uses
-  them (Lane B, `fec71be`, 2026-11-28: clean 24/20/16 px radii).
-  `radius="bawa"` on a Card is an opt-in, not a default (the `radius="xl"` branch was removed as dead code at `734cfef`, 2026-11-28 — it had 0 call sites). `Button
-  size="pill"` (22 px, existing) is unchanged.
+  `--bawa-radius-sm`) survive ONLY in the Welcome illustration,
+  which owns them (it applies `rounded-bawa` directly) — the QR card
+  no longer uses them (Lane B, `fec71be`, 2026-11-28: clean 24/20/16
+  px radii). The Card's `radius="bawa"` opt-in has 0 call sites
+  (verified 2026-11-29, Lane 3) — it is a dead branch kept for the
+  illustration's sake, not a live option. (The `radius="xl"` branch
+  was removed as dead code at `734cfef`, 2026-11-28 — it had 0 call
+  sites.) `Button size="pill"` (22 px) is gone with the old size
+  set — see §2.5.
 - **Shadow:** none on money screens — flat + hairline only.
   `--bawa-shadow: 4px 4px 0 ink` is still defined in `globals.css`
   but is gone from the QR card (Lane B, `fec71be`, 2026-11-28 — the
@@ -221,20 +253,23 @@ do NOT silently add it.
   remove focus rings. Focus order = visual order.
 - **Selection:** sun background, ink text (`::selection`).
 
-### 2.5 Touch targets — the rule and the known gap
+### 2.5 Touch targets — the rule, and the gap that closed
 
 - **Rule (adopted from ui-ux-pro-max / Apple HIG): primary actions and
   nav items ≥ 44 × 44 px; icon-only controls ≥ 44 px hit area even if
   the visible icon is smaller; ≥ 8 px gap between adjacent targets;
   mobile inputs ≥ 44 px tall.**
-- **Known gap lanes must close:** the current `Button` sizes include
-  `sm h-8` (32 px), `xs h-7` (28 px), `icon-sm size-8` (32 px). Those
-  sizes exist in code; the redesign must not use them for tappable
-  controls without expanding the hit area to 44 px. Default usable
-  sizes: `hero h-14` (56 px), `lg h-12` (48 px), `default h-10`
-  (40 px — acceptable only with 8 px+ gaps and only for secondary
-  actions; prefer `lg` for anything money-moving), `icon size-10`
-  (40 px — expand hit area to 44 px).
+- **The gap is CLOSED (verified 2026-11-29, Lane 3):** the `Button`
+  sizes this section used to list as below the rule — `sm h-8`
+  (32 px), `xs h-7` (28 px), `icon-sm size-8` (32 px), `default
+  h-10`, `icon size-10`, `hero`, `pill` (22 px) — no longer exist.
+  The current sizes are all ≥ 44 px: `sm h-11` (44 px, the default,
+  for inline/row/filter buttons), `md h-12` (48 px, a screen's main
+  action), `lg h-14` (56 px, hero actions), `wrap` / `wrap-start`
+  (min-h 44 px, the multi-line form of `sm`). The variants are
+  `primary` / `secondary` / `ghost` only. There is no sub-44 px
+  Button size left to misuse — a lane that needs a smaller-looking
+  control must shrink the visible content, never the hit area.
 - **No hover-only interaction.** Everything hover does, tap/keyboard
   must also do. `touch-action: manipulation` is already global; keep it.
 
@@ -244,10 +279,10 @@ do NOT silently add it.
 
 | Component | File | Current contract — keep it |
 |---|---|---|
-| Button | `ui/components/button.tsx` | `cva` variants: `default` (coral), `secondary` / `outline` / `ghost` (paper, hover sun), `destructive` (coral), `foreground` (ink fill, paper text), `link` (plain underline), `sun`. **Flat by default (P3-B):** `flat` defaults true — 1 px hairline border, `rounded-flat`. Ghost is borderless by contract so it never gets `.btn-flat` (which would add a border) — it gets `.btn-flat-ghost` (radius only) instead, so the size variant's `rounded-bawa` does not show on the `:focus-visible` outline. Press = `active:scale-[0.98]`, no wavy underline. Disabled = 40% opacity + `not-allowed` cursor. Sizes per §2.5. |
-| Card | `ui/components/card.tsx` | Props `radius` (`flat` \| `bawa`), `tone` (`paper` \| `card`), `borderWidth` (`hairline` \| `thick`), `padding` (`md` py-6 px-6 \| `sm` p-3). **Defaults are flat + hairline (P3-B)** — `radius="bawa"` / `borderWidth="thick"` are explicit opt-ins for the QR card and Welcome only (`radius="xl"` removed as dead code at `734cfef`, 2026-11-28). One class per property. |
-| Input / Label / Switch / Checkbox / Tabs / Dialog / Alert / Badge / Skeleton / Loading / Toast (Sonner) / CopyButton / StepCard / SquiggleDivider | `ui/components/*` | All paper/ink + semantic colour (§2.1). Inputs: paper bg, 1 px hairline border, `rounded-flat`, 16 px on touch; invalid = red border + red error text, never a squiggle. Alert: flat by default. Badge: `success`/`positive` = light-green surface, ink text. Skeleton: flat 12 px radius + 1 px ink border (the dashed wobbly outline is gone). CopyButton is the address-copy pattern — reuse it, don't build a second one. |
-| Icons | `ui/components/icons.tsx` (`BawaIcon`) | SVG only, one stroke width per layer (1.5–2 px), one style per hierarchy level. **No emoji as icons, ever** (ui-ux-pro-max pro-rules). Token/chain logos are real image assets via `screens/token-logo.tsx`, never emoji. Icons were redrawn geometric under the wobbly-cards lane (`67c7610`, 2026-11-28 — 26 of 27 `BawaIcon` glyphs redrawn, link kept); Lane F REFINE is closed by that work. |
+| Button | `ui/components/button.tsx` | `cva` variants: `primary` (coral), `secondary` (paper, hover sun), `ghost` (borderless, plain underline). (Corrected 2026-11-29, Lane 3: the `default` / `outline` / `destructive` / `foreground` / `link` / `sun` variants this row used to list were deleted — `secondary`≡`outline` merged, `default`≡`destructive` became Primary + an alert icon at the call site, `foreground` and `sun` are gone. Danger is Primary + the icon, not a variant.) **Flat by default (P3-B):** `flat` defaults true — 1 px hairline border, `rounded-flat`. Ghost is borderless by contract so it never gets `.btn-flat` (which would add a border) — it gets `.btn-flat-ghost` (radius only) instead, so the size variant's `rounded-bawa` does not show on the `:focus-visible` outline. Press = `active:scale-[0.98]`, no wavy underline. Disabled = 40% opacity + `not-allowed` cursor. Sizes per §2.5. |
+| Card | `ui/components/card.tsx` | Props `radius` (`flat` \| `bawa`), `tone` (`paper` \| `card`), `borderWidth` (`hairline` \| `thick`), `borderTone` (`ink` \| `border` \| `destructive`). (Corrected 2026-11-29, Lane 3: the `padding` prop this row used to list (`md` py-6 px-6 \| `sm` p-3) was deleted — one padding now, `p-4 desktop:p-6`, for every Card. `borderTone` is new since this row was written: `border` is the muted border, `destructive` renders in the link token `#C23A1D`. `CardHeader` takes `padding` (`md` \| `none`) + `gap` (`sm` \| `md`); `CardTitle` renders as an `h2`.) **Defaults are flat + hairline (P3-B)** — `radius="bawa"` / `borderWidth="thick"` are explicit opt-ins for the QR card and Welcome only (`radius="xl"` removed as dead code at `734cfef`, 2026-11-28; `radius="bawa"` itself has 0 call sites — the Welcome illustration applies `rounded-bawa` directly). One class per property. |
+| Input / Label / Switch / Checkbox / Tabs / Dialog / Alert / Badge / Skeleton / Loading / Toast / CopyButton / StepCard / AddressIdenticon / AssetRow / NumberTicker / RecoveryPhraseGrid | `ui/components/*` | All paper/ink + semantic colour (§2.1). Inputs: paper bg, 1 px hairline border, `rounded-flat`, 16 px everywhere; invalid = red border + red error text, never a squiggle. Alert: flat by default. Badge: `success`/`positive` = light-green surface, ink text. Skeleton: flat 12 px radius + 1 px ink border (the dashed wobbly outline is gone). CopyButton is the address-copy pattern — reuse it, don't build a second one. Toast is the app's own ~1 KB store (`ui/components/toast.tsx`, same `toast()` / `success` / `error` / `info` / `warning` API), not the sonner library — the 32 KB dependency was replaced; the `Toaster` in `sonner.tsx` only renders the store. (Corrected 2026-11-29, Lane 3: `SquiggleDivider` this row used to list does not exist — no file, no export; the squiggle utility itself was deleted under P3-B. `AddressIdenticon`, `AssetRow`, `NumberTicker` and `RecoveryPhraseGrid` were in the directory but missing from this inventory — added.) |
+| Icons | `ui/components/icons.tsx` (`BawaIcon`) | SVG only, one stroke width per layer (1.5–2 px), one style per hierarchy level. **No emoji as icons, ever** (ui-ux-pro-max pro-rules). Token/chain logos are real image assets via `screens/token-logo.tsx`, never emoji. Icons were redrawn geometric under the wobbly-cards lane (`67c7610`, 2026-11-28 — 26 of 27 `BawaIcon` glyphs redrawn, link kept); Lane F REFINE is closed by that work. (28 glyphs as of 2026-11-29, Lane 3: `bell` added for the Price alerts nav entry, same geometric strokes.) |
 | Marker | `.bawa-marker` | Sun marker highlight — Welcome title ONLY (a brand moment). Gone from the balance figure and every money/security surface. The wavy coral underline (`.bawa-squiggle-underline`) is DELETED (P3-B): errors are red text, links underline plainly, nav selection is a tinted fill, focus is the solid 2 px outline. |
 
 **New-component rule:** if a section needs a component that does not
@@ -274,21 +309,23 @@ decision.
 - **Frame:** centred 430 px column on paper; `sm:` (640 px) it becomes a
   bordered phone card (`rounded-flat-lg`, 1 px hairline border, min-height 720).
 - **Header (mobile):** wallet icon tile (36 px, 1 px hairline border) +
-  "Bawa Web Wallet" (15 px bold) + account name link (12 px, plain
+  "Bawa Web Wallet" (16 px bold, `text-base`) + account name link (12 px, plain
   underline on hover) on the left; Mainnet/Devnet pill on the right.
-  Height ~72 px total (`pt-5 pb-4 px-5`).
+  Height ~72 px total. (Corrected 2026-11-29, Lane 3: the title is
+  16 px, not 15 px as this section used to state.)
 - **Bottom nav (mobile):** sticky bottom, `border-t ink` (1 px), paper bg,
   `pb-[env(safe-area-inset-bottom)]`. Exactly **5 items** (ui-ux-pro-max
-  bottom-nav limit): Home, Assets, Receive, Send, More. Each: 24 px
-  icon tile (1 px hairline border; active = sun fill) + 11 px semibold label,
+  bottom-nav limit): Home, Assets, Receive, Send, Activity. Each: 24 px
+  icon tile (1 px hairline border; active = sun fill) + 12 px semibold label,
   `py-3`. Active item is marked by its sun tile alone — no squiggle
   underline (P3-B). Content gets `pb-24` so the last ~30 px never
-  slides under the nav.
-- **More sheet:** opens above the nav (`bottom-[76px]`, centred,
-  `max-w-[398px]`, `max-h-[60vh]`, scrollable, `role="menu"`). Items:
-  Wallets, Transactions, Track a transaction, Import wallet,
-  Create wallet, Security, Networks, Mnemonic backup, Welcome.
-  Escape closes and returns focus to the trigger.
+  slides under the nav. (Corrected 2026-11-29, Lane 3: the fifth slot
+  is Activity, not More — the More button and its sheet are gone.
+  The More menu's remaining items live under the header account link
+  → Wallets screen, and Track lives in the sidebar and inside
+  Transactions. A new mobile destination does not get a sixth slot:
+  it is reached from a screen that owns it — Price alerts from the
+  asset detail screen and the Assets filter bar, for example.)
 - **Network pill:** sun fill, 1 px hairline border (P3-B), 12 px bold
   label ("Mainnet" / "Devnet test mode"; 10 px was below the
   readability floor — UX-major Lane 2). It is a BUTTON that toggles
@@ -304,8 +341,10 @@ decision.
 - **Sidebar:** 224 px expanded / 72 px collapsed (shell-owned width,
   `transition-[width] 200ms`), sticky full-height, `border-r ink`
   (1 px, P3-B), paper. Logo tile (40 px, flat + hairline) top; nav list
-  `space-y-1 px-3`; active item = sun fill + semibold + flat coral
-  square marker; hover = sun; collapse button in the footer. 11 nav links in three groups (Money: Home, Assets, Receive, Send, Swap, Activity; Wallets: Wallets, Address book; Settings: Security, Networks, Mnemonic backup), plus the account link in the header. Collapsed = icons only, labels `sr-only`, `title` tooltips.
+  `space-y-1 px-3`; active item = sun fill + semibold (the flat coral
+  square marker this section used to list was removed — polish lane
+  F1, S13: the sun highlight alone marks the active item); hover =
+  sun; collapse button in the footer. 13 nav links in three groups (Money: Home, Assets, Receive, Send, Swap, Activity, Track, Price alerts; Wallets: Wallets, Address book; Settings: Security, Networks, Mnemonic backup), plus the account link in the header. Collapsed = icons only, labels `sr-only`, `title` tooltips. (Corrected 2026-11-29, Lane 3: this section used to say 11 links with no Track in Money — Track joined Money under the watch-only display programme, and Price alerts joined under the repo-survey follow-through, Lane 3.)
 - **Desktop header:** 72 px, `border-b ink` (1 px, P3-B), `px-6` (`xl:px-8`):
   account name link left ("No wallet" or account ›), NetworkModePill
   right.
@@ -515,6 +554,21 @@ the current placement is already right — restyle it, don't move it.
   places, same failure copy. Selecting a network never navigates away
   silently; it confirms in place.
 
+### Price alerts (`screens/price-alerts.tsx`, `/alerts` — repo-survey follow-through, Lane 3, 2026-11-29)
+- Narrow task screen (480 px cap, §4.1). Order: the foreground-only
+  notice first (an alert fires only while Bawa is open — no server,
+  no background push), then the Notifications card (browser
+  permission state + enable button), then the Watch-a-price form
+  (chain picker → asset buttons → above/below → price), then the
+  alert list. One alert per asset + direction; the list shows the
+  condition, the live price beside it, on/paused, and last fired.
+  Entry points: the sidebar (Money), the Assets filter bar, and the
+  asset detail screen's "Set alert" button (prefills the asset via
+  `?asset=`). A fired alert notifies in-app with a toast that stays
+  until dismissed, plus a system notification where allowed. No new
+  colour, no new dependency, no new network call — the checker
+  evaluates the prices the money screens already fetch.
+
 ### Settings / Security (`screens/security-settings.tsx`, `auto-lock-setting.tsx`, `devnet-setting.tsx`, `/security`)
 - Desktop two-column, mobile single column (480 px cap below desktop,
   §4.1). Sections in order: vault lock (auto-lock toggle + duration),
@@ -616,15 +670,19 @@ the current placement is already right — restyle it, don't move it.
 2. **Rejected:** ui-ux-pro-max's dark/gold/purple palette + Orbitron
    type (§7). No owner action needed — recorded so a later lane
    doesn't "fix" it back.
-3. **Known gap for lanes to close:** `Button` `sm`/`xs`/`icon-sm`
-   sizes are below the 44 px touch rule (§2.5). Lanes must expand
-   hit areas or use larger sizes; deleting the sizes is a code
-   decision for the implementing lane, not this document.
-4. **Known QR contrast note:** `--qr-muted` on `--qr-teal` is 4.31:1
-   (below AA normal). It stays inside the QR card only, where the
-   muted text is small supporting copy next to 13.99:1 white — but
-   if a lane touches the QR card, keep muted text large or treat it
-   as decorative, and never reuse the pairing elsewhere.
+3. **Known gap — CLOSED 2026-11-29 (Lane 3):** the `Button`
+   `sm`/`xs`/`icon-sm` sizes below the 44 px touch rule (§2.5) no
+   longer exist — the smallest Button size is now `sm h-11`
+   (44 px). No lane action remains; this item stays as the record
+   that the gap was real and is now closed by the size-set change,
+   not by per-screen hit-area expansion.
+4. **Known QR contrast note — RETIRED 2026-11-29 (Lane 3):**
+   `--qr-muted` on `--qr-teal` was 4.31:1 (below AA normal) when this
+   note was written. The QR-colour fix (DECISIONS §57) lightened
+   `--qr-muted` to `#A7C4C1`, which is 9.20:1 on `--qr-teal-deep`
+   (AA normal, §2.1 table) — the failing pairing no longer exists.
+   The rule stands for the new pairing all the same: never reuse any
+   `--qr-*` pairing outside the QR card.
 5. **Focus = solid 2 px ink outline, no wavy underline (P3-B,
    `DECISIONS.md` §42).** The `:focus-visible` wavy coral underline
    is replaced by the solid outline everywhere; amount-input groups
@@ -633,6 +691,34 @@ the current placement is already right — restyle it, don't move it.
 6. **Remaining wobble — CLOSED (wobbly-cards lane, `67c7610`, + web follow-ups `734cfef`, 2026-11-28):** the 19 explicit `radius="xl"` Cards and the Lock screen's `radius="bawa"` are flipped flat; transaction-history and track-transaction are flat too; the dead `radius="xl"` branch was removed from `card.tsx` (0 call sites). Wobble radii now survive only where they belong: the Welcome illustration, which owns them. (The QR card templates were flattened to style B by Lane B, `fec71be`, 2026-11-28 — clean 24/20/16 px radii, 1 px hairlines, soft `shadow-lg`.)
 
 ---
+
+## Appendix A1 — Lane 3 verification (2026-11-29, hands-on, 0 Sol calls)
+
+Re-read against `panel-rebuild/token-gaps 6d60fb53` (plus this lane's
+own changes: the `bell` icon and the Price alerts screen/route).
+What was checked, and what changed:
+
+| Claim in this doc | Verdict at `6d60fb53` |
+|---|---|
+| 4-colour base + semantic colour (§2.1) | Confirmed — all nine literals in `globals.css` at the stated values. |
+| QR palette eight tokens (§2.2) | Confirmed — `--qr-teal`, `--qr-teal-deep`, `--qr-hairline-teal`, `--qr-muted #A7C4C1`, `--qr-grey`, `--qr-faint`, `--qr-nearblack`, `--qr-white-dim`; default template B. |
+| h1/h2/h3 35/30/25 px (§2.3) | **Wrong — corrected to 28/24/20 px** (the title tokens). |
+| display-lg 40/48; body-sm 13/20; 2xs 11/16 (§2.3) | **Wrong — display-lg is 36/40; body-sm and 2xs tokens do not exist.** |
+| Bottom-nav labels 11 px (§2.3) | **Wrong — 12 px (`text-xs`).** |
+| Inputs 16 px on coarse pointers only (§2.3) | **Outdated — 16 px everywhere now.** |
+| Density presets in `globals.css` (§2.4) | **Do not exist — removed from the doc.** |
+| `--bawa-border` / `--bawa-border-dashed` (§2.4) | Defined, zero call sites — recorded as dead tokens. |
+| `radius="bawa"` opt-in (§2.4, §3) | 0 call sites — the Welcome illustration uses `rounded-bawa` directly. |
+| Button sizes `sm h-8` / `xs` / `icon-sm` / `hero` / `pill` (§2.5, §3) | **Gone — smallest size is now `sm h-11` (44 px); the gap is closed.** |
+| Button variants `default`/`outline`/`destructive`/`foreground`/`link`/`sun` (§3) | **Deleted — only `primary` / `secondary` / `ghost` remain.** |
+| Card `padding` prop (§3) | **Deleted — one padding `p-4 desktop:p-6`. `borderTone` added.** |
+| `SquiggleDivider` in the component list (§3) | **Does not exist — removed.** Toast is the custom store, not the sonner library. |
+| Icons 27 glyphs, link kept (§3) | Confirmed; now 28 with `bell` (this lane). |
+| Bottom nav Home/Assets/Receive/Send/More + More sheet (§4.2) | **Stale — fifth slot is Activity; More is gone.** |
+| Mobile header title 15 px (§4.2) | **Wrong — 16 px (`text-base`).** |
+| Sidebar 11 links, no Track (§4.3) | **Stale — 13 links: Track + Price alerts joined Money.** |
+| Sidebar active item has a coral square marker (§4.3) | **Stale — the square was removed (polish F1, S13).** |
+| 87 chains; QR default B; frame-buster; CSP | Confirmed. |
 
 ## Appendix A — Skills actually used (and what each contributed)
 

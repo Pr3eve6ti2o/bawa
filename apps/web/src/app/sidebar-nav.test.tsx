@@ -131,7 +131,8 @@ describe('sidebar nav — collapse toggle (Lane A)', () => {
     // move into Money, and Create/Import live on the Wallets screen
     // as one Add wallet. Watch-only display programme (audit F12):
     // Track is linked from Money now (it used to live inside
-    // Transactions only).
+    // Transactions only). Repo-survey follow-through Lane 3: Price
+    // alerts join Money (13 links).
     expect(SIDEBAR_GROUPS.map(({ heading }) => heading)).toEqual([
       'Money',
       'Wallets',
@@ -145,6 +146,7 @@ describe('sidebar nav — collapse toggle (Lane A)', () => {
       '/swap',
       '/transactions',
       '/track',
+      '/alerts',
       '/wallets',
       '/address-book',
       '/security',
@@ -154,6 +156,7 @@ describe('sidebar nav — collapse toggle (Lane A)', () => {
     const labels = SIDEBAR_LINKS.map(({ label }) => label);
     expect(labels).toContain('Activity');
     expect(labels).toContain('Track');
+    expect(labels).toContain('Price alerts');
     expect(labels).not.toContain('Welcome');
     expect(labels).not.toContain('Track a transaction');
     expect(labels).not.toContain('Create wallet');

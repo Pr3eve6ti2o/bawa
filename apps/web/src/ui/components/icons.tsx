@@ -20,6 +20,7 @@ export const BAWA_ICON_NAMES = [
   "check",
   "chevron-down",
   "alert",
+  "bell",
   "arrow-up-right",
   "arrow-left",
   "arrow-down-left",
@@ -123,6 +124,14 @@ const ICON_PATHS: Record<BawaIconName, readonly string[]> = {
     "M21 12 A9 9 0 1 1 3 12 A9 9 0 1 1 21 12 Z",
     "M12 7.5 V13.5",
     "M12 17.2 H12.01",
+  ],
+  // Repo-survey follow-through Lane 3 (price alerts): the bell for
+  // the Price alerts nav entry. Same geometric strokes as the other
+  // glyphs, same 24x24 box — dome arc, rim, clapper arc.
+  bell: [
+    "M6 16 V10 A6 6 0 0 1 18 10 V16",
+    "M4 16 H20",
+    "M10 20 A2 2 0 0 0 14 20",
   ],
   "arrow-up-right": [
     "M5 19 L19 5 M10 5 H19 V14",

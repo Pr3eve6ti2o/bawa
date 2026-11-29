@@ -1,0 +1,342 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from 'vitest';
+import {
+  MAX_PRICE_ALERTS,
+  PRICE_ALERTS_KEY,
+  evaluatePriceAlerts,
+  formatUsdAmount,
+  newPriceAlertId,
+  parsePriceAlertTargetParam,
+  priceAlertConditionText,
+  priceAlertKey,
+  priceAlertTargetLabel,
+  priceAlertTargetParam,
+  priceSide,
+  priceUsdForEntry,
+  readPriceAlerts,
+  writePriceAlerts,
+  type PriceAlert,
+  type PriceAlertTarget,
+} from './price-alerts';
+import type { PriceEntry } from './prices';
+
+function memoryStore(initial: Record<string, string> = {}) {
+  const data: Record<string, string> = { ...initial };
+  return {
+    getItem: (key: string) => data[key] ?? null,
+    setItem: (key: string, value: string) => {
+      data[key] = value;
+    },
+  };
+}
+
+const NOW = 1_800_000_000_000;
+
+function alert(
+  overrides: Partial<PriceAlert> & {
+    target?: PriceAlertTarget;
+    direction?: 'above' | 'below';
+  } = {},
+): PriceAlert {
+  return {
+    id: 'alert-1',
+    target: { kind: 'native', chain: 'eth' },
+    direction: 'above',
+    thresholdUsd: 100,
+    enabled: true,
+    createdAtMs: NOW - 1000,
+    lastFiredAtMs: null,
+    lastFiredPriceUsd: null,
+    lastNotifiedSide: null,
+    ...overrides,
+  };
+}
+
+function freshEntry(price: string, fetchedAtMs = NOW): PriceEntry {
+  return {
+    status: 'fresh',
+    quote: {
+      chain: 'eth',
+      assetId: 'ethereum',
+      providerAssetId: 'ethereum',
+      usdPrice: price,
+      providerUpdatedAtMs: fetchedAtMs,
+      fetchedAtMs,
+      source: 'CoinGecko',
+    },
+  };
+}
+
+describe('price-alerts storage', () => {
+  it('starts empty when nothing is stored', () => {
+    expect(readPriceAlerts(memoryStore())).toEqual([]);
+  });
+
+  it('round-trips alerts through the versioned key', () => {
+    const store = memoryStore();
+    writePriceAlerts([alert()], store);
+    expect(readPriceAlerts(store)).toEqual([alert()]);
+    const raw = store.getItem(PRICE_ALERTS_KEY);
+    expect(raw).not.toBeNull();
+    expect((JSON.parse(raw as string) as { version: number }).version).toBe(1);
+  });
+
+  it('falls back to empty on corrupt JSON, a wrong version, or a bad alert', () => {
+    expect(
+      readPriceAlerts(memoryStore({ [PRICE_ALERTS_KEY]: 'not json' })),
+    ).toEqual([]);
+    expect(
+      readPriceAlerts(
+        memoryStore({
+          [PRICE_ALERTS_KEY]: JSON.stringify({ version: 2, alerts: [] }),
+        }),
+      ),
+    ).toEqual([]);
+    expect(
+      readPriceAlerts(
+        memoryStore({
+          [PRICE_ALERTS_KEY]: JSON.stringify({
+            version: 1,
+            alerts: [{ ...alert(), thresholdUsd: -5 }],
+          }),
+        }),
+      ),
+    ).toEqual([]);
+    expect(
+      readPriceAlerts(
+        memoryStore({
+          [PRICE_ALERTS_KEY]: JSON.stringify({
+            version: 1,
+            alerts: [{ ...alert(), target: { kind: 'native', chain: 'nope' } }],
+          }),
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  it('keeps the good alerts and drops the bad ones', () => {
+    const store = memoryStore();
+    writePriceAlerts([alert(), alert({ id: 'alert-2' })], store);
+    const raw = JSON.parse(store.getItem(PRICE_ALERTS_KEY) as string) as {
+      alerts: unknown[];
+    };
+    raw.alerts.push({ id: 'bad', direction: 'sideways' });
+    store.setItem(PRICE_ALERTS_KEY, JSON.stringify(raw));
+    expect(readPriceAlerts(store).map((entry) => entry.id)).toEqual([
+      'alert-1',
+      'alert-2',
+    ]);
+  });
+
+  it('exposes the cap', () => {
+    expect(MAX_PRICE_ALERTS).toBe(50);
+  });
+
+  it('mints distinct ids', () => {
+    expect(newPriceAlertId()).not.toBe(newPriceAlertId());
+  });
+});
+
+describe('priceAlertKey / labels / params', () => {
+  it('keys by asset + direction, so above and below are two alerts', () => {
+    const target: PriceAlertTarget = { kind: 'native', chain: 'eth' };
+    expect(priceAlertKey(target, 'above')).toBe('native:eth:above');
+    expect(priceAlertKey(target, 'above')).not.toBe(
+      priceAlertKey(target, 'below'),
+    );
+    expect(
+      priceAlertKey(
+        {
+          kind: 'token',
+          chain: 'eth',
+          contract: '0xABC',
+          symbol: 'USDC',
+          name: 'USD Coin',
+        },
+        'above',
+      ),
+    ).toBe('eth:0xabc:above');
+  });
+
+  it('labels a native asset and a token', () => {
+    expect(priceAlertTargetLabel({ kind: 'native', chain: 'eth' })).toBe(
+      'ETH (Ethereum)',
+    );
+    expect(
+      priceAlertTargetLabel({
+        kind: 'token',
+        chain: 'base',
+        contract: '0x833589fCD6eDb6E08f4c7C32D4f71b54bd029029',
+        symbol: 'USDC',
+        name: 'USD Coin',
+      }),
+    ).toBe('USDC on Base');
+  });
+
+  it('round-trips the deep-link param', () => {
+    expect(priceAlertTargetParam({ kind: 'native', chain: 'eth' })).toBe(
+      'native:eth',
+    );
+    expect(parsePriceAlertTargetParam('native:eth')).toEqual({
+      kind: 'native',
+      chain: 'eth',
+    });
+    expect(parsePriceAlertTargetParam('token:eth:0xABC')).toEqual({
+      kind: 'token',
+      chain: 'eth',
+      contract: '0xABC',
+    });
+    expect(parsePriceAlertTargetParam(null)).toBeNull();
+    expect(parsePriceAlertTargetParam('')).toBeNull();
+    expect(parsePriceAlertTargetParam('native:nope')).toBeNull();
+    expect(parsePriceAlertTargetParam('token:eth:')).toBeNull();
+    expect(parsePriceAlertTargetParam('eth')).toBeNull();
+  });
+
+  it('formats the condition line', () => {
+    expect(priceAlertConditionText(alert())).toBe('Above $100.00');
+    expect(
+      priceAlertConditionText(alert({ direction: 'below', thresholdUsd: 0.5 })),
+    ).toBe('Below $0.50');
+  });
+});
+
+describe('formatUsdAmount', () => {
+  it('formats whole dollars with two decimals and grouping', () => {
+    expect(formatUsdAmount(100)).toBe('$100.00');
+    expect(formatUsdAmount(1234567.89)).toBe('$1,234,567.89');
+  });
+
+  it('formats sub-dollar prices with two decimals down to a cent', () => {
+    expect(formatUsdAmount(0.5)).toBe('$0.50');
+    expect(formatUsdAmount(0.0001)).toBe('$0.0001');
+    expect(formatUsdAmount(0.005)).toBe('$0.005');
+  });
+
+  it('never formats a bad value as a price', () => {
+    expect(formatUsdAmount(0)).toBe('$0');
+    expect(formatUsdAmount(-3)).toBe('$0');
+    expect(formatUsdAmount(Number.NaN)).toBe('$0');
+  });
+});
+
+describe('priceSide', () => {
+  it('counts the threshold itself as above', () => {
+    expect(priceSide(100, 100)).toBe('above');
+    expect(priceSide(99.99, 100)).toBe('below');
+    expect(priceSide(100.01, 100)).toBe('above');
+  });
+});
+
+describe('priceUsdForEntry', () => {
+  it('reads a fresh quote', () => {
+    expect(priceUsdForEntry(freshEntry('2500.5'), NOW)).toBe(2500.5);
+  });
+
+  it('ignores expired, missing and error entries', () => {
+    const quote = {
+      chain: 'eth' as const,
+      assetId: 'ethereum',
+      providerAssetId: 'ethereum',
+      usdPrice: '2500.5',
+      providerUpdatedAtMs: NOW,
+      fetchedAtMs: NOW,
+      source: 'CoinGecko' as const,
+    };
+    expect(priceUsdForEntry({ status: 'expired', quote }, NOW)).toBeUndefined();
+    expect(priceUsdForEntry(undefined, NOW)).toBeUndefined();
+    expect(priceUsdForEntry({ status: 'error', reason: 'network' }, NOW)).toBeUndefined();
+    expect(
+      priceUsdForEntry({ status: 'unavailable', reason: 'missing' }, NOW),
+    ).toBeUndefined();
+  });
+
+  it('ignores a quote whose price is not a positive number', () => {
+    expect(priceUsdForEntry(freshEntry('0'), NOW)).toBeUndefined();
+    expect(priceUsdForEntry(freshEntry('-5'), NOW)).toBeUndefined();
+    expect(priceUsdForEntry(freshEntry('abc'), NOW)).toBeUndefined();
+  });
+});
+
+describe('evaluatePriceAlerts', () => {
+  const priceFor =
+    (price: number | undefined) =>
+    (_target: PriceAlertTarget): number | undefined =>
+      price;
+
+  it('fires once when the price crosses onto the trigger side', () => {
+    const { fired, next } = evaluatePriceAlerts([alert()], priceFor(150), NOW);
+    expect(fired).toHaveLength(1);
+    expect(fired[0]?.priceUsd).toBe(150);
+    expect(next[0]?.lastFiredAtMs).toBe(NOW);
+    expect(next[0]?.lastFiredPriceUsd).toBe(150);
+    expect(next[0]?.lastNotifiedSide).toBe('above');
+  });
+
+  it('does not fire again while the price stays on the trigger side', () => {
+    const first = evaluatePriceAlerts([alert()], priceFor(150), NOW);
+    const second = evaluatePriceAlerts(first.next, priceFor(160), NOW + 60_000);
+    expect(second.fired).toHaveLength(0);
+    expect(second.next[0]?.lastFiredAtMs).toBe(NOW);
+  });
+
+  it('re-arms when the price moves back, then fires on the next crossing', () => {
+    const first = evaluatePriceAlerts([alert()], priceFor(150), NOW);
+    const rearmed = evaluatePriceAlerts(first.next, priceFor(90), NOW + 60_000);
+    expect(rearmed.fired).toHaveLength(0);
+    expect(rearmed.next[0]?.lastNotifiedSide).toBeNull();
+    expect(rearmed.next[0]?.lastFiredAtMs).toBe(NOW);
+    const third = evaluatePriceAlerts(rearmed.next, priceFor(120), NOW + 120_000);
+    expect(third.fired).toHaveLength(1);
+    expect(third.next[0]?.lastFiredAtMs).toBe(NOW + 120_000);
+  });
+
+  it('fires a below alert when the price drops under the threshold', () => {
+    const { fired } = evaluatePriceAlerts(
+      [alert({ direction: 'below' })],
+      priceFor(50),
+      NOW,
+    );
+    expect(fired).toHaveLength(1);
+    expect(fired[0]?.alert.lastNotifiedSide).toBe('below');
+  });
+
+  it('does not fire when the price is on the wrong side', () => {
+    expect(evaluatePriceAlerts([alert()], priceFor(50), NOW).fired).toHaveLength(0);
+    expect(
+      evaluatePriceAlerts([alert({ direction: 'below' })], priceFor(150), NOW)
+        .fired,
+    ).toHaveLength(0);
+  });
+
+  it('does not fire a disabled alert, and freezes its state', () => {
+    const disabled = alert({ enabled: false });
+    const { fired, next } = evaluatePriceAlerts([disabled], priceFor(150), NOW);
+    expect(fired).toHaveLength(0);
+    expect(next[0]).toEqual(disabled);
+  });
+
+  it('does not fire when there is no price', () => {
+    const { fired, next } = evaluatePriceAlerts(
+      [alert()],
+      priceFor(undefined),
+      NOW,
+    );
+    expect(fired).toHaveLength(0);
+    expect(next[0]).toEqual(alert());
+  });
+
+  it('evaluates each alert on its own price', () => {
+    const two = [
+      alert({ id: 'a', direction: 'above', thresholdUsd: 100 }),
+      alert({ id: 'b', direction: 'below', thresholdUsd: 50 }),
+    ];
+    // Native at $40: above-$100 silent, below-$50 fires.
+    const { fired } = evaluatePriceAlerts(
+      two,
+      (target) => (target.kind === 'native' ? 40 : undefined),
+      NOW,
+    );
+    expect(fired.map((entry) => entry.alert.id)).toEqual(['b']);
+  });
+});
