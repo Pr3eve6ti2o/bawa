@@ -435,7 +435,9 @@ export function CreateWalletScreen() {
             </form>
             <p className="mt-4 text-base leading-6">
               No phrase?{' '}
-              <Link to="/import-wallet" className="underline">
+              {/* V-9: a user with no phrase needs the watch-only tab,
+                  not the phrase tab this link used to open. */}
+              <Link to="/import-wallet?mode=watch-only" className="underline">
                 Import a public key.
               </Link>
             </p>
@@ -552,6 +554,18 @@ export function CreateWalletScreen() {
             >
               I have written them down
             </Button>
+            {/* V-8: the acknowledged view had no way back either — a
+                user who wants to re-read the risks returns to them,
+                and the phrase is still in memory there. */}
+            <Button
+              type="button"
+              variant="secondary"
+              size="wrap"
+              flat
+              onClick={() => setRiskAcknowledged(false)}
+            >
+              Back to risk check
+            </Button>
           </CardContent>
         </Card>
       )}
@@ -590,6 +604,40 @@ export function CreateWalletScreen() {
                 </Button>
               </fieldset>
             </form>
+            {/* V-8: a miscopied word used to be a dead end — the error
+                says "check your written copy", but a wrong copy can
+                never pass, and the screen offered no way forward
+                short of reloading. Back shows the phrase again (it
+                is still in memory until the vault is created); Start
+                over discards this phrase and generates a fresh one. */}
+            <div className="mt-4 flex flex-wrap gap-3">
+              <Button
+                type="button"
+                variant="secondary"
+                size="wrap"
+                flat
+                onClick={() => setStep(2)}
+              >
+                Back to phrase
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="wrap"
+                flat
+                onClick={() => {
+                  setMnemonic(null);
+                  setConfirmPositions([]);
+                  setConfirmInputs({});
+                  setRiskChecks([false, false, false]);
+                  setRiskAcknowledged(false);
+                  setError(null);
+                  setStep(1);
+                }}
+              >
+                Start over
+              </Button>
+            </div>
           </CardContent>
         </Card>
       )}

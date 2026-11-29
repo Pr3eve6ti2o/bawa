@@ -153,7 +153,7 @@ export function AutoLockSetting() {
         )}
 
         {actionError && (
-          <p role="alert" className="text-base text-ink">
+          <p role="alert" className="text-base text-destructive">
             {actionError}
           </p>
         )}

@@ -3,8 +3,9 @@
  *
  * One dialog, two modes:
  * - "Add token" (default): pick a chain (EVM → ERC-20, TRON → TRC-20;
- *   BTC/LTC/DOGE are native-coin only, TON Jettons and Solana SPL tokens
- *   are not offered in v1, with the reason shown on the disabled option),
+ *   BTC/LTC/DOGE are native-coin only; TON Jettons and Solana SPL tokens
+ *   are offered too, with the reason shown on a disabled option when a
+ *   chain cannot take them),
  *   enter the contract, and add it with its real on-chain metadata and
  *   balance. Bad input gets a specific inline error (role="alert"),
  *   nothing is persisted, nothing is added, the input stays intact and
@@ -587,7 +588,6 @@ export function AddTokenDialog({
                 </li>
                 {group.chains.map((chainId) => {
                   const config = chainConfig(chainId);
-                  const enabled = enabledChains.includes(chainId);
                   return (
                     <li
                       key={chainId}
@@ -600,18 +600,18 @@ export function AddTokenDialog({
                         </span>
                         <span className="block text-xs text-ink/70">{config.symbol}</span>
                       </span>
-                      {enabled ? (
-                        <span className="shrink-0 text-sm font-medium text-ink/70">Enabled</span>
-                      ) : (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="secondary"
-                          onClick={() => onAddChain(chainId)}
-                        >
-                          Add
-                        </Button>
-                      )}
+                      {/* C-17: the groups are built from
+                          filteredAddChains, which already excludes
+                          enabled chains — there is no Enabled branch
+                          to render here, every row gets an Add button. */}
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => onAddChain(chainId)}
+                      >
+                        Add
+                      </Button>
                     </li>
                   );
                 })}
@@ -659,7 +659,7 @@ export function AddTokenDialog({
                 Search finds chain + contract. Not found? Add by contract below.
               </p>
               {searchError !== null && (
-                <p role="alert" className="text-base font-medium text-ink">
+                <p role="alert" className="text-base font-medium text-destructive">
                   {searchError}
                 </p>
               )}
@@ -771,7 +771,7 @@ export function AddTokenDialog({
             </div>
 
             {error !== null && (
-              <p role="alert" className="text-base font-medium text-ink">
+              <p role="alert" className="text-base font-medium text-destructive">
                 {error}
               </p>
             )}

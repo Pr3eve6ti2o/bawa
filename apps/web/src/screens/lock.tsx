@@ -307,8 +307,7 @@ export function LockScreen() {
                       onChange={(event) =>
                         setPassphrase(event.currentTarget.value)
                       }
-                      aria-invalid={error !== null}
-                      aria-describedby="lock-error"
+                      aria-describedby={error !== null ? "lock-error" : undefined}
                       disabled={isUnlocking}
                     />
                   </div>
@@ -372,8 +371,7 @@ export function LockScreen() {
                     onChange={(event) =>
                       setPassword(event.currentTarget.value)
                     }
-                    aria-invalid={error !== null}
-                    aria-describedby="lock-error"
+                    aria-describedby={error !== null ? "lock-error" : undefined}
                     disabled={isUnlocking}
                     required
                     autoFocus
@@ -394,8 +392,7 @@ export function LockScreen() {
                       onChange={(event) =>
                         setPassphrase(event.currentTarget.value)
                       }
-                      aria-invalid={error !== null}
-                      aria-describedby="lock-error"
+                      aria-describedby={error !== null ? "lock-error" : undefined}
                       disabled={isUnlocking}
                     />
                   </div>
@@ -457,7 +454,7 @@ export function LockScreen() {
               textAlign: "center",
             }}
           >
-            Auto-lock affects signing only.{' '}
+            Auto-lock hides derived addresses and pauses signing.{' '}
             <Link to="/security" className="text-ink underline underline-offset-4">
               Security settings
             </Link>

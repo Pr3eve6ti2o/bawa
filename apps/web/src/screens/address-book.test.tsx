@@ -346,4 +346,72 @@ describe('AddressBookScreen', () => {
       await mounted.cleanup();
     }
   });
+
+  it('rejects a duplicate chain + address, naming the existing entry (L-2)', async () => {
+    // EVM addresses compare case-insensitively: the same address in
+    // different casing is the same saved entry.
+    const seeded: AddressBookEntry = {
+      ...MAYA,
+      address: '0xabc1230000000000000000000000000000000000',
+    };
+    writeAddressBook([seeded]);
+    const mounted = await mountScreen();
+    try {
+      const label = mounted.div.querySelector(
+        '#address-book-label',
+      ) as HTMLInputElement;
+      const address = mounted.div.querySelector(
+        '#address-book-address',
+      ) as HTMLInputElement;
+      await act(async () => {
+        setInputValue(label, 'Maya again');
+        setInputValue(address, '0xABC1230000000000000000000000000000000000');
+      });
+      await act(async () => {
+        findButton(mounted.div, 'Save address').click();
+      });
+      expect(mounted.div.textContent).toContain(
+        'That address is already saved as "Maya".',
+      );
+      expect(readAddressBook()).toEqual([seeded]);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('marks only the field the error is about (L-1)', async () => {
+    const mounted = await mountScreen();
+    try {
+      const label = mounted.div.querySelector(
+        '#address-book-label',
+      ) as HTMLInputElement;
+      const address = mounted.div.querySelector(
+        '#address-book-address',
+      ) as HTMLInputElement;
+      // An empty label is a label error: the address field stays valid.
+      await act(async () => {
+        setInputValue(address, MAYA.address);
+      });
+      await act(async () => {
+        findButton(mounted.div, 'Save address').click();
+      });
+      expect(label.getAttribute('aria-invalid')).toBe('true');
+      expect(address.getAttribute('aria-invalid')).toBe('false');
+      // An invalid address is an address error: the label stays valid.
+      await act(async () => {
+        setInputValue(label, 'Maya');
+      });
+      vi.mocked(validateRecipient).mockResolvedValue({
+        ok: false,
+        reason: 'Invalid Ethereum address.',
+      });
+      await act(async () => {
+        findButton(mounted.div, 'Save address').click();
+      });
+      expect(label.getAttribute('aria-invalid')).toBe('false');
+      expect(address.getAttribute('aria-invalid')).toBe('true');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
 });

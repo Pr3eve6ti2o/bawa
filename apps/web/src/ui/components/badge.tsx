@@ -5,21 +5,25 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "../lib/utils"
 
 const badgeVariants = cva(
-  "inline-flex w-fit shrink-0 items-center justify-center whitespace-nowrap rounded-flat-sm border border-ink font-medium text-ink transition-colors [&>svg]:pointer-events-none [&>svg]:shrink-0",
+  // C-14: the text and border colours live in the variants, not the
+  // shared base — cn() is a plain join, so a variant colour could not
+  // override a base one. The destructive variant used to be identical
+  // to default (both bg-coral); it is now the error colour on paper.
+  "inline-flex w-fit shrink-0 items-center justify-center whitespace-nowrap rounded-flat-sm border font-medium transition-colors [&>svg]:pointer-events-none [&>svg]:shrink-0",
   {
     variants: {
       variant: {
-        default: "bg-coral",
-        secondary: "bg-paper",
-        destructive: "bg-coral",
-        outline: "bg-paper",
-        primary: "bg-sun",
+        default: "border-ink bg-coral text-ink",
+        secondary: "border-ink bg-paper text-ink",
+        destructive: "border-error bg-error text-paper",
+        outline: "border-ink bg-paper text-ink",
+        primary: "border-ink bg-sun text-ink",
         // P3-B (style B): success/positive is the light-green tint,
         // not sun — success and warning were the same yellow. Ink
         // text on the tint is 12.41:1.
-        success: "bg-success-surface",
-        neutral: "bg-paper",
-        positive: "bg-success-surface",
+        success: "border-ink bg-success-surface text-ink",
+        neutral: "border-ink bg-paper text-ink",
+        positive: "border-ink bg-success-surface text-ink",
       },
       size: {
         sm: "gap-1 px-2 py-0.5 text-xs [&>svg]:size-4",

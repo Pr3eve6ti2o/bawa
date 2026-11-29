@@ -9,7 +9,12 @@ const alertVariants = cva(
     variants: {
       variant: {
         default: "border-ink",
-        destructive: "border-coral [&>svg]:text-link",
+        // C-10: a destructive alert reads as an error, not body text —
+        // the message is the error colour, as the standalone error
+        // lines are. (.text-destructive is defined later than the
+        // generated text-ink in globals.css, so it wins on the root;
+        // AlertDescription inherits it — see below.)
+        destructive: "border-coral text-destructive [&>svg]:text-link",
       },
     },
     defaultVariants: {
@@ -33,10 +38,16 @@ function Alert({
   /** Flat shape (P3-B default): 1px hairline border, uniform 12px radius. */
   flat?: boolean;
 }) {
+  // L-5: role="alert" is an assertive live region — it interrupts
+  // whatever the user is doing. Only the destructive variant (a real
+  // error) warrants that; an informational alert renders on page load
+  // and must not announce itself as urgent. A caller that needs a
+  // live role on an informational alert passes role explicitly
+  // (props spread below wins).
   return (
     <div
       data-slot="alert"
-      role="alert"
+      role={variant === "destructive" ? "alert" : undefined}
       className={cn(
         alertVariants({ variant }),
         flat ? "alert-flat" : undefined,
@@ -51,11 +62,14 @@ function AlertDescription({
   className,
   ...props
 }: React.ComponentProps<"div">) {
+  // C-10: no colour of its own — the description inherits the Alert's
+  // (ink for informational, the error colour for destructive), so a
+  // destructive message reads as an error.
   return (
     <div
       data-slot="alert-description"
       className={cn(
-        "col-start-2 grid justify-items-start gap-1 text-base text-ink [&_p]:leading-6",
+        "col-start-2 grid justify-items-start gap-1 text-base [&_p]:leading-6",
         className
       )}
       {...props}

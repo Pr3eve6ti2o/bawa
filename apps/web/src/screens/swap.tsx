@@ -281,6 +281,17 @@ function formatDisplayAmount(
   const trimmed = dot === -1 ? amount : amount.slice(0, dot + 7);
   return `${trimmed} ${symbol}`;
 }
+/** C-3: a bridge ETA in seconds reads as "About 900 seconds" for a
+    15-minute bridge. Minutes once it reaches a minute, rounded to the
+    nearest — seconds below that, with the singular kept. */
+function formatDurationSeconds(seconds: number): string {
+  if (seconds < 60) {
+    return `About ${seconds} second${seconds === 1 ? '' : 's'}`;
+  }
+  const minutes = Math.round(seconds / 60);
+  return `About ${minutes} minute${minutes === 1 ? '' : 's'}`;
+}
+
 /** Display rate from a quote: "1 ETH ≈ 22,095.176693 POL". Display only.
     Exact BigInt math: formatNativeAmount groups thousands (2,209.51…),
     so Number() on its output is NaN for amounts of 1,000 or more — the
@@ -572,7 +583,7 @@ export function SwapScreen() {
           : amountExceedsBalance
             ? 'Amount exceeds available balance.'
             : isSamePair
-              ? 'Choose a different network'
+              ? 'Choose a different token or network'
               : recipientError !== null
                 ? recipientError
                 : null;
@@ -1055,14 +1066,17 @@ export function SwapScreen() {
       <header className="space-y-2 desktop:col-span-2">
         <h1 className="font-bold tracking-tight">Swap</h1>
         <p className="text-sm leading-5 text-muted-foreground">
-          Live quotes from LI.FI, Relay and STON.fi.
+          {/* V-10: Relay is not configured — no live Relay quote ever
+              arrives — so the header must not claim it. Relay comes
+              back here only when the proxy is configured. */}
+          Live quotes from LI.FI and STON.fi.
         </p>
         <p className="text-sm leading-5 text-muted-foreground">
           {UNCOVERED_CHAINS.length} networks have no swap provider yet.
         </p>
         <details>
           <summary className="cursor-pointer text-sm font-medium text-foreground">
-            Which {UNCOVERED_CHAINS.length}
+            Which {UNCOVERED_CHAINS.length} chains
           </summary>
           <p className="mt-2 text-sm leading-5 text-muted-foreground">
             {UNCOVERED_CHAINS.map((chain) => chainConfig(chain).displayName).join(', ')}.
@@ -1300,7 +1314,7 @@ export function SwapScreen() {
           </QuoteRow>
           <QuoteRow label="Arrives in">
             {quoteState.quote.executionDurationSeconds !== null
-              ? `About ${quoteState.quote.executionDurationSeconds} second${quoteState.quote.executionDurationSeconds === 1 ? '' : 's'}`
+              ? formatDurationSeconds(quoteState.quote.executionDurationSeconds)
               : 'Not reported by LI.FI'}
           </QuoteRow>
           <QuoteRow label="Slippage tolerance">
@@ -1720,7 +1734,7 @@ export function SwapScreen() {
                 <QuoteRow label="Arrives in">
                   {refuelQuoteState.quote.quotes[0]?.speedSeconds !== null &&
                   refuelQuoteState.quote.quotes[0]?.speedSeconds !== undefined
-                    ? `About ${refuelQuoteState.quote.quotes[0].speedSeconds} second${refuelQuoteState.quote.quotes[0].speedSeconds === 1 ? '' : 's'}`
+                    ? formatDurationSeconds(refuelQuoteState.quote.quotes[0].speedSeconds)
                     : 'Not reported by gas.zip'}
                 </QuoteRow>
                 <QuoteRow label="Deposit address">

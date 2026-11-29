@@ -476,7 +476,11 @@ export function TrackTransactionScreen() {
           </div>
           {chain === 'ton' && (
             <div className='space-y-2'>
-              <Label htmlFor='ton-account-address'>Account address (required for TON)</Label>
+              {/* C-5: the label used to say "required" while the form
+                  submitted without it — the tracker then answers
+                  "unsupported" honestly. The field is needed for TON,
+                  not required by the form, so the label says so. */}
+              <Label htmlFor='ton-account-address'>Account address (needed for TON)</Label>
               <Input
                 id='ton-account-address'
                 placeholder='EQ… or UQ… address'
@@ -617,7 +621,7 @@ export function TrackTransactionScreen() {
                 <li key={tx.hash}>
                   <Link
                     to={`/transactions/${encodeURIComponent(tx.hash)}`}
-                    className='flex flex-wrap items-center justify-between gap-2 rounded-md border p-3 text-base hover:bg-panel-hover'
+                    className='flex flex-wrap items-center justify-between gap-2 rounded-flat-sm border p-3 text-base hover:bg-panel-hover'
                   >
                     <span className='font-medium'>{directionLabel(tx.direction)}</span>
                     {' '}

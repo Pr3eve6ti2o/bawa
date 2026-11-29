@@ -305,7 +305,9 @@ describe('asset detail screen', () => {
     const mounted = await mountScreen('/assets/btc');
     try {
       expect(mounted.div.textContent).toContain('0 BTC');
-      expect(mounted.div.textContent).toContain('Zero balance');
+      // C-7: the redundant "Zero balance" line is gone — "0 BTC" +
+      // "$0.00" already say it.
+      expect(mounted.div.textContent).not.toContain('Zero balance');
       // Lane 2: a genuine zero is worth $0.00 in the hero too.
       expect(mounted.div.textContent).toContain('$0.00');
       expect(mounted.div.textContent).toContain('No transactions yet for this chain.');

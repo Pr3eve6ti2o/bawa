@@ -81,6 +81,11 @@ describe("ErrorBoundary", () => {
       "Something went wrong while displaying this page.",
     );
     expect(container.querySelector("button")?.textContent).toBe("Try again");
+    // L-8: a crashing screen always has an exit — a dashboard link
+    // beside Try again, so a deterministic crash does not loop.
+    const dashboardLink = container.querySelector("a");
+    expect(dashboardLink?.textContent).toBe("Back to dashboard");
+    expect(dashboardLink?.getAttribute("href")).toBe("/");
     expect(onError).toHaveBeenCalledTimes(1);
     expect(onError).toHaveBeenCalledWith({ message: expect.any(String) });
   });

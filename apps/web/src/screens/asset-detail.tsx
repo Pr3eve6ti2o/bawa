@@ -453,17 +453,48 @@ export function AssetDetailScreen() {
   }, [chain, config, hydrating, refreshChain, refreshBalances, refreshHistory, tokenRecord, refreshTokenBalances]);
 
   if (config === undefined) {
+    // V-2: a stale deep link used to strand the user on a bare
+    // heading. Name the problem and offer the way back, as the
+    // app-level NotFound does.
     return (
-      <div>
+      <div className="space-y-4 px-4 py-8">
         <h1 className="font-bold">Unknown chain</h1>
+        <p className="text-base text-muted-foreground">
+          This chain is not in the wallet — the link may be out of date,
+          or the chain may have been removed.
+        </p>
+        <Link
+          to="/"
+          className="inline-block text-base font-medium text-primary underline underline-offset-4"
+        >
+          Back to dashboard
+        </Link>
       </div>
     );
   }
 
   if (tokenParam !== undefined && tokenRecord === undefined) {
     return (
-      <div>
+      <div className="space-y-4 px-4 py-8">
         <h1 className="font-bold">Unknown token</h1>
+        <p className="text-base text-muted-foreground">
+          This token is not in the wallet — the link may be out of date,
+          or the token may have been removed.
+        </p>
+        <div className="flex flex-wrap gap-4">
+          <Link
+            to="/assets"
+            className="text-base font-medium text-primary underline underline-offset-4"
+          >
+            Back to Assets
+          </Link>
+          <Link
+            to="/"
+            className="text-base font-medium text-primary underline underline-offset-4"
+          >
+            Back to dashboard
+          </Link>
+        </div>
       </div>
     );
   }
@@ -824,7 +855,6 @@ export function AssetDetailScreen() {
             <p className="text-base font-semibold text-ink">
               {heroFiatText}
             </p>
-            <p className="text-base text-ink">Zero balance</p>
           </>
         ) : effectiveBalance.status === 'available' ? (
           <>
@@ -1130,10 +1160,30 @@ export function AssetDetailScreen() {
         the token never moved.
       */}
       {isToken ? (
+        // L-3: tokenHistory === null means there is no address to look
+        // the history up from (locked vault, no derived address yet) —
+        // not "this token has never moved". Say so, with the Unlock
+        // prompt when that is the reason.
         tokenHistory === null ? (
-          <p className="rounded-flat-lg border border-ink bg-paper p-4 text-sm text-muted-foreground">
-            No history for this token yet.
-          </p>
+          tokenHistoryAddress === undefined ? (
+            vaultState === 'locked' ? (
+              <div className="flex flex-wrap items-center gap-3 rounded-flat-lg border border-ink bg-paper p-4">
+                <p className="text-base text-ink">Locked. Unlock to see history.</p>
+                <Button type="button" variant="secondary" size="sm" asChild>
+                  <Link to="/lock">Unlock</Link>
+                </Button>
+              </div>
+            ) : (
+              <p className="rounded-flat-lg border border-ink bg-paper p-4 text-sm text-muted-foreground">
+                No address to look the history up from yet — history will
+                appear once the wallet loads.
+              </p>
+            )
+          ) : (
+            <p className="rounded-flat-lg border border-ink bg-paper p-4 text-sm text-muted-foreground">
+              No history for this token yet.
+            </p>
+          )
         ) : tokenHistory === 'loading' ? (
           <Skeleton className="h-20 w-full" label="Loading transactions…" />
         ) : tokenHistory.status === 'ok' ? (
@@ -1189,10 +1239,28 @@ export function AssetDetailScreen() {
         // history is the vault's and must not render under a watched
         // balance. No "View all transactions" link here: /transactions
         // shows the vault's history, not this wallet's.
+        // L-3: as with the token branch, null means no address to look
+        // up from — not "this wallet has never moved".
         watchHistory === null ? (
-          <p className="rounded-flat-lg border border-ink bg-paper p-4 text-sm text-muted-foreground">
-            No history for this wallet yet.
-          </p>
+          viewedAddress === undefined ? (
+            vaultState === 'locked' ? (
+              <div className="flex flex-wrap items-center gap-3 rounded-flat-lg border border-ink bg-paper p-4">
+                <p className="text-base text-ink">Locked. Unlock to see history.</p>
+                <Button type="button" variant="secondary" size="sm" asChild>
+                  <Link to="/lock">Unlock</Link>
+                </Button>
+              </div>
+            ) : (
+              <p className="rounded-flat-lg border border-ink bg-paper p-4 text-sm text-muted-foreground">
+                No address to look the history up from yet — history will
+                appear once the wallet loads.
+              </p>
+            )
+          ) : (
+            <p className="rounded-flat-lg border border-ink bg-paper p-4 text-sm text-muted-foreground">
+              No history for this wallet yet.
+            </p>
+          )
         ) : watchHistory === 'loading' ? (
           <Skeleton className="h-20 w-full" label="Loading transactions…" />
         ) : watchHistory.status === 'ok' ? (

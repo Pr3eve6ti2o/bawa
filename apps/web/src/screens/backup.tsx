@@ -374,9 +374,29 @@ function RecoveryPhrasePanel({
               </p>
             )}
 
-            <Button type="submit" disabled={isVerifying} flat>
-              {isVerifying ? 'Verifying…' : 'Verify password'}
-            </Button>
+            {/* L-7: the confirm stage has a Cancel back to idle; the
+                password stage had none — a user who tapped Reveal by
+                mistake could only leave the screen. Cancelling clears
+                the typed password and both errors. */}
+            <div className="flex flex-wrap gap-3">
+              <Button type="submit" disabled={isVerifying} flat>
+                {isVerifying ? 'Verifying…' : 'Verify password'}
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={isVerifying}
+                onClick={() => {
+                  setPassword('');
+                  setPasswordError(null);
+                  setRevealError(null);
+                  setStage('idle');
+                }}
+                flat
+              >
+                Cancel
+              </Button>
+            </div>
             {revealError && (
               <p role="alert" className="text-base text-destructive">
                 {revealError}

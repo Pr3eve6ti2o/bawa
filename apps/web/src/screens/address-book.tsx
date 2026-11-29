@@ -40,13 +40,19 @@ export function AddressBookScreen() {
   const [address, setAddress] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // L-1: which field the error is about — aria-invalid must follow
+  // the field, not the form's single error state (an empty-label or
+  // max-entries error is not an address error). null = the error is
+  // about neither field (e.g. the book is full).
+  const [errorField, setErrorField] = useState<'label' | 'address' | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   function resetForm() {
     setLabel('');
-    setChain('eth');
+    // C-4: keep the last-used chain — re-picking it after every save
+    // was pure friction when adding several addresses on one chain.
     setAddress('');
     setEditingId(null);
   }
@@ -63,26 +69,31 @@ export function AddressBookScreen() {
     const cleanAddress = address.trim();
     if (cleanLabel.length === 0) {
       setError('Give this address a label, so you can recognise it in Send.');
+      setErrorField('label');
       setNote(null);
       return;
     }
     if (cleanAddress.length === 0) {
       setError('Enter an address to save.');
+      setErrorField('address');
       setNote(null);
       return;
     }
     if (editingId === null && entries.length >= MAX_ADDRESS_BOOK_ENTRIES) {
       setError('The address book holds ' + MAX_ADDRESS_BOOK_ENTRIES + ' entries. Remove one before adding another.');
+      setErrorField(null);
       setNote(null);
       return;
     }
     setError(null);
+    setErrorField(null);
     setNote(null);
     setIsSaving(true);
     try {
       const result = await validateRecipient(chain, cleanAddress);
       if (!result.ok) {
         setError(result.reason);
+        setErrorField('address');
         return;
       }
       // P2-A, M1: the address book shares the Send recipient field —
@@ -91,6 +102,27 @@ export function AddressBookScreen() {
       // address was saved, so a name does not silently become a
       // different-looking entry.
       const addressToSave = result.resolvedAddress ?? cleanAddress;
+      // L-2: the same chain + address must not be saved twice — the
+      // Send picker would show the same address twice with no way to
+      // tell them apart. EVM addresses compare case-insensitively
+      // (0x casing is not significant); other chains compare exactly.
+      // The entry being edited is excluded, so saving its own
+      // unchanged address is not a duplicate.
+      const duplicate = entries.find(
+        (entry) =>
+          entry.id !== editingId &&
+          entry.chain === chain &&
+          (isEvmTxChain(chain)
+            ? entry.address.toLowerCase() === addressToSave.toLowerCase()
+            : entry.address === addressToSave),
+      );
+      if (duplicate !== undefined) {
+        setError(
+          'That address is already saved as "' + duplicate.label + '".',
+        );
+        setErrorField('address');
+        return;
+      }
       if (editingId !== null) {
         const next = entries.map((entry) =>
           entry.id === editingId
@@ -172,6 +204,9 @@ export function AddressBookScreen() {
                 value={label}
                 onChange={(event) => setLabel(event.target.value)}
                 autoComplete="off"
+                // L-1: only the field the error is about is marked.
+                aria-invalid={errorField === 'label'}
+                aria-describedby={errorField === 'label' ? 'address-book-error' : undefined}
               />
             </div>
             <ChainSearchSelect
@@ -198,8 +233,9 @@ export function AddressBookScreen() {
                 value={address}
                 onChange={(event) => setAddress(event.target.value)}
                 autoComplete="off"
-                aria-invalid={error !== null}
-                aria-describedby={error !== null ? 'address-book-error' : undefined}
+                // L-1: only the field the error is about is marked.
+                aria-invalid={errorField === 'address'}
+                aria-describedby={errorField === 'address' ? 'address-book-error' : undefined}
               />
               <p className="text-sm text-muted-foreground">
                 Checked before saving.

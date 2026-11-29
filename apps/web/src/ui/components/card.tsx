@@ -82,9 +82,16 @@ function CardHeader({
   )
 }
 
-function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
+// L-4: a card title is a section heading, so it renders as an h2
+// — the div left every section heading out of the heading outline.
+// The visual style is unchanged: the text-base/leading-6 utilities
+// here override the base h2 size in globals.css, as they did on the
+// div. The one call site that wrapped its title in a span
+// (wallet-management's watch-only group) uses a div now, since a
+// heading cannot live inside a span.
+function CardTitle({ className, ...props }: React.ComponentProps<"h2">) {
   return (
-    <div
+    <h2
       data-slot="card-title"
       className={cn(
         "font-display text-base font-semibold leading-6 text-ink",
