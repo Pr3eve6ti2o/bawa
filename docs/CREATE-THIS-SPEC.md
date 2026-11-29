@@ -1802,9 +1802,15 @@ Playwright Chromium at 390, 412 and 1280 px: 23 screens, 0 overflow
 / 0 offenders each, including vault + deep states and the Receive
 Cake details step.
 
-### §15.3 Price alerts / notifications — the 24th UX-standard point (owner-named, NOT implemented)
+### §15.3 Price alerts / notifications — the 24th UX-standard point (owner-named; V1 FOREGROUND implemented)
 
-The owner's wallet UX standard has 24 points; the 24th, named by the owner on 2026-11-28, is **price alerts / notifications** — the wallet lets the owner set a price alert on a held token and be notified when it crosses the threshold. It is recorded here as a standard item only: **it is NOT implemented** — there is no alert-setting UI, no stored alert, no notification path and no price-watch background job in the app at this tip. Do not cite this section as evidence the feature exists. (Recorded 2026-11-29, bughunt fix-phase Lane D; DECISIONS.md §52 is the programme record — its earlier citation of this section predated the section's existence and is corrected there.)
+The owner's wallet UX standard has 24 points; the 24th, named by the owner on 2026-11-28, is **price alerts / notifications** — the wallet lets the owner set a price alert on a held token and be notified when it crosses the threshold.
+
+**V1 is implemented — as FOREGROUND alerts** (repo-survey follow-through, Lane 3, 2026-11-29, branch `survey-l3-alerts`; the survey found no production-grade open-source price-alert implementation to adopt, so Bawa builds it). What exists: an alert-setting UI on the Price alerts screen (`/alerts`, reached from the sidebar, the Assets filter bar, and the asset detail screen's "Set alert" button, which prefills the asset); stored alerts in localStorage only (`bawa:price-alerts:v1`, versioned, one alert per asset + direction, cap 50); a checker that evaluates the alerts against the prices the wallet already fetches (CoinGecko, ~60 s refresh — no extra network call, no new key, no background job); notification in-app (a toast that stays until dismissed) and via the Notification API where the user allowed it (permission is asked only from the button on the screen, never on load). Firing is re-arming, once per crossing: an alert fires when the live price moves onto its trigger side, stays quiet while it stays there, and re-arms when the price moves back. Only a fresh quote fires — an expired or missing quote never triggers.
+
+**The honest limit, stated in the UI and here: V1 fires only while Bawa is open.** There is no server to deliver a push while the app is closed, so background push is not available. Do not describe V1 as push notifications, and do not cite this section as evidence of background delivery. True push needs a server Bawa does not have (the `ntfy` delivery half exists in the survey's Lane D; the alert engine is this V1).
+
+(Recorded 2026-11-29, bughunt fix-phase Lane D; implemented 2026-11-29, survey follow-through Lane 3. DECISIONS.md §52 is the programme record — its earlier citation of this section predated the section's existence and is corrected there.)
 
 ## §16. Verify and report honestly
 

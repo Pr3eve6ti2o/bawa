@@ -26,6 +26,7 @@ const EXPECTED_ICON_NAMES: readonly BawaIconName[] = [
   "check",
   "chevron-down",
   "alert",
+  "bell",
   "arrow-up-right",
   "arrow-left",
   "arrow-down-left",

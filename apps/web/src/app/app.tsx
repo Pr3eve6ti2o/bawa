@@ -66,6 +66,13 @@ const loadAddressBook = () =>
     default: m.AddressBookScreen,
   }));
 const AddressBookScreen = lazy(loadAddressBook);
+// Repo-survey follow-through Lane 3: price alerts (owner-named 24th
+// UX point) — a lazy route like the others, its own chunk.
+const loadPriceAlerts = () =>
+  import('../screens/price-alerts').then((m) => ({
+    default: m.PriceAlertsScreen,
+  }));
+const PriceAlertsScreen = lazy(loadPriceAlerts);
 // Lane 6 (UX-major programme): the Swap screen is a lazy route like
 // the others — its own chunk, never in the main bundle. Quotes only;
 // nothing in it signs or broadcasts.
@@ -93,6 +100,7 @@ const ROUTE_PRELOADERS: Readonly<Record<string, () => Promise<unknown>>> = {
   '/networks': loadNetworkSelection,
   '/wallets': loadWalletManagement,
   '/address-book': loadAddressBook,
+  '/alerts': loadPriceAlerts,
   '/swap': loadSwap,
   '/lock': loadLock,
 };
@@ -557,6 +565,7 @@ export function App() {
             <Route path="networks" element={<NetworkSelectionScreen />} />
             <Route path="wallets" element={<WalletManagementScreen />} />
             <Route path="address-book" element={<AddressBookScreen />} />
+            <Route path="alerts" element={<PriceAlertsScreen />} />
             <Route path="security" element={<SecuritySettingsScreen />} />
             <Route path="lock" element={<LockScreen />} />
             <Route path="*" element={<NotFound />} />

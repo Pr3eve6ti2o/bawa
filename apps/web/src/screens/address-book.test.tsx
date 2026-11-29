@@ -414,4 +414,56 @@ describe('AddressBookScreen', () => {
       await mounted.cleanup();
     }
   });
+
+  // Repo-survey follow-through Lane 3: search — label, address
+  // fragment, no-match state with a clear action.
+  it('filters by label and by address fragment, and clears', async () => {
+    const EXCHANGE: AddressBookEntry = {
+      id: 'entry-2',
+      label: 'Exchange',
+      address: '0x2222222222222222222222222222222222222222',
+      chain: 'eth',
+    };
+    writeAddressBook([MAYA, EXCHANGE]);
+    const mounted = await mountScreen();
+    try {
+      const search = mounted.div.querySelector(
+        'input[aria-label="Search saved addresses"]',
+      ) as HTMLInputElement;
+      expect(search).not.toBeNull();
+      await act(async () => {
+        setInputValue(search, 'maya');
+      });
+      expect(mounted.div.textContent).toContain('Maya');
+      expect(mounted.div.textContent).not.toContain('Exchange');
+      await act(async () => {
+        setInputValue(search, '2222');
+      });
+      expect(mounted.div.textContent).toContain('Exchange');
+      expect(mounted.div.textContent).not.toContain('Maya');
+      await act(async () => {
+        setInputValue(search, 'nobody');
+      });
+      expect(mounted.div.textContent).toContain('No match.');
+      await act(async () => {
+        findButton(mounted.div, 'Clear search').click();
+      });
+      expect(mounted.div.textContent).toContain('Maya');
+      expect(mounted.div.textContent).toContain('Exchange');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows no search box when the book is empty', async () => {
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).toContain('No addresses yet.');
+      expect(
+        mounted.div.querySelector('input[aria-label="Search saved addresses"]'),
+      ).toBeNull();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
 });
