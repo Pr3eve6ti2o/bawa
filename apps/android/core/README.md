@@ -4,15 +4,12 @@
 
 - Pure Kotlin (no Android imports, JVM-testable): `DerivationPolicy`
   (merged — see below), `Keccak`, `Validation`, `Redaction`,
-  `TxStateMachine`, `TonConfig`, `Fixtures`, `EngineError`,
-  `NetworkConfig`, `WalletEngine` (interface + `FrozenPayload`).
+  `TonConfig`, `Fixtures`, `EngineError`,
+  `WalletEngine` (interface + `FrozenPayload`).
 - `CoreWalletEngine`: the ONLY file importing `wallet.core.jni`,
   `wallet.core.java`, or `wallet.core.jni.proto` (Trust Wallet Core
   4.8.4). Everything else in the app talks to the `WalletEngine`
   interface.
-- `EthSendComposer`: Sepolia native-ETH send composer (pure proto
-  assembly, no network, no secrets, no broadcast — it returns
-  `SigningInput` bytes; the engine signs, an adapter broadcasts).
 
 ## This tree (not the reference)
 
@@ -29,9 +26,10 @@
 - `consumer-rules.pro` is written for this tree (the reference module
   had none): keep rules for `wallet.core.jni`, `wallet.core.java`,
   `wallet.core.jni.proto`, and native methods.
-- No UI call sites yet: `:app` depends on `:core`
-  (`implementation(project(":core"))`) but nothing calls the engine.
-  Steps 5/6 wire usage.
+- `:app` depends on `:core`
+  (`implementation(project(":core"))`); Step 6 wires usage through
+  `CoreAddressDeriver` (MainActivity's factory). Signing
+  (`signFrozenPayload`) still has no UI call sites.
 
 ## DerivationPolicy merge (Step 4, Lane B)
 
@@ -71,12 +69,12 @@ No other overlaps: `Validation` (reference, light xpub/address checks)
 and `ExtendedKeyValidator` (app, deep extended-key checks) are
 different classes and coexist; no other reference top-level name
 (`EngineError`, `TonConfig`, `Redaction`, `Keccak`,
-`TxStateMachine`, `Fixtures`, `WalletEngine`, `CoreWalletEngine`,
-`EthSendComposer`, `NetworkConfig`) exists in `:app`.
+`Fixtures`, `WalletEngine`, `CoreWalletEngine`)
+exists in `:app`.
 
 ## Compile gate (read before building)
 
-`CoreWalletEngine.kt` and `EthSendComposer.kt` compile ONLY when the
+`CoreWalletEngine.kt` compiles ONLY when the
 4.8.4 AAR (`wallet-core-4.8.4.aar`) and proto JAR
 (`wallet-core-proto-4.8.4.jar`) are in `core/libs/`. (Update 2026-11-28, docs-audit-b, Step 4 f9f312b: the artefacts are in `core/libs/` and `:core` compiles — `./gradlew assembleDebug` BUILD SUCCESSFUL, 77 unit tests pass. The "ready for AAR" state below is the 2026-11-02 record.)
 

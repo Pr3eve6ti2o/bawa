@@ -90,7 +90,7 @@ interface WalletEngine {
 
 /**
  * The frozen, reviewed transaction intent. Any change to any field
- * after approval invalidates it (TxStateMachine restarts review).
+ * after approval invalidates it and restarts review.
  * The signer verifies these fields against the bytes it will sign.
  */
 data class FrozenPayload(

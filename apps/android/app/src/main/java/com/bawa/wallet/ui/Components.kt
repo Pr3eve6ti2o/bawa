@@ -1,10 +1,12 @@
 package com.bawa.wallet.ui
 
 // Vendored from Tether WDK Starter (Apache-2.0, pin a4fa2172):
-// ScreenHeader, NetworkPill, TestnetBadge, PrimaryButton,
-// OutlineActionButton, QrCodeImage, ActionCard, AssetRow.
+// ScreenHeader, TestnetBadge, PrimaryButton,
+// OutlineActionButton, QrCodeImage, AssetRow.
 // REMOVED: SeedWordCell and SeedInputCell — the starter never
-// handles mnemonics. No other behaviour changed.
+// handles mnemonics. REMOVED (bug-hunt fix phase, L-15, 2026-11-29):
+// NetworkPill and ActionCard — no callers anywhere in the app.
+// No other behaviour changed.
 //
 // Added in the Phase 2 layout makeover (Bawa originals, not copies):
 // ChainAvatar, FixedBottomActionBar, DetailActionBar.
@@ -23,7 +25,6 @@ import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -92,30 +93,6 @@ fun ScreenHeader(title: String, onBack: () -> Unit) {
             Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
         }
         Divider(color = MaterialTheme.colorScheme.outline)
-    }
-}
-
-@Composable
-fun NetworkPill(label: String, icon: String, isSelected: Boolean, onClick: () -> Unit) {
-    val bgColor = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-    else MaterialTheme.colorScheme.surfaceVariant
-    val borderColor = if (isSelected) MaterialTheme.colorScheme.primary
-    else MaterialTheme.colorScheme.outline
-    val textColor = if (isSelected) MaterialTheme.colorScheme.primary
-    else MaterialTheme.colorScheme.onSurfaceVariant
-
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .clip(RoundedCornerShape(20.dp))
-            .background(bgColor)
-            .border(1.dp, borderColor, RoundedCornerShape(20.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 6.dp)
-    ) {
-        Text(icon, fontSize = 12.sp, color = textColor)
-        Spacer(Modifier.width(5.dp))
-        Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = textColor)
     }
 }
 
@@ -203,32 +180,6 @@ fun QrCodeImage(content: String, size: Int = 200) {
         ) {
             Text("QR", fontSize = 24.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-    }
-}
-
-@Composable
-fun ActionCard(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
-            .padding(vertical = 16.dp)
-            .fillMaxWidth()
-    ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(icon, contentDescription = label, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-        }
-        Spacer(Modifier.height(8.dp))
-        Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
