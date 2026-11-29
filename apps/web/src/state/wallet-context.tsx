@@ -1204,7 +1204,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     // Lane PERF: same batching as refreshBalances for the start states
     // (one update). Fetched results stream: each chain merges the
     // moment it settles (F4, I-16; F5, D8 — both lanes implemented
-    // the same streaming independently) instead of waiting for the slowest
+    // the same streaming independently; H1, H8 — same again on the
+    // §62 base) instead of waiting for the slowest
     // chain — the all-settled merge below is only a safety net.
     const requests: Partial<Record<ChainId, number>> = {};
     const startMerge: Partial<Record<ChainId, HistoryState>> = {};
@@ -1264,6 +1265,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         // The request-counter guard above still drops a stale
         // refresh's results, and the batched update below stays as
         // the safety net for any result the stream missed.
+        // H1 (S1 H8, polish-hero, base 4dfcce4): the same per-chain
+        // streaming, implemented independently on the §62 base where
+        // refreshHistory still merged once after Promise.allSettled —
+        // on the combined tip the F4/F5 streaming above already does
+        // this, so H1's change converges here with no behaviour
+        // delta; the H8 verification (a real row while "Checked 17
+        // of 18 chains…" showed) stands on the combined build too.
         update((previousState) => ({
           ...previousState,
           history: { ...previousState.history, [chain]: next },

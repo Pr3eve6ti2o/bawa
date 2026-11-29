@@ -4,7 +4,7 @@ import { ensureAdapters, useWallet } from '../state/wallet-context';
 import type { BalanceState } from '../state/wallet-context';
 import { availableFor, chainConfig, mainnetLabel } from '../wallet/chains';
 import { shortenAddress } from '../wallet/address-detection';
-import { CHAIN_DECIMALS, formatNativeWithSymbol, formatNativeWithSymbolCapped } from '../wallet/chain-amount-format';
+import { CHAIN_DECIMALS, formatListAmountWithSymbol, formatNativeWithSymbolCapped } from '../wallet/chain-amount-format';
 import { formatFiatUSD } from '../wallet/money';
 import { fiatValueForBalance, formatChangePct, isFreshQuote, quoteFreshnessLabel, unitPriceForChain } from '../wallet/prices';
 import type {
@@ -167,9 +167,9 @@ type AssetRowModel =
       amount: string;
       /**
        * F5 (polish, L2): the list-capped amount (at most 6 decimals)
-       * for the table variant — the Assets screen — while `amount`
-       * keeps full precision for the dashboard list variant. The
-       * detail screen keeps full precision too.
+       * for the table variant — the Assets screen. H1 (S1 L1) capped
+       * `amount` the same way, so the dashboard list no longer shows
+       * full precision either; the detail screen keeps full precision.
        */
       listAmount: string;
       valueText: string | undefined;
@@ -451,7 +451,7 @@ function getNativeRowModel(
   const value =
     balance.value === undefined
       ? '0'
-      : formatNativeWithSymbol(
+      : formatListAmountWithSymbol(
           balance.value,
           CHAIN_DECIMALS[chain],
           config.symbol,
@@ -618,7 +618,7 @@ function getTokenRowModel(
   const value =
     balance.value === undefined
       ? '0'
-      : formatNativeWithSymbol(balance.value, token.decimals, token.symbol);
+      : formatListAmountWithSymbol(balance.value, token.decimals, token.symbol);
   let fiatText: string | undefined;
   // Lane A: the row detail names who verified the token, so a
   // Verified tick is never a mystery ("Verified (CoinGecko)").
@@ -678,7 +678,7 @@ function getTokenRowModel(
   };
 }
 
-function ListRow({ model }: { model: AssetRowModel }) {
+function ListRow({ model, hideBalance }: { model: AssetRowModel; hideBalance?: boolean }) {
   if (model.kind === 'loading') {
     return (
       <RowLoadingStatus
@@ -765,12 +765,18 @@ function ListRow({ model }: { model: AssetRowModel }) {
   // the detail disables Send/Swap there, so the old never-a-link
   // rule no longer applies. The row renders the same AssetRow, with
   // its watch label as the subline.
+  // H1 (S1 H3): while hidden the row's own numbers are masked —
+  // the amount (which times the public unit price is the total)
+  // and the fiat value alike. The unit price and 24 h change stay:
+  // public market data, not the user's money.
   const inner = (
     <AssetRow
       avatar={<RowLogo model={model} />}
       symbol={model.title}
-      amount={model.amount}
-      {...(model.valueText === undefined ? {} : { value: model.valueText })}
+      amount={hideBalance === true ? '••••••' : model.amount}
+      {...(model.valueText === undefined
+        ? {}
+        : { value: hideBalance === true ? '••••••' : model.valueText })}
       detail={model.detail}
       {...(model.change24h === undefined ? {} : { change24h: model.change24h })}
       {...(model.isToken ? { verified: model.verified === true } : {})}
@@ -835,7 +841,7 @@ function TablePriceCell({ price, change }: { price: PriceCell; change?: RowChang
   return <span className="text-xs text-muted-foreground">—</span>;
 }
 
-function TableRow({ model, hideValue }: { model: AssetRowModel; hideValue?: boolean }) {
+function TableRow({ model, hideValue, hideBalance }: { model: AssetRowModel; hideValue?: boolean; hideBalance?: boolean }) {
   if (model.kind === 'loading') {
     return (
       <RowLoadingStatus
@@ -919,7 +925,24 @@ function TableRow({ model, hideValue }: { model: AssetRowModel; hideValue?: bool
   // list (priceProvenanceLine) — the old shape repeated "per BTC ·
   // Updated just now · CoinGecko" under the value as well, so the same
   // "per BTC" appeared in two columns on every row.
-  const valueText = model.valueText;
+  // H1 (S1 H3): while hidden the Balance and Value cells are masked
+  // (the amount times the public price is the total); the Price
+  // column stays — public market data.
+  const valueText =
+    model.valueText === undefined
+      ? undefined
+      : hideBalance === true
+        ? '••••••'
+        : model.valueText;
+  // Combine note: the Balance cell shows the table's capped amount
+  // (F5 listAmount) so the table and the list never disagree; H1's
+  // masking applies to it exactly as to the list amount.
+  const balanceText =
+    hideBalance === true
+      ? '••••••'
+      : model.balanceStatus === 'zero'
+        ? `0 ${model.symbol}`
+        : model.listAmount;
 
   // (3) F5 (polish, D1): a watch row links to its watched detail —
   // see ListRow. The detail disables Send/Swap there, so the old
@@ -957,8 +980,9 @@ function TableRow({ model, hideValue }: { model: AssetRowModel; hideValue?: bool
       <span className="col-start-1 row-start-2 truncate text-sm text-muted-foreground @md:col-start-auto @md:row-start-auto @md:text-right @md:text-base @md:font-semibold @md:text-foreground">
         {/* F5 (polish, L2): the table shows the capped amount (≤6
             decimals) — the full-precision figure used to truncate
-            mid-number with "…" here at every width. */}
-        {model.balanceStatus === 'zero' ? `0 ${model.symbol}` : model.listAmount}
+            mid-number with "…" here at every width. H1 (S1 H3):
+            while hidden the Balance cell is masked (balanceText). */}
+        {balanceText}
       </span>
       <span className="col-start-2 row-start-2 text-right @md:col-start-auto @md:row-start-auto">
         <TablePriceCell price={model.price} change={model.change24h} />
@@ -1049,6 +1073,15 @@ interface AssetRowsProps {
    * Undefined hides the Retry (a caller with no refresh path).
    */
   onRefreshPrices?: () => void;
+   * H1 (S1 H3): hide-balance — masks every fiat value and every
+   * balance amount in the rows, plus the Watch-only section total.
+   * The dashboard passes its live eye-toggle state; every other
+   * caller (the Assets screen has no toggle of its own) falls back
+   * to the persisted toggle, so hiding on Home stays hidden one tap
+   * away. Unit prices stay: they are public market data, not the
+   * user's money. Undefined means "read the persisted toggle".
+   */
+  hideBalance?: boolean;
 }
 
 /**
@@ -1122,8 +1155,22 @@ export function AssetRows({
   onClearQuery,
   walletFilter = 'all',
   onRefreshPrices,
+  hideBalance: hideBalanceProp,
 }: AssetRowsProps) {
   const wallet = useWallet();
+  // H1 (S1 H3): the persisted eye-toggle value (dashboard.tsx keeps
+  // the same key). The dashboard passes its live state; the Assets
+  // screen reads the stored value, so a hidden Home stays hidden
+  // there. A missing or unreadable store means visible.
+  const hideBalance =
+    hideBalanceProp ??
+    (() => {
+      try {
+        return globalThis.localStorage?.getItem('bawa:hide-balance:v1') === '1';
+      } catch {
+        return false;
+      }
+    })();
   // Defensive defaults: the existing screen tests mock useWallet with
   // only { balances, refreshBalances, vaultState } — token fields are
   // absent there, and the rows must still render the natives.
@@ -1160,21 +1207,28 @@ export function AssetRows({
   // (3) Watch-only balances: refreshBalances is vault-shadowed —
   // while a vault exists, balances[chain] is the HD wallet's, so a
   // watched address's balances never reach the main rows (Lane E
-  // §3a). The chains below are the ones with a vault address AND a
-  // watched address that differs from it. The vault-address
-  // requirement is the point: in the watch-only-only state (no
-  // vault) the main rows already ARE the watch balances, because
-  // refreshBalances reads the watched addresses when there is no
-  // vault address — so the list is empty there and the section can
-  // never duplicate the main list. Devnet has no watch-only mode,
-  // so the section stays off there.
+  // §3a). The chains below are the ones with a vault AND a watched
+  // address that differs from it — the vault requirement is what
+  // keeps this section empty in the watch-only-only state (no vault),
+  // where the main rows already ARE the watch balances, so the
+  // section can never duplicate the main list. Devnet has no
+  // watch-only mode, so the section stays off there.
+  // H1 (S1 H6): this list is deliberately NOT filtered by
+  // enabledChains. The hero totals every balance chain (availableFor
+  // ('balance')), and the Networks toggle curates only the vault's
+  // own 22-chain view — a funded watched holding on a non-enabled
+  // chain (Ethereum Classic, $62.48 in the live EF wallet) still
+  // counts in the hero, so excluding it here dropped it from the
+  // rows AND the card total: hero $8,223,263.35 vs card
+  // $8,223,200.45 on one screen. A watched chain shows here
+  // whenever the watched wallet holds on it, so the card total and
+  // the hero's watched part agree by construction.
   const watchedChains = useMemo(() => {
     if (wallet.devnetEnabled === true) return [] as Array<{ chain: ChainId; address: string }>;
     const vault = wallet.vaultAddresses ?? {};
     const watch = wallet.addresses ?? {};
     const list: Array<{ chain: ChainId; address: string }> = [];
     for (const chain of availableFor('balance')) {
-      if (enabledChains !== undefined && !enabledChains.includes(chain)) continue;
       const watchAddress = watch[chain]?.[0]?.address;
       if (typeof watchAddress !== 'string' || watchAddress === '') continue;
       const vaultAddress = vault[chain]?.[0];
@@ -1183,7 +1237,7 @@ export function AssetRows({
       list.push({ chain, address: watchAddress });
     }
     return list;
-  }, [enabledChains, wallet.addresses, wallet.devnetEnabled, wallet.vaultAddresses]);
+  }, [wallet.addresses, wallet.devnetEnabled, wallet.vaultAddresses]);
 
   // Watch-only display programme: the hero switcher filters these
   // rows — 'vault' hides the watch section, one watched wallet shows
@@ -1361,6 +1415,12 @@ export function AssetRows({
   // watchTokenBalances, one row per token per watched chain. Without
   // the context (older mocked contexts) there are no watch token
   // rows, exactly as before.
+  // H1 (S1 H6): the watch tokens use the UNFILTERED token list. The
+  // hero's tokenList is unfiltered too, so a watched token on a
+  // non-enabled chain counts in the hero — filtering it out here
+  // would repeat the ETC gap one level down (a holding in the total
+  // with no row and no card value).
+  const watchTokens = [...DEFAULT_TOKENS, ...customTokens];
   const watchModels: AssetRowModel[] = showWatch
     ? [
         ...visibleWatchedChains.map(({ chain, address }) =>
@@ -1377,7 +1437,7 @@ export function AssetRows({
         ...(wallet.watchTokenBalances === undefined
           ? []
           : visibleWatchedChains.flatMap(({ chain, address }) =>
-              tokens
+              watchTokens
                 .filter((token) => token.chain === chain)
                 .map((token) =>
                   getTokenRowModel(
@@ -1471,7 +1531,10 @@ export function AssetRows({
         add(chain, fiat !== null && fiat.kind === 'fiat' ? fiat.minorUnits : null);
       }
       if (allocationTokens !== undefined) {
-        for (const token of tokens) {
+        // H1 (S1 H6): the unfiltered token list — see watchTokens
+        // above. A watched token on a non-enabled chain counts in
+        // the hero, so it counts here too.
+        for (const token of watchTokens) {
           if (token.chain !== chain) continue;
           const tokenBalance = allocationTokens[tokenKeyOf(token)];
           if (
@@ -1521,7 +1584,7 @@ export function AssetRows({
     enabledChains,
     prices,
     tokenPrices,
-    tokens,
+    watchTokens,
     nowMs,
     tokenNowMs,
   ]);
@@ -1606,7 +1669,7 @@ export function AssetRows({
           <h3 className="text-base font-semibold text-ink">Watch-only</h3>
           {watchAllocation.totalMinorUnits > 0 ? (
             <p className="text-base font-semibold text-ink">
-              {formatFiatUSD(watchAllocation.totalMinorUnits)}
+              {hideBalance ? '••••••' : formatFiatUSD(watchAllocation.totalMinorUnits)}
             </p>
           ) : null}
         </div>
@@ -1622,7 +1685,7 @@ export function AssetRows({
           <h3 className="text-base font-semibold text-ink">Watch-only</h3>
           {watchAllocation.totalMinorUnits > 0 ? (
             <p className="text-base font-semibold text-ink">
-              {formatFiatUSD(watchAllocation.totalMinorUnits)}
+              {hideBalance ? '••••••' : formatFiatUSD(watchAllocation.totalMinorUnits)}
             </p>
           ) : null}
         </div>
@@ -1667,14 +1730,14 @@ export function AssetRows({
             <div className="@container">
               <ul className="divide-y divide-border">
                 {watchVisible.map((model) => (
-                  <TableRow key={model.key} model={model} hideValue={watchAllZeroValue} />
+                  <TableRow key={model.key} model={model} hideValue={watchAllZeroValue} hideBalance={hideBalance} />
                 ))}
               </ul>
             </div>
           ) : (
             <ul className="divide-y divide-border">
               {watchVisible.map((model) => (
-                <ListRow key={model.key} model={model} />
+                <ListRow key={model.key} model={model} hideBalance={hideBalance} />
               ))}
             </ul>
           )
@@ -1815,7 +1878,7 @@ export function AssetRows({
         )}
         <ul className="divide-y divide-border">
           {visible.map((model) => (
-            <TableRow key={model.key} model={model} hideValue={allZeroValue} />
+            <TableRow key={model.key} model={model} hideValue={allZeroValue} hideBalance={hideBalance} />
           ))}
         </ul>
         </div>
@@ -1845,7 +1908,7 @@ export function AssetRows({
       {visible.length === 0 && normalizedQuery === '' ? hideZeroEmpty : null}
       <ul className="divide-y divide-border">
         {visible.map((model) => (
-          <ListRow key={model.key} model={model} />
+          <ListRow key={model.key} model={model} hideBalance={hideBalance} />
         ))}
       </ul>
     </>

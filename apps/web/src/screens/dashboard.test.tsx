@@ -1067,12 +1067,30 @@ describe('dashboard screen', () => {
       await act(async () => {
         hideButton.click();
       });
-      // The hero total is masked; the strip amounts are masked too. The
-      // asset rows below still show their fiat values — the toggle masks
-      // the hero and the strip only, so assert on the hero element, not
-      // on the whole page.
+      // H1 (S1 H3): the toggle masks EVERYTHING that names the
+      // money — the hero figure, the split line, the switcher menu
+      // totals, and the rows' amounts and fiat values. The old shape
+      // masked the hero only and left the exact total readable one
+      // line down. The per-unit price stays: it is public market
+      // data, not the user's money, so '$62,683.00' still appears
+      // on the page as the BTC price — assert on the row cells,
+      // not on the whole page.
       expect(heroAmount(mounted)).toBe('••••••');
       expect(window.localStorage.getItem('bawa:hide-balance:v1')).toBe('1');
+      const rowCells = (root: HTMLDivElement): string[] =>
+        [...root.querySelectorAll('[data-slot="asset-row"]')].flatMap((row) => {
+          const amount = row.querySelector('div.text-base.text-ink');
+          const right = row.querySelector('div[class*="max-w-"]');
+          const value = right?.querySelector('div.text-base.font-semibold');
+          return [
+            amount?.textContent ?? '',
+            value?.textContent ?? '',
+          ];
+        });
+      const hiddenCells = rowCells(mounted.div);
+      expect(hiddenCells.length).toBeGreaterThan(0);
+      expect(hiddenCells.every((cell) => cell === '••••••')).toBe(true);
+      expect(mounted.div.textContent).toContain('$62,683.00');
     } finally {
       await mounted.cleanup();
     }
@@ -1084,6 +1102,14 @@ describe('dashboard screen', () => {
       expect(
         remounted.div.querySelector('button[aria-label="Show balance"]'),
       ).not.toBeNull();
+      const remountedCells = [...remounted.div.querySelectorAll('[data-slot="asset-row"]')].flatMap((row) => {
+        const amount = row.querySelector('div.text-base.text-ink');
+        const right = row.querySelector('div[class*="max-w-"]');
+        const value = right?.querySelector('div.text-base.font-semibold');
+        return [amount?.textContent ?? '', value?.textContent ?? ''];
+      });
+      expect(remountedCells.length).toBeGreaterThan(0);
+      expect(remountedCells.every((cell) => cell === '••••••')).toBe(true);
     } finally {
       vi.unstubAllGlobals();
       await remounted.cleanup();
@@ -1312,10 +1338,12 @@ describe('dashboard screen', () => {
   });
 
   it('links Activity to /transactions instead of an inline tab', async () => {
-    // P1 item 6 (F5): one Activity destination — the tab is gone, the
-    // Assets header carries a link to /transactions. The activity
-    // itself lives there (and in the desktop RecentActivity column);
-    // Home no longer renders an inline feed.
+    // P1 item 6 (F5): one Activity destination — the tab is gone.
+    // H1 (S1 H7): the destination lives in the Recent activity
+    // section's own "See all" link now, at every width — the Assets
+    // header no longer carries a ghost "Activity" control in its
+    // filter row, and the preview renders on mobile too (it used to
+    // be hidden below lg).
     setWallet(balancesFor({}), {
       history: {
         btc: { status: 'empty', txs: [] },
@@ -1343,17 +1371,17 @@ describe('dashboard screen', () => {
     const mounted = await mountScreen();
     try {
       const link = mounted.div.querySelector(
-        'a[href="/transactions"]',
+        'section[aria-label="Activity"] a[href="/transactions"]',
       ) as HTMLAnchorElement | null;
       expect(link).not.toBeNull();
-      expect(link?.textContent).toBe('Activity');
+      expect(link?.textContent).toBe('See all');
       expect(
         [...mounted.div.querySelectorAll('button')].find(
           (candidate) => candidate.textContent === 'Activity',
         ),
       ).toBeUndefined();
       expect(mounted.div.querySelector('[role="tablist"]')).toBeNull();
-      // The desktop RecentActivity column still shows the real tx.
+      // The Recent activity section still shows the real tx.
       expect(mounted.div.textContent).toContain('Recent activity');
       expect(mounted.div.textContent).toContain('Sent');
       expect(mounted.div.textContent).toContain('0.25 ETH');
@@ -1380,8 +1408,8 @@ describe('dashboard screen', () => {
     });
     const mounted = await mountScreen();
     try {
-      // P1 item 6: no Activity tab to open — the desktop
-      // RecentActivity column renders the empty state inline.
+      // P1 item 6: no Activity tab to open — the Recent activity
+      // section renders the empty state inline.
       expect(mounted.div.textContent).toContain('No activity yet');
     } finally {
       await mounted.cleanup();
@@ -1439,8 +1467,8 @@ describe('dashboard screen', () => {
       expect(text).not.toContain('Testnet');
       expect(text).not.toContain('TESTNET');
       expect(text).not.toContain('demo');
-      // Real history, linked to the detail page, in the desktop
-      // RecentActivity column; the Activity link goes to /transactions.
+      // Real history, linked to the detail page, in the Recent
+      // activity section; the See all link goes to /transactions.
       expect(
         mounted.div.querySelector('a[href="/transactions"]'),
       ).not.toBeNull();
@@ -1648,8 +1676,8 @@ describe('dashboard screen', () => {
     );
     const mounted = await mountScreen();
     try {
-      // P1 item 6: no Activity tab to open — the desktop
-      // RecentActivity column renders the empty state inline.
+      // P1 item 6: no Activity tab to open — the Recent activity
+      // section renders the empty state inline.
       expect(mounted.div.textContent).toContain('No activity yet');
       expect(mounted.div.textContent).not.toContain('history unavailable');
       const retryButtons = [...mounted.div.querySelectorAll('button')].filter(
@@ -1688,8 +1716,8 @@ describe('dashboard screen', () => {
     );
     const mounted = await mountScreen();
     try {
-      // P1 item 6: no Activity tab to open — the desktop
-      // RecentActivity column renders the locked-history state inline.
+      // P1 item 6: no Activity tab to open — the Recent activity
+      // section renders the locked-history state inline.
       expect(mounted.div.textContent).toContain('Bitcoin history unavailable');
       const retryButtons = [...mounted.div.querySelectorAll('button')].filter(
         (candidate) => candidate.textContent === 'Retry',
