@@ -62,7 +62,8 @@ enum class ScanTarget { SendRecipient, ReceiveCheck }
 
 /**
  * Holds validated extended public keys in memory only; persistence is OPEN.
- * On-device address derivation is OPEN and is not performed here.
+ * On-device address derivation runs through AddressDeriver (Step 6);
+ * the ViewModel never derives an address itself.
  *
  * Step 3 data layer: the chain registry and token lists load from the
  * generated export bundled in assets (built by MainActivity's factory).

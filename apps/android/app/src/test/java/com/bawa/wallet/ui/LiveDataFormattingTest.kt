@@ -48,6 +48,14 @@ class LiveDataFormattingTest {
     }
 
     @Test
+    fun usdValueZeroIsZeroNotNull() {
+        val price = PriceResult.Available(2000.0, 2.5, "CoinGecko")
+        assertEquals(0.0, usdValue(BalanceResult.Available("0", 18), price)!!, 0.0)
+        val balance = BalanceResult.Available("1000000000000000000", 18)
+        assertEquals(0.0, usdValue(balance, PriceResult.Available(0.0, null, "CoinGecko"))!!, 0.0)
+    }
+
+    @Test
     fun usdFormatsGrouped() {
         assertEquals("\$2,000.00", formatUsd(2000.0))
         assertEquals("\$2,002.50", formatUsd(2002.5))
@@ -75,5 +83,11 @@ class LiveDataFormattingTest {
         assertNull(totalWorthUsd(emptyList()))
         assertNull(totalWorthUsd(listOf(null, null)))
         assertEquals(2002.5, totalWorthUsd(listOf(2000.0, 2.5, null))!!, 0.001)
+    }
+
+    @Test
+    fun totalIsZeroWhenAllHoldingsAreZero() {
+        assertEquals(0.0, totalWorthUsd(listOf(0.0, 0.0))!!, 0.0)
+        assertEquals(0.0, totalWorthUsd(listOf(null, 0.0))!!, 0.0)
     }
 }

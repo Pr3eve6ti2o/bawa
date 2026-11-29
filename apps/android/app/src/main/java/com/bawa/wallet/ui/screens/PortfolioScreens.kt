@@ -89,6 +89,9 @@ import java.util.Locale
 
 private val portfolioChains = listOf(Chain.BTC, Chain.ETH, Chain.TRX)
 
+/** Shown where a derivation path would go for TON: TON has no path (single deposit address only). */
+private const val TON_NO_PATH_TEXT = "TON has no derivation path — single deposit address only."
+
 /** Amount + value lines for one asset row, from the live flows. */
 private data class AssetRowValues(val amount: String, val usd: String)
 
@@ -640,8 +643,15 @@ fun AssetDetailScreen(vm: WalletViewModel) {
                     }
                 }
             }
-            Text("Derivation path template (index 0 example)", style = MaterialTheme.typography.titleSmall)
-            Text(DerivationPolicy.pathFor(chain, 0))
+            // TON has no derivation path template: guard the call so a
+            // future TON selection fails closed with a clear message
+            // instead of throwing in composition.
+            if (chain == Chain.TON) {
+                Text(TON_NO_PATH_TEXT, style = MaterialTheme.typography.bodySmall)
+            } else {
+                Text("Derivation path template (index 0 example)", style = MaterialTheme.typography.titleSmall)
+                Text(DerivationPolicy.pathFor(chain, 0))
+            }
             // The address above was derived on-device when derivation
             // worked; otherwise the repo-tools route is still the
             // honest fallback — the AAR is present (Step 4), but the
@@ -784,7 +794,10 @@ fun ReceiveScreen(vm: WalletViewModel) {
                                 else "Extended public key: ${truncatedXpub(optionWallet.xpub)}",
                                 style = MaterialTheme.typography.bodySmall
                             )
-                            Text(DerivationPolicy.pathFor(option, 0), style = MaterialTheme.typography.bodySmall)
+                            Text(
+                                if (option == Chain.TON) TON_NO_PATH_TEXT else DerivationPolicy.pathFor(option, 0),
+                                style = MaterialTheme.typography.bodySmall
+                            )
                         }
                         if (option == chain) {
                             Text("Selected", color = BawaTokens.Accent, style = MaterialTheme.typography.bodySmall)
@@ -841,8 +854,15 @@ fun ReceiveScreen(vm: WalletViewModel) {
                     }
                 }
             }
-            Text("Derivation path template (index 0 example)", style = MaterialTheme.typography.titleSmall)
-            Text(DerivationPolicy.pathFor(chain, 0))
+            // TON has no derivation path template: guard the call so a
+            // future TON selection fails closed with a clear message
+            // instead of throwing in composition.
+            if (chain == Chain.TON) {
+                Text(TON_NO_PATH_TEXT, style = MaterialTheme.typography.bodySmall)
+            } else {
+                Text("Derivation path template (index 0 example)", style = MaterialTheme.typography.titleSmall)
+                Text(DerivationPolicy.pathFor(chain, 0))
+            }
             // Scan a QR code (Step 6): the scanned text is shown
             // verbatim so it can be checked before it is used
             // anywhere. The scanner itself handles a denied camera

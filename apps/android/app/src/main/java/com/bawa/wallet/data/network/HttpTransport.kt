@@ -39,7 +39,7 @@ class HttpStatusException(val statusCode: Int, val responseBody: String?) :
     Exception("HTTP $statusCode")
 
 /**
- * Throwing text view of a GET: 200 -> the body, any other status ->
+ * Throwing text view of a GET: 2xx -> the body, any other status ->
  * [HttpStatusException], no response at all -> [IOException]. Lets the
  * live balance/history repositories keep their try/catch shape (every
  * failure becomes an honest Unavailable) on the unified transport.
@@ -52,12 +52,18 @@ suspend fun HttpTransport.postJsonText(url: String, body: String): String =
 
 private fun textOf(result: HttpResult): String = when (result) {
     is HttpResult.Response ->
-        if (result.statusCode == 200) result.body
+        if (result.statusCode in 200..299) result.body
         else throw HttpStatusException(result.statusCode, result.body)
     is HttpResult.Failure -> throw IOException(result.message)
 }
 
-/** OkHttp-backed transport with short timeouts (web: 10 s price fetch). */
+/**
+ * OkHttp-backed transport with short timeouts (web: 10 s price fetch),
+ * a 30 s cap on the whole call, a 1 MiB cap on response bodies, and a
+ * Bawa User-Agent on every request so providers can tell our traffic
+ * apart. A body over the cap fails closed as an [HttpResult.Failure]
+ * — the repositories report Unavailable, never a truncated answer.
+ */
 class OkHttpHttpTransport(
     private val client: OkHttpClient = defaultClient()
 ) : HttpTransport {
@@ -67,9 +73,14 @@ class OkHttpHttpTransport(
             val request = Request.Builder()
                 .url(url)
                 .header("Accept", "application/json")
+                .header("User-Agent", USER_AGENT)
                 .build()
             client.newCall(request).execute().use { response ->
-                HttpResult.Response(response.code, response.body?.string().orEmpty())
+                val body = readBodyCapped(response)
+                    ?: return@withContext HttpResult.Failure(
+                        "response body exceeds ${MAX_BODY_BYTES / 1024} KiB"
+                    )
+                HttpResult.Response(response.code, body)
             }
         } catch (e: IOException) {
             HttpResult.Failure(e.message ?: "network error")
@@ -84,10 +95,15 @@ class OkHttpHttpTransport(
                 val request = Request.Builder()
                     .url(url)
                     .header("Accept", "application/json")
+                    .header("User-Agent", USER_AGENT)
                     .post(body.toRequestBody("application/json".toMediaType()))
                     .build()
                 client.newCall(request).execute().use { response ->
-                    HttpResult.Response(response.code, response.body?.string().orEmpty())
+                    val responseBody = readBodyCapped(response)
+                        ?: return@withContext HttpResult.Failure(
+                            "response body exceeds ${MAX_BODY_BYTES / 1024} KiB"
+                        )
+                    HttpResult.Response(response.code, responseBody)
                 }
             } catch (e: IOException) {
                 HttpResult.Failure(e.message ?: "network error")
@@ -96,13 +112,34 @@ class OkHttpHttpTransport(
             }
         }
 
+    /**
+     * Response body as text, or null when it runs past [MAX_BODY_BYTES].
+     * Reads at most one byte over the cap, so a hostile or broken
+     * provider cannot make the app buffer an unbounded body.
+     */
+    private fun readBodyCapped(response: okhttp3.Response): String? {
+        val body = response.body ?: return ""
+        val source = body.source()
+        source.request(MAX_BODY_BYTES + 1)
+        if (source.buffer.size > MAX_BODY_BYTES) return null
+        val charset = body.contentType()?.charset(Charsets.UTF_8) ?: Charsets.UTF_8
+        return source.buffer.readString(charset)
+    }
+
     companion object {
         fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
             .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .writeTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .callTimeout(CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .build()
 
         const val TIMEOUT_SECONDS: Long = 10
+        const val CALL_TIMEOUT_SECONDS: Long = 30
+
+        /** Largest response body accepted; anything bigger fails closed. */
+        const val MAX_BODY_BYTES: Long = 1024 * 1024
+
+        const val USER_AGENT = "BawaWallet/0.1.0 (Android)"
     }
 }
