@@ -27,6 +27,7 @@ import { fileURLToPath } from 'node:url';
 const repoRoot = fileURLToPath(new URL('../', import.meta.url));
 const registryDir = path.join(repoRoot, 'registry');
 const walletDir = path.join(repoRoot, 'apps', 'web', 'src', 'wallet');
+const engineDir = path.join(repoRoot, 'apps', 'web', 'src', 'engine');
 const generatorPath = path.join(
   repoRoot,
   'apps',
@@ -89,7 +90,7 @@ const expandedKeys = [...expandedText.matchAll(/key: "([a-z0-9]+)"/g)].map(
   (match) => match[1],
 );
 
-const watchOnlyText = readText(path.join(walletDir, 'watch-only-families.ts'));
+const watchOnlyText = readText(path.join(engineDir, 'watch-only-families.ts'));
 const evmWatchStart = watchOnlyText.indexOf('export const EVM_WATCH_CHAINS');
 const evmWatchBlock = watchOnlyText.slice(
   evmWatchStart,
@@ -179,12 +180,12 @@ describe('android registry export', () => {
     );
   });
 
-  test('21 tokens: count and identity match the TS source', () => {
-    assert.equal(defaultTokenCount, 21);
-    assert.equal(tokensDoc.tokenCount, 21);
-    assert.equal(tokensDoc.tokens.length, 21);
+  test('22 tokens: count and identity match the TS source', () => {
+    assert.equal(defaultTokenCount, 22);
+    assert.equal(tokensDoc.tokenCount, 22);
+    assert.equal(tokensDoc.tokens.length, 22);
     const keys = tokensDoc.tokens.map((entry) => entry.tokenKey);
-    assert.equal(new Set(keys).size, 21);
+    assert.equal(new Set(keys).size, 22);
     const chainIds = new Set(chainsDoc.chains.map((entry) => entry.id));
     for (const entry of tokensDoc.tokens) {
       assert.ok(chainIds.has(entry.chain), `token on unknown chain ${entry.chain}`);
@@ -195,18 +196,18 @@ describe('android registry export', () => {
       assert.ok(entry.priceFallback === 'dexscreener' || entry.priceFallback === 'tonapi');
     }
     assert.equal(tokensDoc.coverage.chains, 10);
-    assert.equal(tokensDoc.coverage.withCoingeckoId, 21);
-    assert.equal(tokensDoc.coverage.withPriceFallback, 21);
+    assert.equal(tokensDoc.coverage.withCoingeckoId, 22);
+    assert.equal(tokensDoc.coverage.withPriceFallback, 22);
   });
 
-  test('RPC total matches the TS source (169 endpoints)', () => {
-    assert.equal(rpcTotalFromSource, 169);
-    assert.equal(chainsDoc.coverage.rpcEndpoints, 169);
+  test('RPC total matches the TS source (170 endpoints)', () => {
+    assert.equal(rpcTotalFromSource, 170);
+    assert.equal(chainsDoc.coverage.rpcEndpoints, 170);
     const total = chainsDoc.chains.reduce(
       (sum, entry) => sum + entry.rpcEndpoints.length,
       0,
     );
-    assert.equal(total, 169);
+    assert.equal(total, 170);
     for (const entry of chainsDoc.chains) {
       assert.ok(entry.rpcEndpoints.length >= 1, `${entry.id} has no RPC`);
       for (const url of entry.rpcEndpoints) {
@@ -248,8 +249,8 @@ describe('android registry export', () => {
     }
   });
 
-  test('explorers: 74 of 87 chains have one (19 in CHAINS + 65 expanded − 10 overlap)', () => {
-    assert.equal(chainsDoc.coverage.chainsWithExplorer, 74);
+  test('explorers: 75 of 87 chains have one (20 in CHAINS + 65 expanded − 10 overlap)', () => {
+    assert.equal(chainsDoc.coverage.chainsWithExplorer, 75);
     const eth = chainsDoc.chains.find((entry) => entry.id === 'eth');
     assert.equal(eth.explorerUrl, 'https://eth.blockscout.com');
     const btc = chainsDoc.chains.find((entry) => entry.id === 'btc');
@@ -409,7 +410,7 @@ describe('android registry export', () => {
       JSON.stringify(second.tokensDoc),
     );
     assert.equal(first.chainsDoc.chainCount, 87);
-    assert.equal(first.tokensDoc.tokenCount, 21);
+    assert.equal(first.tokensDoc.tokenCount, 22);
   });
 
   test('--check passes on the committed files', () => {

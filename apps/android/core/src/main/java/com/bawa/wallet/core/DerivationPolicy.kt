@@ -1,5 +1,7 @@
 package com.bawa.wallet.core
 
+import java.util.Locale
+
 /**
  * MERGED derivation policy (Android Step 4, Lane B).
  *
@@ -26,7 +28,8 @@ package com.bawa.wallet.core
  *
  * Step 4 resolved both discrepancies (2026-11-28):
  * 1. ENGINE_VERSION is now 4.8.4, the Trust Wallet Core AAR built
- *    from source (commit d40d24a6) and staged in core/libs/. The
+ *    from the upstream source at commit d40d24a6 (tag 4.8.4) and
+ *    staged in core/libs/ by bawa commit f9f312b. The
  *    web WASM pin stays 4.9.3; the Android engine is 4.8.4.
  * 2. ENGINE_BINDING_AVAILABLE is true: the 4.8.4 AAR is in
  *    core/libs/ and CoreWalletEngine compiles against it.
@@ -99,7 +102,7 @@ enum class Chain(
 
     fun fullPath(index: Int): String {
         require(id != "ton") { "TON has no derivation path template (single deposit address only)" }
-        return pathTemplate.format(index)
+        return pathTemplate.format(Locale.US, index)
     }
 
     companion object {
@@ -178,7 +181,9 @@ object DerivationPolicy {
     // Policy: one masterchain seqno confirmation plus an outgoing-message outcome check.
     const val TON_CONFIRMATIONS = 1
 
-    // Testnet networks only; mainnet is out of scope by default.
+    // Testnet networks by name. Mainnet is the primary target
+    // (ADR-0003) and is not listed here: these are the testnet
+    // labels the UI shows, not the full network set.
     // NOTE: values are the short UI names ("testnet4"), not
     // Chain.testnet ("Bitcoin testnet (testnet4)"); the test asserts the
     // short forms. TON is intentionally absent: the watch-only UI lists
@@ -189,9 +194,10 @@ object DerivationPolicy {
         Chain.TRX to "Nile"
     )
 
-    // Trust Wallet Core 4.8.4 AAR, built from source (commit d40d24a6)
-    // and staged in core/libs/ (Step 4, 2026-11-28). This is the
-    // Android engine version; the web WASM pin (4.9.3) is separate.
+    // Trust Wallet Core 4.8.4 AAR, built from the upstream source at
+    // commit d40d24a6 (tag 4.8.4) and staged in core/libs/ by bawa
+    // commit f9f312b (Step 4, 2026-11-28). This is the Android engine
+    // version; the web WASM pin (4.9.3) is separate.
     const val ENGINE_VERSION = "4.8.4"
 
     // The 4.8.4 AAR is in core/libs/ and CoreWalletEngine compiles

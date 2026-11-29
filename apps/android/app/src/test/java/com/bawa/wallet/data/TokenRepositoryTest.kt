@@ -16,7 +16,7 @@ class TokenRepositoryTest {
     fun exportCountsMatchStep1() {
         val repo = tokens()
         assertEquals(1, repo.version)
-        assertEquals(21, repo.allTokens.size)
+        assertEquals(22, repo.allTokens.size)
         assertEquals(10, repo.allTokens.map { it.chain }.toSet().size)
         assertEquals(false, repo.sourceDirty)
     }
@@ -40,7 +40,7 @@ class TokenRepositoryTest {
         val repo = tokens()
         assertEquals(7, repo.tokensForChain("eth").size)
         assertEquals(2, repo.tokensForChain("arb").size)
-        assertEquals(1, repo.tokensForChain("sol").size)
+        assertEquals(2, repo.tokensForChain("sol").size)
         assertEquals(1, repo.tokensForChain("ton").size)
         assertTrue(repo.tokensForChain("no-such-chain").isEmpty())
     }
@@ -49,7 +49,14 @@ class TokenRepositoryTest {
     fun everyTokenHasContractAndCoingeckoId() {
         for (token in tokens().allTokens) {
             assertTrue("no contract for ${token.tokenKey}", token.contract.isNotEmpty())
-            assertTrue("no coingecko id for ${token.tokenKey}", token.coingeckoId.isNotEmpty())
+            // CoinGecko ids are optional in the schema (L-14), but
+            // every token in the current export carries one — a future
+            // export that drops one must update this test deliberately,
+            // not silently.
+            assertTrue(
+                "no coingecko id for ${token.tokenKey}",
+                token.coingeckoId?.isNotEmpty() == true
+            )
             assertEquals(token.tokenKey, "${token.chain}:${token.contract.lowercase()}")
         }
     }

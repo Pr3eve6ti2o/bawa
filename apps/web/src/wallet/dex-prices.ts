@@ -50,14 +50,12 @@ import type { ChainId } from '../engine/boundary';
 import { isRecord, ownValue } from './guards';
 import {
   buildFreshQuote,
+  fetchJsonWithTimeout,
   liquidityUsd,
   sameTokenAddress,
   validUsdPrice,
 } from './price-helpers';
-import {
-  fetchJsonWithTimeout,
-  type PriceEntry,
-} from './prices';
+import type { PriceEntry } from './prices';
 
 export const DEXSCREENER_BASE_URL = 'https://api.dexscreener.com';
 const TONAPI_RATES_BASE_URL = 'https://tonapi.io';

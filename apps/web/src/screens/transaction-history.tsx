@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { humanReasonMessage, useWallet } from '../state/wallet-context';
 import type { HistoryState } from '../state/wallet-context';
 import { availableFor, chainConfig } from '../wallet/chains';
-import { isEvmChain } from '../wallet/watch-only-families';
+import { isEvmChain } from '../engine/watch-only-families';
 import type { ChainId } from '../engine/boundary';
 import type { DerivedAddress, WatchOnlyWallet } from '@bawa/contracts';
 import type { AdapterTx } from '../wallet/adapters/types';

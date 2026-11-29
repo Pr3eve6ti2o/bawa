@@ -200,6 +200,7 @@ class LiveBalanceRepositoryTest {
     fun evmBalanceSuccess() = runBlocking {
         val transport = FakeTransport()
         transport.onRpc("https://rpc1.example", "eth_getBalance", rpcResult("\"0xde0b6b3a7640000\""))
+        transport.onRpc("https://rpc1.example", "eth_chainId", rpcResult("\"0x1\""))
         val repo = LiveBalanceRepository(ethRegistry(), emptyTokens(), transport)
         val result = repo.balance("eth", address)
         assertTrue(result is BalanceResult.Available)
@@ -208,10 +209,37 @@ class LiveBalanceRepositoryTest {
     }
 
     @Test
+    fun evmBalanceWrongChainIdSweepsOn() = runBlocking {
+        val transport = FakeTransport()
+        transport.onRpc("https://rpc1.example", "eth_getBalance", rpcResult("\"0xde0b6b3a7640000\""))
+        // The primary answers balances — but for BSC (chain 56), not ETH.
+        transport.onRpc("https://rpc1.example", "eth_chainId", rpcResult("\"0x38\""))
+        transport.onRpc("https://rpc2.example", "eth_getBalance", rpcResult("\"0x1\""))
+        transport.onRpc("https://rpc2.example", "eth_chainId", rpcResult("\"0x1\""))
+        val repo = LiveBalanceRepository(ethRegistry(), emptyTokens(), transport)
+        val result = repo.balance("eth", address)
+        assertTrue(result is BalanceResult.Available)
+        assertEquals("1", (result as BalanceResult.Available).rawAmount)
+    }
+
+    @Test
+    fun evmBalanceWrongChainIdOnAllEndpointsIsUnavailable() = runBlocking {
+        val transport = FakeTransport()
+        transport.onRpc("https://rpc1.example", "eth_getBalance", rpcResult("\"0x1\""))
+        transport.onRpc("https://rpc1.example", "eth_chainId", rpcResult("\"0x38\""))
+        transport.onRpc("https://rpc2.example", "eth_getBalance", rpcResult("\"0x1\""))
+        transport.onRpc("https://rpc2.example", "eth_chainId", rpcResult("\"0x38\""))
+        val repo = LiveBalanceRepository(ethRegistry(), emptyTokens(), transport)
+        val result = repo.balance("eth", address)
+        assertTrue(result is BalanceResult.Unavailable)
+    }
+
+    @Test
     fun evmBalanceSweepsToSecondEndpoint() = runBlocking {
         val transport = FakeTransport()
         transport.failRpcOnce("https://rpc1.example", "eth_getBalance")
         transport.onRpc("https://rpc2.example", "eth_getBalance", rpcResult("\"0x1\""))
+        transport.onRpc("https://rpc2.example", "eth_chainId", rpcResult("\"0x1\""))
         val repo = LiveBalanceRepository(ethRegistry(), emptyTokens(), transport)
         val result = repo.balance("eth", address)
         assertTrue(result is BalanceResult.Available)
@@ -262,6 +290,7 @@ class LiveBalanceRepositoryTest {
         // balanceOf returns 1,000,000 base units (1 USDC at 6 decimals).
         val encoded = "0x" + "0".repeat(58) + "0f4240"
         transport.onRpc("https://rpc1.example", "eth_call", rpcResult("\"$encoded\""))
+        transport.onRpc("https://rpc1.example", "eth_chainId", rpcResult("\"0x1\""))
         val repo = LiveBalanceRepository(ethRegistry(), tokensWith(usdc), transport)
         val token = repo.let {
             TokenRepository.load(
@@ -352,6 +381,59 @@ class LiveBalanceRepositoryTest {
     }
 
     @Test
+    fun tronGridMissingBalanceFallsBackToPublicNode() = runBlocking {
+        val registry = registryWith(
+            chainJson("trx", null, 6, listOf("https://api.trongrid.io", "https://tron-rpc.publicnode.com"))
+        )
+        val transport = FakeTransport()
+        // An account object with no balance field is malformed, not a
+        // zero: the sweep must try PublicNode instead of reporting "0".
+        transport.onGet(
+            "https://api.trongrid.io/v1/accounts/",
+            """{"data":[{"address":"TU3kjFuhtEo42tsCBtfYUAZxoqQ4yuSLQ5"}],"success":true}"""
+        )
+        transport.onPost(
+            "https://tron-rpc.publicnode.com/wallet/getaccount",
+            """{"balance":20032755932541,"address":"TU3kjFuhtEo42tsCBtfYUAZxoqQ4yuSLQ5"}"""
+        )
+        val repo = LiveBalanceRepository(registry, emptyTokens(), transport)
+        val result = repo.balance("trx", "TU3kjFuhtEo42tsCBtfYUAZxoqQ4yuSLQ5")
+        assertTrue(result is BalanceResult.Available)
+        assertEquals("20032755932541", (result as BalanceResult.Available).rawAmount)
+    }
+
+    @Test
+    fun tronPublicNodeEmptyObjectIsExactZero() = runBlocking {
+        val registry = registryWith(
+            chainJson("trx", null, 6, listOf("https://api.trongrid.io", "https://tron-rpc.publicnode.com"))
+        )
+        val transport = FakeTransport()
+        transport.failGetOnce("https://api.trongrid.io/v1/accounts/")
+        transport.onPost("https://tron-rpc.publicnode.com/wallet/getaccount", """{}""")
+        val repo = LiveBalanceRepository(registry, emptyTokens(), transport)
+        val result = repo.balance("trx", "TU3kjFuhtEo42tsCBtfYUAZxoqQ4yuSLQ5")
+        assertTrue(result is BalanceResult.Available)
+        assertEquals("0", (result as BalanceResult.Available).rawAmount)
+    }
+
+    @Test
+    fun tronPublicNodeMissingBalanceIsUnavailable() = runBlocking {
+        val registry = registryWith(
+            chainJson("trx", null, 6, listOf("https://api.trongrid.io", "https://tron-rpc.publicnode.com"))
+        )
+        val transport = FakeTransport()
+        transport.failGetOnce("https://api.trongrid.io/v1/accounts/")
+        // A non-empty object with no balance field is malformed, not a zero.
+        transport.onPost(
+            "https://tron-rpc.publicnode.com/wallet/getaccount",
+            """{"address":"TU3kjFuhtEo42tsCBtfYUAZxoqQ4yuSLQ5"}"""
+        )
+        val repo = LiveBalanceRepository(registry, emptyTokens(), transport)
+        val result = repo.balance("trx", "TU3kjFuhtEo42tsCBtfYUAZxoqQ4yuSLQ5")
+        assertTrue(result is BalanceResult.Unavailable)
+    }
+
+    @Test
     fun trc20BalanceViaTriggerConstantContract() = runBlocking {
         val registry = registryWith(
             chainJson("trx", null, 6, listOf("https://api.trongrid.io", "https://tron-rpc.publicnode.com"))
@@ -411,6 +493,26 @@ class LiveBalanceRepositoryTest {
         )
         val repo = LiveBalanceRepository(registry, emptyTokens(), transport)
         val result = repo.balance("ton", tonAddress)
+        assertTrue(result is BalanceResult.Available)
+        assertEquals("5000000000", (result as BalanceResult.Available).rawAmount)
+    }
+
+    @Test
+    fun tonBalanceAcceptsRawAddress() = runBlocking {
+        val registry = registryWith(
+            chainJson("ton", null, 9, listOf("https://toncenter.com/api/v2/jsonRPC"))
+        )
+        // Raw form ("0:" + 64 hex chars) identifies the same account
+        // as the friendly form; TonCenter accepts both.
+        val rawAddress = "0:" + "ab".repeat(32)
+        val transport = FakeTransport()
+        transport.onRpc(
+            "https://toncenter.com",
+            "getAddressBalance",
+            rpcResult("\"5000000000\"")
+        )
+        val repo = LiveBalanceRepository(registry, emptyTokens(), transport)
+        val result = repo.balance("ton", rawAddress)
         assertTrue(result is BalanceResult.Available)
         assertEquals("5000000000", (result as BalanceResult.Available).rawAmount)
     }

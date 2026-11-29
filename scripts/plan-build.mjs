@@ -32,16 +32,33 @@ export const OPERATIONS = [
   'verify-signature',
 ];
 
-// Chains any profile in the registry supports (registry/profiles.json;
-// also scripts/validate-registry.mjs CHAINS).
-export const CHAINS = ['btc', 'eth', 'trx', 'ton', 'sol', 'bsc', 'matic', 'arb', 'op', 'base', 'avax', 'ltc', 'doge'];
+// The chain universe is the registry itself (registry/chains.json):
+// every chain id the planner may name. A hard-coded list goes stale
+// the moment the registry grows — the old 13-chain list rejected real
+// registry chains (gnosis, cosmos, ...) as UNKNOWN_CHAIN.
+//
+// CHAIN_ALIASES maps caller chain names to registry ids. The classifier
+// (scripts/classify-request.mjs) produces the name the user used, which
+// is not always the registry id: solana -> sol, polygon -> matic,
+// arbitrum -> arb, optimism -> op, fil -> filecoin, ada -> cardano,
+// dot -> polkadot, xlm -> stellar, hbar -> hedera, algo -> algorand,
+// xtz -> tezos. A name with no alias and no registry id is UNKNOWN_CHAIN;
+// a registry id no profile lists is CHAIN_NOT_SUPPORTED.
 
-// Recognised real chains that no profile in the registry supports.
-// Solana is the documented misroute: docs/wallet-reference-map.md names it
-// "unsupported, named only" (no code path). A request naming one of these
-// is CHAIN_NOT_SUPPORTED, not UNKNOWN_CHAIN: the chain is real and known,
-// the builder simply cannot build for it. Any other id is UNKNOWN_CHAIN.
-export const RECOGNISED_UNSUPPORTED_CHAINS = ['solana'];
+// Caller chain names that differ from the registry chain id.
+export const CHAIN_ALIASES = {
+  solana: 'sol',
+  polygon: 'matic',
+  arbitrum: 'arb',
+  optimism: 'op',
+  fil: 'filecoin',
+  ada: 'cardano',
+  dot: 'polkadot',
+  xlm: 'stellar',
+  hbar: 'hedera',
+  algo: 'algorand',
+  xtz: 'tezos',
+};
 
 // Statuses that count as "supported" in the registry.
 export const SUPPORTED_STATUSES = [
@@ -98,8 +115,10 @@ const DEFAULT_REGISTRY_DIR = join(
 export function loadRegistry(registryDir = DEFAULT_REGISTRY_DIR) {
   const profilesPath = join(registryDir, 'profiles.json');
   const capabilitiesPath = join(registryDir, 'capabilities.json');
+  const chainsPath = join(registryDir, 'chains.json');
   let profiles;
   let capabilities;
+  let chains;
   try {
     profiles = JSON.parse(readFileSync(profilesPath, 'utf8'));
   } catch (error) {
@@ -114,10 +133,18 @@ export function loadRegistry(registryDir = DEFAULT_REGISTRY_DIR) {
       `cannot read registry capabilities at ${capabilitiesPath}: ${error.message}`,
     );
   }
+  try {
+    chains = JSON.parse(readFileSync(chainsPath, 'utf8'));
+  } catch (error) {
+    throw new Error(
+      `cannot read registry chains at ${chainsPath}: ${error.message}`,
+    );
+  }
   const profileList = Array.isArray(profiles) ? profiles : profiles.profiles;
   const capabilityEntries = Array.isArray(capabilities)
     ? capabilities
     : capabilities.entries;
+  const chainList = Array.isArray(chains) ? chains : chains.chains;
   if (!Array.isArray(profileList)) {
     throw new Error(
       `registry profiles at ${profilesPath} is not an array (nor { profiles: [...] })`,
@@ -128,7 +155,13 @@ export function loadRegistry(registryDir = DEFAULT_REGISTRY_DIR) {
       `registry capabilities at ${capabilitiesPath} has no entries array`,
     );
   }
-  return { profiles: profileList, capabilityEntries, dir: registryDir };
+  if (!Array.isArray(chainList)) {
+    throw new Error(
+      `registry chains at ${chainsPath} has no chains array`,
+    );
+  }
+  const chainIds = chainList.map((entry) => entry?.id).filter(Boolean);
+  return { profiles: profileList, capabilityEntries, chainIds, dir: registryDir };
 }
 
 function isObject(value) {
@@ -363,7 +396,7 @@ function mainnetEntryFor(capabilityEntries, chain) {
 // --- Planner ---
 
 export function planFromRequest(request, registryDir = DEFAULT_REGISTRY_DIR) {
-  const { profiles, capabilityEntries } = loadRegistry(registryDir);
+  const { profiles, capabilityEntries, chainIds } = loadRegistry(registryDir);
   const errors = [];
 
   // 1. Schema shape. Deeper checks cannot run on a malformed request.
@@ -385,26 +418,21 @@ export function planFromRequest(request, registryDir = DEFAULT_REGISTRY_DIR) {
 
   // 3-5. Per-network chain / profile / chain-in-profile checks.
   // Networks that pass all three are usable for the operation check.
+  // Caller chain names are canonicalised to registry ids first
+  // (solana -> sol, ...): the check below is over the registry's own
+  // vocabulary, so a supported chain is never rejected for its name.
   const usable = [];
   for (const network of request.networks) {
-    const { id: chain, profile: profileId } = network;
+    const { id: rawId, profile: profileId } = network;
+    const chain = CHAIN_ALIASES[rawId] ?? rawId;
     const profile = profileById.get(profileId);
-    if (!CHAINS.includes(chain)) {
-      if (RECOGNISED_UNSUPPORTED_CHAINS.includes(chain)) {
-        errors.push(
-          err(
-            'CHAIN_NOT_SUPPORTED',
-            `chain '${chain}' is not supported by profile '${profileId}' (supported chains: ${CHAINS.join(', ')}); no profile in the registry supports ${chain}`,
-          ),
-        );
-      } else {
-        errors.push(
-          err(
-            'UNKNOWN_CHAIN',
-            `unknown chain '${chain}' for profile '${profileId}' (known chains: ${CHAINS.join(', ')}); no profile in the registry supports '${chain}'`,
-          ),
-        );
-      }
+    if (!chainIds.includes(chain)) {
+      errors.push(
+        err(
+          'UNKNOWN_CHAIN',
+          `unknown chain '${rawId}' for profile '${profileId}' (known chains: ${chainIds.join(', ')}); no profile in the registry supports '${rawId}'`,
+        ),
+      );
       continue;
     }
     if (!profile) {
@@ -541,7 +569,7 @@ export function planFromRequest(request, registryDir = DEFAULT_REGISTRY_DIR) {
       targets: [...request.targets],
       profile:
         distinctProfiles.length === 1 ? distinctProfiles[0] : distinctProfiles,
-      chains: request.networks.map((n) => n.id),
+      chains: usable.map(({ chain }) => chain),
       operations: [...request.require],
       mode: request.mode,
       engine:

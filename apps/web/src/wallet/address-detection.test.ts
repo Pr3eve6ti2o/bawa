@@ -11,7 +11,7 @@ import {
   isSameAddress,
   shortenAddress,
 } from './address-detection';
-import { EVM_TX_CHAINS, EVM_WATCH_CHAINS } from './watch-only-families';
+import { EVM_TX_CHAINS, EVM_WATCH_CHAINS } from '../engine/watch-only-families';
 
 const ETH_ADDRESS = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e';
 const BTC_BECH32 = 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq';

@@ -4,6 +4,7 @@ import com.bawa.wallet.core.Chain
 import com.bawa.wallet.core.Reason
 import com.bawa.wallet.core.ValidationResult
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -80,5 +81,43 @@ class WalletViewModelTest {
         assertTrue(result is ValidationResult.Invalid)
         assertEquals(Reason.VERSION_NOT_ALLOWED, (result as ValidationResult.Invalid).reason)
         assertNull(vm.wallets.value[Chain.ETH])
+    }
+
+    @Test
+    fun backOnWelcomeRootStaysPut() {
+        val vm = WalletViewModel()
+
+        assertEquals(Screen.Welcome, vm.currentScreen.value)
+        assertFalse(vm.canGoBack())
+        vm.goBack()
+        assertEquals(Screen.Welcome, vm.currentScreen.value)
+        assertFalse(vm.canGoBack())
+    }
+
+    @Test
+    fun backPopsToPreviousScreen() {
+        val vm = WalletViewModel()
+
+        vm.navigate(Screen.Portfolio)
+        assertTrue(vm.canGoBack())
+
+        vm.goBack()
+
+        assertEquals(Screen.Welcome, vm.currentScreen.value)
+        assertFalse(vm.canGoBack())
+    }
+
+    @Test
+    fun backFromSubScreenReturnsToPortfolio() {
+        val vm = WalletViewModel()
+
+        vm.navigate(Screen.Portfolio)
+        vm.navigate(Screen.Send)
+        assertTrue(vm.canGoBack())
+
+        vm.goBack()
+
+        assertEquals(Screen.Portfolio, vm.currentScreen.value)
+        assertTrue(vm.canGoBack())
     }
 }

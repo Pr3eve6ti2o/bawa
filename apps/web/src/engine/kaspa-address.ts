@@ -1,6 +1,10 @@
 /**
  * Kaspa address encoding (CashAddr-style bech32, `kaspa:` prefix).
  *
+ * Moved wallet/ -> engine/ 2026-11-29 (Fix Lane C, L-3): the engine
+ * layer imports this module, and it is self-contained (no imports),
+ * so it belongs in engine/ (the layer rule is engine -> engine).
+ *
  * A Kaspa P2PK address is version byte 0x00 followed by the 32-byte
  * X-only secp256k1 public key, encoded CashAddr-style (8-to-5-bit
  * conversion + 40-bit polymod checksum over the `kaspa` prefix).

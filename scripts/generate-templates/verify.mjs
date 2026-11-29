@@ -96,7 +96,15 @@ for (const chain of profile.chains) {
     console.log('NOTE ton: generation-only, no derivation check (no xpub)');
     continue;
   }
+  // L-24: FIXTURES covers btc/eth/trx only. A profile chain with no
+  // fixture (sol, or any future chain) is skipped with a NOTE — the
+  // old code read fixture.xpub off undefined and crashed the whole
+  // verify run with a TypeError.
   const fixture = FIXTURES[chain];
+  if (fixture === undefined) {
+    console.log(`NOTE ${chain}: no fixture in this template, skipped`);
+    continue;
+  }
   for (const index of [0, 1]) {
     const result = runDerive(chain, index, fixture.xpub);
     check(

@@ -24,8 +24,8 @@ import { validateAll } from './validate-registry.mjs';
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const notes = [
   'broadcast is not implemented anywhere',
-  'prices are unavailable — no provider selected',
-  'on-device address derivation is not implemented on Android — no Trust Wallet Core AAR exists',
+  'prices come from the CoinGecko provider (ADR-0007)',
+  'on-device address derivation is bound to the Trust Wallet Core 4.8.4 AAR on Android (Step 4); the on-device fixture gate has never run on hardware',
   'a successful build on one platform does not imply success on the other',
 ];
 
@@ -34,13 +34,13 @@ const notes = [
 // not require implemented/missing, so a future profile may still omit them.
 const fallbackImplemented = {
   cli: ['Derivation primitives via the repository tools (see security notes)'],
-  web: ['In-browser HD wallet creation (BIP-39 24 words, empty passphrase) with password-protected encrypted local vault (AES-256-GCM, PBKDF2 600k) and recovery confirmation reproducing identical addresses', 'Watch-only address derivation in the browser for BTC/ETH/TRX via wallet-core WASM', '14 screens with honest loading/empty/stale/locked/gate-failed/error states', 'Receive-QR display', 'Import of extended public keys only', 'Read-only mainnet balances and transaction history via per-chain adapters', 'Offline send: transaction construction (plan-transfer) and local signing via wallet-core AnySigner for all four chains, with post-sign verification for BTC/ETH/TRX'],
-  android: ['Extended-public-key validation (no secrets, no derivation on-device)', '14-screen UI navigation with mock data and unavailable actions labelled as such', 'QR display of an address'],
+  web: ['In-browser HD wallet creation (BIP-39 24 words, empty passphrase) with password-protected encrypted local vault (AES-256-GCM, PBKDF2 600k) and recovery confirmation reproducing identical addresses', 'Watch-only address derivation in the browser for BTC/ETH/TRX via wallet-core WASM', '14 screens with honest loading/empty/stale/locked/gate-failed/error states', 'Receive-QR display', 'Import of extended public keys only', 'Read-only mainnet balances and transaction history via per-chain adapters', 'Live prices via the CoinGecko provider (ADR-0007)', 'Offline send: transaction construction (plan-transfer) and local signing via wallet-core AnySigner for all four chains, with post-sign verification for BTC/ETH/TRX'],
+  android: ['Extended-public-key validation (no secrets)', 'On-device address derivation bound to the Trust Wallet Core 4.8.4 AAR (Step 4)', '14-screen UI navigation with live balances, prices and transaction history via public providers', 'Receive with a derived address and QR display, plus a QR scanner'],
 };
 const fallbackMissing = {
   cli: ['send', 'sign', 'broadcast', 'balances', 'prices', 'history'],
-  web: ['broadcast', 'prices'],
-  android: ['on-device derivation', 'send', 'sign', 'broadcast', 'balances', 'prices', 'history', 'wallet creation and backup (repository tools only)'],
+  web: ['broadcast'],
+  android: ['send', 'broadcast', 'wallet creation and backup (repository tools only)'],
 };
 
 function usageError(message) {

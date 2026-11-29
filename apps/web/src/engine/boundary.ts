@@ -11,7 +11,7 @@ import {
   isEvmChain,
   watchOnlyValueKind,
   type WatchOnlyValueKind,
-} from '../wallet/watch-only-families';
+} from './watch-only-families';
 
 import { crc16Xmodem } from './address-codecs';
 import { COIN_TYPE_KEY_FOR_CHAIN } from './coin-type-keys';
@@ -742,7 +742,7 @@ async function validateWatchOnlyAddress(
     // Lane B: Kaspa has no Wallet Core coin — validate the CashAddr
     // checksum in-app (lazy import keeps it out of the first paint).
     const { isValidKaspaAddress } = await import(
-      '../wallet/kaspa-address'
+      './kaspa-address'
     );
     return isValidKaspaAddress(value)
       ? { ok: true }
@@ -756,7 +756,7 @@ async function validateWatchOnlyAddress(
     // Lane B: Starknet has no Wallet Core coin — validate the felt
     // shape the SDK's validAddress uses (0x + hex, longer than 50).
     const { isValidStarknetAddress } = await import(
-      '../wallet/starknet-derive'
+      './starknet-derive'
     );
     return isValidStarknetAddress(value)
       ? { ok: true }
@@ -884,7 +884,7 @@ export async function deriveAddress(
     if (chain === 'kaspa') {
       // Lane B: no Wallet Core coin — re-validate the CashAddr checksum.
       const { isValidKaspaAddress } = await import(
-        '../wallet/kaspa-address'
+        './kaspa-address'
       );
       if (!isValidKaspaAddress(key)) {
         throw new Error('Invalid KASPA address.');
@@ -894,7 +894,7 @@ export async function deriveAddress(
     if (chain === 'starknet') {
       // Lane B: no Wallet Core coin — re-validate the felt shape.
       const { isValidStarknetAddress } = await import(
-        '../wallet/starknet-derive'
+        './starknet-derive'
       );
       if (!isValidStarknetAddress(key)) {
         throw new Error('Invalid STARKNET address.');

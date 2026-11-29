@@ -368,9 +368,9 @@ const REFUSAL_MAINNET =
 const REFUSAL_SWAPS =
   'I cannot provide swaps, staking or bridges; they are out of scope for this programme.';
 const REFUSAL_UNLISTED =
-  'I cannot route this request to an unlisted profile; only the seven profiles listed here are eligible for routing.';
+  'I cannot route this request to an unlisted profile; only the eight profiles listed here are eligible for routing.';
 
-// Profile/type words that are NOT among the seven listed profiles.
+// Profile/type words that are NOT among the eight listed profiles.
 // Used only for the unlisted-profile refusal: the request must name a
 // wallet/profile AND one of these types. A bare "Build a wallet" with
 // no type is unclassifiable, not a refusal. "mobile" is deliberately
@@ -441,7 +441,7 @@ export function findRefusal(request) {
   }
 
   // 6. Unlisted profile: names a wallet/profile AND a type that is not
-  // one of the seven listed profiles.
+  // one of the eight listed profiles.
   if (
     (word('wallet', lower) || word('profile', lower)) &&
     UNLISTED_TYPES.some((type) => word(type, lower))

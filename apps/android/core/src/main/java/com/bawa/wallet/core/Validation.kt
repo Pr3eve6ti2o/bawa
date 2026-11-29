@@ -108,7 +108,13 @@ object Validation {
         return out
     }
 
-    /** Full Bech32 checksum verification for bc1q/tb1q witness-v0 addresses. */
+    /**
+     * Bech32 (BIP-173, witness v0) and Bech32m (BIP-350, witness v1
+     * taproot) verification for bc1q/tb1q/bc1p/tb1p addresses. Witness
+     * v0 uses the Bech32 checksum (polymod 1) with a 20- or 32-byte
+     * program; v1 (taproot) uses Bech32m (polymod 0x2bc830a3) with a
+     * 32-byte program. Any other witness version is rejected.
+     */
     fun isValidBtcSegwit(address: String): Boolean {
         val lower = address.lowercase()
         if (address != lower && address != address.uppercase()) return false // mixed case forbidden
@@ -124,15 +130,22 @@ object Validation {
             if (v < 0) return false
             values[i] = v
         }
-        val combined = bech32HrpExpand(hrp) + values
-        if (bech32Polymod(combined) != 1) return false
-        // Witness version 0, program length 20 (P2WPKH) or 32 (P2WSH).
         val version = values[0]
-        if (version != 0) return false
+        val expectedPolymod = when (version) {
+            0 -> 1
+            1 -> 0x2bc830a3
+            else -> return false
+        }
+        val combined = bech32HrpExpand(hrp) + values
+        if (bech32Polymod(combined) != expectedPolymod) return false
         val programBits = dataPart.length - 7 // minus version + 6-char checksum
-        // 5-bit groups: 20 bytes -> 32 groups, 32 bytes -> 52 groups.
-        if (programBits != 32 && programBits != 52) return false
-        return true
+        // 5-bit groups: v0 20 bytes -> 32 groups, 32 bytes -> 52 groups;
+        // v1 (taproot) is always a 32-byte program -> 52 groups.
+        return when (version) {
+            0 -> programBits == 32 || programBits == 52
+            1 -> programBits == 52
+            else -> false
+        }
     }
 
     /** EIP-55 checksum validation (all-lowercase / all-uppercase pass as unchecksummed). */
@@ -162,7 +175,13 @@ object Validation {
         return doubleSha256(payload).copyOfRange(0, 4).contentEquals(checksum)
     }
 
-    /** TON friendly address: 48-char base64url, CRC16 (poly 0x1021, init 0) over 34 bytes. */
+    /**
+     * TON friendly address: 48-char base64url, CRC16 (poly 0x1021,
+     * init 0) over 34 bytes. Byte 0 is the flags/tag byte and must be
+     * one of 0x11 (bounceable mainnet), 0x51 (non-bounceable mainnet),
+     * 0x91 (bounceable testnet), 0xD1 (non-bounceable testnet); byte 1
+     * is the workchain and must be 0x00 or 0xFF (-1).
+     */
     fun isValidTonFriendly(address: String): Boolean {
         if (address.length != 48) return false
         val raw = try {
@@ -171,6 +190,10 @@ object Validation {
             return false
         }
         if (raw.size != 36) return false
+        val flags = raw[0].toInt() and 0xff
+        if (flags != 0x11 && flags != 0x51 && flags != 0x91 && flags != 0xD1) return false
+        val workchain = raw[1].toInt() and 0xff
+        if (workchain != 0x00 && workchain != 0xFF) return false
         var crc = 0
         for (i in 0 until 34) {
             crc = crc xor (raw[i].toInt() and 0xff shl 8)

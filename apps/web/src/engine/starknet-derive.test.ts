@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadCore } from '../engine/boundary';
+import { loadCore } from './boundary';
 import {
   isValidStarknetAddress,
   starknetAddressFromEthKey,

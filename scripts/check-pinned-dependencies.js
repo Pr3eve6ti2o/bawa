@@ -16,7 +16,12 @@
 //      This is the pin the 4.8.4/4.9.3 prebuild incident showed was
 //      missing: a stale WASM served with new glue.
 //   3. The `@bawa/contracts` file: dependency in apps/web/package.json
-//      matches packages/contracts/package.json version.
+//      must be the local `file:` path (so the workspace package is
+//      always used, never a published version), and
+//      packages/contracts/package.json must declare a version string.
+//      A `file:` spec carries no version, so this check does NOT verify
+//      any version agreement between the two — it verifies the wiring
+//      (local path) plus the presence of a version to pin later.
 //   4. Every direct Python dependency in requirements.txt appears at
 //      the same version in requirements.lock.
 //   5. Every file in patches/ names its target package and version, and

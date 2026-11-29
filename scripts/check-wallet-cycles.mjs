@@ -94,24 +94,28 @@ const violations = [];
 
 for (const file of files) {
   const code = readFileSync(file, 'utf8');
-  const lines = code.split('\n');
   const fileEdges = [];
-  for (let i = 0; i < lines.length; i++) {
-    IMPORT_RE.lastIndex = 0;
-    for (const match of lines[i].matchAll(IMPORT_RE)) {
-      const target = resolveImport(file, match[1]);
-      if (target === null) continue; // asset/css/json import: not a module edge
-      // Type-only imports are erased at compile time: no runtime edge.
-      const typeOnly = /^(?:import|export)\s+type\b/.test(match[0]);
-      fileEdges.push({ to: target, line: i + 1, typeOnly });
-      const fromLayer = layerOf(file);
-      const toLayer = layerOf(target);
-      const allowed = ALLOWED[fromLayer];
-      if (allowed && toLayer !== '(root)' && !allowed.has(toLayer)) {
-        violations.push(
-          `${file}:${i + 1}: layer violation: ${fromLayer} imports ${toLayer} (${target.slice(SRC.length + 1)})`,
-        );
-      }
+  // L-3: scan the whole file, not line by line. A per-line scan misses
+  // multi-line static imports (engine/boundary.ts:10-14, the
+  // watch-only-families import) and multi-line dynamic imports
+  // (the four `await import(\n '...'\n)` calls for kaspa-address and
+  // starknet-derive) — and a missed edge is a missed layer violation.
+  // Line numbers come from the match offset.
+  IMPORT_RE.lastIndex = 0;
+  for (const match of code.matchAll(IMPORT_RE)) {
+    const line = code.slice(0, match.index).split('\n').length;
+    const target = resolveImport(file, match[1]);
+    if (target === null) continue; // asset/css/json import: not a module edge
+    // Type-only imports are erased at compile time: no runtime edge.
+    const typeOnly = /^(?:import|export)\s+type\b/.test(match[0]);
+    fileEdges.push({ to: target, line, typeOnly });
+    const fromLayer = layerOf(file);
+    const toLayer = layerOf(target);
+    const allowed = ALLOWED[fromLayer];
+    if (allowed && toLayer !== '(root)' && !allowed.has(toLayer)) {
+      violations.push(
+        `${file}:${line}: layer violation: ${fromLayer} imports ${toLayer} (${target.slice(SRC.length + 1)})`,
+      );
     }
   }
   edges.set(file, fileEdges);

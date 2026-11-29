@@ -12,7 +12,7 @@ import kotlinx.serialization.Serializable
 // curve is null for 30 chains, evmChainId for 26, addressFormat for 6,
 // derivationTemplate for 2 (sol, ton), explorerUrl for 13,
 // explorerTxUrlPattern for 22. Every chain has at least one RPC
-// endpoint (169 total) and a CoinGecko id.
+// endpoint (170 total) and a CoinGecko id.
 
 @Serializable
 data class AddressFormat(
@@ -94,8 +94,10 @@ data class TokenRecord(
     val name: String,
     val symbol: String,
     val decimals: Int,
-    val coingeckoId: String,
-    val coingeckoPlatform: String,
+    // CoinGecko ids are optional in the export schema: a token may
+    // carry no CoinGecko mapping (yet), so these are nullable.
+    val coingeckoId: String? = null,
+    val coingeckoPlatform: String? = null,
     val verifiedSource: String,
     val priceSource: String,
     val priceFallback: String

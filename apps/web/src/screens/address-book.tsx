@@ -21,7 +21,7 @@ import { ChainSearchSelect, readLastUsedChain } from './chain-search-select';
 import { ChainLogo } from './token-logo';
 import { chainConfig, SUPPORTED_CHAINS, type ChainId } from '../wallet/chains';
 import { validateRecipient } from '../wallet/send';
-import { isEvmTxChain } from '../wallet/watch-only-families';
+import { isEvmTxChain } from '../engine/watch-only-families';
 import {
   MAX_ADDRESS_BOOK_ENTRIES,
   newAddressBookId,

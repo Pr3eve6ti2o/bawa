@@ -1,6 +1,11 @@
 /**
  * Starknet address derivation (Argent proxy account, counterfactual).
  *
+ * Moved wallet/ -> engine/ 2026-11-29 (Fix Lane C, L-3): the engine
+ * layer imports this module, and it imports only @noble packages
+ * (no wallet-layer dependency), so it belongs in engine/
+ * (the layer rule is engine -> engine).
+ *
  * The wallet's bundled Wallet Core 4.9.3 has no Starknet coin, so the
  * address is derived here from the OKX js-wallet-sdk as reference
  * (bu-packages/coin-starknet + bu-packages/crypto-lib, MIT):

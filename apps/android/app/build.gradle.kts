@@ -3,8 +3,9 @@
 // bundled under src/main/assets/registry/. Step 5 added the live
 // network stack (prices, balances, history, QR scanner); Step 6 wires
 // the UI to it, including watch-only address derivation through the
-// Trust Wallet Core 4.8.4 AAR in core/libs/ (Step 4, Lane A). No
-// signing, broadcast or transaction-construction code anywhere.
+// Trust Wallet Core 4.8.4 AAR in core/libs/ (Step 4, Lane A). Signing
+// exists in the engine (CoreWalletEngine.signFrozenPayload) but has no
+// call sites; no broadcast; no transaction-construction code remains.
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")

@@ -14,7 +14,7 @@ import {
   EVM_WATCH_CHAINS,
   isEvmChain,
   isEvmTxChain,
-} from './watch-only-families';
+} from '../engine/watch-only-families';
 import { CHAIN_DECIMALS } from './chain-amount-format';
 import { PRICE_ASSET_IDS, PRICE_IDS } from './prices';
 import { priceFallbackSourcesFor } from './price-fallbacks';

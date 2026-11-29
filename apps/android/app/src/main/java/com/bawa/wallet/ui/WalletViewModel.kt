@@ -62,7 +62,8 @@ enum class ScanTarget { SendRecipient, ReceiveCheck }
 
 /**
  * Holds validated extended public keys in memory only; persistence is OPEN.
- * On-device address derivation is OPEN and is not performed here.
+ * On-device address derivation runs through AddressDeriver (Step 6);
+ * the ViewModel never derives an address itself.
  *
  * Step 3 data layer: the chain registry and token lists load from the
  * generated export bundled in assets (built by MainActivity's factory).
@@ -131,8 +132,12 @@ class WalletViewModel(
     // actions + stack is the whole mobile pattern). navigate() pushes
     // the screen being left; goBack() pops to it. When the stack is
     // empty, goBack() falls back to the screen's fixed parent, so back
-    // never exits the app from a sub-screen.
+    // never exits the app from a sub-screen. System back on a root
+    // screen (Welcome, Portfolio) with an empty stack exits the app
+    // instead: MainActivity enables its BackHandler only when
+    // canGoBack() is true.
     private val _backStack = MutableStateFlow<List<Screen>>(emptyList())
+    val backStack: StateFlow<List<Screen>> = _backStack.asStateFlow()
 
     private val _wallets = MutableStateFlow<Map<Chain, WatchOnlyWallet?>>(
         Chain.values().associateWith { null }
@@ -437,6 +442,16 @@ class WalletViewModel(
             _currentScreen.value = defaultParent(_currentScreen.value)
         }
     }
+
+    /**
+     * True when system back should navigate inside the app: the stack
+     * has somewhere to pop to, or the current screen has a fixed
+     * parent that is not itself. False on the root screens (Welcome,
+     * Portfolio) with an empty stack, where back exits the app.
+     */
+    fun canGoBack(): Boolean =
+        _backStack.value.isNotEmpty() ||
+            defaultParent(_currentScreen.value) != _currentScreen.value
 
     // Fixed parents — these are the destinations the old hardcoded
     // onBack handlers used, kept as the empty-stack fallback.

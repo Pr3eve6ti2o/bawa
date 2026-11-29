@@ -100,6 +100,10 @@ export function validateStructure(files) {
   return errors;
 }
 
+// L-4: the chain vocabulary for profile chains is the registry itself
+// (registry/chains.json, 87 ids), not this 13-chain list. The list below
+// is only the fallback for direct validateReferences() callers that pass
+// no chains file (validateAll always loads it).
 export const CHAINS = ["btc", "eth", "trx", "ton", "sol", "bsc", "matic", "arb", "op", "base", "avax", "ltc", "doge"];
 export const OPERATIONS = [
   "generate",
@@ -139,6 +143,13 @@ export const V2_STATUSES = [
 export function validateReferences(files) {
   const errors = [];
   const asArray = (value) => (Array.isArray(value) ? value : []);
+  // L-4: validate profile chains against the real registry ids
+  // (chains.json). A profile may list any of the 87 chains — the old
+  // 13-chain vocabulary rejected expansion chains (e.g. gnosis) that
+  // the registry itself supports.
+  const chainIds = Array.isArray(files.chains?.chains)
+    ? files.chains.chains.map((chain) => chain?.id).filter(Boolean)
+    : CHAINS;
   const profiles = asArray(
     Array.isArray(files.profiles) ? files.profiles : files.profiles?.profiles,
   );
@@ -174,7 +185,7 @@ export function validateReferences(files) {
       errors.push(`ERROR ${label}.chains: expected an array`);
     } else {
       profile.chains.forEach((chain, chainIndex) => {
-        checkEnum(chain, CHAINS, `${label}.chains[${chainIndex}]`, errors);
+        checkEnum(chain, chainIds, `${label}.chains[${chainIndex}]`, errors);
       });
     }
 
@@ -616,6 +627,7 @@ export function validateAll(registryDir = "registry", schemaDir, repoRoot) {
     ["capabilities", join(registryDir, "capabilities.json")],
     ["engines", join(registryDir, "engines.json")],
     ["ui", join(registryDir, "ui.json")],
+    ["chains", join(registryDir, "chains.json")],
   ];
 
   for (const [key, filePath] of paths) {
@@ -625,7 +637,7 @@ export function validateAll(registryDir = "registry", schemaDir, repoRoot) {
       const message = error instanceof Error ? error.message : String(error);
       return {
         errors: [`ERROR ${filePath}: ${message}`],
-        counts: { files: 4, entries: 0 },
+        counts: { files: paths.length, entries: 0 },
       };
     }
   }
@@ -658,7 +670,9 @@ export function validateAll(registryDir = "registry", schemaDir, repoRoot) {
     0,
   );
 
-  return { errors, counts: { files: 4, entries } };
+  // counts.files is the number of JSON files actually loaded above
+  // (7: two schemas + five registry files), not a stale constant.
+  return { errors, counts: { files: paths.length, entries } };
 }
 
 if (
@@ -697,7 +711,7 @@ if (
   }
 
   const result = argumentErrors.length
-    ? { errors: argumentErrors, counts: { files: 4, entries: 0 } }
+    ? { errors: argumentErrors, counts: { files: 7, entries: 0 } }
     : validateAll(resolve(registryDir), resolve(schemaDir));
 
   for (const error of result.errors) {

@@ -2,7 +2,7 @@ import type { ChainId } from '../engine/boundary';
 import { CHAIN_DECIMALS, formatNativeWithSymbol } from './chain-amount-format';
 import { chainConfig } from './chains';
 import { formatGwei, type FeeTier } from './fee-tiers';
-import { isEvmTxChain } from './watch-only-families';
+import { isEvmTxChain } from '../engine/watch-only-families';
 
 type FeeDisplay =
   | { kind: 'amount'; feeBaseUnits: string }

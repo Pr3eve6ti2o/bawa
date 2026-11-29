@@ -95,12 +95,13 @@
  * honestly.
  *
  * Module shape (intentional): this module imports values from
- * prices.ts (PRICE_ASSET_IDS) and dex-prices.ts (fetchJson,
- * fetchTonJettonPrices), and prices.ts imports applyPriceFallbacks
- * from here — a cycle, but a safe one: every cross-module value is
- * read only inside functions invoked after module evaluation
- * (hoisted function declarations on both sides), never at
- * top-level evaluation time. tsc + vitest + vite build verify it.
+ * price-helpers.ts (PRICE_ASSET_IDS, buildFreshQuote, ...) and
+ * dex-prices.ts (fetchJson, fetchTonJettonPrices), and prices.ts
+ * imports applyPriceFallbacks from here. The old prices <->
+ * price-fallbacks <-> dex-prices cycle was broken 2026-11-29
+ * (Fix Lane C, L-3) by moving the shared leaf values into
+ * price-helpers.ts: no module in this trio imports a value from
+ * prices.ts any more (types only).
  */
 import { divideToString, parseDecimalString } from './decimal';
 import type { ChainId } from '../engine/boundary';
@@ -113,16 +114,16 @@ import {
 import {
   buildFreshQuote,
   liquidityUsd,
+  PRICE_ASSET_IDS,
   sameTokenAddress,
   validUsdPrice,
 } from './price-helpers';
-import {
-  PRICE_ASSET_IDS,
-  type PriceEntry,
-  type PriceHistoryPoint,
-  type PriceHistoryResult,
-  type PriceMap,
-  type PriceSource,
+import type {
+  PriceEntry,
+  PriceHistoryPoint,
+  PriceHistoryResult,
+  PriceMap,
+  PriceSource,
 } from './prices';
 
 const COINLORE_BASE_URL = 'https://api.coinlore.net';

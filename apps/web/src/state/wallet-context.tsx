@@ -5,7 +5,7 @@ import {
 import { isRecord } from '../wallet/guards';
 import type { ChainId, DerivedAddress, UiState, WatchOnlyWallet } from '@bawa/contracts';
 import { availableFor, canRotateReceiveAddress, SUPPORTED_CHAINS } from '../wallet/chains';
-import { watchOnlyFamilyChains } from '../wallet/watch-only-families';
+import { watchOnlyFamilyChains } from '../engine/watch-only-families';
 import type { AdapterResult, AdapterTx, ChainAdapter } from '../wallet/adapters/types';
 import { messageOf } from '../wallet/adapters/types';
 import {

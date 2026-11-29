@@ -1718,6 +1718,19 @@ MAINNET WALLET FLOW — what exists, what does not, and where the gates sit
   └─────────────────────────────────────────────────────────────────────────────┘
 ```
 
+> **Correction (2026-11-29, bug-hunt fix phase, Lane C):** the NOT IN
+> REPO box above is the 2026-11-12 (`981d0ba`) record and no longer
+> matches the tree for two names. `TonConfig.kt` IS in the repo —
+> promoted to `apps/android/core/src/main/java/com/bawa/wallet/core/TonConfig.kt`
+> in Step 4 (`f9f312b`); it is a real production file, not a draft.
+> `EthSendComposer.kt` and `NetworkConfig.kt` were deleted in the fix
+> phase (L-15, dead code with no callers), so they are absent again
+> and the box holds for them. The `ManagementScreens.kt` disclaimer
+> quoted in the box also changed (V-2): signing exists in the engine
+> (`CoreWalletEngine.signFrozenPayload`) but no send flow calls it,
+> and there is no broadcast. `tests/diagram-references.test.mjs` was
+> updated to match (`TonConfig.kt` removed from `DRAFT_BASENAMES`).
+
 Traced references (all verified first-hand at `981d0ba`): generation —
 `tools/make_wallet.py`, `tools/decrypt_seed.py`, AAD `nova-shop-seed-v1`
 (§7); derivation — `tools/hdwallet-gen/derive.js` (paths `m/84'/0'/0'/0/i`,

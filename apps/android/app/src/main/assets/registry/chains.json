@@ -3,8 +3,8 @@
   "generator": "node apps/web/scripts/generate-android-registry.mjs",
   "registry": "chains",
   "version": 1,
-  "generatedAt": "2026-11-27T00:44:31.809Z",
-  "sourceCommit": "7efba143e2ba1238ba0f3a4f4ac06e0a21fd4168",
+  "generatedAt": "2026-11-29T03:40:57.720Z",
+  "sourceCommit": "7637f5b09b977610e1a4c2ee7257e5bb9cb42be5",
   "sourceDirty": false,
   "chainCount": 87,
   "chains": [
@@ -263,7 +263,8 @@
       "decimals": 18,
       "rpcEndpoints": [
         "https://bsc-rpc.publicnode.com",
-        "https://bsc-dataseed.binance.org"
+        "https://bsc-dataseed.binance.org",
+        "https://bsc-dataseed1.defibit.io"
       ],
       "explorerUrl": null,
       "explorerTxUrlPattern": null,
@@ -627,7 +628,7 @@
         "https://gnosis-rpc.publicnode.com",
         "https://rpc.gnosischain.com"
       ],
-      "explorerUrl": null,
+      "explorerUrl": "https://gnosisscan.io",
       "explorerTxUrlPattern": null,
       "coingeckoId": "xdai",
       "priceSources": [
@@ -641,7 +642,7 @@
         "wrappedNativeContract": null,
         "wrappedNativeDexChain": null
       },
-      "notes": "No explorer URL recorded in source for this chain. No explorer transaction-URL pattern recorded in source for this chain."
+      "notes": "No explorer transaction-URL pattern recorded in source for this chain."
     },
     {
       "id": "celo",
@@ -3962,8 +3963,8 @@
   "coverage": {
     "chains": 87,
     "testnets": 4,
-    "rpcEndpoints": 169,
-    "chainsWithExplorer": 74,
+    "rpcEndpoints": 170,
+    "chainsWithExplorer": 75,
     "chainsWithDerivationTemplate": 85,
     "chainsWithAddressFormat": 81,
     "chainsWithTrustWalletCoinType": 87,

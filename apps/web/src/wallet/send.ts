@@ -15,9 +15,9 @@ import { loadCore } from '../engine/boundary';
 import type { ChainId } from '../engine/boundary';
 import { decodeBase58, encodeBase58 } from '../engine/address-codecs';
 import { COIN_TYPE_KEY_FOR_CHAIN } from '../engine/coin-type-keys';
-import { isValidKaspaAddress } from './kaspa-address';
-import { isValidStarknetAddress } from './starknet-derive';
-import { isEvmTxChain } from './watch-only-families';
+import { isValidKaspaAddress } from '../engine/kaspa-address';
+import { isValidStarknetAddress } from '../engine/starknet-derive';
+import { isEvmTxChain } from '../engine/watch-only-families';
 import {
   createPartialSigner,
   deriveAddresses,

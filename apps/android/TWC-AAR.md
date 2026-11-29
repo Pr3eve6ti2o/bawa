@@ -94,7 +94,7 @@ real AAR was on the classpath — verified against the built AAR with javap:
   APK 133,308,894 bytes (was 53,712,159 at Step 3 — the 4-ABI native libs).
 - `./gradlew testDebugUnitTest` — BUILD SUCCESSFUL in 11s.
   77 tests passed, 0 failed, 0 skipped (57 pre-existing + 20 data-layer).
-- `CoreWalletEngine` / `EthSendComposer` compile against the real AAR.
+- `CoreWalletEngine` compiles against the real AAR.
   The on-device fixture gate (fresh-wallet derivation + address
   validation) is NOT exercised by JVM unit tests — it needs a device or
   emulator, which is Step 5/6 territory.
