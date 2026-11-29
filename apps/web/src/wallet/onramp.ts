@@ -82,10 +82,6 @@ export function coinbaseOnrampAppId(): string | null {
   return trimmed === '' ? null : trimmed;
 }
 
-/** True once the Onramp project ID is configured. */
-export function isCoinbaseOnrampConfigured(): boolean {
-  return coinbaseOnrampAppId() !== null;
-}
 
 /**
  * Bawa chain -> Coinbase Onramp network slug, for the chains
@@ -111,10 +107,6 @@ export function coinbaseNetworkFor(chain: ChainId): string | null {
   return COINBASE_NETWORK_BY_CHAIN[chain] ?? null;
 }
 
-/** True when Coinbase Onramp can deliver to this chain. */
-export function isBuySupportedChain(chain: ChainId): boolean {
-  return coinbaseNetworkFor(chain) !== null;
-}
 
 export type OnrampDestination = {
   chain: ChainId;

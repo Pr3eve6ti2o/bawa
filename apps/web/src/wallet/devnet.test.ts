@@ -10,7 +10,6 @@ import {
   isValidTestnetTonAddress,
   readDevnetEnabled,
   reencodeBtcAddressToMainnet,
-  reencodeBtcAddressToTestnet,
   toTonTestnetUqAddress,
   writeDevnetEnabled,
 } from './devnet';
@@ -86,14 +85,7 @@ describe('bech32 (BIP-173 / BIP-350)', () => {
   });
 });
 
-describe('BTC testnet re-encode', () => {
-  it('re-encodes a bc1q address as tb1q with the same witness program', () => {
-    expect(
-      reencodeBtcAddressToTestnet(
-        'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4',
-      ),
-    ).toBe('tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx');
-  });
+describe('BTC mainnet re-encode', () => {
 
   it('re-encodes a tb1q address back as bc1q with the same witness program', () => {
     expect(
@@ -104,7 +96,6 @@ describe('BTC testnet re-encode', () => {
   });
 
   it('returns null when the input is not a bech32 address', () => {
-    expect(reencodeBtcAddressToTestnet('not-an-address')).toBeNull();
     expect(reencodeBtcAddressToMainnet('not-an-address')).toBeNull();
   });
 

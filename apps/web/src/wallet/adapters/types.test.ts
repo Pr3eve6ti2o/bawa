@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { BawaError, WalletErrorCodes, walletErrorCodeOf } from '../errors';
+import { BawaError, WalletErrorCodes } from '../errors';
 import {
   assertNetworkId,
   assertTonWalletVersion,
@@ -207,7 +207,7 @@ describe('TON wallet versions (item 4)', () => {
       thrown = error;
     }
     expect(thrown).toBeInstanceOf(BawaError);
-    expect(walletErrorCodeOf(thrown)).toBe(WalletErrorCodes.INVALID_INPUT);
+    expect((thrown as BawaError).code).toBe(WalletErrorCodes.INVALID_INPUT);
   });
 
   it('a seqno TxInput carries the wallet version (item 4)', () => {

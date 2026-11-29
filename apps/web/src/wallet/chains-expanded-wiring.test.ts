@@ -5,7 +5,6 @@ import { EXPANDED_CHAINS } from './chains-expanded';
 import {
   deriveAddresses,
   deriveAddressesAt,
-  deriveFromXpub,
   getAccountExtendedPublicKey,
 } from './core';
 import { validateWatchOnlyImport } from '../engine/boundary';
@@ -113,10 +112,6 @@ const EXPECTED_INDEX_1: Record<string, string> = {
 // Full test-vector xpubs (probe 5, 2026-11-24).
 const ZKSYNC_XPUB =
   'xpub6DCoCpSuQZB2jawqnGMEPS63ePKWkwWPH4TU45Q7LPXWuNd8TMtVxRrgjtEshuqpK3mdhaWHPFsBngh5GFZaM6si3yZdUsT8ddYM3PwnATt';
-const COSMOS_XPUB =
-  'xpub6DGzViq8bmgMLYdVZ3xnLVEdKwzBnGdzzJZ4suG8kVb9TTLAbrwv8YdKBb8FWKdBNinaHKmBv7JpQvqBYx4rxch7WnHzNFzSVrMf8hQepTP';
-const FILECOIN_XPUB =
-  'xpub6D2RAta9bdnVzbRSCqZHMeiEiVd19V8g3sP92jHFLrfNDjGgJ5Rfej7j4Bc3sYNUbgfgY1kjTJkKhycEitDjUAjXyvUqx5TBFyQTzsQHhZE';
 // What Wallet Core exports for Stellar (an Ed25519 chain): a key no
 // derivation can consume — the wallet must refuse it, never store it.
 const STELLAR_XPUB =
@@ -171,15 +166,12 @@ describe('chains-expanded wiring (Lane 80-APP)', () => {
     }
   });
 
-  it('round-trips the xpub for the 55 secp256k1 chains and refuses it for the 8 Ed25519 chains and the 2 no-coin chains', async () => {
+  it('exports an xpub for the 55 secp256k1 chains and refuses it for the 8 Ed25519 chains and the 2 no-coin chains', async () => {
     for (const c of EXPANDED_CHAINS) {
       if ((ED25519_NO_XPUB as readonly string[]).includes(c.key)) {
         await expect(
           getAccountExtendedPublicKey(TEST_VECTOR_MNEMONIC, '', c.key as ChainId, 0),
         ).rejects.toThrow(/Ed25519/);
-        await expect(deriveFromXpub(c.key as ChainId, STELLAR_XPUB, 0)).rejects.toThrow(
-          /Ed25519/,
-        );
         continue;
       }
       const noXpubReason = NO_XPUB_REASON[c.key];
@@ -187,9 +179,6 @@ describe('chains-expanded wiring (Lane 80-APP)', () => {
         await expect(
           getAccountExtendedPublicKey(TEST_VECTOR_MNEMONIC, '', c.key as ChainId, 0),
         ).rejects.toThrow(noXpubReason);
-        await expect(deriveFromXpub(c.key as ChainId, STELLAR_XPUB, 0)).rejects.toThrow(
-          noXpubReason,
-        );
         continue;
       }
       const xpub = await getAccountExtendedPublicKey(
@@ -199,11 +188,7 @@ describe('chains-expanded wiring (Lane 80-APP)', () => {
         0,
       );
       expect(xpub.startsWith('xpub'), c.key).toBe(true);
-      expect(await deriveFromXpub(c.key as ChainId, xpub, 0), c.key).toBe(EXPECTED[c.key]);
     }
-    expect(await deriveFromXpub('zksync', ZKSYNC_XPUB, 0)).toBe(EXPECTED.zksync);
-    expect(await deriveFromXpub('cosmos', COSMOS_XPUB, 0)).toBe(EXPECTED.cosmos);
-    expect(await deriveFromXpub('filecoin', FILECOIN_XPUB, 0)).toBe(EXPECTED.filecoin);
   });
 
   it('validates watch-only imports for the new chains', async () => {

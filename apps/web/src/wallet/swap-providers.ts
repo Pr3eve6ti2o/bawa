@@ -28,7 +28,7 @@
 // the tree (1151111081099710). And there is NO `@lifi/sdk` in this
 // tree at all — no 4.x version to pin: Bawa quotes LI.FI over raw
 // REST (li.quest), not the SDK. Nothing to pin, nothing invented.
-import { SUPPORTED_CHAINS, chainConfig } from './chains';
+import { SUPPORTED_CHAINS } from './chains';
 import type { ChainId } from '../engine/boundary';
 import { lifiChainIdFor } from './swap-quotes';
 import type { SwapTokenChoice } from './swap-quotes';
@@ -76,22 +76,6 @@ export const UNCOVERED_CHAINS: readonly ChainId[] = SUPPORTED_CHAINS.filter(
   (chain) => !COMPARE_CHAINS.includes(chain),
 );
 
-/** Cosmos-family chains (no provider covers any of them). */
-const COSMOS_FAMILY: ReadonlySet<ChainId> = new Set<ChainId>([
-  'cosmos', 'osmosis', 'injective', 'celestia', 'dydx', 'seicosmos',
-  'axelar', 'noble', 'juno',
-]);
-
-/** Honest reason a chain has no swap coverage. */
-export function uncoveredReasonFor(chain: ChainId): string {
-  if (COSMOS_FAMILY.has(chain)) {
-    return `No swap provider covers ${chainConfig(chain).displayName} yet — the Cosmos family has no route in this wallet.`;
-  }
-  if (chain === 'ltc' || chain === 'doge') {
-    return `No swap provider covers ${chainConfig(chain).displayName} yet — neither LI.FI nor Relay lists it.`;
-  }
-  return `No swap provider covers ${chainConfig(chain).displayName} yet.`;
-}
 
 type ProviderPairStatus =
   | { provider: SwapProviderId; status: 'covered' }

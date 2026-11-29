@@ -12,7 +12,6 @@ import {
   displayAccountName,
   getSessionPassphrase,
   hasVault,
-  hasVaultBackup,
   isLocked,
   isTestVault,
   lock,
@@ -244,13 +243,11 @@ describe('vault', () => {
 
   it('deletes the vault and its backup', async () => {
     await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_PROFILES);
-    expect(hasVaultBackup()).toBe(true);
     deleteVault();
     expect(hasVault()).toBe(false);
     expect(vaultProfiles()).toBeNull();
     expect(localStorage.getItem(VAULT_STORAGE_KEY)).toBeNull();
     expect(localStorage.getItem('bawa-vault-key')).toBeNull();
-    expect(hasVaultBackup()).toBe(false);
     expect(localStorage.getItem(VAULT_BACKUP_STORAGE_KEY)).toBeNull();
     expect(() => withMnemonic((m) => m)).toThrow('Vault is not unlocked.');
   });
@@ -452,7 +449,6 @@ describe('session passphrase', () => {
 describe('vault backup', () => {
   it('writes a backup equal to the primary envelope, with no plaintext', async () => {
     await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_PROFILES);
-    expect(hasVaultBackup()).toBe(true);
     const primary = localStorage.getItem(VAULT_STORAGE_KEY) as string;
     const backup = localStorage.getItem(VAULT_BACKUP_STORAGE_KEY) as string;
     expect(backup).toBe(primary);
@@ -536,9 +532,7 @@ describe('vault backup', () => {
 
   it('deletes the backup when the vault is deleted', async () => {
     await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_PROFILES);
-    expect(hasVaultBackup()).toBe(true);
     deleteVault();
-    expect(hasVaultBackup()).toBe(false);
     expect(localStorage.getItem(VAULT_BACKUP_STORAGE_KEY)).toBeNull();
   });
 

@@ -120,16 +120,6 @@ export function encodeBtcBech32(
   );
 }
 
-/**
- * Re-encode a mainnet bech32 address (bc1q/bc1p) as its testnet form
- * (tb1q/tb1p): the witness program is identical, only the HRP and the
- * checksum change. Returns null for non-bech32 input.
- */
-export function reencodeBtcAddressToTestnet(address: string): string | null {
-  const decoded = decodeBtcBech32(address);
-  if (decoded === null || decoded.hrp !== 'bc') return null;
-  return encodeBtcBech32('tb', decoded.witnessVersion, decoded.program);
-}
 
 /**
  * Re-encode a testnet address as its mainnet form — the form Wallet

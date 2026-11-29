@@ -356,33 +356,3 @@ export async function signStonfiOrderTonOffline(
   }
 }
 
-/**
- * Convert an Omniston TON transaction to TON Connect messages, the
- * adaptation the Omniston TON wallet guide documents
- * (docs.ston.fi/developer-section/omniston/sdk/ton.md): address,
- * amount, payload and stateInit as base64 BoCs, every message kept
- * in order. The guide's Cell.fromHex(...).toBoc().toString('base64')
- * and this byte-preserving hex -> base64 conversion produce the
- * same bytes for a well-formed BoC. This is the shape a future
- * TonConnect send step takes — it does not send anything itself.
- */
-export function stonfiOrderToTonConnectMessages(
-  orderTx: TonTransaction,
-): Array<{
-  address: string;
-  amount: string;
-  payload?: string;
-  stateInit?: string;
-}> {
-  return orderTx.messages.map((message) => ({
-    address: message.targetAddress,
-    amount: message.sendAmount,
-    payload:
-      message.payload === '' ? undefined : hexBocToBase64(message.payload),
-    stateInit:
-      message.jettonWalletStateInit === undefined ||
-      message.jettonWalletStateInit === ''
-        ? undefined
-        : hexBocToBase64(message.jettonWalletStateInit),
-  }));
-}

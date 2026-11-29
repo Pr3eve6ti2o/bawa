@@ -5,8 +5,6 @@ import {
   buildOnrampUrl,
   coinbaseNetworkFor,
   coinbaseOnrampAppId,
-  isBuySupportedChain,
-  isCoinbaseOnrampConfigured,
   onrampDestinations,
   openCoinbaseOnramp,
 } from './onramp';
@@ -18,19 +16,16 @@ describe('coinbase onramp config', () => {
 
   it('is unconfigured without the project ID', () => {
     expect(coinbaseOnrampAppId()).toBeNull();
-    expect(isCoinbaseOnrampConfigured()).toBe(false);
   });
 
   it('reads the project ID from the environment', () => {
     vi.stubEnv('VITE_COINBASE_ONRAMP_APP_ID', '  test-app-id  ');
     expect(coinbaseOnrampAppId()).toBe('test-app-id');
-    expect(isCoinbaseOnrampConfigured()).toBe(true);
   });
 
   it('treats a blank project ID as unconfigured', () => {
     vi.stubEnv('VITE_COINBASE_ONRAMP_APP_ID', '   ');
     expect(coinbaseOnrampAppId()).toBeNull();
-    expect(isCoinbaseOnrampConfigured()).toBe(false);
   });
 });
 
@@ -52,8 +47,6 @@ describe('coinbase network map', () => {
     expect(coinbaseNetworkFor('ton')).toBeNull();
     expect(coinbaseNetworkFor('ltc')).toBeNull();
     expect(coinbaseNetworkFor('doge')).toBeNull();
-    expect(isBuySupportedChain('ton')).toBe(false);
-    expect(isBuySupportedChain('eth')).toBe(true);
   });
 });
 

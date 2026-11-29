@@ -122,21 +122,3 @@ export function createWalletError(
   return new BawaError(code, context);
 }
 
-export function isWalletError(value: unknown): value is BawaError {
-  return value instanceof BawaError;
-}
-
-export function walletErrorCodeOf(error: unknown): WalletErrorCode | null {
-  return isWalletError(error) ? error.code : null;
-}
-
-export function toWalletError(
-  error: unknown,
-  fallbackCode: WalletErrorCode,
-): BawaError {
-  if (isWalletError(error)) {
-    return error;
-  }
-
-  return new BawaError(fallbackCode, undefined, { cause: error });
-}

@@ -6,7 +6,6 @@ import { describe, expect, it } from 'vitest';
 import {
   assertIntentMatchesTransaction,
   createTransactionIntent,
-  intentFingerprint,
 } from './signing-intent';
 
 const CONTRACT = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48';
@@ -91,39 +90,6 @@ describe('signing intent recipient pinning (A-7)', () => {
     ).not.toThrow();
   });
 
-  it('fingerprints differ with and without a pinned recipient', () => {
-    const pinned = createTransactionIntent(
-      'eth',
-      CONTRACT,
-      '1000000',
-      '7',
-      RECIPIENT,
-    );
-    const unpinned = createTransactionIntent(
-      'eth',
-      CONTRACT,
-      '1000000',
-      '7',
-    );
-    expect(intentFingerprint(pinned)).not.toBe(intentFingerprint(unpinned));
-    expect(intentFingerprint(pinned)).toBe(
-      intentFingerprint(
-        createTransactionIntent(
-          'eth',
-          CONTRACT,
-          '1000000',
-          '7',
-          RECIPIENT,
-        ),
-      ),
-    );
-    expect('recipient' in unpinned).toBe(false);
-    if (pinned.kind === 'transaction') {
-      expect(pinned.recipient).toBe(RECIPIENT);
-    } else {
-      throw new Error('expected a transaction intent');
-    }
-  });
 
   it('rejects an empty or blank recipient', () => {
     expect(() =>

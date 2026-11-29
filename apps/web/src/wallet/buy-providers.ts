@@ -193,10 +193,6 @@ export const MOONPAY_CURRENCY_BY_CHAIN: Readonly<
   filecoin: 'fil',
 };
 
-/** The MoonPay native currency code for a chain, or null when MoonPay does not list it. */
-export function moonpayCurrencyFor(chain: ChainId): string | null {
-  return MOONPAY_CURRENCY_BY_CHAIN[chain] ?? null;
-}
 
 /**
  * Bawa chain -> Banxa Referral coinType + blockchain (reference page,
@@ -222,12 +218,6 @@ const BANXA_COIN_BY_CHAIN: Readonly<
   aptos: { coinType: 'APT', blockchain: 'APT' },
 };
 
-/** The Banxa coinType/blockchain pair for a chain, or null when the pre-fill is not verified. */
-export function banxaCoinFor(
-  chain: ChainId,
-): { coinType: string; blockchain: string } | null {
-  return BANXA_COIN_BY_CHAIN[chain] ?? null;
-}
 
 /**
  * Onramper chains: the union of its underlying providers' coverage,
@@ -245,10 +235,6 @@ export const ONRAMPER_CHAINS: readonly ChainId[] = Array.from(
   ]),
 ).sort() as ChainId[];
 
-/** True when Onramper's underlying providers cover this chain. */
-export function onramperSupportsChain(chain: ChainId): boolean {
-  return (ONRAMPER_CHAINS as readonly ChainId[]).includes(chain);
-}
 
 // ---------------------------------------------------------------------------
 // Ramp region gating (RESEARCH.md §2.1). Pure functions, so they are

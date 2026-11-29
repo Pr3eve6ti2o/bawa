@@ -33,7 +33,6 @@ import {
   broadcastSigned,
   broadcastSignedDevnet,
   verifyEthSignedTx,
-  isBroadcastAllowedFor,
   markBroadcastUnknown,
   simulateSend,
   signingFailure,
@@ -1372,23 +1371,6 @@ describe('tronAddressToBytes', () => {
   });
 });
 
-describe('isBroadcastAllowedFor (S6b, item 36)', () => {
-  it('rejects TEST_PROVENANCE', () => {
-    expect(isBroadcastAllowedFor(TEST_PROVENANCE)).toBe(false);
-  });
-
-  it('allows created, non-test provenance', () => {
-    expect(
-      isBroadcastAllowedFor({ source: 'created', isTesting: false }),
-    ).toBe(true);
-  });
-
-  it('allows unknown, non-test provenance', () => {
-    expect(
-      isBroadcastAllowedFor({ source: 'unknown', isTesting: false }),
-    ).toBe(true);
-  });
-});
 
 describe('item 36 broadcast guard with real vaults (S6b-2)', () => {
   it('blocks test provenance and keeps default provenance disabled', async () => {

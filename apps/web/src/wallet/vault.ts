@@ -1091,23 +1091,6 @@ export function removeAccountName(
   return next;
 }
 
-/**
- * True only when the backup key holds an envelope this version can read.
- * A corrupt backup, or one with an unknown version, counts as absent
- * and never throws.
- */
-export function hasVaultBackup(): boolean {
-  try {
-    const raw = getStorage().getItem(VAULT_BACKUP_STORAGE_KEY);
-    if (raw === null) {
-      return false;
-    }
-    migrateEnvelope(JSON.parse(raw));
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 /**
  * Copies the current primary envelope verbatim to the backup key.

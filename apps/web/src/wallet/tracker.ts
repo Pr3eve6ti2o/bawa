@@ -631,8 +631,9 @@ async function lookupTon(hash: string, address: string | undefined, devnet = fal
 }
 
 /**
- * Extension point for future chains (Solana is not a ChainId yet): a lane
- * that adds a chain registers its lookup here instead of editing this file.
+ * Extension point for future chains (Solana is not a ChainId yet).
+ * No chain registers today, so the map stays empty and
+ * lookupTransaction falls through to the built-in chains below.
  */
 type LookupHandler = (
   hash: string,
@@ -640,10 +641,6 @@ type LookupHandler = (
 ) => Promise<TrackerLookupResult>;
 
 const trackerLookupHandlers = new Map<string, LookupHandler>();
-
-export function registerLookupHandler(chain: string, handler: LookupHandler): void {
-  trackerLookupHandlers.set(chain, handler);
-}
 
 export async function lookupTransaction(
   chain: ChainId,

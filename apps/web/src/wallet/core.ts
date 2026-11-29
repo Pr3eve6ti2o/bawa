@@ -544,30 +544,6 @@ export async function deriveAddressesAt(
   }
 }
 
-/**
- * Lane C, item 8 (HD rotation): derive ONE chain's address at an
- * account/index, without deriving the other twelve. At account 0 index 0
- * it equals deriveAddresses()[chain] exactly.
- */
-export async function deriveAddressAt(
-  mnemonic: string,
-  passphrase: string,
-  chain: ChainId,
-  account: number,
-  index: number,
-): Promise<string> {
-  assertAccountIndex(account, index);
-
-  const core = await loadCore();
-  assertValidMnemonic(core, mnemonic);
-  const wallet = core.HDWallet.createWithMnemonic(mnemonic, passphrase);
-
-  try {
-    return await deriveOneAddress(core, wallet, chain, account, index);
-  } finally {
-    wallet.delete();
-  }
-}
 
 /**
  * TEMPORARY devnet derivation (owner order 2026-11-22). Same wallet,
@@ -732,68 +708,6 @@ export async function getAccountExtendedPublicKey(
   }
 }
 
-/** Derive an external-chain address from an account-level extended public key. */
-export async function deriveFromXpub(
-  chain: ChainId,
-  xpub: string,
-  index: number,
-): Promise<string> {
-  if (chain === 'ton') {
-    throw new Error(
-      'TON uses fully hardened Ed25519 derivation and cannot derive children from an xpub.',
-    );
-  }
-  if (chain === 'sol') {
-    throw new Error('SOL uses fully hardened Ed25519 derivation and cannot derive children from an xpub.');
-  }
-  if (ED25519_NO_XPUB_CHAINS.has(chain)) {
-    throw new Error(
-      `${chain.toUpperCase()} uses fully hardened Ed25519 derivation and cannot derive children from an xpub.`,
-    );
-  }
-  if (chain === 'kaspa' || chain === 'starknet') {
-    // Lane B: no extended public key for a different reason each —
-    // see NO_XPUB_CHAINS above.
-    throw new Error(NO_XPUB_CHAINS[chain]);
-  }
-
-  if (
-    !Number.isSafeInteger(index) ||
-    index < 0 ||
-    index >= 0x80000000
-  ) {
-    throw new Error('Address index must be an unhardened 31-bit integer.');
-  }
-
-  if (xpub.trim().length === 0) {
-    throw new Error('An extended public key is required.');
-  }
-
-  const core = await loadCore();
-  const coin = coinForChain(core, chain);
-  const path = DEFAULT_PATHS[chain].replace(/\/0$/u, `/${index}`);
-
-  const publicKey = core.HDWallet.getPublicKeyFromExtended(xpub, coin, path);
-  if (!publicKey) {
-    throw new Error('Unable to derive an extended public key.');
-  }
-
-  try {
-    // Per-chain pubkey form, verified first-hand on Wallet Core 4.9.3
-    // (probe 2026-11-18): getPublicKeyFromExtended already returns the form
-    // each chain's derivation needs — BTC 33-byte compressed (keyType 0),
-    // ETH and TRX 65-byte uncompressed (keyType 1). Do NOT normalize here:
-    // forcing .uncompressed() aborts BTC derivation, and forcing a
-    // compressed key aborts TRX derivation. The TRX 33-byte abort only bites
-    // on pubkeys obtained from a private key (getPublicKeySecp256k1(true));
-    // that path is covered by the raw-WASM test, not by this function.
-    const address = core.CoinTypeExt.deriveAddressFromPublicKey(coin, publicKey);
-
-    return checkedAddress(core, chain, address);
-  } finally {
-    publicKey.delete();
-  }
-}
 
 /**
  * Build a sign-only facade over a mnemonic-derived key. The address is

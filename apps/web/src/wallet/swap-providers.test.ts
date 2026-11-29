@@ -8,7 +8,6 @@ import {
   UNCOVERED_CHAINS,
   providersForPair,
   selectBestRoute,
-  uncoveredReasonFor,
 } from './swap-providers';
 import type { SwapTokenChoice } from './swap-quotes';
 
@@ -53,9 +52,6 @@ describe('COMPARE_CHAINS / UNCOVERED_CHAINS', () => {
     expect(UNCOVERED_CHAINS).not.toContain('ton');
     expect(UNCOVERED_CHAINS).not.toContain('xrp');
     expect(UNCOVERED_CHAINS).not.toContain('btc');
-    expect(uncoveredReasonFor('cosmos')).toContain('Cosmos family');
-    expect(uncoveredReasonFor('ltc')).toContain('neither LI.FI nor Relay');
-    expect(uncoveredReasonFor('cardano')).toContain('No swap provider covers');
   });
 });
 

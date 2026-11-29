@@ -10,24 +10,16 @@ import {
 import {
   createPartialSigner,
   createWallet,
-  deriveAddressAt,
   deriveAddresses,
   deriveAddressesAt,
   deriveDevnetAddressesAt,
-  deriveFromXpub,
   getAccountExtendedPublicKey,
   restoreWallet,
   withSigningKey,
 } from './core';
 import {
   assertIntentMatchesTransaction,
-  assertPartialSigner,
-  createNoopSigner,
   createTransactionIntent,
-  intentFingerprint,
-  isPartialSigner,
-  type AddressOnlyAccount,
-  type LocalAccount,
 } from './signing-intent';
 import { decodeBtcBech32 } from './devnet';
 import { decodeBase58 } from '../engine/address-codecs';
@@ -45,10 +37,6 @@ const btcZpub =
 // mnemonic, empty passphrase, no funds): the Ltub/dgub extended keys and
 // the addresses they derive at index 0.
 const TEST_VECTOR_MNEMONIC = 'abandon '.repeat(11) + 'about';
-const ltcLtub =
-  'Ltub2ZANw57Fi4JfMGenngwfZMqDrsccTf2m3qEjvLuk8faGXB973sSqGttAdKBvGSCLG9DXh2yxaUB9qpwQUe2zCCtrZPhjxGuMAWqL6F7Xrpd';
-const dogeDgub =
-  'dgub8rUhDtD3YFGZTUphBfpBbzvFxSMKQXYLzg87Me2ta78r2SdVLmypBUkkxrrn9RTnchsyiJSkHZyLWxD13ibBiXtuFWktBoDaGaZjQUBLNLs';
 
 // Lane C: Wallet Core serialisations of the ripple fixture's LTC/DOGE
 // account keys (public test vector). The dpub is what
@@ -228,40 +216,6 @@ describe('wallet/core', () => {
     );
   });
 
-  it('deriveAddressAt agrees with deriveAddressesAt for one chain', async () => {
-    // Lane C, item 8: HD rotation derives one chain at a time, so the
-    // single-chain entry point must agree exactly with the all-chain
-    // one at the same account/index.
-    const mnemonic = await createWallet();
-    const all = await deriveAddressesAt(mnemonic, '', 0, 0);
-    expect(await deriveAddressAt(mnemonic, '', 'eth', 0, 0)).toBe(all.eth);
-    expect(await deriveAddressAt(mnemonic, '', 'btc', 0, 0)).toBe(all.btc);
-    const next = await deriveAddressesAt(mnemonic, '', 0, 1);
-    expect(await deriveAddressAt(mnemonic, '', 'eth', 0, 1)).toBe(next.eth);
-    expect(await deriveAddressAt(mnemonic, '', 'eth', 0, 1)).not.toBe(
-      all.eth,
-    );
-    // Lane A: TON and SOL rotate too — index 5 differs from index 0,
-    // and the single-chain entry point agrees with the all-chain one.
-    const next5 = await deriveAddressesAt(mnemonic, '', 0, 5);
-    expect(await deriveAddressAt(mnemonic, '', 'ton', 0, 5)).toBe(next5.ton);
-    expect(await deriveAddressAt(mnemonic, '', 'sol', 0, 5)).toBe(next5.sol);
-    expect(next5.ton).not.toBe(all.ton);
-    expect(next5.sol).not.toBe(all.sol);
-  });
-
-  it('deriveAddressAt rejects out-of-range account/index', async () => {
-    const mnemonic = await createWallet();
-    await expect(deriveAddressAt(mnemonic, '', 'eth', -1, 0)).rejects.toThrow(
-      RangeError,
-    );
-    await expect(deriveAddressAt(mnemonic, '', 'eth', 0, -1)).rejects.toThrow(
-      RangeError,
-    );
-    await expect(
-      deriveAddressAt(mnemonic, '', 'eth', 0, 0x80000000),
-    ).rejects.toThrow(RangeError);
-  });
 
   it('rejects invalid mnemonics', async () => {
     await expect(restoreWallet('abandon '.repeat(11) + 'wrong')).rejects.toThrow(
@@ -275,42 +229,6 @@ describe('wallet/core', () => {
     );
   });
 
-  it('derives the repo TRX xpub fixtures', async () => {
-    expect(await deriveFromXpub('trx', trxXpub, 0)).toBe(
-      'TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c',
-    );
-    expect(await deriveFromXpub('trx', trxXpub, 1)).toBe(
-      'TWuKAx5ibV2fa65UL4Rg4W4hke3LdE2G8B',
-    );
-  });
-
-  it('derives the repo BTC and ETH xpub fixtures', async () => {
-    expect(await deriveFromXpub('btc', btcZpub, 0)).toBe(
-      'bc1qpsp72plnsqe6e2dvtsetxtww2cz36ztmfxghpd',
-    );
-    expect(await deriveFromXpub('eth', ethXpub, 0)).toBe(
-      '0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7',
-    );
-  });
-
-  it('derives the LTC and DOGE xpub fixtures', async () => {
-    expect(await deriveFromXpub('ltc', ltcLtub, 0)).toBe(
-      'ltc1qjmxnz78nmc8nq77wuxh25n2es7rzm5c2rkk4wh',
-    );
-    expect(await deriveFromXpub('doge', dogeDgub, 0)).toBe(
-      'DBus3bamQjgJULBJtYXpEzDWQRwF5iwxgC',
-    );
-    expect(await deriveFromXpub('ltc', ltcLtub, 1)).not.toBe(
-      'ltc1qjmxnz78nmc8nq77wuxh25n2es7rzm5c2rkk4wh',
-    );
-    expect(await deriveFromXpub('doge', dogeDgub, 1)).not.toBe(
-      'DBus3bamQjgJULBJtYXpEzDWQRwF5iwxgC',
-    );
-  });
-
-  it('rejects TON derivation from an xpub', async () => {
-    await expect(deriveFromXpub('ton', trxXpub, 0)).rejects.toThrow();
-  });
 
   it('exports the account extended public key for every secp256k1 chain (Lane C)', async () => {
     const mnemonic = ETH_VECTOR_MNEMONIC;
@@ -353,21 +271,6 @@ describe('wallet/core', () => {
     }
   });
 
-  it('the exported keys derive the wallet addresses (Lane C round-trip)', async () => {
-    const mnemonic = ETH_VECTOR_MNEMONIC;
-    const cases = [
-      ['btc', 'bc1qpsp72plnsqe6e2dvtsetxtww2cz36ztmfxghpd'],
-      ['eth', '0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7'],
-      ['trx', 'TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c'],
-      ['ltc', 'ltc1qrw5czevuyhhgzrz2ca6hd8ulncqwnl8dp6gtca'],
-      ['doge', 'DTkd5ZVxsernAkEVuvyp7bAW3oMYz9nH5H'],
-    ] as const;
-    for (const [chain, address] of cases) {
-      const xpub = await getAccountExtendedPublicKey(mnemonic, '', chain, 0);
-      expect(await deriveFromXpub(chain, xpub, 0)).toBe(address);
-      expect(await deriveFromXpub(chain, xpub, 1)).not.toBe(address);
-    }
-  });
 
   it('refuses to export an extended key for TON and SOL (Lane C)', async () => {
     const mnemonic = ETH_VECTOR_MNEMONIC;
@@ -393,9 +296,6 @@ describe('wallet/core', () => {
     ).rejects.toThrow(RangeError);
   });
 
-  it('rejects SOL derivation from an xpub', async () => {
-    await expect(deriveFromXpub('sol', trxXpub, 0)).rejects.toThrow();
-  });
 
   it('proves the TRX 33-byte abort and the 65-byte rule on raw WASM', async () => {
     const core = await loadCore();
@@ -685,41 +585,6 @@ describe('wallet core message signing, signer guards, and intents', () => {
     expect(second).toEqual(first);
   });
 
-  it('the ETH noop signer returns 65 zero bytes for digests and messages', async () => {
-    const signer = createNoopSigner('eth', to);
-    const zeros = new Uint8Array(65);
-
-    expect(
-      await signer.signDigest(hexToBytes(sha256(message))),
-    ).toEqual(zeros);
-    expect(await signer.signMessage(message)).toEqual(zeros);
-  });
-
-  it('recognizes signers but not address-only or local account wrappers', async () => {
-    const signer = await signerFor('eth');
-
-    const addressOnly: AddressOnlyAccount = {
-      kind: 'address-only',
-      chain: 'eth',
-      address: signer.address,
-    };
-    const local: LocalAccount = {
-      kind: 'local',
-      chain: 'eth',
-      address: signer.address,
-      signer,
-    };
-
-    expect(isPartialSigner(signer)).toBe(true);
-    expect(isPartialSigner(addressOnly)).toBe(false);
-    expect(isPartialSigner(local)).toBe(false);
-    expect(isPartialSigner(local.signer)).toBe(true);
-
-    expect(() => assertPartialSigner(signer)).not.toThrow();
-    expect(() => assertPartialSigner(addressOnly)).toThrow(
-      new Error('Expected PartialSigner; bad kind: address-only'),
-    );
-  });
 
   it('rejects an empty recipient and a non-numeric amount', () => {
     expect(() =>
@@ -731,34 +596,6 @@ describe('wallet core message signing, signer guards, and intents', () => {
     ).toThrow(Error);
   });
 
-  it('produces a stable SHA-256 fingerprint sensitive to every intent field', () => {
-    const intent = createTransactionIntent(
-      'eth',
-      to,
-      amountBaseUnits,
-      sequence,
-    );
-    const fingerprint = intentFingerprint(intent);
-
-    expect(fingerprint).toMatch(/^0x[0-9a-f]{64}$/);
-    expect(intentFingerprint(intent)).toBe(fingerprint);
-    expect(
-      intentFingerprint(
-        createTransactionIntent('eth', to, amountBaseUnits, sequence),
-      ),
-    ).toBe(fingerprint);
-
-    const changedIntents = [
-      createTransactionIntent('btc', to, amountBaseUnits, sequence),
-      createTransactionIntent('eth', otherTo, amountBaseUnits, sequence),
-      createTransactionIntent('eth', to, '1001', sequence),
-      createTransactionIntent('eth', to, amountBaseUnits, '2'),
-    ];
-
-    for (const changedIntent of changedIntents) {
-      expect(intentFingerprint(changedIntent)).not.toBe(fingerprint);
-    }
-  });
 
   it('names to when only the transaction recipient differs', () => {
     const intent = createTransactionIntent(

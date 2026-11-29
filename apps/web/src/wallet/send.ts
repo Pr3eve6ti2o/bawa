@@ -50,7 +50,6 @@ import { CHAIN_DECIMALS, decimalToBaseUnits } from './chain-amount-format';
 import { isEnsName, resolveEnsName } from './ens';
 import { formatGwei, type FeeTierSelection } from './fee-tiers';
 import { isTestVault } from './vault';
-import type { KeyProvenance } from './vault';
 import {
   fetchTokenBalance,
 } from './adapters/token-balances';
@@ -1376,14 +1375,6 @@ export async function signEthOffline(
   );
 }
 
-/**
- * Item 36 enforcement (S6b): a test-marked account must never reach a
- * broadcast path. Broadcast is authorised (owner order 2026-11-29);
- * this guard is the second line of defence.
- */
-export function isBroadcastAllowedFor(provenance: KeyProvenance): boolean {
-  return provenance.isTesting !== true;
-}
 
 function assertNotTestAccount(): void {
   let testing = false;
