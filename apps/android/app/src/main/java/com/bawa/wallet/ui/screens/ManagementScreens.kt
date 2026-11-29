@@ -73,7 +73,7 @@ fun SendScreen(vm: WalletViewModel) {
             ScreenHeader(title = "Send", onBack = { vm.goBack() })
             Text(
                 text = "Sending is not implemented in this starter. " +
-                    "There is no signing, broadcast or transaction-construction code."
+                    "The engine can sign a frozen payload, but no send flow calls it and there is no broadcast."
             )
             // The chain the review rows describe, chosen explicitly —
             // no silent switching (catalogue §6/§7).

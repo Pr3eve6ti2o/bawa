@@ -207,7 +207,8 @@ one), `totalWorthUsd` (null when nothing is priced).
 - **Send** — recipient field is now editable with a Scan button
   that fills it from the scanner overlay; the review rows show the
   entered recipient in full. Amount stays disabled and Review stays
-  disabled: sending is not implemented (no signing, no broadcast).
+  disabled: sending is not implemented (the engine can sign a frozen
+  payload, but no send flow calls it; there is no broadcast).
   The fee line now says fee estimation is not implemented (the old
   "no provider is selected" is no longer true).
 - **TransactionHistory** — real history for the selected chain
@@ -224,7 +225,8 @@ one), `totalWorthUsd` (null when nothing is priced).
 
 Corrected the stale comment: the Trust Wallet Core 4.8.4 AAR **is**
 in `core/libs/` (Step 4) and Step 6 wires the engine for watch-only
-derivation; no signing/broadcast call sites exist.
+derivation. Signing exists in the engine (`CoreWalletEngine.signFrozenPayload`)
+but has no call sites; broadcast does not exist.
 
 ### Tests (new files, plus the unification fake updates above)
 
@@ -269,8 +271,10 @@ derivation; no signing/broadcast call sites exist.
 - **TON watch-only import** — no xpub exists for TON and the
   engine refuses it; TON stays import-unsupported.
 - **Fee estimation** — not implemented; Send shows that honestly.
-- **Sending** — not implemented (no signing, no broadcast, no
-  transaction construction anywhere).
+- **Sending** — not implemented (signing exists in the engine but
+  no send flow calls it; no broadcast; no transaction-construction
+  code remains — `EthSendComposer` was deleted as dead code in the
+  bug-hunt fix phase, L-15).
 - **Scanned text is stored verbatim** — no EIP-681 / BIP-21 URI
   parsing; a scanned payment URI fills the recipient as-is.
 - **SPL / Jetton token balances** — `Unavailable` by design (Step

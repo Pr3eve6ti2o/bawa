@@ -13,8 +13,10 @@
  * (owner order 2026-11-22): broadcastSignedDevnet submits only through
  * a devnet adapter whose network id is a devnet id, and
  * createDevnet*Broadcast in devnet-endpoints.ts submits only to the
- * four devnet networks. Android management retains its no-signing /
- * no-broadcast disclaimer.
+ * four devnet networks. Android management retains its no-send
+ * disclaimer: sending is not implemented, the engine's signing
+ * (CoreWalletEngine.signFrozenPayload) has no send-flow caller, and
+ * there is no broadcast.
  */
 // Run: node tests/diagram-references.test.mjs (Node >=22 <23).
 // No network, no secrets, no private material.
@@ -46,6 +48,12 @@ const IN_REPO = [
 // Validation-draft paths the diagram marks NOT IN REPO (local-only drafts,
 // WEB-GUIDE: "local-only, in no repository"). If any ever lands in the repo,
 // the diagram's NOT IN REPO box is wrong and this test fails on purpose.
+// TonConfig.kt is NOT in this list: it was promoted from a local-only
+// draft to a real production file in Step 4 (f9f312b) and lives at
+// apps/android/core/src/main/java/com/bawa/wallet/core/TonConfig.kt
+// (bug-hunt fix phase, V-14, 2026-11-29). EthSendComposer.kt and
+// NetworkConfig.kt stay listed: they were deleted as dead code in the
+// same phase (L-15), so they are absent again and must stay absent.
 const NOT_IN_REPO = [
   "app-web/src/tx.js",
   "app-web/src/connectivity.js",
@@ -59,7 +67,6 @@ const DRAFT_BASENAMES = [
   "EthSepoliaAdapter.kt",
   "EthSendComposer.kt",
   "NetworkConfig.kt",
-  "TonConfig.kt",
   "TonSeqnoTracker.kt",
   "TonTestnetAdapter.kt",
 ];
@@ -336,8 +343,8 @@ test("Web Send signs offline with broadcast disabled and ChainId includes TON", 
     "utf8",
   );
   assert.ok(
-    android.includes("There is no signing, broadcast or transaction-construction code."),
-    "ManagementScreens.kt must retain its no-signing, no-broadcast, no-transaction-construction disclaimer",
+    android.includes("The engine can sign a frozen payload, but no send flow calls it and there is no broadcast."),
+    "ManagementScreens.kt must retain its no-send disclaimer (signing exists in the engine but no send flow calls it; no broadcast)",
   );
 });
 
