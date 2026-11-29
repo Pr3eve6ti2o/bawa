@@ -23,14 +23,21 @@
 //  4. apps/web/README.md: no bundle hash at all.
 //  5. ARCHITECTURE.md: a bundle hash may appear ONLY in a dated bullet
 //     (a line starting "- " carrying a YYYY-MM-DD date).
+//  6. docs/TESTING.md, docs/CREATE-EXAMPLE-WALLET.md, docs/CAPABILITY-MAP.md:
+//     a bundle hash, a branch-tip pin or a gh-pages pin may appear ONLY on
+//     a line carrying a date — their dated verification records legitimately
+//     name the entry that was live at that tip, but a present-tense pin with
+//     no date goes stale the same way the README one did.
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const repoRoot = resolve(process.argv[2] || '.');
 const BUNDLE_RE = /index-[A-Za-z0-9_-]+\.js/;
-const DATED_BULLET_RE = /^- \*\*.*\(2026-\d\d-\d\d\)/;
-const DATED_LINE_RE = /^- .*2026-\d\d-\d\d/;
-const TIP_RE = /branch tip is `[0-9a-f]{7,40}`/;
+const DATED_BULLET_RE = /^- \*\*.*\(\d{4}-\d\d-\d\d\)/;
+const DATED_LINE_RE = /^- .*\d{4}-\d\d-\d\d/;
+const DATED_ANY_RE = /\d{4}-\d\d-\d\d/;
+const TIP_RE = /(branch )?tip (is )?`[0-9a-f]{7,40}`/;
+const GHPAGES_RE = /gh-pages `[0-9a-f]{7,40}`/;
 const UNPINNED_PHRASE = 'latest published build of this branch';
 
 const failures = [];
@@ -38,7 +45,7 @@ function fail(message) {
   failures.push(message);
 }
 
-function checkFile(relPath, allowed) {
+function checkFile(relPath) {
   const text = readFileSync(join(repoRoot, relPath), 'utf8');
   const lines = text.split('\n');
   return { text, lines };
@@ -59,6 +66,9 @@ readme.lines.forEach((line, i) => {
   }
   if (TIP_RE.test(line) && !isDatedBullet) {
     fail('README.md:' + n + ': pinned branch-tip claim outside a dated history bullet: ' + line.trim().slice(0, 120));
+  }
+  if (GHPAGES_RE.test(line) && !isDatedBullet) {
+    fail('README.md:' + n + ': pinned gh-pages commit outside a dated history bullet: ' + line.trim().slice(0, 120));
   }
 });
 
@@ -83,9 +93,27 @@ arch.lines.forEach((line, i) => {
   }
 });
 
+// Rule 6: the three dated verification docs — pins only on dated lines.
+for (const relPath of ['docs/TESTING.md', 'docs/CREATE-EXAMPLE-WALLET.md', 'docs/CAPABILITY-MAP.md']) {
+  const doc = checkFile(relPath);
+  doc.lines.forEach((line, i) => {
+    const n = i + 1;
+    if (DATED_ANY_RE.test(line)) return;
+    if (BUNDLE_RE.test(line)) {
+      fail(relPath + ':' + n + ': pinned bundle hash on an undated line: ' + line.trim().slice(0, 120));
+    }
+    if (TIP_RE.test(line)) {
+      fail(relPath + ':' + n + ': pinned branch-tip claim on an undated line: ' + line.trim().slice(0, 120));
+    }
+    if (GHPAGES_RE.test(line)) {
+      fail(relPath + ':' + n + ': pinned gh-pages commit on an undated line: ' + line.trim().slice(0, 120));
+    }
+  });
+}
+
 if (failures.length > 0) {
   console.log('live-claim check: FAIL (' + failures.length + ' problem(s))');
   failures.forEach((f) => console.log('  - ' + f));
   process.exit(1);
 }
-console.log('live-claim check: OK — no pinned live-build claim in README.md, apps/web/README.md, ARCHITECTURE.md');
+console.log('live-claim check: OK — no pinned live-build claim in README.md, apps/web/README.md, ARCHITECTURE.md, docs/TESTING.md, docs/CREATE-EXAMPLE-WALLET.md, docs/CAPABILITY-MAP.md');
