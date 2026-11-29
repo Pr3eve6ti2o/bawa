@@ -318,6 +318,65 @@ describe('ton adapter — history', () => {
     }
   });
 
+  // Lane B V3 (remainder): a plain-TON transaction with several out
+  // messages sums every out value — the old code showed only the
+  // first leg (outMsgs[0]).
+  it('sums every out message instead of showing only the first leg', async () => {
+    mockRpcSequence([
+      MASTERCHAIN,
+      [
+        {
+          transaction_id: { lt: '100', hash: HASH_B64 },
+          utime: 1700000000,
+          in_msg: { source: OTHER, destination: ADDRESS, value: '900000000' },
+          out_msgs: [
+            { destination: OTHER, value: '250000000' },
+            { destination: OTHER, value: '100000000' },
+          ],
+        },
+      ],
+    ]);
+    const adapter = createTonAdapter();
+    const result = await adapter.getHistory(ADDRESS);
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.data).toHaveLength(1);
+      expect(result.data[0]).toMatchObject({
+        direction: 'out',
+        amountBaseUnits: '350000000',
+        counterparty: OTHER,
+      });
+    }
+  });
+
+  it('shows no counterparty when the out messages go to different destinations', async () => {
+    mockRpcSequence([
+      MASTERCHAIN,
+      [
+        {
+          transaction_id: { lt: '100', hash: HASH_B64 },
+          utime: 1700000000,
+          in_msg: { source: '', destination: ADDRESS, value: '0' },
+          out_msgs: [
+            { destination: OTHER, value: '250000000' },
+            { destination: ADDRESS, value: '100000000' },
+          ],
+        },
+      ],
+    ]);
+    const adapter = createTonAdapter();
+    const result = await adapter.getHistory(ADDRESS);
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.data).toHaveLength(1);
+      expect(result.data[0]).toMatchObject({
+        direction: 'out',
+        amountBaseUnits: '350000000',
+        counterparty: null,
+      });
+    }
+  });
+
   it('returns an empty list when there are no transactions', async () => {
     mockRpcSequence([MASTERCHAIN, []]);
     const adapter = createTonAdapter();

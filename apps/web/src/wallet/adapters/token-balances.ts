@@ -1230,8 +1230,17 @@ export async function resolveTokenCoingeckoId(input: {
 }): Promise<{ id: string; image: string | null } | null> {
   const fetchFn = input.fetchFn ?? globalThis.fetch;
   if (typeof fetchFn !== 'function') return null;
-  // CoinGecko contract endpoints take the lowercase hex address.
-  const url = `${PRICE_PROVIDER_BASE_URL}/coins/${input.platform}/contract/${input.contract.toLowerCase()}`;
+  // CoinGecko contract endpoints take the lowercase hex address —
+  // but only for 0x-hex addresses (Lane B L19). TON addresses are
+  // case-sensitive base64url and Solana mints are case-sensitive
+  // base58: lowercasing them can 404 a lookup the exact form
+  // resolves. The lowercased-TON probe is still open (CoinGecko 429s
+  // the shared egress, 2026-11-29); Solana is verified to resolve
+  // either way, so only 0x addresses are lowercased.
+  const contract = input.contract.startsWith('0x')
+    ? input.contract.toLowerCase()
+    : input.contract;
+  const url = `${PRICE_PROVIDER_BASE_URL}/coins/${input.platform}/contract/${contract}`;
   // 10 s timeout, same as prices.ts fetchJsonWithTimeout (Lane B L9):
   // one timer both aborts the fetch and rejects the race, so the call
   // settles even if the transport ignores the abort signal.

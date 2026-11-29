@@ -865,14 +865,31 @@ export function createTonAdapter(
       const utime = typeof entry['utime'] === 'number' ? entry['utime'] : NaN;
       const inMsg = isRecord(entry['in_msg']) ? entry['in_msg'] : undefined;
       const outMsgs = Array.isArray(entry['out_msgs']) ? entry['out_msgs'] : [];
-      const firstOut = isRecord(outMsgs[0]) ? outMsgs[0] : undefined;
+      // Lane B V3 (remainder): a plain-TON transaction can carry
+      // several out messages — the row sums every out value instead
+      // of showing only the first leg (outMsgs[0]). The counterparty
+      // is shown only when every out shares one destination, the
+      // same rule as the Jetton rendering below.
+      const outRecords = outMsgs.filter(
+        (msg): msg is Record<string, unknown> => isRecord(msg),
+      );
       let ton: ParsedTx['ton'] = null;
-      if (firstOut) {
+      if (outRecords.length > 0) {
+        let total = 0n;
+        const destinations: (string | null)[] = [];
+        for (const out of outRecords) {
+          const value = typeof out['value'] === 'string' ? out['value'] : '0';
+          if (/^\d+$/.test(value)) total += BigInt(value);
+          destinations.push(
+            typeof out['destination'] === 'string' ? out['destination'] : null,
+          );
+        }
+        const uniqueDestinations = [...new Set(destinations)];
         ton = {
           direction: 'out',
-          amount: typeof firstOut['value'] === 'string' ? firstOut['value'] : '0',
+          amount: total.toString(),
           counterparty:
-            typeof firstOut['destination'] === 'string' ? firstOut['destination'] : null,
+            uniqueDestinations.length === 1 ? (uniqueDestinations[0] ?? null) : null,
         };
       } else if (inMsg) {
         ton = {
@@ -885,11 +902,7 @@ export function createTonAdapter(
         };
       }
       // A wallet sending to its own address is a self-transfer.
-      const outDest =
-        firstOut && typeof firstOut['destination'] === 'string'
-          ? firstOut['destination']
-          : '';
-      if (ton !== null && ton.direction === 'out' && outDest === address) {
+      if (ton !== null && ton.direction === 'out' && ton.counterparty === address) {
         ton = { direction: 'self', amount: ton.amount, counterparty: null };
       }
       parsed.push({
