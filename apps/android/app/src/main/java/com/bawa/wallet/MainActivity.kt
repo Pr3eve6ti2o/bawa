@@ -159,10 +159,15 @@ class WalletViewModelFactory(private val context: Context) : ViewModelProvider.F
 @Composable
 fun BawaApp(vm: WalletViewModel) {
     val screen by vm.currentScreen.collectAsState()
+    // Collect the stack so the handler re-enables when navigation does:
+    // system back reverses the stack, and on the root screens (Welcome,
+    // Portfolio) with an empty stack it exits the app (the handler is
+    // disabled there, so the system handles back normally).
+    val backStack by vm.backStack.collectAsState()
 
     // System back reverses the navigation stack (WalletViewModel.goBack),
     // instead of exiting the app from a sub-screen.
-    BackHandler { vm.goBack() }
+    BackHandler(enabled = backStack.isNotEmpty() || vm.canGoBack()) { vm.goBack() }
 
     Box(
         modifier = Modifier

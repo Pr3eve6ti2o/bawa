@@ -43,7 +43,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.bawa.wallet.core.Chain
-import com.bawa.wallet.core.DerivationPolicy
 import com.bawa.wallet.data.HistoryResult
 import com.bawa.wallet.ui.ChainLogo
 import com.bawa.wallet.ui.OutlineActionButton
@@ -155,7 +154,7 @@ fun SendScreen(vm: WalletViewModel) {
                         text = "Review — check before you send",
                         style = MaterialTheme.typography.titleMedium
                     )
-                    Text("Chain: ${selectedChain.name} (${DerivationPolicy.TESTNETS[selectedChain] ?: "Testnet"})")
+                    Text("Chain: ${selectedChain.name} (${vm.chainNetworkLabel(selectedChain) ?: "Mainnet"})")
                     Text(
                         "Recipient: " + if (sendRecipient.isBlank()) {
                             "not entered — the full address will be shown here."
@@ -427,7 +426,9 @@ fun TransactionDetailScreen(vm: WalletViewModel) {
 // Network selection (Step 3): every network comes from the registry
 // — 87 mainnet chains + 4 testnets — instead of the hardcoded
 // 3-testnet list. Mainnet is the programme default. Selection still
-// changes nothing yet: no provider is connected.
+// changes nothing yet: picking a network does not switch anything
+// (live providers are connected for balances, prices and history,
+// but the selection itself is display-only).
 @Composable
 fun NetworkSelectionScreen(vm: WalletViewModel) {
     val chains by vm.registryChains.collectAsState()
@@ -445,14 +446,14 @@ fun NetworkSelectionScreen(vm: WalletViewModel) {
             Text("Network list unavailable — the registry did not load.")
             Text(
                 text = "Network selection changes nothing yet — " +
-                    "no provider is connected."
+                    "it does not switch the wallet's network."
             )
             return@Column
         }
         Text("Mainnet — ${chains.size} networks from the registry.")
         Text(
             text = "Network selection changes nothing yet — " +
-                "no provider is connected."
+                "it does not switch the wallet's network."
         )
         Text("Mainnet", style = MaterialTheme.typography.titleMedium)
         chains.forEach { record ->

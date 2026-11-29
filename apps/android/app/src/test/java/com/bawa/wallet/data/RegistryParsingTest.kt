@@ -23,7 +23,7 @@ class RegistryParsingTest {
         assertEquals(1, registry.version)
         assertEquals(87, registry.allChains.size)
         assertEquals(4, registry.testnets.size)
-        assertEquals(169, registry.allChains.sumOf { it.rpcEndpoints.size })
+        assertEquals(170, registry.allChains.sumOf { it.rpcEndpoints.size })
         assertEquals(87, registry.allChains.map { it.id }.toSet().size)
     }
 

@@ -70,11 +70,11 @@ import com.bawa.wallet.ui.ChainLogo
 import com.bawa.wallet.ui.ChainTint
 import com.bawa.wallet.ui.DetailActionBar
 import com.bawa.wallet.ui.FixedBottomActionBar
+import com.bawa.wallet.ui.MainnetBadge
 import com.bawa.wallet.ui.QrCodeImage
 import com.bawa.wallet.ui.ScanTarget
 import com.bawa.wallet.ui.Screen
 import com.bawa.wallet.ui.ScreenHeader
-import com.bawa.wallet.ui.TestnetBadge
 import com.bawa.wallet.ui.UiState
 import com.bawa.wallet.ui.WalletViewModel
 import com.bawa.wallet.ui.WatchOnlyWallet
@@ -149,7 +149,7 @@ fun PortfolioScreen(vm: WalletViewModel) {
             ) {
                 Text("Portfolio", style = MaterialTheme.typography.headlineMedium)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TestnetBadge()
+                    MainnetBadge()
                     IconButton(onClick = { vm.lock() }) {
                         Icon(
                             Icons.Default.Lock,
@@ -206,11 +206,10 @@ fun PortfolioScreen(vm: WalletViewModel) {
                                 iconText = chain.name.take(1),
                                 iconColor = ChainTint(chain),
                                 // Step 3: name, network and logo come from
-                                // the registry when it loaded; the hardcoded
-                                // testnet names are the no-registry fallback.
+                                // the registry when it loaded; Mainnet is the
+                                // no-registry fallback (mainnet-first, ADR-0003).
                                 name = vm.chainRecord(chain)?.name ?: chainName(chain),
-                                network = vm.chainNetworkLabel(chain)
-                                    ?: (DerivationPolicy.TESTNETS[chain] ?: "Testnet"),
+                                network = vm.chainNetworkLabel(chain) ?: "Mainnet",
                                 amount = values.amount,
                                 usd = values.usd,
                                 logoAsset = ChainIconResolver.assetPathFor(chain.name.lowercase())
@@ -449,8 +448,7 @@ fun AssetListScreen(vm: WalletViewModel) {
                     iconText = chain.name.take(1),
                     iconColor = ChainTint(chain),
                     name = vm.chainRecord(chain)?.name ?: chainName(chain),
-                    network = vm.chainNetworkLabel(chain)
-                        ?: (DerivationPolicy.TESTNETS[chain] ?: "Testnet"),
+                    network = vm.chainNetworkLabel(chain) ?: "Mainnet",
                     amount = values.amount,
                     usd = values.usd,
                     logoAsset = ChainIconResolver.assetPathFor(chain.name.lowercase())
@@ -648,21 +646,30 @@ fun AssetDetailScreen(vm: WalletViewModel) {
             // worked; otherwise the repo-tools route is still the
             // honest fallback — the AAR is present (Step 4), but the
             // on-device fixture gate is unverified without a device.
-            if (addresses[chain] is DerivedAddressResult.Available) {
-                Text(
-                    "The deposit address above was derived on-device from your extended public key " +
-                        "(index 0). Verify it matches the address your wallet shows before accepting funds.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else {
-                Card(modifier = Modifier.fillMaxWidth()) {
+            when (val addressResult = addresses[chain]) {
+                is DerivedAddressResult.Available -> {
                     Text(
-                        text = "Addresses are not derived on-device — no Trust Wallet Core AAR exists for any " +
-                            "version. Derive the address with the repo tools (echo \"<xpub>\" | node " +
-                            "tools/hdwallet-gen/derive.js <chain> <index>) and compare it with the " +
-                            "address your wallet shows.",
-                        modifier = Modifier.padding(16.dp)
+                        "The deposit address above was derived on-device from your extended public key " +
+                            "(index 0). Verify it matches the address your wallet shows before accepting funds.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                is DerivedAddressResult.Unavailable -> {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = "Addresses are not derived on-device — ${addressResult.reason} " +
+                                "Derive the address with the repo tools (echo \"<xpub>\" | node " +
+                                "tools/hdwallet-gen/derive.js <chain> <index>) and compare it with the " +
+                                "address your wallet shows.",
+                            modifier = Modifier.padding(16.dp)
+                        )
+                    }
+                }
+                null -> {
+                    Text(
+                        if (chainRefreshing) "Deriving address…" else "Address unavailable",
+                        style = MaterialTheme.typography.titleSmall
                     )
                 }
             }

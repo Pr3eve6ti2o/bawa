@@ -110,6 +110,24 @@ fun TestnetBadge() {
     )
 }
 
+// Mainnet badge (bug-hunt fix phase, V-3): the app is mainnet-first
+// (ADR-0003) and fetches mainnet data, so the home screens wear this
+// instead of TestnetBadge. TestnetBadge stays for the testnet rows of
+// the network list, where "Testnet" is the correct label.
+@Composable
+fun MainnetBadge() {
+    Text(
+        "Mainnet",
+        fontSize = 11.sp,
+        fontWeight = FontWeight.Bold,
+        color = Color(0xFF43A047),
+        modifier = Modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(Color(0xFF43A047).copy(alpha = 0.15f))
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+    )
+}
+
 @Composable
 fun PrimaryButton(title: String, enabled: Boolean = true, onClick: () -> Unit) {
     Button(

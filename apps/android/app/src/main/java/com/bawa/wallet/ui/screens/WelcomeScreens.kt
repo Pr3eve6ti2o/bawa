@@ -43,9 +43,9 @@ import com.bawa.wallet.core.ValidationResult
 import com.bawa.wallet.ui.ChainAvatar
 import com.bawa.wallet.ui.OutlineActionButton
 import com.bawa.wallet.ui.PrimaryButton
+import com.bawa.wallet.ui.MainnetBadge
 import com.bawa.wallet.ui.Screen
 import com.bawa.wallet.ui.ScreenHeader
-import com.bawa.wallet.ui.TestnetBadge
 import com.bawa.wallet.ui.WalletViewModel
 
 @Composable
@@ -69,7 +69,7 @@ fun WelcomeScreen(vm: WalletViewModel) {
                 style = MaterialTheme.typography.headlineMedium,
                 modifier = Modifier.weight(1f)
             )
-            TestnetBadge()
+            MainnetBadge()
         }
 
         // The strip's first appearance: the supported chains, visible
@@ -129,9 +129,10 @@ fun WelcomeScreen(vm: WalletViewModel) {
         SecondaryRow("Networks") { vm.navigate(Screen.NetworkSelection) }
         SecondaryRow("Manage wallets") { vm.navigate(Screen.WalletManagement) }
         SecondaryRow("Security") { vm.navigate(Screen.SecuritySettings) }
-        // Step 3: mainnet is the programme default — the 87 mainnet
-        // networks come from the registry; no provider is connected yet.
-        Text("Mainnet networks come from the registry; balances are not loaded yet.")
+        // Step 6: mainnet is the programme default — the 87 mainnet
+        // networks come from the registry; live balances, prices and
+        // history load from public providers when the portfolio opens.
+        Text("Mainnet networks come from the registry; balances load in the portfolio.")
     }
 }
 

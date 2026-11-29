@@ -48,6 +48,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -90,6 +92,22 @@ fun QrCodeScanner(
         )
     }
     var permissionRequested by remember { mutableStateOf(false) }
+
+    // The user may grant the camera in app settings and return: re-check
+    // on every resume, otherwise the denied state sticks after the grant
+    // (the launcher callback never fires for a settings change).
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                hasPermission =
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+                        PackageManager.PERMISSION_GRANTED
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -181,9 +199,13 @@ private fun CameraPreview(
     // consecutive frames; only the first hit is reported. Atomic so
     // the analyser thread never writes Compose state.
     val scannedGuard = remember { AtomicBoolean(false) }
+    // Set when this composable leaves composition: the camera-provider
+    // future may fire afterwards, and must not write disposed state.
+    val disposed = remember { AtomicBoolean(false) }
 
     DisposableEffect(lifecycleOwner) {
         onDispose {
+            disposed.set(true)
             try {
                 cameraProvider?.unbindAll()
             } catch (_: Exception) {
@@ -197,6 +219,7 @@ private fun CameraPreview(
         val providerFuture = ProcessCameraProvider.getInstance(context)
         providerFuture.addListener(
             {
+                if (disposed.get()) return@addListener
                 try {
                     val provider = providerFuture.get()
                     cameraProvider = provider
@@ -282,11 +305,26 @@ private fun CameraPreview(
                 IconButton(
                     onClick = {
                         val next = !torchOn
-                        try {
-                            camera?.cameraControl?.enableTorch(next)
-                            torchOn = next
-                        } catch (_: Exception) {
-                            // A torch failure must not kill scanning.
+                        val control = camera?.cameraControl
+                        if (control != null) {
+                            try {
+                                // enableTorch is async: only flip the icon
+                                // once the future succeeds, never optimistically.
+                                val future = control.enableTorch(next)
+                                future.addListener(
+                                    {
+                                        try {
+                                            future.get()
+                                            torchOn = next
+                                        } catch (_: Exception) {
+                                            // The torch did not change; leave the icon as it was.
+                                        }
+                                    },
+                                    mainExecutor
+                                )
+                            } catch (_: Exception) {
+                                // A torch failure must not kill scanning.
+                            }
                         }
                     },
                     modifier = Modifier
