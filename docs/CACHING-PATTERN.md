@@ -76,7 +76,7 @@ no payload has yet (see §4).
    row is durable the moment it arrives.
 7. **Best-effort writes.** A failed `setItem` (quota, private mode)
    is swallowed — the in-memory values still work, and the next
-   boot simply has no cache.
+   boot has no cache.
 8. **No secrets, ever.** Balances, prices and history rows are
    public data about the user's own holdings. No key, phrase,
    token or credential goes in any cache (the vault rule, not a

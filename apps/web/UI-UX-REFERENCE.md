@@ -568,7 +568,7 @@ focus `--ring`; errors `--destructive`. Dark hero background:
 - Send/Receive/Swap capabilities and routing: expose only verified
   existing asset-scoped flows; omit unsupported actions. **ADD an
   asset-scoped Send button to detail — only Receive exists today; Swap
-  stays omitted (no engine support).** These screens never broadcast.
+  stays omitted from detail.** These screens broadcast only through the asset-scoped Send tap (EVM only; non-EVM chains report unsupported).
 
 **REMOVE:** ticker disc / repeated badge; chain display name in the
 symbol slot; network wording in the amount slot; bare checkbox. Do not
@@ -681,9 +681,7 @@ assets.
 **Current state — what is wrong:** `apps/web/src/screens/send.tsx`
 (533 lines) + `send-review.tsx` (99 lines), read first-hand. Multi-step
 flow — chain, then recipient (+ QR scanner), then amount/fees, then
-review, then offline sign, then result. Broadcast is DISABLED until
-separately authorised: after review the button is "Sign offline", never
-"Send"; the result step shows the signed payload with a copy action.
+review, then offline sign, then result. Broadcast is live for EVM chains via the single Send tap (§73): after review the button is "Send" — it signs offline and broadcasts in one tap, never auto-send; the result step shows submitted → confirmed with an explorer link. Non-EVM chains still cannot broadcast.
 Recipient step validates the address and offers a QR scanner; amount
 step runs a fee preview (`previewSendAmount`) with a "Checking…" busy
 state and shows the preview failure reason inline; review shows
@@ -741,29 +739,28 @@ step needs one: `--panel-surface-raised` (§1.1).
    amount → estimated fee → total with explicit units → fee note →
    reserve and active warnings → actions. Back → Amount. Changed inputs
    invalidate stale previews and signatures. Recheck validity and fee
-   sufficiency before enabling **Sign offline**. This is review before
-   signing, not network confirmation; no broadcast action.
+   sufficiency before enabling **Send**. This is review before
+   signing, not network confirmation; the Send tap signs offline and
+   broadcasts (EVM only).
 5. **Sign.** Transaction recap → local signing status. Enter only
-   through **Sign offline**; prevent duplicate signing. Back → Review
+   through **Send**; prevent duplicate signing. Back → Review
    while idle; unavailable whilst signing.
 6. **Result.** Status → details → actions.
    - **Pending:** local offline-signing operation only; busy
      indicator/skeleton, no payload or copy action.
-   - **Signed:** "Signed offline — not broadcast", actual signed payload
-     and Copy.
+   - **Submitted → confirmed:** transaction hash at submit, explorer
+     link once confirmed; failure shows the actual error, never a
+     success claim.
    - **Failed:** failure state and actual available signing error; no
      success claim or copyable signature.
    
    Back → Review once settled; disabled whilst pending. Back never
-   automatically signs. No submitted-to-network or on-chain-confirmation
-   states.
+   automatically signs.
 
 **REMOVE:** hardcoded hex styling (replace with tokens). Delete no
 functional stages. Retain validation, QR scanning, preview busy/error
-feedback, review Back and signed-payload copy. No demo/fake data, no
-testnet. **Broadcast stays disabled: the flow ends at offline signing.
-Never spec a "Send" / broadcast button, a submitted-to-network state,
-or an on-chain confirmation state.**
+feedback, review Back and the submitted/confirmed states with explorer link. No demo/fake data, no
+testnet. **Broadcast is live for EVM chains via the single Send tap (§73): spec the Send button, a submitted-to-network state, and an on-chain confirmation state with explorer link. Non-EVM chains still cannot broadcast — never spec broadcast for them.**
 
 ## 9. Lock / unlock (+ security settings)
 
@@ -859,7 +856,7 @@ content on the light surface.
   "Private keys are held in memory only while the vault is unlocked").
   The correct rule here is: unlocking restores vault access; it does
   not by itself sign or broadcast anything — each send still needs its
-  own explicit review + **Sign offline**. No implicit broadcast.
+  own explicit review + **Send** tap. No implicit broadcast.
 - **Locked:** keep watch-only usable; hide vault-derived addresses and
   block vault-backed signing. Never force watch-only routes through
   `/lock`.
@@ -904,8 +901,9 @@ another dashboard banner or an app-wide gate.
   (§3).
 - **Any priced column, fiat total, unit price or percent change** —
   there is no price feed; never render one (§5, §6).
-- **Any demo/fake data, testnet label, disabled-looking send, or
-  broadcast affordance** — broadcast stays disabled (§8).
+- **Any demo/fake data, testnet label, or disabled-looking send** —
+  the Send tap broadcasts on EVM chains (§8); never render a broadcast
+  affordance for non-EVM chains.
 - **Copied branding, text or code** from any wallet (see §11).
 
 ## 11. Licences — what may be reused, what is reference-only

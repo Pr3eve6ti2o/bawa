@@ -30,8 +30,8 @@ web wallet** (`apps/web/`) is the working proof of that guide: a fully
 functional example wallet built using it. It creates a real HD wallet in
 the browser, derives addresses on 87 chains, reads real balances and
 prices from public endpoints, and lets you receive, track, and add
-tokens. It never invents a balance or a price, and it cannot send funds
-on mainnet: broadcast stays disabled.
+tokens. It never invents a balance or a price, and it sends funds
+on mainnet on EVM chains only, via the single Send tap (signing offline, broadcast on tap, never auto-send); non-EVM chains still cannot broadcast.
 
 ## Diagram 1 — System map
 
@@ -84,7 +84,7 @@ flowchart TB
 ```mermaid
 flowchart TB
     accTitle: Balances, prices and flows
-    accDescr: Addresses feed public RPC balances and cached prices; Receive, Track and Add Token read them, and Send stops at a disabled broadcast.
+    accDescr: Addresses feed public RPC balances and cached prices; Receive, Track and Add Token read them, and Send broadcasts on EVM chains via the single Send tap — non-EVM chains still cannot broadcast.
 
     addrs2["Addresses on 87 chains"] --> balances["Balances — public RPCs, up to 3 per chain"]
     balances --> prices["Prices — CoinGecko, CoinLore, Coinbase, DexScreener, TonAPI"]
@@ -93,7 +93,8 @@ flowchart TB
     balances --> addtoken["Add Token — by contract address"]
     addrs2 --> send["Send — build + sign offline"]
     send --> guard{"Broadcast allowed?"}
-    guard -->|No — mainnet| blocked["Blocked — broadcast disabled"]
+    guard -->|Yes — EVM| sent["Sent — broadcast, then submitted → confirmed"]
+    guard -->|No — non-EVM| blocked["Blocked — broadcast unsupported"]
 
     classDef guide fill:#FFFDF7,stroke:#2B2B2B,stroke-width:2px,color:#2B2B2B
     classDef sun fill:#FFD93B,stroke:#2B2B2B,stroke-width:2px,color:#2B2B2B
@@ -103,11 +104,10 @@ flowchart TB
     class addrs2 guide
     class balances,prices sun
     class guard,blocked coral
-    class receive,track,addtoken,send plain
+    class receive,track,addtoken,send,sent plain
 ```
 
-There is no Yes edge out of the guard on mainnet — the only Yes lives
-in devnet mode (`bawa-devnet-enabled`), a temporary test-only switch
+The Yes edge is EVM mainnet: the Send tap signs offline and broadcasts in one tap, then follows submitted → confirmed with an explorer link. The No edge is non-EVM chains, whose adapters throw `BROADCAST_DISABLED_MESSAGE`. Devnet mode (`bawa-devnet-enabled`) is a separate temporary test-only switch
 that re-points the wallet at test networks with valueless tokens. It is
 removable without touching mainnet behaviour.
 
@@ -171,8 +171,7 @@ What each part means, in the wallet's own terms:
   [ADR-0007](adr/0007-price-feed-provider.md).
 - **Receive and Send** — Receive shows the address and QR code for any
   chain. Send builds the transaction offline and signs it
-  (`createTransactionIntent`) — but mainnet broadcast stays **disabled**
-  (`isBroadcastAllowedFor`), so the wallet cannot move real funds.
+  (`createTransactionIntent`), then broadcasts on EVM chains via the single Send tap (`broadcastSigned`, `send.ts:1423`) — the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`). Non-EVM chains still cannot broadcast.
   (Test-only sending lives in devnet mode, above.)
 - **Track transactions** — look up a transaction by hash on Bitcoin,
   Ethereum, TRON, and TON (and other chains through their adapters) and
@@ -296,8 +295,8 @@ locally; balances come from public read-only endpoints.
 | Track — by transaction hash | `apps/web/src/screens/track-transaction.tsx`, `apps/web/src/wallet/tracker.ts:118` (`parseBtcTx`), `tracker.ts:215` (`parseEthTx`), `tracker.ts:272` (`parseTrxTx`), `tracker.ts:335` (`parseTonTxEntry`) | Transaction lookup and confirmation status per chain |
 | Add Token — by contract address | `apps/web/src/screens/add-token.tsx`, `apps/web/src/wallet/tokens.ts:782` (`CUSTOM_TOKENS_KEY`) | Any token by contract address; real name, symbol, balance |
 | Send — build + sign offline | `apps/web/src/screens/send.tsx`, `apps/web/src/wallet/send.ts`, `apps/web/src/wallet/signing-intent.ts` (`createTransactionIntent`) | Offline signing; nothing leaves the device unsigned |
-| Broadcast allowed? | `apps/web/src/wallet/send.ts:1359` (`isBroadcastAllowedFor`) | The guard: mainnet broadcast is not allowed |
-| Blocked — broadcast disabled | `apps/web/src/wallet/send.ts:1391` (status `disabled`) + `BROADCAST_DISABLED_MESSAGE` in `apps/web/src/wallet/adapters/types.ts:157` | Send stops here on mainnet |
+| Broadcast allowed? | `apps/web/src/wallet/send.ts:1423` (`broadcastSigned`) | The guard: EVM chains broadcast on the Send tap; non-EVM chains report `unsupported` |
+| Blocked — broadcast unsupported | `apps/web/src/wallet/send.ts:1423` (status `unsupported`) + `BROADCAST_DISABLED_MESSAGE` in `apps/web/src/wallet/adapters/types.ts:180` | Non-EVM chains stop here; their adapters throw |
 | Devnet mode (prose) | `apps/web/src/wallet/devnet.ts:30` (`DEVNET_ENABLED_KEY`), `apps/web/src/wallet/devnet-endpoints.ts`, `apps/web/src/screens/devnet-setting.tsx` | Temporary test-only switch to test networks; devnet-only broadcast |
 
 Supporting pieces named above: shared types in

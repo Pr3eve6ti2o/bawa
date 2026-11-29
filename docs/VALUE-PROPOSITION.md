@@ -59,12 +59,9 @@ this wallet does not ask for.
    watch-only account can never sign or spend — no private key is stored
    here. (Evidence: Import screen copy in
    `apps/web/src/screens/import-wallet.tsx`.)
-6. **Safe by default.** Sending funds is switched off on mainnet until it
-   is separately approved. Signing happens offline on this device, and the
-   broadcast stays disabled until separately authorised — so a bug, a bad
-   link or a stolen session cannot move your money. (Evidence:
-   `apps/web/src/wallet/send.ts` — "broadcast stays DISABLED until
-   separately authorised".)
+6. **Safe by default.** Sending funds on mainnet is live for EVM chains, separately authorised by the owner (2026-11-29): the single Send tap signs offline and broadcasts in one tap — nothing auto-sends — so a bug, a bad
+   link or a stolen session cannot move your money on its own. Non-EVM chains still cannot broadcast. (Evidence:
+   `apps/web/src/wallet/send.ts` — `broadcastSigned`; first live send 2026-11-29, OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`.)
 7. **Nothing to install, nothing to sign up for.** It runs in the browser.
    No account, no sign-up, no subscription, no analytics in the app.
 8. **Open source, MIT licensed.** Read the code or build it yourself.
@@ -79,15 +76,11 @@ this wallet does not ask for.
 
 A wallet that hides its limits is not trustworthy. Bawa today:
 
-- **Cannot send funds on mainnet.** Sending is switched off until it is
-  separately approved. The Send flow prepares and signs offline only;
-  nothing in it sends cryptocurrency anywhere.
-- **No swaps, no staking, no buying crypto, no dApp browser — as
-  finished features.** The Swap screen shows live quotes only (LI.FI,
-  STON.fi, Relay) and the Receive screen has a Buy picker whose
+- **Can send funds on mainnet — on EVM chains only.** The Send flow signs offline and broadcasts on a single Send tap (first live send 2026-11-29, OP Mainnet); nothing auto-sends. Non-EVM chains still cannot broadcast — for them the Send flow prepares and signs offline only.
+- **No staking, no buying crypto, no dApp browser — as
+  finished features.** The Swap screen now executes swaps (§74): live quotes (LI.FI, Velora, STON.fi, Relay) with exact-amount approval, offline signing, broadcast → submitted → confirmed with an explorer link. The Receive screen has a Buy picker whose
   providers all say "Not set up yet" — no provider keys are configured,
-  and nothing here executes a swap or a purchase, because broadcast
-  stays disabled. If you need those finished, use a wallet that has
+  and nothing here executes a purchase. If you need those finished, use a wallet that has
   them — Bawa does not pretend to.
 - **No recovery if you lose your phrase.** Lose the 24 words and the
   device, and the funds are gone. No support team can restore them —
