@@ -177,10 +177,28 @@ describe('findRefusal()', () => {
     );
   });
 
-  test('swaps / staking / bridges are refused', () => {
+  // B-5 (2026-11-29): swaps are no longer refused — the web wallet
+  // ships them (LI.FI + STON.fi). Staking and bridges stay refused.
+  test('swaps are NOT refused (the web wallet ships swaps)', () => {
+    assert.equal(findRefusal('Add swaps to the wallet'), null);
+    assert.equal(findRefusal('Swap 0.1 ETH for USDC on the web wallet'), null);
+  });
+
+  test('a swap request on the web wallet routes to web-wallet', () => {
+    assert.deepEqual(
+      classifyRequest('Swap 0.1 ETH for USDC on the web wallet'),
+      { profile: 'web-wallet' },
+    );
+  });
+
+  test('staking / bridges are refused', () => {
     assert.equal(
-      findRefusal('Add swaps to the wallet'),
-      'I cannot provide swaps, staking or bridges; they are out of scope for this programme.',
+      findRefusal('Add staking to the wallet'),
+      'I cannot provide staking or bridges; they are out of scope for this programme.',
+    );
+    assert.equal(
+      findRefusal('Add a bridge to the wallet'),
+      'I cannot provide staking or bridges; they are out of scope for this programme.',
     );
   });
 

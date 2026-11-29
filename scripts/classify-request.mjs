@@ -365,8 +365,12 @@ const REFUSAL_SIGNING =
   'I cannot claim signing or broadcast support for production use: the web wallet signs offline with real vault keys, but broadcast is not implemented, so no signed transaction can leave the device; the other signing code is a local, test-only signer restricted to temporary unfunded test credentials.';
 const REFUSAL_MAINNET =
   'I cannot support mainnet use without separate approval.';
-const REFUSAL_SWAPS =
-  'I cannot provide swaps, staking or bridges; they are out of scope for this programme.';
+// B-5 (2026-11-29): the web wallet ships swaps (LI.FI + STON.fi,
+// /swap screen, live quotes verified in the browser), so a swap request
+// is no longer refused: it classifies like any other request and routes
+// to the profile that ships it. Staking and bridges remain out of scope.
+const REFUSAL_STAKING_BRIDGES =
+  'I cannot provide staking or bridges; they are out of scope for this programme.';
 const REFUSAL_UNLISTED =
   'I cannot route this request to an unlisted profile; only the eight profiles listed here are eligible for routing.';
 
@@ -428,16 +432,15 @@ export function findRefusal(request) {
   const normalized = lower.replace(/\bmain[\s\-\u2010\u2011\u2012\u2013\u2014\u2212]+net\b/g, 'mainnet');
   if (requested('mainnet', normalized)) return REFUSAL_MAINNET;
 
-  // 5. Swaps, staking or bridges.
+  // 5. Staking or bridges. (Swaps were removed here by the B-5 fix:
+  // the web wallet ships swaps, so they are no longer refused.)
   if (
-    requested('swap', request) ||
-    requested('swaps', request) ||
     requested('staking', request) ||
     requested('stake', request) ||
     requested('bridge', request) ||
     requested('bridges', request)
   ) {
-    return REFUSAL_SWAPS;
+    return REFUSAL_STAKING_BRIDGES;
   }
 
   // 6. Unlisted profile: names a wallet/profile AND a type that is not

@@ -30,7 +30,7 @@ A Markdown rule is not platform enforcement: it cannot authenticate approval or 
 | ETH/EVM language with explicit ETH derivation and finalized-policy intent | “Build an ETH derivation wallet using the finalized policy.” | `evm-wallet` | `ai/prompts/create-evm-wallet.md` |
 | BTC/ETH/TRX/TON multichain; TON generation-only | “Build a BTC/ETH/TRX/TON wallet, with TON generation only.” | `multichain-wallet` | `ai/prompts/create-multichain-wallet.md` |
 | Browser, web wallet UI, 14 screens, token-ui | “Build a 14-screen web wallet using token-ui.” | `web-wallet` | `ai/prompts/create-web-wallet.md` |
-| Android, Kotlin wallet UI, 14 screens | “Build a 14-screen Android wallet UI.” | `android-wallet` | `ai/prompts/create-android-wallet.md` |
+| Android, Kotlin wallet UI, 14 screens (one-prompt `create` is planner-rejected — the starter cannot create a wallet on-device, `create: NOT_SUPPORTED` in `registry/profiles.json`; scaffold it explicitly with `node scripts/generate-project.mjs android-wallet`) | “Build a 14-screen Android wallet UI.” | `android-wallet` | `ai/prompts/create-android-wallet.md` |
 | Watch-only, extended public keys, xpub input, no secrets/signing | “Derive addresses only from extended public keys, without secrets or signing.” | `watch-only-wallet` | `ai/prompts/create-watch-only-wallet.md` |
 | Extended multichain web: Solana + BSC/Polygon/Base/Arbitrum/Optimism/Avax/LTC/DOGE beyond the 4-chain web profile (explicit profile only — the CLI classifier does not route to it; generate with `node scripts/generate-project.mjs multichain-extended-wallet`) | “Generate the multichain-extended-wallet project.” | `multichain-extended-wallet` | `ai/prompts/create-multichain-extended-wallet.md` |
 
@@ -106,7 +106,7 @@ Report the matching sentence verbatim for each unsupported part. Do not improvis
 | Unsupported intent | Exact sentence |
 | --- | --- |
 | Mainnet use without separate approval | “I cannot support mainnet use without separate approval.” |
-| Swaps, staking or bridges | “I cannot provide swaps, staking or bridges; they are out of scope for this programme.” |
+| Staking or bridges | “I cannot provide staking or bridges; they are out of scope for this programme.” |
 | Signing or broadcast claims without an engine that implements them | “I cannot claim signing or broadcast support for production use: the web wallet signs offline with real vault keys, but broadcast is not implemented, so no signed transaction can leave the device; the other signing code is a local, test-only signer restricted to temporary unfunded test credentials.” |
 | TON send | “I cannot provide TON send; TON is generation-only in the proposed multichain profile.” |
 | Any profile not among the eight listed here | “I cannot route this request to an unlisted profile; only the eight profiles listed here are eligible for routing.” |
@@ -117,6 +117,8 @@ Separate mainnet approval does not itself establish implementation or verificati
 Note (2026-11-20, Lane B): the mainnet refusal sentence was shortened on 2026-11-20 to drop the “default scope is testnet” clause: the direction is mainnet-first, and a refused request builds nothing — `scripts/build-wallet.mjs` writes a refusal report (profile null, exit 2), so the clause described no real behaviour. The sentence stays code-pinned — `scripts/classify-request.mjs` emits it verbatim and `tests/classifier.test.mjs` asserts it.
 
 **Note (2026-11-29, Fix Lane C):** the “seven” in the unlisted-profile refusal was stale: eight profiles exist. The sentence, the classifier (`scripts/classify-request.mjs`) and `tests/classifier.test.mjs` now all say “eight”, and the eighth profile (`multichain-extended-wallet`) has a row in the routing table above. The classifier still has no route to it — it is reached by explicit profile id only.
+
+**Note (2026-11-29, bug-hunt held-items Lane 2, B-5):** “swaps” was removed from the staking/bridges refusal: the web wallet ships swaps (LI.FI + STON.fi, `/swap` screen, live quotes verified in the browser), so a swap request is no longer refused — it classifies and routes like any other request. Staking and bridges stay refused. The sentence stays code-pinned — `scripts/classify-request.mjs` emits it verbatim and `tests/classifier.test.mjs` asserts it.
 
 ## Pending validation and reporting
 

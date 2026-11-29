@@ -161,6 +161,19 @@ test('a valid request naming no chain passes the gate (profile chains, incl. TON
   assertNoGeneratedOutput();
 });
 
+test('a swap request is NOT refused (B-5: the web wallet ships swaps via LI.FI + STON.fi)', (t) => {
+  const { result } = runBuild(t, 'Swap 0.1 ETH for USDC on the web wallet', {
+    BUILD_WALLET_STOP_AFTER_PLAN: '1',
+  });
+  assert.equal(
+    result.status,
+    0,
+    `stdout:\n${result.stdout}\nstderr:\n${result.stderr}`,
+  );
+  assert.match(result.stdout, /build-wallet: PLAN OK web-wallet eth/);
+  assertNoGeneratedOutput();
+});
+
 test('generation itself still runs for the gated profile (generate-project, no npm/gradle)', (t) => {
   // generate-project refuses to write outside generated/ (F-23
   // containment), so the output goes to a gitignored generated/ dir

@@ -296,3 +296,41 @@ test('TON derive passes under registry v2 (verified by the rebuilt app)', () => 
     JSON.stringify(quoted.errors),
   );
 });
+
+// B-3 (2026-11-29, bug-hunt held-items Lane 2): the android-wallet
+// operations map is no longer the pre-Step-4 position. Derive, balance
+// and history are STARTER_IMPLEMENTED_AND_VERIFIED (Steps 5-6: on-device
+// derivation via the 4.8.4 AAR, live balances/history/prices), while
+// create stays NOT_SUPPORTED — the app cannot create a wallet on-device
+// (no vault design; no screen wires CoreWalletEngine.createWallet), so
+// the planner must keep rejecting Android create requests. These tests
+// pin that decision: flipping create to supported needs the product
+// change (a wired create flow), not a registry edit.
+test('android-wallet derive/balance/history pass under registry v2 (Steps 5-6)', () => {
+  for (const operation of ['derive', 'balance', 'history']) {
+    const result = planFromRequest(
+      request({
+        networks: [{ id: 'btc', profile: 'android-wallet' }],
+        require: [operation],
+      }),
+      REGISTRY_DIR,
+    );
+    assert.equal(result.ok, true, JSON.stringify({ operation, errors: result.errors }));
+  }
+});
+
+test('android-wallet create is still rejected (B-3 decision: no on-device creation)', () => {
+  const result = planFromNaturalLanguage(
+    'android-wallet',
+    ['btc'],
+    ['create'],
+    'opt-in-read-only',
+    'disabled',
+    REGISTRY_DIR,
+  );
+  assert.equal(result.ok, false, JSON.stringify(result));
+  assert.ok(
+    codes(result).includes('OPERATION_NOT_SUPPORTED'),
+    JSON.stringify(result.errors),
+  );
+});
