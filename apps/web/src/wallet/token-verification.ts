@@ -242,10 +242,42 @@ interface TokenIconResult {
 
 type FetchFn = typeof fetch;
 
+/** 10 s timeout, same as prices.ts fetchJsonWithTimeout. */
+const TOKEN_VERIFICATION_TIMEOUT_MS = 10_000;
+
+/**
+ * Fetch with a timeout that always settles: the AbortSignal cancels a
+ * real fetch, and the race rejects even if the transport ignores the
+ * signal (a hung list lookup must never hang Add Token — Lane B L2).
+ */
+async function fetchWithTimeout(
+  url: string,
+  fetchFn: FetchFn,
+  init: RequestInit,
+): Promise<Response> {
+  return new Promise<Response>((resolve, reject) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      controller.abort();
+      reject(new Error('Token list request timed out.'));
+    }, TOKEN_VERIFICATION_TIMEOUT_MS);
+    fetchFn(url, { ...init, signal: controller.signal }).then(
+      (response) => {
+        clearTimeout(timer);
+        resolve(response);
+      },
+      (error: unknown) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
 /** Fetch JSON, or null on any failure (fail-closed, never throws). */
 async function fetchJson(url: string, fetchFn: FetchFn): Promise<unknown> {
   try {
-    const response = await fetchFn(url, {
+    const response = await fetchWithTimeout(url, fetchFn, {
       headers: { Accept: 'application/json' },
     });
     if (!response.ok) return null;
@@ -258,7 +290,7 @@ async function fetchJson(url: string, fetchFn: FetchFn): Promise<unknown> {
 /** Fetch text, or null on any failure (fail-closed, never throws). */
 async function fetchText(url: string, fetchFn: FetchFn): Promise<string | null> {
   try {
-    const response = await fetchFn(url, {
+    const response = await fetchWithTimeout(url, fetchFn, {
       headers: { Accept: 'text/csv' },
     });
     if (!response.ok) return null;
@@ -274,7 +306,7 @@ async function fetchText(url: string, fetchFn: FetchFn): Promise<string | null> 
 // for the unit tests (fresh fixtures per test), not for the app.
 
 let jupiterValidatedCache: Promise<Map<string, string | null>> | null = null;
-let jupiterBannedCache: Promise<Set<string>> | null = null;
+let jupiterBannedCache: Promise<Set<string> | null> | null = null;
 let oneInchCache = new Map<number, Promise<Record<string, unknown>>>();
 let uniswapCache: Promise<unknown> | null = null;
 let pancakeswapCache: Promise<unknown> | null = null;
@@ -307,7 +339,12 @@ async function jupiterValidatedTokens(fetchFn: FetchFn): Promise<Map<string, str
     jupiterValidatedCache = (async () => {
       const text = await fetchText(JUPITER_VALIDATED_CSV_URL, fetchFn);
       const byMint = new Map<string, string | null>();
-      if (text === null) return byMint;
+      if (text === null) {
+        // A failed fetch is not cached (Lane B L2): the next add
+        // re-fetches instead of trusting an empty list for the session.
+        jupiterValidatedCache = null;
+        return byMint;
+      }
       for (const line of text.split('\n')) {
         const cells = line.split(',');
         const mint = cells.find((cell) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(cell.trim()));
@@ -324,13 +361,20 @@ async function jupiterValidatedTokens(fetchFn: FetchFn): Promise<Map<string, str
   return jupiterValidatedCache;
 }
 
-/** Jupiter banned mints: the CSV is Mint,Reasons — the first field. */
-async function jupiterBannedTokens(fetchFn: FetchFn): Promise<Set<string>> {
+/** Jupiter banned mints: the CSV is Mint,Reasons — the first field.
+ * Null when the list could not be fetched at all (fail-closed: the
+ * caller refuses the token rather than adding it unchecked). */
+async function jupiterBannedTokens(fetchFn: FetchFn): Promise<Set<string> | null> {
   if (jupiterBannedCache === null) {
     jupiterBannedCache = (async () => {
       const text = await fetchText(JUPITER_BANNED_CSV_URL, fetchFn);
       const banned = new Set<string>();
-      if (text === null) return banned;
+      if (text === null) {
+        // Unfetched, not empty — and the failure is not cached
+        // (Lane B L2): the next add re-fetches the list.
+        jupiterBannedCache = null;
+        return null;
+      }
       for (const line of text.split('\n')) {
         const mint = line.split(',')[0]?.trim();
         if (mint !== undefined && mint !== '' && mint !== 'Mint') banned.add(mint);
@@ -344,7 +388,12 @@ async function jupiterBannedTokens(fetchFn: FetchFn): Promise<Set<string>> {
 /**
  * True when this Solana mint is on Jupiter's banned list. A banned
  * token is refused by the Add Token dialog, never verified. Non-
- * Solana chains are never banned (the list is mints only).
+ * Solana chains are never banned (the list is mints only). Fail
+ * closed (Lane B L2): when the banned list could not be fetched,
+ * the token is refused rather than added unchecked — the dialog
+ * shows the banned-token message, which is imprecise here
+ * (unchecked, not proven banned); the screen has no dedicated
+ * error path to say so.
  */
 export async function isBannedToken(input: {
   chain: ChainId;
@@ -355,6 +404,7 @@ export async function isBannedToken(input: {
   const fetchFn = input.fetchFn ?? globalThis.fetch;
   if (typeof fetchFn !== 'function') return false;
   const banned = await jupiterBannedTokens(fetchFn);
+  if (banned === null) return true;
   return banned.has(input.contract);
 }
 
@@ -370,7 +420,12 @@ async function oneInchTokens(
       `https://tokens.1inch.io/v1.2/${evmChainId}`,
       fetchFn,
     );
-    return isRecord(payload) ? payload : {};
+    if (!isRecord(payload)) {
+      // A failed fetch is not cached (Lane B L2).
+      oneInchCache.delete(evmChainId);
+      return {};
+    }
+    return payload;
   })();
   oneInchCache.set(evmChainId, pending);
   return pending;
@@ -379,7 +434,13 @@ async function oneInchTokens(
 /** The Uniswap Labs Default list (token-lists JSON, 2,176 tokens). */
 async function uniswapDefaultList(fetchFn: FetchFn): Promise<unknown> {
   if (uniswapCache === null) {
-    uniswapCache = fetchJson('https://tokens.uniswap.org', fetchFn);
+    uniswapCache = fetchJson('https://tokens.uniswap.org', fetchFn).then(
+      (payload) => {
+        // A failed fetch is not cached (Lane B L2).
+        if (payload === null) uniswapCache = null;
+        return payload;
+      },
+    );
   }
   return uniswapCache;
 }
@@ -390,7 +451,11 @@ async function pancakeswapExtendedList(fetchFn: FetchFn): Promise<unknown> {
     pancakeswapCache = fetchJson(
       'https://tokens.pancakeswap.finance/pancakeswap-extended.json',
       fetchFn,
-    );
+    ).then((payload) => {
+      // A failed fetch is not cached (Lane B L2).
+      if (payload === null) pancakeswapCache = null;
+      return payload;
+    });
   }
   return pancakeswapCache;
 }

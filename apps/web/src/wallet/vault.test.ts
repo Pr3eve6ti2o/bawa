@@ -26,6 +26,7 @@ import {
   removeLegacyStoredKey,
   renameAccountName,
   restoreVaultFromBackup,
+  safeVaultProfiles,
   TEST_PROVENANCE,
   unlock,
   VAULT_ACCOUNT_NAMES_KEY,
@@ -628,6 +629,25 @@ describe('vault errors', () => {
     expect((caught as Error).message).toBe(
       ERROR_MESSAGES[WalletErrorCodes.VAULT_WRONG_PASSWORD],
     );
+  });
+
+  // Lane B L1: a corrupt envelope must not throw out of the safe
+  // profiles read — the wallet context reads profiles at refresh,
+  // lock and mount, where the throw would surface.
+  it('safeVaultProfiles returns null for a corrupt envelope while vaultProfiles still throws', async () => {
+    await createVault(TEST_MNEMONIC, '', TEST_PROFILES);
+    const envelope = readRawEnvelope();
+    localStorage.setItem(
+      VAULT_STORAGE_KEY,
+      JSON.stringify({ ...envelope, version: 'not-a-number' }),
+    );
+    expect(() => vaultProfiles()).toThrow(VAULT_CORRUPTED);
+    expect(safeVaultProfiles()).toBeNull();
+  });
+
+  it('safeVaultProfiles returns the profile ids for a healthy vault', async () => {
+    await createVault(TEST_MNEMONIC, '', TEST_PROFILES);
+    expect(safeVaultProfiles()).toEqual(TEST_PROFILES);
   });
 
   it('throws a plain Error, not a BawaError, when no mnemonic is available', async () => {

@@ -256,7 +256,10 @@ describe('isBannedToken', () => {
     ).resolves.toBe(false);
   });
 
-  it('never bans a non-Solana contract and never throws when the list fails', async () => {
+  // Lane B L2: fail closed — when the banned list cannot be fetched,
+  // the token is refused rather than added unchecked. Non-Solana
+  // contracts are never banned (the list is mints only).
+  it('never bans a non-Solana contract; a failed list fetch fails closed', async () => {
     const failing = (async () => {
       throw new Error('fetch failed');
     }) as unknown as typeof fetch;
@@ -265,6 +268,23 @@ describe('isBannedToken', () => {
     ).resolves.toBe(false);
     await expect(
       isBannedToken({ chain: 'sol', contract: BONK_MINT, fetchFn: failing }),
+    ).resolves.toBe(true);
+  });
+
+  // Lane B L2: the failed fetch is not cached — the next add
+  // re-fetches the list instead of staying failed-closed.
+  it('re-fetches the banned list on the next add after a failed fetch', async () => {
+    const failing = (async () => {
+      throw new Error('fetch failed');
+    }) as unknown as typeof fetch;
+    await expect(
+      isBannedToken({ chain: 'sol', contract: BONK_MINT, fetchFn: failing }),
+    ).resolves.toBe(true);
+    const fetchFn = stubFetch([
+      { match: 'banned-tokens.csv', status: 200, body: JUPITER_BANNED_CSV },
+    ]);
+    await expect(
+      isBannedToken({ chain: 'sol', contract: BONK_MINT, fetchFn }),
     ).resolves.toBe(false);
   });
 });
@@ -285,6 +305,68 @@ describe('resolveTokenListVerification', () => {
       logoUri:
         'https://arweave.net/hQiPZOsRZXGXBJd_82PhVdlM_hACsT_q6wqwf5cSY7I?ext=png',
     });
+  });
+
+  // Lane B L2: a failed list fetch is not cached — the next add
+  // re-fetches instead of trusting the failed result for the session.
+  it('re-fetches a list whose first fetch failed', async () => {
+    let attempts = 0;
+    const fetchFn = (async (url: unknown) => {
+      const href = String(url);
+      if (href.includes('validated-tokens.csv')) {
+        attempts += 1;
+        if (attempts === 1) throw new Error('fetch failed');
+        return {
+          ok: true,
+          status: 200,
+          text: async () => JUPITER_VALIDATED_CSV,
+        };
+      }
+      return {
+        ok: false,
+        status: 404,
+        json: async () => ({}),
+        text: async () => '',
+      };
+    }) as unknown as typeof fetch;
+    const first = await resolveTokenListVerification({
+      chain: 'sol',
+      contract: BONK_MINT,
+      fetchFn,
+    });
+    expect(first.verified).toBe(false);
+    const second = await resolveTokenListVerification({
+      chain: 'sol',
+      contract: BONK_MINT,
+      fetchFn,
+    });
+    expect(second).toEqual({
+      verified: true,
+      source: 'jupiter-strict',
+      logoUri:
+        'https://arweave.net/hQiPZOsRZXGXBJd_82PhVdlM_hACsT_q6wqwf5cSY7I?ext=png',
+    });
+  });
+
+  // Lane B L2: a hung list fetch times out after 10 s instead of
+  // hanging Add Token.
+  it('times out a hung list fetch instead of hanging', async () => {
+    vi.useFakeTimers();
+    try {
+      const hanging = vi.fn(
+        () => new Promise<Response>(() => {}),
+      ) as unknown as typeof fetch;
+      const resultPromise = resolveTokenListVerification({
+        chain: 'sol',
+        contract: BONK_MINT,
+        fetchFn: hanging,
+      });
+      await vi.advanceTimersByTimeAsync(10_000);
+      const result = await resultPromise;
+      expect(result.verified).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('does NOT verify a copycat mint with the same name and symbol', async () => {

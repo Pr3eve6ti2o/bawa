@@ -564,6 +564,73 @@ describe('previewSendAmount (Sol p2, corrected hands-on)', () => {
       ),
     ).toEqual({ ok: false, code: 'adapter-unavailable', reason: 'No adapter available for this chain.' });
   });
+
+  // Lane B L7: the TRX estimateFee is the per-unit energy rate (SUN
+  // per unit of energy), not the fee for this transfer — rendering it
+  // as the fee understates the real cost by the energy the transfer
+  // burns. The preview proceeds with the fee marked unknown, like
+  // TON; the token path prices energy per transfer.
+  it('previews a TRX send with the fee marked unknown instead of rendering the per-unit energy rate', async () => {
+    const trxStub: ChainAdapter = {
+      chain: 'trx',
+      networkId: 'test',
+      getBalance: async () => ({
+        status: 'ok',
+        data: {
+          chain: 'trx',
+          address: 'stub',
+          networkId: 'test',
+          valueBaseUnits: '100000000',
+          decimals: 6,
+          source: 'stub',
+          fetchedAt: 0,
+        },
+        source: 'stub',
+        fetchedAt: 0,
+      }),
+      getHistory: async () => ({
+        status: 'ok',
+        data: [],
+        source: 'stub',
+        fetchedAt: 0,
+      }),
+      estimateFee: async () => ({
+        status: 'ok',
+        data: {
+          chain: 'trx',
+          networkId: 'test',
+          feeBaseUnits: '420',
+          unit: 'sun',
+          note: 'energy rate',
+          source: 'stub',
+          fetchedAt: 0,
+        },
+        source: 'stub',
+        fetchedAt: 0,
+      }),
+      getTxInputs: async () => ({ status: 'unavailable', reason: 'stub' }),
+      broadcast: async (): Promise<never> => {
+        throw new Error('disabled');
+      },
+    };
+    registerAdapter(trxStub);
+    expect(
+      await previewSendAmount(
+        'trx',
+        'TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c',
+        'TWuKAx5ibV2fa65UL4Rg4W4hke3LdE2G8B',
+        '1',
+      ),
+    ).toEqual({
+      ok: true,
+      amountBaseUnits: '1000000',
+      feeBaseUnits: '0',
+      totalBaseUnits: '1000000',
+      feeNote:
+        'TRON fee is charged by the network when the transaction is broadcast; it is not known in advance and comes out of your balance on top of this amount.',
+      feeUnknown: true,
+    });
+  });
 });
 
 describe('signEthOffline (Sol p4, corrected hands-on)', () => {

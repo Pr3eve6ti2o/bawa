@@ -600,6 +600,26 @@ export async function previewSendAmount(
     );
   }
 
+  // TRON (Lane B L7): estimateFee returns the per-unit energy rate
+  // (SUN per unit of energy), not the fee for this transfer —
+  // rendering it as the fee understates the real cost by the energy
+  // the transfer burns. The token path prices energy per transfer
+  // (TRC20_ENERGY_ESTIMATE); the native path has no such per-transfer
+  // figure, so the preview proceeds with the fee marked unknown,
+  // like TON. The estimateFee call stays as the liveness check.
+  if (chain === 'trx') {
+    const trxFee = await adapter.estimateFee();
+    if (trxFee.status !== 'ok') {
+      return { ok: false, code: 'adapter-unavailable', reason: trxFee.reason };
+    }
+    return sendPreviewOk(
+      amount,
+      '0',
+      'TRON fee is charged by the network when the transaction is broadcast; it is not known in advance and comes out of your balance on top of this amount.',
+      true,
+    );
+  }
+
   const fee = await adapter.estimateFee();
   if (fee.status !== 'ok') {
     return { ok: false, code: 'adapter-unavailable', reason: fee.reason };

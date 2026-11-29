@@ -1660,7 +1660,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     // without touching anything (the password is the only way in).
     const unlocked = await vault.openVaultIfPasswordless();
     const vaultState = computeVaultState();
-    const profileIds = vault.hasVault() ? vault.vaultProfiles() : null;
+    const profileIds = vault.safeVaultProfiles();
     const selected = selection ?? current.current.vaultAccount;
     const storedAccounts = syncedVaultAccounts();
     const passphraseNeeded = computePassphraseNeeded(vaultState);
@@ -2025,7 +2025,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       ...previous,
       vaultState: computeVaultState(),
       vaultHasPassword: vault.vaultHasPassword(),
-      vaultProfileIds: vault.hasVault() ? vault.vaultProfiles() : null,
+      vaultProfileIds: vault.safeVaultProfiles(),
       vaultAddresses: perChain<string[]>(() => []),
       vaultPassphraseNeeded: false,
       receiveAddresses: perChain<string | null>(() => null),
@@ -2190,7 +2190,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         ...previous,
         vaultState: computeVaultState(),
         vaultHasPassword: vault.vaultHasPassword(),
-        vaultProfileIds: vault.hasVault() ? vault.vaultProfiles() : null,
+        vaultProfileIds: vault.safeVaultProfiles(),
         vaultAccounts: syncedVaultAccounts(),
         vaultAccountNames: syncedVaultAccountNames(),
         vaultPassphraseNeeded: computePassphraseNeeded(computeVaultState()),

@@ -78,6 +78,7 @@
  */
 
 import {
+  BawaError,
   createWalletError,
   ERROR_MESSAGES,
   WalletErrorCodes,
@@ -599,6 +600,29 @@ export function vaultHasPassword(): boolean {
 export function vaultProfiles(): string[] | null {
   const envelope = readEnvelope();
   return envelope === null ? null : [...envelope.profileIds];
+}
+
+/**
+ * Stored recovery profileIds, or null when there is no vault — and
+ * null for a corrupt envelope instead of throwing (Lane B L1).
+ * vaultProfiles() throws VAULT_CORRUPTED on a corrupt envelope, and
+ * the wallet context reads profiles at refresh, lock and mount,
+ * where that throw would surface (worst at lock: after vault.lock()
+ * ran, so balances stayed visible while locked). Any other error
+ * still throws.
+ */
+export function safeVaultProfiles(): string[] | null {
+  try {
+    return vaultProfiles();
+  } catch (error) {
+    if (
+      error instanceof BawaError &&
+      error.code === WalletErrorCodes.VAULT_CORRUPTED
+    ) {
+      return null;
+    }
+    throw error;
+  }
 }
 
 /** Stored key provenance, or null when there is no vault. */

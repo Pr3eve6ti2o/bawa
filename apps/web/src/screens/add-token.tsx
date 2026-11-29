@@ -398,10 +398,20 @@ export function AddTokenDialog({
       const lists =
         coingecko !== null
           ? null
-          : await resolveTokenListVerification({
-              chain: chainId,
-              contract: normalized,
-            });
+          : await Promise.race([
+              resolveTokenListVerification({
+                chain: chainId,
+                contract: normalized,
+              }),
+              // Lane B L2: the list legs run sequentially and each has
+              // its own 10 s timeout, so the whole verification can
+              // take far longer — bound the wait here. A timeout adds
+              // the token as Unverified, matching the existing
+              // semantics for a token no list holds.
+              new Promise<null>((resolve) => {
+                setTimeout(() => resolve(null), 10_000);
+              }),
+            ]);
       // Lane 1: a token found by ticker search is CoinGecko-confirmed
       // — keep its listing id when this lookup is rate-limited (null),
       // so the add does not lose its verified mark.

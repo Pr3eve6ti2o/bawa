@@ -666,11 +666,9 @@ export function createEvmAdapter(
         reason: `History is not connected for ${config.chainName} yet — no keyless indexer covers this chain, so only the balance shows here.`,
       };
     }
-    try {
-      await runOnHealthyClient((client) => client.getChainId());
-    } catch (error: unknown) {
-      return toAdapterError(error);
-    }
+    // Lane B L3: no RPC health gate here. History reads come from
+    // the indexer, not the RPC — a dead RPC must not hide history
+    // the indexer can still serve. The balance path keeps its gate.
     // The primary Etherscan-compatible read, extracted so the v2
     // fallback below can run when it errors — a primary 'ok' (rows
     // or an empty list) is never second-guessed.
