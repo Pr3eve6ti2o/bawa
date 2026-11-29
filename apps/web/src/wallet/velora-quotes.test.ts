@@ -1,0 +1,220 @@
+// Tests for the VeloraDEX quote + build client (swap-execution lane).
+// Fixtures are the shape of real live responses fetched from
+// api.velora.xyz on 2026-11-29 (0.1 ETH -> USDC on Ethereum:
+// destAmount 166126609, tokenTransferProxy the AugustusSwapper,
+// buildTx gas 215013, gasPrice 100579361); the figures are those
+// responses' own, not invented ones. The SDK is exercised through
+// an injected fetcher — no network in these tests.
+import { describe, expect, it } from 'vitest';
+import {
+  VELORA_SLIPPAGE_BPS,
+  buildVeloraSwapTx,
+  fetchVeloraQuote,
+  veloraChainIdFor,
+  veloraTokenAddress,
+  type VeloraQuote,
+} from './velora-quotes';
+import type { SwapTokenChoice } from './swap-quotes';
+
+const ETH_USDC: SwapTokenChoice = {
+  kind: 'token',
+  contract: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+  symbol: 'USDC',
+  decimals: 6,
+};
+const NATIVE_ETH: SwapTokenChoice = {
+  kind: 'native',
+  symbol: 'ETH',
+  decimals: 18,
+};
+const FROM = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e';
+
+const RATE_FIXTURE = {
+  blockNumber: 26522213,
+  destAmount: '166126609',
+  destUSD: '166.08',
+  srcUSD: '166.16',
+  gasCostUSD: '0.5123',
+  side: 'SELL',
+  tokenTransferProxy: '0x6a000f20005980200259b80c5102003040001068',
+  bestRoute: [],
+};
+
+const TX_FIXTURE = {
+  to: '0x6a000f20005980200259b80c5102003040001068',
+  from: FROM,
+  value: '100000000000000000',
+  data: '0x876a02f60000000000000000000000000000000000000000000000000000000000000000',
+  chainId: 1,
+  gasPrice: '100579361',
+  gas: '215013',
+};
+
+type QuoteFetcher = NonNullable<
+  Parameters<typeof fetchVeloraQuote>[1]
+>['fetcher'];
+
+function fetcherReturning(body: unknown) {
+  return (async () => body) as unknown as QuoteFetcher;
+}
+
+function fetcherThrowing(error: unknown) {
+  return (async () => {
+    throw error;
+  }) as unknown as QuoteFetcher;
+}
+
+describe('veloraChainIdFor', () => {
+  it('maps Velora\u2019s 8 chains and nothing else', () => {
+    expect(veloraChainIdFor('eth')).toBe(1);
+    expect(veloraChainIdFor('matic')).toBe(137);
+    expect(veloraChainIdFor('bsc')).toBe(56);
+    expect(veloraChainIdFor('avax')).toBe(43114);
+    expect(veloraChainIdFor('arb')).toBe(42161);
+    expect(veloraChainIdFor('op')).toBe(10);
+    expect(veloraChainIdFor('base')).toBe(8453);
+    expect(veloraChainIdFor('fantom')).toBe(250);
+    expect(veloraChainIdFor('gnosis')).toBeNull();
+    expect(veloraChainIdFor('sol')).toBeNull();
+    expect(veloraChainIdFor('btc')).toBeNull();
+  });
+});
+
+describe('veloraTokenAddress', () => {
+  it('uses the 0xeeee placeholder for natives and the contract for tokens', () => {
+    expect(veloraTokenAddress(NATIVE_ETH)).toBe(
+      '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',
+    );
+    expect(veloraTokenAddress(ETH_USDC)).toBe(ETH_USDC.contract);
+  });
+});
+
+describe('fetchVeloraQuote', () => {
+  const input = {
+    fromChain: 'eth' as const,
+    toChain: 'eth' as const,
+    fromToken: NATIVE_ETH,
+    toToken: ETH_USDC,
+    fromAmountBaseUnits: '100000000000000000',
+    fromAddress: FROM,
+  };
+
+  it('parses a live-shaped Velora rate into the screen fields', async () => {
+    // The SDK's getRate returns data.priceRoute, so the fetcher
+    // answers with the API body, not the bare route.
+    const result = await fetchVeloraQuote(input, {
+      fetcher: fetcherReturning({ priceRoute: RATE_FIXTURE }),
+    });
+    expect(result.status).toBe('ok');
+    if (result.status !== 'ok') return;
+    expect(result.quote.toAmountBaseUnits).toBe('166126609');
+    // 1% slippage floor: 166126609 * 9900 / 10000, floored.
+    expect(result.quote.toAmountMinBaseUnits).toBe('164465342');
+    expect(result.quote.toAmountUsd).toBe('166.08');
+    expect(result.quote.gasUsd).toBe('0.5123');
+    expect(result.quote.tokenTransferProxy).toBe(
+      '0x6a000f20005980200259b80c5102003040001068',
+    );
+    expect(result.quote.priceRoute.destAmount).toBe('166126609');
+  });
+
+  it('returns no-route for a cross-chain pair without calling the network', async () => {
+    let called = false;
+    const spy = (async () => {
+      called = true;
+      return RATE_FIXTURE;
+    }) as unknown as QuoteFetcher;
+    const result = await fetchVeloraQuote(
+      { ...input, toChain: 'matic' as const },
+      { fetcher: spy },
+    );
+    expect(result).toEqual({ status: 'no-route' });
+    expect(called).toBe(false);
+  });
+
+  it('returns no-route for a chain Velora does not serve without calling the network', async () => {
+    let called = false;
+    const spy = (async () => {
+      called = true;
+      return RATE_FIXTURE;
+    }) as unknown as QuoteFetcher;
+    const result = await fetchVeloraQuote(
+      { ...input, fromChain: 'gnosis' as const, toChain: 'gnosis' as const },
+      { fetcher: spy },
+    );
+    expect(result).toEqual({ status: 'no-route' });
+    expect(called).toBe(false);
+  });
+
+  it('maps a 429 to the rate-limited sentence, never the raw code', async () => {
+    // The SDK's FetcherError shape, read structurally (see
+    // mapVeloraError): status + response.data.message.
+    const error = {
+      status: 429,
+      response: { data: { message: 'Too Many Requests' } },
+      message: 'Too Many Requests',
+    };
+    const result = await fetchVeloraQuote(input, {
+      fetcher: fetcherThrowing(error),
+    });
+    expect(result.status).toBe('unavailable');
+    if (result.status === 'unavailable') {
+      expect(result.reason).toContain('rate-limited');
+      expect(result.reason).not.toContain('429');
+    }
+  });
+
+  it('treats a malformed rate as unavailable, never a partial quote', async () => {
+    const result = await fetchVeloraQuote(input, {
+      fetcher: fetcherReturning({ destAmount: 'not-a-number' }),
+    });
+    expect(result.status).toBe('unavailable');
+  });
+});
+
+describe('buildVeloraSwapTx', () => {
+  const quote: VeloraQuote = {
+    toAmountBaseUnits: '166126609',
+    toAmountMinBaseUnits: '164465342',
+    toAmountUsd: '166.08',
+    gasUsd: '0.5123',
+    tokenTransferProxy: '0x6a000f20005980200259b80c5102003040001068',
+    priceRoute: RATE_FIXTURE as unknown as VeloraQuote['priceRoute'],
+    fetchedAtMs: Date.now(),
+  };
+  const input = {
+    fromChain: 'eth' as const,
+    quote,
+    fromToken: NATIVE_ETH,
+    toToken: ETH_USDC,
+    fromAmountBaseUnits: '100000000000000000',
+    fromAddress: FROM,
+    toAddress: FROM,
+  };
+
+  it('builds the ready-to-sign transaction from the price route', async () => {
+    const result = await buildVeloraSwapTx(input, {
+      fetcher: fetcherReturning(TX_FIXTURE),
+    });
+    expect(result.status).toBe('ok');
+    if (result.status !== 'ok') return;
+    expect(result.execution.to).toBe(
+      '0x6a000f20005980200259b80c5102003040001068',
+    );
+    expect(result.execution.valueBaseUnits).toBe('100000000000000000');
+    expect(result.execution.data.startsWith('0x876a02f6')).toBe(true);
+    expect(result.execution.gasLimitBaseUnits).toBe('215013');
+    expect(result.execution.gasPriceBaseUnits).toBe('100579361');
+  });
+
+  it('uses the module slippage of 1%', () => {
+    expect(VELORA_SLIPPAGE_BPS).toBe(100);
+  });
+
+  it('reports unavailable when the built transaction is malformed', async () => {
+    const result = await buildVeloraSwapTx(input, {
+      fetcher: fetcherReturning({ to: 'not-an-address', data: '0x00' }),
+    });
+    expect(result.status).toBe('unavailable');
+  });
+});

@@ -28,11 +28,13 @@
 //
 // So no @ton/core is needed to SIGN — it is a devDependency only, used
 // by the tests to parse the signed BoC and verify the signature.
-// The signed BoC is returned only. NOTHING here broadcasts, sends, or
-// registers anything: execution needs the owner's separate broadcast
-// authorisation, and the swap screen says so. QuoteId / HTLC secrets
-// are the caller's concern — this function signs exactly the messages
-// it is handed, in order, with nothing added or dropped.
+// The signed BoC is returned only by the signing function. The
+// broadcast leg lives below (`broadcastStonfiOrderTon`,
+// swap-execution lane, 2026-11-29): it sends the signed BoC to
+// TonCenter's sendBocReturnHash and returns the network's hash.
+// QuoteId / HTLC secrets are the caller's concern — the signing
+// function signs exactly the messages it is handed, in order, with
+// nothing added or dropped.
 //
 // Limits, enforced loudly rather than silently worked around:
 // - V4R2 wallets carry at most 4 outbound messages per external
@@ -52,6 +54,7 @@ import { loadCore } from '../engine/boundary';
 import { deriveAddressesAt } from './core';
 import { pathFor } from './chains';
 import { bytesToHex } from 'viem';
+import { isRecord, ownValue } from './guards';
 import type { SendFailure } from './send';
 
 /** V4R2 wallet limit: at most 4 outbound messages per external message. */
@@ -354,5 +357,112 @@ export async function signStonfiOrderTonOffline(
   } finally {
     wallet?.delete();
   }
+}
+
+/**
+ * Broadcast a signed STON.fi TON order — swap-execution lane,
+ * 2026-11-29. The TON adapter's mainnet broadcast stays disabled
+ * (its broadcast always throws), so this corridor broadcasts
+ * directly: the signed BoC goes to TonCenter's `sendBocReturnHash`
+ * JSON-RPC method — the same TonCenter host the TON adapter reads
+ * from (`toncenter.com/api/v2/jsonRPC`), no key. A broadcast that
+ * lands returns the network's message hash and a TonViewer link;
+ * a refusal surfaces TonCenter's own error, never a guessed hash.
+ * Verified live 2026-11-29: an invalid BoC is rejected with
+ * `INVALID_BAG_OF_CELLS` and nothing is broadcast.
+ */
+export const STONFI_TONCENTER_JSONRPC_URL =
+  'https://toncenter.com/api/v2/jsonRPC';
+/** One broadcast attempt gets 30 s; a hung endpoint must not hang the screen. */
+const STONFI_BROADCAST_TIMEOUT_MS = 30_000;
+
+export type StonfiTonBroadcastResult =
+  | {
+      status: 'submitted';
+      /** 0x-prefixed hash of the broadcast message. */
+      messageHash: string;
+      /** TonViewer link for the message. */
+      explorerUrl: string;
+    }
+  | { status: 'error'; reason: string };
+
+interface StonfiTonBroadcastDeps {
+  /** Fetch override (tests); otherwise the global fetch. */
+  fetchFn?: typeof fetch;
+}
+
+export async function broadcastStonfiOrderTon(
+  signedBocBase64: string,
+  deps: StonfiTonBroadcastDeps = {},
+): Promise<StonfiTonBroadcastResult> {
+  if (
+    typeof signedBocBase64 !== 'string' ||
+    signedBocBase64.length === 0 ||
+    !/^[A-Za-z0-9+/]+={0,2}$/.test(signedBocBase64)
+  ) {
+    return {
+      status: 'error',
+      reason: 'The signed order is not a valid BoC, so it cannot be broadcast.',
+    };
+  }
+  const fetchFn = deps.fetchFn ?? fetch;
+  let response: Response;
+  try {
+    response = await fetchFn(STONFI_TONCENTER_JSONRPC_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id: 1,
+        jsonrpc: '2.0',
+        method: 'sendBocReturnHash',
+        params: { boc: signedBocBase64 },
+      }),
+      signal: AbortSignal.timeout(STONFI_BROADCAST_TIMEOUT_MS),
+    });
+  } catch {
+    return {
+      status: 'error',
+      reason:
+        'The TON network did not answer the broadcast. Nothing was sent — check the order and try again.',
+    };
+  }
+  let raw: unknown = null;
+  try {
+    raw = (await response.json()) as unknown;
+  } catch {
+    raw = null;
+  }
+  if (isRecord(raw)) {
+    const errorValue = ownValue(raw, 'error');
+    if (isRecord(errorValue)) {
+      const message = ownValue(errorValue, 'message');
+      return {
+        status: 'error',
+        reason:
+          typeof message === 'string' && message.length > 0
+            ? `The TON network refused the broadcast: ${message}`
+            : 'The TON network refused the broadcast.',
+      };
+    }
+  }
+  const result = isRecord(raw) ? ownValue(raw, 'result') : null;
+  const hash =
+    isRecord(result) && typeof ownValue(result, 'hash') === 'string'
+      ? (ownValue(result, 'hash') as string)
+      : typeof result === 'string'
+        ? result
+        : null;
+  if (hash === null || !/^0x[0-9a-fA-F]{64}$/.test(hash)) {
+    return {
+      status: 'error',
+      reason:
+        'The TON network did not return a message hash for the broadcast — check the explorer before trying again.',
+    };
+  }
+  return {
+    status: 'submitted',
+    messageHash: hash,
+    explorerUrl: `https://tonviewer.com/transaction/${hash}`,
+  };
 }
 

@@ -1,6 +1,6 @@
 // Tests for the provider-aware swap comparison (Lane C): coverage
-// labelling from the three provider clients, and route selection
-// (cheapest live quote wins, Relay > STON.fi > LI.FI on ties).
+// labelling from the four provider clients, and route selection
+// (cheapest live quote wins, Relay > STON.fi > Velora > LI.FI on ties).
 import { describe, expect, it } from 'vitest';
 import {
   COMPARE_CHAINS,
@@ -25,6 +25,12 @@ const TON_USDT: SwapTokenChoice = {
 const BASE_USDC: SwapTokenChoice = {
   kind: 'token',
   contract: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
+  symbol: 'USDC',
+  decimals: 6,
+};
+const ETH_USDC: SwapTokenChoice = {
+  kind: 'token',
+  contract: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
   symbol: 'USDC',
   decimals: 6,
 };
@@ -75,11 +81,23 @@ describe('providersForPair', () => {
     expect(statuses.find((entry) => entry.provider === 'relay')?.status).toBe('not-covered');
   });
 
-  it('covers TON native -> Base USDC with Relay and STON.fi, not LI.FI', () => {
-    const statuses = providersForPair('ton', NATIVE('TON', 9), 'base', BASE_USDC);
-    expect(statuses.find((entry) => entry.provider === 'relay')?.status).toBe('covered');
-    expect(statuses.find((entry) => entry.provider === 'stonfi')?.status).toBe('covered');
-    expect(statuses.find((entry) => entry.provider === 'lifi')?.status).toBe('not-covered');
+  it('covers a same-chain EVM pair with Velora, not a cross-chain one', () => {
+    const sameChain = providersForPair('eth', NATIVE('ETH', 18), 'eth', ETH_USDC);
+    expect(sameChain.find((entry) => entry.provider === 'velora')?.status).toBe('covered');
+    const crossChain = providersForPair('eth', NATIVE('ETH', 18), 'matic', NATIVE('POL', 18));
+    const veloraCross = crossChain.find((entry) => entry.provider === 'velora');
+    expect(veloraCross?.status).toBe('not-covered');
+    if (veloraCross?.status === 'not-covered') {
+      expect(veloraCross.reason).toContain('one network');
+    }
+    // Velora's 8 chains are all LI.FI chains — it adds no new chain.
+    expect(COMPARE_CHAINS).toContain('fantom');
+    expect(crossChain.find((entry) => entry.provider === 'velora')?.status).toBe('not-covered');
+  });
+
+  it('does not cover a chain Velora does not serve, even same-chain', () => {
+    const statuses = providersForPair('gnosis', NATIVE('xDAI', 18), 'gnosis', NATIVE('xDAI', 18));
+    expect(statuses.find((entry) => entry.provider === 'velora')?.status).toBe('not-covered');
   });
 });
 
@@ -99,7 +117,7 @@ describe('selectBestRoute', () => {
     ).toBe('relay');
   });
 
-  it('breaks ties toward Relay, then STON.fi, then LI.FI', () => {
+  it('breaks ties toward Relay, then STON.fi, then Velora, then LI.FI', () => {
     expect(
       selectBestRoute([
         { provider: 'lifi', toAmountBaseUnits: '100', toAmountUsd: '1.00' },
@@ -109,6 +127,18 @@ describe('selectBestRoute', () => {
     expect(
       selectBestRoute([
         { provider: 'lifi', toAmountBaseUnits: '100', toAmountUsd: '1.00' },
+        { provider: 'stonfi', toAmountBaseUnits: '100', toAmountUsd: '1.00' },
+      ]),
+    ).toBe('stonfi');
+    expect(
+      selectBestRoute([
+        { provider: 'lifi', toAmountBaseUnits: '100', toAmountUsd: '1.00' },
+        { provider: 'velora', toAmountBaseUnits: '100', toAmountUsd: '1.00' },
+      ]),
+    ).toBe('velora');
+    expect(
+      selectBestRoute([
+        { provider: 'velora', toAmountBaseUnits: '100', toAmountUsd: '1.00' },
         { provider: 'stonfi', toAmountBaseUnits: '100', toAmountUsd: '1.00' },
       ]),
     ).toBe('stonfi');
@@ -122,5 +152,6 @@ describe('selectBestRoute', () => {
     expect(PROVIDER_INFO.relay.feeNote).toContain('0.00% bridge');
     expect(PROVIDER_INFO.stonfi.feeNote).toContain('0.3%');
     expect(PROVIDER_INFO.lifi.feeNote).toContain('0.25%');
+    expect(PROVIDER_INFO.velora.feeNote).toContain('quoted output');
   });
 });

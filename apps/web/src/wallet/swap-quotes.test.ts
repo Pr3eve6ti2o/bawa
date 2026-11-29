@@ -140,16 +140,54 @@ describe('fetchSwapQuote', () => {
     expect(result.quote.executionDurationSeconds).toBe(15);
   });
 
-  it('never surfaces the executable transactionRequest — quotes only', async () => {
+  it('surfaces the executable transactionRequest (swap-execution lane)', async () => {
     const result = await fetchSwapQuote(INPUT, {
       fetchFn: fetchJson({
         ...LIFI_OK_FIXTURE,
-        transactionRequest: { to: '0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE', data: '0xdeadbeef' },
+        transactionRequest: {
+          to: '0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE',
+          data: '0xdeadbeef',
+          value: '0x16345785d8a0000',
+          gasPrice: '0x5f5e100',
+          gasLimit: '0x30d40',
+          from: '0x742d35Cc6634C0532925a3b844Bc454e4438f44e',
+          chainId: 1,
+        },
       }),
     });
     expect(result.status).toBe('ok');
     if (result.status !== 'ok') return;
-    expect(result.quote).not.toHaveProperty('transactionRequest');
+    expect(result.quote.execution).toEqual({
+      to: '0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE',
+      valueBaseUnits: '100000000000000000',
+      data: '0xdeadbeef',
+      gasLimitBaseUnits: '200000',
+      gasPriceBaseUnits: '100000000',
+      from: '0x742d35Cc6634C0532925a3b844Bc454e4438f44e',
+      chainId: 1,
+    });
+  });
+
+  it('keeps the quote when the transactionRequest is malformed, with execution null', async () => {
+    const result = await fetchSwapQuote(INPUT, {
+      fetchFn: fetchJson({
+        ...LIFI_OK_FIXTURE,
+        transactionRequest: { to: 'not-an-address', data: '0xdeadbeef' },
+      }),
+    });
+    expect(result.status).toBe('ok');
+    if (result.status !== 'ok') return;
+    expect(result.quote.execution).toBeNull();
+    expect(result.quote.toAmountBaseUnits).toBe('167627101');
+  });
+
+  it('reports execution null when LI.FI returns no transactionRequest', async () => {
+    const result = await fetchSwapQuote(INPUT, {
+      fetchFn: fetchJson(LIFI_OK_FIXTURE),
+    });
+    expect(result.status).toBe('ok');
+    if (result.status !== 'ok') return;
+    expect(result.quote.execution).toBeNull();
   });
 
   it('reports no-route when LI.FI says there is none, never a guessed quote', async () => {

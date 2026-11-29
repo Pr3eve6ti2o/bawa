@@ -11,29 +11,42 @@
 // cheapest/best pre-selected, and gas.zip appears as a separate
 // "Refuel gas" action — never labelled a swap.
 //
-// QUOTES ONLY. Quotes come live from LI.FI's public routing API
+// EXECUTION (swap-execution lane, 2026-11-29). The best executable
+// quote can be swapped end to end: Review shows the exact router,
+// amounts and minimum received, an ERC-20 allowance is checked and
+// approved for the exact amount where needed, then the swap is
+// signed offline with the vault key, broadcast, and its status is
+// followed waiting → submitted → confirmed with an explorer link.
+// LI.FI's `transactionRequest` is read from its quote
+// (wallet/swap-quotes.ts), Velora builds its transaction from the
+// live price route at review time (wallet/velora-quotes.ts), and a
+// STON.fi TON-source order is signed offline and then broadcast
+// through TonCenter (wallet/stonfi-signing.ts). Nothing is sent,
+// registered or broadcast before the user taps Swap (or Broadcast
+// order for STON.fi). A pair no provider covers shows "no route",
+// never a guessed number; a failed fetch shows an honest unavailable
+// message. Quotes go stale in about a minute, so the swap re-fetches
+// a fresh quote at execution time and refuses to sign when the fresh
+// minimum received is below the reviewed one. Changing the amount,
+// either side, or the recipient clears the quote and any review, so
+// nobody acts on a stale one.
+//
+// Quotes come live from LI.FI's public routing API
 // (https://li.quest/v1/quote — keyless, see wallet/swap-quotes.ts),
-// and the screen shows exactly what LI.FI returns: the amount out,
-// the route (tool), the network fee and bridge fees in USD, and the
-// rough settlement time. Relay quotes need a proxy or access-token
+// from Velora's public API through its installed SDK
+// (@velora-dex/sdk@11.0.2, exact pin, MIT — verified live 2026-11-29:
+// 0.1 ETH → 166.126609 USDC, see wallet/velora-quotes.ts), and from
+// STON.fi through its installed SDK (@ston-fi/omniston-sdk@0.8.13,
+// exact pin, MIT — Lane A, 2026-11-27, verified live: 1 USDT on TON
+// -> 0.972487 USDC on Base). Relay quotes need a proxy or access-token
 // endpoint (VITE_RELAY_PROXY_URL) — with none configured the Relay
 // row says so plainly and no Relay request is made (see
-// wallet/relay-quotes.ts). STON.fi quotes are live through its
-// installed SDK (@ston-fi/omniston-sdk@0.8.13, exact pin, MIT —
-// Lane A, 2026-11-27, verified live: 1 USDT on TON -> 0.972487
-// USDC on Base) and compete in the comparison where the corridor
-// covers the pair (see wallet/stonfi-quotes.ts). There is no
-// execution path here: the LI.FI response's `transactionRequest` is
-// never read, and mainnet broadcast stays DISABLED until separately
-// authorised. One signing step IS wired (Lane D, 2026-11-27): a
-// STON.fi quote whose source is TON can be signed offline — the
-// screen builds the order transaction and signs it with the vault
-// key, returning a signed BoC only. Nothing is sent, registered or
-// broadcast. The "What happens next" card says so plainly. A pair no provider covers shows "no route", never a
-// guessed number; a failed fetch shows an honest unavailable
-// message. Quotes go stale in about a minute, so changing the
-// amount, either side, or the recipient clears the quote and a fresh
-// one must be fetched.
+// wallet/relay-quotes.ts), and Relay is never an execution route.
+// The screen shows exactly what each provider returns: the amount
+// out, the route, the network fee and bridge fees in USD, and the
+// rough settlement time. The "What happens next" card says what the
+// flow does, plainly. Refuel gas (gas.zip) is a separate action and
+// stays quotes-only — its execution is Lane 3's job, not this lane's.
 //
 // The chain pickers offer every chain at least one provider covers
 // (LI.FI's EVM chains + Solana, plus BTC, TRX, TON and XRP through
@@ -101,6 +114,29 @@ import {
   type GasZipQuote,
 } from '../wallet/gaszip-refuel';
 import {
+  fetchVeloraQuote,
+  buildVeloraSwapTx,
+  type VeloraQuoteResult,
+} from '../wallet/velora-quotes';
+import {
+  allowanceCovers,
+  buildErc20ApproveData,
+  fetchErc20Allowance,
+  normalizeSwapExecution,
+  waitForSwapConfirmation,
+  type ExecutableSwapTx,
+} from '../wallet/swap-execution';
+import {
+  broadcastSigned,
+  signEvmCalldataOffline,
+  ERC20_GAS_LIMIT,
+} from '../wallet/send';
+import { createTransactionIntent } from '../wallet/signing-intent';
+import { deriveFeeTiers } from '../wallet/fee-tiers';
+import { ensureAdapters } from '../state/ensure-adapters';
+import { recordPendingBroadcast } from '../state/pending-broadcasts';
+import { beginTxLifecycleToast } from '../wallet/tx-lifecycle-toast';
+import {
   fetchRelayQuote,
   type RelayQuoteResult,
 } from '../wallet/relay-quotes';
@@ -119,7 +155,10 @@ import {
   type ComparableQuote,
   type SwapProviderId,
 } from '../wallet/swap-providers';
-import { signStonfiOrderTonOffline } from '../wallet/stonfi-signing';
+import {
+  broadcastStonfiOrderTon,
+  signStonfiOrderTonOffline,
+} from '../wallet/stonfi-signing';
 import { getAdapterForMode } from '../wallet/adapters';
 import { getSessionPassphrase, withMnemonicAsync } from '../wallet/vault';
 import type { ChainId } from '../engine/boundary';
@@ -335,7 +374,97 @@ type RelayState = RelayQuoteResult | null;
 /** STON.fi quote result for the comparison (null until a quote is attempted). */
 type StonfiState = StonfiQuoteResult | null;
 
-/** STON.fi TON order signing: sign-only, never broadcast. */
+/** Velora quote result for the comparison (null until a quote is attempted). */
+type VeloraState = VeloraQuoteResult | null;
+
+/** EVM swap execution: Review → (Approve where an ERC-20 allowance
+    is short) → Swap → submitted → confirmed. The reviewed minimum
+    received is carried through so the fresh re-quote at Swap time
+    can refuse when the market moved below it. */
+type SwapExecutionState =
+  | { status: 'idle' }
+  | {
+      status: 'review';
+      provider: 'lifi' | 'velora';
+      exec: ExecutableSwapTx;
+      toAmountMinBaseUnits: string;
+      /** Native swaps need no approval; a token swap checks the
+          router's allowance for the exact amount. 'unavailable'
+          means the allowance could not be read — Approve is still
+          offered, and the re-read after it decides. */
+      allowance:
+        | { kind: 'native' }
+        | { kind: 'checking' }
+        | { kind: 'covered'; allowanceBaseUnits: string }
+        | { kind: 'short'; allowanceBaseUnits: string }
+        | { kind: 'unavailable' };
+    }
+  | {
+      status: 'approving';
+      provider: 'lifi' | 'velora';
+      exec: ExecutableSwapTx;
+      toAmountMinBaseUnits: string;
+      /** The approval transaction's hash once broadcast, else null. */
+      approvalTxHash: string | null;
+      approvalExplorerUrl: string | null;
+    }
+  | {
+      status: 'ready';
+      provider: 'lifi' | 'velora';
+      exec: ExecutableSwapTx;
+      toAmountMinBaseUnits: string;
+    }
+  | {
+      status: 'swapping';
+      provider: 'lifi' | 'velora';
+      exec: ExecutableSwapTx;
+      toAmountMinBaseUnits: string;
+    }
+  | {
+      status: 'submitted';
+      provider: 'lifi' | 'velora';
+      txHash: string;
+      explorerUrl: string | null;
+    }
+  | {
+      status: 'confirmed';
+      provider: 'lifi' | 'velora';
+      txHash: string;
+      explorerUrl: string | null;
+    }
+  | {
+      status: 'unknown';
+      provider: 'lifi' | 'velora';
+      txHash: string;
+      explorerUrl: string | null;
+    }
+  | {
+      status: 'error';
+      reason: string;
+      /** The failed/submitted transaction, when one exists — the
+          error card links to the explorer instead of only naming it. */
+      txHash?: string;
+      explorerUrl?: string | null;
+    };
+
+/** STON.fi TON order broadcast: idle until a signed order is
+    broadcast, then the submitted hash + explorer link. Confirmation
+    is not tracked for TON here (the tracker needs address + lt +
+    hash, not a hash alone), so the submitted state says so and
+    points at the explorer. */
+type StonfiBroadcastState =
+  | { status: 'idle' }
+  | { status: 'broadcasting' }
+  | {
+      status: 'submitted';
+      messageHash: string;
+      explorerUrl: string;
+    }
+  | { status: 'error'; reason: string };
+
+/** STON.fi TON order signing, then broadcast (swap-execution lane):
+    sign offline, then Broadcast order sends the signed BoC through
+    TonCenter. */
 type StonfiSignState =
   | { status: 'idle' }
   | { status: 'signing' }
@@ -347,6 +476,9 @@ type StonfiSignState =
       from: string;
       /** Hex of the generated HTLC secret, held in memory for this session only — never shown or stored. Execution + disclosure are not wired yet. */
       htlcSecretHex: string | null;
+      /** The signed BoC, base64 — held in memory for the Broadcast
+          order step, never shown or stored. */
+      signedBocBase64: string;
     }
   | { status: 'error'; reason: string };
 
@@ -424,8 +556,14 @@ export function SwapScreen() {
   const [quoteState, setQuoteState] = useState<QuoteState>({ status: 'idle' });
   const [relayState, setRelayState] = useState<RelayState>(null);
   const [stonfiState, setStonfiState] = useState<StonfiState>(null);
+  const [veloraState, setVeloraState] = useState<VeloraState>(null);
   const [stonfiSignState, setStonfiSignState] =
     useState<StonfiSignState>({ status: 'idle' });
+  const [stonfiBroadcastState, setStonfiBroadcastState] =
+    useState<StonfiBroadcastState>({ status: 'idle' });
+  const [execState, setExecState] = useState<SwapExecutionState>({
+    status: 'idle',
+  });
   const [refuelOpen, setRefuelOpen] = useState(false);
   const [refuelChainsState, setRefuelChainsState] =
     useState<RefuelChainsState>({ status: 'idle' });
@@ -477,7 +615,10 @@ export function SwapScreen() {
     setQuoteState({ status: 'idle' });
     setRelayState(null);
     setStonfiState(null);
+    setVeloraState(null);
     setStonfiSignState({ status: 'idle' });
+    setStonfiBroadcastState({ status: 'idle' });
+    setExecState({ status: 'idle' });
   }, [fromChain, toChain, fromToken, toToken, amount, recipient]);
 
   // A refuel quote belongs to one exact request too: changing either
@@ -637,6 +778,19 @@ export function SwapScreen() {
     });
     if (requestId.current !== id) return;
     setStonfiState(stonfiResult);
+    // Velora quotes live through the installed SDK; an uncovered
+    // pair or a non-Velora chain returns no-route without touching
+    // the network either.
+    const veloraResult: VeloraQuoteResult = await fetchVeloraQuote({
+      fromChain,
+      toChain,
+      fromToken,
+      toToken,
+      fromAmountBaseUnits: amountBaseUnits,
+      fromAddress,
+    });
+    if (requestId.current !== id) return;
+    setVeloraState(veloraResult);
     if (result.status === 'ok') {
       setQuoteState({ status: 'ok', quote: result.quote, fromAmountBaseUnits: amountBaseUnits });
     } else if (result.status === 'no-route') {
@@ -683,9 +837,9 @@ export function SwapScreen() {
   /**
    * Sign a STON.fi TON-source order offline (Lane D, 2026-11-27):
    * build the unsigned order transaction from the live quote, fetch
-   * the wallet's TON seqno, sign with the vault key. Sign-only: the
-   * signed BoC is shown, never sent, registered or broadcast —
-   * execution needs the owner's separate broadcast authorisation.
+   * the wallet's TON seqno, sign with the vault key. The signed BoC
+   * is kept in memory for the Broadcast order step (swap-execution
+   * lane) — nothing is sent until that button is tapped.
    */
   async function handleSignStonfiOrder(): Promise<void> {
     if (stonfiState?.status !== 'ok' || fromChain !== 'ton') return;
@@ -706,6 +860,7 @@ export function SwapScreen() {
       return;
     }
     setStonfiSignState({ status: 'signing' });
+    setStonfiBroadcastState({ status: 'idle' });
     const built = await buildStonfiTonOrderTx({
       fromChain,
       toChain,
@@ -785,6 +940,7 @@ export function SwapScreen() {
       validUntil: signed.validUntil,
       from: signed.from,
       htlcSecretHex: built.htlcSecretHex,
+      signedBocBase64: signed.signedBocBase64,
     });
   }
 
@@ -1044,6 +1200,13 @@ export function SwapScreen() {
       toAmountUsd: relayState.quote.toAmountUsd,
     });
   }
+  if (veloraState?.status === 'ok') {
+    comparableQuotes.push({
+      provider: 'velora',
+      toAmountBaseUnits: veloraState.quote.toAmountBaseUnits,
+      toAmountUsd: veloraState.quote.toAmountUsd,
+    });
+  }
   // STON.fi quotes carry no USD figure — the output amount alone
   // competes (same pair, same destination token).
   if (stonfiState?.status === 'ok') {
@@ -1054,6 +1217,618 @@ export function SwapScreen() {
     });
   }
   const bestProvider: SwapProviderId | null = selectBestRoute(comparableQuotes);
+
+  // ---- Swap execution (swap-execution lane) ----
+  // The best EXECUTABLE quote: LI.FI or Velora on an EVM source
+  // chain (their transaction is an EVM call). STON.fi executes only
+  // from TON, through its own sign + broadcast flow. Relay never
+  // executes. A best quote from a non-executable route leaves the
+  // execution card to say so, honestly, instead of offering a Swap
+  // button that cannot work.
+  const executableQuotes: ComparableQuote[] = [];
+  if (
+    quoteState.status === 'ok' &&
+    quoteState.quote.execution !== null &&
+    lifiChainIdFor(fromChain) !== null
+  ) {
+    executableQuotes.push({
+      provider: 'lifi',
+      toAmountBaseUnits: quoteState.quote.toAmountBaseUnits,
+      toAmountUsd: quoteState.quote.toAmountUsd,
+    });
+  }
+  if (veloraState?.status === 'ok') {
+    executableQuotes.push({
+      provider: 'velora',
+      toAmountBaseUnits: veloraState.quote.toAmountBaseUnits,
+      toAmountUsd: veloraState.quote.toAmountUsd,
+    });
+  }
+  const executableBest = selectBestRoute(executableQuotes);
+  const executableProvider: 'lifi' | 'velora' | null =
+    executableBest === 'lifi' || executableBest === 'velora'
+      ? executableBest
+      : null;
+  const executableMinBaseUnits: string | null =
+    executableProvider === 'lifi' && quoteState.status === 'ok'
+      ? quoteState.quote.toAmountMinBaseUnits
+      : executableProvider === 'velora' && veloraState?.status === 'ok'
+        ? veloraState.quote.toAmountMinBaseUnits
+        : null;
+
+  /**
+   * Nonce + gas price for a swap (or approval) transaction. The
+   * provider's gas price is used when it quoted one; otherwise the
+   * adapter's live fee tiers fill it (standard tier), like the send
+   * flow's tier price. A null gas price is never guessed — the
+   * execution refuses with the reason instead.
+   */
+  async function prepareSwapTxInputs(
+    exec: ExecutableSwapTx,
+    from: string,
+  ): Promise<
+    | { status: 'ok'; nonce: string; gasPriceBaseUnits: string }
+    | { status: 'error'; reason: string }
+  > {
+    await ensureAdapters();
+    const adapter = getAdapterForMode(fromChain, devnetEnabled);
+    if (!adapter) {
+      return {
+        status: 'error',
+        reason: `No adapter for ${fromConfig.displayName}, so the swap cannot be prepared.`,
+      };
+    }
+    let nonce: string;
+    try {
+      const inputs = await adapter.getTxInputs(from);
+      if (inputs.status !== 'ok') {
+        return { status: 'error', reason: inputs.reason };
+      }
+      if (inputs.data.kind !== 'nonce') {
+        return {
+          status: 'error',
+          reason: `The ${fromConfig.displayName} adapter did not return a nonce, so the swap cannot be prepared.`,
+        };
+      }
+      nonce = String(inputs.data.nonce);
+    } catch (error: unknown) {
+      return {
+        status: 'error',
+        reason:
+          error instanceof Error
+            ? error.message
+            : 'Could not read the transaction nonce.',
+      };
+    }
+    if (exec.gasPriceBaseUnits !== null) {
+      return { status: 'ok', nonce, gasPriceBaseUnits: exec.gasPriceBaseUnits };
+    }
+    if (adapter.estimateFeeTiers === undefined) {
+      return {
+        status: 'error',
+        reason:
+          'No live gas price is available, so the swap cannot be signed yet.',
+      };
+    }
+    try {
+      const tiers = await adapter.estimateFeeTiers();
+      if (tiers.status !== 'ok') {
+        return { status: 'error', reason: tiers.reason };
+      }
+      const derived = deriveFeeTiers(
+        tiers.data,
+        BigInt(exec.gasLimitBaseUnits),
+      );
+      const standard =
+        derived.find((tier) => tier.id === 'standard') ?? derived[1] ?? null;
+      if (standard === null) {
+        return {
+          status: 'error',
+          reason:
+            'No live gas price is available, so the swap cannot be signed yet.',
+        };
+      }
+      return {
+        status: 'ok',
+        nonce,
+        gasPriceBaseUnits: standard.maxFeePerGasWei,
+      };
+    } catch (error: unknown) {
+      return {
+        status: 'error',
+        reason:
+          error instanceof Error
+            ? error.message
+            : 'Could not read the live gas price.',
+      };
+    }
+  }
+
+  /**
+   * Review: build the executable transaction for the best provider
+   * and, for an ERC-20 from-token, read the router's allowance for
+   * the exact amount. LI.FI's transaction comes from its quote;
+   * Velora's is built from the live price route at this moment.
+   */
+  async function handleReviewSwap(): Promise<void> {
+    if (executableProvider === null || executableMinBaseUnits === null) return;
+    if (fromAddress === null || amountBaseUnits === null) return;
+    if (execState.status !== 'idle' && execState.status !== 'error') return;
+    const provider = executableProvider;
+    const id = requestId.current;
+    let exec: ExecutableSwapTx | null = null;
+    if (provider === 'lifi') {
+      if (quoteState.status !== 'ok' || quoteState.quote.execution === null) {
+        return;
+      }
+      exec = normalizeSwapExecution(quoteState.quote.execution);
+    } else {
+      if (veloraState?.status !== 'ok') return;
+      const built = await buildVeloraSwapTx({
+        fromChain,
+        quote: veloraState.quote,
+        fromToken,
+        toToken,
+        fromAmountBaseUnits: amountBaseUnits,
+        fromAddress,
+        toAddress: recipient.trim(),
+      });
+      if (requestId.current !== id) return;
+      if (built.status !== 'ok') {
+        setExecState({ status: 'error', reason: built.reason });
+        return;
+      }
+      exec = normalizeSwapExecution(built.execution);
+    }
+    if (exec === null) {
+      setExecState({
+        status: 'error',
+        reason:
+          'This quote cannot be executed — the provider did not return a usable transaction. Fetch a fresh quote and try again.',
+      });
+      return;
+    }
+    if (fromToken.kind === 'native') {
+      setExecState({
+        status: 'review',
+        provider,
+        exec,
+        toAmountMinBaseUnits: executableMinBaseUnits,
+        allowance: { kind: 'native' },
+      });
+      return;
+    }
+    setExecState({
+      status: 'review',
+      provider,
+      exec,
+      toAmountMinBaseUnits: executableMinBaseUnits,
+      allowance: { kind: 'checking' },
+    });
+    const allowance = await fetchErc20Allowance({
+      chain: fromChain,
+      tokenContract: fromToken.contract,
+      owner: fromAddress,
+      spender: exec.to,
+    });
+    if (requestId.current !== id) return;
+    if (allowance.status !== 'ok') {
+      setExecState({
+        status: 'review',
+        provider,
+        exec,
+        toAmountMinBaseUnits: executableMinBaseUnits,
+        allowance: { kind: 'unavailable' },
+      });
+      return;
+    }
+    setExecState({
+      status: 'review',
+      provider,
+      exec,
+      toAmountMinBaseUnits: executableMinBaseUnits,
+      allowance: allowanceCovers(allowance.allowanceBaseUnits, amountBaseUnits)
+        ? {
+            kind: 'covered',
+            allowanceBaseUnits: allowance.allowanceBaseUnits,
+          }
+        : {
+            kind: 'short',
+            allowanceBaseUnits: allowance.allowanceBaseUnits,
+          },
+    });
+  }
+
+  /**
+   * Approve: sign and broadcast approve(router, exact swap amount)
+   * on the token contract — never unlimited — then wait for it to
+   * confirm and re-read the allowance before offering the swap.
+   * Some tokens (USDT-style) refuse an approve from a non-zero
+   * allowance; that refusal surfaces as the broadcast/confirmation
+   * outcome, honestly, not as a silent success.
+   */
+  async function handleApprove(): Promise<void> {
+    if (execState.status !== 'review') return;
+    if (
+      execState.allowance.kind !== 'short' &&
+      execState.allowance.kind !== 'unavailable'
+    ) {
+      return;
+    }
+    if (fromToken.kind !== 'token') return;
+    if (fromAddress === null || amountBaseUnits === null) return;
+    const { provider, exec, toAmountMinBaseUnits } = execState;
+    const toastHandle = beginTxLifecycleToast();
+    setExecState({
+      status: 'approving',
+      provider,
+      exec,
+      toAmountMinBaseUnits,
+      approvalTxHash: null,
+      approvalExplorerUrl: null,
+    });
+    const inputs = await prepareSwapTxInputs(exec, fromAddress);
+    if (inputs.status === 'error') {
+      toastHandle.failed();
+      setExecState({ status: 'error', reason: inputs.reason });
+      return;
+    }
+    let approveData: string;
+    try {
+      approveData = buildErc20ApproveData(exec.to, amountBaseUnits);
+    } catch {
+      toastHandle.failed();
+      setExecState({
+        status: 'error',
+        reason: 'The approval could not be built for this token.',
+      });
+      return;
+    }
+    let signed: Awaited<ReturnType<typeof signEvmCalldataOffline>>;
+    try {
+      signed = await withMnemonicAsync((mnemonic) =>
+        signEvmCalldataOffline(
+          fromChain,
+          mnemonic,
+          getSessionPassphrase(),
+          fromToken.contract,
+          '0',
+          approveData,
+          inputs.nonce,
+          ERC20_GAS_LIMIT.toString(),
+          inputs.gasPriceBaseUnits,
+          {
+            recipient: fromToken.contract,
+            intent: createTransactionIntent(
+              fromChain,
+              fromToken.contract,
+              '0',
+              inputs.nonce,
+              fromToken.contract,
+            ),
+          },
+        ),
+      );
+    } catch (error: unknown) {
+      toastHandle.failed();
+      setExecState({
+        status: 'error',
+        reason:
+          error instanceof Error &&
+          error.message === 'Vault is not unlocked.'
+            ? 'Your wallet is locked. Unlock it to approve the swap.'
+            : 'The approval could not be signed.',
+      });
+      return;
+    }
+    if (!signed.ok) {
+      toastHandle.failed();
+      setExecState({ status: 'error', reason: signed.reason });
+      return;
+    }
+    let broadcast;
+    try {
+      broadcast = await broadcastSigned(fromChain, signed.signedTxHex);
+    } catch (error: unknown) {
+      toastHandle.failed();
+      setExecState({
+        status: 'error',
+        reason:
+          error instanceof Error
+            ? error.message
+            : 'The approval could not be broadcast.',
+      });
+      return;
+    }
+    if (broadcast.status !== 'submitted') {
+      toastHandle.failed();
+      setExecState({ status: 'error', reason: broadcast.reason });
+      return;
+    }
+    recordPendingBroadcast({
+      txHash: broadcast.txHash,
+      chain: fromChain,
+      nonce: Number(inputs.nonce),
+    });
+    toastHandle.submitted({
+      chain: fromChain,
+      txHash: broadcast.txHash,
+      explorerUrl: broadcast.explorerUrl ?? '',
+      devnet: false,
+    });
+    setExecState({
+      status: 'approving',
+      provider,
+      exec,
+      toAmountMinBaseUnits,
+      approvalTxHash: broadcast.txHash,
+      approvalExplorerUrl: broadcast.explorerUrl,
+    });
+    const outcome = await waitForSwapConfirmation(
+      fromChain,
+      broadcast.txHash,
+    );
+    if (outcome === 'confirmed') {
+      const rechecked = await fetchErc20Allowance({
+        chain: fromChain,
+        tokenContract: fromToken.contract,
+        owner: fromAddress,
+        spender: exec.to,
+      });
+      if (
+        rechecked.status === 'ok' &&
+        allowanceCovers(rechecked.allowanceBaseUnits, amountBaseUnits)
+      ) {
+        setExecState({ status: 'ready', provider, exec, toAmountMinBaseUnits });
+      } else {
+        setExecState({
+          status: 'error',
+          reason:
+            'The approval confirmed, but the allowance still does not cover the swap. Check the token and try again.',
+          txHash: broadcast.txHash,
+          explorerUrl: broadcast.explorerUrl,
+        });
+      }
+    } else if (outcome === 'failed') {
+      setExecState({
+        status: 'error',
+        reason:
+          'The approval transaction failed on-chain. No allowance was set — check the explorer link and try again.',
+        txHash: broadcast.txHash,
+        explorerUrl: broadcast.explorerUrl,
+      });
+    } else {
+      setExecState({
+        status: 'error',
+        reason:
+          'The approval was submitted, but its confirmation could not be tracked. Check the explorer link before swapping.',
+        txHash: broadcast.txHash,
+        explorerUrl: broadcast.explorerUrl,
+      });
+    }
+  }
+
+  /**
+   * Swap: re-fetch a fresh quote for the same request, refuse when
+   * the fresh minimum received is below the reviewed one, then sign
+   * offline with the vault key, broadcast, and follow the status to
+   * confirmed. A lost acknowledgement is never retried blindly — the
+   * unknown state names the hash and points at the explorer.
+   */
+  async function handleExecuteSwap(): Promise<void> {
+    const current = execState;
+    if (
+      current.status !== 'ready' &&
+      !(
+        current.status === 'review' && current.allowance.kind === 'native'
+      )
+    ) {
+      return;
+    }
+    if (fromAddress === null || amountBaseUnits === null) return;
+    const { provider, exec, toAmountMinBaseUnits } = current;
+    const toastHandle = beginTxLifecycleToast();
+    setExecState({ status: 'swapping', provider, exec, toAmountMinBaseUnits });
+    let freshExec: ExecutableSwapTx | null = null;
+    let freshMin: string | null = null;
+    if (provider === 'lifi') {
+      const fresh = await fetchSwapQuote({
+        fromChain,
+        toChain,
+        fromToken,
+        toToken,
+        fromAmountBaseUnits: amountBaseUnits,
+        fromAddress,
+        toAddress: recipient.trim(),
+      });
+      if (fresh.status === 'ok' && fresh.quote.execution !== null) {
+        freshExec = normalizeSwapExecution(fresh.quote.execution);
+        freshMin = fresh.quote.toAmountMinBaseUnits;
+      }
+    } else {
+      const fresh = await fetchVeloraQuote({
+        fromChain,
+        toChain,
+        fromToken,
+        toToken,
+        fromAmountBaseUnits: amountBaseUnits,
+        fromAddress,
+      });
+      if (fresh.status === 'ok') {
+        const built = await buildVeloraSwapTx({
+          fromChain,
+          quote: fresh.quote,
+          fromToken,
+          toToken,
+          fromAmountBaseUnits: amountBaseUnits,
+          fromAddress,
+          toAddress: recipient.trim(),
+        });
+        if (built.status === 'ok') {
+          freshExec = normalizeSwapExecution(built.execution);
+          freshMin = fresh.quote.toAmountMinBaseUnits;
+        }
+      }
+    }
+    if (freshExec === null || freshMin === null) {
+      toastHandle.failed();
+      setExecState({
+        status: 'error',
+        reason:
+          'A fresh executable quote could not be fetched, so the swap was not signed. Fetch a fresh quote and review again.',
+      });
+      return;
+    }
+    if (BigInt(freshMin) < BigInt(toAmountMinBaseUnits)) {
+      toastHandle.failed();
+      setExecState({
+        status: 'error',
+        reason:
+          'The quote moved — the minimum you would receive is now lower than the one you reviewed. Fetch a fresh quote and review again.',
+      });
+      return;
+    }
+    const inputs = await prepareSwapTxInputs(freshExec, fromAddress);
+    if (inputs.status === 'error') {
+      toastHandle.failed();
+      setExecState({ status: 'error', reason: inputs.reason });
+      return;
+    }
+    let signed: Awaited<ReturnType<typeof signEvmCalldataOffline>>;
+    try {
+      signed = await withMnemonicAsync((mnemonic) =>
+        signEvmCalldataOffline(
+          fromChain,
+          mnemonic,
+          getSessionPassphrase(),
+          freshExec.to,
+          freshExec.valueBaseUnits,
+          freshExec.data,
+          inputs.nonce,
+          freshExec.gasLimitBaseUnits,
+          inputs.gasPriceBaseUnits,
+          {
+            // The transaction's recipient is the router: the swap's
+            // destination address travels inside the provider's
+            // calldata, and the review card shows it.
+            recipient: freshExec.to,
+            intent: createTransactionIntent(
+              fromChain,
+              freshExec.to,
+              freshExec.valueBaseUnits,
+              inputs.nonce,
+              freshExec.to,
+            ),
+          },
+        ),
+      );
+    } catch (error: unknown) {
+      toastHandle.failed();
+      setExecState({
+        status: 'error',
+        reason:
+          error instanceof Error &&
+          error.message === 'Vault is not unlocked.'
+            ? 'Your wallet is locked. Unlock it to swap.'
+            : 'The swap could not be signed.',
+      });
+      return;
+    }
+    if (!signed.ok) {
+      toastHandle.failed();
+      setExecState({ status: 'error', reason: signed.reason });
+      return;
+    }
+    let broadcast;
+    try {
+      broadcast = await broadcastSigned(fromChain, signed.signedTxHex);
+    } catch (error: unknown) {
+      toastHandle.failed();
+      setExecState({
+        status: 'error',
+        reason:
+          error instanceof Error
+            ? error.message
+            : 'The swap could not be broadcast.',
+      });
+      return;
+    }
+    if (broadcast.status !== 'submitted') {
+      toastHandle.failed();
+      setExecState({ status: 'error', reason: broadcast.reason });
+      return;
+    }
+    recordPendingBroadcast({
+      txHash: broadcast.txHash,
+      chain: fromChain,
+      nonce: Number(inputs.nonce),
+    });
+    toastHandle.submitted({
+      chain: fromChain,
+      txHash: broadcast.txHash,
+      explorerUrl: broadcast.explorerUrl ?? '',
+      devnet: false,
+    });
+    setExecState({
+      status: 'submitted',
+      provider,
+      txHash: broadcast.txHash,
+      explorerUrl: broadcast.explorerUrl,
+    });
+    const outcome = await waitForSwapConfirmation(
+      fromChain,
+      broadcast.txHash,
+    );
+    if (outcome === 'confirmed') {
+      setExecState({
+        status: 'confirmed',
+        provider,
+        txHash: broadcast.txHash,
+        explorerUrl: broadcast.explorerUrl,
+      });
+      void refreshBalances();
+    } else if (outcome === 'failed') {
+      setExecState({
+        status: 'error',
+        reason:
+          'The swap transaction failed on-chain. Check the explorer link for the reason.',
+        txHash: broadcast.txHash,
+        explorerUrl: broadcast.explorerUrl,
+      });
+    } else {
+      setExecState({
+        status: 'unknown',
+        provider,
+        txHash: broadcast.txHash,
+        explorerUrl: broadcast.explorerUrl,
+      });
+    }
+  }
+
+  /**
+   * Broadcast a signed STON.fi TON order through TonCenter
+   * (sendBocReturnHash): the signed BoC goes out, the message hash
+   * comes back. Confirmation is not tracked for TON here — the
+   * submitted state points at the explorer.
+   */
+  async function handleBroadcastStonfiOrder(): Promise<void> {
+    if (stonfiSignState.status !== 'signed') return;
+    if (stonfiBroadcastState.status === 'broadcasting') return;
+    setStonfiBroadcastState({ status: 'broadcasting' });
+    const result = await broadcastStonfiOrderTon(
+      stonfiSignState.signedBocBase64,
+    );
+    if (result.status === 'submitted') {
+      setStonfiBroadcastState({
+        status: 'submitted',
+        messageHash: result.messageHash,
+        explorerUrl: result.explorerUrl,
+      });
+    } else {
+      setStonfiBroadcastState({ status: 'error', reason: result.reason });
+    }
+  }
+
   return (
     // S11: at desktop the screen is two columns — the form on the
     // left, the quote and provider comparison on the right — instead
@@ -1069,7 +1844,7 @@ export function SwapScreen() {
           {/* V-10: Relay is not configured — no live Relay quote ever
               arrives — so the header must not claim it. Relay comes
               back here only when the proxy is configured. */}
-          Live quotes from LI.FI and STON.fi.
+          Live quotes from LI.FI, Velora and STON.fi.
         </p>
         <p className="text-sm leading-5 text-muted-foreground">
           {UNCOVERED_CHAINS.length} networks have no swap provider yet.
@@ -1234,7 +2009,7 @@ export function SwapScreen() {
       )}
       {quoteState.status === 'loading' && (
         <p aria-live="polite" className="text-sm text-muted-foreground">
-          Getting a quote from LI.FI…
+          Getting quotes…
         </p>
       )}
       {quoteState.status === 'no-route' && (
@@ -1338,6 +2113,361 @@ export function SwapScreen() {
         </section>
       )}
 
+      {/* Execution: the best executable quote, reviewed, approved
+          where needed, signed, broadcast and followed to confirmed.
+          Renders only after a quote attempt, for a usable pair. */}
+      {quoteState.status !== 'idle' &&
+        quoteState.status !== 'loading' &&
+        !isSamePair &&
+        !amountExceedsBalance &&
+        executableProvider !== null && (
+        <section
+          aria-labelledby="swap-execute-heading"
+          className="space-y-2 rounded-flat-sm border border-ink bg-paper p-3 text-base"
+        >
+          <h2 id="swap-execute-heading" className="font-semibold">
+            Swap with {PROVIDER_INFO[executableProvider].name}
+          </h2>
+          {execState.status === 'idle' && (
+            <>
+              <p>
+                {formatDisplayAmount(
+                  amountBaseUnits ?? '0',
+                  fromToken.decimals,
+                  fromToken.symbol,
+                )}
+                {' → '}
+                {formatDisplayAmount(
+                  executableMinBaseUnits ?? '0',
+                  toToken.decimals,
+                  toToken.symbol,
+                )}{' '}
+                at least, to {recipient} on {toConfig.displayName}.
+              </p>
+              <p className="text-sm text-muted-foreground">
+                Review shows the exact router and amounts before anything
+                is signed. Nothing is sent until you tap Swap.
+              </p>
+              <Button
+                type="button"
+                size="md"
+                onClick={() => void handleReviewSwap()}
+              >
+                Review swap
+              </Button>
+            </>
+          )}
+          {execState.status === 'review' && (
+            <>
+              <QuoteRow label="You send">
+                {formatDisplayAmount(
+                  amountBaseUnits ?? '0',
+                  fromToken.decimals,
+                  fromToken.symbol,
+                )}
+              </QuoteRow>
+              <QuoteRow label="You receive at least">
+                {formatDisplayAmount(
+                  execState.toAmountMinBaseUnits,
+                  toToken.decimals,
+                  toToken.symbol,
+                )}
+              </QuoteRow>
+              <QuoteRow label="Router">
+                <span className="break-all">{execState.exec.to}</span>
+              </QuoteRow>
+              <QuoteRow label="Sends to">
+                <span className="break-all">{recipient}</span>
+              </QuoteRow>
+              <QuoteRow label="Maximum network fee">
+                {execState.exec.gasPriceBaseUnits !== null
+                  ? formatNativeWithSymbol(
+                      (
+                        BigInt(execState.exec.gasPriceBaseUnits) *
+                        BigInt(execState.exec.gasLimitBaseUnits)
+                      ).toString(),
+                      CHAIN_DECIMALS[fromChain],
+                      fromConfig.symbol,
+                    )
+                  : 'Filled from live network fees when you swap.'}
+              </QuoteRow>
+              <QuoteRow label="Slippage tolerance">
+                {executableProvider === 'lifi'
+                  ? `${(LIFI_SLIPPAGE * 100).toFixed(0)}%`
+                  : '1%'}
+              </QuoteRow>
+              {execState.allowance.kind === 'checking' && (
+                <p aria-live="polite">Checking the allowance…</p>
+              )}
+              {execState.allowance.kind === 'short' && (
+                <p>
+                  The router may spend{' '}
+                  {formatDisplayAmount(
+                    execState.allowance.allowanceBaseUnits,
+                    fromToken.decimals,
+                    fromToken.symbol,
+                  )}{' '}
+                  of your {fromToken.symbol} — less than this swap.
+                  Approve exactly{' '}
+                  {formatDisplayAmount(
+                    amountBaseUnits ?? '0',
+                    fromToken.decimals,
+                    fromToken.symbol,
+                  )}{' '}
+                  and nothing more.
+                </p>
+              )}
+              {execState.allowance.kind === 'unavailable' && (
+                <p>
+                  The allowance could not be read. You can still approve
+                  exactly{' '}
+                  {formatDisplayAmount(
+                    amountBaseUnits ?? '0',
+                    fromToken.decimals,
+                    fromToken.symbol,
+                  )}{' '}
+                  — the approval itself is for the exact amount and
+                  nothing more.
+                </p>
+              )}
+              {execState.allowance.kind === 'covered' && (
+                <p>
+                  Allowance already covers this swap — no approval
+                  needed.
+                </p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                {(execState.allowance.kind === 'short' ||
+                  execState.allowance.kind === 'unavailable') && (
+                  <Button
+                    type="button"
+                    size="md"
+                    onClick={() => void handleApprove()}
+                  >
+                    Approve {fromToken.symbol}
+                  </Button>
+                )}
+                {(execState.allowance.kind === 'native' ||
+                  execState.allowance.kind === 'covered') && (
+                  <Button
+                    type="button"
+                    size="md"
+                    onClick={() => void handleExecuteSwap()}
+                  >
+                    Swap
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="md"
+                  onClick={() => setExecState({ status: 'idle' })}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </>
+          )}
+          {execState.status === 'approving' && (
+            <>
+              <p aria-live="polite">
+                Approving exactly{' '}
+                {formatDisplayAmount(
+                  amountBaseUnits ?? '0',
+                  fromToken.decimals,
+                  fromToken.symbol,
+                )}{' '}
+                for the router…
+              </p>
+              {execState.approvalTxHash !== null && (
+                <p className="break-all">
+                  Approval submitted: {execState.approvalTxHash}
+                  {execState.approvalExplorerUrl !== null && (
+                    <>
+                      {' — '}
+                      <a
+                        href={execState.approvalExplorerUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-medium text-primary underline underline-offset-4"
+                      >
+                        View on Explorer
+                      </a>
+                    </>
+                  )}
+                </p>
+              )}
+            </>
+          )}
+          {execState.status === 'ready' && (
+            <>
+              <p>
+                Approved — the router may spend exactly{' '}
+                {formatDisplayAmount(
+                  amountBaseUnits ?? '0',
+                  fromToken.decimals,
+                  fromToken.symbol,
+                )}
+                .
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  size="md"
+                  onClick={() => void handleExecuteSwap()}
+                >
+                  Swap
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="md"
+                  onClick={() => setExecState({ status: 'idle' })}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </>
+          )}
+          {execState.status === 'swapping' && (
+            <p aria-live="polite">Signing and broadcasting your swap…</p>
+          )}
+          {execState.status === 'submitted' && (
+            <>
+              <p role="status">
+                Swap submitted — waiting for confirmation…
+              </p>
+              <p className="break-all">
+                Transaction {execState.txHash}
+              </p>
+              {execState.explorerUrl !== null && (
+                <a
+                  href={execState.explorerUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-medium text-primary underline underline-offset-4"
+                >
+                  View on Explorer
+                </a>
+              )}
+            </>
+          )}
+          {execState.status === 'confirmed' && (
+            <>
+              <p role="status">Swap confirmed.</p>
+              <p className="break-all">
+                Transaction {execState.txHash}
+              </p>
+              {execState.explorerUrl !== null && (
+                <a
+                  href={execState.explorerUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-medium text-primary underline underline-offset-4"
+                >
+                  View on Explorer
+                </a>
+              )}
+              <Button
+                type="button"
+                variant="secondary"
+                size="md"
+                onClick={() => setExecState({ status: 'idle' })}
+              >
+                Swap again
+              </Button>
+            </>
+          )}
+          {execState.status === 'unknown' && (
+            <>
+              <p role="alert">
+                The swap was submitted, but its confirmation could not be
+                tracked. Check the explorer before trying again — do not
+                re-send blindly.
+              </p>
+              <p className="break-all">
+                Transaction {execState.txHash}
+              </p>
+              {execState.explorerUrl !== null && (
+                <a
+                  href={execState.explorerUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-medium text-primary underline underline-offset-4"
+                >
+                  View on Explorer
+                </a>
+              )}
+            </>
+          )}
+          {execState.status === 'error' && (
+            <>
+              <p role="alert">{execState.reason}</p>
+              {execState.txHash !== undefined && (
+                <p className="break-all">
+                  Transaction {execState.txHash}
+                </p>
+              )}
+              {execState.explorerUrl !== undefined &&
+                execState.explorerUrl !== null && (
+                  <a
+                    href={execState.explorerUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-medium text-primary underline underline-offset-4"
+                  >
+                    View on Explorer
+                  </a>
+                )}
+              <Button
+                type="button"
+                variant="secondary"
+                size="md"
+                onClick={() => setExecState({ status: 'idle' })}
+              >
+                Start over
+              </Button>
+            </>
+          )}
+        </section>
+      )}
+
+      {/* The best quote exists but cannot be executed here — say
+          which route it is and why, instead of a Swap button that
+          cannot work. */}
+      {quoteState.status !== 'idle' &&
+        quoteState.status !== 'loading' &&
+        !isSamePair &&
+        !amountExceedsBalance &&
+        executableProvider === null &&
+        bestProvider !== null && (
+        <section
+          aria-labelledby="swap-execute-heading"
+          className="space-y-2 rounded-flat-sm border border-ink bg-paper p-3 text-base"
+        >
+          <h2 id="swap-execute-heading" className="font-semibold">
+            Swap
+          </h2>
+          {bestProvider === 'stonfi' && fromChain === 'ton' ? (
+            <p>
+              The best quote is STON.fi — sign the order and broadcast
+              it in the comparison below.
+            </p>
+          ) : bestProvider === 'stonfi' ? (
+            <p>
+              The best quote is STON.fi, and this wallet executes
+              STON.fi swaps only from TON.
+            </p>
+          ) : (
+            <p>
+              The best quote is {PROVIDER_INFO[bestProvider].name}, but
+              its route from {fromConfig.displayName} cannot be executed
+              in this wallet yet.
+            </p>
+          )}
+        </section>
+      )}
+
       {quoteState.status !== 'idle' &&
         quoteState.status !== 'loading' &&
         !isSamePair &&
@@ -1418,6 +2548,43 @@ export function SwapScreen() {
           </div>
           <div className="space-y-1">
             <div className="flex justify-between gap-3">
+              <span className="font-semibold">Velora</span>
+              <span className="text-right text-muted-foreground">
+                {PROVIDER_INFO.velora.feeNote}
+              </span>
+            </div>
+            {(() => {
+              const coverage = pairProviders.find(
+                (entry) => entry.provider === 'velora',
+              );
+              if (coverage?.status === 'not-covered') {
+                return <p>{coverage.reason}</p>;
+              }
+              if (veloraState === null) {
+                return <p>Checking Velora…</p>;
+              }
+              if (veloraState.status === 'ok') {
+                return (
+                  <p>
+                    {formatDisplayAmount(
+                      veloraState.quote.toAmountBaseUnits,
+                      toToken.decimals,
+                      toToken.symbol,
+                    )}
+                    {formatQuoteUsd(veloraState.quote.toAmountUsd) !== null &&
+                      ` (${formatQuoteUsd(veloraState.quote.toAmountUsd)})`}
+                    {bestProvider === 'velora' ? ' — Best quote' : ''}
+                  </p>
+                );
+              }
+              if (veloraState.status === 'no-route') {
+                return <p>Velora found no route for this pair.</p>;
+              }
+              return <p>{veloraState.reason}</p>;
+            })()}
+          </div>
+          <div className="space-y-1">
+            <div className="flex justify-between gap-3">
               <span className="font-semibold">STON.fi</span>
               <span className="text-right text-muted-foreground">
                 {PROVIDER_INFO.stonfi.feeNote}
@@ -1452,7 +2619,8 @@ export function SwapScreen() {
                     {stonfiSignState.status === 'idle' && (
                       <>
                         <p>
-                          Signing returns a BoC only. Nothing is sent.
+                          Signing returns a BoC only. Nothing is sent until
+                          you broadcast it.
                         </p>
                         <Button
                           type="button"
@@ -1470,15 +2638,15 @@ export function SwapScreen() {
                     {stonfiSignState.status === 'signed' && (
                       <>
                         <p role="status">
-                          Signed, not broadcast. The order is signed from{' '}
+                          Signed, not yet broadcast — nothing was sent. The
+                          order is signed from{' '}
                           {stonfiSignState.from} ({stonfiSignState.messageCount}{' '}
                           message{stonfiSignState.messageCount === 1 ? '' : 's'},
                           valid until{' '}
                           {new Date(
                             stonfiSignState.validUntil * 1000,
                           ).toLocaleTimeString('en-GB')}
-                          . Execution needs the owner&apos;s separate broadcast
-                          authorisation — nothing was sent.
+                          .
                         </p>
                         <p className="break-all">
                           Message hash {stonfiSignState.messageHash}
@@ -1486,6 +2654,50 @@ export function SwapScreen() {
                         <p>
                           Secret held in memory only.
                         </p>
+                        {stonfiBroadcastState.status === 'idle' && (
+                          <Button
+                            type="button"
+                            size="md"
+                            onClick={() => void handleBroadcastStonfiOrder()}
+                          >
+                            Broadcast order
+                          </Button>
+                        )}
+                        {stonfiBroadcastState.status === 'broadcasting' && (
+                          <p aria-live="polite">Broadcasting the order…</p>
+                        )}
+                        {stonfiBroadcastState.status === 'submitted' && (
+                          <>
+                            <p role="status">
+                              Order broadcast. Confirmation is not tracked
+                              for TON here — check the explorer.
+                            </p>
+                            <p className="break-all">
+                              Message hash {stonfiBroadcastState.messageHash}
+                            </p>
+                            <a
+                              href={stonfiBroadcastState.explorerUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="font-medium text-primary underline underline-offset-4"
+                            >
+                              View on Explorer
+                            </a>
+                          </>
+                        )}
+                        {stonfiBroadcastState.status === 'error' && (
+                          <>
+                            <p role="alert">{stonfiBroadcastState.reason}</p>
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              size="md"
+                              onClick={() => void handleBroadcastStonfiOrder()}
+                            >
+                              Try broadcasting again
+                            </Button>
+                          </>
+                        )}
                       </>
                     )}
                     {stonfiSignState.status === 'error' && (
@@ -1781,28 +2993,28 @@ export function SwapScreen() {
           What happens next
         </h2>
         <p className="text-sm leading-5 text-muted-foreground">
-          Swaps aren&apos;t executed yet — quotes only.
+          Review the swap, approve the exact amount where the router
+          needs it, then sign and broadcast — the status follows the
+          transaction to confirmed, with an explorer link. Quotes go
+          stale in about a minute, so the swap re-checks a fresh quote
+          before signing and refuses when the minimum you would receive
+          has dropped below the reviewed one.
         </p>
         {/* P1 (Lane S4, item 10): the "What happens next" essay is a
             one-line disclosure now — the provider setup and
             data-sharing notes live behind it. */}
         <details>
           <summary className="cursor-pointer text-sm font-medium text-foreground">
-            Why quotes only
+            What a quote shares
           </summary>
           {/* S12: the old ~250-word disclosure was build notes shown
               to the user (SDK version, signed BoC, API-key and proxy
               setup advice). Two plain lines do the job now. */}
           <p className="mt-2 leading-relaxed text-muted-foreground">
-            Swaps are not executed in this wallet yet — quotes only. A
-            quote shows what a swap would cost. Nothing here signs or
-            sends anything.
-          </p>
-          <p className="mt-2 leading-relaxed text-muted-foreground">
-            Getting a quote sends your from and to addresses to LI.FI so it
-            can price the pair — and to gas.zip for a refuel quote. STON.fi
-            receives no wallet address, and Relay receives none today
-            because no proxy is set up.
+            Getting a quote sends your from and to addresses to LI.FI and
+            Velora so they can price the pair — and to gas.zip for a
+            refuel quote. STON.fi receives no wallet address, and Relay
+            receives none today because no proxy is set up.
           </p>
           <Link
             to="/send"

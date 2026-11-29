@@ -65,10 +65,18 @@ vi.mock('../wallet/stonfi-quotes', async (importOriginal) => {
 vi.mock('../wallet/stonfi-signing', () => ({
   signStonfiOrderTonOffline: vi.fn(async () => ({
     ok: true,
+    signedBocBase64: 'dGVzdGJvYw==',
     messageHash: 'aabbccddeeff',
     messageCount: 1,
     validUntil: 4102444800,
     from: 'UQAzWZa6nM5mJev91wGc7VCSfBoIsYRqKJpV78N8Add9-RKY',
+  })),
+  broadcastStonfiOrderTon: vi.fn(async () => ({
+    status: 'submitted' as const,
+    messageHash:
+      '0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef',
+    explorerUrl:
+      'https://tonviewer.com/transaction/0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef',
   })),
 }));
 
@@ -118,6 +126,18 @@ const TON_ADDRESS = 'UQAzWZa6nM5mJev91wGc7VCSfBoIsYRqKJpV78N8Add9-RKY';
 const LIFI_OK_FIXTURE = {
   type: 'lifi',
   tool: 'layerswap',
+  // The live LI.FI quote carries a transactionRequest — the
+  // execution the swap-execution lane reads. Values mirror the
+  // swap-quotes.test.ts fixture (0.1 ETH into the LI.FI router).
+  transactionRequest: {
+    value: '0x16345785d8a0000',
+    to: '0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE',
+    data: '0x736eac0b0000000000000000000000000000000000000000000000000000000000000001',
+    from: FROM,
+    chainId: 1,
+    gasPrice: '0x2540be400',
+    gasLimit: '0x30d40',
+  },
   estimate: {
     toAmountMin: '166163059',
     toAmount: '167627101',
@@ -529,9 +549,38 @@ describe('SwapScreen', () => {
       expect(mounted.div.textContent).toContain('Quote from LI.FI');
       expect(mounted.div.textContent).toContain('1 ETH');
       expect(mounted.div.textContent).toContain('What happens next');
+      // Swap-execution lane: the disclosure now describes the real
+      // flow — review, approve where needed, sign, broadcast,
+      // confirmed — not quotes-only.
       expect(mounted.div.textContent).toContain(
-        'Swaps are not executed in this wallet yet',
+        'Review the swap, approve the exact amount where the router needs it, then sign and broadcast',
       );
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('offers the execution review for an executable LI.FI quote (swap-execution lane)', async () => {
+    setWallet();
+    stubFetch(LIFI_OK_FIXTURE);
+    const mounted = await mountScreen();
+    try {
+      await pickChain(mounted.div, 'swap-to-chain', 'matic', 'Polygon');
+      await pickToken(mounted.div, 'Token on Polygon', 'USDC');
+      await enterAmount(mounted.div, '0.1');
+      await click(mounted.div, 'Get quote');
+      await waitForText(mounted.div, 'Review swap');
+      await click(mounted.div, 'Review swap');
+      await waitForText(mounted.div, 'You receive at least');
+      // The review names the exact router, the minimum received and
+      // the maximum fee — nothing is signed yet.
+      expect(mounted.div.textContent).toContain(
+        '0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE',
+      );
+      expect(mounted.div.textContent).toContain('166.163059 USDC');
+      expect(mounted.div.textContent).toContain('Maximum network fee');
+      expect(findButton(mounted.div, 'Swap')).not.toBeUndefined();
+      expect(mounted.div.textContent).not.toContain('Transaction ');
     } finally {
       await mounted.cleanup();
     }
@@ -794,12 +843,15 @@ describe('SwapScreen', () => {
     }
   });
 
-  it('keeps the "Why quotes only" disclosure short and user-facing (S12)', async () => {
+  it('keeps the "What happens next" disclosure short and user-facing (S12)', async () => {
     setWallet();
     const mounted = await mountScreen();
     try {
+      // Swap-execution lane: the disclosure describes the real flow
+      // in one line — review, approve, sign, broadcast, confirmed —
+      // and the data-sharing note behind it. No build notes.
       expect(mounted.div.textContent).toContain(
-        'Nothing here signs or sends anything.',
+        'Review the swap, approve the exact amount where the router needs it',
       );
       expect(mounted.div.textContent).not.toContain('0.8.13');
       expect(mounted.div.textContent).not.toContain('signed BoC');
@@ -1084,7 +1136,7 @@ describe('SwapScreen', () => {
       await waitForText(mounted.div, 'TON signing for STON.fi orders is wired');
       expect(findButton(mounted.div, 'Sign order')).not.toBeUndefined();
       await click(mounted.div, 'Sign order');
-      await waitForText(mounted.div, 'Signed, not broadcast');
+      await waitForText(mounted.div, 'Signed, not yet broadcast');
       expect(mounted.div.textContent).toContain(`signed from ${TON_ADDRESS}`);
       expect(mounted.div.textContent).toContain('Message hash aabbccddeeff');
       // Lane X (Lane D #88): the idle line is "Signing returns a BoC
@@ -1093,6 +1145,37 @@ describe('SwapScreen', () => {
       expect(mounted.div.textContent).toContain('nothing was sent');
       // Lane X (Lane D #89): "Secret held in memory only."
       expect(mounted.div.textContent).toContain('Secret held in memory only.');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('broadcasts a signed STON.fi order and shows the explorer link (swap-execution lane)', async () => {
+    setWallet({
+      vaultAddresses: { ton: [TON_ADDRESS], base: [RECIPIENT] },
+      balances: {
+        ton: { status: 'available', value: '10000000000' },
+        base: { status: 'available', value: '1000000000000000000' },
+      },
+    });
+    stubFetch(LIFI_OK_FIXTURE);
+    const mounted = await mountScreen();
+    try {
+      await pickChain(mounted.div, 'swap-from-chain', 'ton', 'TON');
+      await pickToken(mounted.div, 'Token on TON', 'USD₮');
+      await pickChain(mounted.div, 'swap-to-chain', 'base', 'Base');
+      await pickToken(mounted.div, 'Token on Base', 'USDC');
+      await enterAmount(mounted.div, '1');
+      await click(mounted.div, 'Get quote');
+      await waitForText(mounted.div, 'Compare providers');
+      await click(mounted.div, 'Sign order');
+      await waitForText(mounted.div, 'Signed, not yet broadcast');
+      await click(mounted.div, 'Broadcast order');
+      await waitForText(mounted.div, 'Order broadcast');
+      // The explorer URL is the link's href, not its text.
+      expect(
+        mounted.div.querySelector('a[href*="tonviewer.com/transaction/"]'),
+      ).not.toBeNull();
     } finally {
       await mounted.cleanup();
     }
@@ -1296,17 +1379,17 @@ describe('SwapScreen', () => {
     const mounted = await mountScreen();
     try {
       // Lane X (Lane D #86/#87): "Out of gas? gas.zip sends a little
-      // native gas. $0.25–$50.00 per network." / "Swaps aren't executed
-      // yet — quotes only."
+      // native gas. $0.25–$50.00 per network." / the swap-execution
+      // lane's "Review the swap, approve the exact amount…"
       expect(mounted.div.textContent).toContain(
         'Out of gas? gas.zip sends a little native gas.',
       );
       expect(mounted.div.textContent).toContain(
-        "Swaps aren't executed yet — quotes only.",
+        'Review the swap, approve the exact amount where the router needs it',
       );
       expect(mounted.div.textContent).toContain('What happens next');
       expect(mounted.div.textContent).toContain(
-        'Swaps are not executed in this wallet yet',
+        'Review the swap, approve the exact amount where the router needs it, then sign and broadcast',
       );
       expect(mounted.div.textContent).toContain(
         'Getting a quote sends your from and to addresses to LI.FI',

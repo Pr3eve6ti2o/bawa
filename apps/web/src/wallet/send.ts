@@ -2545,6 +2545,198 @@ export async function signEvmTokenOffline(
 type Trc20SignedTx = TrxSignedTx;
 
 /**
+ * Offline EVM signing for an arbitrary contract call — the swap
+ * executor (swap-execution lane, 2026-11-29). The native and
+ * ERC-20 signers above only sign their own fixed shapes (a plain
+ * transfer, a transfer(address,uint256)); a swap transaction is a
+ * router call with provider calldata, a provider gas limit and a
+ * native value, so it needs this general signer. Same rules as the
+ * other EVM signers: legacy gasPrice (the fee tier's max fee per
+ * gas, like the send flow), the chain's own key, offline only —
+ * nothing here broadcasts. The intent binds the router contract,
+ * the native value and the nonce, plus the recipient the user
+ * reviewed (passed through `options.recipient`); a review-time
+ * intent, when passed, must match the same fields before any key
+ * is used.
+ */
+export async function signEvmCalldataOffline(
+  chain: ChainId,
+  mnemonic: string,
+  passphrase: string,
+  to: string,
+  valueBaseUnits: string,
+  data: string,
+  nonce: string,
+  gasLimitBaseUnits: string,
+  gasPriceBaseUnits: string,
+  options?: SendDevnetOptions & { recipient?: string },
+): Promise<EthSignedTx> {
+  const devnet = options?.devnet === true;
+  let chainId: number;
+  if (devnet) {
+    if (chain !== 'eth') {
+      return {
+        ok: false,
+        code: 'invalid-input',
+        reason: `${chainConfig(chain).displayName} has no devnet network in this wallet.`,
+      };
+    }
+    chainId = 11155111;
+  } else {
+    const evmChainId = chainConfig(chain).evmChainId;
+    if (evmChainId === null) {
+      return {
+        ok: false,
+        code: 'invalid-input',
+        reason: `${chainConfig(chain).displayName} is not an EVM chain.`,
+      };
+    }
+    chainId = evmChainId;
+  }
+  if (
+    ![valueBaseUnits, nonce, gasLimitBaseUnits, gasPriceBaseUnits].every(
+      (value) => typeof value === 'string' && /^[0-9]+$/.test(value),
+    ) ||
+    !/^0x[0-9a-fA-F]{40}$/.test(to) ||
+    !/^0x([0-9a-fA-F]{2})*$/.test(data)
+  ) {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason:
+        'Value, nonce, gas limit and gas price must be unsigned decimal integer strings, the target must be an EVM address, and the calldata must be 0x hex.',
+    };
+  }
+  let gasLimit: bigint;
+  try {
+    gasLimit = BigInt(gasLimitBaseUnits);
+  } catch {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason: 'Invalid gas limit.',
+    };
+  }
+  if (gasLimit < 21_000n || gasLimit > 10_000_000n) {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason: 'Gas limit is outside the sane band for a swap transaction.',
+    };
+  }
+
+  let from: string;
+  try {
+    from = devnet
+      ? (await deriveDevnetAddressesAt(mnemonic, passphrase, 0, 0)).eth
+      : (await deriveAddresses(mnemonic, passphrase))[chain];
+  } catch (error: unknown) {
+    return {
+      ok: false,
+      code:
+        error instanceof Error && error.message === 'Invalid mnemonic.'
+          ? 'invalid-mnemonic'
+          : 'unknown',
+      reason:
+        error instanceof Error && error.message === 'Invalid mnemonic.'
+          ? 'Invalid mnemonic.'
+          : `Failed to sign ${chainConfig(chain).displayName} transaction offline.`,
+    };
+  }
+
+  // Lane 2 fix (2026-11-30, browser verification): do NOT lowercase
+  // the recipient. The caller passes the same address string in both
+  // options.recipient and the review-time intent; lowercasing only
+  // the transaction side made assertIntentMatchesTransaction refuse
+  // every checksummed recipient (the approve and swap flows both
+  // failed with 'Transaction does not match the approved intent').
+  // normalizeEvmAddress already strips a ronin: prefix; case is
+  // preserved so the intent and the transaction compare identical.
+  const recipient =
+    options?.recipient !== undefined
+      ? normalizeEvmAddress(options.recipient)
+      : undefined;
+  const intent = createTransactionIntent(
+    chain,
+    normalizeEvmAddress(to),
+    valueBaseUnits,
+    nonce,
+    recipient,
+  );
+  try {
+    // A-7: the review-time intent, when passed, must match the
+    // transaction being signed — same binding as the native and
+    // token signers, with the recipient the user reviewed.
+    if (options?.intent !== undefined) {
+      assertIntentMatchesTransaction(options.intent, {
+        chain,
+        to: normalizeEvmAddress(to),
+        amountBaseUnits: valueBaseUnits,
+        sequence: nonce,
+        recipient,
+      });
+    }
+    assertIntentMatchesTransaction(intent, {
+      chain,
+      to: normalizeEvmAddress(to),
+      amountBaseUnits: valueBaseUnits,
+      sequence: nonce,
+      recipient,
+    });
+  } catch {
+    return {
+      ok: false,
+      code: 'intent-mismatch',
+      reason: 'Transaction does not match the approved intent.',
+    };
+  }
+
+  const unsigned = {
+    chainId,
+    nonce: BigInt(nonce) as unknown as number,
+    gasPrice: BigInt(gasPriceBaseUnits),
+    gas: gasLimit,
+    to: normalizeEvmAddress(to) as `0x${string}`,
+    value: BigInt(valueBaseUnits),
+    data: data as `0x${string}`,
+  };
+
+  let unsignedHex: `0x${string}`;
+  try {
+    unsignedHex = serializeTransaction(unsigned);
+  } catch {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason: `Invalid ${chainConfig(chain).displayName} transaction input.`,
+    };
+  }
+
+  const digest = hexToBytes(keccak256(unsignedHex));
+  const signer = await createPartialSigner(mnemonic, passphrase, chain);
+  const sig = await signer.signDigest(digest);
+  const r = bytesToHex(sig.slice(0, 32));
+  const s = bytesToHex(sig.slice(32, 64));
+  const v = BigInt(sig[64]! + 35 + 2 * chainId);
+
+  try {
+    const signed = serializeTransaction(unsigned, { r, s, v });
+    return {
+      ok: true,
+      signedTxHex: signed,
+      txHash: keccak256(signed),
+      from,
+    };
+  } catch {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason: `Invalid ${chainConfig(chain).displayName} transaction input.`,
+    };
+  }
+}
+
+/**
  * Offline TRC-20 transfer signing (mirrors signTrxOffline). Wallet
  * Core's dedicated transferTrc20Contract builds the
  * TriggerSmartContract call (transfer(address,uint256)) internally;

@@ -1,0 +1,393 @@
+// VeloraDEX quotes + swap transactions — swap-execution lane, 2026-11-29.
+//
+// Velora (formerly ParaSwap) is the no-key EVM swap source Bawa
+// lacked: MultiPath routing across DEXs, MEV-aware, no API key.
+// Verified live first-hand from loud-stone 2026-11-29, no key:
+//   0.1 ETH -> 166.126609 USDC (block 26522213, uniswapv3) and
+//   0.1 ETH -> 2173.5137855914268 POL, via getRate; buildTx for the
+//   same quote returns a ready-to-sign transaction (to
+//   0x6a000f20005980200259b80c5102003040001068, value 0.1 ETH,
+//   gas 215013, gasPrice 100579361, 1034-char calldata).
+//
+// Dependency: `@velora-dex/sdk` 11.0.2, exact pin, MIT (LICENSE in
+// the package; repo https://github.com/VeloraDEX/sdk). Used as a
+// dependency only — no code copied from it. Only its swap methods
+// are constructed (`constructGetRate`, `constructBuildTx`), with the
+// SDK's own fetch fetcher (`constructFetchFetcher`) — no axios in
+// this tree, no contract caller: approvals are built by hand in
+// swap-execution.ts (raw calldata, repo style), and signing stays
+// with the vault key (wallet/send.ts `signEvmCalldataOffline`).
+//
+// Scope: same-chain EVM swaps on Velora's 8 chains (Ethereum,
+// Polygon, BSC, Avalanche, Arbitrum, Optimism, Base, Fantom).
+// Cross-chain pairs are not Velora's — they return `no-route`
+// without touching the network, and the comparison says so.
+// Slippage is 1% (100 bps), the same as LI.FI's LIFI_SLIPPAGE.
+import {
+  constructBuildTx,
+  constructFetchFetcher,
+  constructGetRate,
+  type OptimalRate,
+} from '@velora-dex/sdk';
+import { isRecord, ownValue } from './guards';
+import type { ChainId } from '../engine/boundary';
+import type { SwapTokenChoice } from './swap-quotes';
+
+/** Velora (ParaSwap) public API base — the SDK's own default. */
+export const VELORA_API_URL = 'https://api.velora.xyz';
+/** Slippage sent with every Velora quote/build, in basis points (100 = 1%). */
+export const VELORA_SLIPPAGE_BPS = 100;
+/** One quote/build attempt gets 15 s; a hung provider must not hang the form. */
+const VELORA_TIMEOUT_MS = 15_000;
+/** Native-token placeholder Velora expects on EVM chains. */
+const VELORA_NATIVE_EVM_ADDRESS =
+  '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee';
+
+/**
+ * Velora chain id for a Bawa chain, or null when Velora does not
+ * serve it. Explicit allowlist — Velora serves 8 EVM chains, and
+ * the other EVM chains in this wallet must never be offered as
+ * Velora pairs (the API would only fail them anyway).
+ */
+export function veloraChainIdFor(chain: ChainId): number | null {
+  switch (chain) {
+    case 'eth':
+      return 1;
+    case 'matic':
+      return 137;
+    case 'bsc':
+      return 56;
+    case 'avax':
+      return 43114;
+    case 'arb':
+      return 42161;
+    case 'op':
+      return 10;
+    case 'base':
+      return 8453;
+    case 'fantom':
+      return 250;
+    default:
+      return null;
+  }
+}
+
+/** The token address Velora expects for a choice on an EVM chain. */
+export function veloraTokenAddress(token: SwapTokenChoice): string {
+  return token.kind === 'token'
+    ? token.contract
+    : VELORA_NATIVE_EVM_ADDRESS;
+}
+
+/** A live Velora quote, parsed down to what the screen shows + needs to execute. */
+export interface VeloraQuote {
+  /** Amount the recipient would get, in the destination token's units. */
+  toAmountBaseUnits: string;
+  /**
+   * Minimum received at the quoted slippage, same units — the
+   * quoted amount scaled down by the slippage, floored, exactly
+   * what the built transaction enforces on-chain.
+   */
+  toAmountMinBaseUnits: string;
+  /** What the recipient gets, in USD (Velora's own figure). */
+  toAmountUsd: string | null;
+  /** Network gas for the route, in USD (Velora's own figure). */
+  gasUsd: string | null;
+  /**
+   * The contract the swap (and any approval) targets — the
+   * AugustusSwapper from the price route. The approval spender
+   * and the built transaction's `to` are this address.
+   */
+  tokenTransferProxy: string;
+  /**
+   * The SDK price route, kept for buildTx. Opaque to the screen —
+   * the screen shows the parsed amounts above, never this object.
+   */
+  priceRoute: OptimalRate;
+  /** Epoch ms the quote was fetched — quotes stale in ~60 s. */
+  fetchedAtMs: number;
+}
+
+export type VeloraQuoteResult =
+  | { status: 'ok'; quote: VeloraQuote }
+  | { status: 'no-route' }
+  | { status: 'unavailable'; reason: string };
+
+export interface VeloraQuoteInput {
+  fromChain: ChainId;
+  toChain: ChainId;
+  fromToken: SwapTokenChoice;
+  toToken: SwapTokenChoice;
+  /** Amount to swap, in the source token's smallest units. */
+  fromAmountBaseUnits: string;
+  /** Sender address on the source chain (Velora needs it for the quote). */
+  fromAddress: string;
+}
+
+interface VeloraQuoteDeps {
+  /** Fetcher override (tests); otherwise the SDK's fetch fetcher. */
+  fetcher?: Parameters<typeof constructGetRate>[0]['fetcher'];
+  /** Quote wait budget override (tests); default VELORA_TIMEOUT_MS. */
+  timeoutMs?: number;
+}
+
+function asDecimalString(value: unknown): string | null {
+  if (typeof value === 'string' && /^-?\d+(\.\d+)?$/.test(value)) return value;
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  return null;
+}
+
+function asBaseUnits(value: unknown): string | null {
+  if (typeof value === 'string' && /^\d+$/.test(value)) return value;
+  if (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0) {
+    return String(value);
+  }
+  return null;
+}
+
+function isEvmAddress(value: unknown): value is string {
+  return typeof value === 'string' && /^0x[0-9a-fA-F]{40}$/.test(value);
+}
+
+function parseVeloraQuote(raw: unknown): VeloraQuote | null {
+  if (!isRecord(raw)) return null;
+  const destAmount = asBaseUnits(ownValue(raw, 'destAmount'));
+  const proxy = ownValue(raw, 'tokenTransferProxy');
+  if (destAmount === null || !isEvmAddress(proxy)) return null;
+  let toAmountMin: string;
+  try {
+    toAmountMin = (
+      (BigInt(destAmount) * BigInt(10_000 - VELORA_SLIPPAGE_BPS)) /
+      10_000n
+    ).toString();
+  } catch {
+    return null;
+  }
+  return {
+    toAmountBaseUnits: destAmount,
+    toAmountMinBaseUnits: toAmountMin,
+    toAmountUsd: asDecimalString(ownValue(raw, 'destUSD')),
+    gasUsd: asDecimalString(ownValue(raw, 'gasCostUSD')),
+    tokenTransferProxy: proxy,
+    priceRoute: raw as OptimalRate,
+    fetchedAtMs: Date.now(),
+  };
+}
+
+const RATE_LIMITED_MESSAGE =
+  'Velora quotes are rate-limited right now. Try again in a little while.';
+const UNAVAILABLE_MESSAGE =
+  'Velora quotes are unavailable right now. Check your connection and try again.';
+
+function mapVeloraError(error: unknown): VeloraQuoteResult {
+  const message = error instanceof Error ? error.message : '';
+  if (/no route|no-route|no quotes|price route not found/i.test(message)) {
+    return { status: 'no-route' };
+  }
+  // The SDK throws its FetcherError (an instanceof check the SDK
+  // owns); read the same fields structurally instead, so the
+  // mapping also holds for the fetch fetcher's plain failures and
+  // stays testable without constructing the SDK's class.
+  if (isRecord(error)) {
+    const status = ownValue(error, 'status');
+    if (status === 429) {
+      return { status: 'unavailable', reason: RATE_LIMITED_MESSAGE };
+    }
+    const response = ownValue(error, 'response');
+    if (isRecord(response)) {
+      const data = ownValue(response, 'data');
+      if (isRecord(data)) {
+        const dataMessage = ownValue(data, 'message');
+        if (typeof dataMessage === 'string' && /no route/i.test(dataMessage)) {
+          return { status: 'no-route' };
+        }
+      }
+    }
+  }
+  return { status: 'unavailable', reason: UNAVAILABLE_MESSAGE };
+}
+
+/**
+ * Fetch one Velora quote. Same-chain EVM pairs only — a cross-chain
+ * pair, or a chain Velora does not serve, returns `no-route`
+ * without touching the network. The result is the provider's own
+ * numbers or an honest no-route/unavailable — never a fallback or
+ * invented figure.
+ */
+export async function fetchVeloraQuote(
+  input: VeloraQuoteInput,
+  deps: VeloraQuoteDeps = {},
+): Promise<VeloraQuoteResult> {
+  const chainId = veloraChainIdFor(input.fromChain);
+  if (
+    chainId === null ||
+    input.fromChain !== input.toChain ||
+    veloraChainIdFor(input.toChain) === null
+  ) {
+    return { status: 'no-route' };
+  }
+  const timeoutMs = deps.timeoutMs ?? VELORA_TIMEOUT_MS;
+  const fetcher = deps.fetcher ?? constructFetchFetcher(fetch);
+  const { getRate } = constructGetRate({
+    chainId,
+    apiURL: VELORA_API_URL,
+    fetcher,
+  });
+  let raw: unknown;
+  try {
+    raw = await Promise.race([
+      getRate({
+        srcToken: veloraTokenAddress(input.fromToken),
+        destToken: veloraTokenAddress(input.toToken),
+        amount: input.fromAmountBaseUnits,
+        userAddress: input.fromAddress,
+        side: 'SELL',
+        srcDecimals: input.fromToken.decimals,
+        destDecimals: input.toToken.decimals,
+      }),
+      new Promise<never>((_resolve, reject) => {
+        setTimeout(
+          () => reject(new Error('Velora quote timed out.')),
+          timeoutMs,
+        );
+      }),
+    ]);
+  } catch (error: unknown) {
+    return mapVeloraError(error);
+  }
+  const quote = parseVeloraQuote(raw);
+  if (quote === null) {
+    return { status: 'unavailable', reason: UNAVAILABLE_MESSAGE };
+  }
+  return { status: 'ok', quote };
+}
+
+/** The ready-to-sign transaction Velora builds for a quote. */
+export interface VeloraExecutionRequest {
+  /** AugustusSwapper — the contract the transaction calls. */
+  to: string;
+  /** Native value the transaction carries, in the source chain's smallest units. */
+  valueBaseUnits: string;
+  /** Calldata the router executes. */
+  data: string;
+  /** Gas limit Velora estimated, or null when it did not report one. */
+  gasLimitBaseUnits: string | null;
+  /** Gas price Velora quoted (legacy, or the max fee when EIP-1559), or null. */
+  gasPriceBaseUnits: string | null;
+}
+
+export interface VeloraBuildTxInput {
+  fromChain: ChainId;
+  /** The quote the transaction is built from (carries the price route). */
+  quote: VeloraQuote;
+  fromToken: SwapTokenChoice;
+  toToken: SwapTokenChoice;
+  /** Amount to swap, in the source token's smallest units. */
+  fromAmountBaseUnits: string;
+  /** Sender address on the source chain. */
+  fromAddress: string;
+  /** Recipient address on the destination chain (same chain here). */
+  toAddress: string;
+}
+
+export type VeloraBuildTxResult =
+  | { status: 'ok'; execution: VeloraExecutionRequest }
+  | { status: 'unavailable'; reason: string };
+
+interface VeloraBuildTxDeps {
+  /** Fetcher override (tests); otherwise the SDK's fetch fetcher. */
+  fetcher?: Parameters<typeof constructBuildTx>[0]['fetcher'];
+  /** Build wait budget override (tests); default VELORA_TIMEOUT_MS. */
+  timeoutMs?: number;
+}
+
+function asGasQuantity(value: unknown): string | null {
+  if (typeof value === 'string' && /^\d+$/.test(value)) return value;
+  if (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0) {
+    return String(value);
+  }
+  if (typeof value === 'string' && /^0x[0-9a-fA-F]+$/.test(value)) {
+    try {
+      return BigInt(value).toString();
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+function parseVeloraExecution(raw: unknown): VeloraExecutionRequest | null {
+  if (!isRecord(raw)) return null;
+  const to = ownValue(raw, 'to');
+  const data = ownValue(raw, 'data');
+  if (!isEvmAddress(to)) return null;
+  if (
+    typeof data !== 'string' ||
+    !/^0x([0-9a-fA-F]{2})*$/.test(data)
+  ) {
+    return null;
+  }
+  const value = asGasQuantity(ownValue(raw, 'value'));
+  if (value === null) return null;
+  const gas = asGasQuantity(ownValue(raw, 'gas'));
+  const gasPrice =
+    asGasQuantity(ownValue(raw, 'gasPrice')) ??
+    asGasQuantity(ownValue(raw, 'maxFeePerGas'));
+  return {
+    to,
+    valueBaseUnits: value,
+    data,
+    gasLimitBaseUnits: gas,
+    gasPriceBaseUnits: gasPrice,
+  };
+}
+
+/**
+ * Build the ready-to-sign transaction for a Velora quote. The
+ * price route comes from `fetchVeloraQuote`; the slippage is the
+ * module's 1% — the built transaction enforces the minimum the
+ * quote showed. Nothing here signs or broadcasts.
+ */
+export async function buildVeloraSwapTx(
+  input: VeloraBuildTxInput,
+  deps: VeloraBuildTxDeps = {},
+): Promise<VeloraBuildTxResult> {
+  const chainId = veloraChainIdFor(input.fromChain);
+  if (chainId === null) {
+    return { status: 'unavailable', reason: UNAVAILABLE_MESSAGE };
+  }
+  const timeoutMs = deps.timeoutMs ?? VELORA_TIMEOUT_MS;
+  const fetcher = deps.fetcher ?? constructFetchFetcher(fetch);
+  const { buildTx } = constructBuildTx({
+    chainId,
+    apiURL: VELORA_API_URL,
+    fetcher,
+  });
+  let raw: unknown;
+  try {
+    raw = await Promise.race([
+      buildTx({
+        priceRoute: input.quote.priceRoute,
+        srcToken: veloraTokenAddress(input.fromToken),
+        destToken: veloraTokenAddress(input.toToken),
+        srcAmount: input.fromAmountBaseUnits,
+        userAddress: input.fromAddress,
+        receiver: input.toAddress,
+        slippage: VELORA_SLIPPAGE_BPS,
+      }),
+      new Promise<never>((_resolve, reject) => {
+        setTimeout(
+          () => reject(new Error('Velora transaction build timed out.')),
+          timeoutMs,
+        );
+      }),
+    ]);
+  } catch {
+    return { status: 'unavailable', reason: UNAVAILABLE_MESSAGE };
+  }
+  const execution = parseVeloraExecution(raw);
+  if (execution === null) {
+    return { status: 'unavailable', reason: UNAVAILABLE_MESSAGE };
+  }
+  return { status: 'ok', execution };
+}
