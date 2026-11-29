@@ -45,8 +45,15 @@
 // The screen shows exactly what each provider returns: the amount
 // out, the route, the network fee and bridge fees in USD, and the
 // rough settlement time. The "What happens next" card says what the
-// flow does, plainly. Refuel gas (gas.zip) is a separate action and
-// stays quotes-only — its execution is Lane 3's job, not this lane's.
+// flow does, plainly.
+//
+// Refuel executes too (Lane 3, 2026-11-29): the gas.zip deposit is
+// signed with the vault key and broadcast through the same one-tap
+// mainnet path the Send screen uses (wallet/send.ts:
+// signEvmCallOffline + broadcastSigned), then the tracker is polled
+// until the deposit confirms. A watch-only wallet can quote a
+// refuel but cannot send the deposit (it has no key to sign with),
+// and the button says so instead of failing at signing.
 //
 // The chain pickers offer every chain at least one provider covers
 // (LI.FI's EVM chains + Solana, plus BTC, TRX, TON and XRP through
@@ -90,6 +97,7 @@ import {
   SWAP_RECENT_CHAINS_KEY,
 } from './chain-search-select';
 import { ChainLogo, TokenLogo } from './token-logo';
+import { BALANCE_POLL_INTERVAL_MS } from './use-live-balances';
 import {
   LIFI_SLIPPAGE,
   fetchSwapQuote,
@@ -103,14 +111,17 @@ import {
   GASZIP_MAX_USD_PER_CHAIN,
   GASZIP_MIN_USD_PER_CHAIN,
   GASZIP_SOLANA_CHAIN_ID,
+  buildGasZipDepositTx,
   fetchGasZipChains,
   fetchGasZipQuote,
   gasZipChainIdFor,
   gasZipDepositChains,
+  gasZipDepositGasLimit,
   gasZipLimitCheck,
   gasZipLimitMessage,
   isGasZipQuoteStale,
   type GasZipChain,
+  type GasZipDepositTx,
   type GasZipQuote,
 } from '../wallet/gaszip-refuel';
 import {
@@ -128,10 +139,16 @@ import {
 } from '../wallet/swap-execution';
 import {
   broadcastSigned,
+  markBroadcastUnknown,
+  signEvmCallOffline,
   signEvmCalldataOffline,
+  verifyEvmCallSignedTx,
   ERC20_GAS_LIMIT,
 } from '../wallet/send';
-import { createTransactionIntent } from '../wallet/signing-intent';
+import {
+  createTransactionIntent,
+  type SigningIntent,
+} from '../wallet/signing-intent';
 import { deriveFeeTiers } from '../wallet/fee-tiers';
 import { ensureAdapters } from '../state/ensure-adapters';
 import { recordPendingBroadcast } from '../state/pending-broadcasts';
@@ -159,6 +176,7 @@ import {
   broadcastStonfiOrderTon,
   signStonfiOrderTonOffline,
 } from '../wallet/stonfi-signing';
+import { lookupTransaction } from '../wallet/tracker';
 import { getAdapterForMode } from '../wallet/adapters';
 import { getSessionPassphrase, withMnemonicAsync } from '../wallet/vault';
 import type { ChainId } from '../engine/boundary';
@@ -172,6 +190,30 @@ function nativeChoice(chain: ChainId): SwapTokenChoice {
 /** Stable key for a token choice (native vs one contract). */
 function choiceKey(choice: SwapTokenChoice): string {
   return choice.kind === 'native' ? 'native' : choice.contract;
+}
+
+/**
+ * The wallet's address on a chain: the vault address first, then
+ * the watch-only address (Lane 3, C1 — the add-token
+ * ownerAddressFor pattern). Both shapes are handled (a plain string
+ * in vaultAddresses, a { address } record in addresses). A
+ * watch-only address can be quoted from; only a vault address can
+ * sign — callers that sign must check the vault separately.
+ */
+function walletAddressFor(
+  vaultAddresses: Partial<Record<ChainId, readonly string[]>>,
+  watchedAddresses: Partial<Record<ChainId, readonly unknown[]>> | undefined,
+  chain: ChainId,
+): string | null {
+  const fromVault = (vaultAddresses[chain] ?? [])[0];
+  if (typeof fromVault === 'string' && fromVault !== '') return fromVault;
+  const first = (watchedAddresses?.[chain] ?? [])[0];
+  if (typeof first === 'string' && first !== '') return first;
+  if (first !== null && typeof first === 'object' && 'address' in first) {
+    const address = (first as { address: unknown }).address;
+    if (typeof address === 'string' && address !== '') return address;
+  }
+  return null;
 }
 
 /** Token chips for one side: the native coin first, then the verified tokens. */
@@ -495,8 +537,46 @@ type RefuelQuoteState =
   | { status: 'no-route'; reason: string }
   | { status: 'unavailable'; reason: string };
 
+/** Refuel deposit execution (Lane 3): quote → review → sign →
+    broadcast → confirmation. The deposit is the refuel — one
+    payable contract call to the quote's deposit address. */
+type RefuelExecuteState =
+  | { status: 'idle' }
+  | { status: 'preparing' }
+  | {
+      status: 'ready';
+      deposit: GasZipDepositTx;
+      gasLimitBaseUnits: string;
+      gasPriceWei: string;
+      maxFeeBaseUnits: string;
+      gasEstimated: boolean;
+      reviewIntent: SigningIntent;
+    }
+  | { status: 'signing' }
+  | { status: 'broadcasting'; signedTxHash: string }
+  | {
+      status: 'submitted';
+      txHash: string;
+      explorerUrl: string | null;
+      confirmation: 'waiting' | 'confirmed' | 'failed' | 'unconfirmed';
+    }
+  | { status: 'error'; reason: string };
+
+/** A broadcast failure whose outcome is unknown (Send's rule, same
+    pattern): a timeout, a dropped connection or an aborted request
+    means the deposit may already be on the network — the
+    acknowledgement was lost, not the transaction refused. Those
+    errors never offer a retry: only an independent network check
+    resolves them. Any other rejection is a clear refusal before
+    landing, so the retry re-runs the whole refuel. */
+function isUnknownRefuelBroadcastOutcome(reason: string): boolean {
+  return /timed? ?out|took too long|network error|failed to fetch|fetch failed|abort|econnreset|socket hang up/i.test(
+    reason,
+  );
+}
+
 export function SwapScreen() {
-  const { vaultState, vaultAddresses, vaultAccount, balances, tokenBalances, devnetEnabled, refreshBalances } =
+  const { vaultState, vaultAddresses, addresses, vaultAccount, balances, tokenBalances, devnetEnabled, refreshBalances, refreshTokenBalances } =
     useWallet();
   // P1 (Lane S4, item 10): the From side starts on the last-used
   // chain — the shared last-used pick the picker records on every
@@ -572,8 +652,21 @@ export function SwapScreen() {
   const [refuelAmount, setRefuelAmount] = useState('');
   const [refuelQuoteState, setRefuelQuoteState] =
     useState<RefuelQuoteState>({ status: 'idle' });
+  const [refuelExecuteState, setRefuelExecuteState] =
+    useState<RefuelExecuteState>({ status: 'idle' });
+  // C2: whether a Swap-triggered token-balance refresh is still
+  // running — a token From with no entry reads "Checking balance…"
+  // while it runs, never a settled-looking "Balance unavailable".
+  const [tokenBalanceRefreshPending, setTokenBalanceRefreshPending] =
+    useState(false);
   const requestId = useRef(0);
   const refuelRequestId = useRef(0);
+  // The execution the refuel panel last started: a changed refuel
+  // request (either chain, the amount) bumps this, so a prepare or
+  // a confirm that resolves after the request changed aborts
+  // instead of acting on the stale quote.
+  const refuelExecuteId = useRef(0);
+  const lastTokenRefreshKey = useRef<string | null>(null);
   // P1 (Lane S4, item 10): the request the auto-quote last fetched
   // for — a manual Get quote sets it too, so the auto-quote never
   // re-fires for a request that already has its quote.
@@ -584,8 +677,24 @@ export function SwapScreen() {
   const toChoices = useMemo(() => tokenChoicesFor(toChain), [toChain]);
   const fromConfig = chainConfig(fromChain);
   const toConfig = chainConfig(toChain);
-  const fromAddress = (vaultAddresses[fromChain] ?? [])[0] ?? null;
-  const toAddressDefault = (vaultAddresses[toChain] ?? [])[0] ?? '';
+  // C1: the From address is the vault address first, then the
+  // watch-only address — a watch-only-only session has no vault,
+  // so vaultAddresses is empty and the watched address is the only
+  // one the quote can be priced from. The recipient defaults the
+  // same way: without the watched fallback it stayed empty and the
+  // quote was blocked as "Recipient address is required."
+  const fromAddress = walletAddressFor(vaultAddresses, addresses, fromChain);
+  const toAddressDefault = walletAddressFor(vaultAddresses, addresses, toChain) ?? '';
+  // C1: a watch-only-only session has no vault, so vaultState is
+  // 'no-vault' — but it DOES have addresses and balances (the
+  // dashboard reads them). Swap opens when any compare chain has a
+  // watched address; the no-wallet screen stays for a session with
+  // no vault AND no watched address.
+  const hasWatchOnlyAddress = useMemo(
+    () =>
+      COMPARE_CHAINS.some((chain) => (addresses?.[chain] ?? []).length > 0),
+    [addresses],
+  );
 
   // The recipient defaults to the wallet's own address on the
   // destination chain. A hand-typed recipient is never overwritten:
@@ -622,10 +731,60 @@ export function SwapScreen() {
   }, [fromChain, toChain, fromToken, toToken, amount, recipient]);
 
   // A refuel quote belongs to one exact request too: changing either
-  // chain or the amount clears it.
+  // chain or the amount clears it — and any deposit execution in
+  // flight for the old request is abandoned with it, so a late
+  // prepare or confirm cannot act on the stale quote.
   useEffect(() => {
+    refuelExecuteId.current += 1;
     setRefuelQuoteState({ status: 'idle' });
+    setRefuelExecuteState({ status: 'idle' });
   }, [refuelFromChain, refuelToChain, refuelAmount]);
+
+  // C2: token balances load on demand from the asset rows — a Swap
+  // screen visited first never triggers them, so a token From read
+  // "Balance unavailable" forever. When the From token has no entry
+  // at all, fetch it here; the refresh sets the entry to loading
+  // first, and the pending flag covers the paint before that lands,
+  // so the balance reads "Checking balance…" while it runs. One
+  // refresh per token pick: the key guard stops the effect
+  // re-firing on the settled entry.
+  useEffect(() => {
+    if (fromToken.kind === 'native') return;
+    const key = tokenKey(fromChain, fromToken.contract);
+    if (
+      (tokenBalances ?? {})[key] === undefined &&
+      lastTokenRefreshKey.current !== key
+    ) {
+      lastTokenRefreshKey.current = key;
+      setTokenBalanceRefreshPending(true);
+      void refreshTokenBalances().finally(() => {
+        setTokenBalanceRefreshPending(false);
+      });
+    }
+  }, [fromChain, fromToken, tokenBalances, refreshTokenBalances]);
+
+  // Lane 3 (C1, live conditions): the boot refresh can 429 under the
+  // shared-egress storm, and Swap never re-fetched — the browser
+  // probe showed "Balance unavailable" on Swap while the dashboard
+  // (which polls) showed the same watch-only wallet at 5.80108 ETH.
+  // Re-run the native refresh on mount and on the dashboard's ~45 s
+  // cadence while Swap is mounted, so a 429'd balance recovers
+  // without a manual Retry. Tokens keep their own on-demand refresh
+  // (C2 above); history is not Swap's business, so the full
+  // useLiveBalances poll is not used here.
+  const refreshBalancesRef = useRef(refreshBalances);
+  useEffect(() => {
+    refreshBalancesRef.current = refreshBalances;
+  });
+  useEffect(() => {
+    const tick = () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      void refreshBalancesRef.current?.();
+    };
+    tick();
+    const interval = setInterval(tick, BALANCE_POLL_INTERVAL_MS);
+    return () => clearInterval(interval);
+  }, []);
 
   // Balance for the amount being swapped (native or token). A
   // still-loading balance is a pending state, never an error: first
@@ -638,16 +797,18 @@ export function SwapScreen() {
       ? balances[fromChain]
       : (tokenBalances ?? {})[tokenKey(fromChain, fromToken.contract)];
   // Native balances refresh on unlock, so a missing/loading native
-  // entry is genuinely in flight. Token balances are NOT refreshed
-  // here (they load on demand from the asset rows), so a missing token
-  // entry is unknown, not loading — it must not read "Checking…" for
-  // ever. Only an entry that exists and is loading reads as pending.
+  // entry is genuinely in flight. Token balances are refreshed from
+  // this screen too (the C2 effect above), so a missing token entry
+  // reads as pending while that refresh runs — it must not read
+  // "Checking…" forever, and only an entry that exists and is
+  // loading, or a refresh in flight, reads as pending.
   const fromBalanceLoading =
     fromToken.kind === 'native'
       ? fromBalanceEntry === undefined ||
         fromBalanceEntry.status === 'loading'
-      : fromBalanceEntry !== undefined &&
-        fromBalanceEntry.status === 'loading';
+      : fromBalanceEntry === undefined
+        ? tokenBalanceRefreshPending
+        : fromBalanceEntry.status === 'loading';
   const fromBalanceFailed =
     fromBalanceEntry !== undefined &&
     (fromBalanceEntry.status === 'error' ||
@@ -969,9 +1130,10 @@ export function SwapScreen() {
   const refuelDepositChains = useMemo(
     () =>
       gasZipDepositChains(refuelLiveChains).filter(
-        (chain) => (vaultAddresses[chain] ?? []).length > 0,
+        (chain) =>
+          walletAddressFor(vaultAddresses, addresses, chain) !== null,
       ),
-    [refuelLiveChains, vaultAddresses],
+    [refuelLiveChains, vaultAddresses, addresses],
   );
   const refuelDestinationChains = useMemo(() => {
     const liveIds = new Set(
@@ -985,10 +1147,10 @@ export function SwapScreen() {
         id !== depositId &&
         id !== GASZIP_SOLANA_CHAIN_ID &&
         liveIds.has(id) &&
-        (vaultAddresses[chain] ?? []).length > 0
+        walletAddressFor(vaultAddresses, addresses, chain) !== null
       );
     });
-  }, [refuelLiveChains, refuelFromChain, vaultAddresses]);
+  }, [refuelLiveChains, refuelFromChain, vaultAddresses, addresses]);
 
   // When the live list lands, keep the two pickers on chains it
   // actually offers (the defaults are ETH -> Base, which the list
@@ -1039,8 +1201,17 @@ export function SwapScreen() {
 
   const refuelFromConfig = chainConfig(refuelFromChain);
   const refuelToConfig = chainConfig(refuelToChain);
-  const refuelFromAddress = (vaultAddresses[refuelFromChain] ?? [])[0] ?? null;
-  const refuelToAddress = (vaultAddresses[refuelToChain] ?? [])[0] ?? '';
+  // C1, refuel side: the deposit and destination addresses are the
+  // vault address first, then the watch-only address, like the swap
+  // sides above — a watch-only wallet can get a refuel quote too.
+  // Only the deposit execution needs the vault (it signs).
+  const refuelFromAddress = walletAddressFor(
+    vaultAddresses,
+    addresses,
+    refuelFromChain,
+  );
+  const refuelToAddress =
+    walletAddressFor(vaultAddresses, addresses, refuelToChain) ?? '';
   const refuelDepositPriceUsd =
     refuelLiveChains.find(
       (entry) => entry.chainId === gasZipChainIdFor(refuelFromChain),
@@ -1060,6 +1231,38 @@ export function SwapScreen() {
       : Number(refuelAmount) * refuelDepositPriceUsd;
   const refuelLimitCheck = gasZipLimitCheck(refuelEstimatedUsd);
   const refuelLimitMessageText = gasZipLimitMessage(refuelLimitCheck);
+  // The balance the deposit draws from, per chain (Lane 3): the
+  // vault balance, or the watched balance with no vault — the same
+  // balance state the swap form reads, never a placeholder. A
+  // deposit above it is blocked at the quote, like the swap form's
+  // S9 guard; the network fee is checked again at prepare time,
+  // when the fee is known.
+  const refuelFromBalanceEntry = balances[refuelFromChain];
+  const refuelFromBalanceLoading =
+    refuelFromBalanceEntry === undefined ||
+    refuelFromBalanceEntry.status === 'loading';
+  const refuelFromBalanceFailed =
+    refuelFromBalanceEntry !== undefined &&
+    (refuelFromBalanceEntry.status === 'error' ||
+      refuelFromBalanceEntry.status === 'unavailable');
+  const refuelFromBalanceBaseUnits: string | null = (() => {
+    if (refuelFromBalanceEntry === undefined) return null;
+    if (
+      refuelFromBalanceEntry.status !== 'available' &&
+      refuelFromBalanceEntry.status !== 'zero'
+    )
+      return null;
+    return refuelFromBalanceEntry.value ?? '0';
+  })();
+  const refuelFromBalanceText = refuelFromBalanceLoading
+    ? 'Checking balance…'
+    : refuelFromBalanceBaseUnits === null
+      ? 'Balance unavailable'
+      : formatNativeWithSymbol(
+          refuelFromBalanceBaseUnits,
+          CHAIN_DECIMALS[refuelFromChain],
+          refuelFromConfig.symbol,
+        );
   const refuelAmountError =
     refuelAmount.trim() === ''
       ? null
@@ -1067,7 +1270,11 @@ export function SwapScreen() {
         ? 'Enter a valid amount.'
         : BigInt(refuelAmountBaseUnits) === 0n
           ? 'Enter an amount above zero.'
-          : null;
+          : refuelFromBalanceBaseUnits !== null &&
+              BigInt(refuelAmountBaseUnits) >
+                BigInt(refuelFromBalanceBaseUnits)
+            ? 'Amount exceeds available balance.'
+            : null;
   const refuelDisabledReason = devnetEnabled
     ? 'Refuel quotes are for mainnet. Switch off devnet test mode to get a quote.'
     : refuelChainsState.status !== 'ok'
@@ -1088,6 +1295,9 @@ export function SwapScreen() {
   async function handleGetRefuelQuote(): Promise<void> {
     if (refuelDisabledReason !== null || refuelBusy) return;
     if (refuelAmountBaseUnits === null || refuelFromAddress === null) return;
+    // A fresh quote retires any deposit execution for the old one.
+    refuelExecuteId.current += 1;
+    setRefuelExecuteState({ status: 'idle' });
     const id = ++refuelRequestId.current;
     setRefuelQuoteState({ status: 'loading' });
     const result = await fetchGasZipQuote({
@@ -1111,7 +1321,405 @@ export function SwapScreen() {
     }
   }
 
-  if (vaultState === 'no-vault') {
+  // ---- Refuel deposit execution (Lane 3) ----
+  // The deposit is one payable contract call: the quote's
+  // depositTo + depositData for exactly the quoted deposit amount
+  // (buildGasZipDepositTx refuses a quote whose value moved).
+  // Prepare prices it — live gas estimate (+20% margin, or the
+  // fixed fallback when the chain cannot estimate) and the gas
+  // price from the adapter's flat fee — and checks the balance
+  // covers the deposit PLUS the maximum fee. Confirm signs it
+  // offline with the vault key, verifies the signed transaction
+  // against the reviewed intent, and broadcasts it through the
+  // same one-tap mainnet path the Send screen uses. A watch-only
+  // wallet has no key: prepare refuses it plainly instead of
+  // failing at signing. A stale quote never executes.
+  async function handlePrepareRefuel(): Promise<void> {
+    if (refuelQuoteState.status !== 'ok') return;
+    if (
+      refuelExecuteState.status === 'preparing' ||
+      refuelExecuteState.status === 'signing' ||
+      refuelExecuteState.status === 'broadcasting'
+    ) {
+      return;
+    }
+    const quote = refuelQuoteState.quote;
+    const quotedAmount = refuelQuoteState.fromAmountBaseUnits;
+    if (vaultState !== 'unlocked') {
+      setRefuelExecuteState({
+        status: 'error',
+        reason:
+          'Refuel needs a wallet that can sign — a watch-only address cannot send a deposit.',
+      });
+      return;
+    }
+    if (chainConfig(refuelFromChain).evmChainId === null) {
+      setRefuelExecuteState({
+        status: 'error',
+        reason: `Refuel deposit from ${refuelFromConfig.displayName} is not supported yet — EVM networks only.`,
+      });
+      return;
+    }
+    if (isGasZipQuoteStale(quote)) {
+      setRefuelExecuteState({
+        status: 'error',
+        reason: 'This refuel quote has expired — fetch a fresh quote and try again.',
+      });
+      return;
+    }
+    const deposit = buildGasZipDepositTx(quote, quotedAmount);
+    if (!deposit.ok) {
+      setRefuelExecuteState({ status: 'error', reason: deposit.reason });
+      return;
+    }
+    if (refuelFromAddress === null || refuelToAddress === '') {
+      setRefuelExecuteState({
+        status: 'error',
+        reason: `Your wallet has no address on ${refuelFromConfig.displayName}.`,
+      });
+      return;
+    }
+    const execId = refuelExecuteId.current;
+    setRefuelExecuteState({ status: 'preparing' });
+    try {
+      await ensureAdapters();
+    } catch {
+      if (refuelExecuteId.current !== execId) return;
+      setRefuelExecuteState({
+        status: 'error',
+        reason: `We couldn't load this network's balance. Please retry.`,
+      });
+      return;
+    }
+    const adapter = getAdapterForMode(refuelFromChain, devnetEnabled);
+    if (!adapter) {
+      if (refuelExecuteId.current !== execId) return;
+      setRefuelExecuteState({
+        status: 'error',
+        reason: `Refuel is not available for ${refuelFromConfig.displayName} yet.`,
+      });
+      return;
+    }
+    const fee = await adapter.estimateFee();
+    if (refuelExecuteId.current !== execId) return;
+    if (fee.status !== 'ok') {
+      setRefuelExecuteState({ status: 'error', reason: fee.reason });
+      return;
+    }
+    // The flat fee is gas price x 21000 for a native transfer —
+    // the gas price is recovered by division, exactly as the Send
+    // screen does. A fee that does not divide exactly is not a
+    // gas price at all, so the deposit is refused rather than
+    // signed with a guessed one.
+    let gasPriceWei: string;
+    try {
+      const total = BigInt(fee.data.feeBaseUnits);
+      if (total % 21000n !== 0n) throw new Error('fee mismatch');
+      gasPriceWei = (total / 21000n).toString();
+    } catch {
+      setRefuelExecuteState({
+        status: 'error',
+        reason: 'Fee quote does not match a 21000-gas transfer.',
+      });
+      return;
+    }
+    const gasResult =
+      adapter.estimateCallGas === undefined
+        ? null
+        : await adapter.estimateCallGas({
+            from: refuelFromAddress,
+            to: deposit.tx.to,
+            valueBaseUnits: deposit.tx.valueBaseUnits,
+            data: deposit.tx.data,
+          });
+    if (refuelExecuteId.current !== execId) return;
+    const { gasLimitBaseUnits, estimated } = gasZipDepositGasLimit(
+      gasResult?.status === 'ok'
+        ? gasResult.data.gasLimitBaseUnits
+        : null,
+    );
+    const maxFeeBaseUnits = (
+      BigInt(gasPriceWei) * BigInt(gasLimitBaseUnits)
+    ).toString();
+    if (
+      refuelFromBalanceBaseUnits !== null &&
+      BigInt(deposit.tx.valueBaseUnits) + BigInt(maxFeeBaseUnits) >
+        BigInt(refuelFromBalanceBaseUnits)
+    ) {
+      setRefuelExecuteState({
+        status: 'error',
+        reason:
+          'Deposit plus the network fee is more than your balance on ' +
+          `${refuelFromConfig.displayName}.`,
+      });
+      return;
+    }
+    // A-7: the review-time intent binds the deposit contract, the
+    // deposit amount and the destination recipient the refuel pays
+    // gas to. The sequence is fetched live at signing and is not
+    // pinned here; the calldata and gas limit are bound by the
+    // post-sign verification instead.
+    const reviewIntent = createTransactionIntent(
+      refuelFromChain,
+      deposit.tx.to,
+      deposit.tx.valueBaseUnits,
+      '',
+      refuelToAddress,
+    );
+    setRefuelExecuteState({
+      status: 'ready',
+      deposit: deposit.tx,
+      gasLimitBaseUnits,
+      gasPriceWei,
+      maxFeeBaseUnits,
+      gasEstimated: estimated,
+      reviewIntent,
+    });
+  }
+
+  async function handleConfirmRefuel(): Promise<void> {
+    if (refuelExecuteState.status !== 'ready') return;
+    const ready = refuelExecuteState;
+    // The quote must still be the reviewed one and fresh: a user
+    // who waits out the quote on the review panel re-quotes
+    // instead of sending on a stale price.
+    if (
+      refuelQuoteState.status !== 'ok' ||
+      isGasZipQuoteStale(refuelQuoteState.quote)
+    ) {
+      setRefuelExecuteState({
+        status: 'error',
+        reason: 'This refuel quote has expired — fetch a fresh quote and try again.',
+      });
+      return;
+    }
+    const evmChainId = chainConfig(refuelFromChain).evmChainId;
+    if (evmChainId === null || refuelFromAddress === null) {
+      setRefuelExecuteState({
+        status: 'error',
+        reason: `Refuel deposit from ${refuelFromConfig.displayName} is not supported yet — EVM networks only.`,
+      });
+      return;
+    }
+    const execId = refuelExecuteId.current;
+    setRefuelExecuteState({ status: 'signing' });
+    try {
+      await ensureAdapters();
+    } catch {
+      if (refuelExecuteId.current !== execId) return;
+      setRefuelExecuteState({
+        status: 'error',
+        reason: `We couldn't load this network's balance. Please retry.`,
+      });
+      return;
+    }
+    const adapter = getAdapterForMode(refuelFromChain, devnetEnabled);
+    if (!adapter) {
+      if (refuelExecuteId.current !== execId) return;
+      setRefuelExecuteState({
+        status: 'error',
+        reason: `Refuel is not available for ${refuelFromChain} yet.`,
+      });
+      return;
+    }
+    const inputs = await adapter.getTxInputs(refuelFromAddress);
+    if (refuelExecuteId.current !== execId) return;
+    if (inputs.status !== 'ok') {
+      setRefuelExecuteState({ status: 'error', reason: inputs.reason });
+      return;
+    }
+    if (inputs.data.kind !== 'nonce') {
+      setRefuelExecuteState({
+        status: 'error',
+        reason: `We couldn't prepare your ${refuelFromConfig.displayName} transaction. Please retry.`,
+      });
+      return;
+    }
+    const nonce = String(inputs.data.nonce);
+    let signed: Awaited<ReturnType<typeof signEvmCallOffline>>;
+    try {
+      signed = await withMnemonicAsync((mnemonic) =>
+        signEvmCallOffline(
+          refuelFromChain,
+          mnemonic,
+          getSessionPassphrase(),
+          ready.deposit.to,
+          ready.deposit.valueBaseUnits,
+          ready.deposit.data,
+          nonce,
+          ready.gasPriceWei,
+          ready.gasLimitBaseUnits,
+          {
+            devnet: devnetEnabled,
+            intent: ready.reviewIntent,
+            recipient: refuelToAddress,
+          },
+        ),
+      );
+    } catch (error: unknown) {
+      if (refuelExecuteId.current !== execId) return;
+      setRefuelExecuteState({
+        status: 'error',
+        reason:
+          error instanceof Error &&
+          error.message === 'Vault is not unlocked.'
+            ? 'Your wallet is locked. Unlock it to send the deposit.'
+            : 'The deposit could not be signed.',
+      });
+      return;
+    }
+    if (refuelExecuteId.current !== execId) return;
+    if (!signed.ok) {
+      setRefuelExecuteState({ status: 'error', reason: signed.reason });
+      return;
+    }
+    const verified = await verifyEvmCallSignedTx(signed.signedTxHex, {
+      from: signed.from,
+      to: ready.deposit.to,
+      valueBaseUnits: ready.deposit.valueBaseUnits,
+      data: ready.deposit.data,
+      nonce,
+      chainId: evmChainId,
+      gasLimitBaseUnits: ready.gasLimitBaseUnits,
+    });
+    if (refuelExecuteId.current !== execId) return;
+    if (!verified.ok) {
+      setRefuelExecuteState({ status: 'error', reason: verified.reason });
+      return;
+    }
+    setRefuelExecuteState({
+      status: 'broadcasting',
+      signedTxHash: signed.txHash,
+    });
+    let broadcast: Awaited<ReturnType<typeof broadcastSigned>>;
+    try {
+      broadcast = await broadcastSigned(refuelFromChain, signed.signedTxHex);
+    } catch (error: unknown) {
+      if (refuelExecuteId.current !== execId) return;
+      const reason =
+        error instanceof Error ? error.message : 'Broadcast failed.';
+      if (isUnknownRefuelBroadcastOutcome(reason)) {
+        // The deposit may have landed: record it pending so the
+        // ambiguous broadcast is not forgotten, and never offer a
+        // blind retry — only a network check resolves it.
+        recordPendingBroadcast({ txHash: signed.txHash, chain: refuelFromChain });
+        setRefuelExecuteState({
+          status: 'error',
+          reason: `${markBroadcastUnknown(signed.txHash).message} Transaction hash ${signed.txHash}.`,
+        });
+      } else {
+        setRefuelExecuteState({ status: 'error', reason });
+      }
+      return;
+    }
+    if (refuelExecuteId.current !== execId) return;
+    if (broadcast.status === 'unsupported') {
+      setRefuelExecuteState({ status: 'error', reason: broadcast.reason });
+      return;
+    }
+    recordPendingBroadcast({ txHash: broadcast.txHash, chain: refuelFromChain });
+    setRefuelExecuteState({
+      status: 'submitted',
+      txHash: broadcast.txHash,
+      explorerUrl: broadcast.explorerUrl,
+      confirmation: 'waiting',
+    });
+  }
+
+  // After a deposit is submitted, poll the tracker until it
+  // confirms, fails, or the wait runs out — the status stays
+  // visible on the quote card instead of ending at "submitted".
+  // A lookup the explorer has not seen yet (or cannot do) is not a
+  // failed deposit: the poll keeps waiting, and after ~5 minutes
+  // says so and points at the explorer link.
+  const submittedRefuel =
+    refuelExecuteState.status === 'submitted' ? refuelExecuteState : null;
+  useEffect(() => {
+    if (submittedRefuel === null || submittedRefuel.confirmation !== 'waiting') {
+      return;
+    }
+    let cancelled = false;
+    let attempts = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const poll = async (): Promise<void> => {
+      attempts += 1;
+      try {
+        const result = await lookupTransaction(
+          refuelFromChain,
+          submittedRefuel.txHash,
+        );
+        if (cancelled) return;
+        if (result.status === 'ok') {
+          if (result.data.status === 'confirmed') {
+            setRefuelExecuteState({
+              status: 'submitted',
+              txHash: submittedRefuel.txHash,
+              explorerUrl: submittedRefuel.explorerUrl,
+              confirmation: 'confirmed',
+            });
+            return;
+          }
+          if (result.data.status === 'failed') {
+            setRefuelExecuteState({
+              status: 'submitted',
+              txHash: submittedRefuel.txHash,
+              explorerUrl: submittedRefuel.explorerUrl,
+              confirmation: 'failed',
+            });
+            return;
+          }
+        }
+      } catch {
+        // A failed lookup is not a failed deposit — keep waiting.
+      }
+      if (cancelled) return;
+      if (attempts >= 20) {
+        setRefuelExecuteState({
+          status: 'submitted',
+          txHash: submittedRefuel.txHash,
+          explorerUrl: submittedRefuel.explorerUrl,
+          confirmation: 'unconfirmed',
+        });
+        return;
+      }
+      timer = setTimeout(() => void poll(), 15_000);
+    };
+    timer = setTimeout(() => void poll(), 15_000);
+    return () => {
+      cancelled = true;
+      if (timer !== undefined) clearTimeout(timer);
+    };
+  }, [submittedRefuel, refuelFromChain]);
+
+  // The Refuel button's disabled reason (quote ok only — the
+  // button renders under the quote card). A watch-only wallet can
+  // quote but cannot sign the deposit; a non-EVM deposit chain has
+  // no deposit signer at all; a stale quote never executes.
+  const refuelExecuteDisabledReason =
+    refuelQuoteState.status !== 'ok'
+      ? null
+      : vaultState !== 'unlocked'
+        ? 'Refuel needs a wallet that can sign — a watch-only address cannot send a deposit.'
+        : chainConfig(refuelFromChain).evmChainId === null
+          ? `Refuel deposit from ${refuelFromConfig.displayName} is not supported yet — EVM networks only.`
+          : isGasZipQuoteStale(refuelQuoteState.quote)
+            ? 'Quote expired — fetch a fresh one before refuelling.'
+            : null;
+  // Display-only fee figures for the review panel: the exact wei
+  // is what signs; the USD is an approximation from gas.zip's live
+  // price, never the fee itself.
+  const refuelReadyMaxFeeUsd =
+    refuelExecuteState.status === 'ready' &&
+    refuelDepositPriceUsd !== null
+      ? (Number(refuelExecuteState.maxFeeBaseUnits) /
+          10 ** CHAIN_DECIMALS[refuelFromChain]) *
+        refuelDepositPriceUsd
+      : null;
+
+  // C1: no vault AND no watched address — there is nothing to
+  // quote from. A watch-only wallet passes this gate (C3's locked
+  // gate below is untouched: a locked vault still locks Swap).
+  if (vaultState === 'no-vault' && !hasWatchOnlyAddress) {
     return (
       <div className="space-y-6">
         <h1 className="font-bold tracking-tight">Swap</h1>
@@ -1909,7 +2517,11 @@ export function SwapScreen() {
                 {' '}
                 <button
                   type="button"
-                  onClick={() => void refreshBalances()}
+                  onClick={() =>
+                    void (fromToken.kind === 'token'
+                      ? refreshTokenBalances()
+                      : refreshBalances())
+                  }
                   className="font-medium text-primary underline underline-offset-4"
                 >
                   Retry
@@ -2756,7 +3368,9 @@ export function SwapScreen() {
             ${GASZIP_MAX_USD_PER_CHAIN.toFixed(2)} per network. Quotes
             are live from gas.zip; the fee lives only in the quote, so
             the expected amount is shown before anything is signed.
-            Nothing here signs or sends anything. Solana is not offered
+            Refuel signs one transaction from your wallet and sends it
+            to gas.zip&apos;s deposit address — that deposit is the
+            refuel. A quote on its own signs nothing. Solana is not offered
             as a destination — gas.zip lists it but has no live quotes
             there right now.
           </p>
@@ -2861,6 +3475,21 @@ export function SwapScreen() {
                   ? `About $${refuelEstimatedUsd.toFixed(2)} at gas.zip's live price.`
                   : 'Enter an amount to see its dollar value.'}
               </p>
+              <p className="text-sm text-muted-foreground">
+                Balance: {refuelFromBalanceText}
+                {refuelFromBalanceFailed && (
+                  <>
+                    {' '}
+                    <button
+                      type="button"
+                      onClick={() => void refreshBalances()}
+                      className="font-medium text-primary underline underline-offset-4"
+                    >
+                      Retry
+                    </button>
+                  </>
+                )}
+              </p>
               {refuelLimitMessageText !== null && refuelAmount.trim() !== '' && (
                 <p role="alert" className="text-base text-ink">
                   {refuelLimitMessageText}
@@ -2898,9 +3527,16 @@ export function SwapScreen() {
               </p>
             )}
             {refuelQuoteState.status === 'no-route' && (
-              <p role="alert" className="text-base text-ink">
-                {refuelQuoteState.reason}
-              </p>
+              <>
+                <p role="alert" className="text-base text-ink">
+                  {refuelQuoteState.reason}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  No deposit was made — gas.zip could not quote this
+                  refuel right now. Try again later, or try a different
+                  network or amount.
+                </p>
+              </>
             )}
             {refuelQuoteState.status === 'unavailable' && (
               <div role="alert" className="space-y-2 text-base">
@@ -2959,9 +3595,10 @@ export function SwapScreen() {
                   {new Date(
                     refuelQuoteState.quote.fetchedAtMs,
                   ).toLocaleTimeString('en-GB')}
-                  . Refuelling would send one transaction to the deposit
-                  address above — that step is not switched on yet, so
-                  this screen only shows the quote. Quotes go stale in
+                  . Refuelling sends one transaction to the deposit
+                  address above, from your {refuelFromConfig.displayName}{' '}
+                  balance. Check the summary and tap Refuel to send it
+                  — nothing is signed until then. Quotes go stale in
                   about a minute — fetch a fresh one before acting on
                   it.
                 </p>
@@ -2979,6 +3616,153 @@ export function SwapScreen() {
                 >
                   Refresh refuel quote
                 </Button>
+                {refuelExecuteState.status === 'idle' && (
+                  <>
+                    <Button
+                      type="button"
+                      size="md"
+                      disabled={refuelExecuteDisabledReason !== null}
+                      onClick={() => void handlePrepareRefuel()}
+                    >
+                      Refuel
+                    </Button>
+                    {refuelExecuteDisabledReason !== null && (
+                      <p className="text-sm text-muted-foreground">
+                        {refuelExecuteDisabledReason}
+                      </p>
+                    )}
+                  </>
+                )}
+                {refuelExecuteState.status === 'preparing' && (
+                  <p aria-live="polite" className="text-sm text-muted-foreground">
+                    Preparing the deposit…
+                  </p>
+                )}
+                {refuelExecuteState.status === 'ready' && (
+                  <div className="space-y-2" role="group" aria-label="Refuel review">
+                    <p className="font-semibold">Check the deposit</p>
+                    <QuoteRow label="Deposit">
+                      {formatDisplayAmount(
+                        refuelExecuteState.deposit.valueBaseUnits,
+                        CHAIN_DECIMALS[refuelFromChain],
+                        refuelFromConfig.symbol,
+                      )}
+                    </QuoteRow>
+                    <QuoteRow label="To">
+                      <span className="break-all">
+                        {refuelExecuteState.deposit.to}
+                      </span>
+                    </QuoteRow>
+                    <QuoteRow label="You receive">
+                      {formatDisplayAmount(
+                        refuelQuoteState.quote.quotes[0]?.expectedBaseUnits ?? '0',
+                        CHAIN_DECIMALS[refuelToChain],
+                        refuelToConfig.symbol,
+                      )}
+                    </QuoteRow>
+                    <QuoteRow label="Network fee (maximum)">
+                      {formatNativeWithSymbol(
+                        refuelExecuteState.maxFeeBaseUnits,
+                        CHAIN_DECIMALS[refuelFromChain],
+                        refuelFromConfig.symbol,
+                      )}
+                      {refuelReadyMaxFeeUsd !== null &&
+                        ` (about $${refuelReadyMaxFeeUsd.toFixed(2)})`}
+                      {refuelExecuteState.gasEstimated
+                        ? ''
+                        : ' — upper bound, gas estimate unavailable'}
+                    </QuoteRow>
+                    <QuoteRow label="Total (maximum)">
+                      {formatNativeWithSymbol(
+                        (
+                          BigInt(refuelExecuteState.deposit.valueBaseUnits) +
+                          BigInt(refuelExecuteState.maxFeeBaseUnits)
+                        ).toString(),
+                        CHAIN_DECIMALS[refuelFromChain],
+                        refuelFromConfig.symbol,
+                      )}
+                    </QuoteRow>
+                    <p className="text-sm text-muted-foreground">
+                      One transaction from your {refuelFromConfig.displayName}{' '}
+                      wallet to gas.zip&apos;s deposit address. The fee is
+                      charged on top of the deposit; unused gas is
+                      refunded.
+                    </p>
+                    <div className="flex flex-wrap gap-3">
+                      <Button
+                        type="button"
+                        size="md"
+                        onClick={() => void handleConfirmRefuel()}
+                      >
+                        Confirm refuel
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="md"
+                        onClick={() =>
+                          setRefuelExecuteState({ status: 'idle' })
+                        }
+                      >
+                        Back
+                      </Button>
+                    </div>
+                  </div>
+                )}
+                {refuelExecuteState.status === 'signing' && (
+                  <p aria-live="polite" className="text-sm text-muted-foreground">
+                    Signing the deposit…
+                  </p>
+                )}
+                {refuelExecuteState.status === 'broadcasting' && (
+                  <p aria-live="polite" className="text-sm text-muted-foreground">
+                    Sending the deposit…
+                  </p>
+                )}
+                {refuelExecuteState.status === 'submitted' && (
+                  <div role="status" className="space-y-2">
+                    <p className="font-semibold">Deposit submitted</p>
+                    <p className="break-all text-sm">
+                      Transaction {refuelExecuteState.txHash}
+                    </p>
+                    {refuelExecuteState.explorerUrl !== null && (
+                      <a
+                        href={refuelExecuteState.explorerUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-block text-base font-medium text-primary underline underline-offset-4"
+                      >
+                        View on explorer
+                      </a>
+                    )}
+                    <p className="text-sm text-muted-foreground">
+                      {refuelExecuteState.confirmation === 'waiting'
+                        ? 'Waiting for confirmation…'
+                        : refuelExecuteState.confirmation === 'confirmed'
+                          ? `Confirmed on ${refuelFromConfig.displayName}. Your gas should arrive on ${refuelToConfig.displayName} shortly.`
+                          : refuelExecuteState.confirmation === 'failed'
+                            ? 'The deposit transaction failed on the network — no gas was delivered.'
+                            : 'Confirmation not seen yet — check the explorer link above.'}
+                    </p>
+                  </div>
+                )}
+                {refuelExecuteState.status === 'error' && (
+                  <div role="alert" className="space-y-2">
+                    <p className="text-base text-ink">
+                      {refuelExecuteState.reason}
+                    </p>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="md"
+                      onClick={() =>
+                        setRefuelExecuteState({ status: 'idle' })
+                      }
+                    >
+                      Try the refuel again
+                    </Button>
+                  </div>
+                )}
               </section>
             )}
           </>

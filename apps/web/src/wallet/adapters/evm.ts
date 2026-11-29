@@ -40,6 +40,7 @@ import {
   type AdapterResult,
   type AdapterTx,
   type BroadcastResult,
+  type CallGasEstimate,
   type ChainAdapter,
   type EndpointList,
   type FeeEstimate,
@@ -940,6 +941,55 @@ export function createEvmAdapter(
     }
   };
 
+  // Lane 3 (refuel deposit): gas for one payable contract call —
+  // eth_estimateGas for the exact call (sender, target, value,
+  // calldata) the wallet is about to sign, on the same healthy
+  // client the fee and nonce reads use. A zero estimate is never a
+  // limit: it would never confirm, so it fails the endpoint like a
+  // zero gas price does. A failed estimate is an error result, never
+  // a guessed limit — the caller decides the fallback and says so.
+  const estimateCallGas = async (input: {
+    from: string;
+    to: string;
+    valueBaseUnits: string;
+    data: string;
+  }): Promise<AdapterResult<CallGasEstimate>> => {
+    const from = normalizeEvmAddress(input.from);
+    const to = normalizeEvmAddress(input.to);
+    if (!isAddress(from) || !isAddress(to)) {
+      return { status: 'error', reason: 'Invalid Ethereum address' };
+    }
+    if (
+      !/^[0-9]+$/.test(input.valueBaseUnits) ||
+      !/^0x[0-9a-fA-F]*$/.test(input.data)
+    ) {
+      return { status: 'error', reason: 'Invalid contract-call input' };
+    }
+    try {
+      const { value: gas, source } = await runOnHealthyClient((client) =>
+        client.estimateGas({
+          account: getAddress(from),
+          to: getAddress(to),
+          value: BigInt(input.valueBaseUnits),
+          data: input.data as `0x${string}`,
+        }),
+      );
+      if (gas === 0n) {
+        throw new Error(
+          'Gas estimate is zero: the network reported a 0 gas estimate.',
+        );
+      }
+      return {
+        status: 'ok',
+        data: { gasLimitBaseUnits: gas.toString() },
+        source,
+        fetchedAt: Date.now(),
+      };
+    } catch (error: unknown) {
+      return toAdapterError(error);
+    }
+  };
+
   const getTxInputs = async (
     address: string,
   ): Promise<AdapterResult<TxInput>> => {
@@ -1010,6 +1060,7 @@ export function createEvmAdapter(
     getTokenHistory,
     estimateFee,
     estimateFeeTiers,
+    estimateCallGas,
     getTxInputs,
     broadcast,
   };

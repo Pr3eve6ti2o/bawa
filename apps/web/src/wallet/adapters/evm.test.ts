@@ -1223,3 +1223,65 @@ describe('evm adapter — Blockscout v2 history fallback', () => {
     expect(empty?.nextPageParams).toBeNull();
   });
 });
+
+describe('evm adapter — estimateCallGas (Lane 3, refuel deposit)', () => {
+  const CALL = {
+    from: ADDRESS,
+    to: '0x2a37D63EAdFe4b4682a3c28C1c2cD4F109Cc2762',
+    valueBaseUnits: '5000000000000000',
+    data: '0xc9630cb00000000000000000000000000000000000000000000000000000000000000036',
+  };
+
+  it('returns the eth_estimateGas result as a decimal string', async () => {
+    const estimateGas = vi.fn(async () => 150000n);
+    const adapter = createEvmAdapter(BSC, {
+      client: mockClient({ estimateGas }),
+    });
+    const result = await adapter.estimateCallGas!(CALL);
+    expect(estimateGas).toHaveBeenCalled();
+    expect(result).toEqual({
+      status: 'ok',
+      data: { gasLimitBaseUnits: '150000' },
+      source: 'publicnode',
+      fetchedAt: expect.any(Number),
+    });
+  });
+
+  it('rejects an invalid address and bad calldata without calling the network', async () => {
+    const estimateGas = vi.fn(async () => 150000n);
+    const adapter = createEvmAdapter(BSC, {
+      client: mockClient({ estimateGas }),
+    });
+    expect(
+      await adapter.estimateCallGas!({ ...CALL, to: 'not-an-address' }),
+    ).toEqual({ status: 'error', reason: 'Invalid Ethereum address' });
+    expect(await adapter.estimateCallGas!({ ...CALL, data: 'zz' })).toEqual({
+      status: 'error',
+      reason: 'Invalid contract-call input',
+    });
+    expect(estimateGas).not.toHaveBeenCalled();
+  });
+
+  it('maps a failed estimate to an error result, never a guessed limit', async () => {
+    const adapter = createEvmAdapter(BSC, {
+      client: mockClient({
+        estimateGas: vi.fn(async () => {
+          throw new Error('execution reverted');
+        }),
+      }),
+    });
+    const result = await adapter.estimateCallGas!(CALL);
+    expect(result.status).toBe('error');
+    if (result.status === 'error') {
+      expect(result.reason).toContain('execution reverted');
+    }
+  });
+
+  it('rejects a zero estimate — a 0 gas limit would never confirm', async () => {
+    const adapter = createEvmAdapter(BSC, {
+      client: mockClient({ estimateGas: vi.fn(async () => 0n) }),
+    });
+    const result = await adapter.estimateCallGas!(CALL);
+    expect(result.status).toBe('error');
+  });
+});
