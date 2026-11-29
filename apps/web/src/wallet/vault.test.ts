@@ -548,6 +548,20 @@ describe('vault backup', () => {
 });
 
 describe('vault migration', () => {
+  // Lane B C11: a wrong KDF hash is corruption, not a silent
+  // downgrade — the vault must refuse to open, not derive with the
+  // wrong hash.
+  it('rejects a wrong KDF hash as corrupted', async () => {
+    await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_PROFILES);
+    const envelope = readRawEnvelope();
+    const kdf = envelope['kdf'] as Record<string, unknown>;
+    localStorage.setItem(
+      VAULT_STORAGE_KEY,
+      JSON.stringify({ ...envelope, kdf: { ...kdf, hash: 'SHA-1' } }),
+    );
+    expect(() => vaultProfiles()).toThrow(VAULT_CORRUPTED);
+  });
+
   it('rejects versions 0 and 99 with the unknown-version code', async () => {
     await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_PROFILES);
     for (const version of [0, 99]) {

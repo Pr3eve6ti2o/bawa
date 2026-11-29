@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { bytesToBase64Url, crc16Xmodem } from '../../engine/address-codecs';
 import { base64ToHex, createTonAdapter } from './ton';
 import { BROADCAST_DISABLED_MESSAGE, type TonWalletVersion } from './types';
 
@@ -210,6 +211,76 @@ describe('ton adapter — rate limiting', () => {
   });
 });
 
+// Lane B V3 fixtures: a minimal cell bit-writer plus a friendly
+// address encoder, so Jetton bodies are built from readable parts
+// (op, amount, addresses) instead of hardcoded base64.
+/** Hex string to bytes. */
+function hexBytes(hex: string): Uint8Array {
+  const out = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < out.length; i += 1) {
+    out[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  return out;
+}
+
+/** Bounceable mainnet friendly address for a workchain + 32-byte hash. */
+function friendlyAddress(workchain: number, hash: Uint8Array): string {
+  const bytes = new Uint8Array(36);
+  bytes[0] = 0x11;
+  bytes[1] = workchain & 0xff;
+  bytes.set(hash, 2);
+  const crc = crc16Xmodem(bytes.slice(0, 34));
+  bytes[34] = (crc >> 8) & 0xff;
+  bytes[35] = crc & 0xff;
+  return bytesToBase64Url(bytes);
+}
+
+function bitWriter(): {
+  write(value: bigint, count: number): void;
+  writeCoins(amount: bigint): void;
+  writeAddress(workchain: number, hash: Uint8Array): void;
+  toBase64(): string;
+} {
+  const bits: number[] = [];
+  const write = (value: bigint, count: number): void => {
+    for (let i = count - 1; i >= 0; i -= 1) {
+      bits.push(Number((value >> BigInt(i)) & 1n));
+    }
+  };
+  const writeCoins = (amount: bigint): void => {
+    const bytes: number[] = [];
+    let rest = amount;
+    while (rest > 0n) {
+      bytes.unshift(Number(rest & 0xffn));
+      rest >>= 8n;
+    }
+    write(BigInt(bytes.length), 4);
+    for (const byte of bytes) write(BigInt(byte), 8);
+  };
+  const writeAddress = (workchain: number, hash: Uint8Array): void => {
+    write(2n, 2);
+    write(0n, 1);
+    write(BigInt(workchain & 0xff), 8);
+    for (const byte of hash) write(BigInt(byte), 8);
+  };
+  const toBase64 = (): string => {
+    const bytes = new Uint8Array(Math.ceil(bits.length / 8));
+    bits.forEach((bit, i) => {
+      if (bit === 1) {
+        const index = Math.floor(i / 8);
+        bytes[index] = (bytes[index] ?? 0) | (1 << (7 - (i % 8)));
+      }
+    });
+    let binary = '';
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return btoa(binary);
+  };
+  return { write, writeCoins, writeAddress, toBase64 };
+}
+
+// The ADDRESS hash (decoded from the real UQ address above, CRC-verified).
+const USER_HASH_HEX = 'bb819bc655d0b16613c06b3663e376da80171261f36fc1066899e8de98ce700f';
+
 describe('ton adapter — history', () => {
   it('maps in/out with base64→hex hashes', async () => {
     mockRpcSequence([
@@ -252,6 +323,178 @@ describe('ton adapter — history', () => {
     const adapter = createTonAdapter();
     const result = await adapter.getHistory(ADDRESS);
     expect(result).toEqual(expect.objectContaining({ status: 'ok', data: [] }));
+  });
+
+  // Lane B L6: a malformed tx hash skips the entry instead of
+  // throwing out of the whole history list.
+  it('skips an entry with a malformed transaction hash', async () => {
+    mockRpcSequence([
+      MASTERCHAIN,
+      [
+        {
+          transaction_id: { lt: '100', hash: '!!!not-base64!!!' },
+          utime: 1700000000,
+          in_msg: { source: OTHER, destination: ADDRESS, value: '500000000' },
+          out_msgs: [],
+        },
+        {
+          transaction_id: { lt: '101', hash: HASH_B64 },
+          utime: 1700000001,
+          in_msg: { source: OTHER, destination: ADDRESS, value: '500000000' },
+          out_msgs: [],
+        },
+      ],
+    ]);
+    const adapter = createTonAdapter();
+    const result = await adapter.getHistory(ADDRESS);
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.data).toHaveLength(1);
+      expect(result.data[0]?.amountBaseUnits).toBe('500000000');
+    }
+  });
+
+  // Lane B V3: a Jetton transfer renders the token amount (25 USDT),
+  // not the attached TON (0.01 TON of gas/forwarding).
+  it('renders a Jetton transfer as the token leg, not the attached TON', async () => {
+    const jettonWalletHash = new Uint8Array(32).fill(2);
+    const jettonWallet = friendlyAddress(0, jettonWalletHash);
+    const jettonWalletRaw = `0:${[...jettonWalletHash]
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('')}`;
+    const recipientHash = new Uint8Array(32).fill(3);
+    const recipient = friendlyAddress(0, recipientHash);
+    const writer = bitWriter();
+    writer.write(0x0f8a7ea5n, 32);
+    writer.write(1n, 64);
+    writer.writeCoins(25000000n);
+    writer.writeAddress(0, recipientHash);
+    writer.writeAddress(0, hexBytes(USER_HASH_HEX));
+    writer.write(0n, 1);
+    writer.writeCoins(1n);
+    writer.write(0n, 1);
+    const bodyB64 = writer.toBase64();
+    const queue = [
+      MASTERCHAIN,
+      [
+        {
+          transaction_id: { lt: '102', hash: HASH_B64 },
+          utime: 1700000002,
+          in_msg: { source: '', destination: ADDRESS, value: '0' },
+          out_msgs: [
+            {
+              destination: jettonWallet,
+              value: '10000000',
+              msg_data: { '@type': 'msg.dataRaw', body: bodyB64 },
+              // The real field carries a trailing newline (trimmed).
+              message: `${bodyB64}\n`,
+            },
+          ],
+        },
+      ],
+    ];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.includes('tonapi.io')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              wallet_address: { address: jettonWalletRaw },
+            }),
+          };
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ ok: true, result: queue.shift() }),
+        };
+      }),
+    );
+    const adapter = createTonAdapter({ minCallGapMs: 0 });
+    const result = await adapter.getHistory(ADDRESS);
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.data).toHaveLength(1);
+      expect(result.data[0]).toMatchObject({
+        direction: 'out',
+        amountBaseUnits: '25000000',
+        token: { symbol: 'USD\u20ae', decimals: 6 },
+        counterparty: recipient,
+      });
+    }
+  });
+
+  // Lane B V3: a Jetton leg the wallet lookup cannot attribute falls
+  // back to the plain-TON rendering (the attached TON, with the
+  // Jetton wallet as the counterparty).
+  it('falls back to plain TON when a Jetton leg cannot be attributed', async () => {
+    const jettonWalletHash = new Uint8Array(32).fill(2);
+    const jettonWallet = friendlyAddress(0, jettonWalletHash);
+    const recipientHash = new Uint8Array(32).fill(3);
+    const writer = bitWriter();
+    writer.write(0x0f8a7ea5n, 32);
+    writer.write(1n, 64);
+    writer.writeCoins(25000000n);
+    writer.writeAddress(0, recipientHash);
+    writer.writeAddress(0, hexBytes(USER_HASH_HEX));
+    writer.write(0n, 1);
+    writer.writeCoins(1n);
+    writer.write(0n, 1);
+    const bodyB64 = writer.toBase64();
+    const queue = [
+      MASTERCHAIN,
+      [
+        {
+          transaction_id: { lt: '102', hash: HASH_B64 },
+          utime: 1700000002,
+          in_msg: { source: '', destination: ADDRESS, value: '0' },
+          out_msgs: [
+            {
+              destination: jettonWallet,
+              value: '10000000',
+              msg_data: { '@type': 'msg.dataRaw', body: bodyB64 },
+              message: bodyB64,
+            },
+          ],
+        },
+      ],
+    ];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.includes('tonapi.io')) {
+          // A wallet for a different master: no attribution.
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              wallet_address: {
+                address: `0:${'09'.repeat(32)}`,
+              },
+            }),
+          };
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ ok: true, result: queue.shift() }),
+        };
+      }),
+    );
+    const adapter = createTonAdapter({ minCallGapMs: 0 });
+    const result = await adapter.getHistory(ADDRESS);
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.data).toHaveLength(1);
+      expect(result.data[0]).toMatchObject({
+        direction: 'out',
+        amountBaseUnits: '10000000',
+        counterparty: jettonWallet,
+      });
+      expect(result.data[0]?.token).toBeUndefined();
+    }
   });
 });
 

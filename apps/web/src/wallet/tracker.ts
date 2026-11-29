@@ -13,6 +13,8 @@
  */
 import type { ChainId } from '../engine/boundary';
 import { chainConfig, SUPPORTED_CHAINS } from './chains';
+import { hexToBytes, sha256 } from 'viem';
+import { encodeBase58 } from '../engine/address-codecs';
 import { isRecord } from './guards';
 import { getAdapterForMode } from './adapters/index';
 import { base64ToHex } from './adapters/ton';
@@ -279,6 +281,36 @@ export function parseEthTx(
   };
 }
 
+/**
+ * TRC-20 transfer calldata: `a9059cbb` + 32-byte recipient word +
+ * 32-byte amount word. The recipient word is the 20-byte address
+ * left-padded with zeros; the amount word is the base-unit amount.
+ * The recipient is returned in TRON base58 form (0x41 + 20 bytes +
+ * double-SHA-256 checksum, as in tokens.ts tronAddressToHex).
+ * Null unless the data is exactly a transfer call.
+ */
+function decodeTrc20TransferData(data: string): { to: string; amount: string } | null {
+  const clean = data.startsWith('0x') ? data.slice(2) : data;
+  if (!clean.startsWith('a9059cbb') || clean.length < 8 + 64 + 64) return null;
+  const toWord = clean.slice(8, 72);
+  const amountWord = clean.slice(72, 136);
+  if (!/^[0-9a-fA-F]{64}$/.test(toWord) || !/^[0-9a-fA-F]{64}$/.test(amountWord)) {
+    return null;
+  }
+  const payload = hexToBytes(`0x41${toWord.slice(-40)}`);
+  const checksum = hexToBytes(sha256(hexToBytes(sha256(payload))));
+  const full = new Uint8Array(25);
+  full.set(payload, 0);
+  full.set(checksum.subarray(0, 4), 21);
+  let amount: bigint;
+  try {
+    amount = BigInt(`0x${amountWord}`);
+  } catch {
+    return null;
+  }
+  return { to: encodeBase58(full), amount: amount.toString() };
+}
+
 export function parseTrxTx(raw: unknown, devnet = false): TrackedTx | null {
   try {
     if (
@@ -307,13 +339,28 @@ export function parseTrxTx(raw: unknown, devnet = false): TrackedTx | null {
     ) return null;
 
     const contractRet = raw.ret[0].contractRet;
+    // Lane B C9: a TRC-20 transfer's amount and recipient live in the
+    // calldata, not in the value fields — a TriggerSmartContract row
+    // otherwise reports amount '0' with no recipient.
+    const trc20 =
+      isRecord(contract) &&
+      contract.type === 'TriggerSmartContract' &&
+      typeof value.data === 'string'
+        ? decodeTrc20TransferData(value.data)
+        : null;
     return {
       chain: 'trx',
       networkId: devnet ? 'tron:nile' : 'tron:0x2b6653dc',
       hash: raw.txID,
       from: typeof value.owner_address === 'string' ? value.owner_address : null,
-      to: typeof value.to_address === 'string' ? value.to_address : null,
-      amountBaseUnits: amount === undefined ? '0' : String(amount),
+      to:
+        trc20 !== null
+          ? trc20.to
+          : typeof value.to_address === 'string'
+            ? value.to_address
+            : null,
+      amountBaseUnits:
+        trc20 !== null ? trc20.amount : amount === undefined ? '0' : String(amount),
       feeBaseUnits: null,
       timestamp: typeof raw.raw_data.timestamp === 'number' &&
         Number.isFinite(raw.raw_data.timestamp) ? raw.raw_data.timestamp : null,

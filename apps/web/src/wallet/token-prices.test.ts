@@ -546,6 +546,29 @@ describe('token price cache', () => {
     };
   }
 
+  // Lane B C10: a cached record for a chain Bawa does not know is
+  // skipped instead of loading under a bogus chain.
+  it('skips a cached record for an unknown chain', () => {
+    const entries = parseTokenPriceResponse(
+      freshTokenPayload(),
+      tokenIds(),
+      NOW_MS,
+      DEFAULT_TOKENS,
+    );
+    const store = makeStore();
+    saveCachedTokenPrices(entries, NOW_MS, DEFAULT_TOKENS, store as never);
+    const saved = JSON.parse(store.value) as {
+      quotes: Array<Record<string, unknown>>;
+    };
+    const first = saved.quotes[0];
+    if (first !== undefined) first['chain'] = 'not-a-chain';
+    store.setItem('x', JSON.stringify(saved));
+    const loaded = loadCachedTokenPrices(NOW_MS, TOKEN_KEYS, store as never);
+    expect(loaded).not.toBeNull();
+    expect(loaded?.[TOKEN_KEYS[0]!]?.status).toBe('unavailable');
+    expect(loaded?.[TOKEN_KEYS[1]!]?.status).toBe('fresh');
+  });
+
   it('round-trips fresh token quotes', () => {
     const entries = parseTokenPriceResponse(freshTokenPayload(), tokenIds(), NOW_MS, DEFAULT_TOKENS);
     const store = makeStore();

@@ -9,8 +9,8 @@
  * https://solana.publicnode.com (same call, same value).
  * api.mainnet-beta.solana.com is RETIRED: it 403s browser requests
  * ("Access forbidden", re-confirmed for getBalance and getHealth).
- * Chain identity rests on getHealth returning 'ok' (cached per
- * instance). History is built on the same RPC: getSignaturesForAddress
+ * Chain identity rests on getHealth returning 'ok' plus the mainnet
+ * genesis-hash pin (cached per instance). History is built on the same RPC: getSignaturesForAddress
  * plus getTransaction (jsonParsed), with direction and amount from the
  * address's pre/post balance delta. Fee-quote is the protocol
  * constant (5,000 lamports per signature); tx inputs are the live
@@ -33,10 +33,15 @@ import {
 } from './types';
 import { isRecord } from '../guards';
 import { withRetry } from '../retry';
+import { DEFAULT_TOKENS, shortContract } from '../tokens';
 
 const NETWORK_ID = 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp';
 const PRIMARY_URL = 'https://solana-rpc.publicnode.com';
 const FALLBACK_URL = 'https://solana.publicnode.com';
+/** Mainnet genesis hash, pinned by the identity check (Lane B L5). */
+const MAINNET_GENESIS_HASH = '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2R8';
+/** Bounded concurrency for the per-signature history fetches (Lane B L4). */
+const SOL_HISTORY_CONCURRENCY = 6;
 const PRIMARY_SOURCE = 'solana-publicnode';
 const FALLBACK_SOURCE = 'solana-publicnode-alt';
 const DECIMALS = 9;
@@ -186,6 +191,81 @@ function isSolanaAddress(address: string): boolean {
 }
 
 /**
+ * Largest token leg for one address in a getTransaction meta: the
+ * per-mint post-minus-pre delta across preTokenBalances /
+ * postTokenBalances, for entries owned by the address. Null when no
+ * token balance moved. Only the largest leg renders — a swap moves
+ * two tokens, and the row shows the larger one.
+ */
+function largestTokenLeg(
+  meta: Record<string, unknown>,
+  address: string,
+): {
+  direction: 'in' | 'out';
+  amountBaseUnits: string;
+  token: { symbol: string; decimals: number };
+} | null {
+  const pre = Array.isArray(meta['preTokenBalances'])
+    ? meta['preTokenBalances']
+    : null;
+  const post = Array.isArray(meta['postTokenBalances'])
+    ? meta['postTokenBalances']
+    : null;
+  if (pre === null || post === null) return null;
+  const byMint = new Map<
+    string,
+    { pre: bigint; post: bigint; decimals: number }
+  >();
+  const accumulate = (entries: unknown[], side: 'pre' | 'post'): void => {
+    for (const entry of entries) {
+      if (!isRecord(entry)) continue;
+      if (entry['owner'] !== address) continue;
+      const mint = typeof entry['mint'] === 'string' ? entry['mint'] : null;
+      const ui = isRecord(entry['uiTokenAmount'])
+        ? entry['uiTokenAmount']
+        : null;
+      const raw =
+        ui !== null && typeof ui['amount'] === 'string' ? ui['amount'] : null;
+      const decimals =
+        ui !== null && typeof ui['decimals'] === 'number' ? ui['decimals'] : null;
+      if (mint === null || raw === null || !/^\d+$/.test(raw) || decimals === null) {
+        continue;
+      }
+      const slot = byMint.get(mint) ?? { pre: 0n, post: 0n, decimals };
+      slot[side] += BigInt(raw);
+      slot.decimals = decimals;
+      byMint.set(mint, slot);
+    }
+  };
+  accumulate(pre, 'pre');
+  accumulate(post, 'post');
+  let best: { mint: string; delta: bigint; decimals: number } | null = null;
+  for (const [mint, slot] of byMint) {
+    const delta = slot.post - slot.pre;
+    if (delta === 0n) continue;
+    const size = delta < 0n ? -delta : delta;
+    if (best === null) {
+      best = { mint, delta, decimals: slot.decimals };
+      continue;
+    }
+    const bestSize = best.delta < 0n ? -best.delta : best.delta;
+    if (size > bestSize) best = { mint, delta, decimals: slot.decimals };
+  }
+  if (best === null) return null;
+  const known = DEFAULT_TOKENS.find(
+    (token) => token.chain === 'sol' && token.contract === best.mint,
+  );
+  return {
+    direction: best.delta > 0n ? 'in' : 'out',
+    amountBaseUnits: (best.delta < 0n ? -best.delta : best.delta).toString(),
+    token: {
+      symbol: known !== undefined ? known.symbol : shortContract(best.mint),
+      decimals: best.decimals,
+    },
+  };
+}
+
+/**
  * Parse one getTransaction (jsonParsed) result into an AdapterTx.
  * Direction and amount come from the address's pre/post balance delta
  * in the transaction's meta — the only per-address amounts the RPC
@@ -235,6 +315,24 @@ function solTx(
     typeof result['blockTime'] === 'number'
       ? result['blockTime']
       : signatureBlockTime;
+  // Lane B V2: an SPL transfer moves token, not SOL — the SOL delta
+  // is only the fee + rent dust. When the token balances moved, the
+  // largest token leg is the transfer; otherwise the SOL delta stands.
+  const tokenLeg = largestTokenLeg(meta, address);
+  if (tokenLeg !== null) {
+    return {
+      hash: signature,
+      chain: 'sol',
+      networkId: NETWORK_ID,
+      direction: tokenLeg.direction,
+      amountBaseUnits: tokenLeg.amountBaseUnits,
+      token: tokenLeg.token,
+      counterparty: null,
+      timestamp: Number.isFinite(blockTime) ? blockTime * 1000 : null,
+      status: failed ? 'failed' : 'confirmed',
+      explorerUrl: `https://explorer.solana.com/tx/${signature}`,
+    };
+  }
   return {
     hash: signature,
     chain: 'sol',
@@ -318,6 +416,20 @@ export function createSolanaAdapter(
           ? raw['error']['message']
           : 'Solana getHealth did not return ok.';
       return { status: 'error', reason: `Network identity check failed: ${message}` };
+    }
+    // Lane B L5: getHealth alone does not prove mainnet — a devnet
+    // RPC answers 'ok' too. Pin the mainnet genesis hash, as BTC/LTC
+    // pin theirs: a misconfigured RPC pointing at devnet is refused.
+    try {
+      ({ raw } = await rpc('getGenesisHash', [], 'sol.identity'));
+    } catch (error: unknown) {
+      return toAdapterError(error);
+    }
+    if (!isRecord(raw) || raw['result'] !== MAINNET_GENESIS_HASH) {
+      return {
+        status: 'error',
+        reason: 'Network identity check failed: Solana genesis hash is not mainnet.',
+      };
     }
     identityChecked = true;
     return null;
@@ -408,29 +520,42 @@ export function createSolanaAdapter(
     }
     // The RPC returns newest first; that order is kept. One unreadable
     // transaction must not hide the rest, so failures are skipped.
-    const txs: AdapterTx[] = [];
-    for (const entry of signatures) {
-      if (!isRecord(entry)) continue;
+    // Lane B L4: the per-signature fetches run concurrently, bounded
+    // to SOL_HISTORY_CONCURRENCY in flight — the serial loop cost
+    // ~25x the slowest call for one refresh.
+    const wanted = signatures.flatMap((entry) => {
+      if (!isRecord(entry)) return [];
       const signature =
         typeof entry['signature'] === 'string' ? entry['signature'] : '';
-      if (signature === '') continue;
+      if (signature === '') return [];
       const blockTime =
         typeof entry['blockTime'] === 'number' ? entry['blockTime'] : NaN;
-      let txRaw: unknown;
-      try {
-        ({ raw: txRaw } = await rpc(
-          'getTransaction',
-          [
-            signature,
-            { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0 },
-          ],
-          'sol.getHistory',
-        ));
-      } catch {
-        continue;
+      return [{ signature, blockTime }];
+    });
+    const txs: AdapterTx[] = [];
+    for (let i = 0; i < wanted.length; i += SOL_HISTORY_CONCURRENCY) {
+      const batch = wanted.slice(i, i + SOL_HISTORY_CONCURRENCY);
+      const parsed = await Promise.all(
+        batch.map(async ({ signature, blockTime }) => {
+          let txRaw: unknown;
+          try {
+            ({ raw: txRaw } = await rpc(
+              'getTransaction',
+              [
+                signature,
+                { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0 },
+              ],
+              'sol.getHistory',
+            ));
+          } catch {
+            return null;
+          }
+          return solTx(txRaw, address, signature, blockTime);
+        }),
+      );
+      for (const tx of parsed) {
+        if (tx !== null) txs.push(tx);
       }
-      const parsed = solTx(txRaw, address, signature, blockTime);
-      if (parsed !== null) txs.push(parsed);
     }
     return { status: 'ok', data: txs, source, fetchedAt: Date.now() };
   };

@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getAdapter, registerAdapter, registerDevnetAdapter } from './adapters/index';
+import { hexToBytes, sha256 } from 'viem';
+import { encodeBase58 } from '../engine/address-codecs';
 import { base64ToHex } from './adapters/ton';
 import type { ChainAdapter } from './adapters/types';
 import {
@@ -219,6 +221,77 @@ describe('tracker (offline)', () => {
       timestamp: 1795115756363,
       source: 'trongrid',
     });
+  });
+
+  // Lane B C9: a TRC-20 transfer decodes recipient + amount from
+  // the TriggerSmartContract calldata (a9059cbb + 32-byte to word +
+  // 32-byte amount word), instead of reporting 0 from the empty
+  // value fields.
+  it('parses a TRC-20 transfer from its TriggerSmartContract calldata', () => {
+    const toHex = 'fd7b2568bff923aa93f3674696f4df25cd7b6c71';
+    const data =
+      'a9059cbb' +
+      '000000000000000000000000' +
+      toHex +
+      '0000000000000000000000000000000000000000000000000000000005dc09c0';
+    const tx = {
+      ...TRX_TX,
+      raw_data: {
+        timestamp: 1795115756363,
+        contract: [
+          {
+            type: 'TriggerSmartContract',
+            parameter: {
+              value: {
+                owner_address: '411240838d48c12297c0de7b81498550e2f727c6cb',
+                contract_address: '41a614f803b6fd780986a42c78ec9c7f77e6ded13c',
+                data,
+              },
+            },
+          },
+        ],
+      },
+    };
+    const parsed = parseTrxTx(tx);
+    // The expected base58 address (0x41 + 20 bytes + 4-byte checksum).
+    const payload = hexToBytes(`0x41${toHex}`);
+    const checksum = hexToBytes(sha256(hexToBytes(sha256(payload)))).subarray(0, 4);
+    const expectedTo = encodeBase58(new Uint8Array([...payload, ...checksum]));
+    expect(parsed).toMatchObject({
+      status: 'confirmed',
+      amountBaseUnits: '98306496',
+      from: '411240838d48c12297c0de7b81498550e2f727c6cb',
+      to: expectedTo,
+    });
+  });
+
+  // Lane B C9: a non-transfer contract call keeps the old behaviour
+  // (amount 0, no recipient) instead of mis-decoding the calldata.
+  it('keeps amount 0 for a non-transfer TriggerSmartContract call', () => {
+    const data =
+      '095ea7b3' +
+      '000000000000000000000000' +
+      'fd7b2568bff923aa93f3674696f4df25cd7b6c71' +
+      '0000000000000000000000000000000000000000000000000000000005dc09c0';
+    const tx = {
+      ...TRX_TX,
+      raw_data: {
+        timestamp: 1795115756363,
+        contract: [
+          {
+            type: 'TriggerSmartContract',
+            parameter: {
+              value: {
+                owner_address: '411240838d48c12297c0de7b81498550e2f727c6cb',
+                contract_address: '41a614f803b6fd780986a42c78ec9c7f77e6ded13c',
+                data,
+              },
+            },
+          },
+        ],
+      },
+    };
+    expect(parseTrxTx(tx)).toMatchObject({ amountBaseUnits: '0', to: null });
   });
 
   it('parses recorded TON and converts its base64 hash', () => {

@@ -43,6 +43,7 @@ import {
   fetchTonJettonPrices,
 } from './dex-prices';
 import type { BalanceState } from './balance-state';
+import { SUPPORTED_CHAINS } from './chains';
 import { DEFAULT_TOKENS, tokenKey, type TokenRecord } from './tokens';
 
 export { PRICE_ATTRIBUTION_TEXT };
@@ -362,6 +363,11 @@ export function loadCachedTokenPrices(
         typeof key !== 'string' ||
         !keys.includes(key) ||
         typeof chain !== 'string' ||
+        // Lane B C10: a cached record for an unknown chain is skipped,
+        // like the native loader (prices.ts loadCachedPrices) skips a
+        // chain outside its price-id map — a forged or stale record
+        // must not mint a price row for a chain Bawa does not know.
+        !(SUPPORTED_CHAINS as readonly string[]).includes(chain) ||
         typeof contract !== 'string' ||
         typeof providerAssetId !== 'string' ||
         (source !== 'CoinGecko' && source !== 'DexScreener' && source !== 'TonAPI') ||

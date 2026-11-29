@@ -21,6 +21,8 @@ import {
 import { isRecord } from '../guards';
 import { BawaError, WalletErrorCodes } from '../errors';
 import { withRetry } from '../retry';
+import { bytesToBase64Url, crc16Xmodem } from '../../engine/address-codecs';
+import { DEFAULT_TOKENS } from '../tokens';
 
 const NETWORK_ID = 'ton:-239';
 const BASE_URL = 'https://toncenter.com/api/v2/jsonRPC';
@@ -179,6 +181,302 @@ export function base64ToHex(base64: string): string {
     hex += binary.charCodeAt(i).toString(16).padStart(2, '0');
   }
   return hex;
+}
+
+// --- Jetton history (Lane B V3) ---------------------------------------
+// A Jetton transfer moves token, not TON: the attached TON is only the
+// gas / forwarding amount. TonCenter's getTransactions carries the
+// message bodies, so the legs are parsed here — no @ton/core (it is a
+// devDependency only) and no new dependency: a hand-rolled bit reader
+// over the message cell's raw bytes.
+
+/** Jetton transfer op (TEP-74): op + query_id + amount + destination + ... */
+const JETTON_TRANSFER_OP = 0x0f8a7ea5;
+/** Jetton transfer-notification op: op + query_id + amount + sender + ... */
+const JETTON_NOTIFICATION_OP = 0x7362d09c;
+
+/** A user-friendly TON address, decoded: workchain + 32-byte hash. */
+function decodeTonFriendlyAddress(
+  address: string,
+): { workchain: number; hash: Uint8Array } | null {
+  if (address.length !== 48) return null;
+  const normalized = address.replace(/-/g, '+').replace(/_/g, '/');
+  const padded = normalized + '='.repeat((4 - (normalized.length % 4)) % 4);
+  let binary: string;
+  try {
+    binary = atob(padded);
+  } catch {
+    return null;
+  }
+  if (binary.length !== 36) return null;
+  const bytes = new Uint8Array(36);
+  for (let i = 0; i < 36; i += 1) bytes[i] = binary.charCodeAt(i);
+  // CRC16-XMODEM over the first 34 bytes, stored big-endian.
+  const stored = ((bytes[34] ?? 0) << 8) | (bytes[35] ?? 0);
+  if (crc16Xmodem(bytes.slice(0, 34)) !== stored) return null;
+  const workchainByte = bytes[1] ?? 0;
+  const workchain = workchainByte >= 128 ? workchainByte - 256 : workchainByte;
+  return { workchain, hash: bytes.slice(2, 34) };
+}
+
+/** Friendly TON address to raw `workchain:hex` form, or null when malformed. */
+function tonAddressToRaw(address: string): string | null {
+  const decoded = decodeTonFriendlyAddress(address);
+  if (decoded === null) return null;
+  const hex = [...decoded.hash]
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+  return `${decoded.workchain}:${hex}`;
+}
+
+/** Raw workchain + hash to a bounceable user-friendly address. */
+function formatTonFriendlyAddress(
+  workchain: number,
+  hash: Uint8Array,
+  testnet: boolean,
+): string {
+  const bytes = new Uint8Array(36);
+  bytes[0] = testnet ? 0x91 : 0x11;
+  bytes[1] = workchain & 0xff;
+  bytes.set(hash, 2);
+  const crc = crc16Xmodem(bytes.slice(0, 34));
+  bytes[34] = (crc >> 8) & 0xff;
+  bytes[35] = crc & 0xff;
+  return bytesToBase64Url(bytes);
+}
+
+/** Read `count` bits (MSB first) starting at bit `start`. Null when the bytes run out. */
+function readTonBits(
+  bytes: Uint8Array,
+  start: number,
+  count: number,
+): { value: bigint; next: number } | null {
+  if (count < 0 || start < 0 || start + count > bytes.length * 8) return null;
+  let value = 0n;
+  for (let i = 0; i < count; i += 1) {
+    const bitIndex = start + i;
+    const byte = bytes[Math.floor(bitIndex / 8)] ?? 0;
+    const bit = (byte >> (7 - (bitIndex % 8))) & 1;
+    value = (value << 1n) | BigInt(bit);
+  }
+  return { value, next: start + count };
+}
+
+/** Read a TON coins value: 4-bit byte length, then that many bytes big-endian. */
+function readTonCoins(
+  bytes: Uint8Array,
+  start: number,
+): { value: bigint; next: number } | null {
+  const length = readTonBits(bytes, start, 4);
+  if (length === null) return null;
+  const amount = readTonBits(bytes, length.next, Number(length.value) * 8);
+  if (amount === null) return null;
+  return amount;
+}
+
+/** Read a TON MsgAddress (addr_std only): 2-bit type, 1-bit anycast, 8-bit workchain, 256-bit hash. */
+function readTonMsgAddress(
+  bytes: Uint8Array,
+  start: number,
+  testnet: boolean,
+): { address: string; next: number } | null {
+  const type = readTonBits(bytes, start, 2);
+  if (type === null || type.value !== 2n) return null;
+  const anycast = readTonBits(bytes, type.next, 1);
+  if (anycast === null || anycast.value !== 0n) return null;
+  const workchain = readTonBits(bytes, anycast.next, 8);
+  if (workchain === null) return null;
+  const hash = readTonBits(bytes, workchain.next, 256);
+  if (hash === null) return null;
+  const workchainSigned =
+    workchain.value >= 128n ? Number(workchain.value) - 256 : Number(workchain.value);
+  const hashBytes = new Uint8Array(32);
+  let remaining = hash.value;
+  for (let i = 31; i >= 0; i -= 1) {
+    hashBytes[i] = Number(remaining & 0xffn);
+    remaining >>= 8n;
+  }
+  return {
+    address: formatTonFriendlyAddress(workchainSigned, hashBytes, testnet),
+    next: hash.next,
+  };
+}
+
+type JettonBody = {
+  /** 'transfer' (out) or 'notification' (in). */
+  kind: 'transfer' | 'notification';
+  amount: bigint;
+  /** Transfer destination / notification sender, friendly form. */
+  party: string;
+};
+
+/**
+ * Parse a Jetton transfer / transfer-notification body from a message
+ * cell's raw bytes (the `message` field of a TonCenter out_msg/in_msg,
+ * base64 — it carries a trailing newline, so it is trimmed). Null when
+ * the body is not a Jetton leg, or when any read fails: a leg that
+ * cannot be parsed is a plain-TON leg, never a fabricated one.
+ */
+function parseJettonBody(
+  messageBase64: string,
+  testnet: boolean,
+): JettonBody | null {
+  const normalized = messageBase64
+    .trim()
+    .replace(/-/g, '+')
+    .replace(/_/g, '/');
+  const padded =
+    normalized + '='.repeat((4 - (normalized.length % 4)) % 4);
+  let binary: string;
+  try {
+    binary = atob(padded);
+  } catch {
+    return null;
+  }
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  const op = readTonBits(bytes, 0, 32);
+  if (op === null) return null;
+  const queryId = readTonBits(bytes, op.next, 64);
+  if (queryId === null) return null;
+  const amount = readTonCoins(bytes, queryId.next);
+  if (amount === null) return null;
+  const party = readTonMsgAddress(bytes, amount.next, testnet);
+  if (party === null) return null;
+  if (op.value === BigInt(JETTON_TRANSFER_OP)) {
+    return { kind: 'transfer', amount: amount.value, party: party.address };
+  }
+  if (op.value === BigInt(JETTON_NOTIFICATION_OP)) {
+    return { kind: 'notification', amount: amount.value, party: party.address };
+  }
+  return null;
+}
+
+type JettonLeg = {
+  direction: 'in' | 'out';
+  amount: bigint;
+  /** The Jetton wallet contract (msg destination / source), friendly form. */
+  jettonWallet: string;
+  /** Transfer destination / notification sender, friendly form. */
+  counterparty: string;
+};
+
+/**
+ * The Jetton legs of one transaction: one per out_msg carrying a
+ * transfer body, plus one for an in_msg carrying a notification body.
+ * Only msg.dataRaw bodies are parsed; anything else is a plain-TON leg.
+ */
+function jettonLegsForEntry(
+  inMsg: Record<string, unknown> | undefined,
+  outMsgs: unknown[],
+  testnet: boolean,
+): JettonLeg[] {
+  const legs: JettonLeg[] = [];
+  const bodyForMessage = (
+    message: Record<string, unknown>,
+    kind: 'transfer' | 'notification',
+  ): JettonBody | null => {
+    const msgData = isRecord(message['msg_data']) ? message['msg_data'] : null;
+    if (msgData === null || msgData['@type'] !== 'msg.dataRaw') return null;
+    const encoded =
+      typeof message['message'] === 'string' ? message['message'] : null;
+    if (encoded === null) return null;
+    const parsed = parseJettonBody(encoded, testnet);
+    if (parsed === null || parsed.kind !== kind) return null;
+    return parsed;
+  };
+  for (const out of outMsgs) {
+    if (!isRecord(out)) continue;
+    const body = bodyForMessage(out, 'transfer');
+    if (body === null) continue;
+    const destination =
+      typeof out['destination'] === 'string' ? out['destination'] : null;
+    if (destination === null) continue;
+    legs.push({
+      direction: 'out',
+      amount: body.amount,
+      jettonWallet: destination,
+      counterparty: body.party,
+    });
+  }
+  if (inMsg !== undefined) {
+    const body = bodyForMessage(inMsg, 'notification');
+    if (body !== null) {
+      const source =
+        typeof inMsg['source'] === 'string' ? inMsg['source'] : null;
+      if (source !== null) {
+        legs.push({
+          direction: 'in',
+          amount: body.amount,
+          jettonWallet: source,
+          counterparty: body.party,
+        });
+      }
+    }
+  }
+  return legs;
+}
+
+type JettonWalletInfo = {
+  symbol: string;
+  decimals: number;
+  /** The user's Jetton wallet address, raw `workchain:hex` form. */
+  walletAddressRaw: string;
+};
+
+type RenderedJettonLeg = {
+  direction: AdapterTx['direction'];
+  amount: string;
+  counterparty: string | null;
+  token: { symbol: string; decimals: number };
+};
+
+/**
+ * Render a transaction's Jetton legs as one row: out beats in, amounts
+ * in the chosen direction are summed, and the counterparty is shown
+ * only when every summed leg shares one. Null when no leg can be
+ * attributed to a known Jetton master — the caller then falls back to
+ * the plain-TON rendering.
+ */
+function renderJettonLegs(
+  legs: JettonLeg[],
+  address: string,
+  wallets: Map<string, JettonWalletInfo>,
+): RenderedJettonLeg | null {
+  if (legs.length === 0) return null;
+  const outs = legs.filter((leg) => leg.direction === 'out');
+  const chosen = outs.length > 0 ? outs : legs.filter((leg) => leg.direction === 'in');
+  if (chosen.length === 0) return null;
+  // Attribution: every chosen leg must belong to the same known Jetton
+  // master, via the user's Jetton wallet address for that master.
+  let token: { symbol: string; decimals: number } | null = null;
+  for (const leg of chosen) {
+    const raw = tonAddressToRaw(leg.jettonWallet);
+    const info =
+      raw === null
+        ? undefined
+        : [...wallets.values()].find(
+            (wallet) => wallet.walletAddressRaw === raw,
+          );
+    if (info === undefined) return null;
+    if (token === null) {
+      token = { symbol: info.symbol, decimals: info.decimals };
+    } else if (token.symbol !== info.symbol || token.decimals !== info.decimals) {
+      return null;
+    }
+  }
+  if (token === null) return null;
+  const amount = chosen.reduce((sum, leg) => sum + leg.amount, 0n);
+  const parties = new Set(chosen.map((leg) => leg.counterparty));
+  // Counterparty only when all summed legs share one.
+  let counterparty: string | null =
+    parties.size === 1 ? [...parties][0] ?? null : null;
+  let direction: AdapterTx['direction'] = chosen[0]?.direction ?? 'out';
+  if (direction === 'out' && counterparty === address) {
+    direction = 'self';
+    counterparty = null;
+  }
+  return { direction, amount: amount.toString(), counterparty, token };
 }
 
 export function createTonAdapter(
@@ -425,6 +723,43 @@ export function createTonAdapter(
     };
   };
 
+  /**
+   * The user's Jetton wallet address per known TON master (Lane B V3):
+   * TonAPI `GET /v2/accounts/{address}/jettons/{master}` answers the
+   * wallet address for a master the user holds. Best-effort — any
+   * failure yields no entry, and the leg falls back to plain TON.
+   * Mainnet only (tonApiEnabled is false on the devnet adapter).
+   * The TonAPI calls bypass the TonCenter serial gate (different host,
+   * different rate limit), like the balance fallback.
+   */
+  const resolveJettonWallets = async (
+    address: string,
+  ): Promise<Map<string, JettonWalletInfo>> => {
+    const wallets = new Map<string, JettonWalletInfo>();
+    if (!tonApiEnabled) return wallets;
+    for (const token of DEFAULT_TOKENS) {
+      if (token.chain !== 'ton') continue;
+      let raw: unknown;
+      try {
+        raw = await transport.request(
+          `${tonApiBaseUrl}/v2/accounts/${address}/jettons/${token.contract}`,
+        );
+      } catch {
+        continue;
+      }
+      const wallet = isRecord(raw) ? raw['wallet_address'] : undefined;
+      const walletAddress = isRecord(wallet) ? wallet['address'] : undefined;
+      if (typeof walletAddress === 'string' && walletAddress !== '') {
+        wallets.set(token.contract, {
+          symbol: token.symbol,
+          decimals: token.decimals,
+          walletAddressRaw: walletAddress,
+        });
+      }
+    }
+    return wallets;
+  };
+
   const getBalance = async (
     address: string,
   ): Promise<AdapterResult<AdapterBalance>> => {
@@ -499,56 +834,96 @@ export function createTonAdapter(
     } catch (error: unknown) {
       return toAdapterError(error);
     }
-    const txs: AdapterTx[] = [];
+    // First pass: parse each entry's TON legs and Jetton legs (pure —
+    // no network). The Jetton-wallet lookup below then runs once per
+    // history call, not once per transaction.
+    type ParsedTx = {
+      hash: string;
+      utime: number;
+      jettonLegs: JettonLeg[];
+      ton: {
+        direction: AdapterTx['direction'];
+        amount: string;
+        counterparty: string | null;
+      } | null;
+    };
+    const parsed: ParsedTx[] = [];
     for (const entry of list) {
       if (!isRecord(entry)) continue;
       const txId = isRecord(entry['transaction_id']) ? entry['transaction_id'] : undefined;
       const hashBase64 =
         isRecord(txId) && typeof txId['hash'] === 'string' ? txId['hash'] : '';
       if (!hashBase64) continue;
-      const hash = base64ToHex(hashBase64);
+      let hash: string;
+      try {
+        // Lane B L6: a malformed hash skips the entry instead of
+        // throwing out of the whole history list.
+        hash = base64ToHex(hashBase64);
+      } catch {
+        continue;
+      }
       const utime = typeof entry['utime'] === 'number' ? entry['utime'] : NaN;
       const inMsg = isRecord(entry['in_msg']) ? entry['in_msg'] : undefined;
       const outMsgs = Array.isArray(entry['out_msgs']) ? entry['out_msgs'] : [];
       const firstOut = isRecord(outMsgs[0]) ? outMsgs[0] : undefined;
-      let direction: AdapterTx['direction'];
-      let amount = '0';
-      let counterparty: string | null = null;
+      let ton: ParsedTx['ton'] = null;
       if (firstOut) {
-        direction = 'out';
-        amount = typeof firstOut['value'] === 'string' ? firstOut['value'] : '0';
-        counterparty =
-          typeof firstOut['destination'] === 'string' ? firstOut['destination'] : null;
+        ton = {
+          direction: 'out',
+          amount: typeof firstOut['value'] === 'string' ? firstOut['value'] : '0',
+          counterparty:
+            typeof firstOut['destination'] === 'string' ? firstOut['destination'] : null,
+        };
       } else if (inMsg) {
-        direction = 'in';
-        amount = typeof inMsg['value'] === 'string' ? inMsg['value'] : '0';
-        counterparty =
-          typeof inMsg['source'] === 'string' && inMsg['source'] !== ''
-            ? inMsg['source']
-            : null;
-      } else {
-        // No in- or out-message to attribute: skip rather than fabricate.
-        continue;
+        ton = {
+          direction: 'in',
+          amount: typeof inMsg['value'] === 'string' ? inMsg['value'] : '0',
+          counterparty:
+            typeof inMsg['source'] === 'string' && inMsg['source'] !== ''
+              ? inMsg['source']
+              : null,
+        };
       }
       // A wallet sending to its own address is a self-transfer.
       const outDest =
         firstOut && typeof firstOut['destination'] === 'string'
           ? firstOut['destination']
           : '';
-      if (direction === 'out' && outDest === address) {
-        direction = 'self';
-        counterparty = null;
+      if (ton !== null && ton.direction === 'out' && outDest === address) {
+        ton = { direction: 'self', amount: ton.amount, counterparty: null };
       }
-      txs.push({
+      parsed.push({
         hash,
+        utime,
+        jettonLegs: jettonLegsForEntry(inMsg, outMsgs, acceptTestnet),
+        ton,
+      });
+    }
+    // One Jetton-wallet lookup per history call, only when some entry
+    // actually carries a Jetton leg.
+    const jettonWallets = parsed.some((p) => p.jettonLegs.length > 0)
+      ? await resolveJettonWallets(address)
+      : new Map<string, JettonWalletInfo>();
+    const txs: AdapterTx[] = [];
+    for (const p of parsed) {
+      // A Jetton leg renders the token amount, not the attached TON;
+      // a leg that cannot be attributed falls back to the plain-TON
+      // rendering. No in- or out-message to attribute: skip rather
+      // than fabricate.
+      const jetton = renderJettonLegs(p.jettonLegs, address, jettonWallets);
+      const rendered = jetton ?? p.ton;
+      if (rendered === null) continue;
+      txs.push({
+        hash: p.hash,
         chain: 'ton',
         networkId,
-        direction,
-        amountBaseUnits: amount,
-        counterparty,
-        timestamp: Number.isFinite(utime) ? utime * 1000 : null,
+        direction: rendered.direction,
+        amountBaseUnits: rendered.amount,
+        ...(jetton !== null ? { token: jetton.token } : {}),
+        counterparty: rendered.counterparty,
+        timestamp: Number.isFinite(p.utime) ? p.utime * 1000 : null,
         status: 'confirmed',
-        explorerUrl: `${explorerBaseUrl}/transaction/${hash}`,
+        explorerUrl: `${explorerBaseUrl}/transaction/${p.hash}`,
       });
     }
     return { status: 'ok', data: txs, source: result.source, fetchedAt: Date.now() };

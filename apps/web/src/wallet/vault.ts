@@ -261,6 +261,9 @@ function validateV1Envelope(parsed: unknown): VaultEnvelope {
     envelope === null ||
     envelope.kdf?.name !== 'PBKDF2' ||
     typeof envelope.kdf?.hash !== 'string' ||
+    // Lane B C11: the KDF hash is live input to WebCrypto — a wrong
+    // value (e.g. 'SHA-1') must be corruption, not a silent downgrade.
+    envelope.kdf?.hash !== PBKDF2_HASH ||
     typeof envelope.kdf?.saltB64 !== 'string' ||
     typeof envelope.ivB64 !== 'string' ||
     typeof envelope.ciphertextB64 !== 'string' ||
