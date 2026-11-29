@@ -95,8 +95,10 @@ describe('app routing — asset detail (Lane B)', () => {
       expect(mounted.div.textContent).toContain('Bitcoin');
       expect(mounted.div.textContent).toContain('Recent transactions');
       // Lane G: with no vault and no address the detail shows zero,
-      // never "Balance unavailable" + a dead Retry.
-      expect(mounted.div.textContent).toContain('Zero balance');
+      // never "Balance unavailable" + a dead Retry. (C-7: the
+      // redundant "Zero balance" line is gone — "0 BTC" + "$0.00"
+      // already say it.)
+      expect(mounted.div.textContent).toContain('$0.00');
       expect(mounted.div.textContent).toContain('0 BTC');
       expect(mounted.div.textContent).not.toContain('Balance unavailable');
       expect(mounted.div.textContent).not.toContain('Loading…');
@@ -114,8 +116,10 @@ describe('app routing — asset detail (Lane B)', () => {
       expect(mounted.div.textContent).toContain('Bitcoin');
       expect(mounted.div.textContent).toContain('Recent transactions');
       // Lane G: with no vault and no address the detail shows zero,
-      // never "Balance unavailable" + a dead Retry.
-      expect(mounted.div.textContent).toContain('Zero balance');
+      // never "Balance unavailable" + a dead Retry. (C-7: the
+      // redundant "Zero balance" line is gone — "0 BTC" + "$0.00"
+      // already say it.)
+      expect(mounted.div.textContent).toContain('$0.00');
       expect(mounted.div.textContent).toContain('0 BTC');
       expect(mounted.div.textContent).not.toContain('Balance unavailable');
       expect(mounted.div.textContent).not.toContain('Portfolio balance');
