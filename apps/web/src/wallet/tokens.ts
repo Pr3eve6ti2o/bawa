@@ -14,7 +14,7 @@ import { getAddress, hexToBytes, isAddress, sha256 } from 'viem';
 import { isRecord } from './guards';
 import type { ChainId } from '../engine/boundary';
 import { SUPPORTED_CHAINS } from './chains';
-import { EVM_TX_CHAINS } from './watch-only-families';
+import { EVM_TX_CHAINS } from '../engine/watch-only-families';
 
 export interface TokenRecord {
   chain: ChainId;

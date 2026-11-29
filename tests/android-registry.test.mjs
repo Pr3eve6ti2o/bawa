@@ -27,6 +27,7 @@ import { fileURLToPath } from 'node:url';
 const repoRoot = fileURLToPath(new URL('../', import.meta.url));
 const registryDir = path.join(repoRoot, 'registry');
 const walletDir = path.join(repoRoot, 'apps', 'web', 'src', 'wallet');
+const engineDir = path.join(repoRoot, 'apps', 'web', 'src', 'engine');
 const generatorPath = path.join(
   repoRoot,
   'apps',
@@ -89,7 +90,7 @@ const expandedKeys = [...expandedText.matchAll(/key: "([a-z0-9]+)"/g)].map(
   (match) => match[1],
 );
 
-const watchOnlyText = readText(path.join(walletDir, 'watch-only-families.ts'));
+const watchOnlyText = readText(path.join(engineDir, 'watch-only-families.ts'));
 const evmWatchStart = watchOnlyText.indexOf('export const EVM_WATCH_CHAINS');
 const evmWatchBlock = watchOnlyText.slice(
   evmWatchStart,

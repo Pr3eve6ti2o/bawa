@@ -93,7 +93,7 @@ const WALLET_SOURCES = [
   'src/wallet/chain-amount-format.ts',
   'src/wallet/devnet-endpoints.ts',
   'src/wallet/address-detection.ts',
-  'src/wallet/watch-only-families.ts',
+  'src/engine/watch-only-families.ts',
 ];
 
 // Data-source files for the sourceCommit / sourceDirty stamp.
@@ -202,7 +202,7 @@ async function loadWalletSources() {
       join('src', 'wallet', 'chain-amount-format.mjs'),
     );
     const devnet = await importModule(join('src', 'wallet', 'devnet-endpoints.mjs'));
-    const watchOnly = await importModule(join('src', 'wallet', 'watch-only-families.mjs'));
+    const watchOnly = await importModule(join('src', 'engine', 'watch-only-families.mjs'));
     return {
       chains,
       expanded,

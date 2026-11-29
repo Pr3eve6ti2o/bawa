@@ -14,7 +14,7 @@ import {
   MAX_CREATE_AT_ONCE,
 } from "../wallet/vault";
 import { readBackupDone } from "../wallet/backup-state";
-import { watchOnlyValueKind } from "../wallet/watch-only-families";
+import { watchOnlyValueKind } from "../engine/watch-only-families";
 import { fiatValueForBalance, type PriceEntry } from "../wallet/prices";
 import { useLivePrices } from "./use-live-prices";
 import { AddressIdenticon } from "../ui/components/address-identicon";

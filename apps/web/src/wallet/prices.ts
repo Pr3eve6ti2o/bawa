@@ -68,6 +68,13 @@ import { SUPPORTED_CHAINS } from './chains';
 import { fiatMinorUnits, formatFiatUSD, sumFiatUSD } from './money';
 import type { BalanceState } from './balance-state';
 
+import { PRICE_ASSET_IDS, fetchJsonWithTimeout } from './price-helpers';
+// Re-exported for existing importers (chains-expanded-wiring.test.ts
+// reads PRICE_ASSET_IDS from here). The definitions live in
+// price-helpers.ts so the prices <-> price-fallbacks <-> dex-prices
+// import cycle stays broken (Fix Lane C, L-3).
+export { PRICE_ASSET_IDS, fetchJsonWithTimeout };
+
 export const PRICE_PROVIDER_BASE_URL = 'https://api.coingecko.com/api/v3';
 
 export const PRICE_IDS: Record<ChainId, string> = {
@@ -160,102 +167,8 @@ export const PRICE_IDS: Record<ChainId, string> = {
   starknet: 'starknet',
 };
 
-// CAIP-19 native-asset ids. The slip44 is the NATIVE coin's (BNB 714,
-// POL 966, AVAX 9000, CELO 527) — not ETH's 60, which the EVM chains
-// that settle in ETH share. Must match chainConfig(chain).assetId;
-// the wiring test pins the equality for all 87 chains.
-export const PRICE_ASSET_IDS: Record<ChainId, string> = {
-  btc: 'bip122:000000000019d6689c085ae165831e93/slip44:0',
-  eth: 'eip155:1/slip44:60',
-  trx: 'tron:0x2b6653dc/slip44:195',
-  ton: 'ton:-239/slip44:607',
-  sol: 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp/slip44:501',
-  bsc: 'eip155:56/slip44:714',
-  matic: 'eip155:137/slip44:966',
-  arb: 'eip155:42161/slip44:60',
-  op: 'eip155:10/slip44:60',
-  base: 'eip155:8453/slip44:60',
-  avax: 'eip155:43114/slip44:9000',
-  ltc: 'bip122:12a765e31ffd4059bada1e25190f6e98c99d9714d334efa41a195a7e7e04bfe2/slip44:2',
-  doge: 'bip122:1a91e3dace36e2be3bf030a65679fe821aa1d6ef92e7c9902eb318182c355691/slip44:3',
-  gnosis: 'eip155:100/slip44:60',
-  celo: 'eip155:42220/slip44:527',
-  linea: 'eip155:59144/slip44:60',
-  mantle: 'eip155:5000/slip44:60',
-  scroll: 'eip155:534352/slip44:60',
-  opbnb: 'eip155:204/slip44:60',
-  metis: 'eip155:1088/slip44:60',
-  aurora: 'eip155:1313161554/slip44:60',
-  fantom: 'eip155:250/slip44:250',
-  zksync: 'eip155:324/slip44:60',
-  cronos: 'eip155:25/slip44:60',
-  kava: 'eip155:2222/slip44:60',
-  filecoin: 'eip155:314/slip44:461',
-  zora: 'eip155:7777777/slip44:60',
-  mode: 'eip155:34443/slip44:60',
-  fraxtal: 'eip155:252/slip44:60',
-  berachain: 'eip155:80094/slip44:60',
-  sei: 'eip155:1329/slip44:60',
-  arbnova: 'eip155:42170/slip44:60',
-  worldchain: 'eip155:480/slip44:60',
-  manta: 'eip155:169/slip44:60',
-  unichain: 'eip155:130/slip44:60',
-  ink: 'eip155:57073/slip44:60',
-  abstract: 'eip155:2741/slip44:60',
-  soneium: 'eip155:1868/slip44:60',
-  apechain: 'eip155:33139/slip44:60',
-  sonic: 'eip155:146/slip44:60',
-  hyperevm: 'eip155:999/slip44:60',
-  monad: 'eip155:143/slip44:60',
-  ronin: 'eip155:2020/slip44:60',
-  immutable: 'eip155:13371/slip44:60',
-  fuse: 'eip155:122/slip44:60',
-  velas: 'eip155:106/slip44:60',
-  syscoin: 'eip155:57/slip44:60',
-  theta: 'eip155:361/slip44:500',
-  iotex: 'eip155:4689/slip44:304',
-  xlayer: 'eip155:196/slip44:60',
-  boba: 'eip155:288/slip44:60',
-  taiko: 'eip155:167000/slip44:60',
-  astar: 'eip155:592/slip44:60',
-  telos: 'eip155:40/slip44:60',
-  conflux: 'eip155:1030/slip44:60',
-  core: 'eip155:1116/slip44:60',
-  songbird: 'eip155:19/slip44:60',
-  rootstock: 'eip155:30/slip44:137',
-  pulsechain: 'eip155:369/slip44:60',
-  xdc: 'eip155:50/slip44:60',
-  chiliz: 'eip155:88888/slip44:60',
-  etc: 'eip155:61/slip44:61',
-  flare: 'eip155:14/slip44:60',
-  zetachain: 'eip155:7000/slip44:60',
-  hemi: 'eip155:43111/slip44:60',
-  bob: 'eip155:60808/slip44:60',
-  flowevm: 'eip155:747/slip44:60',
-  cosmos: 'cosmos:cosmoshub-4/slip44:118',
-  osmosis: 'cosmos:osmosis-1/slip44:118',
-  xrp: 'xrpl:0/slip44:144',
-  stellar: 'stellar:pubnet/slip44:148',
-  polkadot: 'polkadot:91b171bb158e2d3848fa23a9f1c25182fb8e20313b2c1eb49219da7a70ce90c3/slip44:354',
-  near: 'near:mainnet/slip44:397',
-  aptos: 'aptos:1/slip44:637',
-  tezos: 'tezos:NetXdQprcVkpaWU/slip44:1729',
-  algorand: 'algorand:wGHE2Pwdvd7S12BL5FaOP20EGYesN73ktiC1qzkkit8=/slip44:283',
-  hedera: 'hedera:mainnet/slip44:3030',
-  injective: 'cosmos:injective-1/slip44:60',
-  celestia: 'cosmos:celestia/slip44:118',
-  dydx: 'cosmos:dydx-mainnet-1/slip44:118',
-  seicosmos: 'cosmos:pacific-1/slip44:118',
-  axelar: 'cosmos:axelar-dojo-1/slip44:118',
-  noble: 'cosmos:noble-1/slip44:118',
-  juno: 'cosmos:juno-1/slip44:118',
-  cardano: 'cardano:mainnet/slip44:1815',
-  kaspa: 'kaspa:mainnet/slip44:111111',
-  starknet: 'starknet:SN_MAIN/slip44:9004',
-};
 
 export const MAX_QUOTE_AGE_MS = 10 * 60 * 1000;
-const PRICE_FETCH_TIMEOUT_MS = 10_000;
 export const PRICE_ATTRIBUTION_TEXT = 'Powered by CoinGecko';
 
 export type PriceSource = 'CoinGecko' | 'DexScreener' | 'TonAPI' | 'CoinLore' | 'Coinbase';
@@ -322,19 +235,6 @@ export function isFreshQuote(quote: PriceQuote, nowMs: number): boolean {
   );
 }
 
-/**
- * True for an abort: the price fetch timed out (AbortController fired).
- * One definition — prices.ts, token-prices.ts and dex-prices.ts each had
- * their own copy with the same semantics (marketing-fix Lane 2).
- */
-function isAbortError(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'name' in error &&
-    error.name === 'AbortError'
-  );
-}
 
 /**
  * CoinGecko request headers: JSON accept plus the optional demo key.
@@ -355,80 +255,6 @@ function coingeckoHeaders(): Record<string, string> {
   return headers;
 }
 
-export type FetchJsonResult =
-  | { status: 'ok'; payload: unknown }
-  | { status: 'error'; error: Extract<PriceEntry, { status: 'error' }> };
-
-/**
- * One JSON GET with the price-feed timeout, shared by every price
- * fetcher (native CoinGecko, token CoinGecko, DexScreener, TonAPI):
- * 429 maps to rate-limited with Retry-After honoured, other non-OK to
- * provider, a JSON parse failure to timeout/provider, a transport
- * failure to timeout/network. The caller fans the single error entry
- * out per key and parses the payload itself, so the fetch shape lives
- * in exactly one place. Callers that need the CoinGecko demo-key header
- * pass coingeckoHeaders(); the rest take the plain JSON accept header.
- */
-export async function fetchJsonWithTimeout(
-  fetchFn: typeof fetch,
-  url: string,
-  headers: Record<string, string> = { Accept: 'application/json' },
-): Promise<FetchJsonResult> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), PRICE_FETCH_TIMEOUT_MS);
-  try {
-    const response = await fetchFn(url, {
-      method: 'GET',
-      headers,
-      signal: controller.signal,
-    });
-    if (response.status === 429) {
-      const retryAfter = response.headers.get('Retry-After');
-      const seconds =
-        retryAfter !== null && retryAfter.trim() !== ''
-          ? Number(retryAfter)
-          : NaN;
-      const retryAfterMs = seconds * 1000;
-      return {
-        status: 'error',
-        error: {
-          status: 'error',
-          reason: 'rate-limited',
-          ...(Number.isFinite(retryAfterMs) && retryAfterMs >= 0
-            ? { retryAfterMs }
-            : {}),
-        },
-      };
-    }
-    if (!response.ok) {
-      return {
-        status: 'error',
-        error: { status: 'error', reason: 'provider' },
-      };
-    }
-    try {
-      return { status: 'ok', payload: await response.json() };
-    } catch (error: unknown) {
-      return {
-        status: 'error',
-        error: {
-          status: 'error',
-          reason: isAbortError(error) ? 'timeout' : 'provider',
-        },
-      };
-    }
-  } catch (error: unknown) {
-    return {
-      status: 'error',
-      error: {
-        status: 'error',
-        reason: isAbortError(error) ? 'timeout' : 'network',
-      },
-    };
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
 /**
  * One CoinGecko /simple/price entry, shared by parsePriceResponse

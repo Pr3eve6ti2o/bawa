@@ -14,7 +14,7 @@
 
 import { hashMessage, hexToBytes, sha256, stringToHex } from 'viem';
 import type { ChainId } from '../engine/boundary';
-import { isEvmTxChain } from './watch-only-families';
+import { isEvmTxChain } from '../engine/watch-only-families';
 
 /** Sign-only capability; credentials and raw keys are never exposed. */
 export interface PartialSigner {

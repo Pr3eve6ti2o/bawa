@@ -1,4 +1,7 @@
 // Watch-only address families (Finish the Product, Lane B, 2026-11-23).
+// Moved wallet/ -> engine/ 2026-11-29 (Fix Lane C, L-3): the engine layer
+// imports this module, and it is a pure leaf with no wallet-layer
+// dependency, so it belongs in engine/ (the layer rule is engine -> engine).
 //
 // Owner order 2026-11-23: when an EVM, SOL, TRX or BTC address is added
 // watch-only, the wallet must detect balances from ALL the chains that
@@ -21,7 +24,7 @@
 // zpub/Ltub/dpub/dgub and are ~111 chars, while every address shape is
 // length-bounded (TRX 34, DOGE 34, BTC/LTC legacy 26-35, bech32 <= 62,
 // EVM exactly 42).
-import type { ChainId } from '../engine/boundary';
+import type { ChainId } from './boundary';
 
 /** The fifty-nine 0x EVM chains: one 0x address is the same address on all of them. Filecoin is not here — its wallet address is f1…, not 0x. Ronin is not here either — its wallet address is ronin:…, so the same value string cannot be stored for it and for a bare-0x chain (wallet-context stores one value per family chain); see EVM_TX_CHAINS. */
 export const EVM_WATCH_CHAINS: readonly ChainId[] = [

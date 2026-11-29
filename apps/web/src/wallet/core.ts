@@ -399,7 +399,7 @@ async function deriveOneAddress(
     // 111111 path (ethereum coin as curve carrier) is CashAddr-encoded
     // in-app. Lazy import keeps the encoder out of the first paint.
     const { isValidKaspaAddress, kaspaAddressFromCompressedPubkey } =
-      await import('./kaspa-address');
+      await import('../engine/kaspa-address');
     const path = pathFor(chain, account, index);
     const key = wallet.getKey(core.CoinType.ethereum, path);
     try {
@@ -427,7 +427,7 @@ async function deriveOneAddress(
     // m/44'/60'/{account}'/0/0 seeds the 9004 double-derivation, then
     // grindKey + the Argent proxy address (see starknet-derive.ts).
     const { isValidStarknetAddress, starknetAddressFromEthKey } =
-      await import('./starknet-derive');
+      await import('../engine/starknet-derive');
     const ethKey = wallet.getKey(
       core.CoinType.ethereum,
       pathFor('eth', account, 0),

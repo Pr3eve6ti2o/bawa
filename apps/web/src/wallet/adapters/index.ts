@@ -19,7 +19,7 @@ import { createEvmAdapter } from './evm';
 import { createSolanaAdapter } from './sol';
 import { createLtcAdapter } from './ltc';
 import { createDogeAdapter } from './doge';
-import { EVM_TX_CHAINS } from '../watch-only-families';
+import { EVM_TX_CHAINS } from '../../engine/watch-only-families';
 
 /**
  * EVM history sources, wired 2026-11-23 (gap 1, Lane D). These are the

@@ -27,7 +27,7 @@ import {
 } from '../state/wallet-context';
 import { chainConfig, SUPPORTED_CHAINS } from '../wallet/chains';
 import { readAddressBook, shortAddress } from '../wallet/address-book';
-import { EVM_TX_CHAINS, isEvmTxChain } from '../wallet/watch-only-families';
+import { EVM_TX_CHAINS, isEvmTxChain } from '../engine/watch-only-families';
 import {
   DEVNET_CHAIN_CONFIGS,
   DEVNET_CHAINS,
