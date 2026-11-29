@@ -12,7 +12,8 @@ import { useWallet } from '../state/wallet-context';
 import { CopyButton } from '../ui/components/copy-button';
 import { BawaLoading } from '../ui/components/loading';
 import { Button } from '../ui/components/button';
-import { availableFor, chainConfig } from '../wallet/chains';
+import { availableFor, chainConfig, SUPPORTED_CHAINS } from '../wallet/chains';
+import { devnetChainConfigOrUndefined } from '../wallet/devnet-endpoints';
 import {
   CHAIN_DECIMALS,
   formatNativeWithSymbol,
@@ -133,16 +134,23 @@ function hashChainHint(id: string): 'btc' | 'eth' | 'sol' | null {
 }
 
 // The public explorers for a hash whose shape names its chain(s). A
-// 0x hash names one chain family, so it gets one link. A 64-hex hash is
-// shared by Bitcoin, Litecoin, Dogecoin, TRON and TON — no single
-// explorer is right, so every candidate is offered and none is
-// guessed: a Litecoin or Dogecoin hash used to get a dead Bitcoin
-// explorer link (T1-3). Each URL is the chain's own canonical
-// explorer, already used for that chain's history elsewhere in the
-// wallet. A Solana signature gets Solscan. An unshaped hash has no
-// explorer to link to, and Track is the way to try other chains.
+// 64-hex hash is shared by Bitcoin, Litecoin, Dogecoin, TRON and TON
+// — no single explorer is right, so every candidate is offered and
+// none is guessed: a Litecoin or Dogecoin hash used to get a dead
+// Bitcoin explorer link (T1-3). A 0x hash is the same shape of
+// problem one level down — it is EVM-shaped, not Ethereum-shaped,
+// so it gets every EVM chain's explorer, each labelled with its
+// chain (V-4): a Base or Arbitrum hash used to get one Ethereum
+// Blockscout link that 404s. The candidates come from the registry's
+// historyExplorerBase, so a chain added there gains its link here
+// with no second list to drift. In devnet mode there is only one
+// EVM test network with an explorer — Sepolia — so the hash gets
+// that one link, never a mainnet one. A Solana signature gets
+// Solscan. An unshaped hash has no explorer to link to, and Track
+// is the way to try other chains.
 function explorerUrlsFor(
   id: string,
+  devnet: boolean,
 ): ReadonlyArray<{ label: string; url: string }> {
   if (/^[0-9a-fA-F]{64}$/.test(id)) {
     return [
@@ -154,9 +162,20 @@ function explorerUrlsFor(
     ];
   }
   if (/^0x[0-9a-fA-F]{64}$/.test(id)) {
-    return [
-      { label: 'View on explorer', url: `https://eth.blockscout.com/tx/${id}` },
-    ];
+    if (devnet) {
+      return [
+        { label: 'View on Sepolia explorer', url: `https://eth-sepolia.blockscout.com/tx/${id}` },
+      ];
+    }
+    return SUPPORTED_CHAINS.filter(
+      (chain) => chainConfig(chain).historyExplorerBase !== undefined,
+    ).map((chain) => {
+      const config = chainConfig(chain);
+      return {
+        label: `${config.displayName} explorer`,
+        url: `${config.historyExplorerBase as string}/tx/${id}`,
+      };
+    });
   }
   if (/^[1-9A-HJ-NP-Za-km-z]{87,88}$/.test(id)) {
     return [
@@ -299,7 +318,7 @@ export function TransactionDetailScreen() {
     params.set('hash', id);
     return `/track?${params.toString()}`;
   })();
-  const explorerUrls = id === undefined ? [] : explorerUrlsFor(id);
+  const explorerUrls = id === undefined ? [] : explorerUrlsFor(id, devnetEnabled === true);
 
   return (
     // Desktop layout (desktop-layout-v2): the detail lays out in two
@@ -335,7 +354,22 @@ export function TransactionDetailScreen() {
         <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card lg:grid lg:grid-cols-2 lg:gap-6 lg:divide-y-0 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent">
           <dl className="divide-y divide-border lg:overflow-hidden lg:rounded-2xl lg:border lg:border-border lg:bg-card">
             <DetailRow label="Chain">
-              {`${chainConfig(found.chain).displayName} mainnet`}
+              {/* V-3: devnet-aware, as asset-detail's networkLabel is —
+                  a Sepolia transaction used to read "Ethereum mainnet".
+                  The mainnet suffix is skipped when the display name
+                  already ends in "Mainnet" ("OP Mainnet mainnet"). */}
+              {(() => {
+                if (devnetEnabled === true) {
+                  const devnetConfig = devnetChainConfigOrUndefined(found.chain);
+                  return devnetConfig !== undefined
+                    ? devnetConfig.devnetName
+                    : `${chainConfig(found.chain).displayName} test network`;
+                }
+                const displayName = chainConfig(found.chain).displayName;
+                return /mainnet$/i.test(displayName)
+                  ? displayName
+                  : `${displayName} mainnet`;
+              })()}
             </DetailRow>
 
             <DetailRow label="Direction">

@@ -1210,7 +1210,7 @@ describe('SwapScreen', () => {
     try {
       await pickChain(mounted.div, 'swap-to-chain', 'eth', 'Ethereum');
       await enterAmount(mounted.div, '0.1');
-      await waitForText(mounted.div, 'Choose a different network');
+      await waitForText(mounted.div, 'Choose a different token or network');
       expect(findButton(mounted.div, 'Get quote').disabled).toBe(true);
       // The auto-quote debounce is 600 ms — past it, no request fired.
       await act(async () => {
@@ -1234,7 +1234,7 @@ describe('SwapScreen', () => {
       await waitForText(mounted.div, 'You receive');
       expect(seen.length).toBeGreaterThan(0);
       await pickChain(mounted.div, 'swap-to-chain', 'eth', 'Ethereum');
-      await waitForText(mounted.div, 'Choose a different network');
+      await waitForText(mounted.div, 'Choose a different token or network');
       expect(mounted.div.textContent).not.toContain('You receive');
       expect(
         mounted.div.querySelector('#swap-quote-heading'),
@@ -1270,7 +1270,7 @@ describe('SwapScreen', () => {
       await enterAmount(mounted.div, '0.1');
       await waitForText(mounted.div, 'Getting a quote');
       await pickChain(mounted.div, 'swap-to-chain', 'eth', 'Ethereum');
-      await waitForText(mounted.div, 'Choose a different network');
+      await waitForText(mounted.div, 'Choose a different token or network');
       await act(async () => {
         resolveLifi?.(
           new Response(JSON.stringify(LIFI_OK_FIXTURE), {

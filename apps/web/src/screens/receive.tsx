@@ -1177,15 +1177,16 @@ export function ReceiveScreen() {
   return (
     <div className="space-y-3 lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start lg:space-y-0">
       <h1 className="font-bold text-ink lg:col-span-2">Receive</h1>
-      {/* Lane 7: no step line on the details step — the user has
-          completed steps 1–2 and the QR screen says where they are.
-          The line's 32 px is what the template row needs to sit
-          above the fold at 390 px. Steps 1–2 keep their lines. */}
-      {step !== 'details' && (
-        <p className="text-sm font-medium text-panel-text-muted lg:col-span-2">
-          {step === 'chain' ? 'Step 1 of 3: Network' : 'Step 2 of 3: Token'}
-        </p>
-      )}
+      {/* C-8: every step is labelled, including the details (QR)
+          step — the screen used to never say where the user was in
+          the flow. */}
+      <p className="text-sm font-medium text-panel-text-muted lg:col-span-2">
+        {step === 'chain'
+          ? 'Step 1 of 3: Network'
+          : step === 'token'
+            ? 'Step 2 of 3: Token'
+            : 'Step 3 of 3: Share'}
+      </p>
 
       {step === 'chain' && (
       <section aria-labelledby="receive-addresses-heading" className="space-y-3">
@@ -1256,7 +1257,10 @@ export function ReceiveScreen() {
                       type="button"
                       aria-pressed={selectedToken === null}
                       onClick={() => selectToken(null)}
-                      className="flex min-w-0 flex-1 items-center gap-2 rounded-flat-sm text-left text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral"
+                      // V-5: 44 px target, like every TokenPickerRow
+                      // below (min-h-14) — the native row used to be
+                      // 36 px, the smallest tap target on the screen.
+                      className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-flat-sm text-left text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral"
                     >
                       {/* Lane G: the real chain mark (see above). */}
                       <ChainLogo chain={chain} size={24} />

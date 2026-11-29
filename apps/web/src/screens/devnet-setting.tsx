@@ -13,7 +13,7 @@ import { DEVNET_CHAIN_CONFIGS } from '../wallet/devnet-endpoints';
 // Networks screen that moves the wallet onto the four test networks.
 // Mirrors AutoLockSetting: same Card/Switch shape, no password flow —
 // the switch only flips the mode flag and re-derives the addresses.
-// Test tokens have no value, and devnet can be removed later without
+// Test tokens have no value, and devnet can be switched off later without
 // touching mainnet (see docs/DECISIONS.md).
 const DEVNET_CHAINS = ['btc', 'eth', 'trx', 'ton'] as const;
 
@@ -68,7 +68,7 @@ export function DevnetSetting() {
             <p className="text-base text-ink">
               Devnet is on. Test mode. The wallet connects to
               test networks only, with valueless test tokens. Devnet can be
-              removed later without touching mainnet.
+              switched off anytime without touching mainnet.
             </p>
             <ul className="space-y-3">
               {DEVNET_CHAINS.map((chain) => (
@@ -87,7 +87,7 @@ export function DevnetSetting() {
         )}
 
         {actionError && (
-          <p role="alert" className="text-base text-ink">
+          <p role="alert" className="text-base text-destructive">
             {actionError}
           </p>
         )}

@@ -135,8 +135,8 @@ describe('NetworkSelectionScreen', () => {
       expect(
         chainList(mounted).querySelectorAll('[role="switch"]'),
       ).toHaveLength(87);
-      // Family tabs (M5) with registry counts.
-      const tabs = [...mounted.div.querySelectorAll('[role="tab"]')].map(
+      // Family filter options (M5, C-16: a radiogroup, not tabs) with registry counts.
+      const tabs = [...mounted.div.querySelectorAll('[role="radio"]')].map(
         (tab) => tab.textContent,
       );
       expect(tabs).toEqual([
@@ -214,11 +214,11 @@ describe('NetworkSelectionScreen', () => {
     }
   });
 
-  it('the Bitcoin family tab shows only the three UTXO chains', async () => {
+  it('the Bitcoin family option shows only the three UTXO chains', async () => {
     setWallet([...SUPPORTED_CHAINS]);
     const mounted = await mountScreen();
     try {
-      const tab = [...mounted.div.querySelectorAll('[role="tab"]')].find(
+      const tab = [...mounted.div.querySelectorAll('[role="radio"]')].find(
         (entry) => entry.textContent === 'Bitcoin (3)',
       ) as HTMLButtonElement | undefined;
       expect(tab).not.toBeUndefined();
@@ -238,11 +238,11 @@ describe('NetworkSelectionScreen', () => {
     }
   });
 
-  it('search filters inside the active family tab', async () => {
+  it('search filters inside the active family option', async () => {
     setWallet([...SUPPORTED_CHAINS]);
     const mounted = await mountScreen();
     try {
-      const tab = [...mounted.div.querySelectorAll('[role="tab"]')].find(
+      const tab = [...mounted.div.querySelectorAll('[role="radio"]')].find(
         (entry) => entry.textContent === 'EVM (61)',
       ) as HTMLButtonElement | undefined;
       expect(tab).not.toBeUndefined();
@@ -266,7 +266,7 @@ describe('NetworkSelectionScreen', () => {
       expect(mounted.div.textContent).toContain('Arbitrum One');
       expect(mounted.div.textContent).toContain('Arbitrum Nova');
       // Scoped to the chain list: "Bitcoin" still appears in the
-      // family tab label and the RPC manager's Dogecoin note.
+      // family option label and the RPC manager's Dogecoin note.
       const list = chainList(mounted);
       expect(list.querySelectorAll('[role="switch"]')).toHaveLength(2);
       expect(list.textContent).not.toContain('Bitcoin');
@@ -310,11 +310,11 @@ describe('NetworkSelectionScreen', () => {
     }
   });
 
-  it('keeps family tabs on one scrollable row (F4, I-22)', async () => {
+  it('keeps family options on one scrollable row (F4, I-22)', async () => {
     setWallet([...SUPPORTED_CHAINS]);
     const mounted = await mountScreen();
     try {
-      const tablist = mounted.div.querySelector('[role="tablist"]');
+      const tablist = mounted.div.querySelector('[role="radiogroup"]'); // (radiogroup, C-16)
       expect(tablist?.className).toContain('flex-nowrap');
       expect(tablist?.className).toContain('overflow-x-auto');
     } finally {
@@ -327,9 +327,9 @@ describe('NetworkSelectionScreen', () => {
     const mounted = await mountScreen();
     try {
       // Lane X (Lane D #139): "Devnet on — test networks only.
-      // Removable anytime."
+      // Switch it off anytime."
       expect(mounted.div.textContent).toContain(
-        'Devnet on — test networks only. Removable anytime.',
+        'Devnet on — test networks only. Switch it off anytime.',
       );
       expect(mounted.div.textContent).not.toContain(
         'Mainnet only. This wallet never connects to a test network.',

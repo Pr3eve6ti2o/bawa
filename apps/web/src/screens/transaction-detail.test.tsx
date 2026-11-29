@@ -49,15 +49,15 @@ const testGlobal = globalThis as typeof globalThis & {
 
 const CHAINS = {
   btc: { displayName: 'Bitcoin', symbol: 'BTC' },
-  eth: { displayName: 'Ethereum', symbol: 'ETH' },
+  eth: { displayName: 'Ethereum', symbol: 'ETH', historyExplorerBase: 'https://eth.blockscout.com' },
   trx: { displayName: 'TRON', symbol: 'TRX' },
   ton: { displayName: 'TON', symbol: 'TON' },
   sol: { displayName: 'Solana', symbol: 'SOL' },
   bsc: { displayName: 'BNB Smart Chain', symbol: 'BNB' },
   matic: { displayName: 'Polygon', symbol: 'POL' },
-  arb: { displayName: 'Arbitrum One', symbol: 'ETH' },
-  op: { displayName: 'OP Mainnet', symbol: 'ETH' },
-  base: { displayName: 'Base', symbol: 'ETH' },
+  arb: { displayName: 'Arbitrum One', symbol: 'ETH', historyExplorerBase: 'https://arbitrum.blockscout.com' },
+  op: { displayName: 'OP Mainnet', symbol: 'ETH', historyExplorerBase: 'https://explorer.optimism.io' },
+  base: { displayName: 'Base', symbol: 'ETH', historyExplorerBase: 'https://base.blockscout.com' },
   avax: { displayName: 'Avalanche C-Chain', symbol: 'AVAX' },
   gnosis: { displayName: 'Gnosis', symbol: 'XDAI' },
   celo: { displayName: 'Celo', symbol: 'CELO' },
@@ -572,6 +572,88 @@ describe('transaction detail screen', () => {
       expect(vi.mocked(lookupTransactionAnyChain).mock.calls.length).toBeGreaterThan(
         callsBefore,
       );
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('offers every EVM explorer for a 0x hash, labelled by chain (V-4)', async () => {
+    // A 0x hash is EVM-shaped, not Ethereum-shaped: a Base hash used
+    // to get one Ethereum Blockscout link that 404s. Now every
+    // registry EVM explorer is offered, each named for its chain.
+    const evmHash = `0x${'ab'.repeat(32)}`;
+    vi.mocked(lookupTransactionAnyChain).mockResolvedValue({ status: 'not-found' });
+    setWallet(emptyWallet());
+    const mounted = await mountScreen(`/transactions/${evmHash}`);
+    try {
+      await flushLookup();
+      const links = [...mounted.div.querySelectorAll('a')].filter((a) =>
+        (a.getAttribute('href') ?? '').includes('/tx/'),
+      );
+      expect(links.map((a) => a.textContent)).toEqual(
+        expect.arrayContaining([
+          'Ethereum explorer',
+          'Arbitrum One explorer',
+          'OP Mainnet explorer',
+          'Base explorer',
+        ]),
+      );
+      expect(
+        mounted.div.querySelector('a[href="https://base.blockscout.com/tx/' + evmHash + '"]'),
+      ).not.toBeNull();
+      expect(mounted.div.textContent).not.toContain('View on explorer');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('names the Sepolia explorer for a 0x hash in devnet mode (V-4)', async () => {
+    const evmHash = `0x${'ab'.repeat(32)}`;
+    vi.mocked(lookupTransactionAnyChain).mockResolvedValue({ status: 'not-found' });
+    setWallet(emptyWallet(), () => Promise.resolve(), true);
+    const mounted = await mountScreen(`/transactions/${evmHash}`);
+    try {
+      await flushLookup();
+      expect(
+        mounted.div.querySelector(
+          `a[href="https://eth-sepolia.blockscout.com/tx/${evmHash}"]`,
+        ),
+      ).not.toBeNull();
+      expect(mounted.div.textContent).toContain('View on Sepolia explorer');
+      expect(mounted.div.textContent).not.toContain('eth.blockscout.com/tx/');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('names the test network for a found transaction in devnet mode (V-3)', async () => {
+    setWallet(
+      {
+        ...emptyWallet(),
+        eth: {
+          status: 'loaded',
+          txs: [
+            {
+              hash: '0xabc',
+              chain: 'eth',
+              networkId: 'eip155:11155111',
+              direction: 'out',
+              amountBaseUnits: '250000000000000000',
+              counterparty: '0xRecipient',
+              timestamp: 1700000000000,
+              status: 'confirmed',
+              explorerUrl: 'https://eth-sepolia.blockscout.com/tx/0xabc',
+            },
+          ],
+        },
+      },
+      () => Promise.resolve(),
+      true,
+    );
+    const mounted = await mountScreen('/transactions/0xabc');
+    try {
+      expect(mounted.div.textContent).toContain('Ethereum Sepolia');
+      expect(mounted.div.textContent).not.toContain('Ethereum mainnet');
     } finally {
       await mounted.cleanup();
     }

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/components/card';
 import { Input } from '../ui/components/input';
 import { Label } from '../ui/components/label';
@@ -151,7 +151,9 @@ export function NetworkSelectionScreen() {
         </h1>
         <p className="text-sm text-muted-foreground">
           {devnetEnabled
-            ? "Devnet on — test networks only. Removable anytime."
+            // C-20: a mode is switched off, not removed — same
+            // wording as the devnet card.
+            ? "Devnet on — test networks only. Switch it off anytime."
             : "Mainnet by default. Disabled chains hide from Assets."}
         </p>
         <p className="text-sm text-muted-foreground">
@@ -180,18 +182,22 @@ export function NetworkSelectionScreen() {
           {/* P1 item 7 (M5): family tabs filter the list — one
               alphabetical list per family, counts from the registry.
               The search above filters inside the active family. */}
+          {/* C-16: these filter the list — they are a radio group, not
+              tabs. The old tablist/tab roles promised tabpanels that
+              do not exist; the arrow-key nav is the radiogroup
+              pattern, so it stays. */}
           <div
-            role="tablist"
+            role="radiogroup"
             aria-label="Chain families"
             className="flex flex-nowrap gap-1 overflow-x-auto rounded-flat-lg border border-ink bg-paper p-1"
           >
             {FAMILY_TABS.map((tab) => (
               <button
                 key={tab.id}
-                id={`networks-family-${tab.id}-tab`}
+                id={`networks-family-${tab.id}-radio`}
                 type="button"
-                role="tab"
-                aria-selected={family === tab.id}
+                role="radio"
+                aria-checked={family === tab.id}
                 tabIndex={family === tab.id ? 0 : -1}
                 onClick={() => setFamily(tab.id)}
                 onKeyDown={(event) => {
@@ -210,9 +216,9 @@ export function NetworkSelectionScreen() {
                           ]!;
 
                   setFamily(next.id);
-                  document.getElementById(`networks-family-${next.id}-tab`)?.focus();
+                  document.getElementById(`networks-family-${next.id}-radio`)?.focus();
                 }}
-                // 44 px tabs, sun = selected — the same segmented
+                // 44 px options, sun = selected — the same segmented
                 // pattern as the dashboard tabs were (Lane D §2).
                 className={`min-h-11 shrink-0 rounded-flat-sm px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-panel-accent ${
                   family === tab.id
@@ -315,6 +321,17 @@ function RpcEndpointManager() {
   >({});
   const [checking, setChecking] = useState<readonly ChainId[]>([]);
   const [refreshing, setRefreshing] = useState(false);
+  // L-6: progress + cancel for the all-chains run (see checkAll).
+  const [checkAllDone, setCheckAllDone] = useState(0);
+  const [checkingAll, setCheckingAll] = useState(false);
+  const checkAllCancelRef = useRef(false);
+  // Leaving mid-run cancels it: the probes would otherwise keep
+  // landing on an unmounted tree.
+  useEffect(() => {
+    return () => {
+      checkAllCancelRef.current = true;
+    };
+  }, []);
   // Re-reads localStorage on every render after a mutation bumps this.
   void version;
   const refresh = () => setVersion((value) => value + 1);
@@ -402,9 +419,16 @@ function RpcEndpointManager() {
   };
 
   const checkAll = async () => {
+    // L-6: the all-chains run is sequential and can take minutes, so
+    // it reports progress ("Checking 12 of 87") and cancels — the
+    // button used to read only "Checking…" with no way out.
+    checkAllCancelRef.current = false;
+    setCheckAllDone(0);
+    setCheckingAll(true);
     setChecking(SUPPORTED_CHAINS);
     try {
       for (const chain of SUPPORTED_CHAINS) {
+        if (checkAllCancelRef.current) break;
         // Sequential per chain, parallel per endpoint: one burst of
         // ~40 live fetches would swamp the small hosts.
         const endpoints = resolveRpcEndpoints(chain);
@@ -416,8 +440,10 @@ function RpcEndpointManager() {
           next[url] = results[index] as RpcProbeResult;
         });
         setProbes((previous) => ({ ...previous, [chain]: next }));
+        setCheckAllDone((done) => done + 1);
       }
     } finally {
+      setCheckingAll(false);
       setChecking([]);
     }
   };
@@ -478,7 +504,8 @@ function RpcEndpointManager() {
               <button
                 key={suggestion.url}
                 type="button"
-                className="mr-2 rounded-flat-sm border px-3 py-2 text-base font-medium"
+                // V-6: 44 px, like every other button on this screen.
+                className="mr-2 min-h-11 rounded-flat-sm border px-3 py-2 text-base font-medium"
                 onClick={() => addSuggestion(suggestion.url)}
               >
                 Add {suggestion.label}
@@ -516,8 +543,24 @@ function RpcEndpointManager() {
             disabled={checking.length > 0}
             onClick={() => void checkAll()}
           >
-            {checking.length > 0 ? 'Checking…' : 'Check all connections'}
+            {checkingAll
+              ? `Checking… ${checkAllDone} of ${SUPPORTED_CHAINS.length}`
+              : checking.length > 0
+                ? 'Checking…'
+                : 'Check all connections'}
           </button>
+          {/* L-6: the only way out of a minutes-long run. */}
+          {checkingAll && (
+            <button
+              type="button"
+              className="min-h-11 rounded-flat-sm border px-3 py-2 text-sm font-medium"
+              onClick={() => {
+                checkAllCancelRef.current = true;
+              }}
+            >
+              Cancel
+            </button>
+          )}
         </div>
 
         {message !== null && (
@@ -608,7 +651,9 @@ function RpcEndpointManager() {
                         {managed && index > 0 && (
                           <button
                             type="button"
-                            className="text-xs font-medium underline"
+                            // V-6: 44 px hit area — these used to be
+                            // bare 12 px text links (~16 px tall).
+                            className="min-h-11 px-2 text-xs font-medium underline"
                             onClick={() => {
                               makePrimaryEndpoint(chain, url);
                               void applyAndRefresh(
@@ -622,7 +667,7 @@ function RpcEndpointManager() {
                         {isCustom && (
                           <button
                             type="button"
-                            className="text-xs font-medium underline"
+                            className="min-h-11 px-2 text-xs font-medium underline"
                             onClick={() => {
                               removeRpcEndpoint(chain, url);
                               void applyAndRefresh(

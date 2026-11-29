@@ -53,7 +53,10 @@ function Toaster({ className }: { className?: string }) {
               type="button"
               aria-label="Dismiss notification"
               onClick={() => toast.dismiss(item.id)}
-              className="shrink-0 rounded-flat-sm px-2 py-0.5 text-base font-bold leading-none hover:bg-panel-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+              // V-7: a 44 px hit area. The transaction-lifecycle
+              // toasts stay on screen until dismissed, so this tiny
+              // "×" used to be the only way to clear one.
+              className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-flat-sm text-base font-bold leading-none hover:bg-panel-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               ×
             </button>

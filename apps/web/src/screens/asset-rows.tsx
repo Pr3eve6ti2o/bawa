@@ -1366,6 +1366,23 @@ export function AssetRows({
   }, [watchedChains, watchAttempt, contextWatchBalances]);
 
   if (chains.length === 0 && tokens.length === 0) {
+    // V-1: no rows exist at all. When every chain is disabled the
+    // cause is the Networks setting, not zero balances — say so and
+    // link there. (availableFor('balance') itself is never empty in
+    // production; the fallback line covers that case and the old
+    // mocked contexts.)
+    if (enabledChains !== undefined && enabledChains.length === 0) {
+      return (
+        <div className="space-y-2 p-4">
+          <p className="text-sm text-muted-foreground">
+            No chains enabled — enable one in Networks to see balances.
+          </p>
+          <Button type="button" variant="secondary" asChild>
+            <Link to="/networks">Go to Networks</Link>
+          </Button>
+        </div>
+      );
+    }
     return <p className="p-4 text-sm text-muted-foreground">Balances aren't available yet.</p>;
   }
 
@@ -1781,15 +1798,47 @@ export function AssetRows({
         </div>
       );
     }
-    if (hideZero) {
-      return hideZeroEmpty;
+    // V-1: no rows exist at all, so "All zero — turn off Hide zero
+    // balances." can never be right here: with hideZero off, visible
+    // IS models, so an empty visible means there are no rows, not
+    // that every row is zero. Distinguish the causes instead — a
+    // locked vault, a watched-wallet filter whose addresses match
+    // the vault (so there are no separate watch rows), or, defensively,
+    // no balances at all.
+    if (models.length === 0) {
+      if (isLocked) {
+        return (
+          <div className="flex items-center justify-between gap-3 p-4">
+            <p className="text-sm text-muted-foreground">Locked. Unlock to see balances.</p>
+            <Button type="button" variant="secondary" asChild>
+              <Link to="/lock">Unlock</Link>
+            </Button>
+          </div>
+        );
+      }
+      if (typeof walletFilter === 'object') {
+        return (
+          <div className="space-y-2 p-4">
+            <p className="text-sm text-muted-foreground">
+              No separate balances for this watched wallet — its
+              addresses match your vault, so there is nothing extra to
+              show here.
+            </p>
+            <Button type="button" variant="secondary" asChild>
+              <Link to="/wallets">Manage wallets</Link>
+            </Button>
+          </div>
+        );
+      }
+      return (
+        <p className="p-4 text-sm text-muted-foreground">
+          Balances aren't available yet.
+        </p>
+      );
     }
-
-    return (
-      <p className="p-4 text-sm text-muted-foreground">
-        All zero — turn off Hide zero balances.
-      </p>
-    );
+    // Rows exist and hideZero filtered every one out: this is the
+    // only state the "No non-zero balances" note describes.
+    return hideZeroEmpty;
   }
 
   // While the vault is locked there is no derived address in state, so
@@ -1861,7 +1910,7 @@ export function AssetRows({
             </details>
           </div>
         ) : null}
-        {visible.length === 0 && normalizedQuery === '' ? hideZeroEmpty : null}
+        {hideZero && visible.length === 0 && normalizedQuery === '' ? hideZeroEmpty : null}
         {visible.length === 0 ? null : (
           <div
             aria-hidden="true"
@@ -1906,7 +1955,7 @@ export function AssetRows({
           </details>
         </div>
       ) : null}
-      {visible.length === 0 && normalizedQuery === '' ? hideZeroEmpty : null}
+      {hideZero && visible.length === 0 && normalizedQuery === '' ? hideZeroEmpty : null}
       <ul className="divide-y divide-border">
         {visible.map((model) => (
           <ListRow key={model.key} model={model} hideBalance={hideBalance} />
