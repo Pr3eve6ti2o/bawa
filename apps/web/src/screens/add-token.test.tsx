@@ -37,6 +37,23 @@ vi.mock('../wallet/token-verification', () => ({
   resolveTokenIcon: vi.fn(),
 }));
 
+// Lane 4: the preview's live price is fetched through token-prices.
+// Mocked here so no test touches the network: the default is "no
+// price" ({}), and the fiat helper mirrors the real rule — a zero
+// balance is $0.00, a priced non-zero balance gets its honest fiat
+// value, anything unpriced is unavailable.
+vi.mock('../wallet/token-prices', () => ({
+  fetchTokenPrices: vi.fn(),
+  tokenPriceRequests: vi.fn(),
+  fiatValueForTokenBalance: vi.fn(),
+}));
+
+import {
+  fetchTokenPrices,
+  fiatValueForTokenBalance,
+  tokenPriceRequests,
+} from '../wallet/token-prices';
+
 const testGlobal = globalThis as typeof globalThis & {
   IS_REACT_ACT_ENVIRONMENT?: boolean;
 };
@@ -163,6 +180,21 @@ async function submitForm(root: ParentNode): Promise<void> {
   });
 }
 
+async function submitAndConfirm(root: ParentNode): Promise<void> {
+  // Lane 4: Add is two steps now — the first submit checks the token
+  // and shows the pre-add preview, the second confirms it. The wait
+  // settles the preview's async price fetch between the presses.
+  await submitForm(root);
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  });
+  await submitForm(root);
+}
+
+function previewRegion(): HTMLElement | null {
+  return document.querySelector('[aria-label="Token preview"]');
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   // P1 (Lane S1): the chain starts at the last-used chain now, so a
@@ -193,6 +225,36 @@ beforeEach(() => {
     metadata: { name: 'Tether USD', symbol: 'USD₮', decimals: 6 },
     balanceBaseUnits: '1000000',
   });
+  // Lane 4: the preview price feed — no price by default (the
+  // "Price unavailable" preview), one CoinGecko request per token,
+  // and the fiat rule the asset row uses.
+  vi.mocked(tokenPriceRequests).mockImplementation((tokens) =>
+    tokens.map((token) => ({
+      kind: 'coingecko' as const,
+      key: `${token.chain}:${token.contract.toLowerCase()}`,
+      coingeckoId: token.coingeckoId ?? '',
+    })),
+  );
+  vi.mocked(fetchTokenPrices).mockResolvedValue({});
+  vi.mocked(fiatValueForTokenBalance).mockImplementation(
+    (balance, decimals, entry) => {
+      if (
+        balance.status === 'zero' ||
+        balance.value === undefined ||
+        balance.value === '0'
+      ) {
+        return { kind: 'zero' };
+      }
+      if (entry?.status !== 'fresh') return { kind: 'unavailable' };
+      const amount = Number(balance.value) / 10 ** decimals;
+      const fiat = amount * Number(entry.quote.usdPrice);
+      return {
+        kind: 'fiat',
+        minorUnits: Math.round(fiat * 100),
+        text: `$${fiat.toFixed(2)}`,
+      };
+    },
+  );
   setWallet();
 });
 
@@ -314,25 +376,45 @@ describe('AddTokenDialog — add token mode', () => {
   });
 
   it('adds a verified ERC-20 token by contract with its real metadata', async () => {
+    // Lane 4: USDC is a default, so it can no longer stand in for
+    // "a token to add" — the preview refuses it as "Already added"
+    // before any verification (see the duplicate test below). SHIB
+    // is the non-default stand-in here.
+    const SHIB_CONTRACT = '0x95aD61b0a150d79219dCF64E1E6Cc01f0B64C4cE';
+    vi.mocked(resolveTokenCoingeckoId).mockResolvedValue({ id: 'shiba-inu', image: null });
+    vi.mocked(verifyEvmToken).mockResolvedValue({
+      ok: true,
+      metadata: { name: 'Shiba Inu', symbol: 'SHIB', decimals: 18 },
+      balanceBaseUnits: '0',
+    });
     const mounted = await mountDialog();
     try {
       const input = document.querySelector<HTMLInputElement>('#add-token-contract');
-      setInputValue(input!, USDC_CONTRACT);
+      setInputValue(input!, SHIB_CONTRACT);
+      // Lane 4: the first submit only previews — nothing is added yet.
       await submitForm(document);
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      });
+      expect(mockAddCustomToken).not.toHaveBeenCalled();
+      expect(previewRegion()).not.toBeNull();
+      expect(previewRegion()?.textContent).toContain('Shiba Inu (SHIB)');
       expect(verifyEvmToken).toHaveBeenCalledTimes(1);
       expect(resolveTokenCoingeckoId).toHaveBeenCalledWith({
         platform: 'ethereum',
-        contract: USDC_CONTRACT,
+        contract: SHIB_CONTRACT,
       });
+      // The second submit confirms the previewed token.
+      await submitForm(document);
       expect(mockAddCustomToken).toHaveBeenCalledTimes(1);
       const record = mockAddCustomToken.mock.calls[0]![0] as TokenRecord;
       expect(record).toMatchObject({
         chain: 'eth',
-        contract: USDC_CONTRACT,
-        name: 'USD Coin',
-        symbol: 'USDC',
-        decimals: 6,
-        coingeckoId: 'usd-coin',
+        contract: SHIB_CONTRACT,
+        name: 'Shiba Inu',
+        symbol: 'SHIB',
+        decimals: 18,
+        coingeckoId: 'shiba-inu',
       });
       expect(document.body.textContent).toContain('Token added');
     } finally {
@@ -385,7 +467,7 @@ describe('AddTokenDialog — add token mode', () => {
       pickChain(document, 'TON');
       const input = document.querySelector<HTMLInputElement>('#add-token-contract');
       setInputValue(input!, NOT_MASTER);
-      await submitForm(document);
+      await submitAndConfirm(document);
       expect(verifyJettonToken).toHaveBeenCalledTimes(1);
       expect(resolveTokenCoingeckoId).toHaveBeenCalledWith({
         platform: 'the-open-network',
@@ -421,7 +503,7 @@ describe('AddTokenDialog — add token mode', () => {
     try {
       const input = document.querySelector<HTMLInputElement>('#add-token-contract');
       setInputValue(input!, SHIB_CONTRACT);
-      await submitForm(document);
+      await submitAndConfirm(document);
       expect(mockAddCustomToken).toHaveBeenCalledTimes(1);
       const record = mockAddCustomToken.mock.calls[0]![0] as TokenRecord;
       expect(record.coingeckoId).toBeNull();
@@ -453,7 +535,7 @@ describe('AddTokenDialog — add token mode', () => {
     try {
       const input = document.querySelector<HTMLInputElement>('#add-token-contract');
       setInputValue(input!, AAMPL_CONTRACT);
-      await submitForm(document);
+      await submitAndConfirm(document);
       expect(resolveTokenListVerification).toHaveBeenCalledTimes(1);
       const listCall = vi.mocked(resolveTokenListVerification).mock.calls[0]?.[0];
       expect(listCall?.chain).toBe('eth');
@@ -525,6 +607,9 @@ describe('AddTokenDialog — add token mode', () => {
   });
 
   it('shows the on-chain rejection and adds nothing when the address is not a token contract', async () => {
+    // Lane 4: SHIB, not USDC — USDC is a default, so the preview
+    // step refuses it as "Already added" before any verification runs.
+    const SHIB_CONTRACT = '0x95aD61b0a150d79219dCF64E1E6Cc01f0B64C4cE';
     vi.mocked(verifyEvmToken).mockResolvedValue({
       ok: false,
       error: 'This address is not a token contract on Ethereum',
@@ -532,19 +617,23 @@ describe('AddTokenDialog — add token mode', () => {
     const mounted = await mountDialog();
     try {
       const input = document.querySelector<HTMLInputElement>('#add-token-contract');
-      setInputValue(input!, USDC_CONTRACT);
+      setInputValue(input!, SHIB_CONTRACT);
       await submitForm(document);
       expect(document.querySelector('[role="alert"]')?.textContent).toContain(
         'This address is not a token contract on Ethereum',
       );
       expect(mockAddCustomToken).not.toHaveBeenCalled();
-      expect(input!.value).toBe(USDC_CONTRACT);
+      expect(input!.value).toBe(SHIB_CONTRACT);
     } finally {
       await mounted.cleanup();
     }
   });
 
   it('disables the Add button with Checking… while verification is in flight', async () => {
+    // Lane 4: SHIB, not USDC — USDC is a default, so the preview
+    // step refuses it as "Already added" before any verification
+    // runs, and there is no Checking… state to observe.
+    const SHIB_CONTRACT = '0x95aD61b0a150d79219dCF64E1E6Cc01f0B64C4cE';
     let resolveVerify!: (value: {
       ok: true;
       metadata: { name: string; symbol: string; decimals: number };
@@ -558,7 +647,7 @@ describe('AddTokenDialog — add token mode', () => {
     const mounted = await mountDialog();
     try {
       const input = document.querySelector<HTMLInputElement>('#add-token-contract');
-      setInputValue(input!, USDC_CONTRACT);
+      setInputValue(input!, SHIB_CONTRACT);
       const form = document.querySelector('form');
       act(() => {
         form!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
@@ -571,10 +660,20 @@ describe('AddTokenDialog — add token mode', () => {
       await act(async () => {
         resolveVerify({
           ok: true,
-          metadata: { name: 'USD Coin', symbol: 'USDC', decimals: 6 },
-          balanceBaseUnits: '2500000',
+          metadata: { name: 'Shiba Inu', symbol: 'SHIB', decimals: 18 },
+          balanceBaseUnits: '0',
         });
       });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      });
+      // Lane 4: resolving the check shows the preview, not the add.
+      expect(previewRegion()).not.toBeNull();
+      expect(previewRegion()?.textContent).toContain('Shiba Inu (SHIB)');
+      expect(mockAddCustomToken).not.toHaveBeenCalled();
+      // The confirm press adds it.
+      await submitForm(document);
+      expect(mockAddCustomToken).toHaveBeenCalledTimes(1);
       expect(document.body.textContent).toContain('Token added');
     } finally {
       await mounted.cleanup();
@@ -582,20 +681,25 @@ describe('AddTokenDialog — add token mode', () => {
   });
 
   it('adds a TRC-20 token by contract on TRON', async () => {
+    // Lane 4: TRON USDT is a default, so the preview step refuses it
+    // as "Already added" before any verification. The contract below
+    // is a format-valid TRON address from the fixtures; the on-chain
+    // read is mocked, so it exercises the TRON verify path and the
+    // chain routing, not the address itself.
     const mounted = await mountDialog();
     try {
       pickChain(document, 'TRON');
       expect(document.querySelector('label[for="add-token-contract"]')?.textContent).toContain('TRON');
       const input = document.querySelector<HTMLInputElement>('#add-token-contract');
-      setInputValue(input!, TRON_USDT);
-      await submitForm(document);
+      setInputValue(input!, TRON_ADDRESS);
+      await submitAndConfirm(document);
       expect(verifyTronToken).toHaveBeenCalledTimes(1);
       expect(verifyEvmToken).not.toHaveBeenCalled();
       expect(mockAddCustomToken).toHaveBeenCalledTimes(1);
       const record = mockAddCustomToken.mock.calls[0]![0] as TokenRecord;
       expect(record).toMatchObject({
         chain: 'trx',
-        contract: TRON_USDT,
+        contract: TRON_ADDRESS,
         name: 'Tether USD',
         symbol: 'USDT',
         decimals: 6,
@@ -642,6 +746,11 @@ describe('AddTokenDialog — add token mode', () => {
   });
 
   it('adds a verified SPL token by mint with its real metadata', async () => {
+    // Lane 4: Solana USDC is a default, so the preview step refuses
+    // it as "Already added" before any verification. The mint below
+    // is a format-valid Solana address from the fixtures; the
+    // on-chain read is mocked, so it exercises the SPL verify path
+    // and the chain routing, not the address itself.
     setWallet({
       vaultAddresses: {
         eth: [ETH_ADDRESS],
@@ -663,22 +772,22 @@ describe('AddTokenDialog — add token mode', () => {
     try {
       pickChain(document, 'Solana');
       const input = document.querySelector<HTMLInputElement>('#add-token-contract');
-      setInputValue(input!, SOL_USDC_MINT);
-      await submitForm(document);
+      setInputValue(input!, SOL_ADDRESS);
+      await submitAndConfirm(document);
       expect(verifySplToken).toHaveBeenCalledTimes(1);
       expect(verifySplToken).toHaveBeenCalledWith({
-        contract: SOL_USDC_MINT,
+        contract: SOL_ADDRESS,
         ownerAddress: SOL_ADDRESS,
       });
       expect(resolveTokenCoingeckoId).toHaveBeenCalledWith({
         platform: 'solana',
-        contract: SOL_USDC_MINT,
+        contract: SOL_ADDRESS,
       });
       expect(mockAddCustomToken).toHaveBeenCalledTimes(1);
       const record = mockAddCustomToken.mock.calls[0]![0] as TokenRecord;
       expect(record).toMatchObject({
         chain: 'sol',
-        contract: SOL_USDC_MINT,
+        contract: SOL_ADDRESS,
         name: 'USD Coin',
         symbol: 'USDC',
         decimals: 6,
@@ -691,6 +800,11 @@ describe('AddTokenDialog — add token mode', () => {
   });
 
   it('adds a verified Jetton token by master with its real metadata', async () => {
+    // Lane 4: TON USDT is a default, so the preview step refuses it
+    // as "Already added" before any verification. The master below
+    // is a format-valid TON address from the fixtures; the TonAPI
+    // read is mocked, so it exercises the Jetton verify path and the
+    // chain routing, not the address itself.
     setWallet({
       vaultAddresses: {
         eth: [ETH_ADDRESS],
@@ -712,18 +826,18 @@ describe('AddTokenDialog — add token mode', () => {
     try {
       pickChain(document, 'TON');
       const input = document.querySelector<HTMLInputElement>('#add-token-contract');
-      setInputValue(input!, TON_USDT_MASTER);
-      await submitForm(document);
+      setInputValue(input!, TON_ADDRESS);
+      await submitAndConfirm(document);
       expect(verifyJettonToken).toHaveBeenCalledTimes(1);
       expect(verifyJettonToken).toHaveBeenCalledWith({
-        contract: TON_USDT_MASTER,
+        contract: TON_ADDRESS,
         ownerAddress: TON_ADDRESS,
       });
       expect(mockAddCustomToken).toHaveBeenCalledTimes(1);
       const record = mockAddCustomToken.mock.calls[0]![0] as TokenRecord;
       expect(record).toMatchObject({
         chain: 'ton',
-        contract: TON_USDT_MASTER,
+        contract: TON_ADDRESS,
         name: 'Tether USD',
         symbol: 'USD₮',
         decimals: 6,
@@ -838,8 +952,14 @@ describe('AddTokenDialog — find by ticker or name', () => {
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 100));
       });
-      const alert = document.querySelector('[role="alert"]');
-      expect(alert?.textContent).toContain('No token found for "zzzznonexistent"');
+      // Lane 4: a genuine no-match gets its own empty state — what
+      // was searched, why nothing matched, what to try next — not a
+      // bare error line.
+      const emptyState = document.querySelector('[role="status"]');
+      expect(emptyState?.textContent).toContain('No token found for “zzzznonexistent”');
+      expect(emptyState?.textContent).toContain('We searched your added tokens and CoinGecko');
+      expect(emptyState?.textContent).toContain('adding the token by contract address below');
+      expect(document.querySelector('[role="alert"]')).toBeNull();
       expect(mockAddCustomToken).not.toHaveBeenCalled();
     } finally {
       await mounted.cleanup();
@@ -965,7 +1085,9 @@ describe('AddTokenDialog — ticker in the contract field', () => {
   it('adds sushi by typing its ticker in the contract field', async () => {
     // Lane 1: the owner's case — "sushi" in the contract field used
     // to fail with a format error. One unambiguous match is filled in
-    // and added, with its real CoinGecko id and the verified result.
+    // and previewed, with its real CoinGecko id and the verified
+    // result. Lane 4: the first submit only previews — the token is
+    // added by the confirm press that follows it.
     stubCoinGeckoSearch(
       [{ id: 'sushi', name: 'Sushi', symbol: 'SUSHI' }],
       { sushi: SUSHI_DETAIL },
@@ -984,6 +1106,10 @@ describe('AddTokenDialog — ticker in the contract field', () => {
         contract: SUSHI_CONTRACT_CHECKSUMMED,
         ownerAddress: ETH_ADDRESS,
       });
+      expect(mockAddCustomToken).not.toHaveBeenCalled();
+      expect(previewRegion()).not.toBeNull();
+      expect(previewRegion()?.textContent).toContain('Sushi (SUSHI)');
+      await submitForm(document);
       expect(mockAddCustomToken).toHaveBeenCalledTimes(1);
       const record = mockAddCustomToken.mock.calls[0]![0] as TokenRecord;
       expect(record).toMatchObject({
@@ -1015,13 +1141,15 @@ describe('AddTokenDialog — ticker in the contract field', () => {
     }
   });
 
-  it('shows the format error when a ticker in the contract field resolves nowhere', async () => {
+  it('says honestly when a ticker in the contract field resolves nowhere', async () => {
+    // Lane 4: a name that resolves nowhere is not a mistyped address
+    // — the message says so, instead of the contract format error.
     stubCoinGeckoSearch([], {});
     const mounted = await mountDialog();
     try {
       await submitTicker('zzzznonexistent');
       expect(document.querySelector('[role="alert"]')?.textContent).toContain(
-        'Enter a 40-character contract address starting with 0x',
+        'No token found for "zzzznonexistent"',
       );
       expect(verifyEvmToken).not.toHaveBeenCalled();
       expect(mockAddCustomToken).not.toHaveBeenCalled();
@@ -1087,10 +1215,241 @@ describe('AddTokenDialog — ticker in the contract field', () => {
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 100));
       });
+      // Lane 4: the first submit after picking only previews — the
+      // token is added by the confirm press that follows it.
+      expect(mockAddCustomToken).not.toHaveBeenCalled();
+      expect(previewRegion()).not.toBeNull();
+      expect(previewRegion()?.textContent).toContain('Sushi (SUSHI)');
+      await submitForm(document);
       expect(mockAddCustomToken).toHaveBeenCalledTimes(1);
       const record = mockAddCustomToken.mock.calls[0]![0] as TokenRecord;
       expect(record.coingeckoId).toBe('sushi');
       expect(document.body.textContent).toContain('Token added — Verified');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+});
+
+describe('AddTokenDialog — pre-add preview (Lane 4)', () => {
+  const SHIB_CONTRACT = '0x95aD61b0a150d79219dCF64E1E6Cc01f0B64C4cE';
+  const SHIB_KEY = 'eth:0x95ad61b0a150d79219dcf64e1e6cc01f0b64c4ce';
+
+  function freshPrice(usdPrice: string, change24hPct?: number) {
+    return {
+      [SHIB_KEY]: {
+        status: 'fresh' as const,
+        quote: {
+          chain: 'eth' as const,
+          assetId: SHIB_CONTRACT,
+          providerAssetId: 'shiba-inu',
+          usdPrice,
+          providerUpdatedAtMs: Date.now(),
+          fetchedAtMs: Date.now(),
+          source: 'CoinGecko' as const,
+          ...(change24hPct !== undefined ? { change24hPct } : {}),
+        },
+      },
+    };
+  }
+
+  function mockShibVerify(balanceBaseUnits: string): void {
+    vi.mocked(verifyEvmToken).mockResolvedValue({
+      ok: true,
+      metadata: { name: 'Shiba Inu', symbol: 'SHIB', decimals: 18 },
+      balanceBaseUnits,
+    });
+  }
+
+  async function submitContract(value: string): Promise<void> {
+    const input = document.querySelector<HTMLInputElement>('#add-token-contract');
+    setInputValue(input!, value);
+    await submitForm(document);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    });
+  }
+
+  it('refuses a default token at the preview step without verifying', async () => {
+    // Lane 4: the duplicate rule (defaults + user-added) now runs
+    // before any network call — adding USDC used to burn a full
+    // verification round before the persistence boundary refused it.
+    const mounted = await mountDialog();
+    try {
+      await submitContract(USDC_CONTRACT);
+      expect(document.querySelector('[role="alert"]')?.textContent).toContain('Already added');
+      expect(verifyEvmToken).not.toHaveBeenCalled();
+      expect(previewRegion()).toBeNull();
+      expect(mockAddCustomToken).not.toHaveBeenCalled();
+      pickChain(document, 'TRON');
+      await submitContract(TRON_USDT);
+      expect(document.querySelector('[role="alert"]')?.textContent).toContain('Already added');
+      expect(verifyTronToken).not.toHaveBeenCalled();
+      expect(previewRegion()).toBeNull();
+      pickChain(document, 'Solana');
+      await submitContract(SOL_USDC_MINT);
+      expect(document.querySelector('[role="alert"]')?.textContent).toContain('Already added');
+      expect(verifySplToken).not.toHaveBeenCalled();
+      expect(previewRegion()).toBeNull();
+      pickChain(document, 'TON');
+      await submitContract(TON_USDT_MASTER);
+      expect(document.querySelector('[role="alert"]')?.textContent).toContain('Already added');
+      expect(verifyJettonToken).not.toHaveBeenCalled();
+      expect(previewRegion()).toBeNull();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows the pre-add preview with live price and balance, and adds only on the confirm press', async () => {
+    vi.mocked(resolveTokenCoingeckoId).mockResolvedValue({ id: 'shiba-inu', image: null });
+    vi.mocked(fetchTokenPrices).mockResolvedValue(freshPrice('0.1435', 0.35));
+    mockShibVerify('0');
+    const mounted = await mountDialog();
+    try {
+      await submitContract(SHIB_CONTRACT);
+      // Nothing added by the first submit — the preview is the result.
+      expect(mockAddCustomToken).not.toHaveBeenCalled();
+      const region = previewRegion();
+      expect(region).not.toBeNull();
+      expect(region?.textContent).toContain('Check before you add');
+      expect(region?.textContent).toContain('Shiba Inu (SHIB)');
+      expect(region?.textContent).toContain('Ethereum');
+      expect(region?.textContent).toContain(SHIB_CONTRACT);
+      expect(region?.textContent).toContain('0x95aD…C4cE');
+      expect(region?.textContent).toContain('Verified (CoinGecko)');
+      expect(region?.textContent).toContain('$0.1435');
+      expect(region?.textContent).toContain('24h +0.35%');
+      expect(region?.textContent).toContain('0 SHIB');
+      expect(region?.textContent).toContain('Your balance: 0 SHIB ($0.00)');
+      expect(region?.textContent).toContain('The row will show 0 until this wallet holds the token.');
+      // The submit button is the confirmation step now.
+      const addButton = [...document.querySelectorAll('button')].find(
+        (candidate) => candidate.textContent?.trim() === 'Add SHIB',
+      );
+      expect(addButton).not.toBeUndefined();
+      // The confirm press adds it and the preview goes away.
+      await submitForm(document);
+      expect(mockAddCustomToken).toHaveBeenCalledTimes(1);
+      expect(previewRegion()).toBeNull();
+      expect(document.body.textContent).toContain('Token added — Verified (CoinGecko)');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('previews a non-zero balance with its fiat value', async () => {
+    vi.mocked(resolveTokenCoingeckoId).mockResolvedValue({ id: 'shiba-inu', image: null });
+    vi.mocked(fetchTokenPrices).mockResolvedValue(freshPrice('1.5'));
+    mockShibVerify('2000000000000000000');
+    const mounted = await mountDialog();
+    try {
+      await submitContract(SHIB_CONTRACT);
+      const region = previewRegion();
+      expect(region).not.toBeNull();
+      expect(region?.textContent).toContain('2 SHIB');
+      expect(region?.textContent).toContain('$1.50');
+      expect(region?.textContent).toContain('Your balance: 2 SHIB ($3.00)');
+      expect(region?.textContent).not.toContain('The row will show 0 until');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows an unverified preview with the copycat warning and no tick', async () => {
+    vi.mocked(resolveTokenCoingeckoId).mockResolvedValue(null);
+    mockShibVerify('0');
+    const mounted = await mountDialog();
+    try {
+      await submitContract(SHIB_CONTRACT);
+      const region = previewRegion();
+      expect(region).not.toBeNull();
+      expect(region?.textContent).toContain('Shiba Inu (SHIB)');
+      expect(region?.textContent).toContain('Unverified');
+      expect(region?.textContent).toContain('Not verified by any trusted list');
+      expect(region?.textContent).toContain('a copycat can share');
+      expect(region?.querySelector('[aria-label="Verified token"]')).toBeNull();
+      // The confirm press still adds it — as Unverified, honestly.
+      await submitForm(document);
+      expect(mockAddCustomToken).toHaveBeenCalledTimes(1);
+      expect(document.body.textContent).toContain('Token added — Unverified');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows Price unavailable in the preview when no feed prices the token', async () => {
+    vi.mocked(resolveTokenCoingeckoId).mockResolvedValue(null);
+    mockShibVerify('0');
+    const mounted = await mountDialog();
+    try {
+      await submitContract(SHIB_CONTRACT);
+      const region = previewRegion();
+      expect(region).not.toBeNull();
+      expect(region?.textContent).toContain('Price unavailable');
+      expect(region?.textContent).toContain('0 SHIB');
+      expect(region?.textContent).toContain('Your balance: 0 SHIB ($0.00)');
+      // A missing price never blocks the preview or the add.
+      await submitForm(document);
+      expect(mockAddCustomToken).toHaveBeenCalledTimes(1);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('discards the preview when the contract is edited, and never confirms the old token', async () => {
+    vi.mocked(resolveTokenCoingeckoId).mockResolvedValue({ id: 'shiba-inu', image: null });
+    mockShibVerify('0');
+    const OTHER_CONTRACT = '0x95ad61b0a150d79219dcf64e1e6cc01f0b64c4cf';
+    const mounted = await mountDialog();
+    try {
+      await submitContract(SHIB_CONTRACT);
+      expect(previewRegion()).not.toBeNull();
+      const input = document.querySelector<HTMLInputElement>('#add-token-contract');
+      setInputValue(input!, OTHER_CONTRACT);
+      expect(previewRegion()).toBeNull();
+      // The Add button is back to a check, not a confirm.
+      const addButton = [...document.querySelectorAll('button')].find(
+        (candidate) => candidate.textContent?.trim() === 'Add',
+      );
+      expect(addButton).not.toBeUndefined();
+      // The next submit checks the NEW contract — the old token is
+      // never added, and verification runs again for the new one.
+      await submitForm(document);
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      });
+      expect(verifyEvmToken).toHaveBeenCalledTimes(2);
+      expect(vi.mocked(verifyEvmToken).mock.calls[1]?.[0].contract.toLowerCase()).toBe(
+        OTHER_CONTRACT,
+      );
+      expect(mockAddCustomToken).not.toHaveBeenCalled();
+      expect(previewRegion()?.textContent?.toLowerCase()).toContain('0x95ad…c4cf');
+      expect(previewRegion()?.textContent).not.toContain(SHIB_CONTRACT);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('marks already-added candidates as Added in the search results', async () => {
+    const mounted = await mountDialog();
+    try {
+      const search = document.querySelector<HTMLInputElement>('#add-token-search');
+      setInputValue(search!, 'USDC');
+      await act(async () => {
+        clickButton(document, 'Search');
+      });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+      expect(document.body.textContent).toContain('USD Coin (USDC)');
+      expect(document.body.querySelector('[aria-label="Already added"]')).not.toBeNull();
+      // Use still fills the form, so the contract can be checked.
+      expect(
+        [...document.querySelectorAll('button')].some((candidate) =>
+          candidate.textContent?.includes('Use'),
+        ),
+      ).toBe(true);
     } finally {
       await mounted.cleanup();
     }

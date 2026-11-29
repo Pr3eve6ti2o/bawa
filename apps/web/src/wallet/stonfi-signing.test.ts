@@ -24,6 +24,7 @@ import { loadCore } from '../engine/boundary';
 import { pathFor } from './chains';
 import {
   STONFI_TON_MAX_MESSAGES,
+  broadcastStonfiOrderTon,
   signStonfiOrderTonOffline,
 } from './stonfi-signing';
 
@@ -377,5 +378,86 @@ describe('signStonfiOrderTonOffline (live-shape order)', () => {
     expect(result.ok).toBe(false);
     if (result.ok) throw new Error('unreachable');
     expect(result.code).toBe('invalid-mnemonic');
+  });
+});
+
+describe('broadcastStonfiOrderTon', () => {
+  const HASH =
+    '0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef';
+  const BOC = 'dGVzdGJvYw==';
+
+  function fetchJson(body: unknown, status = 200): typeof fetch {
+    return (async () =>
+      new Response(JSON.stringify(body), {
+        status,
+        headers: { 'content-type': 'application/json' },
+      })) as unknown as typeof fetch;
+  }
+
+  it('submits the signed BoC to TonCenter and returns the hash + explorer link', async () => {
+    let seenUrl = '';
+    let seenBody: unknown = null;
+    const spy = (async (url: string, init: { body?: string }) => {
+      seenUrl = url;
+      seenBody = JSON.parse(init.body ?? '{}');
+      return new Response(
+        JSON.stringify({ ok: true, result: { hash: HASH } }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      );
+    }) as unknown as typeof fetch;
+    const result = await broadcastStonfiOrderTon(BOC, { fetchFn: spy });
+    expect(seenUrl).toContain('toncenter.com/api/v2/jsonRPC');
+    expect(
+      (seenBody as { method?: string }).method,
+    ).toBe('sendBocReturnHash');
+    expect(
+      (seenBody as { params?: { boc?: string } }).params?.boc,
+    ).toBe(BOC);
+    expect(result).toEqual({
+      status: 'submitted',
+      messageHash: HASH,
+      explorerUrl: `https://tonviewer.com/transaction/${HASH}`,
+    });
+  });
+
+  it('surfaces TonCenter\u2019s refusal, never a guessed hash', async () => {
+    const result = await broadcastStonfiOrderTon(BOC, {
+      fetchFn: fetchJson({
+        ok: false,
+        error: { code: 500, message: 'INVALID_BAG_OF_CELLS: bad header' },
+      }),
+    });
+    expect(result.status).toBe('error');
+    if (result.status === 'error') {
+      expect(result.reason).toContain('INVALID_BAG_OF_CELLS');
+    }
+  });
+
+  it('reports an error when no hash comes back', async () => {
+    const result = await broadcastStonfiOrderTon(BOC, {
+      fetchFn: fetchJson({ ok: true, result: {} }),
+    });
+    expect(result.status).toBe('error');
+  });
+
+  it('reports an error when the network does not answer', async () => {
+    const failing = (async () => {
+      throw new TypeError('Failed to fetch');
+    }) as unknown as typeof fetch;
+    const result = await broadcastStonfiOrderTon(BOC, { fetchFn: failing });
+    expect(result.status).toBe('error');
+  });
+
+  it('refuses a non-base64 BoC without calling the network', async () => {
+    let called = false;
+    const spy = (async () => {
+      called = true;
+      return new Response('{}', { status: 200 });
+    }) as unknown as typeof fetch;
+    const result = await broadcastStonfiOrderTon('not a boc!!', {
+      fetchFn: spy,
+    });
+    expect(result.status).toBe('error');
+    expect(called).toBe(false);
   });
 });

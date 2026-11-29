@@ -5,21 +5,23 @@
 // Pairs no provider covers are shown as unavailable with the reason
 // — never with an invented quote.
 //
-// Coverage is computed from the three provider clients, never from a
+// Coverage is computed from the four provider clients, never from a
 // second hand-written list: LI.FI via lifiChainIdFor (EVM chains +
 // Solana, the existing tree authority), Relay via relayChainIdFor /
 // relayCurrencyAddress (live /chains, verified 2026-11-26 — 58
 // chains, LTC/DOGE absent, XRP present), STON.fi via
-// stonfiCoversPair (stablecoins only, TON corridor). A chain is
-// offered in the pickers when at least one provider covers it; the
-// rest are listed as uncovered with the reason.
+// stonfiCoversPair (stablecoins only, TON corridor), Velora via
+// veloraChainIdFor (same-chain EVM only, 8 chains — see
+// wallet/velora-quotes.ts). A chain is offered in the pickers when
+// at least one provider covers it; the rest are listed as
+// uncovered with the reason.
 //
 // Route selection prefers Relay / STON.fi where they cover the pair
-// and are cheaper, and falls back to LI.FI otherwise. "Cheaper" is
-// the highest expected output for the same pair (same destination
-// token, so base units compare exactly); ties break toward Relay,
-// then STON.fi, then LI.FI. Only LIVE quotes compete — honest
-// not-set-up / not-covered states never win.
+// and are cheaper, and falls back to Velora / LI.FI otherwise.
+// "Cheaper" is the highest expected output for the same pair (same
+// destination token, so base units compare exactly); ties break
+// toward Relay, then STON.fi, then Velora, then LI.FI. Only LIVE
+// quotes compete — honest not-set-up / not-covered states never win.
 //
 // LI.FI chain count (open verification #12, now closed): live
 // `GET https://li.quest/v1/chains` returns 64 chains, all EVM type
@@ -34,8 +36,9 @@ import { lifiChainIdFor } from './swap-quotes';
 import type { SwapTokenChoice } from './swap-quotes';
 import { relayChainIdFor, relayCurrencyAddress } from './relay-quotes';
 import { STONFI_ASSETS, stonfiCoversPair } from './stonfi-quotes';
+import { veloraChainIdFor } from './velora-quotes';
 
-export type SwapProviderId = 'lifi' | 'relay' | 'stonfi';
+export type SwapProviderId = 'lifi' | 'relay' | 'stonfi' | 'velora';
 
 export const PROVIDER_INFO: Record<
   SwapProviderId,
@@ -49,12 +52,14 @@ export const PROVIDER_INFO: Record<
     feeNote: '0.00% bridge, 0.01–0.15% swaps +\u00A0$0.02',
   },
   stonfi: { name: 'STON.fi', feeNote: '0.3% pool fee (DEX default)' },
+  velora: { name: 'Velora', feeNote: 'Fees reflected in the quoted output' },
 };
 
 /** Preference order for route selection (cheapest wins first). */
 const PROVIDER_PREFERENCE: readonly SwapProviderId[] = [
   'relay',
   'stonfi',
+  'velora',
   'lifi',
 ];
 
@@ -62,7 +67,9 @@ const PROVIDER_PREFERENCE: readonly SwapProviderId[] = [
  * Chains at least one provider covers, in Bawa display order. These
  * are the chains the Swap pickers offer. (LI.FI covers every EVM
  * chain + Solana; Relay adds BTC, TRX, TON and XRP; STON.fi adds
- * nothing new to the chain set — its value is the TON corridor.)
+ * nothing new to the chain set — its value is the TON corridor;
+ * Velora adds nothing new either — its 8 chains are all LI.FI
+ * chains — its value is the no-key second opinion on LI.FI's route.)
  */
 export const COMPARE_CHAINS: readonly ChainId[] = SUPPORTED_CHAINS.filter(
   (chain) =>
@@ -115,7 +122,22 @@ export function providersForPair(
         status: 'not-covered',
         reason: stonfiCoverage.reason,
       };
-  return [lifi, relay, stonfi];
+  // Velora swaps stay on one network (its API prices one chain's
+  // DEXs); a cross-chain pair is not a Velora pair at all.
+  const velora: ProviderPairStatus =
+    fromChain === toChain &&
+    veloraChainIdFor(fromChain) !== null &&
+    veloraChainIdFor(toChain) !== null
+      ? { provider: 'velora', status: 'covered' }
+      : {
+          provider: 'velora',
+          status: 'not-covered',
+          reason:
+            fromChain !== toChain
+              ? 'Velora swaps stay on one network.'
+              : 'Velora does not cover one of these networks.',
+        };
+  return [lifi, relay, stonfi, velora];
 }
 
 /** One live provider quote competing for a pair. */
@@ -129,7 +151,7 @@ export interface ComparableQuote {
 
 /**
  * Pick the best live quote for a pair: highest expected output wins;
- * ties break toward Relay, then STON.fi, then LI.FI. Returns null
+ * ties break toward Relay, then STON.fi, then Velora, then LI.FI. Returns null
  * when no provider returned a live quote. Honest states never win.
  */
 export function selectBestRoute(

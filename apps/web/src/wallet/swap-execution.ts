@@ -1,0 +1,290 @@
+// Swap execution — swap-execution lane, 2026-11-29.
+//
+// The engine behind the Swap screen's execution card: turn a live
+// quote's provider transaction into a signed, broadcast, confirmed
+// swap. Flow, in order:
+//
+//   quote -> allowance check (ERC-20 from-token only) -> approval
+//   transaction where the allowance is short (exact amount, shown
+//   and confirmed) -> sign the swap transaction offline with the
+//   vault key -> broadcast through the chain's mainnet adapter ->
+//   poll for confirmation.
+//
+// Nothing here touches a mnemonic or a private key — signing lives
+// in wallet/send.ts (`signEvmCalldataOffline`), broadcast in
+// `broadcastSigned`, both behind the send flow's guards (a
+// test-marked account never broadcasts; a devnet adapter is
+// refused). This module only builds and validates the transactions
+// those functions sign and send, and reads the allowance and the
+// confirmation. The amounts are the providers' own figures, never
+// invented; a provider transaction that fails validation is refused
+// here, before any key is used.
+import { isRecord, ownValue } from './guards';
+import type { ChainId } from '../engine/boundary';
+import { lookupTransaction } from './tracker';
+import { evmClientForChain } from './adapters/token-balances';
+import type { SwapExecutionRequest } from './swap-quotes';
+import type { VeloraExecutionRequest } from './velora-quotes';
+
+/**
+ * One ready-to-sign EVM swap transaction, normalised from either
+ * provider (LI.FI's transactionRequest or Velora's buildTx).
+ * `gasPriceBaseUnits` may be null when the provider did not quote
+ * one — the screen fills it from the adapter's live fee tiers
+ * before signing, exactly like the send flow's tier price.
+ */
+export interface ExecutableSwapTx {
+  /** Router/bridge contract the transaction calls. */
+  to: string;
+  /** Native value the transaction carries, in the source chain's smallest units. */
+  valueBaseUnits: string;
+  /** Calldata the router executes. */
+  data: string;
+  /** Gas limit the provider estimated. */
+  gasLimitBaseUnits: string;
+  /** Gas price the provider quoted, or null. */
+  gasPriceBaseUnits: string | null;
+}
+
+/** Smallest gas limit a swap transaction may carry (a plain transfer). */
+export const SWAP_MIN_GAS_LIMIT = 21_000n;
+/** Largest gas limit a swap transaction may carry (above any real swap). */
+export const SWAP_MAX_GAS_LIMIT = 10_000_000n;
+
+function isEvmAddress(value: unknown): value is string {
+  return typeof value === 'string' && /^0x[0-9a-fA-F]{40}$/.test(value);
+}
+
+function isHexData(value: unknown): value is string {
+  return (
+    typeof value === 'string' && /^0x([0-9a-fA-F]{2})*$/.test(value)
+  );
+}
+
+function asDecimalString(value: unknown): string | null {
+  if (typeof value === 'string' && /^\d+$/.test(value)) return value;
+  if (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0) {
+    return String(value);
+  }
+  return null;
+}
+
+/**
+ * Normalise a provider execution request into the transaction the
+ * signer takes, or null when it fails validation. The checks are
+ * the safety net between the provider and the key: a bad `to`, a
+ * non-hex `data`, a non-decimal value, or a gas limit outside the
+ * sane band refuses here — the screen then says the quote cannot
+ * be executed instead of signing a transaction it cannot vouch for.
+ */
+export function normalizeSwapExecution(
+  request: SwapExecutionRequest | VeloraExecutionRequest,
+): ExecutableSwapTx | null {
+  if (!isRecord(request)) return null;
+  const to = ownValue(request, 'to');
+  const data = ownValue(request, 'data');
+  if (!isEvmAddress(to) || !isHexData(data)) return null;
+  const value = asDecimalString(ownValue(request, 'valueBaseUnits'));
+  if (value === null) return null;
+  const gasLimit = asDecimalString(ownValue(request, 'gasLimitBaseUnits'));
+  if (gasLimit === null) return null;
+  let gasLimitBig: bigint;
+  try {
+    gasLimitBig = BigInt(gasLimit);
+  } catch {
+    return null;
+  }
+  if (gasLimitBig < SWAP_MIN_GAS_LIMIT || gasLimitBig > SWAP_MAX_GAS_LIMIT) {
+    return null;
+  }
+  const gasPrice = asDecimalString(ownValue(request, 'gasPriceBaseUnits'));
+  return {
+    to,
+    valueBaseUnits: value,
+    data,
+    gasLimitBaseUnits: gasLimit,
+    gasPriceBaseUnits: gasPrice,
+  };
+}
+
+// ERC-20 function selectors (first 4 bytes of keccak256(signature)).
+const ALLOWANCE_SELECTOR = '0xdd62ed3e';
+const APPROVE_SELECTOR = '0x095ea7b3';
+
+/** 20-byte address hex (no 0x) left-padded to a 32-byte ABI word. */
+function paddedAddress(address: string): string {
+  return address.toLowerCase().replace(/^0x/, '').padStart(64, '0');
+}
+
+/** 32-byte big-endian word for an unsigned decimal amount. */
+function paddedAmount(amountBaseUnits: string): string {
+  return BigInt(amountBaseUnits).toString(16).padStart(64, '0');
+}
+
+/**
+ * ERC-20 allowance(owner, spender) calldata, encoded by hand (the
+ * repo's raw-calldata style — see adapters/token-balances.ts).
+ * Throws on a bad address or amount.
+ */
+export function buildErc20AllowanceData(
+  owner: string,
+  spender: string,
+): string {
+  if (!isEvmAddress(owner) || !isEvmAddress(spender)) {
+    throw new Error('Invalid ERC-20 allowance owner or spender.');
+  }
+  return `${ALLOWANCE_SELECTOR}${paddedAddress(owner)}${paddedAddress(spender)}`;
+}
+
+/**
+ * ERC-20 approve(spender, amount) calldata, encoded by hand (same
+ * style). The approval is for the EXACT swap amount, never an
+ * unlimited allowance. Throws on a bad address or amount.
+ */
+export function buildErc20ApproveData(
+  spender: string,
+  amountBaseUnits: string,
+): string {
+  if (!isEvmAddress(spender)) {
+    throw new Error('Invalid ERC-20 approval spender.');
+  }
+  if (!/^\d+$/.test(amountBaseUnits)) {
+    throw new Error('Invalid ERC-20 approval amount.');
+  }
+  return `${APPROVE_SELECTOR}${paddedAddress(spender)}${paddedAmount(amountBaseUnits)}`;
+}
+
+export interface Erc20AllowanceInput {
+  chain: ChainId;
+  /** Token contract whose allowance is read. */
+  tokenContract: string;
+  owner: string;
+  spender: string;
+}
+
+export type Erc20AllowanceResult =
+  | { status: 'ok'; allowanceBaseUnits: string }
+  | { status: 'unavailable'; reason: string };
+
+interface Erc20AllowanceDeps {
+  /** Injectable RPC client (tests); otherwise the chain's client. */
+  evmClient?: ReturnType<typeof evmClientForChain>;
+}
+
+/**
+ * Read an ERC-20 allowance with one read-only eth_call. A failed
+ * read is `unavailable` — the screen then refuses the swap rather
+ * than approving blind or skipping the check.
+ */
+export async function fetchErc20Allowance(
+  input: Erc20AllowanceInput,
+  deps: Erc20AllowanceDeps = {},
+): Promise<Erc20AllowanceResult> {
+  let data: string;
+  try {
+    data = buildErc20AllowanceData(input.owner, input.spender);
+  } catch {
+    return {
+      status: 'unavailable',
+      reason: 'The allowance could not be checked for this token.',
+    };
+  }
+  const client = deps.evmClient ?? evmClientForChain(input.chain);
+  let raw: unknown;
+  try {
+    raw = await client.request({
+      method: 'eth_call',
+      params: [
+        { to: input.tokenContract, data },
+        'latest',
+      ],
+    });
+  } catch {
+    return {
+      status: 'unavailable',
+      reason: 'The allowance could not be checked — the network did not answer.',
+    };
+  }
+  if (typeof raw !== 'string' || !/^0x[0-9a-fA-F]+$/.test(raw)) {
+    return {
+      status: 'unavailable',
+      reason: 'The allowance could not be read for this token.',
+    };
+  }
+  try {
+    return { status: 'ok', allowanceBaseUnits: BigInt(raw).toString() };
+  } catch {
+    return {
+      status: 'unavailable',
+      reason: 'The allowance could not be read for this token.',
+    };
+  }
+}
+
+/** True when the allowance covers the amount (exact BigInt compare). */
+export function allowanceCovers(
+  allowanceBaseUnits: string,
+  amountBaseUnits: string,
+): boolean {
+  try {
+    return BigInt(allowanceBaseUnits) >= BigInt(amountBaseUnits);
+  } catch {
+    return false;
+  }
+}
+
+export type SwapConfirmation =
+  | 'confirmed'
+  | 'failed'
+  | 'unknown';
+
+interface SwapConfirmationDeps {
+  /** Lookup override (tests); otherwise the tracker's live lookup. */
+  lookup?: typeof lookupTransaction;
+  /** Poll interval override (tests); default 5 s, the toast's cadence. */
+  pollIntervalMs?: number;
+  /** Poll budget override (tests); default 60 polls (~5 min, the toast's). */
+  maxPolls?: number;
+}
+
+const CONFIRM_POLL_INTERVAL_MS = 5_000;
+const CONFIRM_MAX_POLLS = 60;
+
+/**
+ * Poll for a broadcast swap's confirmation, the same cadence and
+ * budget as the lifecycle toast (5 s, ~5 min). Returns 'confirmed'
+ * when the tracker reports it, 'failed' when the transaction
+ * itself failed on-chain, and 'unknown' when the budget runs out
+ * or the chain cannot be polled — the screen then points at the
+ * explorer instead of claiming an outcome it has not seen.
+ */
+export async function waitForSwapConfirmation(
+  chain: ChainId,
+  txHash: string,
+  deps: SwapConfirmationDeps = {},
+): Promise<SwapConfirmation> {
+  const lookup = deps.lookup ?? lookupTransaction;
+  const pollIntervalMs = deps.pollIntervalMs ?? CONFIRM_POLL_INTERVAL_MS;
+  const maxPolls = deps.maxPolls ?? CONFIRM_MAX_POLLS;
+  for (let poll = 0; poll < maxPolls; poll += 1) {
+    if (poll > 0) {
+      await new Promise((resolve) => setTimeout(resolve, pollIntervalMs));
+    }
+    let result: Awaited<ReturnType<typeof lookupTransaction>>;
+    try {
+      result = await lookup(chain, txHash, { devnet: false });
+    } catch {
+      continue;
+    }
+    if (result.status === 'ok' && result.data.status === 'confirmed') {
+      return 'confirmed';
+    }
+    if (result.status === 'ok' && result.data.status === 'failed') {
+      return 'failed';
+    }
+    if (result.status === 'unsupported') {
+      return 'unknown';
+    }
+  }
+  return 'unknown';
+}

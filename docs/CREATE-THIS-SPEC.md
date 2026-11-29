@@ -1410,25 +1410,35 @@ it sits between Buy (§12) and Shamir (§13) because it belongs with
 the money-in/money-out features, and renumbering §13–§18 for it would
 break every cross-reference in this spec.
 
-**Status: IMPLEMENTED (quotes only).** One swaps button → one screen
-with a provider-aware quote comparison: per pair, each covering
-provider's expected output + fee + time, with the cheapest/best
-pre-selected; pairs no provider covers are shown as unavailable with
-the reason, never with an invented quote. Implementation:
+**Status: IMPLEMENTED (quotes + execution, 2026-11-30).** One swaps
+button → one screen with a provider-aware quote comparison: per pair,
+each covering provider's expected output + fee + time, with the
+cheapest/best pre-selected; pairs no provider covers are shown as
+unavailable with the reason, never with an invented quote. The best
+executable quote can now be swapped end to end (DECISIONS §74,
+§27): Review shows the exact router, amounts and minimum received,
+an ERC-20 allowance is checked and approved for the exact amount
+where needed, then the swap is signed offline with the vault key,
+broadcast, and followed waiting → submitted → confirmed with an
+explorer link. Velora is the fourth provider (no-key EVM second
+source, SDK 11.0.2); a STON.fi TON-source order is signed offline
+and broadcast through TonCenter; the gas.zip refuel deposit executes
+through the same one-tap mainnet path as Send. Implementation:
 `apps/web/src/wallet/swap-providers.ts` (`providersForPair`,
 `selectBestRoute`, `COMPARE_CHAINS`, `UNCOVERED_CHAINS`),
 `swap-quotes.ts` (LI.FI), `relay-quotes.ts`, `stonfi-quotes.ts`,
+`stonfi-signing.ts`, `velora-quotes.ts`, `swap-execution.ts`,
 `gaszip-refuel.ts`, rendered by `apps/web/src/screens/swap.tsx`.
 Route selection prefers Relay / STON.fi where they cover the pair and
-are cheaper, and falls back to LI.FI otherwise; "cheaper" is the
-highest expected output for the same pair, ties break toward Relay,
-then STON.fi, then LI.FI, and only LIVE quotes compete — honest
-not-set-up / not-covered states never win. **Quotes first; execution
-approved but not implemented** — the owner approved swap execution on
-2026-11-27, but no execution path is built yet, and broadcast stays
-disabled on mainnet in code until that implementation lands and is
-verified (§0.1). Nothing here signs, sends or bridges
-anything.
+are cheaper, and falls back to Velora / LI.FI otherwise; "cheaper" is
+the highest expected output for the same pair, ties break toward
+Relay, then STON.fi, then Velora, then LI.FI, and only LIVE quotes
+compete — honest not-set-up / not-covered states never win.
+Execution is governed by §0.1 (the owner approved swap execution on
+2026-11-27; it is now implemented and verified — see §27.15 for the
+honest limits: Velora execution is unit-tested but not
+browser-verified in this sandbox; gas.zip liquidity at merge time is
+unverified). Nothing auto-sends; the user taps once to send.
 
 **The deciding constraint** is the same as for Buy (§12.1): Bawa is a
 static site with no backend. Any provider whose flow needs a
@@ -1879,7 +1889,7 @@ were re-measured from that tree (see the rows below).
 | §11 WalletConnect | Commit `7fb1c4a` (providers programme): screen + 3 modules + tests deleted; route/nav/CSP/deps removed; `security-settings.tsx` restoration note; `docs/DECISIONS.md` §26 (Lane C record, not updated by that commit — see report) | Was IMPLEMENTED (Lane C) | Removed in place (providers programme, 2026-11-26; Android Kotlin route kept as an unimplemented record). Branch `usable-lane-c-walletconnect` deleted 2026-11-29 (DECISIONS.md §55); the commit survives via `usable-lane-h-mining`, so restoration from git history still works |
 | §12 Coinbase Onramp | `apps/web/src/wallet/onramp.ts` (URL builder, no SDK); `receive.tsx` `?buy=1` panel; `package.json` has NO `cbpay-js` | Not in the guide before | Implemented (Lane D; live purchase NOT verified — needs onboarding/keys) |
 | §12.1 Buy provider picker | `apps/web/src/wallet/buy-providers.ts` (`buyProviders()`, rank order, key copy, readiness); `receive.tsx:1097` renders the table | Not in the guide before | Implemented (providers programme, 2026-11-26; TON confirmed live for Ramp/MoonPay/Banxa, Mercuryo TON unconfirmed; no live purchase verified). "Works today" wording qualified by docs-currency Lane 2, 2026-11-27: no provider key is configured, every provider shows "not set up yet" |
-| §12A Swaps providers | `apps/web/src/wallet/swap-providers.ts` (`providersForPair`, `selectBestRoute`); `relay-quotes.ts` (58 chains live, XRP covered, LTC/DOGE not); `gaszip-refuel.ts` (quote deposit address, Solana excluded); `stonfi-quotes.ts` (SDK pin 0.8.13, installed; live RFQ client + TON order signing wired, signed BoC only); `swap-quotes.ts` (LI.FI raw REST, no SDK) | Not in the guide before | Implemented, quotes + TON order signing (providers programme, 2026-11-26; STON.fi Lanes B/C, 2026-11-27; Relay proxy not configured; execution approved by the owner 2026-11-27 but NOT implemented — broadcast stays disabled in code until it lands) |
+| §12A Swaps providers | `apps/web/src/wallet/swap-providers.ts` (`providersForPair`, `selectBestRoute`; Velora fourth provider, ties Relay → STON.fi → Velora → LI.FI); `relay-quotes.ts` (58 chains live, XRP covered, LTC/DOGE not); `gaszip-refuel.ts` (deposit tx built + executed via `signEvmCallOffline` + `broadcastSigned`); `stonfi-quotes.ts` (SDK pin 0.8.13, installed; live RFQ client + TON order signing wired, signed BoC only); `stonfi-signing.ts` (TON broadcast); `swap-quotes.ts` (LI.FI raw REST, no SDK; `transactionRequest` now read); `velora-quotes.ts` (SDK 11.0.2, no key); `swap-execution.ts` (approve → Review → sign → broadcast → confirmed) | Not in the guide before | Implemented, quotes + execution (providers programme, 2026-11-26; STON.fi Lanes B/C, 2026-11-27; Relay proxy not configured; swap execution + refuel execution + Add Token preview landed 2026-11-30, DECISIONS §74, guide §27 — see §27.15 for the honest limits) |
 | §13 Shamir | `apps/web/src/wallet/backup-shares.ts`; `apps/web/src/screens/backup.tsx` (Shares tab under `/mnemonic-backup?tab=shares`; `/backup-shares` redirects there, `app.tsx:547`); `package.json` `shamir-secret-sharing` 0.0.4; `vault.ts:40` (extractable-key note; in-memory note `:479-480`) | Not in the guide before | Implemented (Lane E; restore-from-shares UI not built — check-only; screen/route citation corrected by docs-currency Lane B, 2026-11-28 — no separate `backup-shares.tsx` screen or lazy `/backup-shares` route exists at this tip, §13 body already had it right. Correction 2026-11-28 (password-only vault `a606beb`): `autoUnlock()` removed; the open key stays extractable in memory only, never persisted, so share creation is unchanged; the `vault.ts:431-433` extractable-key line citation in the code column no longer applied (that line is now a wrong-password catch block) — corrected 2026-11-29 (docs-currency Lane A) to `vault.ts:40` (header note) with the in-memory note at `:479-480`; see the §13 correction) |
 | §14 ERC-7730 | `apps/web/src/wallet/clear-signing.ts`; `clear-signing-snapshot.json` (1,523 B); `apps/web/src/wallet/caip.ts`; `send-review.tsx` | Not in the guide before | Implemented (Lane F) |
 | §14 sonar (Lane H) | `sonar/LICENSE` (MIT, OKX labs 2022-2026); README simulate commands | Mentioned only as "dev tool" | Added (concrete use; build NOT verified — no cargo on loud-stone) |
@@ -2331,3 +2341,578 @@ The swap/refuel/token/Add Token programme (coordinator 2c4ee652, dispatched 2026
 ### §26.4 Verification (this lane)
 
 Gates re-run first-hand on loud-stone, Node v22.23.4, branch `survey-l2-kenning`: tsc 0, eslint 0, build 0 (`npm run build:e2e`, palette audit passed — 46 approved colour literals), vitest 131 files / 3,636 passed + 5 skipped (96.81 s), total JS 4,590,610 / 6,000,000 (headroom 1,409,390). Browser: Playwright `e2e/lookalike-warning.spec.ts` — 1 passed (3.7 s): a disposable test wallet, the poisoned lookalike derived from its real ETH address, warning text and Review gate asserted live, screenshots `test-results/lookalike/warning-390.png` and `warning-1280.png` (copies in the lane's report). The warning as seen: "This is not your My wallet" / "Matches 6 + 4 characters, 29 differ. Check the full address below before sending — a sent transaction cannot be undone." / "You entered: 0xD37390aaaaaaaa…9801" / "Your My wallet: 0xD37390E016D486517D8feA73B5939200Cf399801", differing characters marked in red, buttons "Use My wallet instead" / "This is mine — remember it" / "I checked — continue anyway". E2E note: on this base (owner order 2026-11-28) the vault locks on reload even with auto-lock off, so the spec unlocks with the disposable test password after creation (`e2e/helpers.ts` `unlockTestWallet`); the pre-existing specs E2E-02 and E2E-04 fail on this base for the same reason and are stale, not broken by this lane. Two spec-harness findings from the run: the lock screen's button is named "Unlock" (not "Open wallet"), and the Send Change button steps back one step at a time (details → token → chain), so the spec clicks it until the chain picker shows.
+
+## §27. Swap / Refuel / Token balance / Add Token fix programme (2026-11-29, Lane 5 guide; DECISIONS §74)
+
+Base: `panel-rebuild/token-gaps` at `6d60fb53`, branch `swap-guide`,
+worktree `/home/boxd/workspace/bawa-swap-guide`. Four lanes: Lane 2
+swap execution, Lane 3 refuel + token balance, Lane 4 Add Token,
+Lane 5 (this section) guide + merge + verify. Ground truth:
+Lane 1 diagnosis `/home/boxd/workspace/bawa-swap-diag/REPORT.md`
+(fresh `npm ci` + build, `vite preview` :4251, Playwright Chromium,
+disposable unfunded test vaults + watch-only vitalik.eth, 0 Sol calls)
+and the repo survey consolidated report
+`/home/boxd/workspace/bawa-repo-survey-2026-11-29/REPORT.md` +
+`lane-a/REPORT.md` §5–§6 (VeloraDEX, LI.FI, STON.fi, Relay,
+gas.zip, 1inch, Jupiter, Uniswap token-lists). Licences in §27.14
+were verified first-hand 2026-11-29 via the GitHub API licence
+endpoint, except where stated otherwise.
+
+**Status: MERGED (Phase 2, 2026-11-30).** All four code lanes landed
+on `panel-rebuild/token-gaps` (Phase 2 worktree
+`~/workspace/bawa-swap-phase2` on the internal VM — loud-stone is
+stopped, its worktrees unreachable): Lane 2 swap execution
+(`3116dde4`), Lane 3 refuel + token balance (reconstructed from the
+loud-stone file dump as `09a4b11b`, merged `bb7d0320`), Lane 4 Add
+Token (`c215d3ea`), Lane 5 this section + DECISIONS §74. DECISIONS
+§74 is confirmed (performance §72, send-flow §73, survey §75 — §74
+was the reserved gap, filled by this programme, not renumbered).
+§12A's status line is updated in place below — it now says execution
+is implemented. The send-flow fix (§22, DECISIONS §73) governs the
+send path execution builds on; the performance programme (§72) owns
+the CSP frame-buster error Lane 1 saw on every page load.
+
+### §27.1. The four problems — before state (Lane 1, verified live)
+
+| # | Problem | Symptom (observed live) | Root cause |
+|---|---|---|---|
+| A1 | Swap has no execution step — quote is the dead end | ETH → USDC: after a quote the screen offers only "Refresh quote". No Swap / Execute / Review / Confirm / Sign / Broadcast button exists anywhere (full button inventory taken live). The "What happens next" card states it: "Swaps aren't executed yet — quotes only." A live LI.FI quote for the same pair answers fine (tool `paraswap`/Velora, quote id `63324120-…`), so the provider is healthy — the dead end is in Bawa. | `swap.tsx:26-40`, `:1211`, `:1336`, `:1784,1797-1800`; `swap-quotes.ts:19-25`, `parseQuote` `:156-166` — the LI.FI `transactionRequest` is never read. |
+| A2 | No approval step exists either | No token-approval UI, no allowance check, no approval transaction anywhere in the swap flow. A token→token swap could never get past approval even if execution were added. | No `approve`/`allowance` outside comments in `swap.tsx` (1,817 lines) or `swap-quotes.ts`; the only signing code on the screen is the STON.fi TON path (A4). |
+| A3 | Relay never quotes (not configured) — LI.FI is the only live EVM source | "Compare providers" can only ever show LI.FI live. Relay always reports not-configured; STON.fi only covers the TON corridor. Every EVM swap is LI.FI's route, with no second opinion. | `relay-quotes.ts:12-13` (proxy URL from `VITE_RELAY_PROXY_URL`, EMPTY by default), `:105`, `:302-314`; `swap-providers.ts:18-24`. |
+| A4 | TON / STON.fi: signing exists, broadcast does not — and a quote is unreachable with a 0 TON balance | From=TON, 1 TON: "Amount exceeds available balance. Balance: 0 TON", Get quote disabled; the Compare section never renders, so "Sign order" never appears. The sign path builds the order tx, signs offline and returns a signed BoC only — nothing is sent, registered or broadcast. | `swap.tsx:690-787` (`handleSignStonfiOrder` ends at `setStonfiSignState({status:'signed', …})`), `:1463`, `:542-554, 583-584` (exceeds-balance guard). |
+| B1 | Refuel (gas.zip) is quotes-only — no deposit/send step | Refuel ETH → Base, 0.005 ETH: form works, chain list loads live ("About $8.28 at gas.zip's live price"), but after a quote the only action is "Refresh refuel quote". The quote card says the deposit step "is not switched on yet". | `swap.tsx:1710-1770` (only Refresh, `:1765-1768`); `gaszip-refuel.ts:54-58` ("QUOTES ONLY"). The quote *does* return the deposit calldata — `gaszip-refuel.ts:390-392,416-417` (`depositTo`, `depositData`, `depositValue`) — but `swap.tsx` never references `depositData`; only `depositTo` is displayed (`:1740-1742`). |
+| B2 | gas.zip cannot quote any ETH-deposit route right now (provider-side, not a Bawa bug) | 0.005 ETH → Base: "gas.zip could not quote this refuel: Insufficient Liquidity". Direct curl from loud-stone returns the same error from gas.zip itself for Base, Arbitrum, Optimism and Polygon at 0.001–0.02 ETH. | Provider-side. Bawa relays the error faithfully (`gaszip-refuel.ts:373-385,451-456`, which also fixes their "Insufficent" typo). Lane 3 must not "fix" this in Bawa code — re-check live at fix time (§27.9). |
+| C1 | Swap does not recognise a watch-only wallet — "No wallet yet" while the dashboard shows its exact ETH balance | Watch-only vitalik.eth: dashboard shows **5.80108 ETH** on Ethereum (verified against two independent RPCs, `ethereum-rpc.publicnode.com` and `eth.drpc.org`, both `0x508193c7c4b36ddc`), plus per-chain ETH balances. The same session's Swap screen says: "No wallet yet. Create or import a wallet first — a swap quote needs your address on the network you swap from." No form, no balance, no quote. | `swap.tsx:958-976` (`vaultState === 'no-vault'` → the "No wallet yet" screen; a watch-only-only session has no vault), `:449` (`fromAddress` from vault addresses only), `:367` (only vault state destructured from `useWallet`). Contrast `add-token.tsx:100-119` `ownerAddressFor`, which *does* fall back to the watch-only address. |
+| C2 | Swapping FROM a token shows "Balance unavailable" until the asset list has loaded it | Fresh vault, straight to /swap: From=ETH loads; switch From to USDC → "Balance: Balance unavailable" — still unavailable 21 s later (settled). The quote is not blocked, but the user cannot see what they hold. | `swap.tsx:495-509` (token `fromBalanceEntry` comes from `tokenBalances`; a missing entry is *unknown, not loading*), `:523-528`, `:500-503` ("Token balances are NOT refreshed here"). `wallet-context.tsx:1308+` (`refreshTokenBalances` runs on demand from AssetRows, not from Swap). |
+| C3 | Locked vault shows no ETH balance anywhere | On every full page load the vault locks (auto-unlock was removed). Locked dashboard: "Locked. Unlock to see balances." Locked Swap: "Your wallet is locked. Unlock it to get a swap quote." — no form, no balance. | `swap.tsx:978-996` (locked gate); `wallet-context.tsx:2047` (the removed auto-unlock mechanism). By design — see §27.10 for what Lane 3 may change (presentation, not the lock). |
+| C4 | Vault (unlocked) native balances DO work — not a defect | Unlocked disposable vault: dashboard "0 ETH" on every chain; Swap "Balance: 0 ETH" (and "Amount exceeds available balance." for 0.1 ETH, Get quote correctly disabled). | `swap.tsx:495-498`, `:523-528`. Recorded so no lane "fixes" working plumbing. |
+| D1–D2, D4 | Add Token mostly works — no defect found | Search "sushi": 9 candidates with real name/symbol, chain, contract, Verified badge. Contract add of SUSHI `0x6b3595068778dd592e39a122f4f5a5cf09c90fe2` (verified against CoinGecko's contract endpoint: id `sushi`) succeeds: "Token added — Verified (CoinGecko)". Added row shows icon/ticker/live price. Invalid input (`0x123`) gives the specific inline error; adding default USDC is honestly refused ("Already added"). No overflow at 390px or 1280px. | `add-token.tsx:282-330, :340-474, :677`; `token-search.ts`; `token-verification.ts`; `adapters/token-balances.ts:1161-1183` (`verifyEvmToken`). Do not rebuild what works (§27.11). |
+| D3 | Add Token: no-match search could not be verified | Search "zzzznomatchtoken" returned "Search failed: CoinGecko is rate-limiting searches right now — try again in a minute, or add the token by contract address." Honest, but a rate-limit artefact of the probe's own repeated CoinGecko calls — the true no-match path is **unverified, not broken**. | `token-search.ts`; CoinGecko free-tier 429s, not app code. Lane 4 re-tests it once, with a cold rate-limit window (§27.11). |
+
+### §27.2. Swap execution — the LI.FI path (Lane 2)
+
+**At `6d60fb53`:** quotes only. `swap-quotes.ts` quotes LI.FI over
+raw REST (`li.quest`), not the `@lifi/sdk` — there is no SDK in the
+tree and no 4.x version to pin (§12A). `parseQuote` keeps only
+amounts/fees; the LI.FI response's `transactionRequest` is never
+returned (`swap-quotes.ts:19-25`).
+
+**Specified shape (this programme):** quote → approval → Review →
+sign → broadcast → confirmation, all on the Swap screen.
+
+1. `swap-quotes.ts` returns the `transactionRequest` alongside the
+   quote (same response, no new request). The quote card keeps showing
+   expected output, fee and time; the execution step consumes the
+   request's `to` / `data` / `value` / `gasLimit` exactly as LI.FI
+   returned it — never hand-rebuilt, never edited.
+2. **Approval (new — A2):** before execution, an ERC-20 from-token
+   needs an allowance check against the quote's spender, and an
+   approval transaction where the allowance is short. The approval is
+   its own user-signed transaction with its own Review (spender,
+   token, amount — exact allowance, never unlimited unless the owner
+   orders it), signed offline and broadcast through the same path as
+   (4). Native-token swaps skip this step; the UI says so rather than
+   showing a dead approval row.
+3. **Review:** amount, route ("Best route via LI.FI" — the raw tool
+   slug is never rendered, DECISIONS §65 S6), fee, total, recipient
+   and destination chain, all from the live quote. Nothing here signs
+   or sends anything until the user confirms.
+4. **Sign + broadcast:** signing stays offline with the vault key;
+   broadcast goes through `broadcastSigned`
+   (`apps/web/src/wallet/send.ts:1423`, viem `sendRawTransaction`,
+   per-endpoint chain-identity check + RPC failover) — the same path
+   Send uses, governed by §0.1. Nothing auto-sends; the user taps
+   once to send. Non-EVM chains still cannot broadcast through this
+   path (`send.ts:73-75` reports them `unsupported`) — the TON leg is
+   §27.4, not this section.
+5. **Confirmation:** receipt watched, then a confirmation state with
+   the transaction hash and an explorer link. A refused broadcast
+   (node error, e.g. the OP L1-fee shortfalls in §0.1) stops with the
+   node's error shown verbatim — no silent retry, no second broadcast
+   of the same intent.
+6. The S9 late-balance gate stays (DECISIONS §65): a quote is blocked
+   above the known balance, and a quote that landed while the balance
+   was unknown hides the moment the balance settles below the amount.
+   The quotes-only card (`swap.tsx:1777-1810`, "What happens next")
+   is retired when execution lands — a screen that executes must not
+   tell the user it cannot.
+
+**LI.FI — what it is, when to use it:** the broad fallback
+aggregator, already integrated and proven live in Bawa (0.1 ETH →
+POL). **Licence:** Apache-2.0. **Key:** none for basic use. **Fee:**
+0.25% service fee per transaction — the highest headline fee of the
+four providers in §12A, the price of that breadth. **Coverage:**
+live `GET https://li.quest/v1/chains` 2026-11-26 returns 64 chains
+(all EVM in that response, including 3 Sepolia testnets); Solana via
+the separate chain id already in the tree (`1151111081099710`).
+Sui / Stellar / Zcash coverage is per LI.FI's docs and is NOT
+verified through Bawa's REST path — do not claim it from the app's
+chain list. Route selection prefers Relay / STON.fi where they cover
+the pair and are cheaper, and falls back to LI.FI otherwise; only
+LIVE quotes compete.
+
+### §27.3. VeloraDEX — the no-key EVM second source (Lane 2)
+
+**What it is:** Velora (formerly ParaSwap) — JS SDK + REST API.
+MultiPath routing across multiple DEXs, MEV-aware quotes + calldata,
+8 chains (Ethereum, Polygon, BSC, Avalanche, Arbitrum, Optimism,
+Base, Fantom). No API key; the SDK handles gas estimation and
+approval flows. Survey rank 8 (consolidated report §8; lane-a §6.1).
+**Licence:** MIT — verified first-hand 2026-11-29 via the GitHub API
+licence endpoint (`VeloraDEX/sdk`, `LICENSE` file). Stars 770, last
+push 2026-11-10 at survey time. **Key:** none.
+
+**When to use it:** as the second opinion on LI.FI's route. Today
+every EVM swap goes through LI.FI alone (A3) — Velora is the direct,
+keyless EVM quote + calldata source that makes the Compare section a
+comparison instead of a single quote. It covers same-chain EVM swaps
+only: it does not bridge cross-chain (LI.FI / Relay keep that) and
+does not cover TON or Solana.
+
+**At `6d60fb53`:** not in the tree. `SwapProviderId` is
+`'lifi' | 'relay' | 'stonfi'` (`swap-providers.ts`); coverage is
+computed from the three provider clients.
+
+**Specified shape (this programme):** Velora becomes the fourth
+provider in `swap-providers.ts` — `SwapProviderId` gains `'velora'`,
+a `PROVIDER_INFO` entry (name + fee note, from the live quote — no
+published fee schedule is asserted here), and coverage computed from
+Velora's chain set, never from a second hand-written list. Its quotes
+compete live with LI.FI under the same `selectBestRoute` rule
+(highest expected output wins for the same pair). The tie-break order
+including Velora is Lane 2's call — at this base ties break toward
+Relay, then STON.fi, then LI.FI; do not assume where Velora slots in
+until the merged code says so (confirm at Phase 2). The SDK / REST
+choice and the exact npm package name + pinned version are Lane 2's
+call at implementation time, taken from the repo's own `package.json`
+— no package name is asserted here, and no version is invented. The
+Velora client returns quote + calldata the same way the LI.FI client
+returns `transactionRequest`, and execution reuses the §27.2
+approval → Review → sign → broadcast path (Velora's calldata is the
+transaction, not a second execution flow).
+
+**Live-quote-first rule — MET by Lane 2 (2026-11-29/30).** A live
+Velora quote was verified before wiring (same bar as the STON.fi
+proof 2026-11-27: 1 USDT on TON → 0.972388 USDC on Base): SDK
+11.0.2, no key — 1 USDC → 0.0005999 ETH, and 0.1 ETH → 166.126609
+USDC (see `swap.tsx` header + `velora-quotes.ts`). The tie-break
+order including Velora is settled in the merged code: ties break
+toward Relay, then STON.fi, then Velora, then LI.FI
+(`swap-providers.ts`). No-key is independently confirmed by
+Bear-Tool's 2026-09-27 measurements and the TeraSwap source table
+(lane-a §6.1). **Honest limit:** Velora execution
+(`buildVeloraSwapTx`) is unit-tested but NOT browser-verified in
+this sandbox — Chromium cannot reach `api.velora.xyz` here; the
+browser flows use mocked quotes built from real captured responses
+(see §27.15).
+
+### §27.4. STON.fi — the broadcast leg (Lane 2)
+
+**What it is:** STON.fi Omniston (RFQ + HTLC atomic swaps, API
+v1beta8, `wss://omni-ws.ston.fi`) + TON DEX — the only route that
+gives Bawa TON↔EVM swaps at all. Omniston covers 15 chains,
+**stablecoins only** (USDT / USDC / USDT0 / pUSD / USDg + TON GRAM);
+Solana is NOT covered. DEX pool fee default 0.3%. **Licence:** MIT
+SDKs. **Key:** none — but the owner must still provide
+destination-chain integrator address(es) and the fee choice
+(`integratorFeePips` / `referralValue` bps); nothing else.
+
+**At `6d60fb53`:** live quotes + TON order signing wired, execution
+gated (§12A). The SDK is installed: `@ston-fi/omniston-sdk@0.8.13`
+— **exact pin 0.8.13** (latest 0.8.x, MIT verified first-hand from
+the installed package's LICENSE; the SDK README warns breaking
+changes may happen even in minor releases while major version is 0).
+It loads by dynamic import inside `fetchStonfiQuote`, so it lands in
+its own async chunk and only loads when a STON.fi quote is fetched.
+`signStonfiOrderTonOffline` in `stonfi-signing.ts` signs an order's
+messages TON Connect-style with the existing Trust Wallet Core engine
+(V4R2, mode 3, `m/44'/607'/0'` for account 0) and returns the signed
+BoC only — verified 2026-11-27 against a real live orderTx (quoteId
+`7fc458a6…59e`), 15 tests.
+
+**Specified shape (this programme):** the broadcast leg. After
+signing, the signed BoC is submitted (broadcast) through the TON
+path — this is a separate path from EVM `broadcastSigned`, which
+reports non-EVM chains `unsupported` (§27.2). The flow is quote →
+sign → broadcast → confirmation, with the same Review honesty as
+§27.2 and the same stop-on-refusal rule. The exceeds-balance guard
+stays: with a 0 TON balance the STON.fi quote — and therefore Sign
+order — can never be reached (A4), and that is correct — do not
+quote what cannot be paid. TRON stays live-unverified and is NOT
+offered until a live quote is seen (live chains page re-fetched
+2026-11-27, HTTP 200, USDT TRC-20
+`TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t`; production WebSocket accepts
+connections; every live TRON RFQ came back `noQuote`). No current
+per-transaction limit is published anywhere official — the only
+figure is the 2026-06-16 launch post's temporary $1,000 at launch,
+five months stale, so it is not quoted as current.
+
+### §27.5. Relay — NOT wired in this programme ("Not set up yet")
+
+**What it is:** Relay (RelaySwap) — the best general cross-chain
+swap engine in the providers programme: one endpoint
+(`POST /quote/v3` on `https://api.relay.link`) covers bridge,
+same-chain swap, cross-chain swap and calls. Cheapest fees (0.00%
+bridge, 0.01–0.15% swaps, +$0.02 flat). Coverage, live
+`GET /chains` 2026-11-26: **58 chains**, none disabled — 33 EVM
+chains + BTC, SOL, TON, TRX and XRP (XRP IS covered — xrpvm,
+Limited, XRP only, bridging supported). NOT covered: LTC, DOGE,
+fraxtal, immutable, taiko, astar, telos, conflux, core, songbird,
+rootstock, pulsechain, xdc, chiliz, flare, zetachain, hemi, opbnb,
+aurora, fantom, kava, filecoin, and the whole Cosmos / Polkadot /
+NEAR / Aptos / Tezos / Algorand / Hedera / Cardano / Kaspa / Starknet
+slice. Non-EVM legs are Limited: BTC native only, TON GRAM only,
+TRON USDT/TRX only, XRP native only; Solana is tokenSupport All.
+(The docs say 69+ networks — the live `/chains` count of 58 is the
+authority.)
+
+**Why it is not wired:** the API key is secret and server-side only
+— it must never ship in the app. The client talks to a CONFIGURABLE
+proxy that appends the key server-side (the docs' own
+recommendation), or sends a 15-minute access token minted by a
+backend; the proxy base URL comes from `VITE_RELAY_PROXY_URL` and is
+EMPTY by default — with no proxy configured, quotes report
+`not-configured` with the honest sentence. `relay-quotes.ts` NEVER
+fakes keyless operation and NEVER accepts an API key (there is no
+apiKey parameter anywhere in the module, by design). No Relay SDK is
+in the tree — quotes go over raw REST through the proxy, so there is
+no `@relayprotocol/relay-sdk` version to pin (the research said pin
+9.x if the SDK is ever adopted). **Licence UNVERIFIED** — npm
+metadata declares no licence field; read the SDK repo's LICENSE file
+before vendoring any of its code.
+
+**Exactly what is needed (NOT supplied — never invented):** a Relay
+Dashboard account + App + API key, and the proxy/token endpoint. The
+proxy's origin must also be added to `connect-src` in
+`security-headers.ts` at deploy time. See §20 for where a supplied
+key/proxy goes. **What changes if the owner supplies it:** Relay
+quotes compete live under `selectBestRoute` — nothing else in the
+flow changes; execution reuses §27.2. Until then Relay stays
+"Not set up yet" in the UI, and that state never wins a comparison.
+
+### §27.6. 1inch — NOT adopted in this programme ("Not set up yet")
+
+**What it is:** 1inch Fusion — intent-based swaps, MEV-protected,
+gasless options (`1inch/fusion-sdk`, MIT, 79 stars, last push
+2026-11-25) — and 1inch cross-chain swaps
+(`1inch/cross-chain-sdk`, MIT, 24 stars, last push 2026-11-25).
+Both licences verified first-hand 2026-11-29 via the GitHub API
+licence endpoint. Bawa's swaps have no MEV protection, and Fusion is
+the MEV-protected swap path; the cross-chain SDK is the second
+cross-chain route for corridor coverage and quote comparison.
+
+**Why it is not adopted here:** both need a 1inch API key (401
+without one, per Bear-Tool's measurements) and the owner has not
+supplied one. **Exactly what is needed (NOT supplied — never
+invented):** a 1inch API key — see §20 for where it goes once
+supplied. Until then, 1inch is not wired and no 1inch quote is shown.
+
+**`1inch/spot-price-aggregator` (MIT, 308 stars)** — the
+liquidity-weighted DEX price oracle for offchain price discovery —
+is also NOT adopted in this programme. It is a price-source question,
+not a swap-execution question: Bawa's prices depend on CoinGecko
+(with OKX CEX as the keyless second source), and for tokens CoinGecko
+doesn't cover — memecoins, new listings — a DEX-derived spot price is
+the third source. Evaluate it separately as an agent-side /
+build-time price check first; the browser leg needs a price endpoint,
+not the oracle contract itself.
+
+### §27.7. Jupiter — NOT adopted in this programme (no key needed; client unlicensed)
+
+**What it is:** Jupiter — THE Solana swap aggregator. Bawa's Solana
+swaps have no dedicated aggregator: LI.FI covers SOL only as a
+corridor. A SOL swap that goes through Jupiter instead of LI.FI is
+the native path. The Jupiter swap API itself is keyless on its free
+tier.
+
+**Why it is not adopted here:** Lane 2's scope is EVM execution +
+Velora (§27.2–§27.3). A Jupiter leg is a follow-up, not part of this
+programme — no key blocks it, no licence blocks the API, it is
+simply not this programme's scope. **Hard rule:** call the Jupiter
+swap API; do NOT reuse `jup-ag/jupiter-swap-api-client` code — the
+repo has **NO licence file** (verified first-hand 2026-11-29 via the
+GitHub API licence endpoint: no licence detected, no licence path).
+No key to supply.
+
+### §27.8. Uniswap token lists — the standard for Add Token (Lane 4)
+
+**What it is:** THE Token Lists specification — schema, validation,
+and the reference implementation every list (Uniswap Default,
+PancakeSwap Extended, etc.) conforms to
+(`Uniswap/token-lists`, MIT, 1,746 stars, last push 2026-10-30).
+Licence verified first-hand 2026-11-29 via the GitHub API licence
+endpoint. **Key:** none.
+
+**When to use it:** Bawa verifies tokens by contract address against
+five verifiers (§6) but has no list schema of its own; its curated
+token registry is ad-hoc. Adopt the Token Lists schema for Bawa's
+registry (name / symbol / decimals / logoURI / extensions, versioned
+lists) so any standard list can be imported and validated instead of
+hand-maintained. This is standard adoption, not a dependency — no
+package is installed for it. **Deliberate limit:** adopt the spec
+repo (§5.1). `Uniswap/tokenlists-org` (the lists repo) has NO licence
+— it is not the adoptable one.
+
+**Other list sources (STUDY, not adopted here):** SmolDapp/tokenLists
+(trust/reputation model — design input for a third state such as
+"community-trusted" vs "verified" vs "unverified"); balancer/tokenlists
+and lfj-gg/joe-tokenlists (maintained curated lists to import via the
+§5.1 schema); viaprotocol/tokenlists (broadest multi-chain list
+found, but stale since 2022 — lists only, verify each entry live).
+
+### §27.9. gas.zip refuel execution (Lane 3)
+
+**What it is:** gas.zip — gas refuel only (native gas assets). No key,
+no account, no backend, no SDK: public GET quotes from
+`https://backend.gas.zip/v2` (`GET /v2/chains`,
+`GET /v2/quotes/<deposit_chain>/<deposit_wei>/<outbound_chains>`) +
+one user-signed transaction to the Direct Deposit address. It appears
+as a separate "Refuel gas" action, **never labelled a swap**. Limits
+$0.25–$50 per destination chain. No published fee schedule (verified
+gap) — the fee lives only in the quote, so the UI must show the
+quote's per-chain `expected` / `usd` before signing. Quotes expire —
+re-quote if stale.
+
+**At `6d60fb53`:** the quote is complete — `gaszip-refuel.ts`
+parses `contractDepositTxn.to` / `.data` / `.value` into the
+`GasZipQuote` (`:390-392,416-417`) — but execution does not exist:
+the module note says "QUOTES ONLY. Nothing here signs, sends or
+bridges anything" (`:54-58`), and the screen shows only
+`depositTo` (`swap.tsx:1740-1742`). Live-checked 2026-11-26:
+`GET /v2/chains` returned 186 entries (the docs overview says 300+
+destination / 77 deposit chains — the live list is the authority at
+integration time); the deposit address comes from the live quote's
+`contractDepositTxn.to` for THAT deposit chain — never the docs'
+example address (`0x391E…`, which a live quote showed is a different
+address, `0x2a37…`, and which gas.zip's own screening flags as
+high-risk); a quote without it is malformed and surfaces as
+unavailable. Solana is listed as a destination (chain 501474) but
+live quotes fail with "Chain Limit Exceeded", so it is excluded from
+the destination list with that reason, never offered dead.
+
+**Specified shape (this programme):** the Refuel button builds ONE
+user-signed transaction to the quote's `depositTo` with `depositData`
+and `depositValue`, sent through the normal send/sign path (the same
+`broadcastSigned` route as Send, §0.1), behind the owner's broadcast
+authorisation. The quote's `expiresAtMs` is honoured — an expired
+quote re-quotes before any signing. The "not switched on yet" card
+(`swap.tsx:1750-1755`) is retired when execution lands, and the
+screen keeps the refuel framing ("Refuel gas", dollar cap
+"$0.25–$50.00 per destination chain" under the field, dollar estimate
+with the amount — DECISIONS §65 S5).
+
+**B2 rule — re-check live, do not code around a stale assumption:**
+gas.zip's ETH-deposit illiquidity (2026-11-29: "Insufficient
+Liquidity" for Base, Arbitrum, Optimism and Polygon at 0.001–0.02
+ETH) is provider-side. Lane 3 was to re-check it live at fix time.
+**Phase 2 honesty note:** Lane 3's live re-check evidence is NOT in
+this merge — its lane report never reached the internal VM
+(loud-stone stopped before the report was copied over), so whether
+gas.zip was liquid again at fix time is unverified here. The merged
+code is correct either way: if gas.zip is liquid, execution runs
+against a live quote; if it stays dry, the UI reports the provider
+error faithfully (`cleanProviderErrorMessage` strips the "Quote: "
+prefix and fixes their "Insufficent" typo — nothing else is
+rewritten) and offers another deposit chain / amount as the
+fallback. The liquidity state at merge time needs a live re-check
+before anyone claims refuel works end to end against a live quote.
+
+### §27.10. Token balances on Swap (Lane 3)
+
+**C1 — watch-only (the big one):** Swap reads watched
+addresses/balances the way the dashboard does
+(`wallet-context.tsx:186-209` holds the watch-only balances; the
+dashboard already renders them). `fromAddress` falls back to the
+watch-only address — the same pattern as `add-token.tsx:100-119`
+`ownerAddressFor`. The "No wallet yet" gate (`swap.tsx:958-976`)
+must not fire for a watch-only-only session: a watched wallet can
+quote (a quote needs an address, not a vault). Execution stays
+vault-only — a watched wallet cannot sign, and the UI must say so
+plainly at the execution step, not pretend otherwise and not hide
+the form until then.
+
+**C2 — token balances on the Swap screen itself:** Swap triggers
+`refreshTokenBalances` itself (or shows "checking" with a fetch)
+instead of a settled-looking "Balance unavailable" for a token that
+was never fetched. Native balances already have a real loading state
+("Checking balance…" while loading; "Balance unavailable" only after
+the fetch settles failed, with a Retry — DECISIONS §65 S10); the
+token side still reads a missing entry as *unknown, not loading*
+(`swap.tsx:500-503`). The fix is to make the unknown state fetch
+(or read as checking), not to relabel the settled failure.
+
+**C3 — locked state: UNCHANGED in this programme.** The lock itself
+is by design (auto-unlock was removed by owner order;
+`wallet-context.tsx:2047`). Lane 3 considered the presentation
+question and left the locked gate untouched — its own code comment
+says so ("C3's locked gate below is untouched: a locked vault still
+locks Swap"). The dashboard's per-row "Balance unavailable" while
+locked still reads as it did; hiding balances while locked remains
+a follow-up, not a claim in this merge. The lock behaviour itself
+does not change in this programme.
+
+### §27.11. Add Token (Lane 4) — do not rebuild what works
+
+**What already worked (D1, D2, D4 — verified live, do not rebuild):**
+search by name/ticker with real candidates and Verified badges;
+contract add with on-chain metadata + CoinGecko verification, real
+icon/ticker/live price and the added row; specific inline errors for
+invalid input and for adding a default token that is already added;
+no layout/overflow defect at 390px or 1280px (dialog `scrollWidth ==
+clientWidth == 356`; candidate list `max-h-[40vh] overflow-y-auto`,
+chain list `max-h-[50vh]`, stacked search row on phones —
+`add-token.tsx:677, :590, :648-662`). What is "poorly made" about Add
+Token is therefore *not* layout — it is the two items below.
+
+**Lane 4's real work:**
+
+1. **Pre-add preview (the missing piece):** show the balance + live
+   price BEFORE the user commits. Today the user adds blind — the
+   figures appear only on the row afterwards. The preview uses the
+   same verification the submit path already runs (on-chain metadata
+   + CoinGecko/lists + icon resolution, `add-token.tsx:340-474`
+   `submitWith`), surfaced before the Add button rather than after
+   it. A token that cannot be verified shows that honestly in the
+   preview; it is never added on an invented price.
+2. **Verify the no-match path cold (D3):** one re-test with a cold
+   CoinGecko rate-limit window, so the true no-match state (not the
+   429 artefact) is observed and recorded. If the no-match copy needs
+   work, Lane 4 fixes the copy, not the search.
+3. **Registry schema (§27.8): NOT DONE in this programme.** Adopt
+   the Uniswap Token Lists schema for the curated registry as part
+   of the rebuild, so the added-token record is a versioned list
+   entry, not an ad-hoc object. Lane 4 explicitly left this out of
+   its narrow scope (its report: "out of this lane's narrow scope;
+   not attempted") — the schema adoption is a follow-up, not a
+   claim in this merge. The added-token record stays ad-hoc.
+
+**Files:** `add-token.tsx` (`:282-330` search, `:340-474`
+submit/verify, `:560-803` dialog render); `token-search.ts`,
+`token-verification.ts`, `tokens.ts` (`resolveTokenByTickerOrName`,
+`isVerifiedToken`); `adapters/token-balances.ts` (`verifyEvmToken`
+`:1161-1183` et al.); `asset-rows.tsx` (added-token row
+rendering/price). Token verification itself stays §6 (verify by
+contract address, not name or symbol — CoinGecko contract endpoint
+first, then Jupiter Strict, 1inch, Uniswap Default and PancakeSwap
+Extended; Raydium and DexScreener are deliberately not verifiers
+since any token with a pool is listable there).
+
+### §27.12. Deliberately not adopted (and why)
+
+| Repo / API | Licence | Verdict here | Why |
+|---|---|---|---|
+| `cowprotocol/cow-sdk` — CoW Protocol: batch auctions, solver competition, full MEV protection, gasless orders (off-chain order signing) | NOASSERTION (GitHub API 2026-11-29; an Apache licence file exists in-repo but the API does not assert it) | STUDY only | The strongest MEV protection available — but the licence is unconfirmed, so no code use until that is resolved. The CoW API itself offers keyless quotes; resolve the licence first, do not bundle until then. |
+| `Cryptorubic/rubic-app` — Rubic cross-chain aggregator UI, 360+ DEXs, 100+ chains | GPL-3.0 | STUDY-ONLY | Chain-coverage reference only (which chains/pairs a mature aggregator serves, how its UI presents 100+ chains). GPL is reference/study only, never bundled. |
+| `blockworks-foundation/autobahn` — Solana DEX aggregator | AGPL-3.0 | STUDY-ONLY | Solana aggregation internals, as a study reference alongside §27.7. AGPL is never bundled. |
+| `KyberNetwork/kyberswap-aggregator-sdk` | MIT (stale — last push 2022-04-04) | SKIP the repo | Abandoned SDK. The live lead is the KyberSwap aggregator REST API (`aggregator-api.kyberswap.com`), which answers with NO key (Bear-Tool 2026-09-27 probe, TeraSwap source table) — a second no-key EVM quote source alongside Velora. Verify live before use; not wired in this programme. |
+| `dex-guru/meta-aggregation-api` (Python) + `withfabricxyz/spandex` (TypeScript) | MIT | STUDY (pattern only) | The meta-aggregation pattern — query N aggregators, pick the best output — is how a swap screen becomes "best route" instead of "one aggregator's route". Bawa's own Compare section already implements the pattern in `swap-providers.ts`; no dependency is taken. |
+| `anshuman008/solana-dex-aggregator` | MIT | STUDY | A second Solana aggregation implementation to compare with Jupiter (§27.7). |
+| `1inch/spot-price-aggregator` | MIT | Not in this programme | Price source, not execution (§27.6). |
+| `SmolDapp/tokenLists`, `balancer/tokenlists`, `lfj-gg/joe-tokenlists`, `viaprotocol/tokenlists` | MIT | STUDY (list sources) | Curated lists to import via the §27.8 schema; Via is stale (2022) — lists only, verify each entry live. |
+| Blockaid / Tenderly simulation (`blockaid-official/blockaid-client-node` Apache-2.0; `tenderly/tenderly-sdk` MIT) | Permissive | Not in this programme | Keyed transaction simulation for the Review screen is a follow-up, not this programme; it needs an owner-approved key (§20). |
+
+### §27.13. Keys — "Not set up yet" register
+
+No key value is given anywhere here; no key value has been invented.
+See §20 for where a supplied key goes.
+
+| Source | Key needed | Status |
+|---|---|---|
+| VeloraDEX (§27.3) | None | No key. |
+| LI.FI (§27.2) | None for basic use | No key. |
+| STON.fi (§27.4) | None — but destination-chain integrator address(es) + fee choice (`integratorFeePips` / `referralValue` bps) | **Not set up yet** — owner to provide. |
+| gas.zip (§27.9) | None | No key. |
+| Relay (§27.5) | Relay Dashboard account + App + API key, and the proxy/token endpoint | **Not set up yet** — owner to provide; never invented. |
+| 1inch Fusion + cross-chain (§27.6) | 1inch API key | **Not set up yet** — owner to provide; never invented. |
+| Jupiter swap API (§27.7) | None (keyless on the free tier) | No key. (Client code unlicensed — do not reuse.) |
+| Uniswap token lists (§27.8) | None | No key. |
+
+### §27.14. Licences — repos actually cited in this programme
+
+Verified first-hand 2026-11-29 via the GitHub API licence endpoint
+unless stated otherwise. MIT / Apache-2.0 / BSD / CC0 / ISC are
+usable; GPL / AGPL is reference/study only, never bundled.
+
+| Repo / package | Licence | Used how |
+|---|---|---|
+| `VeloraDEX/sdk` | MIT (`LICENSE` file) | Fourth swap provider (§27.3). |
+| LI.FI (REST, `li.quest` — no SDK in the tree) | Apache-2.0 (per §12A) | Swap execution path (§27.2). |
+| `@ston-fi/omniston-sdk@0.8.13` (exact pin) | MIT (verified first-hand from the installed package's LICENSE) | STON.fi quotes + signing + broadcast leg (§27.4). |
+| gas.zip (hosted API, `backend.gas.zip/v2`) | No repo licence applies — public API, no SDK, no vendored code | Refuel quotes + deposit execution (§27.9). |
+| Relay (no SDK in the tree; raw REST through a proxy) | SDK licence UNVERIFIED (npm metadata declares no licence field) | NOT wired (§27.5); read the SDK repo's LICENSE before vendoring any of its code. |
+| `1inch/fusion-sdk` | MIT (`LICENSE` file) | NOT adopted — keyed (§27.6). |
+| `1inch/cross-chain-sdk` | MIT (`LICENSE` file) | NOT adopted — keyed (§27.6). |
+| `jup-ag/jupiter-swap-api-client` | NO LICENCE FILE (no licence detected) | NOT adopted — call the Jupiter API, never reuse this client code (§27.7). |
+| `Uniswap/token-lists` | MIT (`LICENSE` file) | Token-list schema adoption (§27.8). |
+| `cowprotocol/cow-sdk` | NOASSERTION (Apache licence file exists in-repo; API does not assert it) | STUDY only — do not bundle until resolved (§27.12). |
+| `Cryptorubic/rubic-app` | GPL-3.0 | STUDY-ONLY (§27.12). |
+| `blockworks-foundation/autobahn` | AGPL-3.0 | STUDY-ONLY (§27.12). |
+
+### §27.15. Verification bar — what Phase 2 proved (merged 2026-11-30)
+
+Phase 1 was guide only; this section records what Phase 2 proved,
+first-hand on the internal VM (loud-stone stopped 2026-11-30, its
+worktrees unreachable — the Phase 2 merge worktree is
+`~/workspace/bawa-swap-phase2`, not the loud-stone path Phase 1
+named). The merged tip is recorded in DECISIONS §74 with its gates.
+
+**Per-lane evidence (stands as the lane's own verification):**
+
+1. **Lane 2 (swap execution, `3116dde4`):** gates tsc 0, lint
+   clean, build 0 (`index-1UYMJBvw.js`, 4,658,741 / 6,000,000),
+   focused vitest on the 6 swap files 210 passed / 4 skipped.
+   Browser verification BOTH FLOWS PASS (vite preview :4381,
+   mocked RPC, real captured quotes, fresh disposable unfunded
+   vault, no real broadcast): native 1280px 0.1 ETH → USDC.e on
+   Polygon (LI.FI quote, submitted → confirmed, explorer link
+   matches) and approval 390px 1 USDC → ETH with exact-amount
+   approval (approval confirmed, swap submitted → confirmed).
+   Live quotes verified separately: LI.FI HTTP 200 (1 USDC →
+   0.000598 ETH; 0.1 ETH → 166.17 USDC.e on Polygon); Velora SDK
+   probe real quote (1 USDC → 0.0005999 ETH). Two real bugs found
+   and fixed in verification: the CSP bug (api.velora.xyz missing
+   from connect-src, 204 origins now) and the intent-mismatch bug
+   (`.toLowerCase()` on the recipient before the intent check).
+2. **Lane 3 (refuel + token balance, reconstructed `09a4b11b`):**
+   the code is merged and tsc 0 on the merged tip (see DECISIONS
+   §74). Its lane report never reached the internal VM, so its
+   browser-verification evidence is NOT in this merge — the
+   refuel-execution UI, the watch-only fallback and the
+   token-balance refresh are merged on the strength of the code
+   (read first-hand in the dump: `buildGasZipDepositTx`,
+   `signEvmCallOffline`, `estimateCallGas`, `refuelExecuteState`,
+   `watchedAddresses`, `refreshTokenBalances` on Swap) plus the
+   merged-tip gates, NOT on a re-run browser pass. A browser
+   verification of the merged refuel flow is still owed.
+3. **Lane 4 (Add Token, `c215d3ea`):** gates tsc 0, lint clean,
+   build 0, `add-token.test.tsx` 33 passed, full vitest 131 files /
+   3,614 passed + 5 skipped on loud-stone. Browser verification on
+   loud-stone at 390px and 1280px: SHIB preview (Verified
+   (CoinGecko), 0 SHIB, live price, "Your balance: 0 SHIB ($0.00)"),
+   SUSHI preview + confirm ("Token added — Verified (CoinGecko)"),
+   Added tag on search, no overflow at either width.
+
+**Merged-tip gates:** tsc, lint, build, focused vitest on the swap
+files, then the full vitest suite — recorded in DECISIONS §74. The
+full suite may show sandbox timeout failures (the survey rebase and
+main merges saw 23–25 timeout failures on code that passed on
+loud-stone); if it does, the failing files are re-run against the
+reference tip `9ff381eb` in the same sandbox before any failure is
+called real.
+
+**Honest limits of this merge (recorded, not hidden):**
+- The merged tip as a whole was NOT browser-verified in this phase
+  — the Phase 2 coordinator has no browser access; Lane 2's and
+  Lane 4's per-lane browser passes stand, Lane 3's refuel flow
+  awaits a browser pass on the merged tip.
+- Velora execution (`buildVeloraSwapTx`) is unit-tested but NOT
+  browser-verified in this sandbox (Chromium cannot reach
+  `api.velora.xyz` here); the browser flows use mocked quotes built
+  from real captured responses.
+- gas.zip's ETH-deposit liquidity at merge time is unverified (see
+  §27.9 B2) — a live re-check is owed before refuel is claimed to
+  work end to end against a live quote.
+- The Token Lists schema adoption (§27.8 / §27.11 item 3) was NOT
+  done; the added-token record stays ad-hoc.
+- No real funds were moved and nothing was broadcast in any
+  verification in this programme.

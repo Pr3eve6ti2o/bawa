@@ -16,13 +16,19 @@
 // single quote source: it covers same-chain swaps and cross-chain
 // bridges for EVM chains + Solana.
 //
-// QUOTES ONLY. The LI.FI response also carries a `transactionRequest`
-// (ready-to-sign calldata) — this module never returns it and nothing
-// in this lane signs, sends, swaps or bridges anything: mainnet
-// broadcast stays DISABLED until separately authorised, and executing
-// a quote needs a swap provider + signing + broadcast, which the Swap
-// screen states plainly. A quote is informational: amounts, route,
-// fees and timing, all from the live response, never invented.
+// EXECUTION. The LI.FI response also carries a `transactionRequest`
+// (ready-to-sign calldata: to, data, value, gasPrice, gasLimit) —
+// this module parses and returns it as `SwapQuote.execution`, and the
+// Swap screen executes it (swap-execution programme, 2026-11-29):
+// approval where the from-token is an ERC-20, then sign offline with
+// the vault key and broadcast through the chain's mainnet adapter
+// (wallet/send.ts `signEvmCalldataOffline` + `broadcastSigned`).
+// A quote whose response carries no usable transactionRequest still
+// parses for display, with `execution: null` — the screen then says
+// execution is unavailable for that quote instead of guessing a
+// transaction. Nothing here signs or broadcasts: this module only
+// carries the provider's own payload through, validated field by
+// field, so a malformed payload can never reach the signer.
 //
 // What LI.FI cannot quote: chains it does not support (BTC, TRX, TON
 // and the non-EVM expansion chains have no LI.FI chain id here), and
@@ -75,6 +81,24 @@ export function lifiTokenAddress(chain: ChainId, token: SwapTokenChoice): string
   return chain === 'sol' ? LIFI_NATIVE_SOL_ADDRESS : LIFI_NATIVE_EVM_ADDRESS;
 }
 
+/** The ready-to-sign transaction LI.FI returns with a quote. */
+export interface SwapExecutionRequest {
+  /** Router/bridge contract the transaction calls. */
+  to: string;
+  /** Native value the transaction carries, in the source chain's smallest units. */
+  valueBaseUnits: string;
+  /** Calldata the router executes. */
+  data: string;
+  /** Gas limit LI.FI estimated, or null when it did not report one. */
+  gasLimitBaseUnits: string | null;
+  /** Gas price LI.FI quoted, or null when it did not report one. */
+  gasPriceBaseUnits: string | null;
+  /** Sender LI.FI priced for (the from address), or null. */
+  from: string | null;
+  /** Chain id LI.FI priced for, or null. */
+  chainId: number | null;
+}
+
 /** A live LI.FI quote, parsed down to what the screen shows. */
 export interface SwapQuote {
   /** Bridge/DEX that would execute the route (e.g. 'layerswap'). */
@@ -95,6 +119,12 @@ export interface SwapQuote {
   executionDurationSeconds: number | null;
   /** Epoch ms the quote was fetched — quotes stale in ~60 s. */
   fetchedAtMs: number;
+  /**
+   * The ready-to-sign transaction for this quote, or null when LI.FI
+   * did not return a usable one. The screen executes only a
+   * non-null request, and only after the user reviews it.
+   */
+  execution: SwapExecutionRequest | null;
 }
 
 export type SwapQuoteResult =
@@ -131,6 +161,74 @@ function asBaseUnits(value: unknown): string | null {
     return String(value);
   }
   return null;
+}
+
+/** A 0x hex quantity ("0x16345785d8a0000") as a decimal string, or null. */
+function asHexQuantity(value: unknown): string | null {
+  if (typeof value !== 'string' || !/^0x[0-9a-fA-F]+$/.test(value)) return null;
+  try {
+    return BigInt(value).toString();
+  } catch {
+    return null;
+  }
+}
+
+function isHexData(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    /^0x([0-9a-fA-F]{2})*$/.test(value)
+  );
+}
+
+function isEvmAddress(value: unknown): value is string {
+  return typeof value === 'string' && /^0x[0-9a-fA-F]{40}$/.test(value);
+}
+
+/**
+ * Parse LI.FI's `transactionRequest` into the ready-to-sign
+ * transaction, or null when the response carries none — or one too
+ * malformed to sign (a bad `to` or `data` must never reach the
+ * signer; the quote itself still parses for display, with
+ * `execution: null`). Hex quantities become decimal strings, the
+ * same units the signer takes.
+ */
+function parseExecutionRequest(raw: unknown): SwapExecutionRequest | null {
+  if (!isRecord(raw)) return null;
+  const to = ownValue(raw, 'to');
+  const data = ownValue(raw, 'data');
+  if (!isEvmAddress(to) || !isHexData(data)) return null;
+  const value = asHexQuantity(ownValue(raw, 'value'));
+  if (value === null) return null;
+  const gasLimitRaw = ownValue(raw, 'gasLimit');
+  const gasPriceRaw = ownValue(raw, 'gasPrice');
+  const gasLimit =
+    gasLimitRaw === undefined || gasLimitRaw === null
+      ? null
+      : asHexQuantity(gasLimitRaw);
+  const gasPrice =
+    gasPriceRaw === undefined || gasPriceRaw === null
+      ? null
+      : asHexQuantity(gasPriceRaw);
+  if (gasLimitRaw !== undefined && gasLimitRaw !== null && gasLimit === null) {
+    return null;
+  }
+  if (gasPriceRaw !== undefined && gasPriceRaw !== null && gasPrice === null) {
+    return null;
+  }
+  const from = ownValue(raw, 'from');
+  const chainId = ownValue(raw, 'chainId');
+  return {
+    to,
+    valueBaseUnits: value,
+    data,
+    gasLimitBaseUnits: gasLimit,
+    gasPriceBaseUnits: gasPrice,
+    from: isEvmAddress(from) ? from : null,
+    chainId:
+      typeof chainId === 'number' && Number.isSafeInteger(chainId)
+        ? chainId
+        : null,
+  };
 }
 
 /** Sum the amountUSD fields of a LI.FI cost list, or null when none. */
@@ -171,6 +269,7 @@ function parseQuote(raw: unknown): SwapQuote | null {
         ? Math.round(duration)
         : null,
     fetchedAtMs: Date.now(),
+    execution: parseExecutionRequest(ownValue(raw, 'transactionRequest')),
   };
 }
 

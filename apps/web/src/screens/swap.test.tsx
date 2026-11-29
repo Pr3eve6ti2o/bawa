@@ -10,8 +10,59 @@ import { act } from 'react-dom/test-utils';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { SwapScreen } from './swap';
 import { useWallet } from '../state/wallet-context';
+import { DEFAULT_TOKENS, tokenKey } from '../wallet/tokens';
 import type { StonfiQuoteInput } from '../wallet/stonfi-quotes';
 import type { ChainId } from '../engine/boundary';
+
+// Lane 3: the refuel deposit path is mocked at the module boundary
+// (sign + verify + broadcast) so the screen test proves the panel
+// drives them with the quote's deposit — no key, no network, no
+// real transaction. The adapter behind the prepare step is faked
+// per test through the __bawaTestEthAdapter global below.
+// vi.hoisted: the vi.mock factories below run during the import of
+// ./swap, before these consts would initialise — the mocks must
+// exist by then.
+const {
+  mockSignEvmCallOffline,
+  mockVerifyEvmCallSignedTx,
+  mockBroadcastSigned,
+  mockLookupTransaction,
+} = vi.hoisted(() => ({
+  mockSignEvmCallOffline: vi.fn(async () => ({
+    ok: true as const,
+    signedTxHex: '0xdeadbeef',
+    txHash: `0x${'ab'.repeat(32)}`,
+    from: '0x27Ef5cDBe01777D62438AfFeb695e33fC2335979',
+  })),
+  mockVerifyEvmCallSignedTx: vi.fn(async () => ({ ok: true as const })),
+  mockBroadcastSigned: vi.fn(async () => ({
+    status: 'submitted' as const,
+    txHash: `0x${'ab'.repeat(32)}`,
+    explorerUrl: `https://etherscan.io/tx/0x${'ab'.repeat(32)}`,
+  })),
+  mockLookupTransaction: vi.fn(async () => ({
+    status: 'not-found' as const,
+  })),
+}));
+
+vi.mock('../wallet/send', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../wallet/send')>();
+  return {
+    ...actual,
+    signEvmCallOffline: mockSignEvmCallOffline,
+    verifyEvmCallSignedTx: mockVerifyEvmCallSignedTx,
+    broadcastSigned: mockBroadcastSigned,
+  };
+});
+
+vi.mock('../wallet/tracker', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('../wallet/tracker')>();
+  return {
+    ...actual,
+    lookupTransaction: mockLookupTransaction,
+  };
+});
 
 vi.mock('../state/wallet-context', async (importOriginal) => {
   const actual =
@@ -65,10 +116,18 @@ vi.mock('../wallet/stonfi-quotes', async (importOriginal) => {
 vi.mock('../wallet/stonfi-signing', () => ({
   signStonfiOrderTonOffline: vi.fn(async () => ({
     ok: true,
+    signedBocBase64: 'dGVzdGJvYw==',
     messageHash: 'aabbccddeeff',
     messageCount: 1,
     validUntil: 4102444800,
     from: 'UQAzWZa6nM5mJev91wGc7VCSfBoIsYRqKJpV78N8Add9-RKY',
+  })),
+  broadcastStonfiOrderTon: vi.fn(async () => ({
+    status: 'submitted' as const,
+    messageHash:
+      '0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef',
+    explorerUrl:
+      'https://tonviewer.com/transaction/0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef',
   })),
 }));
 
@@ -92,6 +151,16 @@ vi.mock('../wallet/adapters', async (importOriginal) => {
   return {
     ...actual,
     getAdapterForMode: vi.fn((chain: ChainId, devnet: boolean) => {
+      // Lane 3: a test can inject a fake adapter (e.g. the ETH
+      // adapter behind the refuel prepare step) through the global
+      // below — cleared in beforeEach, so no test leaks into the
+      // next.
+      const injected = (
+        globalThis as unknown as Record<string, unknown>
+      ).__bawaTestEthAdapter as
+        | ReturnType<typeof actual.getAdapterForMode>
+        | undefined;
+      if (chain === 'eth' && injected !== undefined) return injected;
       if (chain !== 'ton') return actual.getAdapterForMode(chain, devnet);
       return {
         getTxInputs: async () => ({
@@ -118,6 +187,18 @@ const TON_ADDRESS = 'UQAzWZa6nM5mJev91wGc7VCSfBoIsYRqKJpV78N8Add9-RKY';
 const LIFI_OK_FIXTURE = {
   type: 'lifi',
   tool: 'layerswap',
+  // The live LI.FI quote carries a transactionRequest — the
+  // execution the swap-execution lane reads. Values mirror the
+  // swap-quotes.test.ts fixture (0.1 ETH into the LI.FI router).
+  transactionRequest: {
+    value: '0x16345785d8a0000',
+    to: '0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE',
+    data: '0x736eac0b0000000000000000000000000000000000000000000000000000000000000001',
+    from: FROM,
+    chainId: 1,
+    gasPrice: '0x2540be400',
+    gasLimit: '0x30d40',
+  },
   estimate: {
     toAmountMin: '166163059',
     toAmount: '167627101',
@@ -217,6 +298,37 @@ function stubGasZipFetch(): void {
   vi.stubGlobal('fetch', fn);
 }
 
+// Lane 3: the fixture quote's `expires` (2026-11-26) is long past,
+// so a refuel from it reads stale and the Refuel button disables.
+// Execution tests need a fresh quote — same deposit, an expiry
+// five minutes out.
+function stubGasZipFetchFresh(): void {
+  const fresh = {
+    ...GASZIP_QUOTE_FIXTURE,
+    expires: Math.floor(Date.now() / 1000) + 300,
+  };
+  const fn = (async (url: unknown) => {
+    const target = String(url);
+    if (target.includes('backend.gas.zip/v2/chains')) {
+      return new Response(JSON.stringify(GASZIP_CHAINS_FIXTURE), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    }
+    if (target.includes('backend.gas.zip/v2/quotes/')) {
+      return new Response(JSON.stringify(fresh), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    }
+    return new Response(JSON.stringify(LIFI_OK_FIXTURE), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    });
+  }) as unknown as typeof fetch;
+  vi.stubGlobal('fetch', fn);
+}
+
 function setRefuelWallet(): void {
   setWallet({
     vaultAddresses: {
@@ -241,6 +353,7 @@ function setWallet(overrides: Record<string, unknown> = {}): void {
   vi.mocked(useWallet).mockReturnValue({
     vaultState: 'unlocked',
     vaultAddresses: { eth: [FROM], matic: [RECIPIENT], sol: [SOL_RECIPIENT] },
+    addresses: {},
     balances: {
       eth: { status: 'available', value: '1000000000000000000' },
       matic: { status: 'available', value: '10000000000000000000' },
@@ -248,6 +361,7 @@ function setWallet(overrides: Record<string, unknown> = {}): void {
     tokenBalances: {},
     devnetEnabled: false,
     refreshBalances: vi.fn(async () => {}),
+    refreshTokenBalances: vi.fn(async () => {}),
     ...overrides,
   } as unknown as ReturnType<typeof useWallet>);
 }
@@ -392,6 +506,8 @@ async function pickChain(
 
 beforeEach(() => {
   vi.restoreAllMocks();
+  delete (globalThis as unknown as Record<string, unknown>)
+    .__bawaTestEthAdapter;
   // P1 (Lane S4): the screen reads the shared last-used chain on
   // entry — clear it so every test starts from the same defaults.
   localStorage.clear();
@@ -529,9 +645,38 @@ describe('SwapScreen', () => {
       expect(mounted.div.textContent).toContain('Quote from LI.FI');
       expect(mounted.div.textContent).toContain('1 ETH');
       expect(mounted.div.textContent).toContain('What happens next');
+      // Swap-execution lane: the disclosure now describes the real
+      // flow — review, approve where needed, sign, broadcast,
+      // confirmed — not quotes-only.
       expect(mounted.div.textContent).toContain(
-        'Swaps are not executed in this wallet yet',
+        'Review the swap, approve the exact amount where the router needs it, then sign and broadcast',
       );
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('offers the execution review for an executable LI.FI quote (swap-execution lane)', async () => {
+    setWallet();
+    stubFetch(LIFI_OK_FIXTURE);
+    const mounted = await mountScreen();
+    try {
+      await pickChain(mounted.div, 'swap-to-chain', 'matic', 'Polygon');
+      await pickToken(mounted.div, 'Token on Polygon', 'USDC');
+      await enterAmount(mounted.div, '0.1');
+      await click(mounted.div, 'Get quote');
+      await waitForText(mounted.div, 'Review swap');
+      await click(mounted.div, 'Review swap');
+      await waitForText(mounted.div, 'You receive at least');
+      // The review names the exact router, the minimum received and
+      // the maximum fee — nothing is signed yet.
+      expect(mounted.div.textContent).toContain(
+        '0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE',
+      );
+      expect(mounted.div.textContent).toContain('166.163059 USDC');
+      expect(mounted.div.textContent).toContain('Maximum network fee');
+      expect(findButton(mounted.div, 'Swap')).not.toBeUndefined();
+      expect(mounted.div.textContent).not.toContain('Transaction ');
     } finally {
       await mounted.cleanup();
     }
@@ -794,12 +939,15 @@ describe('SwapScreen', () => {
     }
   });
 
-  it('keeps the "Why quotes only" disclosure short and user-facing (S12)', async () => {
+  it('keeps the "What happens next" disclosure short and user-facing (S12)', async () => {
     setWallet();
     const mounted = await mountScreen();
     try {
+      // Swap-execution lane: the disclosure describes the real flow
+      // in one line — review, approve, sign, broadcast, confirmed —
+      // and the data-sharing note behind it. No build notes.
       expect(mounted.div.textContent).toContain(
-        'Nothing here signs or sends anything.',
+        'Review the swap, approve the exact amount where the router needs it',
       );
       expect(mounted.div.textContent).not.toContain('0.8.13');
       expect(mounted.div.textContent).not.toContain('signed BoC');
@@ -1084,7 +1232,7 @@ describe('SwapScreen', () => {
       await waitForText(mounted.div, 'TON signing for STON.fi orders is wired');
       expect(findButton(mounted.div, 'Sign order')).not.toBeUndefined();
       await click(mounted.div, 'Sign order');
-      await waitForText(mounted.div, 'Signed, not broadcast');
+      await waitForText(mounted.div, 'Signed, not yet broadcast');
       expect(mounted.div.textContent).toContain(`signed from ${TON_ADDRESS}`);
       expect(mounted.div.textContent).toContain('Message hash aabbccddeeff');
       // Lane X (Lane D #88): the idle line is "Signing returns a BoC
@@ -1093,6 +1241,37 @@ describe('SwapScreen', () => {
       expect(mounted.div.textContent).toContain('nothing was sent');
       // Lane X (Lane D #89): "Secret held in memory only."
       expect(mounted.div.textContent).toContain('Secret held in memory only.');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('broadcasts a signed STON.fi order and shows the explorer link (swap-execution lane)', async () => {
+    setWallet({
+      vaultAddresses: { ton: [TON_ADDRESS], base: [RECIPIENT] },
+      balances: {
+        ton: { status: 'available', value: '10000000000' },
+        base: { status: 'available', value: '1000000000000000000' },
+      },
+    });
+    stubFetch(LIFI_OK_FIXTURE);
+    const mounted = await mountScreen();
+    try {
+      await pickChain(mounted.div, 'swap-from-chain', 'ton', 'TON');
+      await pickToken(mounted.div, 'Token on TON', 'USD₮');
+      await pickChain(mounted.div, 'swap-to-chain', 'base', 'Base');
+      await pickToken(mounted.div, 'Token on Base', 'USDC');
+      await enterAmount(mounted.div, '1');
+      await click(mounted.div, 'Get quote');
+      await waitForText(mounted.div, 'Compare providers');
+      await click(mounted.div, 'Sign order');
+      await waitForText(mounted.div, 'Signed, not yet broadcast');
+      await click(mounted.div, 'Broadcast order');
+      await waitForText(mounted.div, 'Order broadcast');
+      // The explorer URL is the link's href, not its text.
+      expect(
+        mounted.div.querySelector('a[href*="tonviewer.com/transaction/"]'),
+      ).not.toBeNull();
     } finally {
       await mounted.cleanup();
     }
@@ -1296,23 +1475,295 @@ describe('SwapScreen', () => {
     const mounted = await mountScreen();
     try {
       // Lane X (Lane D #86/#87): "Out of gas? gas.zip sends a little
-      // native gas. $0.25–$50.00 per network." / "Swaps aren't executed
-      // yet — quotes only."
+      // native gas. $0.25–$50.00 per network." / the swap-execution
+      // lane's "Review the swap, approve the exact amount…"
       expect(mounted.div.textContent).toContain(
         'Out of gas? gas.zip sends a little native gas.',
       );
       expect(mounted.div.textContent).toContain(
-        "Swaps aren't executed yet — quotes only.",
+        'Review the swap, approve the exact amount where the router needs it',
       );
       expect(mounted.div.textContent).toContain('What happens next');
       expect(mounted.div.textContent).toContain(
-        'Swaps are not executed in this wallet yet',
+        'Review the swap, approve the exact amount where the router needs it, then sign and broadcast',
       );
       expect(mounted.div.textContent).toContain(
         'Getting a quote sends your from and to addresses to LI.FI',
       );
       const disclosures = mounted.div.querySelectorAll('details');
       expect(disclosures.length).toBeGreaterThanOrEqual(2);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('opens Swap for a watch-only wallet and shows its real ETH balance (C1)', async () => {
+    // Lane 1 C1: the same session's dashboard showed vitalik.eth at
+    // 5.80108 ETH while Swap said "No wallet yet". A watch-only-only
+    // session has no vault, so vaultState is 'no-vault' — but the
+    // watched address and its balance are real, and the quote is
+    // priced from them.
+    const VITALIK = '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045';
+    setWallet({
+      vaultState: 'no-vault',
+      vaultAddresses: {},
+      addresses: {
+        eth: [{ address: VITALIK }],
+        matic: [{ address: VITALIK }],
+        base: [{ address: VITALIK }],
+      },
+      balances: {
+        eth: { status: 'available', value: '5801080281237778000' },
+        matic: { status: 'available', value: '159411000000000000' },
+        base: { status: 'available', value: '1000000000000000000' },
+      },
+    });
+    const seen = stubFetch(LIFI_OK_FIXTURE);
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).not.toContain('No wallet yet');
+      // The dashboard's figure, on the Swap screen: the per-chain
+      // balance the swap draws from.
+      await waitForText(mounted.div, '5.80108');
+      await pickChain(mounted.div, 'swap-to-chain', 'matic', 'Polygon');
+      await pickToken(mounted.div, 'Token on Polygon', 'USDC');
+      await enterAmount(mounted.div, '0.1');
+      await click(mounted.div, 'Get quote');
+      await waitForText(mounted.div, 'You receive');
+      expect(seen[0]).toContain(`fromAddress=${VITALIK}`);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('quotes a refuel for a watch-only wallet but refuses the deposit honestly (C1)', async () => {
+    // A watch-only wallet can get a refuel quote (it has an address
+    // on both chains) but has no key to sign the deposit with — the
+    // Refuel button disables with the reason instead of failing at
+    // signing.
+    const VITALIK = '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045';
+    setWallet({
+      vaultState: 'no-vault',
+      vaultAddresses: {},
+      addresses: {
+        eth: [{ address: VITALIK }],
+        base: [{ address: VITALIK }],
+      },
+      balances: {
+        eth: { status: 'available', value: '1000000000000000000' },
+        base: { status: 'available', value: '1000000000000000000' },
+      },
+    });
+    stubGasZipFetch();
+    const mounted = await mountScreen();
+    try {
+      await openRefuel(mounted.div);
+      const input = mounted.div.querySelector(
+        '#refuel-amount',
+      ) as HTMLInputElement | null;
+      expect(input).not.toBeNull();
+      await act(async () => {
+        setInputValue(input as HTMLInputElement, '0.005');
+      });
+      await click(mounted.div, 'Get refuel quote');
+      await waitForText(mounted.div, 'Refuel quote');
+      expect(findButton(mounted.div, 'Refuel').disabled).toBe(true);
+      expect(mounted.div.textContent).toContain(
+        'Refuel needs a wallet that can sign',
+      );
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('refreshes a token balance when the From token is picked, instead of a stuck "Balance unavailable" (C2)', async () => {
+    // Lane 1 C2: a fresh vault straight to /swap showed "Balance:
+    // Balance unavailable" for a token From, settled, because token
+    // balances only loaded from the asset rows. Picking the token
+    // now triggers the refresh: "Checking balance…" while it runs,
+    // the real balance once it lands.
+    let resolveRefresh: (() => void) | null = null;
+    const refreshPromise = new Promise<void>((resolve) => {
+      resolveRefresh = resolve;
+    });
+    const refreshTokenBalances = vi.fn(() => refreshPromise);
+    setWallet({ refreshTokenBalances });
+    const mounted = await mountScreen();
+    try {
+      await pickToken(mounted.div, 'Token on Ethereum', 'USDC');
+      await waitForText(mounted.div, 'Checking balance…');
+      expect(refreshTokenBalances).toHaveBeenCalled();
+      expect(mounted.div.textContent).not.toContain('Balance unavailable');
+      const usdc = DEFAULT_TOKENS.find(
+        (token) => token.chain === 'eth' && token.symbol === 'USDC',
+      )!;
+      setWallet({
+        refreshTokenBalances,
+        tokenBalances: {
+          [tokenKey('eth', usdc.contract)]: {
+            status: 'available',
+            value: '25000000',
+          },
+        },
+      });
+      await act(async () => {
+        resolveRefresh?.();
+        await refreshPromise;
+      });
+      await mounted.rerender();
+      await waitForText(mounted.div, 'Balance: 25 USDC');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('retries a failed token balance through the token refresh, not the native one (C2)', async () => {
+    const refreshTokenBalances = vi.fn(async () => {});
+    const refreshBalances = vi.fn(async () => {});
+    const usdc = DEFAULT_TOKENS.find(
+      (token) => token.chain === 'eth' && token.symbol === 'USDC',
+    )!;
+    setWallet({
+      refreshTokenBalances,
+      refreshBalances,
+      tokenBalances: {
+        [tokenKey('eth', usdc.contract)]: {
+          status: 'error',
+          reason: 'rpc-down',
+        },
+      },
+    });
+    const mounted = await mountScreen();
+    // Lane 3: Swap re-fetches native balances on mount, so clear
+    // that tick — the assertion below is about the Retry tap only.
+    refreshBalances.mockClear();
+    try {
+      await pickToken(mounted.div, 'Token on Ethereum', 'USDC');
+      await waitForText(mounted.div, 'Balance unavailable');
+      await click(mounted.div, 'Retry');
+      expect(refreshTokenBalances).toHaveBeenCalled();
+      expect(refreshBalances).not.toHaveBeenCalled();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('re-fetches native balances on mount so a 429’d boot refresh recovers without a manual Retry (C1 live conditions)', async () => {
+    // The browser probe showed Swap stuck on "Balance unavailable"
+    // while the dashboard (which polls) showed the same watch-only
+    // wallet at 5.80108 ETH — the boot refresh had 429'd and Swap
+    // never re-fetched. Mount must trigger the native refresh.
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      expect(
+        vi.mocked(useWallet)().refreshBalances,
+      ).toHaveBeenCalled();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('blocks a refuel above the known balance (Lane 3)', async () => {
+    setRefuelWallet();
+    stubGasZipFetch();
+    const mounted = await mountScreen();
+    try {
+      await openRefuel(mounted.div);
+      const input = mounted.div.querySelector(
+        '#refuel-amount',
+      ) as HTMLInputElement | null;
+      expect(input).not.toBeNull();
+      await act(async () => {
+        setInputValue(input as HTMLInputElement, '2');
+      });
+      await waitForText(mounted.div, 'Amount exceeds available balance.');
+      expect(findButton(mounted.div, 'Get refuel quote').disabled).toBe(true);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('executes a refuel end to end on a mocked deposit: review, sign, broadcast, submitted with explorer link', async () => {
+    // The full Lane 3 path with the network stubbed: a fresh gas.zip
+    // quote, a faked ETH adapter (1 Gwei fee, nonce 7, 150000 gas
+    // estimate), and the sign/verify/broadcast module mocks. No key,
+    // no network, no real transaction — the panel must still drive
+    // the deposit with the quote's own address, calldata and value.
+    (
+      globalThis as unknown as Record<string, unknown>
+    ).__bawaTestEthAdapter = {
+      estimateFee: async () => ({
+        status: 'ok' as const,
+        data: { feeBaseUnits: '21000000000000' },
+      }),
+      getTxInputs: async () => ({
+        status: 'ok' as const,
+        data: { kind: 'nonce' as const, nonce: 7 },
+      }),
+      estimateCallGas: async () => ({
+        status: 'ok' as const,
+        data: { gasLimitBaseUnits: '150000' },
+      }),
+    };
+    setRefuelWallet();
+    stubGasZipFetchFresh();
+    const mounted = await mountScreen();
+    try {
+      await openRefuel(mounted.div);
+      // The per-chain balance the deposit draws from, on the form.
+      await waitForText(mounted.div, 'Balance: 1 ETH');
+      const input = mounted.div.querySelector(
+        '#refuel-amount',
+      ) as HTMLInputElement | null;
+      expect(input).not.toBeNull();
+      await act(async () => {
+        setInputValue(input as HTMLInputElement, '0.005');
+      });
+      await waitForText(mounted.div, 'About $8.53');
+      await click(mounted.div, 'Get refuel quote');
+      await waitForText(mounted.div, 'Refuel quote');
+      expect(mounted.div.textContent).toContain(
+        '0x2a37D63EAdFe4b4682a3c28C1c2cD4F109Cc2762',
+      );
+      await click(mounted.div, 'Refuel');
+      await waitForText(mounted.div, 'Check the deposit');
+      // 150000 gas + 20% margin = 180000, at 1 Gwei = 0.00018 ETH;
+      // deposit 0.005 + fee 0.00018 = 0.00518 total maximum.
+      expect(mounted.div.textContent).toContain('0.00018 ETH');
+      expect(mounted.div.textContent).toContain('0.00518 ETH');
+      await click(mounted.div, 'Confirm refuel');
+      await waitForText(mounted.div, 'Deposit submitted');
+      expect(mockSignEvmCallOffline).toHaveBeenCalled();
+      const signCall = mockSignEvmCallOffline.mock
+        .calls[0] as unknown as Array<unknown>;
+      expect(signCall[0]).toBe('eth');
+      expect(signCall[3]).toBe(
+        '0x2a37D63EAdFe4b4682a3c28C1c2cD4F109Cc2762',
+      );
+      expect(signCall[4]).toBe('5000000000000000');
+      expect(signCall[5]).toBe(
+        '0xc9630cb00000000000000000000000000000000000000000000000000000000000000036eafd154aed18c7b98205d008dd21f5de29122042000000000000000000000000',
+      );
+      expect(signCall[6]).toBe('7');
+      expect(signCall[7]).toBe('1000000000');
+      expect(signCall[8]).toBe('180000');
+      expect(mockVerifyEvmCallSignedTx).toHaveBeenCalled();
+      expect(mockBroadcastSigned).toHaveBeenCalledWith(
+        'eth',
+        '0xdeadbeef',
+      );
+      expect(mounted.div.textContent).toContain(
+        `0x${'ab'.repeat(32)}`,
+      );
+      expect(
+        mounted.div.querySelector(
+          `a[href="https://etherscan.io/tx/0x${'ab'.repeat(32)}"]`,
+        ),
+      ).not.toBeNull();
+      expect(mounted.div.textContent).toContain(
+        'Waiting for confirmation…',
+      );
     } finally {
       await mounted.cleanup();
     }

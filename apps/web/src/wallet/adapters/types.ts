@@ -201,6 +201,18 @@ export interface BroadcastResult {
   explorerUrl: string | null;
 }
 
+/**
+ * Gas estimate for one EVM contract call (eth_estimateGas): the gas
+ * limit the call needs, in the chain's smallest unit as a decimal
+ * string. Optional: only the EVM adapter implements it. Absent, a
+ * caller that needs a call limit falls back to a fixed limit and
+ * says so — the limit is never guessed silently.
+ */
+export interface CallGasEstimate {
+  /** Estimated gas limit, decimal string. */
+  gasLimitBaseUnits: string;
+}
+
 export interface ChainAdapter {
   chain: ChainId;
   /** CAIP-2 mainnet network identifier (see chains.ts). */
@@ -225,6 +237,19 @@ export interface ChainAdapter {
     limit?: number,
   ): Promise<AdapterResult<AdapterTx[]>>;
   estimateFee(): Promise<AdapterResult<FeeEstimate>>;
+  /**
+   * Gas estimate for one EVM contract call (Lane 3, refuel deposit):
+   * eth_estimateGas for a payable call to `to` with `data`, from
+   * `from`. Optional: only the EVM adapter implements it. A failed
+   * estimate is an error result, never a guessed limit — the caller
+   * decides the fallback and says so.
+   */
+  estimateCallGas?: (input: {
+    from: string;
+    to: string;
+    valueBaseUnits: string;
+    data: string;
+  }) => Promise<AdapterResult<CallGasEstimate>>;
   /**
    * Live fee data for the Slow / Standard / Fast tiers (P2-A, M2).
    * Optional: only the EVM adapter implements it. Absent, the send
