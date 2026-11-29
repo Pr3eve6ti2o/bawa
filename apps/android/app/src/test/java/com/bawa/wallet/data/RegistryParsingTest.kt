@@ -23,15 +23,40 @@ class RegistryParsingTest {
         assertEquals(1, registry.version)
         assertEquals(87, registry.allChains.size)
         assertEquals(4, registry.testnets.size)
-        assertEquals(170, registry.allChains.sumOf { it.rpcEndpoints.size })
+        assertEquals(171, registry.allChains.sumOf { it.rpcEndpoints.size })
         assertEquals(87, registry.allChains.map { it.id }.toSet().size)
     }
 
     @Test
     fun exportIsNotDirty() {
         val registry = registry()
-        assertEquals("7637f5b09b977610e1a4c2ee7257e5bb9cb42be5", registry.sourceCommit)
+        assertEquals("4bee1a5c2e3375aa9fd54ddd60ed53224ea568ca", registry.sourceCommit)
         assertEquals(false, registry.sourceDirty)
+    }
+
+    /**
+     * Survey follow-through Lane 4 (2026-11-29): Tatum's free Fantom
+     * gateway is a third Fantom RPC endpoint, probed live keyless
+     * (eth_chainId returns 0xfa). It is an RPC node for the
+     * eth_getLogs supplement only — the 100-block cap is pinned by
+     * the live probe in the lane report, not by this test.
+     */
+    @Test
+    fun fantomHasTatumGatewayAsThirdRpc() {
+        val fantom = registry().chainById("fantom")
+        assertNotNull(fantom)
+        fantom!!
+        assertEquals(
+            listOf(
+                "https://rpc.fantom.network",
+                "https://rpc2.fantom.network",
+                "https://fantom-mainnet.gateway.tatum.io",
+            ),
+            fantom.rpcEndpoints,
+        )
+        // No explorer: Fantom history stays blocked (see
+        // LiveHistoryRepositoryTest.fantomHistoryStaysUnavailable).
+        assertNull(fantom.explorerUrl)
     }
 
     @Test

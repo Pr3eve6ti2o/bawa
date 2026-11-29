@@ -206,6 +206,38 @@ class LiveHistoryRepositoryTest {
         assertTrue((result as HistoryResult.Unavailable).reason.contains("no keyless indexer"))
     }
 
+    /**
+     * Survey follow-through Lane 4 (2026-11-29): Fantom history
+     * stays Unavailable even though the Tatum gateway is now a
+     * Fantom RPC endpoint in the registry. The gateway is an RPC
+     * node for the eth_getLogs supplement (100-block cap, token
+     * transfers only) — NOT a history source — so adding it must
+     * not change history: no indexer entry, no network call, the
+     * same "no keyless indexer" reason.
+     */
+    @Test
+    fun fantomHistoryStaysUnavailableWithTatumRpc() = runBlocking {
+        val transport = FakeTransport()
+        val repo = LiveHistoryRepository(
+            registryWith(
+                chainJson(
+                    "fantom", 250, 18,
+                    listOf(
+                        "https://rpc.fantom.network",
+                        "https://rpc2.fantom.network",
+                        "https://fantom-mainnet.gateway.tatum.io",
+                    ),
+                ),
+            ),
+            transport,
+            etherscanRetryDelayMs = 0,
+        )
+        val result = repo.history("fantom", address)
+        assertTrue(result is HistoryResult.Unavailable)
+        assertTrue((result as HistoryResult.Unavailable).reason.contains("no keyless indexer"))
+        assertTrue(transport.calls.isEmpty())
+    }
+
     @Test
     fun evmHistoryAllSourcesDownIsUnavailable() = runBlocking {
         val transport = FakeTransport()

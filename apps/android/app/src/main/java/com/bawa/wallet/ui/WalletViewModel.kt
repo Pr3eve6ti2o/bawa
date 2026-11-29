@@ -18,6 +18,10 @@ import com.bawa.wallet.data.TestnetRecord
 import com.bawa.wallet.data.TokenRepository
 import com.bawa.wallet.data.network.PriceRepository
 import com.bawa.wallet.data.network.PriceResult
+import com.bawa.wallet.ui.scanner.ParsePaymentUriResult
+import com.bawa.wallet.ui.scanner.PaymentRequest
+import com.bawa.wallet.ui.scanner.PaymentTokenInfo
+import com.bawa.wallet.ui.scanner.parsePaymentUri
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -243,6 +247,38 @@ class WalletViewModel(
     /** Send recipient, editable and filled by the scanner. Sending itself is not implemented. */
     private val _sendRecipient = MutableStateFlow("")
     val sendRecipient: StateFlow<String> = _sendRecipient.asStateFlow()
+
+    /**
+     * The payment request a scanned payment URI parsed into (survey
+     * follow-through Lane 4), or null when the last scan was not a
+     * payment URI. The recipient field still fills from it; this
+     * carries the amount / chain / token the URI asked for, so the
+     * Send screen can show the request instead of dropping it. It is
+     * a prefill only — sending itself is not implemented, so nothing
+     * here can be acted on.
+     */
+    private val _scannedPayment = MutableStateFlow<PaymentRequest?>(null)
+    val scannedPayment: StateFlow<PaymentRequest?> = _scannedPayment.asStateFlow()
+
+    /**
+     * One-line summary of [scannedPayment] for the Send screen's
+     * review card, e.g. "Requested: 25 USDC on Ethereum". Null when
+     * there is no scanned payment request, or when the registry
+     * cannot name its chain.
+     */
+    fun scannedPaymentSummary(): String? {
+        val request = _scannedPayment.value ?: return null
+        val chain = chainRegistry?.chainById(request.chain) ?: return null
+        val asset = if (request.tokenContract != null) {
+            tokenRepository?.tokensForChain(request.chain)
+                ?.firstOrNull { it.contract.equals(request.tokenContract, ignoreCase = true) }
+                ?.symbol ?: "token"
+        } else {
+            chain.symbol
+        }
+        val amount = request.amount ?: "any amount"
+        return "Requested: $amount $asset on ${chain.name} — from a scanned payment link."
+    }
 
     /** One chain's live data, fetched together. Null when the chain has no imported wallet. */
     private data class ChainLiveData(
@@ -553,15 +589,51 @@ class WalletViewModel(
     /**
      * A scanned code's text, stored verbatim — the scanner only reads
      * the code, it never validates the text as an address and never
-     * sends it anywhere. A Send scan also fills the recipient field.
+     * sends it anywhere. A Send scan also fills the recipient field;
+     * when the scanned text parses as a payment URI (BIP-21 /
+     * EIP-681 / Solana Pay / TON — see ui.scanner.parsePaymentUri)
+     * the recipient fills from the parsed request instead of the raw
+     * URI, and the request itself is kept in [scannedPayment] so the
+     * Send screen can show the amount, chain and token it asked for.
+     * A scan that does not parse keeps the old verbatim behaviour,
+     * and a Receive scan never parses: it is only checked, not filled.
      */
     fun onScanned(text: String) {
         val clean = text.trim()
         _scannedAddress.value = clean
         if (_scanTarget.value == ScanTarget.SendRecipient) {
-            _sendRecipient.value = clean
+            val parsed = parseScannedPaymentUri(clean)
+            if (parsed != null) {
+                _sendRecipient.value = parsed.address
+                _scannedPayment.value = parsed
+            } else {
+                _sendRecipient.value = clean
+                _scannedPayment.value = null
+            }
         }
         _scanTarget.value = null
+    }
+
+    /**
+     * Parses scanned text as a payment URI using the loaded registry
+     * (EVM chain ids) and token list (token contracts). Null when no
+     * registry is loaded, or when the text is not a payment URI:
+     * both keep the verbatim fallback in [onScanned].
+     */
+    private fun parseScannedPaymentUri(text: String): PaymentRequest? {
+        val registry = chainRegistry ?: return null
+        val result = parsePaymentUri(
+            text,
+            evmChainForId = { chainId ->
+                registry.allChains.firstOrNull { it.evmChainId == chainId }?.id
+            },
+            tokenFor = { chainId, contract ->
+                tokenRepository?.tokensForChain(chainId)
+                    ?.firstOrNull { it.contract.equals(contract, ignoreCase = true) }
+                    ?.let { PaymentTokenInfo(it.contract, it.decimals) }
+            },
+        )
+        return (result as? ParsePaymentUriResult.Ok)?.request
     }
 
     /** A scanner failure (camera unusable, permission denied). The scanner itself shows the honest state too. */
@@ -575,5 +647,8 @@ class WalletViewModel(
 
     fun setSendRecipient(value: String) {
         _sendRecipient.value = value
+        // A hand edit replaces the scanned request: the amount /
+        // chain / token it asked for no longer describe this recipient.
+        _scannedPayment.value = null
     }
 }

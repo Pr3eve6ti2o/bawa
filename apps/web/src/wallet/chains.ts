@@ -955,8 +955,19 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     coinTypeName: 'fantom',
     ...evmChainFacts(250, 250),
     pathFor: expandedPathFor(EVM_PATH),
+    // Survey follow-through Lane 4 (2026-11-29): Tatum's free Fantom
+    // gateway, probed live keyless from loud-stone — eth_chainId
+    // returns 0xfa and eth_getLogs answers, but caps ranges at 100
+    // blocks (error -16412 "Requested range is over limit of 100").
+    // It is an RPC node for the eth_getLogs supplement (token
+    // transfers only, native transfers invisible, curated contracts
+    // only, no status, 100-block pages) — NOT a history source.
+    // Fantom history stays blocked: no keyless indexer covers it
+    // (ftmscan/ftmscout dead, Etherscan V2 dropped the chain id;
+    // Ledger PR #21580 moved Fantom to explorer type "none").
     rpcEndpoints: ['https://rpc.fantom.network',
-      'https://rpc2.fantom.network'],
+      'https://rpc2.fantom.network',
+      'https://fantom-mainnet.gateway.tatum.io'],
     evmChainId: 250,
     capabilities: capabilitiesForBalanceChain('fantom', BALANCE_EVIDENCE_2026_11_23),
   },
