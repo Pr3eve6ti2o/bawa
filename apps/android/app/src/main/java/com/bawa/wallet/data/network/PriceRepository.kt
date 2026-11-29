@@ -163,7 +163,7 @@ class PriceRepository(
         tokens: Map<String, TokenRecord>,
         nowMs: Long
     ): LegOutcome {
-        val ids = tokens.values.mapNotNull { it.coingeckoId.ifBlank { null } }.distinct()
+        val ids = tokens.values.mapNotNull { it.coingeckoId?.ifBlank { null } }.distinct()
         if (ids.isEmpty()) return LegOutcome(emptyMap(), false)
         val url = "$COINGECKO_BASE_URL/simple/price" +
             "?ids=${ids.joinToString(",")}" +
@@ -171,8 +171,8 @@ class PriceRepository(
         val root = getJsonObject(url) ?: return LegOutcome(emptyMap(), true)
         val priced = LinkedHashMap<String, PriceResult>()
         for ((key, token) in tokens) {
-            if (token.coingeckoId.isBlank()) continue
-            val entry = root[token.coingeckoId] as? JsonObject ?: continue
+            val coingeckoId = token.coingeckoId?.ifBlank { null } ?: continue
+            val entry = root[coingeckoId] as? JsonObject ?: continue
             val price = validUsdPrice(entry.numberOrNumericString("usd")) ?: continue
             val updatedAtSec = entry.numberOrNumericString("last_updated_at")
                 ?.takeIf { it.isFinite() } ?: continue
@@ -340,7 +340,7 @@ class PriceRepository(
     // only, so a contract token must never be priced from them.
     private fun isNative(token: TokenRecord): Boolean {
         val nativeId = chainRegistry.coingeckoId(token.chain) ?: return false
-        return token.coingeckoId.isNotEmpty() && token.coingeckoId == nativeId
+        return !token.coingeckoId.isNullOrEmpty() && token.coingeckoId == nativeId
     }
 
     // Synthetic record for a chain's native asset (see nativePrices):

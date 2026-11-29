@@ -1,5 +1,7 @@
 package com.bawa.wallet.data
 
+import java.util.Locale
+
 // Token logo resolution: symbol -> bundled asset path.
 //
 // The map mirrors the web wallet's TOKEN_LOGOS
@@ -30,7 +32,7 @@ object TokenIconResolver {
 
     /** Asset path for a token symbol, e.g. "icons/tokens/usdc.webp" for "USDC"; null when unmapped. */
     fun assetPathFor(symbol: String): String? {
-        val key = symbol.trim().uppercase()
+        val key = symbol.trim().uppercase(Locale.ROOT)
         return tokenIcons[aliases[key] ?: key]
     }
 }

@@ -49,7 +49,14 @@ class TokenRepositoryTest {
     fun everyTokenHasContractAndCoingeckoId() {
         for (token in tokens().allTokens) {
             assertTrue("no contract for ${token.tokenKey}", token.contract.isNotEmpty())
-            assertTrue("no coingecko id for ${token.tokenKey}", token.coingeckoId.isNotEmpty())
+            // CoinGecko ids are optional in the schema (L-14), but
+            // every token in the current export carries one — a future
+            // export that drops one must update this test deliberately,
+            // not silently.
+            assertTrue(
+                "no coingecko id for ${token.tokenKey}",
+                token.coingeckoId?.isNotEmpty() == true
+            )
             assertEquals(token.tokenKey, "${token.chain}:${token.contract.lowercase()}")
         }
     }

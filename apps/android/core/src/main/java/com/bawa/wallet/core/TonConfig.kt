@@ -15,7 +15,7 @@ data class TonConfig(
     val walletId: Long,
     /** Workchain: 0 (basechain) or -1 (masterchain). */
     val workchain: Int,
-    /** "testnet" in this app — mainnet is absent, never a flag. */
+    /** "mainnet" or "testnet" — which network the wallet was created on. */
     val network: String,
     /** Path recorded from Core at generation (e.g. m/44'/607'/0'). */
     val tonPath: String,
@@ -30,16 +30,18 @@ data class TonConfig(
     fun validateBasics(): Result<Unit> {
         if (contractVersion.isBlank()) return Result.failure(EngineError.InvalidTonConfig("contractVersion is blank"))
         if (workchain != 0 && workchain != -1) return Result.failure(EngineError.InvalidTonConfig("workchain must be 0 or -1"))
-        if (network != "testnet") return Result.failure(EngineError.InvalidTonConfig("only testnet is supported"))
+        if (network != "testnet" && network != "mainnet") return Result.failure(EngineError.InvalidTonConfig("network must be mainnet or testnet"))
         if (tonPath.isBlank()) return Result.failure(EngineError.InvalidTonConfig("tonPath is blank"))
         return Result.success(Unit)
     }
 
+    /**
+     * Full check: the creation-time checks plus the deposit address.
+     * Delegates to [validateBasics] instead of duplicating its checks.
+     */
     fun validate(): Result<Unit> {
-        if (contractVersion.isBlank()) return Result.failure(EngineError.InvalidTonConfig("contractVersion is blank"))
-        if (workchain != 0 && workchain != -1) return Result.failure(EngineError.InvalidTonConfig("workchain must be 0 or -1"))
-        if (network != "testnet") return Result.failure(EngineError.InvalidTonConfig("only testnet is supported"))
-        if (tonPath.isBlank()) return Result.failure(EngineError.InvalidTonConfig("tonPath is blank"))
+        val basics = validateBasics()
+        if (basics.isFailure) return basics
         if (!Validation.isValidTon(depositAddress)) {
             return Result.failure(EngineError.InvalidTonConfig("depositAddress is not a valid TON address"))
         }
