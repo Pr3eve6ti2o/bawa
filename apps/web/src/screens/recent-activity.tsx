@@ -130,6 +130,16 @@ export function RecentActivity() {
           <>
             {rows.length > 0 ? (
               <>
+                {/* Lane 3C: cached rows are labelled, never passed off
+                    as live — the same stale-marker language as the
+                    failure block on /transactions. */}
+                {chains.some((chain) => history?.[chain]?.stale === true) && (
+                  <p className="text-sm text-panel-text-muted">
+                    {chains.some((chain) => history?.[chain]?.refreshing === true)
+                      ? 'Showing saved activity — refreshing…'
+                      : 'Showing saved activity.'}
+                  </p>
+                )}
                 <ul className="divide-y divide-panel-border overflow-hidden rounded-flat-lg border border-ink bg-paper">
                   {/*
                     Lane 2: the rows are the shared TxRow (direction tile,
@@ -199,7 +209,7 @@ export function RecentActivity() {
                   <Button
                     type="button"
                     variant="secondary"
-                    onClick={() => void refreshHistory()}
+                    onClick={() => void refreshHistory({ force: true })}
                     size="sm"
                   >
                     Retry

@@ -9,8 +9,10 @@ import { useLiveBalances } from './use-live-balances';
 // what keeps token gaps item 6 (a wallet added after boot shows its
 // balances with no reload or manual refresh) now that the import
 // flow itself issues no network requests. These tests pin that a
-// portfolio screen fetches balances, token balances and history
-// once when it appears — and never when the hook is disabled.
+// portfolio screen fetches balances and token balances once when it
+// appears — and never when the hook is disabled. Lane 3C: history is
+// no longer refreshed here — it refreshes on its own schedule (after
+// balances at boot; on Activity open).
 const { refreshBalances, refreshTokenBalances, refreshHistory } =
   vi.hoisted(() => ({
     refreshBalances: vi.fn(async () => {}),
@@ -74,12 +76,14 @@ describe('useLiveBalances', () => {
     refreshHistory.mockClear();
   });
 
-  it('refreshes balances, token balances and history once on mount', async () => {
+  it('refreshes balances and token balances once on mount, never history', async () => {
     const mounted = await mountProbe(Probe);
     try {
       expect(refreshBalances).toHaveBeenCalledTimes(1);
       expect(refreshTokenBalances).toHaveBeenCalledTimes(1);
-      expect(refreshHistory).toHaveBeenCalledTimes(1);
+      // Lane 3C: history refreshes on its own schedule (after balances
+      // at boot; on Activity open), never from the balances poll.
+      expect(refreshHistory).not.toHaveBeenCalled();
     } finally {
       await mounted.cleanup();
     }

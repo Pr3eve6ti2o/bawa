@@ -444,7 +444,9 @@ describe('wallet context — last-good retention and retries (Lane G)', () => {
       registerAdapter(stubAdapter('eth', { status: 'error', reason: 'boom' }, { status: 'error', reason: 'boom' }));
       await act(async () => {
         await latest?.refreshBalances();
-        await latest?.refreshHistory();
+        // Lane 3C: forced — a plain refresh would correctly skip the
+        // fresh history cache and never hit the failing adapter.
+        await latest?.refreshHistory({ force: true });
       });
       expect(latest?.balances.eth.status).toBe('available');
       expect(latest?.balances.eth.value).toBe('5');
