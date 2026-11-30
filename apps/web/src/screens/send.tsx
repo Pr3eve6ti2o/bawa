@@ -31,6 +31,7 @@ import {
   dismissLookalike,
   findPoisoningDust,
   lookalikeFamily,
+  looksLikeAddress,
   readDismissedLookalikes,
   recogniseAddress,
 } from '../wallet/lookalike';
@@ -141,6 +142,7 @@ import type { ClearSigningInput } from '../wallet/clear-signing';
 import {
   describeRecipientDetection,
   findVerifiedNamesake,
+  isSameAddress,
 } from '../wallet/address-detection';
 import { ChainLogo, TokenLogo } from './token-logo';
 import { TokenPickerRow } from './token-picker-row';
@@ -491,6 +493,35 @@ export function SendScreen() {
     selectedToken === null
       ? null
       : findVerifiedNamesake(selectedToken, allTokens);
+  // Audit W-12: the recipient warnings that reach the review screen.
+  // The token-contract check runs on the effective (ENS-resolved)
+  // recipient here, not only on the raw field the details step
+  // detects on, so a name resolving to the token's own contract is
+  // caught too. The first-time warning fires for a well-formed
+  // address that is in neither the address book nor the history —
+  // `looksLikeAddress` keeps it from firing on every keystroke of a
+  // half-typed address. A burn address never reaches Review at all:
+  // validateRecipient blocks it.
+  const reviewRecipientWarning = useMemo(() => {
+    const warnings: string[] = [];
+    if (
+      selectedToken !== null &&
+      isSameAddress(effectiveRecipient, selectedToken.contract)
+    ) {
+      warnings.push(
+        `This is the ${selectedToken.symbol} contract address, not a wallet. Sending here would lose the tokens.`,
+      );
+    }
+    if (
+      recognition.state === 'new' &&
+      looksLikeAddress(effectiveRecipient, family)
+    ) {
+      warnings.push(
+        'This address is new — it is not in your address book or history. Check it carefully before sending.',
+      );
+    }
+    return warnings.length > 0 ? warnings.join(' ') : undefined;
+  }, [selectedToken, effectiveRecipient, recognition.state, family]);
   // P2-A, M1: debounced ENS resolution while typing (600 ms, the
   // mined pattern's delay). Shows "Resolving…" then the resolved name
   // + shortened address below the field; a bad name shows "Invalid
@@ -2754,6 +2785,22 @@ export function SendScreen() {
                 {recipientDetection.text}
               </p>
             )}
+            {/* Audit W-12: the first-time recipient note. `recogniseAddress`
+                returns 'new' for anything not in the address book or
+                history — including a half-typed address — so the note
+                only shows for a well-formed address shape, and only
+                while the recipient is genuinely new (a known, seen or
+                lookalike address takes its own state). Advisory only:
+                Review is still gated by validateRecipient, and the
+                same warning is repeated on the review screen. */}
+            {recognition.state === 'new' &&
+              looksLikeAddress(effectiveRecipient, family) && (
+                <p role="note" className="text-base text-ink">
+                  New address — this recipient is not in your address
+                  book or history. Check the full address before
+                  sending.
+                </p>
+              )}
             {/* Survey Lane 2 (Kenning): the lookalike warning. The full
                 addresses are shown with every differing character
                 marked, so the user compares the whole address, not
@@ -3109,6 +3156,7 @@ export function SendScreen() {
                   }`
                 : undefined
             }
+            recipientWarning={reviewRecipientWarning}
             disabledReason="Tapping Send signs the transaction with your vault key and broadcasts it in one tap — check the recipient and amount first, because a sent transaction cannot be undone."
             stage={approvalStage}
             devnetNetworkName={devnetName}
@@ -3326,16 +3374,57 @@ export function SendScreen() {
               )}
             </div>
           )}
-          <dl className="space-y-1 text-base">
-            <div className="flex justify-between gap-3">
-              <dt className="text-muted-foreground">Transaction</dt>
-              <dd className="min-w-0 break-all font-mono">
-                {mainnetBroadcast.status === 'submitted'
-                  ? mainnetBroadcast.txHash
-                  : signState.txHash}
-              </dd>
-            </div>
-          </dl>
+          {/* Audit W-05: a transaction hash is shown only once the
+              network has accepted the broadcast (submitted — the
+              network-assigned hash), or when the outcome is unknown
+              (the transaction may have landed, so the hash is shown
+              with the check-first guidance above), or for a chain
+              whose adapter cannot broadcast yet (unsupported — the
+              signed hash is what the manual broadcast will produce,
+              labelled as such). A broadcast the node clearly refused
+              has no transaction: the row says so instead of showing
+              the signed payload's local hash as if it were one. While
+              the broadcast is still in flight there is no hash to
+              show yet. */}
+          {mainnetBroadcast.status === 'submitted' ||
+          (devnetEnabled && devnetBroadcast.status === 'submitted') ||
+          (!devnetEnabled &&
+            mainnetBroadcast.status === 'error' &&
+            mainnetBroadcast.unknownOutcome) ||
+          (!devnetEnabled && mainnetBroadcast.status === 'unsupported') ? (
+            <dl className="space-y-1 text-base">
+              <div className="flex justify-between gap-3">
+                <dt className="text-muted-foreground">
+                  {mainnetBroadcast.status === 'submitted' ||
+                  (devnetEnabled && devnetBroadcast.status === 'submitted')
+                    ? 'Transaction'
+                    : !devnetEnabled &&
+                        mainnetBroadcast.status === 'error' &&
+                        mainnetBroadcast.unknownOutcome
+                      ? 'Transaction — check the explorer'
+                      : 'Transaction hash (signed, not broadcast yet)'}
+                </dt>
+                <dd className="min-w-0 break-all font-mono">
+                  {mainnetBroadcast.status === 'submitted'
+                    ? mainnetBroadcast.txHash
+                    : devnetEnabled &&
+                        devnetBroadcast.status === 'submitted'
+                      ? devnetBroadcast.txHash
+                      : signState.txHash}
+                </dd>
+              </div>
+            </dl>
+          ) : mainnetBroadcast.status === 'error' ||
+            (devnetEnabled && devnetBroadcast.status === 'error') ? (
+            <dl className="space-y-1 text-base">
+              <div className="flex justify-between gap-3">
+                <dt className="text-muted-foreground">Transaction</dt>
+                <dd className="min-w-0 break-all font-mono">
+                  Not sent — no transaction exists on the network.
+                </dd>
+              </div>
+            </dl>
+          ) : null}
           <div className="space-y-2">
             <Label htmlFor="send-signed-payload">
               {signState.payloadLabel}

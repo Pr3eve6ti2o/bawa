@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { humanReasonMessage, useWallet } from '../state/wallet-context';
+import { HISTORY_MAX_LIMIT, HISTORY_PAGE_SIZE, humanReasonMessage, useWallet } from '../state/wallet-context';
 import type { HistoryState } from '../state/wallet-context';
 import { availableFor, chainConfig } from '../wallet/chains';
 import { isEvmChain } from '../engine/watch-only-families';
@@ -153,6 +153,8 @@ export function TransactionHistoryScreen() {
   const {
     history,
     refreshHistory,
+    historyLimit,
+    loadMoreHistory,
     vaultState,
     xpubs,
     addresses,
@@ -215,7 +217,16 @@ export function TransactionHistoryScreen() {
     null,
   );
   const [directAttempt, setDirectAttempt] = useState(0);
+  // Audit W-15: the watch-only path's page limit, widened by "Load
+  // more" like the vault path's historyLimit. The vault path's limit
+  // lives in the context (boot and the background poll re-fetch at
+  // it); this one is screen-local because the direct fetch is.
+  const [directLimit, setDirectLimit] = useState(HISTORY_PAGE_SIZE);
   const directGen = useRef(0);
+  // Which wallet the direct rows belong to: a limit bump or a poll
+  // retry re-fetches the SAME wallet, so the rows stay on screen
+  // while the wider window loads; switching wallets clears them.
+  const directWalletIdRef = useRef<string | null>(null);
   const walletsSignature = useMemo(
     () =>
       walletOptions
@@ -233,11 +244,19 @@ export function TransactionHistoryScreen() {
       (chain) => chains.includes(chain) && wallet.addressFor(chain),
     );
     const generation = ++directGen.current;
-    setDirect(
+    // Same wallet, wider window (or a poll retry): keep the rows
+    // already shown while the fetch runs. A different wallet starts
+    // empty — the previous wallet's rows must never linger under it.
+    const keepRows = directWalletIdRef.current === selectedId;
+    directWalletIdRef.current = selectedId;
+    setDirect((previous) =>
       Object.fromEntries(
         targets.map((chain) => [
           chain,
-          { status: 'loading', txs: [] } as HistoryState,
+          {
+            status: 'loading',
+            txs: keepRows ? (previous?.[chain]?.txs ?? []) : [],
+          } as HistoryState,
         ]),
       ),
     );
@@ -266,7 +285,7 @@ export function TransactionHistoryScreen() {
               | TrackerActivityResult
               | { status: 'error'; reason: string };
             try {
-              result = await tracker.getRecentActivity(chain, address, 25, {
+              result = await tracker.getRecentActivity(chain, address, directLimit, {
                 devnet: devnetEnabled === true,
               });
             } catch (error: unknown) {
@@ -303,9 +322,9 @@ export function TransactionHistoryScreen() {
     return () => {
       cancelled = true;
     };
-    // Re-run when the wallet, its chains, the devnet mode, or a manual
-    // retry changes — not on every context update.
-  }, [selectedId, walletsSignature, directAttempt, devnetEnabled, isWatchOnly]);
+    // Re-run when the wallet, its chains, the devnet mode, the page
+    // limit, or a manual retry changes — not on every context update.
+  }, [selectedId, walletsSignature, directAttempt, directLimit, devnetEnabled, isWatchOnly]);
 
   // Watch-only display programme: the direct watch fetch polls on the
   // same 45 s live interval as the balances, so the watched history
@@ -452,6 +471,45 @@ export function TransactionHistoryScreen() {
   const retryableFailed = failedChains.filter(
     (chain) => source[chain]?.reason !== 'no-address',
   );
+
+  // Audit W-15: paging. The window is one page (25) per chain; a
+  // chain that returned a full page may hold more, so the button
+  // shows while any shown chain is full — up to the four-page cap
+  // (HISTORY_MAX_LIMIT), past which the explorer is the right tool.
+  // Tapping widens the window by one page: the vault path widens the
+  // shared context window (loadMoreHistory — boot and the poll keep
+  // fetching at it), the watch-only path widens this screen's direct
+  // fetch. A chain with exactly one full page of transactions shows
+  // the button once and then hides it — one wasted fetch in the
+  // exact-multiple case, which is the honest price of a limit-only
+  // signal (the adapters expose no total count or offset).
+  const pageLimit = isWatchOnly ? directLimit : historyLimit;
+  const mayHaveMore =
+    pageLimit < HISTORY_MAX_LIMIT &&
+    shownChains.some(
+      (chain) =>
+        source[chain]?.status === 'loaded' &&
+        (source[chain]?.txs.length ?? 0) >= pageLimit,
+    );
+  const [loadingMore, setLoadingMore] = useState(false);
+  async function handleLoadMore(): Promise<void> {
+    if (loadingMore) return;
+    if (isWatchOnly) {
+      // The direct-fetch effect re-runs on directLimit and keeps the
+      // rows already shown while the wider window loads.
+      if (directLimit >= HISTORY_MAX_LIMIT) return;
+      setDirectLimit((limit) =>
+        Math.min(limit + HISTORY_PAGE_SIZE, HISTORY_MAX_LIMIT),
+      );
+      return;
+    }
+    setLoadingMore(true);
+    try {
+      await loadMoreHistory();
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   function retryDirect() {
     setDirectAttempt((attempt) => attempt + 1);
@@ -695,6 +753,18 @@ export function TransactionHistoryScreen() {
             <p className="text-sm text-panel-text-muted">
               {`Still checking ${shownChains.length - settledCount} more chain${shownChains.length - settledCount === 1 ? '' : 's'}…`}
             </p>
+          )}
+
+          {/* Audit W-15: paging — one more page per tap, per chain. */}
+          {rows.length > 0 && mayHaveMore && (
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={loadingMore || anyLoading}
+              onClick={() => void handleLoadMore()}
+            >
+              {loadingMore || anyLoading ? 'Loading more…' : 'Load more'}
+            </Button>
           )}
 
           {/* A failed history fetch is disclosed with a Retry only when

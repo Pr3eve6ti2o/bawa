@@ -130,6 +130,20 @@ const HISTORY_CACHE_MAX_AGE_MS = 10 * 60 * 1000;
 const TOKEN_BALANCE_CACHE_KEY = 'bawa:token-balances-cache:v1';
 const TOKEN_BALANCE_CACHE_MAX_AGE_MS = 10 * 60 * 1000;
 
+/**
+ * Audit W-15: the history page size. The first page is 25
+ * transactions per chain (the old fixed window); "Load more" on the
+ * Activity screen widens the window by one page at a time, up to
+ * HISTORY_MAX_LIMIT (four pages). Every consumer of context history
+ * — the Activity screen, the dashboard's Recent Activity, the asset
+ * detail — reads the same store, so a widened window is visible
+ * everywhere; that is the store's existing convention (Recent
+ * Activity already renders the whole store with no cap).
+ */
+export const HISTORY_PAGE_SIZE = 25;
+/** Audit W-15: the widest history window, in transactions per chain. */
+export const HISTORY_MAX_LIMIT = HISTORY_PAGE_SIZE * 4;
+
 // BalanceState / BalanceStatus live in ../wallet/balance-state (see above).
 
 type HistoryStatus = 'loading' | 'loaded' | 'empty' | 'unavailable' | 'error';
@@ -341,6 +355,15 @@ export interface WalletContextValue extends WalletState {
   ): Promise<void>;
   refreshBalances(): Promise<void>;
   refreshHistory(options?: RefreshHistoryOptions): Promise<void>;
+  /**
+   * Audit W-15: the current history window, in transactions per
+   * chain. Starts at HISTORY_PAGE_SIZE; loadMoreHistory widens it
+   * by one page. Boot and the background poll re-fetch at this
+   * width, so an expanded window is not shrunk back by a poll.
+   */
+  historyLimit: number;
+  /** Audit W-15: widen the history window by one page and re-fetch. */
+  loadMoreHistory(): Promise<void>;
   // Token balances refresh on demand (AssetRows calls it on mount and on
   // Retry; the Add Token dialog calls it after adding). It is NOT wired
   // into the provider boot effect: the provider tests derive real vault
@@ -1193,6 +1216,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // its own 2-slot limiter (Lane 3C) and never takes a balance slot.
   const refreshLimiter = useRef(createRefreshLimiter(REFRESH_CONCURRENCY_LIMIT));
   const historyLimiter = useRef(createRefreshLimiter(HISTORY_CONCURRENCY_LIMIT));
+  // Audit W-15: the history window (transactions per chain). The ref
+  // is what refreshHistory reads, so a widened window survives the
+  // background poll; the state mirrors it for the Activity screen's
+  // "Load more" visibility (a full page means there may be more).
+  const historyLimitRef = useRef(HISTORY_PAGE_SIZE);
+  const [historyLimit, setHistoryLimit] = useState(HISTORY_PAGE_SIZE);
   const lifetime = useRef(0);
 
   // Refs serialise commands and prevent stale asynchronous results being applied.
@@ -1698,7 +1727,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       }
       return (async () => {
         const result = await historyLimiter.current.run(() =>
-          fetchWithRetry(() => adapter.getHistory(address, 25)),
+          fetchWithRetry(() =>
+            adapter.getHistory(address, historyLimitRef.current),
+          ),
         );
         if (request !== historyRequests.current[chain]) return;
         // F4 (I-16) + F5 (D8): stream — merge this chain the moment it
@@ -1719,7 +1750,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
             entries[chain] = {
               address,
               status: cachedStatus,
-              txs: result.data.slice(0, 25),
+              txs: result.data.slice(0, historyLimitRef.current),
               fetchedAtMs,
             };
             saveCachedHistory(entries);
@@ -1780,6 +1811,25 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       if (entry.status === 'rejected') throw entry.reason;
     }
   }, [update, loadAdapters]);
+
+  // Audit W-15: widen the history window by one page and re-fetch.
+  // The ref is bumped before the fetch so refreshHistory reads the
+  // new width; a forced refresh skips the last-good cache (which
+  // holds the old, narrower window). The widened width is the
+  // provider's from here on, so boot and the background poll keep
+  // fetching at it instead of shrinking the list back to 25. The
+  // window caps at HISTORY_MAX_LIMIT — beyond four pages the
+  // explorer is the right tool, not a heavier re-fetch.
+  const loadMoreHistory = useCallback(async () => {
+    if (historyLimitRef.current >= HISTORY_MAX_LIMIT) return;
+    const next = Math.min(
+      historyLimitRef.current + HISTORY_PAGE_SIZE,
+      HISTORY_MAX_LIMIT,
+    );
+    historyLimitRef.current = next;
+    setHistoryLimit(next);
+    await refreshHistory({ force: true });
+  }, [refreshHistory]);
 
   // Token balances (token discovery): the 7 default tokens plus the
   // user-added ones, each read with its real on-chain balance via
@@ -2979,10 +3029,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     refreshReceiveAddresses, nextReceiveAddress, resetReceiveRotation,
     exportAccountExtendedPublicKey,
     refreshVaultAccounts, refreshBalances, refreshHistory,
+    historyLimit, loadMoreHistory,
     refreshTokenBalances, setChainEnabled, addCustomToken, removeCustomToken,
     lockVault, unlockVault, autoLockEnabled, autoLockMinutes, setAutoLockMinutes, setAutoLockEnabled,
     devnetEnabled, setDevnetEnabled,
-  }), [state, selectedChain, addXpub, addWatchOnlyAddress, removeXpub, refreshChain, setVaultAccount, selectVaultAccount, createVaultAccounts, renameVaultAccount, deleteVaultAccount, refreshReceiveAddresses, nextReceiveAddress, resetReceiveRotation, exportAccountExtendedPublicKey, refreshVaultAccounts, refreshBalances, refreshHistory, refreshTokenBalances, setChainEnabled, addCustomToken, removeCustomToken, lockVault, unlockVault, autoLockEnabled, autoLockMinutes, setAutoLockMinutes, setAutoLockEnabled, devnetEnabled, setDevnetEnabled]);
+  }), [state, selectedChain, addXpub, addWatchOnlyAddress, removeXpub, refreshChain, setVaultAccount, selectVaultAccount, createVaultAccounts, renameVaultAccount, deleteVaultAccount, refreshReceiveAddresses, nextReceiveAddress, resetReceiveRotation, exportAccountExtendedPublicKey, refreshVaultAccounts, refreshBalances, refreshHistory, historyLimit, loadMoreHistory, refreshTokenBalances, setChainEnabled, addCustomToken, removeCustomToken, lockVault, unlockVault, autoLockEnabled, autoLockMinutes, setAutoLockMinutes, setAutoLockEnabled, devnetEnabled, setDevnetEnabled]);
 
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }

@@ -1010,7 +1010,12 @@ export async function getRecentActivity(
   opts?: { devnet?: boolean },
 ): Promise<TrackerActivityResult> {
   const requested = limit ?? 10;
-  const clamped = Math.max(1, Math.min(20, Math.trunc(Number.isNaN(requested) ? 10 : requested)));
+  // Audit W-15: the clamp is the paging ceiling — the Activity
+  // screen widens its window a page (25) at a time, so the ceiling
+  // must admit more than one page (four pages = 100). Callers that
+  // pass a small limit (track-transaction 10, asset-detail 5) are
+  // unaffected.
+  const clamped = Math.max(1, Math.min(100, Math.trunc(Number.isNaN(requested) ? 10 : requested)));
   const adapter = getAdapterForMode(chain, opts?.devnet === true);
   if (!adapter) {
     return { status: 'unavailable', reason: 'No history adapter is available for this chain.' };

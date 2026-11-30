@@ -73,6 +73,7 @@ import {
   deriveDevnetAddressesAt,
 } from './core';
 import { createVault, deleteVault, TEST_PROVENANCE } from './vault';
+import { BURN_ADDRESS_REASON } from './address-detection';
 import { loadCore } from '../engine/boundary';
 import { registerAdapter, registerDevnetAdapter } from './adapters';
 import { decodeBtcBech32 } from './devnet';
@@ -100,6 +101,24 @@ describe('validateRecipient (Sol p1, assembled hands-on)', () => {
       ok: false,
       reason: 'Invalid Ethereum address.',
     });
+  });
+
+  it('refuses burn addresses on every covered chain (audit W-12)', async () => {
+    // Wallet Core would happily validate these as well-formed, so
+    // the refusal has to live here — and the reason must be the
+    // burn reason, not a generic "invalid address".
+    for (const [chain, address] of [
+      ['eth', '0x0000000000000000000000000000000000000000'],
+      ['eth', '0x000000000000000000000000000000000000dEaD'],
+      ['trx', 'T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb'],
+      ['ton', 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c'],
+      ['sol', '1nc1nerator11111111111111111111111111111111'],
+    ] as const) {
+      expect(await validateRecipient(chain, address)).toEqual({
+        ok: false,
+        reason: BURN_ADDRESS_REASON,
+      });
+    }
   });
 
   it('rejects empty input', async () => {

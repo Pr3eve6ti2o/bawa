@@ -13,6 +13,10 @@
 //   3. self-send / contract-send — sending to your own address, or to
 //      the selected token's own contract address (which would lose the
 //      tokens), is called out before Review.
+//   4. burn addresses — the zero address, the dead address and the
+//      other chains' canonical burn addresses (see
+//      isZeroOrBurnAddress). Sending there is a certain loss, so it is
+//      warned about here and blocked in validateRecipient (send.ts).
 //
 // What this is NOT, stated plainly:
 //   - A 0x address is the same address on all 59 EVM chains, so chain
@@ -46,6 +50,7 @@
 // legacy watch-only readings exactly (0x -> eth, bare base58 -> null,
 // 0x + 64 hex -> aptos); see the differential test.
 import type { ChainId } from '../engine/boundary';
+import { isEvmTxChain } from '../engine/watch-only-families';
 import type { TokenRecord } from './tokens';
 
 /** The EVM chains sharing one 0x address string — the fifty-nine
@@ -225,6 +230,65 @@ type RecipientDetection =
   | { tone: 'info'; text: string }
   | { tone: 'warn'; text: string };
 
+/** The reason a burn-address recipient is refused, shared by the
+    details-step warning and validateRecipient's block so the two
+    never disagree. */
+export const BURN_ADDRESS_REASON =
+  'This is a burn address — anything sent here is lost forever.';
+
+/**
+ * Whether the value is a zero / burn address on the selected chain
+ * (audit W-12). Only chains with a canonical burn address are
+ * covered; the rest have no well-defined one, so they return false
+ * rather than guessing:
+ *
+ * - EVM (all 0x chains, Ronin included): the zero address
+ *   0x000…000 and the dead address 0x000…dEaD.
+ * - TRON: the zero address T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb —
+ *   base58check of 0x41 + 20 zero bytes — and its hex spelling.
+ * - TON: any friendly spelling (EQ/UQ mainnet, 0Q/kQ testnet) or
+ *   raw `0:`/`-1:` form whose 32-byte hash is all zeros. The flag
+ *   byte and CRC are ignored, like tonCanonicalKey.
+ * - Solana: the incinerator 1nc1nerator11111111111111111111111111111111.
+ *
+ * BTC / LTC / DOGE and the other chains have no canonical burn
+ * address, so nothing is blocked for them here.
+ */
+export function isZeroOrBurnAddress(chain: ChainId, value: string): boolean {
+  const trimmed = value.trim();
+  if (trimmed === '') return false;
+  if (isEvmTxChain(chain)) {
+    const hex = trimmed.startsWith('ronin:')
+      ? trimmed.slice('ronin:'.length)
+      : trimmed;
+    const lower = hex.toLowerCase();
+    return (
+      lower === '0x0000000000000000000000000000000000000000' ||
+      lower === '0x000000000000000000000000000000000000dead'
+    );
+  }
+  if (chain === 'trx') {
+    return (
+      trimmed === 'T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb' ||
+      trimmed.toLowerCase() === '410000000000000000000000000000000000000000'
+    );
+  }
+  if (chain === 'ton') {
+    if (/^(-1|0):0{64}$/.test(trimmed)) return true;
+    if (!/^(EQ|UQ|0Q|kQ)[0-9A-Za-z_-]{46}$/.test(trimmed)) return false;
+    const bytes = decodeTonFriendly(trimmed);
+    if (bytes === null) return false;
+    for (let i = 2; i < 34; i += 1) {
+      if (bytes[i] !== 0) return false;
+    }
+    return true;
+  }
+  if (chain === 'sol') {
+    return trimmed === '1nc1nerator11111111111111111111111111111111';
+  }
+  return false;
+}
+
 /**
  * The one detection line for the Send recipient field, or null when
  * the value says nothing yet. Advisory only: it never blocks Review
@@ -257,6 +321,12 @@ export function describeRecipientDetection(input: {
   }
   if (input.from !== '' && isSameAddress(value, input.from)) {
     return { tone: 'info', text: 'This is your own address.' };
+  }
+  // Audit W-12: a burn address is a certain loss, so it is warned
+  // about here while typing and blocked in validateRecipient — the
+  // two share BURN_ADDRESS_REASON, so they never disagree.
+  if (isZeroOrBurnAddress(input.chain, value)) {
+    return { tone: 'warn', text: BURN_ADDRESS_REASON };
   }
   if (
     input.tokenContract !== undefined &&
