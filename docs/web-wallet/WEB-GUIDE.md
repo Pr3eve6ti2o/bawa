@@ -174,9 +174,15 @@ All sources checked on 2026-11-08.
 | Ethereum Sepolia | `m/44'/60'/0'/0/i`, `xpub`. |
 | TRON Nile | `m/44'/195'/0'/0/i`, `xpub`. |
 | TON testnet | generation only, from `m/44'/607'/0'`, single deposit address, no extended public key. |
-| Creation policy | BIP-39, 256-bit entropy, 24 words, empty passphrase. |
+| Creation policy | BIP-39, 256-bit entropy, 24 words, empty passphrase (reference policy — the web app allows an optional non-empty BIP-39 passphrase; see below). |
 
 Treat the repo guide’s derivation contract, section 9, as the authority; use this section for Web deltas only. Keep the paths fixed because the repo, differential test and validation draft all derive from the same policy. A different path or a non-empty passphrase derives different addresses. Restore with the wrong path or passphrase and your wallet looks empty: the funds are not lost, but they are unreachable from this policy.
+
+### Optional BIP-39 passphrase (25th word) — the web app only
+
+The web app offers an optional BIP-39 passphrase on the create and import screens ("BIP-39 passphrase (optional)"), and asks for it again on the lock screen when one is in use. It is a real BIP-39 passphrase, not a recovery aid: it changes the seed, so the same 24 words with a different passphrase — or none — derive different addresses on every chain (Cardano excepted: Cardano addresses do not change with the passphrase). It is never stored, not even in the vault envelope; it lives only in the unlocked session, so a reload locks a passphrase wallet until the passphrase is typed again. It is distinct from the vault password, which only encrypts the stored envelope — never use one where the other belongs.
+
+The CLI tools, the fixture gate above and the recovery docs (`docs/RECOVERY.md`, `docs/CREATE-THIS-SPEC.md` §2.1) all use the EMPTY passphrase. That is the reference policy, and it is a departure, not a default, when a web wallet carries a non-empty one: restoring the same 24 words in a CLI tool or from the recovery docs gives a DIFFERENT wallet, with different addresses and an apparently empty balance. To recover a passphrase wallet, reproduce the exact passphrase — and remember that a forgotten passphrase loses the funds as surely as a lost phrase: a wrong passphrase silently derives another valid wallet, so verify by comparing the restored addresses with the recorded originals, never by whether the restore "worked". The backup screen says this on the wallet itself when a passphrase is in use: the 24 words alone are not the whole backup.
 
 ### Account-prefix and coin-type deviations
 
@@ -246,8 +252,8 @@ A bare run without the virtual environment fails with `ModuleNotFoundError: No m
 
 ### Create, import and enforce public-only boundaries
 
-1. **Run the fixture gate first.** For creation, use BIP-39 with 256-bit entropy, 24 words and an empty passphrase.
-2. **Validate an imported phrase before any derivation.** Keep the passphrase empty.
+1. **Run the fixture gate first.** For creation, use BIP-39 with 256-bit entropy, 24 words and an empty passphrase. (That is the reference policy for fixtures and validation. A real user wallet may carry an optional non-empty BIP-39 passphrase — see "Optional BIP-39 passphrase (25th word)" above — in which case restore with that exact passphrase, never with the empty one.)
+2. **Validate an imported phrase before any derivation.** Keep the passphrase empty for fixture validation; for a real wallet, use the exact passphrase it was created with.
 3. **Keep public-only derivation public-only.** Let only public keys leave the engine. Reject private extended keys at every public-only boundary. Never log key material.
 4. **Use published BIP-32 test-vector private keys as negative fixtures for rejection tests, never for funds.** Include this BIP-32 test vector 1 root, derived from seed `000102030405060708090a0b0c0d0e0f`:
 

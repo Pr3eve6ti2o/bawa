@@ -576,7 +576,7 @@ export function WalletManagementScreen() {
 
           {vaultPassphraseNeeded && hasVault && (
             <p className="text-sm text-muted-foreground">
-              This wallet uses a recovery passphrase. To switch accounts,
+              This wallet uses a BIP-39 passphrase. To switch accounts,
               unlock it with your passphrase first —{" "}
               <Link
                 to="/lock"

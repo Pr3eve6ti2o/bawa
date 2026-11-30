@@ -47,7 +47,10 @@ Preserve the BIP-39 mnemonic, or preserve the generated encrypted seed bundle, s
 
 In either case, preserve:
 
-- the exact BIP-39 passphrase policy (currently empty);
+- the exact BIP-39 passphrase policy (currently empty for the reference
+  policy — but a web wallet created with a non-empty BIP-39 passphrase
+  MUST be recovered with that exact passphrase: the same 24 words with
+  the empty passphrase derive different addresses);
 - the chain derivation paths and address policy;
 - the network/chain configuration;
 - the TON wallet configuration, where applicable.
@@ -66,6 +69,15 @@ Use derivation policy bawa-derivation-policy-v1, with BIP-39 256-bit entropy, a 
 - TON: m/44'/607'/0' (generation-only under this tools reference policy;
   the example web wallet is not generation-only for TON — it has a full
   TON adapter with balance and history)
+
+Departure: the web app offers an optional non-empty BIP-39 passphrase
+("BIP-39 passphrase (optional)" on the create/import screens; see
+`docs/CREATE-THIS-SPEC.md` §4). A wallet created with one MUST be
+recovered with that exact passphrase — the same 24 words with the empty
+passphrase above derive different addresses on every chain (Cardano
+excepted) and the wallet looks empty. The passphrase is never stored, so
+it cannot be recovered from the backup; a forgotten passphrase loses the
+funds as surely as a lost phrase.
 
 NFKD-normalise the mnemonic and the BIP-39 passphrase, then derive the 64-byte seed with PBKDF2-HMAC-SHA512, using 2,048 iterations and the salt "mnemonic" plus the normalised passphrase.
 
@@ -157,6 +169,8 @@ Use **bawa-derivation-policy-v1** as the current Bawa reference policy: BIP-39 w
 For this reference policy, set the BIP-39 passphrase to **zero characters**. Do not enter a space, a word describing the empty policy, the artefact's data key or an application password.
 
 If the original record documents a departure from the current empty policy, reproduce that historical passphrase policy exactly. Do not silently replace it with today's default. Ensure that any non-empty passphrase is itself recoverable; do not rely on a note saying only that one existed.
+
+The live departure is the web app's optional BIP-39 passphrase: a wallet created or imported in the web app with a non-empty passphrase records only that a passphrase was used (`bawa-vault-passphrase-used`), never the passphrase itself — the backup screen warns that the 24 words alone are not the whole backup. Recover it with the exact passphrase, and confirm by comparing the restored addresses with the recorded originals: a wrong passphrase produces another valid wallet, so a successful-looking restore proves nothing on its own.
 
 NFKD-normalise the mnemonic and the BIP-39 passphrase. Then derive the **64-byte seed** with **PBKDF2-HMAC-SHA512**, using **2,048 iterations**, the normalised mnemonic as the password, and the literal string **"mnemonic"** concatenated with the normalised passphrase as the salt.
 
