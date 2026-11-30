@@ -4,9 +4,9 @@ import {
 } from 'react';
 import { isRecord } from '../wallet/guards';
 import type { ChainId, DerivedAddress, UiState, WatchOnlyWallet } from '@bawa/contracts';
-import { availableFor, canRotateReceiveAddress, SUPPORTED_CHAINS } from '../wallet/chains';
+import { availableFor, canRotateReceiveAddress, CHAINS, SUPPORTED_CHAINS } from '../wallet/chains';
 import { watchOnlyFamilyChains } from '../engine/watch-only-families';
-import type { AdapterResult, AdapterTx, ChainAdapter } from '../wallet/adapters/types';
+import type { AdapterBalance, AdapterResult, AdapterTx, ChainAdapter } from '../wallet/adapters/types';
 import { messageOf } from '../wallet/adapters/types';
 import {
   DEFAULT_TOKENS,
@@ -1341,8 +1341,49 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       }));
       return;
     }
-    const { fetchTokenBalance } = await import('../wallet/adapters/token-balances');
+    const { fetchTokenBalance, fetchTokenBalances } = await import('../wallet/adapters/token-balances');
     const tokens = [...DEFAULT_TOKENS, ...current.current.customTokens];
+    // Lane 3B (Rank 5 — Multicall3): EVM chains with two or more
+    // tokens that can actually fetch (enabled chain + an address)
+    // read all their balances in ONE tryAggregate call per chain
+    // instead of one eth_call (+ eth_chainId) per token. A
+    // single-token chain keeps the per-token path: a batch of one
+    // would cost an extra eth_getCode probe for nothing. Non-EVM
+    // chains keep their own read paths.
+    const batchedKeys = new Set<string>();
+    {
+      const byChain = new Map<ChainId, string[]>();
+      for (const token of tokens) {
+        if (!current.current.enabledChains.includes(token.chain)) continue;
+        if (CHAINS[token.chain].evmChainId === null) continue;
+        const address =
+          current.current.vaultAddresses[token.chain][0] ??
+          current.current.addresses[token.chain][0]?.address;
+        if (!address) continue;
+        const list = byChain.get(token.chain) ?? [];
+        list.push(tokenKeyOf(token));
+        byChain.set(token.chain, list);
+      }
+      for (const list of byChain.values()) {
+        if (list.length >= 2) {
+          for (const key of list) batchedKeys.add(key);
+        }
+      }
+    }
+    // Lane 3B: one plan entry per batched token, filled in by the
+    // dispatch loop below; the per-chain batch tasks are built from
+    // these after the loop, so every token's request counter is
+    // already bumped and the merge guard still applies per token.
+    type TokenGroupEntry = {
+      token: (typeof tokens)[number];
+      key: string;
+      request: number;
+      previous: BalanceState | undefined;
+      watchPrevious: BalanceState | undefined;
+      address: string;
+      watchTarget: string | undefined;
+    };
+    const groupPlan = new Map<ChainId, TokenGroupEntry[]>();
     // Lane PERF: same batching as refreshBalances - one update for the
     // start states + immediate resolutions, one for all fetched results.
     const requests: Record<string, number> = {};
@@ -1384,6 +1425,71 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       } else {
         into[key] = { status: 'error', reason: result.reason };
       }
+    };
+    // Lane 3B: one Multicall3 batch for a chain's tokens. The
+    // merge rules are fetchTokenInto's exactly (last-good goes stale,
+    // never zero on failure), applied per token from the batch's
+    // aligned results. The batch itself retries inside the JSON-RPC
+    // client (withRetry); it is deliberately NOT wrapped in
+    // fetchWithRetry — a failed batch falls back to per-token reads
+    // inside fetchTokenBalances, and the 45 s poll re-runs the
+    // refresh. One limiter slot serves the whole chain's tokens.
+    const fetchTokenGroupInto = async (
+      chain: ChainId,
+      group: TokenGroupEntry[],
+    ): Promise<void> => {
+      const mergeOne = (
+        entry: TokenGroupEntry,
+        result: AdapterResult<AdapterBalance>,
+        into: Record<string, BalanceState>,
+        previous: BalanceState | undefined,
+      ): void => {
+        if (entry.request !== tokenBalanceRequests.current[entry.key]) return;
+        const hasLastGood =
+          previous !== undefined &&
+          (previous.status === 'available' || previous.status === 'zero');
+        if (result.status === 'ok') {
+          into[entry.key] = balanceStateFromValue(result.data.valueBaseUnits, Date.now());
+        } else if (hasLastGood && previous !== undefined) {
+          into[entry.key] = { ...previous, refreshing: false, stale: true, reason: result.reason };
+        } else if (result.status === 'unavailable') {
+          into[entry.key] = { status: 'unavailable', reason: result.reason };
+        } else {
+          into[entry.key] = { status: 'error', reason: result.reason };
+        }
+      };
+      const runBatch = async (
+        ownerAddress: string,
+        into: Record<string, BalanceState>,
+        previousOf: (entry: TokenGroupEntry) => BalanceState | undefined,
+      ): Promise<void> => {
+        const batch = await refreshLimiter.current.run(() =>
+          fetchTokenBalances({
+            chain,
+            tokens: group.map((entry) => ({
+              contract: entry.token.contract,
+              decimals: entry.token.decimals,
+            })),
+            ownerAddress,
+          }),
+        );
+        group.forEach((entry, index) => {
+          const result = batch[index];
+          if (result !== undefined) {
+            mergeOne(entry, result, into, previousOf(entry));
+          }
+        });
+      };
+      // Every entry in a group shares one vault address and one watch
+      // target (both are per-chain); the first entry carries them.
+      const first = group[0];
+      if (first === undefined) return;
+      await Promise.all([
+        runBatch(first.address, results, (entry) => entry.previous),
+        first.watchTarget === undefined
+          ? Promise.resolve()
+          : runBatch(first.watchTarget, watchResults, (entry) => entry.watchPrevious),
+      ]);
     };
     const pending: Array<Promise<void> | null> = tokens.map((token) => {
       const key = tokenKeyOf(token);
@@ -1434,6 +1540,24 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       } else if (watchPrevious === undefined || watchPrevious.status !== 'loading') {
         watchStartMerge[key] = { status: 'loading' };
       }
+      if (batchedKeys.has(key)) {
+        // Shared task: the first token of the chain is planned here,
+        // the batch task itself is built after the loop from the
+        // whole chain's plan (see below).
+        const entry: TokenGroupEntry = {
+          token,
+          key,
+          request,
+          previous,
+          watchPrevious,
+          address,
+          watchTarget,
+        };
+        const list = groupPlan.get(token.chain) ?? [];
+        list.push(entry);
+        groupPlan.set(token.chain, list);
+        return null;
+      }
       return (async () => {
         await Promise.all([
           fetchTokenInto(token, address, previous, request, key, results),
@@ -1443,6 +1567,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         ]);
       })();
     });
+    // Lane 3B: one Multicall3 batch per EVM chain for the batched tokens.
+    for (const [chain, group] of groupPlan) {
+      pending.push(fetchTokenGroupInto(chain, group));
+    }
     if (Object.keys(startMerge).length > 0 || Object.keys(watchStartMerge).length > 0) {
       update(previous => ({
         ...previous,

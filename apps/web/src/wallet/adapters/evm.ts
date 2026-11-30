@@ -390,6 +390,65 @@ export function parseBlockscoutV2TokenTransfers(
   return { txs, nextPageParams };
 }
 
+/**
+ * Performance programme, Lane 3B (Rank 2 — bound every fetch).
+ *
+ * viem's http() transport already defaults to a 10 s timeout
+ * (viem 2.58.0: `timeout ?? 10_000`), so a hung RPC was bounded, not
+ * unbounded — but the bound was implicit (a viem upgrade could move
+ * it) and 10 s per call x 2 calls (getChainId + read) x N endpoints
+ * serially x 3 caller retries is still a 60 s+ slot occupation.
+ * The timeouts below are pinned explicitly, and balance reads — the
+ * first-paint path — use the short 5 s timeout. Every other read
+ * keeps the 10 s bound (the ens.ts precedent for pinning it).
+ */
+export const EVM_BALANCE_TIMEOUT_MS = 5000;
+export const EVM_READ_TIMEOUT_MS = 10000;
+
+/**
+ * localStorage pin: the full URL of the last answering RPC endpoint
+ * per chain. v2: v1 stored only the hostname, which collides when
+ * two endpoints share a host (different ports/paths — and the lane's
+ * own pin test, two 127.0.0.1 servers) — the pin then could not tell
+ * the dead endpoint from the live one, so the dead one was retried
+ * on every read. A v1 hostname value never equals a URL, so old
+ * pins are silently ignored. `source` (the hostname) stays the
+ * display label; the pin keys on the URL.
+ */
+const PINNED_ENDPOINT_KEY = 'bawa:evm-pinned-endpoint:v2';
+
+/** The pinned endpoint URL for a chain, when one was remembered. */
+function readPinnedUrl(chain: ChainId): string | null {
+  try {
+    if (typeof window === 'undefined') return null;
+    const raw = window.localStorage.getItem(PINNED_ENDPOINT_KEY);
+    if (raw === null) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (!isRecord(parsed)) return null;
+    const url = parsed[chain];
+    return typeof url === 'string' && url !== '' ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Remember the endpoint URL that answered for a chain (best-effort). */
+function writePinnedUrl(chain: ChainId, url: string): void {
+  try {
+    if (typeof window === 'undefined') return;
+    const raw = window.localStorage.getItem(PINNED_ENDPOINT_KEY);
+    let parsed: Record<string, unknown> = {};
+    if (raw !== null) {
+      const value: unknown = JSON.parse(raw);
+      if (isRecord(value)) parsed = value;
+    }
+    parsed[chain] = url;
+    window.localStorage.setItem(PINNED_ENDPOINT_KEY, JSON.stringify(parsed));
+  } catch {
+    // Pinning is best-effort; a failed write changes nothing.
+  }
+}
+
 export function createEvmAdapter(
   config: EvmAdapterConfig,
   overrides: EvmAdapterOverrides = {},
@@ -408,40 +467,50 @@ export function createEvmAdapter(
   interface EndpointClient {
     client: PublicClient;
     source: string;
+    /** Full RPC URL, for the health pin. Absent for injected clients. */
+    url?: string;
   }
-  let cachedClients: EndpointClient[] | null = null;
-  let cachedUrlsKey = '';
-  const getClients = (): EndpointClient[] => {
+  // One client set per timeout bucket: balance reads use the short
+  // first-paint timeout, every other read the 10 s bound. The timeout
+  // is pinned explicitly (viem's default is also 10 s, so a viem
+  // upgrade cannot silently leave a hung read — the ens.ts precedent).
+  const cachedClientsByTimeout = new Map<
+    number,
+    { key: string; clients: EndpointClient[] }
+  >();
+  const getClients = (timeoutMs: number): EndpointClient[] => {
     if (overrides.client !== undefined) {
       return [{ client: overrides.client, source: config.source }];
     }
     const urls = resolveEndpoints(overrides.rpcUrls, [rpcUrl]);
     const key = urls.join('\n');
-    if (cachedClients === null || cachedUrlsKey !== key) {
-      cachedClients = urls.map((url) => ({
-        client: createPublicClient({
-          chain: defineChain({
-            id: evmChainId,
+    const cached = cachedClientsByTimeout.get(timeoutMs);
+    if (cached !== undefined && cached.key === key) return cached.clients;
+    const clients = urls.map((url) => ({
+      client: createPublicClient({
+        chain: defineChain({
+          id: evmChainId,
+          name: config.chainName,
+          nativeCurrency: {
             name: config.chainName,
-            nativeCurrency: {
-              name: config.chainName,
-              symbol: config.nativeSymbol,
-              decimals: 18,
-            },
-            rpcUrls: { default: { http: [url] } },
-          }),
-          transport: http(url, {
-            // No per-transport retries: the adapter's own endpoint loop
-            // is the failover. A dead endpoint must fail fast (one
-            // attempt) instead of burning 4 attempts × retryDelay here.
-            retryCount: 0,
-          }),
+            symbol: config.nativeSymbol,
+            decimals: 18,
+          },
+          rpcUrls: { default: { http: [url] } },
         }),
-        source: endpointHost(url),
-      }));
-      cachedUrlsKey = key;
-    }
-    return cachedClients;
+        transport: http(url, {
+          // No per-transport retries: the adapter's own endpoint loop
+          // is the failover. A dead endpoint must fail fast (one
+          // attempt) instead of burning 4 attempts × retryDelay here.
+          retryCount: 0,
+          timeout: timeoutMs,
+        }),
+      }),
+      source: endpointHost(url),
+      url,
+    }));
+    cachedClientsByTimeout.set(timeoutMs, { key, clients });
+    return clients;
   };
   const historyBaseUrl = overrides.historyBaseUrl ?? config.historyBaseUrl;
   const historyExplorerBase =
@@ -601,11 +670,42 @@ export function createEvmAdapter(
    * endpoint reported, a transport error when the network is down.
    * Chain identity is checked on every call, per endpoint.
    */
+  // Health-pinned endpoint (Lane 3B): the last URL that answered a
+  // read for this chain is tried first on every later call, and the
+  // pin survives reloads in localStorage. A pin that is no longer in
+  // the resolved list is ignored (the owner's RPC-manager list wins).
+  // The pin is learned from successful reads only — health is never
+  // probed out of band on the user's first paint.
+  let pinnedUrl: string | null = readPinnedUrl(config.chain);
+  const orderedClients = (timeoutMs: number): EndpointClient[] => {
+    const clients = getClients(timeoutMs);
+    if (pinnedUrl === null) return clients;
+    const pinnedIndex = clients.findIndex(
+      ({ url }) => url !== undefined && url === pinnedUrl,
+    );
+    if (pinnedIndex <= 0) return clients;
+    const ordered = [...clients];
+    const [pinned] = ordered.splice(pinnedIndex, 1);
+    if (pinned !== undefined) ordered.unshift(pinned);
+    return ordered;
+  };
+
   const runOnHealthyClient = async <T>(
     operation: (client: PublicClient) => Promise<T>,
+    opts: { timeoutMs?: number; firstPaint?: boolean } = {},
   ): Promise<{ value: T; source: string }> => {
+    const timeoutMs = opts.timeoutMs ?? EVM_READ_TIMEOUT_MS;
+    // First paint: one attempt on the pinned (or first) endpoint only.
+    // A dead pinned endpoint fails in ~5 s and is NOT retried serially
+    // here — the background poll (which calls without firstPaint)
+    // sweeps the rest. Without the flag, the pinned endpoint is tried
+    // first and the remaining endpoints are swept once each.
+    const clients =
+      opts.firstPaint === true
+        ? orderedClients(timeoutMs).slice(0, 1)
+        : orderedClients(timeoutMs);
     let lastError: unknown = new Error('No RPC endpoints configured.');
-    for (const { client, source } of getClients()) {
+    for (const { client, source, url } of clients) {
       try {
         const chainId = await client.getChainId();
         if (chainId !== evmChainId) {
@@ -617,6 +717,13 @@ export function createEvmAdapter(
         }
         assertNetworkId(`eip155:${chainId}`, networkId, source);
         const value = await operation(client);
+        // The endpoint URL that answered becomes the pin for the
+        // next call. An injected client (tests, devnet Sepolia) has
+        // no URL to pin — its source is a label, not an endpoint.
+        if (overrides.client === undefined && url !== undefined) {
+          pinnedUrl = url;
+          writePinnedUrl(config.chain, url);
+        }
         return { value, source };
       } catch (error: unknown) {
         lastError = error;
@@ -627,14 +734,20 @@ export function createEvmAdapter(
 
   const getBalance = async (
     address: string,
+    opts?: { firstPaint?: boolean },
   ): Promise<AdapterResult<AdapterBalance>> => {
     const normalized = normalizeEvmAddress(address);
     if (!isAddress(normalized)) {
       return { status: 'error', reason: 'Invalid Ethereum address' };
     }
     try {
-      const { value: balance, source } = await runOnHealthyClient((client) =>
-        client.getBalance({ address: getAddress(normalized) }),
+      const { value: balance, source } = await runOnHealthyClient(
+        (client) =>
+          client.getBalance({ address: getAddress(normalized) }),
+        {
+          timeoutMs: EVM_BALANCE_TIMEOUT_MS,
+          firstPaint: opts?.firstPaint,
+        },
       );
       return {
         status: 'ok',

@@ -202,6 +202,149 @@ const NAME_SELECTOR = '0x06fdde03';
 const SYMBOL_SELECTOR = '0x95d89b41';
 const DECIMALS_SELECTOR = '0x313ce567';
 
+/**
+ * Multicall3 batching (performance programme, Lane 3B, Rank 5).
+ *
+ * Multicall3 is a deployed contract interface, not code to copy —
+ * no licence issue. One `tryAggregate(false, calls)` eth_call reads
+ * every token's balanceOf in a single RPC round-trip; per-call
+ * success flags mean one reverting token cannot fail the batch
+ * (that token falls back to its own eth_call). A chain without a
+ * Multicall3 deployment (eth_getCode returns 0x) falls back to
+ * per-token reads entirely. Any batch-level failure — the chain-id
+ * read, the deployment probe, the aggregate call, a malformed
+ * return — falls back to the proven per-token path for every token,
+ * so the batch is purely an optimisation: it can only save calls,
+ * never change an answer.
+ */
+
+/** Multicall3 deployment: the same address on every EVM chain that has it. */
+export const MULTICALL3_ADDRESS =
+  '0xcA11bde05977b3631167028862bE2a173976CA11';
+
+/** tryAggregate(bool,(address,bytes)[]) — verified against viem's toFunctionSelector. */
+const TRY_AGGREGATE_SELECTOR = '0xbce38bd7';
+
+/** Chains whose Multicall3 deployment was already proven live (eth_getCode). */
+const multicallChains = new Set<ChainId>();
+
+/** One 32-byte ABI word for a small integer. */
+function abiWord(value: bigint): string {
+  return value.toString(16).padStart(64, '0');
+}
+
+/**
+ * tryAggregate calldata for balanceOf(owner) on each contract.
+ * Hand-encoded, the file's own style: selector, requireSuccess
+ * (false), the array offset, then one 160-byte tuple per call
+ * (32 target + 32 calldata offset + 32 calldata length + 64
+ * 36-byte calldata padded to a word). All calldatas are the same
+ * length, so every tuple is exactly 160 bytes.
+ *
+ * CORRECTION (recovery, 2026-11-30): the lane's first draft used a
+ * 128-byte stride and counted the length word in the offset base —
+ * both wrong. Element offsets in a dynamic array are relative to
+ * the array data AFTER the length word (the ABI convention viem's
+ * encoder follows, and the decoder below assumes), and each tuple
+ * is 160 bytes, not 128. The viem cross-check in the batch test
+ * caught this: offsets must be count*32 + i*160 (96/256/416 for
+ * three calls), not 32 + count*32 + i*128. With the wrong offsets
+ * a real Multicall3 would misparse the calls, so the batch would
+ * have failed on every live chain and silently fallen back.
+ */
+function encodeTryAggregateBalanceOf(
+  contracts: string[],
+  ownerAddress: string,
+): string {
+  const callData = `${BALANCE_OF_SELECTOR}${paddedAddress(ownerAddress)}`;
+  // 0x + 4-byte selector + 32-byte word, padded to a 64-byte word.
+  const callDataWord = callData.slice(2).padEnd(128, '0');
+  const count = contracts.length;
+  let out = TRY_AGGREGATE_SELECTOR;
+  out += abiWord(0n); // requireSuccess = false
+  out += abiWord(64n); // offset to the calls array
+  out += abiWord(BigInt(count)); // array length
+  // Offset table: tuple i starts at count * 32 (table) + i * 160
+  // (tuple size), relative to the array data after the length word.
+  for (let i = 0; i < count; i += 1) {
+    out += abiWord(BigInt(count * 32 + i * 160));
+  }
+  for (let i = 0; i < count; i += 1) {
+    const contract = contracts[i] as string;
+    out += paddedAddress(contract); // target
+    out += abiWord(64n); // calldata offset within the tuple
+    out += abiWord(36n); // calldata length (4 selector + 32 word)
+    out += callDataWord;
+  }
+  return out;
+}
+
+/**
+ * Decode a tryAggregate return into per-call { success, returnData }
+ * (returnData as a 0x hex string), or null when the shape is wrong.
+ * Offsets are read from the table, never computed: a reverted call
+ * returns empty bytes, so elements have different sizes.
+ *
+ * Coordinate system (ABI convention, verified against viem's
+ * encoder): the return data is [array offset 0x20][length][offset
+ * table][elements]. Element offsets are relative to the array data
+ * AFTER the length word — i.e. relative to byte 64, where the table
+ * starts — so an element's absolute position is 64 + its table
+ * offset.
+ *
+ * CORRECTION (recovery, 2026-11-30): the lane's first draft used
+ * 32 + elementOffset, counting the length word in the base — the
+ * same off-by-32 error as the request encoder's first draft, and
+ * the test's response helper shared it, so the two agreed with each
+ * other while both disagreeing with real ABI encoding (viem rejects
+ * the old hand-built response outright). With the wrong base the
+ * decoder reads every element 32 bytes early and returns null on a
+ * real Multicall3 return, so the batch would always have fallen
+ * back to per-token reads — never wrong balances (the slice-length
+ * check returns null), but the optimisation would never have run.
+ * The response-side viem cross-check in the batch test pins this
+ * convention now.
+ */
+function decodeTryAggregate(
+  hex: string,
+): { success: boolean; returnData: string }[] | null {
+  const clean = hex.startsWith('0x') ? hex.slice(2) : hex;
+  if (clean.length < 128 || clean.length % 2 !== 0) return null;
+  const wordAt = (byteOffset: number): bigint | null => {
+    const word = clean.slice(byteOffset * 2, byteOffset * 2 + 64);
+    if (word.length !== 64 || !/^[0-9a-fA-F]+$/.test(word)) return null;
+    try {
+      return BigInt(`0x${word}`);
+    } catch {
+      return null;
+    }
+  };
+  const arrayOffset = wordAt(0);
+  if (arrayOffset === null || arrayOffset !== 32n) return null;
+  const count = wordAt(32);
+  if (count === null || count > 10000n) return null;
+  const n = Number(count);
+  const results: { success: boolean; returnData: string }[] = [];
+  for (let i = 0; i < n; i += 1) {
+    const elementOffset = wordAt(64 + i * 32);
+    if (elementOffset === null) return null;
+    // Element offsets are relative to the array data after the
+    // length word (byte 64) — see the header comment above.
+    const base = 64 + Number(elementOffset);
+    const success = wordAt(base);
+    const dataOffset = wordAt(base + 32);
+    if (success === null || dataOffset === null) return null;
+    const dataAt = base + Number(dataOffset);
+    const length = wordAt(dataAt);
+    if (length === null || length > 100000n) return null;
+    const dataLen = Number(length);
+    const data = clean.slice((dataAt + 32) * 2, (dataAt + 32 + dataLen) * 2);
+    if (data.length !== dataLen * 2) return null;
+    results.push({ success: success !== 0n, returnData: `0x${data}` });
+  }
+  return results;
+}
+
 /** 20-byte address hex (no 0x) left-padded to a 32-byte ABI word. */
 function paddedAddress(address: string): string {
   return address.toLowerCase().replace(/^0x/, '').padStart(64, '0');
@@ -504,6 +647,34 @@ function defaultTokenDecimals(chain: ChainId, contract: string): number | undefi
   )?.decimals;
 }
 
+/**
+ * Decimals for an ERC-20 balance: caller-known first, then the
+ * verified default-token table, then an on-chain read — a balance
+ * must never fail just because the decimals read is unavailable.
+ * Returns undefined when no source has them; the caller reports an
+ * unreadable token (or falls back per-token, in the batch path).
+ */
+async function resolveErc20Decimals(input: {
+  chain: ChainId;
+  contract: string;
+  decimals?: number;
+  evmClient: EvmRpcClient;
+}): Promise<number | undefined> {
+  let decimals = input.decimals ?? defaultTokenDecimals(input.chain, input.contract);
+  if (decimals === undefined) {
+    const decimalsRaw = await ethCall(input.evmClient, input.contract, DECIMALS_SELECTOR);
+    const decimalsValue = decimalsRaw === null ? null : decodeUint256Hex(decimalsRaw);
+    // The on-chain read is untrusted input like any other: accept
+    // only the 0-36 range the metadata path validates, so an absurd
+    // decimals() cannot reach the formatter's padStart (A-5). An
+    // out-of-range value leaves decimals undefined.
+    if (decimalsValue !== null && decimalsValue <= 36n) {
+      decimals = Number(decimalsValue);
+    }
+  }
+  return decimals;
+}
+
 /** ERC-20 balanceOf via raw eth_call. */
 async function fetchErc20Balance(input: {
   chain: ChainId;
@@ -540,22 +711,12 @@ async function fetchErc20Balance(input: {
     if (balance === null) {
       return { status: 'error', reason: 'Invalid response: expected a balance' };
     }
-    // Decimals: caller-known first, then the verified default-token
-    // table, then an on-chain read — a balance must never fail just
-    // because the decimals read is unavailable.
-    let decimals = input.decimals ?? defaultTokenDecimals(chain, contract);
-    if (decimals === undefined) {
-      const decimalsRaw = await ethCall(client, contract, DECIMALS_SELECTOR);
-      const decimalsValue = decimalsRaw === null ? null : decodeUint256Hex(decimalsRaw);
-      // The on-chain read is untrusted input like any other: accept
-      // only the 0-36 range the metadata path validates, so an absurd
-      // decimals() cannot reach the formatter's padStart (A-5). An
-      // out-of-range value leaves decimals undefined, which the
-      // caller below reports as an unreadable token.
-      if (decimalsValue !== null && decimalsValue <= 36n) {
-        decimals = Number(decimalsValue);
-      }
-    }
+    const decimals = await resolveErc20Decimals({
+      chain,
+      contract,
+      decimals: input.decimals,
+      evmClient: client,
+    });
     if (decimals === undefined) {
       return { status: 'error', reason: UNREADABLE_TOKEN };
     }
@@ -578,6 +739,122 @@ async function fetchErc20Balance(input: {
     };
   } catch (error: unknown) {
     return toAdapterError(error);
+  }
+}
+
+export interface TokenBalanceBatchToken {
+  contract: string;
+  decimals?: number;
+}
+
+export interface TokenBalanceBatchInput {
+  chain: ChainId;
+  tokens: TokenBalanceBatchToken[];
+  ownerAddress: string;
+}
+
+/**
+ * Token balances for several ERC-20 tokens on one EVM chain in ONE
+ * Multicall3 tryAggregate call (see the header above). Results are
+ * aligned with `tokens` by index. A token whose call reverts falls
+ * back to its own eth_call; a batch-level failure falls back to
+ * per-token reads for every token. Non-EVM chains are not batched
+ * (they have their own read paths) and fall straight through to the
+ * per-token reads.
+ */
+export async function fetchTokenBalances(
+  input: TokenBalanceBatchInput,
+  deps: TokenBalanceDeps = {},
+): Promise<AdapterResult<AdapterBalance>[]> {
+  const { chain, tokens, ownerAddress } = input;
+  const perToken = (): Promise<AdapterResult<AdapterBalance>[]> =>
+    Promise.all(
+      tokens.map((token) =>
+        fetchErc20Balance({
+          chain,
+          contract: token.contract,
+          ownerAddress,
+          decimals: token.decimals,
+          evmClient: deps.evmClient,
+        }),
+      ),
+    );
+  if (tokens.length === 0) return [];
+  const config = CHAINS[chain];
+  if (config.evmChainId === null) return perToken();
+  const client = deps.evmClient ?? evmClientForChain(chain);
+  try {
+    const chainId = await ethChainId(client);
+    if (chainId === null) return perToken();
+    if (chainId !== config.evmChainId) return perToken();
+    if (!multicallChains.has(chain)) {
+      const code = await ethGetCode(client, MULTICALL3_ADDRESS);
+      if (code === null || code === '0x') return perToken();
+      multicallChains.add(chain);
+    }
+    const raw = await ethCall(
+      client,
+      MULTICALL3_ADDRESS,
+      encodeTryAggregateBalanceOf(
+        tokens.map((token) => token.contract),
+        ownerAddress,
+      ),
+    );
+    if (raw === null) return perToken();
+    const decoded = decodeTryAggregate(raw);
+    if (decoded === null || decoded.length !== tokens.length) {
+      return perToken();
+    }
+    const lastEndpoint = client.lastEndpoint?.();
+    const source =
+      lastEndpoint !== undefined ? endpointHost(lastEndpoint) : rpcHost(chain);
+    return await Promise.all(
+      tokens.map(async (token, index) => {
+        const call = decoded[index] as {
+          success: boolean;
+          returnData: string;
+        };
+        const fallback = (): Promise<AdapterResult<AdapterBalance>> =>
+          fetchErc20Balance({
+            chain,
+            contract: token.contract,
+            ownerAddress,
+            decimals: token.decimals,
+            evmClient: deps.evmClient,
+          });
+        if (!call.success) {
+          // One reverting token must not fail the batch.
+          return fallback();
+        }
+        const balance = decodeUint256Hex(call.returnData);
+        if (balance === null) return fallback();
+        const decimals = await resolveErc20Decimals({
+          chain,
+          contract: token.contract,
+          decimals: token.decimals,
+          evmClient: client,
+        });
+        if (decimals === undefined) {
+          return { status: 'error', reason: UNREADABLE_TOKEN };
+        }
+        return {
+          status: 'ok',
+          data: {
+            chain,
+            address: ownerAddress,
+            networkId: config.networkId,
+            valueBaseUnits: balance.toString(),
+            decimals,
+            source,
+            fetchedAt: Date.now(),
+          },
+          source,
+          fetchedAt: Date.now(),
+        };
+      }),
+    );
+  } catch {
+    return perToken();
   }
 }
 

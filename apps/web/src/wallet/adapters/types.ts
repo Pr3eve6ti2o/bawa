@@ -217,7 +217,19 @@ export interface ChainAdapter {
   chain: ChainId;
   /** CAIP-2 mainnet network identifier (see chains.ts). */
   networkId: string;
-  getBalance(address: string): Promise<AdapterResult<AdapterBalance>>;
+  /**
+   * Performance programme Lane 3B: optional first-paint hint. When
+   * `firstPaint` is true the adapter tries only the pinned (or first)
+   * endpoint once with the short first-paint timeout and does NOT sweep
+   * the remaining endpoints — retries happen in the background poll.
+   * Absent, the adapter tries the pinned endpoint first, then sweeps
+   * the rest once each. Adapters that do not implement the hint may
+   * ignore it.
+   */
+  getBalance(
+    address: string,
+    opts?: { firstPaint?: boolean },
+  ): Promise<AdapterResult<AdapterBalance>>;
   getHistory(
     address: string,
     limit?: number,

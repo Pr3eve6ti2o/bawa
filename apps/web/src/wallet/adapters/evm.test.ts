@@ -1285,3 +1285,158 @@ describe('evm adapter — estimateCallGas (Lane 3, refuel deposit)', () => {
     expect(result.status).toBe('error');
   });
 });
+
+// --- Performance programme, Lane 3B (Rank 2) ------------------------------
+// Real viem clients against local HTTP servers: the timeout lives in
+// the transport, so only a real client proves a hung endpoint fails
+// fast. Servers bind 127.0.0.1 on an ephemeral port; every test closes
+// its servers (closeAllConnections first — a hung request holds its
+// socket open until the transport timeout aborts it).
+import { createServer, type Server } from 'node:http';
+
+interface LocalRpc {
+  url: string;
+  requests: Array<{ method: string; params?: unknown }>;
+  close: () => Promise<void>;
+}
+
+async function startLocalRpc(
+  handler: (body: { method: string; params?: unknown[] }) => unknown,
+  opts: { hang?: boolean } = {},
+): Promise<LocalRpc> {
+  const requests: Array<{ method: string; params?: unknown }> = [];
+  const server: Server = createServer((req, res) => {
+    let raw = '';
+    req.on('data', (chunk) => {
+      raw += String(chunk);
+    });
+    req.on('end', () => {
+      let body: { method: string; params?: unknown[]; id?: unknown };
+      try {
+        body = JSON.parse(raw) as {
+          method: string;
+          params?: unknown[];
+          id?: unknown;
+        };
+      } catch {
+        res.writeHead(400);
+        res.end();
+        return;
+      }
+      requests.push({ method: body.method, params: body.params });
+      // The black hole: accept the request and never answer it.
+      if (opts.hang === true) return;
+      const result = handler(body);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ jsonrpc: '2.0', id: body.id ?? 1, result }));
+    });
+  });
+  await new Promise<void>((resolve) => {
+    server.listen(0, '127.0.0.1', () => resolve());
+  });
+  const address = server.address();
+  const port =
+    typeof address === 'object' && address !== null ? address.port : 0;
+  return {
+    url: 'http://127.0.0.1:' + port,
+    requests,
+    close: async () => {
+      server.closeAllConnections();
+      await new Promise<void>((resolve) => {
+        server.close(() => resolve());
+      });
+    },
+  };
+}
+
+/** Healthy BSC-shaped RPC: chain id 56, balance 2 BNB. */
+function healthyBscHandler(body: {
+  method: string;
+  params?: unknown[];
+}): unknown {
+  if (body.method === 'eth_chainId') return '0x38';
+  if (body.method === 'eth_getBalance') return '0x1bc16d674ec80000';
+  throw new Error('unexpected method ' + body.method);
+}
+
+describe('evm adapter — Lane 3B bound fetches (Rank 2)', () => {
+  it(
+    'a hung endpoint fails fast on getBalance (5 s timeout, not a hang)',
+    { timeout: 20000 },
+    async () => {
+      const dead = await startLocalRpc(healthyBscHandler, { hang: true });
+      try {
+        const adapter = createEvmAdapter(BSC, { rpcUrl: dead.url });
+        const startedAt = Date.now();
+        const result = await adapter.getBalance(ADDRESS);
+        const elapsedMs = Date.now() - startedAt;
+        expect(result.status).toBe('error');
+        // 5 s timeout, with slack for a loaded runner: a 10 s bound
+        // (viem's default) would fail this upper bound.
+        expect(elapsedMs).toBeLessThan(9000);
+        // One attempt only: no transport retry, no endpoint sweep.
+        expect(dead.requests).toHaveLength(1);
+        expect(dead.requests[0]?.method).toBe('eth_chainId');
+      } finally {
+        await dead.close();
+      }
+    },
+  );
+
+  it(
+    'firstPaint tries only the first endpoint (dead endpoint not retried serially)',
+    { timeout: 20000 },
+    async () => {
+      const dead = await startLocalRpc(healthyBscHandler, { hang: true });
+      const live = await startLocalRpc(healthyBscHandler);
+      try {
+        const adapter = createEvmAdapter(BSC, {
+          rpcUrls: [dead.url, live.url],
+        });
+        const result = await adapter.getBalance(ADDRESS, {
+          firstPaint: true,
+        });
+        expect(result.status).toBe('error');
+        expect(dead.requests).toHaveLength(1);
+        // The live endpoint is never touched on first paint.
+        expect(live.requests).toHaveLength(0);
+      } finally {
+        await dead.close();
+        await live.close();
+      }
+    },
+  );
+
+  it(
+    'background reads fail over, then pin the healthy endpoint (no re-try of the dead one)',
+    { timeout: 30000 },
+    async () => {
+      const dead = await startLocalRpc(healthyBscHandler, { hang: true });
+      const live = await startLocalRpc(healthyBscHandler);
+      try {
+        const adapter = createEvmAdapter(BSC, {
+          rpcUrls: [dead.url, live.url],
+        });
+        const first = await adapter.getBalance(ADDRESS);
+        expect(first.status).toBe('ok');
+        if (first.status === 'ok') {
+          expect(first.data.valueBaseUnits).toBe('2000000000000000000');
+          expect(first.source).toBe('127.0.0.1');
+        }
+        expect(dead.requests).toHaveLength(1);
+        expect(live.requests.length).toBeGreaterThanOrEqual(1);
+        // Second read: the pinned live endpoint is tried first and
+        // answers, so the dead endpoint is never retried.
+        const startedAt = Date.now();
+        const second = await adapter.getBalance(ADDRESS);
+        const elapsedMs = Date.now() - startedAt;
+        expect(second.status).toBe('ok');
+        expect(dead.requests).toHaveLength(1);
+        expect(elapsedMs).toBeLessThan(2000);
+      } finally {
+        await dead.close();
+        await live.close();
+      }
+    },
+  );
+});

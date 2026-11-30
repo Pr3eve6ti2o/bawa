@@ -1186,3 +1186,272 @@ describe('deriveMetaplexMetadataAddress (Lane A)', () => {
     expect(deriveMetaplexMetadataAddress('not-a-mint')).toBeNull();
   });
 });
+
+// --- Performance programme, Lane 3B (Rank 5) ------------------------------
+// Multicall3 batching: a fake EVM client that answers tryAggregate
+// with a hand-encoded return, so the batch path is exercised without
+// a live chain. The aggregate calldata is cross-checked against
+// viem's own ABI encoder — the implementation hand-encodes, so the
+// cross-check is the independent verification.
+import { decodeFunctionResult, encodeFunctionData } from 'viem';
+import {
+  fetchTokenBalances,
+  MULTICALL3_ADDRESS,
+} from './token-balances';
+
+const DAI = '0x6B175474E89094C44Da98b954EedeAC495271d0F';
+const LINK = '0x514910771AF9Ca656af840dff83E8264EcF986CA';
+
+function batchUint256Hex(value: bigint): string {
+  return '0x' + uint256Hex(value);
+}
+
+/**
+ * tryAggregate return for the given per-token balances: null means
+ * that call reverted (success=false, empty returnData). Hand-encoded
+ * to the same ABI shape the implementation decodes. Element offsets
+ * are relative to the array data after the length word (byte 64):
+ * element i starts at n*32 (table) + i*128 (tuple size) — a
+ * response tuple is 128 bytes (success + returnData offset +
+ * length + 32-byte uint256).
+ *
+ * CORRECTION (recovery, 2026-11-30): the first draft used
+ * 32 + n*32 + i*128, counting the length word in the base — the
+ * same off-by-32 error as the implementation's decoder first draft,
+ * so the two agreed while both disagreeing with real ABI encoding.
+ * A viem cross-check on the response (see the first batch test)
+ * pins the convention now.
+ */
+function tryAggregateResponse(
+  balances: Array<bigint | null>,
+): string {
+  const n = balances.length;
+  let out = '0x';
+  out += '0'.repeat(62) + '20'; // offset to the array
+  out += uint256Hex(BigInt(n)); // array length
+  for (let i = 0; i < n; i += 1) {
+    out += uint256Hex(BigInt(n * 32 + i * 128));
+  }
+  for (let i = 0; i < n; i += 1) {
+    // noUncheckedIndexedAccess: the index is in range (i < n), so
+    // undefined cannot occur; ?? null keeps the type exact.
+    const balance = balances[i] ?? null;
+    out += uint256Hex(balance === null ? 0n : 1n); // success
+    out += uint256Hex(64n); // offset to returnData
+    if (balance === null) {
+      out += uint256Hex(0n); // empty returnData
+    } else {
+      out += uint256Hex(32n);
+      out += uint256Hex(balance);
+    }
+  }
+  return out;
+}
+
+/**
+ * Fake client for the batch tests: records every request, answers
+ * eth_chainId / eth_getCode / eth_call (balanceOf, tryAggregate,
+ * decimals) from the given per-token balances. tryAggregate behaviour
+ * is overridden per test via `aggregate`.
+ */
+function mockBatchClient(opts: {
+  chainId?: string;
+  code?: string;
+  aggregate: string | Error;
+  balances?: Record<string, bigint>;
+}): EvmRpcClient & {
+  requests: Array<{ method: string; params?: unknown[] }>;
+} {
+  const requests: Array<{ method: string; params?: unknown[] }> = [];
+  const balances = opts.balances ?? {
+    [USDC.toLowerCase()]: 2500000n,
+    [DAI.toLowerCase()]: 1000000000000000000n,
+    [LINK.toLowerCase()]: 5000000000000000000n,
+  };
+  const request = vi.fn(async (args: { method: string; params?: unknown[] }) => {
+    requests.push({ method: args.method, params: args.params });
+    if (args.method === 'eth_chainId') return opts.chainId ?? '0x1';
+    if (args.method === 'eth_getCode') return opts.code ?? '0x60006000';
+    if (args.method === 'eth_call') {
+      const call = args.params?.[0] as { to?: string; data?: string } | undefined;
+      const data = String(call?.data ?? '').toLowerCase();
+      const to = String(call?.to ?? '').toLowerCase();
+      if (data.startsWith('0xbce38bd7')) {
+        if (to !== MULTICALL3_ADDRESS.toLowerCase()) {
+          throw new Error('aggregate call to ' + to);
+        }
+        if (opts.aggregate instanceof Error) throw opts.aggregate;
+        return opts.aggregate;
+      }
+      if (data.startsWith('0x70a08231')) {
+        const contract = String(call?.to ?? '').toLowerCase();
+        const balance = balances[contract];
+        if (balance === undefined) throw new Error('unexpected token ' + contract);
+        return batchUint256Hex(balance);
+      }
+      if (data.startsWith('0x313ce567')) return batchUint256Hex(6n);
+      throw new Error('unexpected eth_call data ' + data);
+    }
+    throw new Error('unexpected method ' + args.method);
+  });
+  return { request, requests };
+}
+
+/** tryAggregate ABI, shared by the request and response viem cross-checks. */
+const TRY_AGGREGATE_ABI = [
+  {
+    name: 'tryAggregate',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [
+      { name: 'requireSuccess', type: 'bool' },
+      {
+        name: 'calls',
+        type: 'tuple[]',
+        components: [
+          { name: 'target', type: 'address' },
+          { name: 'callData', type: 'bytes' },
+        ],
+      },
+    ],
+    outputs: [
+      {
+        name: 'returnData',
+        type: 'tuple[]',
+        components: [
+          { name: 'success', type: 'bool' },
+          { name: 'returnData', type: 'bytes' },
+        ],
+      },
+    ],
+  },
+] as const;
+
+describe('fetchTokenBalances — Lane 3B Multicall3 batching (Rank 5)', () => {
+  const TOKENS = [
+    { contract: USDC, decimals: 6 },
+    { contract: DAI, decimals: 18 },
+    { contract: LINK, decimals: 18 },
+  ];
+
+  it('batches three balances into one aggregate call (one chainId + one getCode + one eth_call)', async () => {
+    const aggregate = tryAggregateResponse([2500000n, 1000000000000000000n, 5000000000000000000n]);
+    // Independent cross-check on the RESPONSE side too: viem must
+    // decode the hand-built aggregate return to the same balances.
+    // (The request side has this check already; the response side
+    // needs it as well — a hand encoder and a hand decoder can share
+    // one wrong convention and still agree with each other, which is
+    // exactly how the off-by-32 base survived the first draft.)
+    const decodedByViem = decodeFunctionResult({
+      abi: TRY_AGGREGATE_ABI,
+      functionName: 'tryAggregate',
+      data: aggregate as `0x${string}`,
+    });
+    expect(decodedByViem).toHaveLength(3);
+    expect(
+      decodedByViem.map((entry) =>
+        entry.success ? BigInt(entry.returnData).toString() : null,
+      ),
+    ).toEqual(['2500000', '1000000000000000000', '5000000000000000000']);
+    const client = mockBatchClient({ aggregate });
+    const results = await fetchTokenBalances(
+      { chain: 'eth', tokens: TOKENS, ownerAddress: OWNER },
+      { evmClient: client },
+    );
+    expect(results).toHaveLength(3);
+    expect(results.map((r) => r.status)).toEqual(['ok', 'ok', 'ok']);
+    expect(
+      results.map((r) => (r.status === 'ok' ? r.data.valueBaseUnits : null)),
+    ).toEqual(['2500000', '1000000000000000000', '5000000000000000000']);
+    const methods = client.requests.map((r) => r.method);
+    expect(methods.filter((m) => m === 'eth_chainId')).toHaveLength(1);
+    expect(methods.filter((m) => m === 'eth_getCode')).toHaveLength(1);
+    const calls = client.requests.filter((r) => r.method === 'eth_call');
+    expect(calls).toHaveLength(1);
+    const call = calls[0]?.params?.[0] as { to?: string; data?: string };
+    expect(call?.to?.toLowerCase()).toBe(MULTICALL3_ADDRESS.toLowerCase());
+    // Independent cross-check: viem's ABI encoder must produce the
+    // exact calldata the hand-encoder built.
+    const ownerWord = OWNER.toLowerCase().replace(/^0x/, '').padStart(64, '0');
+    const expected = encodeFunctionData({
+      abi: TRY_AGGREGATE_ABI,
+      functionName: 'tryAggregate',
+      args: [
+        false,
+        TOKENS.map((t) => ({
+          target: t.contract as `0x${string}`,
+          callData: ('0x70a08231' + ownerWord) as `0x${string}`,
+        })),
+      ],
+    });
+    expect(call?.data?.toLowerCase()).toBe(expected.toLowerCase());
+  });
+
+  it('a reverting token falls back per-token without failing the batch', async () => {
+    const aggregate = tryAggregateResponse([2500000n, null, 5000000000000000000n]);
+    const client = mockBatchClient({ aggregate });
+    const results = await fetchTokenBalances(
+      { chain: 'eth', tokens: TOKENS, ownerAddress: OWNER },
+      { evmClient: client },
+    );
+    expect(results.map((r) => r.status)).toEqual(['ok', 'ok', 'ok']);
+    expect(
+      results.map((r) => (r.status === 'ok' ? r.data.valueBaseUnits : null)),
+    ).toEqual(['2500000', '1000000000000000000', '5000000000000000000']);
+    // Exactly one per-token balanceOf: the reverting middle token.
+    const balanceOfs = client.requests.filter(
+      (r) =>
+        r.method === 'eth_call' &&
+        String(
+          (r.params?.[0] as { data?: string } | undefined)?.data ?? '',
+        )
+          .toLowerCase()
+          .startsWith('0x70a08231'),
+    );
+    expect(balanceOfs).toHaveLength(1);
+  });
+
+  it('a chain without Multicall3 falls back to per-token reads', async () => {
+    const client = mockBatchClient({
+      chainId: '0x38',
+      code: '0x',
+      aggregate: tryAggregateResponse([2500000n, 1000000000000000000n, 5000000000000000000n]),
+    });
+    const results = await fetchTokenBalances(
+      { chain: 'bsc', tokens: TOKENS, ownerAddress: OWNER },
+      { evmClient: client },
+    );
+    expect(results.map((r) => r.status)).toEqual(['ok', 'ok', 'ok']);
+    const calls = client.requests.filter((r) => r.method === 'eth_call');
+    // No aggregate call at all: three per-token balanceOf reads.
+    expect(calls).toHaveLength(3);
+    expect(
+      calls.every((r) =>
+        String(
+          (r.params?.[0] as { data?: string } | undefined)?.data ?? '',
+        )
+          .toLowerCase()
+          .startsWith('0x70a08231'),
+      ),
+    ).toBe(true);
+  });
+
+  it('an aggregate RPC failure falls back to per-token reads', async () => {
+    const client = mockBatchClient({ aggregate: new Error('boom') });
+    const results = await fetchTokenBalances(
+      { chain: 'eth', tokens: TOKENS, ownerAddress: OWNER },
+      { evmClient: client },
+    );
+    expect(results.map((r) => r.status)).toEqual(['ok', 'ok', 'ok']);
+    const balanceOfs = client.requests.filter(
+      (r) =>
+        r.method === 'eth_call' &&
+        String(
+          (r.params?.[0] as { data?: string } | undefined)?.data ?? '',
+        )
+          .toLowerCase()
+          .startsWith('0x70a08231'),
+    );
+    expect(balanceOfs).toHaveLength(3);
+  });
+});
