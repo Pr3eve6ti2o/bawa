@@ -65,7 +65,7 @@ re-checked at `ceade79` (Lane A docs audit, 2026-11-28).
 ```mermaid
 flowchart TB
   accTitle: Bawa web wallet components and data flow (apps/web/src/app/app.tsx)
-  accDescr: Screens and WalletContext coordinate the wallet lifecycle. The dashed secret boundary encloses the transient mnemonic closure in apps/web/src/wallet/vault.ts, Core operations, and local send signing. Public addresses and balance results flow through read-only apps/web/src/wallet/balance-providers.ts and adapters. Missing adapters report no-adapter; broadcasting is disabled.
+  accDescr: Screens and WalletContext coordinate the wallet lifecycle. The dashed secret boundary encloses the transient mnemonic closure in apps/web/src/wallet/vault.ts, Core operations, and local send signing. Public addresses and balance results flow through read-only apps/web/src/wallet/balance-providers.ts and adapters. Missing adapters report no-adapter; broadcast is implemented for EVM only (first live mainnet send 2026-11-29), disabled on other chains.
 
   subgraph SCREENS["Screens — apps/web/src/screens/"]
     direction TB
@@ -86,7 +86,7 @@ flowchart TB
       direction TB
       VAULT["apps/web/src/wallet/vault.ts<br/>PBKDF2: 600,000 iterations, SHA-256; AES-GCM-256<br/>localStorage key: bawa-vault<br/>Envelope only: version, KDF params, salt, IV, ciphertext<br/>Password-only unlock (owner order 2026-11-28, a606beb): derived key never stored — no bawa-vault-key, no autoUnlock(); legacy entries deleted on boot, never read<br/>Password optional: passwordless vaults derive from the empty password and are unprotected by design; auto-lock inert there<br/>Decrypted mnemonic: transient module closure, only while unlocked<br/>Never in React state, refs, localStorage or logs"]
       CORE["apps/web/src/wallet/core.ts<br/>loaded via apps/web/src/engine/boundary.ts<br/>Trust Wallet Core 4.9.3 WASM<br/>Generates 24-word BIP-39 mnemonic; empty passphrase<br/>Derives addresses with default paths:<br/>BTC m/84'/0'/0'/0/0<br/>ETH m/44'/60'/0'/0/0<br/>TRX m/44'/195'/0'/0/0<br/>TON m/44'/607'/0' — one address"]
-      SEND["apps/web/src/wallet/send.ts<br/>Offline transaction construction and local signing<br/>Uses real vault keys<br/>broadcastSigned returns { status: 'disabled' }<br/>No broadcast path"]
+      SEND["apps/web/src/wallet/send.ts<br/>Offline transaction construction and local signing<br/>Uses real vault keys<br/>broadcastSigned broadcasts EVM only (first live mainnet send 2026-11-29)<br/>No broadcast path on other chains"]
     end
   end
 

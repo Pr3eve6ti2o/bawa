@@ -476,7 +476,7 @@ Installing Build-Tools `34.0.0` does not force Gradle to use them. Confirm and r
 
 ### B.5 Native toolchain: NDK, CMake, protoc
 
-Use Core **4.9.2** for this testnet-only build. These pins belong to the Core module build:
+Core **4.9.2** was the version prescribed for this testnet-only build on 2026-11-08; for the shipped app it is superseded by **4.8.4** (the AAR built from source in Step 4, `f9f312b`). These pins belong to the Core module build:
 
 | Tool | Required version |
 |---|---|
@@ -484,7 +484,7 @@ Use Core **4.9.2** for this testnet-only build. These pins belong to the Core mo
 | CMake | `3.18.1` |
 | protoc | `3.20.3` |
 
-The pins are identical at Core `4.8.4`, `master` and `4.9.2`. Keep this build tied to `4.9.2`.
+The pins are identical at Core `4.8.4`, `master` and `4.9.2`. The shipped build is tied to `4.8.4` (Step 4, `f9f312b`); the 4.9.2 tie above was the 2026-11-08 prescription, superseded for the shipped app.
 
 Verify the Core release reference and checkout path. Confirm that the Core Android module build file selects NDK `28.0.12674087` and CMake `3.18.1`, and record the declaration locations.
 
@@ -580,7 +580,7 @@ Include the Core release reference, module pin locations, SDK root and installed
 
 ### B.6 Trust Wallet Core pin
 
-Pin Trust Wallet Core to exactly `4.9.2` for the Bawa Android wallet's testnet-only builds. This is the testnet source-build pin for the scope demonstrated on 4.9.2 (the D21 construction/signing demonstration); `4.9.2` is a GitHub prerelease, not a stable release. It is not the repository pin — the repository pin is `4.9.3` (upgraded 2026-11-13 after its qualification run) (Doc 4 section 21 M-21). Do not present this testnet-build pin as the repository pin, and never relabel 4.9.2 demonstration results as 4.9.3 results.
+On 2026-11-08, Trust Wallet Core was pinned to exactly `4.9.2` for the Bawa Android wallet's testnet-only builds. That was the testnet source-build pin for the scope demonstrated on 4.9.2 (the D21 construction/signing demonstration); `4.9.2` is a GitHub prerelease, not a stable release. It was not the repository pin — the repository pin is `4.9.3` (upgraded 2026-11-13 after its qualification run) (Doc 4 section 21 M-21). **Superseded for the shipped app (2026-11-30, A-02): the AAR that ships is 4.8.4**, built from source in Step 4 (`f9f312b`, `apps/android/core/libs/wallet-core-4.8.4.aar`, 29,994,177 bytes; `ENGINE_VERSION` = `4.8.4`). Do not present the 4.9.2 testnet-build pin as the repository pin or the shipped pin, and never relabel 4.9.2 demonstration results as 4.9.3 results.
 
 - **Upstream repository:** `https://github.com/trustwallet/wallet-core.git`
 - **Git tag:** `4.9.2`
@@ -1435,7 +1435,7 @@ Before using the build in the wallet, complete these confirmations:
 
 > **Correction (2026-11-30, external-audit fix A-02).** This section's 4.9.2 prescription is superseded for the shipped app: the engine actually shipped is Trust Wallet Core **4.8.4** (`apps/android/core/libs/wallet-core-4.8.4.aar`, Step 4 `f9f312b`; `CoreWalletEngine.kt` compiles against the real 4.8.4 AAR and its header records the 4.8.4 API surface). Read "4.9.2" below as the 2026-11-08 demonstration record, not the shipped pin. The 4.9.3 repository pin is the CLI/web tooling pin, not an Android AAR. Note also that the sentence below ("Signing exists only in the built apps, via Trust Wallet Core 4.9.2") is a draft claim: the `:core` engine exposes signing, but no screen in the shipped watch-only app calls it — see the section G banner.
 
-Use Trust Wallet Core 4.9.2 behind the application-owned `WalletEngine` interface for the testnet-only Android wallet.
+On 2026-11-08, Trust Wallet Core 4.9.2 was prescribed behind the application-owned `WalletEngine` interface for the testnet-only Android wallet. For the shipped app that prescription is superseded: the engine is 4.8.4 (Step 4, `f9f312b`).
 
 Bawa contains no transaction construction or signing implementation. Signing exists only in the built apps, via Trust Wallet Core 4.9.2.
 
@@ -1445,7 +1445,7 @@ Applies: security rules S-1 to S-15 (repository guide, docs/08 and docs/15); the
 
 ### D.1 Boundary and version
 
-- Pin the Android dependency and packaged native libraries to Trust Wallet Core 4.9.2, commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`.
+- On 2026-11-08, the Android dependency and packaged native libraries were pinned to Trust Wallet Core 4.9.2, commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`. For the shipped app that pin is superseded by 4.8.4 (Step 4, `f9f312b`).
 - Make `CoreWalletEngine.kt` the sole wallet file allowed to import `wallet.core.jni`, `wallet.core.java` or `wallet.core.jni.proto`. Route every other wallet file through `WalletEngine`.
 - Expose only application-owned requests and results through `WalletEngine`. Do not let `HDWallet`, `PrivateKey`, `PublicKey`, `CoinType`, native containers or generated protobuf types escape through parameters, return values, callbacks or exceptions. Map Core/JNI values and failures to application-owned types inside the adapter.
 - Keep fixture data separate from the adapter. Use published test vectors only.
@@ -2956,7 +2956,7 @@ As of 2026-11-08, Bawa contains no transaction construction or signing implement
 
 **VERIFIED** — As of 2026-11-08, the live EIP-1559 proof covers Core 4.8.4 (Requirements provenance, R04 F25/F27).
 
-**APPROVED BUT UNEXECUTED** — As of 2026-11-08, use Trust Wallet Core **4.9.2** as the pin. Re-run the live EIP-1559 proof against 4.9.2 before publication. Blocked pending OI-004.
+**SUPERSEDED** — As of 2026-11-08, Trust Wallet Core **4.9.2** was the approved-but-unexecuted pin, with publication blocked pending OI-004 (re-run the live EIP-1559 proof against 4.9.2). That pin was never executed — no 4.9.2 AAR was ever built — and it is superseded for the shipped app by **4.8.4** (Step 4, `f9f312b`; the live EIP-1559 proof was demonstrated on 4.8.4).
 
 > **Warning**  
 > Returning secret inputs exposes signing material beyond the signing boundary. Keep those inputs inside it; check the returned data against the G.1 contract.
@@ -4742,7 +4742,7 @@ Replace any `<ANGLE_BRACKETS>` placeholders before running commands. Treat comma
 
    | Component | Pin |
    |---|---|
-   | Trust Wallet Core | 4.9.2, published 2026-11-06 |
+   | Trust Wallet Core | 4.8.4 (ships; Step 4, `f9f312b`) — 4.9.2, published 2026-11-06, was the 2026-11-08 pin, superseded |
    | Gradle, upstream | 8.10.2 |
    | Android Gradle plug-in | 8.8.0 |
    | Kotlin | 2.1.0 |
@@ -4901,7 +4901,7 @@ TRON_NILE_TRONGRID_URL=<BUILDER_TRON_NILE_TRONGRID_URL>
 TON_TESTNET_TONCENTER_URL=<BUILDER_TON_TESTNET_TONCENTER_URL>
 ```
 
-As of 2026-11-08, the Trust Wallet Core 4.9.2 pin is **APPROVED BUT UNEXECUTED**. Keep publication Blocked pending OI-004 until you re-run the live EIP-1559 proof against this pin.
+As of 2026-11-08, the Trust Wallet Core 4.9.2 pin was **APPROVED BUT UNEXECUTED**; publication was Blocked pending OI-004 until the live EIP-1559 proof was re-run against this pin. **SUPERSEDED (2026-11-30, A-02/A-03):** that pin was never executed — no 4.9.2 AAR was ever built. The AAR that ships is **4.8.4** (Step 4, `f9f312b`), and the live EIP-1559 proof was demonstrated on 4.8.4. **Scope: mainnet-first** (ADR-0003) — this guide covers the 87 mainnet chains plus 4 testnets; the testnet-only wording elsewhere in this section is the 2026-11-08 demo scope, not the guide's scope.
 
 > **Correction (2026-11-30, external-audit fix A-02/A-03).** The 4.9.2 pin above is **SUPERSEDED** for the Android build: it was approved-but-unexecuted on 2026-11-08 and was never executed — no 4.9.2 AAR was ever built. The AAR that ships is Trust Wallet Core **4.8.4**, built from source in Step 4 (`f9f312b`, `apps/android/core/libs/wallet-core-4.8.4.aar`). The 4.9.3 repository pin is the CLI/web tooling pin, not an Android AAR version. The environment variables below are the 2026-11-08 testnet-endpoint overrides; they are retained as the dated record.
 

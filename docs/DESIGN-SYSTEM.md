@@ -465,8 +465,8 @@ the current placement is already right — restyle it, don't move it.
   (`text-error`, `role="alert"`), never a squiggle underline.
 - Review step: recipient, amount (tabular Inter, never Baloo 2),
   network, fee — each on its own labelled row, then ONE coral "Sign &
-  send" button. Broadcast stays DISABLED until separately authorised
-  (safety rule — absolute).
+  send" button. Broadcast is implemented for EVM only (first live mainnet send 2026-11-29); other chains stay disabled
+  (safety rule — absolute for non-EVM).
 - Result step: success/failure in place, hash shown + copy + explorer
   link, "Done" returns home. Errors preserve the entered values
   (never `form.reset()`), mark only the failing fields, focus the

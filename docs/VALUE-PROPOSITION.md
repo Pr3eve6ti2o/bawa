@@ -125,7 +125,7 @@ every chain" (it supports 87 — name the curated 22).
 | 24-word BIP-39 phrase, 256-bit entropy | `apps/web/src/wallet/core.ts` |
 | BIP-32 HD derivation | `@scure/bip32` via `apps/web/src/wallet/core.ts` |
 | Prices in USD from CoinGecko | `apps/web/src/wallet/prices.ts` |
-| Broadcast disabled on mainnet | `apps/web/src/wallet/send.ts` |
+| Broadcast implemented for EVM only on mainnet (first live send 2026-11-29, OP Mainnet, block 160,185,250); other chains disabled | `apps/web/src/wallet/send.ts` |
 | MIT licence | `LICENSE` |
 | Add a chain or a token by contract address | `apps/web/src/screens/add-token.tsx` |
 | Track any transaction by hash | `/track` route, `apps/web/src/app/app.tsx` |
