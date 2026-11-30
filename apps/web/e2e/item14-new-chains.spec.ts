@@ -1,8 +1,8 @@
 // UI/UX fixes, item 14 — the nine new Trust Wallet Core chains render
 // and settle on the dashboard like the original thirteen.
 //
-// The dashboard now has 43 asset rows (22 native chains + 21 default
-// tokens, UI/UX fixes item 18). Each new chain's row must settle honestly — a real zero
+// The dashboard now has 44 asset rows (22 native chains + 22 default
+// tokens, UI/UX fixes item 18 + the 22nd default token, §76 Lane V). Each new chain's row must settle honestly — a real zero
 // balance when its RPC answers, a failure state when it does not —
 // never a fabricated value, never a missing row.
 import { expect, test } from '@playwright/test';
