@@ -127,41 +127,123 @@ def _copy_0600(src: str, dst: str) -> None:
                 pass
 
 
+def _archive_existing(path: str) -> str | None:
+    """Preserve an existing file as a versioned ``.bak`` archive.
+
+    The current file is hard-linked to ``path + ".bak." + UTC timestamp
+    + "." + 16 random hex chars`` (retrying on collision) and the
+    directory is fsynced before the caller replaces the live file, so
+    the preserved copy is durable first. Returns the archive path, or
+    None when no file exists at ``path``. A symlinked or non-regular
+    destination is refused. The archive inherits the old inode's mode;
+    the caller chmods it 0600 after the replacement, when the inode is
+    private to the archive (same shape as _copy_versioned_0600).
+    """
+    if os.path.islink(path):
+        raise SystemExit("refusing symlinked wallet material path")
+    if not os.path.exists(path):
+        return None
+    if not os.path.isfile(path):
+        raise SystemExit("refusing non-regular wallet material destination")
+    stamp = datetime.datetime.now(datetime.timezone.utc).strftime(
+        "%Y-%m-%dT%H-%M-%S"
+    )
+    archive = None
+    for _ in range(5):
+        candidate = f"{path}.bak.{stamp}.{secrets.token_hex(8)}"
+        try:
+            os.link(path, candidate)
+        except FileExistsError:
+            continue
+        archive = candidate
+        break
+    if archive is None:
+        raise SystemExit("could not create a versioned backup name")
+    _fsync_dir(os.path.dirname(path) or ".")
+    return archive
+
+
+def _update_env_file(env_path: str, env_text: str, values: dict) -> str | None:
+    """Rewrite the tracked xpub values in an .env file, atomically.
+
+    M-07: the previous .env is preserved first as a versioned archive
+    (see _archive_existing), so a --force regenerate never destroys
+    the only record of the old wallet's xpubs. Other lines are
+    preserved verbatim; missing keys are appended. The new file is
+    written to an exclusively created 0600 temp and published with
+    os.replace, and the directory is fsynced. Returns the archive path
+    of the preserved previous .env, or None when there was none.
+    """
+    try:
+        env_entries = {
+            line_no: key
+            for key, _value, line_no in parse_env_text(env_text)
+        }
+    except ValueError as exc:
+        raise SystemExit(f"refusing to update malformed .env: {exc}") from None
+
+    lines = []
+    seen = set()
+    for line_no, line in enumerate(env_text.splitlines(), start=1):
+        key = env_entries.get(line_no)
+        if key is not None and key in values:
+            lines.append(f"{key}={values[key]}")
+            seen.add(key)
+        else:
+            lines.append(line)
+    for key, value in values.items():
+        if key not in seen:
+            lines.append(f"{key}={value}")
+
+    new_env = "\n".join(lines).rstrip("\n") + "\n"
+    env_dir = os.path.dirname(os.path.abspath(env_path)) or "."
+    _makedirs_0700_fsynced(env_dir)
+    archive = _archive_existing(env_path)
+    archive_needs_chmod = archive is not None and (
+        stat.S_IMODE(os.stat(archive).st_mode) != 0o600
+    )
+    fd, tmp_env = tempfile.mkstemp(prefix=".env.", dir=env_dir)
+    try:
+        os.fchmod(fd, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(new_env)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_env, env_path)
+        tmp_env = None
+        _fsync_dir(env_dir)
+    finally:
+        if tmp_env is not None:
+            try:
+                os.unlink(tmp_env)
+            except FileNotFoundError:
+                pass
+    if archive is not None and archive_needs_chmod:
+        try:
+            os.chmod(archive, 0o600)
+        except OSError:
+            pass
+    return archive
+
+
 def _copy_versioned_0600(src: str, dst: str) -> None:
     """Copy src to dst, preserving any previous dst as a versioned archive.
 
-    A previous dst is hard-linked to dst + ".bak." + UTC timestamp +
-    "." + 16 random hex chars (retrying on collision) and the directory
-    is fsynced before replacement, so the preserved bundle is durable
-    first. _copy_0600's os.replace then overwrites dst atomically — a
-    failing copy leaves the old bundle in place at dst plus the archive
-    (no early unlink, T43 r1d rework). The archive inherits the old
-    inode's mode, so it is chmodded 0600 only AFTER the replace, when
-    the inode is private to the archive; chmodding before the replace
-    would have changed the live dst too.
+    A previous dst is hard-linked aside by _archive_existing and the
+    directory is fsynced before replacement, so the preserved bundle is
+    durable first. _copy_0600's os.replace then overwrites dst atomically
+    — a failing copy leaves the old bundle in place at dst plus the
+    archive (no early unlink, T43 r1d rework). The archive inherits the
+    old inode's mode, so it is chmodded 0600 only AFTER the replace,
+    when the inode is private to the archive; chmodding before the
+    replace would have changed the live dst too.
     """
     if os.path.islink(src) or os.path.islink(dst):
         raise SystemExit("refusing symlinked wallet material path")
-    archive = None
-    archive_needs_chmod = False
-    if os.path.exists(dst):
-        if not os.path.isfile(dst):
-            raise SystemExit("refusing non-regular wallet material destination")
-        stamp = datetime.datetime.now(datetime.timezone.utc).strftime(
-            "%Y-%m-%dT%H-%M-%S"
-        )
-        for _ in range(5):
-            candidate = f"{dst}.bak.{stamp}.{secrets.token_hex(8)}"
-            try:
-                os.link(dst, candidate)
-            except FileExistsError:
-                continue
-            archive = candidate
-            break
-        if archive is None:
-            raise SystemExit("could not create a versioned backup name")
-        archive_needs_chmod = stat.S_IMODE(os.stat(archive).st_mode) != 0o600
-        _fsync_dir(os.path.dirname(dst) or ".")
+    archive = _archive_existing(dst)
+    archive_needs_chmod = archive is not None and (
+        stat.S_IMODE(os.stat(archive).st_mode) != 0o600
+    )
     _copy_0600(src, dst)
     if archive is not None and archive_needs_chmod:
         try:
@@ -426,6 +508,62 @@ def _parse_seed_bundle(path: str) -> tuple[bytes, bytes, int]:
         KeyError,
     ):
         raise SystemExit("seed bundle malformed: invalid input") from None
+
+
+def parse_env_text(text):
+    """Parse .env text with the one shared parser (M-01).
+
+    Same rules as tools/hdwallet-gen/env-file.js, so a file this wrapper
+    writes reads back identically in compare.js: ``KEY=value`` with an
+    optional ``export `` prefix; a value may be wrapped in matching
+    single or double quotes (stripped, not kept); blank lines and ``#``
+    comments are skipped. Assignment-looking lines that are indented or
+    have whitespace before ``=`` raise ValueError naming the line, and
+    over-long lines raise too — a silently skipped replacement would
+    leave a stale key in force while the operator believes the rotation
+    applied. Returns a list of (key, value, line-number) entries in
+    file order; unrelated lines are ignored by the caller.
+    """
+    entries = []
+    for index, line in enumerate(str(text).splitlines(), start=1):
+        if len(line) > 1024:
+            raise ValueError(
+                f"env file line {index} exceeds 1024 characters"
+            )
+        if line.strip() == "" or line.lstrip().startswith("#"):
+            continue
+        trimmed = line.lstrip()
+        if trimmed != line and re.match(r"(?:export\s+)?[A-Z_]+=", trimmed):
+            raise ValueError(
+                f"env file line {index} assignment is indented; "
+                "assignments must start at column 0"
+            )
+        if re.match(r"(?:export\s+)?[A-Z_]+[ \t]+=", line):
+            raise ValueError(
+                f"env file line {index} assignment has whitespace "
+                "before '='; use KEY=value"
+            )
+        match = re.match(r"^(?:export\s+)?([A-Z_]+)=(.*)$", line)
+        if not match:
+            continue
+        entries.append((match.group(1), _unquote_env_value(match.group(2)), index))
+    return entries
+
+
+def _unquote_env_value(raw):
+    """Strip one pair of matching surrounding quotes from an .env value.
+
+    An unquoted value is trimmed; a quoted value keeps its inner
+    content exactly. Double-quoted values unescape backslash escapes;
+    single-quoted values are literal.
+    """
+    value = raw.strip()
+    if len(value) >= 2 and value[0] in ("\"", "'") and value[0] == value[-1]:
+        inner = value[1:-1]
+        if value[0] == '"':
+            return re.sub(r"\\(.)", r"\1", inner)
+        return inner
+    return value
 
 
 def resolve_secrets_dir(env=None):
@@ -761,17 +899,51 @@ def _assert_trusted_executable(path: str) -> None:
         )
 
 
+def _node_version_ok(path: str) -> bool:
+    """True when the executable at path reports a Node 22 version.
+
+    engines is >=22 <23 (tools/hdwallet-gen/package.json); the launcher
+    enforces it, but a direct make_wallet.py run did not (M-09), so a
+    system Node 24 silently ran the generator. A missing, unrunnable
+    or non-Node executable is not OK.
+    """
+    try:
+        result = subprocess.run(
+            [path, "--version"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return result.returncode == 0 and re.fullmatch(
+        r"v22\.\d+\.\d+", result.stdout.strip()
+    ) is not None
+
+
 def _resolve_node() -> str:
     # BAWA_NODE: explicit override for a trusted node executable.
     override = os.environ.get("BAWA_NODE")
     if override:
         if not os.path.isabs(override) or not os.path.isfile(override):
             raise SystemExit("BAWA_NODE must be an absolute path to an existing file")
+        if not _node_version_ok(override):
+            raise SystemExit(
+                "BAWA_NODE must report Node v22 (engines >=22 <23); "
+                "set BAWA_NODE to a Node 22 executable"
+            )
         return override
     resolved = shutil.which("node")
     if resolved is None:
-        return "/usr/bin/node"
-    _assert_trusted_executable(resolved)
+        resolved = "/usr/bin/node"
+    else:
+        _assert_trusted_executable(resolved)
+    if not _node_version_ok(resolved):
+        raise SystemExit(
+            f"node at {resolved} does not report Node v22 "
+            "(engines >=22 <23); install Node 22 or set BAWA_NODE to a "
+            "Node 22 executable"
+        )
     return resolved
 
 
@@ -909,45 +1081,12 @@ def main() -> None:
         "TON_DEPOSIT_ADDRESS": data["ton_address"],
     }
 
-    lines = []
-    seen = set()
-    for line in env_text.splitlines():
-        match = re.match(r"^\s*(?:export\s+)?([A-Z_][A-Z0-9_]*)\s*=", line)
-        if match and match.group(1) in values:
-            key = match.group(1)
-            lines.append(f"{key}={values[key]}")
-            seen.add(key)
-        else:
-            lines.append(line)
-    for key, value in values.items():
-        if key not in seen:
-            lines.append(f"{key}={value}")
-
-    new_env = "\n".join(lines).rstrip("\n") + "\n"
-    # Random temp name + fsync ordering (T43 r1b Fix 3 / F10): the old
-    # predictable env_path + ".tmp" with unlink-then-reopen had a TOCTOU
-    # window, and the post-replace pathname chmod could race a swapped
-    # symlink. mkstemp creates an exclusively owned 0600 temp that
-    # already carries the mode through os.replace; the directory is
-    # fsynced after the replace so the rename is durable.
-    env_dir = os.path.dirname(os.path.abspath(env_path)) or "."
-    _makedirs_0700_fsynced(env_dir)
-    fd, tmp_env = tempfile.mkstemp(prefix=".env.", dir=env_dir)
-    try:
-        os.fchmod(fd, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(new_env)
-            f.flush()
-            os.fsync(f.fileno())
-        os.replace(tmp_env, env_path)
-        tmp_env = None
-        _fsync_dir(env_dir)
-    finally:
-        if tmp_env is not None:
-            try:
-                os.unlink(tmp_env)
-            except FileNotFoundError:
-                pass
+    # M-07: the previous .env (with the old wallet's xpubs) is preserved
+    # as a versioned archive before the rewrite — a --force regenerate
+    # must not destroy the only record of the old wallet.
+    env_archive = _update_env_file(env_path, env_text, values)
+    if env_archive is not None:
+        print(f"Previous .env preserved as: {env_archive}")
 
     print("Wallet generation and public configuration update completed.")
     print("Public roots:")

@@ -8,9 +8,9 @@ const { initWasm } = require("@trustwallet/wallet-core");
 const fs = require("fs");
 const path = require("path");
 const { validateAccountKey, redact } = require("./extended-key");
+const { parseEnvText } = require("./env-file");
 
 const MAX_ENV_BYTES = 65536;
-const MAX_LINE_CHARS = 1024;
 const MAX_VALUE_CHARS = 200;
 
 // Canonical name BAWA_ENV_FILE; NOVA_ENV is accepted during the
@@ -98,46 +98,23 @@ function addrFromXpub(core, xpub, coin, fullPath) {
 (async () => {
   const envPath = resolveEnvPath();
   const env = {};
-  // Split on CRLF as well as LF (F-07): a trailing CR made the
-  // assignment regex fail, so a CRLF file reported a misleading
-  // "missing xpub" for a key that was present in the file.
-  const lines = readFileCapped(envPath, MAX_ENV_BYTES).split(/\r\n|\n/);
-  for (let index = 0; index < lines.length; index += 1) {
-    const line = lines[index];
-    // Over-long lines and values fail loudly (F-06): silently skipping
-    // them kept a stale key from an earlier line in force while the
-    // operator believed the replacement applied.
-    if (line.length > MAX_LINE_CHARS) {
-      throw new Error(`env file line ${index + 1} exceeds ${MAX_LINE_CHARS} characters`);
+  // The shared .env parser (env-file.js, M-01): one rule for `export`,
+  // quoting, indentation and whitespace-before-'=' across the tools, so
+  // a file make_wallet.py writes reads back identically here. The
+  // per-key checks below (value length, duplicate XPUB) stay here:
+  // they are compare.js policy, not parser policy.
+  for (const entry of parseEnvText(readFileCapped(envPath, MAX_ENV_BYTES))) {
+    const { key, value, line: lineNo } = entry;
+    if (value.length > MAX_VALUE_CHARS) {
+      throw new Error(`env file line ${lineNo} value for ${key} exceeds ${MAX_VALUE_CHARS} characters`);
     }
-    // T44-F19: an assignment-looking line that does not parse must fail
-    // loudly, not be silently skipped. An indented replacement (or a
-    // space before the '=') kept the stale key from the earlier line
-    // in force while the operator believed the rotation applied — the
-    // same hazard as F-06. A duplicate XPUB assignment is likewise
-    // refused: last-wins would silently pick whichever line the
-    // operator did not intend.
-    const trimmed = line.trimStart();
-    if (trimmed !== line && /^[A-Z_]+=/.test(trimmed)) {
-      throw new Error(`env file line ${index + 1} assignment for ${trimmed.split("=", 1)[0]} is indented; assignments must start at column 0`);
+    if (
+      (key === "XPUB_BTC" || key === "XPUB_ETH" || key === "XPUB_TRX") &&
+      Object.prototype.hasOwnProperty.call(env, key)
+    ) {
+      throw new Error(`env file line ${lineNo} duplicates assignment for ${key}`);
     }
-    if (/^[A-Z_]+[ \t]+=/.test(line)) {
-      throw new Error(`env file line ${index + 1} assignment for ${line.split(/[ \t=]/, 1)[0]} has whitespace before '='; use KEY=value`);
-    }
-    const m = line.match(/^([A-Z_]+)=(.*)$/);
-    if (m) {
-      const value = m[2].trim();
-      if (value.length > MAX_VALUE_CHARS) {
-        throw new Error(`env file line ${index + 1} value for ${m[1]} exceeds ${MAX_VALUE_CHARS} characters`);
-      }
-      if (
-        (m[1] === "XPUB_BTC" || m[1] === "XPUB_ETH" || m[1] === "XPUB_TRX") &&
-        Object.prototype.hasOwnProperty.call(env, m[1])
-      ) {
-        throw new Error(`env file line ${index + 1} duplicates assignment for ${m[1]}`);
-      }
-      env[m[1]] = value;
-    }
+    env[key] = value;
   }
   // Validate every input before initialising WASM or deriving any addresses.
   for (const [chain, xpub] of [

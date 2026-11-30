@@ -122,7 +122,7 @@ const BASE_CHAIN = Object.assign(Object.create(null), {
 // (keyType 1) for the derive call. Invalid input fails here with a clean JS
 // error and never reaches WASM. BTC and ETH keep their original key: they
 // accept 33-byte input in the tested build. Tested on wallet-core 4.9.3 WASM,
-// Node v24.22.2. NOTE: `new core.PublicKey(bytes, type)` does not exist on
+// Node v22.23.4 (engines >=22 <23). NOTE: `new core.PublicKey(bytes, type)` does not exist on
 // 4.9.3 - use core.PublicKey.createWithData(bytes, enum) (verified first-hand).
 const SECP256K1_P = (1n << 256n) - (1n << 32n) - 977n;
 const readBE = (b) => BigInt("0x" + Buffer.from(b).toString("hex"));

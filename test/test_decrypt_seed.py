@@ -23,7 +23,14 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-from decrypt_seed import _assert_trusted_output_dir, _publish_no_clobber, _read_key, decrypt, main
+from decrypt_seed import (
+    _assert_trusted_output_dir,
+    _publish_no_clobber,
+    _read_key,
+    decrypt,
+    main,
+    resolve_secrets_dir,
+)
 
 TOOLS_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "tools"))
 
@@ -249,7 +256,7 @@ class TestMainOutput(unittest.TestCase):
             )
             self.assertFalse(
                 any(
-                    name.startswith("seed-") and name.endswith(".tmp")
+                    name.startswith("bawa-seed-") and name.endswith(".tmp")
                     for name in os.listdir(output_dir)
                 )
             )
@@ -283,7 +290,7 @@ class TestMainOutput(unittest.TestCase):
                 self.assertEqual(fh.read(), "previous recovery — must survive\n")
             self.assertFalse(
                 any(
-                    name.startswith("seed-") and name.endswith(".tmp")
+                    name.startswith("bawa-seed-") and name.endswith(".tmp")
                     for name in os.listdir(output_dir)
                 )
             )
@@ -426,6 +433,124 @@ class TestReadKeyInvalidEnv(unittest.TestCase):
                 with contextlib.redirect_stderr(buf):
                     self.assertEqual(_read_key(), key)
         self.assertIn("not 32 bytes", buf.getvalue())
+
+
+class TestStaleTemporaryCleanup(unittest.TestCase):
+    """M-03: --output cleans up only temporaries this tool created."""
+
+    def _run_output(self, tmp, out_path):
+        key = os.urandom(32)
+        bundle_path = _write_bundle(_MNEMONIC_24.encode("utf-8"), key, tmp)
+        output_dir = os.path.dirname(out_path)
+        argv = ["decrypt_seed.py", "--output", out_path, bundle_path]
+        err = io.StringIO()
+        with mock.patch.object(sys, "argv", argv):
+            with mock.patch.dict(os.environ, {"BAWA_DATA_KEY": key.hex()}):
+                with contextlib.redirect_stderr(err):
+                    self.assertEqual(main(), 0)
+        return err.getvalue()
+
+    def test_unrelated_seed_tmp_files_survive(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output_dir = os.path.join(tmp, "output")
+            os.mkdir(output_dir, 0o700)
+            for name in ("seed-notes.tmp", "seed-abc.tmp"):
+                with open(os.path.join(output_dir, name), "w") as f:
+                    f.write("unrelated — must survive\n")
+            out_path = os.path.join(output_dir, "recovered.txt")
+            self._run_output(tmp, out_path)
+            for name in ("seed-notes.tmp", "seed-abc.tmp"):
+                path = os.path.join(output_dir, name)
+                self.assertTrue(os.path.exists(path), path)
+                with open(path) as f:
+                    self.assertEqual(f.read(), "unrelated — must survive\n")
+
+    def test_own_stale_temporary_is_removed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output_dir = os.path.join(tmp, "output")
+            os.mkdir(output_dir, 0o700)
+            stale = os.path.join(output_dir, "bawa-seed-ABCDEFGH.tmp")
+            with open(stale, "w") as f:
+                f.write("stale plaintext from an interrupted run\n")
+            out_path = os.path.join(output_dir, "recovered.txt")
+            stderr = self._run_output(tmp, out_path)
+            self.assertFalse(os.path.exists(stale))
+            self.assertIn("removed stale plaintext temporary", stderr)
+
+    def test_symlinked_own_pattern_name_is_not_unlinked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output_dir = os.path.join(tmp, "output")
+            os.mkdir(output_dir, 0o700)
+            victim = os.path.join(output_dir, "victim.txt")
+            with open(victim, "w") as f:
+                f.write("victim — must survive\n")
+            link = os.path.join(output_dir, "bawa-seed-LINKED123.tmp")
+            os.symlink(victim, link)
+            out_path = os.path.join(output_dir, "recovered.txt")
+            self._run_output(tmp, out_path)
+            self.assertTrue(os.path.islink(link))
+            with open(victim) as f:
+                self.assertEqual(f.read(), "victim — must survive\n")
+
+
+class TestResolveSecretsDir(unittest.TestCase):
+    """M-05: the default bundle path honours the secrets directory."""
+
+    def test_bawa_secrets_dir_selects_bundle(self):
+        key = os.urandom(32)
+        with tempfile.TemporaryDirectory() as tmp:
+            secrets = os.path.join(tmp, "secrets")
+            os.mkdir(secrets)
+            bundle_path = _write_bundle(_MNEMONIC_24.encode("utf-8"), key, secrets)
+            self.assertEqual(
+                os.path.basename(bundle_path), "seed.enc.json"
+            )
+            argv = ["decrypt_seed.py", "--stdout"]
+            out, err = io.StringIO(), io.StringIO()
+            with mock.patch.object(sys, "argv", argv):
+                with mock.patch.dict(
+                    os.environ,
+                    {"BAWA_DATA_KEY": key.hex(), "BAWA_SECRETS_DIR": secrets},
+                    clear=False,
+                ):
+                    with contextlib.redirect_stdout(out):
+                        with contextlib.redirect_stderr(err):
+                            self.assertEqual(main(), 0)
+            self.assertEqual(out.getvalue().strip(), _MNEMONIC_24)
+
+    def test_nova_secrets_dir_selects_bundle_with_warning(self):
+        key = os.urandom(32)
+        with tempfile.TemporaryDirectory() as tmp:
+            secrets = os.path.join(tmp, "secrets")
+            os.mkdir(secrets)
+            _write_bundle(_MNEMONIC_24.encode("utf-8"), key, secrets)
+            argv = ["decrypt_seed.py", "--stdout"]
+            out, err = io.StringIO(), io.StringIO()
+            env = dict(os.environ, BAWA_DATA_KEY=key.hex())
+            env.pop("BAWA_SECRETS_DIR", None)
+            env["NOVA_SECRETS_DIR"] = secrets
+            with mock.patch.object(sys, "argv", argv):
+                with mock.patch.dict(os.environ, env, clear=True):
+                    with contextlib.redirect_stdout(out):
+                        with contextlib.redirect_stderr(err):
+                            self.assertEqual(main(), 0)
+            self.assertEqual(out.getvalue().strip(), _MNEMONIC_24)
+            self.assertIn("NOVA_SECRETS_DIR is deprecated", err.getvalue())
+
+    def test_conflicting_secrets_dirs_refuse(self):
+        with self.assertRaises(SystemExit):
+            resolve_secrets_dir(
+                {"BAWA_SECRETS_DIR": "/tmp/a", "NOVA_SECRETS_DIR": "/tmp/b"}
+            )
+
+    def test_neither_uses_repo_default(self):
+        repo_root = os.path.realpath(
+            os.path.join(os.path.dirname(__file__), "..")
+        )
+        self.assertEqual(
+            resolve_secrets_dir({}),
+            os.path.join(repo_root, "secrets"),
+        )
 
 
 if __name__ == "__main__":

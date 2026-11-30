@@ -20,17 +20,21 @@ from unittest import mock
 
 from make_wallet import (
     BASE,
+    _archive_existing,
     _assert_trusted_executable,
     _contains_seed_material,
     _copy_0600,
     _copy_versioned_0600,
     _data_key_pipe,
     _makedirs_0700_fsynced,
+    _node_version_ok,
     _parse_seed_bundle,
     _resolve_node,
+    _update_env_file,
     assert_bundle_decrypts,
     assert_bundle_matches_public_roots,
     assertBundleVerified,
+    parse_env_text,
     resolve_secrets_dir,
     run_generator,
     validate_public_stdout,
@@ -46,6 +50,136 @@ def _good_bundle():
         "nonce_b64": base64.b64encode(nonce).decode(),
         "ciphertext_b64": base64.b64encode(ct).decode(),
     }
+
+
+class TestParseEnvText(unittest.TestCase):
+    """M-01: the Python half of the shared .env parser.
+
+    Same fixture cases as the compare.js tests in test/smoke.test.js:
+    a file make_wallet.py writes must read back identically in
+    compare.js (tools/hdwallet-gen/env-file.js).
+    """
+
+    def test_plain_assignment(self):
+        self.assertEqual(
+            parse_env_text("XPUB_BTC=zpub123\nXPUB_ETH=xpub456\n"),
+            [("XPUB_BTC", "zpub123", 1), ("XPUB_ETH", "xpub456", 2)],
+        )
+
+    def test_export_prefix_accepted(self):
+        self.assertEqual(
+            parse_env_text("export XPUB_BTC=zpub123\n"),
+            [("XPUB_BTC", "zpub123", 1)],
+        )
+
+    def test_quotes_stripped(self):
+        self.assertEqual(
+            parse_env_text(
+                'XPUB_BTC="zpub123"\nXPUB_ETH=\'xpub456\'\n'
+            ),
+            [("XPUB_BTC", "zpub123", 1), ("XPUB_ETH", "xpub456", 2)],
+        )
+
+    def test_double_quoted_escapes_unescaped(self):
+        self.assertEqual(
+            parse_env_text('FOO="a\\"b\\\\c"\n'),
+            [("FOO", 'a"b\\c', 1)],
+        )
+
+    def test_comments_and_blank_lines_skipped(self):
+        self.assertEqual(
+            parse_env_text("# comment\n\nXPUB_BTC=zpub123\n"),
+            [("XPUB_BTC", "zpub123", 3)],
+        )
+
+    def test_indented_assignment_refused(self):
+        with self.assertRaises(ValueError):
+            parse_env_text(" XPUB_BTC=zpub123\n")
+
+    def test_whitespace_before_equals_refused(self):
+        with self.assertRaises(ValueError):
+            parse_env_text("XPUB_BTC =zpub123\n")
+
+    def test_unrelated_lines_ignored(self):
+        self.assertEqual(
+            parse_env_text("hello world\nXPUB_BTC=zpub123\n"),
+            [("XPUB_BTC", "zpub123", 2)],
+        )
+
+
+class TestUpdateEnvFile(unittest.TestCase):
+    """M-07: rewriting .env xpubs preserves the previous .env."""
+
+    _OLD = (
+        "XPUB_BTC=zpubOLD\n"
+        "export XPUB_ETH=xpubOLD\n"
+        "OTHER=keep-me\n"
+    )
+    _VALUES = {
+        "XPUB_BTC": "zpubNEW",
+        "XPUB_ETH": "xpubNEW",
+        "XPUB_TRX": "xpubNEWTRX",
+        "TON_DEPOSIT_ADDRESS": "UQNEW",
+    }
+
+    def test_previous_env_preserved_as_archive(self):
+        import stat as statmod
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            env_path = os.path.join(tmp, ".env")
+            with open(env_path, "w", encoding="utf-8") as f:
+                f.write(self._OLD)
+            os.chmod(env_path, 0o600)
+            archive = _update_env_file(env_path, self._OLD, self._VALUES)
+            self.assertIsNotNone(archive)
+            self.assertTrue(archive.startswith(env_path + ".bak."))
+            with open(archive, encoding="utf-8") as f:
+                self.assertEqual(f.read(), self._OLD)
+            self.assertEqual(statmod.S_IMODE(os.stat(archive).st_mode), 0o600)
+            with open(env_path, encoding="utf-8") as f:
+                new_text = f.read()
+            self.assertIn("XPUB_BTC=zpubNEW", new_text)
+            self.assertIn("XPUB_ETH=xpubNEW", new_text)
+            self.assertIn("XPUB_TRX=xpubNEWTRX", new_text)
+            self.assertIn("TON_DEPOSIT_ADDRESS=UQNEW", new_text)
+            self.assertIn("OTHER=keep-me", new_text)
+            self.assertNotIn("OLD", new_text)
+            self.assertEqual(statmod.S_IMODE(os.stat(env_path).st_mode), 0o600)
+
+    def test_missing_env_has_no_archive(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            env_path = os.path.join(tmp, ".env")
+            archive = _update_env_file(env_path, "", self._VALUES)
+            self.assertIsNone(archive)
+            with open(env_path, encoding="utf-8") as f:
+                self.assertIn("XPUB_BTC=zpubNEW", f.read())
+
+    def test_malformed_env_refuses_without_touching_file(self):
+        import tempfile
+
+        bad = " XPUB_BTC=zpubOLD\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            env_path = os.path.join(tmp, ".env")
+            with open(env_path, "w", encoding="utf-8") as f:
+                f.write(bad)
+            with self.assertRaises(SystemExit):
+                _update_env_file(env_path, bad, self._VALUES)
+            with open(env_path, encoding="utf-8") as f:
+                self.assertEqual(f.read(), bad)
+            self.assertEqual(
+                [n for n in os.listdir(tmp) if ".bak." in n], []
+            )
+
+    def test_archive_existing_returns_none_when_absent(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertIsNone(
+                _archive_existing(os.path.join(tmp, "missing"))
+            )
 
 
 class TestAssertBundleVerified(unittest.TestCase):
@@ -895,6 +1029,10 @@ class TestResolveNode(unittest.TestCase):
     _INVALID_BAWA_NODE_MESSAGE = (
         "BAWA_NODE must be an absolute path to an existing file"
     )
+    _WRONG_VERSION_MESSAGE = (
+        "BAWA_NODE must report Node v22 (engines >=22 <23); "
+        "set BAWA_NODE to a Node 22 executable"
+    )
     _DIR_OWNER_MESSAGE = (
         "refusing node executable in a directory "
         "not owned by you or root; set BAWA_NODE to a trusted absolute node path"
@@ -919,8 +1057,21 @@ class TestResolveNode(unittest.TestCase):
     def test_bawa_node_absolute_existing_file(self):
         with mock.patch.dict(
             os.environ, {"BAWA_NODE": sys.executable}, clear=True
-        ), mock.patch("make_wallet.shutil.which", return_value=None):
+        ), mock.patch("make_wallet.shutil.which", return_value=None), mock.patch(
+            "make_wallet._node_version_ok", return_value=True
+        ):
             self.assertEqual(_resolve_node(), sys.executable)
+
+    def test_bawa_node_wrong_version_is_refused(self):
+        # M-09: an explicit override must still report Node 22.
+        with mock.patch.dict(
+            os.environ, {"BAWA_NODE": sys.executable}, clear=True
+        ), mock.patch("make_wallet.shutil.which", return_value=None), mock.patch(
+            "make_wallet._node_version_ok", return_value=False
+        ):
+            with self.assertRaises(SystemExit) as raised:
+                _resolve_node()
+        self.assertEqual(str(raised.exception), self._WRONG_VERSION_MESSAGE)
 
     def test_bawa_node_relative_path_is_refused(self):
         with mock.patch.dict(
@@ -945,8 +1096,22 @@ class TestResolveNode(unittest.TestCase):
         ), mock.patch(
             "os.stat",
             return_value=mock.Mock(st_mode=0o40755, st_uid=os.getuid()),
-        ):
+        ), mock.patch("make_wallet._node_version_ok", return_value=True):
             self.assertEqual(_resolve_node(), node)
+
+    def test_which_node_wrong_version_is_refused(self):
+        # M-09: a system Node 24 must not silently run the generator.
+        node = "/trusted/node"
+        with mock.patch.dict(os.environ, {}, clear=True), mock.patch(
+            "make_wallet.shutil.which", return_value=node
+        ), mock.patch(
+            "os.stat",
+            return_value=mock.Mock(st_mode=0o40755, st_uid=os.getuid()),
+        ), mock.patch("make_wallet._node_version_ok", return_value=False):
+            with self.assertRaises(SystemExit) as raised:
+                _resolve_node()
+        self.assertIn("does not report Node v22", str(raised.exception))
+        self.assertIn(node, str(raised.exception))
 
     def test_which_node_in_other_owned_directory_is_refused(self):
         node = "/untrusted/node"
@@ -963,8 +1128,38 @@ class TestResolveNode(unittest.TestCase):
     def test_which_none_uses_fallback(self):
         with mock.patch.dict(os.environ, {}, clear=True), mock.patch(
             "make_wallet.shutil.which", return_value=None
-        ):
+        ), mock.patch("make_wallet._node_version_ok", return_value=True):
             self.assertEqual(_resolve_node(), "/usr/bin/node")
+
+    def test_node_version_ok_accepts_v22(self):
+        import subprocess
+
+        with mock.patch(
+            "make_wallet.subprocess.run",
+            return_value=subprocess.CompletedProcess(
+                ["node", "--version"], 0, "v22.23.4\n", ""
+            ),
+        ):
+            self.assertTrue(_node_version_ok("/trusted/node"))
+
+    def test_node_version_ok_rejects_v24_and_non_node(self):
+        import subprocess
+
+        for stdout in ("v24.22.1\n", "Python 3.12.3\n", ""):
+            with self.subTest(stdout=stdout):
+                with mock.patch(
+                    "make_wallet.subprocess.run",
+                    return_value=subprocess.CompletedProcess(
+                        ["node", "--version"], 0, stdout, ""
+                    ),
+                ):
+                    self.assertFalse(_node_version_ok("/trusted/node"))
+
+    def test_node_version_ok_rejects_unrunnable(self):
+        with mock.patch(
+            "make_wallet.subprocess.run", side_effect=OSError("noexec")
+        ):
+            self.assertFalse(_node_version_ok("/trusted/node"))
 
     def test_assert_trusted_executable_self_owned_private_directory(self):
         with mock.patch(

@@ -49,6 +49,24 @@ function verifySeedBundle(bundlePath, dataKey, expectedMnemonic) {
   }
 }
 
+// M-10: clear the terminal screen AND its scrollback buffer. The seed
+// phrase and data key are displayed on /dev/tty below; without this,
+// scrollback, tmux logs and `script` sessions keep both together,
+// which defeats storing them separately. Clearing cannot retract what
+// a session recorder already captured — the privacy check below still
+// requires a private, unrecorded session first — but it removes the
+// secrets from the visible screen and scrollback once the operator has
+// written them down and the bundle is published. Best-effort: returns
+// false (never throws) when the fd is not a terminal.
+function clearTerminal(fd) {
+  try {
+    fs.writeSync(fd, "\x1b[2J\x1b[3J\x1b[H");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // T41: pure helpers for the backup confirmations (unit-tested in
 // test/smoke.test.js). Normalisation is case- and whitespace-insensitive;
 // comparison is plain string equality — the expected values were just
@@ -648,10 +666,16 @@ async function main() {
     // T41: reveal step. The secrets below stay on this terminal's
     // scrollback and in any session recording, so the operator must
     // confirm a private, unrecorded session BEFORE they are shown.
+    // M-10: the screen and scrollback are cleared before the secrets
+    // appear, and again after the bundle is written — but clearing
+    // cannot retract what a session recorder already captured, so the
+    // privacy check still comes first.
     show("PRIVACY CHECK — the seed phrase and data key are about to appear on this terminal.\n");
     show("Make sure nobody can see this screen, nothing is recording the session,\n");
-    show("and screen sharing is off. Press Enter when ready (Ctrl-C to abort): ");
+    show("and screen sharing is off. Scrollback and session recordings keep a copy\n");
+    show("even after the screen is cleared. Press Enter when ready (Ctrl-C to abort): ");
     readLine(ttyIn);
+    clearTerminal(tty);
     show("\n" + "=".repeat(64) + "\n");
     show("SEED PHRASE (24 words) — write down OFFLINE, never share:\n  " + mnemonic + "\n");
     show("=".repeat(64) + "\n");
@@ -757,6 +781,20 @@ async function main() {
       throw new Error("seed bundle verification failed");
     }
     checks.push({ name: "bundle_verified", ok: true });
+    // M-10: the bundle is written and the operator has confirmed from
+    // the written copy, so clear the secrets from the screen and
+    // scrollback now. Best-effort: no tty (or a failed clear) is not
+    // fatal to a successful generation.
+    try {
+      const clearFd = fs.openSync("/dev/tty", "w");
+      try {
+        clearTerminal(clearFd);
+      } finally {
+        fs.closeSync(clearFd);
+      }
+    } catch {
+      // No controlling terminal to clear; the run still succeeded.
+    }
     } finally {
       releasePublishLock(lockPath, process.pid);
     }
@@ -785,4 +823,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { verifySeedBundle, resolveSecretsDir, acquirePublishLock, releasePublishLock, publishSeedBundle, normalizeWords, wordsMatch, keyMatches, readDataKeyFromFd, backupExistingBundle };
+module.exports = { verifySeedBundle, resolveSecretsDir, acquirePublishLock, releasePublishLock, publishSeedBundle, normalizeWords, wordsMatch, keyMatches, readDataKeyFromFd, backupExistingBundle, clearTerminal };

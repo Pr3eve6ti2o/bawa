@@ -268,17 +268,24 @@ for (const [chain, fixture] of Object.entries(FIXTURES)) {
   });
 }
 
-test("derive.js: valid BTC ypub (BIP-49) index 0 returns the fixture address (F-17)", () => {
-  // The ypub is the fixture zpub re-versioned to 049d7cb2: the same key,
-  // so the bech32 derivation gives the same address. Independently,
-  // bip-utils derives the BIP-49 P2SH address
-  // 34JdW53BKMNqjQXGU33G4N65VxbYdw6jFd at m/49'/0'/0'/0/0.
+test("derive.js: rejects a valid BTC ypub (BIP-49) for btc (M-02)", () => {
+  // M-02: BTC is BIP-84 zpub only. The ypub is the fixture zpub
+  // re-versioned to 049d7cb2: the same key, so the old behaviour
+  // returned the fixture bech32 address — an address a BIP-49 wallet
+  // does not track. Independently, bip-utils derives the BIP-49
+  // P2SH address 34JdW53BKMNqjQXGU33G4N65VxbYdw6jFd at m/49'/0'/0'/0/0.
+  // Private-key rejection is unchanged: this is a version rejection.
   const ypub = "ypub6XYD5EHXRTjV5Ts4obsP9JGSgxcYzbxc1GcsWN73fjLXGXrpR3McpqJbko4xj3kFj41KRZpnymX4YbH6RTpUnKASUq94bKggxBAf5Wpvbv5";
-  const result = runDerive(ypub, "btc", 0);
+  assertDeriveRejected(runDerive(ypub, "btc", 0), /not allowed for btc/);
+});
 
-  assert.equal(result.status, 0);
-  assert.equal(result.stdout.trim(), FIXTURES.btc.address);
-  assert.equal(result.stderr, "");
+test("derive.js: rejects a valid BTC legacy xpub for btc (M-02)", () => {
+  // Same policy as the ypub case: a legacy xpub (0488b21e) derives
+  // the same child keys, but the bc1q address it returns is not one
+  // a legacy wallet tracks. The xpub is the fixture zpub re-versioned
+  // to 0488b21e (same key data, valid checksum).
+  const xpub = "xpub6CGhFjZe528TNZe7QPEdbPyB6djTVAdiiZ6upeLphjG5pxwnpJ7KCx7jXvoTvaWK5fcD5xa9Cc1eeThAFnhiDcS4wcaWkgg4dSMTtVuDtPn";
+  assertDeriveRejected(runDerive(xpub, "btc", 0), /not allowed for btc/);
 });
 
 for (const key of ["ZPRV", "TV1_XPRV"]) {
@@ -560,10 +567,13 @@ test("compare.js: matching BAWA_ENV_FILE and NOVA_ENV warns and uses the file", 
 
 // F-35: invalid arguments fail without waiting for stdin EOF. The stdin
 // pipe is never closed; the usage error must arrive promptly.
+// (The chain here must be one derive.js does NOT support: "doge" was
+// valid since Lane D added DOGE, so it made the test wait on stdin
+// instead of failing fast.)
 test("derive.js: invalid arguments fail without waiting for stdin EOF", async () => {
   const child = spawn(
     process.execPath,
-    [path.join(ROOT, "tools", "hdwallet-gen", "derive.js"), "doge", "0"],
+    [path.join(ROOT, "tools", "hdwallet-gen", "derive.js"), "notachain", "0"],
     { cwd: ROOT, stdio: ["pipe", "pipe", "pipe"] },
   );
   const closed = new Promise((resolve) => {

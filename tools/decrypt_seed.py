@@ -26,12 +26,60 @@ import errno
 import getpass
 import json
 import os
+import re
 import stat
 import sys
 import tempfile
 import warnings
 
 AAD = b"nova-shop-seed-v1"
+
+# The tools live one level below the repository root.
+BASE = os.path.realpath(os.path.join(os.path.dirname(__file__), ".."))
+
+
+def resolve_secrets_dir(env=None):
+    """Resolve the secrets directory (guarded BAWA_SECRETS_DIR migration).
+
+    Canonical name BAWA_SECRETS_DIR; NOVA_SECRETS_DIR is accepted during
+    the one-release compatibility window with a deprecation warning.
+    Both names set to different values refuses to run; neither set uses
+    the repository-root default. Diagnostics name variables only, never
+    values. Same shape as tools/make_wallet.py's resolve_secrets_dir —
+    the two tools must agree on where the bundle lives (M-05: this
+    tool used to ignore NOVA_SECRETS_DIR and default to a CWD-relative
+    ``secrets/seed.enc.json``, so the launcher's no-path invocation
+    failed from any other directory).
+    """
+    if env is None:
+        env = os.environ
+
+    def _value(name):
+        value = env.get(name)
+        return value if isinstance(value, str) and value else None
+
+    fresh = _value("BAWA_SECRETS_DIR")
+    legacy = _value("NOVA_SECRETS_DIR")
+    if fresh is not None and legacy is not None:
+        if os.path.expanduser(fresh) != os.path.expanduser(legacy):
+            raise SystemExit(
+                "conflicting secrets directories: BAWA_SECRETS_DIR and "
+                "NOVA_SECRETS_DIR are both set to different values; set only one"
+            )
+        print(
+            "warning: NOVA_SECRETS_DIR is deprecated; use BAWA_SECRETS_DIR",
+            file=sys.stderr,
+        )
+        return os.path.expanduser(fresh)
+    if fresh is not None:
+        return os.path.expanduser(fresh)
+    if legacy is not None:
+        print(
+            "warning: NOVA_SECRETS_DIR is deprecated; use BAWA_SECRETS_DIR",
+            file=sys.stderr,
+        )
+        return os.path.expanduser(legacy)
+    return os.path.join(BASE, "secrets")
 
 
 def _publish_no_clobber(tmp: str, dest: str) -> None:
@@ -192,6 +240,48 @@ def decrypt(path: str, key: bytes) -> str:
     return text
 
 
+# Names this tool's mkstemp temporaries carry (prefix "bawa-seed-",
+# suffix ".tmp"). Only files matching this pattern are ever removed
+# as stale temporaries (M-03).
+_OWN_TEMP_RE = re.compile(r"^bawa-seed-[A-Za-z0-9_]+\.tmp$")
+
+
+def _remove_stale_own_temporaries(output_dir):
+    """Remove stale plaintext temporaries left by earlier runs of this tool.
+
+    Only files this tool can have created are removed: names matching
+    ``bawa-seed-<mkstemp suffix>.tmp`` (the mkstemp prefix below),
+    that are regular files (never symlinks) owned by the current user.
+    Anything else in the directory — including the old ``seed-*.tmp``
+    pattern from earlier versions and any operator file such as
+    ``seed-notes.tmp`` — is left alone (M-03). Best-effort: a listing
+    or unlink failure is ignored, never fatal to the recovery.
+    """
+    try:
+        names = sorted(os.listdir(output_dir))
+    except OSError:
+        return
+    for stale in names:
+        if not _OWN_TEMP_RE.match(stale):
+            continue
+        stale_path = os.path.join(output_dir, stale)
+        try:
+            st = os.lstat(stale_path)
+        except OSError:
+            continue
+        if not stat.S_ISREG(st.st_mode) or st.st_uid != os.getuid():
+            continue
+        try:
+            os.unlink(stale_path)
+            print(
+                "warning: removed stale plaintext temporary "
+                f"{stale_path} left by an interrupted run",
+                file=sys.stderr,
+            )
+        except OSError:
+            pass
+
+
 def _assert_trusted_output_dir(output_dir):
     st = os.stat(output_dir)
     mode = st.st_mode
@@ -213,7 +303,14 @@ def main() -> int:
         "privileged local processes; use it only on a trusted machine "
         "and clear it afterwards."
     )
-    parser.add_argument("path", nargs="?", default="secrets/seed.enc.json")
+    parser.add_argument(
+        "path",
+        nargs="?",
+        default=None,
+        help="encrypted bundle (default: <secrets dir>/seed.enc.json, "
+        "where the secrets dir comes from BAWA_SECRETS_DIR, "
+        "NOVA_SECRETS_DIR, or the repository-root secrets/)",
+    )
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--stdout", action="store_true", help="write the mnemonic to stdout")
     group.add_argument("--output", help="write plaintext mnemonic to an atomic 0600 file")
@@ -237,7 +334,15 @@ def main() -> int:
         )
 
     key = _read_key()
-    mnemonic = decrypt(args.path, key)
+    # M-05: no path argument means the bundle in the resolved secrets
+    # directory (BAWA_SECRETS_DIR / NOVA_SECRETS_DIR / repo default),
+    # not a CWD-relative "secrets/seed.enc.json".
+    mnemonic = decrypt(
+        args.path
+        if args.path is not None
+        else os.path.join(resolve_secrets_dir(), "seed.enc.json"),
+        key,
+    )
 
     if args.output:
         output_dir = os.path.dirname(os.path.realpath(args.output))
@@ -245,28 +350,19 @@ def main() -> int:
         # the makedirs default 0o777 & ~umask. Pre-existing directories
         # are left untouched (no chmod on a directory the operator owns).
         os.makedirs(output_dir, mode=0o700, exist_ok=True)
-        # A run killed mid-write can leave a 0600 plaintext seed-*.tmp
-        # behind (the finally cleanup below is bypassed by a kill).
-        # Remove stale temporaries from earlier runs, warning about each.
-        try:
-            for stale in sorted(os.listdir(output_dir)):
-                if stale.startswith("seed-") and stale.endswith(".tmp"):
-                    stale_path = os.path.join(output_dir, stale)
-                    try:
-                        os.unlink(stale_path)
-                        print(
-                            "warning: removed stale plaintext temporary "
-                            f"{stale_path} left by an interrupted run",
-                            file=sys.stderr,
-                        )
-                    except OSError:
-                        pass
-        except OSError:
-            pass
+        # A run killed mid-write can leave a 0600 plaintext
+        # bawa-seed-*.tmp behind (the finally cleanup below is bypassed
+        # by a kill). Remove stale temporaries from earlier runs of
+        # THIS tool only, warning about each. M-03: the old pattern
+        # (any seed-*.tmp) deleted unrelated files — a seed-notes.tmp
+        # in the output directory was removed by a recovery run that
+        # never created it. Stale files from older versions, or from
+        # any other tool, are left alone.
+        _remove_stale_own_temporaries(output_dir)
         _assert_trusted_output_dir(output_dir)
 
         fd, tmp = tempfile.mkstemp(
-            prefix="seed-", suffix=".tmp", dir=output_dir
+            prefix="bawa-seed-", suffix=".tmp", dir=output_dir
         )
         published = False
         try:

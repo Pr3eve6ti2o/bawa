@@ -175,7 +175,9 @@ This is application-specific encryption at rest, **not** a universal replacement
 
    Your BIP-39 passphrase is **EMPTY**. The data key is a separate recovery key, not that passphrase.
 
-   Check your records before answering the confirmation prompts. Type the first word of your mnemonic, then type `SAVED`. If either confirmation fails, `seed.enc.json` is not written. The 120-second limit applies to the entire generator subprocess, including time spent recording, checking and answering confirmations. If it expires, the generator is killed and generation fails, even if the mnemonic and data key have already been displayed.
+   Check your records before answering the confirmation prompts. Re-type all 24 words from your written copy, then re-type the data key from your saved copy. If either confirmation fails, `seed.enc.json` is not written. The 120-second limit applies to the entire generator subprocess, including time spent recording, checking and answering confirmations. If it expires, the generator is killed and generation fails, even if the mnemonic and data key have already been displayed.
+
+   **Scrollback risk (M-10).** The seed phrase and data key appear on the controlling terminal, and the generator clears the screen and scrollback before showing them and again after the bundle is written. Clearing cannot retract what a session recorder already captured: scrollback, tmux logs and `script` recordings keep a copy of both secrets together. Confirm a private, unrecorded session with screen sharing off before the secrets appear, and never run generation in a recorded or shared terminal.
 
 6. **Confirm, then inspect the write.**
 
@@ -303,7 +305,7 @@ No `seed.enc.json`, `.env` or backup directory was created. Only an empty secret
 
    Your recovery set needs that seed bundle and its separately stored data key. Save the key now. The seed bundle is written only after both terminal confirmations.
 
-2. **Complete both terminal confirmations.** Enter the first word of your mnemonic, then `SAVED`. Do not confirm storage until you have stored and checked your recovery material. If either confirmation fails, no write happens.
+2. **Complete both terminal confirmations.** Re-type all 24 words from your written copy, then re-type the data key from your saved copy. Do not confirm storage until you have stored and checked your recovery material. If either confirmation fails, no write happens.
 
 3. **Check the seed bundle and backup bundle.** Check that:
    - the secrets directory has mode `0700`;

@@ -4,6 +4,7 @@ import sys
 import os
 import json
 from pathlib import Path
+from unittest import mock
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -129,6 +130,40 @@ class TestRouting(unittest.TestCase):
         for request in ("blorp zibblefnord", "", " ", " \t\n "):
             with self.subTest(request=request):
                 self.assertIsNone(bawa_cli.route_request(request))
+
+    def test_substring_matches_do_not_route(self):
+        # M-08: word-boundary matching. "design" must not match "sign",
+        # "seeding" must not match "seed", and a bare "backup" must not
+        # route to seed decryption.
+        for request in (
+            "design a landing page",
+            "seeding database",
+            "backup my notes",
+            "back up my notes",
+            "redesign the wallet",
+        ):
+            with self.subTest(request=request):
+                self.assertIsNone(
+                    bawa_cli.route_request(request), request
+                )
+
+    def test_watch_only_beats_hd_wallet_creation(self):
+        # M-08: "hd wallet watch only" is a watch-only request, not a
+        # request to generate secrets.
+        route = bawa_cli.route_request("hd wallet watch only")
+        self.assertIsNotNone(route)
+        self.assertRegex(route["title"], r"(?i)watch-only")
+
+    def test_wallet_backup_phrases_route_to_recovery(self):
+        for request in (
+            "seed backup",
+            "backup my wallet",
+            "back up my seed",
+        ):
+            with self.subTest(request=request):
+                route = bawa_cli.route_request(request)
+                self.assertIsNotNone(route, request)
+                self.assertRegex(route["title"], r"(?i)recover|decrypt")
 
 
 class TestMenuRendering(unittest.TestCase):
@@ -432,6 +467,112 @@ class TestDeriveTool(unittest.TestCase):
         self.assertNotIn(xpub, result.stdout + result.stderr)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.strip(), expected_address)
+
+
+class TestGenerationMenu(unittest.TestCase):
+    """M-06: the force-regenerate question is asked only when a wallet exists."""
+
+    def _run_generate(self, tmp, answers):
+        env = {"BAWA_SECRETS_DIR": tmp}
+        env.pop("NOVA_SECRETS_DIR", None)
+        with mock.patch.dict(os.environ, env, clear=False):
+            with mock.patch("builtins.input", side_effect=answers):
+                with mock.patch.object(
+                    bawa_cli, "run_inherited", return_value=0
+                ) as run:
+                    bawa_cli.handle_hd_wallet("a")
+        return run
+
+    def test_no_wallet_skips_force_question(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            run = self._run_generate(tmp, ["YES"])
+            self.assertEqual(run.call_count, 1)
+            argv = run.call_args[0][0]
+            self.assertNotIn("--force", argv)
+
+    def test_existing_wallet_asks_force_question(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "seed.enc.json").write_text("{}\n")
+            run = self._run_generate(tmp, ["YES", "YES"])
+            self.assertEqual(run.call_count, 1)
+            argv = run.call_args[0][0]
+            self.assertIn("--force", argv)
+
+    def test_existing_wallet_declined_force_runs_without_force(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "seed.enc.json").write_text("{}\n")
+            run = self._run_generate(tmp, ["YES", "no"])
+            self.assertEqual(run.call_count, 1)
+            argv = run.call_args[0][0]
+            self.assertNotIn("--force", argv)
+
+    def test_first_no_cancels_without_running(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            run = self._run_generate(tmp, ["no"])
+            self.assertEqual(run.call_count, 0)
+
+
+class TestResolveNode(unittest.TestCase):
+    """M-09: the launcher tries each Node candidate until one reports v22."""
+
+    def _completed(self, stdout, returncode=0):
+        return subprocess.CompletedProcess(
+            ["node", "--version"], returncode, stdout, ""
+        )
+
+    def _candidate(self, tmp, name):
+        path = Path(tmp, name)
+        path.write_text("#!/bin/sh\n")
+        path.chmod(0o755)
+        return str(path)
+
+    def test_wrong_version_candidate_is_skipped(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            v24 = self._candidate(tmp, "node24")
+            v22 = self._candidate(tmp, "node22")
+            versions = {v24: "v24.22.1\n", v22: "v22.23.4\n"}
+
+            def fake_run(argv, timeout=120):
+                return self._completed(versions[argv[0]])
+
+            with mock.patch.object(
+                bawa_cli, "NODE_CANDIDATES", [v24, v22]
+            ):
+                with mock.patch.object(
+                    bawa_cli, "run_captured", side_effect=fake_run
+                ):
+                    self.assertEqual(bawa_cli.resolve_node(), v22)
+
+    def test_no_v22_candidate_returns_none(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            v24 = self._candidate(tmp, "node24")
+
+            def fake_run(argv, timeout=120):
+                return self._completed("v24.22.1\n")
+
+            with mock.patch.object(bawa_cli, "NODE_CANDIDATES", [v24]):
+                with mock.patch.object(
+                    bawa_cli, "run_captured", side_effect=fake_run
+                ):
+                    self.assertIsNone(bawa_cli.resolve_node())
+
+    def test_dead_loud_stone_path_is_not_a_candidate(self):
+        self.assertNotIn(
+            "/home/boxd/workspace/android-tooling/node22/bin/node",
+            bawa_cli.NODE_CANDIDATES,
+        )
 
 
 class TestNoShell(unittest.TestCase):

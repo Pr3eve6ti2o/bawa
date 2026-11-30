@@ -2,9 +2,12 @@
  * tools/hdwallet-gen/extended-key.js
  * Shared, pure extended-key validation before WASM and diagnostic redaction.
  *
- * BTC/ETH/TRX and the fifteen EVM chains share the xpub version 0488b21e,
- * so an xpub carries no chain tag. Cross-chain xpub misuse between those
- * chains cannot be detected from serialisation alone; this module catches
+ * BTC is BIP-84 zpub only (04b24746, M-02): a BIP-49 ypub or legacy xpub
+ * must be rejected for btc, because derive.js would otherwise return
+ * bc1q addresses a BIP-49/legacy wallet does not track. ETH, TRX and
+ * the fifteen EVM chains share the xpub version 0488b21e, so an xpub
+ * carries no chain tag. Cross-chain xpub misuse between those chains
+ * cannot be detected from serialisation alone; this module catches
  * every version-distinguishable mismatch plus all checksum/payload
  * defects. LTC is Ltub (019da462); DOGE is dpub (02fda926) or dgub
  * (02facafd) — the app exports dpub, older imports used dgub, and both
@@ -29,7 +32,12 @@ const PRIVATE_VERSIONS = new Set([
 const EVM_PUBLIC_VERSIONS = new Set(["0488b21e"]);
 
 const PUBLIC_VERSIONS = Object.freeze({
-  btc: new Set(["0488b21e", "049d7cb2", "04b24746"]),
+  // BTC is BIP-84 zpub only (04b24746): a BIP-49 ypub or a legacy xpub
+  // derives the same child keys but a BIP-49/legacy wallet will not
+  // track the bc1q addresses derive.js returns for them (M-02). The
+  // ypub (049d7cb2) and xpub (0488b21e) versions are therefore NOT
+  // allowed for btc, while private-key rejection is unchanged.
+  btc: new Set(["04b24746"]),
   eth: new Set(["0488b21e"]),
   trx: new Set(["0488b21e"]),
   ltc: new Set(["019da462"]),

@@ -35,11 +35,17 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
+# M-09: Node candidates are the explicit BAWA_NODE override and the
+# node on PATH. A previous entry hard-coded a loud-stone-only install
+# path (/home/boxd/workspace/android-tooling/node22/bin/node) that
+# does not exist on any other machine; it is gone. resolve_node()
+# tries each executable candidate in turn and takes the first that
+# reports Node 22, instead of failing on the first executable
+# candidate with the wrong version.
 NODE_CANDIDATES = [
     candidate
     for candidate in [
         os.environ.get("BAWA_NODE"),
-        "/home/boxd/workspace/android-tooling/node22/bin/node",
         shutil.which("node"),
     ]
     if isinstance(candidate, str) and candidate
@@ -81,9 +87,14 @@ DOCS = {
     "pay_schema": "docs/mainnet/payment-record.schema.json",
 }
 
-# Application and TON routes precede broader wallet/watch-only phrases.
-# Mainnet fees precedes the generic mainnet route. Detail strings are
-# display-only instructions, not shell commands executed by the launcher.
+# Route order is part of the contract (M-08): the most specific routes
+# come first, so a request naming one must not be stolen by a broader
+# route above it. Application and TON routes precede broader
+# wallet/watch-only phrases; watch-only precedes HD-wallet creation
+# ("hd wallet watch only" is a watch-only request, not a request to
+# generate secrets); mainnet fees precedes both the recover route and
+# the generic mainnet route. Detail strings are display-only
+# instructions, not shell commands executed by the launcher.
 ROUTES = [
     {
         "keywords": [
@@ -101,16 +112,6 @@ ROUTES = [
             "Warning: this runs npm ci and writes under generated/."
         ),
         "command": ["node", "scripts/build-wallet.mjs", "<request>"],
-    },
-    {
-        "keywords": ["hd wallet", "create wallet", "generate wallet", "generate a wallet", "create a wallet", "make a wallet"],
-        "title": "Create an HD Cryptocurrency Wallet",
-        "kind": "tool",
-        "detail": (
-            "python3 tools/make_wallet.py\n"
-            "Runs with inherited stdio; exact YES confirmation is required."
-        ),
-        "command": ["python3", "tools/make_wallet.py"],
     },
     {
         "keywords": ["ton address", "ton watch-only", "ton watch only"],
@@ -142,6 +143,16 @@ ROUTES = [
         ],
     },
     {
+        "keywords": ["hd wallet", "create wallet", "generate wallet", "generate a wallet", "create a wallet", "make a wallet"],
+        "title": "Create an HD Cryptocurrency Wallet",
+        "kind": "tool",
+        "detail": (
+            "python3 tools/make_wallet.py\n"
+            "Runs with inherited stdio; exact YES confirmation is required."
+        ),
+        "command": ["python3", "tools/make_wallet.py"],
+    },
+    {
         "keywords": ["generate starter", "registry profile"],
         "title": "Generate a starter for a registry profile",
         "kind": "tool",
@@ -164,17 +175,6 @@ ROUTES = [
         "command": None,
     },
     {
-        "keywords": ["recover", "decrypt", "seed", "backup"],
-        "title": "Decrypt / recover a seed bundle",
-        "kind": "tool",
-        "detail": (
-            "python3 tools/decrypt_seed.py\n"
-            "Runs with inherited stdio; the tool prompts for the data key "
-            "itself. The launcher never reads or captures that key."
-        ),
-        "command": ["python3", "tools/decrypt_seed.py"],
-    },
-    {
         "keywords": ["mainnet fees", "mainnet fee", "fee quote"],
         "title": "Mainnet fee quote",
         "kind": "unavailable",
@@ -185,6 +185,34 @@ ROUTES = [
             "No standalone mainnet fee-quote executable is available."
         ),
         "command": None,
+    },
+    {
+        # M-08: "backup" alone is too broad — "backup my notes" is not
+        # a seed recovery. Only seed/wallet backup phrases route here;
+        # a bare "seed" still routes (e.g. "recover my seed").
+        "keywords": [
+            "recover",
+            "decrypt",
+            "seed",
+            "seed backup",
+            "backup seed",
+            "backup wallet",
+            "wallet backup",
+            "backup my wallet",
+            "backup my seed",
+            "back up seed",
+            "back up wallet",
+            "back up my wallet",
+            "back up my seed",
+        ],
+        "title": "Decrypt / recover a seed bundle",
+        "kind": "tool",
+        "detail": (
+            "python3 tools/decrypt_seed.py\n"
+            "Runs with inherited stdio; the tool prompts for the data key "
+            "itself. The launcher never reads or captures that key."
+        ),
+        "command": ["python3", "tools/decrypt_seed.py"],
     },
     {
         "keywords": [
@@ -225,14 +253,36 @@ ROUTES = [
 ]
 
 
+def _normalize_route_text(text: str) -> str:
+    """Lowercase and fold every non-alphanumeric run to one space.
+
+    Matching is on whole words after normalisation, so hyphens and
+    punctuation cannot join or split a keyword ("watch-only" and
+    "watch only" are the same phrase).
+    """
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9]+", " ", text.lower())).strip()
+
+
 def route_request(request: str) -> dict | None:
-    """Return independent route data for the first substring match."""
-    normalized = request.strip().lower()
+    """Return independent route data for the first whole-word match.
+
+    M-08: substring matching misrouted requests — "design a landing
+    page" matched "sign" inside "design" and went to the test runner,
+    "seeding database" matched "seed" and went to seed decryption.
+    A keyword now matches only as a whole word (or whole phrase) in
+    the request, so "design" never matches "sign" and "seeding" never
+    matches "seed".
+    """
+    normalized = _normalize_route_text(request)
     if not normalized:
         return None
+    padded = f" {normalized} "
 
     for route in ROUTES:
-        if any(keyword in normalized for keyword in route["keywords"]):
+        if any(
+            f" {_normalize_route_text(keyword)} " in padded
+            for keyword in route["keywords"]
+        ):
             matched = route.copy()
             matched["keywords"] = route["keywords"].copy()
             if route["command"] is not None:
@@ -387,8 +437,18 @@ def render_submenu(name: str) -> str:
 
 
 def resolve_node() -> str | None:
-    """Require Node 22 from the first existing executable candidate."""
+    """Return the first candidate executable reporting Node 22, else None.
+
+    M-09: candidates are tried in order and a wrong-version candidate
+    is skipped with a warning, not treated as a fatal failure — the
+    next candidate may be the Node 22 install. The version rule is
+    engines >=22 <23 (tools/hdwallet-gen/package.json).
+    """
+    seen = set()
     for candidate in NODE_CANDIDATES:
+        if candidate in seen:
+            continue
+        seen.add(candidate)
         try:
             executable = Path(candidate).is_file() and os.access(
                 candidate, os.X_OK
@@ -402,23 +462,23 @@ def resolve_node() -> str | None:
             result = run_captured([candidate, "--version"], timeout=10)
         except (OSError, subprocess.SubprocessError):
             print(
-                "Error: Node >=22 <23 is required; the first executable "
-                "candidate could not be version-checked. Set BAWA_NODE "
-                "to a working Node 22 executable.",
+                "Warning: Node candidate could not be version-checked; "
+                "trying the next candidate. Set BAWA_NODE to a working "
+                "Node 22 executable.",
                 file=sys.stderr,
             )
-            return None
+            continue
 
-        if result.returncode == 0 and result.stdout.startswith("v22"):
+        if result.returncode == 0 and re.fullmatch(
+            r"v22\.\d+\.\d+", result.stdout.strip()
+        ):
             return candidate
 
         print(
-            "Error: Node >=22 <23 is required; the first executable "
-            "candidate did not report a working v22 version. Set BAWA_NODE "
-            "to a Node 22 executable.",
+            "Warning: Node candidate did not report a working v22 version; "
+            "trying the next candidate. Set BAWA_NODE to a Node 22 executable.",
             file=sys.stderr,
         )
-        return None
 
     print(
         "Error: Node >=22 <23 is required; no executable Node candidate "
@@ -530,6 +590,28 @@ def pause() -> None:
         pass
 
 
+def wallet_exists() -> bool:
+    """True when a seed bundle already exists in the secrets directory.
+
+    M-06: the generation menu asks a second "force-regenerate" YES
+    only when there is actually a wallet to overwrite. The directory
+    honours BAWA_SECRETS_DIR / NOVA_SECRETS_DIR like make_wallet.py;
+    otherwise it is the repository-root secrets/.
+    """
+    secrets = os.environ.get("BAWA_SECRETS_DIR") or os.environ.get(
+        "NOVA_SECRETS_DIR"
+    )
+    base = (
+        Path(os.path.expanduser(secrets))
+        if secrets
+        else REPO_ROOT / "secrets"
+    )
+    try:
+        return (base / "seed.enc.json").is_file()
+    except OSError:
+        return False
+
+
 def handle_hd_wallet(choice: str) -> None:
     if choice == "a":
         print(
@@ -541,9 +623,14 @@ def handle_hd_wallet(choice: str) -> None:
         if not ask_yes("Type YES to generate a new wallet"):
             print("Cancelled.")
             return
-        force = ask_yes(
-            "Type YES to force-regenerate and overwrite an existing wallet (--force)"
-        )
+        # M-06: ask the force-regenerate question only when a wallet
+        # already exists. Asking it unconditionally let a habitual
+        # second YES pass --force on a first generation.
+        force = False
+        if wallet_exists():
+            force = ask_yes(
+                "Type YES to force-regenerate and overwrite an existing wallet (--force)"
+            )
         path = require_tool("tools/make_wallet.py", DOCS["hd_guide"])
         if path is None:
             return

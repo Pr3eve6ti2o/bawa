@@ -731,7 +731,10 @@ The path's purpose, coin and account levels remain the caller's responsibility: 
 
 The public-version allow-lists are:
 
-- `btc`: `xpub` (`0488b21e`), `ypub` (`049d7cb2`) and `zpub` (`04b24746`).
+- `btc`: `zpub` (`04b24746`) only (M-02: BIP-84 policy — a `ypub`
+  (`049d7cb2`) or legacy `xpub` (`0488b21e`) is rejected, because
+  `derive.js` would otherwise return `bc1q` addresses a BIP-49/legacy
+  wallet does not track).
 - `eth` and `trx`: `xpub` (`0488b21e`) only.
 
 Every version-distinguishable chain mismatch is rejected by `derive.js` with exit status 2. However, BTC, ETH and TRX `xpub` keys share version `0488b21e`: an `xpub` carries no chain tag, so a cross-chain `xpub` swap between those three is undetectable from serialisation alone. In that shared-version case, `derive.js` can still return a valid-looking wrong-chain address with exit status 0. Successful address validation does not establish the key's chain or account provenance.
