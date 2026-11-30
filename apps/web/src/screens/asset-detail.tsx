@@ -268,7 +268,7 @@ export function AssetDetailScreen() {
     );
   }, [tokenParam, config, customTokens, chain]);
   const isToken = tokenRecord !== undefined;
-  // Only a user-added token can be removed: the 21 default tokens
+  // Only a user-added token can be removed: the 22 default tokens
   // are curated into the wallet and never sit in the custom list.
   const isCustomToken =
     tokenRecord !== undefined && !isDefaultToken(tokenRecord);

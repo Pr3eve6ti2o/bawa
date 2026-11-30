@@ -5,8 +5,9 @@ import { BawaError, WalletErrorCodes } from '../errors';
  * Shared adapter contract (Fix Lane 2, Phase 2). Adapters are read-only
  * mainnet providers: they take public addresses only and never see a seed,
  * mnemonic, private key or xpub. Chain identity is checked, never inferred
- * from an address prefix. Broadcast is built but DISABLED (see
- * BROADCAST_DISABLED_MESSAGE) until separately authorised.
+ * from an address prefix. Broadcast is built for EVM (authorised 2026-11-29, owner order;
+ * see broadcastSigned) and DISABLED for the other mainnet adapters
+ * (see BROADCAST_DISABLED_MESSAGE).
  */
 
 
@@ -181,8 +182,10 @@ export const BROADCAST_DISABLED_MESSAGE =
   'Sending funds is switched off until it is separately approved.';
 
 /**
- * Broadcast that always throws: mainnet broadcast stays disabled
- * until separately authorised. One definition — seven adapters had
+ * Broadcast that always throws: used by the non-EVM mainnet adapters,
+ * whose broadcast stays disabled until separately authorised (EVM
+ * broadcasts via its own implementation, owner order 2026-11-29).
+ * One definition — seven adapters had
  * their own copy of the same throw (marketing-fix Lane 2).
  */
 export function createDisabledBroadcast(): ChainAdapter['broadcast'] {
@@ -192,9 +195,11 @@ export function createDisabledBroadcast(): ChainAdapter['broadcast'] {
 }
 
 /**
- * What a broadcast returns. Mainnet adapters never return one: their
- * broadcast() always throws BROADCAST_DISABLED_MESSAGE. Devnet adapters
- * (temporary, see wallet/devnet-endpoints.ts) return this on success.
+ * What a broadcast returns. Non-EVM mainnet adapters never return one:
+ * their broadcast() always throws BROADCAST_DISABLED_MESSAGE. The EVM
+ * adapter returns one on a successful broadcast (owner order 2026-11-29).
+ * Devnet adapters (temporary, see wallet/devnet-endpoints.ts) return this
+ * on success.
  */
 export interface BroadcastResult {
   txHash: string;
@@ -271,8 +276,9 @@ export interface ChainAdapter {
   estimateFeeTiers?: () => Promise<AdapterResult<FeeTierData>>;
   getTxInputs(address: string): Promise<AdapterResult<TxInput>>;
   /**
-   * Mainnet adapters: built but DISABLED, always throws
-   * BROADCAST_DISABLED_MESSAGE. Devnet adapters: broadcasts on the
+   * Non-EVM mainnet adapters: built but DISABLED, always throws
+   * BROADCAST_DISABLED_MESSAGE. The EVM adapter broadcasts on mainnet
+   * (owner order 2026-11-29). Devnet adapters: broadcasts on the
    * devnet only and returns the transaction hash.
    */
   broadcast(signedTx: unknown): Promise<BroadcastResult>;

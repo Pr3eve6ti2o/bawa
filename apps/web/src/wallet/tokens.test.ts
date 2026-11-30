@@ -371,7 +371,7 @@ describe('orderAssetsByBalance', () => {
 // Restored from Lane A (uiux-a-layout): unit coverage the B-side
 // rewrite of this file dropped. Lane A tokenStandardFor and
 // DEFAULT_TOKENS describes are NOT restored — B supersedes them
-// (SPL/Jetton support, item 13; 21 default tokens, item 18).
+// (SPL/Jetton support, item 13; 22 default tokens, item 18).
 
 describe('isVerifiedToken', () => {
   // Verified-tick rule (token gaps, item 2): a token is official when it
