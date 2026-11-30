@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { LAST_USED_CHAIN_KEY } from './chain-search-select';
+import { ADDRESS_BOOK_KEY } from '../wallet/address-book';
 import { SendScreen } from './send';
 import { signEvmOffline } from '../wallet/send';
 import { beginTxLifecycleToast } from '../wallet/tx-lifecycle-toast';
@@ -2044,6 +2045,95 @@ describe('send screen lookalike warning (survey Lane 2, Kenning)', () => {
       await waitForText(mounted.div, 'Review your send');
       expect(mounted.div.textContent).toContain('Check the recipient — lookalike address');
       expect(mounted.div.textContent).toContain('This is not your My wallet');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+});
+
+describe('send screen address-book picker (survey Lane 3, §75 still-open (6))', () => {
+  // The browser-verified picker (Lane 3, 5/5 checks on the vault
+  // profile) had no unit coverage: the picker is a plain <select>
+  // fed by readAddressBook() at mount, filtered to the current chain.
+  const ALICE = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e';
+  const BOB = '0xAb5801a7D398351b8bE11C439e05C5B3259aeC9B';
+  const CAROL_BSC = '0x55d398326f99059fF775485246999027B3197955';
+
+  function seedAddressBook(
+    entries: { id: string; label: string; address: string; chain: string }[],
+  ): void {
+    localStorage.setItem(
+      ADDRESS_BOOK_KEY,
+      JSON.stringify({ version: 1, entries }),
+    );
+  }
+
+  function pickerOptions(div: HTMLDivElement): string[] {
+    const select = div.querySelector('#send-address-book') as HTMLSelectElement | null;
+    expect(select).not.toBeNull();
+    return [...(select?.querySelectorAll('option') ?? [])].map(
+      (option) => option.textContent ?? '',
+    );
+  }
+
+  async function pickSavedAddress(div: HTMLDivElement, value: string): Promise<void> {
+    const select = div.querySelector('#send-address-book') as HTMLSelectElement | null;
+    expect(select).not.toBeNull();
+    const setter = Object.getOwnPropertyDescriptor(
+      window.HTMLSelectElement.prototype,
+      'value',
+    )?.set;
+    expect(setter).toBeDefined();
+    await act(async () => {
+      setter?.call(select, value);
+      select?.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  }
+
+  it('lists the current chain’s saved addresses and fills the recipient on pick', async () => {
+    seedAddressBook([
+      { id: 'book-1', label: 'Alice', address: ALICE, chain: 'eth' },
+      { id: 'book-2', label: 'Bob', address: BOB, chain: 'eth' },
+      { id: 'book-3', label: 'Carol BSC', address: CAROL_BSC, chain: 'bsc' },
+    ]);
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      const options = pickerOptions(mounted.div);
+      expect(options[0]).toBe('Choose a saved address…');
+      // shortAddress: first 8 + '…' + last 6.
+      expect(options).toContain('Alice — 0x742d35…38f44e');
+      expect(options).toContain('Bob — 0xAb5801…9aeC9B');
+      // The BSC entry is not offered on the ETH send.
+      expect(options.join('\n')).not.toContain('Carol BSC');
+      await pickSavedAddress(mounted.div, ALICE);
+      const recipient = mounted.div.querySelector('#send-recipient') as HTMLInputElement;
+      expect(recipient.value).toBe(ALICE);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('hides the picker when the book has no entry for the current chain, but keeps the Manage link', async () => {
+    seedAddressBook([
+      { id: 'book-3', label: 'Carol BSC', address: CAROL_BSC, chain: 'bsc' },
+    ]);
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.querySelector('#send-address-book')).toBeNull();
+      expect(mounted.div.textContent).toContain('Manage saved addresses');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('hides the picker with an empty book, but keeps the Manage link', async () => {
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.querySelector('#send-address-book')).toBeNull();
+      expect(mounted.div.textContent).toContain('Manage saved addresses');
     } finally {
       await mounted.cleanup();
     }
