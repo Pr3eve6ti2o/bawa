@@ -27,7 +27,13 @@ import { Card } from '../ui/components/card';
 import { Skeleton } from '../ui/components/skeleton';
 import { useLivePrices } from './use-live-prices';
 import { useLiveBalances } from './use-live-balances';
-import { useAnimatedHeroValue } from './use-hero-ticker';
+import { parseDollarAmount, useAnimatedHeroValue } from './use-hero-ticker';
+import {
+  heldHeroFromCachedTotal,
+  heroTotalFingerprint,
+  readCachedHeroTotal,
+  saveCachedHeroTotal,
+} from './hero-total-cache';
 
 // A balance that can never be fetched for this wallet — no address
 // on the chain, no adapter, a disabled chain, a devnet token — is
@@ -173,6 +179,29 @@ export function DashboardScreen() {
     tokenList,
   } = useLivePrices();
 
+  // Lane 3A (perf, Rank 6): the last settled 'All wallets' hero total,
+  // read from its cache (see hero-total-cache.ts). On a repeat open the
+  // hero renders this exact figure (marked stale) instead of a skeleton
+  // while the live balances settle. The fingerprint binds the figure to
+  // this portfolio; devnet totals are never cached and a locked vault
+  // never seeds from the cache.
+  const heroFingerprint = useMemo(
+    () =>
+      heroTotalFingerprint(
+        vaultAccount,
+        vaultAddresses ?? {},
+        addresses ?? {},
+      ),
+    [vaultAccount, vaultAddresses, addresses],
+  );
+  const cachedHero = useMemo(
+    () =>
+      devnetEnabled || vaultState === 'locked'
+        ? null
+        : readCachedHeroTotal(heroFingerprint),
+    [devnetEnabled, vaultState, heroFingerprint],
+  );
+
   // Hold the last settled hero text while balances refresh so it never flashes
   // Unavailable mid-refresh. Missing, expired, or failed prices are never $0.00.
   const lastHeroRef = useRef<{
@@ -195,19 +224,32 @@ export function DashboardScreen() {
     showTimestamps: boolean;
     priceError: 'rate-limited' | 'network' | 'provider' | 'timeout' | null;
     balancesFailed: boolean;
-  }>({
-    text: 'Unavailable',
-    noPriceFeed: false,
-    retry: false,
-    partialNote: false,
-    quietNote: false,
-    freshZeroNote: false,
-    showAttribution: false,
-    isPartial: false,
-    showTimestamps: false,
-    priceError: null,
-    balancesFailed: false,
-  });
+    // Lane 3A (perf, Rank 6): true while the figure is the cached
+    // last-known total, not a live one. The render marks it stale
+    // ("Last known total — updating…") and the live figure replaces
+    // it in place when it settles.
+    stale?: boolean;
+  }>(
+    // Lane 3A: seed the held hero from the cached total when there is
+    // one, so the first paint shows the exact last-known figure
+    // instead of a skeleton. A partial cached total keeps its badge;
+    // a zero cached total is a clean $0.00, as a live zero would be.
+    cachedHero === null
+      ? {
+          text: 'Unavailable',
+          noPriceFeed: false,
+          retry: false,
+          partialNote: false,
+          quietNote: false,
+          freshZeroNote: false,
+          showAttribution: false,
+          isPartial: false,
+          showTimestamps: false,
+          priceError: null,
+          balancesFailed: false,
+        }
+      : heldHeroFromCachedTotal(cachedHero),
+  );
 
   // Token fiat folded into the hero total (token gaps, item 7): the
   // priced token balances, with the same honesty rules as the natives.
@@ -995,12 +1037,54 @@ export function DashboardScreen() {
   // Before the first settle the figure is a loading skeleton, never
   // the word "Unavailable" — the initial lastHeroRef text is only a
   // held value for mid-refresh, never a first paint.
-  const [hasSettledHero, setHasSettledHero] = useState(false);
+  // Lane 3A: a cached figure counts as settled on the first paint —
+  // the hero shows the figure, never the skeleton, while live data
+  // loads behind it.
+  const [hasSettledHero, setHasSettledHero] = useState(cachedHero !== null);
   useEffect(() => {
     if (nextHero !== null) {
       setHasSettledHero(true);
     }
   }, [nextHero]);
+
+  // Lane 3A (perf, Rank 6): persist the settled 'All wallets' hero
+  // total for the next open. Per-wallet totals (vault-only, one
+  // watched wallet) are never cached — the cache holds exactly the
+  // figure the default view shows. The key-guard makes the write
+  // once per distinct figure, not once per render.
+  const lastSavedHeroKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (
+      nextHero === null ||
+      heroWallet !== 'all' ||
+      devnetEnabled ||
+      isLocked
+    ) {
+      return;
+    }
+    if (displayTotal.status === 'unavailable') return;
+    if (parseDollarAmount(displayTotal.text) === null) return;
+    const key = `${heroFingerprint}|${displayTotal.text}|${displayTotal.minorUnits}|${displayTotal.partial}`;
+    if (lastSavedHeroKeyRef.current === key) return;
+    lastSavedHeroKeyRef.current = key;
+    saveCachedHeroTotal({
+      text: displayTotal.text,
+      minorUnits: displayTotal.minorUnits,
+      partial: displayTotal.partial,
+      fetchedAtMs: Date.now(),
+      fingerprint: heroFingerprint,
+    });
+  }, [nextHero, heroWallet, devnetEnabled, isLocked, displayTotal, heroFingerprint]);
+
+  // Lane 3A: the fingerprint can complete after mount (watched
+  // addresses arrive during hydration), so a cached figure that
+  // matches only then still seeds the hero — but only while the hero
+  // has never settled, never over a live figure.
+  useEffect(() => {
+    if (cachedHero === null || hasSettledHero || nextHero !== null) return;
+    lastHeroRef.current = heldHeroFromCachedTotal(cachedHero);
+    setHasSettledHero(true);
+  }, [cachedHero, hasSettledHero, nextHero]);
 
   // Magic UI Number Ticker pattern, honest variant (Lane J): the hero
   // counts between settled dollar values; first load, Unavailable,
@@ -1331,6 +1415,9 @@ export function DashboardScreen() {
                 <Badge size="sm" variant="secondary">Partial</Badge>
               </p>
             )}
+            {hero.stale === true && (
+              <p className="text-xs leading-4 text-panel-text-muted">Last known total — updating…</p>
+            )}
           </>
         )}
         {/* Watch-only display programme: the combined total, with the
@@ -1391,18 +1478,29 @@ export function DashboardScreen() {
             hero (showTimestamps), including a settled $0.00 — the
             $0.00 view used to carry no stamp at all, so it looked
             stuck with Refreshing… pills and no finish time. */}
-        {hero.showTimestamps && pricesState.lastFetchedAtMs !== null && (
+        {hero.showTimestamps &&
+          (pricesState.lastFetchedAtMs ??
+            (hero.stale === true ? (cachedHero?.fetchedAtMs ?? null) : null)) !==
+            null && (
           <p className="text-xs leading-4 text-panel-text-muted">
-            {`Prices updated ${new Date(pricesState.lastFetchedAtMs).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })}.`}
+            {`Prices updated ${new Date(
+              pricesState.lastFetchedAtMs ??
+                (cachedHero?.fetchedAtMs as number),
+            ).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })}.`}
           </p>
         )}
         {/* Watch-only display programme: when the balances were last
             refreshed — the freshness signal for the balances half of
             the total, beside the prices line. The 45 s poll keeps it
             moving; a still timestamp means the poll is not running. */}
-        {hero.showTimestamps && balancesUpdatedAtMs !== null && (
+        {hero.showTimestamps &&
+          (balancesUpdatedAtMs ??
+            (hero.stale === true ? (cachedHero?.fetchedAtMs ?? null) : null)) !==
+            null && (
           <p className="text-xs leading-4 text-panel-text-muted">
-            {`Balances updated ${new Date(balancesUpdatedAtMs).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })}.`}
+            {`Balances updated ${new Date(
+              balancesUpdatedAtMs ?? (cachedHero?.fetchedAtMs as number),
+            ).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })}.`}
           </p>
         )}
         {hero.partialNote && (
