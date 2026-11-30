@@ -39,16 +39,36 @@ export function useLiveBalances(enabled = true): void {
       refreshTokenBalances,
     };
   });
+  // Lane V (still-open programme, 2026-11-30): never overlap refresh
+  // passes. A pass over all balance chains takes ~5 s per 4-slot
+  // round through the shared limiter (first-pass timeout), so on a
+  // slow or dead network one pass runs far longer than the 45 s poll
+  // interval — and every new pass bumps every chain's request counter
+  // (orphaning the previous pass's late results) and resets
+  // not-last-good rows to loading. Measured in headless Chromium
+  // with every external request hanging: without this guard all 44
+  // rows stayed loading for the full 220 s observation window while
+  // the request count grew past 1,000. A tick that lands while a
+  // refresh is still running is skipped; the next tick after the
+  // pass settles runs the fresh pass, so a slow chain still recovers
+  // on the following tick instead of never settling at all.
+  const inFlightRef = useRef<Promise<void> | null>(null);
   useEffect(() => {
     if (!enabled) return;
     const tick = () => {
       if (typeof document !== 'undefined' && document.hidden) return;
+      if (inFlightRef.current !== null) return;
       const {
         refreshBalances: runBalances,
         refreshTokenBalances: runTokens,
       } = refreshRef.current;
-      void runBalances?.();
-      void runTokens?.();
+      const done = Promise.allSettled([runBalances?.(), runTokens?.()]).then(
+        () => undefined,
+      );
+      inFlightRef.current = done;
+      void done.finally(() => {
+        if (inFlightRef.current === done) inFlightRef.current = null;
+      });
     };
     // Fetch on mount, not only on the 45 s tick: a screen that
     // shows balances fetches them when it appears.

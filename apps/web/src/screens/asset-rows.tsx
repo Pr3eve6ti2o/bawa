@@ -232,7 +232,7 @@ function noWalletForChain(
  * be fetched — still loading before the first refresh, or unavailable
  * with no-address after it — is zero: a wallet that does not exist
  * holds nothing, and a Retry for it could only fail again (the owner
- * saw 43 of them on /assets). A devnet token with no contract is zero
+ * saw 44 of them on /assets). A devnet token with no contract is zero
  * the same way: test mode has no token contracts by construction. Any
  * other failure (a real fetch that failed, a disabled chain) keeps its
  * unavailable state and its Retry — retrying those may succeed.
@@ -264,7 +264,7 @@ function noWalletBalance(balance: BalanceState): BalanceState {
  * asset table headlined $0.00 for the same row) and repeated the
  * freshness + source ("per BTC · Updated just now · CoinGecko") on
  * every row; that provenance now lives once above the list (see
- * priceProvenanceLine), not on 43 rows.
+ * priceProvenanceLine), not on 44 rows.
  * Devnet stays the exception it was: a funded test balance is
  * valueless, so its value slot shows the live per-unit price instead
  * (isGenuineZero false + devnet-forced zero), exactly as before.
@@ -1105,7 +1105,7 @@ interface AssetRowsProps {
  * in the list variant, in its own Price column in the table variant.
  * A zero row never headlines the per-unit price. The price freshness
  * ("Updated just now") is stated once above the list, with the
- * sources behind a "Price sources" disclosure, not repeated on 43
+ * sources behind a "Price sources" disclosure, not repeated on 44
  * rows; a failed feed still says so once above the list, and a failed
  * row shows a quiet "—", never a silent empty and never a fabricated
  * number.
@@ -1118,7 +1118,7 @@ interface AssetRowsProps {
  * Refresh on the hosting screen. Lane 2 (dashboard row count): every
  * main-list row IS a link to its asset detail in every state — ready,
  * failed, or still loading — so the linked-row count is the full list
- * (43 on the dashboard: 22 natives + 21 default tokens) whatever the
+ * (44 on the dashboard: 22 natives + 22 default tokens) whatever the
  * network does; a 429 that fails a balance can no longer drop the
  * count to 41–42. Watch-only rows link to their watched detail (F5,
  * D1) — the detail disables Send/Swap there. The row

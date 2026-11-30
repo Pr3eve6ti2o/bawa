@@ -39,7 +39,7 @@ pass.** Tightening the bar is silent; loosening it is loud (see
 | Audit (web) | Zero vulnerabilities | `npm audit` in `apps/web` | CI |
 | Bundle size (web) | Total JS in `dist/assets` ≤ 6,000,000 bytes; largest single JS chunk ≤ 3,050,000 bytes | CI bundle-size step (sums `dist/assets/*.js` after `npm run build`; budgets in `PERF.md`) | CI |
 | E2E (web) | Critical-path harness green (create / unlock / balance / send-disabled / lock) | `npx playwright test` in `apps/web` (CI job) | CI |
-| Secrets | No secrets in the staged diff | `node scripts/secret-scan.mjs` (pre-commit check; also the `secret-scan` gate in `scripts/quality-gates.mjs`). The CI floor-guard job does NOT scan for secrets — it greps the diff for new suppression comments, skipped tests, stubs/TODOs, deleted tests and CONSTRAINTS.md weakening only. | pre-commit |
+| Secrets | No secrets in the staged diff | `node scripts/secret-scan.mjs` (pre-commit check; also the `secret-scan` gate in `scripts/quality-gates.mjs` and the `secret-scan` job in CI). The CI floor-guard job does NOT scan for secrets — it greps the diff for new suppression comments, skipped tests, stubs/TODOs, deleted tests and CONSTRAINTS.md weakening only. | pre-commit + CI |
 | Docs links | All internal documentation links resolve | `python tools/check-links.py` (CI `docs-checks` job) | CI |
 | Docs drift | No doc older than its code (see `docs/inventory.md`) | CI `docs-checks` drift step (code-versus-doc last-change comparison) | CI |
 | Root checks | Generator checks pass | `npm run check` and `npm test` at the repo root | CI |

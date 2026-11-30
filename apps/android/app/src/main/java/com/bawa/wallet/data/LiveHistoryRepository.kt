@@ -875,11 +875,31 @@ class LiveHistoryRepository(
             "arb" to ("https://arbitrum.blockscout.com/api" to "https://arbitrum.blockscout.com"),
             "op" to ("https://explorer.optimism.io/api" to "https://explorer.optimism.io"),
             "base" to ("https://base.blockscout.com/api" to "https://base.blockscout.com"),
-            "avax" to ("https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api" to null),
+            "avax" to ("https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api" to "https://snowscan.xyz"),
             "gnosis" to ("https://gnosisscan.io/api" to "https://gnosisscan.io"),
             "celo" to ("https://celo.blockscout.com/api" to "https://celo.blockscout.com"),
             "linea" to ("https://api.etherscan.io/v2/api?chainid=59144" to "https://lineascan.build"),
-            "mantle" to ("https://api.routescan.io/v2/network/mainnet/evm/5000/etherscan/api" to null),
+            // Still-open §75 (7), Lane 1 follow-up: avax and mantle are
+            // two of the six null-explorer chains (bsc, avax, mantle,
+            // opbnb, metis, fantom — the registry's explorerUrl is null
+            // for all six by design, because it must be a Blockscout v2
+            // API base and none of the six has one). Their history
+            // already flows through Routescan here, but the explorer
+            // base was null, so their transaction records carried no
+            // explorer link. The display link is a different field from
+            // the API base, so it can point at the real explorer:
+            // snowscan.xyz (Avalanche) and mantlescan.xyz (Mantle),
+            // both verified live 2026-11-30 — a real Routescan tx hash
+            // for each chain resolves on the explorer's /tx/<hash> page
+            // (200, hash in the body). The other four (bsc, opbnb,
+            // metis, fantom) stay without a link: they have no keyless
+            // history indexer at all (Routescan "chain not supported";
+            // Etherscan V2 refuses BSC on the free tier, 502s opBNB,
+            // and does not list Metis/Fantom — re-probed 2026-11-30),
+            // so no transaction record exists to attach a link to.
+            // Adding one needs an indexer (owner decision: Etherscan
+            // API key or another indexer), not an explorer URL.
+            "mantle" to ("https://api.routescan.io/v2/network/mainnet/evm/5000/etherscan/api" to "https://mantlescan.xyz"),
             "scroll" to ("https://scrollscan.com/api" to "https://scrollscan.com"),
             "aurora" to ("https://explorer.aurora.dev/api" to "https://explorer.aurora.dev")
         )

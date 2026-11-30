@@ -473,6 +473,18 @@ describe('chains registry', () => {
     // Cloudflare) — probed live in headless Chromium, in-page fetch too.
     expect(CHAINS.gnosis.historyBaseUrl).toBe('https://gnosisscan.io/api');
     expect(CHAINS.gnosis.historyExplorerBase).toBe('https://gnosisscan.io');
+    // Lane W (§75 still-open (7), 2026-11-30): PulseChain's Blockscout
+    // v2 API lives on a different host from its explorer — the link
+    // base is scan.pulsechain.com (verified 200), the fetch base is
+    // api.scan.pulsechain.com (/api/v2/stats 200; a live transactions
+    // lookup returns status ok). No v1 history indexer is wired.
+    expect(CHAINS.pulsechain.historyBaseUrl).toBeUndefined();
+    expect(CHAINS.pulsechain.historyExplorerBase).toBe('https://scan.pulsechain.com');
+    expect(CHAINS.pulsechain.historyApiBase).toBe('https://api.scan.pulsechain.com');
+    // Rootstock has no Blockscout v2 at either host (explorer.rsk.co
+    // 308s to explorer.rootstock.io; /api/v2/stats 404s on both).
+    expect(CHAINS.rootstock.historyExplorerBase).toBeUndefined();
+    expect(CHAINS.rootstock.historyApiBase).toBeUndefined();
     for (const chain of [
       'bsc',
       'opbnb',

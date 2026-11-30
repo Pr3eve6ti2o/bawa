@@ -119,6 +119,16 @@ const BALANCE_CACHE_MAX_AGE_MS = 10 * 60 * 1000;
 // so it never takes one of the 4 balance slots.
 const HISTORY_CACHE_KEY = 'bawa:history-cache:v1';
 const HISTORY_CACHE_MAX_AGE_MS = 10 * 60 * 1000;
+// Last-good token-balances cache (Lane W, §75 still-open (4)): the same
+// shape as the balances cache, keyed by tokenKey (`${chain}:${contract}`),
+// so token rows render from cache first and a repeat boot shows the last
+// token balances (labelled stale) instead of loading skeletons. Same
+// 10-minute TTL — a token balance goes stale at the same rate as the
+// native balance it is shown beside. Vault address only, never the
+// watched address; never seeded in devnet mode (token reads are mainnet
+// reads — see refreshTokenBalances).
+const TOKEN_BALANCE_CACHE_KEY = 'bawa:token-balances-cache:v1';
+const TOKEN_BALANCE_CACHE_MAX_AGE_MS = 10 * 60 * 1000;
 
 // BalanceState / BalanceStatus live in ../wallet/balance-state (see above).
 
@@ -562,28 +572,26 @@ async function fetchWithRetry<T>(
 }
 
 /**
- * Lane 3A: race one fetch (in practice the bounded retry) against the
- * first-paint timeout. Returns the result, or null when the timeout
- * wins — the chain keeps its
- * loading/refreshing state then (the caller resolves it as an error),
- * and the fetch's late result is delivered through onLate when it
- * lands, so a slow chain still appears without ever holding up the
- * others. A throw before the timeout propagates (the refresh's
- * rejection contract: the caller rethrows after the other chains
- * land); a throw after the timeout is swallowed — the timeout already
- * settled the chain. The no-op catch on the derived promise is load
- * bearing: once the race has settled via the timeout, a late
+ * Lane 3A (extended by Lane V, 2026-11-30, to every refresh pass —
+ * see FIRST_PASS_BALANCE_TIMEOUT_MS): race one fetch (in practice
+ * the bounded retry) against the short timeout. Returns the result,
+ * or null when the timeout wins — the caller resolves the chain as
+ * an error then, and the fetch's late result is delivered through
+ * onLate when it lands, so a slow chain still appears without ever
+ * holding up the others. A throw before the timeout propagates (the
+ * refresh's rejection contract: the caller rethrows after the other
+ * chains land); a throw after the timeout is swallowed — the timeout
+ * already settled the chain. The no-op catch on the derived promise
+ * is load bearing: once the race has settled via the timeout, a late
  * rejection would otherwise surface as an unhandled rejection.
  */
-async function fetchFirstPass<T>(
-  fetchOnce: () => Promise<AdapterResult<T>>,
-  onLate: (result: AdapterResult<T>) => void,
-): Promise<AdapterResult<T> | null> {
+async function fetchFirstPass<R>(
+  fetchOnce: () => Promise<R>,
+  onLate: (result: R) => void,
+): Promise<R | null> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const fetchPromise = fetchOnce();
-  const resultPromise = fetchPromise.then(
-    (result) => result as AdapterResult<T> | null,
-  );
+  const resultPromise = fetchPromise.then((result) => result as R | null);
   void resultPromise.catch(() => {});
   const timeoutPromise = new Promise<null>((resolve) => {
     timer = setTimeout(() => resolve(null), FIRST_PASS_BALANCE_TIMEOUT_MS);
@@ -605,7 +613,7 @@ async function fetchFirstPass<T>(
  * history, token balances). One shared instance per provider caps ALL
  * refresh network calls together — not per refresher.
  *
- * Why: unlocking a wallet used to fire the whole 43-row dashboard at
+ * Why: unlocking a wallet used to fire the whole 44-row dashboard at
  * once — 22 native balance reads + 21 token balance reads + 7 history
  * reads + 2 CoinGecko batches, ~50 requests in the first second, most
  * of them JSON-RPC against the same free-tier hosts (14 EVM chains on
@@ -666,20 +674,23 @@ export const REFRESH_CONCURRENCY_LIMIT = 4;
 // is the backstop: anything the window never flushed still lands.
 export const BALANCE_STREAM_MERGE_WINDOW_MS = 75;
 
-// Lane 3A (perf): the first refreshBalances pass per provider
-// lifetime races the bounded retry against this timeout per chain.
-// A chain whose retries run past the timeout (or whose fetch hangs)
-// resolves now — error/timeout, or stale when it holds a last-good
-// value — instead of holding the hero and the rows, and the 45 s
-// background poll (use-live-balances) retries it. The retry stays in
-// the slot on purpose: the streaming merge means a retrying chain no
-// longer blocks the others, and the pre-Lane-3A contract — a 429 is
-// retried in the slot (Lane G) — is kept. The timeout is the EVM hole
+// Lane 3A (perf), extended by Lane V (still-open programme,
+// 2026-11-30): every refreshBalances pass races the bounded retry
+// against this timeout per chain — the race used to apply only to
+// the first pass per provider lifetime, but the vault-create flow
+// spends that pass, so the unlock refresh and every poll took the
+// unraced path and a hung chain held its slot for the whole retry
+// budget. A chain whose retries run past the timeout (or whose fetch
+// hangs) resolves now — error/timeout, or stale when it holds a
+// last-good value — instead of holding the hero and the rows, and
+// the 45 s background poll (use-live-balances) retries it. The retry
+// keeps running in the background and its late result still lands
+// through the stream when it arrives, so a 429 is still retried
+// (Lane G) — just not holding the slot. The timeout is the EVM hole
 // Rank 2 names (viem http() has no timeout): a hung RPC stops
-// holding its limiter slot after this long on the first pass, and
-// the chain's late result still lands through the stream when it
-// arrives. 5 s: the slowest single healthy request Lane 1 observed
-// was ~3 s, so a healthy chain still lands in the first pass.
+// holding its limiter slot after this long on any pass. 5 s: the
+// slowest single healthy request Lane 1 observed was ~3 s, so a
+// healthy chain still lands before the timeout on any pass.
 export const FIRST_PASS_BALANCE_TIMEOUT_MS = 5000;
 
 // Lane 3C: history's own limiter — 2 slots, not 4. History is
@@ -952,6 +963,64 @@ function saveCachedHistory(entries: Partial<Record<ChainId, CachedHistory>>): vo
   }
 }
 
+// --- Lane W: last-good token-balances cache (see TOKEN_BALANCE_CACHE_KEY) ---
+interface CachedTokenBalance {
+  address: string;
+  status: 'available' | 'zero';
+  value: string;
+  fetchedAtMs: number;
+}
+
+function readCachedTokenBalances(): Partial<Record<string, CachedTokenBalance>> {
+  try {
+    if (typeof window === 'undefined') return {};
+    const raw = window.localStorage.getItem(TOKEN_BALANCE_CACHE_KEY);
+    if (raw === null) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (!isRecord(parsed) || parsed.version !== 1 || !isRecord(parsed.tokenBalances)) return {};
+    const out: Partial<Record<string, CachedTokenBalance>> = {};
+    for (const key of Object.keys(parsed.tokenBalances)) {
+      const entry: unknown = parsed.tokenBalances[key];
+      if (!isRecord(entry)) continue;
+      // The key is `${chain}:${contract}` (tokenKey, lowercased
+      // contract): the chain part must be a registry chain and the
+      // contract part non-empty, or the entry cannot belong to any
+      // token this build knows. The contract is taken as everything
+      // after the first ':' — a TON jetton address in raw form
+      // ("0:<hash>") carries its own colon.
+      const chain = key.split(':')[0] ?? '';
+      const contract = key.slice(chain.length + 1);
+      if (chain === '' || contract === '') continue;
+      if (!(ALL_CHAIN_IDS as readonly string[]).includes(chain)) continue;
+      if (!isStoredAddress(entry.address)) continue;
+      if (entry.status !== 'available' && entry.status !== 'zero') continue;
+      if (typeof entry.value !== 'string' || entry.value === '') continue;
+      if (typeof entry.fetchedAtMs !== 'number' || !Number.isFinite(entry.fetchedAtMs)) continue;
+      out[key] = {
+        address: entry.address,
+        status: entry.status,
+        value: entry.value,
+        fetchedAtMs: entry.fetchedAtMs,
+      };
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+function saveCachedTokenBalances(entries: Partial<Record<string, CachedTokenBalance>>): void {
+  try {
+    if (typeof window === 'undefined') return;
+    window.localStorage.setItem(
+      TOKEN_BALANCE_CACHE_KEY,
+      JSON.stringify({ version: 1, tokenBalances: entries }),
+    );
+  } catch {
+    // Cache writes are best-effort.
+  }
+}
+
 // Boot state: rehydrated public vault addresses (if any) plus last-good
 // cached balances for those same addresses, labelled stale. Anything
 // without a fresh-enough cached value starts at 'loading' — but only when
@@ -1019,6 +1088,32 @@ function initialWalletState(): WalletState {
       };
     }
   }
+  // Lane W: same last-good rehydration for token balances — a fresh,
+  // address-matching entry renders at once as stale, so the token rows
+  // are instant on a repeat open and the screen-driven refresh only
+  // replaces them. Never in devnet mode: token reads are mainnet reads,
+  // so a cached mainnet value must never render inside test mode (the
+  // refresh itself resolves devnet-no-tokens — see refreshTokenBalances).
+  const tokenBalances: Record<string, BalanceState> = {};
+  if (persisted !== null && !readDevnetEnabled()) {
+    const cachedTokens = readCachedTokenBalances();
+    const bootTokens = [...DEFAULT_TOKENS, ...readCustomTokens()];
+    for (const token of bootTokens) {
+      const address = persisted.addresses[token.chain][0];
+      if (address === undefined) continue;
+      const key = tokenKeyOf(token);
+      const entry = cachedTokens[key];
+      if (entry === undefined) continue;
+      if (entry.address !== address) continue;
+      if (now - entry.fetchedAtMs > TOKEN_BALANCE_CACHE_MAX_AGE_MS) continue;
+      tokenBalances[key] = {
+        status: entry.status,
+        value: entry.value,
+        stale: true,
+        fetchedAtMs: entry.fetchedAtMs,
+      };
+    }
+  }
   return {
     xpubs: perChain<WatchOnlyWallet | null>(() => null),
     addresses: perChain<DerivedAddress[]>(() => []),
@@ -1041,7 +1136,7 @@ function initialWalletState(): WalletState {
     balances,
     watchBalances: clearedBalances(),
     history,
-    tokenBalances: {},
+    tokenBalances,
     watchTokenBalances: {},
     balancesUpdatedAtMs: null,
     enabledChains: readEnabledChains(),
@@ -1088,10 +1183,6 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // increment. lockVault bumps both (a lock invalidates either kind).
   const receiveDerivations = useRef(0);
   const balanceRequests = useRef(perChain(() => 0));
-  // Lane 3A: the first refreshBalances pass per provider lifetime
-  // races the bounded retry against a short timeout per chain
-  // (see FIRST_PASS_BALANCE_TIMEOUT_MS).
-  const firstBalancePassDone = useRef(false);
   const historyRequests = useRef(perChain(() => 0));
   // Per-token request generations (same stale-write guard as the
   // per-chain counters above, keyed by tokenKey).
@@ -1209,11 +1300,6 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       return;
     }
     const { resolveAdapter } = await loadAdapters();
-    // Lane 3A: this pass is the first-paint pass when no refresh has
-    // run yet in this provider lifetime. A concurrent second refresh
-    // sees the flag spent and takes the retry path.
-    const firstPass = !firstBalancePassDone.current;
-    firstBalancePassDone.current = true;
     // Every chain in the registry resolves out of the initial 'loading'
     // state here — not just the four balance chains — so no chain is left
     // showing a first-load skeleton forever. Chains without a verified
@@ -1222,7 +1308,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     // Lane PERF + Lane 3A: batch the state writes. The old code called
     // update() once per chain at start (loading/refreshing) and once per
     // chain as each fetch landed - up to ~44 provider updates per
-    // refresh, each re-rendering every consumer (all 43 dashboard rows).
+    // refresh, each re-rendering every consumer (all 44 dashboard rows).
     // Lane PERF collapsed that to two updates (start states + one merge
     // after allSettled), but the single merge held a fast chain's
     // balance until the slowest chain settled. Lane 3A keeps the
@@ -1347,16 +1433,26 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     };
     // One fetch, shared by the vault and watch tasks: the last-good /
     // stale rules and the bounded retry are identical; only the result
-    // map (and the vault-only balance cache) differ. Lane 3A: on the
-    // first pass the bounded retry still runs, but raced against a
-    // short timeout (fetchFirstPass) — a chain that keeps failing, or
-    // whose retries run past the timeout, resolves now (error/timeout,
-    // or stale when a last-good value exists) instead of holding the
-    // hero and the rows, and the 45 s poll retries it. A late result
-    // still lands through the stream when it arrives. The retry stays
-    // in the slot on purpose: the streaming merge means a retrying
-    // chain no longer blocks the others, and the pre-Lane-3A contract
-    // — a 429 is retried in the slot (Lane G) — is kept.
+    // map (and the vault-only balance cache) differ. Lane 3A: the
+    // bounded retry runs raced against a short timeout
+    // (fetchFirstPass) — a chain that keeps failing, or whose retries
+    // run past the timeout, resolves now (error/timeout, or stale
+    // when a last-good value exists) instead of holding the hero and
+    // the rows, and the 45 s poll retries it. A late result still
+    // lands through the stream when it arrives.
+    // Lane V (still-open programme, 2026-11-30): the race used to
+    // apply only to the first pass in this provider lifetime — but
+    // the vault-create flow spends that pass, so the unlock refresh
+    // and every poll took the unraced path, where one hung chain
+    // holds its slot for the whole bounded retry (~30 s+). Measured
+    // in headless Chromium with every external request hanging: the
+    // unraced drain settled 0 of 44 rows in 220 s. The race now
+    // applies to every pass: on a healthy network no fetch runs past
+    // ~3 s so the race never fires (no behaviour change there), and
+    // on a dead network each slot frees at the timeout instead of
+    // the retry budget. The retry itself still runs to completion in
+    // the background (its late result overwrites the timeout), so a
+    // 429 is still retried (Lane G) — just not holding the slot.
     const fetchInto = async (
       adapter: ChainAdapter,
       address: string,
@@ -1367,41 +1463,33 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       cache: boolean,
     ): Promise<void> => {
       const seen = into === results ? merged : mergedWatch;
-      if (firstPass) {
-        const result = await refreshLimiter.current.run(() =>
-          fetchFirstPass(
-            () => fetchWithRetry(() => adapter.getBalance(address)),
-            (late) => {
-              if (request !== balanceRequests.current[chain]) return;
-              storeResult(late, previous, request, chain, into, seen, cache, address);
-            },
-          ),
-        );
-        if (request !== balanceRequests.current[chain]) return;
-        if (result === null) {
-          // Timed out on the first pass: resolve the chain now as an
-          // error (or stale, when it holds a last-good value) so the
-          // hero and the rows stop waiting on it. The late result
-          // overwrites this when it lands.
-          storeResult(
-            { status: 'error', reason: 'timeout' },
-            previous,
-            request,
-            chain,
-            into,
-            seen,
-            cache,
-            address,
-          );
-          return;
-        }
-        storeResult(result, previous, request, chain, into, seen, cache, address);
-        return;
-      }
       const result = await refreshLimiter.current.run(() =>
-        fetchWithRetry(() => adapter.getBalance(address)),
+        fetchFirstPass(
+          () => fetchWithRetry(() => adapter.getBalance(address)),
+          (late) => {
+            if (request !== balanceRequests.current[chain]) return;
+            storeResult(late, previous, request, chain, into, seen, cache, address);
+          },
+        ),
       );
       if (request !== balanceRequests.current[chain]) return;
+      if (result === null) {
+        // Timed out: resolve the chain now as an error (or stale,
+        // when it holds a last-good value) so the hero and the rows
+        // stop waiting on it. The late result overwrites this when
+        // it lands.
+        storeResult(
+          { status: 'error', reason: 'timeout' },
+          previous,
+          request,
+          chain,
+          into,
+          seen,
+          cache,
+          address,
+        );
+        return;
+      }
       storeResult(result, previous, request, chain, into, seen, cache, address);
     };
     const pending: Array<Promise<void> | null> = ALL_CHAIN_IDS.map((chain) => {
@@ -1793,26 +1881,45 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       const hasLastGood =
         previous !== undefined &&
         (previous.status === 'available' || previous.status === 'zero');
+      const mergeResult = (result: AdapterResult<AdapterBalance>): void => {
+        if (request !== tokenBalanceRequests.current[key]) return;
+        if (result.status === 'ok') {
+          into[key] = balanceStateFromValue(result.data.valueBaseUnits, Date.now());
+        } else if (hasLastGood && previous !== undefined) {
+          into[key] = { ...previous, refreshing: false, stale: true, reason: result.reason };
+        } else if (result.status === 'unavailable') {
+          into[key] = { status: 'unavailable', reason: result.reason };
+        } else {
+          into[key] = { status: 'error', reason: result.reason };
+        }
+      };
+      // Lane V (still-open programme, 2026-11-30): the same 5 s race
+      // as the native balances (see fetchInto) — a hung token read
+      // used to hold its limiter slot for the whole bounded retry,
+      // stalling the whole pass behind it. The timeout resolves the
+      // token as an error now; a late result overwrites it when it
+      // lands (picked up by the final merge when it lands in time).
       const result = await refreshLimiter.current.run(() =>
-        fetchWithRetry(() =>
-          fetchTokenBalance({
-            chain: token.chain,
-            contract: token.contract,
-            ownerAddress,
-            decimals: token.decimals,
-          }),
+        fetchFirstPass(
+          () =>
+            fetchWithRetry(() =>
+              fetchTokenBalance({
+                chain: token.chain,
+                contract: token.contract,
+                ownerAddress,
+                decimals: token.decimals,
+              }),
+            ),
+          (late) => {
+            mergeResult(late);
+          },
         ),
       );
-      if (request !== tokenBalanceRequests.current[key]) return;
-      if (result.status === 'ok') {
-        into[key] = balanceStateFromValue(result.data.valueBaseUnits, Date.now());
-      } else if (hasLastGood && previous !== undefined) {
-        into[key] = { ...previous, refreshing: false, stale: true, reason: result.reason };
-      } else if (result.status === 'unavailable') {
-        into[key] = { status: 'unavailable', reason: result.reason };
-      } else {
-        into[key] = { status: 'error', reason: result.reason };
+      if (result === null) {
+        mergeResult({ status: 'error', reason: 'timeout' });
+        return;
       }
+      mergeResult(result);
     };
     // Lane 3B: one Multicall3 batch for a chain's tokens. The
     // merge rules are fetchTokenInto's exactly (last-good goes stale,
@@ -1851,22 +1958,44 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         into: Record<string, BalanceState>,
         previousOf: (entry: TokenGroupEntry) => BalanceState | undefined,
       ): Promise<void> => {
+        const mergeBatch = (batch: AdapterResult<AdapterBalance>[]): void => {
+          group.forEach((entry, index) => {
+            const result = batch[index];
+            if (result !== undefined) {
+              mergeOne(entry, result, into, previousOf(entry));
+            }
+          });
+        };
+        // Lane V (still-open programme, 2026-11-30): the same 5 s
+        // race as the native balances (see fetchInto) — a hung batch
+        // used to hold its limiter slot for the whole JSON-RPC retry
+        // budget, stalling the whole pass behind it. The timeout
+        // resolves the group's tokens as errors now; a late batch
+        // overwrites them when it lands (picked up by the final merge
+        // when it lands in time).
         const batch = await refreshLimiter.current.run(() =>
-          fetchTokenBalances({
-            chain,
-            tokens: group.map((entry) => ({
-              contract: entry.token.contract,
-              decimals: entry.token.decimals,
-            })),
-            ownerAddress,
-          }),
+          fetchFirstPass(
+            () =>
+              fetchTokenBalances({
+                chain,
+                tokens: group.map((entry) => ({
+                  contract: entry.token.contract,
+                  decimals: entry.token.decimals,
+                })),
+                ownerAddress,
+              }),
+            (late) => {
+              mergeBatch(late);
+            },
+          ),
         );
-        group.forEach((entry, index) => {
-          const result = batch[index];
-          if (result !== undefined) {
-            mergeOne(entry, result, into, previousOf(entry));
-          }
-        });
+        if (batch === null) {
+          group.forEach((entry) => {
+            mergeOne(entry, { status: 'error', reason: 'timeout' }, into, previousOf(entry));
+          });
+          return;
+        }
+        mergeBatch(batch);
       };
       // Every entry in a group shares one vault address and one watch
       // target (both are per-chain); the first entry carries them.
@@ -1982,6 +2111,36 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       if (result !== undefined && tokenBalanceRequests.current[key] === requests[key]) {
         freshWatchResults[key] = result;
       }
+    }
+    // Lane W: persist the vault's fresh token balances for the next
+    // boot (same last-good rule as the native balance cache — vault
+    // address only, never the watched address, never in devnet mode:
+    // the devnet early return above means this code only runs on
+    // mainnet). One read-modify-write per refresh, not one per token.
+    // A failed token keeps its previous cached value: only ok results
+    // are written, and only when the fetch used the vault address.
+    try {
+      const cachedTokens = readCachedTokenBalances();
+      const tokenByKey = new Map(tokens.map((token) => [tokenKeyOf(token), token]));
+      let wrote = false;
+      for (const key of Object.keys(freshResults)) {
+        const result = freshResults[key];
+        const token = tokenByKey.get(key);
+        if (result === undefined || token === undefined) continue;
+        if (result.status !== 'available' && result.status !== 'zero') continue;
+        const vaultAddress = current.current.vaultAddresses[token.chain][0];
+        if (vaultAddress === undefined || result.value === undefined) continue;
+        cachedTokens[key] = {
+          address: vaultAddress,
+          status: result.status,
+          value: result.value,
+          fetchedAtMs: result.fetchedAtMs ?? Date.now(),
+        };
+        wrote = true;
+      }
+      if (wrote) saveCachedTokenBalances(cachedTokens);
+    } catch {
+      // Cache writes are best-effort.
     }
     // The run settled: record when, so screens can show "Balances
     // updated HH:MM" — the freshness signal for the hero total.

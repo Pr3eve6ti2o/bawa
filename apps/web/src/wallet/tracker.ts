@@ -828,10 +828,15 @@ export async function lookupTransaction(
       const explorerBase = devnet
         ? 'https://sepolia.etherscan.io'
         : (config.historyExplorerBase ?? 'https://eth.blockscout.com');
+      // Lane W (§75 still-open (7)): the v2 API base differs from the
+      // link base on PulseChain (api.scan.pulsechain.com fetches;
+      // scan.pulsechain.com links — its /api/v2/* 404s). Fetch from the
+      // API base; the explorer URL below keeps the link base.
+      const apiBase = devnet ? explorerBase : (config.historyApiBase ?? explorerBase);
       const raw: unknown = await fetchJson(
         devnet
           ? `https://eth-sepolia.blockscout.com/api/v2/transactions/${hash}`
-          : `${explorerBase}/api/v2/transactions/${hash}`,
+          : `${apiBase}/api/v2/transactions/${hash}`,
       );
       if (isRecord(raw) && raw.message === 'Not found') {
         return { status: 'not-found' };

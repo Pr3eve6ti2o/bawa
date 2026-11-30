@@ -20,15 +20,16 @@
     {
       "asserts": [
         "vault is open after creation (balances load)",
-        "Security screen states 'Auto-lock is off. Your wallet stays unlocked on this device.' with no duration select, no 'Lock vault' button and no unlock heading",
-        "a full reload re-opens the vault via auto-unlock with no password prompt",
-        "/lock shows no unlock screen while the vault is unlocked"
+        "Security screen states 'Off — your wallet stays unlocked until you lock it or reload this page. After a reload you will need your vault password to unlock it.' with no duration select, a 'Lock now' button and no 'Lock vault' button",
+        "a full reload locks the vault and the vault password re-opens it (no auto-unlock)",
+        "'Lock now' locks the vault from the Security screen",
+        "/lock always shows the unlock form for a password vault, even while unlocked"
       ],
-      "covers": "auto-lock-off guard: vault stays open after creation, Security screen states auto-lock is off, full reload auto-unlocks, /lock shows no unlock screen while unlocked",
+      "covers": "password-only unlock (owner order 2026-11-28): vault open after creation, Security screen states reload needs password, full reload locks, password re-opens, Lock now locks, /lock route always shows the unlock form",
       "file": "e2e/unlock-lock.spec.ts",
       "id": "E2E-02",
-      "phase": "auto-lock-off",
-      "title": "Vault stays unlocked (no lock screen)"
+      "phase": "password-only-lock",
+      "title": "Vault locks on reload and re-opens with the password (no auto-unlock)"
     },
     {
       "asserts": [
@@ -43,14 +44,14 @@
     },
     {
       "asserts": [
-        "send flow states broadcast is disabled",
+        "send flow is live after unlock (recipient field present, no disabled copy)",
         "no transaction is signed, built, or broadcast"
       ],
-      "covers": "opening the send flow shows broadcast disabled",
+      "covers": "opening the send flow shows the live form (§73 single-tap broadcast); the disabled copy is gone from the screen",
       "file": "e2e/send-disabled.spec.ts",
       "id": "E2E-04",
-      "phase": "send-disabled",
-      "title": "Send is disabled, not attempted"
+      "phase": "send-live",
+      "title": "Send is live after unlock (no disabled copy)"
     },
     {
       "asserts": [

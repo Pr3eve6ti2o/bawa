@@ -3,8 +3,8 @@
 // WETH on Ethereum, USDC/USDT(0) on Polygon/Arbitrum/Optimism/Base/
 // Avalanche and USDT on BNB Smart Chain. The fresh test wallet holds
 // 0 of each; every row below is a real zero from a live balance read,
-// never a fabricated value. The dashboard now has 43 rows (22 native
-// chains + 21 default tokens).
+// never a fabricated value. The dashboard now has 44 rows (22 native
+// chains + 22 default tokens).
 import { expect, test } from '@playwright/test';
 import { createTestWallet, gotoInApp, setupMaskedScreenshots } from './helpers';
 
@@ -25,12 +25,12 @@ test('E2E-18 thirteen new primary defaults settle on the Assets list', async ({
     (await zeroText.count()) + (await failedText.count());
 
   await expect.poll(settled, { timeout: 60_000 }).toBeGreaterThanOrEqual(1);
-  await expect.poll(settled, { timeout: 60_000 }).toBe(43);
+  await expect.poll(settled, { timeout: 60_000 }).toBe(44);
 
   const zero = await zeroText.count();
   const failed = await failedText.count();
-  expect(zero + failed).toBe(43);
-  expect(zero).toBeGreaterThanOrEqual(40);
+  expect(zero + failed).toBe(44);
+  expect(zero).toBeGreaterThanOrEqual(41);
 
   // Each new primary is a real row with a real zero balance. Rows are
   // located by their asset link (the WETH E2E-06 pattern): the title
