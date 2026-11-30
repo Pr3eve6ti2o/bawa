@@ -544,6 +544,45 @@ async function fetchWithRetry<T>(
 }
 
 /**
+ * Lane 3A: race one fetch (in practice the bounded retry) against the
+ * first-paint timeout. Returns the result, or null when the timeout
+ * wins — the chain keeps its
+ * loading/refreshing state then (the caller resolves it as an error),
+ * and the fetch's late result is delivered through onLate when it
+ * lands, so a slow chain still appears without ever holding up the
+ * others. A throw before the timeout propagates (the refresh's
+ * rejection contract: the caller rethrows after the other chains
+ * land); a throw after the timeout is swallowed — the timeout already
+ * settled the chain. The no-op catch on the derived promise is load
+ * bearing: once the race has settled via the timeout, a late
+ * rejection would otherwise surface as an unhandled rejection.
+ */
+async function fetchFirstPass<T>(
+  fetchOnce: () => Promise<AdapterResult<T>>,
+  onLate: (result: AdapterResult<T>) => void,
+): Promise<AdapterResult<T> | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const fetchPromise = fetchOnce();
+  const resultPromise = fetchPromise.then(
+    (result) => result as AdapterResult<T> | null,
+  );
+  void resultPromise.catch(() => {});
+  const timeoutPromise = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), FIRST_PASS_BALANCE_TIMEOUT_MS);
+  });
+  const outcome = await Promise.race([resultPromise, timeoutPromise]);
+  if (outcome !== null) {
+    if (timer !== undefined) clearTimeout(timer);
+    return outcome;
+  }
+  void fetchPromise.then(
+    (late) => onLate(late),
+    () => {},
+  );
+  return null;
+}
+
+/**
  * Bounded-concurrency runner for the three refreshers (balances,
  * history, token balances). One shared instance per provider caps ALL
  * refresh network calls together — not per refresher.
@@ -597,6 +636,33 @@ export function createRefreshLimiter(limit: number): RefreshLimiter {
 }
 
 export const REFRESH_CONCURRENCY_LIMIT = 4;
+
+// Lane 3A (perf): trailing window that coalesces per-chain balance
+// landings into one state update. refreshBalances used to merge every
+// fetched result in a single update after Promise.allSettled, so a
+// fast chain's balance was held until the slowest chain settled —
+// time-to-first-balance was time-to-slowest-chain. Now each landing
+// schedules a flush in this window, so chains that land together
+// share one update (the Lane PERF batching win, 44 updates -> 2, kept
+// in spirit) without the all-settle wait. The final all-settled merge
+// is the backstop: anything the window never flushed still lands.
+export const BALANCE_STREAM_MERGE_WINDOW_MS = 75;
+
+// Lane 3A (perf): the first refreshBalances pass per provider
+// lifetime races the bounded retry against this timeout per chain.
+// A chain whose retries run past the timeout (or whose fetch hangs)
+// resolves now — error/timeout, or stale when it holds a last-good
+// value — instead of holding the hero and the rows, and the 45 s
+// background poll (use-live-balances) retries it. The retry stays in
+// the slot on purpose: the streaming merge means a retrying chain no
+// longer blocks the others, and the pre-Lane-3A contract — a 429 is
+// retried in the slot (Lane G) — is kept. The timeout is the EVM hole
+// Rank 2 names (viem http() has no timeout): a hung RPC stops
+// holding its limiter slot after this long on the first pass, and
+// the chain's late result still lands through the stream when it
+// arrives. 5 s: the slowest single healthy request Lane 1 observed
+// was ~3 s, so a healthy chain still lands in the first pass.
+export const FIRST_PASS_BALANCE_TIMEOUT_MS = 5000;
 
 // --- Lane G: persisted public vault addresses (see VAULT_ADDRESSES_KEY) ---
 const isStoredAddress = (value: unknown): value is string =>
@@ -884,6 +950,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // increment. lockVault bumps both (a lock invalidates either kind).
   const receiveDerivations = useRef(0);
   const balanceRequests = useRef(perChain(() => 0));
+  // Lane 3A: the first refreshBalances pass per provider lifetime
+  // races the bounded retry against a short timeout per chain
+  // (see FIRST_PASS_BALANCE_TIMEOUT_MS).
+  const firstBalancePassDone = useRef(false);
   const historyRequests = useRef(perChain(() => 0));
   // Per-token request generations (same stale-write guard as the
   // per-chain counters above, keyed by tokenKey).
@@ -999,19 +1069,28 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       return;
     }
     const { resolveAdapter } = await loadAdapters();
+    // Lane 3A: this pass is the first-paint pass when no refresh has
+    // run yet in this provider lifetime. A concurrent second refresh
+    // sees the flag spent and takes the retry path.
+    const firstPass = !firstBalancePassDone.current;
+    firstBalancePassDone.current = true;
     // Every chain in the registry resolves out of the initial 'loading'
     // state here — not just the four balance chains — so no chain is left
     // showing a first-load skeleton forever. Chains without a verified
     // balance adapter resolve to unavailable/no-adapter below.
     //
-    // Lane PERF: batch the state writes. The old code called update()
-    // once per chain at start (loading/refreshing) and once per chain as
-    // each fetch landed - up to ~44 provider updates per refresh, each
-    // re-rendering every consumer (all 43 dashboard rows). Now one
-    // update carries the start states + immediate resolutions, and one
-    // update merges all fetched results. The per-chain request counters
-    // still guard every write: a result merges only if its chain's
-    // counter has not moved on since the fetch started.
+    // Lane PERF + Lane 3A: batch the state writes. The old code called
+    // update() once per chain at start (loading/refreshing) and once per
+    // chain as each fetch landed - up to ~44 provider updates per
+    // refresh, each re-rendering every consumer (all 43 dashboard rows).
+    // Lane PERF collapsed that to two updates (start states + one merge
+    // after allSettled), but the single merge held a fast chain's
+    // balance until the slowest chain settled. Lane 3A keeps the
+    // batching in spirit - landings coalesce into one update per
+    // trailing window (BALANCE_STREAM_MERGE_WINDOW_MS) instead of one
+    // per chain - without the all-settle wait. The per-chain request
+    // counters still guard every write: a result merges only if its
+    // chain's counter has not moved on since the fetch started.
     const requests: Partial<Record<ChainId, number>> = {};
     const startMerge: Partial<Record<ChainId, BalanceState>> = {};
     const results: Partial<Record<ChainId, BalanceState>> = {};
@@ -1022,23 +1101,72 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     // from it; with no vault, `balances` already IS the watched value.
     const watchStartMerge: Partial<Record<ChainId, BalanceState>> = {};
     const watchResults: Partial<Record<ChainId, BalanceState>> = {};
-    // One fetch, shared by the vault and watch tasks: the last-good /
-    // stale rules and the bounded retry are identical; only the result
-    // map (and the vault-only balance cache) differ.
-    const fetchInto = async (
-      adapter: ChainAdapter,
-      address: string,
+    // Lane 3A: stream results per chain as they land (see
+    // BALANCE_STREAM_MERGE_WINDOW_MS). `results` / `watchResults`
+    // accumulate per-chain outcomes; `merged` tracks which chains a
+    // flush already carried to state, so each flush merges only new
+    // landings. The final all-settled merge below reuses the same
+    // collector as a backstop, so a result is never lost when the
+    // trailing window does not fire (timers paused, tab hidden).
+    const merged: Partial<Record<ChainId, boolean>> = {};
+    const mergedWatch: Partial<Record<ChainId, boolean>> = {};
+    let streamTimer: ReturnType<typeof setTimeout> | undefined;
+    const collectFresh = (
+      source: Partial<Record<ChainId, BalanceState>>,
+      seen: Partial<Record<ChainId, boolean>>,
+      out: Partial<Record<ChainId, BalanceState>>,
+    ): void => {
+      for (const chain of ALL_CHAIN_IDS) {
+        if (balanceRequests.current[chain] !== requests[chain]) continue;
+        if (seen[chain] === true) continue;
+        const result = source[chain];
+        if (result === undefined) continue;
+        seen[chain] = true;
+        out[chain] = result;
+      }
+    };
+    const flushStream = (): void => {
+      streamTimer = undefined;
+      const freshResults: Partial<Record<ChainId, BalanceState>> = {};
+      const freshWatchResults: Partial<Record<ChainId, BalanceState>> = {};
+      collectFresh(results, merged, freshResults);
+      collectFresh(watchResults, mergedWatch, freshWatchResults);
+      if (
+        Object.keys(freshResults).length === 0 &&
+        Object.keys(freshWatchResults).length === 0
+      ) {
+        return;
+      }
+      update(previous => ({
+        ...previous,
+        balances: { ...previous.balances, ...freshResults },
+        watchBalances: { ...previous.watchBalances, ...freshWatchResults },
+        balancesUpdatedAtMs: Date.now(),
+      }));
+    };
+    const scheduleStreamFlush = (): void => {
+      if (streamTimer !== undefined) return;
+      streamTimer = setTimeout(flushStream, BALANCE_STREAM_MERGE_WINDOW_MS);
+    };
+    // One result, shared by the vault and watch tasks and by the
+    // first-pass and retry paths: the last-good / stale rules and the
+    // vault-only balance cache are identical; only the result map
+    // differs. Every stored result schedules a streaming flush.
+    const storeResult = (
+      result: AdapterResult<AdapterBalance>,
       previous: BalanceState,
       request: number,
       chain: ChainId,
       into: Partial<Record<ChainId, BalanceState>>,
+      seen: Partial<Record<ChainId, boolean>>,
       cache: boolean,
-    ): Promise<void> => {
-      const hasLastGood = previous.status === 'available' || previous.status === 'zero';
-      const result = await refreshLimiter.current.run(() =>
-        fetchWithRetry(() => adapter.getBalance(address)),
-      );
+      address: string,
+    ): void => {
+      // A newer refresh owns this chain now; its result must not
+      // overwrite the newer run's state (the fetchers check this too
+      // before calling, but the late-delivery path re-enters here).
       if (request !== balanceRequests.current[chain]) return;
+      const hasLastGood = previous.status === 'available' || previous.status === 'zero';
       if (result.status === 'ok') {
         const fetchedAtMs = Date.now();
         // Lane F (FIX-ALL): keep the answering host on the state, so
@@ -1071,6 +1199,70 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       } else {
         into[chain] = { status: 'error', reason: result.reason };
       }
+      // A late result (first-pass timeout) overwrites an outcome the
+      // stream already flushed, so the merge flag clears — otherwise
+      // the collector above would skip the overwrite.
+      delete seen[chain];
+      scheduleStreamFlush();
+    };
+    // One fetch, shared by the vault and watch tasks: the last-good /
+    // stale rules and the bounded retry are identical; only the result
+    // map (and the vault-only balance cache) differ. Lane 3A: on the
+    // first pass the bounded retry still runs, but raced against a
+    // short timeout (fetchFirstPass) — a chain that keeps failing, or
+    // whose retries run past the timeout, resolves now (error/timeout,
+    // or stale when a last-good value exists) instead of holding the
+    // hero and the rows, and the 45 s poll retries it. A late result
+    // still lands through the stream when it arrives. The retry stays
+    // in the slot on purpose: the streaming merge means a retrying
+    // chain no longer blocks the others, and the pre-Lane-3A contract
+    // — a 429 is retried in the slot (Lane G) — is kept.
+    const fetchInto = async (
+      adapter: ChainAdapter,
+      address: string,
+      previous: BalanceState,
+      request: number,
+      chain: ChainId,
+      into: Partial<Record<ChainId, BalanceState>>,
+      cache: boolean,
+    ): Promise<void> => {
+      const seen = into === results ? merged : mergedWatch;
+      if (firstPass) {
+        const result = await refreshLimiter.current.run(() =>
+          fetchFirstPass(
+            () => fetchWithRetry(() => adapter.getBalance(address)),
+            (late) => {
+              if (request !== balanceRequests.current[chain]) return;
+              storeResult(late, previous, request, chain, into, seen, cache, address);
+            },
+          ),
+        );
+        if (request !== balanceRequests.current[chain]) return;
+        if (result === null) {
+          // Timed out on the first pass: resolve the chain now as an
+          // error (or stale, when it holds a last-good value) so the
+          // hero and the rows stop waiting on it. The late result
+          // overwrites this when it lands.
+          storeResult(
+            { status: 'error', reason: 'timeout' },
+            previous,
+            request,
+            chain,
+            into,
+            seen,
+            cache,
+            address,
+          );
+          return;
+        }
+        storeResult(result, previous, request, chain, into, seen, cache, address);
+        return;
+      }
+      const result = await refreshLimiter.current.run(() =>
+        fetchWithRetry(() => adapter.getBalance(address)),
+      );
+      if (request !== balanceRequests.current[chain]) return;
+      storeResult(result, previous, request, chain, into, seen, cache, address);
     };
     const pending: Array<Promise<void> | null> = ALL_CHAIN_IDS.map((chain) => {
       const request = ++balanceRequests.current[chain];
@@ -1147,17 +1339,20 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     const settled = await Promise.allSettled(
       pending.filter((task): task is Promise<void> => task !== null),
     );
-    // Merge only chains whose request counter has not moved on since
-    // their fetch started; a newer refresh owns those chains now.
+    // The run settled: merge anything the streaming flushes have not
+    // carried yet (results that landed after the last flush, or while
+    // timers were paused) — the same collector, so a chain already
+    // flushed is never merged twice. A newer refresh owns chains
+    // whose request counter has moved on since their fetch started.
+    // Any trailing flush still pending has nothing left to do.
+    if (streamTimer !== undefined) {
+      clearTimeout(streamTimer);
+      streamTimer = undefined;
+    }
     const freshResults: Partial<Record<ChainId, BalanceState>> = {};
     const freshWatchResults: Partial<Record<ChainId, BalanceState>> = {};
-    for (const chain of ALL_CHAIN_IDS) {
-      if (balanceRequests.current[chain] !== requests[chain]) continue;
-      const result = results[chain];
-      if (result !== undefined) freshResults[chain] = result;
-      const watchResult = watchResults[chain];
-      if (watchResult !== undefined) freshWatchResults[chain] = watchResult;
-    }
+    collectFresh(results, merged, freshResults);
+    collectFresh(watchResults, mergedWatch, freshWatchResults);
     // The run settled: record when, so screens can show "Balances
     // updated HH:MM" — the freshness signal for the hero total. The
     // timestamp lands even when every chain resolved immediately

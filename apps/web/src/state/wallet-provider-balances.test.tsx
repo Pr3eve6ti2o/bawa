@@ -6,7 +6,12 @@ import { WalletProvider, useWallet } from './wallet-context';
 import type { WalletContextValue } from './wallet-context';
 import { createVault, deleteVault } from '../wallet/vault';
 import { registerAdapter } from '../wallet/adapters';
-import type { AdapterResult, AdapterTx, ChainAdapter } from '../wallet/adapters/types';
+import type {
+  AdapterBalance,
+  AdapterResult,
+  AdapterTx,
+  ChainAdapter,
+} from '../wallet/adapters/types';
 import { TEST_VAULT_PROFILE_IDS } from './test-helpers';
 
 // The capability registry is mocked to verified so the adapter path is
@@ -475,4 +480,201 @@ describe('wallet context — watch-only address fan-out (Lane B)', () => {
       await mounted.cleanup();
     }
   });
+});
+
+describe('wallet context — Lane 3A streaming balances', () => {
+  it('streams a fast chain before a slow chain settles; a failed chain does not block the others', async () => {
+    const mounted = await mountProvider();
+    try {
+      // btc resolves only when the test releases it; eth and trx
+      // resolve at once. Before Lane 3A the merge waited for
+      // allSettled, so eth's balance was held until btc settled.
+      let releaseBtc!: (result: AdapterResult<AdapterBalance>) => void;
+      const btcGate = new Promise<AdapterResult<AdapterBalance>>(
+        (resolve) => {
+          releaseBtc = resolve;
+        },
+      );
+      const btcOk = (value: string): AdapterResult<AdapterBalance> => ({
+        status: 'ok',
+        data: {
+          chain: 'btc',
+          address: 'test',
+          networkId: 'test',
+          valueBaseUnits: value,
+          decimals: 8,
+          source: 'stub',
+          fetchedAt: 0,
+        },
+        source: 'stub',
+        fetchedAt: 0,
+      });
+      registerAdapter({
+        ...stubAdapter('btc', okBalance('0'), okTxs([])),
+        getBalance: () => btcGate,
+      });
+      registerAdapter(stubAdapter('eth', okBalance('111'), okTxs([])));
+      registerAdapter(
+        stubAdapter('trx', { status: 'error', reason: 'boom' }, okTxs([])),
+      );
+      await act(async () => {
+        await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_VAULT_PROFILE_IDS);
+        await latest?.refreshVaultAccounts();
+      });
+      // The fast chain and the failed chain land while the slow chain
+      // is still fetching. The loop is long because vault derivation
+      // runs first; eth lands within ~1 s of the refresh starting,
+      // well inside btc's 5 s first-pass timeout.
+      // Poll outside act(): state set by background timers (the
+      // streaming flush, the first-pass timeout) does not re-render
+      // inside an async act scope — the loop would read a stale
+      // `latest` until the scope exits (verified first-hand).
+      for (
+        let i = 0;
+        i < 200 && latest?.balances.eth.status !== 'available';
+        i++
+      ) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      expect(latest?.balances.eth.status).toBe('available');
+      expect(latest?.balances.eth.value).toBe('111');
+      expect(latest?.balances.trx.status).toBe('error');
+      expect(latest?.balances.trx.reason).toBe('boom');
+      // btc's fetch is still outstanding: still loading, or already
+      // resolved as a first-pass timeout (slow setup can let the 5 s
+      // window pass before the poll runs) — either way its VALUE has
+      // not landed while eth's has.
+      expect(latest?.balances.btc.status).not.toBe('available');
+      if (latest?.balances.btc.status === 'error') {
+        expect(latest?.balances.btc.reason).toBe('timeout');
+      }
+      // Releasing the slow chain lands it through the stream.
+      releaseBtc(btcOk('222'));
+      // Poll outside act(): state set by background timers (the
+      // streaming flush, the first-pass timeout) does not re-render
+      // inside an async act scope — the loop would read a stale
+      // `latest` until the scope exits (verified first-hand).
+      for (
+        let i = 0;
+        i < 100 && latest?.balances.btc.status !== 'available';
+        i++
+      ) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      expect(latest?.balances.btc.status).toBe('available');
+      expect(latest?.balances.btc.value).toBe('222');
+    } finally {
+      await mounted.cleanup();
+    }
+  }, 20000);
+
+  it('first pass exhausts the bounded retry, then resolves the failed chain without blocking the others', async () => {
+    const mounted = await mountProvider();
+    try {
+      let calls = 0;
+      const counting = stubAdapter(
+        'eth',
+        { status: 'unavailable', reason: 'rate-limited' },
+        okTxs([]),
+      );
+      const originalGetBalance = counting.getBalance;
+      counting.getBalance = async (...args) => {
+        calls += 1;
+        return originalGetBalance(...args);
+      };
+      registerAdapter(counting);
+      registerAdapter(stubAdapter('btc', okBalance('222'), okTxs([])));
+      await act(async () => {
+        await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_VAULT_PROFILE_IDS);
+        await latest?.refreshVaultAccounts();
+      });
+      // The first pass still runs the bounded retry (Lane G's 429
+      // contract): three attempts, then the chain resolves as an
+      // error — while the healthy chain lands through the stream.
+      // Poll for the reason, not the status: the initial state is
+      // already 'unavailable' (reason 'no-address'), so polling for
+      // the status would exit before any refresh ran.
+      // Poll outside act(): state set by background timers (the
+      // streaming flush, the first-pass timeout) does not re-render
+      // inside an async act scope — the loop would read a stale
+      // `latest` until the scope exits (verified first-hand).
+      for (
+        let i = 0;
+        i < 200 && latest?.balances.eth.reason !== 'rate-limited';
+        i++
+      ) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      expect(latest?.balances.eth.status).toBe('unavailable');
+      expect(latest?.balances.eth.reason).toBe('rate-limited');
+      expect(calls).toBe(3);
+      expect(latest?.balances.btc.status).toBe('available');
+      expect(latest?.balances.btc.value).toBe('222');
+    } finally {
+      await mounted.cleanup();
+    }
+  }, 20000);
+
+  it('first-pass timeout resolves the chain as an error and the late result still lands', async () => {
+    // Takes ~6 s by construction (5 s first-pass timeout + late
+    // fetch), so the timeout is raised above vitest's 5 s default.
+    const mounted = await mountProvider();
+    try {
+      registerAdapter({
+        ...stubAdapter('eth', okBalance('0'), okTxs([])),
+        getBalance: async () => {
+          await new Promise((resolve) => setTimeout(resolve, 6000));
+          return {
+            status: 'ok' as const,
+            data: {
+              chain: 'eth' as const,
+              address: 'test',
+              networkId: 'test',
+              valueBaseUnits: '333',
+              decimals: 18,
+              source: 'stub',
+              fetchedAt: 0,
+            },
+            source: 'stub',
+            fetchedAt: 0,
+          };
+        },
+      });
+      await act(async () => {
+        await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_VAULT_PROFILE_IDS);
+        await latest?.refreshVaultAccounts();
+      });
+      // The timeout resolves the chain as an error instead of holding
+      // the hero and the rows behind it.
+      // Poll outside act(): state set by background timers (the
+      // streaming flush, the first-pass timeout) does not re-render
+      // inside an async act scope — the loop would read a stale
+      // `latest` until the scope exits (verified first-hand).
+      for (
+        let i = 0;
+        i < 240 && latest?.balances.eth.reason !== 'timeout';
+        i++
+      ) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      expect(latest?.balances.eth.status).toBe('error');
+      expect(latest?.balances.eth.reason).toBe('timeout');
+      // The fetch still lands a second later and overwrites the error.
+      // Poll outside act(): state set by background timers (the
+      // streaming flush, the first-pass timeout) does not re-render
+      // inside an async act scope — the loop would read a stale
+      // `latest` until the scope exits (verified first-hand).
+      for (
+        let i = 0;
+        i < 100 && latest?.balances.eth.status !== 'available';
+        i++
+      ) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      expect(latest?.balances.eth.status).toBe('available');
+      expect(latest?.balances.eth.value).toBe('333');
+    } finally {
+      await mounted.cleanup();
+    }
+  }, 20000);
 });
