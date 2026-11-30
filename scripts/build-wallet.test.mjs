@@ -1,19 +1,21 @@
 // scripts/build-wallet.test.mjs — tests for the PR2 Lane C wiring: the
 // planner gate in scripts/build-wallet.mjs and the classifyRequest
-// chain check behind it.
+// chain check behind it; plus the W-04 palette-audit path fix and the
+// W-14 report-verdict fix (2026-11-30).
 // Run: node scripts/build-wallet.test.mjs
 // Plain node:test; no dependencies. The CLI runs below never generate:
 // rejections exit before generation, and the valid-request runs stop at
 // the BUILD_WALLET_STOP_AFTER_PLAN test hook. The generate step itself
-// is exercised directly (fast file copy, no npm/gradle) in the last test.
+// is exercised directly (fast file copy, no npm/gradle) in the last tests.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { computeVerification } from './build-verdict.mjs';
 import { planFromNaturalLanguage } from './plan-build.mjs';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -211,4 +213,135 @@ test('generation itself still runs for the gated profile (generate-project, no n
   );
   assert.ok(existsSync(join(out, 'profile.json')));
   assert.ok(existsSync(join(out, 'README.md')));
+});
+
+test('palette-audit in a generated web-wallet audits the generated dist, not the repo dist (W-04)', (t) => {
+  // W-04: palette-audit.mjs resolved distDir from the repo root, so a
+  // generated copy audited <repo>/apps/web/dist (ENOENT on a clean
+  // checkout, where it was never built) instead of its own dist.
+  // Generate into generated/ (containment, like the test above), seed
+  // the GENERATED dist, and run the COPIED script — with no
+  // apps/web/dist present, so a wrong-path audit cannot pass by
+  // accident against the repo's own build output.
+  assert.equal(
+    existsSync(join(REPO_ROOT, 'apps', 'web', 'dist')),
+    false,
+    'apps/web/dist must not exist before this test; remove it to run it',
+  );
+  const out = join(REPO_ROOT, 'generated', 'build-wallet-test-w04');
+  assert.equal(
+    existsSync(out),
+    false,
+    'generated/build-wallet-test-w04 must not exist before this test; remove it to run it',
+  );
+  t.after(() => {
+    rmSync(out, { recursive: true, force: true });
+    try {
+      rmdirSync(join(REPO_ROOT, 'generated'));
+    } catch {
+      // Non-empty: another run owns the remaining output; leave it.
+    }
+  });
+  const generated = spawnSync(
+    process.execPath,
+    [GENERATE_PROJECT, 'web-wallet', '--out', out, '--force'],
+    {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+      timeout: 60_000,
+    },
+  );
+  assert.equal(
+    generated.status,
+    0,
+    `stdout:\n${generated.stdout}\nstderr:\n${generated.stderr}`,
+  );
+  const audit = join(out, 'scripts', 'palette-audit.mjs');
+  assert.ok(existsSync(audit), 'generated copy must include scripts/palette-audit.mjs');
+  const distDir = join(out, 'dist');
+  mkdirSync(distDir, { recursive: true });
+  // An offending literal in the GENERATED dist: the audit must see it
+  // and fail naming it. Pre-fix it failed with ENOENT on the repo's
+  // apps/web/dist (or passed against the wrong dist when one existed).
+  writeFileSync(
+    join(distDir, 'index.html'),
+    '<html><body style="color:#FF0000">x</body></html>',
+    'utf8',
+  );
+  const bad = spawnSync(process.execPath, [audit], {
+    cwd: out,
+    encoding: 'utf8',
+    timeout: 60_000,
+  });
+  assert.equal(
+    bad.status,
+    1,
+    `stdout:\n${bad.stdout}\nstderr:\n${bad.stderr}`,
+  );
+  assert.match(bad.stderr, /dist\/index\.html: "#FF0000"/);
+  // Approved-only content in the GENERATED dist passes, and the
+  // report counts the generated dist's files (1), not the repo's.
+  writeFileSync(
+    join(distDir, 'index.html'),
+    '<html><body style="color:#FFFDF7">x</body></html>',
+    'utf8',
+  );
+  const good = spawnSync(process.execPath, [audit], {
+    cwd: out,
+    encoding: 'utf8',
+    timeout: 60_000,
+  });
+  assert.equal(
+    good.status,
+    0,
+    `stdout:\n${good.stdout}\nstderr:\n${good.stderr}`,
+  );
+  assert.match(good.stdout, /Palette audit passed: 1 files scanned/);
+});
+
+test('a failed build step produces a non-VERIFIED verdict (W-14)', () => {
+  // The exact report shape from the audit's W-04 run: build FAILED,
+  // test NOT-RUN, yet the report said STARTER_IMPLEMENTED_AND_VERIFIED
+  // because the verdict was copied verbatim from the profile status.
+  const steps = [
+    { step: 'generate', platform: 'web', status: 'VERIFIED' },
+    { step: 'setup', platform: 'web', status: 'VERIFIED' },
+    { step: 'build', platform: 'web', status: 'FAILED' },
+    { step: 'test', platform: 'web', status: 'NOT-RUN' },
+  ];
+  assert.equal(
+    computeVerification(steps, 'STARTER_IMPLEMENTED_AND_VERIFIED'),
+    'UNVERIFIED',
+  );
+});
+
+test('the verdict keeps the profile status only when every step passed (W-14)', () => {
+  const allVerified = [
+    { step: 'generate', platform: 'web', status: 'VERIFIED' },
+    { step: 'setup', platform: 'web', status: 'VERIFIED' },
+    { step: 'build', platform: 'web', status: 'VERIFIED' },
+    { step: 'test', platform: 'web', status: 'VERIFIED' },
+  ];
+  assert.equal(
+    computeVerification(allVerified, 'STARTER_IMPLEMENTED_AND_VERIFIED'),
+    'STARTER_IMPLEMENTED_AND_VERIFIED',
+  );
+  assert.equal(
+    computeVerification(allVerified, 'DOCUMENTED_NOT_TESTED'),
+    'DOCUMENTED_NOT_TESTED',
+  );
+});
+
+test('a SKIPPED step or an empty step list is UNVERIFIED (W-14)', () => {
+  assert.equal(
+    computeVerification(
+      [{ step: 'setup', platform: 'android', status: 'SKIPPED' }],
+      'STARTER_IMPLEMENTED_AND_VERIFIED',
+    ),
+    'UNVERIFIED',
+  );
+  assert.equal(
+    computeVerification([], 'STARTER_IMPLEMENTED_AND_VERIFIED'),
+    'UNVERIFIED',
+  );
 });

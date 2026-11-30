@@ -4,8 +4,14 @@ import { dirname, extname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
-const repoRoot = resolve(scriptDir, '../../..');
-const distDir = resolve(repoRoot, 'apps/web/dist');
+// W-04 (2026-11-30): resolve dist relative to the project that owns
+// this script, not the repository root. The one-prompt builder copies
+// apps/web into generated/<profile>/, so the old
+// resolve(scriptDir, '../../..') + 'apps/web/dist' made the generated
+// copy audit the repo's own apps/web/dist (ENOENT on a clean checkout
+// where it was never built) instead of the generated project's dist.
+const projectRoot = resolve(scriptDir, '..');
+const distDir = resolve(projectRoot, 'dist');
 
 const extensions = new Set(['.css', '.svg', '.html']);
 const allowed = new Set([
@@ -117,7 +123,7 @@ async function main() {
   for await (const file of filesUnder(distDir)) {
     fileCount++;
     const source = decodePercentEscapes(await readFile(file, 'utf8'));
-    const displayPath = relative(repoRoot, file).replaceAll('\\', '/');
+    const displayPath = relative(projectRoot, file).replaceAll('\\', '/');
 
     for (const literal of colourLiterals(source)) {
       colourCount++;
