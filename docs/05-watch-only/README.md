@@ -1,6 +1,6 @@
 # Watch-only derivation
 
-> **STATUS (verified 2026-11-08):** `derive.js`, `derive_daemon.js` and `compare.js` **pass `node --check` at `e3b65fb832db287fdc8d54794980dd0b3456cc12`**, so the commands in this document run at the pin. At the former pin `082f7915` they failed `node --check` and could not run. See the README §1 status warning. The interfaces below describe their behaviour.
+> **STATUS:** `derive.js`, `derive-daemon.js` and `compare.js` pass `node --check`; the commands in this document run as written. (Pin history: `docs/evidence/05-watch-only-pin-history.md`.) The interfaces below describe their behaviour.
 
 ## 1. What watch-only derivation is
 
@@ -25,15 +25,13 @@ The tools live in `tools/hdwallet-gen`. Run the commands below from the reposito
 
 **One-shot interface**
 
-This placeholder command illustrates the stdin interface. `XPUB_ETH` represents your ETH account xpub; the command does not supply an example key.
+This example command illustrates the stdin interface. `XPUB_ETH` represents your ETH account xpub; the command does not supply an example key.
 
 ```sh
 echo "$XPUB_ETH" | node tools/hdwallet-gen/derive.js eth 5
 ```
 
 > **Expected result**
->
-> At `e3b65fb832db287fdc8d54794980dd0b3456cc12`, the script runs and derives the address (exit status `0`); at the former pin `082f7915` it could not run because `derive.js` failed `node --check`.
 >
 > Intended success with a valid account xpub: exit status `0`, with the bare ETH address for index `5` on stdout and no JSON wrapper.
 
@@ -72,8 +70,6 @@ node tools/hdwallet-gen/derive-daemon.js
 ```
 
 > **Expected result**
->
-> At `e3b65fb832db287fdc8d54794980dd0b3456cc12`, the daemon starts and prints the readiness message (verified 2026-11-08); at the former pin `082f7915` it could not start because `derive_daemon.js` failed `node --check`.
 >
 > Intended startup sequence: `initWasm()` completes → the readline input interface for stdin is created → the daemon prints:
 >

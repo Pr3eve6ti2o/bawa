@@ -51,9 +51,7 @@ Allow the deposit to remain in an `underpaid` state until the total reaches your
 
 ### Expiry and late payments
 
-Treat a payment deadline as an application rule, not a blockchain rule. Distinguish pending, expired, late payment found and manual review in your payment state.
-
-Keep expired payment records so you can still match an on-chain payment that appears afterwards. Do not delete a record and assume expiry prevents a payment from arriving.
+Treat a payment deadline as application policy, not a blockchain rule. Keep expired payment records so a late on-chain payment can still be matched; never delete a record and assume expiry prevents payment. The full expiry and late-payment flow, states and manual-review routing are in §12.
 
 ### Idempotency
 
@@ -72,63 +70,9 @@ Make the claim atomic and choose a chain-specific uniqueness key:
 
 Use the same idempotent finalisation gate for every payment path. Do not let a repeated observation fulfil an order again.
 
-### Chain-specific matching
+### Chain-specific matching, confirmation and price quotes
 
-#### Bitcoin
-
-Match a payment to a UTXO/output paying the assigned address. Follow Bitcoin's developer guide recommendation to use a unique address per payment request: associate the address with the request, then scan for transactions involving it.
-
-For free/manual tracking, use Mempool.space and Blockstream Esplora. Treat a hosted explorer as a convenience, not as your application's canonical database.
-
-#### EVM tokens
-
-For an ERC-20 payment, track the network/chain ID, token contract, `Transfer` event, sender, recipient, amount, transaction hash, log index and block number.
-
-Use the ERC-20 `Transfer` event as the normal low-level primitive. Fetch logs with Ethereum JSON-RPC's `eth_getLogs`, and use modern block queries to distinguish `latest`, `safe` and `finalized` views.
-
-#### TRON
-
-Use the hosted TRON ecosystem's indexed transaction and event data. For a small application, this often avoids the need to run a full TRON indexer yourself.
-
-Retain the general matching model: network, contract, transaction-event, recipient, amount and block-finality state.
-
-#### TON
-
-Use a unique address, or a shared address plus a unique comment/memo. With a shared address, include the memo/comment in the payment-matching key.
-
-Retain the exact wallet configuration. A TON wallet address depends on its wallet contract type and wallet ID; do not treat it as the result of a generic Bitcoin-like path alone.
-
-### Confirmation is not one universal number
-
-Choose chain-specific confirmation settings as application policy. Do not blindly copy another application's numbers.
-
-Model the evidence each chain exposes:
-
-- **Ethereum:** distinguish its different chain-head/finality views.
-- **Solana:** use the explicit commitment levels `processed`, `confirmed`, `finalized`.
-- **TRON:** account for the solidification/reorganisation information exposed by its event APIs.
-
-Support richer states in your payment database: `seen`, `included`, `confirmed`, `finalized`, `reorged`, `expired`, `late`, `manual_review`, `paid`. Do not force every blockchain into one integer called `confirmations`.
-
-### Price quotes as payment state
-
-Cache recent prices in a separate price-feed subsystem. Keep the flow explicit:
-
-```text
-market-data provider → quote snapshot → expected payment amount → payment request → blockchain watcher
-```
-
-Preserve at least these fields so you can reconstruct how you calculated and accepted a payment:
-
-- Quote timestamp
-- Price source
-- Quoted price
-- Quoted atomic amount
-- Expiry
-- Rounding rule
-- Acceptance/tolerance rule
-
-Do not re-price an order at payment-check time unless your business rules explicitly say to do so.
+The detail lives in §12 — chain-specific matching (Bitcoin, EVM tokens, TRON, TON), confirmation thresholds, reorg handling, amounts, top-ups and expiry, and price quotes as payment state. Do not duplicate it here: §2 states the example flow; §12 is the authoritative reference for each of those rules.
 
 ### Atomic units, not floats
 

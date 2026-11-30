@@ -15,7 +15,7 @@ How-to guide.
 > **Tool versions:** bip-utils 2.12.2, cryptography 50.0.2, Python 3.12.3, Node v24.22.2 (VM), outside the repo's declared >=22 <23 range  
 > **Pin note (2026-11-20):** The current `bip-utils` pin in `requirements.txt` is **2.12.3**. Mentions of **2.12.2** record the version the fixtures were verified against on **2026-11-08**.
 > **Actually run:** `python3 test/differential_test.py` (PASS, exit 0); the Core 4.9.2 tag and registry checks; live wallet creation under a real pty plus decrypt round trip byte-identical (V1, PASS, pushed head 082f7915); TRX address confirmed by Core 4.8.4 (V3) and re-confirmed on Core 4.9.2 (D31, 2026-11-08)  
-> **Not run:** no live testnet spend (2026-11-08 record). **Update 2026-11-28 (Lane A docs audit):** devnet TON test sends have since run on `panel-rebuild/devnet-temp`; no MAINNET send has ever run. In-browser offline signing is now implemented (`apps/web/src/wallet/send.ts` signers for BTC/ETH/TRX/TON/SOL + generalised EVM signer for 61 EVM chains, Core 4.9.3 WASM); mainnet broadcast remains disabled.
+> **Not run:** no live testnet spend (2026-11-08 record). **Update 2026-11-28 (Lane A docs audit):** devnet TON test sends have since run on `panel-rebuild/devnet-temp`; the first live mainnet send has since succeeded (2026-11-29, OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250 — `docs/DECISIONS.md` §73). In-browser offline signing is now implemented (`apps/web/src/wallet/send.ts` signers for BTC/ETH/TRX/TON/SOL + generalised EVM signer for 61 EVM chains, Core 4.9.3 WASM); mainnet broadcast is implemented for EVM chains via the single Send tap, and still unavailable for non-EVM chains.
 > **Completed:** The Wallet Core side of the differential comparison for the xpub mapping was captured (D31, 2026-11-08).
 >
 > **Currency note (2026-11-28, Lane A docs audit):** this guide's verification record above is dated 2026-11-08 against `754721cd`; the repo is now at token-gaps `ceade79`. The body below is a dated record except where a 2026-11-28 update is marked inline.
@@ -60,7 +60,7 @@ References:
 
 ### Derivation and oracle sources the wallet is built from
 
-> Lane C, FIX-ALL programme, 2026-11-24. Every entry below is a source the wallet or its tooling actually imports or runs. Free / paid is stated per entry; all of them are free open-source libraries except where noted, and none of them is a keyed or paid service.
+> Every entry below is a source the wallet or its tooling actually imports or runs. Free / paid is stated per entry; all of them are free open-source libraries except where noted, and none of them is a keyed or paid service.
 
 **Trust Wallet Core 4.9.3 — the derivation and signing engine.** What it is: Trust Wallet's cross-platform wallet-crypto library, used here as WebAssembly in the browser (`loadCore`, `apps/web/src/wallet/core.ts`) and as Node WASM in the CLI tools. How the wallet uses it: the mnemonic (`HDWallet.createWithMnemonic` / `createWithEntropy`, `Mnemonic.isValid`), all 87 chains' addresses (`getAddressForCoin`, `CoinTypeExt.deriveAddressFromPublicKey`, `CoinTypeExt.validate`), xpub derivation (`HDWallet.getPublicKeyFromExtended`) and offline signing (`AnySigner.sign`). The app never implements cryptography itself. Pin: tag `4.9.3`, commit `7a21615fad32edd8dc0b040d845de3973cde2c5a`, published 2026-11-11 (recorded in docs/12). Direct links: <https://github.com/trustwallet/wallet-core>, <https://trustwallet.github.io/docc/documentation/walletcore/hdwallet/>.
 
@@ -165,7 +165,7 @@ Where no independent implementation or published vector exists, document the lim
 
 Use Trust Wallet Core **4.9.3** as Bawa's reference engine, matching the repository pin qualified by R08 on 2026-11-12 and applied by E02 on 2026-11-13. The former reference engine, **4.9.2** (tag commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`, published 2026-11-06, npm registry returned 200), is a GitHub prerelease. At commit `754721cd`, the tools still pinned **4.8.4**; the current revision installs **4.9.3**. Keep bip-utils in the test layer and identify the Core version for each verification run.
 
-The live EIP-1559 signing proof was demonstrated on Core 4.9.2 for the construction/signing demonstration scope (D21, 2026-11-08) and re-run on 4.9.3 (D31); in-browser offline signing is implemented (`apps/web/src/wallet/send.ts` signers; devnet TON sends ran on `panel-rebuild/devnet-temp`); mainnet broadcast remains disabled and no mainnet send has ever run.
+The live EIP-1559 signing proof was demonstrated on Core 4.9.2 for the construction/signing demonstration scope (D21, 2026-11-08) and re-run on 4.9.3 (D31); in-browser offline signing is implemented (`apps/web/src/wallet/send.ts` signers; devnet TON sends ran on `panel-rebuild/devnet-temp`); mainnet broadcast is implemented for EVM chains via the single Send tap (§73) — the first live mainnet send succeeded 2026-11-29 — and non-EVM chains still cannot broadcast.
 
 Apply Bawa’s differential-verification rule: document both implementations’ support for the same standard, exact derivation path, chain, network and output format. Keep a fixture blocked if any setting is unresolved or differs. Capture both implementations’ public outputs and diff them before marking the fixture eligible. Treat a match as evidence for that fixture only, not blanket equivalence across chains or paths.
 
@@ -331,7 +331,7 @@ Do not require a separate Sepolia address fixture, because ETH addresses are net
 
 ## Verification and testing
 
-Transaction construction and offline signing exist in the built apps, via Trust Wallet Core 4.9.3 (`apps/web/src/wallet/send.ts` — `signBtcOffline`, `signEvmOffline`, `signTrxOffline`, `signTonOffline`, `signSolOffline`, `signSplOffline`; the generalised EVM signer covers all 61 EVM chains). Broadcast remains disabled and no MAINNET send has ever run; devnet TON test sends ran on `panel-rebuild/devnet-temp`. (The "no transaction construction or signing implementation" sentence below is the 2026-11-08 record, superseded.)
+Transaction construction and offline signing exist in the built apps, via Trust Wallet Core 4.9.3 (`apps/web/src/wallet/send.ts` — `signBtcOffline`, `signEvmOffline`, `signTrxOffline`, `signTonOffline`, `signSolOffline`, `signSplOffline`; the generalised EVM signer covers all 61 EVM chains). Broadcast is implemented for EVM chains via the single Send tap (§73) — the first live mainnet send succeeded 2026-11-29; non-EVM chains still cannot broadcast; devnet TON test sends ran on `panel-rebuild/devnet-temp`. (The "no transaction construction or signing implementation" sentence below is the 2026-11-08 record, superseded.)
 
 Use this file as verification guidance for public outputs, not as a signing capability.
 
@@ -539,7 +539,7 @@ Restore the baseline between independent cases. Redelivery is normal; duplicate 
 
 Use the repository pin, Trust Wallet Core **4.9.3**, in CI (upgraded 2026-11-13, E02). Trust Wallet Core **4.9.2** (tag commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`, published 2026-11-06, npm registry response 200) is the version the D21 EIP-1559 demonstration ran on; it is a GitHub prerelease, not the pin, and it does not supersede `4.9.3`. The 4.9.3 qualification run is complete (Doc 4 section 21 M-21, R08; applied by E02).
 
-The live EIP-1559 signing proof was demonstrated on Core 4.9.2 for the construction/signing demonstration scope (D21, 2026-11-08) and re-run on 4.9.3 (D31); in-browser offline signing is implemented (`apps/web/src/wallet/send.ts` signers; devnet TON sends ran on `panel-rebuild/devnet-temp`); mainnet broadcast remains disabled and no mainnet send has ever run. Do not carry that demonstration forward as proof of the in-browser flow.
+The live EIP-1559 signing proof was demonstrated on Core 4.9.2 for the construction/signing demonstration scope (D21, 2026-11-08) and re-run on 4.9.3 (D31); in-browser offline signing is implemented (`apps/web/src/wallet/send.ts` signers; devnet TON sends ran on `panel-rebuild/devnet-temp`); mainnet broadcast is implemented for EVM chains via the single Send tap (§73) — the first live mainnet send succeeded 2026-11-29 — and non-EVM chains still cannot broadcast. Do not carry that demonstration forward as proof of the in-browser flow.
 
 Use only published public fixtures in CI. Record their origin and revision so changes to upstream test data cannot silently change a run. Never generate a real wallet in CI, even as a throwaway test. Keep private wallet material out of job inputs, environment variables, logs, caches and artefacts.
 
