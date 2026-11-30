@@ -11,6 +11,12 @@
  * balances with no reload or manual refresh) now that the import
  * flow itself issues no network requests.
  *
+ * Lane 3C (§72 performance recovery): the poll no longer fires
+ * refreshHistory on every portfolio-screen mount and tick — history
+ * refreshes on its own schedule now (after balances at boot; on
+ * Activity open). History no longer rides the balances' critical
+ * path, and the dashboard settle is never behind indexer calls.
+ *
  * The poll re-runs the refreshers, which is also the bounded
  * auto-retry for failed fetches: a chain that 429'd on load recovers
  * on the next tick, and its last-good value stays visible meanwhile
@@ -22,18 +28,15 @@ import { useWallet } from '../state/wallet-context';
 export const BALANCE_POLL_INTERVAL_MS = 45_000;
 
 export function useLiveBalances(enabled = true): void {
-  const { refreshBalances, refreshTokenBalances, refreshHistory } =
-    useWallet();
+  const { refreshBalances, refreshTokenBalances } = useWallet();
   const refreshRef = useRef({
     refreshBalances,
     refreshTokenBalances,
-    refreshHistory,
   });
   useEffect(() => {
     refreshRef.current = {
       refreshBalances,
       refreshTokenBalances,
-      refreshHistory,
     };
   });
   useEffect(() => {
@@ -43,11 +46,9 @@ export function useLiveBalances(enabled = true): void {
       const {
         refreshBalances: runBalances,
         refreshTokenBalances: runTokens,
-        refreshHistory: runHistory,
       } = refreshRef.current;
       void runBalances?.();
       void runTokens?.();
-      void runHistory?.();
     };
     // Fetch on mount, not only on the 45 s tick: a screen that
     // shows balances fetches them when it appears.

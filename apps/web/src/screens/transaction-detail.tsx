@@ -235,7 +235,10 @@ export function TransactionDetailScreen() {
         let refreshFailed = false;
 
         try {
-          await refreshHistory();
+          // Lane 3C: forced — the lookup is an explicit ask for this
+          // hash, and a non-forced refresh would no-op on a
+          // fresh-cached chain.
+          await refreshHistory({ force: true });
         } catch {
           refreshFailed = true;
         }
