@@ -360,7 +360,7 @@ describe('wallet context — balance source (Lane F, FIX-ALL)', () => {
 });
 
 describe('wallet context — refresh concurrency cap (marketing fix, Lane 1)', () => {
-  // The 43-row dashboard used to fire every balance/history/token read
+  // The 44-row dashboard used to fire every balance/history/token read
   // at once (~50 requests in the first second); the free tiers 429 and
   // the hero read "$0.00 (Partial)". One shared limiter caps all
   // refresh network calls at REFRESH_CONCURRENCY_LIMIT.

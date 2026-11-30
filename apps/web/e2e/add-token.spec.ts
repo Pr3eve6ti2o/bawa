@@ -4,7 +4,7 @@ import { createTestWallet, gotoInApp, setupMaskedScreenshots } from './helpers';
 setupMaskedScreenshots();
 
 async function openAddToken(page: Page): Promise<void> {
-  // The Assets page re-renders while its 43 rows settle, which can
+  // The Assets page re-renders while its 44 rows settle, which can
   // detach the button between resolve and click; retry the open with
   // a freshly resolved locator until the dialog is visible (same
   // helper as the item13 / item-d specs — the single click this file

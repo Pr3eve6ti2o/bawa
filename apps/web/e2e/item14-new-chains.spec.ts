@@ -38,7 +38,7 @@ test('E2E-14 nine new chains settle on the dashboard', async ({ page }) => {
     (await zeroText.count()) + (await failedText.count());
 
   await expect.poll(settled, { timeout: 60_000 }).toBeGreaterThanOrEqual(1);
-  await expect.poll(settled, { timeout: 60_000 }).toBe(43);
+  await expect.poll(settled, { timeout: 60_000 }).toBe(44);
 
   const retries = page.getByRole('button', { name: 'Retry' });
   const retryCount = await retries.count();
@@ -46,13 +46,13 @@ test('E2E-14 nine new chains settle on the dashboard', async ({ page }) => {
     await retries.nth(0).click();
   }
   if (retryCount > 0) {
-    await expect.poll(settled, { timeout: 30_000 }).toBe(43);
+    await expect.poll(settled, { timeout: 30_000 }).toBe(44);
   }
 
   const zero = await zeroText.count();
   const failed = await failedText.count();
-  expect(zero + failed).toBe(43);
-  expect(zero).toBeGreaterThanOrEqual(40);
+  expect(zero + failed).toBe(44);
+  expect(zero).toBeGreaterThanOrEqual(41);
 
   for (const chain of NEW_CHAINS) {
     const row = page.locator(`a[href="/assets/${chain}"]`).first();

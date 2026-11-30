@@ -529,7 +529,7 @@ describe('asset list screen', () => {
 
   it('with no vault and no address, the list is hidden and only the empty state shows', async () => {
     // P0-A (plan P0-5, Lane A F4): a wallet that does not exist is
-    // not a wallet of zeros — the 43 rows of $0.00 are gone, not
+    // not a wallet of zeros — the 44 rows of $0.00 are gone, not
     // bannered over. One headline, one line, two ways in (Create /
     // Import), and a link to the live prices. A locked vault keeps
     // its unavailable state and Unlock prompt (previous test); only
@@ -878,7 +878,7 @@ describe('asset list screen', () => {
   });
 
   it('filters the list by search text and offers to clear a no-match search', async () => {
-    // Lane 2: 43 rows are unscannable without a filter — the filter
+    // Lane 2: 44 rows are unscannable without a filter — the filter
     // bar's search narrows by name, symbol or chain, and a search
     // that matches nothing says so with one way out.
     stubPriceFetch({

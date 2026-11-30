@@ -613,7 +613,7 @@ async function fetchFirstPass<R>(
  * history, token balances). One shared instance per provider caps ALL
  * refresh network calls together — not per refresher.
  *
- * Why: unlocking a wallet used to fire the whole 43-row dashboard at
+ * Why: unlocking a wallet used to fire the whole 44-row dashboard at
  * once — 22 native balance reads + 21 token balance reads + 7 history
  * reads + 2 CoinGecko batches, ~50 requests in the first second, most
  * of them JSON-RPC against the same free-tier hosts (14 EVM chains on
@@ -1308,7 +1308,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     // Lane PERF + Lane 3A: batch the state writes. The old code called
     // update() once per chain at start (loading/refreshing) and once per
     // chain as each fetch landed - up to ~44 provider updates per
-    // refresh, each re-rendering every consumer (all 43 dashboard rows).
+    // refresh, each re-rendering every consumer (all 44 dashboard rows).
     // Lane PERF collapsed that to two updates (start states + one merge
     // after allSettled), but the single merge held a fast chain's
     // balance until the slowest chain settled. Lane 3A keeps the

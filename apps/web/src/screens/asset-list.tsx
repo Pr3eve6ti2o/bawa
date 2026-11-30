@@ -107,7 +107,7 @@ export function AssetListScreen() {
   useLiveBalances();
   const [hideZero, setHideZero] = useState(false);
   const [addTokenOpen, setAddTokenOpen] = useState(false);
-  // Lane 2: the filter bar's search — 43 rows are not scannable by
+  // Lane 2: the filter bar's search — 44 rows are not scannable by
   // scrolling alone. Client-side only, matches name, symbol or chain.
   const [query, setQuery] = useState('');
   const { vaultState, refreshBalances, refreshTokenBalances, addresses } = useWallet();
@@ -148,7 +148,7 @@ export function AssetListScreen() {
 
       {/*
         P0-A (no-wallet zeros): with no wallet the list is hidden
-        entirely — 43 rows of $0.00 presented as the user's money are
+        entirely — 44 rows of $0.00 presented as the user's money are
         gone, not bannered over. The empty state (Aceternity Empty
         States structure, RESEARCH.md §11: illustration + one plain
         line + actions) says why and offers the two ways in: Create
@@ -202,7 +202,7 @@ export function AssetListScreen() {
       {/*
         Lane 2: the filter bar — the visible Filters panel is a
         feature, kept and restyled, never removed. Search first (the
-        list is 43 rows; finding "USDC on Base" by scrolling is the
+        list is 44 rows; finding "USDC on Base" by scrolling is the
         slow path), then the three controls the screen already had:
         Refresh balances, Add token, Hide zero balances. All three
         keep their behaviour and labels; the bar wraps on mobile
