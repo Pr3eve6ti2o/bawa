@@ -30,7 +30,7 @@ describe('T47 security headers', () => {
     expect(CONTENT_SECURITY_POLICY).not.toContain('*');
   });
 
-  it('CSP blocks plugins, base hijack and framing; connect-src allows only the two hundred and four pinned provider origins plus the six TEMPORARY devnet origins', () => {    expect(CONTENT_SECURITY_POLICY).toContain("object-src 'none'");
+  it('CSP blocks plugins, base hijack and framing; connect-src allows only the two hundred and five pinned provider origins plus the six TEMPORARY devnet origins', () => {    expect(CONTENT_SECURITY_POLICY).toContain("object-src 'none'");
     expect(CONTENT_SECURITY_POLICY).toContain("base-uri 'self'");
     expect(CONTENT_SECURITY_POLICY).toContain("frame-ancestors 'none'");
     expect(CONTENT_SECURITY_POLICY).toContain(EXPECTED_CONNECT_SRC);
@@ -42,7 +42,9 @@ describe('T47 security headers', () => {
     expect(connectSrc).toBe(EXPECTED_CONNECT_SRC);
     // Exactly two hundred and fifteen https: origins in the whole policy: the
     // five img-src token-icon origins (Lane A, 2026-11-24 — see below) plus
-    // the two hundred and ten connect-src origins: mempool.space (BTC), ethereum-rpc.publicnode.com (ETH RPC)
+    // the two hundred and ten https connect-src origins (two hundred and
+    // eleven connect-src origins in total — the STON.fi origin is wss, not
+    // https): mempool.space (BTC), ethereum-rpc.publicnode.com (ETH RPC)
     // + eth.blockscout.com (ETH history), api.trongrid.io (TRX),
     // toncenter.com (TON), api.coingecko.com (CoinGecko price feed) +
     // api.dexscreener.com (DexScreener fallback price feed, item D,
@@ -104,7 +106,7 @@ describe('T47 security headers', () => {
     // for the devnet mode).
     // Devnet is TEMPORARY: the removal checklist in docs/DECISIONS.md
     // reverts this test and security-headers.ts to the two hundred and
-    // four mainnet origins.
+    // five mainnet origins.
     // Plus the four Lane A trusted-list origins (token-verify,
     // 2026-11-24): tokens.1inch.io (1inch list), tokens.pancakeswap.finance
     // (PancakeSwap lists), tokens.uniswap.org (Uniswap Default list) and

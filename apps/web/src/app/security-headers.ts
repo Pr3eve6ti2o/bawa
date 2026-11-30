@@ -36,7 +36,7 @@
 //   fetch); data: is kept for favicon-style assets. font-src 'self'
 //   data:: @fontsource woff2 is self-hosted; data: covers inlined
 //   font subsets if any.
-// - connect-src 'self' plus the two hundred and four pinned provider origins plus the six TEMPORARY devnet origins: the
+// - connect-src 'self' plus the two hundred and five pinned provider origins (two hundred and four https plus the one wss STON.fi origin) plus the six TEMPORARY devnet origins: the
 //   same-origin wallet-core.wasm fetch plus the read-only balance/history
 //   adapter endpoints — BTC https://mempool.space, ETH
 //   https://ethereum-rpc.publicnode.com (RPC) and https://eth.blockscout.com
