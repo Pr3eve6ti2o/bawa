@@ -21,30 +21,61 @@ How it fits together — the full box-by-box trace is in [How Bawa works](docs/H
 
 ## Showcase
 
-Real screenshots of the example web wallet running from this branch, taken with a fresh unfunded test wallet (zero balances, live prices). Desktop is 1440 px, mobile is 390 px. Both shots show the dashboard, the wallet homepage.
-
-<!-- To extend this grid, add a row to the table below: one image per cell, height="360" on every image so all shots render at the same height. -->
-
-| Dashboard (desktop) | Dashboard (mobile) |
-| --- | --- |
-| <img src="docs/images/web-wallet-dashboard-desktop.png" alt="Dashboard of the Bawa web wallet on desktop" height="360"> | <img src="docs/images/web-wallet-dashboard-mobile.png" alt="Dashboard of the Bawa web wallet on mobile" height="360"> |
-| Portfolio, assets and recent activity. | The same wallet on mobile. |
-
-### Key screens
+Real screenshots of the example web wallet running from this branch, taken with a fresh unfunded test wallet (zero balances, live prices). Desktop shots are 1280 px, mobile shots are 390 px. Both shots show the dashboard, the wallet homepage.
 
 Every key screen of the wallet, desktop (1280 px) and mobile (390 px), shot 2026-11-28 from the `7f24ef1` build served locally — the build with the mobile-overflow fix, the redesigned Receive QR card and the fix programme below. The live demo always serves the latest published build of this branch; the shots were taken from the `7f24ef1` build, so small details on the live site may be newer (the Receive shots here show Ethereum, so they predate the BNB header icon on QR cards for BNB — and they predate the QR-colour fix, DECISIONS.md §57, so the card colours here are the pre-fix palette). All shots use a fresh unfunded test wallet (zero balances, live prices); the Receive QR code encodes that disposable wallet's address. No screen scrolls sideways at either width.
 
-| Screen | Desktop (1280 px) | Mobile (390 px) |
-| --- | --- | --- |
-| Home | <img src="docs/preview/home-desktop.png" alt="Home dashboard of the Bawa web wallet on desktop" height="360"> | <img src="docs/preview/home-mobile.png" alt="Home dashboard of the Bawa web wallet on mobile" height="360"> |
-| Assets | <img src="docs/preview/assets-desktop.png" alt="Assets list of the Bawa web wallet on desktop" height="360"> | <img src="docs/preview/assets-mobile.png" alt="Assets list of the Bawa web wallet on mobile" height="360"> |
-| Receive | <img src="docs/preview/receive-desktop.png" alt="Receive QR card of the Bawa web wallet on desktop" height="360"> | <img src="docs/preview/receive-mobile.png" alt="Receive QR card of the Bawa web wallet on mobile" height="360"> |
-| Send | <img src="docs/preview/send-desktop.png" alt="Send flow of the Bawa web wallet on desktop" height="360"> | <img src="docs/preview/send-mobile.png" alt="Send flow of the Bawa web wallet on mobile" height="360"> |
-| Swap | <img src="docs/preview/swap-desktop.png" alt="Swap screen of the Bawa web wallet on desktop" height="360"> | <img src="docs/preview/swap-mobile.png" alt="Swap screen of the Bawa web wallet on mobile" height="360"> |
-| Add Token | <img src="docs/preview/add-token-desktop.png" alt="Add Token dialog of the Bawa web wallet on desktop" height="360"> | <img src="docs/preview/add-token-mobile.png" alt="Add Token dialog of the Bawa web wallet on mobile" height="360"> |
-| Wallets | <img src="docs/preview/wallets-desktop.png" alt="Wallet management of the Bawa web wallet on desktop" height="360"> | <img src="docs/preview/wallets-mobile.png" alt="Wallet management of the Bawa web wallet on mobile" height="360"> |
-| Security | <img src="docs/preview/security-desktop.png" alt="Security settings of the Bawa web wallet on desktop" height="360"> | <img src="docs/preview/security-mobile.png" alt="Security settings of the Bawa web wallet on mobile" height="360"> |
-| Activity | <img src="docs/preview/activity-desktop.png" alt="Activity history of the Bawa web wallet on desktop" height="360"> | <img src="docs/preview/activity-mobile.png" alt="Activity history of the Bawa web wallet on mobile" height="360"> |
+<!-- To extend this grid, add a cell to a table below: one image per cell, width="100%" on every image so each shot scales to its cell and the grid fits any viewport. Desktop and mobile shots live in separate grids because they are different shapes — mixing them in one row leaves a tall empty space under the desktop shot. Do not use a fixed height on the images — a fixed height forces the table wider than a phone. -->
+
+### Desktop (1280 px)
+
+<table width="100%">
+  <tr>
+    <td width="50%"><strong>Dashboard</strong><br><img src="docs/images/web-wallet-dashboard-desktop.png" alt="Dashboard of the Bawa web wallet on desktop" width="100%"></td>
+    <td width="50%"><strong>Home</strong><br><img src="docs/preview/home-desktop.png" alt="Home dashboard of the Bawa web wallet on desktop" width="100%"></td>
+  </tr>
+  <tr>
+    <td width="50%"><strong>Assets</strong><br><img src="docs/preview/assets-desktop.png" alt="Assets list of the Bawa web wallet on desktop" width="100%"></td>
+    <td width="50%"><strong>Receive</strong><br><img src="docs/preview/receive-desktop.png" alt="Receive QR card of the Bawa web wallet on desktop" width="100%"></td>
+  </tr>
+  <tr>
+    <td width="50%"><strong>Send</strong><br><img src="docs/preview/send-desktop.png" alt="Send flow of the Bawa web wallet on desktop" width="100%"></td>
+    <td width="50%"><strong>Swap</strong><br><img src="docs/preview/swap-desktop.png" alt="Swap screen of the Bawa web wallet on desktop" width="100%"></td>
+  </tr>
+  <tr>
+    <td width="50%"><strong>Add Token</strong><br><img src="docs/preview/add-token-desktop.png" alt="Add Token dialog of the Bawa web wallet on desktop" width="100%"></td>
+    <td width="50%"><strong>Wallets</strong><br><img src="docs/preview/wallets-desktop.png" alt="Wallet management of the Bawa web wallet on desktop" width="100%"></td>
+  </tr>
+  <tr>
+    <td width="50%"><strong>Security</strong><br><img src="docs/preview/security-desktop.png" alt="Security settings of the Bawa web wallet on desktop" width="100%"></td>
+    <td width="50%"><strong>Activity</strong><br><img src="docs/preview/activity-desktop.png" alt="Activity history of the Bawa web wallet on desktop" width="100%"></td>
+  </tr>
+</table>
+
+### Mobile (390 px)
+
+<table width="100%">
+  <tr>
+    <td width="50%"><strong>Dashboard</strong><br><img src="docs/images/web-wallet-dashboard-mobile.png" alt="Dashboard of the Bawa web wallet on mobile" width="100%"></td>
+    <td width="50%"><strong>Home</strong><br><img src="docs/preview/home-mobile.png" alt="Home dashboard of the Bawa web wallet on mobile" width="100%"></td>
+  </tr>
+  <tr>
+    <td width="50%"><strong>Assets</strong><br><img src="docs/preview/assets-mobile.png" alt="Assets list of the Bawa web wallet on mobile" width="100%"></td>
+    <td width="50%"><strong>Receive</strong><br><img src="docs/preview/receive-mobile.png" alt="Receive QR card of the Bawa web wallet on mobile" width="100%"></td>
+  </tr>
+  <tr>
+    <td width="50%"><strong>Send</strong><br><img src="docs/preview/send-mobile.png" alt="Send flow of the Bawa web wallet on mobile" width="100%"></td>
+    <td width="50%"><strong>Swap</strong><br><img src="docs/preview/swap-mobile.png" alt="Swap screen of the Bawa web wallet on mobile" width="100%"></td>
+  </tr>
+  <tr>
+    <td width="50%"><strong>Add Token</strong><br><img src="docs/preview/add-token-mobile.png" alt="Add Token dialog of the Bawa web wallet on mobile" width="100%"></td>
+    <td width="50%"><strong>Wallets</strong><br><img src="docs/preview/wallets-mobile.png" alt="Wallet management of the Bawa web wallet on mobile" width="100%"></td>
+  </tr>
+  <tr>
+    <td width="50%"><strong>Security</strong><br><img src="docs/preview/security-mobile.png" alt="Security settings of the Bawa web wallet on mobile" width="100%"></td>
+    <td width="50%"><strong>Activity</strong><br><img src="docs/preview/activity-mobile.png" alt="Activity history of the Bawa web wallet on mobile" width="100%"></td>
+  </tr>
+</table>
 
 Home is the portfolio dashboard with one-tap Copy on the address. Assets lists every token with live price and 24h change. Receive is the redesigned flat QR card (Ethereum here — pick any chain, then any token). Send is a single tap — review, then Send signs offline and broadcasts on EVM chains. Swap executes: quotes, approval, signing, broadcast and confirmation. Add Token adds by contract address, verified by contract address, with a pre-add preview (the shots here show the earlier ticker search). Wallets renames accounts and deletes per-account. Security holds auto-lock, backup and the change-password form. Activity is the wallet-switchable transaction history.
 
