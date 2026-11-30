@@ -14,12 +14,17 @@
 //
 // All arithmetic is BigInt: x1.5 is (base * 3) / 2, priority
 // divisions floor. The fee for a tier is maxFeePerGas x gasLimit
-// (21,000 native, 100,000 ERC-20) — the same gas limits the send
-// path already quotes at — PLUS the chain's L1 data fee when the
-// base carries one (OP-stack L2s: the L2 gas price is only part of
-// what the send costs; the L1 fee is read live from the chain's
-// GasPriceOracle by the adapter, so the tier total is the whole fee,
-// never the L2 part shown as the whole).
+// PLUS the chain's L1 data fee when the base carries one (OP-stack
+// L2s: the L2 gas price is only part of what the send costs; the L1
+// fee is read live from the chain's GasPriceOracle by the adapter,
+// so the tier total is the whole fee, never the L2 part shown as
+// the whole). W-02: the gas limit the caller passes is the
+// eth_estimateGas result plus the 20% margin — 21,000 native and
+// 100,000 ERC-20 are only the fallbacks when no estimate was
+// available. The tier's feeBaseUnits is therefore a max at the
+// estimated limit, and the send preview recomputes it from the
+// fresh estimate at review time rather than reusing the
+// details-step figure.
 export type FeeTierId = 'slow' | 'standard' | 'fast';
 
 export interface FeeTier {

@@ -455,7 +455,12 @@ describe('send screen', () => {
       expect(mounted.div.textContent).toContain('0.5 ETH');
       expect(mounted.div.textContent).toContain('0.00042 ETH');
       expect(mounted.div.textContent).toContain('0.50042 ETH');
-      expect(mounted.div.textContent).toContain('stub fee');
+      // W-02: the review shows the preview's fee note, which states
+      // the gas estimate status — the stub adapter has no estimator,
+      // so the note says the estimate was unavailable and the
+      // standard 21,000 limit applies (it no longer repeats the
+      // adapter's own 'stub fee' note).
+      expect(mounted.div.textContent).toContain('gas estimate unavailable');
       // Send-flow fix: the review warning states the one-tap flow.
       expect(mounted.div.textContent).toContain('One tap sends it.');
       expect(mounted.div.textContent).toContain(
