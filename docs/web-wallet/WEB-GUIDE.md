@@ -610,6 +610,12 @@ Receive must show the selected address, an explicit network label and an actual 
 
 QR payment-request scanning is specified in Section F. See Doc 3, Consolidated open-items register, `OI-037`.
 
+### Receive rotation and discovery (W-03, 2026-11-30)
+
+Tapping "New address" on Receive derives the next HD receive index for that chain (index 1, 2, …). Every address the wallet rotated to is owned: the dashboard total, the history list and the token totals aggregate across the main address (index 0) and every discovered receive address, and Send offers a From-address picker so a send can spend from any of them. One address funds one send — its own balance, nonce / UTXOs / seqno and signing key — and Max uses the chosen address's live balance, never the dashboard total.
+
+Payments to an address the wallet never showed (used from the same phrase by other tooling) are found by the on-demand scan on Receive, "Check for payments to older addresses": it probes receive indices past the highest known one, up to the BIP-44 gap limit of 20 consecutive unused addresses. Used means a non-zero balance or any history (a received-then-spent address still counts). Found addresses join the dashboard total and history at once. Discovery is mainnet-only: in devnet mode rotated addresses are derived in memory and never persisted, and the persisted mainnet record is not read.
+
 ### Sources
 
 - Web validation draft build log — local-only, in no repository; validation evidence for the Web screen list and expected states (Section D).

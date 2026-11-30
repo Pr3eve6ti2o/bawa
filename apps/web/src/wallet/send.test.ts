@@ -68,6 +68,7 @@ import { deriveAssociatedTokenAddress } from './adapters/token-balances';
 import {
   createWallet,
   deriveAddresses,
+  deriveAddressesAt,
   deriveDevnetAddressesAt,
 } from './core';
 import { createVault, deleteVault, TEST_PROVENANCE } from './vault';
@@ -4714,6 +4715,161 @@ describe('signEvmCallOffline (Lane 3, refuel deposit)', () => {
       ok: false,
       code: 'invalid-mnemonic',
       reason: 'Invalid mnemonic.',
+    });
+  });
+});
+
+describe('W-03 receive discovery: signers spend from a chosen receive index', () => {
+  const TO_ETH = '0x27Ef5cDBe01777D62438AfFeb695e33fC2335979';
+  const TO_BTC = 'bc1qpsp72plnsqe6e2dvtsetxtww2cz36ztmfxghpd';
+  const TO_TRX = 'TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c';
+  const TO_TON = 'UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn';
+  const BLOCKHASH = 'FyuXxRoUgru9MrwnmRkfFzZiyZ5WR4JePH98mcqPpgHM';
+
+  it('signEthOffline at index 2 signs with the index-2 key (recovered sender matches)', async () => {
+    const mnemonic = await createWallet();
+    const expected = (await deriveAddressesAt(mnemonic, '', 0, 2)).eth;
+    const signed = await signEthOffline(mnemonic, '', TO_ETH, '10000000000000000', '0', '20000000000', {
+      addressIndex: 2,
+    });
+    expect(signed.ok).toBe(true);
+    if (!signed.ok) return;
+    expect(signed.from.toLowerCase()).toBe(expected.toLowerCase());
+    const parsed = parseTransaction(signed.signedTxHex);
+    const payload = serializeTransaction({
+      chainId: 1,
+      nonce: parsed.nonce,
+      gasPrice: parsed.gasPrice,
+      gas: parsed.gas,
+      to: parsed.to,
+      value: parsed.value,
+      data: parsed.data ?? '0x',
+    });
+    const recovered = await recoverAddress({
+      hash: keccak256(payload),
+      signature: {
+        r: parsed.r as `0x${string}`,
+        s: parsed.s as `0x${string}`,
+        yParity: Number((parsed.v as bigint) - 35n - 2n),
+      },
+    });
+    expect(recovered.toLowerCase()).toBe(expected.toLowerCase());
+    // WASM derivation + signing is slow on the 1.5-CPU sandbox; the
+    // file's existing slow signing tests carry the same 60 s budget
+    // (see the ERC-20 multi-chain test below).
+  }, 60000);
+
+  it('signBtcOffline at index 2 spends the index-2 address and returns change to it', async () => {
+    const mnemonic = await createWallet();
+    const from = (await deriveAddressesAt(mnemonic, '', 0, 2)).btc;
+    const fakeTxid = createHash('sha256')
+      .update('w03-btc-index-2-utxo')
+      .digest('hex');
+    const signed = await signBtcOffline(
+      mnemonic,
+      '',
+      TO_BTC,
+      '50000',
+      [{ txid: fakeTxid, vout: 0, valueBaseUnits: '100000' }],
+      '10',
+      from,
+      { addressIndex: 2 },
+    );
+    expect(signed.ok).toBe(true);
+    if (!signed.ok) return;
+    expect(signed.from).toBe(from);
+    const parsed = parseBtcRawTx(signed.signedTxHex);
+    const core = await loadCore();
+    const scriptHex = (address: string): string =>
+      Buffer.from(
+        core.BitcoinScript.lockScriptForAddress(address, core.CoinType.bitcoin).data(),
+      ).toString('hex');
+    expect(parsed.outputs).toContainEqual({ value: 50000n, scriptHex: scriptHex(TO_BTC) });
+    expect(parsed.outputs).toContainEqual({ value: 48590n, scriptHex: scriptHex(from) });
+  }, 60000);
+
+  it('signTrxOffline at index 2 spends from the index-2 TRON address', async () => {
+    const mnemonic = await createWallet();
+    const from = (await deriveAddressesAt(mnemonic, '', 0, 2)).trx;
+    const signed = await signTrxOffline(mnemonic, '', TO_TRX, '1000000', {
+      timestamp: Date.now(),
+      number: 1,
+      txTrieRoot: '00'.repeat(32),
+      parentHash: '00'.repeat(32),
+      witnessAddress: from,
+    }, { addressIndex: 2 });
+    expect(signed.ok).toBe(true);
+    if (!signed.ok) return;
+    const json = JSON.parse(signed.signedTxJson) as {
+      raw_data: { contract: { parameter: { value: { owner_address: string } } }[] };
+      raw_data_hex: string;
+      signature: string[];
+    };
+    const contract = json.raw_data.contract[0];
+    expect(contract).toBeDefined();
+    if (contract === undefined) return;
+    expect(contract.parameter.value.owner_address).toBe(
+      bytesToHex(tronAddressToBytes(from)).slice(2),
+    );
+  }, 60000);
+
+  it('signTonOffline at index 2 reports the index-2 TON address as sender', async () => {
+    const mnemonic = await createWallet();
+    const from = (await deriveAddressesAt(mnemonic, '', 0, 2)).ton;
+    const signed = await signTonOffline(mnemonic, '', TO_TON, '1000000000', 0, {
+      addressIndex: 2,
+    });
+    expect(signed.ok).toBe(true);
+    if (!signed.ok) return;
+    expect(signed.from).toBe(from);
+  }, 60000);
+
+  it('signSolOffline at index 2 signs with the index-2 key (fee payer matches)', async () => {
+    const mnemonic = await createWallet();
+    const from = (await deriveAddressesAt(mnemonic, '', 0, 2)).sol;
+    const recipient = (await deriveAddresses(await createWallet(), '')).sol;
+    const signed = await signSolOffline(mnemonic, '', recipient, '1000000', BLOCKHASH, {
+      addressIndex: 2,
+    });
+    expect(signed.ok).toBe(true);
+    if (!signed.ok) return;
+    expect(signed.from).toBe(from);
+    const parsed = Transaction.from(Buffer.from(signed.signedTxBase64, 'base64'));
+    expect(parsed.verifySignatures()).toBe(true);
+    expect(parsed.feePayer?.toBase58()).toBe(from);
+  }, 60000);
+
+  it('refuses a non-integer or negative receive index before any derivation', async () => {
+    const mnemonic = await createWallet();
+    expect(
+      await signEthOffline(mnemonic, '', TO_ETH, '1000', '0', '1', { addressIndex: -1 }),
+    ).toEqual({
+      ok: false,
+      code: 'invalid-input',
+      reason: 'Invalid receive address index.',
+    });
+    expect(
+      await signEthOffline(mnemonic, '', TO_ETH, '1000', '0', '1', { addressIndex: 1.5 }),
+    ).toEqual({
+      ok: false,
+      code: 'invalid-input',
+      reason: 'Invalid receive address index.',
+    });
+    expect(
+      await signBtcOffline(
+        mnemonic,
+        '',
+        TO_BTC,
+        '1000',
+        [{ txid: '00'.repeat(32), vout: 0, valueBaseUnits: '100000' }],
+        '1',
+        TO_BTC,
+        { addressIndex: -1 },
+      ),
+    ).toEqual({
+      ok: false,
+      code: 'invalid-input',
+      reason: 'Invalid receive address index.',
     });
   });
 });

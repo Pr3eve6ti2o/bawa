@@ -110,7 +110,10 @@ import { fetchSolanaAccountExists } from '../wallet/adapters/sol';
 import {
   deriveAssociatedTokenAddress,
   fetchJettonWalletAddress,
+  fetchTokenBalance,
 } from '../wallet/adapters/token-balances';
+import type { AdapterResult } from '../wallet/adapters/types';
+import type { BalanceState } from '../wallet/balance-state';
 import { getAdapterForMode } from '../wallet/adapters';
 import { isOpStackChainId } from '../wallet/adapters/evm';
 import {
@@ -238,7 +241,12 @@ function signedTxResult(
 }
 
 export function SendScreen() {
-  const { vaultState, vaultAddresses, vaultAccount, vaultAccounts: vaultAccountsRaw, vaultAccountNames: vaultAccountNamesRaw, selectVaultAccount, balances, selectedChain, customTokens, tokenBalances, devnetEnabled, refreshBalances, refreshTokenBalances, history } = useWallet();
+  const { vaultState, vaultAddresses, vaultAccount, vaultAccounts: vaultAccountsRaw, vaultAccountNames: vaultAccountNamesRaw, selectVaultAccount, balances, selectedChain, customTokens, tokenBalances, devnetEnabled, refreshBalances, refreshTokenBalances, history, discoveredReceiveAddresses: discoveredReceiveAddressesRaw, receiveIndexForAddress: receiveIndexForAddressRaw } = useWallet();
+  // W-03: older mocked contexts may not provide the discovery fields;
+  // default them so the screen still renders (the account fields above
+  // do the same). In production the provider always supplies them.
+  const discoveredReceiveAddresses = discoveredReceiveAddressesRaw ?? {};
+  const receiveIndexForAddress = receiveIndexForAddressRaw ?? ((): number | null => 0);
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   // Older mocked contexts may not provide the account fields; default
@@ -443,7 +451,35 @@ export function SendScreen() {
   const chainTokens = allTokens.filter((token) => token.chain === chain);
   const assetSymbol = selectedToken?.symbol ?? chainConfig(chain).symbol;
 
-  const from = (vaultAddresses[chain] ?? [])[0] ?? '';
+  // W-03 (receive discovery): the sending address. The main address
+  // (index 0) is the default; when this chain has discovered receive
+  // addresses (rotated to on Receive, or found by the gap-limit scan),
+  // the picker below offers them and the send spends from the chosen
+  // one only — its own balance, nonce / UTXOs / seqno, and signing key.
+  // `signingIndex` is derived from the chosen address (never trusted
+  // from a separate piece of state), so a stale picker index can never
+  // sign with the wrong key.
+  const [fromIndex, setFromIndex] = useState(0);
+  const fromOptions = useMemo(() => {
+    const main = (vaultAddresses[chain] ?? [])[0];
+    const list: Array<{ index: number; address: string }> =
+      main === undefined ? [] : [{ index: 0, address: main }];
+    for (const entry of discoveredReceiveAddresses[chain] ?? []) {
+      if (!list.some((kept) => kept.address === entry.address)) {
+        list.push(entry);
+      }
+    }
+    return list;
+  }, [vaultAddresses, discoveredReceiveAddresses, chain]);
+  const from =
+    (fromOptions.find((entry) => entry.index === fromIndex) ?? fromOptions[0])
+      ?.address ?? '';
+  const signingIndex =
+    from === '' ? 0 : (receiveIndexForAddress(chain, from) ?? 0);
+  // A chain change starts the send from the main address again.
+  useEffect(() => {
+    setFromIndex(0);
+  }, [chain]);
   const config = chainConfig(chain);
   // P2-A, M2: fee tiers. `feeTierBase` is the live base fee data from
   // the adapter (null when the chain has no tiers); the three tiers
@@ -541,14 +577,98 @@ export function SendScreen() {
   // send link can force one (applyPrefill sets the chain and jumps to
   // the details step), so the render paths below must never throw
   // for it — the old devnetChainConfig call did, and the screen unmounted.
+  // W-03: live balances for the chosen from-address. Null while the
+  // send is from the main address (the context's aggregated balances
+  // above decide then); loaded by the effect below when the send is
+  // from a discovered address. The retry nonce re-runs the fetch when
+  // the user retries a failed balance.
+  const [fromLiveNative, setFromLiveNative] = useState<BalanceState | null>(null);
+  const [fromLiveToken, setFromLiveToken] = useState<BalanceState | null>(null);
+  const [fromLiveNonce, setFromLiveNonce] = useState(0);
   const devnetName = devnetEnabled
     ? devnetChainConfigOrUndefined(chain)?.devnetName
     : undefined;
-  const balance = balances[chain] ?? { status: 'unavailable', reason: 'no-adapter' } as const;
+  // W-03: the balance the amount step decides on is the CHOSEN
+  // address's, not the dashboard total. From the main address that is
+  // the context balance (which already aggregates every owned
+  // address); from a discovered address it is that address's live
+  // balance, read below — the aggregate would overstate what the
+  // chosen address can spend.
+  const balance: BalanceState =
+    signingIndex === 0
+      ? (balances[chain] ?? { status: 'unavailable', reason: 'no-adapter' })
+      : (fromLiveNative ?? { status: 'loading' });
   const tokenBalance =
     selectedToken === null
       ? undefined
-      : (tokenBalances ?? {})[tokenKey(selectedToken.chain, selectedToken.contract)];
+      : signingIndex === 0
+        ? (tokenBalances ?? {})[tokenKey(selectedToken.chain, selectedToken.contract)]
+        : (fromLiveToken ?? { status: 'loading' });
+  // W-03: read the chosen discovered address's live balances (native
+  // via its adapter, token via the token-balance read). The preview
+  // re-reads them live at Review too, so this is the amount step's
+  // early check, not the enforcement. Token reads are mainnet-only
+  // (see refreshTokenBalances): in devnet mode the token balance is
+  // unavailable, never a mainnet read leaked into test mode. The
+  // native read is devnet-aware through getAdapterForMode.
+  useEffect(() => {
+    if (signingIndex === 0 || from === '') {
+      setFromLiveNative(null);
+      setFromLiveToken(null);
+      return;
+    }
+    let cancelled = false;
+    setFromLiveNative({ status: 'loading' });
+    setFromLiveToken(selectedToken === null ? null : { status: 'loading' });
+    void (async () => {
+      const toState = (result: AdapterResult<{ valueBaseUnits: string }>): BalanceState =>
+        result.status === 'ok'
+          ? result.data.valueBaseUnits === '0'
+            ? { status: 'zero', value: '0', fetchedAtMs: Date.now() }
+            : { status: 'available', value: result.data.valueBaseUnits, fetchedAtMs: Date.now() }
+          : result.status === 'unavailable'
+            ? { status: 'unavailable', reason: result.reason }
+            : { status: 'error', reason: result.reason };
+      try {
+        const adapter = getAdapterForMode(chain, devnetEnabled);
+        if (!adapter) {
+          if (!cancelled) {
+            setFromLiveNative({ status: 'unavailable', reason: 'no-adapter' });
+            setFromLiveToken(
+              selectedToken === null ? null : { status: 'unavailable', reason: 'no-adapter' },
+            );
+          }
+          return;
+        }
+        const native = await adapter.getBalance(from);
+        if (cancelled) return;
+        setFromLiveNative(toState(native));
+        if (selectedToken === null) return;
+        if (devnetEnabled) {
+          setFromLiveToken({ status: 'unavailable', reason: 'devnet-no-tokens' });
+          return;
+        }
+        const token = await fetchTokenBalance({
+          chain,
+          contract: selectedToken.contract,
+          ownerAddress: from,
+          decimals: selectedToken.decimals,
+        });
+        if (!cancelled) setFromLiveToken(toState(token));
+      } catch {
+        if (!cancelled) {
+          setFromLiveNative({ status: 'error', reason: 'fetch-failed' });
+          setFromLiveToken(
+            selectedToken === null ? null : { status: 'error', reason: 'fetch-failed' },
+          );
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // fromLiveNonce (not a value) re-runs the fetch on Retry.
+  }, [signingIndex, from, chain, selectedToken, devnetEnabled, fromLiveNonce]);
   const balanceText =
     selectedToken !== null
       ? tokenBalance === undefined || tokenBalance.status === 'unavailable' || tokenBalance.status === 'error'
@@ -1437,7 +1557,8 @@ export function SendScreen() {
           previewOk.amountBaseUnits,
           String(inputs.data.nonce),
           gasPrice,
-          { devnet: devnetEnabled, intent: reviewIntent ?? undefined },
+          // W-03: sign from the chosen receive address (default 0).
+          { devnet: devnetEnabled, intent: reviewIntent ?? undefined, addressIndex: signingIndex },
         );
         if (!result.ok) return result;
         return signedTxResult(result.txHash, result.signedTxHex, 'Signed transaction (hex)');
@@ -1456,7 +1577,8 @@ export function SendScreen() {
           effectiveRecipient,
           previewOk.amountBaseUnits,
           header.data,
-          { devnet: devnetEnabled },
+          // W-03: sign from the chosen receive address (default 0).
+          { devnet: devnetEnabled, addressIndex: signingIndex },
         );
         if (!result.ok) return result;
         return signedTxResult(result.txId, result.signedTxJson, 'Signed transaction (JSON)');
@@ -1491,7 +1613,8 @@ export function SendScreen() {
           tokenToSend.decimals,
           inputs.data.blockhash,
           recipientAtaExists,
-          { devnet: devnetEnabled, account: vaultAccount.account, intent: reviewIntent ?? undefined },
+          // W-03: sign from the chosen receive address (default 0).
+          { devnet: devnetEnabled, account: vaultAccount.account, intent: reviewIntent ?? undefined, addressIndex: signingIndex },
         );
         if (!result.ok) return result;
         return signedTxResult(result.signature, result.signedTxBase64, 'Signed transaction (base64)');
@@ -1518,7 +1641,8 @@ export function SendScreen() {
           effectiveRecipient,
           previewOk.amountBaseUnits,
           inputs.data.seqno,
-          { devnet: devnetEnabled, account: vaultAccount.account },
+          // W-03: sign from the chosen receive address (default 0).
+          { devnet: devnetEnabled, account: vaultAccount.account, addressIndex: signingIndex },
         );
         if (!result.ok) return result;
         return signedTxResult(result.messageHash, result.signedBocBase64, 'Signed message (base64 BOC)');
@@ -1565,7 +1689,8 @@ export function SendScreen() {
             previewOk.amountBaseUnits,
             String(inputs.data.nonce),
             gasPrice,
-            { devnet: devnetEnabled, intent: reviewIntent ?? undefined },
+            // W-03: sign from the chosen receive address (default 0).
+          { devnet: devnetEnabled, intent: reviewIntent ?? undefined, addressIndex: signingIndex },
           );
           if (!result.ok) return result;
           return signedTxResult(result.txHash, result.signedTxHex, 'Signed transaction (hex)');
@@ -1586,7 +1711,8 @@ export function SendScreen() {
             inputs.data.utxos,
             fee.data.feeBaseUnits,
             from,
-            { devnet: devnetEnabled },
+            // W-03: sign from the chosen receive address (default 0).
+          { devnet: devnetEnabled, addressIndex: signingIndex },
           );
           if (!result.ok) return result;
           return signedTxResult(result.txHash, result.signedTxHex, 'Signed transaction (hex)');
@@ -1604,7 +1730,8 @@ export function SendScreen() {
             effectiveRecipient,
             previewOk.amountBaseUnits,
             header.data,
-            { devnet: devnetEnabled },
+            // W-03: sign from the chosen receive address (default 0).
+          { devnet: devnetEnabled, addressIndex: signingIndex },
           );
           if (!result.ok) return result;
           return signedTxResult(result.txId, result.signedTxJson, 'Signed transaction (JSON)');
@@ -1621,7 +1748,8 @@ export function SendScreen() {
             effectiveRecipient,
             previewOk.amountBaseUnits,
             inputs.data.blockhash,
-            { devnet: devnetEnabled, account: vaultAccount.account, intent: reviewIntent ?? undefined },
+            // W-03: sign from the chosen receive address (default 0).
+          { devnet: devnetEnabled, account: vaultAccount.account, intent: reviewIntent ?? undefined, addressIndex: signingIndex },
           );
           if (!result.ok) return result;
           return signedTxResult(result.signature, result.signedTxBase64, 'Signed transaction (base64)');
@@ -1637,7 +1765,8 @@ export function SendScreen() {
           effectiveRecipient,
           previewOk.amountBaseUnits,
           inputs.data.seqno,
-          { devnet: devnetEnabled, account: vaultAccount.account },
+          // W-03: sign from the chosen receive address (default 0).
+          { devnet: devnetEnabled, account: vaultAccount.account, addressIndex: signingIndex },
         );
         if (!result.ok) return result;
         return signedTxResult(result.messageHash, result.signedBocBase64, 'Signed message (base64 BOC)');
@@ -2606,6 +2735,31 @@ export function SendScreen() {
               button to stay useful, and the copy lives on the
               Receive/account screens already. */}
           <div className="space-y-1 rounded-flat-sm border border-ink bg-paper p-3 text-base">
+            {/* W-03 (receive discovery): when this chain has discovered
+                receive addresses, the send can spend from any of them —
+                the picker chooses which address funds the send, and the
+                balance below is that address's own (not the dashboard
+                total). One address funds one send. */}
+            {fromOptions.length > 1 && (
+              <div className="space-y-2 border-b border-panel-border pb-2">
+                <Label htmlFor="send-from-address">From address</Label>
+                <select
+                  id="send-from-address"
+                  value={signingIndex}
+                  onChange={(event) => setFromIndex(Number(event.target.value))}
+                  className="w-full rounded-flat-lg border border-ink bg-paper px-3 py-2 text-base text-ink"
+                >
+                  {fromOptions.map((entry) => (
+                    <option key={entry.index} value={entry.index}>
+                      {`Receiving address ${entry.index + 1}${entry.index === 0 ? ' (main)' : ''} — ${shortAddress(entry.address)}`}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-sm text-muted-foreground">
+                  Sending from an older address spends only that address&apos;s funds.
+                </p>
+              </div>
+            )}
             <div className="flex justify-between gap-3">
               <span className="shrink-0 text-ink">From</span>
               {/* Lane P2-C (M6): the sending address pairs with its
@@ -2636,11 +2790,15 @@ export function SendScreen() {
                     type="button"
                     variant="secondary"
                     size="sm"
-                    onClick={() =>
+                    onClick={() => {
+                      // W-03: a send from a discovered address reads
+                      // that address live (see the effect above), so
+                      // its Retry re-runs the live read too.
+                      setFromLiveNonce((nonce) => nonce + 1);
                       void (selectedToken !== null
                         ? refreshTokenBalances()
-                        : refreshBalances())
-                    }
+                        : refreshBalances());
+                    }}
                   >
                     Retry
                   </Button>

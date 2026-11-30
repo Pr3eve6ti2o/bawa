@@ -36,6 +36,7 @@ Keep the repository checkout intact: `@bawa/contracts` is a local `file:` depend
   Derivation uses `HDWallet.getPublicKeyFromExtended` and
   `CoinTypeExt.deriveAddressFromPublicKey`.
 - Display a derived address on the Receive screen with a QR code using `qrcode.react`.
+- Receive rotation with discovery (W-03, 2026-11-30): "New address" on Receive derives the next HD receive index; the dashboard total, history and token totals aggregate the main address and every discovered receive address, and Send offers a From-address picker so a send can spend from any of them (one address funds one send). "Check for payments to older addresses" scans past the highest known index up to the BIP-44 gap limit of 20 unused addresses. Discovery is mainnet-only.
 - Navigate all 20 screens, with mock data and unavailable actions labelled as such.
 
 The screens are `dashboard`, `welcome`, `create-wallet`, `import-wallet`, `mnemonic-backup`,

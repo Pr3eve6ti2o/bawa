@@ -1,0 +1,314 @@
+// Receive-address discovery (audit W-03, 2026-11-30).
+//
+// "New address" on the Receive screen derives index 1, 2, ... from the
+// vault phrase, but balances, history and Send only ever read index 0 —
+// funds sent to a rotated address were invisible and unspendable in
+// this wallet (the keys exist, so the funds were recoverable with other
+// tooling, but the wallet showed them as missing). This module is the
+// discovery half of the fix:
+//
+// - Every address the wallet itself rotated to (indices 1..receiveIndex)
+//   is an owned address: it is recorded here and always included in the
+//   balance / history / token reads, so a payment to it lands in the
+//   dashboard total and in history the next refresh.
+// - Addresses the wallet never showed (used by other tooling from the
+//   same phrase) are found by an on-demand gap-limit scan: probe
+//   indices upward from the highest known one and stop after
+//   RECEIVE_DISCOVERY_GAP_LIMIT (20, the BIP-44 gap limit) consecutive
+//   unused addresses. An address counts as used when its balance is
+//   non-zero OR it has any history (a received-then-spent address has a
+//   zero balance but must still stop the gap count).
+// - Send spends from a discovered address through the same signers,
+//   which take the address index (see wallet/send.ts `addressIndex`):
+//   one address funds one send, so the signing key is always the single
+//   key at that address's path. No multi-key transaction is ever built.
+//
+// Only public addresses are stored here (never keys or the mnemonic).
+// The record is keyed by vault account + address index, so switching
+// accounts never leaks one account's receiving addresses into another's.
+
+import type { ChainId } from '../engine/boundary';
+import type { AdapterTx } from './adapters/types';
+
+/** BIP-44 gap limit: stop a scan after this many consecutive unused addresses. */
+export const RECEIVE_DISCOVERY_GAP_LIMIT = 20;
+
+/** How many history rows the scan reads per address: one is enough to tell used from unused. */
+export const RECEIVE_DISCOVERY_HISTORY_PROBE_LIMIT = 1;
+
+export interface DiscoveredReceiveAddress {
+  /** HD receive index (1, 2, ... — index 0 is the main address and is never listed here). */
+  index: number;
+  address: string;
+}
+
+/** Per-chain discovered (rotated or scanned) receive addresses, index 1 and up. */
+export type DiscoveredReceiveState = Partial<
+  Record<ChainId, DiscoveredReceiveAddress[]>
+>;
+
+export const RECEIVE_DISCOVERY_KEY = 'bawa-discovered-receive:v1';
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isStoredAddress(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0;
+}
+
+/**
+ * Read the persisted discovered addresses for one vault account.
+ * Anything malformed is dropped (an empty record), never thrown.
+ */
+export function readDiscoveredReceive(
+  account: number,
+  index: number,
+): DiscoveredReceiveState {
+  try {
+    if (typeof window === 'undefined') return {};
+    const raw = window.localStorage.getItem(RECEIVE_DISCOVERY_KEY);
+    if (raw === null) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (
+      !isRecord(parsed) ||
+      parsed.version !== 1 ||
+      parsed.account !== account ||
+      parsed.index !== index ||
+      !isRecord(parsed.chains)
+    ) {
+      return {};
+    }
+    const out: DiscoveredReceiveState = {};
+    // The record's own keys are iterated (not a registry list — the
+    // screen tests mock the chains module partially, and a registry
+    // import here would break them at load time; see ALL_CHAIN_IDS in
+    // state/wallet-context.tsx). Keys are written only by the context
+    // from real ChainIds; an unknown key in storage is inert — no
+    // chain lookup ever matches it — and is dropped on the next write.
+    for (const chain of Object.keys(parsed.chains) as ChainId[]) {
+      const entries: unknown = parsed.chains[chain];
+      if (!Array.isArray(entries)) continue;
+      const kept: DiscoveredReceiveAddress[] = [];
+      for (const entry of entries) {
+        if (!isRecord(entry)) continue;
+        if (
+          typeof entry.index !== 'number' ||
+          !Number.isSafeInteger(entry.index) ||
+          entry.index < 1
+        ) {
+          continue;
+        }
+        if (!isStoredAddress(entry.address)) continue;
+        if (kept.some((keptEntry) => keptEntry.index === entry.index)) continue;
+        kept.push({ index: entry.index, address: entry.address });
+      }
+      if (kept.length > 0) {
+        kept.sort((a, b) => a.index - b.index);
+        out[chain] = kept;
+      }
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+export function writeDiscoveredReceive(
+  account: number,
+  index: number,
+  state: DiscoveredReceiveState,
+): void {
+  try {
+    if (typeof window === 'undefined') return;
+    const chains: Partial<Record<ChainId, DiscoveredReceiveAddress[]>> = {};
+    for (const chain of Object.keys(state) as ChainId[]) {
+      const entries = state[chain];
+      if (entries !== undefined && entries.length > 0) {
+        chains[chain] = [...entries].sort((a, b) => a.index - b.index);
+      }
+    }
+    window.localStorage.setItem(
+      RECEIVE_DISCOVERY_KEY,
+      JSON.stringify({ version: 1, account, index, chains }),
+    );
+  } catch {
+    // Persistence is best-effort; the in-memory record still works.
+  }
+}
+
+export function clearDiscoveredReceive(): void {
+  try {
+    if (typeof window === 'undefined') return;
+    window.localStorage.removeItem(RECEIVE_DISCOVERY_KEY);
+  } catch {
+    // Best-effort; the in-memory record is cleared by the caller.
+  }
+}
+
+/**
+ * Merge one address into a chain's discovered list (by index — a
+ * re-derived address replaces the stored one for its index, so a
+ * derivation drift can never leave two addresses for one index).
+ * Returns a new state object; the input is untouched.
+ */
+export function withDiscoveredAddress(
+  state: DiscoveredReceiveState,
+  chain: ChainId,
+  entry: DiscoveredReceiveAddress,
+): DiscoveredReceiveState {
+  const previous = state[chain] ?? [];
+  const next = previous.filter((kept) => kept.index !== entry.index);
+  next.push({ index: entry.index, address: entry.address });
+  next.sort((a, b) => a.index - b.index);
+  return { ...state, [chain]: next };
+}
+
+/** Highest discovered index for a chain (0 when none is discovered). */
+export function maxDiscoveredIndex(
+  state: DiscoveredReceiveState,
+  chain: ChainId,
+): number {
+  const entries = state[chain] ?? [];
+  let max = 0;
+  for (const entry of entries) {
+    if (entry.index > max) max = entry.index;
+  }
+  return max;
+}
+
+/**
+ * Every owned address for a chain, main address first: index 0 plus
+ * each discovered index, in index order. The balance / history / token
+ * reads sum over exactly this list.
+ */
+export function ownerReceiveAddresses(
+  mainAddress: string | undefined,
+  discovered: DiscoveredReceiveAddress[] | undefined,
+): Array<{ index: number; address: string }> {
+  const out: Array<{ index: number; address: string }> = [];
+  if (mainAddress !== undefined && mainAddress !== '') {
+    out.push({ index: 0, address: mainAddress });
+  }
+  for (const entry of discovered ?? []) {
+    if (!out.some((kept) => kept.address === entry.address)) {
+      out.push({ index: entry.index, address: entry.address });
+    }
+  }
+  return out;
+}
+
+/**
+ * Sum smallest-unit balances. Returns null when any value is not an
+ * unsigned decimal integer string — the caller fails closed on null
+ * instead of summing a guessed number.
+ */
+export function sumBaseUnits(values: string[]): string | null {
+  try {
+    let total = 0n;
+    for (const value of values) {
+      if (!/^[0-9]+$/.test(value)) return null;
+      total += BigInt(value);
+    }
+    return total.toString();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Merge histories from several owned addresses into one list: deduped
+ * by transaction hash, newest first (unknown timestamps last), capped
+ * at `limit` rows. A transaction that touched two owned addresses
+ * (an internal move) appears once.
+ */
+export function mergeHistories(
+  lists: AdapterTx[][],
+  limit = 25,
+): AdapterTx[] {
+  const seen = new Set<string>();
+  const merged: AdapterTx[] = [];
+  for (const list of lists) {
+    for (const tx of list) {
+      if (seen.has(tx.hash)) continue;
+      seen.add(tx.hash);
+      merged.push(tx);
+    }
+  }
+  merged.sort((a, b) => {
+    if (a.timestamp === null && b.timestamp === null) return 0;
+    if (a.timestamp === null) return 1;
+    if (b.timestamp === null) return -1;
+    return b.timestamp - a.timestamp;
+  });
+  return merged.slice(0, limit);
+}
+
+export interface ReceiveScanProbe {
+  address: string;
+  /** Used = non-zero balance OR any history (received-then-spent still counts). */
+  used: boolean;
+}
+
+export interface ReceiveScanResult {
+  /** Addresses found used, in index order. */
+  found: DiscoveredReceiveAddress[];
+  /** Highest index probed (inclusive). */
+  scannedTo: number;
+  /** 'gap' when the scan stopped on the gap limit, 'error' when a probe threw. */
+  stopped: 'gap' | 'error';
+  /** The probe error, when stopped is 'error'. */
+  error?: string;
+}
+
+/**
+ * Gap-limit scan over receive indices. `probe` derives the address
+ * for an index and reports whether it was ever used; it may throw
+ * (network / derivation failure), which stops the scan with
+ * `stopped: 'error'` — the addresses found so far are still returned,
+ * and the caller records them before reporting the error. Probing
+ * stops after `gapLimit` consecutive unused addresses (default 20):
+ * a used address resets the gap count. `startIndex` is the first
+ * index to probe (the caller passes one past the highest known index,
+ * so known addresses are never re-probed).
+ */
+export async function scanReceiveIndices(
+  probe: (index: number) => Promise<ReceiveScanProbe>,
+  startIndex: number,
+  gapLimit: number = RECEIVE_DISCOVERY_GAP_LIMIT,
+): Promise<ReceiveScanResult> {
+  if (
+    !Number.isSafeInteger(startIndex) ||
+    startIndex < 1 ||
+    !Number.isSafeInteger(gapLimit) ||
+    gapLimit < 1
+  ) {
+    throw new RangeError('scanReceiveIndices needs startIndex >= 1 and gapLimit >= 1');
+  }
+  const found: DiscoveredReceiveAddress[] = [];
+  let consecutiveUnused = 0;
+  let index = startIndex;
+  let scannedTo = startIndex - 1;
+  while (consecutiveUnused < gapLimit) {
+    let probeResult: ReceiveScanProbe;
+    try {
+      probeResult = await probe(index);
+    } catch (error: unknown) {
+      return {
+        found,
+        scannedTo,
+        stopped: 'error',
+        error: error instanceof Error ? error.message : 'Scan failed.',
+      };
+    }
+    scannedTo = index;
+    if (probeResult.used) {
+      found.push({ index, address: probeResult.address });
+      consecutiveUnused = 0;
+    } else {
+      consecutiveUnused += 1;
+    }
+    index += 1;
+  }
+  return { found, scannedTo, stopped: 'gap' };
+}

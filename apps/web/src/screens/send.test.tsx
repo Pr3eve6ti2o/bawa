@@ -1180,6 +1180,58 @@ describe('send screen', () => {
     }
   });
 
+  // W-03 (receive discovery): when the chain has discovered receive
+  // addresses, the details step offers a From-address picker, and
+  // choosing an older address shows it as the sender.
+  it('offers a From-address picker when discovered receive addresses exist', async () => {
+    const DISCOVERED = '0xAb5801a7D398351b8bE11C439e05C5B3259aeC9B';
+    setWallet({
+      discoveredReceiveAddresses: { eth: [{ index: 2, address: DISCOVERED }] },
+      receiveIndexForAddress: (_chain: string, address: string) =>
+        address === DISCOVERED ? 2 : 0,
+    });
+    const mounted = await mountScreen();
+    try {
+      await pickChain(mounted.div, 'Ethereum');
+      await clickContaining(mounted.div, 'Ethereum · ETH');
+      const picker = mounted.div.querySelector(
+        '#send-from-address',
+      ) as HTMLSelectElement | null;
+      expect(picker).not.toBeNull();
+      const options = [...(picker?.querySelectorAll('option') ?? [])].map(
+        (option) => option.textContent ?? '',
+      );
+      expect(options).toHaveLength(2);
+      expect(options[0]).toContain('Receiving address 1 (main)');
+      expect(options[1]).toContain('Receiving address 3');
+      // Choosing the older address makes it the sender shown below.
+      await act(async () => {
+        const setter = Object.getOwnPropertyDescriptor(
+          window.HTMLSelectElement.prototype,
+          'value',
+        )?.set;
+        setter?.call(picker, '2');
+        picker?.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      expect(mounted.div.textContent).toContain(DISCOVERED);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows no From-address picker when only the main address exists', async () => {
+    setWallet({ discoveredReceiveAddresses: { eth: [] } });
+    const mounted = await mountScreen();
+    try {
+      await pickChain(mounted.div, 'Ethereum');
+      await clickContaining(mounted.div, 'Ethereum · ETH');
+      expect(mounted.div.querySelector('#send-from-address')).toBeNull();
+      expect(mounted.div.textContent).toContain(FROM);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('shows the fiat equivalent under the amount, and on review', async () => {
     // Redesign Lane 3: the mocked ETH quote is $2,000, so 0.5 ETH is
     // ≈ $1,000.00 on the details step — and the same figure under the
