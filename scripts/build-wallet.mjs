@@ -18,6 +18,7 @@ import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'n
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { classifyRequest, extractChains, findRefusal } from './classify-request.mjs';
+import { computeVerification } from './build-verdict.mjs';
 import { planFromNaturalLanguage } from './plan-build.mjs';
 import { validateAll } from './validate-registry.mjs';
 
@@ -338,6 +339,11 @@ function main() {
     missing: Array.isArray(profile.missing) ? profile.missing : fallbackMissing[platform],
     chains: profile.chains,
   };
+  // W-14: the verdict is computed from the steps that actually ran,
+  // never copied from the registry profile status. A FAILED build
+  // (or a step that never ran) reports UNVERIFIED, not the profile's
+  // STARTER_IMPLEMENTED_AND_VERIFIED label.
+  const verification = computeVerification(steps, profile.status);
   const reportPath = writeReport(
     {
       request,
@@ -347,7 +353,7 @@ function main() {
       generatedPath,
       generatedFiles: listFiles(generatedPath, generatedPath),
       capabilities,
-      verification: profile.status,
+      verification,
       ambiguous: null,
       notes,
     },
