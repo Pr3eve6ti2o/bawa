@@ -1,6 +1,7 @@
 package com.bawa.wallet
 
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -18,7 +19,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bawa.wallet.core.CoreWalletEngine
 import com.bawa.wallet.data.AddressDeriver
 import com.bawa.wallet.data.ChainRegistry
@@ -47,6 +47,10 @@ import com.bawa.wallet.ui.screens.WalletManagementScreen
 import com.bawa.wallet.ui.screens.WelcomeScreen
 
 class MainActivity : ComponentActivity() {
+    // The ViewModel is created here (not inside setContent) so the
+    // deep-link handler can reach it from onCreate / onNewIntent.
+    private lateinit var vm: WalletViewModel
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // T47: block screenshots, screen recording and recent-apps
@@ -58,14 +62,39 @@ class MainActivity : ComponentActivity() {
         )
         enableEdgeToEdge()
 
+        vm = ViewModelProvider(this, WalletViewModelFactory(applicationContext))
+            .get(WalletViewModel::class.java)
         setContent {
             // Bawa Balanced direction-04 tokens (ui/BawaTheme.kt).
             // The previous inline scheme was the vendored WDK palette.
             BawaTheme {
-                val vm: WalletViewModel = viewModel(factory = WalletViewModelFactory(applicationContext))
                 BawaApp(vm)
             }
         }
+        handleDeepLink(intent)
+    }
+
+    // singleTop (manifest): a link tapped while the app is already
+    // running arrives here instead of starting a second instance.
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleDeepLink(intent)
+    }
+
+    /**
+     * OS-level deep link (still-open §75 (9)): an ACTION_VIEW intent
+     * whose data is a payment URI (bitcoin: / litecoin: / dogecoin: /
+     * ethereum: / solana: / ton://transfer/ — see
+     * ui.scanner.extractPaymentDeepLinkUri) prefills the Send screen
+     * via WalletViewModel.onDeepLink, exactly as a QR scan of the
+     * same text would. Anything else is ignored: the ViewModel
+     * returns false and the app opens normally. A deep link never
+     * sends anything — sending is not implemented on Android.
+     */
+    private fun handleDeepLink(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_VIEW) return
+        vm.onDeepLink(intent.dataString)
     }
 }
 
