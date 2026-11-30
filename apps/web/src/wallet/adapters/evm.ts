@@ -16,6 +16,9 @@
  * transactions with no key, rate-limited to 1 req/5s — the base URL
  * carries the chainid query, so the txlist params join with '&');
  * the other EVM chains report history unavailable — never faked.
+ * The nine explorer-only chains in V2_PRIMARY_HISTORY_CHAINS read
+ * history from their explorers' Blockscout v2 API as the primary
+ * source (Lane 1A, 2026-12-01) — still never faked.
  * Broadcast stays disabled.
  */
 import {
@@ -166,6 +169,12 @@ export interface EvmAdapterConfig {
   /** Explorer base for history links, e.g. https://eth.blockscout.com. */
   historyExplorerBase?: string;
   /**
+   * Blockscout v2 API base, when it differs from historyExplorerBase
+   * (PulseChain: api.scan.pulsechain.com). The adapter derives the v2
+   * base from historyExplorerBase unless this is set.
+   */
+  historyApiBase?: string;
+  /**
    * Label for the history source in adapter results, e.g. 'blockscout'.
    * Defaults to 'blockscout'; Optimism reports 'optimism-explorer' and
    * Scroll 'scrollscan' so the result names the host that answered.
@@ -183,6 +192,7 @@ interface EvmAdapterOverrides {
    */
   rpcUrls?: EndpointList;
   historyBaseUrl?: string;
+  historyApiBase?: string;
   /** Injectable transport for the Blockscout history read. */
   transport?: FetchTransport;
   /**
@@ -515,6 +525,7 @@ export function createEvmAdapter(
   const historyBaseUrl = overrides.historyBaseUrl ?? config.historyBaseUrl;
   const historyExplorerBase =
     overrides.historyExplorerBase ?? config.historyExplorerBase;
+  const historyApiBase = overrides.historyApiBase ?? config.historyApiBase;
   // The history source label names the indexer that answered: an
   // explicit config label wins (Lane D: optimism-explorer, scrollscan);
   // otherwise derive it from the URL — Routescan for Ethereum/
@@ -535,6 +546,26 @@ export function createEvmAdapter(
   const readJson = (url: string, operation: string): Promise<unknown> =>
     withRetry(() => transport.request(url), { operation });
 
+  /**
+   * Explorer-only chains whose history the adapter reads from Blockscout
+   * v2 as the PRIMARY source (no Etherscan-compatible v1 indexer covers
+   * them). Membership is probe-gated: each chain's explorer answered
+   * the v2 address-transactions list — and the token-transfers list —
+   * with real items, probed live 2026-12-01 (Lane 1A; evidence in
+   * chains.ts HISTORY_EVIDENCE_2026_12_01_V2).
+   */
+  const V2_PRIMARY_HISTORY_CHAINS: ReadonlySet<ChainId> = new Set([
+    'manta',
+    'ronin',
+    'fuse',
+    'syscoin',
+    'songbird',
+    'pulsechain',
+    'etc',
+    'flare',
+    'zetachain',
+  ]);
+
   // Partials fix (2026-11-28): the Blockscout v2 REST fallback base.
   // The v1 Etherscan-compatible API and the v2 REST API live on
   // separate rate-limit buckets on the same host (v1: 10, v2: 180 —
@@ -543,15 +574,36 @@ export function createEvmAdapter(
   // explorer base is a Blockscout host get one (eth, matic, base, arb,
   // celo); Routescan/Etherscan/scrollscan hosts have no v2 endpoint
   // here, and their primary is the only path.
+  //
+  // Deep Verification Phase 1, Lane 1A (2026-12-01): the same v2 base
+  // is also the PRIMARY history source for the nine explorer-only
+  // chains in V2_PRIMARY_HISTORY_CHAINS — their explorers answer the
+  // v2 address-transactions and token-transfers lists with real items
+  // (probed live 2026-12-01; see chains.ts
+  // HISTORY_EVIDENCE_2026_12_01_V2). Mode is NOT in the set: its
+  // explorer API answered 503 twice that day. Hemi is NOT in the set
+  // either: its Blockscout answers /api/v2/stats and single-tx lookups
+  // but 404s every /api/v2/addresses/* route, so no address history
+  // exists there. A chain joins this set only with a live probe.
+  // PulseChain's v2 API lives on historyApiBase
+  // (api.scan.pulsechain.com), not on the explorer host.
   const blockscoutV2Base: string | undefined = (() => {
     if (historyExplorerBase === undefined) return undefined;
+    if (historyApiBase !== undefined) {
+      return V2_PRIMARY_HISTORY_CHAINS.has(config.chain)
+        ? `${historyApiBase}/api/v2`
+        : undefined;
+    }
     let host: string;
     try {
       host = new URL(historyExplorerBase).hostname;
     } catch {
       return undefined;
     }
-    return host === 'blockscout.com' || host.endsWith('.blockscout.com')
+    if (host === 'blockscout.com' || host.endsWith('.blockscout.com')) {
+      return `${historyExplorerBase}/api/v2`;
+    }
+    return V2_PRIMARY_HISTORY_CHAINS.has(config.chain)
       ? `${historyExplorerBase}/api/v2`
       : undefined;
   })();
@@ -782,12 +834,32 @@ export function createEvmAdapter(
       return { status: 'error', reason: 'Invalid Ethereum address' };
     }
     if (!historyBaseUrl) {
+      // Lane 1A (2026-12-01): explorer-only chains in
+      // V2_PRIMARY_HISTORY_CHAINS read history from Blockscout v2 as
+      // their primary source — the v2 read below is the real answer,
+      // not a fallback. A null v2 result (page failed, or the bounded
+      // token walk found nothing) is inconclusive, so the history is
+      // unavailable rather than a false "no transactions".
+      if (blockscoutV2Base !== undefined) {
+        const v2 = await fetchBlockscoutV2(action, address, limit, contract);
+        if (v2 !== null) return v2;
+        return {
+          status: 'unavailable',
+          reason: `History could not be loaded for ${config.chainName} right now — its indexer did not answer, so only the balance shows here.`,
+        };
+      }
       return {
         status: 'unavailable',
-        // Fix-all Lane H, item 6: four chains stay balance-only — no
-        // keyless indexer covers them — so the reason says so, and that
-        // the balance still loads. Shown as-is by humanReasonMessage.
-        // (Gnosis left this set 2026-11-28: gnosisscan.io answers keyless.)
+        // Fix-all Lane H, item 6: the remaining chains stay
+        // balance-only — no keyless indexer covers them — so the
+        // reason says so, and that the balance still loads. Shown
+        // as-is by humanReasonMessage. (Gnosis left this set
+        // 2026-11-28: gnosisscan.io answers keyless. Nine
+        // explorer-only chains left it 2026-12-01: their Blockscout
+        // v2 address lists are the primary source — see
+        // V2_PRIMARY_HISTORY_CHAINS above. Mode and Hemi stay here:
+        // Mode's explorer API was down (503) and Hemi's Blockscout
+        // 404s every /addresses/ route, both probed 2026-12-01.)
         reason: `History is not connected for ${config.chainName} yet — no keyless indexer covers this chain, so only the balance shows here.`,
       };
     }

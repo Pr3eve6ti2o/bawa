@@ -30,6 +30,7 @@ describe('chain registry — token discovery', () => {
     expect(registryText).not.toContain('polygon-rpc.publicnode.com');
     expect(CHAINS.matic.rpcEndpoints).toEqual([
       'https://polygon-bor-rpc.publicnode.com',
+      'https://polygon.drpc.org',
     ]);
   });
 
@@ -43,12 +44,18 @@ describe('chain registry — token discovery', () => {
       'https://bsc-dataseed.binance.org',
       'https://bsc-dataseed1.defibit.io',
     ]);
-    expect(CHAINS.arb.rpcEndpoints).toEqual(['https://arbitrum-rpc.publicnode.com']);
+    expect(CHAINS.arb.rpcEndpoints).toEqual([
+      'https://arbitrum-rpc.publicnode.com',
+      'https://arb1.arbitrum.io/rpc',
+    ]);
     expect(CHAINS.op.rpcEndpoints).toEqual([
       'https://optimism-rpc.publicnode.com',
       'https://mainnet.optimism.io',
     ]);
-    expect(CHAINS.base.rpcEndpoints).toEqual(['https://base-rpc.publicnode.com']);
+    expect(CHAINS.base.rpcEndpoints).toEqual([
+      'https://base-rpc.publicnode.com',
+      'https://mainnet.base.org',
+    ]);
     expect(CHAINS.avax.rpcEndpoints).toEqual([
       'https://avalanche-rpc.publicnode.com',
       'https://api.avax.network/ext/bc/C/rpc',

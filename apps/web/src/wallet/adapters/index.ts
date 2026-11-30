@@ -147,6 +147,7 @@ export function registerAllAdapters(): void {
             : new URL(rpcUrl).hostname,
           historyBaseUrl: config.historyBaseUrl,
           historyExplorerBase: config.historyExplorerBase,
+          historyApiBase: config.historyApiBase,
           ...(history !== undefined ? history : {}),
         },
         { rpcUrls: () => resolveRpcEndpoints(chain) },

@@ -411,6 +411,13 @@ describe('chains registry', () => {
     // The four remaining EVM chains stay blocked: bsc, opbnb,
     // metis, fantom — no working keyless public history indexer exists
     // for them (owner decision: Etherscan API key or another indexer).
+    // Lane 1A (2026-12-01): nine explorer-only chains join the
+    // verified list — Manta, Ronin, Fuse, Syscoin, Songbird,
+    // PulseChain, Ethereum Classic, Flare, ZetaChain — via their
+    // explorers' Blockscout v2 API as the primary source, probed
+    // live 2026-12-01. Mode and Hemi stay blocked (Mode's explorer
+    // API answered 503 twice that day; Hemi's Blockscout 404s every
+    // /api/v2/addresses/* route).
     expect(availableFor('history')).toEqual([
       'btc',
       'eth',
@@ -430,12 +437,21 @@ describe('chains registry', () => {
       'mantle',
       'scroll',
       'aurora',
+      'manta',
+      'ronin',
+      'fuse',
+      'syscoin',
+      'songbird',
+      'pulsechain',
+      'etc',
+      'flare',
+      'zetachain',
     ]);
     // TON fee-quote stays blocked: it needs the unsigned message (Phase 4).
     expect(availableFor('fee-quote')).toEqual(['btc', 'eth', 'trx']);
   });
 
-  it('pins a keyless history indexer only for the eleven live-probed EVM chains (Lane B + Fix-All Lane A)', () => {
+  it('pins a keyless history indexer for the eleven v1 EVM chains, and a Blockscout v2 explorer base for the nine v2-primary chains (Lane B + Fix-All Lane A + Lane 1A)', () => {
     // The adapter reads history from the pinned URL, so a chain with a
     // verified history capability must carry its endpoint here, and a
     // blocked chain must not carry one — a stale URL would fetch history
@@ -490,9 +506,36 @@ describe('chains registry', () => {
       'opbnb',
       'metis',
       'fantom',
+      'mode',
+      'hemi',
     ] as const) {
       expect(CHAINS[chain].historyBaseUrl).toBeUndefined();
     }
+    // Lane 1A (2026-12-01): the nine v2-primary chains carry no v1
+    // base — the v2 base is derived from the explorer base
+    // (PulseChain's from historyApiBase). Each explorer answered
+    // the v2 address-transactions and token-transfers lists with
+    // real items, probed live 2026-12-01.
+    for (const [chain, explorerBase] of [
+      ['manta', 'https://pacific-explorer.manta.network'],
+      ['ronin', 'https://explorer.roninchain.com'],
+      ['fuse', 'https://explorer.fuse.io'],
+      ['syscoin', 'https://explorer.syscoin.org'],
+      ['songbird', 'https://songbird-explorer.flare.network'],
+      ['pulsechain', 'https://scan.pulsechain.com'],
+      ['etc', 'https://etc.blockscout.com'],
+      ['flare', 'https://flare-explorer.flare.network'],
+      ['zetachain', 'https://zetascan.com'],
+    ] as const) {
+      expect(CHAINS[chain].historyBaseUrl).toBeUndefined();
+      expect(CHAINS[chain].historyExplorerBase).toBe(explorerBase);
+    }
+    // Mode and Hemi keep their explorer base (links) but no
+    // history: Mode's explorer API answered 503 twice on
+    // 2026-12-01, and Hemi's Blockscout 404s every
+    // /api/v2/addresses/* route.
+    expect(CHAINS.mode.historyExplorerBase).toBe('https://explorer.mode.network');
+    expect(CHAINS.hemi.historyExplorerBase).toBe('https://explorer.hemi.xyz');
   });
 
   it('lists the four adapter chains for unsigned-plan and local-sign (Phase 4), and three for post-sign-verify', () => {
@@ -636,6 +679,47 @@ describe('chains registry', () => {
         expect(caps.history.evidence).toContain('never faked');
       }
     }
+    // Lane 1A (2026-12-01): the nine v2-primary chains read
+    // history from their explorers' Blockscout v2 API — each
+    // explorer answered the v2 address-transactions and
+    // token-transfers lists with real items, probed live
+    // 2026-12-01. Balance stays verified; the send steps stay
+    // blocked — never faked.
+    for (const chain of [
+      'manta',
+      'ronin',
+      'fuse',
+      'syscoin',
+      'songbird',
+      'pulsechain',
+      'etc',
+      'flare',
+      'zetachain',
+    ] as const) {
+      const caps = capabilitiesFor(chain);
+      expect(caps.derive.status).toBe('verified');
+      expect(caps.restore.status).toBe('verified');
+      expect(caps.receive.status).toBe('verified');
+      expect(caps.balance.status).toBe('verified');
+      expect(caps.history.status).toBe('verified');
+      expect(caps.history.evidence).toContain('live mainnet cross-check 2026-12-01');
+      for (const capability of [
+        'fee-quote',
+        'unsigned-plan',
+        'local-sign',
+        'post-sign-verify',
+      ] as const) {
+        expect(caps[capability].status).toBe('blocked');
+        expect(caps[capability].evidence).toContain('never faked');
+      }
+    }
+    // Mode and Hemi stay history-blocked: Mode's explorer API
+    // answered 503 twice on 2026-12-01, and Hemi's Blockscout
+    // 404s every /api/v2/addresses/* route.
+    for (const chain of ['mode', 'hemi'] as const) {
+      expect(capabilitiesFor(chain).history.status).toBe('blocked');
+      expect(capabilitiesFor(chain).history.evidence).toContain('never faked');
+    }
     expect(capabilitiesFor('ton')['fee-quote'].status).toBe('blocked');
     expect(capabilitiesFor('ton')['fee-quote'].evidence).toContain('unsigned message');
     for (const chain of ['btc', 'eth', 'trx'] as const) {
@@ -683,9 +767,11 @@ describe('chains registry', () => {
     ]);
     expect(CHAINS.matic.rpcEndpoints).toEqual([
       'https://polygon-bor-rpc.publicnode.com',
+      'https://polygon.drpc.org',
     ]);
     expect(CHAINS.arb.rpcEndpoints).toEqual([
       'https://arbitrum-rpc.publicnode.com',
+      'https://arb1.arbitrum.io/rpc',
     ]);
     expect(CHAINS.op.rpcEndpoints).toEqual([
       'https://optimism-rpc.publicnode.com',
@@ -693,6 +779,7 @@ describe('chains registry', () => {
     ]);
     expect(CHAINS.base.rpcEndpoints).toEqual([
       'https://base-rpc.publicnode.com',
+      'https://mainnet.base.org',
     ]);
     expect(CHAINS.avax.rpcEndpoints).toEqual([
       'https://avalanche-rpc.publicnode.com',
@@ -1755,11 +1842,14 @@ describe('simulation and evidence levels (S7, items 9+23 chains halves)', () => 
           // host itself, stated in the evidence), the Linea history
           // host 2026-11-24 (Fix-All Lane A, Etherscan V2 keyless),
           // the Gnosis history host 2026-11-28 (gnosisscan.io,
-          // Etherscan v1 keyless, browser fetch).
+          // Etherscan v1 keyless, browser fetch), and the nine
+          // v2-primary history hosts 2026-12-01 (Lane 1A,
+          // Blockscout v2 address lists; single source — the
+          // host itself, stated in the evidence).
           // Any of the dates is accepted; the rule that a verified
           // balance/history needs a dated cross-check stays intact.
           expect(entry.evidence).toMatch(
-            /live mainnet cross-check 2026-11-(19|22|23|24|28)/,
+            /live mainnet cross-check 2026-(11-(19|22|23|24|28)|12-01)/,
           );
         } else if (entry.status === 'verified') {
           expect(entry.evidence).toMatch(/send\.test\.ts|core\.test\.ts/);
@@ -1805,6 +1895,7 @@ describe('RPC endpoint overrides (UI/UX fixes, item 19)', () => {
     ]);
     expect(resolveRpcEndpoints('matic', storage)).toEqual([
       'https://polygon-bor-rpc.publicnode.com',
+      'https://polygon.drpc.org',
     ]);
   });
 
@@ -1926,7 +2017,9 @@ describe('RPC endpoint overrides (UI/UX fixes, item 19)', () => {
       'https://ethereum-rpc.publicnode.com',
     );
     // A single-endpoint chain has no backup to promote.
-    expect(promoteBackupEndpoint('matic', storage)).toBe(false);
+    // (matic left this set 2026-12-01, Lane 1A: 1rpc.io/matic
+    // is its second endpoint now — ltc is still single.)
+    expect(promoteBackupEndpoint('ltc', storage)).toBe(false);
   });
 
   it('promotes every managed chain with a backup, and skips Dogecoin', () => {
@@ -1936,9 +2029,15 @@ describe('RPC endpoint overrides (UI/UX fixes, item 19)', () => {
     expect(changed).toContain('btc');
     expect(changed).toContain('bsc');
     expect(changed).not.toContain('doge');
-    expect(changed).not.toContain('matic');
+    // Lane 1A (2026-12-01): matic gained a second keyless
+    // endpoint (polygon.drpc.org), so it is now promoted like
+    // the other multi-endpoint chains.
+    expect(changed).toContain('matic');
     expect(resolveRpcEndpoints('eth', storage)[0]).toBe(
       'https://eth.drpc.org',
+    );
+    expect(resolveRpcEndpoints('matic', storage)[0]).toBe(
+      'https://polygon.drpc.org',
     );
     expect(resolveRpcEndpoints('doge', storage)).toEqual([
       'https://sochain.com/api/v3',
