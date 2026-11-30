@@ -221,7 +221,11 @@ export function registerDevnetAdapters(): void {
   }
   const sepoliaClient = createPublicClient({
     chain: sepolia,
-    transport: http(eth.rpcUrl),
+    // Lane 3B: pin the timeout explicitly (viem's default is also
+    // 10 s — the ens.ts precedent). retryCount is left at viem's
+    // default: this client also serves the devnet broadcast, whose
+    // retry semantics stay untouched.
+    transport: http(eth.rpcUrl, { timeout: 10_000 }),
   });
 
   const created: ChainAdapter[] = [
