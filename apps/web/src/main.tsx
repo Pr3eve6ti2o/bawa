@@ -3,6 +3,7 @@ import './ui/styles/globals.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './app/app'
+import { registerServiceWorker } from './app/service-worker'
 
 // No idle warm-up of the wallet engine (Lane J, perf, attempt 2).
 // There used to be one: start the 10.4 MB engine once the browser is
@@ -31,3 +32,15 @@ createRoot(rootElement).render(
     <App />
   </StrictMode>,
 )
+
+// Lane 3D (Rank 4): the app-shell service worker (dist/sw.js) precaches
+// the shell and hashed assets, so repeat visits load from cache.
+// Registration is deferred to the load event and production-only; a
+// failed registration never breaks the app.
+registerServiceWorker({
+  serviceWorker:
+    'serviceWorker' in navigator ? navigator.serviceWorker : undefined,
+  baseUrl: import.meta.env.BASE_URL,
+  isProd: import.meta.env.PROD,
+  onLoad: (fn) => window.addEventListener('load', fn),
+})

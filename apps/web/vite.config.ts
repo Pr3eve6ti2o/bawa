@@ -1,4 +1,6 @@
 import { execSync } from 'node:child_process'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
@@ -25,6 +27,7 @@ import {
 // wallet-core.wasm) resolve to the domain root instead of /bawa/.
 // Captured from the resolved config.
 let resolvedBase = '/'
+let resolvedOutDir = 'dist'
 
 // G-9 (Lane T2, 2026-11-28): build stamp — the source commit + build
 // time, injected into dist/index.html so the served artifact identifies
@@ -106,6 +109,109 @@ export default defineConfig({
         return headClose === -1
           ? withStamp
           : withStamp.slice(0, headClose) + meta + '\n  ' + stampComment + '\n  ' + withStamp.slice(headClose)
+      },
+    },
+    {
+      // Lane 3D (Rank 4): app-shell service worker. Emits dist/sw.js as a
+      // separate static file (never in dist/assets/*.js, so it is outside
+      // the bundle-size gate) with the shell precache manifest injected
+      // into scripts/sw-template.mjs. Precached: the entry chunk and
+      // every chunk it statically imports (the whole boot path),
+      // hashed CSS/fonts/logos, favicon, index.html and the offline
+      // fallback. NEVER precached: wallet-core.wasm (10.4 MB), the
+      // lazy engine/adapters/jsQR chunks and lazy route chunks —
+      // they load on demand (Lane J) and the worker runtime-caches the
+      // WASM after its first use. The build fails loudly if the template
+      // placeholders are not replaced, or if a manifest-listed shell
+      // file is missing from dist/ (closeBundle guard below).
+      name: 'bawa-sw',
+      configResolved(config) {
+        resolvedBase = config.base
+        resolvedOutDir = join(config.root, config.build.outDir)
+      },
+      generateBundle(_options, bundle) {
+        const manifest: string[] = []
+        // The boot path is the entry chunk PLUS every chunk it
+        // statically imports (Rolldown splits React, the runtime and
+        // shared modules into separate chunks). ALL of them must be
+        // precached: the first page loads before the worker activates,
+        // so its chunk fetches bypass the worker and never populate
+        // the runtime cache — precaching only the entry would leave
+        // the cached shell unable to boot offline (diagnosed
+        // 2026-11-29: all boot chunks failed offline with
+        // net::ERR_FAILED while the shell itself was served).
+        const bootChunks = new Set<string>()
+        const queue = Object.entries(bundle)
+          .filter(([, entry]) => entry.type === 'chunk' && entry.isEntry)
+          .map(([fileName]) => fileName)
+        while (queue.length > 0) {
+          const fileName = queue.pop()
+          if (fileName === undefined || bootChunks.has(fileName)) continue
+          bootChunks.add(fileName)
+          const chunk = bundle[fileName]
+          if (chunk !== undefined && chunk.type === 'chunk') {
+            for (const dep of chunk.imports) queue.push(dep)
+          }
+        }
+        for (const fileName of bootChunks) {
+          manifest.push(`${resolvedBase}${fileName}`)
+        }
+        for (const [fileName, entry] of Object.entries(bundle)) {
+          if (
+            entry.type !== 'chunk' &&
+            fileName.startsWith('assets/') &&
+            /\.(?:css|woff2|webp|svg|png)$/.test(fileName)
+          ) {
+            manifest.push(`${resolvedBase}${fileName}`)
+          }
+        }
+        // The shell files are not in the bundle object at
+        // generateBundle time (index.html is emitted by the HTML
+        // plugin after this hook; offline.html and favicon.svg are
+        // public/ files copied to dist/ in writeBundle), so they are
+        // listed unconditionally — the closeBundle hook below fails
+        // the build if any of them is missing from dist/.
+        for (const extra of ['favicon.svg', 'index.html', 'offline.html']) {
+          manifest.push(`${resolvedBase}${extra}`)
+        }
+        const template = readFileSync(
+          fileURLToPath(
+            new URL('./scripts/sw-template.mjs', import.meta.url),
+          ),
+          'utf-8',
+        )
+        const source = template
+          .replace(
+            "// __BAWA_SW_VERSION__: replaced at build time\nconst SW_VERSION = 'dev';",
+            `const SW_VERSION = ${JSON.stringify('bawa-sw-v1')};`,
+          )
+          .replace(
+            '// __BAWA_PRECACHE_URLS__: replaced at build time\nconst PRECACHE_URLS = [];',
+            `const PRECACHE_URLS = ${JSON.stringify(manifest)};`,
+          )
+        if (
+          source.includes('__BAWA_SW_VERSION__') ||
+          source.includes('__BAWA_PRECACHE_URLS__')
+        ) {
+          throw new Error(
+            'bawa-sw: placeholder replacement failed — scripts/sw-template.mjs drifted from vite.config.ts',
+          )
+        }
+        this.emitFile({ type: 'asset', fileName: 'sw.js', source })
+      },
+      closeBundle() {
+        // Guard the unconditional manifest entries above: the shell
+        // files must actually exist in dist/ after the build writes.
+        for (const file of [
+          'favicon.svg',
+          'index.html',
+          'offline.html',
+          'sw.js',
+        ]) {
+          if (!existsSync(join(resolvedOutDir, file))) {
+            throw new Error(`bawa-sw: expected dist file missing: ${file}`)
+          }
+        }
       },
     },
   ],

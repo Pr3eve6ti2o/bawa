@@ -1,0 +1,408 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createRoot } from 'react-dom/client';
+import { act } from 'react-dom/test-utils';
+import {
+  WalletProvider,
+  useWallet,
+  REFRESH_CONCURRENCY_LIMIT,
+  HISTORY_CONCURRENCY_LIMIT,
+} from './wallet-context';
+import type { WalletContextValue } from './wallet-context';
+import { createVault, deleteVault } from '../wallet/vault';
+import { setPassphraseUsed } from '../wallet/passphrase';
+import { registerAdapter } from '../wallet/adapters';
+import type { AdapterTx, ChainAdapter } from '../wallet/adapters/types';
+
+// Lane 3C (§72 performance recovery): history is cached like balances
+// (last-good `bawa:history-cache:v1`, 10-minute TTL), runs on its own
+// 2-slot limiter, and only starts after balances settle at boot. The
+// capability registry is mocked to verified so the adapter path is
+// exercised. Only availableFor is overridden — the rest comes from the
+// real module.
+vi.mock('../wallet/chains', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../wallet/chains')>();
+  return {
+    ...actual,
+    availableFor: () => ['btc', 'eth', 'trx', 'ton'],
+  };
+});
+
+// Published wallet-core TREZOR BIP-39 vector (public test data, test-only):
+// passphrase "TREZOR" derives ETH 0x27Ef5cDBe01777D62438AfFeb695e33fC2335979.
+const VECTOR_MNEMONIC =
+  'ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal';
+const VECTOR_ETH = '0x27Ef5cDBe01777D62438AfFeb695e33fC2335979';
+const TEST_PASSWORD = 'lane-3c-test-password-123';
+const TEST_PROFILES = [
+  'bawa-btc-bip84-v1',
+  'bawa-evm-bip44-v1',
+  'bawa-trx-bip44-v1',
+  'bawa-ton-v4r2-v1',
+];
+const HISTORY_CACHE_KEY = 'bawa:history-cache:v1';
+const OTHER_ADDRESS = '0x0000000000000000000000000000000000000001';
+
+const testGlobal = globalThis as typeof globalThis & {
+  IS_REACT_ACT_ENVIRONMENT?: boolean;
+};
+
+let latest: WalletContextValue | undefined;
+const firstHistoryRenders: Array<{ status: string; stale?: boolean; txs: number }> = [];
+
+function Probe() {
+  latest = useWallet();
+  if (firstHistoryRenders.length === 0) {
+    const eth = latest.history.eth;
+    firstHistoryRenders.push({ status: eth.status, stale: eth.stale, txs: eth.txs.length });
+  }
+  return null;
+}
+
+async function mountProvider() {
+  const div = document.createElement('div');
+  document.body.appendChild(div);
+  const root = createRoot(div);
+  const previousActEnvironment = testGlobal.IS_REACT_ACT_ENVIRONMENT;
+  testGlobal.IS_REACT_ACT_ENVIRONMENT = true;
+  await act(async () => {
+    root.render(
+      <WalletProvider>
+        <Probe />
+      </WalletProvider>,
+    );
+  });
+  return {
+    cleanup: async () => {
+      try {
+        await act(async () => {
+          root.unmount();
+        });
+      } finally {
+        div.remove();
+        if (previousActEnvironment === undefined) {
+          delete testGlobal.IS_REACT_ACT_ENVIRONMENT;
+        } else {
+          testGlobal.IS_REACT_ACT_ENVIRONMENT = previousActEnvironment;
+        }
+      }
+    },
+  };
+}
+
+async function waitFor(condition: () => boolean): Promise<boolean> {
+  for (let i = 0; i < 100; i += 1) {
+    if (condition()) return true;
+    await act(async () => {
+      await new Promise((resolve) => {
+        setTimeout(resolve, 100);
+      });
+    });
+  }
+  return condition();
+}
+
+function tick(): Promise<void> {
+  return act(async () => {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+  });
+}
+
+type StubBalance =
+  | { status: 'ok'; value: string }
+  | { status: 'unavailable'; reason: string }
+  | { status: 'error'; reason: string };
+
+function countingStubAdapter(
+  chain: ChainAdapter['chain'],
+  balance: StubBalance,
+  txs: AdapterTx[],
+  calls: Record<string, number>,
+): ChainAdapter {
+  return {
+    chain,
+    networkId: 'test',
+    getBalance: async () => {
+      if (balance.status !== 'ok') return balance;
+      return {
+        status: 'ok',
+        data: {
+          chain,
+          address: 'test',
+          networkId: 'test',
+          valueBaseUnits: balance.value,
+          decimals: 18,
+          source: 'stub',
+          fetchedAt: 0,
+        },
+        source: 'stub',
+        fetchedAt: 0,
+      };
+    },
+    getHistory: async () => {
+      calls[chain] = (calls[chain] ?? 0) + 1;
+      return {
+        status: 'ok' as const,
+        data: txs,
+        source: 'stub',
+        fetchedAt: 0,
+      };
+    },
+    estimateFee: async () => ({
+      status: 'unavailable',
+      reason: 'stub',
+    }),
+    getTxInputs: async () => ({
+      status: 'unavailable',
+      reason: 'stub',
+    }),
+    broadcast: async () => {
+      throw new Error('Sending funds is switched off until it is separately approved.');
+    },
+  };
+}
+
+const okBalance = (value: string): StubBalance => ({ status: 'ok', value });
+
+function makeTx(hash: string, chain: ChainAdapter['chain']): AdapterTx {
+  return {
+    hash,
+    chain,
+    networkId: 'eip155:1',
+    direction: 'in',
+    amountBaseUnits: '1000',
+    counterparty: null,
+    timestamp: 1700000000000,
+    status: 'confirmed',
+    explorerUrl: null,
+  };
+}
+
+function registerCountingStubs(calls: Record<string, number>): void {
+  registerAdapter(countingStubAdapter('eth', okBalance('0'), [makeTx('0xabc', 'eth')], calls));
+  registerAdapter(countingStubAdapter('btc', okBalance('0'), [], calls));
+  registerAdapter(countingStubAdapter('trx', okBalance('0'), [], calls));
+  registerAdapter(countingStubAdapter('ton', okBalance('0'), [], calls));
+}
+
+async function createVaultAndFetch(): Promise<void> {
+  // The TREZOR passphrase, as in the lane-g rehydration test: with it,
+  // the vector mnemonic derives VECTOR_ETH, so the tests below can
+  // assert the cache is keyed by that address.
+  setPassphraseUsed(true);
+  await act(async () => {
+    await createVault(VECTOR_MNEMONIC, TEST_PASSWORD, TEST_PROFILES, 'TREZOR');
+    await latest?.refreshVaultAccounts();
+  });
+  await waitFor(() => latest?.history.eth.status === 'loaded');
+}
+
+function readHistoryCache(): unknown {
+  return JSON.parse(localStorage.getItem(HISTORY_CACHE_KEY) ?? '{}');
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  deleteVault();
+  setPassphraseUsed(false);
+  latest = undefined;
+  firstHistoryRenders.length = 0;
+});
+
+describe('wallet context — history cache (Lane 3C)', () => {
+  it('writes fetched history to the cache, keyed by address', async () => {
+    const calls: Record<string, number> = {};
+    registerCountingStubs(calls);
+    const mounted = await mountProvider();
+    try {
+      await createVaultAndFetch();
+      expect(latest?.history.eth.txs).toHaveLength(1);
+      const raw = localStorage.getItem(HISTORY_CACHE_KEY);
+      expect(raw).not.toBeNull();
+      const stored = readHistoryCache() as {
+        version: number;
+        history: Record<string, { address: string; status: string; txs: AdapterTx[]; fetchedAtMs: number }>;
+      };
+      expect(stored.version).toBe(1);
+      expect(stored.history.eth?.address).toBe(VECTOR_ETH);
+      expect(stored.history.eth?.status).toBe('loaded');
+      expect(stored.history.eth?.txs[0]?.hash).toBe('0xabc');
+      expect(Date.now() - (stored.history.eth?.fetchedAtMs ?? 0)).toBeLessThan(60_000);
+      // Addresses are public; the mnemonic must never be persisted.
+      expect(raw).not.toContain('ripple');
+      expect(raw).not.toContain('scissors');
+    } finally {
+      await mounted.cleanup();
+    }
+  }, 20000);
+
+  it('rehydrates cached history as stale on remount without a new fetch', async () => {
+    const calls: Record<string, number> = {};
+    registerCountingStubs(calls);
+    const mounted = await mountProvider();
+    try {
+      await createVaultAndFetch();
+      expect(calls.eth).toBe(1);
+    } finally {
+      await mounted.cleanup();
+    }
+
+    // Remount without clearing storage: a reload rehydrates the cached
+    // history (labelled stale) with no new history fetch.
+    firstHistoryRenders.length = 0;
+    const remounted = await mountProvider();
+    try {
+      expect(firstHistoryRenders[0]).toEqual({ status: 'loaded', stale: true, txs: 1 });
+      await waitFor(() => latest?.hydrating === false);
+      // Let the boot refresh run: balances re-fetch, but history must
+      // not — its cache entry is still fresh.
+      await tick();
+      await tick();
+      expect(calls.eth).toBe(1);
+      expect(latest?.history.eth.status).toBe('loaded');
+      expect(latest?.history.eth.txs).toHaveLength(1);
+      expect(latest?.history.eth.stale).toBe(true);
+    } finally {
+      await remounted.cleanup();
+    }
+  }, 20000);
+
+  it('skips a fresh cache on a plain refresh; a forced refresh re-fetches', async () => {
+    const calls: Record<string, number> = {};
+    registerCountingStubs(calls);
+    const mounted = await mountProvider();
+    try {
+      await createVaultAndFetch();
+      expect(calls.eth).toBe(1);
+
+      await act(async () => {
+        await latest?.refreshHistory();
+      });
+      await tick();
+      expect(calls.eth).toBe(1);
+
+      await act(async () => {
+        await latest?.refreshHistory({ force: true });
+      });
+      expect(
+        await waitFor(() => (calls.eth ?? 0) === 2),
+      ).toBe(true);
+      expect(calls.eth).toBe(2);
+    } finally {
+      await mounted.cleanup();
+    }
+  }, 20000);
+
+  it('ignores an expired cache entry at boot and re-fetches', async () => {
+    const calls: Record<string, number> = {};
+    registerCountingStubs(calls);
+    localStorage.setItem(
+      HISTORY_CACHE_KEY,
+      JSON.stringify({
+        version: 1,
+        history: {
+          eth: {
+            address: VECTOR_ETH,
+            status: 'loaded',
+            txs: [makeTx('0xstale', 'eth')],
+            fetchedAtMs: Date.now() - 11 * 60 * 1000,
+          },
+        },
+      }),
+    );
+    const mounted = await mountProvider();
+    try {
+      await createVaultAndFetch();
+      expect(calls.eth).toBe(1);
+      // The expired row never renders: the fresh fetch's tx wins.
+      expect(latest?.history.eth.txs[0]?.hash).toBe('0xabc');
+      expect(latest?.history.eth.stale).not.toBe(true);
+    } finally {
+      await mounted.cleanup();
+    }
+  }, 20000);
+
+  it('ignores a cache entry for another address', async () => {
+    const calls: Record<string, number> = {};
+    registerCountingStubs(calls);
+    localStorage.setItem(
+      HISTORY_CACHE_KEY,
+      JSON.stringify({
+        version: 1,
+        history: {
+          eth: {
+            address: OTHER_ADDRESS,
+            status: 'loaded',
+            txs: [makeTx('0xother', 'eth')],
+            fetchedAtMs: Date.now(),
+          },
+        },
+      }),
+    );
+    const mounted = await mountProvider();
+    try {
+      await createVaultAndFetch();
+      expect(calls.eth).toBe(1);
+      expect(latest?.history.eth.txs[0]?.hash).toBe('0xabc');
+      expect(latest?.history.eth.txs.map((tx) => tx.hash)).not.toContain('0xother');
+    } finally {
+      await mounted.cleanup();
+    }
+  }, 20000);
+
+  it('a corrupt cache never breaks boot (replaced by a good write)', async () => {
+    const calls: Record<string, number> = {};
+    registerCountingStubs(calls);
+    localStorage.setItem(HISTORY_CACHE_KEY, 'not json{{{');
+    const mounted = await mountProvider();
+    try {
+      await createVaultAndFetch();
+      expect(latest?.history.eth.status).toBe('loaded');
+      expect(latest?.history.eth.txs).toHaveLength(1);
+      const stored = readHistoryCache() as {
+        version: number;
+        history: Record<string, { address: string; txs: AdapterTx[] }>;
+      };
+      expect(stored.version).toBe(1);
+      expect(stored.history.eth?.address).toBe(VECTOR_ETH);
+      expect(stored.history.eth?.txs[0]?.hash).toBe('0xabc');
+    } finally {
+      await mounted.cleanup();
+    }
+  }, 20000);
+
+  it('history stays on its own 2-slot limiter, apart from the 4-slot balance limiter', () => {
+    expect(REFRESH_CONCURRENCY_LIMIT).toBe(4);
+    expect(HISTORY_CONCURRENCY_LIMIT).toBe(2);
+  });
+
+  it('keeps a just-fetched row fresh when a plain refresh skips it', async () => {
+    // Regression test (a9da2cb4): a plain refresh that skips a
+    // fresh-cached chain used to re-mark the just-fetched row stale —
+    // a force refresh followed by a poll tick labelled seconds-old
+    // rows "saved activity".
+    const calls: Record<string, number> = {};
+    registerCountingStubs(calls);
+    const mounted = await mountProvider();
+    try {
+      await createVaultAndFetch();
+      const fetchedAtMs = latest?.history.eth.fetchedAtMs;
+      expect(latest?.history.eth.status).toBe('loaded');
+      expect(latest?.history.eth.stale).not.toBe(true);
+      expect(typeof fetchedAtMs).toBe('number');
+
+      await act(async () => {
+        await latest?.refreshHistory();
+      });
+      await tick();
+      expect(calls.eth).toBe(1);
+      expect(latest?.history.eth.status).toBe('loaded');
+      expect(latest?.history.eth.stale).not.toBe(true);
+      expect(latest?.history.eth.fetchedAtMs).toBe(fetchedAtMs);
+    } finally {
+      await mounted.cleanup();
+    }
+  }, 20000);
+});

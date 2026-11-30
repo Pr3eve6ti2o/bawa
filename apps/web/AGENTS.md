@@ -7,7 +7,7 @@ the root `AGENTS.md`; the docs system lives in `docs/DOCUMENTATION.md`.
 
 - `npm ci` if `node_modules` is missing (fresh install from the lockfile).
 - `npx tsc --noEmit` — 0 errors. `npm run lint` — clean.
-  `npm run build` — exit 0 (palette audit must pass: 46 approved colour
+  `npm run build` — exit 0 (palette audit must pass: 54 approved colour
   literals).
 - Full vitest suite: report passed + skipped. Bundle JS total in
   `dist/assets` must stay under 6,000,000 (owner order 2026-11-26).

@@ -4,120 +4,58 @@ import { BawaLoading } from '../ui/components/loading';
 import { BrowserRouter, Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { DashboardScreen } from '../screens/dashboard';
 import { WelcomeScreen } from '../screens/welcome';
-// Hot routes are eager imports (Rabby pattern): the live browser showed
-// the first click on /assets/:chain, /security and /create-wallet
-// rendering the previous screen while the lazy chunk loaded. These
-// three screens ship in the main bundle so the first navigation renders
-// immediately; every other route stays code-split below.
-import { AssetDetailScreen } from '../screens/asset-detail';
-import { CreateWalletScreen } from '../screens/create-wallet';
-import { SecuritySettingsScreen } from '../screens/security-settings';
+// Lane 3D (Rank 7): AssetDetail, CreateWallet and SecuritySettings are
+// lazy routes again. They were eager imports (Rabby pattern) because the
+// live browser showed the first click rendering the PREVIOUS screen while
+// the lazy chunk loaded. That defect is fixed by the keyed Suspense
+// fallback below (RouteSkeleton: the boundary remounts per route, so the
+// target screen's skeleton renders at once) — not by shipping the
+// screens in the entry chunk. The re-lazy also drops the 123 KB
+// @ston-fi/omniston-sdk chunk (dist-*.js) from the entry graph:
+// asset-detail pulled it in via swap-providers → stonfi-quotes.
+// The loaders + preloadRoute live in ./route-preload so the asset-row
+// links can preload the detail chunk without importing this file.
+import {
+  loadAddressBook,
+  loadAssetDetail,
+  loadAssetList,
+  loadBackup,
+  loadCreateWallet,
+  loadImportWallet,
+  loadLock,
+  loadNetworkSelection,
+  loadPriceAlerts,
+  loadReceive,
+  loadSecuritySettings,
+  loadSend,
+  loadSwap,
+  loadTrackTransaction,
+  loadTransactionDetail,
+  loadTransactionHistory,
+  loadWalletManagement,
+  preloadRoute,
+} from './route-preload';
+import { RouteSkeleton, routeKeyForPathname } from './route-skeleton';
 
-const loadImportWallet = () =>
-  import('../screens/import-wallet').then((m) => ({
-    default: m.ImportWalletScreen,
-  }));
+const AssetDetailScreen = lazy(loadAssetDetail);
+const CreateWalletScreen = lazy(loadCreateWallet);
+const SecuritySettingsScreen = lazy(loadSecuritySettings);
 const ImportWalletScreen = lazy(loadImportWallet);
-// S3-A (P1 item 8): one Backup screen — the Recovery phrase tab and
-// the Backup shares tab live in screens/backup.tsx. The old
-// /backup-shares route redirects to /mnemonic-backup?tab=shares below,
-// so the Security link and any saved link still land on the right tab.
-const loadBackup = () =>
-  import('../screens/backup').then((m) => ({
-    default: m.BackupScreen,
-  }));
 const BackupScreen = lazy(loadBackup);
-const loadAssetList = () =>
-  import('../screens/asset-list').then((m) => ({ default: m.AssetListScreen }));
 const AssetListScreen = lazy(loadAssetList);
-const loadReceive = () =>
-  import('../screens/receive').then((m) => ({ default: m.ReceiveScreen }));
 const ReceiveScreen = lazy(loadReceive);
-const loadSend = () =>
-  import('../screens/send').then((m) => ({ default: m.SendScreen }));
 const SendScreen = lazy(loadSend);
-const loadTransactionHistory = () =>
-  import('../screens/transaction-history').then((m) => ({
-    default: m.TransactionHistoryScreen,
-  }));
 const TransactionHistoryScreen = lazy(loadTransactionHistory);
-const loadTransactionDetail = () =>
-  import('../screens/transaction-detail').then((m) => ({
-    default: m.TransactionDetailScreen,
-  }));
 const TransactionDetailScreen = lazy(loadTransactionDetail);
-const loadTrackTransaction = () =>
-  import('../screens/track-transaction').then((m) => ({
-    default: m.TrackTransactionScreen,
-  }));
 const TrackTransactionScreen = lazy(loadTrackTransaction);
-const loadNetworkSelection = () =>
-  import('../screens/network-selection').then((m) => ({
-    default: m.NetworkSelectionScreen,
-  }));
 const NetworkSelectionScreen = lazy(loadNetworkSelection);
-const loadWalletManagement = () =>
-  import('../screens/wallet-management').then((m) => ({
-    default: m.WalletManagementScreen,
-  }));
 const WalletManagementScreen = lazy(loadWalletManagement);
-const loadAddressBook = () =>
-  import('../screens/address-book').then((m) => ({
-    default: m.AddressBookScreen,
-  }));
 const AddressBookScreen = lazy(loadAddressBook);
 // Repo-survey follow-through Lane 3: price alerts (owner-named 24th
 // UX point) — a lazy route like the others, its own chunk.
-const loadPriceAlerts = () =>
-  import('../screens/price-alerts').then((m) => ({
-    default: m.PriceAlertsScreen,
-  }));
 const PriceAlertsScreen = lazy(loadPriceAlerts);
-// Lane 6 (UX-major programme): the Swap screen is a lazy route like
-// the others — its own chunk, never in the main bundle. Quotes only;
-// nothing in it signs or broadcasts.
-const loadSwap = () =>
-  import('../screens/swap').then((m) => ({ default: m.SwapScreen }));
 const SwapScreen = lazy(loadSwap);
-
-// Route-chunk preloading (MetaMask's preload pattern): hovering or
-// focusing a nav link starts loading that route's chunk, so the click
-// itself renders at once. The desktop sidebar (sidebar-nav.tsx) can
-// reuse this export. A failed preload is swallowed — it must never
-// break navigation, and the click itself still loads the chunk.
-const loadLock = () =>
-  import('../screens/lock').then((m) => ({ default: m.LockScreen }));
 const LockScreen = lazy(loadLock);
-
-const ROUTE_PRELOADERS: Readonly<Record<string, () => Promise<unknown>>> = {
-  '/import-wallet': loadImportWallet,
-  '/mnemonic-backup': loadBackup,
-  '/assets': loadAssetList,
-  '/receive': loadReceive,
-  '/send': loadSend,
-  '/transactions': loadTransactionHistory,
-  '/track': loadTrackTransaction,
-  '/networks': loadNetworkSelection,
-  '/wallets': loadWalletManagement,
-  '/address-book': loadAddressBook,
-  '/alerts': loadPriceAlerts,
-  '/swap': loadSwap,
-  '/lock': loadLock,
-};
-
-const preloadedRoutes = new Set<string>();
-
-function preloadRoute(to: string): void {
-  const firstSegment = `/${to.split('/').filter(Boolean)[0] ?? ''}`;
-  const loader = ROUTE_PRELOADERS[to] ?? ROUTE_PRELOADERS[firstSegment];
-  if (!loader || preloadedRoutes.has(to)) return;
-  preloadedRoutes.add(to);
-  loader().catch(() => {
-    // A failed preload is not fatal: the navigation retries the import,
-    // so allow a later hover to try again.
-    preloadedRoutes.delete(to);
-  });
-}
 import { WalletProvider, useWallet } from '../state/wallet-context';
 import { useDevnetToggle } from '../state/use-devnet-toggle';
 import { appBasePath } from '../wallet/payment-links';
@@ -462,8 +400,21 @@ function AppLayout() {
                 Routes — the shell (headers, sidebar, bottom nav) is
                 eager, so a cold deep link shows the header while the
                 lazy screen chunk loads, instead of a headerless
-                "Loading…". */}
-            <Suspense fallback={<BawaLoading />}>
+                "Loading…".
+                Lane 3D (Rank 7): the boundary is keyed by route
+                pattern. A navigation inside a React transition keeps
+                the PREVIOUS screen visible until the new chunk loads
+                — the defect that made three routes eager. A key change
+                remounts the boundary, so there is no previous content
+                to keep and the fallback (the TARGET screen's skeleton
+                from RouteSkeleton) renders at once. The key is per
+                route pattern, not per pathname, so /assets/eth →
+                /assets/sol keeps the same boundary and the screen
+                itself updates with no fallback flash. */}
+            <Suspense
+              key={routeKeyForPathname(pathname)}
+              fallback={<RouteSkeleton routeKey={routeKeyForPathname(pathname)} />}
+            >
               {wrapperClass !== null ? (
                 <div className={wrapperClass}>
                   <Outlet />

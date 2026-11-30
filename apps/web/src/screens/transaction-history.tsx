@@ -319,6 +319,31 @@ export function TransactionHistoryScreen() {
     return () => window.clearInterval(timer);
   }, [selectedWallet]);
 
+  // Lane 3C: the vault path's history no longer refreshes with the
+  // balances poll — boot refreshes it after balances, and this screen
+  // refreshes it when it opens on the vault wallet, so a stale cache
+  // still re-fetches behind the cached rows. Non-forced: fresh-cached
+  // chains skip (the boot refresh ran seconds ago). Re-runs when the
+  // selected wallet changes back to the vault. The watch-only path
+  // keeps its direct fetch above and is untouched.
+  useEffect(() => {
+    if (isWatchOnly) return;
+    void refreshHistory();
+  }, [isWatchOnly, selectedId, refreshHistory]);
+
+  // Lane 3C: the vault path polls on the same 45 s live interval as
+  // the balances, so the vault history stays fresh without a manual
+  // retry. Non-forced: within the cache TTL the poll is a no-op; it
+  // re-fetches once the cache expires. Skipped while the tab is hidden.
+  useEffect(() => {
+    if (isWatchOnly) return;
+    const timer = window.setInterval(() => {
+      if (document.hidden) return;
+      void refreshHistory();
+    }, ACTIVITY_POLL_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [isWatchOnly, refreshHistory]);
+
   // Watch-only display programme (audit F4/F5): Activity defaulted to
   // the vault wallet even when it was empty and a watched wallet had
   // history — a blank screen one tap in. The stored choice is never
@@ -402,6 +427,23 @@ export function TransactionHistoryScreen() {
   // for, so the empty state is earned rather than a blank void.
   const directHasNoTargets =
     isWatchOnly && direct !== null && Object.keys(direct).length === 0;
+
+  // Lane 3C: stale marker — vault path only, only once some chain has
+  // loaded. The oldest saved row sets the time ("from <time>").
+  const staleChains = !isWatchOnly
+    ? shownChains.filter((chain) => source[chain]?.stale === true)
+    : [];
+  const anyRefreshing = shownChains.some(
+    (chain) => source[chain]?.refreshing === true,
+  );
+  const oldestStaleAt = staleChains.reduce<number | undefined>(
+    (oldest, chain) => {
+      const at = source[chain]?.fetchedAtMs;
+      if (at === undefined) return oldest;
+      return oldest === undefined ? at : Math.min(oldest, at);
+    },
+    undefined,
+  );
 
   // Retry only when at least one failed chain has an address to refetch:
   // a chain that failed with no-address cannot load history however often
@@ -506,6 +548,18 @@ export function TransactionHistoryScreen() {
             allowAll
           />
 
+          {/* Lane 3C: cached rows are labelled, never passed off as
+              live — vault path only, only once some chain has loaded. */}
+          {anyLoaded && staleChains.length > 0 && (
+            <p className="text-sm text-panel-text-muted">
+              {anyRefreshing
+                ? 'Showing saved activity — refreshing…'
+                : oldestStaleAt !== undefined
+                  ? `Showing saved activity from ${formatLastOk(oldestStaleAt)}.`
+                  : 'Showing saved activity.'}
+            </p>
+          )}
+
           {anyLoading && rows.length === 0 ? (
             // P0-6: the bare skeleton loaded for 10–35 s with no words
             // at all. The labelled skeleton carries the line
@@ -603,7 +657,7 @@ export function TransactionHistoryScreen() {
                       ? undefined
                       : () => {
                           if (isWatchOnly) retryDirect();
-                          else void refreshHistory();
+                          else void refreshHistory({ force: true });
                         }
                   }
                 >
@@ -682,7 +736,7 @@ export function TransactionHistoryScreen() {
                   variant="secondary"
                   onClick={() => {
                     if (isWatchOnly) retryDirect();
-                    else void refreshHistory();
+                    else void refreshHistory({ force: true });
                   }}
                 >
                   Retry

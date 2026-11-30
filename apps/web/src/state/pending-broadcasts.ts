@@ -1,8 +1,10 @@
 // Pending-broadcast bookkeeping (repo-study Phase 3, item 28).
 //
-// Broadcast is DISABLED by standing owner order, so nothing in the app
-// records a pending broadcast today. This module is the bookkeeping the
-// future send flow will use, and nothing else:
+// Broadcast is live for EVM Send/swap (owner order 2026-11-29; send.tsx
+// and swap.tsx record pending broadcasts here), and still DISABLED for the
+// other mainnet adapters (BTC/TRX/TON/DOGE/LTC/SOL), which throw
+// BROADCAST_DISABLED_MESSAGE. This module is the bookkeeping for an
+// ambiguous broadcast, and nothing else:
 //
 // - persist the transaction hash + chain + nonce when a broadcast is
 //   attempted, so an ambiguous broadcast (sent, but the acknowledgement

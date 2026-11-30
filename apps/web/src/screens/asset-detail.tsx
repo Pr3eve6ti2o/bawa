@@ -268,7 +268,7 @@ export function AssetDetailScreen() {
     );
   }, [tokenParam, config, customTokens, chain]);
   const isToken = tokenRecord !== undefined;
-  // Only a user-added token can be removed: the 21 default tokens
+  // Only a user-added token can be removed: the 22 default tokens
   // are curated into the wallet and never sit in the custom list.
   const isCustomToken =
     tokenRecord !== undefined && !isDefaultToken(tokenRecord);
@@ -453,7 +453,9 @@ export function AssetDetailScreen() {
       // addresses[chain] while it re-derives, which would flip the
       // viewed-wallet flag and re-run this effect in a loop (the
       // ~25 s flicker the first verify probe caught).
-      void refreshHistory();
+      // Lane 3C: forced — a mount-adjacent refresh is an explicit
+      // ask for this chain's history, not a background poll.
+      void refreshHistory({ force: true });
     });
     if (tokenRecord !== undefined) {
       void refreshTokenBalances();
@@ -740,7 +742,8 @@ export function AssetDetailScreen() {
           setWatchHistoryAttempt((attempt) => attempt + 1);
         }
       } else {
-        void refreshHistory();
+        // Lane 3C: forced — a manual refresh is an explicit ask.
+        void refreshHistory({ force: true });
       }
     });
     if (isToken) {
@@ -1372,7 +1375,7 @@ export function AssetDetailScreen() {
             </p>
             <LockedOrRetry
               lockedMessage="Locked. Unlock to see activity."
-              onRetry={() => void refreshHistory()}
+              onRetry={() => void refreshHistory({ force: true })}
             />
           </div>
         )}

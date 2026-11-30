@@ -1684,9 +1684,11 @@ describe('dashboard screen', () => {
         (candidate) => candidate.textContent === 'Retry',
       );
       expect(retryButtons).toHaveLength(0);
-      // fix-import-err-name-not-resolved: the mount tick refreshes once
-      // on mount; no Retry button is offered for the empty state.
-      expect(mockRefreshHistory).toHaveBeenCalledTimes(1);
+      // Lane 3C: the mount tick refreshes balances only now — history
+      // refreshes on its own schedule, so the dashboard mount no
+      // longer calls refreshHistory; no Retry button is offered for
+      // the empty state.
+      expect(mockRefreshHistory).not.toHaveBeenCalled();
     } finally {
       await mounted.cleanup();
     }
@@ -1723,9 +1725,11 @@ describe('dashboard screen', () => {
         (candidate) => candidate.textContent === 'Retry',
       );
       expect(retryButtons).toHaveLength(0);
-      // fix-import-err-name-not-resolved: the mount tick refreshes once
-      // on mount; no Retry button is offered while locked.
-      expect(mockRefreshHistory).toHaveBeenCalledTimes(1);
+      // Lane 3C: the mount tick refreshes balances only now — history
+      // refreshes on its own schedule, so the dashboard mount no
+      // longer calls refreshHistory; no Retry button is offered while
+      // locked.
+      expect(mockRefreshHistory).not.toHaveBeenCalled();
       expect(mounted.div.textContent).toContain('Locked. Unlock to see activity.');
       expect(mounted.div.querySelector('a[href="/lock"]')).not.toBeNull();
     } finally {

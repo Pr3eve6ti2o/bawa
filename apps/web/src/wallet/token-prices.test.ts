@@ -86,7 +86,7 @@ describe('native price-id trap (regression)', () => {
 });
 
 describe('TOKEN_PRICE_IDS', () => {
-  it('covers exactly the 21 default tokens', () => {
+  it('covers exactly the 22 default tokens', () => {
     expect(Object.keys(TOKEN_PRICE_IDS).sort()).toEqual([...TOKEN_KEYS].sort());
     expect(TOKEN_PRICE_IDS['eth:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48']).toBe('usd-coin');
     expect(TOKEN_PRICE_IDS['trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t']).toBe('tether');
@@ -100,7 +100,7 @@ describe('TOKEN_PRICE_IDS', () => {
 });
 
 describe('parseTokenPriceResponse', () => {
-  it('returns fresh quotes for all 21 default tokens', () => {
+  it('returns fresh quotes for all 22 default tokens', () => {
     const entries = parseTokenPriceResponse(freshTokenPayload(), tokenIds(), NOW_MS);
     for (const key of TOKEN_KEYS) {
       expect(entries[key]?.status).toBe('fresh');
@@ -391,7 +391,7 @@ describe('fetchTokenPrices with the fallback', () => {
   });
 
   it('falls back to DexScreener / TonAPI for LISTED tokens when CoinGecko 429s', async () => {
-    // Lane B: before this, a blocked CoinGecko took down all 21
+    // Lane B: before this, a blocked CoinGecko took down all 22
     // default token prices while the natives fell back. A listed
     // token whose CoinGecko quote is not fresh is priced from the
     // same legs the unlisted tokens use.

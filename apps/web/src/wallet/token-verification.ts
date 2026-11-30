@@ -539,6 +539,10 @@ async function bitgetSignedPost(
         'X-TIMESTAMP': ts,
       },
       body: bodyStr,
+      // Lane 3B: this POST had no timeout — a hung Bitget leg hung
+      // Add Token verification with it. 10 s, like the other
+      // verification fetches in this file.
+      signal: AbortSignal.timeout(TOKEN_VERIFICATION_TIMEOUT_MS),
     });
     if (!response.ok) return null;
     return await response.json();
@@ -740,7 +744,13 @@ export async function resolveTokenIcon(input: {
   const url = trustWalletIconUrl(input.chain, input.contract);
   if (url !== null && typeof fetchFn === 'function') {
     try {
-      const response = await fetchFn(url, { method: 'HEAD' });
+      // Lane 3B: the HEAD check had no timeout — a hung icon host
+      // hung the icon resolution with it. 10 s, like the other
+      // verification fetches in this file.
+      const response = await fetchFn(url, {
+        method: 'HEAD',
+        signal: AbortSignal.timeout(TOKEN_VERIFICATION_TIMEOUT_MS),
+      });
       if (response.ok) return { iconUrl: url, iconSource: 'trustwallet' };
     } catch {
       // A failed HEAD falls through to the next source.
