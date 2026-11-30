@@ -21,6 +21,7 @@ import com.bawa.wallet.data.network.PriceResult
 import com.bawa.wallet.ui.scanner.ParsePaymentUriResult
 import com.bawa.wallet.ui.scanner.PaymentRequest
 import com.bawa.wallet.ui.scanner.PaymentTokenInfo
+import com.bawa.wallet.ui.scanner.extractPaymentDeepLinkUri
 import com.bawa.wallet.ui.scanner.parsePaymentUri
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -612,6 +613,30 @@ class WalletViewModel(
             }
         }
         _scanTarget.value = null
+    }
+
+    /**
+     * An OS-level deep link (MainActivity, ACTION_VIEW intent). The
+     * data string must be one of the payment-URI schemes
+     * [extractPaymentDeepLinkUri] accepts; anything else is ignored
+     * and returns false, with no navigation. A recognised link reuses
+     * [onScanned] with the Send target, so it prefills exactly as a
+     * QR scan of the same text would — parsed recipient + amount /
+     * chain / token in [scannedPayment], or the verbatim text when
+     * the URI does not parse — and then opens the Send screen. It
+     * never sends: sending is not implemented on Android, and the
+     * Send screen only shows the prefill. Navigating happens even
+     * for an unparseable payment-scheme link (the user tapped a
+     * payment link; the Send screen shows what arrived) and even
+     * with no wallet imported (the Send screen renders its form and
+     * its not-implemented disclaimer with no wallet).
+     */
+    fun onDeepLink(dataString: String?): Boolean {
+        val uri = extractPaymentDeepLinkUri(dataString) ?: return false
+        _scanTarget.value = ScanTarget.SendRecipient
+        onScanned(uri)
+        navigate(Screen.Send)
+        return true
     }
 
     /**

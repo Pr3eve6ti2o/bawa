@@ -207,6 +207,80 @@ class LiveHistoryRepositoryTest {
     }
 
     /**
+     * Still-open §75 (7), Lane 1 follow-up: avax and mantle are two
+     * of the six null-explorer chains, and their history already flows
+     * through Routescan — but the explorer base was null, so their
+     * transaction records carried no explorer link. The bases are now
+     * the real explorers (snowscan.xyz, mantlescan.xyz — both verified
+     * live 2026-11-30 against a real Routescan tx hash), so the
+     * records link out like every other EVM chain's.
+     */
+    @Test
+    fun evmHistoryAvaxCarriesSnowscanLink() = runBlocking {
+        val transport = FakeTransport()
+        transport.onGet(
+            "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api",
+            """{"status":"1","message":"OK","result":[
+                {"hash":"0xaaa","from":"$address","to":"0x0000000000000000000000000000000000000001",
+                 "value":"1000","timeStamp":"1700000000","txreceipt_status":"1","isError":"0"}
+            ]}"""
+        )
+        val repo = LiveHistoryRepository(registryWith(
+            chainJson("avax", 43114, 18, listOf("https://rpc1.example"))
+        ), transport, etherscanRetryDelayMs = 0)
+        val result = repo.history("avax", address)
+        assertTrue(result is HistoryResult.Available)
+        val txs = (result as HistoryResult.Available).transactions
+        assertEquals(1, txs.size)
+        assertEquals("https://snowscan.xyz/tx/0xaaa", txs[0].explorerUrl)
+    }
+
+    @Test
+    fun evmHistoryMantleCarriesMantlescanLink() = runBlocking {
+        val transport = FakeTransport()
+        transport.onGet(
+            "https://api.routescan.io/v2/network/mainnet/evm/5000/etherscan/api",
+            """{"status":"1","message":"OK","result":[
+                {"hash":"0xbbb","from":"$address","to":"0x0000000000000000000000000000000000000001",
+                 "value":"1000","timeStamp":"1700000000","txreceipt_status":"1","isError":"0"}
+            ]}"""
+        )
+        val repo = LiveHistoryRepository(registryWith(
+            chainJson("mantle", 5000, 18, listOf("https://rpc1.example"))
+        ), transport, etherscanRetryDelayMs = 0)
+        val result = repo.history("mantle", address)
+        assertTrue(result is HistoryResult.Available)
+        val txs = (result as HistoryResult.Available).transactions
+        assertEquals(1, txs.size)
+        assertEquals("https://mantlescan.xyz/tx/0xbbb", txs[0].explorerUrl)
+    }
+
+    /**
+     * Still-open §75 (7): the other null-explorer chains that could
+     * carry a link — opbnb and metis (bsc is pinned above, fantom by
+     * fantomHistoryStaysUnavailableWithTatumRpc) — stay Unavailable.
+     * They have no keyless history indexer at all (Routescan "chain
+     * not supported"; Etherscan V2 502s opBNB and does not list Metis
+     * — re-probed live 2026-11-30), so no transaction record exists
+     * to attach an explorer link to. A link needs an indexer first
+     * (owner decision: Etherscan API key or another indexer).
+     */
+    @Test
+    fun evmHistoryOpbnbAndMetisStayUnavailableWithoutIndexer() = runBlocking {
+        val repo = LiveHistoryRepository(registryWith(
+            chainJson("opbnb", 204, 18, listOf("https://opbnb-rpc.example")),
+            chainJson("metis", 1088, 18, listOf("https://metis-rpc.example"))
+        ), FakeTransport(), etherscanRetryDelayMs = 0)
+        for (chainId in listOf("opbnb", "metis")) {
+            val result = repo.history(chainId, address)
+            assertTrue(result is HistoryResult.Unavailable)
+            assertTrue(
+                (result as HistoryResult.Unavailable).reason.contains("no keyless indexer")
+            )
+        }
+    }
+
+    /**
      * Survey follow-through Lane 4 (2026-11-29): Fantom history
      * stays Unavailable even though the Tatum gateway is now a
      * Fantom RPC endpoint in the registry. The gateway is an RPC

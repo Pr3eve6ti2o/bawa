@@ -33,10 +33,42 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Still-open §75 (9): OS-level deep links for the payment
+                 URIs Bawa handles (ui/scanner/parsePaymentUri — BIP-21
+                 bitcoin:/litecoin:/dogecoin:, EIP-681 ethereum:,
+                 Solana Pay solana:, TON ton://transfer/). A tapped link
+                 opens the app and prefills Send via
+                 WalletViewModel.onDeepLink, exactly as a QR scan of the
+                 same text would; it never sends anything (sending is
+                 not implemented on Android). TRON is deliberately
+                 absent: it has no bare payment-request URI standard
+                 on the web, so no tron: scheme is invented here.
+                 Custom schemes need no autoVerify (that is for App
+                 Links / https domains). ton carries host="transfer"
+                 in its own filter because the host only applies to
+                 the ton scheme — a bare ton: link is not a payment
+                 link and must not open the app. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="bitcoin" />
+                <data android:scheme="litecoin" />
+                <data android:scheme="dogecoin" />
+                <data android:scheme="ethereum" />
+                <data android:scheme="solana" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="ton" android:host="transfer" />
             </intent-filter>
         </activity>
     </application>
