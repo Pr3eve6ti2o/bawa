@@ -1,0 +1,205 @@
+// @vitest-environment jsdom
+// Receive-address discovery (audit W-03): gap-limit scan, aggregation
+// helpers and persistence. Pure logic — no vault, no network.
+import { describe, expect, it, beforeEach } from 'vitest';
+import {
+  RECEIVE_DISCOVERY_GAP_LIMIT,
+  clearDiscoveredReceive,
+  maxDiscoveredIndex,
+  mergeHistories,
+  ownerReceiveAddresses,
+  readDiscoveredReceive,
+  scanReceiveIndices,
+  sumBaseUnits,
+  withDiscoveredAddress,
+  writeDiscoveredReceive,
+} from './receive-discovery';
+import type { AdapterTx } from './adapters/types';
+
+beforeEach(() => {
+  localStorage.clear();
+});
+
+describe('sumBaseUnits', () => {
+  it('sums smallest-unit values, including zeros', () => {
+    expect(sumBaseUnits(['100', '0', '250'])).toBe('350');
+    expect(sumBaseUnits(['0'])).toBe('0');
+    expect(sumBaseUnits([])).toBe('0');
+  });
+
+  it('fails closed on a non-integer value instead of guessing', () => {
+    expect(sumBaseUnits(['100', '1.5'])).toBeNull();
+    expect(sumBaseUnits(['100', '-5'])).toBeNull();
+    expect(sumBaseUnits(['100', ''])).toBeNull();
+  });
+});
+
+describe('mergeHistories', () => {
+  const tx = (hash: string, timestamp: number | null): AdapterTx => ({
+    hash,
+    chain: 'eth',
+    networkId: 'eip155:1',
+    direction: 'in',
+    amountBaseUnits: '1',
+    counterparty: null,
+    timestamp,
+    status: 'confirmed',
+    explorerUrl: null,
+  });
+
+  it('dedupes by hash, newest first, unknown timestamps last', () => {
+    const merged = mergeHistories([
+      [tx('0xa', 100), tx('0xb', 300)],
+      [tx('0xb', 300), tx('0xc', null), tx('0xd', 200)],
+    ]);
+    expect(merged.map((entry) => entry.hash)).toEqual([
+      '0xb',
+      '0xd',
+      '0xa',
+      '0xc',
+    ]);
+  });
+
+  it('caps at the limit', () => {
+    const merged = mergeHistories(
+      [[tx('0xa', 3), tx('0xb', 2), tx('0xc', 1)]],
+      2,
+    );
+    expect(merged).toHaveLength(2);
+  });
+});
+
+describe('discovery persistence', () => {
+  it('round-trips per vault account and drops malformed entries', () => {
+    writeDiscoveredReceive(0, 0, {
+      eth: [
+        { index: 2, address: '0xindex2' },
+        { index: 1, address: '0xindex1' },
+      ],
+    });
+    const read = readDiscoveredReceive(0, 0);
+    expect(read.eth).toEqual([
+      { index: 1, address: '0xindex1' },
+      { index: 2, address: '0xindex2' },
+    ]);
+    // Another account sees nothing: addresses never leak across accounts.
+    expect(readDiscoveredReceive(1, 0)).toEqual({});
+    clearDiscoveredReceive();
+    expect(readDiscoveredReceive(0, 0)).toEqual({});
+  });
+
+  it('ignores a record for a different account or a bad version', () => {
+    localStorage.setItem(
+      'bawa-discovered-receive:v1',
+      JSON.stringify({
+        version: 1,
+        account: 1,
+        index: 0,
+        chains: { eth: [{ index: 1, address: '0xother' }] },
+      }),
+    );
+    expect(readDiscoveredReceive(0, 0)).toEqual({});
+    localStorage.setItem(
+      'bawa-discovered-receive:v1',
+      JSON.stringify({
+        version: 2,
+        account: 0,
+        index: 0,
+        chains: { eth: [{ index: 1, address: '0xother' }] },
+      }),
+    );
+    expect(readDiscoveredReceive(0, 0)).toEqual({});
+  });
+
+  it('drops index-0 and duplicate entries on read', () => {
+    localStorage.setItem(
+      'bawa-discovered-receive:v1',
+      JSON.stringify({
+        version: 1,
+        account: 0,
+        index: 0,
+        chains: {
+          eth: [
+            { index: 0, address: '0xmain' },
+            { index: 1, address: '0xone' },
+            { index: 1, address: '0xduplicate' },
+            { index: -1, address: '0xbad' },
+            { index: 2, address: '' },
+          ],
+        },
+      }),
+    );
+    expect(readDiscoveredReceive(0, 0)).toEqual({
+      eth: [{ index: 1, address: '0xone' }],
+    });
+  });
+});
+
+describe('withDiscoveredAddress / maxDiscoveredIndex', () => {
+  it('adds by index, replaces a re-derived address for the same index', () => {
+    let state = withDiscoveredAddress({}, 'eth', { index: 1, address: '0xa' });
+    state = withDiscoveredAddress(state, 'eth', { index: 2, address: '0xb' });
+    state = withDiscoveredAddress(state, 'eth', { index: 1, address: '0xa2' });
+    expect(state.eth).toEqual([
+      { index: 1, address: '0xa2' },
+      { index: 2, address: '0xb' },
+    ]);
+    expect(maxDiscoveredIndex(state, 'eth')).toBe(2);
+    expect(maxDiscoveredIndex(state, 'btc')).toBe(0);
+  });
+});
+
+describe('ownerReceiveAddresses', () => {
+  it('lists the main address first, then discovered indices in order', () => {
+    expect(
+      ownerReceiveAddresses('0xmain', [
+        { index: 2, address: '0xtwo' },
+        { index: 1, address: '0xone' },
+      ]),
+    ).toEqual([
+      { index: 0, address: '0xmain' },
+      { index: 2, address: '0xtwo' },
+      { index: 1, address: '0xone' },
+    ]);
+    expect(ownerReceiveAddresses(undefined, undefined)).toEqual([]);
+  });
+});
+
+describe('scanReceiveIndices (gap limit)', () => {
+  it(`finds a used index past unused ones and stops after ${RECEIVE_DISCOVERY_GAP_LIMIT} consecutive unused`, async () => {
+    const used = new Set([2, 5]);
+    let probes = 0;
+    const result = await scanReceiveIndices(async (index) => {
+      probes += 1;
+      return { address: `addr-${index}`, used: used.has(index) };
+    }, 1);
+    expect(result.stopped).toBe('gap');
+    expect(result.found).toEqual([
+      { index: 2, address: 'addr-2' },
+      { index: 5, address: 'addr-5' },
+    ]);
+    // Last used is 5, then 20 unused (6..25) stop the scan.
+    expect(result.scannedTo).toBe(25);
+    expect(probes).toBe(25);
+  });
+
+  it('stops on a probe error and keeps what was found so far', async () => {
+    const result = await scanReceiveIndices(async (index) => {
+      if (index === 3) throw new Error('network down');
+      return { address: `addr-${index}`, used: index === 1 };
+    }, 1);
+    expect(result.stopped).toBe('error');
+    expect(result.error).toBe('network down');
+    expect(result.found).toEqual([{ index: 1, address: 'addr-1' }]);
+    expect(result.scannedTo).toBe(2);
+  });
+
+  it('rejects a bad start index or gap limit', async () => {
+    await expect(
+      scanReceiveIndices(async () => ({ address: 'x', used: false }), 0),
+    ).rejects.toThrow(RangeError);
+    await expect(
+      scanReceiveIndices(async () => ({ address: 'x', used: false }), 1, 0),
+    ).rejects.toThrow(RangeError);
+  });
+});

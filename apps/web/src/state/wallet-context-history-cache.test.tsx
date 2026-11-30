@@ -11,6 +11,7 @@ import {
 import type { WalletContextValue } from './wallet-context';
 import { createVault, deleteVault } from '../wallet/vault';
 import { setPassphraseUsed } from '../wallet/passphrase';
+import { RECEIVE_DISCOVERY_KEY } from '../wallet/receive-discovery';
 import { registerAdapter } from '../wallet/adapters';
 import type { AdapterTx, ChainAdapter } from '../wallet/adapters/types';
 
@@ -223,12 +224,14 @@ describe('wallet context — history cache (Lane 3C)', () => {
       expect(raw).not.toBeNull();
       const stored = readHistoryCache() as {
         version: number;
-        history: Record<string, { address: string; status: string; txs: AdapterTx[]; fetchedAtMs: number }>;
+        history: Record<string, { address: string; status: string; txs: AdapterTx[]; fetchedAtMs: number; addresses?: string[] }>;
       };
       expect(stored.version).toBe(1);
       expect(stored.history.eth?.address).toBe(VECTOR_ETH);
       expect(stored.history.eth?.status).toBe('loaded');
       expect(stored.history.eth?.txs[0]?.hash).toBe('0xabc');
+      // W-03: the row records the owned set it was fetched for.
+      expect(stored.history.eth?.addresses).toEqual([VECTOR_ETH]);
       expect(Date.now() - (stored.history.eth?.fetchedAtMs ?? 0)).toBeLessThan(60_000);
       // Addresses are public; the mnemonic must never be persisted.
       expect(raw).not.toContain('ripple');
@@ -323,6 +326,88 @@ describe('wallet context — history cache (Lane 3C)', () => {
       await mounted.cleanup();
     }
   }, 20000);
+
+  it('a fresh cache row for fewer addresses does not satisfy a refresh after rotation (W-03)', async () => {
+    // The cache row covers the owned set it was fetched for. A fresh
+    // row for the main address alone must not satisfy a refresh once a
+    // discovered address has joined the set — otherwise the payment to
+    // the rotated address would stay hidden until the 10-minute TTL
+    // expired (the exact W-03 failure: the refresh cache-hit on the
+    // pre-rotation row and the in-flight merged fetch was dropped by
+    // the request guard).
+    const DISCOVERED = '0xAb5801a7D398351b8bE11C439e05C5B3259aeC9B';
+    const calls: Record<string, number> = {};
+    registerCountingStubs(calls);
+    registerAdapter({
+      ...countingStubAdapter('eth', okBalance('0'), [], calls),
+      getHistory: async (address: string) => {
+        calls.eth = (calls.eth ?? 0) + 1;
+        const txs =
+          address.toLowerCase() === VECTOR_ETH.toLowerCase()
+            ? [makeTx('0xabc', 'eth')]
+            : address.toLowerCase() === DISCOVERED.toLowerCase()
+              ? [makeTx('0xdef', 'eth')]
+              : [];
+        return { status: 'ok' as const, data: txs, source: 'stub', fetchedAt: 0 };
+      },
+    });
+    const mounted = await mountProvider();
+    try {
+      setPassphraseUsed(true);
+      await act(async () => {
+        await createVault(VECTOR_MNEMONIC, TEST_PASSWORD, TEST_PROFILES, 'TREZOR');
+      });
+      const vaultAccount = latest?.vaultAccount ?? { account: 0, index: 0 };
+      // A fresh cache row for the main address alone (as a
+      // pre-discovery write would leave), plus a persisted discovered
+      // address for this vault account.
+      localStorage.setItem(
+        HISTORY_CACHE_KEY,
+        JSON.stringify({
+          version: 1,
+          history: {
+            eth: {
+              address: VECTOR_ETH,
+              status: 'loaded',
+              txs: [makeTx('0xabc', 'eth')],
+              fetchedAtMs: Date.now(),
+            },
+          },
+        }),
+      );
+      localStorage.setItem(
+        RECEIVE_DISCOVERY_KEY,
+        JSON.stringify({
+          version: 1,
+          account: vaultAccount.account,
+          index: vaultAccount.index,
+          chains: { eth: [{ index: 2, address: DISCOVERED }] },
+        }),
+      );
+      await act(async () => {
+        await latest?.refreshVaultAccounts();
+      });
+      // The explicit refresh must fetch (the fresh row covers fewer
+      // addresses) and merge both addresses' rows.
+      await act(async () => {
+        await latest?.refreshHistory();
+      });
+      expect(latest?.history.eth.txs.map((tx) => tx.hash).sort()).toEqual([
+        '0xabc',
+        '0xdef',
+      ]);
+      expect(calls.eth ?? 0).toBeGreaterThanOrEqual(1);
+      const stored = readHistoryCache() as {
+        history: Record<string, { addresses?: string[] }>;
+      };
+      expect(stored.history.eth?.addresses).toEqual([VECTOR_ETH, DISCOVERED]);
+    } finally {
+      await mounted.cleanup();
+    }
+    // Vault creation + HD derivation + refreshes run the WASM core
+    // several times; a timed debug run of the same flow measured ~109 s
+    // on this shared sandbox (10 lanes contending for 1.5 CPUs).
+  }, 120000);
 
   it('ignores a cache entry for another address', async () => {
     const calls: Record<string, number> = {};

@@ -128,6 +128,17 @@ type SendDevnetOptions = {
    * signer's self-built intent below still runs as the fallback.
    */
   intent?: SigningIntent;
+  /**
+   * W-03 (receive discovery): the HD receive index to sign from
+   * (default 0, the main address). A send from a rotated / discovered
+   * address signs with the key at that address's path and reports
+   * that address as `from` — the preview and the live nonce / UTXO /
+   * seqno reads already run against the same address, so the signed
+   * transaction spends exactly the funds the review showed. One
+   * address funds one send: inputs are never mixed across indices.
+   * Absent, index 0 applies exactly as before.
+   */
+  addressIndex?: number;
 };
 
 type RecipientValidation =
@@ -704,7 +715,10 @@ export function evmFeeFields(
  * with the signature. A type-2 signature carries yParity (0/1); a
  * legacy one carries the EIP-155 v (27/28 + 2 * chainId). Returns
  * null on a serialisation failure; a signer failure throws, as in
- * the signers before this helper existed.
+ * the signers before this helper existed. `addressIndex` (W-03)
+ * selects the derivation index the key is taken from, so the key
+ * matches the `from` address the caller derived at that index
+ * (default 0, the main address).
  */
 async function signEvmUnsignedTx(
   unsigned: Parameters<typeof serializeTransaction>[0],
@@ -713,6 +727,7 @@ async function signEvmUnsignedTx(
   mnemonic: string,
   passphrase: string,
   chain: ChainId,
+  addressIndex = 0,
 ): Promise<{
   ok: true;
   signedTxHex: `0x${string}`;
@@ -725,7 +740,12 @@ async function signEvmUnsignedTx(
     return null;
   }
   const digest = hexToBytes(keccak256(unsignedHex));
-  const signer = await createPartialSigner(mnemonic, passphrase, chain);
+  const signer = await createPartialSigner(
+    mnemonic,
+    passphrase,
+    chain,
+    pathFor(chain, 0, addressIndex),
+  );
   const sig = await signer.signDigest(digest);
   const r = bytesToHex(sig.slice(0, 32));
   const s = bytesToHex(sig.slice(32, 64));
@@ -1410,6 +1430,19 @@ function toSafeInt(decimal: string): number | null {
 }
 
 /**
+ * W-03 (receive discovery): the HD receive index a signer must sign
+ * from — `options.addressIndex`, default 0 (the main address). Null
+ * when the option is not a non-negative safe integer, so the caller
+ * refuses with `invalid-input` instead of deriving from a bad index.
+ */
+function validAddressIndex(
+  options: { addressIndex?: number } | undefined,
+): number | null {
+  const index = options?.addressIndex ?? 0;
+  return Number.isSafeInteger(index) && index >= 0 ? index : null;
+}
+
+/**
  * TRON base58 address to its 21 address bytes (0x41 version + 20-byte
  * hash). A TRON base58 address decodes to 25 bytes (version + hash +
  * 4-byte checksum); the checksum is verified by length/prefix only here —
@@ -1647,6 +1680,16 @@ export async function signEvmOffline(
   options?: SendDevnetOptions,
 ): Promise<EthSignedTx> {
   const devnet = options?.devnet === true;
+  // W-03: the receive index to sign from (default 0). Refused before
+  // any derivation when it is not a non-negative safe integer.
+  const addressIndex = validAddressIndex(options);
+  if (addressIndex === null) {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason: 'Invalid receive address index.',
+    };
+  }
   // Mainnet chain id from the registry; Sepolia in devnet mode (ETH
   // only — no other EVM chain has a devnet here).
   let chainId: number;
@@ -1692,9 +1735,11 @@ export async function signEvmOffline(
 
   let from: string;
   try {
+    // W-03: `from` is the address at the signing index — at index 0
+    // deriveAddressesAt(..., 0, 0) equals deriveAddresses exactly.
     from = devnet
-      ? (await deriveDevnetAddressesAt(mnemonic, passphrase, 0, 0)).eth
-      : (await deriveAddresses(mnemonic, passphrase))[chain];
+      ? (await deriveDevnetAddressesAt(mnemonic, passphrase, 0, addressIndex)).eth
+      : (await deriveAddressesAt(mnemonic, passphrase, 0, addressIndex))[chain];
   } catch (error: unknown) {
     return {
       ok: false,
@@ -1797,6 +1842,10 @@ export async function signEvmOffline(
         };
 
   // The chain's own key signs: the 60'-path chains share the ETH key.
+  // W-03: the signer takes the path at the signing index, so the key
+  // matches the `from` address above (at index 0 this is the default
+  // path, exactly as before). The shared tail keeps W-01's type-2
+  // handling (yParity, not a legacy v).
   const signed = await signEvmUnsignedTx(
     unsigned,
     fee.kind,
@@ -1804,6 +1853,7 @@ export async function signEvmOffline(
     mnemonic,
     passphrase,
     chain,
+    addressIndex,
   );
   if (signed === null) {
     return {
@@ -2037,6 +2087,16 @@ export async function signBtcOffline(
   options?: SendDevnetOptions,
 ): Promise<BtcSignedTx> {
   const devnet = options?.devnet === true;
+  // W-03: the receive index to sign from (default 0). Refused before
+  // any derivation when it is not a non-negative safe integer.
+  const addressIndex = validAddressIndex(options);
+  if (addressIndex === null) {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason: 'Invalid receive address index.',
+    };
+  }
   const amount = toSafeInt(amountSats);
   const feeRate = toSafeInt(byteFee);
   if (
@@ -2056,9 +2116,14 @@ export async function signBtcOffline(
 
   let from: string;
   try {
+    // W-03: `from` is the address at the signing index — at index 0
+    // deriveAddressesAt(..., 0, 0) equals deriveAddresses exactly.
+    // The UTXOs must all belong to that address (the screen fetches
+    // them for the selected from-address); the single key below can
+    // only sign that address's inputs.
     from = devnet
-      ? (await deriveDevnetAddressesAt(mnemonic, passphrase, 0, 0)).btc
-      : (await deriveAddresses(mnemonic, passphrase)).btc;
+      ? (await deriveDevnetAddressesAt(mnemonic, passphrase, 0, addressIndex)).btc
+      : (await deriveAddressesAt(mnemonic, passphrase, 0, addressIndex)).btc;
   } catch (error: unknown) {
     return {
       ok: false,
@@ -2102,7 +2167,9 @@ export async function signBtcOffline(
       mnemonic,
       passphrase,
       core.CoinType.bitcoin,
-      devnet ? "m/84'/1'/0'/0/0" : "m/84'/0'/0'/0/0",
+      // W-03: the signing key at the signing index — the fixed
+      // m/84'/0'/0'/0/0 path only ever signed the main address.
+      devnet ? `m/84'/1'/0'/0/${addressIndex}` : `m/84'/0'/0'/0/${addressIndex}`,
       async (keyBytes) => {
         if (keyBytes.length !== 32) {
           return {
@@ -2259,6 +2326,16 @@ export async function signTrxOffline(
   options?: SendDevnetOptions,
 ): Promise<TrxSignedTx> {
   const devnet = options?.devnet === true;
+  // W-03: the receive index to sign from (default 0). Refused before
+  // any derivation when it is not a non-negative safe integer.
+  const addressIndex = validAddressIndex(options);
+  if (addressIndex === null) {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason: 'Invalid receive address index.',
+    };
+  }
   const amount = toSafeInt(amountSun);
   let headerBytes: {
     txTrieRoot: Uint8Array;
@@ -2291,9 +2368,11 @@ export async function signTrxOffline(
 
   let from: string;
   try {
+    // W-03: `from` is the address at the signing index — at index 0
+    // deriveAddressesAt(..., 0, 0) equals deriveAddresses exactly.
     from = devnet
-      ? (await deriveDevnetAddressesAt(mnemonic, passphrase, 0, 0)).trx
-      : (await deriveAddresses(mnemonic, passphrase)).trx;
+      ? (await deriveDevnetAddressesAt(mnemonic, passphrase, 0, addressIndex)).trx
+      : (await deriveAddressesAt(mnemonic, passphrase, 0, addressIndex)).trx;
   } catch (error: unknown) {
     return {
       ok: false,
@@ -2314,7 +2393,8 @@ export async function signTrxOffline(
       mnemonic,
       passphrase,
       core.CoinType.tron,
-      "m/44'/195'/0'/0/0",
+      // W-03: the signing key at the signing index.
+      `m/44'/195'/0'/0/${addressIndex}`,
       async (keyBytes) => {
         if (keyBytes.length !== 32) {
           return {
@@ -2484,9 +2564,23 @@ export async function signTonOffline(
     // and the from address follow it, so a send from account 1 signs
     // with the account-1 key (m/44'/607'/1'), not the account-0 key.
     account?: number;
+    // W-03: the HD receive index to sign from (default 0, the main
+    // address). The key path and the from address follow it, like the
+    // account above.
+    addressIndex?: number;
   },
 ): Promise<TonSignedTx> {
   const devnet = options?.devnet === true;
+  // W-03: refused before any derivation when the receive index is not
+  // a non-negative safe integer.
+  const addressIndex = validAddressIndex(options);
+  if (addressIndex === null) {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason: 'Invalid receive address index.',
+    };
+  }
   // Version dispatch (S5): only V4R2 is supported because derivation is
   // V4R2-only. Any other value fails loudly naming the version, before
   // either signing path runs.
@@ -2521,9 +2615,11 @@ export async function signTonOffline(
   }
   let from: string;
   try {
+    // W-03: `from` is the address at the signing index for this
+    // account — at index 0 this is exactly the old derivation.
     from = devnet
-      ? (await deriveDevnetAddressesAt(mnemonic, passphrase, account, 0)).ton
-      : (await deriveAddressesAt(mnemonic, passphrase, account, 0)).ton;
+      ? (await deriveDevnetAddressesAt(mnemonic, passphrase, account, addressIndex)).ton
+      : (await deriveAddressesAt(mnemonic, passphrase, account, addressIndex)).ton;
   } catch (error: unknown) {
     return {
       ok: false,
@@ -2589,7 +2685,7 @@ export async function signTonOffline(
     if (!wallet) throw new Error('Unable to restore wallet.');
     const key = wallet.getKey(
       core.CoinType.ton,
-      pathFor('ton', account, 0),
+      pathFor('ton', account, addressIndex),
     );
     try {
       const seed = key.data();
@@ -2980,6 +3076,16 @@ export async function signEvmTokenOffline(
   options?: SendDevnetOptions,
 ): Promise<EthSignedTx> {
   const devnet = options?.devnet === true;
+  // W-03: the receive index to sign from (default 0). Refused before
+  // any derivation when it is not a non-negative safe integer.
+  const addressIndex = validAddressIndex(options);
+  if (addressIndex === null) {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason: 'Invalid receive address index.',
+    };
+  }
   let chainId: number;
   if (devnet) {
     if (chain !== 'eth') {
@@ -3030,9 +3136,11 @@ export async function signEvmTokenOffline(
 
   let from: string;
   try {
+    // W-03: `from` is the address at the signing index — at index 0
+    // deriveAddressesAt(..., 0, 0) equals deriveAddresses exactly.
     from = devnet
-      ? (await deriveDevnetAddressesAt(mnemonic, passphrase, 0, 0)).eth
-      : (await deriveAddresses(mnemonic, passphrase))[chain];
+      ? (await deriveDevnetAddressesAt(mnemonic, passphrase, 0, addressIndex)).eth
+      : (await deriveAddressesAt(mnemonic, passphrase, 0, addressIndex))[chain];
   } catch (error: unknown) {
     return {
       ok: false,
@@ -3138,6 +3246,10 @@ export async function signEvmTokenOffline(
 
   // The chain's own key signs (Lane 80-APP): the 60'-path chains share
   // the ETH key, the five non-60'-path EVM chains use their own coin path.
+  // W-03: the signer takes the path at the signing index, so the key
+  // matches the `from` address above (at index 0 this is the default
+  // path, exactly as before). The shared tail keeps W-01's type-2
+  // handling (yParity, not a legacy v).
   const signed = await signEvmUnsignedTx(
     unsigned,
     fee.kind,
@@ -3145,6 +3257,7 @@ export async function signEvmTokenOffline(
     mnemonic,
     passphrase,
     chain,
+    addressIndex,
   );
   if (signed === null) {
     return {
@@ -3678,6 +3791,16 @@ export async function signTrc20Offline(
   options?: SendDevnetOptions,
 ): Promise<Trc20SignedTx> {
   const devnet = options?.devnet === true;
+  // W-03: the receive index to sign from (default 0). Refused before
+  // any derivation when it is not a non-negative safe integer.
+  const addressIndex = validAddressIndex(options);
+  if (addressIndex === null) {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason: 'Invalid receive address index.',
+    };
+  }
   const amount = toSafeInt(amountBaseUnits);
   let headerBytes: {
     txTrieRoot: Uint8Array;
@@ -3710,9 +3833,11 @@ export async function signTrc20Offline(
 
   let from: string;
   try {
+    // W-03: `from` is the address at the signing index — at index 0
+    // deriveAddressesAt(..., 0, 0) equals deriveAddresses exactly.
     from = devnet
-      ? (await deriveDevnetAddressesAt(mnemonic, passphrase, 0, 0)).trx
-      : (await deriveAddresses(mnemonic, passphrase)).trx;
+      ? (await deriveDevnetAddressesAt(mnemonic, passphrase, 0, addressIndex)).trx
+      : (await deriveAddressesAt(mnemonic, passphrase, 0, addressIndex)).trx;
   } catch (error: unknown) {
     return {
       ok: false,
@@ -3733,7 +3858,8 @@ export async function signTrc20Offline(
       mnemonic,
       passphrase,
       core.CoinType.tron,
-      "m/44'/195'/0'/0/0",
+      // W-03: the signing key at the signing index.
+      `m/44'/195'/0'/0/${addressIndex}`,
       async (keyBytes) => {
         if (keyBytes.length !== 32) {
           return {
@@ -3821,9 +3947,23 @@ export async function signJettonOffline(
     walletVersion?: TonWalletVersion;
     devnet?: boolean;
     account?: number;
+    // W-03: the HD receive index to sign from (default 0, the main
+    // address). The key path and the from address follow it, like the
+    // account above.
+    addressIndex?: number;
   },
 ): Promise<JettonSignedTx> {
   const devnet = options?.devnet === true;
+  // W-03: refused before any derivation when the receive index is not
+  // a non-negative safe integer.
+  const addressIndex = validAddressIndex(options);
+  if (addressIndex === null) {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason: 'Invalid receive address index.',
+    };
+  }
   const walletVersion = options?.walletVersion ?? 'v4r2';
   const coreWalletVersion =
     walletVersion === 'v4r2'
@@ -3855,9 +3995,11 @@ export async function signJettonOffline(
   }
   let from: string;
   try {
+    // W-03: `from` is the address at the signing index for this
+    // account — at index 0 this is exactly the old derivation.
     from = devnet
-      ? (await deriveDevnetAddressesAt(mnemonic, passphrase, account, 0)).ton
-      : (await deriveAddressesAt(mnemonic, passphrase, account, 0)).ton;
+      ? (await deriveDevnetAddressesAt(mnemonic, passphrase, account, addressIndex)).ton
+      : (await deriveAddressesAt(mnemonic, passphrase, account, addressIndex)).ton;
   } catch (error: unknown) {
     return {
       ok: false,
@@ -3880,7 +4022,7 @@ export async function signJettonOffline(
     if (!wallet) throw new Error('Unable to restore wallet.');
     const key = wallet.getKey(
       core.CoinType.ton,
-      pathFor('ton', account, 0),
+      pathFor('ton', account, addressIndex),
     );
     try {
       const seed = key.data();
@@ -4067,6 +4209,9 @@ async function signSolTransaction(
   account: number,
   from: string,
   transaction: SolTransaction,
+  // W-03: the HD receive index to sign from (default 0). The key path
+  // follows it, so the signing key always matches `from`.
+  addressIndex = 0,
 ): Promise<
   | { ok: true; signedTxBase64: string; signature: string }
   | SendFailure
@@ -4077,7 +4222,7 @@ async function signSolTransaction(
       mnemonic,
       passphrase,
       core.CoinType.solana,
-      pathFor('sol', account, 0),
+      pathFor('sol', account, addressIndex),
       async (
         keyBytes,
       ): Promise<
@@ -4189,6 +4334,16 @@ export async function signSolOffline(
       reason: 'Invalid Solana signing account.',
     };
   }
+  // W-03: the receive index to sign from (default 0). Refused before
+  // any derivation when it is not a non-negative safe integer.
+  const addressIndex = validAddressIndex(options);
+  if (addressIndex === null) {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason: 'Invalid receive address index.',
+    };
+  }
   const toPubkey = solanaAddressToPublicKey(to);
   if (toPubkey === null) {
     return {
@@ -4199,7 +4354,9 @@ export async function signSolOffline(
   }
   let from: string;
   try {
-    from = (await deriveAddressesAt(mnemonic, passphrase, account, 0)).sol;
+    // W-03: `from` is the address at the signing index for this
+    // account — at index 0 this is exactly the old derivation.
+    from = (await deriveAddressesAt(mnemonic, passphrase, account, addressIndex)).sol;
   } catch (error: unknown) {
     return {
       ok: false,
@@ -4282,6 +4439,7 @@ export async function signSolOffline(
     account,
     from,
     transaction,
+    addressIndex,
   );
   if (!signed.ok) return signed;
   return {
@@ -4417,6 +4575,16 @@ export async function signSplOffline(
       reason: 'Invalid Solana signing account.',
     };
   }
+  // W-03: the receive index to sign from (default 0). Refused before
+  // any derivation when it is not a non-negative safe integer.
+  const addressIndex = validAddressIndex(options);
+  if (addressIndex === null) {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason: 'Invalid receive address index.',
+    };
+  }
   const mintPubkey = solanaAddressToPublicKey(mint);
   const toPubkey = solanaAddressToPublicKey(to);
   if (mintPubkey === null || toPubkey === null) {
@@ -4428,7 +4596,9 @@ export async function signSplOffline(
   }
   let from: string;
   try {
-    from = (await deriveAddressesAt(mnemonic, passphrase, account, 0)).sol;
+    // W-03: `from` is the address at the signing index for this
+    // account — at index 0 this is exactly the old derivation.
+    from = (await deriveAddressesAt(mnemonic, passphrase, account, addressIndex)).sol;
   } catch (error: unknown) {
     return {
       ok: false,
@@ -4535,6 +4705,7 @@ export async function signSplOffline(
     account,
     from,
     transaction,
+    addressIndex,
   );
   if (!signed.ok) return signed;
   return {

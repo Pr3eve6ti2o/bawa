@@ -277,11 +277,17 @@ export function ReceiveScreen() {
     receiveAddresses: receiveAddressesRaw,
     receiveIndices: receiveIndicesRaw,
     nextReceiveAddress,
+    // W-03 (receive discovery): the owned addresses at index 1 and up
+    // for each chain, and the on-demand gap-limit scan that finds
+    // addresses the wallet never showed.
+    discoveredReceiveAddresses: discoveredReceiveAddressesRaw,
+    discoverReceiveAddresses,
   } = useWallet();
   // Older mocked contexts may not provide the new fields; default them
   // so the screen still renders on the account address.
   const receiveAddresses = receiveAddressesRaw ?? {};
   const receiveIndices = receiveIndicesRaw ?? {};
+  const discoveredReceiveAddresses = discoveredReceiveAddressesRaw ?? {};
   const [copyStatus, setCopyStatus] = useState('');
   const [amount, setAmount] = useState('');
   // Full token list (token gaps, item 2): the defaults plus user-added
@@ -378,6 +384,11 @@ export function ReceiveScreen() {
   // Default B (Paper), Bawa's own system.
   const [cardTemplate, setCardTemplate] = useState<QrCardTemplate>(DEFAULT_QR_CARD_TEMPLATE);
   const [isRotating, setIsRotating] = useState(false);
+  // W-03 (receive discovery): the on-demand gap-limit scan for this
+  // chain — "Check for payments to older addresses". The message
+  // reports what the scan found (or why it stopped).
+  const [isScanning, setIsScanning] = useState(false);
+  const [scanMessage, setScanMessage] = useState<string | null>(null);
   const qrRef = useRef<HTMLDivElement | null>(null);
 
   // Lane D (usable-install) + Lane B (providers Phase 2): the Buy
@@ -784,6 +795,40 @@ export function ReceiveScreen() {
       );
     } finally {
       setIsRotating(false);
+    }
+  }
+
+  // W-03 (receive discovery): scan this chain's receive indices past
+  // the highest known one, up to 20 consecutive unused addresses, and
+  // record every used address found. Found addresses join the
+  // dashboard total and history at once (the context refreshes after
+  // the scan). A probe error still keeps the addresses found before
+  // it, and says so.
+  async function scanForOlderPayments(): Promise<void> {
+    if (!chain || !discoverReceiveAddresses || isScanning) return;
+    setIsScanning(true);
+    setScanMessage(null);
+    try {
+      const result = await discoverReceiveAddresses(chain);
+      if (result.found.length > 0) {
+        setScanMessage(
+          result.stopped === 'error'
+            ? `Found ${result.found.length} older address${result.found.length === 1 ? '' : 'es'} before the check stopped: ${result.error ?? 'unknown error'}. Try again to look further.`
+            : `Found ${result.found.length} older address${result.found.length === 1 ? '' : 'es'}. Their balances are now in the dashboard total.`,
+        );
+      } else if (result.stopped === 'error') {
+        setScanMessage(
+          `The check stopped early: ${result.error ?? 'unknown error'}. No older addresses were found before it — try again.`,
+        );
+      } else {
+        setScanMessage('No payments to older addresses found.');
+      }
+    } catch (cause) {
+      setScanMessage(
+        cause instanceof Error ? cause.message : 'Could not check for older payments.',
+      );
+    } finally {
+      setIsScanning(false);
     }
   }
 
@@ -1579,8 +1624,40 @@ export function ReceiveScreen() {
                   {isRotating ? 'Making address…' : 'New address'}
                 </Button>
                 <p className="w-full text-center text-xs leading-4 text-muted-foreground">
-                  Old addresses still work. The dashboard shows your main one.
+                  {/* W-03: the old line ("The dashboard shows your main
+                      one") was wrong — rotated addresses were invisible.
+                      The dashboard total and history now include every
+                      receiving address found here. */}
+                  Old addresses still work. The dashboard total and history include every address found here.
                 </p>
+                {/* W-03 (receive discovery): the on-demand gap-limit
+                    scan — payments sent to an address this wallet never
+                    showed (used by other tooling from the same phrase)
+                    are found here, up to 20 unused addresses past the
+                    highest known one. Addresses already found are
+                    listed, so the user can see what the total covers. */}
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => void scanForOlderPayments()}
+                  disabled={isScanning || !discoverReceiveAddresses}
+                >
+                  {isScanning ? 'Checking…' : 'Check for payments to older addresses'}
+                </Button>
+                {scanMessage !== null && (
+                  <p data-testid="receive-scan-message" className="w-full text-center text-xs leading-4 text-muted-foreground">
+                    {scanMessage}
+                  </p>
+                )}
+                {(discoveredReceiveAddresses[chain] ?? []).length > 0 && (
+                  <ul className="w-full space-y-1 text-left">
+                    {(discoveredReceiveAddresses[chain] ?? []).map((entry) => (
+                      <li key={entry.index} className="w-full truncate text-center font-mono text-xs text-ink" title={entry.address}>
+                        {`Receiving address ${entry.index + 1} — ${entry.address}`}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             )}
           </div>
