@@ -37,7 +37,11 @@
  *    live: WFTM implied $0.02973 matched Sonic (S) at $0.029725
  *    on CoinLore the same day (2026-11-23). Lane B (2026-11-24)
  *    adds Mantle WMNT as a base-side pair (Agni WMNT/USDT0,
- *    $0.4010, $2.69M liquidity — the second Mantle leg).
+ *    $0.4010, $2.69M liquidity — the second Mantle leg). Audit
+ *    W-09 (2026-11-30): both DexScreener legs share the
+ *    dexPairQualifies gate — $50,000 minimum liquidity, 1-hour
+ *    minimum pair age — so a dust or fresh pool never prices a
+ *    native; a gated-out chain stays "Price unavailable".
  * 3. TonAPI rates for TON, Coinbase Exchange ticker for LTC — the
  *    two chains CoinLore cannot cover (see the map notes).
  *
@@ -113,6 +117,9 @@ import {
 } from './dex-prices';
 import {
   buildFreshQuote,
+  dexPairQualifies,
+  DEX_MIN_LIQUIDITY_USD,
+  DEX_MIN_PAIR_AGE_MS,
   liquidityUsd,
   PRICE_ASSET_IDS,
   sameTokenAddress,
@@ -436,12 +443,18 @@ export function parseCoinLoreResponse(
  * division, not the trap of reading priceUsd as the queried
  * token's price (see the module note for the live WFTM proof).
  * No pair involving the token at all stays "unavailable".
+ * Liquidity floor + pair-age gate (audit W-09, 2026-11-30): the
+ * same dexPairQualifies gate as the token leg in dex-prices.ts —
+ * at least $50,000 liquidity and, when pairCreatedAt is present,
+ * at least 1 hour old. A token whose only pairs fail the gate is
+ * { status: 'unavailable', reason: 'thin-liquidity' }.
  */
 export function parseDexScreenerNativeResponse(
   payload: unknown,
   chain: ChainId,
   contract: string,
   nowMs: number,
+  options: { minLiquidityUsd?: number; minPairAgeMs?: number } = {},
 ): PriceEntry {
   if (!Array.isArray(payload)) {
     return { status: 'error', reason: 'provider' };
@@ -451,8 +464,11 @@ export function parseDexScreenerNativeResponse(
     return { status: 'unavailable', reason: 'missing' };
   }
 
+  const minLiquidityUsd = options.minLiquidityUsd ?? DEX_MIN_LIQUIDITY_USD;
+  const minPairAgeMs = options.minPairAgeMs ?? DEX_MIN_PAIR_AGE_MS;
   let bestBase: { price: string; liquidity: number } | null = null;
   let bestQuote: { price: string; liquidity: number } | null = null;
+  let sawThinPair = false;
   for (const value of payload as unknown[]) {
     if (!isRecord(value)) continue;
     if (ownValue(value, 'chainId') !== wrapped.dexChain) continue;
@@ -464,6 +480,10 @@ export function parseDexScreenerNativeResponse(
         typeof baseAddress === 'string' &&
         sameTokenAddress(baseAddress, contract)
       ) {
+        if (!dexPairQualifies(value, nowMs, minLiquidityUsd, minPairAgeMs)) {
+          sawThinPair = true;
+          continue;
+        }
         const price = validUsdPrice(ownValue(value, 'priceUsd'));
         if (price !== null && (bestBase === null || liquidity > bestBase.liquidity)) {
           bestBase = { price, liquidity };
@@ -476,6 +496,10 @@ export function parseDexScreenerNativeResponse(
     const quoteAddress = ownValue(quoteToken, 'address');
     if (typeof quoteAddress !== 'string') continue;
     if (!sameTokenAddress(quoteAddress, contract)) continue;
+    if (!dexPairQualifies(value, nowMs, minLiquidityUsd, minPairAgeMs)) {
+      sawThinPair = true;
+      continue;
+    }
     const basePrice = ownValue(value, 'priceUsd');
     const priceNative = ownValue(value, 'priceNative');
     if (
@@ -506,6 +530,9 @@ export function parseDexScreenerNativeResponse(
   }
   if (bestQuote !== null) {
     return buildFreshQuote(chain, PRICE_ASSET_IDS[chain], contract, bestQuote.price, 'DexScreener', nowMs);
+  }
+  if (sawThinPair) {
+    return { status: 'unavailable', reason: 'thin-liquidity' };
   }
   // A quote-side pair existed but its numbers were unusable (e.g.
   // priceNative 0): an invalid price, not a missing pair.

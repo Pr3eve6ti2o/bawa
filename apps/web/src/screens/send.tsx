@@ -1909,10 +1909,12 @@ export function SendScreen() {
         if (cancelled) return;
         // Solana only: pass the recipient so the rent is exact (the
         // recipient token account is checked live); other chains
-        // ignore the extra argument.
+        // ignore the extra argument. TRON only: pass the sender and
+        // the amount as well, so the energy is estimated live per
+        // transfer (audit W-10) instead of the upper bound.
         const result = await estimateTokenSendFee(chain, selectedToken, {
           devnet: devnetEnabled,
-        }, recipient);
+        }, recipient, undefined, from === '' ? undefined : from, amountBaseUnits ?? undefined);
         if (cancelled) return;
         setFeeEstimate(
           result.ok
@@ -1966,7 +1968,7 @@ export function SendScreen() {
     return () => {
       cancelled = true;
     };
-  }, [step, chain, selectedToken, devnetEnabled, recipient, feeTiers, feeTierId, selectedFeeTier]);
+  }, [step, chain, selectedToken, devnetEnabled, recipient, feeTiers, feeTierId, selectedFeeTier, from, amountBaseUnits]);
 
   // Max preserves the fee reserve. Only ETH has a flat native fee estimate
   // (gasPrice x 21000): BTC quotes a sat/vB rate, TRX quotes SUN per unit
@@ -2124,6 +2126,10 @@ export function SendScreen() {
             'rentBaseUnits' in preview ? preview.rentBaseUnits : undefined,
           rateBaseUnits: reviewFeeRate?.rateBaseUnits,
           rateUnit: reviewFeeRate?.rateUnit,
+          energyUnits:
+            'energyUnits' in preview ? preview.energyUnits : undefined,
+          energyLive:
+            'energyLive' in preview ? preview.energyLive : undefined,
         })
       : [];
 

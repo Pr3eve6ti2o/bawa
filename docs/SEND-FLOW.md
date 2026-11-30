@@ -165,8 +165,13 @@ error (or, for TON, an honest unknown) — never an invented number.
 - `adapters/trx.ts:583-618`: TronGrid `wallet/getchainparameters`, taking the
   `getEnergyFee` chain parameter (SUN per unit of energy). Missing parameter → error
   "getEnergyFee not found in chain parameters". Note: "TRON fees are energy/bandwidth,
-  not a flat tx fee". Token sends quote a **65,000-energy upper bound**; the network
-  charges only the energy actually used (`fee-display.ts:158-166`).
+  not a flat tx fee". Token sends price the energy live per transfer via a read-only
+  TronGrid `triggerconstantcontract` simulation (`send.ts: estimateTrc20TransferEnergy`,
+  audit W-10, 2026-11-30: existing holder 64,285 energy, first-time recipient 130,285 —
+  the old 65,000 "upper bound" understated the latter by ~2×); when the simulation is
+  unavailable the preview falls back to the verified 150,000-energy upper bound
+  (`TRC20_ENERGY_UPPER_BOUND`). The network charges only the energy actually used
+  (the review screen shows the priced figure in `fee-display.ts`).
 
 ### Solana — protocol constant
 

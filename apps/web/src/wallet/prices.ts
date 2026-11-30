@@ -206,7 +206,7 @@ export type PriceEntry =
   | { status: 'expired'; quote: PriceQuote }
   | {
       status: 'unavailable';
-      reason: 'missing' | 'missing-timestamp' | 'invalid-price';
+      reason: 'missing' | 'missing-timestamp' | 'invalid-price' | 'thin-liquidity';
     }
   | {
       status: 'error';

@@ -61,7 +61,8 @@ import {
   SOL_LAMPORTS_PER_SIGNATURE,
   SOL_TOKEN_ACCOUNT_SIZE,
 } from './adapters/sol';
-import { tokenStandardFor, type TokenRecord } from './tokens';
+import { tokenStandardFor, tronAddressToHex, type TokenRecord } from './tokens';
+import { isRecord, ownValue } from './guards';
 
 /**
  * Send flow (Fix Lane 3, Phase 4). Pure send-domain helpers on top of the
@@ -603,9 +604,10 @@ export async function previewSendAmount(
   // (SUN per unit of energy), not the fee for this transfer —
   // rendering it as the fee understates the real cost by the energy
   // the transfer burns. The token path prices energy per transfer
-  // (TRC20_ENERGY_ESTIMATE); the native path has no such per-transfer
-  // figure, so the preview proceeds with the fee marked unknown,
-  // like TON. The estimateFee call stays as the liveness check.
+  // (a live triggerconstantcontract estimate, falling back to
+  // TRC20_ENERGY_UPPER_BOUND); the native path has no such
+  // per-transfer figure, so the preview proceeds with the fee marked
+  // unknown, like TON. The estimateFee call stays as the liveness check.
   if (chain === 'trx') {
     const trxFee = await adapter.estimateFee();
     if (trxFee.status !== 'ok') {
@@ -2202,11 +2204,128 @@ export async function signTonOffline(
 /** Gas cap for an ERC-20 transfer call (a plain transfer uses ~51k-65k; the cap is a limit, not a charge — unused gas is refunded). */
 export const ERC20_GAS_LIMIT = 100000n;
 
-/** Upper-bound energy for a TRC-20 transfer, for the fee estimate (an existing holder costs ~14k energy, a new holder more; the estimate is labelled an upper bound). */
-const TRC20_ENERGY_ESTIMATE = 65000n;
+/**
+ * Upper-bound energy for a TRC-20 transfer, used ONLY when the live
+ * estimate below is unavailable (audit W-10, 2026-11-30). Verified
+ * first-hand against TronGrid triggerconstantcontract on mainnet
+ * (USDT, TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t): a transfer to an
+ * existing holder costs 64,285 energy — confirmed by the real
+ * on-chain receipt for tx dec232eb737d4b472446ba96c52c3b4491bbfe85
+ * df11c5e67ec3805a4b3e5ea3 (energy_usage 64,285) — while a transfer
+ * to a brand-new account costs 130,285 energy. The old 65,000
+ * constant was therefore NOT an upper bound: it understated a
+ * first-time recipient by ~2x. 150,000 covers the measured
+ * new-recipient cost with headroom for other TRC-20 implementations
+ * (and the old comment's "~14k for an existing holder" was wrong
+ * too — the measured figure is 64,285). The fee limit below (100
+ * TRX) still caps what the transaction may consume; the network
+ * charges only the energy actually used.
+ */
+export const TRC20_ENERGY_UPPER_BOUND = 150000n;
 
 /** Fee-limit cap for a TRC-20 transfer transaction (100 TRX; a cap, not a charge). */
 const TRC20_FEE_LIMIT_SUN = 100000000n;
+
+/** Timeout for the live TRC-20 energy estimate (same 10 s as the price feeds). */
+const TRC20_ENERGY_ESTIMATE_TIMEOUT_MS = 10_000;
+
+/**
+ * Live energy for one TRC-20 transfer (audit W-10): a read-only
+ * triggerconstantcontract simulation against TronGrid (Nile when
+ * devnet), with the actual owner, contract, recipient and amount —
+ * so a first-time recipient prices at its real ~130k energy instead
+ * of the old 65,000 guess. Read-only: it simulates the call, never
+ * signs or broadcasts. Returns null on any failure (transport,
+ * timeout, bad addresses, reverted simulation, malformed response)
+ * and the caller falls back to TRC20_ENERGY_UPPER_BOUND — the
+ * estimate is never guessed from a failed call. The
+ * /wallet/estimateenergy endpoint is NOT used: TronGrid's public
+ * node answers it with CONTRACT_VALIDATE_ERROR ("this node does not
+ * support estimate energy", verified 2026-11-30).
+ */
+export async function estimateTrc20TransferEnergy(input: {
+  ownerAddress: string;
+  contract: string;
+  toAddress: string;
+  amountBaseUnits: string;
+  devnet?: boolean;
+  fetchFn?: typeof fetch;
+}): Promise<bigint | null> {
+  const ownerHex = tronAddressToHex(input.ownerAddress);
+  const contractHex = tronAddressToHex(input.contract);
+  const toHex = tronAddressToHex(input.toAddress);
+  if (
+    ownerHex === null ||
+    contractHex === null ||
+    toHex === null ||
+    !/^[0-9]+$/.test(input.amountBaseUnits)
+  ) {
+    return null;
+  }
+  let amount: bigint;
+  try {
+    amount = BigInt(input.amountBaseUnits);
+  } catch {
+    return null;
+  }
+  // transfer(address,uint256) calldata: the 20-byte recipient (the
+  // 0x41 version byte stripped) left-padded to a 32-byte word, then
+  // the amount as a 32-byte big-endian word.
+  const parameter =
+    `${toHex.slice(2).padStart(64, '0')}${amount.toString(16).padStart(64, '0')}`;
+  const baseUrl =
+    input.devnet === true ? 'https://nile.trongrid.io' : 'https://api.trongrid.io';
+  const fetchFn = input.fetchFn ?? fetch;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TRC20_ENERGY_ESTIMATE_TIMEOUT_MS);
+  try {
+    const response = await fetchFn(`${baseUrl}/wallet/triggerconstantcontract`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        owner_address: ownerHex,
+        contract_address: contractHex,
+        function_selector: 'transfer(address,uint256)',
+        parameter,
+        visible: false,
+      }),
+      signal: controller.signal,
+    });
+    if (!response.ok) return null;
+    const raw: unknown = await response.json();
+    if (!isRecord(raw)) return null;
+    // result.result is true even when the call reverts — the
+    // transaction receipt is the honest signal: any FAILED entry
+    // means the simulation did not price a real transfer.
+    if (ownValue(raw, 'result') === undefined) return null;
+    const result = ownValue(raw, 'result');
+    if (!isRecord(result) || result['result'] !== true) return null;
+    const transaction = ownValue(raw, 'transaction');
+    if (isRecord(transaction)) {
+      const ret = ownValue(transaction, 'ret');
+      if (
+        Array.isArray(ret) &&
+        ret.some((entry) => isRecord(entry) && ownValue(entry, 'ret') === 'FAILED')
+      ) {
+        return null;
+      }
+    }
+    const energyUsed = ownValue(raw, 'energy_used');
+    if (
+      typeof energyUsed !== 'number' ||
+      !Number.isFinite(energyUsed) ||
+      energyUsed <= 0 ||
+      !Number.isSafeInteger(energyUsed)
+    ) {
+      return null;
+    }
+    return BigInt(energyUsed);
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 /** TON attached to a Jetton transfer message (0.05 TON — the TON docs' Jetton-transfer example amount). */
 const JETTON_ATTACHED_NANO = '50000000';
@@ -3929,6 +4048,12 @@ type TokenSendDeps = {
    */
   fetchSolanaAccountExists?: typeof fetchSolanaAccountExists;
   fetchSolanaRentExemption?: typeof fetchSolanaMinimumBalanceForRentExemption;
+  /**
+   * TRON-only, injectable for tests: live energy for the TRC-20
+   * transfer (triggerconstantcontract simulation). The live default
+   * hits TronGrid; tests inject a stub so no network is touched.
+   */
+  estimateTrc20Energy?: typeof estimateTrc20TransferEnergy;
 };
 
 type TokenFeeEstimate =
@@ -3942,6 +4067,10 @@ type TokenFeeEstimate =
       attachedBaseUnits: string;
       feeNote: string;
       feeUnknown?: boolean;
+      /** TRON token sends only: the energy the fee was priced at. */
+      energyUnits?: string;
+      /** TRON token sends only: true when the energy came from the live simulation, false when it is the upper bound. */
+      energyLive?: boolean;
     }
   | { ok: false; code: SendFailureCode; reason: string };
 
@@ -3951,8 +4080,11 @@ type TokenFeeEstimate =
  * EVM — the adapter's native quote is gasPrice x 21000, so the gas
  * price is recovered by exact division and a token transfer is quoted
  * at the same gas price x 100000 gas. TRX — the adapter quotes SUN
- * per unit of energy and a TRC-20 transfer is estimated at 65000
- * energy (an upper bound, labelled as one). SOL — the 5,000-lamport
+ * per unit of energy and a TRC-20 transfer is priced at the live
+ * triggerconstantcontract energy estimate when the sender, recipient
+ * and amount are known (audit W-10), falling back to
+ * TRC20_ENERGY_UPPER_BOUND when they are not or the simulation
+ * fails. SOL — the 5,000-lamport
  * base fee for one signature, plus the live rent-exempt minimum when
  * the recipient has no token account for the mint yet (see the sol
  * branch below). TON — no read-only fee endpoint exists (the same honest
@@ -3971,6 +4103,13 @@ export async function estimateTokenSendFee(
    */
   toAddress?: string,
   deps?: TokenSendDeps,
+  /**
+   * TRON only: the sender address and the amount in base units.
+   * With both (plus toAddress) the energy is estimated live per
+   * transfer; without them the upper bound is used instead.
+   */
+  fromAddress?: string,
+  amountBaseUnits?: string,
 ): Promise<TokenFeeEstimate> {
   const devnet = options?.devnet === true;
   if (devnet && chain !== 'eth' && chain !== 'trx' && chain !== 'ton') {
@@ -4073,13 +4212,36 @@ export async function estimateTokenSendFee(
     return { ok: false, code: 'adapter-unavailable', reason: fee.reason };
   }
   if (chain === 'trx') {
+    // Audit W-10: price the transfer at the live simulated energy
+    // when the sender, recipient and amount are all known; the
+    // simulation is read-only and a failure falls back to the
+    // verified upper bound, never to a guessed figure.
+    const liveEnergy =
+      fromAddress !== undefined &&
+      toAddress !== undefined &&
+      amountBaseUnits !== undefined
+        ? await (
+            deps?.estimateTrc20Energy ?? estimateTrc20TransferEnergy
+          )({
+            ownerAddress: fromAddress,
+            contract: token.contract,
+            toAddress,
+            amountBaseUnits,
+            devnet,
+          })
+        : null;
+    const energy = liveEnergy ?? TRC20_ENERGY_UPPER_BOUND;
     return {
       ok: true,
-      feeBaseUnits: (BigInt(fee.data.feeBaseUnits) * TRC20_ENERGY_ESTIMATE).toString(),
+      feeBaseUnits: (BigInt(fee.data.feeBaseUnits) * energy).toString(),
       rentBaseUnits: '0',
       attachedBaseUnits: '0',
       feeNote:
-        'Upper-bound estimate at the current energy fee (65000 energy): the network charges only the energy actually used.',
+        liveEnergy !== null
+          ? `Live energy estimate (${liveEnergy.toString()} energy) at the current energy fee: the network charges only the energy actually used.`
+          : `Upper-bound estimate at the current energy fee (${TRC20_ENERGY_UPPER_BOUND.toString()} energy — covers a first-time recipient; verified 130,285 on 2026-11-30): the network charges only the energy actually used.`,
+      energyUnits: energy.toString(),
+      energyLive: liveEnergy !== null,
     };
   }
   // EVM: the adapter quotes gasPrice x 21000 for a native transfer;
@@ -4134,6 +4296,10 @@ export type TokenSendPreview =
       attachedBaseUnits: string;
       feeNote: string;
       feeUnknown?: boolean;
+      /** TRON token sends only: the energy the fee was priced at. */
+      energyUnits?: string;
+      /** TRON token sends only: true when the energy came from the live simulation, false when it is the upper bound. */
+      energyLive?: boolean;
     }
   | {
       ok: false;
@@ -4201,7 +4367,15 @@ export async function previewTokenSendAmount(
       reason: 'Amount exceeds available balance.',
     };
   }
-  const fee = await estimateTokenSendFee(chain, token, options, toAddress, deps);
+  const fee = await estimateTokenSendFee(
+    chain,
+    token,
+    options,
+    toAddress,
+    deps,
+    fromAddress,
+    amount,
+  );
   if (!fee.ok) return fee;
   const adapter = getAdapterForMode(chain, devnet);
   if (!adapter) {
@@ -4235,6 +4409,8 @@ export async function previewTokenSendAmount(
     attachedBaseUnits: fee.attachedBaseUnits,
     feeNote: fee.feeNote,
     ...(fee.feeUnknown === true ? { feeUnknown: true } : {}),
+    ...(fee.energyUnits !== undefined ? { energyUnits: fee.energyUnits } : {}),
+    ...(fee.energyLive !== undefined ? { energyLive: fee.energyLive } : {}),
   };
 }
 
