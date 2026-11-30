@@ -99,4 +99,47 @@ describe('useLiveBalances', () => {
       await mounted.cleanup();
     }
   });
+
+  // Lane V (still-open programme, 2026-11-30): a poll tick that lands
+  // while a refresh is still running must not start a second pass —
+  // overlapping passes orphan each other's results (per-chain request
+  // counters) and reset rows to loading, so on a slow network the
+  // dashboard never settles. The next tick after the pass settles
+  // runs the fresh pass.
+  it('skips a poll tick while a refresh is in flight, resumes after it settles', async () => {
+    vi.useFakeTimers();
+    try {
+      let resolveRefresh!: () => void;
+      refreshBalances.mockImplementation(
+        () =>
+          new Promise<void>((resolve) => {
+            resolveRefresh = resolve;
+          }),
+      );
+      const mounted = await mountProbe(Probe);
+      try {
+        expect(refreshBalances).toHaveBeenCalledTimes(1);
+        expect(refreshTokenBalances).toHaveBeenCalledTimes(1);
+        // First 45 s tick: the mount refresh is still in flight.
+        await act(async () => {
+          vi.advanceTimersByTime(45_000);
+        });
+        expect(refreshBalances).toHaveBeenCalledTimes(1);
+        expect(refreshTokenBalances).toHaveBeenCalledTimes(1);
+        // The pass settles; the next tick runs a fresh pass.
+        await act(async () => {
+          resolveRefresh();
+        });
+        await act(async () => {
+          vi.advanceTimersByTime(45_000);
+        });
+        expect(refreshBalances).toHaveBeenCalledTimes(2);
+        expect(refreshTokenBalances).toHaveBeenCalledTimes(2);
+      } finally {
+        await mounted.cleanup();
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
