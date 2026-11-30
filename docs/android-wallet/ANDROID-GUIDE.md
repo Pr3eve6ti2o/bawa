@@ -1,8 +1,8 @@
 ---
 title: Building the Bawa Android wallet
-seoTitle: Build a non-custodial testnet-only Android wallet with Bawa
-description: A how-to guide for building a non-custodial, testnet-only Android wallet (Bitcoin testnet4, Ethereum Sepolia, TRON Nile, TON testnet) from the Bawa repository, using Trust Wallet Core 4.9.2 as its testnet source-build pin (a GitHub prerelease; the repository pin is 4.9.3 (upgraded 2026-11-13) — see section B.6 and Doc 4 section 21 M-21).
-last-updated: 2026-11-08
+seoTitle: Build a watch-only Android wallet with Bawa
+description: A how-to guide for the Bawa Android wallet, which ships as a watch-only app (no on-device wallet creation, no vault, no send) over Trust Wallet Core 4.8.4 (the shipped AAR, built from source). The guide's vault (section E) and send/signing (section G) procedures are DRAFTS describing unbuilt features, and its testnet-only scope is the 2026-11-08 demonstration scope — the shipped data layer covers 87 mainnet chains plus 4 testnets, mainnet-first per ADR-0003.
+last-updated: 2026-11-30
 ---
 
 # Building the Bawa Android wallet
@@ -30,6 +30,14 @@ _How-to guide. Read from top to bottom on your first pass._
 
 > **Status block (2026-11-28, docs-audit-b, token-gaps `ceade79`):** Step 4 of the Android data programme is DONE (f9f312b): the Trust Wallet Core **4.8.4** AAR was built from the cloned source and wired into `:core` (`apps/android/core/libs/wallet-core-4.8.4.aar`, 29,994,177 bytes, SHA-256 `0a231bfe938c63d79cefe9e65e82819f5f04e785c7ecec7c9044d2f307ee055b`; proto JAR 3,408,348 bytes); `ENGINE_VERSION` is corrected to `4.8.4` and `ENGINE_BINDING_AVAILABLE = true`; `:core` compiles against the real AAR; 77 unit tests pass; Step 4 debug APK is 133,308,894 bytes. The 2026-11-26 block's "data gap" (no chain registry, RPCs, tokens, prices or icons in the starter) is closed for the data layer. The guide's 2026-11-08 "no AAR, no APK, no Gradle build" statements describe that date, not today. Pin note: this guide's testnet source-build pin is 4.9.2, but the shipped AAR is 4.8.4 per the Step 4 build doc (which forbids substitution); the 4.9.3 engine requirement in ai/profiles/android-wallet.md is NOT met by the 4.8.4 AAR — record as pin conflict. The on-device fixture gate has still never run, and wallet creation, restore and testnet spend still have not been exercised end to end.
 
+> **Status block (2026-11-30, external-audit fix, findings A-01–A-03, token-gaps `177d4b0b`):** this guide's Core-version and scope statements are corrected here; the dated 2026-11-08 records below are left as written and must be read with this block.
+>
+> - **The shipped Android app is watch-only (A-01).** No on-device wallet creation, no vault, no send, no biometrics. Verified first-hand on this tip: `apps/android/app/src/main/java/com/bawa/wallet/` is 7,203 lines of Kotlin (data layer, balances, history, prices, receive QR, scanner, registry) with zero hits for `AnySigner`, `TransactionCompiler`, `createWallet`, `Keystore`, `EncryptedSharedPreferences` or `BiometricPrompt`; no `VaultEnvelope.kt` exists anywhere in `apps/android`; no screen calls `CoreWalletEngine.createWallet`, `signFrozenPayload` or `unlockWallet`. The `:core` engine does expose `createWallet` and signing through `AnySigner`, but no screen wires them and there is no vault to seal a phrase into — the engine's own contract says "the caller seals it in the vault before reporting success". The Create screen says so itself: "This starter cannot create a wallet on-device — there is no vault design yet". Create with the repo tools (`tools/make_wallet.py`, `tools/hdwallet-gen/generate.js`) and import only the extended public key. Per the B-3 decision (DECISIONS §71), `create` stays `NOT_SUPPORTED` for `android-wallet`. Do NOT build a vault or send flow on Android from this guide.
+> - **The Core version that ships is 4.8.4 (A-02).** The shipped AAR is `apps/android/core/libs/wallet-core-4.8.4.aar` (29,994,177 bytes, built from source in Step 4, `f9f312b`); `ENGINE_VERSION` is `4.8.4` and `ENGINE_BINDING_AVAILABLE` is `true`. No 4.9.3 Android AAR exists anywhere — 4.9.3 is the repository pin for the CLI/web tooling (Trust Wallet Core 4.9.3 WASM), and a 4.9.3 Android AAR would be a future upgrade requiring a new source build and wiring, not a relabel. The 4.9.2 testnet source-build pin prescribed in sections B and C below is superseded for the shipped app: no 4.9.2 AAR was ever built. NDK `28.0.12674087` and CMake `3.18.1` are unchanged — they match upstream Core 4.9.3 `android/wallet-core/build.gradle` (audit-verified).
+> - **Scope (A-03).** The repository direction is mainnet-first (ADR-0003). The shipped app's data layer covers 87 mainnet chains plus 4 testnets (`apps/android/app/src/main/java/com/bawa/wallet/data/ChainRegistry.kt`). This guide's testnet-only language describes the 2026-11-08 demonstration scope (Bitcoin testnet4, Ethereum Sepolia, TRON Nile, TON testnet), not the shipped app.
+> - **Sections E (Vault and backup) and G (Send and signing) are DRAFTS** describing unbuilt features. They are kept, labelled as drafts, so the design intent is not lost — but nothing in them is built, verified, or safe to follow as a build procedure. The same applies to the 4.9.2 source-build procedure in section C, superseded by the shipped 4.8.4 AAR.
+> - **Honesty kept:** the procedures in this guide were never executed end to end. The on-device fixture gate has still never run; wallet creation, restore and testnet spend have still not been exercised end to end on Android.
+
 ## Pick a starting point
 
 Read from top to bottom on your first pass. If you're building and only need one part, read section A first, then jump to that section; you must still pass the fixture gate in D.7 before any wallet action.
@@ -42,11 +50,11 @@ Throughout this guide, each warning explains what could go wrong, tells you what
 
 - **A. Scope and boundaries** — Review what this testnet-only guide builds, the four testnets it covers, the boundary you must preserve, the claims the wallet must never make and the repository baseline.
 - **B. Prerequisites and toolchain** — Verify the JDKs, Android SDK, native toolchain, Core pin, Gradle and the wrapper, and project setup in one ordered pass.
-- **C. Building the Core AAR from source** — Check out Core 4.9.2, run code generation, build the AAR and protobuf JAR, check the entry points, stage the artefacts and compile Bawa.
+- **C. Building the Core AAR from source** — Check out Core 4.9.2, run code generation, build the AAR and protobuf JAR, check the entry points, stage the artefacts and compile Bawa. (Superseded as the shipped-AAR procedure by Step 4's 4.8.4 build — see the §C note; retained as the 2026-11-08 prescription.)
 - **D. Engine integration** — Implement the WalletEngine boundary, fixed derivation policy, mnemonic handling, the empty BIP-39 passphrase policy, public-only boundaries, TON integration, the mandatory offline fixture gate using only published test vectors, signing and native lifetime management.
-- **E. Vault and backup** — Set up the AES-256-GCM envelope, Android Keystore protection, backup confirmation with one mnemonic reveal followed by full re-entry, screen protection, auto-lock and backup exclusions.
+- **E. Vault and backup — DRAFT (unbuilt feature, see the §E banner)** — Set up the AES-256-GCM envelope, Android Keystore protection, backup confirmation with one mnemonic reveal followed by full re-entry, screen protection, auto-lock and backup exclusions.
 - **F. Connectivity** — Connect only to the four testnets, with per-adapter network-identity checks, request discipline and confirmation thresholds.
-- **G. Send and signing** — Run the seven-step frozen-payload sequence, recover interrupted operations, and apply the chain notes.
+- **G. Send and signing — DRAFT (unbuilt feature, see the §G banner)** — Run the seven-step frozen-payload sequence, recover interrupted operations, and apply the chain notes.
 - **H. UI contract** — Build the fourteen screens against the screen-to-implementation traceability matrix, with the vault-owned ceremonies.
 - **I. Testing** — Run the offline host harness, the fixture gate, import and recovery checks, approval and watch-only tests, and the testnet and device passes.
 - **J. Security documentation** — Apply the trust-boundary rules, vault and key integrity, import and backup confirmation, transaction validation, endpoint trust, the threat slice, the review gate and the incident playbook.
@@ -69,6 +77,8 @@ Use Kotlin for the Android route. (Update 2026-11-28, docs-audit-b: complete sam
 ### A.1 Scope and responsibilities
 
 Use this guide with the Bawa repository pinned at `75429bb9b7ce3875904e94e24547d7f987b9334e`. (Pin updated 2026-11-29, bughunt fix-phase Lane D (docs) — was `0b787f8af5807fc44fe401cf61edd59db921ba15`, the 2026-11-29 polish-programme tip; the dated verification records elsewhere in this guide keep the 2026-11-08 pin `e3b65fb832db287fdc8d54794980dd0b3456cc12`.) The guide covers the engine and derivation behaviour, the vault (the encrypted store) and its unlock lifecycle, watch-only connectivity, transaction construction, review and signing, tests and the UI contract for a non-custodial, testnet-only Android wallet. Supply the application around those parts, the toolchain, testnet access and a device or emulator for the later device checks. Use published test vectors only.
+
+(Correction 2026-11-30, external-audit fix A-01/A-03: read the sentence above with the 2026-11-30 status block at the top of this guide. The shipped app is watch-only — the vault and the transaction construction/review/signing parts are DRAFTS of unbuilt features (sections E and G), not coverage of shipped behaviour — and the shipped data layer covers 87 mainnet chains plus 4 testnets, mainnet-first per ADR-0003. The "testnet-only" scope above is the 2026-11-08 demonstration scope.)
 
 Non-custodial means the user controls signing and recovery material, with no operator-held recovery copy.
 
@@ -632,6 +642,8 @@ Reject the `4.6.0` Maven Central republish because it would break the exact `4.9
 
 The repository pin is now `4.9.3` (upgraded 2026-11-13 after its qualification run; the former pin `4.9.1` at commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3` is superseded). This testnet-build pin does not supersede the repository pin (Doc 4 section 21 M-21). Do not build the repository tools against `4.9.2`.
 
+> **Correction (2026-11-30, external-audit fix A-02/A-03).** For the Android app, the pin that ships is neither 4.9.2 nor 4.9.3: it is **4.8.4** — the AAR built from source in Step 4 (`f9f312b`, `apps/android/core/libs/wallet-core-4.8.4.aar`) and wired into `:core`. The 4.9.2 testnet-build pin in this section is superseded for the shipped app (no 4.9.2 AAR was ever built); it is retained above only as the 2026-11-08 demonstration record. The 4.9.3 repository pin is the CLI/web tooling (WASM) pin, not an Android AAR — no 4.9.x Android AAR exists, and a 4.9.3 Android AAR would be a future upgrade (new source build + wiring), not a relabel of the 4.8.4 artefact. Do not build the Android app against 4.9.2 or 4.9.3 until such an AAR exists and is wired.
+
 **Open item (OI-004):** The EIP-1559 demonstration was completed on Core 4.9.2 for the construction/signing demonstration scope (D21, 2026-11-08); the in-browser proof, send, sign and broadcast remain open.
 
 **Open item (OI-019):** The full verification pass was run against `4.8.4`; D30 recorded 6/6 WASM parity MATCH on Core 4.9.2 and 4.8.4 (2026-11-08), and D31 Core-confirmed the TRX anchor and the three account-0 public nodes on 4.9.2. The remaining 4.9.2 verification (in-browser parity run, live device pass) stays open before treating the new pin as fully verified.
@@ -885,7 +897,9 @@ This is a toolchain sign-off, not permission to enable the wallet.
 
 > **Note (2026-11-28, docs-audit-b, token-gaps ceade79).** The shipped AAR is 4.8.4, built from source in Step 4 (f9f312b; see `apps/android/TWC-AAR.md`) — builders reproducing the shipped artifact must use 4.8.4, not the 4.9.2 this section prescribes. This section's 4.9.2 testnet source-build pin is retained as the guide's own prescription and is not re-pinned here; OI-005 (no AAR exists) is CLOSED by Step 4.
 
-Use this section for the Bawa testnet wallet only. Treat it as your first build verification gate: do not proceed with an unidentified AAR, an incomplete binding or a Wallet Core version other than `4.9.2`.
+> **Correction (2026-11-30, external-audit fix A-02/A-03).** The 2026-11-28 note above is the operative one: the 4.9.2 prescription in this section is superseded for the shipped app. To reproduce the shipped artefact, build 4.8.4 from source as Step 4 did (see `apps/android/TWC-AAR.md`), not 4.9.2. The rest of this section is retained as the 2026-11-08 source-build prescription — its procedure was never executed for 4.9.2, and no 4.9.x Android AAR exists.
+
+Use this section for the Bawa testnet wallet only. Treat it as your first build verification gate: do not proceed with an unidentified AAR, an incomplete binding or a Wallet Core version other than `4.8.4` (the shipped AAR; this section's 4.9.2 prescription is superseded — see the correction above).
 
 No downloadable Android AAR exists for any Wallet Core release, including `4.9.2`. The release assets carry kdoc, `Package.swift`, a Swift tarball and xcframeworks — no AAR.
 
@@ -1419,6 +1433,8 @@ Before using the build in the wallet, complete these confirmations:
 
 ## D. Engine integration
 
+> **Correction (2026-11-30, external-audit fix A-02).** This section's 4.9.2 prescription is superseded for the shipped app: the engine actually shipped is Trust Wallet Core **4.8.4** (`apps/android/core/libs/wallet-core-4.8.4.aar`, Step 4 `f9f312b`; `CoreWalletEngine.kt` compiles against the real 4.8.4 AAR and its header records the 4.8.4 API surface). Read "4.9.2" below as the 2026-11-08 demonstration record, not the shipped pin. The 4.9.3 repository pin is the CLI/web tooling pin, not an Android AAR. Note also that the sentence below ("Signing exists only in the built apps, via Trust Wallet Core 4.9.2") is a draft claim: the `:core` engine exposes signing, but no screen in the shipped watch-only app calls it — see the section G banner.
+
 Use Trust Wallet Core 4.9.2 behind the application-owned `WalletEngine` interface for the testnet-only Android wallet.
 
 Bawa contains no transaction construction or signing implementation. Signing exists only in the built apps, via Trust Wallet Core 4.9.2.
@@ -1776,6 +1792,8 @@ Native deletion is not a promise of complete secret erasure. Clear temporary mut
 - [Trust Wallet Core HDWallet header](https://github.com/trustwallet/wallet-core/blob/4.9.2/include/TrustWalletCore/TWHDWallet.h)
 
 ## E. Vault and backup
+
+> **DRAFT — UNBUILT FEATURE (2026-11-30, external-audit fix A-01).** This section describes a vault that does not exist in the shipped app. The app is watch-only: there is no `VaultEnvelope.kt`, no Android Keystore usage, no `EncryptedSharedPreferences` and no `BiometricPrompt` anywhere in `apps/android`, and no screen wires `CoreWalletEngine.createWallet`. The `:core` engine exposes creation only on the condition that "the caller seals it in the vault" — and there is no vault to seal it into. Per the B-3 decision (DECISIONS §71), on-device wallet creation stays `NOT_SUPPORTED` for `android-wallet`. Do NOT follow this section as a build procedure, and do NOT build a vault on Android without a separate, owner-approved product decision. This section is kept, labelled as a draft, so the design intent is not lost. Its procedures were never executed end to end.
 
 This section specifies the vault envelope, Keystore protection, backup and auto-lock for the testnet wallet.
 
@@ -2726,6 +2744,10 @@ Until then, treat this as a testnet guide for a testnet wallet. TESTNET-only doe
 - [TEP-0074 — jettons standard](https://github.com/ton-blockchain/TEPs/blob/master/text/0074-jettons-standard.md) — checked 2026-11-08.
 
 ## G — Send and signing
+
+> **DRAFT — UNBUILT FEATURE (2026-11-30, external-audit fix A-01).** This section describes send and signing flows that do not exist in the shipped Android app. The app is watch-only: it has no send screen, no transaction construction, and no screen calls `CoreWalletEngine.signFrozenPayload`. The `:core` engine does expose a signing entry point through `AnySigner`, but nothing in the app calls it, and signing from the app would require the vault that section E shows does not exist. Do NOT follow this section as a build procedure, and do NOT build send/signing on Android without a separate, owner-approved product decision. This section is kept, labelled as a draft, so the design intent is not lost. Its procedures were never executed end to end — no testnet spend has ever been made from the Android app.
+>
+> **Correction (2026-11-30, A-02).** The sentence below ("Signing exists only in the built apps, via Trust Wallet Core 4.9.2") is wrong on version and on scope: the shipped Android engine is Trust Wallet Core **4.8.4**, not 4.9.2, and the Android app contains no reachable signing path at all. Read the rest of this section as the 2026-11-08 draft design, not as a description of the shipped app.
 
 Repository pin: `e3b65fb832db287fdc8d54794980dd0b3456cc12` (Doc 1, section 4, 'Clone and verify the commit').
 
@@ -4880,6 +4902,8 @@ TON_TESTNET_TONCENTER_URL=<BUILDER_TON_TESTNET_TONCENTER_URL>
 ```
 
 As of 2026-11-08, the Trust Wallet Core 4.9.2 pin is **APPROVED BUT UNEXECUTED**. Keep publication Blocked pending OI-004 until you re-run the live EIP-1559 proof against this pin.
+
+> **Correction (2026-11-30, external-audit fix A-02/A-03).** The 4.9.2 pin above is **SUPERSEDED** for the Android build: it was approved-but-unexecuted on 2026-11-08 and was never executed — no 4.9.2 AAR was ever built. The AAR that ships is Trust Wallet Core **4.8.4**, built from source in Step 4 (`f9f312b`, `apps/android/core/libs/wallet-core-4.8.4.aar`). The 4.9.3 repository pin is the CLI/web tooling pin, not an Android AAR version. The environment variables below are the 2026-11-08 testnet-endpoint overrides; they are retained as the dated record.
 
 | Variable | Purpose |
 |---|---|
