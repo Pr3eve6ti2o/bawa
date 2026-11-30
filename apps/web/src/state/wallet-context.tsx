@@ -1722,23 +1722,23 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           scheduleStreamFlush();
         }
       };
-      if (firstPass) {
-        const result = await refreshLimiter.current.run(() =>
-          fetchFirstPass(fetchAll, (late) => {
-            if (request !== balanceRequests.current[chain]) return;
-            storeAggregate(late);
-          }),
-        );
-        if (request !== balanceRequests.current[chain]) return;
-        if (result === null) {
-          storeAggregate({ status: 'error', reason: 'timeout' });
-          return;
-        }
-        storeAggregate(result);
+      // Lane V (still-open programme, 2026-11-30): the race applies to
+      // every pass, not only the first — the vault-create flow spends
+      // the first pass, so the unlock refresh and every poll would
+      // otherwise take the unraced path, where one hung chain holds
+      // its slot for the whole bounded retry (~30 s+). The aggregate
+      // fetch races exactly like fetchInto's single-address fetch.
+      const result = await refreshLimiter.current.run(() =>
+        fetchFirstPass(fetchAll, (late) => {
+          if (request !== balanceRequests.current[chain]) return;
+          storeAggregate(late);
+        }),
+      );
+      if (request !== balanceRequests.current[chain]) return;
+      if (result === null) {
+        storeAggregate({ status: 'error', reason: 'timeout' });
         return;
       }
-      const result = await refreshLimiter.current.run(fetchAll);
-      if (request !== balanceRequests.current[chain]) return;
       storeAggregate(result);
     };
     const pending: Array<Promise<void> | null> = ALL_CHAIN_IDS.map((chain) => {
