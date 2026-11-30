@@ -71,6 +71,16 @@ interface ChainConfig {
   historyBaseUrl?: string;
   /** Explorer base for history transaction links, or undefined when none. */
   historyExplorerBase?: string;
+  /**
+   * Blockscout v2 API base, when it differs from historyExplorerBase.
+   * The tracker's v2 lookup fetches from here; links still use
+   * historyExplorerBase. Set only when probed live: PulseChain's v2
+   * API lives at api.scan.pulsechain.com while its explorer (and its
+   * /tx/ links) live at scan.pulsechain.com, which 404s /api/v2/*
+   * (Lane W, §75 still-open (7), probed 2026-11-30). Undefined for
+   * every other chain — their API and link hosts are the same.
+   */
+  historyApiBase?: string;
   capabilities: Capabilities;
 }
 
@@ -1378,6 +1388,13 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     pathFor: expandedPathFor("m/44'/137'/{account}'/0/{index}"),
     rpcEndpoints: ['https://public-node.rsk.co', 'https://mycrypto.rsk.co'],
     evmChainId: 30,
+    // Lane W (§75 still-open (7), probed 2026-11-30): Rootstock has no
+    // Blockscout v2 anywhere — explorer.rsk.co 308-redirects to
+    // explorer.rootstock.io, and /api/v2/stats 404s on both (the v1
+    // /api returns the Next.js frontend, not JSON). No historyExplorerBase
+    // and no historyApiBase, so /track stays honestly unsupported;
+    // the explorer link still lives in chains-expanded.ts
+    // (explorer.rsk.co/tx/{hash} — verified 200 via the redirect).
     capabilities: capabilitiesForExpandedBalanceChain('rootstock'),
   },
   pulsechain: {
@@ -1389,6 +1406,17 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     pathFor: expandedPathFor(EVM_PATH),
     rpcEndpoints: ['https://rpc.pulsechain.com', 'https://pulsechain-rpc.publicnode.com'],
     evmChainId: 369,
+    // Lane W (§75 still-open (7), probed live 2026-11-30):
+    // scan.pulsechain.com is the explorer (links verified 200) but its
+    // /api/v2/* routes 404 — it is a Next.js frontend. The Blockscout v2
+    // API lives at api.scan.pulsechain.com (/api/v2/stats 200 with real
+    // stats JSON; a live /api/v2/transactions/<hash> lookup returns
+    // status ok). historyExplorerBase is the link base; historyApiBase
+    // is the fetch base (see tracker.ts). No historyBaseUrl: no v1
+    // Etherscan-compatible indexer is wired for PulseChain, so history
+    // stays unavailable — only the /track hash lookup gains coverage.
+    historyExplorerBase: 'https://scan.pulsechain.com',
+    historyApiBase: 'https://api.scan.pulsechain.com',
     capabilities: capabilitiesForExpandedBalanceChain('pulsechain'),
   },
   xdc: {

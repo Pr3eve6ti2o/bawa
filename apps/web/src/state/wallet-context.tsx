@@ -119,6 +119,16 @@ const BALANCE_CACHE_MAX_AGE_MS = 10 * 60 * 1000;
 // so it never takes one of the 4 balance slots.
 const HISTORY_CACHE_KEY = 'bawa:history-cache:v1';
 const HISTORY_CACHE_MAX_AGE_MS = 10 * 60 * 1000;
+// Last-good token-balances cache (Lane W, §75 still-open (4)): the same
+// shape as the balances cache, keyed by tokenKey (`${chain}:${contract}`),
+// so token rows render from cache first and a repeat boot shows the last
+// token balances (labelled stale) instead of loading skeletons. Same
+// 10-minute TTL — a token balance goes stale at the same rate as the
+// native balance it is shown beside. Vault address only, never the
+// watched address; never seeded in devnet mode (token reads are mainnet
+// reads — see refreshTokenBalances).
+const TOKEN_BALANCE_CACHE_KEY = 'bawa:token-balances-cache:v1';
+const TOKEN_BALANCE_CACHE_MAX_AGE_MS = 10 * 60 * 1000;
 
 // BalanceState / BalanceStatus live in ../wallet/balance-state (see above).
 
@@ -953,6 +963,64 @@ function saveCachedHistory(entries: Partial<Record<ChainId, CachedHistory>>): vo
   }
 }
 
+// --- Lane W: last-good token-balances cache (see TOKEN_BALANCE_CACHE_KEY) ---
+interface CachedTokenBalance {
+  address: string;
+  status: 'available' | 'zero';
+  value: string;
+  fetchedAtMs: number;
+}
+
+function readCachedTokenBalances(): Partial<Record<string, CachedTokenBalance>> {
+  try {
+    if (typeof window === 'undefined') return {};
+    const raw = window.localStorage.getItem(TOKEN_BALANCE_CACHE_KEY);
+    if (raw === null) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (!isRecord(parsed) || parsed.version !== 1 || !isRecord(parsed.tokenBalances)) return {};
+    const out: Partial<Record<string, CachedTokenBalance>> = {};
+    for (const key of Object.keys(parsed.tokenBalances)) {
+      const entry: unknown = parsed.tokenBalances[key];
+      if (!isRecord(entry)) continue;
+      // The key is `${chain}:${contract}` (tokenKey, lowercased
+      // contract): the chain part must be a registry chain and the
+      // contract part non-empty, or the entry cannot belong to any
+      // token this build knows. The contract is taken as everything
+      // after the first ':' — a TON jetton address in raw form
+      // ("0:<hash>") carries its own colon.
+      const chain = key.split(':')[0] ?? '';
+      const contract = key.slice(chain.length + 1);
+      if (chain === '' || contract === '') continue;
+      if (!(ALL_CHAIN_IDS as readonly string[]).includes(chain)) continue;
+      if (!isStoredAddress(entry.address)) continue;
+      if (entry.status !== 'available' && entry.status !== 'zero') continue;
+      if (typeof entry.value !== 'string' || entry.value === '') continue;
+      if (typeof entry.fetchedAtMs !== 'number' || !Number.isFinite(entry.fetchedAtMs)) continue;
+      out[key] = {
+        address: entry.address,
+        status: entry.status,
+        value: entry.value,
+        fetchedAtMs: entry.fetchedAtMs,
+      };
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+function saveCachedTokenBalances(entries: Partial<Record<string, CachedTokenBalance>>): void {
+  try {
+    if (typeof window === 'undefined') return;
+    window.localStorage.setItem(
+      TOKEN_BALANCE_CACHE_KEY,
+      JSON.stringify({ version: 1, tokenBalances: entries }),
+    );
+  } catch {
+    // Cache writes are best-effort.
+  }
+}
+
 // Boot state: rehydrated public vault addresses (if any) plus last-good
 // cached balances for those same addresses, labelled stale. Anything
 // without a fresh-enough cached value starts at 'loading' — but only when
@@ -1020,6 +1088,32 @@ function initialWalletState(): WalletState {
       };
     }
   }
+  // Lane W: same last-good rehydration for token balances — a fresh,
+  // address-matching entry renders at once as stale, so the token rows
+  // are instant on a repeat open and the screen-driven refresh only
+  // replaces them. Never in devnet mode: token reads are mainnet reads,
+  // so a cached mainnet value must never render inside test mode (the
+  // refresh itself resolves devnet-no-tokens — see refreshTokenBalances).
+  const tokenBalances: Record<string, BalanceState> = {};
+  if (persisted !== null && !readDevnetEnabled()) {
+    const cachedTokens = readCachedTokenBalances();
+    const bootTokens = [...DEFAULT_TOKENS, ...readCustomTokens()];
+    for (const token of bootTokens) {
+      const address = persisted.addresses[token.chain][0];
+      if (address === undefined) continue;
+      const key = tokenKeyOf(token);
+      const entry = cachedTokens[key];
+      if (entry === undefined) continue;
+      if (entry.address !== address) continue;
+      if (now - entry.fetchedAtMs > TOKEN_BALANCE_CACHE_MAX_AGE_MS) continue;
+      tokenBalances[key] = {
+        status: entry.status,
+        value: entry.value,
+        stale: true,
+        fetchedAtMs: entry.fetchedAtMs,
+      };
+    }
+  }
   return {
     xpubs: perChain<WatchOnlyWallet | null>(() => null),
     addresses: perChain<DerivedAddress[]>(() => []),
@@ -1042,7 +1136,7 @@ function initialWalletState(): WalletState {
     balances,
     watchBalances: clearedBalances(),
     history,
-    tokenBalances: {},
+    tokenBalances,
     watchTokenBalances: {},
     balancesUpdatedAtMs: null,
     enabledChains: readEnabledChains(),
@@ -2017,6 +2111,36 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       if (result !== undefined && tokenBalanceRequests.current[key] === requests[key]) {
         freshWatchResults[key] = result;
       }
+    }
+    // Lane W: persist the vault's fresh token balances for the next
+    // boot (same last-good rule as the native balance cache — vault
+    // address only, never the watched address, never in devnet mode:
+    // the devnet early return above means this code only runs on
+    // mainnet). One read-modify-write per refresh, not one per token.
+    // A failed token keeps its previous cached value: only ok results
+    // are written, and only when the fetch used the vault address.
+    try {
+      const cachedTokens = readCachedTokenBalances();
+      const tokenByKey = new Map(tokens.map((token) => [tokenKeyOf(token), token]));
+      let wrote = false;
+      for (const key of Object.keys(freshResults)) {
+        const result = freshResults[key];
+        const token = tokenByKey.get(key);
+        if (result === undefined || token === undefined) continue;
+        if (result.status !== 'available' && result.status !== 'zero') continue;
+        const vaultAddress = current.current.vaultAddresses[token.chain][0];
+        if (vaultAddress === undefined || result.value === undefined) continue;
+        cachedTokens[key] = {
+          address: vaultAddress,
+          status: result.status,
+          value: result.value,
+          fetchedAtMs: result.fetchedAtMs ?? Date.now(),
+        };
+        wrote = true;
+      }
+      if (wrote) saveCachedTokenBalances(cachedTokens);
+    } catch {
+      // Cache writes are best-effort.
     }
     // The run settled: record when, so screens can show "Balances
     // updated HH:MM" — the freshness signal for the hero total.

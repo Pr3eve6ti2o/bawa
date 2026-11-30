@@ -706,6 +706,47 @@ describe('tracker — Blockscout v2 expanded chains (Lane B)', () => {
   });
 });
 
+// Lane W (§75 still-open (7)): PulseChain's Blockscout v2 API lives on
+// a different host from its explorer — the lookup fetches
+// api.scan.pulsechain.com while the explorer link stays
+// scan.pulsechain.com. Rootstock has no v2 host at all, so its lookup
+// stays unsupported (probed live 2026-11-30: explorer.rsk.co 308s to
+// explorer.rootstock.io; /api/v2/stats 404s on both).
+describe('tracker — PulseChain split API host (Lane W)', () => {
+  const queue: unknown[] = [];
+
+  beforeEach(() => {
+    queue.length = 0;
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => queue.shift(),
+    })));
+  });
+
+  it('looks up a PulseChain transaction from the API host, linking to the explorer host', async () => {
+    queue.push(ETH_TX);
+    const result = await lookupTransaction('pulsechain', ETH_TX.hash);
+    expect(result).toMatchObject({
+      status: 'ok',
+      data: { chain: 'pulsechain', networkId: 'eip155:369', status: 'confirmed' },
+    });
+    expect(vi.mocked(fetch).mock.calls[0]?.[0]).toBe(
+      `https://api.scan.pulsechain.com/api/v2/transactions/${ETH_TX.hash}`,
+    );
+    expect(result).toMatchObject({
+      data: { explorerUrl: `https://scan.pulsechain.com/tx/${ETH_TX.hash}` },
+    });
+  });
+
+  it('reports lookup unsupported for Rootstock (no Blockscout v2 host)', async () => {
+    expect(await lookupTransaction('rootstock', ETH_TX.hash)).toMatchObject({
+      status: 'unsupported',
+    });
+    expect(vi.mocked(fetch)).not.toHaveBeenCalled();
+  });
+});
+
 // Lane P2-B (F30): the detail route resolves ANY real hash with the
 // same lookup /track uses — Litecoin and Dogecoin gain a lookup, and
 // lookupTransactionAnyChain tries every candidate chain for the
