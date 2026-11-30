@@ -191,7 +191,7 @@ interface WalletState {
   // only — a rename never touches the phrase, the keys, or any other
   // account.
   vaultAccountNames: Record<number, string>;
-  // Lane C, item 6: true when the vault uses a recovery passphrase the
+  // Lane C, item 6: true when the vault uses a BIP-39 passphrase the
   // session does not know — account switches cannot re-derive then.
   vaultPassphraseNeeded: boolean;
   // Lane C, item 8: per-chain HD receive index (the next unused address
@@ -395,7 +395,7 @@ function computeBootVaultState(): VaultState {
   return 'locked';
 }
 
-// Lane C, item 6: the vault uses a recovery passphrase the session does
+// Lane C, item 6: the vault uses a BIP-39 passphrase the session does
 // not know — derivation with '' would produce (and persist) the wrong
 // addresses, so account switches must ask for it instead of deriving.
 function computePassphraseNeeded(vaultState: VaultState): boolean {

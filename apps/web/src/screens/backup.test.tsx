@@ -6,6 +6,7 @@ import { act } from 'react-dom/test-utils';
 import { App } from '../app/app';
 import { createVault, deleteVault } from '../wallet/vault';
 import { checkBackupShares, createBackupShares } from '../wallet/backup-shares';
+import { setPassphraseUsed } from '../wallet/passphrase';
 import { TEST_VAULT_PROFILE_IDS } from '../state/test-helpers';
 
 // S3-A (P1 item 8): one Backup screen — the Recovery phrase tab (the
@@ -261,6 +262,26 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
       // S3-A: the quiz step is gone.
       expect(div.textContent).not.toContain('Answer three safety questions.');
       expect(div.textContent).toContain('Test recovery before you need it');
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('warns that the 24 words alone are not the backup when a BIP-39 passphrase is used', async () => {
+    // W-07 (audit fix): the card used to say "Your 24 words are the
+    // only backup" even for a wallet created with a BIP-39 passphrase —
+    // but the same 24 words without the exact passphrase restore a
+    // different wallet. The card must say so.
+    await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_VAULT_PROFILE_IDS);
+    setPassphraseUsed(true);
+    const { div, cleanup } = await mountApp('/mnemonic-backup');
+    try {
+      expect(div.textContent).toContain(
+        'Your 24 words plus your BIP-39 passphrase are the backup.',
+      );
+      expect(div.textContent).toContain(
+        'restoring from the words without the exact passphrase gives a different wallet',
+      );
     } finally {
       await cleanup();
     }

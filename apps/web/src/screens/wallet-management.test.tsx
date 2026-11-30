@@ -639,7 +639,7 @@ describe('wallet management — accounts list and bulk creation', () => {
     });
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain('recovery passphrase');
+      expect(mounted.div.textContent).toContain('BIP-39 passphrase');
       const link = mounted.div.querySelector(
         'a[href="/lock"]',
       ) as HTMLAnchorElement;

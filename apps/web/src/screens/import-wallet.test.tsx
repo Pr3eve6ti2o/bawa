@@ -674,7 +674,7 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
   it('derives the preview with the passphrase when one is entered', async () => {
     // Lane C, item 5: the 25-word form lives in the SAME field as the
     // 24-word form — there is no second section. Pasting 25 words uses
-    // the 25th word as the recovery passphrase.
+    // the 25th word as the BIP-39 passphrase.
     const { div, cleanup } = await mountImportScreen();
     try {
       await openPhraseMode(div);
@@ -688,7 +688,7 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
       const withoutPassphrase = await deriveAddresses(VALID_MNEMONIC);
       expect(div.textContent).toContain(withPassphrase.eth);
       expect(div.textContent).not.toContain(withoutPassphrase.eth);
-      expect(div.textContent).toContain('An extra word was used as your recovery passphrase');
+      expect(div.textContent).toContain('An extra word was used as your BIP-39 passphrase');
     } finally {
       await cleanup();
     }
