@@ -1103,6 +1103,34 @@ export function createEvmAdapter(
     }
   };
 
+  // W-02: deployed code at an address (eth_getCode), on the same
+  // healthy client the fee and nonce reads use. '0x' means an
+  // externally owned account; anything longer means a contract. A
+  // failed read is an error result, never a guessed '0x' — the
+  // caller treats an unknown recipient as an EOA only for the
+  // fallback path and says so.
+  const getCode = async (
+    address: string,
+  ): Promise<AdapterResult<{ code: string }>> => {
+    const normalized = normalizeEvmAddress(address);
+    if (!isAddress(normalized)) {
+      return { status: 'error', reason: 'Invalid Ethereum address' };
+    }
+    try {
+      const { value: code, source } = await runOnHealthyClient((client) =>
+        client.getCode({ address: getAddress(normalized) }),
+      );
+      return {
+        status: 'ok',
+        data: { code: code ?? '0x' },
+        source,
+        fetchedAt: Date.now(),
+      };
+    } catch (error: unknown) {
+      return toAdapterError(error);
+    }
+  };
+
   const getTxInputs = async (
     address: string,
   ): Promise<AdapterResult<TxInput>> => {
@@ -1174,6 +1202,7 @@ export function createEvmAdapter(
     estimateFee,
     estimateFeeTiers,
     estimateCallGas,
+    getCode,
     getTxInputs,
     broadcast,
   };

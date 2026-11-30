@@ -155,6 +155,24 @@ beforeEach(() => {
 });
 
 describe('create wallet screen', () => {
+  it('labels the extra field BIP-39 passphrase and warns it changes the wallet', async () => {
+    // W-07 (audit fix): the label was "Recovery passphrase", which is
+    // misleading — it is a BIP-39 passphrase, not a recovery aid — and
+    // the helper said only "you'll need it to restore". The same 24
+    // words with a different passphrase open a different wallet.
+    const mounted = await mountScreen();
+    try {
+      const label = mounted.div.querySelector('label[for="vault-passphrase"]');
+      expect(label?.textContent).toContain('BIP-39 passphrase (optional)');
+      expect(mounted.div.textContent).toContain(
+        'the same 24 words with a different passphrase',
+      );
+      expect(mounted.div.textContent).toContain('not your vault password');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('blocks generation when the passwords do not match', async () => {
     const mounted = await mountScreen();
     try {

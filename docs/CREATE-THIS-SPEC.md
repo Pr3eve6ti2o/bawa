@@ -182,7 +182,9 @@ evidence.
 ### §2.1 Derivation paths — fixed, do not invent alternates
 
 BIP-39, 256-bit entropy, 24 words, empty passphrase, account 0, receiving
-branch 0 only. Preserve the chain-specific paths; do not invent alternate
+branch 0 only. The empty passphrase is the reference policy; the web app
+additionally offers an optional non-empty BIP-39 passphrase (§4) — the same
+24 words with one derive different addresses. Preserve the chain-specific paths; do not invent alternate
 paths or index ranges.
 
 | Chain | Path |
@@ -434,6 +436,7 @@ implemented (owner order 2026-11-20). Implement and describe it as follows.
   vault with no password set. Never silently change these boundaries.
 - **RISK - auto-unlock key in localStorage: REMOVED, not hardened (owner decision, 2026-11-28 ~22:25 IST, reversing the KEEP decision of 2026-11-28 ~14:05 IST recorded in `DECISIONS.md` §45/§46):** while auto-lock was OFF (the default), the raw derived key was stored under `bawa-vault-key` in `localStorage` as a base64 string, and `autoUnlock()` (`apps/web/src/wallet/vault.ts:624` at `d9732a6`) imported it extractable. That is the pattern OWASP warns against: `localStorage` is readable by any JavaScript on the page, and "a single Cross Site Scripting can be used to steal all the data in these objects" (OWASP HTML5 Security Cheat Sheet). One XSS, one compromised dependency, or one malicious extension read the key and decrypted the vault. The owner ordered the mechanism REMOVED instead of fixed in place: `autoUnlock()`, the stored-key helpers and `VAULT_KEY_STORAGE_KEY` are deleted, and `removeLegacyStoredKey()` (`vault.ts:357`) deletes any `bawa-vault-key` entry a pre-change install left behind on boot — it only ever deletes, never reads. The residual risk is the passwordless vault (see the FIX bullet): its envelope key derives from the empty password, so the seed is effectively unprotected and the UI says so plainly.
 - **FIX - password-only unlock, password optional (owner order 2026-11-28 ~22:25 IST; build `a606beb`):** the vault unlocks by password ONLY, and the password itself is OPTIONAL. With a password: the envelope is AES-GCM-256 under PBKDF2(password, salt, 600k); the vault boots locked and `unlock()` with the password is the only way in; the derived key lives in memory only while the vault is open. Without a password: the envelope keeps the same format, but the key is derived from the EMPTY password (PBKDF2('', salt, 600k)) — anyone with access to this origin can re-derive that key from the stored salt, so the seed is effectively unprotected: no lock, no password prompt, the vault opens at boot. No device key or obfuscation is invented to pretend otherwise; the UI says plainly that anyone with the device can open the wallet (create/import, /security, /lock, phrase reveal). Password vaults keep the duration/never-lock auto-lock choice; passwordless vaults: auto-lock is inert, nothing to lock. /security offers set/change/remove-password; changing or removing the password re-encrypts under a new key and cancels all Shamir backup-share sets (§13). The open vault's key stays extractable IN MEMORY only, never persisted, so Shamir share creation is unchanged. Phrase reveal with no password is an explicit confirm stage with no password field, and the UI says anyone with the device can see the words. The non-extractable CryptoKey in IndexedDB rework previously specified here (the Mauvely "Trust this device" model) is SUPERSEDED by this owner order — it was never implemented and must not be implemented.
+- **Optional BIP-39 passphrase (25th word) — web app only, documented not removed (audit W-07, 2026-11-30).** The create and import screens offer an optional BIP-39 passphrase ("BIP-39 passphrase (optional)"); the lock screen asks for it again when one is in use. It is a real BIP-39 passphrase, not a recovery aid: it changes the seed, so the same 24 words with a different passphrase — or none — derive different addresses on every chain (Cardano excepted: Cardano addresses do not change with the passphrase; Kaspa and Starknet DO change). It is never stored — not in the envelope, not anywhere — it lives only in the unlocked session (`vault.ts` `unlockedPassphrase`, `getSessionPassphrase()`), so a reload locks a passphrase wallet until the passphrase is typed again, and a wrong passphrase silently derives another valid wallet (verify by address comparison, never by whether the restore "worked"). It is distinct from the vault password, which only encrypts the stored envelope. The reference derivation policy stays the EMPTY passphrase (§2.1, `docs/RECOVERY.md`, the CLI tools and the fixture gate): restoring the same 24 words there gives a DIFFERENT wallet from a passphrase wallet. A forgotten passphrase loses the funds as surely as a lost phrase. The UI says so on the create/import screens, the lock screen and the backup screen (which states the 24 words alone are not the whole backup when a passphrase is in use). Do not remove the feature — it is owner-gated behaviour; do not rename it back to "Recovery passphrase".
 - **Change / set / remove password (fix programme, 2026-11-28, `f77b803`;
   set/remove added 2026-11-28, `a606beb`).** On
   /security (`screens/security-settings.tsx:251`, "Change password" /
@@ -465,7 +468,9 @@ implemented (owner order 2026-11-20). Implement and describe it as follows.
 ## §5. Offline signing — which chains sign, and the broadcast rule
 
 - Offline signing and unsigned-transaction construction exist in the web
-  starter (`apps/web/src/wallet/send.ts`); broadcast is disabled (§0.1).
+  starter (`apps/web/src/wallet/send.ts`); broadcast is implemented for EVM
+  chains via the single Send tap (§0.1), and non-EVM chains still cannot
+  broadcast.
   The "Nothing here broadcasts" guard is per signer, not one line: EVM `send.ts:1189`, TRX `send.ts:1781`, TRC-20 `send.ts:2553`, TON `send.ts:2695`.
 - **Sign (local-sign verified): BTC, ETH, TRX.** TON local-sign is
   verified with two blocks: fee-quote is blocked (a TON fee depends on
@@ -629,7 +634,12 @@ alternatives too." Price stack (`apps/web/src/wallet/prices.ts`,
 3. **DexScreener** (`tokens/v1/<chain>/<wrapped>`) — on-chain price of
    the wrapped native, one call per chain. Quote-side only: the implied
    price `priceUsd / priceNative` — NOT `priceUsd` itself, which is the
-   base token's price (the trap documented in `dex-prices.ts`).
+   base token's price (the trap documented in `dex-prices.ts`). A pair
+   prices a token only when it passes the `dexPairQualifies` gate
+   (audit W-09, 2026-11-30): at least $50,000 USD liquidity and, when
+   `pairCreatedAt` is present, at least 1 hour old; a token whose only
+   pairs fail the gate is `unavailable` (`thin-liquidity`) — shown as
+   "Price unavailable" and excluded from the portfolio total.
 4. **TonAPI rates for TON, Coinbase Exchange ticker for LTC** — the two
    chains CoinLore cannot cover.
 5. **Rejected live, do not re-add without fresh evidence:** Binance
@@ -639,6 +649,15 @@ alternatives too." Price stack (`apps/web/src/wallet/prices.ts`,
 6. The row label shows the quote's real source, never a hardcoded
    provider. A chain no source prices stays on its CoinGecko entry —
    expired, error, or unavailable — never a guessed price.
+7. **Production caveat (audit W-17, 2026-11-30):** keyless CoinGecko is
+   rate-limited to about 5 calls per minute per shared IP, and the
+   optional `VITE_COINGECKO_DEMO_KEY` (`prices.ts`, sent as
+   `x-cg-demo-api-key`) is compiled into the public JS bundle — it is
+   not a secret, so never put a paid key in a `VITE_` variable. The
+   fallbacks above soften the limit, but the production answer is a
+   small price proxy under the owner's control; that needs the owner's
+   word (a server the owner runs) and is NOT built here. Do not add a
+   proxy or a key without it.
 
 ### §7.1 okx-cex-market — keyless second price source, agent skill only
 

@@ -429,7 +429,7 @@ export function CreateWalletScreen() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="vault-passphrase">
-                    Recovery passphrase (optional)
+                    BIP-39 passphrase (optional)
                   </Label>
                   <Input
                     id="vault-passphrase"
@@ -439,7 +439,11 @@ export function CreateWalletScreen() {
                     onChange={(event) => setPassphrase(event.target.value)}
                   />
                   <p className="text-base text-ink">
-                    Optional 25th word. Never stored; you&apos;ll need it to restore.
+                    Optional extra passphrase (sometimes called the 25th
+                    word). Never stored, and not your vault password: the
+                    same 24 words with a different passphrase — or none —
+                    open a different wallet. If you forget it, those funds
+                    are unreachable.
                   </p>
                 </div>
                 <Button type="submit" size="lg">

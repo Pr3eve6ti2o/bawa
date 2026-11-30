@@ -44,10 +44,27 @@ export function buildFeeBreakdown(input: {
   tier: FeeTier | null;
   /** The preview's fee, in the chain's base units. */
   feeBaseUnits: string;
+  /**
+   * W-02: the gas limit the preview estimated (eth_estimateGas plus
+   * the margin), as a decimal string. Absent, the breakdown falls
+   * back to the fixed limits (21,000 native, 100,000 token) — the
+   * same fallback the preview uses when no estimate was available.
+   */
+  gasLimitBaseUnits?: string;
   /** TON only: the fee is unknown at preview time. */
   feeUnknown?: boolean;
   /** SOL token sends: the rent for the recipient token account ('0' when none). */
   rentBaseUnits?: string;
+  /**
+   * TRON token sends: the energy the preview fee was priced at, and
+   * whether it came from the live simulation (true) or the verified
+   * upper bound (false). Omitted when unknown — the row is then left
+   * off rather than showing a guessed figure (the old hardcoded
+   * "65,000 (upper bound)" was wrong for first-time recipients:
+   * audit W-10 measured 130,285).
+   */
+  energyUnits?: string;
+  energyLive?: boolean;
   /**
    * The details-step estimate's rate, when the fee is a rate rather
    * than an amount: the sat/vB rate (BTC/LTC/DOGE) or the SUN-per-
@@ -62,16 +79,26 @@ export function buildFeeBreakdown(input: {
   const decimals = CHAIN_DECIMALS[input.chain];
 
   // EVM: gas limit, max fee and (when the tier reports one) priority
-  // fee. Without a tier the max fee is the gas price recovered from
-  // the preview fee by the same exact division the signer uses; a
-  // fee that does not divide exactly omits the row rather than
-  // showing a rounded gas price as fact.
+  // fee. W-01: the max fee IS a max now — the signer builds a type-2
+  // transaction whose fee is base fee plus tip, capped at this max
+  // (before W-01 the legacy transaction paid the whole "max" as its
+  // gas price, so the label was wrong). W-02: the gas limit is the
+  // preview's estimate, not the fixed 21,000 / 100,000. Without a
+  // tier the max fee is the gas price recovered from the preview fee
+  // by the same exact division the signer uses; a fee that does not
+  // divide exactly omits the row rather than showing a rounded gas
+  // price as fact.
   if (isEvmTxChain(input.chain)) {
-    const gasLimit = input.isToken ? 100000n : 21000n;
+    const gasLimit =
+      input.gasLimitBaseUnits !== undefined
+        ? BigInt(input.gasLimitBaseUnits)
+        : input.isToken
+          ? 100000n
+          : 21000n;
     const rows: FeeBreakdownRow[] = [
       {
         label: 'Gas limit',
-        value: input.isToken ? '100,000' : '21,000',
+        value: gasLimit.toLocaleString('en-GB'),
       },
     ];
     if (input.tier !== null) {
@@ -154,11 +181,18 @@ export function buildFeeBreakdown(input: {
   }
 
   // TRON native: the fee is an energy rate, not an amount — show the
-  // rate. A TRON token send quotes a 65,000-energy upper bound; the
-  // network charges only the energy actually used.
+  // rate. A TRON token send quotes the energy the preview was priced
+  // at (live simulation or the verified upper bound); with no figure
+  // the row is omitted, never guessed.
   if (input.chain === 'trx') {
     if (input.isToken) {
-      return [{ label: 'Energy estimate', value: '65,000 (upper bound)' }];
+      if (input.energyUnits === undefined) return [];
+      return [
+        {
+          label: 'Energy estimate',
+          value: `${Number(input.energyUnits).toLocaleString('en-GB')} (${input.energyLive === true ? 'live estimate' : 'upper bound'})`,
+        },
+      ];
     }
     if (
       input.rateBaseUnits !== undefined &&

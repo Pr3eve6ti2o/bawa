@@ -268,6 +268,16 @@ export interface ChainAdapter {
     data: string;
   }) => Promise<AdapterResult<CallGasEstimate>>;
   /**
+   * Deployed code at an address (W-02, eth_getCode): '0x' when the
+   * address is an externally owned account, non-empty hex when it is
+   * a contract. Optional: only the EVM adapter implements it. The
+   * send preview uses it to tell a contract recipient from an EOA —
+   * a failed gas estimate falls back to the standard limit for an
+   * EOA, but refuses for a contract recipient, where the limit
+   * cannot be guessed.
+   */
+  getCode?: (address: string) => Promise<AdapterResult<{ code: string }>>;
+  /**
    * Live fee data for the Slow / Standard / Fast tiers (P2-A, M2).
    * Optional: only the EVM adapter implements it. Absent, the send
    * screen shows the single flat fee exactly as before — tiers are

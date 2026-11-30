@@ -61,6 +61,16 @@ dashboard Scan tile. A scanned payment prefill can land directly on `details`
    `docs/SCAN-QR-FIX.md`).
 3. **Invalid recipient:** the validation reason is shown as the recipient error; the
    flow still advances to `details` so the error is visible.
+4. **Burn addresses are refused:** `validateRecipient` refuses the zero / dead
+   address (EVM), the TRON zero address, the TON zero address (any spelling) and
+   the Solana incinerator (`isZeroOrBurnAddress`, `wallet/address-detection.ts`) —
+   Wallet Core would validate them as well-formed, so the refusal lives here,
+   before Review, and the details step warns about it while typing. A first-time
+   recipient (not in the address book or history) is warned about on the details
+   step and again on Review; a recipient equal to the selected token's own contract
+   is warned about the same way. Lookalike (address-poisoning) detection is
+   Kenning-based (`wallet/lookalike.ts`, §75) and gates Review until acknowledged.
+   (External-audit W-12, 2026-11-30.)
 
 ### Scanner — `wallet/qr-scanner.tsx` (271 lines)
 
@@ -165,8 +175,13 @@ error (or, for TON, an honest unknown) — never an invented number.
 - `adapters/trx.ts:583-618`: TronGrid `wallet/getchainparameters`, taking the
   `getEnergyFee` chain parameter (SUN per unit of energy). Missing parameter → error
   "getEnergyFee not found in chain parameters". Note: "TRON fees are energy/bandwidth,
-  not a flat tx fee". Token sends quote a **65,000-energy upper bound**; the network
-  charges only the energy actually used (`fee-display.ts:158-166`).
+  not a flat tx fee". Token sends price the energy live per transfer via a read-only
+  TronGrid `triggerconstantcontract` simulation (`send.ts: estimateTrc20TransferEnergy`,
+  audit W-10, 2026-11-30: existing holder 64,285 energy, first-time recipient 130,285 —
+  the old 65,000 "upper bound" understated the latter by ~2×); when the simulation is
+  unavailable the preview falls back to the verified 150,000-energy upper bound
+  (`TRC20_ENERGY_UPPER_BOUND`). The network charges only the energy actually used
+  (the review screen shows the priced figure in `fee-display.ts`).
 
 ### Solana — protocol constant
 
@@ -211,7 +226,11 @@ error (or, for TON, an honest unknown) — never an invented number.
   price feed has one (omitted in devnet and without a fresh quote — coin amounts are
   the source of truth), token contract / mint when it is a token send, and the
   copycat warning when an unverified token shares a name/symbol with a verified one.
-  ERC-20 sends show the human-readable clear-signing section (ERC-7730).
+  ERC-20 sends show the human-readable clear-signing section (ERC-7730). Recipient
+  warnings from the details step are repeated on Review: the lookalike warning
+  (Kenning, §75), the first-time-recipient warning, and the token-contract warning
+  (external-audit W-12, 2026-11-30). A burn address never reaches Review:
+  `validateRecipient` refuses it (see §3).
 
 ## 6. Signing — offline, intent-bound, per chain
 
@@ -342,7 +361,7 @@ The pre-fix state above (§1–§10) is the record at `c631f65`. The fix program
 
 ### 11.7 Live-send attempts on OP Mainnet (2026-11-29, bughunt fix-phase Lane D (docs))
 
-- **First attempt (owner order 2026-11-29 ~13:46 IST).** The owner ordered the first live mainnet send: the full 0.00005 ETH balance on OP Mainnet to `0x4e2CA414541B24df8761959A5Cd02c27B71bb092` (the wallet's Max minus the estimated fee). It ran in the live preview, signed offline, and tapped Send now; the OP node refused the broadcast: "insufficient funds for gas * price + value: have 50000000000000 want 50000019747279" (shortfall 19,747,279 wei — the OP L1 data fee moved ~1.7% between estimation and execution, and Max is balance minus estimated fee with zero headroom). Result screen: "Send failed — not sent." No funds moved (From balance still exactly 0.00005 ETH, nonce 0), no transaction hash exists (the UI shows the hash of the rejected signed transaction; `eth_getTransactionByHash` returns null). A retry needs a new signing with a reduced amount — the refused signed transaction cannot be re-broadcast. This is the same attempt §11.4 records as the transport probe; the "first live success awaits the owner's explicit tap" lines in §11.4 and §11.6 are superseded by this attempt — the tap happened, and the node refused.
+- **First attempt (owner order 2026-11-29 ~13:46 IST).** The owner ordered the first live mainnet send: the full 0.00005 ETH balance on OP Mainnet to `0x4e2CA414541B24df8761959A5Cd02c27B71bb092` (the wallet's Max minus the estimated fee). It ran in the live preview, signed offline, and tapped Send now; the OP node refused the broadcast: "insufficient funds for gas * price + value: have 50000000000000 want 50000019747279" (shortfall 19,747,279 wei — the OP L1 data fee moved ~1.7% between estimation and execution, and Max is balance minus estimated fee with zero headroom). Result screen: "Send failed — not sent." No funds moved (From balance still exactly 0.00005 ETH, nonce 0), no transaction hash exists (the UI shows the hash of the rejected signed transaction; `eth_getTransactionByHash` returns null). A retry needs a new signing with a reduced amount — the refused signed transaction cannot be re-broadcast. This is the same attempt §11.4 records as the transport probe; the "first live success awaits the owner's explicit tap" lines in §11.4 and §11.6 are superseded by this attempt — the tap happened, and the node refused. (Fixed 2026-11-30, external-audit W-05: the result screen no longer shows the signed hash for a clearly refused broadcast — it reads "Not sent — no transaction exists on the network." instead. A hash is shown only once the network has accepted the broadcast, when the outcome is unknown, or for a manual-broadcast (unsupported) chain, labelled as signed-not-broadcast.)
 - **Second refusal (owner-pasted error, ~14:07 IST).** A second node refusal was observed (value 49,977,563,665,555 wei, shortfall 67,059,310 wei — larger than the first, because the gas price had dropped and the recomputed Max had risen). Its origin is not established as an agent attempt: the retry agent's runs both stopped at pre-broadcast gates and broadcast nothing. It is consistent with the owner tapping on their own device.
 - **Third attempt — SUCCEEDED (owner order 2026-11-29 ~21:44 IST, option (a): Max minus the 0.000001 ETH buffer).** The republish was live (§73 on the site, build `index-C3lOhZM3.js`), so the attempt ran against the fixed build. Amount sent **48,964,274,351,392 wei = 0.000048964274351392 ETH** (live Max 0.000049964274351392 ETH, which now includes the §73 L1-fee reserve, minus the additional 1,000,000,000,000 wei buffer, exact BigInt). Transaction hash `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block **160,185,250**, receipt status **1 (success)**, gas used **21,000**, from `0xF99847a1E05913Ca2De44530A48b5681cC689F88` to `0x4e2CA414541B24df8761959A5Cd02c27B71bb092` (OP Mainnet, chainId 10). The node accepted it on the first try — no refusal, no retry. Exactly one Send button; result "Step 6 of 6: Result | Sent". Verified on-chain twice (agent curl + parent OP RPC first-hand): sender balance now 1,001,581,644,055 wei, nonce 1; recipient balance increased by the sent amount. This is the first live mainnet send. Full record: `docs/DECISIONS.md` §73 "Live validation".
 - **Standing consequence.** The wallet's Max calculation should leave a buffer for OP L1 fee volatility — that is a code fix, not part of the send, and it is now done (§12.2 — Max = balance − fee − 1× L1 fee) and proven live by the third attempt above. `broadcastSigned` itself is verified working to the node: the refusals prove the `eth_sendRawTransaction` path reaches the OP node and the node answers, and the third attempt proves a send completes.

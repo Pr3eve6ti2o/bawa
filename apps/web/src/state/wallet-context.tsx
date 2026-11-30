@@ -35,6 +35,25 @@ import {
 } from '../wallet/devnet';
 import { isPassphraseUsed } from '../wallet/passphrase';
 import type { BalanceState } from '../wallet/balance-state';
+// W-03 (receive discovery): the rotated / scanned receive addresses
+// (index 1 and up) whose balances and history are aggregated with the
+// main address, and the gap-limit scan that finds them.
+import {
+  RECEIVE_DISCOVERY_GAP_LIMIT,
+  RECEIVE_DISCOVERY_HISTORY_PROBE_LIMIT,
+  clearDiscoveredReceive,
+  maxDiscoveredIndex,
+  mergeHistories,
+  ownerReceiveAddresses,
+  readDiscoveredReceive,
+  scanReceiveIndices,
+  sumBaseUnits,
+  withDiscoveredAddress,
+  writeDiscoveredReceive,
+  type DiscoveredReceiveAddress,
+  type DiscoveredReceiveState,
+  type ReceiveScanResult,
+} from '../wallet/receive-discovery';
 
 export type { BalanceState } from '../wallet/balance-state';
 
@@ -130,6 +149,20 @@ const HISTORY_CACHE_MAX_AGE_MS = 10 * 60 * 1000;
 const TOKEN_BALANCE_CACHE_KEY = 'bawa:token-balances-cache:v1';
 const TOKEN_BALANCE_CACHE_MAX_AGE_MS = 10 * 60 * 1000;
 
+/**
+ * Audit W-15: the history page size. The first page is 25
+ * transactions per chain (the old fixed window); "Load more" on the
+ * Activity screen widens the window by one page at a time, up to
+ * HISTORY_MAX_LIMIT (four pages). Every consumer of context history
+ * — the Activity screen, the dashboard's Recent Activity, the asset
+ * detail — reads the same store, so a widened window is visible
+ * everywhere; that is the store's existing convention (Recent
+ * Activity already renders the whole store with no cap).
+ */
+export const HISTORY_PAGE_SIZE = 25;
+/** Audit W-15: the widest history window, in transactions per chain. */
+export const HISTORY_MAX_LIMIT = HISTORY_PAGE_SIZE * 4;
+
 // BalanceState / BalanceStatus live in ../wallet/balance-state (see above).
 
 type HistoryStatus = 'loading' | 'loaded' | 'empty' | 'unavailable' | 'error';
@@ -191,7 +224,7 @@ interface WalletState {
   // only — a rename never touches the phrase, the keys, or any other
   // account.
   vaultAccountNames: Record<number, string>;
-  // Lane C, item 6: true when the vault uses a recovery passphrase the
+  // Lane C, item 6: true when the vault uses a BIP-39 passphrase the
   // session does not know — account switches cannot re-derive then.
   vaultPassphraseNeeded: boolean;
   // Lane C, item 8: per-chain HD receive index (the next unused address
@@ -199,6 +232,14 @@ interface WalletState {
   // null when the vault is locked or the passphrase is unknown).
   receiveIndices: ReceiveIndices;
   receiveAddresses: PerChain<string | null>;
+  // W-03 (receive discovery): the owned receive addresses at index 1
+  // and up for each chain — every address the wallet rotated to, plus
+  // any the gap-limit scan found. Public addresses only. Balances,
+  // history and token balances are aggregated over index 0 plus these,
+  // and Send can spend from any of them (see `addressIndex` in
+  // wallet/send.ts). Cleared on lock, like vaultAddresses; restored
+  // from persistence on an unlocked boot.
+  discoveredReceiveAddresses: PerChain<DiscoveredReceiveAddress[]>;
   vaultAddresses: PerChain<string[]>;
   vaultProfileIds: string[] | null;
   balances: PerChain<BalanceState>;
@@ -323,6 +364,26 @@ export interface WalletContextValue extends WalletState {
   /** Reset HD receive rotation to index 0 (new or deleted vault). */
   resetReceiveRotation(): void;
   /**
+   * W-03 (receive discovery): scan one chain's receive indices past
+   * the highest known one, up to the BIP-44 gap limit of 20 consecutive
+   * unused addresses, and record every used address found. Used means
+   * a non-zero balance or any history. Runs only while the vault is
+   * unlocked (derivation needs the phrase); throws otherwise. Found
+   * addresses join `discoveredReceiveAddresses` and the next balance /
+   * history refresh aggregates them. Returns what was found and
+   * whether the scan stopped on the gap limit or on a probe error.
+   */
+  discoverReceiveAddresses(chain: ChainId): Promise<ReceiveScanResult>;
+  /**
+   * W-03: the HD receive index of an owned address on a chain — 0 for
+   * the main address, the discovered index for a rotated / scanned
+   * address, null when the address is not one of this wallet's
+   * receiving addresses. The Send screen derives the signing index
+   * from the selected from-address through this, never from a
+   * separate piece of state.
+   */
+  receiveIndexForAddress(chain: ChainId, address: string): number | null;
+  /**
    * Lane C (bot use case): export the current account's extended public
    * key for one chain, so the owner can derive many receiving addresses
    * in their bot. Returns null when the vault is locked; throws for
@@ -341,6 +402,15 @@ export interface WalletContextValue extends WalletState {
   ): Promise<void>;
   refreshBalances(): Promise<void>;
   refreshHistory(options?: RefreshHistoryOptions): Promise<void>;
+  /**
+   * Audit W-15: the current history window, in transactions per
+   * chain. Starts at HISTORY_PAGE_SIZE; loadMoreHistory widens it
+   * by one page. Boot and the background poll re-fetch at this
+   * width, so an expanded window is not shrunk back by a poll.
+   */
+  historyLimit: number;
+  /** Audit W-15: widen the history window by one page and re-fetch. */
+  loadMoreHistory(): Promise<void>;
   // Token balances refresh on demand (AssetRows calls it on mount and on
   // Retry; the Add Token dialog calls it after adding). It is NOT wired
   // into the provider boot effect: the provider tests derive real vault
@@ -395,7 +465,7 @@ function computeBootVaultState(): VaultState {
   return 'locked';
 }
 
-// Lane C, item 6: the vault uses a recovery passphrase the session does
+// Lane C, item 6: the vault uses a BIP-39 passphrase the session does
 // not know — derivation with '' would produce (and persist) the wrong
 // addresses, so account switches must ask for it instead of deriving.
 function computePassphraseNeeded(vaultState: VaultState): boolean {
@@ -873,6 +943,19 @@ interface CachedHistory {
   status: 'loaded' | 'empty';
   txs: AdapterTx[];
   fetchedAtMs: number;
+  // W-03 (receive discovery): the owned addresses the stored rows
+  // were fetched for (main address first, then discovered receive
+  // addresses in index order). A cached row is only reusable for the
+  // same owned set — after a rotation grows the set, the old row (fewer
+  // addresses) must not satisfy a refresh, or the payment to the new
+  // address would stay hidden until the 10-minute TTL expired.
+  addresses: string[];
+}
+
+// Same owned set, in the same order (main first, then discovered by
+// index — the order ownerAddressesFor produces).
+function sameAddressList(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((address, index) => address === b[index]);
 }
 
 // Field-by-field validation of one cached tx: a malformed tx is dropped
@@ -938,11 +1021,22 @@ function readCachedHistory(): Partial<Record<ChainId, CachedHistory>> {
       }
       // Stored txs are capped at 25 per chain (the getHistory limit);
       // an 'empty' row holds no txs by construction.
+      // W-03: entries written before discovery carry no `addresses`
+      // list — they were fetched for the main address alone, so that
+      // is the set they cover.
+      const storedAddresses: unknown = entry.addresses;
+      const addresses = Array.isArray(storedAddresses)
+        ? storedAddresses.filter(
+            (candidate): candidate is string =>
+              typeof candidate === 'string' && isStoredAddress(candidate),
+          )
+        : [];
       out[chain] = {
         address: entry.address,
         status: entry.status,
         txs: entry.status === 'empty' ? [] : txs.slice(0, 25),
         fetchedAtMs: entry.fetchedAtMs,
+        addresses: addresses.length > 0 ? addresses : [entry.address],
       };
     }
     return out;
@@ -1061,6 +1155,15 @@ function initialWalletState(): WalletState {
   const history = mayFetch ? initialHistory() : clearedHistory();
   const cachedHistory = readCachedHistory();
   if (persisted !== null) {
+    // W-03: the boot owned set per chain (main + discovered receive
+    // addresses), so cached history is only restored for the set it
+    // was fetched for — a rotation that outran the last fetch must not
+    // hide behind a fresh cache row for fewer addresses. Same
+    // mainnet-only rule as the state below: a devnet boot does not read
+    // the persisted mainnet record.
+    const bootDiscovered = !readDevnetEnabled()
+      ? readDiscoveredReceive(persisted.account, persisted.index)
+      : {};
     for (const chain of ALL_CHAIN_IDS) {
       const address = persisted.addresses[chain][0];
       const entry = cached[chain];
@@ -1080,6 +1183,11 @@ function initialWalletState(): WalletState {
       if (address === undefined || entry === undefined) continue;
       if (entry.address !== address) continue;
       if (now - entry.fetchedAtMs > HISTORY_CACHE_MAX_AGE_MS) continue;
+      const bootOwned = [
+        address,
+        ...(bootDiscovered[chain] ?? []).map((discovered) => discovered.address),
+      ];
+      if (!sameAddressList(entry.addresses, bootOwned)) continue;
       history[chain] = {
         status: entry.status,
         txs: entry.txs,
@@ -1129,6 +1237,22 @@ function initialWalletState(): WalletState {
     vaultPassphraseNeeded: computePassphraseNeeded(bootVaultState),
     receiveIndices: readReceiveIndices(),
     receiveAddresses: perChain<string | null>(() => null),
+    // W-03: discovered addresses are rehydrated with the vault
+    // addresses on an unlocked boot (persisted is null when locked, so
+    // a locked boot starts with none — like vaultAddresses above).
+    // The record is mainnet-only: a devnet boot does not read it (a
+    // devnet BTC/TON address differs from its mainnet form); the
+    // rotated addresses are re-derived in memory on unlock instead.
+    discoveredReceiveAddresses: (() => {
+      const out = perChain<DiscoveredReceiveAddress[]>(() => []);
+      if (persisted !== null && !readDevnetEnabled()) {
+        const stored = readDiscoveredReceive(persisted.account, persisted.index);
+        for (const chain of ALL_CHAIN_IDS) {
+          if (stored[chain] !== undefined) out[chain] = stored[chain] as DiscoveredReceiveAddress[];
+        }
+      }
+      return out;
+    })(),
     vaultAddresses: persisted === null
       ? perChain<string[]>(() => [])
       : persisted.addresses,
@@ -1193,6 +1317,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // its own 2-slot limiter (Lane 3C) and never takes a balance slot.
   const refreshLimiter = useRef(createRefreshLimiter(REFRESH_CONCURRENCY_LIMIT));
   const historyLimiter = useRef(createRefreshLimiter(HISTORY_CONCURRENCY_LIMIT));
+  // Audit W-15: the history window (transactions per chain). The ref
+  // is what refreshHistory reads, so a widened window survives the
+  // background poll; the state mirrors it for the Activity screen's
+  // "Load more" visibility (a full page means there may be more).
+  const historyLimitRef = useRef(HISTORY_PAGE_SIZE);
+  const [historyLimit, setHistoryLimit] = useState(HISTORY_PAGE_SIZE);
   const lifetime = useRef(0);
 
   // Refs serialise commands and prevent stale asynchronous results being applied.
@@ -1263,6 +1393,35 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         ? adapters.getDevnetAdapter(chain)
         : adapters.getAdapter(chain);
     return { adapters, resolveAdapter };
+  }, []);
+
+  // W-03 (receive discovery): every owned address a read must cover —
+  // the main address (index 0) plus each discovered receive address
+  // (index 1 and up). With a vault, the main address is the vault's;
+  // without one, the watched address is the only owner address and the
+  // discovered list is empty, so the reads below behave exactly as
+  // before. The watched address beside a vault is never added here:
+  // it has its own watchBalances / watchTokenBalances path.
+  const ownerAddressesFor = useCallback((chain: ChainId): Array<{ index: number; address: string }> => {
+    const main =
+      current.current.vaultAddresses[chain][0] ??
+      current.current.addresses[chain][0]?.address;
+    return ownerReceiveAddresses(
+      main,
+      current.current.discoveredReceiveAddresses[chain],
+    );
+  }, []);
+
+  // W-03: the HD receive index of an owned address on a chain — 0 for
+  // the main address, the discovered index for a rotated / scanned
+  // address, null when the address is not one of this wallet's
+  // receiving addresses.
+  const receiveIndexForAddress = useCallback((chain: ChainId, address: string): number | null => {
+    const main = current.current.vaultAddresses[chain][0];
+    if (main !== undefined && main !== '' && main === address) return 0;
+    const found = (current.current.discoveredReceiveAddresses[chain] ?? [])
+      .find((entry) => entry.address === address);
+    return found === undefined ? null : found.index;
   }, []);
 
   const refreshBalances = useCallback(async () => {
@@ -1492,6 +1651,96 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       }
       storeResult(result, previous, request, chain, into, seen, cache, address);
     };
+    // W-03 (receive discovery): the vault side of a chain's balance
+    // is the SUM over every owned address (main + discovered), not the
+    // main address alone. The first-pass race, the bounded retry, the
+    // limiter slot and the last-good / stale rules are fetchInto's
+    // exactly, applied to the aggregate: the main address's result is
+    // the primary — when it fails, the stored state is exactly what a
+    // single-address fetch would have stored. A discovered address
+    // that fails to read does not hide the main balance: its value is
+    // left out of the sum and the stored state is marked stale with
+    // reason 'partial-discovery', so the next poll retries it and the
+    // UI never presents a partial sum as complete. The balance cache
+    // stores the aggregate under the main address (as before, one
+    // entry per chain), so a boot rehydrates the total, labelled stale.
+    const fetchAggregatedInto = async (
+      adapter: ChainAdapter,
+      ownerAddresses: Array<{ index: number; address: string }>,
+      previous: BalanceState,
+      request: number,
+      chain: ChainId,
+      into: Partial<Record<ChainId, BalanceState>>,
+      cache: boolean,
+      cacheAddress: string,
+    ): Promise<void> => {
+      const seen = into === results ? merged : mergedWatch;
+      // Set by fetchAll for the result it returns; the first-pass late
+      // callback and the race winner share the one fetchAll call, so
+      // one flag covers both stores.
+      let aggregatePartial = false;
+      const fetchAll = async (): Promise<AdapterResult<AdapterBalance>> => {
+        const settled = await Promise.all(
+          ownerAddresses.map((entry) =>
+            fetchWithRetry(() => adapter.getBalance(entry.address)),
+          ),
+        );
+        const primary = settled[0];
+        if (primary === undefined || primary.status !== 'ok') {
+          aggregatePartial = false;
+          return primary ?? { status: 'error', reason: 'no-result' };
+        }
+        const values = [primary.data.valueBaseUnits];
+        aggregatePartial = false;
+        for (const extra of settled.slice(1)) {
+          if (extra.status === 'ok') values.push(extra.data.valueBaseUnits);
+          else aggregatePartial = true;
+        }
+        const summed = sumBaseUnits(values);
+        if (summed === null) {
+          aggregatePartial = false;
+          return { status: 'error', reason: 'invalid-balance' };
+        }
+        return {
+          status: 'ok',
+          data: { ...primary.data, valueBaseUnits: summed },
+          source: primary.source,
+          fetchedAt: primary.fetchedAt,
+        };
+      };
+      const storeAggregate = (result: AdapterResult<AdapterBalance>): void => {
+        storeResult(result, previous, request, chain, into, seen, cache, cacheAddress);
+        if (!aggregatePartial) return;
+        if (request !== balanceRequests.current[chain]) return;
+        const stored = into[chain];
+        if (
+          stored !== undefined &&
+          (stored.status === 'available' || stored.status === 'zero')
+        ) {
+          into[chain] = { ...stored, stale: true, reason: 'partial-discovery' };
+          delete seen[chain];
+          scheduleStreamFlush();
+        }
+      };
+      // Lane V (still-open programme, 2026-11-30): the race applies to
+      // every pass, not only the first — the vault-create flow spends
+      // the first pass, so the unlock refresh and every poll would
+      // otherwise take the unraced path, where one hung chain holds
+      // its slot for the whole bounded retry (~30 s+). The aggregate
+      // fetch races exactly like fetchInto's single-address fetch.
+      const result = await refreshLimiter.current.run(() =>
+        fetchFirstPass(fetchAll, (late) => {
+          if (request !== balanceRequests.current[chain]) return;
+          storeAggregate(late);
+        }),
+      );
+      if (request !== balanceRequests.current[chain]) return;
+      if (result === null) {
+        storeAggregate({ status: 'error', reason: 'timeout' });
+        return;
+      }
+      storeAggregate(result);
+    };
     const pending: Array<Promise<void> | null> = ALL_CHAIN_IDS.map((chain) => {
       const request = ++balanceRequests.current[chain];
       requests[chain] = request;
@@ -1544,9 +1793,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       return (async () => {
         // The vault fetch and the watched-address fetch run together
         // through the shared limiter, so a watched balance lands with
-        // the vault's instead of a refresh behind.
+        // the vault's instead of a refresh behind. W-03: the vault
+        // fetch sums every owned address (main + discovered); the
+        // watch fetch stays a single address.
         await Promise.all([
-          fetchInto(adapter, address, previous, request, chain, results, true),
+          fetchAggregatedInto(adapter, ownerAddressesFor(chain), previous, request, chain, results, true, address),
           watchTarget === undefined
             ? Promise.resolve()
             : fetchInto(adapter, watchTarget, watchPrevious, request, chain, watchResults, false),
@@ -1597,7 +1848,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     for (const entry of settled) {
       if (entry.status === 'rejected') throw entry.reason;
     }
-  }, [update, loadAdapters]);
+  }, [update, loadAdapters, ownerAddressesFor]);
 
   const refreshHistory = useCallback(async (options?: RefreshHistoryOptions) => {
     // Lane 3C: without `force`, a chain whose cache entry is still
@@ -1668,10 +1919,17 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       // repeat-boot indexer storm. A chain whose entry is expired, for
       // another address, or absent falls through to the fetch below.
       const cachedEntry = cached[chain];
+      // W-03: the cache row is reusable only for the owned set it was
+      // fetched for. A rotation (or scan) grows the set, so a fresh row
+      // for fewer addresses must fall through to the fetch below — the
+      // merged rows for the new address would otherwise stay hidden
+      // until the TTL expired.
+      const ownedAddresses = ownerAddressesFor(chain).map((entry) => entry.address);
       if (
         !force &&
         cachedEntry !== undefined &&
         cachedEntry.address === address &&
+        sameAddressList(cachedEntry.addresses, ownedAddresses) &&
         Date.now() - cachedEntry.fetchedAtMs <= HISTORY_CACHE_MAX_AGE_MS
       ) {
         // a9da2cb4: a plain refresh that skips a fresh-cached chain
@@ -1697,41 +1955,83 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         startMerge[chain] = { status: 'loading', txs: [] };
       }
       return (async () => {
-        const result = await historyLimiter.current.run(() =>
-          fetchWithRetry(() => adapter.getHistory(address, 25)),
-        );
-        if (request !== historyRequests.current[chain]) return;
+        // W-03 (receive discovery): history is the MERGE over every
+        // owned address (main + discovered), deduped by hash and newest
+        // first — a payment to a rotated address now appears in
+        // Activity. One limiter slot serves the whole chain's
+        // addresses; the main address's result is the primary — when
+        // it fails, the stored state is exactly what a single-address
+        // fetch would have stored. A discovered address that fails to
+        // read leaves its rows out and marks the stored state stale
+        // with reason 'partial-discovery', so the next poll retries it.
+        const outcome = await historyLimiter.current.run(async () => {
+          // W-03: capture the owned set once — the fetch and the cache
+          // row below must cover the same addresses, even if a rotation
+          // lands mid-fetch.
+          const owned = ownerAddressesFor(chain);
+          const settled = await Promise.all(
+            owned.map((entry) =>
+              fetchWithRetry(() => adapter.getHistory(entry.address, 25)),
+            ),
+          );
+          const primary = settled[0];
+          if (primary === undefined || primary.status !== 'ok') {
+            return {
+              kind: 'primary' as const,
+              result: primary ?? { status: 'error' as const, reason: 'no-result' },
+            };
+          }
+          const lists: AdapterTx[][] = [primary.data];
+          let partial = false;
+          for (const extra of settled.slice(1)) {
+            if (extra.status === 'ok') lists.push(extra.data);
+            else partial = true;
+          }
+          return {
+            kind: 'merged' as const,
+            txs: mergeHistories(lists),
+            partial,
+            addresses: owned.map((entry) => entry.address),
+          };
+        });        if (request !== historyRequests.current[chain]) return;
         // F4 (I-16) + F5 (D8): stream — merge this chain the moment it
         // settles, instead of holding every result for the slowest chain.
         let next: HistoryState;
-        if (result.status === 'ok') {
+        if (outcome.kind === 'merged') {
           const fetchedAtMs = Date.now();
-          const cachedStatus = result.data.length === 0 ? 'empty' as const : 'loaded' as const;
+          const cachedStatus = outcome.txs.length === 0 ? 'empty' as const : 'loaded' as const;
           next =
             cachedStatus === 'empty'
               ? { status: 'empty', txs: [], fetchedAtMs }
-              : { status: 'loaded', txs: result.data, fetchedAtMs };
+              : { status: 'loaded', txs: outcome.txs, fetchedAtMs };
+          if (outcome.partial) {
+            next = { ...next, stale: true, reason: 'partial-discovery' };
+          }
           // Lane 3C: write the fetched row to the last-good cache as
           // it lands (same read-modify-write shape as the balances
-          // cache), so the next boot or poll renders it at once.
+          // cache), so the next boot or poll renders it at once. The
+          // cache stores the merged rows under the main address.
+          // W-03: the row records the owned set it covers (captured at
+          // fetch time), so a later refresh can tell whether the set
+          // has grown since.
           try {
             const entries = readCachedHistory();
             entries[chain] = {
               address,
               status: cachedStatus,
-              txs: result.data.slice(0, 25),
-              fetchedAtMs,
+              txs: outcome.txs.slice(0, 25),              fetchedAtMs,
+              addresses: outcome.addresses,
             };
             saveCachedHistory(entries);
           } catch {
             // Cache writes are best-effort.
           }
         } else if (hasLastGood) {
-          next = { ...previous, refreshing: false, stale: true, reason: result.reason };
-        } else if (result.status === 'unavailable') {
-          next = { status: 'unavailable', reason: result.reason, txs: [] };
+          next = { ...previous, refreshing: false, stale: true, reason: outcome.result.reason };
+        } else if (outcome.result.status === 'unavailable') {
+          next = { status: 'unavailable', reason: outcome.result.reason, txs: [] };
         } else {
-          next = { status: 'error', reason: result.reason, txs: [] };
+          next = { status: 'error', reason: outcome.result.reason, txs: [] };
         }
         results[chain] = next;
         // F5 (polish, D8): the old shape held every chain's result until
@@ -1779,7 +2079,26 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     for (const entry of settled) {
       if (entry.status === 'rejected') throw entry.reason;
     }
-  }, [update, loadAdapters]);
+  }, [update, loadAdapters, ownerAddressesFor]);
+
+  // Audit W-15: widen the history window by one page and re-fetch.
+  // The ref is bumped before the fetch so refreshHistory reads the
+  // new width; a forced refresh skips the last-good cache (which
+  // holds the old, narrower window). The widened width is the
+  // provider's from here on, so boot and the background poll keep
+  // fetching at it instead of shrinking the list back to 25. The
+  // window caps at HISTORY_MAX_LIMIT — beyond four pages the
+  // explorer is the right tool, not a heavier re-fetch.
+  const loadMoreHistory = useCallback(async () => {
+    if (historyLimitRef.current >= HISTORY_MAX_LIMIT) return;
+    const next = Math.min(
+      historyLimitRef.current + HISTORY_PAGE_SIZE,
+      HISTORY_MAX_LIMIT,
+    );
+    historyLimitRef.current = next;
+    setHistoryLimit(next);
+    await refreshHistory({ force: true });
+  }, [refreshHistory]);
 
   // Token balances (token discovery): the 7 default tokens plus the
   // user-added ones, each read with its real on-chain balance via
@@ -1857,6 +2176,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       previous: BalanceState | undefined;
       watchPrevious: BalanceState | undefined;
       address: string;
+      // W-03: every owned address the batch sums over (main +
+      // discovered). `address` above stays the main address (the
+      // can-fetch gate and the cache key use it).
+      ownerAddresses: string[];
       watchTarget: string | undefined;
     };
     const groupPlan = new Map<ChainId, TokenGroupEntry[]>();
@@ -1870,9 +2193,15 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     // vault address exists AND a watched address exists that differs.
     const watchStartMerge: Record<string, BalanceState> = {};
     const watchResults: Record<string, BalanceState> = {};
+    // W-03 (receive discovery): a token balance is the SUM over every
+    // owned address (main + discovered), like the native balance. The
+    // first address is the primary — when it fails, the stored state
+    // is exactly what a single-address fetch would have stored. A
+    // discovered address that fails to read leaves its tokens out and
+    // marks the stored state stale with reason 'partial-discovery'.
     const fetchTokenInto = async (
       token: (typeof tokens)[number],
-      ownerAddress: string,
+      ownerAddresses: string[],
       previous: BalanceState | undefined,
       request: number,
       key: string,
@@ -1881,6 +2210,53 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       const hasLastGood =
         previous !== undefined &&
         (previous.status === 'available' || previous.status === 'zero');
+      // W-03 (receive discovery): a token balance is the SUM over every
+      // owned address (main + discovered), like the native balance.
+      // The whole aggregate runs under Lane V's 5 s first-pass race
+      // (see fetchInto / fetchAggregatedInto): a hung read used to hold
+      // its limiter slot for the whole bounded retry, stalling the
+      // whole pass behind it. The timeout resolves the token as an
+      // error now; a late aggregate overwrites it when it lands.
+      // Set by fetchAll for the aggregate it returns; the first-pass
+      // late callback and the race winner share the one fetchAll call,
+      // so one flag covers both stores.
+      let aggregatePartial = false;
+      const fetchAll = async (): Promise<AdapterResult<AdapterBalance>> => {
+        const settled = await Promise.all(
+          ownerAddresses.map((ownerAddress) =>
+            fetchWithRetry(() =>
+              fetchTokenBalance({
+                chain: token.chain,
+                contract: token.contract,
+                ownerAddress,
+                decimals: token.decimals,
+              }),
+            ),
+          ),
+        );
+        const primary = settled[0];
+        if (primary === undefined || primary.status !== 'ok') {
+          aggregatePartial = false;
+          return primary ?? { status: 'error', reason: 'no-result' };
+        }
+        const values = [primary.data.valueBaseUnits];
+        aggregatePartial = false;
+        for (const extra of settled.slice(1)) {
+          if (extra.status === 'ok') values.push(extra.data.valueBaseUnits);
+          else aggregatePartial = true;
+        }
+        const summed = sumBaseUnits(values);
+        if (summed === null) {
+          aggregatePartial = false;
+          return { status: 'error', reason: 'invalid-balance' };
+        }
+        return {
+          status: 'ok',
+          data: { ...primary.data, valueBaseUnits: summed },
+          source: primary.source,
+          fetchedAt: primary.fetchedAt,
+        };
+      };
       const mergeResult = (result: AdapterResult<AdapterBalance>): void => {
         if (request !== tokenBalanceRequests.current[key]) return;
         if (result.status === 'ok') {
@@ -1892,28 +2268,19 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         } else {
           into[key] = { status: 'error', reason: result.reason };
         }
+        if (!aggregatePartial) return;
+        const stored = into[key];
+        if (
+          stored !== undefined &&
+          (stored.status === 'available' || stored.status === 'zero')
+        ) {
+          into[key] = { ...stored, stale: true, reason: 'partial-discovery' };
+        }
       };
-      // Lane V (still-open programme, 2026-11-30): the same 5 s race
-      // as the native balances (see fetchInto) — a hung token read
-      // used to hold its limiter slot for the whole bounded retry,
-      // stalling the whole pass behind it. The timeout resolves the
-      // token as an error now; a late result overwrites it when it
-      // lands (picked up by the final merge when it lands in time).
       const result = await refreshLimiter.current.run(() =>
-        fetchFirstPass(
-          () =>
-            fetchWithRetry(() =>
-              fetchTokenBalance({
-                chain: token.chain,
-                contract: token.contract,
-                ownerAddress,
-                decimals: token.decimals,
-              }),
-            ),
-          (late) => {
-            mergeResult(late);
-          },
-        ),
+        fetchFirstPass(fetchAll, (late) => {
+          mergeResult(late);
+        }),
       );
       if (result === null) {
         mergeResult({ status: 'error', reason: 'timeout' });
@@ -1953,29 +2320,92 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           into[entry.key] = { status: 'error', reason: result.reason };
         }
       };
+      // W-03 (receive discovery): the batch runs once per owned
+      // address (main + discovered) and the per-token results are
+      // summed, exactly like fetchTokenInto above. The first address
+      // is the primary — when its result fails for a token, mergeOne
+      // stores exactly what a single-address batch would have stored.
+      // A discovered address whose batch result fails for a token
+      // leaves that token out of the sum and marks the stored state
+      // stale with reason 'partial-discovery'.
       const runBatch = async (
-        ownerAddress: string,
+        ownerAddresses: string[],
         into: Record<string, BalanceState>,
         previousOf: (entry: TokenGroupEntry) => BalanceState | undefined,
       ): Promise<void> => {
-        const mergeBatch = (batch: AdapterResult<AdapterBalance>[]): void => {
+        // W-03 (receive discovery): the batch runs once per owned
+        // address (main + discovered) and the per-token results are
+        // summed, exactly like fetchTokenInto above. The first address
+        // is the primary — when its result fails for a token, mergeOne
+        // stores exactly what a single-address batch would have stored.
+        // A discovered address whose batch result fails for a token
+        // leaves that token out of the sum and marks the stored state
+        // stale with reason 'partial-discovery'.
+        // Lane V (still-open programme, 2026-11-30): the whole
+        // multi-address batch runs under the same 5 s first-pass race
+        // as the native balances — a hung batch used to hold its
+        // limiter slot for the whole JSON-RPC retry budget, stalling
+        // the whole pass behind it. The timeout resolves the group's
+        // tokens as errors now; a late batch overwrites them when it
+        // lands (picked up by the final merge when it lands in time).
+        const mergeBatches = (
+          batches: Array<AdapterResult<AdapterBalance>[]>,
+        ): void => {
           group.forEach((entry, index) => {
-            const result = batch[index];
-            if (result !== undefined) {
-              mergeOne(entry, result, into, previousOf(entry));
+            const perAddress: Array<AdapterResult<AdapterBalance> | undefined> =
+              batches.map((batch) => batch[index]);
+            const primary = perAddress[0];
+            if (primary === undefined) return;
+            if (primary.status !== 'ok') {
+              mergeOne(entry, primary, into, previousOf(entry));
+              return;
+            }
+            const values = [primary.data.valueBaseUnits];
+            let partial = false;
+            for (const extra of perAddress.slice(1)) {
+              if (extra === undefined) {
+                partial = true;
+              } else if (extra.status === 'ok') {
+                values.push(extra.data.valueBaseUnits);
+              } else {
+                partial = true;
+              }
+            }
+            const summed = sumBaseUnits(values);
+            if (summed === null) {
+              mergeOne(
+                entry,
+                { status: 'error', reason: 'invalid-balance' },
+                into,
+                previousOf(entry),
+              );
+              return;
+            }
+            mergeOne(
+              entry,
+              {
+                status: 'ok',
+                data: { ...primary.data, valueBaseUnits: summed },
+                source: primary.source,
+                fetchedAt: primary.fetchedAt,
+              },
+              into,
+              previousOf(entry),
+            );
+            if (partial) {
+              const stored = into[entry.key];
+              if (
+                stored !== undefined &&
+                (stored.status === 'available' || stored.status === 'zero')
+              ) {
+                into[entry.key] = { ...stored, stale: true, reason: 'partial-discovery' };
+              }
             }
           });
         };
-        // Lane V (still-open programme, 2026-11-30): the same 5 s
-        // race as the native balances (see fetchInto) — a hung batch
-        // used to hold its limiter slot for the whole JSON-RPC retry
-        // budget, stalling the whole pass behind it. The timeout
-        // resolves the group's tokens as errors now; a late batch
-        // overwrites them when it lands (picked up by the final merge
-        // when it lands in time).
-        const batch = await refreshLimiter.current.run(() =>
-          fetchFirstPass(
-            () =>
+        const fetchAll = async (): Promise<Array<AdapterResult<AdapterBalance>[]>> => {
+          return Promise.all(
+            ownerAddresses.map((ownerAddress) =>
               fetchTokenBalances({
                 chain,
                 tokens: group.map((entry) => ({
@@ -1984,28 +2414,31 @@ export function WalletProvider({ children }: { children: ReactNode }) {
                 })),
                 ownerAddress,
               }),
-            (late) => {
-              mergeBatch(late);
-            },
-          ),
+            ),
+          );
+        };
+        const batches = await refreshLimiter.current.run(() =>
+          fetchFirstPass(fetchAll, (late) => {
+            mergeBatches(late);
+          }),
         );
-        if (batch === null) {
+        if (batches === null) {
           group.forEach((entry) => {
             mergeOne(entry, { status: 'error', reason: 'timeout' }, into, previousOf(entry));
           });
           return;
         }
-        mergeBatch(batch);
+        mergeBatches(batches);
       };
-      // Every entry in a group shares one vault address and one watch
-      // target (both are per-chain); the first entry carries them.
+      // Every entry in a group shares one vault address list and one
+      // watch target (both are per-chain); the first entry carries them.
       const first = group[0];
       if (first === undefined) return;
       await Promise.all([
-        runBatch(first.address, results, (entry) => entry.previous),
+        runBatch(first.ownerAddresses, results, (entry) => entry.previous),
         first.watchTarget === undefined
           ? Promise.resolve()
-          : runBatch(first.watchTarget, watchResults, (entry) => entry.watchPrevious),
+          : runBatch([first.watchTarget], watchResults, (entry) => entry.watchPrevious),
       ]);
     };
     const pending: Array<Promise<void> | null> = tokens.map((token) => {
@@ -2068,6 +2501,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           previous,
           watchPrevious,
           address,
+          // W-03: the batch sums over every owned address.
+          ownerAddresses: ownerAddressesFor(token.chain).map((entry) => entry.address),
           watchTarget,
         };
         const list = groupPlan.get(token.chain) ?? [];
@@ -2077,10 +2512,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       }
       return (async () => {
         await Promise.all([
-          fetchTokenInto(token, address, previous, request, key, results),
+          // W-03: the per-token read sums over every owned address;
+          // the watch read stays a single address.
+          fetchTokenInto(token, ownerAddressesFor(token.chain).map((entry) => entry.address), previous, request, key, results),
           watchTarget === undefined
             ? Promise.resolve()
-            : fetchTokenInto(token, watchTarget, watchPrevious, request, key, watchResults),
+            : fetchTokenInto(token, [watchTarget], watchPrevious, request, key, watchResults),
         ]);
       })();
     });
@@ -2375,6 +2812,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         vaultAccounts: storedAccounts,
         vaultAccountNames: syncedVaultAccountNames(),
         vaultPassphraseNeeded: passphraseNeeded,
+        // W-03: while locked, derived addresses stay hidden — the
+        // discovered receive addresses go with the main ones.
+        discoveredReceiveAddresses: perChain<DiscoveredReceiveAddress[]>(() => []),
       }));
       return;
     }
@@ -2413,6 +2853,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         vaultAccounts: storedAccounts,
         vaultAccountNames: syncedVaultAccountNames(),
         vaultPassphraseNeeded: passphraseNeeded,
+        // W-03: a failed derivation leaves no addresses at all.
+        discoveredReceiveAddresses: perChain<DiscoveredReceiveAddress[]>(() => []),
       }));
       throw error;
     }
@@ -2440,6 +2882,78 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       addresses,
       devnetEnabledRef.current ? VAULT_ADDRESSES_KEY_DEVNET : VAULT_ADDRESSES_KEY,
     );
+    // W-03 (receive discovery): re-derive every address this wallet
+    // rotated to (indices 1..receiveIndex per chain) and restore the
+    // persisted discovered record for this account, so the balance /
+    // history / token refreshes below aggregate them. Derivation is
+    // grouped by index across chains (one deriveAddressesAt call per
+    // index, like refreshReceiveAddresses), and only runs for indices
+    // the user actually rotated to — an untouched wallet derives
+    // nothing extra. The discovered record is mainnet-only: in devnet
+    // mode the rotated addresses are derived in memory and never
+    // persisted (a devnet BTC/TON address must never overwrite the
+    // mainnet record), and the persisted mainnet record is not read.
+    // A failure here never blocks the main addresses above: discovery
+    // is best-effort, and the next unlock retries it.
+    {
+      const devnet = devnetEnabledRef.current;
+      let discovered: DiscoveredReceiveState = devnet
+        ? {}
+        : readDiscoveredReceive(selected.account, selected.index);
+      try {
+        const core = await loadVaultCore();
+        const indices = current.current.receiveIndices;
+        const maxRotated = Math.max(
+          0,
+          ...ALL_CHAIN_IDS.map((chain) => indices[chain] ?? 0),
+        );
+        if (maxRotated > 0) {
+          await vault.withMnemonicAsync(async (mnemonic) => {
+            for (let index = 1; index <= maxRotated; index += 1) {
+              const chainsAtIndex = ALL_CHAIN_IDS.filter(
+                (chain) => (indices[chain] ?? 0) >= index,
+              );
+              if (chainsAtIndex.length === 0) continue;
+              const all = devnet
+                ? await core.deriveDevnetAddressesAt(
+                    mnemonic,
+                    vault.getSessionPassphrase(),
+                    selected.account,
+                    index,
+                  )
+                : await core.deriveAddressesAt(
+                    mnemonic,
+                    vault.getSessionPassphrase(),
+                    selected.account,
+                    index,
+                  );
+              for (const chain of chainsAtIndex) {
+                discovered = withDiscoveredAddress(discovered, chain, {
+                  index,
+                  address: all[chain],
+                });
+              }
+            }
+          });
+        }
+      } catch {
+        // Best-effort: the persisted record above still applies.
+      }
+      if (request !== vaultDerivations.current) return;
+      if (!devnet) {
+        writeDiscoveredReceive(selected.account, selected.index, discovered);
+      }
+      const discoveredState = perChain<DiscoveredReceiveAddress[]>(() => []);
+      for (const chain of ALL_CHAIN_IDS) {
+        if (discovered[chain] !== undefined) {
+          discoveredState[chain] = discovered[chain] as DiscoveredReceiveAddress[];
+        }
+      }
+      update(previous => ({
+        ...previous,
+        discoveredReceiveAddresses: discoveredState,
+      }));
+    }
     // Balances/history load in the background: this function returns as
     // soon as the derived addresses are in state, so the wallet shows
     // immediately. A failed background refresh leaves the per-chain
@@ -2481,6 +2995,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       vaultAccount: selection,
       receiveIndices: readReceiveIndices(),
       receiveAddresses: perChain<string | null>(() => null),
+      // W-03: a new account starts its receive rotation over, and its
+      // discovered addresses belong to it alone — refreshVaultAccounts
+      // below restores the new account's own record (or nothing).
+      discoveredReceiveAddresses: perChain<DiscoveredReceiveAddress[]>(() => []),
     }));
     await refreshVaultAccounts(selection, options);
   }, [update, refreshVaultAccounts]);
@@ -2639,6 +3157,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   // Lane C, item 8: advance one chain's receive index and derive its
   // fresh address. Lane A: every chain rotates, SOL and TON included.
+  // W-03: the fresh address is recorded as a discovered receive
+  // address at once (it is an owned address from the moment it is
+  // shown), so a payment to it is picked up by the next balance /
+  // history refresh without waiting for a re-derive on reload — and
+  // the refresh below runs so the new address's (zero) balance lands
+  // with the aggregate instead of lagging a poll behind.
   const nextReceiveAddress = useCallback(async (chain: ChainId) => {
     const indices = {
       ...current.current.receiveIndices,
@@ -2647,17 +3171,152 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     writeReceiveIndices(indices);
     update(previous => ({ ...previous, receiveIndices: indices }));
     await refreshReceiveAddresses();
-  }, [update, refreshReceiveAddresses]);
+    const index = indices[chain] as number;
+    const address = current.current.receiveAddresses[chain];
+    if (address !== null && address !== undefined && address !== '') {
+      const selection = current.current.vaultAccount;
+      let discovered: DiscoveredReceiveState = {};
+      for (const entryChain of ALL_CHAIN_IDS) {
+        const entries = current.current.discoveredReceiveAddresses[entryChain];
+        if (entries !== undefined && entries.length > 0) {
+          discovered[entryChain] = [...entries];
+        }
+      }
+      discovered = withDiscoveredAddress(discovered, chain, { index, address });
+      if (!devnetEnabledRef.current) {
+        writeDiscoveredReceive(selection.account, selection.index, discovered);
+      }
+      const discoveredState = perChain<DiscoveredReceiveAddress[]>(() => []);
+      for (const entryChain of ALL_CHAIN_IDS) {
+        if (discovered[entryChain] !== undefined) {
+          discoveredState[entryChain] = discovered[entryChain] as DiscoveredReceiveAddress[];
+        }
+      }
+      update(previous => ({
+        ...previous,
+        discoveredReceiveAddresses: discoveredState,
+      }));
+      void refreshBalances()
+        .catch(() => {})
+        .finally(() => {
+          void refreshHistory().catch(() => {});
+        });
+    }
+  }, [update, refreshReceiveAddresses, refreshBalances, refreshHistory]);
+
+  // W-03 (receive discovery): scan one chain's receive indices past
+  // the highest known one (the rotation index, or a previously
+  // discovered one), up to the BIP-44 gap limit of 20 consecutive
+  // unused addresses, and record every used address found. Used means
+  // a non-zero balance or any history (a received-then-spent address
+  // has a zero balance but must still stop the gap count). Runs only
+  // while the vault is unlocked — derivation needs the phrase — and
+  // throws otherwise. Found addresses join the discovered record and
+  // the balance / history refresh below aggregates them; the caller
+  // (Receive screen) reports the outcome, including a probe error,
+  // which still keeps the addresses found before it.
+  const discoverReceiveAddresses = useCallback(async (chain: ChainId): Promise<ReceiveScanResult> => {
+    if (
+      computeVaultState() !== 'unlocked' ||
+      !(await vault.openVaultIfPasswordless())
+    ) {
+      throw new Error('Unlock your wallet to look for older payments.');
+    }
+    const selection = current.current.vaultAccount;
+    const startIndex =
+      Math.max(
+        current.current.receiveIndices[chain] ?? 0,
+        maxDiscoveredIndex(current.current.discoveredReceiveAddresses, chain),
+      ) + 1;
+    const { resolveAdapter } = await loadAdapters();
+    const adapter = resolveAdapter(chain);
+    if (!adapter) {
+      throw new Error(`No adapter is available for ${chain}.`);
+    }
+    const result = await scanReceiveIndices(async (index) => {
+      const core = await loadVaultCore();
+      const devnet = devnetEnabledRef.current;
+      let address: string | undefined;
+      await vault.withMnemonicAsync(async (mnemonic) => {
+        const all = devnet
+          ? await core.deriveDevnetAddressesAt(
+              mnemonic,
+              vault.getSessionPassphrase(),
+              selection.account,
+              index,
+            )
+          : await core.deriveAddressesAt(
+              mnemonic,
+              vault.getSessionPassphrase(),
+              selection.account,
+              index,
+            );
+        address = all[chain];
+      });
+      if (address === undefined || address === '') {
+        throw new Error('Could not derive an address for this index.');
+      }
+      const balance = await fetchWithRetry(() => adapter.getBalance(address as string));
+      if (balance.status === 'ok' && BigInt(balance.data.valueBaseUnits) > 0n) {
+        return { address: address as string, used: true };
+      }
+      if (balance.status !== 'ok' && balance.status !== 'unavailable') {
+        throw new Error(balance.reason);
+      }
+      const history = await fetchWithRetry(() =>
+        adapter.getHistory(address as string, RECEIVE_DISCOVERY_HISTORY_PROBE_LIMIT),
+      );
+      if (history.status === 'ok') {
+        return { address: address as string, used: history.data.length > 0 };
+      }
+      if (history.status === 'unavailable') {
+        return { address: address as string, used: false };
+      }
+      throw new Error(history.reason);
+    }, startIndex, RECEIVE_DISCOVERY_GAP_LIMIT);
+    if (result.found.length > 0) {
+      let discovered: DiscoveredReceiveState = {};
+      for (const entryChain of ALL_CHAIN_IDS) {
+        const entries = current.current.discoveredReceiveAddresses[entryChain];
+        if (entries !== undefined && entries.length > 0) {
+          discovered[entryChain] = [...entries];
+        }
+      }
+      for (const found of result.found) {
+        discovered = withDiscoveredAddress(discovered, chain, found);
+      }
+      if (!devnetEnabledRef.current) {
+        writeDiscoveredReceive(selection.account, selection.index, discovered);
+      }
+      const discoveredState = perChain<DiscoveredReceiveAddress[]>(() => []);
+      for (const entryChain of ALL_CHAIN_IDS) {
+        if (discovered[entryChain] !== undefined) {
+          discoveredState[entryChain] = discovered[entryChain] as DiscoveredReceiveAddress[];
+        }
+      }
+      update(previous => ({
+        ...previous,
+        discoveredReceiveAddresses: discoveredState,
+      }));
+      await refreshBalances().catch(() => {});
+      await refreshHistory().catch(() => {});
+    }
+    return result;
+  }, [update, loadAdapters, refreshBalances, refreshHistory]);
 
   // A vault's receive indices belong to its phrase: a new phrase starts
   // at index 0, and a deleted vault leaves nothing to rotate. Called by
-  // the screens that create or delete a vault.
+  // the screens that create or delete a vault. W-03: the discovered
+  // receive addresses belong to the same phrase, so they go with the
+  // rotation — including the persisted record.
   const resetReceiveRotation = useCallback(() => {
     resetReceiveIndices();
+    clearDiscoveredReceive();
     update(previous => ({
       ...previous,
       receiveIndices: {},
       receiveAddresses: perChain<string | null>(() => null),
+      discoveredReceiveAddresses: perChain<DiscoveredReceiveAddress[]>(() => []),
     }));
   }, [update]);
 
@@ -2708,6 +3367,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       vaultAddresses: perChain<string[]>(() => []),
       vaultPassphraseNeeded: false,
       receiveAddresses: perChain<string | null>(() => null),
+      // W-03: derived addresses stay hidden while locked — the
+      // discovered receive addresses go with the main ones.
+      discoveredReceiveAddresses: perChain<DiscoveredReceiveAddress[]>(() => []),
       balances: clearedBalances(),
       watchBalances: clearedBalances(),
       history: clearedHistory(),
@@ -2977,13 +3639,14 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setVaultAccount, selectVaultAccount, createVaultAccounts,
     renameVaultAccount, deleteVaultAccount,
     refreshReceiveAddresses, nextReceiveAddress, resetReceiveRotation,
+    discoverReceiveAddresses, receiveIndexForAddress,
     exportAccountExtendedPublicKey,
     refreshVaultAccounts, refreshBalances, refreshHistory,
+    historyLimit, loadMoreHistory,
     refreshTokenBalances, setChainEnabled, addCustomToken, removeCustomToken,
     lockVault, unlockVault, autoLockEnabled, autoLockMinutes, setAutoLockMinutes, setAutoLockEnabled,
     devnetEnabled, setDevnetEnabled,
-  }), [state, selectedChain, addXpub, addWatchOnlyAddress, removeXpub, refreshChain, setVaultAccount, selectVaultAccount, createVaultAccounts, renameVaultAccount, deleteVaultAccount, refreshReceiveAddresses, nextReceiveAddress, resetReceiveRotation, exportAccountExtendedPublicKey, refreshVaultAccounts, refreshBalances, refreshHistory, refreshTokenBalances, setChainEnabled, addCustomToken, removeCustomToken, lockVault, unlockVault, autoLockEnabled, autoLockMinutes, setAutoLockMinutes, setAutoLockEnabled, devnetEnabled, setDevnetEnabled]);
-
+  }), [state, selectedChain, addXpub, addWatchOnlyAddress, removeXpub, refreshChain, setVaultAccount, selectVaultAccount, createVaultAccounts, renameVaultAccount, deleteVaultAccount, refreshReceiveAddresses, nextReceiveAddress, resetReceiveRotation, discoverReceiveAddresses, receiveIndexForAddress, exportAccountExtendedPublicKey, refreshVaultAccounts, refreshBalances, refreshHistory, historyLimit, loadMoreHistory, refreshTokenBalances, setChainEnabled, addCustomToken, removeCustomToken, lockVault, unlockVault, autoLockEnabled, autoLockMinutes, setAutoLockMinutes, setAutoLockEnabled, devnetEnabled, setDevnetEnabled]);
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }
 

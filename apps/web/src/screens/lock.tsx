@@ -296,7 +296,7 @@ export function LockScreen() {
                 {usesPassphrase && (
                   <div style={{ display: "grid", gap: "0.5rem" }}>
                     <Label htmlFor="lock-passphrase">
-                      Recovery passphrase
+                      BIP-39 passphrase
                     </Label>
                     <Input
                       id="lock-passphrase"
@@ -310,6 +310,11 @@ export function LockScreen() {
                       aria-describedby={error !== null ? "lock-error" : undefined}
                       disabled={isUnlocking}
                     />
+                    <p className="text-sm text-muted-foreground">
+                      The extra passphrase this wallet was created with. It
+                      is not your vault password — the wrong one opens a
+                      different wallet.
+                    </p>
                   </div>
                 )}
 
@@ -381,7 +386,7 @@ export function LockScreen() {
                 {usesPassphrase && (
                   <div style={{ display: "grid", gap: "0.5rem" }}>
                     <Label htmlFor="lock-passphrase">
-                      Recovery passphrase
+                      BIP-39 passphrase
                     </Label>
                     <Input
                       id="lock-passphrase"
@@ -395,6 +400,11 @@ export function LockScreen() {
                       aria-describedby={error !== null ? "lock-error" : undefined}
                       disabled={isUnlocking}
                     />
+                    <p className="text-sm text-muted-foreground">
+                      The extra passphrase this wallet was created with. It
+                      is not your vault password — the wrong one opens a
+                      different wallet.
+                    </p>
                   </div>
                 )}
 

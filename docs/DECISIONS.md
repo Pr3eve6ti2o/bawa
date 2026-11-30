@@ -3347,7 +3347,7 @@ The owner ordered the third attempt (replying to the "Two linked decisions" mess
 
 **Gates on the merged tip (internal VM, Node 22.23.4, first-hand).** tsc 0, lint clean, build exit 0, bundle 4,710,838 / 6,000,000 (largest chunk 2,906,625 / 3,050,000; entry 392,814 B), palette audit 54 approved colour literals. check-links OK (202 files), check-live-claim OK, diagram-references 5/5, crypto-architecture 7/7, root npm test 440/440 (412 smoke + 28 register-links), validate-registry OK (7 files, 33 entries). Full vitest (uncontended, 352.12 s): 4 failed / 138 passed files; 21 failed / 3,786 passed / 5 skipped tests. The 21 failures are sandbox-timeout artifacts, proven by reference comparison: the same 4 files on pristine `c279b906` fail identically (19 failed / 214 passed / 4 skipped, same failing test names — diff of sorted FAIL lists empty). Failure shape: 4 plain timeouts + 6 × `TypeError: Cannot read properties of undefined (reading 'refreshVaultAccounts')` (known starvation cascade) + 11 auto-lock/passwordless/devnet fast failures in one describe-block cluster. No failure asserts a wrong value; no gate or threshold was weakened. Root npm test first failed with a missing `tools/hdwallet-gen/node_modules/@trustwallet/wallet-core` — fixed by symlinking it to the token-gaps worktree's copy (same package-lock md5); the symlink is untracked and removed before push, never committed.
 
-**Stale-string cleanup (`2312981f`, 9 files, +37/−29, comment/prose/test-label only, no behaviour change; gates re-run after: tsc 0, lint clean, build 0, focused vitest 102/102, validate-registry OK).** Token count 22 not 21 (registry/tokens.json has 22; `DEFAULT_TOKENS` has 22, pinned by tokens.test.ts). Broadcast corrected per-chain: live for EVM only (owner order 2026-11-29, `broadcastSigned`), still disabled for BTC/TRX/TON/DOGE/LTC/SOL. AGENTS.md palette-audit figure 46 → 54 (merge build figure). Deliberately left: the 43-row dashboard figure (`wallet-context.tsx:609`, `asset-rows.tsx:1121`) — no 43/44 change until a live browser count confirms it; the `validate-registry.mjs` T46 enforcement comment (rule still valid); the generated-starter wording in `build-wallet.mjs` / `generate-project.mjs` (starter scope, not live-wallet claims).
+**Stale-string cleanup (`2312981f`, 9 files, +37/−29, comment/prose/test-label only, no behaviour change; gates re-run after: tsc 0, lint clean, build 0, focused vitest 102/102, validate-registry OK).** Token count 22 not 21 (registry/tokens.json has 22; `DEFAULT_TOKENS` has 22, pinned by tokens.test.ts). Broadcast corrected per-chain: live for EVM only (owner order 2026-11-29, `broadcastSigned`), still disabled for BTC/TRX/TON/DOGE/LTC/SOL. AGENTS.md palette-audit figure 46 → 54 (merge build figure). Deliberately left: the `validate-registry.mjs` T46 enforcement comment (rule still valid); the generated-starter wording in `build-wallet.mjs` / `generate-project.mjs` (starter scope, not live-wallet claims). (The 43-row dashboard figure was settled as 44 by the still-open programme, §76 Lane V, and corrected in the 43→44 cleanup.)
 
 **Lane 4 verification (first-hand, headless Playwright Chromium 159 on the internal VM; fresh disposable vault per origin — app-generated mnemonic, disposable password, never funded; phrase never printed, logged or saved; no signing or broadcast).** Evidence: `~/workspace/bawa-perf-recovery/merge/lane4-measurements.json`. Two runs were discarded before the numbers below: v1 and v2 both measured the LOCKED screen, because the vault locks on reload (password-only, autoUnlock deleted 2026-11-28 — see also §75 Lane 3's E2E-02/E2E-04 note) and the unlock helper missed the control. The unlock is a LINK named "Unlock" to `/bawa/lock` — not a button. The valid run unlocks after each reload and settles on total present + no "Loading balances" + network quiet (request count unchanged across two 1 s samples). Settle here means the full balance fan-out drained, success or failure — stricter than what the user sees (first rows render earlier).
 
@@ -3398,3 +3398,170 @@ The owner ordered the third attempt (replying to the "Two linked decisions" mess
 **43→44 cleanup (`8ac64fa4`, 11 files, +37/−34, coordinator).** Lane V's live-browser count settled D at 44, so the stale "43" figure was corrected everywhere it was a live claim: the E2E assertions in `balances.spec.ts`, `item14-new-chains.spec.ts` and `item18-default-tokens.spec.ts` (`.toBe(44)`, zero floor 40 → 41 keeping the at-most-3-failures tolerance) and the prose comments in `asset-list.tsx`, `asset-list.test.tsx`, `asset-rows.tsx`, `wallet-context.tsx`, `wallet-context.test.tsx`, `add-token.spec.ts`, `item13-add-token.spec.ts`, `item-d-add-token-prices.spec.ts`. Kept as history: balances.spec's "30 -> 43" line and the "41–43" observed-range note.
 
 **Still open (honest).** (1) Dashboard first-row / hero-total re-measurement on a normal network (the loud-stone lane numbers need a non-sandbox confirmation before being quoted to the owner). (2) SW active + framed-live confirmation on the live origin — needs the owner's browser (exact steps in the Lane V report §C). (3) `assembleDebug` + full Gradle suite on a normal machine (Lane X — Gradle cannot resolve AGP here). (4) First GitHub Actions run of the new `secret-scan` job (after this push). (5) bsc/opbnb/metis/fantom history — needs an indexer (owner decision: Etherscan API key or another indexer). (6) 'Build a web wallet for Solana' unclassifiable — a registry decision. (7) Eth entries' send/sign/broadcast/confirm still DOCUMENTED_NOT_TESTED despite the live EVM send — a registry-status decision. (8) Owner-gated: the five §75 proposals, the TurkoRat study, background push for price alerts, CREATE-THIS-SPEC.md §3.3 re-framing. (9) Follow-ups recorded, not done: coalesce the boot + dashboard passes; abort the underlying fetch on timeout; native-cache devnet flash (Lane W observation); Velora live-browser verification vs `api.velora.xyz` still owed (§74 still-open). **Parent pushes + republishes + verifies live.**
+## §77 — External-audit fix programme (owner order 2026-11-30 ~15:33 IST; base token-gaps `177d4b0b`; hands-on Muse on the internal VM, 0 Sol calls, 0 external-model calls; no crypto moved; nothing signed or broadcast; commits local only, never pushed — parent pushes)
+
+### W-03 receive discovery: rotated receive addresses are visible and spendable (Lane 3, branch `audit-fix-w03`)
+
+**Audit finding (W-03, HIGH, confirmed first-hand on the base).** Receive "New address" derives HD index 1, 2, … but balances, history and Send only ever read index 0; no gap-limit scan, no aggregation. Funds sent to a rotated address did not appear in the balance or history, and the wallet could not spend them (every Send signer hard-coded index 0). The keys existed, so the funds were recoverable with other tooling, but the wallet showed them as missing. The Receive copy "The dashboard shows your main one." stated the bug as a feature.
+
+**Choice: option (b) — discovery, not removal.** "New address" stays: every address the wallet rotated to is an owned address, and an on-demand gap-limit scan finds addresses used by other tooling from the same phrase. Removal (option (a)) would have hidden a feature users already rely on; the contained (b) keeps rotation and makes it honest. No derivation path, seed, AAD or permission changed (§4 holds).
+
+**What landed (branch `audit-fix-w03`, base token-gaps `177d4b0b`; hands-on Muse on the internal VM, 0 Sol calls, 0 external-model calls; nothing signed or broadcast in verification).**
+- New `apps/web/src/wallet/receive-discovery.ts`: persisted discovered-address record (local only, public addresses, keyed by vault account + index, mainnet-only — devnet rotations are derived in memory and never persisted), gap-20 scan (`scanReceiveIndices`, BIP-44 gap limit; used = non-zero balance OR any history), `mergeHistories` (dedupe by hash, newest first, cap 25), `sumBaseUnits` (fail-closed on non-integers).
+- `apps/web/src/state/wallet-context.tsx`: `discoveredReceiveAddresses` state + `discoverReceiveAddresses(chain)` + `receiveIndexForAddress(chain, address)`; balances, history and token balances aggregate across main + discovered (main result is primary; a failed discovered read leaves the sum partial and marks the state `stale: true, reason: 'partial-discovery'`); rotation records the new address and re-derives rotated addresses on unlock; the Receive scan button drives the on-demand scan.
+- `apps/web/src/wallet/send.ts`: all ten Send-screen signers take optional `addressIndex` (default 0, behaviour identical at 0); invalid indices are refused `invalid-input` before any derivation.
+- `apps/web/src/screens/send.tsx`: a From-address picker when discovered addresses exist; the amount step, inline check, Max and preview use the CHOSEN address's live balance (read live when the send is from a discovered address), never the dashboard total. One address funds one send.
+- `apps/web/src/screens/receive.tsx`: the false copy is fixed; "Check for payments to older addresses" button + discovered-address list.
+- **Cache identity (found by the acceptance test, not the audit).** The 3C history cache stored merged rows under the main address with no record of which owned set they covered, so a fresh row for fewer addresses satisfied a refresh after a rotation — and the in-flight merged fetch was dropped by the request guard, hiding the new address's history until the 10-minute TTL expired. The cache entry now records the owned set it covers (`addresses`), and a row is reusable only for the same set (skip rule and boot restore alike; pre-discovery entries normalise to the main address alone). The balance cache needs no such rule — `refreshBalances` always re-fetches.
+- Docs: `docs/web-wallet/WEB-GUIDE.md` (Receive rotation and discovery subsection) + `apps/web/README.md` in the same change (`docs:affected`).
+
+**Acceptance (first-hand).** Provider test with stub adapters: a mocked 2 ETH at receive index 2 joins the dashboard total (1 + 2 = 3 ETH) and its history merges; the gap-limit scan finds a funded index 3 past the rotation index (total 3.5 ETH). Signer tests: EVM/BTC/TRX/TON/SOL sign from index 2 with the recovered sender / fee payer matching the index-2 address; invalid indices refused.
+
+**Gates (internal VM, Node 22.23.4).** tsc 0 errors; lint clean; build exit 0, palette audit 54 approved colour literals, bundle JS 4,723,461 / 6,000,000; focused vitest — `receive-discovery` 12/12, `send.test.ts` W-03 signers 6/6 (full file 162 passed / 1 pre-existing failure / 4 skipped), provider discovery 2/2, history-cache 9/9, provider balances 12/12, context + provider 38/38, receive screen 65/65, send screen 55/55. Root `npm test` 440/440 (see lane report).
+
+Two sandbox artefacts, both proven by reference comparison against pristine `177d4b0b` (diff of failing test names empty): (1) the balances file fails 12/12 at default timeouts on pristine too — the 5 s default is shorter than the vault+WASM flow under 10-lane contention; with `--testTimeout=120000` it passes 12/12. (2) The pre-existing Lane 2 "signs on every EVM chain" test times out at its explicit 60 s on pristine too (61 sequential WASM signings). `/tmp` on this VM is 100% full (other lanes' pristine worktrees); vitest runs here used `TMPDIR=~/workspace/.tmp-w03`. **Parent pushes + republishes + verifies live** (merged by the merge agent; the parent pushes).
+
+**Still open (not fixed here).** (1) `signEvmCallOffline` / `signEvmCalldataOffline` (swap/refuel call signers) still derive index 0 — a send from a discovered address through swap/refuel signs with the main key; needs a follow-up lane. (2) Live-browser verification of the picker + scan on the republished site (owed after push). (3) The pre-existing 60 s budget on the Lane 2 multi-chain signing test is too small for this contended sandbox; its owner is Lane 1 / the parent, not this lane.
+
+### W-04 builder palette-audit path + W-14 report verdict (Lane 2, branch `audit-fix-w04-w14`)
+
+**W-04 HIGH — CONFIRMED + fixed (`f33dea66`).** `apps/web/scripts/palette-audit.mjs` computed `repoRoot = resolve(scriptDir, '../../..')` and `distDir = resolve(repoRoot, 'apps/web/dist')`. The one-prompt builder copies `apps/web` into `generated/web-wallet/`, so the generated copy audited the repo's own `apps/web/dist` instead of its own `dist`. Reproduced first-hand pre-fix, twice: the copied script in a freshly generated project failed with `Palette audit failed: ENOENT: no such file or directory, scandir '<repo>/apps/web/dist'` (exit 1) on a checkout where `apps/web/dist` never existed — and failed identically with a generated `dist/` present (containing an offending `#FF0000` literal), proving it never looked at the generated project's output. The full pre-fix one-prompt run (`node scripts/build-wallet.mjs "Create a web wallet"`, ~180 s) failed at the build step with that ENOENT, exit 1, `build-wallet: FAILED web`. Fix: `distDir = resolve(scriptDir, '../dist')` (plus `displayPath` relative to the owning project root). Post-fix, the same one-prompt run on the same clean checkout reached `Palette audit passed: 4 files scanned, 54 approved colour literals` in the generated project (vite build 20.54 s) — the build step passes without building `apps/web` first. New test in `scripts/build-wallet.test.mjs` generates into `generated/` with no `apps/web/dist` present, seeds the generated `dist/` with an offending literal (must fail naming it) and then approved-only content (must pass, `1 files scanned`); it fails on pristine `177d4b0b` and passes here.
+
+**W-14 MED — CONFIRMED + fixed (`f33dea66`).** `scripts/build-wallet.mjs` wrote `verification: profile.status` verbatim, so the pre-fix report above read `steps: generate VERIFIED, setup VERIFIED, build FAILED, test NOT-RUN` with `verification: STARTER_IMPLEMENTED_AND_VERIFIED`. Fix: new `scripts/build-verdict.mjs` `computeVerification(steps, profileStatus)` — the profile status only when every step is `VERIFIED`, else `UNVERIFIED` (evidence vocabulary, AGENTS.md §5). Behavioural proof post-fix, on the real CLI path in a scratch worktree at `f33dea66` with the starter's `copy-wasm.mjs` deleted (so the build step fails fast): exit 1, `build-wallet: FAILED web`, steps identical to the audit shape, `verification: UNVERIFIED`. Three new unit tests pin the exact audit shape, the all-VERIFIED keep-path (both `STARTER_IMPLEMENTED_AND_VERIFIED` and `DOCUMENTED_NOT_TESTED`), and SKIPPED/empty → `UNVERIFIED`. No other consumer of the report `verification` field exists in the repo (registry `status` values and `ai/request-routing.md` describe the profile, not the run report), and no doc described the report field, so no doc besides this entry needed updating.
+
+**Files changed (4):** `apps/web/scripts/palette-audit.mjs`, `scripts/build-wallet.mjs`, `scripts/build-verdict.mjs` (new), `scripts/build-wallet.test.mjs`, `docs/DECISIONS.md` (this note). `docs:affected: docs/DECISIONS.md (this note)`.
+
+**Gates (internal VM, Node 22.23.4, first-hand).** `scripts/build-wallet.test.mjs` 11/11 (7 pre-existing + 4 new); same file on pristine `177d4b0b` 10/11 with only the W-04 test failing. `scripts/plan-build.test.mjs` 21/21. `node --check` clean on all four touched files; root `eslint scripts` clean on the three touched scripts files (root `node_modules` was absent in this worktree — installed via `npm ci` for the check, untracked, never committed). No gate or threshold weakened; no derivation path, BIP-39, AAD string or file permission touched.
+
+**Honest limits (recorded, not hidden).** The post-fix full one-prompt run was NOT carried through its test step in this sandbox: `npx vitest run` in the generated project crawled under 10-lane CPU contention (593 checks in ~15 min, file failures appearing in the timeout pattern) and was stopped after ~21 min — the same pre-existing sandbox-timeout shape §72 records for this base (21 failed / 3,786 passed), and the audit's own run likewise never completed the test step (200 s timeout). So the builder's build step is proven fixed end-to-end, but a full green builder run on a normal network is still owed before "the builder passes" is claimed without qualification. **Sol calls: 0.**
+### W-11/W-13 stale recording + D-02 to D-08 (Lane 10, branch `audit-fix-d02-d08`)
+
+Audit: `~/workspace/user/files/bawa-audit-findings.md` (audit date 2026-11-30).
+Every finding below was verified against the current tree before changing
+anything; line numbers in the audit had drifted in several cases.
+
+**W-11 — STALE in part.** The audit's "two live EVM mainnet attempts never
+landed" claim was already stale: the third live send SUCCEEDED 2026-11-29
+(0.000048964274351392 ETH, tx
+`0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block
+160,185,250, OP Mainnet — DECISIONS §73). `docs/CAPABILITY-MAP.md` (§2, §9)
+and `AGENTS.md` §1 already recorded it (docs update `c279b906` — verified,
+not assumed). The non-EVM remainder is still true and is now stated
+consistently: broadcast is implemented for EVM via the single Send tap;
+BTC/TRX/TON/SOL sign but cannot broadcast. Corrected the same stale
+"broadcast remains disabled / no MAINNET send has ever run" sentence where
+it still stood as live text: `docs/08` §1, `docs/10` (version-pins table and
+the V1 live-operation-limits block), `docs/11` (§1 update block, §Verification
+fixtures, §Verification and testing, §CI discipline), `docs/13` (Signing
+boundary), `docs/14` (Open signing proof), `docs/CREATE-THIS-SPEC.md` §5.
+Left untouched: dated records that describe the state on their date
+(`docs/BSC-SEND-FIX.md` — explicitly retained as written;
+`docs/DECISIONS.md` §71 Lane 1 note; CAPABILITY-MAP's dated 2026-11-28
+update block; `docs/02` SOL row, where "broadcast stays disabled" is still
+true for SOL). Still open (data, not docs): `registry/capabilities.json`
+`iv-semantics` still says broadcast "is not implemented anywhere" (noted in
+CAPABILITY-MAP's 2026-11-30 update block; JSON, out of this lane's docs
+scope).
+
+**W-13 — STALE.** Swap execution is live (§74, 2026-11-30): LI.FI + Velora
+quotes, exact-amount ERC-20 approval, offline signing, broadcast →
+submitted → confirmed with explorer link; STON.fi TON broadcast; gas.zip
+refuel as a real deposit. `docs/CAPABILITY-MAP.md` §9, `docs/CREATE-THIS-SPEC.md`
+§12A status line and `README.md` already said so — verified, not assumed.
+The audit's cited "quotes only" lines are dated records, not live claims:
+§27.1 A1/B1 tables are the labelled before-state, and §27.2 "At `6d60fb53`:
+quotes only" is the base state that programme started from. One live-text
+instance remained and is fixed: `docs/14` "Screens beyond the 14" now says
+swap execution is implemented (§74). No code change in this lane.
+
+**D-02 — CONFIRMED + fixed (worst offenders only).** Evidence moved into
+`docs/evidence/`: `05-watch-only-pin-history.md` (the `e3b65fb…` /
+`082f7915` pin history from guide 05) and `agents-table-history.md`
+(AGENTS.md vitest figure history, Android APK byte sizes, lane
+attributions). Guides now imperative and current: guide 05 STATUS and
+Expected-result blocks (pin sentences removed); `AGENTS.md` §1 honesty
+state and §3 Android/web-wallet rows trimmed (live facts kept: live send,
+swap execution, non-EVM broadcast, vitest gates at `2675504a`, Step 3
+emulator launch, Add-button NOT VERIFIED); guide 02 lane labels dropped
+("Lane B", "Lane C", fix-all Lane J parenthetical); `docs/11` "Lane C,
+FIX-ALL programme" label dropped; WEB-GUIDE session-lifetime paragraph
+(owner-order/commit-hash parentheticals removed, repeated "Current
+implementation" sentence deleted) and screenshots line trimmed. Left as
+self-labelled historical records, not rewritten: `docs/14` §3.3
+pre-removal paragraph (says so itself), CAPABILITY-MAP's dated update
+blocks, `docs/DECISIONS.md` sections, `docs/BSC-SEND-FIX.md`,
+`docs/AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md` baseline record,
+`docs/README-FULL.md` verbatim snapshot.
+
+**D-03 — CONFIRMED + fixed.** Guide 07 §2 repeated chain-specific
+matching, confirmation, price-quote policy and expiry/late payments from
+§12. §2 now states the example flow and points at §12 as the authoritative
+reference for each; §12 is unchanged. No section heading used by any link
+was removed — the only heading removed is §2's duplicated
+"Confirmation is not one universal number" / "Price quotes as payment
+state" pair, which nothing linked to (verified by grep).
+
+**D-04 — CONFIRMED in part + fixed; the audit's branch claim is STALE.**
+The file is `derive-daemon.js` (kebab-case) on BOTH branches: verified
+`git show origin/main:tools/hdwallet-gen/derive-daemon.js` exists and
+`derive_daemon.js` does not on main either (main `d8c1bca6` is current with
+token-gaps; the rename predates the audit). No file rename was needed or
+done. The remaining live-text underscore was guide 05's STATUS line —
+fixed to `derive-daemon.js`. Pin-cited sentences keep the old spelling
+because they name the file as it was at that pin (guide 05 line 76
+`082f7915` sentence, guide 14 line 375 `754721cd` sentence, per
+`NAMING-MAP.md` §3); the baseline-plan and audit-report files keep it per
+the same map.
+
+**D-05 — CONFIRMED + fixed.** `git ls-remote origin` (2026-11-30) lists
+`main`, `panel-rebuild/token-gaps`, `survey-followthrough-merge`,
+`gh-pages` and `dependabot/*` only — no `panel-rebuild/adopt-proper`
+(the local remote-tracking ref is stale). `AGENTS.md` §1 now says the line
+no longer exists on the remote and its saved mobile UI is preserved as tag
+`save/mobile-2026-11-26` (`f5a5f19`). CAPABILITY-MAP's adopt-proper
+references are dated 2026-11-20 audit-base records; left unchanged.
+
+**D-06 — CONFIRMED + corrected, caveat kept.** `AGENTS.md` §3 web-wallet
+row no longer says the suite "did NOT reproduce cleanly in this sandbox"
+as a blanket claim. The honest statement now: full-suite runs in this
+sandbox are timeout-prone (21 failed / 3,786 passed at §72's merged tip;
+32 at §74's `2675504a`, both proven environment artefacts by reference
+comparison), the same code passes on a full VM, and the auditor's 1-CPU
+sandbox (Node 22.23.5) passed all 130 files, 3,599 passed + 5 skipped in
+564 s — so sandbox results vary with machine load, not just CPU count. A
+clean pass on a quieter/full VM is the reference; a sandbox timeout
+cluster is an environment artefact until a reference comparison proves
+otherwise. Earlier figure history moved to
+`docs/evidence/agents-table-history.md`.
+
+**D-07 — CONFIRMED + fixed.** `README.md` line 66 still says "Nothing in
+the guide is a placeholder." (the audit's "line 10" had drifted). Guide 05
+§3 said "This placeholder command illustrates the stdin interface" —
+reworded to "This example command illustrates the stdin interface". The
+`<ETH_XPUB>` / `<DERIVED_ADDRESS>` value placeholders in guide 05 are
+kept: they mark values the reader supplies, not placeholder steps.
+
+**D-08 — NOT-REPRODUCIBLE as filed; warning added with the correct
+label.** No "4.8.4 WASM" label exists in `docs/02-chains/README.md` §5 in
+the current tree — the section has no WASM-abort warning at all. Where the
+warning exists it already carries the 4.9.3 label
+(`NOV18-WALLET-PANEL-RESEARCH.md`, `docs/wallet-reference-map.md`,
+`docs/archive/web-verification-2026-11-20/implementation-report.md`), and
+the abort on 4.9.3 is proven in-tree by
+`apps/web/src/wallet/core.test.ts` ("proves the TRX 33-byte abort and the
+65-byte rule on raw WASM"). The warning is now also in guide 02 §5 with
+the correct 4.9.3 label, next to the existing "expand to 65 bytes" rule,
+including the safe-route note (keys from `getPublicKeyFromExtended` are
+already 65 bytes for TRON).
+
+**Gates.** `python3 tools/check-links.py` — OK (204 files, up from 202: the
+two new `docs/evidence/` files are covered). `node
+tests/stale-data.test.mjs tests/diagram-references.test.mjs` — 12 pass, 0
+fail. `node test/register-links.test.js` — all checks passed.
+`node test/smoke.test.js` — PASSED (fresh worktree needed `npm ci` in
+`tools/hdwallet-gen` first: 14 packages, 0 vulnerabilities; the initial
+missing `node_modules/@trustwallet/wallet-core` failure is the known
+worktree-setup gap from §72, not this change). No code changed (docs
+only), so no typecheck/lint/vitest run was owed; no test pins any string
+removed here (verified by grep over `tests/`, `scripts/`,
+`apps/web/src`). **Sol calls: 0. No external-model calls.**

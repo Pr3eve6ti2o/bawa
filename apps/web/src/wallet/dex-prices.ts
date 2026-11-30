@@ -34,6 +34,18 @@
  * trap fixture) still prices nothing. When several pairs match,
  * the highest-liquidity one wins, base-side first.
  *
+ * Liquidity floor + pair-age gate (audit W-09, 2026-11-30): a pair
+ * prices a token only when dexPairQualifies passes — at least
+ * DEX_MIN_LIQUIDITY_USD ($50,000) in the pool and, when
+ * pairCreatedAt is present, at least DEX_MIN_PAIR_AGE_MS (1 hour)
+ * old. A pair below the floor, with liquidity missing, or too new
+ * is skipped outright; when every pair for the token fails the gate
+ * the token is { status: 'unavailable', reason: 'thin-liquidity' }
+ * — shown as "Price unavailable" and excluded from the portfolio
+ * total (portfolioTotal only sums fresh quotes), never priced from
+ * a dust or fresh pool. The thresholds are overridable per parse
+ * call (see DexPriceOptions).
+ *
  * No timestamp comes back from either source, so providerUpdatedAtMs
  * is the fetch time: the quote is fresh for the same 10-minute window
  * as a CoinGecko quote (isFreshQuote) and then expires honestly.
@@ -50,6 +62,9 @@ import type { ChainId } from '../engine/boundary';
 import { isRecord, ownValue } from './guards';
 import {
   buildFreshQuote,
+  dexPairQualifies,
+  DEX_MIN_LIQUIDITY_USD,
+  DEX_MIN_PAIR_AGE_MS,
   fetchJsonWithTimeout,
   liquidityUsd,
   sameTokenAddress,
@@ -111,10 +126,17 @@ type PriceMap = Record<string, PriceEntry>;
 
 
 
+/** DexScreener pair-quality thresholds (audit W-09): override the liquidity floor / pair-age gate per parse call. */
+export type DexPriceOptions = {
+  minLiquidityUsd?: number;
+  minPairAgeMs?: number;
+};
+
 export function parseDexScreenerResponse(
   payload: unknown,
   requests: readonly DexPriceRequest[],
   nowMs: number,
+  options: DexPriceOptions = {},
 ): PriceMap {
   const entries: PriceMap = {};
   if (!Array.isArray(payload)) {
@@ -123,10 +145,16 @@ export function parseDexScreenerResponse(
     }
     return entries;
   }
+  const minLiquidityUsd = options.minLiquidityUsd ?? DEX_MIN_LIQUIDITY_USD;
+  const minPairAgeMs = options.minPairAgeMs ?? DEX_MIN_PAIR_AGE_MS;
   for (const request of requests) {
     const dexChain = DEXSCREENER_CHAIN_FOR_CHAIN[request.chain];
     let bestBase: { price: string; liquidity: number } | null = null;
     let bestQuote: { price: string; liquidity: number } | null = null;
+    // Audit W-09: at least one pair for this token existed but every
+    // one failed the liquidity / pair-age gate — the token is
+    // thin-liquidity, not missing.
+    let sawThinPair = false;
     if (dexChain !== undefined) {
       for (const value of payload as unknown[]) {
         if (!isRecord(value)) continue;
@@ -139,6 +167,10 @@ export function parseDexScreenerResponse(
             typeof baseAddress === 'string' &&
             sameTokenAddress(baseAddress, request.contract)
           ) {
+            if (!dexPairQualifies(value, nowMs, minLiquidityUsd, minPairAgeMs)) {
+              sawThinPair = true;
+              continue;
+            }
             const price = validUsdPrice(ownValue(value, 'priceUsd'));
             if (price !== null && (bestBase === null || liquidity > bestBase.liquidity)) {
               bestBase = { price, liquidity };
@@ -156,6 +188,10 @@ export function parseDexScreenerResponse(
         const quoteAddress = ownValue(quoteToken, 'address');
         if (typeof quoteAddress !== 'string') continue;
         if (!sameTokenAddress(quoteAddress, request.contract)) continue;
+        if (!dexPairQualifies(value, nowMs, minLiquidityUsd, minPairAgeMs)) {
+          sawThinPair = true;
+          continue;
+        }
         const basePrice = ownValue(value, 'priceUsd');
         const priceNative = ownValue(value, 'priceNative');
         if (
@@ -184,7 +220,10 @@ export function parseDexScreenerResponse(
     const best = bestBase ?? bestQuote;
     entries[request.key] =
       best === null
-        ? { status: 'unavailable', reason: 'missing' }
+        ? {
+            status: 'unavailable',
+            reason: sawThinPair ? 'thin-liquidity' : 'missing',
+          }
         : buildFreshQuote(request.chain, request.contract, request.contract, best.price, 'DexScreener', nowMs);
   }
   return entries;

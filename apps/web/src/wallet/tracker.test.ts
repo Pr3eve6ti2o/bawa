@@ -392,7 +392,7 @@ describe('tracker (offline)', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it('defaults recent activity to 10 entries and clamps its limit to 20', async () => {
+  it('defaults recent activity to 10 entries and clamps its limit to 100', async () => {
     const address = 'bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh';
     const previous = getAdapter('btc');
     const getHistory = vi.fn(async (_address: string, _limit: number) => ({
@@ -407,9 +407,14 @@ describe('tracker (offline)', () => {
       // An empty ok list means 'no transactions found', never 'unused address'.
       expect(await getRecentActivity('btc', address)).toMatchObject({ status: 'ok', data: [] });
       expect(getHistory).toHaveBeenNthCalledWith(1, address, 10);
+      // Audit W-15: the Activity screen pages 25 at a time, so the
+      // ceiling must admit more than one page (four pages = 100).
       expect(await getRecentActivity('btc', address, 100))
         .toMatchObject({ status: 'ok', data: [] });
-      expect(getHistory).toHaveBeenNthCalledWith(2, address, 20);
+      expect(getHistory).toHaveBeenNthCalledWith(2, address, 100);
+      expect(await getRecentActivity('btc', address, 500))
+        .toMatchObject({ status: 'ok', data: [] });
+      expect(getHistory).toHaveBeenNthCalledWith(3, address, 100);
     } finally {
       if (previous) {
         registerAdapter(previous);

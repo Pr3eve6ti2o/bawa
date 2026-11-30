@@ -9,9 +9,16 @@
 // Strategies (per-resource, no RPC/API data is ever cached — balances
 // are money; the app-level localStorage caches already own TTL and
 // stale UI):
-// - Navigations: STALE-WHILE-REVALIDATE for index.html (serve the
-//   cached shell at once, refresh it in the background). A failed
-//   navigation with no cached shell serves the precached offline page.
+// - Navigations: stale-while-revalidate for index.html, but the fresh
+//   shell wins when it changed (audit W-18, 2026-11-30): the cached
+//   shell serves at once unless the network fetch proves the shell body
+//   differs, in which case the fresh response serves at once — a user
+//   never runs the previous shell once after a security fix while
+//   online. The wait for that proof is bounded
+//   (NAVIGATION_FRESH_WAIT_MS); past it, or offline, the cached shell
+//   serves and the background refresh lands in the cache for the next
+//   navigation. A failed navigation with no cached shell serves the
+//   precached offline page.
 // - Hashed dist/assets/* (entry JS, CSS, fonts, logos, lazy route
 //   chunks once fetched): CACHE-FIRST — Vite content-hashes the
 //   filenames, so a hash change is a new URL and the cache can never
@@ -95,6 +102,12 @@ async function cacheFirst(request, cacheName) {
   return response;
 }
 
+// How long a navigation waits for the network before serving the cached
+// shell (audit W-18, 2026-11-30): the shell is small, so a fast network
+// answers well inside this; past it, the cached shell serves and the
+// background refresh still lands in the cache for the next navigation.
+const NAVIGATION_FRESH_WAIT_MS = 2000;
+
 async function handleNavigation() {
   if (INDEX_URL === undefined) return scope.fetch(scope.location.href);
   const cache = await scope.caches.open(SHELL_CACHE);
@@ -105,13 +118,45 @@ async function handleNavigation() {
   const network = scope
     .fetch(INDEX_URL)
     .then(async (response) => {
-      if (response.ok) await cache.put(INDEX_URL, response.clone());
-      return response;
+      if (!response.ok) return undefined;
+      // A shell change (e.g. a security fix) shows only in the body: the
+      // URL is the same every build, so compare the fresh body with the
+      // cached one and serve the fresh shell at once when they differ.
+      // The clones are consumed by the put and the read; the original is
+      // returned untouched. An unreadable body is treated as unchanged —
+      // the put above already stored the new shell for the next
+      // navigation, so the stale serve costs one load at most.
+      const freshText = await response
+        .clone()
+        .text()
+        .catch(() => undefined);
+      await cache.put(INDEX_URL, response.clone());
+      if (cached === undefined) return response;
+      const cachedText = await cached
+        .clone()
+        .text()
+        .catch(() => undefined);
+      if (
+        freshText !== undefined &&
+        cachedText !== undefined &&
+        cachedText !== freshText
+      ) {
+        return response;
+      }
+      return undefined;
     })
     .catch(() => undefined);
-  // Serve the cached shell at once; the network refresh lands in the
-  // cache for the next navigation.
   if (cached !== undefined) {
+    // Serve the cached shell at once when the network is slow, fails, or
+    // confirms the shell is unchanged; serve the fresh shell at once
+    // when the network proves it changed.
+    const fresh = await Promise.race([
+      network,
+      new Promise((resolve) =>
+        setTimeout(() => resolve(undefined), NAVIGATION_FRESH_WAIT_MS),
+      ),
+    ]);
+    if (fresh !== undefined) return fresh;
     void network;
     return cached;
   }

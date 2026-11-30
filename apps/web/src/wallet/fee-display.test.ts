@@ -138,7 +138,7 @@ describe('buildFeeBreakdown', () => {
     ]);
   });
 
-  it('shows the TRON energy rate for a native send and the upper bound for a token send', () => {
+  it('shows the TRON energy rate for a native send and the priced energy for a token send', () => {
     expect(
       buildFeeBreakdown({
         chain: 'trx',
@@ -151,14 +151,37 @@ describe('buildFeeBreakdown', () => {
     ).toEqual([
       { label: 'Energy fee', value: '280 SUN per unit of energy' },
     ]);
+    // Upper bound (audit W-10): 150,000 energy at 280 SUN = 42,000,000 SUN.
     expect(
       buildFeeBreakdown({
         chain: 'trx',
         isToken: true,
         tier: null,
-        feeBaseUnits: '18200000',
+        feeBaseUnits: '42000000',
+        energyUnits: '150000',
+        energyLive: false,
       }),
-    ).toEqual([{ label: 'Energy estimate', value: '65,000 (upper bound)' }]);
+    ).toEqual([{ label: 'Energy estimate', value: '150,000 (upper bound)' }]);
+    // Live simulation (existing holder, verified 64,285 on 2026-11-30).
+    expect(
+      buildFeeBreakdown({
+        chain: 'trx',
+        isToken: true,
+        tier: null,
+        feeBaseUnits: '17999800',
+        energyUnits: '64285',
+        energyLive: true,
+      }),
+    ).toEqual([{ label: 'Energy estimate', value: '64,285 (live estimate)' }]);
+    // No energy figure: no row, never a guessed number.
+    expect(
+      buildFeeBreakdown({
+        chain: 'trx',
+        isToken: true,
+        tier: null,
+        feeBaseUnits: '42000000',
+      }),
+    ).toEqual([]);
   });
 
   it('returns no rows when the fee is unknown (TON)', () => {

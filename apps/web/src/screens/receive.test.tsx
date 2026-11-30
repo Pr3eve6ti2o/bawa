@@ -1468,6 +1468,70 @@ describe('receive screen', () => {
     }
   });
 
+  // W-03 (receive discovery): the scan button, the discovered list,
+  // and the scan call itself.
+  it('offers the older-payments scan and lists discovered addresses', async () => {
+    const discoverReceiveAddresses = vi.fn(async () => ({
+      found: [{ index: 2, address: '0xDiscoveredAddress0000000000000000000002' }],
+      scannedTo: 22,
+      stopped: 'gap' as const,
+    }));
+    setWallet({
+      receiveAddresses: { eth: '0xHdReceiveAddress000000000000000000000000000001' },
+      receiveIndices: { eth: 2 },
+      nextReceiveAddress: vi.fn(async () => {}),
+      discoveredReceiveAddresses: {
+        eth: [{ index: 2, address: '0xDiscoveredAddress0000000000000000000002' }],
+      },
+      discoverReceiveAddresses,
+    });
+    const mounted = await mountScreen();
+    try {
+      await reachDetails(mounted.div);
+      const scanButton = [...mounted.div.querySelectorAll('button')].find(
+        (candidate) => candidate.textContent === 'Check for payments to older addresses',
+      ) as HTMLButtonElement | undefined;
+      expect(scanButton).not.toBeUndefined();
+      expect(mounted.div.textContent).toContain('Receiving address 3 —');
+      expect(mounted.div.textContent).toContain(
+        '0xDiscoveredAddress0000000000000000000002',
+      );
+      await act(async () => {
+        scanButton?.click();
+      });
+      expect(discoverReceiveAddresses).toHaveBeenCalledWith('eth');
+      expect(
+        mounted.div.querySelector('[data-testid="receive-scan-message"]')?.textContent,
+      ).toContain('Found 1 older address.');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('says the dashboard total covers every found address, not just the main one', async () => {
+    setWallet({
+      receiveAddresses: { eth: '0xHdReceiveAddress000000000000000000000000000001' },
+      receiveIndices: { eth: 0 },
+      nextReceiveAddress: vi.fn(async () => {}),
+      discoveredReceiveAddresses: { eth: [] },
+      discoverReceiveAddresses: vi.fn(async () => ({
+        found: [],
+        scannedTo: 20,
+        stopped: 'gap' as const,
+      })),
+    });
+    const mounted = await mountScreen();
+    try {
+      await reachDetails(mounted.div);
+      expect(mounted.div.textContent).toContain(
+        'The dashboard total and history include every address found here.',
+      );
+      expect(mounted.div.textContent).not.toContain('The dashboard shows your main one.');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
 
   it('shows New address for Solana now that it rotates (Lane A)', async () => {
     vi.mocked(availableFor).mockReturnValue(['sol', 'eth']);

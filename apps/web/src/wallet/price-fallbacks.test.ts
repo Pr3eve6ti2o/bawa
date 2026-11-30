@@ -488,6 +488,52 @@ describe('parseDexScreenerNativeResponse', () => {
     );
     expect(entry).toEqual({ status: 'unavailable', reason: 'invalid-price' });
   });
+
+  it('refuses a wrapped-native pair below the $50,000 liquidity floor (audit W-09)', () => {
+    expect(
+      parseDexScreenerNativeResponse(
+        [wethPair({ liquidity: { usd: 49999 } })],
+        'eth',
+        WETH,
+        NOW_MS,
+      ),
+    ).toEqual({ status: 'unavailable', reason: 'thin-liquidity' });
+    expect(
+      parseDexScreenerNativeResponse(
+        [wethPair({ liquidity: undefined })],
+        'eth',
+        WETH,
+        NOW_MS,
+      ),
+    ).toEqual({ status: 'unavailable', reason: 'thin-liquidity' });
+    expect(
+      parseDexScreenerNativeResponse(
+        [wethPair({ liquidity: { usd: 50000 } })],
+        'eth',
+        WETH,
+        NOW_MS,
+      ).status,
+    ).toBe('fresh');
+  });
+
+  it('refuses a wrapped-native pair created less than an hour ago (audit W-09)', () => {
+    expect(
+      parseDexScreenerNativeResponse(
+        [wftmPair({ pairCreatedAt: NOW_MS - 30 * 60 * 1000 })],
+        'fantom',
+        WFTM,
+        NOW_MS,
+      ),
+    ).toEqual({ status: 'unavailable', reason: 'thin-liquidity' });
+    expect(
+      parseDexScreenerNativeResponse(
+        [wftmPair({ pairCreatedAt: NOW_MS - 61 * 60 * 1000 })],
+        'fantom',
+        WFTM,
+        NOW_MS,
+      ).status,
+    ).toBe('fresh');
+  });
 });
 
 describe('parseCoinbaseResponse', () => {

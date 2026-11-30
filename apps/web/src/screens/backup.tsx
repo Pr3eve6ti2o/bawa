@@ -15,6 +15,7 @@ import {
   createBackupShares,
 } from '../wallet/backup-shares';
 import { readBackupDone, writeBackupDone } from '../wallet/backup-state';
+import { isPassphraseUsed } from '../wallet/passphrase';
 import { chainConfig, profileFor, SUPPORTED_CHAINS } from '../wallet/chains';
 import { Badge } from '../ui/components/badge';
 import { Button } from '../ui/components/button';
@@ -146,7 +147,7 @@ function RecoveryPhrasePanel({
     setIsVerifying(true);
     try {
       // The password is verified (trial decrypt, no state change) only
-      // as a gate before the phrase may be shown. The recovery
+      // as a gate before the phrase may be shown. The BIP-39
       // passphrase is not asked for: it never leaves the session, no
       // vault API re-establishes it, and the phrase itself does not
       // depend on it.
@@ -188,7 +189,9 @@ function RecoveryPhrasePanel({
         <CardHeader>
           <CardTitle>Recovery phrase</CardTitle>
           <CardDescription>
-            Your 24 words are the only backup.
+            {isPassphraseUsed()
+              ? "Your 24 words plus your BIP-39 passphrase are the backup."
+              : "Your 24 words are the only backup."}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -216,6 +219,15 @@ function RecoveryPhrasePanel({
               .
             </li>
           </ol>
+          {isPassphraseUsed() && (
+            <p className="text-base leading-6">
+              This wallet also uses a BIP-39 passphrase. These 24 words
+              alone are not the whole backup — restoring from the words
+              without the exact passphrase gives a different wallet.
+              Keep the passphrase with the words, on paper, and never
+              store it in the app.
+            </p>
+          )}
         </CardContent>
       </Card>
 

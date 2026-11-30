@@ -311,7 +311,7 @@ export function ImportWalletScreen() {
   // Whether the just-saved vault was created without a password, so the
   // "Wallet restored" card can say so plainly.
   const [savedWithoutPassword, setSavedWithoutPassword] = useState(false);
-  // The recovery passphrase (extra word) that came with the pasted
+  // The BIP-39 passphrase (extra word) that came with the pasted
   // phrase, if any — from the split, never typed separately. It is never
   // stored; it shapes the previewed addresses below.
   const [splitPassphrase, setSplitPassphrase] = useState('');
@@ -348,7 +348,7 @@ export function ImportWalletScreen() {
     setAddedAccount(null);
     setCompareUnavailable(false);
     // One field takes every form: 12/15/18/21/24 words, or more words
-    // where the rest is the recovery passphrase (the 25-word form).
+    // where the rest is the BIP-39 passphrase (the 25-word form).
     // The input is cleared immediately: a rejected phrase must not linger.
     const pasted = phrase;
     setPhrase('');
@@ -404,7 +404,7 @@ export function ImportWalletScreen() {
 
   // Lane C, item 6: the pasted phrase is the same as the vault's.
   // Add a new account from it (Account 2, Account 3, …) — no deletion,
-  // no replacement. Blocked while the vault's recovery passphrase is
+  // no replacement. Blocked while the vault's BIP-39 passphrase is
   // unknown to the session: a new account derived without it would get
   // the wrong addresses.
   async function handleAddSamePhraseAccount() {
@@ -676,10 +676,13 @@ export function ImportWalletScreen() {
                     </summary>
                     <p className="mt-2 text-sm text-muted-foreground">
                       If your wallet uses an extra word (a 25th word), paste
-                      all 25 words here — the extra word is your recovery
+                      all 25 words here — the extra word is your BIP-39
                       passphrase, used to derive the addresses below (for
                       most chains — Cardano addresses do not change with
-                      the extra word). It is never stored.
+                      the extra word). It is never stored. The same 24
+                      words with a different passphrase — or none — give
+                      different addresses, including in the CLI tools and
+                      recovery docs, which use the empty passphrase.
                     </p>
                   </details>
                 </div>
@@ -724,9 +727,9 @@ export function ImportWalletScreen() {
                 {vaultPassphraseNeeded && splitPassphrase !== '' && (
                   <Alert>
                     <AlertDescription>
-                      This wallet uses a recovery passphrase, and this
+                      This wallet uses a BIP-39 passphrase, and this
                       browser does not know it right now. Unlock your
-                      wallet with your recovery passphrase first, then add
+                      wallet with your BIP-39 passphrase first, then add
                       the account — adding it now would derive the wrong
                       addresses.
                     </AlertDescription>
@@ -744,7 +747,7 @@ export function ImportWalletScreen() {
                 </Button>
                 {vaultPassphraseNeeded && splitPassphrase !== '' && (
                   <Button asChild variant="secondary" size="wrap">
-                    <Link to="/lock">Unlock with your recovery passphrase</Link>
+                    <Link to="/lock">Unlock with your BIP-39 passphrase</Link>
                   </Button>
                 )}
               </>
@@ -834,11 +837,12 @@ export function ImportWalletScreen() {
             {splitPassphrase !== '' && (
               <Alert>
                 <AlertDescription>
-                  An extra word was used as your recovery passphrase to
+                  An extra word was used as your BIP-39 passphrase to
                   derive these addresses (Cardano addresses excepted —
                   they do not change with the extra word). It is never
                   stored — you will need it again if you restore this
-                  wallet elsewhere.
+                  wallet elsewhere, and the same 24 words without it
+                  restore a different wallet.
                 </AlertDescription>
               </Alert>
             )}

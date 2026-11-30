@@ -4,11 +4,13 @@
 // or synthetic format examples; none holds funds and none is a secret.
 import { describe, expect, it } from 'vitest';
 import {
+  BURN_ADDRESS_REASON,
   EVM_CHAIN_COUNT,
   describeRecipientDetection,
   detectAddressFormat,
   findVerifiedNamesake,
   isSameAddress,
+  isZeroOrBurnAddress,
   shortenAddress,
 } from './address-detection';
 import { EVM_TX_CHAINS, EVM_WATCH_CHAINS } from '../engine/watch-only-families';
@@ -250,9 +252,85 @@ describe('describeRecipientDetection', () => {
     });
   });
 
+  it('warns on a burn address (audit W-12)', () => {
+    expect(onEth('0x0000000000000000000000000000000000000000')).toEqual({
+      tone: 'warn',
+      text: BURN_ADDRESS_REASON,
+    });
+    expect(onEth('0x000000000000000000000000000000000000dEaD')).toEqual({
+      tone: 'warn',
+      text: BURN_ADDRESS_REASON,
+    });
+  });
+
   it('says nothing for empty input or an unrecognised shape', () => {
     expect(onEth('')).toBeNull();
     expect(onEth('not an address')).toBeNull();
+  });
+});
+
+describe('isZeroOrBurnAddress (audit W-12)', () => {
+  it('flags the EVM zero and dead addresses, any case, Ronin included', () => {
+    expect(
+      isZeroOrBurnAddress('eth', '0x0000000000000000000000000000000000000000'),
+    ).toBe(true);
+    expect(
+      isZeroOrBurnAddress('eth', '0x000000000000000000000000000000000000dEaD'),
+    ).toBe(true);
+    expect(
+      isZeroOrBurnAddress('eth', '0X000000000000000000000000000000000000DEAD'),
+    ).toBe(true);
+    expect(
+      isZeroOrBurnAddress(
+        'ronin',
+        'ronin:0x0000000000000000000000000000000000000000',
+      ),
+    ).toBe(true);
+    expect(isZeroOrBurnAddress('op', ETH_ADDRESS)).toBe(false);
+  });
+
+  it('flags the TRON zero address in base58 and hex', () => {
+    expect(
+      isZeroOrBurnAddress('trx', 'T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb'),
+    ).toBe(true);
+    expect(
+      isZeroOrBurnAddress('trx', '410000000000000000000000000000000000000000'),
+    ).toBe(true);
+    expect(isZeroOrBurnAddress('trx', TRX_ADDRESS)).toBe(false);
+  });
+
+  it('flags the TON zero address in every spelling', () => {
+    // EQ/UQ mainnet, 0Q/kQ testnet, and the raw 0:<64 zeros> form —
+    // all share the same all-zero 32-byte hash.
+    for (const zero of [
+      'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c',
+      'UQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJKZ',
+      'kQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHTW',
+      '0QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACkT',
+      `0:${'0'.repeat(64)}`,
+    ]) {
+      expect(isZeroOrBurnAddress('ton', zero)).toBe(true);
+    }
+    // A non-zero hash is not a burn address.
+    expect(isZeroOrBurnAddress('ton', `UQ${'B'.repeat(46)}`)).toBe(false);
+  });
+
+  it('flags the Solana incinerator', () => {
+    expect(
+      isZeroOrBurnAddress('sol', '1nc1nerator11111111111111111111111111111111'),
+    ).toBe(true);
+    expect(isZeroOrBurnAddress('sol', SOL_ADDRESS)).toBe(false);
+  });
+
+  it('does not flag other chains, empty input, or a burn address on the wrong chain', () => {
+    expect(isZeroOrBurnAddress('eth', '')).toBe(false);
+    expect(isZeroOrBurnAddress('btc', BTC_BECH32)).toBe(false);
+    expect(isZeroOrBurnAddress('btc', BTC_LEGACY)).toBe(false);
+    // The EVM zero address on Solana is a foreign format, not a
+    // Solana burn address.
+    expect(
+      isZeroOrBurnAddress('sol', '0x0000000000000000000000000000000000000000'),
+    ).toBe(false);
   });
 });
 

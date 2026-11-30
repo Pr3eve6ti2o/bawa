@@ -455,7 +455,12 @@ describe('send screen', () => {
       expect(mounted.div.textContent).toContain('0.5 ETH');
       expect(mounted.div.textContent).toContain('0.00042 ETH');
       expect(mounted.div.textContent).toContain('0.50042 ETH');
-      expect(mounted.div.textContent).toContain('stub fee');
+      // W-02: the review shows the preview's fee note, which states
+      // the gas estimate status — the stub adapter has no estimator,
+      // so the note says the estimate was unavailable and the
+      // standard 21,000 limit applies (it no longer repeats the
+      // adapter's own 'stub fee' note).
+      expect(mounted.div.textContent).toContain('gas estimate unavailable');
       // Send-flow fix: the review warning states the one-tap flow.
       expect(mounted.div.textContent).toContain('One tap sends it.');
       expect(mounted.div.textContent).toContain(
@@ -592,7 +597,13 @@ describe('send screen', () => {
       );
       // The signed transaction stays available for inspection.
       expect(mounted.div.textContent).toContain('0xdeadbeef');
-      expect(mounted.div.textContent).toContain('0xhash1234');
+      // Audit W-05: the locally computed hash of the refused signed
+      // transaction (0xhash1234) must NOT be shown as if it were a
+      // transaction — the network refused it, so none exists.
+      expect(mounted.div.textContent).not.toContain('0xhash1234');
+      expect(mounted.div.textContent).toContain(
+        'Not sent — no transaction exists on the network.',
+      );
       expect(mounted.div.textContent).toContain(
         'the send is rebuilt from scratch with live fees',
       );
@@ -849,7 +860,13 @@ describe('send screen', () => {
       expect(mounted.div.textContent).not.toContain(
         'was signed offline with your vault key and broadcast to the',
       );
-      expect(mounted.div.textContent).toContain('0xhash1234');
+      // Audit W-05: a broadcast the node refused has no transaction —
+      // the result says so instead of showing the signed payload's
+      // local hash (0xhash1234) as if it were one.
+      expect(mounted.div.textContent).not.toContain('0xhash1234');
+      expect(mounted.div.textContent).toContain(
+        'Not sent — no transaction exists on the network.',
+      );
       // Lane P2-B (M4): the toast started at signing and moved to
       // failed when the broadcast failed — never to submitted.
       expect(beginTxLifecycleToast).toHaveBeenCalledTimes(1);
@@ -857,6 +874,72 @@ describe('send screen', () => {
         vi.mocked(beginTxLifecycleToast).mock.results[0]?.value;
       expect(failedHandle!.failed).toHaveBeenCalledTimes(1);
       expect(failedHandle!.submitted).not.toHaveBeenCalled();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('a clear mainnet broadcast refusal shows no transaction hash (audit W-05)', async () => {
+    // The audit's OP Mainnet case: the node refused the signed
+    // transaction ("insufficient funds for gas * price + value") and
+    // the UI still showed its hash as if it were a transaction. A
+    // clear refusal has no transaction: the result says so, the
+    // signed hash (0xhash1234) appears nowhere, and the retry is
+    // offered — a clear refusal re-runs the whole send with live fees.
+    const broadcast = vi.fn(async (): Promise<never> => {
+      throw new Error('insufficient funds for gas * price + value');
+    });
+    const previousBroadcast = ethAdapter.broadcast;
+    ethAdapter.broadcast = broadcast;
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      await reachReview(mounted.div);
+      await click(mounted.div, 'Send');
+      await waitForText(mounted.div, 'Send failed — not sent');
+      expect(mounted.div.textContent).toContain(
+        'The network refused the transaction, so nothing was sent.',
+      );
+      expect(mounted.div.textContent).toContain(
+        'Not sent — no transaction exists on the network.',
+      );
+      expect(mounted.div.textContent).not.toContain('0xhash1234');
+      expect(mounted.div.textContent).toContain('Try sending again');
+      expect(beginTxLifecycleToast).toHaveBeenCalledTimes(1);
+      const handle =
+        vi.mocked(beginTxLifecycleToast).mock.results[0]?.value;
+      expect(handle!.failed).toHaveBeenCalledTimes(1);
+      expect(handle!.submitted).not.toHaveBeenCalled();
+    } finally {
+      ethAdapter.broadcast = previousBroadcast;
+      await mounted.cleanup();
+    }
+  });
+
+  it('warns on a first-time recipient on the details step and again on Review (audit W-12)', async () => {
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      const recipient = mounted.div.querySelector(
+        '#send-recipient',
+      ) as HTMLInputElement;
+      await act(async () => {
+        setInputValue(recipient, RECIPIENT);
+      });
+      await waitForText(
+        mounted.div,
+        'New address — this recipient is not in your address book or history.',
+      );
+      const amount = await waitForInput(mounted.div, '#send-amount');
+      await act(async () => {
+        setInputValue(amount, '0.5');
+      });
+      await click(mounted.div, 'Review');
+      await waitForText(mounted.div, 'Review your send');
+      expect(mounted.div.textContent).toContain('Check the recipient');
+      expect(mounted.div.textContent).toContain(
+        'This address is new — it is not in your address book or history. Check it carefully before sending.',
+      );
     } finally {
       await mounted.cleanup();
     }
@@ -1175,6 +1258,58 @@ describe('send screen', () => {
       await click(mounted.div, 'Review');
       await waitForText(mounted.div, 'Check before you review');
       expect(mounted.div.textContent).not.toContain('Review your send');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  // W-03 (receive discovery): when the chain has discovered receive
+  // addresses, the details step offers a From-address picker, and
+  // choosing an older address shows it as the sender.
+  it('offers a From-address picker when discovered receive addresses exist', async () => {
+    const DISCOVERED = '0xAb5801a7D398351b8bE11C439e05C5B3259aeC9B';
+    setWallet({
+      discoveredReceiveAddresses: { eth: [{ index: 2, address: DISCOVERED }] },
+      receiveIndexForAddress: (_chain: string, address: string) =>
+        address === DISCOVERED ? 2 : 0,
+    });
+    const mounted = await mountScreen();
+    try {
+      await pickChain(mounted.div, 'Ethereum');
+      await clickContaining(mounted.div, 'Ethereum · ETH');
+      const picker = mounted.div.querySelector(
+        '#send-from-address',
+      ) as HTMLSelectElement | null;
+      expect(picker).not.toBeNull();
+      const options = [...(picker?.querySelectorAll('option') ?? [])].map(
+        (option) => option.textContent ?? '',
+      );
+      expect(options).toHaveLength(2);
+      expect(options[0]).toContain('Receiving address 1 (main)');
+      expect(options[1]).toContain('Receiving address 3');
+      // Choosing the older address makes it the sender shown below.
+      await act(async () => {
+        const setter = Object.getOwnPropertyDescriptor(
+          window.HTMLSelectElement.prototype,
+          'value',
+        )?.set;
+        setter?.call(picker, '2');
+        picker?.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      expect(mounted.div.textContent).toContain(DISCOVERED);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows no From-address picker when only the main address exists', async () => {
+    setWallet({ discoveredReceiveAddresses: { eth: [] } });
+    const mounted = await mountScreen();
+    try {
+      await pickChain(mounted.div, 'Ethereum');
+      await clickContaining(mounted.div, 'Ethereum · ETH');
+      expect(mounted.div.querySelector('#send-from-address')).toBeNull();
+      expect(mounted.div.textContent).toContain(FROM);
     } finally {
       await mounted.cleanup();
     }
