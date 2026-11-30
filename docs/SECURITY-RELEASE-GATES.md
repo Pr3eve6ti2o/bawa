@@ -58,7 +58,7 @@ Do not put secret-bearing dumps, screenshots, exception objects or generated art
 
 ## Transaction gates
 
-There is **no broadcast code anywhere in this repository**, and broadcast has **never been exercised**. Transaction construction and offline signing exist in the web starter only (`apps/web/src/wallet/send.ts`: native + token signers, offline, broadcast disabled); they have been exercised in tests and in the browser (SOL native + SPL signing verified in the browser; BTC exact-spend signing re-probed with the real WASM core), never on mainnet with real funds. The procedure below is a requirement for a complete send path, not a description of today's starters.
+Broadcast is **implemented for EVM only** in the example web wallet (`apps/web/src/wallet/send.ts`: native + token signers, offline signing, EVM broadcast; first live mainnet send succeeded 2026-11-29 — OP Mainnet, tx 0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05, block 160,185,250, receipt status 1). On other chains broadcast stays disabled and has never been exercised. Transaction construction and offline signing exist in the web starter only; they have been exercised in tests and in the browser (SOL native + SPL signing verified in the browser; BTC exact-spend signing re-probed with the real WASM core), and on OP mainnet with real funds (the 2026-11-29 send). The procedure below is a requirement for a complete send path, not a description of today's starters.
 
 The required procedure is:
 

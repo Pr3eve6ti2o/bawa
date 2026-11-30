@@ -53,11 +53,7 @@ See [Watch-only derivation](05-watch-only/README.md) and [Security & Recovery](0
 
 Do not rely on Bawa for custody or treat it as an exchange, a hosted service or a security audit.
 
-Do not expect Bawa to **run a node or broadcast transactions**. The
-example wallet does fetch real balances and history from public RPCs
-and indexers; the guide model leaves those jobs to the application or
-infrastructure, outside Wallet Core's scope. Broadcast stays disabled
-in the example wallet until separately authorised.
+Do not expect Bawa to **run a node**. The example wallet does fetch real balances and history from public RPCs and indexers; the guide model leaves node operation to the application or infrastructure, outside Wallet Core's scope. Broadcast is implemented for EVM only in the example wallet (first live mainnet send 2026-11-29, OP Mainnet, tx 0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05, block 160,185,250); other chains stay disabled.
 
 Keep signing in a separate signer or hardware wallet. Bawa's tracker side does not sign.
 
