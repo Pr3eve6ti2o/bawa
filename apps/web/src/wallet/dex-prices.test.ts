@@ -169,7 +169,7 @@ describe('parseDexScreenerResponse', () => {
   it('prefers the base-side pair over a quote-side pair', () => {
     const entries = parseDexScreenerResponse(
       [
-        antsPair({ priceUsd: '0.07673', liquidity: { usd: 100 } }),
+        antsPair({ priceUsd: '0.07673', liquidity: { usd: 60000 } }),
         {
           chainId: 'bsc',
           baseToken: {
@@ -221,7 +221,7 @@ describe('parseDexScreenerResponse', () => {
   it('picks the highest-liquidity pair when several match', () => {
     const entries = parseDexScreenerResponse(
       [
-        antsPair({ pairAddress: '0xThin0000000000000000000000000000000000001', priceUsd: '0.05', liquidity: { usd: 100 } }),
+        antsPair({ pairAddress: '0xThin0000000000000000000000000000000000001', priceUsd: '0.05', liquidity: { usd: 60000 } }),
         antsPair({ pairAddress: '0xDeep0000000000000000000000000000000000002', priceUsd: '0.07673', liquidity: { usd: 337847.7 } }),
       ],
       requests,
@@ -230,6 +230,96 @@ describe('parseDexScreenerResponse', () => {
     expect(entries[ANTS_KEY]).toMatchObject({
       status: 'fresh',
       quote: { usdPrice: '0.07673' },
+    });
+  });
+
+  it('refuses a pair below the $50,000 liquidity floor (audit W-09)', () => {
+    // $49,999 of liquidity is a dust pool: the token is
+    // thin-liquidity, shown as "Price unavailable" and excluded from
+    // the portfolio total — never priced from it.
+    expect(
+      parseDexScreenerResponse(
+        [antsPair({ liquidity: { usd: 49999 } })],
+        requests,
+        NOW_MS,
+      )[ANTS_KEY],
+    ).toEqual({ status: 'unavailable', reason: 'thin-liquidity' });
+    // Exactly at the floor still qualifies.
+    expect(
+      parseDexScreenerResponse(
+        [antsPair({ liquidity: { usd: 50000 } })],
+        requests,
+        NOW_MS,
+      )[ANTS_KEY],
+    ).toMatchObject({ status: 'fresh', quote: { usdPrice: '0.07673' } });
+    // The floor is configurable per parse call.
+    expect(
+      parseDexScreenerResponse(
+        [antsPair({ liquidity: { usd: 100 } })],
+        requests,
+        NOW_MS,
+        { minLiquidityUsd: 50 },
+      )[ANTS_KEY],
+    ).toMatchObject({ status: 'fresh' });
+  });
+
+  it('refuses a pair with missing liquidity (audit W-09)', () => {
+    expect(
+      parseDexScreenerResponse(
+        [antsPair({ liquidity: undefined })],
+        requests,
+        NOW_MS,
+      )[ANTS_KEY],
+    ).toEqual({ status: 'unavailable', reason: 'thin-liquidity' });
+    expect(
+      parseDexScreenerResponse(
+        [antsPair({ liquidity: {} })],
+        requests,
+        NOW_MS,
+      )[ANTS_KEY],
+    ).toEqual({ status: 'unavailable', reason: 'thin-liquidity' });
+  });
+
+  it('refuses a pair created less than an hour ago (audit W-09)', () => {
+    expect(
+      parseDexScreenerResponse(
+        [antsPair({ pairCreatedAt: NOW_MS - 30 * 60 * 1000 })],
+        requests,
+        NOW_MS,
+      )[ANTS_KEY],
+    ).toEqual({ status: 'unavailable', reason: 'thin-liquidity' });
+    expect(
+      parseDexScreenerResponse(
+        [antsPair({ pairCreatedAt: NOW_MS - 61 * 60 * 1000 })],
+        requests,
+        NOW_MS,
+      )[ANTS_KEY],
+    ).toMatchObject({ status: 'fresh', quote: { usdPrice: '0.07673' } });
+  });
+
+  it('falls back to a liquid quote-side pair when the base-side pair is thin', () => {
+    const entries = parseDexScreenerResponse(
+      [
+        antsPair({ liquidity: { usd: 100 } }),
+        {
+          chainId: 'bsc',
+          baseToken: {
+            address: '0x55d398326f99059fF775485246999027B3197955',
+            name: 'Tether USD',
+            symbol: 'USDT',
+          },
+          quoteToken: { address: ANTS, name: 'ANTS', symbol: 'ANTS' },
+          priceNative: '0.05',
+          priceUsd: '0.05',
+          liquidity: { usd: 999999999 },
+        },
+      ],
+      requests,
+      NOW_MS,
+    );
+    expect(entries[ANTS_KEY]).toMatchObject({
+      status: 'fresh',
+      quote: { usdPrice: '1' },
     });
   });
 

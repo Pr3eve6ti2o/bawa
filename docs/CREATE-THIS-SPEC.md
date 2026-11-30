@@ -629,7 +629,12 @@ alternatives too." Price stack (`apps/web/src/wallet/prices.ts`,
 3. **DexScreener** (`tokens/v1/<chain>/<wrapped>`) — on-chain price of
    the wrapped native, one call per chain. Quote-side only: the implied
    price `priceUsd / priceNative` — NOT `priceUsd` itself, which is the
-   base token's price (the trap documented in `dex-prices.ts`).
+   base token's price (the trap documented in `dex-prices.ts`). A pair
+   prices a token only when it passes the `dexPairQualifies` gate
+   (audit W-09, 2026-11-30): at least $50,000 USD liquidity and, when
+   `pairCreatedAt` is present, at least 1 hour old; a token whose only
+   pairs fail the gate is `unavailable` (`thin-liquidity`) — shown as
+   "Price unavailable" and excluded from the portfolio total.
 4. **TonAPI rates for TON, Coinbase Exchange ticker for LTC** — the two
    chains CoinLore cannot cover.
 5. **Rejected live, do not re-add without fresh evidence:** Binance

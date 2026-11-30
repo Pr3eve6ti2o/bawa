@@ -47,12 +47,14 @@ import {
   signSplOffline,
   signTrc20Offline,
   simulateTokenSend,
+  estimateTrc20TransferEnergy,
+  TRC20_ENERGY_UPPER_BOUND,
   verifyEvmTokenSignedTx,
   verifyEvmCallSignedTx,
 } from './send';
 import { createTransactionIntent } from './signing-intent';
 import { chainConfig } from './chains';
-import { DEFAULT_TOKENS, EVM_TOKEN_CHAINS, type TokenRecord } from './tokens';
+import { DEFAULT_TOKENS, EVM_TOKEN_CHAINS, tronAddressToHex, type TokenRecord } from './tokens';
 import type { ChainId } from '../engine/boundary';
 import { decodeBase58 } from '../engine/address-codecs';
 import {
@@ -4003,7 +4005,47 @@ describe('previewTokenSendAmount / simulateTokenSend (Lane 2)', () => {
     });
   });
 
-  it('previews a TRC-20 send: energy fee x 65000', async () => {
+  it('previews a TRC-20 send at the verified upper bound when the live energy estimate is unavailable', async () => {
+    registerAdapter(
+      tokenStub(
+        'trx',
+        '100000000',
+        6,
+        okFee('trx', '280'),
+        okInputs({ kind: 'account', balanceSun: '100000000' }),
+      ),
+    );
+    // Audit W-10: the estimator is injected and returns null (the
+    // simulation failed), so the preview falls back to the verified
+    // upper bound — 150,000 energy, which covers a first-time
+    // recipient (measured 130,285 on 2026-11-30). The old 65,000
+    // constant understated that case by ~2x.
+    await expect(
+      previewTokenSendAmount(
+        'trx',
+        usdtTrx,
+        trxAddress,
+        trxAddress,
+        '1',
+        '10000000',
+        undefined,
+        { estimateTrc20Energy: async () => null },
+      ),
+    ).resolves.toEqual({
+      ok: true,
+      token: usdtTrx,
+      amountBaseUnits: '1000000',
+      feeBaseUnits: '42000000',
+      rentBaseUnits: '0',
+      attachedBaseUnits: '0',
+      feeNote:
+        'Upper-bound estimate at the current energy fee (150000 energy — covers a first-time recipient; verified 130,285 on 2026-11-30): the network charges only the energy actually used.',
+      energyUnits: '150000',
+      energyLive: false,
+    });
+  });
+
+  it('previews a TRC-20 send at the live simulated energy for an existing holder', async () => {
     registerAdapter(
       tokenStub(
         'trx',
@@ -4021,16 +4063,58 @@ describe('previewTokenSendAmount / simulateTokenSend (Lane 2)', () => {
         trxAddress,
         '1',
         '10000000',
+        undefined,
+        { estimateTrc20Energy: async () => 64285n },
       ),
     ).resolves.toEqual({
       ok: true,
       token: usdtTrx,
       amountBaseUnits: '1000000',
-      feeBaseUnits: '18200000',
+      feeBaseUnits: '17999800',
       rentBaseUnits: '0',
       attachedBaseUnits: '0',
       feeNote:
-        'Upper-bound estimate at the current energy fee (65000 energy): the network charges only the energy actually used.',
+        'Live energy estimate (64285 energy) at the current energy fee: the network charges only the energy actually used.',
+      energyUnits: '64285',
+      energyLive: true,
+    });
+  });
+
+  it('previews a TRC-20 send at the live simulated energy for a first-time recipient', async () => {
+    registerAdapter(
+      tokenStub(
+        'trx',
+        '100000000',
+        6,
+        okFee('trx', '280'),
+        okInputs({ kind: 'account', balanceSun: '100000000' }),
+      ),
+    );
+    // A brand-new recipient costs 130,285 energy (TronGrid
+    // triggerconstantcontract, verified 2026-11-30) — more than the
+    // old 65,000 constant priced the whole transfer at.
+    await expect(
+      previewTokenSendAmount(
+        'trx',
+        usdtTrx,
+        trxAddress,
+        trxAddress,
+        '1',
+        '10000000',
+        undefined,
+        { estimateTrc20Energy: async () => 130285n },
+      ),
+    ).resolves.toEqual({
+      ok: true,
+      token: usdtTrx,
+      amountBaseUnits: '1000000',
+      feeBaseUnits: '36479800',
+      rentBaseUnits: '0',
+      attachedBaseUnits: '0',
+      feeNote:
+        'Live energy estimate (130285 energy) at the current energy fee: the network charges only the energy actually used.',
+      energyUnits: '130285',
+      energyLive: true,
     });
   });
 
@@ -4233,6 +4317,11 @@ describe('previewTokenSendAmount / simulateTokenSend (Lane 2)', () => {
         undefined,
         {
           fetchTokenBalance: async () => stubTokenBalance('10000000'),
+          // Audit W-10: the live energy estimate is stubbed to null
+          // (simulation unavailable) so the test stays hermetic — no
+          // TronGrid call — and the upper-bound fee still exceeds the
+          // 1,000,000 SUN balance.
+          estimateTrc20Energy: async () => null,
         },
       ),
     ).resolves.toMatchObject({
@@ -4261,6 +4350,177 @@ describe('previewTokenSendAmount / simulateTokenSend (Lane 2)', () => {
       amountBaseUnits: '1000000',
       feeUnknown: true,
     });
+  });
+});
+
+describe('estimateTrc20TransferEnergy (audit W-10)', () => {
+  const usdtTrx = DEFAULT_TOKENS.find(
+    (token) => token.chain === 'trx' && token.symbol === 'USDT',
+  )!;
+  const trxAddress = 'TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c';
+
+  // Live TronGrid triggerconstantcontract shape (verified 2026-11-30):
+  // result.result is true even when the call reverts, so the receipt
+  // ret entries are the revert signal, not result.result.
+  function triggerResponse(overrides: Record<string, unknown> = {}) {
+    return {
+      transaction: {
+        ret: [{}],
+        raw_data: { contract: [{ parameter: { value: {} } }] },
+      },
+      constant_result: [
+        '0000000000000000000000000000000000000000000000000000000000000000',
+      ],
+      result: { result: true },
+      energy_used: 64285,
+      energy_penalty: 49635,
+      ...overrides,
+    };
+  }
+
+  function stubFetch(payload: unknown, calls: string[] = [], bodies: unknown[] = []) {
+    return vi.fn(async (url: string | URL, init?: { body?: unknown }) => {
+      calls.push(String(url));
+      bodies.push(init?.body);
+      return {
+        ok: true,
+        status: 200,
+        json: async () => payload,
+      };
+    }) as unknown as typeof fetch;
+  }
+
+  it('returns the simulated energy for an existing holder and posts the exact transfer calldata', async () => {
+    const calls: string[] = [];
+    const bodies: unknown[] = [];
+    const fetchFn = stubFetch(triggerResponse(), calls, bodies);
+    const energy = await estimateTrc20TransferEnergy({
+      ownerAddress: trxAddress,
+      contract: usdtTrx.contract,
+      toAddress: trxAddress,
+      amountBaseUnits: '1000000',
+      fetchFn,
+    });
+    expect(energy).toBe(64285n);
+    expect(calls).toEqual(['https://api.trongrid.io/wallet/triggerconstantcontract']);
+    const body = JSON.parse(String(bodies[0])) as Record<string, unknown>;
+    expect(body['function_selector']).toBe('transfer(address,uint256)');
+    const toHex = tronAddressToHex(trxAddress)!;
+    expect(body['parameter']).toBe(
+      `${toHex.slice(2).padStart(64, '0')}${(1000000).toString(16).padStart(64, '0')}`,
+    );
+  });
+
+  it('returns the simulated energy for a first-time recipient (130,285 measured live)', async () => {
+    const fetchFn = stubFetch(triggerResponse({ energy_used: 130285 }));
+    const energy = await estimateTrc20TransferEnergy({
+      ownerAddress: trxAddress,
+      contract: usdtTrx.contract,
+      toAddress: trxAddress,
+      amountBaseUnits: '1000000',
+      fetchFn,
+    });
+    expect(energy).toBe(130285n);
+  });
+
+  it('returns null when the simulation reverts', async () => {
+    const fetchFn = stubFetch(
+      triggerResponse({
+        energy_used: 3459,
+        result: { result: true, message: '524556455254206f70636f6465206578656375746564' },
+        transaction: { ret: [{ ret: 'FAILED' }] },
+      }),
+    );
+    await expect(
+      estimateTrc20TransferEnergy({
+        ownerAddress: trxAddress,
+        contract: usdtTrx.contract,
+        toAddress: trxAddress,
+        amountBaseUnits: '1000000',
+        fetchFn,
+      }),
+    ).resolves.toBeNull();
+  });
+
+  it('returns null on a non-OK response, a transport throw, or a malformed body', async () => {
+    const failing = vi.fn(async () => ({
+      ok: false,
+      status: 500,
+      json: async () => ({}),
+    })) as unknown as typeof fetch;
+    await expect(
+      estimateTrc20TransferEnergy({
+        ownerAddress: trxAddress,
+        contract: usdtTrx.contract,
+        toAddress: trxAddress,
+        amountBaseUnits: '1000000',
+        fetchFn: failing,
+      }),
+    ).resolves.toBeNull();
+    const throwing = vi.fn(async () => {
+      throw new Error('fetch failed');
+    }) as unknown as typeof fetch;
+    await expect(
+      estimateTrc20TransferEnergy({
+        ownerAddress: trxAddress,
+        contract: usdtTrx.contract,
+        toAddress: trxAddress,
+        amountBaseUnits: '1000000',
+        fetchFn: throwing,
+      }),
+    ).resolves.toBeNull();
+    const malformed = stubFetch({ nope: true });
+    await expect(
+      estimateTrc20TransferEnergy({
+        ownerAddress: trxAddress,
+        contract: usdtTrx.contract,
+        toAddress: trxAddress,
+        amountBaseUnits: '1000000',
+        fetchFn: malformed,
+      }),
+    ).resolves.toBeNull();
+  });
+
+  it('returns null for bad addresses or a bad amount without fetching', async () => {
+    const fetchFn = stubFetch(triggerResponse());
+    await expect(
+      estimateTrc20TransferEnergy({
+        ownerAddress: 'not-an-address',
+        contract: usdtTrx.contract,
+        toAddress: trxAddress,
+        amountBaseUnits: '1000000',
+        fetchFn,
+      }),
+    ).resolves.toBeNull();
+    await expect(
+      estimateTrc20TransferEnergy({
+        ownerAddress: trxAddress,
+        contract: usdtTrx.contract,
+        toAddress: trxAddress,
+        amountBaseUnits: '1.5',
+        fetchFn,
+      }),
+    ).resolves.toBeNull();
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it('uses the Nile endpoint on devnet', async () => {
+    const calls: string[] = [];
+    const fetchFn = stubFetch(triggerResponse(), calls);
+    await estimateTrc20TransferEnergy({
+      ownerAddress: trxAddress,
+      contract: usdtTrx.contract,
+      toAddress: trxAddress,
+      amountBaseUnits: '1000000',
+      devnet: true,
+      fetchFn,
+    });
+    expect(calls).toEqual(['https://nile.trongrid.io/wallet/triggerconstantcontract']);
+  });
+
+  it('the upper bound covers the measured new-recipient cost', () => {
+    expect(TRC20_ENERGY_UPPER_BOUND).toBe(150000n);
+    expect(TRC20_ENERGY_UPPER_BOUND).toBeGreaterThan(130285n);
   });
 });
 

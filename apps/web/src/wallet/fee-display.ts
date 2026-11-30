@@ -49,6 +49,16 @@ export function buildFeeBreakdown(input: {
   /** SOL token sends: the rent for the recipient token account ('0' when none). */
   rentBaseUnits?: string;
   /**
+   * TRON token sends: the energy the preview fee was priced at, and
+   * whether it came from the live simulation (true) or the verified
+   * upper bound (false). Omitted when unknown — the row is then left
+   * off rather than showing a guessed figure (the old hardcoded
+   * "65,000 (upper bound)" was wrong for first-time recipients:
+   * audit W-10 measured 130,285).
+   */
+  energyUnits?: string;
+  energyLive?: boolean;
+  /**
    * The details-step estimate's rate, when the fee is a rate rather
    * than an amount: the sat/vB rate (BTC/LTC/DOGE) or the SUN-per-
    * unit energy fee (TRON native). Omitted for token sends, whose
@@ -154,11 +164,18 @@ export function buildFeeBreakdown(input: {
   }
 
   // TRON native: the fee is an energy rate, not an amount — show the
-  // rate. A TRON token send quotes a 65,000-energy upper bound; the
-  // network charges only the energy actually used.
+  // rate. A TRON token send quotes the energy the preview was priced
+  // at (live simulation or the verified upper bound); with no figure
+  // the row is omitted, never guessed.
   if (input.chain === 'trx') {
     if (input.isToken) {
-      return [{ label: 'Energy estimate', value: '65,000 (upper bound)' }];
+      if (input.energyUnits === undefined) return [];
+      return [
+        {
+          label: 'Energy estimate',
+          value: `${Number(input.energyUnits).toLocaleString('en-GB')} (${input.energyLive === true ? 'live estimate' : 'upper bound'})`,
+        },
+      ];
     }
     if (
       input.rateBaseUnits !== undefined &&

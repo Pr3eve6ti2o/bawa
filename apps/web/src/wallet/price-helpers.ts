@@ -6,9 +6,16 @@
  * byte-identical in dex-prices.ts and price-fallbacks.ts; `freshQuote`
  * differed only in the assetId it stamped (the DexScreener contract
  * vs PRICE_ASSET_IDS[chain]) — and the dex-prices freshness check is
- * provably always true at its call sites: both timestamps are nowMs,
- * so both ages are 0 and isFreshQuote always passes. One builder
- * taking the assetId covers both, with no behaviour change.
+ * trivially true at fetch time: both timestamps are nowMs, so both
+ * ages are 0 and isFreshQuote always passes. That is honest for a
+ * just-fetched quote — DexScreener returns no quote timestamp, so
+ * the fetch time is the only stamp available and the quote then
+ * expires by the 10-minute TTL — but the TTL cannot catch a pair
+ * whose own data is fresh yet manipulated. That is what the
+ * liquidity floor and pair-age gate below are for (audit W-09,
+ * 2026-11-30): they run at parse time, on the pair, before any
+ * price from it can reach a token row or the portfolio total.
+ * One builder taking the assetId covers both, with no behaviour change.
  *
  * A leaf module on purpose: it imports only guards (runtime) and
  * prices/boundary (types, erased). It also holds the shared leaf
@@ -257,4 +264,44 @@ export function liquidityUsd(pair: Record<string, unknown>): number {
   if (!isRecord(liquidity)) return 0;
   const usd = ownValue(liquidity, 'usd');
   return typeof usd === 'number' && Number.isFinite(usd) && usd > 0 ? usd : 0;
+}
+
+/**
+ * DexScreener liquidity floor (audit W-09, 2026-11-30): a pair needs
+ * at least this much USD liquidity to price a token. Below it — or
+ * with liquidity missing (liquidityUsd returns 0) — the pair is a
+ * dust or manipulable pool and must never set the price a token row
+ * or the portfolio total shows. A pair that fails the floor leaves
+ * its token { status: 'unavailable', reason: 'thin-liquidity' },
+ * never a guessed price.
+ */
+export const DEX_MIN_LIQUIDITY_USD = 50_000;
+
+/**
+ * Minimum age of a DexScreener pair (audit W-09): a pair created
+ * less than this long ago is a fresh pool — the honeypot / pump
+ * window — and must not price a token yet. Applies only when
+ * pairCreatedAt is present and a finite number; a pair without the
+ * field is gated on liquidity alone. DexScreener always sends the
+ * field for real pairs (verified live 2026-11-30 on WBNB:
+ * pairCreatedAt 1680703943000), so a missing field is test data,
+ * not a live pair.
+ */
+export const DEX_MIN_PAIR_AGE_MS = 60 * 60 * 1000;
+
+/**
+ * True when a DexScreener pair may price its token: liquid enough
+ * and old enough. Both thresholds are overridable per parse call so
+ * tests can pin the boundary without waiting an hour.
+ */
+export function dexPairQualifies(
+  pair: Record<string, unknown>,
+  nowMs: number,
+  minLiquidityUsd: number = DEX_MIN_LIQUIDITY_USD,
+  minPairAgeMs: number = DEX_MIN_PAIR_AGE_MS,
+): boolean {
+  if (liquidityUsd(pair) < minLiquidityUsd) return false;
+  const createdAt = ownValue(pair, 'pairCreatedAt');
+  if (typeof createdAt !== 'number' || !Number.isFinite(createdAt)) return true;
+  return nowMs - createdAt >= minPairAgeMs;
 }
