@@ -468,7 +468,9 @@ implemented (owner order 2026-11-20). Implement and describe it as follows.
 ## §5. Offline signing — which chains sign, and the broadcast rule
 
 - Offline signing and unsigned-transaction construction exist in the web
-  starter (`apps/web/src/wallet/send.ts`); broadcast is disabled (§0.1).
+  starter (`apps/web/src/wallet/send.ts`); broadcast is implemented for EVM
+  chains via the single Send tap (§0.1), and non-EVM chains still cannot
+  broadcast.
   The "Nothing here broadcasts" guard is per signer, not one line: EVM `send.ts:1189`, TRX `send.ts:1781`, TRC-20 `send.ts:2553`, TON `send.ts:2695`.
 - **Sign (local-sign verified): BTC, ETH, TRX.** TON local-sign is
   verified with two blocks: fee-quote is blocked (a TON fee depends on

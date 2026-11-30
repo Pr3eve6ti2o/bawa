@@ -8,7 +8,7 @@ The common pattern is: secure a secret, then derive deterministic key material f
 
 ## 2. Bawa scope: support is more than a coin type
 
-Bawa supports watch-only address derivation for BTC, ETH, and TRX, and single-address generation plus a public-key-only watch-only route via derive-ton.js for TON (32-byte Ed25519 public key; one V4 R2 address; no index; not xpub-based derivation). Solana (SOL) is a wired chain in the 87-chain set (22 curated + 65 expansion, including the 3 OKX-reference chains; see docs/CREATE-THIS-SPEC.md §2) — the earlier "reference-only" label for SOL is stale and corrected here. Cardano (ADA) is in the app as a derive-only chain since Lane B of the usable-install programme (2026-11-26): CIP-1852 derivation via Wallet Core 4.9.3, receive works, balance/history/send have no adapter. Kaspa and Starknet are likewise derive-only (see docs/CREATE-THIS-SPEC.md §2.5). Listing a chain in the comparison table does not mean Bawa implements it.
+Bawa supports watch-only address derivation for BTC, ETH, and TRX, and single-address generation plus a public-key-only watch-only route via derive-ton.js for TON (32-byte Ed25519 public key; one V4 R2 address; no index; not xpub-based derivation). Solana (SOL) is a wired chain in the 87-chain set (22 curated + 65 expansion, including the 3 OKX-reference chains; see docs/CREATE-THIS-SPEC.md §2) — the earlier "reference-only" label for SOL is stale and corrected here. Cardano (ADA) is in the app as a derive-only chain since 2026-11-26: CIP-1852 derivation via Wallet Core 4.9.3, receive works, balance/history/send have no adapter. Kaspa and Starknet are likewise derive-only (see docs/CREATE-THIS-SPEC.md §2.5). Listing a chain in the comparison table does not mean Bawa implements it.
 
 Reference comparison table:
 
@@ -19,7 +19,7 @@ Reference comparison table:
 | TRON | Supported, watch-only | 195 | `m/44'/195'/0'/0/x` |
 | TON | Single-address generation plus a public-key-only watch-only route via derive-ton.js (32-byte Ed25519 public key; one V4 R2 address; no index). This is not xpub-based derivation. | 607 | `ton_path` from `CoinTypeExt.derivationPath(CoinType.ton)` |
 | Solana | Supported — wired in the 87-chain set | 501 | Wallet Core 4.9.3: legacy `m/44'/501'/0'`; indexed `m/44'/501'/<account>'/0'` and `m/44'/501'/<account>'/0'/<index>'` (`apps/web/src/wallet/chains.ts`). SOL signs offline via `@solana/web3.js`; broadcast stays disabled. |
-| Cardano | Derive-only (Lane B, 2026-11-26): address derivation via Wallet Core 4.9.3 (`getPublicKeyEd25519Cardano`); receive works; no balance/history/send adapter | 1815 | CIP-1852 payment `m/1852'/1815'/0'/0/0`; staking `m/1852'/1815'/0'/2/0` |
+| Cardano | Derive-only (since 2026-11-26): address derivation via Wallet Core 4.9.3 (`getPublicKeyEd25519Cardano`); receive works; no balance/history/send adapter | 1815 | CIP-1852 payment `m/1852'/1815'/0'/0/0`; staking `m/1852'/1815'/0'/2/0` |
 
 Curves and models: BTC secp256k1, UTXO; ETH/EVM secp256k1, account; TRX secp256k1, account; SOL Ed25519, account; ADA Ed25519, extended-UTXO (CIP-1852); TON Ed25519, smart-contract wallet accounts — one mnemonic can map to more than one account by contract plus wallet ID. A path string alone does not establish the curve, encoder, address format, wallet compatibility, or cross-chain compatibility.
 
@@ -268,6 +268,8 @@ Use `m/44'/195'/0'/0/i`; `195` is the TRON coin type. The account public root is
 
 For the same key, TRON and Ethereum use the same secp256k1 point. Expand the compressed public key to 65 bytes (`0x04 || X || Y`). Hash `X||Y` only with Keccak-256—not NIST SHA3-256, not the compressed point, not the `0x04` marker, and not hex text—to get a 32-byte digest. The last 20 bytes are `H`, also the Ethereum address payload for the same key.
 
+**WASM trap (Trust Wallet Core 4.9.3):** passing a 33-byte compressed secp256k1 key to `deriveAddressFromPublicKey` for TRON aborts the WASM runtime (uncatchable `RuntimeError: Aborted(...)`) — always expand to the 65-byte uncompressed form first. Proven by `apps/web/src/wallet/core.test.ts` ("proves the TRX 33-byte abort and the 65-byte rule on raw WASM"). Keys obtained from an extended key via `getPublicKeyFromExtended` are already 65 bytes for TRON, so `derive.js`, `derive-daemon.js`, `compare.js` and `generate.js` are safe.
+
 For TRON encoding, prepend `0x41` to get `P = 0x41 || H` (21 bytes). Append the first 4 bytes of `SHA-256(SHA-256(P))` to get 25 bytes. Base58-encode those bytes to get a 34-character address beginning with `T`.
 
 The hex form is `41` plus 40 hex digits: 42 characters, with no `0x`. Removing the initial `41` recovers `H`. Ethereum displays `H` as `0x` plus 40 hex digits: `0x` is notation, while `41` is a real byte. Never obtain `H` by trimming characters from the Base58 address.
@@ -391,8 +393,7 @@ JavaScript/TypeScript: CosmJS plus the Cosmos SDK ecosystem. Do not maintain a h
 
 ## 9. Cardano (derive-only)
 
-Cardano is a derive-only chain since Lane B of the usable-install
-programme (2026-11-26): CIP-1852 derivation via Wallet Core 4.9.3
+Cardano is a derive-only chain since 2026-11-26: CIP-1852 derivation via Wallet Core 4.9.3
 (`getPublicKeyEd25519Cardano`), receive works, balance/history/send
 have no adapter (see `docs/CREATE-THIS-SPEC.md` §2.5).
 
@@ -481,6 +482,6 @@ One primary source per chain family: Bitcoin — BIP-32/39/43/44/49/84/86 and SL
 
 Regtest and signet appear in §3 as network encodings. The local-to-public testing sequence (local stage first, where a chain supports it) belongs in the Web and Android guides and in the repo testing taxonomy (docs/10) — not here.
 
-Live services per chain (Lane C, 2026-11-24): the RPC endpoints, history indexers and price sources the wallet actually calls are not listed in this chapter — they live where a reader of each topic looks: RPCs and the rate limits the app enforces on itself in [docs/13](../13-wallet-app-architecture/README.md#live-services-the-app-is-built-from), history indexers in [docs/06](../06-tracking/README.md#3-rpc-is-not-an-indexer), price sources in [ADR-0007](../adr/0007-price-feed-provider.md). One fact to carry from there: four chains have no working keyless history indexer and their history stays blocked — BNB Smart Chain, opBNB, Metis and Fantom — so a chain guide that promises history on those chains is wrong until the owner approves a keyed indexer. (Gnosis was fixed via gnosisscan.io keyless, `d06a224`; Linea was fixed via the Etherscan V2 delayed retry, fix-all Lane J. The "six blocked chains" figure in earlier drafts of this note is superseded.)
+Live services per chain: the RPC endpoints, history indexers and price sources the wallet actually calls are not listed in this chapter — they live where a reader of each topic looks: RPCs and the rate limits the app enforces on itself in [docs/13](../13-wallet-app-architecture/README.md#live-services-the-app-is-built-from), history indexers in [docs/06](../06-tracking/README.md#3-rpc-is-not-an-indexer), price sources in [ADR-0007](../adr/0007-price-feed-provider.md). One fact to carry from there: four chains have no working keyless history indexer and their history stays blocked — BNB Smart Chain, opBNB, Metis and Fantom — so a chain guide that promises history on those chains is wrong until the owner approves a keyed indexer.
 
 Cross-reference note: docs/09 describes the BIP-84 testnet prefix `vpub` (not `tpub`) and the `m/84'/1'/0'` origin of EXTERNAL hardware signers following the standard testnet convention — not a Bawa-generated wallet (`m/84'/0'/0'`). Never mix the two origins.

@@ -302,7 +302,7 @@ The 600,000-iteration count follows the OWASP 2023 password-hashing guidance cit
 
 ### Session lifetime
 
-The vault unlocks by password only, and the password itself is optional (owner order 2026-11-28, `a606beb`): a password vault boots locked and unlocks with the password; a passwordless vault derives its envelope key from the empty password, so it is effectively unprotected and the UI says so plainly. Auto-lock is an optional setting on the /security page: a toggle plus a duration — Immediately / 1 minute / 5 minutes / 15 minutes / 1 hour / 1 day. When enabled on a password vault, the vault locks after the chosen period and unlocking needs the password; on a passwordless vault auto-lock is inert — there is nothing to lock. Key-storage invariant: the derived key is never stored — no `bawa-vault-key`, no `autoUnlock()`; any legacy entry is deleted on boot, never read (`removeLegacyStoredKey()`, `vault.ts:353`). The derived key lives in memory only while the vault is open. Current implementation (token-gaps `bcf180e`, 2026-11-29): auto-lock is implemented (`apps/web/src/wallet/auto-lock.ts`); the vault unlocks by password only with the password optional (owner order 2026-11-28, `a606beb`).
+The vault unlocks by password only, and the password itself is optional (owner decision; `docs/DECISIONS.md` §54): a password vault boots locked and unlocks with the password; a passwordless vault derives its envelope key from the empty password, so it is effectively unprotected and the UI says so plainly. Auto-lock is an optional setting on the /security page: a toggle plus a duration — Immediately / 1 minute / 5 minutes / 15 minutes / 1 hour / 1 day. When enabled on a password vault, the vault locks after the chosen period and unlocking needs the password; on a passwordless vault auto-lock is inert — there is nothing to lock. Key-storage invariant: the derived key is never stored — no `bawa-vault-key`, no `autoUnlock()`; any legacy entry is deleted on boot, never read (`removeLegacyStoredKey()`, `vault.ts:353`). The derived key lives in memory only while the vault is open. Auto-lock is implemented (`apps/web/src/wallet/auto-lock.ts`).
 
 ### Complete the backup gate before receiving
 
@@ -648,7 +648,7 @@ Payments to an address the wallet never showed (used from the same phrase by oth
 
 - **QR receive:** RESOLVED — keep receive-QR and scanning, user decision 2026-11-08. See Doc 3, Consolidated open-items register, `OI-037`.
 - **Browser validation:** the fourteen screens were written in the validation draft, and the integrated browser flow was run on 2026-11-08 (V2: 14 PASS / 0 FAIL / 3 INFO across 17 steps, real headless browser). Live spend was not exercised. See Doc 3, Consolidated open-items register, `OI-039`.
-- **Screenshots:** 18 preview PNGs exist in `docs/preview/` (9 screens x mobile/desktop, Lane C 8e14369) — the "none exist" statement describes the 2026-11-08 draft, not this tree. (Update 2026-11-28, docs-audit-b, ceade79.)
+- **Screenshots:** 18 preview PNGs exist in `docs/preview/` (9 screens x mobile/desktop).
 
 ## H. Testing
 

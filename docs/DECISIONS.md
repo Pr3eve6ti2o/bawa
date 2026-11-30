@@ -3431,3 +3431,134 @@ Two sandbox artefacts, both proven by reference comparison against pristine `177
 **Gates (internal VM, Node 22.23.4, first-hand).** `scripts/build-wallet.test.mjs` 11/11 (7 pre-existing + 4 new); same file on pristine `177d4b0b` 10/11 with only the W-04 test failing. `scripts/plan-build.test.mjs` 21/21. `node --check` clean on all four touched files; root `eslint scripts` clean on the three touched scripts files (root `node_modules` was absent in this worktree — installed via `npm ci` for the check, untracked, never committed). No gate or threshold weakened; no derivation path, BIP-39, AAD string or file permission touched.
 
 **Honest limits (recorded, not hidden).** The post-fix full one-prompt run was NOT carried through its test step in this sandbox: `npx vitest run` in the generated project crawled under 10-lane CPU contention (593 checks in ~15 min, file failures appearing in the timeout pattern) and was stopped after ~21 min — the same pre-existing sandbox-timeout shape §72 records for this base (21 failed / 3,786 passed), and the audit's own run likewise never completed the test step (200 s timeout). So the builder's build step is proven fixed end-to-end, but a full green builder run on a normal network is still owed before "the builder passes" is claimed without qualification. **Sol calls: 0.**
+## §76 — External-audit fix lane 10: W-11/W-13 stale recording + D-02 to D-08 (owner order 2026-11-30 ~15:33 IST; base token-gaps `177d4b0b`; branch `audit-fix-d02-d08`; hands-on Muse on the internal VM, 0 Sol calls, 0 external-model calls; no crypto moved; nothing signed or broadcast; commit local only, never pushed — parent pushes)
+
+Audit: `~/workspace/user/files/bawa-audit-findings.md` (audit date 2026-11-30).
+Every finding below was verified against the current tree before changing
+anything; line numbers in the audit had drifted in several cases.
+
+**W-11 — STALE in part.** The audit's "two live EVM mainnet attempts never
+landed" claim was already stale: the third live send SUCCEEDED 2026-11-29
+(0.000048964274351392 ETH, tx
+`0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block
+160,185,250, OP Mainnet — DECISIONS §73). `docs/CAPABILITY-MAP.md` (§2, §9)
+and `AGENTS.md` §1 already recorded it (docs update `c279b906` — verified,
+not assumed). The non-EVM remainder is still true and is now stated
+consistently: broadcast is implemented for EVM via the single Send tap;
+BTC/TRX/TON/SOL sign but cannot broadcast. Corrected the same stale
+"broadcast remains disabled / no MAINNET send has ever run" sentence where
+it still stood as live text: `docs/08` §1, `docs/10` (version-pins table and
+the V1 live-operation-limits block), `docs/11` (§1 update block, §Verification
+fixtures, §Verification and testing, §CI discipline), `docs/13` (Signing
+boundary), `docs/14` (Open signing proof), `docs/CREATE-THIS-SPEC.md` §5.
+Left untouched: dated records that describe the state on their date
+(`docs/BSC-SEND-FIX.md` — explicitly retained as written;
+`docs/DECISIONS.md` §71 Lane 1 note; CAPABILITY-MAP's dated 2026-11-28
+update block; `docs/02` SOL row, where "broadcast stays disabled" is still
+true for SOL). Still open (data, not docs): `registry/capabilities.json`
+`iv-semantics` still says broadcast "is not implemented anywhere" (noted in
+CAPABILITY-MAP's 2026-11-30 update block; JSON, out of this lane's docs
+scope).
+
+**W-13 — STALE.** Swap execution is live (§74, 2026-11-30): LI.FI + Velora
+quotes, exact-amount ERC-20 approval, offline signing, broadcast →
+submitted → confirmed with explorer link; STON.fi TON broadcast; gas.zip
+refuel as a real deposit. `docs/CAPABILITY-MAP.md` §9, `docs/CREATE-THIS-SPEC.md`
+§12A status line and `README.md` already said so — verified, not assumed.
+The audit's cited "quotes only" lines are dated records, not live claims:
+§27.1 A1/B1 tables are the labelled before-state, and §27.2 "At `6d60fb53`:
+quotes only" is the base state that programme started from. One live-text
+instance remained and is fixed: `docs/14` "Screens beyond the 14" now says
+swap execution is implemented (§74). No code change in this lane.
+
+**D-02 — CONFIRMED + fixed (worst offenders only).** Evidence moved into
+`docs/evidence/`: `05-watch-only-pin-history.md` (the `e3b65fb…` /
+`082f7915` pin history from guide 05) and `agents-table-history.md`
+(AGENTS.md vitest figure history, Android APK byte sizes, lane
+attributions). Guides now imperative and current: guide 05 STATUS and
+Expected-result blocks (pin sentences removed); `AGENTS.md` §1 honesty
+state and §3 Android/web-wallet rows trimmed (live facts kept: live send,
+swap execution, non-EVM broadcast, vitest gates at `2675504a`, Step 3
+emulator launch, Add-button NOT VERIFIED); guide 02 lane labels dropped
+("Lane B", "Lane C", fix-all Lane J parenthetical); `docs/11` "Lane C,
+FIX-ALL programme" label dropped; WEB-GUIDE session-lifetime paragraph
+(owner-order/commit-hash parentheticals removed, repeated "Current
+implementation" sentence deleted) and screenshots line trimmed. Left as
+self-labelled historical records, not rewritten: `docs/14` §3.3
+pre-removal paragraph (says so itself), CAPABILITY-MAP's dated update
+blocks, `docs/DECISIONS.md` sections, `docs/BSC-SEND-FIX.md`,
+`docs/AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md` baseline record,
+`docs/README-FULL.md` verbatim snapshot.
+
+**D-03 — CONFIRMED + fixed.** Guide 07 §2 repeated chain-specific
+matching, confirmation, price-quote policy and expiry/late payments from
+§12. §2 now states the example flow and points at §12 as the authoritative
+reference for each; §12 is unchanged. No section heading used by any link
+was removed — the only heading removed is §2's duplicated
+"Confirmation is not one universal number" / "Price quotes as payment
+state" pair, which nothing linked to (verified by grep).
+
+**D-04 — CONFIRMED in part + fixed; the audit's branch claim is STALE.**
+The file is `derive-daemon.js` (kebab-case) on BOTH branches: verified
+`git show origin/main:tools/hdwallet-gen/derive-daemon.js` exists and
+`derive_daemon.js` does not on main either (main `d8c1bca6` is current with
+token-gaps; the rename predates the audit). No file rename was needed or
+done. The remaining live-text underscore was guide 05's STATUS line —
+fixed to `derive-daemon.js`. Pin-cited sentences keep the old spelling
+because they name the file as it was at that pin (guide 05 line 76
+`082f7915` sentence, guide 14 line 375 `754721cd` sentence, per
+`NAMING-MAP.md` §3); the baseline-plan and audit-report files keep it per
+the same map.
+
+**D-05 — CONFIRMED + fixed.** `git ls-remote origin` (2026-11-30) lists
+`main`, `panel-rebuild/token-gaps`, `survey-followthrough-merge`,
+`gh-pages` and `dependabot/*` only — no `panel-rebuild/adopt-proper`
+(the local remote-tracking ref is stale). `AGENTS.md` §1 now says the line
+no longer exists on the remote and its saved mobile UI is preserved as tag
+`save/mobile-2026-11-26` (`f5a5f19`). CAPABILITY-MAP's adopt-proper
+references are dated 2026-11-20 audit-base records; left unchanged.
+
+**D-06 — CONFIRMED + corrected, caveat kept.** `AGENTS.md` §3 web-wallet
+row no longer says the suite "did NOT reproduce cleanly in this sandbox"
+as a blanket claim. The honest statement now: full-suite runs in this
+sandbox are timeout-prone (21 failed / 3,786 passed at §72's merged tip;
+32 at §74's `2675504a`, both proven environment artefacts by reference
+comparison), the same code passes on a full VM, and the auditor's 1-CPU
+sandbox (Node 22.23.5) passed all 130 files, 3,599 passed + 5 skipped in
+564 s — so sandbox results vary with machine load, not just CPU count. A
+clean pass on a quieter/full VM is the reference; a sandbox timeout
+cluster is an environment artefact until a reference comparison proves
+otherwise. Earlier figure history moved to
+`docs/evidence/agents-table-history.md`.
+
+**D-07 — CONFIRMED + fixed.** `README.md` line 66 still says "Nothing in
+the guide is a placeholder." (the audit's "line 10" had drifted). Guide 05
+§3 said "This placeholder command illustrates the stdin interface" —
+reworded to "This example command illustrates the stdin interface". The
+`<ETH_XPUB>` / `<DERIVED_ADDRESS>` value placeholders in guide 05 are
+kept: they mark values the reader supplies, not placeholder steps.
+
+**D-08 — NOT-REPRODUCIBLE as filed; warning added with the correct
+label.** No "4.8.4 WASM" label exists in `docs/02-chains/README.md` §5 in
+the current tree — the section has no WASM-abort warning at all. Where the
+warning exists it already carries the 4.9.3 label
+(`NOV18-WALLET-PANEL-RESEARCH.md`, `docs/wallet-reference-map.md`,
+`docs/archive/web-verification-2026-11-20/implementation-report.md`), and
+the abort on 4.9.3 is proven in-tree by
+`apps/web/src/wallet/core.test.ts` ("proves the TRX 33-byte abort and the
+65-byte rule on raw WASM"). The warning is now also in guide 02 §5 with
+the correct 4.9.3 label, next to the existing "expand to 65 bytes" rule,
+including the safe-route note (keys from `getPublicKeyFromExtended` are
+already 65 bytes for TRON).
+
+**Gates.** `python3 tools/check-links.py` — OK (204 files, up from 202: the
+two new `docs/evidence/` files are covered). `node
+tests/stale-data.test.mjs tests/diagram-references.test.mjs` — 12 pass, 0
+fail. `node test/register-links.test.js` — all checks passed.
+`node test/smoke.test.js` — PASSED (fresh worktree needed `npm ci` in
+`tools/hdwallet-gen` first: 14 packages, 0 vulnerabilities; the initial
+missing `node_modules/@trustwallet/wallet-core` failure is the known
+worktree-setup gap from §72, not this change). No code changed (docs
+only), so no typecheck/lint/vitest run was owed; no test pins any string
+removed here (verified by grep over `tests/`, `scripts/`,
+`apps/web/src`). **Sol calls: 0. No external-model calls.**
