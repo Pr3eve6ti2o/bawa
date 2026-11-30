@@ -70,6 +70,7 @@ const CHAINS = {
 type ChainKey = keyof typeof CHAINS;
 
 const mockRefreshHistory = vi.fn();
+const mockLoadMoreHistory = vi.fn();
 
 function tx(
   hash: string,
@@ -90,10 +91,16 @@ function tx(
   };
 }
 
-function setWallet(history: Record<ChainKey, HistoryState>, vaultState?: string): void {
+function setWallet(
+  history: Record<ChainKey, HistoryState>,
+  vaultState?: string,
+  extra?: { historyLimit?: number; loadMoreHistory?: unknown },
+): void {
   vi.mocked(useWallet).mockReturnValue({
     history,
     refreshHistory: mockRefreshHistory,
+    historyLimit: extra?.historyLimit ?? 25,
+    loadMoreHistory: extra?.loadMoreHistory ?? mockLoadMoreHistory,
     ...(vaultState === undefined ? {} : { vaultState }),
   } as unknown as ReturnType<typeof useWallet>);
 }
@@ -136,6 +143,7 @@ beforeEach(() => {
   // pick in one test must not leak into the next.
   localStorage.clear();
   mockRefreshHistory.mockResolvedValue(undefined);
+  mockLoadMoreHistory.mockResolvedValue(undefined);
   vi.mocked(availableFor).mockReturnValue(['btc', 'eth', 'trx', 'ton']);
   vi.mocked(chainConfig).mockImplementation((chain: ChainId) => {
     const known = CHAINS[chain as ChainKey];
@@ -637,6 +645,85 @@ describe('transaction history screen', () => {
       expect(
         mounted.div.querySelector('#history-wallet'),
       ).toBeNull();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('offers Load more when a chain returned a full page, and widens the window on tap (audit W-15)', async () => {
+    const fullPage = Array.from({ length: 25 }, (_, index) =>
+      tx(`0xeth${index}`, 'eth', 'in', '1000000000000000000'),
+    );
+    setWallet({
+      ...perChainEmpty(),
+      eth: { status: 'loaded', txs: fullPage },
+    });
+    const mounted = await mountScreen();
+    try {
+      const button = [...mounted.div.querySelectorAll('button')].find(
+        (candidate) => candidate.textContent?.trim() === 'Load more',
+      );
+      expect(button).not.toBeUndefined();
+      await act(async () => {
+        (button as HTMLButtonElement).click();
+      });
+      expect(mockLoadMoreHistory).toHaveBeenCalledTimes(1);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('hides Load more when no chain returned a full page (audit W-15)', async () => {
+    setWallet({
+      ...perChainEmpty(),
+      eth: { status: 'loaded', txs: [tx('0xeth1', 'eth', 'in', '1000000000000000000')] },
+    });
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).toContain('0xeth1');
+      expect(mounted.div.textContent).not.toContain('Load more');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('widens the watch-only fetch window on Load more (audit W-15)', async () => {
+    const fullPage = Array.from({ length: 25 }, (_, index) =>
+      tx(`0xef${index}`, 'eth', 'in', '1000000000000000000'),
+    );
+    vi.mocked(getRecentActivity).mockResolvedValue({
+      status: 'ok',
+      data: fullPage,
+      source: 'stub',
+      fetchedAt: 1,
+    });
+    setWalletWithWatchOnly();
+    const mounted = await mountScreen();
+    try {
+      await flushDirectFetch();
+      expect(vi.mocked(getRecentActivity)).toHaveBeenCalledWith(
+        'eth',
+        EF_ADDRESS,
+        25,
+        { devnet: false },
+      );
+      const button = [...mounted.div.querySelectorAll('button')].find(
+        (candidate) => candidate.textContent?.trim() === 'Load more',
+      );
+      expect(button).not.toBeUndefined();
+      await act(async () => {
+        (button as HTMLButtonElement).click();
+      });
+      await flushDirectFetch();
+      // The wider window re-fetches at 50, and the rows already
+      // shown stay on screen while it loads.
+      expect(vi.mocked(getRecentActivity)).toHaveBeenCalledWith(
+        'eth',
+        EF_ADDRESS,
+        50,
+        { devnet: false },
+      );
+      expect(mounted.div.textContent).toContain('0xef0');
     } finally {
       await mounted.cleanup();
     }

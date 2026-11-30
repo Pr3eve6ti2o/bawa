@@ -66,6 +66,15 @@ export type SendReviewProps = {
    */
   lookalikeWarning?: string;
   /**
+   * Recipient warnings from the details step (audit W-12): the
+   * recipient is the selected token's own contract, or a first-time
+   * recipient not in the address book or history. Shown again here
+   * as its own alert, because Review is the last gate before
+   * signing. A burn address never reaches Review: validateRecipient
+   * blocks it.
+   */
+  recipientWarning?: string;
+  /**
    * EVM contract call this send makes, when it makes one (ERC-20
    * token sends). Shown as a human-readable clear-signing section
    * when the vendored ERC-7730 snapshot matches the call, and as the
@@ -154,6 +163,7 @@ export function SendReview({
   tokenContract,
   tokenWarning,
   lookalikeWarning,
+  recipientWarning,
   contractCall,
   disabledReason,
   stage,
@@ -350,6 +360,16 @@ export function SendReview({
         >
           <p className="font-semibold text-error">Check the recipient — lookalike address</p>
           <p className="break-words text-base text-ink">{lookalikeWarning}</p>
+        </div>
+      )}
+
+      {recipientWarning !== undefined && (
+        <div
+          role="alert"
+          className="space-y-2 rounded-flat-lg border border-warning-border bg-warning-surface p-3 text-warning-text"
+        >
+          <p className="font-semibold">Check the recipient</p>
+          <p className="break-words text-base">{recipientWarning}</p>
         </div>
       )}
 

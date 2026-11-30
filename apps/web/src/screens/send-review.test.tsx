@@ -102,6 +102,16 @@ describe('SendReview transparency (Lane 3)', () => {
     expect(container?.textContent).not.toContain('Check the token');
   });
 
+  it('shows the recipient warning when given, and hides it otherwise (audit W-12)', () => {
+    const warning =
+      'This address is new — it is not in your address book or history. Check it carefully before sending.';
+    render(baseProps({ recipientWarning: warning }));
+    expect(container?.textContent).toContain('Check the recipient');
+    expect(container?.textContent).toContain(warning);
+    render(baseProps());
+    expect(container?.textContent).not.toContain('Check the recipient');
+  });
+
   it('still shows network, amount, fee and total rows', () => {
     render(baseProps());
     const text = container?.textContent ?? '';

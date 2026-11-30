@@ -45,7 +45,7 @@ no payload has yet (see §4).
 | Balances (native) | `bawa:balances-cache:v1` | 10 min (`BALANCE_CACHE_MAX_AGE_MS`) | Per chain: address + status + balance + `fetchedAtMs` | Per chain as it lands in `refreshBalances` (read-modify-write) | At boot in `initialWalletState`; rendered at once, `stale: true` |
 | Prices (native) | `bawa:prices-cache:v1` | 10 min (`MAX_QUOTE_AGE_MS`) | Per chain: last-good `PriceQuote` | When any quote is fresh (`saveCachedPrices`) | At boot; stale marker survives a 429 |
 | Prices (token) | `bawa:token-prices-cache:v2` | 10 min | Per token key: last-good quote | Same, via `saveCachedTokenPrices` | At boot; same stale language |
-| History | `bawa:history-cache:v1` (Lane 3C — branch only) | 10 min (`HISTORY_CACHE_MAX_AGE_MS`) | Per chain: address + `loaded`/`empty` + txs (max 25) + `fetchedAtMs` | Per chain as it lands in `refreshHistory` | At boot; stale rows render as "Showing saved activity" |
+| History | `bawa:history-cache:v1` (Lane 3C — branch only) | 10 min (`HISTORY_CACHE_MAX_AGE_MS`) | Per chain: address + `loaded`/`empty` + txs (max = current window; starts 25, +25 per "Load more" tap on the Activity screen, up to 100 — audit W-15, 2026-11-30) + `fetchedAtMs` | Per chain as it lands in `refreshHistory` | At boot; stale rows render as "Showing saved activity" |
 
 **The rules every cache follows (copy these, do not re-invent them):**
 

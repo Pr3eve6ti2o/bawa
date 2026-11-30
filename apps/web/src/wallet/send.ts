@@ -62,6 +62,10 @@ import {
   SOL_TOKEN_ACCOUNT_SIZE,
 } from './adapters/sol';
 import { tokenStandardFor, type TokenRecord } from './tokens';
+import {
+  BURN_ADDRESS_REASON,
+  isZeroOrBurnAddress,
+} from './address-detection';
 
 /**
  * Send flow (Fix Lane 3, Phase 4). Pure send-domain helpers on top of the
@@ -263,9 +267,26 @@ export async function validateRecipient(
   // failure, is "Invalid address." — the mined pattern's wording.
   if (isEvmTxChain(chain) && isEnsName(recipient)) {
     const resolved = await resolveEnsName(recipient);
-    return resolved.ok
-      ? { ok: true, resolvedAddress: resolved.address }
-      : { ok: false, reason: 'Invalid address.' };
+    if (!resolved.ok) {
+      return { ok: false, reason: 'Invalid address.' };
+    }
+    // Audit W-12: the resolved address is the recipient, so the burn
+    // check runs on it, not on the name — a name resolving to the
+    // zero or dead address is refused the same way.
+    if (isZeroOrBurnAddress(chain, resolved.address)) {
+      return { ok: false, reason: BURN_ADDRESS_REASON };
+    }
+    return { ok: true, resolvedAddress: resolved.address };
+  }
+
+  // Audit W-12: a burn address is a certain loss, so it is refused
+  // here — before Wallet Core, which would happily validate it as a
+  // well-formed address — and never reaches Review. The details step
+  // warns about it while typing (describeRecipientDetection); this
+  // block is the enforcement, and covers the blur, paste and
+  // prefill paths too, since they all validate through here.
+  if (isZeroOrBurnAddress(chain, recipient)) {
+    return { ok: false, reason: BURN_ADDRESS_REASON };
   }
 
   try {
