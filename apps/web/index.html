@@ -10,10 +10,15 @@
       // build-injected CSP meta (inserted just before the closing head
       // tag): in Chromium a meta-delivered CSP does not retroactively govern
       // an inline script that appears before the meta element, so the script
-      // runs under meta-only delivery; the same script IS blocked by the
-      // HTTP-header CSP wherever headers are served (vite preview logs one
-      // console error per load for it), and framing there is blocked by the
-      // frame-ancestors / X-Frame-Options headers instead.
+      // runs under meta-only delivery. Under a header CSP the script is
+      // allowed by its SHA-256 hash in script-src
+      // (FRAME_BUSTER_SCRIPT_SHA256 in src/app/security-headers.ts, Lane W
+      // §75 still-open (11), 2026-11-30 — no console error, no weakening:
+      // the hash whitelists exactly this script text, and framing there is
+      // blocked by the frame-ancestors / X-Frame-Options headers instead).
+      // If this script's text changes, the hash MUST be recomputed (the
+      // security-headers test recomputes it from this file and fails on
+      // drift) — a stale hash blocks the frame-buster under a header CSP.
       // Honest mechanism, verified first-hand in Chromium 159: the bust-out
       // itself does NOT work any more — Chrome blocks a cross-origin
       // top-level navigation with no user gesture, so
@@ -23,8 +28,8 @@
       // this script without a header-sending host, and do NOT move it into
       // the bundle: a deferred module script runs after first paint, so the
       // framed page could flash its content before the hide runs. Do NOT add
-      // unsafe-inline to script-src to silence the preview console error —
-      // that would bless all inline scripts.
+      // unsafe-inline to script-src — that would bless all inline scripts,
+      // and the hash already covers this one.
       try {
         if (window.top !== window.self) {
           window.top.location.href = window.self.location.href;
