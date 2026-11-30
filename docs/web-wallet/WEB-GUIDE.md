@@ -40,6 +40,13 @@ Use this guide to build a non-custodial Web wallet for Bitcoin testnet4, Ethereu
 - [I. Security documentation](#i-security-documentation) — Apply the never-claim list, incident response, and review scope.
 - [J. Deployment, setup, and what is not built yet](#j-deployment-setup-and-what-is-not-built-yet) — Deploy the static files and state what is not built.
 - [K. Troubleshooting by symptom](#k-troubleshooting-by-symptom) — Recover from Web-specific problems; repo-level questions go to repo guide sections 13 and 14.
+- [L. Price tracking and portfolio](#l-price-tracking-and-portfolio) — CoinGecko with CoinLore, DexScreener, TonAPI and Coinbase fallbacks, stale markers, the portfolio total, charts and price alerts.
+- [M. Swap](#m-swap) — Live execution through LI.FI, Velora and STON.fi, exact-amount approvals, offline signing, broadcast to confirmation, and refuel.
+- [N. Buy / on-ramp](#n-buy--on-ramp) — The seven-provider picker and what "Not set up yet" means for each provider.
+- [O. Address book and recipient safety](#o-address-book-and-recipient-safety) — The local address book and the lookalike (address-poisoning) guards.
+- [P. Accounts (multi-account)](#p-accounts-multi-account) — Many accounts from one phrase, switching, naming, deletion, and watch-only separation.
+- [Q. Address rotation](#q-address-rotation) — Fresh receiving addresses per chain, and the discovery limit that still applies.
+- [R. What a wallet needs — checklist](#r-what-a-wallet-needs--checklist) — Every item a wallet needs, marked implemented-and-verified, implemented-unverified, or missing.
 - [Appendix — Optional pre-existing UI templates](#appendix--optional-pre-existing-ui-templates) — Ranked templates and the vetting checklist; using one is optional.
 
 ### Pick a starting point
@@ -1035,6 +1042,159 @@ This guide: Sections B, C, D, E, F, H, I and J.
 
 - Change-branch discovery is unimplemented, so entry K.4 cannot fully resolve change funds. See Doc 3, Consolidated open-items register, `OI-050`.
 - The integrated browser flow was run on 2026-11-08 (V2: 14 PASS / 0 FAIL / 3 INFO across 17 steps, real headless browser), so browser-only symptoms have a recorded fix for creation and restore; live spend was not exercised. See Doc 3, Consolidated open-items register, `OI-039`.
+
+## L. Price tracking and portfolio
+
+Build price tracking as a read-only market-data layer. It never touches keys, never signs, and never invents a price: a chain with no fresh quote shows unavailable, never zero.
+
+### L.1. The default feed: CoinGecko
+
+1. **Fetch one batched call per manual refresh.** Call `GET https://api.coingecko.com/api/v3/simple/price` with the native-asset ids for the enabled chains, `vs_currencies=usd`, and `include_last_updated_at=true`. Do not poll on a timer; refresh on demand and on the screens that show prices.
+2. **Map chains to native assets, never to governance tokens.** An EVM chain whose native asset is ETH maps to the `ethereum` id; opBNB maps to `binancecoin`; Gnosis maps to `xdai`; Polygon maps to `polygon-ecosystem-token` (the live POL listing — the older `matic-network` listing is stale and must not be used). The full id table lives in `apps/web/src/wallet/prices.ts` (`PRICE_IDS`).
+3. **Run keyless by default.** The keyless public API allows about 5 calls per minute from a shared IP pool; back off exponentially on a 429 and never retry a rate limit into a ban. An optional free Demo key goes in `VITE_COINGECKO_DEMO_KEY` and is sent as the `x-cg-demo-api-key` header. A build-time variable lands in the public bundle, so treat the key as public, never as a secret, and never commit a real key.
+4. **Show attribution wherever a price is displayed.** Display "Powered by CoinGecko" in a legible font whenever a CoinGecko quote is shown.
+5. **Enforce freshness.** A quote is fresh for at most 10 minutes from the provider's `last_updated_at` (`MAX_QUOTE_AGE_MS` in `apps/web/src/wallet/prices.ts`). A quote with no `last_updated_at` is unavailable, never fresh. An expired, failed or missing quote reads "Price expired", "Price unavailable" or the equivalent error state — never `$0.00`, never a fabricated price, never a stale price presented as current.
+6. **Label the real source on every row.** When a fallback supplies the quote, the row shows that source's name, not CoinGecko's.
+
+### L.2. Fallbacks: CoinLore, DexScreener, TonAPI, Coinbase
+
+Apply fallbacks only to the chains whose CoinGecko quote is not fresh. A chain no source prices keeps its CoinGecko entry — expired, error or unavailable — and is never given a guessed price. Apply the fallbacks in this order:
+
+1. **CoinLore first** (`https://api.coinlore.net/api/ticker/?id=...`, one batched call for every mapped chain). It is first because one call covers many chains and its quotes track CoinGecko tightest. It does not cover TON, Polygon or Litecoin, and two of its listings are excluded as stale and must never be trusted: the TON listing and the legacy MATIC listing.
+2. **DexScreener second** for chains with a verified wrapped-native contract (`tokens/v1/<chain>/<wrapped>`). The price comes from the wrapped native's on-chain pair. A pair with no usable liquidity is not a price.
+3. **TonAPI for TON and Coinbase Exchange for Litecoin** (and the other chains Coinbase lists) — the chains CoinLore cannot cover.
+
+Coverage: 80 of 87 chains have at least one verified fallback. Seven chains are CoinGecko-only — Fraxtal, Velas, Telos, Songbird, Rootstock, PulseChain and XDC — because no CoinLore id, no Coinbase product and no verified DexScreener leg answers for them. Say so in the UI when one of those chains has no fresh quote; do not hide the gap behind another chain's price. No fallback source returns a timestamp, so treat a fallback quote as fresh from the moment it was fetched and expire it on the same 10-minute rule.
+
+### L.3. Token prices
+
+Price a token by its network + contract address, never by name or symbol. The DEX leg (`apps/web/src/wallet/dex-prices.ts`) picks the pair with the highest reported liquidity. There is no minimum-liquidity floor on that leg at this writing: a thin or manipulated pair can feed a token row and the portfolio total, so treat any token whose only price is a low-liquidity DEX pair as unverified and do not let it dominate the total. A token with no verified price shows "price unavailable" and contributes nothing to the total.
+
+### L.4. The portfolio total
+
+1. **Sum only fresh-quoted balances.** The dashboard hero total adds a chain or token only when its price is fresh.
+2. **Mark the total "Partial" when any holding is unpriced.** A failed or expired feed contributes nothing and marks the total partial; it never contributes zero as if the holding were worthless. When nothing is priced, the total reads "Unavailable", not `$0.00`.
+3. **Track freshness separately per balance, per token and per history feed.** A successful refresh of one feed must not make the others look current. A failed refresh shows "Not refreshed", keeps the previous balance visibly marked stale, and never substitutes zero.
+
+### L.5. Charts
+
+Show a 7-day price chart on the asset detail screen, drawn from Coinbase Exchange daily candles (`fetchCoinbaseChartHistory` in `apps/web/src/wallet/price-fallbacks.ts`). The chart uses real market data only. Fewer than two points in the window is not a chart: show the unavailable state instead of a flat line.
+
+### L.6. Price alerts
+
+Let the user set a price alert on a held token: a threshold and a direction, stored locally only, evaluated against the prices the wallet already fetches. The honest limit is part of the feature: alerts are foreground-only. There is no server to deliver a push while the app is closed, so an alert fires only while the app is open. Do not describe alerts as push notifications, and do not build a background delivery path without a server to run it on.
+
+## M. Swap
+
+Swap is execution, not quotes. The Swap screen fetches live quotes, and the same screen signs, broadcasts and confirms the swap. Never present a quote as a completed swap, and never execute a stale quote.
+
+### M.1. Providers and coverage
+
+Four quote providers are wired in `apps/web/src/wallet/swap-providers.ts`, with route selection preferring Relay and STON.fi where they cover the pair and are cheaper, and falling back to Velora and LI.FI otherwise:
+
+- **LI.FI** — broadest aggregator, raw REST, no SDK. Executable on EVM chains.
+- **Velora** — same-chain swaps only (its API prices one chain's DEXs); a cross-chain pair is not a Velora pair. Executable on EVM chains.
+- **STON.fi** — the TON corridor, via the installed Omniston SDK. A TON-source order is signed offline and broadcast through TonCenter (`apps/web/src/wallet/stonfi-signing.ts`).
+- **Relay** — quotes-first. Relay quotes are live, but Relay execution needs a proxy that is not configured, so a Relay best quote is shown and compared but cannot be executed from the app until the proxy exists. A best quote from a non-executable route leaves the execute control disabled with the reason stated.
+
+A pair no provider covers shows "no route". Never invent a route, a quote or a price.
+
+### M.2. The execution flow
+
+Execute in this order, with the user confirming at each step that moves value:
+
+1. **Quote.** Fetch a live quote for the exact from-amount, from-token and to-token. Show the provider, the expected output, the minimum received at the quoted slippage, and the fee the provider reports.
+2. **Allowance check (ERC-20 from-token only).** Read the current allowance of the router. Where the allowance is short, build an approval transaction for the exact amount only — never an unlimited approval — show it, and have the user confirm it separately.
+3. **Review.** Show the exact transaction the app is about to sign: from-token and amount, to-token and minimum received, router contract, gas limit and gas price. The review is bound to that exact transaction; a changed quote or a changed input needs a fresh quote and a fresh review.
+4. **Sign offline.** Sign through the vault key with the offline signer (`signEvmCalldataOffline` in `apps/web/src/wallet/send.ts`). A stale quote never executes: re-check the quote's freshness at signing time and refuse a quote that has passed its deadline.
+5. **Broadcast, then track.** Broadcast through the chain's adapter (`broadcastSigned`) and track the result through the distinct states **submitted → confirmed**, with an explorer link. Broadcast acceptance is submitted, not confirmed; check inclusion and execution outcome separately, and show a failed execution as failed even though it was included and paid a fee.
+6. **Refuse bad provider transactions before any key is used.** Validate the provider's transaction (recipient is a contract address, calldata present, gas limit inside the sane bounds, value matches the quote) and refuse it where validation fails. Never sign a provider transaction that fails validation.
+
+Slippage is fixed at 1% for LI.FI quotes (`LIFI_SLIPPAGE` in `apps/web/src/wallet/swap-quotes.ts`) and is shown on the screen. There is no user-set slippage control yet: do not describe the 1% as a user choice. STON.fi quotes carry a trade-start deadline; a quote past its deadline is refused with "fetch a fresh quote", never signed.
+
+### M.3. Refuel
+
+Refuel through gas.zip: the deposit transaction is built (`buildGasZipDepositTx` in `apps/web/src/wallet/gaszip-refuel.ts`), signed offline and broadcast the same way as a swap. The deposit tops up a chain's native gas token from another chain. gas.zip's deposit liquidity is not verified live at this writing: re-check it live before claiming a refuel works end to end against a live quote.
+
+### M.4. Honest limits
+
+- Velora execution is unit-tested; its browser verification used mocked quotes built from real captured responses, because the sandbox cannot reach the Velora API. A live end-to-end Velora execution in a real browser is still owed.
+- The refuel flow on the merged build awaits a browser pass on that build; its unit and type gates pass.
+- Token-list schema adoption for added tokens is not done; the added-token record stays ad-hoc.
+
+## N. Buy / on-ramp
+
+Buy is a provider picker on the Receive screen, not a built-in exchange. The wallet opens the provider's flow with the receive address; the provider takes the payment and sends the crypto. The wallet never holds card details and never takes custody of the purchase.
+
+1. **Offer seven providers in rank order:** Ramp, MoonPay, Onramper, Banxa, Transak, Mercuryo, Coinbase (`apps/web/src/wallet/buy-providers.ts`).
+2. **Show the real readiness of every row.** A provider with no key configured reads "Not set up yet" together with exactly what is needed (for example, Ramp's public API key, MoonPay's publishable key, Banxa's partner reference, Coinbase's on-ramp app id). Never show a provider as ready when its key is missing, and never invent a key.
+3. **Respect the per-provider setup rule.** Transak needs a backend and is never ready from the browser alone. Ramp's public API key is safe in the app by Ramp's own design and needs no server. Every other key is a publishable or public identifier that belongs in a build-time variable, never committed, never a secret.
+4. **Prefill only what the provider supports.** Where a provider accepts a prefilled address, pass the currently shown receive address. Where it does not, say so on the row instead of silently dropping the address.
+5. **Keep the purchase outside the wallet.** The provider's page, terms, fees and KYC are the provider's. State the indicative fee on the row where the provider publishes one, and label it indicative.
+
+## O. Address book and recipient safety
+
+### O.1. The address book
+
+Keep a short list of frequent recipients, stored locally only, never sent anywhere. The store is versioned JSON under one key (`bawa:address-book:v1` in `apps/web/src/wallet/address-book.ts`), with a hard cap of 100 entries. What is stored is public data only: a label, a chain and a public receiving address. No private key, no recovery phrase and no secret of any kind ever goes here.
+
+1. **Add entries only when the user adds them.** An entry is created only by the user typing or pasting an address on the Address book screen. Nothing is auto-added from history, balances or received payments.
+2. **Edit and delete on the same screen.** A mistyped save is the user's to fix; the screen offers edit and delete for every entry.
+3. **Pick from the book in Send.** The Send screen offers the address book as the recipient picker, so a frequent recipient is chosen, not retyped. Choosing from the book is the main defence against typing the wrong address.
+
+### O.2. Address-poisoning (lookalike) guards
+
+An attacker poisons a wallet by sending a dust transaction from an address that looks like a real counterparty's address — same start and end characters, different middle — so the victim copies the poisoned address from history instead of the real one. Guard against that in Send (`apps/web/src/wallet/lookalike.ts`, rules ported from the Kenning wallet's lookalike detection):
+
+1. **Compare every entered recipient against the address book and the wallet's history.** Two different addresses on the same chain are lookalikes when they share a long enough prefix and suffix; the thresholds depend on the address family.
+2. **Warn, do not silently block.** When the entered address is a lookalike of a saved or seen address, show the warning with both addresses side by side and let the user confirm or correct. A dismissed warning is recorded per address so the same warning does not nag on every send.
+3. **An exact book match always wins.** An address that exactly matches a saved entry is never flagged as a lookalike of another entry, however similar the two are.
+4. **Treat dust as a signal.** A tiny incoming transaction from an address that is a lookalike of a known address is the poisoning pattern: flag it, and never auto-save a dust sender into the book.
+
+What is not guarded yet: zero and burn addresses, a token's own contract as the recipient, and a first-time-recipient warning are not implemented at this writing. Do not claim them. The Send flow's other recipient checks — local format validation and the chain check — are specified in Section F.
+
+## P. Accounts (multi-account)
+
+One recovery phrase holds many accounts. Account 1 is index 0; each further account is the next index derived from the same phrase.
+
+1. **Create accounts from the vault phrase.** Create one or more new accounts from the Wallets screen; each is a new index under the same phrase, with its own addresses on every chain. Creating an account never touches the phrase or the other accounts.
+2. **Switch accounts from the Wallets screen.** Switching changes the active account everywhere: dashboard, balances, history, Send and Receive all follow the active account. The active account is the one that signs.
+3. **Name accounts.** Give each account a custom display name; names are stored with the account list and are dropped when the account is removed. A name is a label only — it never affects derivation.
+4. **Delete an account to remove it from the list.** Deleting removes the account and its name from the list; the other accounts and the vault are untouched. The phrase can re-derive a deleted account, so deletion is not destruction of funds — but the wallet stops showing that account until it is created again.
+5. **Keep watch-only separate.** A watch-only wallet is added by public key only — an extended public key, or a single watched address with a label (`bawa-watch-only-xpubs` in local storage, public data only). A watch-only account shows balances and history and never signs: an xpub can never be upgraded into signing keys. Never mix a watch-only account into the signing path, and never show a watch-only balance as if it belonged to the vault.
+
+## Q. Address rotation
+
+Give every payment a fresh receiving address. Rotation is per chain, per account, and never moves the account address.
+
+1. **Rotate from the Receive screen.** The Receive screen shows "Receiving address N" for the current index and a "New address" button. Tapping it derives the next index for that chain and shows that address and its QR. Old addresses still work: funds sent to any earlier address are still the wallet's funds.
+2. **Persist the index per chain.** The current index for each chain is stored under `bawa-receive-index:v1` in local storage. It resets when a vault is created or deleted, and on account switch, because the indices belong to the current vault's phrase and the current account.
+3. **State the discovery limit plainly.** This is the current gap, and the guide must not hide it: balances, history and Send read only the account address (index 0). There is no gap-limit discovery scan yet, so funds sent to a rotated address do not appear in the balance or history, and the wallet cannot spend them from its own screens. The keys exist — the funds are recoverable with other tooling from the same phrase — but this wallet does not show them. Until discovery exists, treat "New address" as a privacy feature for receiving, not as an address the wallet tracks.
+4. **Build discovery before claiming rotation is complete.** A complete rotation needs a bounded scan (scan indices until a run of unused addresses, gap limit 20), aggregation of balances and history across every found index, and Send selecting inputs from any found index (UTXO chains) or showing per-address balances (account chains). Do not mark rotation complete until that scan, aggregation and spend path exist and are tested with a mocked balance at a rotated index.
+
+## R. What a wallet needs — checklist
+
+Use the repo's evidence vocabulary. **Implemented-and-verified** means implemented behaviour supported by performed verification. **Implemented-unverified** means the code exists but the verification is missing, thin or stale. **Missing** means not built.
+
+| Need | Status | Evidence and limit |
+| --- | --- | --- |
+| Key creation, import, encrypted vault, backup, restore | Implemented-unverified | Creation, import and vault round trip run in the browser; the password is optional, so a passwordless vault is effectively unprotected and the UI says so; a clean-install recovery rehearsal has never been executed. |
+| Receive (QR, BIP-21, EIP-681, `ton://`) | Implemented-unverified | Receive QR and payment-request URI parsing are implemented and decode-verified; live camera on a real phone is still unverified; address rotation is not discoverable (Section Q). |
+| Send | Implemented-unverified | EVM chains sign offline and broadcast on the Send tap; one live mainnet send succeeded. The fee model is wrong at this writing: the UI shows EIP-1559 fee tiers but signs a legacy transaction, and there is no gas estimation — sends assume fixed gas limits. Non-EVM chains sign only and cannot broadcast. |
+| Fee estimation and fee tiers | Implemented-unverified | Fee tiers are derived and displayed, but they do not match the signed transaction type (see Send above), and no `eth_estimateGas` call exists in the send path. |
+| Pending, stuck, replace or cancel handling | Implemented-unverified | Submission, pending observation, inclusion and execution outcome are distinct states; a broadcast timeout is treated as unknown status. Replace-or-cancel for a stuck transaction is not verified. |
+| History | Implemented-unverified | History shows the latest 25 transactions per chain; there is no pagination. |
+| Token discovery and balances | Implemented-unverified | Default list plus user-added tokens by contract address, with verified decimals; the DEX price leg has no minimum-liquidity floor (Section L.3). |
+| Price tracking and portfolio | Implemented-unverified | CoinGecko plus CoinLore, DexScreener, TonAPI and Coinbase fallbacks, with stale markers and a partial total (Section L). Keyless CoinGecko is rate-limited from browsers; a key placed in a build-time variable would ship in the public bundle, so production needs a proxy the repo does not provide. |
+| Swap | Implemented-and-verified | LI.FI, Velora and STON.fi execution: exact-amount approval, offline signing, broadcast → submitted → confirmed, with the limits in Section M.4. Relay is quotes-only until its proxy exists. |
+| Buy / on-ramp | Implemented-unverified | The seven-provider picker with per-provider readiness is implemented (Section N); no provider's end-to-end purchase flow has been reviewed or executed from this wallet. |
+| Address book and recipient safety | Implemented-and-verified | The address book and the lookalike guards are implemented and tested (Section O); zero/burn-address, token-contract-as-recipient and first-time-recipient guards are missing. |
+| Multi-account and watch-only | Implemented-unverified | Multiple vault accounts and watch-only xpub/address accounts exist (Section P); neither has had a deep review. |
+| Security | Implemented-unverified | Strong CSP, vault auto-lock (optional, off by default), password-only unlock. No biometric or WebAuthn; clipboard handling is not reviewed. |
+| Hardware wallet signing | Missing | Documented in the repo guide; not implemented. |
+| dApp connection (WalletConnect / EIP-1193) | Missing | Removed; not available. |
+| NFTs | Missing | Not implemented. |
+| Android | Implemented-unverified | Watch-only only: balances, prices, history, Receive QR and scanner. No on-device vault, signing or send. |
 
 ## Appendix — Optional pre-existing UI templates
 
