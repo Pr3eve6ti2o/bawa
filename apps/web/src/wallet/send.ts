@@ -20,7 +20,6 @@ import { isValidStarknetAddress } from '../engine/starknet-derive';
 import { isEvmTxChain } from '../engine/watch-only-families';
 import {
   createPartialSigner,
-  deriveAddresses,
   deriveAddressesAt,
   deriveDevnetAddressesAt,
   withSigningKey,
@@ -3394,10 +3393,11 @@ export async function verifyEvmCallSignedTx(
  * at `gasLimit` — the shape the gas.zip deposit needs, which the
  * native signer (estimated gas, no data) and the token signer (value 0,
  * transfer calldata) cannot express. The chain id comes from the
- * registry, the from address from deriveAddresses()[chain], and the
- * signing key is the chain's own key (Lane 80-APP: the 60'-path
- * chains share the ETH key, the five non-60'-path EVM chains use
- * their own coin path). The signing intent binds the call target,
+ * registry, the from address from deriveAddressesAt()[chain] at the
+ * signing index, and the signing key is the chain's own key (Lane
+ * 80-APP: the 60'-path chains share the ETH key, the five non-60'-path
+ * EVM chains use their own coin path). The signing intent binds the
+ * call target,
  * the payable value, the nonce and the reviewed destination
  * recipient (passed as options.recipient — the address on the
  * destination chain the refuel pays gas to, so signing binds to
@@ -3406,6 +3406,11 @@ export async function verifyEvmCallSignedTx(
  * after signing, before anything is returned for broadcast.
  * Devnet: only Ethereum Sepolia exists, as for native sends.
  * Nothing here broadcasts.
+ * `options.addressIndex` (W-03 follow-up, 2026-11-30): the HD receive
+ * index to sign from (default 0, the main address) — a refuel call
+ * from a discovered address signs with that address's key, as the
+ * Send signers already do. Invalid indices refuse before any
+ * derivation.
  */
 export async function signEvmCallOffline(
   chain: ChainId,
@@ -3420,6 +3425,17 @@ export async function signEvmCallOffline(
   options?: SendDevnetOptions & { recipient?: string },
 ): Promise<EthSignedTx> {
   const devnet = options?.devnet === true;
+  // W-03 follow-up: the receive index to sign from (default 0).
+  // Refused before any derivation when it is not a non-negative
+  // safe integer — same rule as the Send signers.
+  const addressIndex = validAddressIndex(options);
+  if (addressIndex === null) {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason: 'Invalid receive address index.',
+    };
+  }
   let chainId: number;
   if (devnet) {
     if (chain !== 'eth') {
@@ -3465,9 +3481,12 @@ export async function signEvmCallOffline(
   const toAddress = normalizeEvmAddress(to);
   let from: string;
   try {
+    // W-03 follow-up: `from` is the address at the signing index —
+    // at index 0 deriveAddressesAt(..., 0, 0) equals deriveAddresses
+    // exactly.
     from = devnet
-      ? (await deriveDevnetAddressesAt(mnemonic, passphrase, 0, 0)).eth
-      : (await deriveAddresses(mnemonic, passphrase))[chain];
+      ? (await deriveDevnetAddressesAt(mnemonic, passphrase, 0, addressIndex)).eth
+      : (await deriveAddressesAt(mnemonic, passphrase, 0, addressIndex))[chain];
   } catch (error: unknown) {
     return {
       ok: false,
@@ -3556,6 +3575,7 @@ export async function signEvmCallOffline(
     mnemonic,
     passphrase,
     chain,
+    addressIndex,
   );
   if (signed === null) {
     return {
@@ -3586,7 +3606,11 @@ export async function signEvmCallOffline(
  * the native value and the nonce, plus the recipient the user
  * reviewed (passed through `options.recipient`); a review-time
  * intent, when passed, must match the same fields before any key
- * is used.
+ * is used. `options.addressIndex` (W-03 follow-up, 2026-11-30): the
+ * HD receive index to sign from (default 0, the main address) — a
+ * swap call from a discovered address signs with that address's key,
+ * as the Send signers already do. Invalid indices refuse before any
+ * derivation.
  */
 export async function signEvmCalldataOffline(
   chain: ChainId,
@@ -3601,6 +3625,17 @@ export async function signEvmCalldataOffline(
   options?: SendDevnetOptions & { recipient?: string },
 ): Promise<EthSignedTx> {
   const devnet = options?.devnet === true;
+  // W-03 follow-up: the receive index to sign from (default 0).
+  // Refused before any derivation when it is not a non-negative
+  // safe integer — same rule as the Send signers.
+  const addressIndex = validAddressIndex(options);
+  if (addressIndex === null) {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason: 'Invalid receive address index.',
+    };
+  }
   let chainId: number;
   if (devnet) {
     if (chain !== 'eth') {
@@ -3656,9 +3691,12 @@ export async function signEvmCalldataOffline(
 
   let from: string;
   try {
+    // W-03 follow-up: `from` is the address at the signing index —
+    // at index 0 deriveAddressesAt(..., 0, 0) equals deriveAddresses
+    // exactly.
     from = devnet
-      ? (await deriveDevnetAddressesAt(mnemonic, passphrase, 0, 0)).eth
-      : (await deriveAddresses(mnemonic, passphrase))[chain];
+      ? (await deriveDevnetAddressesAt(mnemonic, passphrase, 0, addressIndex)).eth
+      : (await deriveAddressesAt(mnemonic, passphrase, 0, addressIndex))[chain];
   } catch (error: unknown) {
     return {
       ok: false,
@@ -3757,6 +3795,7 @@ export async function signEvmCalldataOffline(
     mnemonic,
     passphrase,
     chain,
+    addressIndex,
   );
   if (signed === null) {
     return {

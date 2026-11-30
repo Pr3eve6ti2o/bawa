@@ -5681,3 +5681,113 @@ describe('W-03 receive discovery: signers spend from a chosen receive index', ()
     });
   });
 });
+
+describe('W-03 follow-up: swap/refuel call signers spend from a chosen receive index', () => {
+  const ROUTER = '0x6a000f20005980200259b80c5102003040001068';
+  const RECIPIENT = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e';
+  const DATA = '0x876a02f60000000000000000000000000000000000000000000000000000000000000000';
+  const DEPOSIT_TO = '0x2a37D63EAdFe4b4682a3c28C1c2cD4F109Cc2762';
+  const DEPOSIT_DATA =
+    '0xc9630cb00000000000000000000000000000000000000000000000000000000000000036eafd154aed18c7b98205d008dd21f5de29122042000000000000000000000000';
+  const DEPOSIT_VALUE = '5000000000000000';
+
+  it('signEvmCalldataOffline at index 2 signs the swap with the index-2 key (recovered sender matches)', async () => {
+    const mnemonic = await createWallet();
+    const expected = (await deriveAddressesAt(mnemonic, '', 0, 2)).eth;
+    const signed = await signEvmCalldataOffline(
+      'eth',
+      mnemonic,
+      '',
+      ROUTER,
+      '100000000000000000',
+      DATA,
+      '0',
+      '215013',
+      '100579361',
+      { recipient: RECIPIENT, addressIndex: 2 },
+    );
+    expect(signed.ok).toBe(true);
+    if (!signed.ok) return;
+    expect(signed.from.toLowerCase()).toBe(expected.toLowerCase());
+    const parsed = parseTransaction(signed.signedTxHex);
+    // W-01: the swap signer is type 2, so the recovery payload uses
+    // the EIP-1559 fields (same pattern as the W-03 signEthOffline
+    // test above).
+    const payload = serializeTransaction({
+      chainId: 1,
+      nonce: parsed.nonce,
+      type: 'eip1559',
+      maxFeePerGas: parsed.maxFeePerGas,
+      maxPriorityFeePerGas: parsed.maxPriorityFeePerGas,
+      gas: parsed.gas,
+      to: parsed.to,
+      value: parsed.value,
+      data: parsed.data ?? '0x',
+    });
+    const recovered = await recoverAddress({
+      hash: keccak256(payload),
+      signature: {
+        r: parsed.r as `0x${string}`,
+        s: parsed.s as `0x${string}`,
+        yParity: Number(parsed.yParity),
+      },
+    });
+    expect(recovered.toLowerCase()).toBe(expected.toLowerCase());
+  }, 60000);
+
+  it('signEvmCallOffline at index 2 signs the refuel deposit with the index-2 key', async () => {
+    const mnemonic = await createWallet();
+    const expected = (await deriveAddressesAt(mnemonic, '', 0, 2)).eth;
+    const signed = await signEvmCallOffline(
+      'eth',
+      mnemonic,
+      '',
+      DEPOSIT_TO,
+      DEPOSIT_VALUE,
+      DEPOSIT_DATA,
+      '3',
+      '20000000000',
+      '180000',
+      { addressIndex: 2 },
+    );
+    expect(signed.ok).toBe(true);
+    if (!signed.ok) return;
+    expect(signed.from.toLowerCase()).toBe(expected.toLowerCase());
+    // The in-module verifier accepts the signed tx against its intent
+    // with the index-2 sender.
+    await expect(
+      verifyEvmCallSignedTx(signed.signedTxHex, {
+        from: signed.from,
+        to: DEPOSIT_TO,
+        valueBaseUnits: DEPOSIT_VALUE,
+        data: DEPOSIT_DATA,
+        nonce: '3',
+        chainId: 1,
+        gasLimitBaseUnits: '180000',
+      }),
+    ).resolves.toEqual({ ok: true });
+  }, 60000);
+
+  it('both call signers refuse a non-integer or negative receive index before any derivation', async () => {
+    const mnemonic = await createWallet();
+    expect(
+      await signEvmCalldataOffline('eth', mnemonic, '', ROUTER, '1000', DATA, '0', '215013', '1', {
+        addressIndex: -1,
+      }),
+    ).toEqual({
+      ok: false,
+      code: 'invalid-input',
+      reason: 'Invalid receive address index.',
+    });
+    expect(
+      await signEvmCallOffline('eth', mnemonic, '', DEPOSIT_TO, DEPOSIT_VALUE, DEPOSIT_DATA, '0', '1', '180000', {
+        addressIndex: 1.5,
+      }),
+    ).toEqual({
+      ok: false,
+      code: 'invalid-input',
+      reason: 'Invalid receive address index.',
+    });
+  });
+});
+
