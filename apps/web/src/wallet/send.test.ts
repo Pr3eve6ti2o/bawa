@@ -5537,10 +5537,17 @@ describe('W-03 receive discovery: signers spend from a chosen receive index', ()
     if (!signed.ok) return;
     expect(signed.from.toLowerCase()).toBe(expected.toLowerCase());
     const parsed = parseTransaction(signed.signedTxHex);
+    // W-01: ETH signs EIP-1559 (type 2) since the W-01 fix, so the
+    // recovery payload uses the EIP-1559 fields (the legacy gasPrice
+    // form cannot infer a type from a type-2 tx and throws
+    // InvalidSerializableTransactionError). Same pattern as the W-01
+    // tests above.
     const payload = serializeTransaction({
       chainId: 1,
       nonce: parsed.nonce,
-      gasPrice: parsed.gasPrice,
+      type: 'eip1559',
+      maxFeePerGas: parsed.maxFeePerGas,
+      maxPriorityFeePerGas: parsed.maxPriorityFeePerGas,
       gas: parsed.gas,
       to: parsed.to,
       value: parsed.value,
@@ -5551,7 +5558,7 @@ describe('W-03 receive discovery: signers spend from a chosen receive index', ()
       signature: {
         r: parsed.r as `0x${string}`,
         s: parsed.s as `0x${string}`,
-        yParity: Number((parsed.v as bigint) - 35n - 2n),
+        yParity: Number(parsed.yParity),
       },
     });
     expect(recovered.toLowerCase()).toBe(expected.toLowerCase());
