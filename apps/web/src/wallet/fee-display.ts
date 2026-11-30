@@ -44,6 +44,13 @@ export function buildFeeBreakdown(input: {
   tier: FeeTier | null;
   /** The preview's fee, in the chain's base units. */
   feeBaseUnits: string;
+  /**
+   * W-02: the gas limit the preview estimated (eth_estimateGas plus
+   * the margin), as a decimal string. Absent, the breakdown falls
+   * back to the fixed limits (21,000 native, 100,000 token) — the
+   * same fallback the preview uses when no estimate was available.
+   */
+  gasLimitBaseUnits?: string;
   /** TON only: the fee is unknown at preview time. */
   feeUnknown?: boolean;
   /** SOL token sends: the rent for the recipient token account ('0' when none). */
@@ -62,16 +69,26 @@ export function buildFeeBreakdown(input: {
   const decimals = CHAIN_DECIMALS[input.chain];
 
   // EVM: gas limit, max fee and (when the tier reports one) priority
-  // fee. Without a tier the max fee is the gas price recovered from
-  // the preview fee by the same exact division the signer uses; a
-  // fee that does not divide exactly omits the row rather than
-  // showing a rounded gas price as fact.
+  // fee. W-01: the max fee IS a max now — the signer builds a type-2
+  // transaction whose fee is base fee plus tip, capped at this max
+  // (before W-01 the legacy transaction paid the whole "max" as its
+  // gas price, so the label was wrong). W-02: the gas limit is the
+  // preview's estimate, not the fixed 21,000 / 100,000. Without a
+  // tier the max fee is the gas price recovered from the preview fee
+  // by the same exact division the signer uses; a fee that does not
+  // divide exactly omits the row rather than showing a rounded gas
+  // price as fact.
   if (isEvmTxChain(input.chain)) {
-    const gasLimit = input.isToken ? 100000n : 21000n;
+    const gasLimit =
+      input.gasLimitBaseUnits !== undefined
+        ? BigInt(input.gasLimitBaseUnits)
+        : input.isToken
+          ? 100000n
+          : 21000n;
     const rows: FeeBreakdownRow[] = [
       {
         label: 'Gas limit',
-        value: input.isToken ? '100,000' : '21,000',
+        value: gasLimit.toLocaleString('en-GB'),
       },
     ];
     if (input.tier !== null) {

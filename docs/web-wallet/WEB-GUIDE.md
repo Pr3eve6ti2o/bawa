@@ -533,12 +533,22 @@ The signing coordinator holds no private keys; only the key module adds signing 
 2. **Validate recipient addresses locally** before requesting a signature.
 3. **Recompute fees when network state changes.** If the transaction changes, obtain fresh approval for the revised input before signing again. Never silently re-sign a changed transaction or reuse its earlier approval.
 
+### Gas estimation (W-02)
+
+Never sign an EVM send on a fixed gas limit. The fee preview calls `eth_estimateGas` for the exact call (sender, recipient, value, calldata) and `eth_getCode` on the recipient, then signs with the estimate plus a 20% safety margin. The fixed limits — 21,000 for a native transfer, 100,000 for an ERC-20 transfer — are fallbacks only, used when the adapter has no estimator or the estimate fails for an externally owned recipient, and the fee note says so. When the estimate fails for a contract recipient, the send is refused rather than signed with a guessed limit; an estimate (after margin) above 10,000,000 is refused the same way. The preview recomputes the fee from the estimated limit — the tier's stored total was derived at the fixed limit and is not reused — and the signer uses the simulation's re-estimated limit, so a stale details-step limit never signs.
+
+A plain transfer is not always 21,000 gas: a live Arbitrum One probe (2026-11-30) estimates 21,893 for one, because Arbitrum's gas accounting includes an L1 data component (an earlier probe the same day read 21,968 — the figure moves with the L1 component). Any chain whose gas units include an L1 component needs the live estimate; never assume 21,000 there.
+
+The fee display says "max" only where it really is a max: with type-2 signing (below) the shown total is `maxFeePerGas x gas limit` plus the L1 data fee, and the transaction pays at most that — base fee plus tip. The flat-quote path has no tier, but its per-gas figure is still a max: the signer uses the flat gas price as the type-2 max fee (with a zero tip), so the "Max fee" row holds there too.
+
 ### Signing traps
 
 > **Warning — EIP-1559:** Leaving `txMode` unset makes Core default to Legacy (`txMode` is `0`), so the signed transaction will not match an EIP-1559 approval.
 >
 > 1. Explicitly set Core’s `txMode` to protobuf enum value `1` (`Enveloped`). Supply `maxFeePerGas` and `maxInclusionFeePerGas`, mapping the latter from `maxPriorityFeePerGas`.
 > 2. Confirm EIP-1559 in the approved payload, then verify that the signed bytes start with the EIP-2718 wire type byte `0x02` (transaction type `2`). Check that the decoded maximum-fee field matches the approved value. The protobuf enum must be `1`; the wire transaction type is `2`.
+
+The built web app signs EVM transactions the same way, through its offline signers (`apps/web/src/wallet/send.ts`: `signEvmOffline`, `signEvmTokenOffline`, `signEvmCallOffline`, `signEvmCalldataOffline`), not through Core's `txMode`: every EVM signer builds a type-2 transaction with `maxFeePerGas` and `maxPriorityFeePerGas` from the picked fee tier (Slow / Standard / Fast), so the signed bytes start with `0x02` and decode to the tier's max fee and priority fee. A legacy type-0 transaction is signed only when the chain cannot take type 2: a chain the registry flags `supportsEip1559: false` (Theta — its latest block carries no `baseFeePerGas`, probed 2026-11-30), or a fee market that reports no priority fee at all (the adapter falls back to a gas price). Without a picked tier the signer uses a zero tip — the transaction still pays the base fee, and costs strictly less than the legacy transaction it replaces. The post-sign verifiers (`verifyEthSignedTx`, `verifyEvmTokenSignedTx`, `verifyEvmCallSignedTx`) accept both shapes and recover the sender from the signature in the transaction's own type. Before W-01 every EVM signer built a legacy transaction whose `gasPrice` was the tier's whole max fee, so a Standard (1.5x) or Fast (2x) send paid the full max fee instead of base fee plus tip; that is fixed, and the checklist item in section G now passes.
 
 > **Warning — Bitcoin transaction identity:** An unchecked provider-returned identifier can make you track the wrong transaction.
 >

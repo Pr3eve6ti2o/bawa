@@ -49,6 +49,8 @@ import {
   simulateTokenSend,
   verifyEvmTokenSignedTx,
   verifyEvmCallSignedTx,
+  evmFeeFields,
+  estimateEvmSendGas,
 } from './send';
 import { createTransactionIntent } from './signing-intent';
 import { chainConfig } from './chains';
@@ -328,7 +330,13 @@ describe('previewSendAmount (Sol p2, corrected hands-on)', () => {
       amountBaseUnits: '500000000000000000',
       feeBaseUnits: '420000000000000',
       totalBaseUnits: '500420000000000000',
-      feeNote: 'stub fee',
+      // W-02: the stub adapter has no estimator, so the preview
+      // falls back to the standard 21,000 limit and says so in the
+      // note (it no longer repeats the adapter's 'stub fee' note).
+      feeNote:
+        'Native-transfer estimate at current gas price, 21000 gas (gas estimate unavailable, standard 21,000 gas limit); not a final fee',
+      gasLimitBaseUnits: '21000',
+      maxFeePerGasWei: '20000000000',
     });
   });
 
@@ -355,7 +363,13 @@ describe('previewSendAmount (Sol p2, corrected hands-on)', () => {
       amountBaseUnits: '500000000000000000',
       feeBaseUnits: '840000000000000',
       totalBaseUnits: '500840000000000000',
-      feeNote: 'Fast tier at 40 Gwei max fee, 21000 gas; not a final fee',
+      // W-02: no estimator on the stub adapter — the fallback limit
+      // and the note saying so.
+      feeNote:
+        'Fast tier at 40 Gwei max fee, 21000 gas (gas estimate unavailable, standard 21,000 gas limit); not a final fee',
+      gasLimitBaseUnits: '21000',
+      maxFeePerGasWei: '40000000000',
+      maxPriorityFeePerGasWei: '2000000000',
     });
   });
 
@@ -387,7 +401,14 @@ describe('previewSendAmount (Sol p2, corrected hands-on)', () => {
       amountBaseUnits: '500000000000000000',
       feeBaseUnits: '840000601445581',
       totalBaseUnits: '500840000601445581',
-      feeNote: 'Fast tier at 40 Gwei max fee, 21000 gas; not a final fee',
+      // W-02: the total is recomputed from the max fee x the
+      // (fallback) limit plus the tier's L1 fee, so it still matches
+      // the tier's carried total exactly.
+      feeNote:
+        'Fast tier at 40 Gwei max fee, 21000 gas (gas estimate unavailable, standard 21,000 gas limit); not a final fee',
+      gasLimitBaseUnits: '21000',
+      maxFeePerGasWei: '40000000000',
+      maxPriorityFeePerGasWei: '2000000000',
     });
   });
 
@@ -449,7 +470,11 @@ describe('previewSendAmount (Sol p2, corrected hands-on)', () => {
       amountBaseUnits: '999580000000000000',
       feeBaseUnits: '420000000000000',
       totalBaseUnits: '1000000000000000000',
-      feeNote: 'stub fee',
+      // W-02: fallback limit + note, as the 0.5 ETH preview above.
+      feeNote:
+        'Native-transfer estimate at current gas price, 21000 gas (gas estimate unavailable, standard 21,000 gas limit); not a final fee',
+      gasLimitBaseUnits: '21000',
+      maxFeePerGasWei: '20000000000',
     });
   });
 
@@ -659,13 +684,22 @@ describe('signEthOffline (Sol p4, corrected hands-on)', () => {
     expect(parsed.nonce).toBe(0);
     expect(parsed.chainId).toBe(1);
     expect(parsed.gas).toBe(21000n);
-    expect(parsed.gasPrice).toBe(20000000000n);
+    // W-01: EIP-1559 by default — the signed bytes are type 2, the
+    // max fee is the gas price passed in, and no priority fee was
+    // supplied so the tip is zero.
+    expect(signed.signedTxHex.startsWith('0x02')).toBe(true);
+    expect(parsed.type).toBe('eip1559');
+    expect(parsed.maxFeePerGas).toBe(20000000000n);
+    expect(parsed.maxPriorityFeePerGas ?? 0n).toBe(0n); // viem parses a zero tip as undefined
+    expect(parsed.gasPrice).toBeUndefined();
     // viem parseTransaction leaves `from` undefined in 2.58; recover it
-    // from the signature over the unsigned serialization (EIP-155).
+    // from the signature over the unsigned serialization (EIP-1559).
     const payload = serializeTransaction({
       chainId: 1,
       nonce: parsed.nonce,
-      gasPrice: parsed.gasPrice,
+      type: 'eip1559',
+      maxFeePerGas: parsed.maxFeePerGas,
+      maxPriorityFeePerGas: parsed.maxPriorityFeePerGas,
       gas: parsed.gas,
       to: parsed.to,
       value: parsed.value,
@@ -676,7 +710,7 @@ describe('signEthOffline (Sol p4, corrected hands-on)', () => {
       signature: {
         r: parsed.r as `0x${string}`,
         s: parsed.s as `0x${string}`,
-        yParity: Number((parsed.v as bigint) - 35n - 2n),
+        yParity: Number(parsed.yParity),
       },
     });
     expect(recovered.toLowerCase()).toBe(signed.from.toLowerCase());
@@ -728,7 +762,11 @@ describe('signEvmOffline BSC (native BNB, chain id 56)', () => {
     expect(parsed.nonce).toBe(0);
     expect(parsed.chainId).toBe(56);
     expect(parsed.gas).toBe(21000n);
-    expect(parsed.gasPrice).toBe(20000000000n);
+    // W-01: BSC signs type 2 like ETH (max fee 20 Gwei, zero tip).
+    expect(signed.signedTxHex.startsWith('0x02')).toBe(true);
+    expect(parsed.type).toBe('eip1559');
+    expect(parsed.maxFeePerGas).toBe(20000000000n);
+    expect(parsed.maxPriorityFeePerGas ?? 0n).toBe(0n); // viem parses a zero tip as undefined
     // The in-module verifier accepts the signed tx against its intent (chain 56).
     await expect(
       verifyEthSignedTx(signed.signedTxHex, {
@@ -1935,7 +1973,9 @@ describe('offline signing — determinism and TON external signer', () => {
       feeBaseUnits: '1410',
     },
     eth: {
-      txHash: '0x08bbd8cf9baad0ff45e1220c95a205bd47f1506fa91312fde4247b01b551f578',
+      // W-01: the type-2 hash — the legacy hash was
+      // 0x08bbd8cf9baad0ff45e1220c95a205bd47f1506fa91312fde4247b01b551f578.
+      txHash: '0x098d48645a9da40be5026a2ceb21997073250c1a6abc7fb18d365bb07ea6334e',
     },
     trx: {
       txId: 'c7c6843bafc655cd226f1fcf0e049bbbddfaf931bb90344ca70c6c7d30550f52',
@@ -2101,8 +2141,14 @@ describe('offline signing — determinism and TON external signer', () => {
       throw new Error('ETH offline signing failed');
     }
 
+    // W-01: the signed bytes are type 2 now (0x02f86e…) — the legacy
+    // form was 0xf86b808504a817c8008252089427ef5cdbe01777d62438affeb69
+    // 5e33fc2335979872386f26fc100008026a02424e6dfd3460ce80faa99dd7ddc7
+    // a263ea1746fe5597cebe4bae8d16b86b47ca02a997cb91efe84498f836566ae0
+    // cf000a50903353672940ffc3142dbc4903dc9. Same key, amount, nonce
+    // and gas price; only the wire type and fee fields changed.
     expect(result.signedTxHex).toBe(
-      '0xf86b808504a817c8008252089427ef5cdbe01777d62438affeb695e33fc2335979872386f26fc100008026a02424e6dfd3460ce80faa99dd7ddc7a263ea1746fe5597cebe4bae8d16b86b47ca02a997cb91efe84498f836566ae0cf000a50903353672940ffc3142dbc4903dc9',
+      '0x02f86e0180808504a817c8008252089427ef5cdbe01777d62438affeb695e33fc2335979872386f26fc1000080c080a09a8ca669984a69b0cc668de8f4f944e6ed67e9e5c32ce366e218893f08dd851ea01864aad2066d9b3a844b23296fdbc5c28f85036d42b5f5a7f511135f8585a846',
     );
   });
 
@@ -2725,7 +2771,11 @@ describe('signEvmTokenOffline (Lane 2)', () => {
     expect(parsed.nonce).toBe(3);
     expect(parsed.chainId).toBe(1);
     expect(parsed.gas).toBe(100000n);
-    expect(parsed.gasPrice).toBe(20000000000n);
+    // W-01: the token signer is type 2 too (max fee 20 Gwei, zero tip).
+    expect(signed.signedTxHex.startsWith('0x02')).toBe(true);
+    expect(parsed.type).toBe('eip1559');
+    expect(parsed.maxFeePerGas).toBe(20000000000n);
+    expect(parsed.maxPriorityFeePerGas ?? 0n).toBe(0n); // viem parses a zero tip as undefined
     // The in-module verifier accepts the signed tx against its intent.
     await expect(
       verifyEvmTokenSignedTx(signed.signedTxHex, {
@@ -3005,7 +3055,12 @@ describe('signEvmCalldataOffline (swap-execution lane)', () => {
     expect(parsed.nonce).toBe(0);
     expect(parsed.chainId).toBe(1);
     expect(parsed.gas).toBe(215013n);
-    expect(parsed.gasPrice).toBe(100579361n);
+    // W-01: the swap signer is type 2 too (max fee from the quote,
+    // zero tip — no priority fee was supplied).
+    expect(signed.signedTxHex.startsWith('0x02')).toBe(true);
+    expect(parsed.type).toBe('eip1559');
+    expect(parsed.maxFeePerGas).toBe(100579361n);
+    expect(parsed.maxPriorityFeePerGas ?? 0n).toBe(0n); // viem parses a zero tip as undefined
   });
 
   it('signs a zero-value token swap on Base (chain id 8453)', async () => {
@@ -3966,8 +4021,12 @@ describe('previewTokenSendAmount / simulateTokenSend (Lane 2)', () => {
       feeBaseUnits: '2000000000000000',
       rentBaseUnits: '0',
       attachedBaseUnits: '0',
+      // W-02: no estimator on the stub adapter — the fallback limit
+      // and the note saying so.
       feeNote:
-        'Token-transfer estimate at current gas price, 100000 gas; not a final fee',
+        'Token-transfer estimate at current gas price, 100000 gas (gas estimate unavailable, standard 100,000 gas limit); not a final fee',
+      gasLimitBaseUnits: '100000',
+      maxFeePerGasWei: '20000000000',
     });
   });
 
@@ -3999,7 +4058,13 @@ describe('previewTokenSendAmount / simulateTokenSend (Lane 2)', () => {
       feeBaseUnits: '4000000000000000',
       rentBaseUnits: '0',
       attachedBaseUnits: '0',
-      feeNote: 'Fast tier at 40 Gwei max fee, 100000 gas; not a final fee',
+      // W-02: no estimator on the stub adapter — the fallback limit
+      // and the note saying so.
+      feeNote:
+        'Fast tier at 40 Gwei max fee, 100000 gas (gas estimate unavailable, standard 100,000 gas limit); not a final fee',
+      gasLimitBaseUnits: '100000',
+      maxFeePerGasWei: '40000000000',
+      maxPriorityFeePerGasWei: '2000000000',
     });
   });
 
@@ -4518,7 +4583,12 @@ describe('signEvmCallOffline (Lane 3, refuel deposit)', () => {
     expect(parsed.nonce).toBe(3);
     expect(parsed.chainId).toBe(1);
     expect(parsed.gas).toBe(180000n);
-    expect(parsed.gasPrice).toBe(20000000000n);
+    // W-01: the contract-call signer is type 2 too (max fee 20
+    // Gwei, zero tip — no priority fee was supplied).
+    expect(signed.signedTxHex.startsWith('0x02')).toBe(true);
+    expect(parsed.type).toBe('eip1559');
+    expect(parsed.maxFeePerGas).toBe(20000000000n);
+    expect(parsed.maxPriorityFeePerGas ?? 0n).toBe(0n); // viem parses a zero tip as undefined
     // The in-module verifier accepts the signed tx against its intent.
     await expect(
       verifyEvmCallSignedTx(signed.signedTxHex, {
@@ -4715,5 +4785,458 @@ describe('signEvmCallOffline (Lane 3, refuel deposit)', () => {
       code: 'invalid-mnemonic',
       reason: 'Invalid mnemonic.',
     });
+  });
+});
+
+describe('W-01: EIP-1559 signing (audit fix)', () => {
+  const TO = '0x27Ef5cDBe01777D62438AfFeb695e33fC2335979';
+  const USDC = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48';
+
+  it('evmFeeFields: type 2 with the tier fees, zero tip without a priority fee, legacy for a zero priority fee or a legacy-only chain', () => {
+    expect(evmFeeFields('eth', '30000000000', '2000000000')).toEqual({
+      kind: 'eip1559',
+      maxFeePerGas: 30000000000n,
+      maxPriorityFeePerGas: 2000000000n,
+    });
+    expect(evmFeeFields('eth', '30000000000')).toEqual({
+      kind: 'eip1559',
+      maxFeePerGas: 30000000000n,
+      maxPriorityFeePerGas: 0n,
+    });
+    // A zero priority fee means the fee market reported no priority
+    // fee at all (adapter fell back to a gas price): legacy.
+    expect(evmFeeFields('eth', '30000000000', '0')).toEqual({
+      kind: 'legacy',
+      gasPrice: 30000000000n,
+    });
+    // Theta is flagged legacy-only in the registry: the flag wins
+    // even when a priority fee is supplied.
+    expect(evmFeeFields('theta', '30000000000', '2000000000')).toEqual({
+      kind: 'legacy',
+      gasPrice: 30000000000n,
+    });
+  });
+
+  it('signEvmOffline signs type 2 with the tier max fee and priority fee', async () => {
+    const mnemonic = await createWallet();
+    const signed = await signEvmOffline(
+      'eth',
+      mnemonic,
+      '',
+      TO,
+      '10000000000000000',
+      '0',
+      '30000000000',
+      { maxPriorityFeePerGasWei: '2000000000' },
+    );
+    expect(signed.ok).toBe(true);
+    if (!signed.ok) return;
+    // The acceptance check: the signed bytes start with 0x02.
+    expect(signed.signedTxHex.startsWith('0x02')).toBe(true);
+    const parsed = parseTransaction(signed.signedTxHex);
+    expect(parsed.type).toBe('eip1559');
+    expect(parsed.maxFeePerGas).toBe(30000000000n);
+    expect(parsed.maxPriorityFeePerGas).toBe(2000000000n);
+    expect(parsed.gasPrice).toBeUndefined();
+    expect(parsed.gas).toBe(21000n);
+    await expect(
+      verifyEthSignedTx(signed.signedTxHex, {
+        from: signed.from,
+        to: TO,
+        amountBaseUnits: '10000000000000000',
+        nonce: '0',
+        chainId: 1,
+      }),
+    ).resolves.toEqual({ ok: true });
+  });
+
+  it('signEvmOffline falls back to legacy on Theta (registry flag)', async () => {
+    const mnemonic = await createWallet();
+    const signed = await signEvmOffline(
+      'theta',
+      mnemonic,
+      '',
+      TO,
+      '10000000000000000',
+      '0',
+      '20000000000',
+      { maxPriorityFeePerGasWei: '2000000000' },
+    );
+    expect(signed.ok).toBe(true);
+    if (!signed.ok) return;
+    expect(signed.signedTxHex.startsWith('0x02')).toBe(false);
+    const parsed = parseTransaction(signed.signedTxHex);
+    expect(parsed.type).toBe('legacy');
+    expect(parsed.gasPrice).toBe(20000000000n);
+    expect(parsed.chainId).toBe(361);
+    await expect(
+      verifyEthSignedTx(signed.signedTxHex, {
+        from: signed.from,
+        to: TO,
+        amountBaseUnits: '10000000000000000',
+        nonce: '0',
+        chainId: 361,
+      }),
+    ).resolves.toEqual({ ok: true });
+  });
+
+  it('signEvmOffline falls back to legacy when the priority fee is zero', async () => {
+    const mnemonic = await createWallet();
+    const signed = await signEvmOffline(
+      'eth',
+      mnemonic,
+      '',
+      TO,
+      '10000000000000000',
+      '0',
+      '20000000000',
+      { maxPriorityFeePerGasWei: '0' },
+    );
+    expect(signed.ok).toBe(true);
+    if (!signed.ok) return;
+    expect(signed.signedTxHex.startsWith('0x02')).toBe(false);
+    const parsed = parseTransaction(signed.signedTxHex);
+    expect(parsed.type).toBe('legacy');
+    expect(parsed.gasPrice).toBe(20000000000n);
+  });
+
+  it('signEvmOffline takes the gas limit from options', async () => {
+    const mnemonic = await createWallet();
+    const signed = await signEvmOffline(
+      'eth',
+      mnemonic,
+      '',
+      TO,
+      '10000000000000000',
+      '0',
+      '20000000000',
+      { gasLimitBaseUnits: '50000' },
+    );
+    expect(signed.ok).toBe(true);
+    if (!signed.ok) return;
+    expect(signed.signedTxHex.startsWith('0x02')).toBe(true);
+    const parsed = parseTransaction(signed.signedTxHex);
+    expect(parsed.gas).toBe(50000n);
+  });
+
+  it('signEvmOffline refuses a non-positive gas limit option', async () => {
+    const mnemonic = await createWallet();
+    expect(
+      await signEvmOffline('eth', mnemonic, '', TO, '1000', '0', '1', {
+        gasLimitBaseUnits: '0',
+      }),
+    ).toEqual({
+      ok: false,
+      code: 'invalid-input',
+      reason: 'Gas limit must be a positive decimal integer string.',
+    });
+  });
+
+  it('signEvmTokenOffline signs type 2 with the tier fees and the estimated limit', async () => {
+    const mnemonic = await createWallet();
+    const signed = await signEvmTokenOffline(
+      'eth',
+      mnemonic,
+      '',
+      USDC,
+      TO,
+      '25000000',
+      '3',
+      '20000000000',
+      { maxPriorityFeePerGasWei: '1500000000', gasLimitBaseUnits: '65000' },
+    );
+    expect(signed.ok).toBe(true);
+    if (!signed.ok) return;
+    expect(signed.signedTxHex.startsWith('0x02')).toBe(true);
+    const parsed = parseTransaction(signed.signedTxHex);
+    expect(parsed.type).toBe('eip1559');
+    expect(parsed.maxFeePerGas).toBe(20000000000n);
+    expect(parsed.maxPriorityFeePerGas).toBe(1500000000n);
+    expect(parsed.gas).toBe(65000n);
+    // The verifier accepts the signed tx when the intent carries
+    // the estimated limit, and rejects it against the fixed limit.
+    await expect(
+      verifyEvmTokenSignedTx(signed.signedTxHex, {
+        from: signed.from,
+        contract: USDC,
+        to: TO,
+        amountBaseUnits: '25000000',
+        nonce: '3',
+        chainId: 1,
+        gasLimitBaseUnits: '65000',
+      }),
+    ).resolves.toEqual({ ok: true });
+    await expect(
+      verifyEvmTokenSignedTx(signed.signedTxHex, {
+        from: signed.from,
+        contract: USDC,
+        to: TO,
+        amountBaseUnits: '25000000',
+        nonce: '3',
+        chainId: 1,
+      }),
+    ).resolves.toEqual({
+      ok: false,
+      reason:
+        'Signed token transaction gas limit does not match the signing intent.',
+    });
+  });
+});
+
+describe('W-02: gas estimation in the send preview (audit fix)', () => {
+  const FROM = '0x27Ef5cDBe01777D62438AfFeb695e33fC2335979';
+  const CONTRACT = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48';
+  const EOA = '0x0000000000000000000000000000000000000002';
+
+  /**
+   * ETH adapter stub with a controllable eth_estimateGas result and
+   * eth_getCode result. `estimateGas` null means the estimate RPC
+   * fails; `hasEstimator` false means the adapter has no estimator
+   * at all. The flat fee is 20 Gwei x 21000 in every case.
+   */
+  function w02EthAdapter(
+    estimateGas: bigint | null,
+    code = '0x',
+    hasEstimator = true,
+  ): ChainAdapter {
+    return {
+      chain: 'eth',
+      networkId: 'test',
+      getBalance: async () => ({
+        status: 'ok',
+        data: {
+          chain: 'eth',
+          address: 'stub',
+          networkId: 'test',
+          valueBaseUnits: '10000000000000000000',
+          decimals: 18,
+          source: 'stub',
+          fetchedAt: 0,
+        },
+        source: 'stub',
+        fetchedAt: 0,
+      }),
+      getHistory: async () => ({
+        status: 'ok',
+        data: [],
+        source: 'stub',
+        fetchedAt: 0,
+      }),
+      estimateFee: async () => ({
+        status: 'ok',
+        data: {
+          chain: 'eth',
+          networkId: 'test',
+          feeBaseUnits: '420000000000000',
+          unit: 'wei',
+          note: 'stub fee',
+          source: 'stub',
+          fetchedAt: 0,
+        },
+        source: 'stub',
+        fetchedAt: 0,
+      }),
+      ...(hasEstimator
+        ? {
+            estimateCallGas: async () =>
+              estimateGas === null
+                ? { status: 'error', reason: 'estimate failed' }
+                : {
+                    status: 'ok',
+                    data: { gasLimitBaseUnits: estimateGas.toString() },
+                    source: 'stub',
+                    fetchedAt: 0,
+                  },
+            getCode: async () => ({
+              status: 'ok',
+              data: { code },
+              source: 'stub',
+              fetchedAt: 0,
+            }),
+          }
+        : {}),
+      getTxInputs: async () => ({
+        status: 'ok',
+        data: { kind: 'nonce', nonce: 0 },
+        source: 'stub',
+        fetchedAt: 0,
+      }),
+      broadcast: async (): Promise<never> => {
+        throw new Error('disabled');
+      },
+    };
+  }
+
+  it('preview uses the estimate plus margin for a contract recipient', async () => {
+    registerAdapter(w02EthAdapter(50000n, '0x60006000'));
+    const preview = await previewSendAmount('eth', FROM, CONTRACT, '0.01');
+    expect(preview.ok).toBe(true);
+    if (!preview.ok) return;
+    // 50,000 estimated + 20% margin = 60,000; fee is 20 Gwei x 60,000.
+    expect(preview.gasLimitBaseUnits).toBe('60000');
+    expect(preview.maxFeePerGasWei).toBe('20000000000');
+    expect(preview.feeBaseUnits).toBe('1200000000000000');
+    expect(preview.feeNote).toContain('60000 gas');
+    expect(preview.feeNote).toContain('recipient is a contract');
+  });
+
+  it('preview raises the limit above 21000 for an Arbitrum-style estimate', async () => {
+    // Live Arbitrum One probe (2026-11-30): a plain transfer
+    // estimates 21,893 gas, not 21,000 — the L1 data component.
+    registerAdapter(w02EthAdapter(21893n, '0x'));
+    const preview = await previewSendAmount('eth', FROM, EOA, '0.01');
+    expect(preview.ok).toBe(true);
+    if (!preview.ok) return;
+    // 21,893 + 20% margin = 26,271 (integer division floors).
+    expect(preview.gasLimitBaseUnits).toBe('26271');
+    expect(preview.feeBaseUnits).toBe('525420000000000');
+  });
+
+  it('preview refuses when the estimate exceeds the cap', async () => {
+    registerAdapter(w02EthAdapter(9000000n, '0x'));
+    const preview = await previewSendAmount('eth', FROM, EOA, '0.01');
+    expect(preview).toEqual({
+      ok: false,
+      code: 'invalid-input',
+      reason:
+        'The network estimates this send needs 10800000 gas, above the 10000000 limit this wallet will sign.',
+    });
+  });
+
+  it('preview refuses when the estimate fails for a contract recipient', async () => {
+    registerAdapter(w02EthAdapter(null, '0x60006000'));
+    const preview = await previewSendAmount('eth', FROM, CONTRACT, '0.01');
+    expect(preview.ok).toBe(false);
+    if (preview.ok) return;
+    expect(preview.code).toBe('adapter-unavailable');
+    expect(preview.reason).toContain('could not estimate gas');
+  });
+
+  it('preview falls back to 21000 when the estimate fails for an EOA', async () => {
+    registerAdapter(w02EthAdapter(null, '0x'));
+    const preview = await previewSendAmount('eth', FROM, EOA, '0.01');
+    expect(preview.ok).toBe(true);
+    if (!preview.ok) return;
+    expect(preview.gasLimitBaseUnits).toBe('21000');
+    expect(preview.feeBaseUnits).toBe('420000000000000');
+    expect(preview.feeNote).toContain('gas estimate unavailable');
+  });
+
+  it('preview falls back to 21000 when the adapter has no estimator', async () => {
+    registerAdapter(w02EthAdapter(null, '0x', false));
+    const preview = await previewSendAmount('eth', FROM, EOA, '0.01');
+    expect(preview.ok).toBe(true);
+    if (!preview.ok) return;
+    expect(preview.gasLimitBaseUnits).toBe('21000');
+    expect(preview.feeBaseUnits).toBe('420000000000000');
+  });
+
+  it('simulateSend surfaces the estimated limit for the signer', async () => {
+    registerAdapter(w02EthAdapter(50000n, '0x60006000'));
+    const simulation = await simulateSend('eth', FROM, CONTRACT, '0.01');
+    expect(simulation.ok).toBe(true);
+    if (!simulation.ok) return;
+    expect(simulation.gasLimitBaseUnits).toBe('60000');
+    expect(simulation.maxFeePerGasWei).toBe('20000000000');
+  });
+
+  it('the signer uses the preview estimated limit', async () => {
+    registerAdapter(w02EthAdapter(50000n, '0x60006000'));
+    const preview = await previewSendAmount('eth', FROM, CONTRACT, '0.01');
+    expect(preview.ok).toBe(true);
+    if (!preview.ok || preview.gasLimitBaseUnits === undefined) return;
+    const mnemonic = await createWallet();
+    const signed = await signEvmOffline(
+      'eth',
+      mnemonic,
+      '',
+      CONTRACT,
+      preview.amountBaseUnits,
+      '0',
+      preview.maxFeePerGasWei ?? '20000000000',
+      {
+        maxPriorityFeePerGasWei: '1000000000',
+        gasLimitBaseUnits: preview.gasLimitBaseUnits,
+      },
+    );
+    expect(signed.ok).toBe(true);
+    if (!signed.ok) return;
+    expect(signed.signedTxHex.startsWith('0x02')).toBe(true);
+    const parsed = parseTransaction(signed.signedTxHex);
+    expect(parsed.gas).toBe(60000n);
+    expect(parsed.maxFeePerGas).toBe(20000000000n);
+    expect(parsed.maxPriorityFeePerGas).toBe(1000000000n);
+  });
+
+  it('estimateEvmSendGas refuses an over-cap estimate and falls back for an EOA', async () => {
+    const adapter = w02EthAdapter(9000000n, '0x');
+    const overCap = await estimateEvmSendGas({
+      adapter,
+      from: FROM,
+      to: EOA,
+      valueBaseUnits: '10000000000000000',
+      data: '0x',
+      fallbackGasLimit: 21000n,
+    });
+    expect(overCap).toEqual({
+      ok: false,
+      code: 'invalid-input',
+      reason:
+        'The network estimates this send needs 10800000 gas, above the 10000000 limit this wallet will sign.',
+    });
+    const eoaFallback = await estimateEvmSendGas({
+      adapter: w02EthAdapter(null, '0x'),
+      from: FROM,
+      to: EOA,
+      valueBaseUnits: '10000000000000000',
+      data: '0x',
+      fallbackGasLimit: 21000n,
+    });
+    expect(eoaFallback).toEqual({
+      ok: true,
+      gasLimitBaseUnits: '21000',
+      estimated: false,
+      contractRecipient: false,
+    });
+  });
+
+  it('token preview uses the estimate for an ERC-20 transfer', async () => {
+    registerAdapter(w02EthAdapter(65000n, '0x'));
+    const usdc = DEFAULT_TOKENS.find(
+      (token) => token.chain === 'eth' && token.symbol === 'USDC',
+    )!;
+    const preview = await previewTokenSendAmount(
+      'eth',
+      usdc,
+      FROM,
+      EOA,
+      '25',
+      '25000000',
+    );
+    expect(preview.ok).toBe(true);
+    if (!preview.ok) return;
+    // 65,000 estimated + 20% margin = 78,000; fee is 20 Gwei x 78,000.
+    expect(preview.gasLimitBaseUnits).toBe('78000');
+    expect(preview.maxFeePerGasWei).toBe('20000000000');
+    expect(preview.feeBaseUnits).toBe('1560000000000000');
+    expect(preview.feeNote).toContain('78000 gas');
+  });
+
+  it('token preview refuses when the estimate fails for a contract token recipient', async () => {
+    registerAdapter(w02EthAdapter(null, '0x60006000'));
+    const usdc = DEFAULT_TOKENS.find(
+      (token) => token.chain === 'eth' && token.symbol === 'USDC',
+    )!;
+    const preview = await previewTokenSendAmount(
+      'eth',
+      usdc,
+      FROM,
+      CONTRACT,
+      '25',
+      '25000000',
+    );
+    expect(preview.ok).toBe(false);
+    if (preview.ok) return;
+    expect(preview.code).toBe('adapter-unavailable');
   });
 });

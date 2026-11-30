@@ -1286,6 +1286,60 @@ describe('evm adapter — estimateCallGas (Lane 3, refuel deposit)', () => {
   });
 });
 
+describe('evm adapter — getCode (W-02)', () => {
+  const TO = '0x2a37D63EAdFe4b4682a3c28C1c2cD4F109Cc2762';
+  it('returns the deployed code, and 0x for an externally owned account', async () => {
+    const getCode = vi.fn(async () => '0x60006000');
+    const adapter = createEvmAdapter(BSC, {
+      client: mockClient({ getCode }),
+    });
+    const result = await adapter.getCode!(TO);
+    expect(getCode).toHaveBeenCalled();
+    expect(result).toEqual({
+      status: 'ok',
+      data: { code: '0x60006000' },
+      source: 'publicnode',
+      fetchedAt: expect.any(Number),
+    });
+    const eoa = createEvmAdapter(BSC, {
+      client: mockClient({ getCode: vi.fn(async () => '0x') }),
+    });
+    await expect(eoa.getCode!(TO)).resolves.toEqual({
+      status: 'ok',
+      data: { code: '0x' },
+      source: 'publicnode',
+      fetchedAt: expect.any(Number),
+    });
+  });
+
+  it('rejects an invalid address without calling the network', async () => {
+    const getCode = vi.fn(async () => '0x60006000');
+    const adapter = createEvmAdapter(BSC, {
+      client: mockClient({ getCode }),
+    });
+    expect(await adapter.getCode!('not-an-address')).toEqual({
+      status: 'error',
+      reason: 'Invalid Ethereum address',
+    });
+    expect(getCode).not.toHaveBeenCalled();
+  });
+
+  it('maps a failed code read to an error result, never a guessed 0x', async () => {
+    const adapter = createEvmAdapter(BSC, {
+      client: mockClient({
+        getCode: vi.fn(async () => {
+          throw new Error('code read failed');
+        }),
+      }),
+    });
+    const result = await adapter.getCode!(TO);
+    expect(result.status).toBe('error');
+    if (result.status === 'error') {
+      expect(result.reason).toContain('code read failed');
+    }
+  });
+});
+
 // --- Performance programme, Lane 3B (Rank 2) ------------------------------
 // Real viem clients against local HTTP servers: the timeout lives in
 // the transport, so only a real client proves a hung endpoint fails

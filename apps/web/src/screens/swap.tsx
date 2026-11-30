@@ -1875,7 +1875,18 @@ export function SwapScreen() {
     exec: ExecutableSwapTx,
     from: string,
   ): Promise<
-    | { status: 'ok'; nonce: string; gasPriceBaseUnits: string }
+    | {
+        status: 'ok';
+        nonce: string;
+        gasPriceBaseUnits: string;
+        /**
+         * W-01: the Standard tier's priority fee when the fee came
+         * from the tiers. Null when the fee came from the provider
+         * quote (a gas price with no priority component) — the
+         * signer then uses a zero tip.
+         */
+        maxPriorityFeePerGasWei: string | null;
+      }
     | { status: 'error'; reason: string }
   > {
     await ensureAdapters();
@@ -1909,7 +1920,12 @@ export function SwapScreen() {
       };
     }
     if (exec.gasPriceBaseUnits !== null) {
-      return { status: 'ok', nonce, gasPriceBaseUnits: exec.gasPriceBaseUnits };
+      return {
+        status: 'ok',
+        nonce,
+        gasPriceBaseUnits: exec.gasPriceBaseUnits,
+        maxPriorityFeePerGasWei: null,
+      };
     }
     if (adapter.estimateFeeTiers === undefined) {
       return {
@@ -1940,6 +1956,7 @@ export function SwapScreen() {
         status: 'ok',
         nonce,
         gasPriceBaseUnits: standard.maxFeePerGasWei,
+        maxPriorityFeePerGasWei: standard.maxPriorityFeePerGasWei,
       };
     } catch (error: unknown) {
       return {
@@ -2107,6 +2124,11 @@ export function SwapScreen() {
           inputs.gasPriceBaseUnits,
           {
             recipient: fromToken.contract,
+            // W-01: the Standard tier's priority fee when the fee
+            // came from the tiers; null (zero tip) for a provider
+            // gas price.
+            maxPriorityFeePerGasWei:
+              inputs.maxPriorityFeePerGasWei ?? undefined,
             intent: createTransactionIntent(
               fromChain,
               fromToken.contract,
@@ -2320,6 +2342,11 @@ export function SwapScreen() {
             // destination address travels inside the provider's
             // calldata, and the review card shows it.
             recipient: freshExec.to,
+            // W-01: the Standard tier's priority fee when the fee
+            // came from the tiers; null (zero tip) for a provider
+            // gas price.
+            maxPriorityFeePerGasWei:
+              inputs.maxPriorityFeePerGasWei ?? undefined,
             intent: createTransactionIntent(
               fromChain,
               freshExec.to,

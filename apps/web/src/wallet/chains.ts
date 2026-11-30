@@ -62,6 +62,17 @@ interface ChainConfig {
   /** EVM chain ID, or null for non-EVM chains. */
   evmChainId: number | null;
   /**
+   * Whether the chain accepts EIP-1559 (type-2) transactions. True
+   * when absent: every EVM chain here is assumed to support type 2
+   * unless a live probe shows otherwise (a latest block with no
+   * baseFeePerGas). Set false only on that evidence — the EVM
+   * signers fall back to a legacy type-0 transaction on such a
+   * chain, and a type-2 transaction there would be rejected by the
+   * node. (W-01: Theta is the one probed legacy-only chain so far —
+   * its latest block carries no baseFeePerGas, probed 2026-11-30.)
+   */
+  supportsEip1559?: boolean;
+  /**
    * Keyless public history indexer (Etherscan-compatible txlist API),
    * or undefined when no working one is wired. Set only for chains
    * whose endpoint was probed live returning real transactions
@@ -1277,6 +1288,10 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     pathFor: expandedPathFor("m/44'/500'/{account}'/0/{index}"),
     rpcEndpoints: ['https://eth-rpc-api.thetatoken.org/rpc', 'https://361.rpc.thirdweb.com'],
     evmChainId: 361,
+    // W-01: legacy-only — a live probe (2026-11-30) of the latest
+    // block returns no baseFeePerGas, so Theta's fee market is
+    // gasPrice-only and a type-2 transaction would be rejected.
+    supportsEip1559: false,
     capabilities: capabilitiesForExpandedBalanceChain('theta'),
   },
   iotex: {

@@ -1390,6 +1390,15 @@ export function SendScreen() {
       return;
     }
 
+    // W-01/W-02: the simulation's re-estimated EVM fields, read here
+    // while the narrowing above still holds — the `signTokenSend`
+    // function declaration below is hoisted, so TS resets the
+    // narrowing inside it and `simulation.*` would not typecheck
+    // there. Both signing branches read these locals instead.
+    const simulationGasLimit = simulation.gasLimitBaseUnits;
+    const simulationMaxFeePerGas = simulation.maxFeePerGasWei;
+    const simulationMaxPriorityFee = simulation.maxPriorityFeePerGasWei;
+
     // One signing branch per token standard. The recipient lives
     // inside the transfer itself (ERC-20/TRC-20 calldata, the SPL
     // instruction, the Jetton message); the fee in the preview is
@@ -1410,24 +1419,35 @@ export function SendScreen() {
         if (inputs.data.kind !== 'nonce') {
           throw new Error(`We couldn't prepare your ${config.displayName} transaction. Please retry.`);
         }
-        // The gas price to sign with is the picked tier's max fee
-        // per gas. The tier's total fee is maxFeePerGas x 100000 PLUS
-        // the OP-stack L1 data fee, so recovering the gas price by
-        // dividing the total by 100000 fails on OP-stack chains (the
-        // L1 fee is not a multiple of 100000) — and the L1 fee is not
-        // part of the signed transaction's gasPrice at all. Without a
-        // tier (flat adapter quote, L2-only) the fee divides exactly
-        // as before, and the division stays the liveness guard there.
+        // W-01/W-02: as the native branch — the per-gas fee and gas
+        // limit come from the simulation (re-estimated at Send
+        // time), falling back to the details preview, then the
+        // picked tier. The tier's total fee is maxFeePerGas x
+        // estimated gas PLUS the OP-stack L1 data fee, so recovering
+        // the gas price by dividing the total fails on OP-stack
+        // chains — and the L1 fee is not part of the signed
+        // transaction at all. Without a tier or a carried per-gas
+        // fee (flat adapter quote, L2-only) the fee divides exactly
+        // by the limit actually used, and the division stays the
+        // liveness guard there.
+        const gasLimit =
+          simulationGasLimit ??
+          previewOk.gasLimitBaseUnits ??
+          ERC20_GAS_LIMIT.toString();
         const gasPrice =
-          selectedFeeTier !== null
-            ? selectedFeeTier.maxFeePerGasWei
-            : (() => {
-                const fee = BigInt(previewOk.feeBaseUnits);
-                if (fee % ERC20_GAS_LIMIT !== 0n) {
-                  throw new Error('Fee quote does not match a 100000-gas transfer.');
-                }
-                return (fee / ERC20_GAS_LIMIT).toString();
-              })();
+          simulationMaxFeePerGas ??
+          previewOk.maxFeePerGasWei ??
+          selectedFeeTier?.maxFeePerGasWei ??
+          (() => {
+            const fee = BigInt(previewOk.feeBaseUnits);
+            const limit = BigInt(gasLimit);
+            if (fee % limit !== 0n) {
+              throw new Error(
+                'Fee quote does not match a transfer at the estimated gas limit.',
+              );
+            }
+            return (fee / limit).toString();
+          })();
         const result = await signEvmTokenOffline(
           chain,
           mnemonic,
@@ -1437,7 +1457,14 @@ export function SendScreen() {
           previewOk.amountBaseUnits,
           String(inputs.data.nonce),
           gasPrice,
-          { devnet: devnetEnabled, intent: reviewIntent ?? undefined },
+          {
+            devnet: devnetEnabled,
+            intent: reviewIntent ?? undefined,
+            maxPriorityFeePerGasWei:
+              simulationMaxPriorityFee ??
+              selectedFeeTier?.maxPriorityFeePerGasWei,
+            gasLimitBaseUnits: gasLimit,
+          },
         );
         if (!result.ok) return result;
         return signedTxResult(result.txHash, result.signedTxHex, 'Signed transaction (hex)');
@@ -1539,24 +1566,38 @@ export function SendScreen() {
           if (inputs.data.kind !== 'nonce') {
             throw new Error(`We couldn't prepare your ${config.displayName} transaction. Please retry.`);
           }
-          // The gas price to sign with is the picked tier's max fee
-          // per gas. The tier's total fee is maxFeePerGas x 21000 PLUS
-          // the OP-stack L1 data fee, so recovering the gas price by
-          // dividing the total by 21000 fails on OP-stack chains (the
-          // L1 fee is not a multiple of 21000) — and the L1 fee is not
-          // part of the signed transaction's gasPrice at all. Without a
-          // tier (flat adapter quote, L2-only) the fee divides exactly
-          // as before, and the division stays the liveness guard there.
+          // W-01/W-02: the per-gas fee and gas limit come from the
+          // simulation (re-estimated at Send time), falling back to
+          // the details preview, then the picked tier. The tier's
+          // total fee is maxFeePerGas x estimated gas PLUS the
+          // OP-stack L1 data fee, so recovering the gas price by
+          // dividing the total fails on OP-stack chains (the L1 fee
+          // is not a multiple of the gas limit) — and the L1 fee is
+          // not part of the signed transaction at all. Without a
+          // tier or a carried per-gas fee (flat adapter quote,
+          // L2-only) the fee divides exactly by the limit actually
+          // used, and the division stays the liveness guard there.
+          // The signer builds a type-2 transaction from the tier's
+          // max fee + priority fee; the limit is the estimate, not
+          // the old fixed 21,000.
+          const gasLimit =
+            simulationGasLimit ??
+            previewOk.gasLimitBaseUnits ??
+            '21000';
           const gasPrice =
-            selectedFeeTier !== null
-              ? selectedFeeTier.maxFeePerGasWei
-              : (() => {
-                  const fee = BigInt(previewOk.feeBaseUnits);
-                  if (fee % 21000n !== 0n) {
-                    throw new Error('Fee quote does not match a 21000-gas transfer.');
-                  }
-                  return (fee / 21000n).toString();
-                })();
+            simulationMaxFeePerGas ??
+            previewOk.maxFeePerGasWei ??
+            selectedFeeTier?.maxFeePerGasWei ??
+            (() => {
+              const fee = BigInt(previewOk.feeBaseUnits);
+              const limit = BigInt(gasLimit);
+              if (fee % limit !== 0n) {
+                throw new Error(
+                  'Fee quote does not match a transfer at the estimated gas limit.',
+                );
+              }
+              return (fee / limit).toString();
+            })();
           const result = await signEvmOffline(
             chain,
             mnemonic,
@@ -1565,7 +1606,14 @@ export function SendScreen() {
             previewOk.amountBaseUnits,
             String(inputs.data.nonce),
             gasPrice,
-            { devnet: devnetEnabled, intent: reviewIntent ?? undefined },
+            {
+              devnet: devnetEnabled,
+              intent: reviewIntent ?? undefined,
+              maxPriorityFeePerGasWei:
+                simulationMaxPriorityFee ??
+                selectedFeeTier?.maxPriorityFeePerGasWei,
+              gasLimitBaseUnits: gasLimit,
+            },
           );
           if (!result.ok) return result;
           return signedTxResult(result.txHash, result.signedTxHex, 'Signed transaction (hex)');
@@ -2120,6 +2168,10 @@ export function SendScreen() {
           isToken: selectedToken !== null,
           tier: isEvmTxChain(chain) ? selectedFeeTier : null,
           feeBaseUnits: preview.feeBaseUnits,
+          gasLimitBaseUnits:
+            'gasLimitBaseUnits' in preview
+              ? preview.gasLimitBaseUnits
+              : undefined,
           rentBaseUnits:
             'rentBaseUnits' in preview ? preview.rentBaseUnits : undefined,
           rateBaseUnits: reviewFeeRate?.rateBaseUnits,

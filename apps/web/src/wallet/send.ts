@@ -44,6 +44,7 @@ import {
 } from './devnet';
 import {
   BROADCAST_DISABLED_MESSAGE,
+  type ChainAdapter,
   type UtxoInput,
 } from './adapters/types';
 import { CHAIN_DECIMALS, decimalToBaseUnits } from './chain-amount-format';
@@ -89,6 +90,24 @@ type SendDevnetOptions = {
    * Absent, the flat adapter quote applies exactly as before.
    */
   feeTier?: FeeTierSelection;
+  /**
+   * W-01: the priority fee (maxPriorityFeePerGas, wei, decimal
+   * string) for an EIP-1559 transaction — the tier's priority fee
+   * on the send/swap screens. The positional gas-price argument is
+   * the max fee per gas. Absent, the signer uses a zero tip: the
+   * transaction still pays the base fee, and costs strictly less
+   * than the legacy transaction it replaces. A supplied '0' means
+   * the fee market reported no priority fee (the adapter fell back
+   * to a gas price), so the signer falls back to legacy instead —
+   * see evmFeeFields.
+   */
+  maxPriorityFeePerGasWei?: string;
+  /**
+   * W-02: the gas limit (decimal string) from eth_estimateGas plus
+   * the safety margin, as computed by the fee preview. Absent, each
+   * signer uses its fixed limit (21,000 native, 100,000 ERC-20).
+   */
+  gasLimitBaseUnits?: string;
   /**
    * The signer's message hash (0x-prefixed hex), when the signer
    * computed one. TON's jsonRPC sendBoc returns no hash, so the TON
@@ -319,6 +338,18 @@ export type SendPreview =
        * unknown-fee copy instead.
        */
       feeUnknown?: boolean;
+      /**
+       * W-01/W-02, EVM only: the gas limit the signer must use —
+       * eth_estimateGas plus the safety margin, or the fixed limit
+       * (21,000) when no estimate was available — and the per-gas
+       * fees the preview priced (max fee, and the tier's priority
+       * fee when one was picked). Absent on non-EVM chains. The
+       * send screen signs from the simulation's copy of these, so a
+       * stale details-step limit never signs.
+       */
+      gasLimitBaseUnits?: string;
+      maxFeePerGasWei?: string;
+      maxPriorityFeePerGasWei?: string;
     }
   | {
       ok: false;
@@ -509,6 +540,12 @@ function sendPreviewOk(
   feeBaseUnits: string,
   feeNote: string,
   feeUnknown = false,
+  /** W-01/W-02: EVM gas limit + per-gas fees for the signer. */
+  evm?: {
+    gasLimitBaseUnits?: string;
+    maxFeePerGasWei?: string;
+    maxPriorityFeePerGasWei?: string;
+  },
 ): Extract<SendPreview, { ok: true }> {
   return {
     ok: true,
@@ -517,6 +554,15 @@ function sendPreviewOk(
     totalBaseUnits: (BigInt(amount) + BigInt(feeBaseUnits)).toString(),
     feeNote,
     ...(feeUnknown ? { feeUnknown: true } : {}),
+    ...(evm?.gasLimitBaseUnits !== undefined
+      ? { gasLimitBaseUnits: evm.gasLimitBaseUnits }
+      : {}),
+    ...(evm?.maxFeePerGasWei !== undefined
+      ? { maxFeePerGasWei: evm.maxFeePerGasWei }
+      : {}),
+    ...(evm?.maxPriorityFeePerGasWei !== undefined
+      ? { maxPriorityFeePerGasWei: evm.maxPriorityFeePerGasWei }
+      : {}),
   };
 }
 
@@ -543,6 +589,237 @@ function sendPreviewFeeShortfall(
     };
   }
   return null;
+}
+
+/**
+ * W-01 + W-02: EVM transaction fees and gas (audit fix, 2026-11-30).
+ *
+ * W-01: the fee tiers are EIP-1559 values (maxFeePerGas, priority
+ * fee), but every EVM signer built a legacy type-0 transaction whose
+ * gasPrice was the tier's whole max fee — so a Standard (1.5x) or
+ * Fast (2x) send paid the full max fee instead of base fee plus tip.
+ * The signers now build type-2 transactions (evmFeeFields) and fall
+ * back to legacy only for chains the registry marks legacy-only, or
+ * when the fee market reports no priority fee at all.
+ *
+ * W-02: native sends assumed 21,000 gas and token sends 100,000,
+ * with no eth_estimateGas call anywhere in the send path. A plain
+ * transfer on Arbitrum One already estimates 21,893 gas (live RPC
+ * probe, 2026-11-30 — the L1 data component; an earlier probe the
+ * same day read 21,968, the figure moves with the L1 component), so
+ * 21,000 would run out of gas there. The preview now estimates
+ * (estimateEvmSendGas) and signs with the estimate plus a 20% margin.
+ */
+
+/** Fixed gas limit for a plain native transfer, used only when no eth_estimateGas result is available. */
+export const EVM_NATIVE_GAS_LIMIT = 21000n;
+
+/**
+ * Hard cap on a gas limit the wallet will sign — the same sane band
+ * the swap signer already enforces (10,000,000). An estimate above
+ * it refuses instead of signing.
+ */
+export const EVM_GAS_LIMIT_CAP = 10_000_000n;
+
+/** Safety margin on an eth_estimateGas result: 6/5, the same 20% the gas.zip deposit path uses. */
+const EVM_GAS_ESTIMATE_MARGIN_NUMERATOR = 6n;
+const EVM_GAS_ESTIMATE_MARGIN_DENOMINATOR = 5n;
+
+export type EvmTxFeeFields =
+  | {
+      kind: 'eip1559';
+      maxFeePerGas: bigint;
+      maxPriorityFeePerGas: bigint;
+    }
+  | { kind: 'legacy'; gasPrice: bigint };
+
+/**
+ * Decide the fee fields for an EVM transaction (W-01).
+ * `maxFeePerGasWei` is the tier's max fee (or the flat gas price);
+ * `maxPriorityFeePerGasWei` is the tier's priority fee when one was
+ * picked. Rules, in order:
+ * - a chain the registry marks legacy-only (`supportsEip1559:
+ *   false`) signs legacy — a type-2 transaction there would be
+ *   rejected by the node;
+ * - a supplied priority fee of '0' means the fee market reported no
+ *   priority fee at all (the adapter fell back to a gas price), so
+ *   the chain has no EIP-1559 fee market on this RPC and legacy is
+ *   the safe shape — accepted everywhere, priced at the max fee the
+ *   tier quoted;
+ * - otherwise type 2, with a zero tip when no priority fee was
+ *   supplied (flat quote): the transaction still pays the base fee
+ *   and costs strictly less than the legacy transaction it replaces.
+ */
+export function evmFeeFields(
+  chain: ChainId,
+  maxFeePerGasWei: string,
+  maxPriorityFeePerGasWei?: string,
+): EvmTxFeeFields {
+  const maxFee = BigInt(maxFeePerGasWei);
+  if (chainConfig(chain).supportsEip1559 === false) {
+    return { kind: 'legacy', gasPrice: maxFee };
+  }
+  if (
+    maxPriorityFeePerGasWei !== undefined &&
+    BigInt(maxPriorityFeePerGasWei) === 0n
+  ) {
+    return { kind: 'legacy', gasPrice: maxFee };
+  }
+  return {
+    kind: 'eip1559',
+    maxFeePerGas: maxFee,
+    maxPriorityFeePerGas:
+      maxPriorityFeePerGasWei === undefined
+        ? 0n
+        : BigInt(maxPriorityFeePerGasWei),
+  };
+}
+
+/**
+ * Shared EVM signing tail (W-01): serialise the unsigned transaction
+ * (legacy or type-2 — the fee fields are already in `unsigned`),
+ * sign its keccak digest with the chain's own key, and re-serialise
+ * with the signature. A type-2 signature carries yParity (0/1); a
+ * legacy one carries the EIP-155 v (27/28 + 2 * chainId). Returns
+ * null on a serialisation failure; a signer failure throws, as in
+ * the signers before this helper existed.
+ */
+async function signEvmUnsignedTx(
+  unsigned: Parameters<typeof serializeTransaction>[0],
+  feeKind: 'eip1559' | 'legacy',
+  chainId: number,
+  mnemonic: string,
+  passphrase: string,
+  chain: ChainId,
+): Promise<{
+  ok: true;
+  signedTxHex: `0x${string}`;
+  txHash: string;
+} | null> {
+  let unsignedHex: `0x${string}`;
+  try {
+    unsignedHex = serializeTransaction(unsigned);
+  } catch {
+    return null;
+  }
+  const digest = hexToBytes(keccak256(unsignedHex));
+  const signer = await createPartialSigner(mnemonic, passphrase, chain);
+  const sig = await signer.signDigest(digest);
+  const r = bytesToHex(sig.slice(0, 32));
+  const s = bytesToHex(sig.slice(32, 64));
+  try {
+    const signed =
+      feeKind === 'eip1559'
+        ? serializeTransaction(unsigned, { r, s, yParity: sig[64]! })
+        : serializeTransaction(unsigned, {
+            r,
+            s,
+            v: BigInt(sig[64]! + 35 + 2 * chainId),
+          });
+    return { ok: true, signedTxHex: signed, txHash: keccak256(signed) };
+  } catch {
+    return null;
+  }
+}
+
+export type EvmSendGasEstimate =
+  | {
+      ok: true;
+      /**
+       * Gas limit to sign with: the estimate plus the 20% margin,
+       * or the fallback when no estimate was available.
+       */
+      gasLimitBaseUnits: string;
+      /** True when the limit came from eth_estimateGas. */
+      estimated: boolean;
+      /** True when eth_getCode found code at the recipient (a contract). */
+      contractRecipient: boolean;
+    }
+  | { ok: false; code: SendFailureCode; reason: string };
+
+/**
+ * Gas limit for one EVM send from eth_estimateGas (W-02), plus an
+ * eth_getCode check on the recipient. The margin is 20% (6/5); an
+ * estimate that still exceeds EVM_GAS_LIMIT_CAP refuses instead of
+ * signing. When the estimate fails, an externally owned recipient
+ * falls back to the caller's fixed limit (21,000 native / 100,000
+ * token — the limit is a rule for an EOA, not a guess), but a
+ * contract recipient refuses: its gas cannot be guessed, and a
+ * too-small limit would burn the fee on an out-of-gas revert. When
+ * the adapter has no estimator at all, the fallback applies and the
+ * caller says so in the fee note. Never throws.
+ */
+export async function estimateEvmSendGas(input: {
+  adapter: ChainAdapter;
+  from: string;
+  to: string;
+  valueBaseUnits: string;
+  data: string;
+  /** Limit to use when no estimate is available (21,000 native, 100,000 ERC-20). */
+  fallbackGasLimit: bigint;
+  /**
+   * Address whose deployed code decides the refuse-on-failure rule.
+   * Defaults to `to`. A token transfer passes the token recipient
+   * here: the call target is the token contract itself, which is
+   * always a contract, so it cannot decide anything.
+   */
+  contractCheckAddress?: string;
+}): Promise<EvmSendGasEstimate> {
+  const { adapter } = input;
+  let contractRecipient = false;
+  if (adapter.getCode !== undefined) {
+    const code = await adapter.getCode(
+      input.contractCheckAddress ?? input.to,
+    );
+    if (code.status === 'ok') {
+      contractRecipient = code.data.code !== '0x' && code.data.code !== '';
+    }
+    // A failed code read leaves contractRecipient false: the
+    // estimate below still decides, and its failure falls back
+    // rather than refusing on an unknown recipient.
+  }
+  if (adapter.estimateCallGas !== undefined) {
+    const estimated = await adapter.estimateCallGas({
+      from: input.from,
+      to: input.to,
+      valueBaseUnits: input.valueBaseUnits,
+      data: input.data,
+    });
+    if (estimated.status === 'ok') {
+      const margined =
+        (BigInt(estimated.data.gasLimitBaseUnits) *
+          EVM_GAS_ESTIMATE_MARGIN_NUMERATOR) /
+        EVM_GAS_ESTIMATE_MARGIN_DENOMINATOR;
+      if (margined > EVM_GAS_LIMIT_CAP) {
+        return {
+          ok: false,
+          code: 'invalid-input',
+          reason: `The network estimates this send needs ${margined.toString()} gas, above the ${EVM_GAS_LIMIT_CAP.toString()} limit this wallet will sign.`,
+        };
+      }
+      return {
+        ok: true,
+        gasLimitBaseUnits: margined.toString(),
+        estimated: true,
+        contractRecipient,
+      };
+    }
+    if (contractRecipient) {
+      return {
+        ok: false,
+        code: 'adapter-unavailable',
+        reason:
+          `The network could not estimate gas for this contract recipient (${estimated.reason}). ` +
+          'The send is refused rather than signed with a guessed gas limit.',
+      };
+    }
+  }
+  return {
+    ok: true,
+    gasLimitBaseUnits: input.fallbackGasLimit.toString(),
+    estimated: false,
+    contractRecipient,
+  };
 }
 
 export async function previewSendAmount(
@@ -651,20 +928,77 @@ export async function previewSendAmount(
   }
 
   // P2-A, M2: the picked fee tier replaces the flat gas-price quote
-  // on EVM chains — the tier's total fee (max fee x 21,000 gas, plus
-  // the L1 data fee on OP-stack chains), so the reviewed fee is the
-  // fee the details step showed, not an L2-only recompute of it.
-  // The flat adapter quote is still read: it is the liveness check,
-  // and the fallback when no tier is picked. Non-EVM chains never
-  // carry a tier, so their branch is untouched.
+  // on EVM chains. W-02: the total is the per-gas fee (the tier's
+  // max fee, or the flat gas price) x the ESTIMATED gas limit
+  // (eth_estimateGas plus the 20% margin), plus the L1 data fee on
+  // OP-stack chains — not the old fixed 21,000. The tier's stored
+  // feeBaseUnits was derived at 21,000 and is not reused here. The
+  // flat adapter quote is still read: it is the liveness check, and
+  // the fallback when no tier is picked. Non-EVM chains never carry
+  // a tier, so their branch is untouched.
   let feeBaseUnits = fee.data.feeBaseUnits;
   let feeNote = fee.data.note;
-  if (options?.feeTier !== undefined && isEvmTxChain(chain)) {
-    feeBaseUnits =
-      options.feeTier.feeBaseUnits ??
-      (BigInt(options.feeTier.maxFeePerGasWei) * 21000n).toString();
+  let evm:
+    | {
+        gasLimitBaseUnits: string;
+        maxFeePerGasWei: string;
+        maxPriorityFeePerGasWei?: string;
+      }
+    | undefined;
+  if (isEvmTxChain(chain)) {
+    const gas = await estimateEvmSendGas({
+      adapter,
+      from: fromAddress,
+      to: toAddress,
+      valueBaseUnits: amount,
+      data: '0x',
+      fallbackGasLimit: EVM_NATIVE_GAS_LIMIT,
+    });
+    if (!gas.ok) return gas;
+    const tier = options?.feeTier;
+    // Recover the flat gas price by exact division: the adapter
+    // quotes gasPrice x 21000 for a native transfer. A quote that
+    // is not an exact multiple of 21000 is not a gas-price quote
+    // at all — the estimate is refused rather than guessed from it.
+    let maxFeePerGasWei: string | null;
+    if (tier !== undefined) {
+      maxFeePerGasWei = tier.maxFeePerGasWei;
+    } else {
+      const flat = BigInt(fee.data.feeBaseUnits);
+      maxFeePerGasWei =
+        flat % EVM_NATIVE_GAS_LIMIT === 0n
+          ? (flat / EVM_NATIVE_GAS_LIMIT).toString()
+          : null;
+    }
+    if (maxFeePerGasWei === null) {
+      return {
+        ok: false,
+        code: 'adapter-unavailable',
+        reason: 'Fee quote does not match a 21000-gas transfer.',
+      };
+    }
+    const l1FeeWei = tier?.l1FeeWei ?? '0';
+    feeBaseUnits = (
+      BigInt(maxFeePerGasWei) * BigInt(gas.gasLimitBaseUnits) +
+      BigInt(l1FeeWei)
+    ).toString();
+    const estimateNote = gas.estimated
+      ? 'gas estimated from the network'
+      : 'gas estimate unavailable, standard 21,000 gas limit';
+    const contractNote = gas.contractRecipient
+      ? '; recipient is a contract'
+      : '';
     feeNote =
-      `${options.feeTier.label} tier at ${formatGwei(options.feeTier.maxFeePerGasWei)} Gwei max fee, 21000 gas; not a final fee`;
+      tier !== undefined
+        ? `${tier.label} tier at ${formatGwei(tier.maxFeePerGasWei)} Gwei max fee, ${gas.gasLimitBaseUnits} gas (${estimateNote}${contractNote}); not a final fee`
+        : `Native-transfer estimate at current gas price, ${gas.gasLimitBaseUnits} gas (${estimateNote}${contractNote}); not a final fee`;
+    evm = {
+      gasLimitBaseUnits: gas.gasLimitBaseUnits,
+      maxFeePerGasWei,
+      ...(tier !== undefined
+        ? { maxPriorityFeePerGasWei: tier.maxPriorityFeePerGasWei }
+        : {}),
+    };
   }
 
   const shortfall = sendPreviewFeeShortfall(
@@ -673,7 +1007,7 @@ export async function previewSendAmount(
     feeBaseUnits,
   );
   if (shortfall !== null) return shortfall;
-  return sendPreviewOk(amount, feeBaseUnits, feeNote);
+  return sendPreviewOk(amount, feeBaseUnits, feeNote, false, evm);
 }
 
 type SimulationError = {
@@ -689,6 +1023,14 @@ type SimulateSendResult =
       feeBaseUnits: string;
       /** TON only: see SendPreview.feeUnknown. */
       feeUnknown?: boolean;
+      /**
+       * W-01/W-02, EVM only: the gas limit and per-gas fees the
+       * signer must use — the preview's values, re-estimated at
+       * Send time. See SendPreview.
+       */
+      gasLimitBaseUnits?: string;
+      maxFeePerGasWei?: string;
+      maxPriorityFeePerGasWei?: string;
     }
   | {
       ok: false;
@@ -1087,6 +1429,82 @@ type EthSignIntent = {
 };
 
 /**
+ * W-01: type-aware sender recovery for the EVM post-sign verifiers.
+ * A legacy transaction carries gasPrice + v (EIP-155); a type-2 one
+ * carries maxFeePerGas + maxPriorityFeePerGas + yParity. The unsigned
+ * payload is re-serialised in the parsed transaction's own type and
+ * the sender recovered from the signature over it. Returns the
+ * recovered address, or null when the parsed transaction carries no
+ * usable fee/signature fields or recovery fails. Never throws.
+ */
+async function recoverEvmTxSender(
+  parsed: ReturnType<typeof parseTransaction>,
+): Promise<string | null> {
+  if (
+    parsed.gas === undefined ||
+    parsed.r === undefined ||
+    parsed.s === undefined ||
+    parsed.chainId === undefined ||
+    parsed.chainId === null
+  ) {
+    return null;
+  }
+  const chainId = BigInt(parsed.chainId);
+  let payload: `0x${string}`;
+  let yParity: number;
+  if (parsed.type === 'eip1559') {
+    if (parsed.yParity === undefined || parsed.yParity === null) {
+      return null;
+    }
+    // viem's parseTransaction returns undefined for a zero-valued
+    // RLP fee field, so a zero tip (the flat-quote default) or a
+    // zero max fee parses as undefined — read both as 0n rather
+    // than rejecting the transaction (verified: a type-2 tx signed
+    // with maxPriorityFeePerGas 0n parses back with the field
+    // undefined). The re-serialised payload is identical either
+    // way: serializeTransaction encodes 0n as empty.
+    payload = serializeTransaction({
+      chainId: parsed.chainId,
+      nonce: parsed.nonce,
+      type: 'eip1559',
+      maxFeePerGas: parsed.maxFeePerGas ?? 0n,
+      maxPriorityFeePerGas: parsed.maxPriorityFeePerGas ?? 0n,
+      gas: parsed.gas,
+      to: parsed.to,
+      value: parsed.value ?? 0n,
+      data: parsed.data ?? '0x',
+    });
+    yParity = Number(parsed.yParity);
+  } else {
+    if (parsed.gasPrice === undefined || parsed.v === undefined) {
+      return null;
+    }
+    payload = serializeTransaction({
+      chainId: parsed.chainId,
+      nonce: parsed.nonce,
+      gasPrice: parsed.gasPrice,
+      gas: parsed.gas,
+      to: parsed.to,
+      value: parsed.value ?? 0n,
+      data: parsed.data ?? '0x',
+    });
+    yParity = Number((parsed.v as bigint) - 35n - chainId * 2n);
+  }
+  try {
+    return await recoverAddress({
+      hash: keccak256(payload),
+      signature: {
+        r: parsed.r as `0x${string}`,
+        s: parsed.s as `0x${string}`,
+        yParity,
+      },
+    });
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Post-sign verification for ETH (Phase 3, Lane H; mirrors the BTC
  * output check in signBtcOffline). The signed transaction is re-decoded
  * with viem's parseTransaction — an independent RLP/ecrecover path from
@@ -1127,12 +1545,20 @@ export async function verifyEthSignedTx(
         reason: 'Signed ETH transaction chain id does not match the signing intent.',
       };
     }
+    // W-01: either the legacy fee fields (gasPrice + v) or the
+    // type-2 signature field (yParity) must be present. The type-2
+    // fee fields are NOT required here: viem parses a zero-valued
+    // RLP fee field as undefined, so a zero-tip transaction would
+    // fail this check — recoverEvmTxSender reads an undefined fee
+    // field as 0n.
     if (
-      parsed.gasPrice === undefined ||
       parsed.gas === undefined ||
       parsed.r === undefined ||
       parsed.s === undefined ||
-      parsed.v === undefined
+      !(
+        (parsed.gasPrice !== undefined && parsed.v !== undefined) ||
+        (parsed.yParity !== undefined && parsed.yParity !== null)
+      )
     ) {
       return {
         ok: false,
@@ -1140,24 +1566,15 @@ export async function verifyEthSignedTx(
       };
     }
     // viem parseTransaction leaves `from` undefined in 2.58; recover it
-    // from the signature over the unsigned serialization (EIP-155).
-    const payload = serializeTransaction({
-      chainId: parsed.chainId,
-      nonce: parsed.nonce,
-      gasPrice: parsed.gasPrice,
-      gas: parsed.gas,
-      to: parsed.to,
-      value: parsed.value,
-      data: parsed.data ?? '0x',
-    });
-    const recovered = await recoverAddress({
-      hash: keccak256(payload),
-      signature: {
-        r: parsed.r as `0x${string}`,
-        s: parsed.s as `0x${string}`,
-        yParity: Number((parsed.v as bigint) - 35n - BigInt(parsed.chainId) * 2n),
-      },
-    });
+    // from the signature over the unsigned serialization (EIP-155 for
+    // legacy, EIP-1559 for type 2).
+    const recovered = await recoverEvmTxSender(parsed);
+    if (recovered === null) {
+      return {
+        ok: false,
+        reason: 'Signed ETH transaction failed post-sign verification.',
+      };
+    }
     if (recovered.toLowerCase() !== intent.from.toLowerCase()) {
       return {
         ok: false,
@@ -1183,10 +1600,15 @@ export async function verifyEthSignedTx(
  * 2026-11-24): the 60'-path chains share the ETH key, while the five
  * non-60'-path EVM chains — Filecoin (461'), Theta (500'), IoTeX (304'),
  * Rootstock (137'), Ethereum Classic (61') — sign with their own coin
- * path. The transaction is a legacy EIP-155 transfer (21000 gas, no
- * data); v is 27/28 + 2 * chainId. Devnet: only Ethereum Sepolia
- * exists — any other chain + devnet is refused, there is no BSC test
- * network in this wallet. Nothing here broadcasts.
+ * path. W-01: the transaction is EIP-1559 (type 2) with the tier's
+ * max fee and priority fee — the signed bytes start with 0x02 — and
+ * falls back to a legacy EIP-155 transfer only on a chain the
+ * registry marks legacy-only (Theta) or when the fee market reports
+ * no priority fee. W-02: the gas limit comes from the fee preview's
+ * eth_estimateGas result (plus the 20% margin), 21,000 only when no
+ * estimate was available. Devnet: only Ethereum Sepolia exists — any
+ * other chain + devnet is refused, there is no BSC test network in
+ * this wallet. Nothing here broadcasts.
  * (signEthOffline history: Sol p4, landed 2026-11-19; corrected
  * hands-on; S6a 2026-11-20: PartialSigner facade + viem reassembly,
  * byte-identical output to the old path.)
@@ -1303,51 +1725,76 @@ export async function signEvmOffline(
     };
   }
 
-  const unsigned = {
-    chainId,
-    // viem types nonce as number, but its serializer accepts bigint losslessly.
-    nonce: BigInt(nonce) as unknown as number,
-    gasPrice: BigInt(gasPriceBaseUnits),
-    gas: 21000n,
-    to: toAddress as `0x${string}`,
-    value: BigInt(amountBaseUnits),
-    data: '0x' as const,
-  };
-
-  let unsignedHex: `0x${string}`;
-  try {
-    unsignedHex = serializeTransaction(unsigned);
-  } catch {
+  // W-01/W-02: EIP-1559 fee fields from the picked tier (max fee
+  // here, priority fee in options), gas limit from the preview's
+  // estimate. A gas limit option that is not a positive integer
+  // refuses here, before any key is used.
+  if (
+    options?.gasLimitBaseUnits !== undefined &&
+    (!/^[0-9]+$/.test(options.gasLimitBaseUnits) ||
+      BigInt(options.gasLimitBaseUnits) <= 0n)
+  ) {
     return {
       ok: false,
       code: 'invalid-input',
-      reason: `Invalid ${chainConfig(chain).displayName} transaction input.`,
+      reason: 'Gas limit must be a positive decimal integer string.',
     };
   }
+  const fee = evmFeeFields(
+    chain,
+    gasPriceBaseUnits,
+    options?.maxPriorityFeePerGasWei,
+  );
+  const gasLimit =
+    options?.gasLimitBaseUnits !== undefined
+      ? BigInt(options.gasLimitBaseUnits)
+      : EVM_NATIVE_GAS_LIMIT;
+  const unsigned =
+    fee.kind === 'eip1559'
+      ? {
+          chainId,
+          // viem types nonce as number, but its serializer accepts bigint losslessly.
+          nonce: BigInt(nonce) as unknown as number,
+          type: 'eip1559' as const,
+          maxFeePerGas: fee.maxFeePerGas,
+          maxPriorityFeePerGas: fee.maxPriorityFeePerGas,
+          gas: gasLimit,
+          to: toAddress as `0x${string}`,
+          value: BigInt(amountBaseUnits),
+          data: '0x' as const,
+        }
+      : {
+          chainId,
+          nonce: BigInt(nonce) as unknown as number,
+          gasPrice: fee.gasPrice,
+          gas: gasLimit,
+          to: toAddress as `0x${string}`,
+          value: BigInt(amountBaseUnits),
+          data: '0x' as const,
+        };
 
-  const digest = hexToBytes(keccak256(unsignedHex));
   // The chain's own key signs: the 60'-path chains share the ETH key.
-  const signer = await createPartialSigner(mnemonic, passphrase, chain);
-  const sig = await signer.signDigest(digest);
-  const r = bytesToHex(sig.slice(0, 32));
-  const s = bytesToHex(sig.slice(32, 64));
-  const v = BigInt(sig[64]! + 35 + 2 * chainId);
-
-  try {
-    const signed = serializeTransaction(unsigned, { r, s, v });
-    return {
-      ok: true,
-      signedTxHex: signed,
-      txHash: keccak256(signed),
-      from,
-    };
-  } catch {
+  const signed = await signEvmUnsignedTx(
+    unsigned,
+    fee.kind,
+    chainId,
+    mnemonic,
+    passphrase,
+    chain,
+  );
+  if (signed === null) {
     return {
       ok: false,
       code: 'invalid-input',
       reason: `Invalid ${chainConfig(chain).displayName} transaction input.`,
     };
   }
+  return {
+    ok: true,
+    signedTxHex: signed.signedTxHex,
+    txHash: signed.txHash,
+    from,
+  };
 }
 
 /**
@@ -2254,6 +2701,11 @@ type EvmTokenSignIntent = {
   amountBaseUnits: string;
   nonce: string;
   chainId: number;
+  /**
+   * W-02: the gas limit the signer used (from eth_estimateGas).
+   * Absent, the check falls back to the fixed ERC20_GAS_LIMIT.
+   */
+  gasLimitBaseUnits?: string;
 };
 
 /**
@@ -2307,42 +2759,43 @@ export async function verifyEvmTokenSignedTx(
         reason: 'Signed token transaction chain id does not match the signing intent.',
       };
     }
-    if (parsed.gas !== ERC20_GAS_LIMIT) {
+    // W-02: the gas limit is the estimate the signer used when the
+    // intent carries one, else the fixed ERC-20 limit.
+    if (
+      parsed.gas !==
+      BigInt(intent.gasLimitBaseUnits ?? ERC20_GAS_LIMIT.toString())
+    ) {
       return {
         ok: false,
         reason: 'Signed token transaction gas limit does not match the signing intent.',
       };
     }
+    // W-01: either the legacy fee fields (gasPrice + v) or the
+    // type-2 signature field (yParity) must be present. The type-2
+    // fee fields are NOT required here: viem parses a zero-valued
+    // RLP fee field as undefined, so a zero-tip transaction would
+    // fail this check — recoverEvmTxSender reads an undefined fee
+    // field as 0n.
     if (
-      parsed.gasPrice === undefined ||
       parsed.r === undefined ||
       parsed.s === undefined ||
-      parsed.v === undefined
+      !(
+        (parsed.gasPrice !== undefined && parsed.v !== undefined) ||
+        (parsed.yParity !== undefined && parsed.yParity !== null)
+      )
     ) {
       return {
         ok: false,
         reason: 'Signed token transaction failed post-sign verification.',
       };
     }
-    const payload = serializeTransaction({
-      chainId: parsed.chainId,
-      nonce: parsed.nonce,
-      gasPrice: parsed.gasPrice,
-      gas: parsed.gas,
-      to: parsed.to,
-      // viem parses a zero value as undefined; the check above has
-      // already established it is zero when present.
-      value: parsed.value ?? 0n,
-      data: parsed.data ?? '0x',
-    });
-    const recovered = await recoverAddress({
-      hash: keccak256(payload),
-      signature: {
-        r: parsed.r as `0x${string}`,
-        s: parsed.s as `0x${string}`,
-        yParity: Number((parsed.v as bigint) - 35n - BigInt(parsed.chainId) * 2n),
-      },
-    });
+    const recovered = await recoverEvmTxSender(parsed);
+    if (recovered === null) {
+      return {
+        ok: false,
+        reason: 'Signed token transaction failed post-sign verification.',
+      };
+    }
     if (recovered.toLowerCase() !== intent.from.toLowerCase()) {
       return {
         ok: false,
@@ -2361,15 +2814,17 @@ export async function verifyEvmTokenSignedTx(
 /**
  * Offline ERC-20 transfer signing for any EVM chain (the generalised
  * EVM signer, token form). The transaction calls the token contract
- * with transfer(recipient, amount) calldata, value 0, gas 100000; the
- * chain id comes from the registry, the from address from
- * deriveAddresses()[chain], and the signing key is the chain's own key
- * (Lane 80-APP: the 60'-path chains share the ETH key, the five
- * non-60'-path EVM chains use their own coin path). The signing intent binds
- * the contract, the token amount, the nonce and the recipient — the
- * recipient is decoded from the transfer calldata at signing time and
- * checked against the intent (and again by verifyEvmTokenSignedTx
- * after signing).
+ * with transfer(recipient, amount) calldata, value 0; W-01 signs it
+ * EIP-1559 (type 2) like the native signer, W-02 takes the gas limit
+ * from the fee preview's eth_estimateGas result (100,000 only when
+ * no estimate was available). The chain id comes from the registry,
+ * the from address from deriveAddresses()[chain], and the signing key
+ * is the chain's own key (Lane 80-APP: the 60'-path chains share the
+ * ETH key, the five non-60'-path EVM chains use their own coin path).
+ * The signing intent binds the contract, the token amount, the nonce
+ * and the recipient — the recipient is decoded from the transfer
+ * calldata at signing time and checked against the intent (and again
+ * by verifyEvmTokenSignedTx after signing).
  * Devnet: only Ethereum Sepolia exists, as for native sends. Nothing
  * here broadcasts.
  */
@@ -2495,51 +2950,75 @@ export async function signEvmTokenOffline(
     };
   }
 
-  const unsigned = {
-    chainId,
-    nonce: BigInt(nonce) as unknown as number,
-    gasPrice: BigInt(gasPriceBaseUnits),
-    gas: ERC20_GAS_LIMIT,
-    to: tokenContract as `0x${string}`,
-    value: 0n,
-    data: calldata as `0x${string}`,
-  };
-
-  let unsignedHex: `0x${string}`;
-  try {
-    unsignedHex = serializeTransaction(unsigned);
-  } catch {
+  // W-01/W-02: EIP-1559 fee fields from the picked tier, gas limit
+  // from the preview's estimate. A gas limit option that is not a
+  // positive integer refuses here, before any key is used.
+  if (
+    options?.gasLimitBaseUnits !== undefined &&
+    (!/^[0-9]+$/.test(options.gasLimitBaseUnits) ||
+      BigInt(options.gasLimitBaseUnits) <= 0n)
+  ) {
     return {
       ok: false,
       code: 'invalid-input',
-      reason: `Invalid ${chainConfig(chain).displayName} token transaction input.`,
+      reason: 'Gas limit must be a positive decimal integer string.',
     };
   }
+  const fee = evmFeeFields(
+    chain,
+    gasPriceBaseUnits,
+    options?.maxPriorityFeePerGasWei,
+  );
+  const gasLimit =
+    options?.gasLimitBaseUnits !== undefined
+      ? BigInt(options.gasLimitBaseUnits)
+      : ERC20_GAS_LIMIT;
+  const unsigned =
+    fee.kind === 'eip1559'
+      ? {
+          chainId,
+          nonce: BigInt(nonce) as unknown as number,
+          type: 'eip1559' as const,
+          maxFeePerGas: fee.maxFeePerGas,
+          maxPriorityFeePerGas: fee.maxPriorityFeePerGas,
+          gas: gasLimit,
+          to: tokenContract as `0x${string}`,
+          value: 0n,
+          data: calldata as `0x${string}`,
+        }
+      : {
+          chainId,
+          nonce: BigInt(nonce) as unknown as number,
+          gasPrice: fee.gasPrice,
+          gas: gasLimit,
+          to: tokenContract as `0x${string}`,
+          value: 0n,
+          data: calldata as `0x${string}`,
+        };
 
-  const digest = hexToBytes(keccak256(unsignedHex));
   // The chain's own key signs (Lane 80-APP): the 60'-path chains share
   // the ETH key, the five non-60'-path EVM chains use their own coin path.
-  const signer = await createPartialSigner(mnemonic, passphrase, chain);
-  const sig = await signer.signDigest(digest);
-  const r = bytesToHex(sig.slice(0, 32));
-  const s = bytesToHex(sig.slice(32, 64));
-  const v = BigInt(sig[64]! + 35 + 2 * chainId);
-
-  try {
-    const signed = serializeTransaction(unsigned, { r, s, v });
-    return {
-      ok: true,
-      signedTxHex: signed,
-      txHash: keccak256(signed),
-      from,
-    };
-  } catch {
+  const signed = await signEvmUnsignedTx(
+    unsigned,
+    fee.kind,
+    chainId,
+    mnemonic,
+    passphrase,
+    chain,
+  );
+  if (signed === null) {
     return {
       ok: false,
       code: 'invalid-input',
       reason: `Invalid ${chainConfig(chain).displayName} token transaction input.`,
     };
   }
+  return {
+    ok: true,
+    signedTxHex: signed.signedTxHex,
+    txHash: signed.txHash,
+    from,
+  };
 }
 
 type Trc20SignedTx = TrxSignedTx;
@@ -2614,34 +3093,32 @@ export async function verifyEvmCallSignedTx(
         reason: 'Signed contract-call gas limit does not match the signing intent.',
       };
     }
+    // W-01: either the legacy fee fields (gasPrice + v) or the
+    // type-2 signature field (yParity) must be present. The type-2
+    // fee fields are NOT required here: viem parses a zero-valued
+    // RLP fee field as undefined, so a zero-tip transaction would
+    // fail this check — recoverEvmTxSender reads an undefined fee
+    // field as 0n.
     if (
-      parsed.gasPrice === undefined ||
       parsed.r === undefined ||
       parsed.s === undefined ||
-      parsed.v === undefined
+      !(
+        (parsed.gasPrice !== undefined && parsed.v !== undefined) ||
+        (parsed.yParity !== undefined && parsed.yParity !== null)
+      )
     ) {
       return {
         ok: false,
         reason: 'Signed contract-call failed post-sign verification.',
       };
     }
-    const payload = serializeTransaction({
-      chainId: parsed.chainId,
-      nonce: parsed.nonce,
-      gasPrice: parsed.gasPrice,
-      gas: parsed.gas,
-      to: parsed.to,
-      value: parsed.value ?? 0n,
-      data: parsed.data ?? '0x',
-    });
-    const recovered = await recoverAddress({
-      hash: keccak256(payload),
-      signature: {
-        r: parsed.r as `0x${string}`,
-        s: parsed.s as `0x${string}`,
-        yParity: Number((parsed.v as bigint) - 35n - BigInt(parsed.chainId) * 2n),
-      },
-    });
+    const recovered = await recoverEvmTxSender(parsed);
+    if (recovered === null) {
+      return {
+        ok: false,
+        reason: 'Signed contract-call failed post-sign verification.',
+      };
+    }
     if (recovered.toLowerCase() !== intent.from.toLowerCase()) {
       return {
         ok: false,
@@ -2662,7 +3139,7 @@ export async function verifyEvmCallSignedTx(
  * deposit, 2026-11-29): the generalised EVM signer, call form.
  * The transaction calls `to` with `data` and a payable `value`,
  * at `gasLimit` — the shape the gas.zip deposit needs, which the
- * native signer (21000 gas, no data) and the token signer (value 0,
+ * native signer (estimated gas, no data) and the token signer (value 0,
  * transfer calldata) cannot express. The chain id comes from the
  * registry, the from address from deriveAddresses()[chain], and the
  * signing key is the chain's own key (Lane 80-APP: the 60'-path
@@ -2789,49 +3266,57 @@ export async function signEvmCallOffline(
     };
   }
 
-  const unsigned = {
+  // W-01: EIP-1559 fee fields from the fee data (max fee here,
+  // priority fee in options when the caller has one).
+  const fee = evmFeeFields(
+    chain,
+    gasPriceBaseUnits,
+    options?.maxPriorityFeePerGasWei,
+  );
+  const unsigned =
+    fee.kind === 'eip1559'
+      ? {
+          chainId,
+          nonce: BigInt(nonce) as unknown as number,
+          type: 'eip1559' as const,
+          maxFeePerGas: fee.maxFeePerGas,
+          maxPriorityFeePerGas: fee.maxPriorityFeePerGas,
+          gas: BigInt(gasLimitBaseUnits),
+          to: toAddress as `0x${string}`,
+          value: BigInt(valueBaseUnits),
+          data: data as `0x${string}`,
+        }
+      : {
+          chainId,
+          nonce: BigInt(nonce) as unknown as number,
+          gasPrice: fee.gasPrice,
+          gas: BigInt(gasLimitBaseUnits),
+          to: toAddress as `0x${string}`,
+          value: BigInt(valueBaseUnits),
+          data: data as `0x${string}`,
+        };
+
+  const signed = await signEvmUnsignedTx(
+    unsigned,
+    fee.kind,
     chainId,
-    nonce: BigInt(nonce) as unknown as number,
-    gasPrice: BigInt(gasPriceBaseUnits),
-    gas: BigInt(gasLimitBaseUnits),
-    to: toAddress as `0x${string}`,
-    value: BigInt(valueBaseUnits),
-    data: data as `0x${string}`,
+    mnemonic,
+    passphrase,
+    chain,
+  );
+  if (signed === null) {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason: `Invalid ${chainConfig(chain).displayName} contract-call transaction input.`,
+    };
+  }
+  return {
+    ok: true,
+    signedTxHex: signed.signedTxHex,
+    txHash: signed.txHash,
+    from,
   };
-
-  let unsignedHex: `0x${string}`;
-  try {
-    unsignedHex = serializeTransaction(unsigned);
-  } catch {
-    return {
-      ok: false,
-      code: 'invalid-input',
-      reason: `Invalid ${chainConfig(chain).displayName} contract-call transaction input.`,
-    };
-  }
-
-  const digest = hexToBytes(keccak256(unsignedHex));
-  const signer = await createPartialSigner(mnemonic, passphrase, chain);
-  const sig = await signer.signDigest(digest);
-  const r = bytesToHex(sig.slice(0, 32));
-  const s = bytesToHex(sig.slice(32, 64));
-  const v = BigInt(sig[64]! + 35 + 2 * chainId);
-
-  try {
-    const signed = serializeTransaction(unsigned, { r, s, v });
-    return {
-      ok: true,
-      signedTxHex: signed,
-      txHash: keccak256(signed),
-      from,
-    };
-  } catch {
-    return {
-      ok: false,
-      code: 'invalid-input',
-      reason: `Invalid ${chainConfig(chain).displayName} contract-call transaction input.`,
-    };
-  }
 }
 
 /**
@@ -2841,9 +3326,10 @@ export async function signEvmCallOffline(
  * transfer, a transfer(address,uint256)); a swap transaction is a
  * router call with provider calldata, a provider gas limit and a
  * native value, so it needs this general signer. Same rules as the
- * other EVM signers: legacy gasPrice (the fee tier's max fee per
- * gas, like the send flow), the chain's own key, offline only —
- * nothing here broadcasts. The intent binds the router contract,
+ * other EVM signers: EIP-1559 fees (W-01 — the fee tier's max fee
+ * per gas, plus the priority fee when the caller has one), the
+ * chain's own key, offline only — nothing here broadcasts. The
+ * intent binds the router contract,
  * the native value and the nonce, plus the recipient the user
  * reviewed (passed through `options.recipient`); a review-time
  * intent, when passed, must match the same fields before any key
@@ -2981,49 +3467,57 @@ export async function signEvmCalldataOffline(
     };
   }
 
-  const unsigned = {
+  // W-01: EIP-1559 fee fields from the fee data (max fee here,
+  // priority fee in options when the caller has one).
+  const fee = evmFeeFields(
+    chain,
+    gasPriceBaseUnits,
+    options?.maxPriorityFeePerGasWei,
+  );
+  const unsigned =
+    fee.kind === 'eip1559'
+      ? {
+          chainId,
+          nonce: BigInt(nonce) as unknown as number,
+          type: 'eip1559' as const,
+          maxFeePerGas: fee.maxFeePerGas,
+          maxPriorityFeePerGas: fee.maxPriorityFeePerGas,
+          gas: gasLimit,
+          to: normalizeEvmAddress(to) as `0x${string}`,
+          value: BigInt(valueBaseUnits),
+          data: data as `0x${string}`,
+        }
+      : {
+          chainId,
+          nonce: BigInt(nonce) as unknown as number,
+          gasPrice: fee.gasPrice,
+          gas: gasLimit,
+          to: normalizeEvmAddress(to) as `0x${string}`,
+          value: BigInt(valueBaseUnits),
+          data: data as `0x${string}`,
+        };
+
+  const signed = await signEvmUnsignedTx(
+    unsigned,
+    fee.kind,
     chainId,
-    nonce: BigInt(nonce) as unknown as number,
-    gasPrice: BigInt(gasPriceBaseUnits),
-    gas: gasLimit,
-    to: normalizeEvmAddress(to) as `0x${string}`,
-    value: BigInt(valueBaseUnits),
-    data: data as `0x${string}`,
+    mnemonic,
+    passphrase,
+    chain,
+  );
+  if (signed === null) {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason: `Invalid ${chainConfig(chain).displayName} transaction input.`,
+    };
+  }
+  return {
+    ok: true,
+    signedTxHex: signed.signedTxHex,
+    txHash: signed.txHash,
+    from,
   };
-
-  let unsignedHex: `0x${string}`;
-  try {
-    unsignedHex = serializeTransaction(unsigned);
-  } catch {
-    return {
-      ok: false,
-      code: 'invalid-input',
-      reason: `Invalid ${chainConfig(chain).displayName} transaction input.`,
-    };
-  }
-
-  const digest = hexToBytes(keccak256(unsignedHex));
-  const signer = await createPartialSigner(mnemonic, passphrase, chain);
-  const sig = await signer.signDigest(digest);
-  const r = bytesToHex(sig.slice(0, 32));
-  const s = bytesToHex(sig.slice(32, 64));
-  const v = BigInt(sig[64]! + 35 + 2 * chainId);
-
-  try {
-    const signed = serializeTransaction(unsigned, { r, s, v });
-    return {
-      ok: true,
-      signedTxHex: signed,
-      txHash: keccak256(signed),
-      from,
-    };
-  } catch {
-    return {
-      ok: false,
-      code: 'invalid-input',
-      reason: `Invalid ${chainConfig(chain).displayName} transaction input.`,
-    };
-  }
 }
 
 /**
@@ -3942,6 +4436,14 @@ type TokenFeeEstimate =
       attachedBaseUnits: string;
       feeNote: string;
       feeUnknown?: boolean;
+      /**
+       * W-01/W-02, EVM only: the gas limit the signer must use
+       * (eth_estimateGas plus the margin, or 100,000 when no
+       * estimate was available) and the per-gas fee the estimate
+       * priced. Absent on non-EVM chains.
+       */
+      gasLimitBaseUnits?: string;
+      maxFeePerGasWei?: string;
     }
   | { ok: false; code: SendFailureCode; reason: string };
 
@@ -3971,6 +4473,14 @@ export async function estimateTokenSendFee(
    */
   toAddress?: string,
   deps?: TokenSendDeps,
+  /**
+   * W-02, EVM only: the sender and the token amount (base units)
+   * for the eth_estimateGas call — the recipient is `toAddress`
+   * and the calldata is the transfer call. Absent, the EVM branch
+   * keeps the fixed 100,000 limit (older callers, e.g. the
+   * details-step fee line, which has no amount yet).
+   */
+  evmEstimateInput?: { fromAddress: string; amountBaseUnits: string },
 ): Promise<TokenFeeEstimate> {
   const devnet = options?.devnet === true;
   if (devnet && chain !== 'eth' && chain !== 'trx' && chain !== 'ton') {
@@ -4083,10 +4593,15 @@ export async function estimateTokenSendFee(
     };
   }
   // EVM: the adapter quotes gasPrice x 21000 for a native transfer;
-  // recover the gas price by exact division and quote the token
-  // transfer at the same gas price x 100000 gas. A quote that is not
-  // an exact multiple of 21000 is not a gas-price quote at all — the
-  // estimate is refused rather than guessed from it.
+  // recover the gas price by exact division. A quote that is not an
+  // exact multiple of 21000 is not a gas-price quote at all — the
+  // estimate is refused rather than guessed from it. W-02: the gas
+  // limit comes from eth_estimateGas on the exact transfer call
+  // (plus the 20% margin), 100,000 only when no estimate was
+  // available; the total is per-gas x estimated limit plus the
+  // tier's L1 data fee. The flat quote is still read and still must
+  // divide exactly: it is the liveness check, and the fallback when
+  // no tier is picked.
   const nativeFee = BigInt(fee.data.feeBaseUnits);
   if (nativeFee % 21000n !== 0n) {
     return {
@@ -4096,31 +4611,65 @@ export async function estimateTokenSendFee(
     };
   }
   const gasPrice = nativeFee / 21000n;
-  // P2-A, M2: the picked fee tier replaces the recovered gas price
-  // on EVM chains — the tier's total fee (max fee x 100000 gas, plus
-  // the L1 data fee on OP-stack chains), so the reviewed fee is the
-  // fee the details step showed, not an L2-only recompute of it.
-  // The flat quote is still read and still must divide exactly: it
-  // is the liveness check, and the fallback when no tier is picked.
-  if (options?.feeTier !== undefined && isEvmTxChain(chain)) {
-    return {
-      ok: true,
-      feeBaseUnits:
-        options.feeTier.feeBaseUnits ??
-        (BigInt(options.feeTier.maxFeePerGasWei) * ERC20_GAS_LIMIT).toString(),
-      rentBaseUnits: '0',
-      attachedBaseUnits: '0',
-      feeNote:
-        `${options.feeTier.label} tier at ${formatGwei(options.feeTier.maxFeePerGasWei)} Gwei max fee, 100000 gas; not a final fee`,
-    };
+  const tier =
+    options?.feeTier !== undefined && isEvmTxChain(chain)
+      ? options.feeTier
+      : undefined;
+  const maxFeePerGasWei =
+    tier !== undefined ? tier.maxFeePerGasWei : gasPrice.toString();
+  let gasLimit = ERC20_GAS_LIMIT;
+  let estimateNote = 'gas estimate unavailable, standard 100,000 gas limit';
+  let contractNote = '';
+  if (
+    evmEstimateInput !== undefined &&
+    toAddress !== undefined &&
+    isEvmTxChain(chain)
+  ) {
+    let calldata: string;
+    try {
+      calldata = buildErc20TransferData(
+        normalizeEvmAddress(toAddress),
+        evmEstimateInput.amountBaseUnits,
+      );
+    } catch {
+      return {
+        ok: false,
+        code: 'invalid-input',
+        reason: 'Invalid ERC-20 transfer recipient or amount.',
+      };
+    }
+    const gas = await estimateEvmSendGas({
+      adapter,
+      from: evmEstimateInput.fromAddress,
+      to: token.contract,
+      valueBaseUnits: '0',
+      data: calldata,
+      fallbackGasLimit: ERC20_GAS_LIMIT,
+      // The call target is the token contract; the refuse decision
+      // is about the token recipient inside the calldata.
+      contractCheckAddress: toAddress,
+    });
+    if (!gas.ok) return gas;
+    gasLimit = BigInt(gas.gasLimitBaseUnits);
+    estimateNote = gas.estimated
+      ? 'gas estimated from the network'
+      : 'gas estimate unavailable, standard 100,000 gas limit';
+    contractNote = gas.contractRecipient ? '; recipient is a contract' : '';
   }
   return {
     ok: true,
-    feeBaseUnits: (gasPrice * ERC20_GAS_LIMIT).toString(),
+    feeBaseUnits: (
+      BigInt(maxFeePerGasWei) * gasLimit +
+      BigInt(tier?.l1FeeWei ?? '0')
+    ).toString(),
     rentBaseUnits: '0',
     attachedBaseUnits: '0',
     feeNote:
-      'Token-transfer estimate at current gas price, 100000 gas; not a final fee',
+      tier !== undefined
+        ? `${tier.label} tier at ${formatGwei(tier.maxFeePerGasWei)} Gwei max fee, ${gasLimit.toString()} gas (${estimateNote}${contractNote}); not a final fee`
+        : `Token-transfer estimate at current gas price, ${gasLimit.toString()} gas (${estimateNote}${contractNote}); not a final fee`,
+    gasLimitBaseUnits: gasLimit.toString(),
+    maxFeePerGasWei,
   };
 }
 
@@ -4134,6 +4683,13 @@ export type TokenSendPreview =
       attachedBaseUnits: string;
       feeNote: string;
       feeUnknown?: boolean;
+      /**
+       * W-01/W-02, EVM only: the gas limit the signer must use and
+       * the per-gas fee the preview priced. See SendPreview.
+       */
+      gasLimitBaseUnits?: string;
+      maxFeePerGasWei?: string;
+      maxPriorityFeePerGasWei?: string;
     }
   | {
       ok: false;
@@ -4201,7 +4757,12 @@ export async function previewTokenSendAmount(
       reason: 'Amount exceeds available balance.',
     };
   }
-  const fee = await estimateTokenSendFee(chain, token, options, toAddress, deps);
+  // W-02: the EVM estimate needs the sender and the amount, so the
+  // exact transfer call can be estimated.
+  const fee = await estimateTokenSendFee(chain, token, options, toAddress, deps, {
+    fromAddress,
+    amountBaseUnits: amount,
+  });
   if (!fee.ok) return fee;
   const adapter = getAdapterForMode(chain, devnet);
   if (!adapter) {
@@ -4235,6 +4796,15 @@ export async function previewTokenSendAmount(
     attachedBaseUnits: fee.attachedBaseUnits,
     feeNote: fee.feeNote,
     ...(fee.feeUnknown === true ? { feeUnknown: true } : {}),
+    ...(fee.gasLimitBaseUnits !== undefined
+      ? { gasLimitBaseUnits: fee.gasLimitBaseUnits }
+      : {}),
+    ...(fee.maxFeePerGasWei !== undefined
+      ? { maxFeePerGasWei: fee.maxFeePerGasWei }
+      : {}),
+    ...(options?.feeTier !== undefined
+      ? { maxPriorityFeePerGasWei: options.feeTier.maxPriorityFeePerGasWei }
+      : {}),
   };
 }
 
@@ -4247,6 +4817,13 @@ type SimulateTokenSendResult =
       attachedBaseUnits: string;
       feeNote: string;
       feeUnknown?: boolean;
+      /**
+       * W-01/W-02, EVM only: the gas limit and per-gas fees the
+       * signer must use — spread from the preview. See SendPreview.
+       */
+      gasLimitBaseUnits?: string;
+      maxFeePerGasWei?: string;
+      maxPriorityFeePerGasWei?: string;
     }
   | {
       ok: false;
