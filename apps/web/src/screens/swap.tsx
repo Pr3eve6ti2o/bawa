@@ -576,8 +576,13 @@ function isUnknownRefuelBroadcastOutcome(reason: string): boolean {
 }
 
 export function SwapScreen() {
-  const { vaultState, vaultAddresses, addresses, vaultAccount, balances, tokenBalances, devnetEnabled, refreshBalances, refreshTokenBalances } =
+  const { vaultState, vaultAddresses, addresses, vaultAccount, balances, tokenBalances, devnetEnabled, refreshBalances, refreshTokenBalances, receiveIndexForAddress: receiveIndexForAddressRaw } =
     useWallet();
+  // W-03 follow-up: the HD receive index of the address a swap /
+  // refuel signs from — 0 for the main address, the discovered index
+  // for a rotated / scanned address (send.tsx derives it the same
+  // way from the address itself, never from separate state).
+  const receiveIndexForAddress = receiveIndexForAddressRaw ?? ((): number | null => 0);
   // P1 (Lane S4, item 10): the From side starts on the last-used
   // chain — the shared last-used pick the picker records on every
   // selection. To never defaults to the From chain (T1-11): the same
@@ -684,6 +689,14 @@ export function SwapScreen() {
   // same way: without the watched fallback it stayed empty and the
   // quote was blocked as "Recipient address is required."
   const fromAddress = walletAddressFor(vaultAddresses, addresses, fromChain);
+  // W-03 follow-up: the HD receive index the swap signs from —
+  // derived from the From address itself, so a swap from a
+  // discovered address signs with that address's key (index 0 when
+  // the From address is the main address or unknown).
+  const swapSigningIndex =
+    fromAddress === null
+      ? 0
+      : (receiveIndexForAddress(fromChain, fromAddress) ?? 0);
   const toAddressDefault = walletAddressFor(vaultAddresses, addresses, toChain) ?? '';
   // C1: a watch-only-only session has no vault, so vaultState is
   // 'no-vault' — but it DOES have addresses and balances (the
@@ -1210,6 +1223,11 @@ export function SwapScreen() {
     addresses,
     refuelFromChain,
   );
+  // W-03 follow-up: as swapSigningIndex above, for the refuel deposit.
+  const refuelSigningIndex =
+    refuelFromAddress === null
+      ? 0
+      : (receiveIndexForAddress(refuelFromChain, refuelFromAddress) ?? 0);
   const refuelToAddress =
     walletAddressFor(vaultAddresses, addresses, refuelToChain) ?? '';
   const refuelDepositPriceUsd =
@@ -1553,6 +1571,7 @@ export function SwapScreen() {
             devnet: devnetEnabled,
             intent: ready.reviewIntent,
             recipient: refuelToAddress,
+            addressIndex: refuelSigningIndex,
           },
         ),
       );
@@ -2124,6 +2143,7 @@ export function SwapScreen() {
           inputs.gasPriceBaseUnits,
           {
             recipient: fromToken.contract,
+            addressIndex: swapSigningIndex,
             // W-01: the Standard tier's priority fee when the fee
             // came from the tiers; null (zero tip) for a provider
             // gas price.
@@ -2342,6 +2362,7 @@ export function SwapScreen() {
             // destination address travels inside the provider's
             // calldata, and the review card shows it.
             recipient: freshExec.to,
+            addressIndex: swapSigningIndex,
             // W-01: the Standard tier's priority fee when the fee
             // came from the tiers; null (zero tip) for a provider
             // gas price.
