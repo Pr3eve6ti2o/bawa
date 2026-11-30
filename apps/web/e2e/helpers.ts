@@ -29,17 +29,20 @@ export function setupMaskedScreenshots(): void {
 
 /**
  * Navigates inside the SPA without a full page load. A full load
- * (page.goto) re-boots the app: the vault re-opens via auto-unlock, so
- * nothing locks — but the reboot re-derives addresses and drops SPA
- * state, so every navigation after creation goes through the app's own
- * nav: the Home / Assets / Receive / Send tabs, or the More menu
- * (Wallets, Transactions, Security, ...).
+ * (page.goto) re-boots the app: a password vault boots LOCKED (owner
+ * order 2026-11-28 — auto-lock OFF only means the vault does not lock
+ * itself while open; a reload still locks it), so every navigation
+ * after creation goes through the app's own nav: the Home / Assets /
+ * Receive / Send tabs, or the More menu (Wallets, Transactions,
+ * Security, ...). When a full load is unavoidable, the caller unlocks
+ * afterwards with unlockIfLocked.
  */
 export async function gotoInApp(page: Page, label: string): Promise<void> {
   // Focused flows (/create-wallet, /send) hide the shell nav entirely,
   // so there is no navigation to click from the ready step. A full load
   // to Home lands on a shelled route where the nav renders; the vault
-  // re-opens via auto-unlock, so no password prompt appears.
+  // boots locked after a reload, so the caller unlocks with
+  // unlockIfLocked before asserting on vault content.
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
   if ((await nav.count()) === 0) {
     await page.goto('/');
@@ -136,5 +139,74 @@ export async function unlockTestWallet(page: Page, password: string = TEST_PASSW
   await page.getByRole('link', { name: 'Unlock your wallet' }).click();
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Unlock', exact: true }).click();
-  await expect(page.getByText('Unlock your wallet')).toHaveCount(0);
+  // 30 s, not the 5 s default: the unlock runs the vault KDF plus
+  // address re-derivation, which takes past 5 s under a loaded sandbox
+  // (2026-11-30: the 5 s wait expired while the unlock was still in
+  // flight — the app unlocked a moment later).
+  await expect(page.getByText('Unlock your wallet')).toHaveCount(0, {
+    timeout: 30_000,
+  });
+}
+
+/**
+ * Unlocks the vault with the disposable test password. Base 6d60fb53
+ * (owner order 2026-11-28): with auto-lock OFF the vault still locks
+ * on reload — a password vault boots locked — so any spec that does a
+ * full page load (page.goto / page.reload) must call this before
+ * touching vault content. It ALWAYS round-trips through /lock: there
+ * is no screen-independent locked check, and some screens have no
+ * locked marker at all — Receive step 1 (the chain picker) renders
+ * with no Unlock link while locked, so a probe for one expires and
+ * no-ops on a locked vault, stranding the caller (item2's btcAddress
+ * burned its whole 180 s budget that way, 2026-11-30). The /lock form
+ * renders unconditionally for a password vault, and unlocking an
+ * already-unlocked vault is a harmless re-unlock (vault.unlock just
+ * re-decrypts), so the round-trip is correct in both states; the app
+ * returns to the route it left via sessionStorage
+ * 'bawa-lock-return-to' — but only if that route's boot had time to
+ * record it, so the helper waits for the stored value to match the
+ * current route before leaving for /lock (see the wait below).
+ * Costs one KDF per call even when unlocked —
+ * every current caller follows a full load, so the vault is locked
+ * anyway. Password vaults only (all E2E vaults use TEST_PASSWORD);
+ * Send has its own locked state — use unlockTestWallet there.
+ */
+export async function unlockIfLocked(page: Page, password: string = TEST_PASSWORD): Promise<void> {
+  // Wait for the app to finish booting on the current route and record
+  // it as the lock return-to FIRST. AppLayout writes
+  // sessionStorage['bawa-lock-return-to'] on every location change
+  // except /lock — but page.goto resolves on load, before React
+  // mounts, so navigating to /lock immediately aborts the boot and
+  // leaves a STALE return-to behind: item2 run 4 (2026-11-30)
+  // unlocked back to /create-wallet (the create flow's route) instead
+  // of /receive, and the spec then waited its whole 180 s budget for
+  // a Receive combobox on the create screen. Skip the wait on /lock
+  // itself (the effect never records there) and tolerate a timeout —
+  // the lock screen falls back to '/'.
+  if (!page.url().endsWith('/lock')) {
+    await page
+      .waitForFunction(
+        () =>
+          window.sessionStorage.getItem('bawa-lock-return-to') ===
+          `${window.location.pathname}${window.location.search}`,
+        undefined,
+        { timeout: 30_000 },
+      )
+      .catch(() => undefined);
+  }
+  await page.goto('/lock');
+  await page.locator('#lock-password').waitFor({ timeout: 30_000 });
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Unlock', exact: true }).click();
+  // 30 s, not the 5 s default: the unlock runs the vault KDF plus
+  // address re-derivation, which takes past 5 s under a loaded
+  // sandbox (see unlockTestWallet above).
+  await expect(page.locator('#lock-password')).toHaveCount(0, {
+    timeout: 30_000,
+  });
+  // The app returns to the route it locked from; wait for the
+  // navigation so the caller does not race it.
+  await page.waitForURL((url) => !url.pathname.endsWith('/lock'), {
+    timeout: 30_000,
+  });
 }
