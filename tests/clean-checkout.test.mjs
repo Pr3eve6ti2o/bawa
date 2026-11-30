@@ -108,40 +108,38 @@ test('web wallet request verifies from a clean checkout', () => {
   assertEveryStepVerified(report);
 });
 
-test(
-  'android wallet request verifies from a clean checkout (or skips without a toolchain)',
-  () => {
-    const toolchainConfigured = Boolean(
-      process.env.JAVA_HOME && process.env.ANDROID_HOME,
-    );
-    const { result, reportPath, output } = runRequest(
-      'Create an Android wallet',
-      'android-report.json',
-    );
+test('android wallet request is plan-rejected from a clean checkout', () => {
+  // Android `create` is planner-rejected by design (commit 6774269f;
+  // AGENTS.md routing table): on-device wallet creation is not
+  // available, so the one-prompt builder refuses instead of generating
+  // a project. Use explicit `generate-project.mjs android-wallet` for
+  // the watch-only starter. The rejection needs no toolchain, so the
+  // JAVA_HOME/ANDROID_HOME branching the old test had is gone.
+  const { result, reportPath, output } = runRequest(
+    'Create an Android wallet',
+    'android-report.json',
+  );
 
-    if (toolchainConfigured) {
-      assert.equal(result.status, 0, output);
-    } else {
-      assert.ok(result.status === 0 || result.status === 1, output);
-    }
-
-    const report = readReport(reportPath);
-    assert.equal(report.profile, 'android-wallet');
-    assert.deepEqual(report.platforms, ['android']);
-
-    if (toolchainConfigured) {
-      assertEveryStepVerified(report);
-    } else {
-      const setup = recordedSteps(report).find(
-        step =>
-          step.platform === 'android' &&
-          (step.step ?? step.phase ?? step.name) === 'setup',
-      );
-      assert.ok(setup, 'Expected the Android setup step in the report');
-      assert.equal(setup.status, 'SKIPPED', JSON.stringify(setup));
-    }
-  },
-);
+  assert.equal(result.status, 2, output);
+  const report = readReport(reportPath);
+  assert.equal(report.profile, 'android-wallet');
+  assert.deepEqual(report.platforms, []);
+  assert.ok(report.planRejection, 'expected a planRejection in the report');
+  assert.equal(report.planRejection.profile, 'android-wallet');
+  assert.deepEqual(report.planRejection.chains, ['btc', 'eth', 'trx', 'ton']);
+  assert.deepEqual(
+    report.planRejection.errors.map((error) => error.code),
+    [
+      'OPERATION_NOT_SUPPORTED',
+      'OPERATION_NOT_SUPPORTED',
+      'OPERATION_NOT_SUPPORTED',
+      'OPERATION_NOT_SUPPORTED',
+    ],
+  );
+  for (const error of report.planRejection.errors) {
+    assert.match(error.message, /operation 'create' is not supported/);
+  }
+});
 
 test('an unclassifiable request fails cleanly with a JSON report', () => {
   const { result, reportPath, output } = runRequest(

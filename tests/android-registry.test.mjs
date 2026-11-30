@@ -200,14 +200,16 @@ describe('android registry export', () => {
     assert.equal(tokensDoc.coverage.withPriceFallback, 22);
   });
 
-  test('RPC total matches the TS source (170 endpoints)', () => {
-    assert.equal(rpcTotalFromSource, 170);
-    assert.equal(chainsDoc.coverage.rpcEndpoints, 170);
+  // Tatum Fantom gateway added at 4bee1a5c (registry sourceCommit now
+  // 96e7cb44): the total is 171, not 170.
+  test('RPC total matches the TS source (171 endpoints)', () => {
+    assert.equal(rpcTotalFromSource, 171);
+    assert.equal(chainsDoc.coverage.rpcEndpoints, 171);
     const total = chainsDoc.chains.reduce(
       (sum, entry) => sum + entry.rpcEndpoints.length,
       0,
     );
-    assert.equal(total, 170);
+    assert.equal(total, 171);
     for (const entry of chainsDoc.chains) {
       assert.ok(entry.rpcEndpoints.length >= 1, `${entry.id} has no RPC`);
       for (const url of entry.rpcEndpoints) {

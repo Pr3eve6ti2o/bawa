@@ -60,7 +60,7 @@ describe('shipped web wallet Content Security Policy (T49 F-02)', () => {
       'vite.config.ts must inject the CSP meta at build time',
     );
     assert.ok(
-      config.includes('if (ctx.server) return html'),
+      config.includes('if (ctx.server) return withBase'),
       'the injection must be skipped for the dev server (inline react-refresh preamble)',
     );
     assert.ok(

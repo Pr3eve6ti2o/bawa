@@ -172,6 +172,22 @@ async function loadWalletSources() {
         'in apps/web first.',
     );
   }
+  // The require above succeeds whenever ANY `typescript` resolves —
+  // including the TypeScript 7 stub at the filesystem root, which
+  // exports only version/versionMajorMinor and has no compiler API.
+  // Check the API surface the loader actually uses before the first
+  // transpileModule call, so a stub fails here with the `npm ci`
+  // message instead of a TypeError at the transpileModule call (P1D).
+  if (
+    typeof typescript?.transpileModule !== 'function' ||
+    typeof typescript?.ModuleKind?.ESNext === 'undefined' ||
+    typeof typescript?.ScriptTarget?.ES2022 === 'undefined'
+  ) {
+    fail(
+      'the `typescript` resolved from apps/web/node_modules has no ' +
+        'compiler API (a TypeScript 7 stub?) — run `npm ci` in apps/web first.',
+    );
+  }
   const tmpDir = mkdtempSync(join(cacheDir, 'android-registry-'));
   try {
     const files = collectClosure(WALLET_SOURCES);
