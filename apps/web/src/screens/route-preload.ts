@@ -87,6 +87,14 @@ export const loadActivityTimeline = () =>
   import('./activity-timeline').then((m) => ({
     default: m.ActivityTimelineScreen,
   }));
+// S6 (UI/UX next-phase): the payment pages — the merchant create form
+// and the public payer page, each its own chunk, never in the entry
+// chunk. The payer page renders with no vault, so it must not pull
+// the vault (or the WASM core) into its chunk.
+export const loadPaymentCreate = () =>
+  import('./payment-create').then((m) => ({ default: m.PaymentCreateScreen }));
+export const loadPaymentPage = () =>
+  import('./payment-page').then((m) => ({ default: m.PaymentPageScreen }));
 
 // A detail path (/assets/<chain> or /assets/<chain>/<token>) needs the
 // detail loader, not the /assets list loader the first segment maps to.
@@ -113,6 +121,8 @@ export const ROUTE_PRELOADERS: Record<string, () => Promise<unknown>> = {
   '/activity-timeline': loadActivityTimeline,
   '/swap': loadSwap,
   '/lock': loadLock,
+  '/pay': loadPaymentPage,
+  '/pay/create': loadPaymentCreate,
 };
 
 /** Register one more route preloader (app/app.tsx registers '/assets'). */

@@ -15,6 +15,7 @@
 // the recovery phrase). No scopes, no rate limit: there is no server
 // API to enforce either, so neither is invented.
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { useWallet } from '../state/wallet-context';
 import { Button } from '../ui/components/button';
 import { CopyButton } from '../ui/components/copy-button';
@@ -220,6 +221,14 @@ export function ApiKeySection() {
               </Button>
             </div>
 
+            {/* S6 (UI/UX next-phase): the key's one job is payment
+                pages — the create form, from this phrase. */}
+            <p>
+              <Link to="/pay/create" className="text-base font-semibold text-coral underline">
+                Create a payment page
+              </Link>
+            </p>
+
             {notice !== null && (
               <p role="status" className="text-base leading-6">
                 {notice}
@@ -234,8 +243,9 @@ export function ApiKeySection() {
           <DialogHeader>
             <DialogTitle>Regenerate API key</DialogTitle>
             <DialogDescription>
-              The current key stops working immediately. Payment pages
-              created with the old key will no longer work.
+              The current key stops working immediately. Payment pages you
+              already shared keep working — a link carries only that
+              payment&apos;s details, never the key.
             </DialogDescription>
           </DialogHeader>
           {regenError !== null && (

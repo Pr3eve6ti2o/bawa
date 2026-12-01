@@ -1,0 +1,578 @@
+// S6 (UI/UX next-phase): the public payer page — route /pay.
+//
+// A payment page is a shareable link: it renders from the URL alone,
+// with NO vault and NO wallet needed. Nothing here reads the vault,
+// the phrase, or the API key — the link carries only that payment's
+// details (chain, address, amount, token, label, expiry, id), and the
+// page shows only those. A payer on a fresh browser with no wallet
+// sees the full page.
+//
+// The status watcher polls the fresh address every ~3 s for a 60 s
+// budget (OKX a2a pattern), then pauses and offers "Check again".
+// Native payments and EVM tokens watch history
+// (getRecentActivity / getRecentTokenActivity); SPL, Jetton and
+// TRC-20 tokens watch the confirmed token balance instead — history
+// has no token-transfer list for those chains, so no transaction hash
+// is shown there, only the confirmed balance. A success state is
+// never shown before on-chain confirmation: `settling` means a
+// payment was seen but is unconfirmed; `completed` means confirmed.
+//
+// The page never holds funds and never converts or settles anything:
+// "Payments go directly to the merchant's wallet. Bawa never holds
+// funds." Amounts show human + atomic form (the OKX rule), with a
+// live fiat equivalent when the price feed answers — "Price
+// unavailable" when it does not, never a guessed figure.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { QRCodeSVG } from 'qrcode.react';
+import { CHAINS, chainConfig } from '../wallet/chains';
+import { CHAIN_DECIMALS, formatNativeAmount } from '../wallet/chain-amount-format';
+import { fiatMinorUnits, formatFiatUSD } from '../wallet/money';
+import {
+  isFreshQuote,
+  usePrices,
+  usdPriceToMinorUnitsPerWhole,
+  type PriceEntry,
+} from '../wallet/prices';
+import { useTokenPrices } from '../wallet/token-prices';
+import { DEFAULT_TOKENS, tokenKey, type TokenRecord } from '../wallet/tokens';
+import {
+  getRecentActivity,
+  getRecentTokenActivity,
+  lookupTransaction,
+} from '../wallet/tracker';
+import { ensureAdapters } from '../state/ensure-adapters';
+import { fetchTokenBalance } from '../wallet/adapters/token-balances';
+import type { AdapterTx } from '../wallet/adapters/types';
+import { buildBawaSendLink, buildPaymentUri } from '../wallet/payment-links';
+import {
+  PAYMENT_POLL_BUDGET_MS,
+  PAYMENT_POLL_INTERVAL_MS,
+  derivePaymentStatus,
+  formatPaymentAmount,
+  parsePaymentPageLink,
+  paymentDecimals,
+  paymentExpectedBaseUnits,
+  paymentSymbol,
+  type PaymentIncomingTx,
+  type PaymentPageParams,
+  type PaymentStatusResult,
+} from '../wallet/payment-pages';
+import { Button } from '../ui/components/button';
+import { CopyButton } from '../ui/components/copy-button';
+import { Alert, AlertDescription } from '../ui/components/alert';
+
+function truncateHash(hash: string): string {
+  if (hash.length <= 20) return hash;
+  return `${hash.slice(0, 10)}…${hash.slice(-8)}`;
+}
+
+function formatCountdown(ms: number): string {
+  if (ms <= 0) return '0:00';
+  const totalSeconds = Math.floor(ms / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  if (hours > 0) return `${hours} h ${String(minutes).padStart(2, '0')} min`;
+  return `${minutes}:${String(seconds).padStart(2, '0')}`;
+}
+
+function formatClock(ms: number): string {
+  return new Date(ms).toLocaleTimeString('en-GB');
+}
+
+/** Token record for the price feed: the verified default when the contract is known, else the link's own symbol/decimals (price may still resolve via DexScreener/TonAPI; otherwise "Price unavailable"). */
+function tokenRecordFor(params: PaymentPageParams): TokenRecord | null {
+  if (params.tokenContract === undefined) return null;
+  const known = DEFAULT_TOKENS.find(
+    (token) =>
+      token.chain === params.chain &&
+      token.contract.toLowerCase() === params.tokenContract?.toLowerCase(),
+  );
+  if (known !== undefined) return known;
+  return {
+    chain: params.chain,
+    contract: params.tokenContract,
+    name: params.tokenSymbol ?? params.tokenContract,
+    symbol: params.tokenSymbol ?? '',
+    decimals: params.tokenDecimals ?? paymentDecimals(params),
+    coingeckoId: null,
+    addedAtMs: 0,
+  };
+}
+
+function adapterTxToIncoming(tx: AdapterTx): PaymentIncomingTx {
+  return {
+    hash: tx.hash,
+    amountBaseUnits: tx.amountBaseUnits,
+    status: tx.status,
+    confirmations: null,
+    blockHeight: null,
+    feeBaseUnits: null,
+    explorerUrl: tx.explorerUrl,
+    timestamp: tx.timestamp,
+  };
+}
+
+interface EnrichedTx {
+  hash: string;
+  confirmations: number | null;
+  blockHeight: number | null;
+  feeBaseUnits: string | null;
+  explorerUrl: string;
+}
+
+export function PaymentPageScreen() {
+  const [searchParams] = useSearchParams();
+  const parsed = useMemo(
+    () => parsePaymentPageLink(searchParams.toString()),
+    [searchParams],
+  );
+
+  if (!parsed.ok) {
+    return (
+      <div className="min-h-dvh bg-paper text-ink">
+        <main className="mx-auto w-full max-w-[480px] space-y-6 px-4 py-8">
+          <p className="text-sm font-semibold text-ink">Bawa · Payment</p>
+          <h1 className="text-2xl font-semibold text-ink">
+            This payment link isn&apos;t valid
+          </h1>
+          <p className="text-base leading-6 text-ink">{parsed.reason}</p>
+          <p className="text-base leading-6 text-muted-foreground">
+            Ask the merchant for a new link.
+          </p>
+          <p>
+            <Link to="/" className="text-base font-semibold text-coral underline">
+              Open Bawa
+            </Link>
+          </p>
+        </main>
+      </div>
+    );
+  }
+  return <PayerPage params={parsed.params} />;
+}
+
+function PayerPage({ params }: { params: PaymentPageParams }) {
+  const chain = params.chain;
+  const config = chainConfig(chain);
+  const decimals = paymentDecimals(params);
+  const symbol = paymentSymbol(params);
+  const expectedBaseUnits = paymentExpectedBaseUnits(params) ?? '0';
+
+  // --- Fiat equivalent (public price feeds; no vault) ---
+  const { state: pricesState, refresh: refreshPrices } = usePrices();
+  const tokenRecord = useMemo(() => tokenRecordFor(params), [params]);
+  const { state: tokenPricesState, refresh: refreshTokenPrices } = useTokenPrices(
+    tokenRecord === null ? [] : [tokenRecord],
+  );
+  useEffect(() => {
+    if (pricesState.status === 'idle') refreshPrices();
+  }, [pricesState.status, refreshPrices]);
+  useEffect(() => {
+    if (tokenPricesState.status === 'idle') refreshTokenPrices();
+  }, [tokenPricesState.status, refreshTokenPrices]);
+  const priceEntry: PriceEntry | undefined =
+    tokenRecord !== null
+      ? tokenPricesState.entries[tokenKey(tokenRecord.chain, tokenRecord.contract)]
+      : pricesState.entries[chain];
+  const fiatText = useMemo(() => {
+    if (priceEntry === undefined || priceEntry.status !== 'fresh') return null;
+    if (!isFreshQuote(priceEntry.quote, Date.now())) return null;
+    try {
+      const minorUnits = fiatMinorUnits(
+        expectedBaseUnits,
+        decimals,
+        usdPriceToMinorUnitsPerWhole(priceEntry.quote.usdPrice),
+      );
+      return `≈ ${formatFiatUSD(minorUnits)}`;
+    } catch {
+      return null;
+    }
+  }, [priceEntry, expectedBaseUnits, decimals]);
+
+  // --- Payment URI for the QR (the payment itself, not just the address) ---
+  const paymentUri = useMemo(() => {
+    const built = buildPaymentUri({
+      chain,
+      address: params.address,
+      amount: params.amount,
+      tokenContract: params.tokenContract,
+      tokenDecimals: params.tokenDecimals,
+      label: params.label,
+    });
+    if (built.ok) return built.uri;
+    // TRON has no payment-request URI standard: the QR opens this app's
+    // Send screen with the payment prefilled instead.
+    return buildBawaSendLink(window.location.origin, {
+      chain,
+      to: params.address,
+      amount: params.amount,
+      token: params.tokenContract,
+    });
+  }, [chain, params]);
+
+  // --- Status watcher ---
+  const [incoming, setIncoming] = useState<PaymentIncomingTx[]>([]);
+  const [checking, setChecking] = useState(false);
+  const [watchError, setWatchError] = useState<string | null>(null);
+  const [lastCheckedMs, setLastCheckedMs] = useState<number | null>(null);
+  const [autoPolling, setAutoPolling] = useState(true);
+  const [enriched, setEnriched] = useState<EnrichedTx | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const checkingRef = useRef(false);
+  const budgetStartRef = useRef(Date.now());
+  const paramsKey = `${params.chain}:${params.address}:${params.amount}:${params.tokenContract ?? ''}:${params.expiresAtMs}`;
+
+  const checkNow = useCallback(async () => {
+    if (checkingRef.current) return;
+    checkingRef.current = true;
+    setChecking(true);
+    setWatchError(null);
+    try {
+      await ensureAdapters();
+      if (params.tokenContract !== undefined) {
+        if (CHAINS[params.chain].evmChainId !== null) {
+          const result = await getRecentTokenActivity(
+            params.chain,
+            params.tokenContract,
+            params.address,
+            10,
+          );
+          if (result.status !== 'ok') {
+            setWatchError(result.reason);
+          } else {
+            setIncoming(
+              result.data
+                .filter((tx) => tx.direction === 'in')
+                .map(adapterTxToIncoming),
+            );
+          }
+        } else {
+          // SPL / Jetton / TRC-20: no token-transfer history exists,
+          // so watch the confirmed token balance of the fresh address.
+          // The address starts at zero, so any balance is this payment.
+          const result = await fetchTokenBalance({
+            chain: params.chain,
+            contract: params.tokenContract,
+            ownerAddress: params.address,
+            decimals,
+          });
+          if (result.status !== 'ok') {
+            setWatchError(result.reason);
+          } else if (
+            result.data.valueBaseUnits !== '0' &&
+            /^\d+$/.test(result.data.valueBaseUnits)
+          ) {
+            setIncoming([
+              {
+                hash: '',
+                amountBaseUnits: result.data.valueBaseUnits,
+                status: 'confirmed',
+                confirmations: null,
+                blockHeight: null,
+                feeBaseUnits: null,
+                explorerUrl: null,
+                timestamp: null,
+              },
+            ]);
+          } else {
+            setIncoming([]);
+          }
+        }
+      } else {
+        const result = await getRecentActivity(params.chain, params.address, 10);
+        if (result.status !== 'ok') {
+          setWatchError(result.reason);
+        } else {
+          setIncoming(
+            result.data.filter((tx) => tx.direction === 'in').map(adapterTxToIncoming),
+          );
+        }
+      }
+      setLastCheckedMs(Date.now());
+    } catch (cause) {
+      setWatchError(cause instanceof Error ? cause.message : 'Could not check the payment.');
+    } finally {
+      checkingRef.current = false;
+      setChecking(false);
+    }
+  }, [params.chain, params.tokenContract, params.address, decimals]);
+
+  const checkNowRef = useRef(checkNow);
+  checkNowRef.current = checkNow;
+
+  // Auto-poll: every 3 s for a 60 s budget, then pause for "Check again".
+  useEffect(() => {
+    if (!autoPolling) return undefined;
+    budgetStartRef.current = Date.now();
+    void checkNowRef.current();
+    const id = setInterval(() => {
+      if (Date.now() - budgetStartRef.current >= PAYMENT_POLL_BUDGET_MS) {
+        setAutoPolling(false);
+        return;
+      }
+      void checkNowRef.current();
+    }, PAYMENT_POLL_INTERVAL_MS);
+    return () => clearInterval(id);
+    // paramsKey restarts the budget when the link changes.
+  }, [autoPolling, paramsKey]);
+
+  const status: PaymentStatusResult = useMemo(
+    () => derivePaymentStatus(params, incoming, nowMs),
+    [params, incoming, nowMs],
+  );
+
+  // Terminal states stop auto-polling; the payer can still check again.
+  const isTerminal =
+    status.status === 'completed' || status.status === 'expired' || status.status === 'overpaid';
+  useEffect(() => {
+    if (isTerminal) setAutoPolling(false);
+  }, [isTerminal]);
+
+  // Enrich the completing transfer with confirmations / block / fee.
+  useEffect(() => {
+    const hash = status.completingTx?.hash;
+    if (hash === undefined || hash === '' || enriched?.hash === hash) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const result = await lookupTransaction(params.chain, hash);
+        if (cancelled || result.status !== 'ok') return;
+        setEnriched({
+          hash,
+          confirmations: result.data.confirmations,
+          blockHeight: result.data.blockHeight,
+          feeBaseUnits: result.data.feeBaseUnits,
+          explorerUrl: result.data.explorerUrl,
+        });
+      } catch {
+        // Enrichment is display-only: the status stands without it.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [status.completingTx?.hash, enriched?.hash, params.chain]);
+
+  // Expiry countdown, ticking once a second.
+  useEffect(() => {
+    const id = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  function handleCheckAgain() {
+    budgetStartRef.current = Date.now();
+    setAutoPolling(true);
+    void checkNowRef.current();
+  }
+
+  const expiresInMs = params.expiresAtMs - nowMs;
+  const isTokenBalanceWatch =
+    params.tokenContract !== undefined && CHAINS[params.chain].evmChainId === null;
+  const completingTx = status.completingTx;
+  const explorerUrl = enriched?.explorerUrl ?? completingTx?.explorerUrl ?? null;
+
+  return (
+    <div className="min-h-dvh bg-paper text-ink">
+      <main className="mx-auto w-full max-w-[480px] space-y-6 px-4 py-8">
+        <p className="text-sm font-semibold text-ink">Bawa · Payment</p>
+
+        <section aria-labelledby="pay-label-heading" className="space-y-2">
+          <h1 id="pay-label-heading" className="text-2xl font-semibold text-ink">
+            {params.label}
+          </h1>
+          <p className="text-4xl font-bold tracking-tight text-ink">
+            {params.amount} {symbol}
+          </p>
+          <p className="text-base text-muted-foreground">
+            {fiatText ?? 'Price unavailable'}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            Exact amount: {formatPaymentAmount(params, expectedBaseUnits)} smallest units
+          </p>
+        </section>
+
+        <section
+          aria-label="Payment QR code"
+          className="space-y-3 rounded-flat-lg border border-ink bg-paper p-4"
+        >
+          <div className="flex justify-center bg-[#FFFDF7] py-4">
+            <QRCodeSVG
+              value={paymentUri}
+              size={200}
+              marginSize={2}
+              level="M"
+              fgColor="#2B2B2B"
+              bgColor="#FFFDF7"
+              title={`Pay ${params.amount} ${symbol} to ${params.address}`}
+            />
+          </div>
+          <p className="text-center text-sm text-muted-foreground">
+            {params.chain === 'trx'
+              ? 'Scan to open this payment in Bawa'
+              : 'Scan with your wallet to pay'}
+          </p>
+          <div className="space-y-2">
+            <p className="text-sm text-muted-foreground">Pay to this address</p>
+            <div className="flex items-center gap-2">
+              <code className="min-w-0 flex-1 break-all font-mono text-sm text-ink">
+                {params.address}
+              </code>
+              <CopyButton value={params.address} label="Copy address" />
+            </div>
+          </div>
+        </section>
+
+        <Alert>
+          <AlertDescription>
+            Pay on {config.displayName} only. Paying on another network can lose your
+            funds.
+          </AlertDescription>
+        </Alert>
+
+        <section
+          aria-labelledby="pay-status-heading"
+          className="space-y-3 rounded-flat-lg border border-ink bg-paper p-4"
+        >
+          <h2 id="pay-status-heading" className="text-base font-semibold text-ink">
+            {status.status === 'pending' && 'Waiting for payment'}
+            {status.status === 'partial' && 'Partial payment received'}
+            {status.status === 'settling' && 'Payment detected — waiting for confirmation'}
+            {status.status === 'completed' && 'Payment received'}
+            {status.status === 'expired' && 'This link has expired'}
+            {status.status === 'overpaid' && 'Overpaid'}
+          </h2>
+
+          {status.status === 'pending' && (
+            <p className="text-base leading-6 text-ink">
+              No payment received yet. The page checks the address every few seconds.
+            </p>
+          )}
+          {status.status === 'partial' && (
+            <p className="text-base leading-6 text-ink">
+              {formatNativeAmount(status.receivedBaseUnits, decimals)} {symbol} of{' '}
+              {params.amount} {symbol} received. Send the remaining{' '}
+              {formatPaymentAmount(params, status.remainingBaseUnits)} to the same
+              address.
+            </p>
+          )}
+          {status.status === 'settling' && (
+            <p className="text-base leading-6 text-ink">
+              A payment of {params.amount} {symbol} was seen on {config.displayName}.
+              It counts once it confirms on-chain — do not send it again.
+            </p>
+          )}
+          {status.status === 'completed' && (
+            <p className="text-base leading-6 text-ink">
+              Confirmed on-chain.
+              {isTokenBalanceWatch &&
+                ' Transaction details aren’t shown for this token — check the address on the explorer.'}
+            </p>
+          )}
+          {status.status === 'expired' && (
+            <p className="text-base leading-6 text-ink">
+              {status.receivedBaseUnits !== '0'
+                ? `${formatNativeAmount(status.receivedBaseUnits, decimals)} ${symbol} of ${params.amount} ${symbol} arrived before the expiry. `
+                : 'No payment arrived before the expiry. '}
+              Ask the merchant for a new link — do not send more to this address
+              unless the merchant confirms.
+            </p>
+          )}
+          {status.status === 'overpaid' && (
+            <p className="text-base leading-6 text-ink">
+              {formatNativeAmount(status.receivedBaseUnits, decimals)} {symbol} arrived
+              — more than the {params.amount} {symbol} requested. Contact the merchant.
+            </p>
+          )}
+
+          {completingTx !== null && completingTx.hash !== '' && (
+            <dl className="space-y-1 text-sm">
+              <div className="flex items-baseline justify-between gap-4">
+                <dt className="text-muted-foreground">Transaction</dt>
+                <dd className="min-w-0 break-all font-mono text-ink">
+                  {explorerUrl !== null ? (
+                    <a
+                      href={explorerUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="underline"
+                    >
+                      {truncateHash(completingTx.hash)}
+                    </a>
+                  ) : (
+                    truncateHash(completingTx.hash)
+                  )}
+                </dd>
+              </div>
+              {enriched?.confirmations !== null && enriched?.confirmations !== undefined && (
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt className="text-muted-foreground">Confirmations</dt>
+                  <dd className="text-ink">
+                    {enriched.confirmations.toLocaleString('en-GB')} confirmations
+                  </dd>
+                </div>
+              )}
+              {enriched?.blockHeight !== null && enriched?.blockHeight !== undefined && (
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt className="text-muted-foreground">Block</dt>
+                  <dd className="text-ink">
+                    {enriched.blockHeight.toLocaleString('en-GB')}
+                  </dd>
+                </div>
+              )}
+              {enriched?.feeBaseUnits !== null && enriched?.feeBaseUnits !== undefined && (
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt className="text-muted-foreground">Network fee</dt>
+                  <dd className="text-ink">
+                    {formatNativeAmount(enriched.feeBaseUnits, CHAIN_DECIMALS[params.chain])}{' '}
+                    {config.symbol}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          )}
+
+          {!isTerminal && (
+            <p className="text-base leading-6 text-ink">
+              Expires in {formatCountdown(expiresInMs)}
+            </p>
+          )}
+          <p className="text-sm text-muted-foreground">
+            {checking
+              ? 'Checking…'
+              : lastCheckedMs === null
+                ? 'Not checked yet'
+                : `Last checked ${formatClock(lastCheckedMs)}`}
+            {!autoPolling && !isTerminal && ' · Auto-check paused after 60 s'}
+          </p>
+          {watchError !== null && (
+            <p role="alert" className="text-base text-destructive">
+              Couldn&apos;t check the payment right now — {watchError}
+            </p>
+          )}
+          <div>
+            <Button type="button" variant="secondary" onClick={handleCheckAgain}>
+              Check again
+            </Button>
+          </div>
+        </section>
+
+        <section className="space-y-2">
+          <p className="text-base leading-6 text-ink">
+            Payments go directly to the merchant&apos;s wallet. Bawa never holds funds.
+          </p>
+          <p className="text-sm leading-5 text-muted-foreground">
+            Check the amount, asset and address match what you agreed with the merchant
+            before paying.
+          </p>
+          <p>
+            <Link to="/" className="text-base font-semibold text-coral underline">
+              Open Bawa
+            </Link>
+          </p>
+        </section>
+      </main>
+    </div>
+  );
+}

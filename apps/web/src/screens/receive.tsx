@@ -1502,6 +1502,17 @@ export function ReceiveScreen() {
                 </Button>
               </div>
             </div>
+            {/* S6 (UI/UX next-phase): the payment-page entry point —
+                same asset, prefilled on the create form, with a fresh
+                address per payment instead of this screen's address. */}
+            <p className="w-full text-center">
+              <Link
+                to={`/pay/create?chain=${chain}${effectiveToken === null ? '' : `&token=${effectiveToken.contract}`}`}
+                className="text-base font-semibold text-coral underline"
+              >
+                Create a payment page
+              </Link>
+            </p>
             {/* P8 (desktop-layout-v2 follow-up, kept per owner decision
                 2026-11-23): the status line renders only when a copy/share
                 action has something to report — an always-rendered empty

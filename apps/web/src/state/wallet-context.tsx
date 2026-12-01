@@ -385,6 +385,13 @@ export interface WalletContextValue extends WalletState {
   refreshReceiveAddresses(): Promise<void>;
   /** Advance one chain's receive index and derive its fresh address. */
   nextReceiveAddress(chain: ChainId): Promise<void>;
+  /**
+   * S6 (payment pages): advance one chain's receive index and return
+   * the fresh address for a new payment page — null when derivation
+   * fails (locked vault, derivation error). The address is recorded
+   * as discovered at once, like nextReceiveAddress.
+   */
+  createFreshReceiveAddress(chain: ChainId): Promise<string | null>;
   /** Reset HD receive rotation to index 0 (new or deleted vault). */
   resetReceiveRotation(): void;
   /**
@@ -3452,6 +3459,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     }
   }, [update, refreshReceiveAddresses, refreshBalances, refreshHistory]);
 
+  // S6 (payment pages): the create flow needs the fresh address back,
+  // not just the state update — the link is built from it at once.
+  const createFreshReceiveAddress = useCallback(async (chain: ChainId) => {
+    await nextReceiveAddress(chain);
+    const address = current.current.receiveAddresses[chain];
+    return address !== null && address !== undefined && address !== ''
+      ? address
+      : null;
+  }, [nextReceiveAddress]);
+
   // W-03 (receive discovery): scan one chain's receive indices past
   // the highest known one (the rotation index, or a previously
   // discovered one), up to the BIP-44 gap limit of 20 consecutive
@@ -3887,7 +3904,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     ...state, selectedChain, setSelectedChain, addXpub, addWatchOnlyAddress, removeXpub, refreshChain,
     setVaultAccount, selectVaultAccount, createVaultAccounts,
     renameVaultAccount, deleteVaultAccount,
-    refreshReceiveAddresses, nextReceiveAddress, resetReceiveRotation,
+    refreshReceiveAddresses, nextReceiveAddress, createFreshReceiveAddress, resetReceiveRotation,
     discoverReceiveAddresses, receiveIndexForAddress,
     exportAccountExtendedPublicKey,
     refreshVaultAccounts, refreshBalances, refreshHistory,
@@ -3895,7 +3912,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     refreshTokenBalances, setChainEnabled, addCustomToken, removeCustomToken,
     lockVault, unlockVault, autoLockEnabled, autoLockMinutes, setAutoLockMinutes, setAutoLockEnabled,
     devnetEnabled, setDevnetEnabled,
-  }), [state, selectedChain, addXpub, addWatchOnlyAddress, removeXpub, refreshChain, setVaultAccount, selectVaultAccount, createVaultAccounts, renameVaultAccount, deleteVaultAccount, refreshReceiveAddresses, nextReceiveAddress, resetReceiveRotation, discoverReceiveAddresses, receiveIndexForAddress, exportAccountExtendedPublicKey, refreshVaultAccounts, refreshBalances, refreshHistory, historyLimit, loadMoreHistory, refreshTokenBalances, setChainEnabled, addCustomToken, removeCustomToken, lockVault, unlockVault, autoLockEnabled, autoLockMinutes, setAutoLockMinutes, setAutoLockEnabled, devnetEnabled, setDevnetEnabled]);
+  }), [state, selectedChain, addXpub, addWatchOnlyAddress, removeXpub, refreshChain, setVaultAccount, selectVaultAccount, createVaultAccounts, renameVaultAccount, deleteVaultAccount, refreshReceiveAddresses, nextReceiveAddress, createFreshReceiveAddress, resetReceiveRotation, discoverReceiveAddresses, receiveIndexForAddress, exportAccountExtendedPublicKey, refreshVaultAccounts, refreshBalances, refreshHistory, historyLimit, loadMoreHistory, refreshTokenBalances, setChainEnabled, addCustomToken, removeCustomToken, lockVault, unlockVault, autoLockEnabled, autoLockMinutes, setAutoLockMinutes, setAutoLockEnabled, devnetEnabled, setDevnetEnabled]);
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }
 

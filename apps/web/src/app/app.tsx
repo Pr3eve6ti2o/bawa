@@ -31,6 +31,8 @@ import {
   loadImportWallet,
   loadLock,
   loadNetworkSelection,
+  loadPaymentCreate,
+  loadPaymentPage,
   loadPriceAlerts,
   loadReceive,
   loadSecuritySettings,
@@ -73,6 +75,12 @@ const PriceAlertsScreen = lazy(loadPriceAlerts);
 // Timeline — a lazy route like the others, its own chunk.
 const ActivityTimelineScreen = lazy(loadActivityTimeline);
 const SwapScreen = lazy(loadSwap);
+// S6 (UI/UX next-phase): the payment pages — the merchant create form
+// (in-app, inside the shell) and the public payer page (a sibling
+// route outside the shell: no wallet chrome, no vault needed, its own
+// Suspense below because the shell's boundary sits around its Outlet).
+const PaymentCreateScreen = lazy(loadPaymentCreate);
+const PaymentPageScreen = lazy(loadPaymentPage);
 const LockScreen = lazy(loadLock);
 import { WalletProvider, useWallet } from '../state/wallet-context';
 import { useDevnetToggle } from '../state/use-devnet-toggle';
@@ -141,7 +149,7 @@ export function outletWrapperClass(pathname: string): string | null {
   const normalized = pathname.replace(/\/+$/, '') || '/';
   const isChainDetail = /^\/assets\/[^/]+$/.test(normalized);
   const isNarrow =
-    ['/send', '/receive', '/swap', '/import-wallet', '/mnemonic-backup'].includes(
+    ['/send', '/receive', '/swap', '/import-wallet', '/mnemonic-backup', '/pay/create'].includes(
       normalized,
     ) || isChainDetail;
   const isWideAtDesktop =
@@ -159,6 +167,9 @@ export function outletWrapperClass(pathname: string): string | null {
       '/swap',
       '/import-wallet',
       '/mnemonic-backup',
+      // S6: the payment-page create form, like /receive — 480px cap
+      // on phones, full content width at desktop.
+      '/pay/create',
     ].includes(normalized) || isChainDetail;
   if (!isNarrow && !isWideAtDesktop) return null;
   return isWideAtDesktop
@@ -551,6 +562,7 @@ export function App() {
             <Route path="assets/:chain" element={<AssetDetailScreen />} />
             <Route path="assets/:chain/:token" element={<AssetDetailScreen />} />
             <Route path="receive" element={<ReceiveScreen />} />
+            <Route path="pay/create" element={<PaymentCreateScreen />} />
             {/* Phase 8: a template-switched-off feature renders the
                 notice instead of its screen (see TemplateRoute). */}
             <Route path="send" element={<TemplateRoute feature="send"><SendScreen /></TemplateRoute>} />
@@ -567,6 +579,18 @@ export function App() {
             <Route path="lock" element={<LockScreen />} />
             <Route path="*" element={<NotFound />} />
           </Route>
+          {/* S6 (UI/UX next-phase): the public payer page lives outside
+              the AppLayout shell — no sidebar, header or bottom nav,
+              no vault, no lock redirect — with its own Suspense,
+              because the shell's boundary sits around its Outlet. */}
+          <Route
+            path="/pay"
+            element={
+              <Suspense fallback={<BawaLoading />}>
+                <PaymentPageScreen />
+              </Suspense>
+            }
+          />
         </Routes>
       </WalletProvider>
       </ErrorBoundary>

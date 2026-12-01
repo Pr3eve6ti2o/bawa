@@ -6,6 +6,9 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
+// S6: the section now links to /pay/create, so it renders inside a
+// router (bare ApiKeySection has no router context for Link).
+import { MemoryRouter } from 'react-router';
 import { ApiKeySection } from './api-key-section';
 import { useWallet } from '../state/wallet-context';
 import {
@@ -65,7 +68,11 @@ async function mountSection() {
   const previousActEnvironment = testGlobal.IS_REACT_ACT_ENVIRONMENT;
   testGlobal.IS_REACT_ACT_ENVIRONMENT = true;
   await act(async () => {
-    root.render(<ApiKeySection />);
+    root.render(
+      <MemoryRouter>
+        <ApiKeySection />
+      </MemoryRouter>,
+    );
   });
   // Let the derive effect settle: the mocked derive resolves on a
   // microtask, and the re-render needs a macrotask to flush inside act.

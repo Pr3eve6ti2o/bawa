@@ -702,6 +702,9 @@ export function AssetDetailScreen() {
   const sendHref = `/send?chain=${chainId}${tokenQuery}`;
   const receiveHref = `/receive?chain=${chainId}${tokenQuery}`;
   const swapHref = `/swap?from=${chainId}${tokenQuery}`;
+  // S6 (UI/UX next-phase): the per-asset payment-page entry point —
+  // the create form lands with this asset pre-selected.
+  const paymentHref = `/pay/create?chain=${chainId}${tokenQuery}`;
   // Price alerts (repo-survey follow-through, Lane 3): the detail is
   // the held-asset entry point — the link prefills the alerts screen
   // for this asset (native or token). Needs no wallet: alerts watch
@@ -1008,6 +1011,16 @@ export function AssetDetailScreen() {
             }}
           >
             Receive
+          </Link>
+        </Button>
+        <Button asChild variant="secondary" size="sm">
+          <Link
+            to={paymentHref}
+            onClick={() => {
+              recordLastUsedChain(chainId);
+            }}
+          >
+            Payment page
           </Link>
         </Button>
         {viewingWatchOnly ? (
