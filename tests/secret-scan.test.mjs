@@ -44,7 +44,7 @@ describe('secret-scan (F-25/26)', () => {
 
   test('F-26: the exact reviewed lines pass, a planted line in each file fails', () => {
     // tools/decrypt_seed.py — exact reviewed line only.
-    write(root, 'tools/decrypt_seed.py', 'def decrypt(path, key):\n    pass\n\n\ndef main():\n    mnemonic = decrypt(args.path, key)\n');
+    write(root, 'tools/decrypt_seed.py', 'def decrypt(path, key):\n    pass\n\n\ndef main():\n    mnemonic = decrypt(\n        args.path,\n        key,\n    )\n');
     // test/differential_test.py — both exact reviewed lines.
     write(root, 'test/differential_test.py', 'MNEMONIC = (\n    "ripple scissors kick mammal hire column oak again sun offer wealth "\n    "tomorrow wagon turn fatal"\n)\n\n\ndef main():\n    seed = Bip39SeedGenerator(MNEMONIC).Generate()\n');
     // test/test_make_wallet.py — the exact reviewed line (x3).

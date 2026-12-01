@@ -634,10 +634,15 @@ export const knownTestVectors = [
 // Exceptions apply only to these exact trimmed statements, not entire files.
 // The test_make_wallet.py statement is reviewed at all three occurrences.
 export const secretAllowlist = [
+  // DA-001 re-pin (2026-12-01): the M-05 reformat split the decrypt()
+  // call across lines, so the flagged line is now the call opener
+  // (tools/decrypt_seed.py:340). Still a runtime decrypt() call, never
+  // a literal secret — the reviewed statement, re-pinned to its new
+  // first line.
   {
     file: 'tools/decrypt_seed.py',
     pattern: 2,
-    line: 'mnemonic = decrypt(args.path, key)',
+    line: 'mnemonic = decrypt(',
   },
   {
     file: 'test/differential_test.py',
