@@ -1,6 +1,6 @@
 import { NavLink } from "react-router";
 
-import { filterTemplateGroups } from "../config/template";
+import { filterTemplateGroups } from "../wallet/template";
 import { BawaIcon, type BawaIconName } from "../ui/components/icons";
 
 type NavItem = {

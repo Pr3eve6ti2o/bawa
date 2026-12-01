@@ -25,7 +25,7 @@ import {
   useWallet,
 } from '../state/wallet-context';
 import { chainConfig, SUPPORTED_CHAINS } from '../wallet/chains';
-import { filterAllowedChains } from '../config/template';
+import { filterAllowedChains } from '../wallet/template';
 import { readAddressBook, shortAddress } from '../wallet/address-book';
 import {
   buildKnownAddresses,

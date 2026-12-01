@@ -15,7 +15,7 @@ import {
   ROUTE_PRELOADERS,
   isAssetDetailPath,
   preloadRoute,
-} from './route-preload';
+} from '../screens/route-preload';
 
 const testGlobal = globalThis as typeof globalThis & {
   IS_REACT_ACT_ENVIRONMENT?: boolean;
@@ -89,6 +89,10 @@ describe('re-lazied routes stay lazy', () => {
   it('the preload map covers the three routes', () => {
     expect(Object.keys(ROUTE_PRELOADERS)).toContain('/create-wallet');
     expect(Object.keys(ROUTE_PRELOADERS)).toContain('/security');
+    // Lane G (Phase 11): '/assets' is registered by app.tsx (imported
+    // above), not by the registry module itself - the loader cannot
+    // live there without closing the asset-rows cycle.
+    expect(Object.keys(ROUTE_PRELOADERS)).toContain('/assets');
     // Detail paths preload the detail chunk, not the /assets list chunk.
     expect(isAssetDetailPath('/assets/ethereum')).toBe(true);
     expect(isAssetDetailPath('/assets/ethereum/usdc')).toBe(true);

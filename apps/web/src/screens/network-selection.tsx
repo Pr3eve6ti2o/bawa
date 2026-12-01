@@ -38,7 +38,7 @@ import {
   SUGGESTED_CUSTOM_RPCS,
   validateRpcEndpoint,
 } from '../wallet/chains';
-import { filterAllowedChains } from '../config/template';
+import { filterAllowedChains } from '../wallet/template';
 import type { ChainId } from '../engine/boundary';
 import { probeRpcEndpoint, type RpcProbeResult } from '../wallet/rpc-probe';
 import { loadCachedPrices, type PriceSource } from '../wallet/prices';

@@ -2,15 +2,15 @@
 //
 // One row per token: logo (via token-logo.tsx), balance, price and the
 // verified-source mark; rows link to the asset-detail page and preload
-// its route (preloadRoute from ../app/route-preload). NOTE: that import
-// is the known check-wallet-cycles layer violation (asset-rows ->
-// route-preload -> asset-list -> asset-rows); the guide header records
-// the check as FAIL with the true counts — do not "fix" the doc, fix
-// the cycle.
+// its route (preloadRoute from ./route-preload). Lane G, Phase 11:
+// the preload registry moved from app/ to screens/ and the /assets
+// list loader out to app/asset-list-preload.ts, which broke the
+// asset-rows -> route-preload -> asset-list -> asset-rows cycle
+// (and the screens-imports-app layer violation with it).
 
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { preloadRoute } from '../app/route-preload';
+import { preloadRoute } from './route-preload';
 import { ensureAdapters, useWallet } from '../state/wallet-context';
 import type { BalanceState } from '../state/wallet-context';
 import { availableFor, chainConfig, mainnetLabel } from '../wallet/chains';

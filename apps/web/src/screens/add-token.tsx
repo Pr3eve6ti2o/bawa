@@ -47,7 +47,7 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { ChainId } from '../engine/boundary';
 import { availableFor, chainConfig, filterChains } from '../wallet/chains';
-import { filterAllowedChains } from '../config/template';
+import { filterAllowedChains } from '../wallet/template';
 import { ChainLogo } from './token-logo';
 import {
   ChainSearchSelect,
