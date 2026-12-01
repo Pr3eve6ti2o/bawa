@@ -21,6 +21,29 @@ vi.mock('../wallet/vault', () => ({
   verifyVaultPassword: vi.fn(),
 }));
 
+// S5: the API key section derives through this module; the mock keeps
+// the screen tests off the real vault (the derivation itself is
+// covered by wallet/api-key.test.ts). maskApiKey stays real.
+vi.mock('../wallet/api-key', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('../wallet/api-key')>();
+  return {
+    ...actual,
+    deriveApiKeyForVault: vi.fn(async () => ({
+      key: `bwk_${'a'.repeat(39)}0001`,
+      generation: 0,
+      createdAt: '2026-12-02T04:00:00.000Z',
+      fingerprint: 'test-fingerprint',
+    })),
+    regenerateApiKeyForVault: vi.fn(async () => ({
+      key: `bwk_${'b'.repeat(39)}0002`,
+      generation: 1,
+      createdAt: '2026-12-02T05:00:00.000Z',
+      fingerprint: 'test-fingerprint',
+    })),
+  };
+});
+
 function setInputValue(input: HTMLInputElement, value: string): void {
   const setter = Object.getOwnPropertyDescriptor(
     window.HTMLInputElement.prototype,
@@ -121,6 +144,9 @@ function setWallet(
     setAutoLockEnabled: vi.fn(async () => {}),
     unlockVault: vi.fn(async () => {}),
     refreshVaultAccounts: vi.fn(async () => {}),
+    exportAccountExtendedPublicKey: vi.fn(
+      async () => 'xpub6TestWallet1234567890abcdef',
+    ),
     ...extra,
   } as unknown as ReturnType<typeof useWallet>);
 }
@@ -643,6 +669,42 @@ describe('security settings screen', () => {
       expect(changePassword).not.toHaveBeenCalled();
     } finally {
       await cleanup();
+    }
+  });
+
+  it('shows the API key section with a vault, and hides it with no vault', async () => {
+    // S5 (UI/UX next-phase): one row per phrase — the masked key with
+    // copy, alongside the phrase's xpub. Gated on hasVault like the
+    // password forms; the section itself handles the locked state.
+    setWallet('unlocked');
+    const mounted = await mountScreen();
+    // The section derives the key in an effect; let it settle.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    try {
+      const text = mounted.div.textContent ?? '';
+      expect(text).toContain('API key');
+      expect(text).toContain(
+        'Create payment pages without sharing your recovery phrase.',
+      );
+      expect(text).toContain('Phrase 1');
+      expect(text).toContain('Created 2 Dec 2026');
+      expect(text).toContain('Account xpub · Ethereum');
+      expect(text).toContain('xpub6TestWal…90abcdef');
+      expect(text).toContain('Regenerate');
+      // Masked by default: the fake key's middle never renders.
+      expect(text).not.toContain('a'.repeat(39));
+    } finally {
+      await mounted.cleanup();
+    }
+
+    setWallet('no-vault');
+    const noVault = await mountScreen();
+    try {
+      expect(noVault.div.textContent ?? '').not.toContain('API key');
+    } finally {
+      await noVault.cleanup();
     }
   });
 

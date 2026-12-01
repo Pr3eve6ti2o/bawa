@@ -823,6 +823,16 @@ export const secretAllowlist = [
     pattern: 2,
     line: 'seed: Uint8Array,',
   },
+  // S5 (UI/UX next-phase, 2026-12-02): TypeScript type annotation — a
+  // function parameter whose name spells seed material; the value is
+  // the type Uint8Array, not a secret. Same false-positive class as
+  // starknet-derive.ts above.
+  // apps/web/src/wallet/api-key.ts (pattern 2)
+  {
+    file: 'apps/web/src/wallet/api-key.ts',
+    pattern: 2,
+    line: 'seed: Uint8Array,',
+  },
   // apps/web/src/screens/send.tsx (pattern 2)
   {
     file: 'apps/web/src/screens/send.tsx',

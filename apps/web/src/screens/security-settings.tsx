@@ -11,6 +11,7 @@ import {
   verifyVaultPassword,
 } from "../wallet/vault";
 import { AutoLockSetting } from "./auto-lock-setting";
+import { ApiKeySection } from "./api-key-section";
 
 // Keep in sync with apps/web/package.json ("version"). There is a test
 // that reads the package version and expects this screen to show it, so
@@ -393,6 +394,12 @@ export function SecuritySettingsScreen() {
             </form>
           </li>
         )}
+
+        {/* S5 (UI/UX next-phase): the per-phrase API key, grouped with
+            the other credentials (password forms above, delete below).
+            Gated on hasVault like the password forms; the section
+            itself handles the locked state. */}
+        {hasVault && <ApiKeySection />}
 
         {/* F3 (polish, I-02/I-03): the label carries the name, so the
             button is just "Delete" — the old row read "Delete vault …
