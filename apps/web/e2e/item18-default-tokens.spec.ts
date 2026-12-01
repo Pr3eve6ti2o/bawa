@@ -6,7 +6,12 @@
 // never a fabricated value. The dashboard now has 44 rows (22 native
 // chains + 22 default tokens).
 import { expect, test } from '@playwright/test';
-import { createTestWallet, gotoInApp, setupMaskedScreenshots } from './helpers';
+import {
+  createTestWallet,
+  gotoInApp,
+  setupMaskedScreenshots,
+  unlockIfLocked,
+} from './helpers';
 
 setupMaskedScreenshots();
 
@@ -16,8 +21,11 @@ test('E2E-18 thirteen new primary defaults settle on the Assets list', async ({
   test.setTimeout(300_000);
   await createTestWallet(page);
   await gotoInApp(page, 'Assets');
+  await unlockIfLocked(page);
 
-  const zeroText = page.getByText('Zero balance', { exact: true });
+  // Lane D #49: a settled zero row shows the amount figure ('0 BTC')
+  // + '$0.00', never the words 'Zero balance'.
+  const zeroText = page.getByText(/^0( \S+)?$/);
   const failedText = page.locator(
     'text=/^(Balance unavailable|Could not load balance)$/',
   );
@@ -39,7 +47,7 @@ test('E2E-18 thirteen new primary defaults settle on the Assets list', async ({
   // carries the symbol.
   await expect(
     page.getByRole('link', { name: /WETH/ }).first(),
-  ).toContainText('Zero balance');
+  ).toContainText('0 WETH');
   // USDT0 on Polygon reports the on-chain symbol USDT0; on Arbitrum
   // the same token's on-chain symbol is USD₮0 (verified live
   // 2026-11-23) — one row each, not two of the same symbol.
@@ -48,17 +56,17 @@ test('E2E-18 thirteen new primary defaults settle on the Assets list', async ({
   // reports USD₮0; TON USDT reports USD₮.
   await expect(
     page.getByRole('link', { name: /USDt/ }).first(),
-  ).toContainText('Zero balance');
+  ).toContainText('0 USDt');
   await expect(
     page.getByRole('link', { name: /USD₮0/ }).first(),
-  ).toContainText('Zero balance');
+  ).toContainText('0 USD₮0');
   await expect(
     page.getByRole('link', { name: /USD₮/ }).first(),
-  ).toContainText('Zero balance');
+  ).toContainText('0 USD₮');
   // SPL USDC on Solana (one of seven USDC rows).
   await expect(
     page.getByRole('link', { name: /USDC/ }).first(),
-  ).toContainText('Zero balance');
+  ).toContainText('0 USDC');
 
   await page.screenshot({ path: 'test-results/lane-b/item18-defaults-1919.png' });
   await page.setViewportSize({ width: 390, height: 844 });

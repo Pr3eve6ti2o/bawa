@@ -12,7 +12,13 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import jsQR from 'jsqr';
-import { createTestWallet, gotoInApp, setupMaskedScreenshots } from './helpers';
+import {
+  createTestWallet,
+  gotoInApp,
+  pickChain,
+  setupMaskedScreenshots,
+  unlockIfLocked,
+} from './helpers';
 import { decodePng } from './png-decode';
 
 setupMaskedScreenshots();
@@ -33,8 +39,13 @@ test('QR-cards every template shares a PNG decoding to the payment URI', async (
   test.setTimeout(240_000);
   await createTestWallet(page);
   await gotoInApp(page, 'Receive');
-  // The chain buttons are named "Ethereum ETH" (no separator dot).
-  await page.getByRole('button', { name: /Ethereum ETH/ }).click();
+  await unlockIfLocked(page);
+  // The network step is the shared chain picker (combobox,
+  // id 'receive-chain'), not chain buttons — no /Ethereum ETH/
+  // button exists, so the old click timed out waiting for it.
+  await pickChain(page, 'receive-chain', 'eth', 'Ethereum', {
+    assertValue: false,
+  });
   // Item 20 stepped flow: the chain button lands on the token step;
   // the native coin opens the details step where the QR renders.
   await page.getByRole('button', { name: /Ethereum · ETH · Native coin/ }).click();
@@ -49,6 +60,15 @@ test('QR-cards every template shares a PNG decoding to the payment URI', async (
   // The card defaults to Paper (template B).
   const card = page.locator('[data-template]').first();
   await expect(card).toHaveAttribute('data-template', 'b');
+
+  // P1 Lane S4 item 11: the template picker lives behind Share in a
+  // closed "Customise card" disclosure — its buttons are in the DOM
+  // while closed but not clickable until it is opened (same shape as
+  // the Networks RPC-manager disclosure).
+  await page.locator('summary', { hasText: 'Customise card' }).click();
+  await expect(
+    page.getByRole('button', { name: 'Show Paper card style' }),
+  ).toBeVisible();
 
   for (const template of TEMPLATES) {
     const pickerButton = page.getByRole('button', {

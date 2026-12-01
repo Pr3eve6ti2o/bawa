@@ -6,7 +6,12 @@
 // balance when its RPC answers, a failure state when it does not —
 // never a fabricated value, never a missing row.
 import { expect, test } from '@playwright/test';
-import { createTestWallet, gotoInApp, setupMaskedScreenshots } from './helpers';
+import {
+  createTestWallet,
+  gotoInApp,
+  setupMaskedScreenshots,
+  unlockIfLocked,
+} from './helpers';
 
 setupMaskedScreenshots();
 
@@ -29,8 +34,11 @@ test('E2E-14 nine new chains settle on the dashboard', async ({ page }) => {
   test.setTimeout(300_000);
   await createTestWallet(page);
   await gotoInApp(page, 'Home');
+  await unlockIfLocked(page);
 
-  const zeroText = page.getByText('Zero balance', { exact: true });
+  // Lane D #49: a settled zero row shows the amount figure ('0 BTC')
+  // + '$0.00', never the words 'Zero balance'.
+  const zeroText = page.getByText(/^0( \S+)?$/);
   const failedText = page.locator(
     'text=/^(Balance unavailable|Could not load balance)$/',
   );
@@ -57,7 +65,7 @@ test('E2E-14 nine new chains settle on the dashboard', async ({ page }) => {
   for (const chain of NEW_CHAINS) {
     const row = page.locator(`a[href="/assets/${chain}"]`).first();
     await expect(row).toContainText(
-      /Zero balance|Could not load balance|Balance unavailable/,
+      /\b0 \S+|Could not load balance|Balance unavailable/,
     );
   }
 

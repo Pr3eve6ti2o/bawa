@@ -459,6 +459,50 @@ function writePinnedUrl(chain: ChainId, url: string): void {
   }
 }
 
+/**
+ * Live adapters register a pin-clear callback here so an
+ * owner-initiated endpoint reorder can drop the in-memory pin at
+ * once. The pin lives in two places — the adapter closure (set at
+ * construction and on every successful read) and localStorage
+ * (survives reloads) — and clearing only the stored copy would
+ * leave a live adapter reading the stale in-memory value until
+ * reload, so the owner's switch would never take effect on reads.
+ * Lane 1B: the Networks screen's "Use backup" / "Use this one"
+ * wrote the new order and the row showed the new primary, but the
+ * Lane 3B pin kept the old primary first on every balance read.
+ */
+const pinClearCallbacks = new Map<ChainId, Set<() => void>>();
+
+/**
+ * Drops the remembered healthy endpoint for a chain, in memory
+ * and in storage, so the next read follows the owner's current
+ * endpoint order. Called when the endpoint list is reordered or
+ * changed (chains.ts persistRpcEndpoints). The pin is re-learned
+ * from the next successful read, so the fast-path benefit is kept
+ * after one read. Best-effort: a failed storage write still clears
+ * every live adapter's in-memory pin.
+ */
+export function clearPinnedEndpoint(chain: ChainId): void {
+  try {
+    if (typeof window !== 'undefined') {
+      const raw = window.localStorage.getItem(PINNED_ENDPOINT_KEY);
+      if (raw !== null) {
+        const value: unknown = JSON.parse(raw);
+        if (isRecord(value)) {
+          delete value[chain];
+          window.localStorage.setItem(
+            PINNED_ENDPOINT_KEY,
+            JSON.stringify(value),
+          );
+        }
+      }
+    }
+  } catch {
+    // Pinning is best-effort; a failed write changes nothing.
+  }
+  for (const clear of pinClearCallbacks.get(chain) ?? []) clear();
+}
+
 export function createEvmAdapter(
   config: EvmAdapterConfig,
   overrides: EvmAdapterOverrides = {},
@@ -729,6 +773,17 @@ export function createEvmAdapter(
   // The pin is learned from successful reads only — health is never
   // probed out of band on the user's first paint.
   let pinnedUrl: string | null = readPinnedUrl(config.chain);
+  // Lane 1B: register the in-memory half of the pin so
+  // clearPinnedEndpoint (called on an owner-initiated reorder)
+  // drops it at once, without waiting for a reload.
+  let pinCallbacks = pinClearCallbacks.get(config.chain);
+  if (pinCallbacks === undefined) {
+    pinCallbacks = new Set();
+    pinClearCallbacks.set(config.chain, pinCallbacks);
+  }
+  pinCallbacks.add(() => {
+    pinnedUrl = null;
+  });
   const orderedClients = (timeoutMs: number): EndpointClient[] => {
     const clients = getClients(timeoutMs);
     if (pinnedUrl === null) return clients;

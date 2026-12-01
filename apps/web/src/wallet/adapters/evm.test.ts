@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PublicClient } from 'viem';
 import {
+  clearPinnedEndpoint,
   createEvmAdapter,
   parseBlockscoutV2TokenTransfers,
   parseBlockscoutV2TxList,
@@ -1490,6 +1491,47 @@ describe('evm adapter — Lane 3B bound fetches (Rank 2)', () => {
       } finally {
         await dead.close();
         await live.close();
+      }
+    },
+  );
+
+  it(
+    'an owner-initiated reorder takes effect on reads once the pin is cleared',
+    { timeout: 30000 },
+    async () => {
+      const first = await startLocalRpc(healthyBscHandler);
+      const second = await startLocalRpc(healthyBscHandler);
+      try {
+        // Start clean: an earlier test in this file may have pinned
+        // bsc to a server that has since closed.
+        clearPinnedEndpoint('bsc');
+        let urls = [first.url, second.url];
+        const adapter = createEvmAdapter(BSC, {
+          rpcUrls: () => [...urls],
+        });
+        const one = await adapter.getBalance(ADDRESS);
+        expect(one.status).toBe('ok');
+        // First read pins the endpoint that answered.
+        expect(first.requests).toHaveLength(2);
+        expect(second.requests).toHaveLength(0);
+        // The owner swaps the order (Networks "Use backup").
+        urls = [second.url, first.url];
+        const two = await adapter.getBalance(ADDRESS);
+        expect(two.status).toBe('ok');
+        // Without a clear, the pin wins over the reordered list:
+        // the old primary is asked again and the new one never is.
+        expect(first.requests).toHaveLength(4);
+        expect(second.requests).toHaveLength(0);
+        // Clearing the pin (what persistRpcEndpoints now does with
+        // every reorder) makes the next read follow the new order.
+        clearPinnedEndpoint('bsc');
+        const three = await adapter.getBalance(ADDRESS);
+        expect(three.status).toBe('ok');
+        expect(second.requests).toHaveLength(2);
+        expect(first.requests).toHaveLength(4);
+      } finally {
+        await first.close();
+        await second.close();
       }
     },
   );
