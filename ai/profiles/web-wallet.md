@@ -16,9 +16,9 @@
 - 19 screens with honest loading/empty/stale/locked/gate-failed/error states (the 14-screen contract in docs/14 §5.1 plus swap, backup-shares, address-book, track-transaction and lock; routes counted in src/app/app.tsx at HEAD bcf180e)
 - receive-QR display
 - import of extended public keys only
-- read-only mainnet balances and transaction history via per-chain adapters (87 chains, 169 RPCs; 4 chains history-blocked — bsc, opbnb, metis, fantom — balance-only; Gnosis fixed 2026-11-28 via gnosisscan.io keyless)
+- read-only mainnet balances and transaction history via per-chain adapters (87 chains, 171 RPCs; 4 chains history-blocked — bsc, opbnb, metis, fantom — balance-only; Gnosis fixed 2026-11-28 via gnosisscan.io keyless)
 - offline send: transaction construction (plan-transfer) and local signing via wallet-core AnySigner for BTC/ETH/TRX/TON, with post-sign verification for BTC/ETH/TRX
-- live prices for the 21 default tokens via the CoinGecko feed with DexScreener/TonAPI fallback
+- live prices for the 22 default tokens via the CoinGecko feed with DexScreener/TonAPI fallback
 - optional auto-lock (OFF by default; toggle + duration on /security; vault locks after the chosen period, unlocking needs the password, raw derived key not stored while on)
 
 ## Missing

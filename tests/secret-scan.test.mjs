@@ -70,7 +70,11 @@ describe('secret-scan (F-25/26)', () => {
 
   test('F-26: a near-miss of the reviewed line is not exempt', () => {
     // Same shape, different value: the exemption is exact-content only.
-    write(root, 'test/test_make_wallet.py', '        mnemonic = " ".join(["abandon"] * 23 + ["zoo"])\n');
+    // NOTE (Lane 1D): the ["zoo"] variant used to be the near-miss here,
+    // but it is itself a reviewed line now (test_make_wallet.py:334,
+    // test_tampered_checksum_word_rejected) with its own allowlist
+    // entry, so the near-miss uses ["ability"] instead.
+    write(root, 'test/test_make_wallet.py', '        mnemonic = " ".join(["abandon"] * 23 + ["ability"])\n');
     git(root, ['add', '.']);
     assert.equal(secretScan(root), false);
   });
@@ -366,5 +370,150 @@ describe('secret-scan (F-25/26)', () => {
     write(root, 'tests/mainnet-unsigned-tx.test.mjs', '    assert.throws(() => buildBtcP2wpkhUnsignedTx({ ...good(), privat' + 'eKey: \'11\'.repeat(32) }), /Invalid/);\n');
     write(root, 'tools/make_wallet.py', '    seed = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"\n');
     assert.equal(secretScan(root), false, 'a non-exempt literal must fail in each previously exempted file');
+  });
+
+  test('P1D: the 3 reviewed lines pass, a non-exempt variant in each file fails', () => {
+    // Lane 1D (2026-12-01): the gate failed at 843f0948 on three false
+    // positives, all pattern 2 branch B/D. Each is reviewed below; any
+    // other line text in these files still fails the gate.
+    // apps/android/.../CoreWalletEngine.kt — Kotlin parameter
+    // declarations, not assignments: the parameter names spell seed
+    // material, the values are types.
+    write(
+      root,
+      'apps/android/core/src/main/java/com/bawa/wallet/core/CoreWalletEngine.kt',
+      '        mnemonic' + 'Words: List<String>,\n        passphrase: String,\n',
+    );
+    // apps/web/package-lock.json — an npm dependency name and version,
+    // not a secret. NOTE: the allowlist entry is the exact line, so a
+    // version bump (2.0.0 -> 2.0.1) re-breaks the gate until the entry
+    // is updated with the new version.
+    write(root, 'apps/web/package-lock.json', '    "mnemonic-' + 'words": "2.0.0",\n');
+    git(root, ['add', '.']);
+    assert.equal(secretScan(root), true, 'the 3 reviewed lines must pass');
+
+    // Plant a NON-exempt variant in each file: same shape, different
+    // content — a missing comma, a literal value, a bumped version.
+    write(
+      root,
+      'apps/android/core/src/main/java/com/bawa/wallet/core/CoreWalletEngine.kt',
+      '        mnemonic' + 'Words: List<String>\n        passphrase: "hunter2 hunter2"\n',
+    );
+    write(root, 'apps/web/package-lock.json', '    "mnemonic-' + 'words": "2.0.1",\n');
+    assert.equal(
+      secretScan(root),
+      false,
+      'a non-exempt variant must fail in each previously exempted file',
+    );
+  });
+
+  test('P1D: the CLI exits 0 on a clean tree and 1 on a dirty tree', () => {
+    const script = join(repoRoot, 'scripts', 'secret-scan.mjs');
+    const runCli = (args, cwd) =>
+      spawnSync(process.execPath, [script, ...args], { cwd, encoding: 'utf8' });
+    write(root, 'README.md', '# hello\n');
+    git(root, ['add', '.']);
+    let result = runCli([root], root);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /secret-scan: OK/);
+    // No-arg form scans the working directory (the CI shape).
+    result = runCli([], root);
+    assert.equal(result.status, 0, result.stderr);
+    // A planted secret fails with exit 1 and the location on stderr.
+    write(root, 'notes.txt', 'mnemonic = "word1 word2 word3 word4"\n');
+    result = runCli([root], root);
+    assert.equal(result.status, 1, result.stdout);
+    assert.match(result.stderr, /notes\.txt/);
+  });
+
+  test('P1D: the published BIP-39 / BIP-32 vectors pass, a non-vector secret fails', () => {
+    // Trezor vectors.json mnemonics (verified first-hand 2026-12-01 by
+    // entropy->mnemonic and mnemonic->seed derivation with bip_utils).
+    // Planted EXACTLY as they appear in the real files: the bare
+    // literals are P5-only (covered by knownMnemonicVectors), while the
+    // `mnemonic: '...'` lines are dual P2+P5 (the P2 half is covered by
+    // the per-line allowlist entry for that file, the P5 half by the
+    // vector set). Planting an invented `mnemonic: '...'` variant in a
+    // different file would fail the P2 half — that is the gate working.
+    write(
+      root,
+      'apps/web/src/wallet/bip39-oracle.test.ts',
+      "  'legal winner thank year wave sausage worth useful legal winner thank yellow',\n" +
+      "  'gravity machine north sort system female filter attitude volume fold club stay feature office ecology stable narrow fog',\n",
+    );
+    write(
+      root,
+      'apps/web/src/wallet/bip39-vectors.test.ts',
+      "  mnemonic: 'zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo vote',\n" +
+      "  mnemonic: 'ozone drill grab fiber curtain grace pudding thank cruise elder eight picnic',\n",
+    );
+    // go-ethereum-hdwallet / hd-wallet-derive README fixtures (published).
+    write(
+      root,
+      'tests/mainnet-derivation-vectors.test.mjs',
+      "const GOETH_FIXTURE = 'tag volcano eight thank tide danger coast health above argue embrace heavy';\n" +
+      "const HDWD_FIXTURE = 'refuse brush romance together undo document tortoise life equal trash sun ask';\n",
+    );
+    // 21-word zero-entropy vector (28 zero bytes -> abandon x20 + admit).
+    write(
+      root,
+      'apps/web/src/screens/import-wallet.test.tsx',
+      "      'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon admit';\n",
+    );
+    // BIP-32 xprvs derived from the published Trezor seeds (verified
+    // first-hand by derivation: seed -> master xprv, m/44'/0'/0' account
+    // xprv). Planted as literals: the scrub removes them before the
+    // patterns are tested, exactly like the four xprvs already there.
+    write(
+      root,
+      'apps/web/src/wallet/core.test.ts',
+      "        'xprv9z3rKW6EbJfnxwVmsXBRWABiT5Zfh37GsqTXrcdaMssUntP2wumTtqKxSkZsytaxQZknwAhb3U8UR5cc3cxoMxdo4871tPPCTmeqckJyrWL',\n" +
+      "        'xprv9s21ZrQH143K3h3fDYiay8mocZ3afhfULfb5GX8kCBdno77K4HiA15Tg23wpbeF1pLfs1c5SPmYHrEpTuuRhxMwvKDwqdKiGJS9XFKzUsAF',\n" +
+      "        'xprv9yxpr2jZR35N6RHqgKAv2HCg1FnBvnSEgTi6ywrQSXkpVdUC2PmDLUMyK8GcEK2ca6i9ujqmnh5coVg9Mu9in194c5KYsG1KJzspxBYTmds',\n" +
+      "        'xprv9s21ZrQH143K3Z5LVjLkoHSa1bsnRiMAGwPBwcL45YuU98ku7wcsaq72fC15FHnZRuZm1QY6r3azFttpb2CZxwJZqS3fZz5TerqqT7DvnBv',\n",
+    );
+    git(root, ['add', '.']);
+    assert.equal(secretScan(root), true, 'the published vectors must pass');
+
+    // A non-vector xprv and a non-vector 12-word run must still fail.
+    // Built by concatenation: written out in full, this test file
+    // itself would trip the gate it is testing.
+    write(root, 'apps/web/src/wallet/core.test.ts', "        'xprv" + "9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6LnF5kejMRNNU3TGtRBeJgk33yuGBxrMPHj',\n");
+    const run = ['abandon', 'ability', 'able', 'about', 'above', 'absent',
+      'absorb', 'abstract', 'absurd', 'abuse', 'access', 'accident'].join(' ');
+    write(root, 'apps/web/src/wallet/bip39-oracle.test.ts', run + '\n');
+    assert.equal(secretScan(root), false, 'non-vector secrets must still fail');
+  });
+
+  test('P1D: the reviewed app-code lines pass, a literal secret in the same files fails', () => {
+    // Representative reviewed lines (pattern 2 type annotations and
+    // protobuf field assignments with runtime values, never literals;
+    // pattern 4 published-vector entropy/seed hex). The full gate run
+    // on the real tree verifies every reviewed line, not just this sample.
+    write(root, 'apps/web/src/wallet/send.ts', '        privateKey: [],\n        privateKey: [keyBytes],\n        privateKey: keyBytes,\n        privateKey: seed,\n    mnemonic: string,\n    passphrase: string,\n');
+    write(root, 'apps/web/src/wallet/core.ts', '    mnemonic: string,\n    passphrase = \'\',\n');
+    write(root, 'apps/web/src/wallet/stonfi-signing.ts', '    mnemonic: string,\n    passphrase: string,\n    privateKey: seed,\n');
+    write(root, 'apps/web/src/wallet/bip39-validation.ts', '  mnemonic: string;\n  passphrase: string;\n');
+    // Pattern 4: the published Trezor vector entropy / seed hex.
+    // Built by concatenation in 32-char pieces: written out in full,
+    // this test file itself would trip the gate it is testing (pattern
+    // 4 needs a 64+ hex run next to the name).
+    write(root, 'apps/web/src/wallet/bip39-oracle.test.ts', '    entropy: \'' + '00000000000000000000000000000000' + '00000000000000000000000000000000\',\n');
+    write(root, 'apps/web/src/wallet/bip39-vectors.test.ts', '      seedHex: \'' + 'c55257c360c07c72029aebc1b53c05ed' + '0362ada38ead3e3e9efa3708e5349553' + '1f09a6987599d18264c1e1c92f2cf141' + '630c7a3c4ab7c81b2f001698e7463b04' + '\',\n');
+    // A test-double API named `seed` (cache seeding), not seed material.
+    write(root, 'apps/web/src/app/service-worker-navigation.test.ts', '  seed: (url: string, response: FakeResponse) => Promise<void>;\n');
+    // A synthetic test key (0x1111...), never a real key.
+    write(root, 'apps/web/src/wallet/address-detection.test.ts', 'const PRIVATE_KEY = `0x${\'11\'.repeat(32)}`;\n');
+    git(root, ['add', '.']);
+    assert.equal(secretScan(root), true, 'the reviewed lines must pass');
+
+    // Plant a NON-exempt literal in each sampled file. Built by
+    // concatenation: written out in full, this test file itself would
+    // trip the gate it is testing.
+    write(root, 'apps/web/src/wallet/send.ts', '    private' + 'Key: "1111111111111111111111111111111111111111111111111111111111111111",\n');
+    write(root, 'apps/web/src/wallet/core.ts', '    mnemonic = "hunter2 hunter2 hunter2 hunter2"\n');
+    write(root, 'apps/web/src/wallet/bip39-vectors.test.ts', '      seedHex: "' + 'a'.repeat(128) + '",\n');
+    write(root, 'apps/web/src/wallet/bip39-oracle.test.ts', '    entropy: "' + 'b'.repeat(64) + '",\n');
+    assert.equal(secretScan(root), false, 'a literal secret must fail in each previously exempted file');
   });
 });

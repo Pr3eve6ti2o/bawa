@@ -308,6 +308,15 @@ function RecoveryPhrasePanel({
               </li>
             ))}
           </ul>
+          {/* T43 (d): the backup screen states what an xpub alone
+              cannot do. An extended public key restores watch-only
+              monitoring, never spending access — spending is restored
+              from the 24 words. */}
+          <p className="text-base text-ink">
+            An extended public key alone cannot recover spending access.
+            It only restores watch-only monitoring. Spending access is
+            restored from the 24 words.
+          </p>
         </section>
 
       <section aria-labelledby="reveal-heading" className="order-2 space-y-3 lg:order-2">

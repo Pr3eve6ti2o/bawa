@@ -560,10 +560,15 @@ test("compare.js: matching BAWA_ENV_FILE and NOVA_ENV warns and uses the file", 
 
 // F-35: invalid arguments fail without waiting for stdin EOF. The stdin
 // pipe is never closed; the usage error must arrive promptly.
+// NOTE: the spawned arguments must be INVALID. This test was born
+// spawning `derive.js doge 0` (a valid derivation request), which can
+// never fail — it waited out the 5 s timeout on every run. `doge
+// notanindex` is invalid (the index must be a non-negative integer),
+// so the usage error arrives immediately.
 test("derive.js: invalid arguments fail without waiting for stdin EOF", async () => {
   const child = spawn(
     process.execPath,
-    [path.join(ROOT, "tools", "hdwallet-gen", "derive.js"), "doge", "0"],
+    [path.join(ROOT, "tools", "hdwallet-gen", "derive.js"), "doge", "notanindex"],
     { cwd: ROOT, stdio: ["pipe", "pipe", "pipe"] },
   );
   const closed = new Promise((resolve) => {
