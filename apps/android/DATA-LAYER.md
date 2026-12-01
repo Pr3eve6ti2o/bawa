@@ -26,7 +26,7 @@ wired from the Step 1 JSON export. Hands-on, 0 Sol calls.
     `CHAIN_LOGOS` / `TOKEN_LOGOS` (`apps/web/src/screens/token-logo.tsx`).
     Unmapped ids return null so the UI falls back to the letter disc.
 - `app/src/main/assets/registry/` — verbatim copies of
-  `registry/chains.json` + `tokens.json` (sourceCommit 96e7cb44,
+  `registry/chains.json` + `tokens.json` (sourceCommit 56e5dfab,
   sourceDirty false). The app reads these at runtime.
 - `app/src/main/assets/icons/chains/` (87 .webp) +
   `icons/tokens/` (8 .webp) — verbatim copies of the web's canonical

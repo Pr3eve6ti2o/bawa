@@ -23,14 +23,14 @@ class RegistryParsingTest {
         assertEquals(1, registry.version)
         assertEquals(87, registry.allChains.size)
         assertEquals(4, registry.testnets.size)
-        assertEquals(171, registry.allChains.sumOf { it.rpcEndpoints.size })
+        assertEquals(174, registry.allChains.sumOf { it.rpcEndpoints.size })
         assertEquals(87, registry.allChains.map { it.id }.toSet().size)
     }
 
     @Test
     fun exportIsNotDirty() {
         val registry = registry()
-        assertEquals("4bee1a5c2e3375aa9fd54ddd60ed53224ea568ca", registry.sourceCommit)
+        assertEquals("56e5dfab7724fca2487ed49269a673e848d4adca", registry.sourceCommit)
         assertEquals(false, registry.sourceDirty)
     }
 

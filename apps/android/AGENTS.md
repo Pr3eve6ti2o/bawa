@@ -19,7 +19,7 @@ The full how-to is `docs/android-wallet/ANDROID-GUIDE.md`.
 ## State (2026-11-29, at `75429bb9`)
 
 - Steps 3–6 are DONE: Step 3 data layer over the Step 1 JSON export
-  (87 chains, 171 RPCs, 4 testnets, 22 tokens); Step 4 Trust Wallet
+  (87 chains, 174 RPCs, 4 testnets, 22 tokens); Step 4 Trust Wallet
   Core 4.8.4 AAR built from source + `:core` wired in
   (`ENGINE_BINDING_AVAILABLE` is `true`); Step 5 live prices /
   balances / history + QR scanner; Step 6 UI wired to live data.
