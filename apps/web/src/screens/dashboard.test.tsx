@@ -8,6 +8,7 @@ import { useWallet } from '../state/wallet-context';
 import { availableFor, chainConfig } from '../wallet/chains';
 import type { ChainId } from '../engine/boundary';
 import type { BalanceState } from '../state/wallet-context';
+import { templateAllowsFeature } from '../config/template-test';
 
 vi.mock('../state/wallet-context', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../state/wallet-context')>()),
@@ -1490,10 +1491,20 @@ describe('dashboard screen', () => {
       expect(text).toContain('0 BTC');
       // Real actions exist: Send / Receive / Swap / Copy (P1 item 6).
       // No Buy tile — no on-ramp provider is configured.
-      expect(text).toContain('Send');
+      // Phase 11, Lane F: Send and Swap render only where the template
+      // keeps their feature on; Receive is never gated.
+      if (templateAllowsFeature('send')) {
+        expect(text).toContain('Send');
+      } else {
+        expect(mounted.div.querySelector('a[href="/send"]')).toBeNull();
+      }
       expect(text).toContain('Receive');
-      expect(text).toContain('Swap');
-      expect(mounted.div.querySelector('a[href="/swap"]')).not.toBeNull();
+      if (templateAllowsFeature('swap')) {
+        expect(text).toContain('Swap');
+        expect(mounted.div.querySelector('a[href="/swap"]')).not.toBeNull();
+      } else {
+        expect(mounted.div.querySelector('a[href="/swap"]')).toBeNull();
+      }
       expect(text).not.toContain('Buy');
       // No fixture or demo content anywhere on the page.
       expect(text).not.toContain('$12,480');
@@ -1615,21 +1626,32 @@ describe('dashboard screen', () => {
     );
     const mounted = await mountScreen();
     try {
-      const send = mounted.div.querySelector(
-        'a[href="/send"]',
-      ) as HTMLAnchorElement | null;
-      expect(send).not.toBeNull();
-      expect(send?.textContent).toContain('Send');
-      const receive = mounted.div.querySelector(
-        'a[href="/receive"]',
-      ) as HTMLAnchorElement | null;
-      expect(receive).not.toBeNull();
-      expect(receive?.textContent).toContain('Receive');
-      const swap = mounted.div.querySelector(
-        'a[href="/swap"]',
-      ) as HTMLAnchorElement | null;
-      expect(swap).not.toBeNull();
-      expect(swap?.textContent).toContain('Swap');
+      // Phase 11, Lane F: the action row is the template's money
+      // actions — Send and Swap only where their feature is on,
+      // Receive always, Copy always (a button, not a link). The grid
+      // itself stays four columns whatever the count.
+      const expectedLinks = [
+        ...(templateAllowsFeature('send')
+          ? [{ to: '/send', label: 'Send' }]
+          : []),
+        { to: '/receive', label: 'Receive' },
+        ...(templateAllowsFeature('swap')
+          ? [{ to: '/swap', label: 'Swap' }]
+          : []),
+      ];
+      for (const { to, label } of expectedLinks) {
+        const link = mounted.div.querySelector(
+          `a[href="${to}"]`,
+        ) as HTMLAnchorElement | null;
+        expect(link).not.toBeNull();
+        expect(link?.textContent).toContain(label);
+      }
+      if (!templateAllowsFeature('send')) {
+        expect(mounted.div.querySelector('a[href="/send"]')).toBeNull();
+      }
+      if (!templateAllowsFeature('swap')) {
+        expect(mounted.div.querySelector('a[href="/swap"]')).toBeNull();
+      }
       expect(mounted.div.querySelector('a[href="/send?scan=1"]')).toBeNull();
       expect(mounted.div.querySelector('a[href="/receive?buy=1"]')).toBeNull();
       const actions = [...mounted.div.querySelectorAll('a')].filter(
@@ -1638,11 +1660,14 @@ describe('dashboard screen', () => {
           candidate.textContent === 'Receive' ||
           candidate.textContent === 'Swap',
       );
-      expect(actions).toHaveLength(3);
+      expect(actions).toHaveLength(expectedLinks.length);
       // The fourth action is a Copy button, not a link — it copies
       // the hero's primary address. Scoped to the actions grid: the
-      // hero carries its own Copy button above.
-      const actionsGrid = swap?.parentElement;
+      // hero carries its own Copy button above. Anchor on the Receive
+      // link, which is never gated off.
+      const actionsGrid = mounted.div.querySelector(
+        'a[href="/receive"]',
+      )?.parentElement;
       expect(actionsGrid?.className).toContain('grid-cols-4');
       const copyTiles = [...(actionsGrid?.querySelectorAll('button') ?? [])].filter(
         (candidate) => candidate.textContent === 'Copy',
@@ -1998,8 +2023,11 @@ describe('dashboard screen', () => {
     });
     const mounted = await mountScreen();
     try {
-      const swap = mounted.div.querySelector('a[href="/swap"]');
-      const actionsGrid = swap?.parentElement;
+      // Phase 11, Lane F: anchor on the Receive link, which is never
+      // gated off — the Swap link the old code anchored on is gone
+      // under a narrowed template.
+      const receive = mounted.div.querySelector('a[href="/receive"]');
+      const actionsGrid = receive?.parentElement;
       const tile = [...(actionsGrid?.querySelectorAll('button') ?? [])].find(
         (candidate) => candidate.textContent === 'Copy',
       ) as HTMLButtonElement | undefined;
@@ -2151,18 +2179,26 @@ describe('dashboard screen', () => {
     setWallet(balancesFor({}));
     const mounted = await mountScreen();
     try {
-      const sendLink = mounted.div.querySelector('a[href="/send"]');
-      expect(sendLink).not.toBeNull();
-      const actions = sendLink?.parentElement;
+      // Phase 11, Lane F: anchor on the Receive link, which is never
+      // gated off — the Send link the old code anchored on is gone
+      // where the template switches send off. The link count is the
+      // template's action set; the Copy button is always the last child.
+      const firstAction = mounted.div.querySelector('a[href="/receive"]');
+      expect(firstAction).not.toBeNull();
+      const actions = firstAction?.parentElement;
       expect(actions?.className).toContain('grid-cols-4');
       expect(actions?.className).toContain('lg:self-end');
       const heroGrid = actions?.parentElement;
       expect(heroGrid?.className).toContain('lg:grid-cols-[7fr_5fr]');
-      // The whole actions column is four money actions: three links
-      // plus the Copy button, nothing added or removed.
-      expect(actions?.querySelectorAll(':scope > a')).toHaveLength(3);
+      // The whole actions column is the template's money actions: the
+      // gated links plus the Copy button, nothing added or removed.
+      const expectedLinks =
+        (templateAllowsFeature('send') ? 1 : 0) +
+        1 +
+        (templateAllowsFeature('swap') ? 1 : 0);
+      expect(actions?.querySelectorAll(':scope > a')).toHaveLength(expectedLinks);
       expect(actions?.querySelectorAll(':scope > button')).toHaveLength(1);
-      expect(actions?.children).toHaveLength(4);
+      expect(actions?.children).toHaveLength(expectedLinks + 1);
     } finally {
       await mounted.cleanup();
     }
