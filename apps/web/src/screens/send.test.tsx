@@ -13,6 +13,12 @@ import { usePrices } from '../wallet/prices';
 import { getAdapterForMode, getDevnetAdapter } from '../wallet/adapters';
 import type { ChainAdapter } from '../wallet/adapters/types';
 import { BROADCAST_DISABLED_MESSAGE } from '../wallet/adapters/types';
+import {
+  templateAllowsChain,
+  templateExpectedChains,
+} from '../config/template-test';
+import { SUPPORTED_CHAINS } from '../wallet/chains';
+import type { ChainId } from '../engine/boundary';
 
 vi.mock('../state/wallet-context', async (importOriginal) => {
   const actual =
@@ -738,7 +744,7 @@ describe('send screen', () => {
     }
   });
 
-  it('walks the BSC flow to a sent result in one tap', async () => {
+  it.skipIf(!templateAllowsChain('bsc'))('walks the BSC flow to a sent result in one tap', async () => {
     const broadcast = vi.fn(async () => ({
       txHash: '0xmainnethash',
       explorerUrl: 'https://bsc.blockscout.com/tx/0xmainnethash',
@@ -803,7 +809,7 @@ describe('send screen', () => {
     }
   });
 
-  it('a still-unsupported chain (Cosmos) shows the honest unavailable state', async () => {
+  it.skipIf(!templateAllowsChain('cosmos'))('a still-unsupported chain (Cosmos) shows the honest unavailable state', async () => {
     // Lane 80-APP (2026-11-24): Polygon no longer qualifies — it is a
     // 60'-path EVM chain and now signs offline via the generalised EVM
     // signer. Cosmos is derive-only (no adapter, not in SIGNING_CHAINS),
@@ -1009,12 +1015,16 @@ describe('send screen', () => {
       await openChainPicker(mounted.div);
       // P1 (Lane S1): the list is family-grouped now — EVM first, then
       // Bitcoin, TRON, TON.
-      expect(chainOptionNames(mounted.div)).toEqual([
-        'Ethereum',
-        'Bitcoin',
-        'TRON',
-        'TON',
-      ]);
+      // Phase 11, Lane F: the picker offers the template's share of
+      // the four devnet chains, in that display order — all four
+      // in-repo, only Ethereum under minimal.
+      const expectedDevnet = (['eth', 'btc', 'trx', 'ton'] as const)
+        .filter((chain) => templateAllowsChain(chain))
+        .map(
+          (chain) =>
+            ({ eth: 'Ethereum', btc: 'Bitcoin', trx: 'TRON', ton: 'TON' })[chain],
+        );
+      expect(chainOptionNames(mounted.div)).toEqual(expectedDevnet);
     } finally {
       await mounted.cleanup();
     }
@@ -1037,8 +1047,13 @@ describe('send screen', () => {
     });
     const mounted = await mountScreen();
     try {
+      // Phase 11, Lane F: the fallback is the first devnet chain the
+      // template offers — Bitcoin in-repo, Ethereum under minimal.
+      const fallbackName = templateAllowsChain('btc')
+        ? 'Bitcoin testnet4'
+        : 'Ethereum Sepolia';
       expect(mounted.div.textContent).toContain(
-        'Devnet test mode. This send broadcasts to the Bitcoin testnet4 test network only.',
+        `Devnet test mode. This send broadcasts to the ${fallbackName} test network only.`,
       );
       expect(mounted.div.textContent).not.toContain('BNB Smart Chain');
     } finally {
@@ -1344,7 +1359,7 @@ describe('send screen', () => {
     }
   });
 
-  it('a chain without a wallet stays on the chain step with the reason', async () => {
+  it.skipIf(!templateAllowsChain('btc'))('a chain without a wallet stays on the chain step with the reason', async () => {
     // Redesign Lane 3: the picker offers every chain, but a chain
     // with no wallet here cannot be picked — the step says why and
     // stays put instead of advancing into a token step with nothing
@@ -1444,9 +1459,33 @@ describe('send screen', () => {
       // wall — open it and all 87 are there, with no token list yet.
       await openChainPicker(mounted.div);
       const names = chainOptionNames(mounted.div);
-      expect(names).toHaveLength(87);
-      for (const name of ['Bitcoin', 'Ethereum', 'TRON', 'TON', 'Solana', 'BNB Smart Chain', 'Polygon', 'Arbitrum One', 'OP Mainnet', 'Base', 'Avalanche C-Chain', 'Litecoin', 'Dogecoin', 'ZKsync Era', 'Cronos', 'Cosmos Hub', 'Stellar', 'Ronin', 'Filecoin']) {
-        expect(names).toContain(name);
+      // Phase 11, Lane F: the picker offers the template's share of
+      // the registry — all 87 in-repo, only Ethereum under minimal.
+      expect(names).toHaveLength(templateExpectedChains(SUPPORTED_CHAINS).length);
+      for (const [name, chain] of [
+        ['Bitcoin', 'btc'],
+        ['Ethereum', 'eth'],
+        ['TRON', 'trx'],
+        ['TON', 'ton'],
+        ['Solana', 'sol'],
+        ['BNB Smart Chain', 'bsc'],
+        ['Polygon', 'matic'],
+        ['Arbitrum One', 'arb'],
+        ['OP Mainnet', 'op'],
+        ['Base', 'base'],
+        ['Avalanche C-Chain', 'avax'],
+        ['Litecoin', 'ltc'],
+        ['Dogecoin', 'doge'],
+        ['ZKsync Era', 'zksync'],
+        ['Cronos', 'cronos'],
+        ['Cosmos Hub', 'cosmos'],
+        ['Stellar', 'stellar'],
+        ['Ronin', 'ronin'],
+        ['Filecoin', 'filecoin'],
+      ] as [string, ChainId][]) {
+        if (templateAllowsChain(chain)) {
+          expect(names).toContain(name);
+        }
       }
       expect(mounted.div.textContent).not.toContain('USD Coin');
       // Picking a chain advances to the token step: the full token list
@@ -1607,7 +1646,7 @@ describe('send screen', () => {
     }
   });
 
-  it('a Polygon token send reaches review (Lane 2)', async () => {
+  it.skipIf(!templateAllowsChain('matic'))('a Polygon token send reaches review (Lane 2)', async () => {
     // Lane 2: a token transfer only needs the generalised EVM signer.
     // Lane 80-APP (2026-11-24): native Polygon signs offline too now
     // (60'-path EVM chain); the Cosmos test above keeps the native
@@ -1767,7 +1806,13 @@ describe('send screen', () => {
       await click(mounted.div, 'Change');
       expect(mounted.div.querySelector('#send-chain-heading')).not.toBeNull();
       await openChainPicker(mounted.div);
-      expect(chainOptionNames(mounted.div)).toContain('Bitcoin');
+      // Phase 11, Lane F: the picker offers the template's chains —
+      // Bitcoin in-repo, Ethereum only under minimal.
+      if (templateAllowsChain('btc')) {
+        expect(chainOptionNames(mounted.div)).toContain('Bitcoin');
+      } else {
+        expect(chainOptionNames(mounted.div)).toEqual(['Ethereum']);
+      }
       expect(mounted.div.textContent).not.toContain('USD Coin');
     } finally {
       await mounted.cleanup();

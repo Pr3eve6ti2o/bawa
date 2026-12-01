@@ -12,6 +12,7 @@ import { useWallet } from '../state/wallet-context';
 import { usePrices } from '../wallet/prices';
 import { getAdapterForMode } from '../wallet/adapters';
 import type { ChainAdapter } from '../wallet/adapters/types';
+import { templateAllowsChain } from '../config/template-test';
 
 vi.mock('../state/wallet-context', async (importOriginal) => {
   const actual =
@@ -350,7 +351,7 @@ beforeEach(() => {
   vi.mocked(getAdapterForMode).mockReturnValue(opTierAdapter);
 });
 
-describe('send screen Max (L1 safety reserve)', () => {
+describe.skipIf(!templateAllowsChain('op'))('send screen Max (L1 safety reserve)', () => {
   it('leaves a reserve equal to the L1 fee on OP Mainnet', async () => {
     setWallet();
     const mounted = await mountScreen();
