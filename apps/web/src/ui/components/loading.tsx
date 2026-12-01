@@ -33,6 +33,13 @@ const ROUTE_NAMES: Record<string, string> = {
   networks: 'Networks',
   wallets: 'Wallets',
   'address-book': 'Address book',
+  // DA-136: swap/alerts/backup-shares are real routes (app.tsx) but
+  // were missing here, so the loader showed the raw capitalised
+  // segment ("Alerts", "Backup-shares"). There is no /qr route — the
+  // QR card lives inside Receive — so no entry for it.
+  swap: 'Swap',
+  alerts: 'Price alerts',
+  'backup-shares': 'Backup',
   security: 'Security',
   lock: 'Lock',
 };
@@ -47,37 +54,6 @@ function routeNameFromPath(pathname: string): string | null {
   if (first === 'assets' && second !== undefined) return 'Asset details';
   return ROUTE_NAMES[first] ?? first.charAt(0).toUpperCase() + first.slice(1);
 }
-
-const animationStyles = `
-  .bawa-loading .bawa-draw-circle {
-    animation: bawa-loading-draw 1.6s linear infinite;
-  }
-
-  .bawa-loading .bawa-dot {
-    display: inline-block;
-    width: 6px;
-    height: 6px;
-    border-radius: 45% 55% 52% 48% / 55% 48% 52% 45%;
-    background-color: currentColor;
-    animation: bawa-loading-dot 1.2s ease-in-out infinite;
-  }
-
-  @keyframes bawa-loading-draw {
-    to { stroke-dashoffset: -100; }
-  }
-
-  @keyframes bawa-loading-dot {
-    0%, 60%, 100% { transform: translateY(0); }
-    30% { transform: translateY(-3px); }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .bawa-loading .bawa-draw-circle,
-    .bawa-loading .bawa-dot {
-      animation: none;
-    }
-  }
-`;
 
 export function BawaLoading({
   label,
@@ -114,8 +90,6 @@ export function BawaLoading({
         backgroundColor: "var(--bawa-paper)",
       }}
     >
-      <style>{animationStyles}</style>
-
       <svg
         aria-hidden="true"
         focusable="false"

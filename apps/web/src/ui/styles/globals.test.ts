@@ -78,6 +78,48 @@ describe('globals.css', () => {
     );
   });
 
+  // DA-134/DA-135: no custom property is defined twice in :root —
+  // the --positive / --tx-failed duplicates this test pins were the
+  // editor trap the audit found.
+  it('defines no custom property twice in :root', () => {
+    const rootBlock = css.match(/:root\s*\{[^}]*\}/)?.[0] ?? '';
+    const defs = [...rootBlock.matchAll(/^\s*(--[\w-]+)\s*:/gm)].map(
+      (match) => match[1],
+    );
+    const dupes = defs.filter((def, index) => defs.indexOf(def) !== index);
+    expect(dupes).toEqual([]);
+  });
+
+  // DA-134/DA-135: every var() inside @theme resolves to a custom
+  // property defined in the file — a @theme colour mapped from a
+  // never-defined variable silently resolves to nothing.
+  it('resolves every @theme var() to a defined custom property', () => {
+    const themeBlock = css.match(/@theme\s*\{[\s\S]*?\n\}/)?.[0] ?? '';
+    const defined = new Set(
+      [...css.matchAll(/^\s*(--[\w-]+)\s*:/gm)].map((match) => match[1]),
+    );
+    const refs = [
+      ...new Set(
+        [...themeBlock.matchAll(/var\((--[\w-]+)\)/g)].map(
+          (match) => match[1],
+        ),
+      ),
+    ];
+    expect(refs.filter((ref) => !defined.has(ref))).toEqual([]);
+  });
+
+  // DA-135: the suite used to assert nothing about the flat
+  // utilities or the focus rule.
+  it('defines the flat radius utilities and the focus-visible rule', () => {
+    expect(css).toMatch(
+      containingAll(
+        /--radius-flat\s*:/,
+        /\.btn-flat\s*\{/,
+        /:focus-visible\s*\{/,
+      ),
+    );
+  });
+
   it('uses Baloo 2 for --font-display and imports @fontsource-variable/baloo-2', () => {
     expect(css).toMatch(
       containingAll(

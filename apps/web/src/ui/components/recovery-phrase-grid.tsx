@@ -23,7 +23,13 @@ export function RecoveryPhraseGrid({ words }: { words: readonly string[] }) {
             {index + 1}.
           </span>
           {' '}
-          <span className="min-w-0 truncate font-mono text-base text-ink">
+          {/* DA-127: no truncate, no min-w-0 on the word itself — the
+              header above says a recovery word must never be visually
+              cut, and this span was doing exactly that (an over-long
+              word ellipsised on the screen where a mis-copied word
+              loses funds). A word that cannot fit overflows visibly
+              instead of being silently cut. */}
+          <span className="font-mono text-base text-ink">
             {word}
           </span>
         </li>

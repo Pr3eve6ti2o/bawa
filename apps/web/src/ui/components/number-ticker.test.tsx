@@ -90,18 +90,81 @@ describe('NumberTicker (Magic UI Number Ticker pattern, RESEARCH.md §12)', () =
     }
   });
 
-  it('counts from $0.00 to the value, then settles, when motion is allowed', async () => {
+  // DA-128(a): mount renders the final value immediately, even
+  // when motion is allowed — the hero total never flashes a false
+  // $0.00 (or a count through false intermediate totals) on load.
+  it('renders the final value on mount, even when motion is allowed', async () => {
     vi.useFakeTimers();
     try {
       stubMatchMedia(false);
       const mounted = await mount(<NumberTicker text="$62,683.00" />);
       try {
-        // The first frame is the count-up start, not the final value.
-        expect(mounted.div.textContent).toBe('$0.00');
+        expect(mounted.div.textContent).toBe('$62,683.00');
         await act(async () => {
           await vi.advanceTimersByTimeAsync(1000);
         });
         expect(mounted.div.textContent).toBe('$62,683.00');
+      } finally {
+        await mounted.cleanup();
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // DA-128(b): malformed grouping never parses; values above 2^53
+  // keep their cents exact.
+  it('rejects malformed grouping and keeps cents exact above 2^53', async () => {
+    for (const text of ['$1,2,3.00', '$12,34.00', '$1,2345.00']) {
+      const mounted = await mount(<NumberTicker text={text} />);
+      try {
+        expect(mounted.div.textContent).toBe(text);
+      } finally {
+        await mounted.cleanup();
+      }
+    }
+    const mounted = await mount(
+      <NumberTicker text="$9,007,199,254,740,993.00" />,
+    );
+    try {
+      expect(mounted.div.textContent).toBe('$9,007,199,254,740,993.00');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  // DA-128(c): an interrupted animation restarts from the value on
+  // screen, not from the target the previous animation never reached.
+  it('restarts an interrupted animation from the displayed value, not the unreached target', async () => {
+    vi.useFakeTimers();
+    try {
+      stubMatchMedia(false);
+      const mounted = await mount(<NumberTicker text="$10.00" />);
+      try {
+        await mounted.rerender(<NumberTicker text="$100.00" />);
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(200);
+        });
+        const interrupted = Number(
+          (mounted.div.textContent ?? '').replace(/[$,]/g, ''),
+        );
+        expect(interrupted).toBeGreaterThan(10);
+        expect(interrupted).toBeLessThan(100);
+        await mounted.rerender(<NumberTicker text="$200.00" />);
+        // A short step into the new animation: still below the
+        // unreached $100 target — the old code restarted FROM $100.
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(50);
+        });
+        const mid = Number(
+          (mounted.div.textContent ?? '').replace(/[$,]/g, ''),
+        );
+        expect(mid).toBeGreaterThan(interrupted);
+        expect(mid).toBeLessThan(100);
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(1000);
+        });
+        expect(mounted.div.textContent).toBe('$200.00');
       } finally {
         await mounted.cleanup();
       }

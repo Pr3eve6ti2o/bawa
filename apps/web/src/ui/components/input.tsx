@@ -2,11 +2,11 @@ import * as React from "react"
 
 import { cn } from "../lib/utils"
 
-// Lane C (token-verify programme): tailwind-merge is gone, so cn() is a
-// plain join and conflicting classes are NOT resolved. Input therefore
-// takes its overridable size as props — radius, height, width — and
-// emits exactly one class per property. Call sites must use the props,
-// not a conflicting className.
+// Lane C (token-verify programme): Input takes its overridable size
+// as props — radius, height, width — and emits exactly one class per
+// property. Call sites must use the props, not a conflicting
+// className. (DA-139: tailwind-merge is restored, so cn() would
+// resolve a conflict — but the one-class-per-property shape stays.)
 function Input({
   className,
   type,
@@ -26,6 +26,15 @@ function Input({
     <input
       type={type}
       data-slot="input"
+      // DA-138: safe defaults for a wallet primitive — no
+      // autocomplete, spellcheck, autocapitalise or autocorrect
+      // unless a call site opts in (the props spread below override
+      // these; e.g. security-settings passes
+      // autoComplete="current-password").
+      autoComplete="off"
+      spellCheck={false}
+      autoCapitalize="off"
+      autoCorrect="off"
       className={cn(
         "min-w-0 border border-ink bg-paper px-4 text-base placeholder:text-muted-foreground selection:bg-sun selection:text-ink transition-colors",
         radius === "bawa" ? "rounded-flat" : "rounded-flat-sm",

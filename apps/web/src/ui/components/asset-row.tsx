@@ -48,21 +48,30 @@ function AssetRow({
       <div className="flex min-w-0 flex-1 items-center gap-3">
         {avatar}
         <div className="min-w-0">
-          <div className="text-base font-semibold">
-            {symbol}
+          {/* DA-133: the symbol truncates instead of running unbounded
+              (a long or bidi/lookalike symbol can no longer wreck the
+              row or spoof a neighbouring label — dir="auto" isolates
+              its direction), and the verified mark stays beside it.
+              The aria-labels on the Badge and the Unverified span are
+              gone: aria-label on a role-less element is ignored by
+              assistive tech, so they were dead attributes — the
+              visible "Verified"/"Unverified" text is what announces
+              the state. */}
+          <div className="flex min-w-0 items-center text-base font-semibold">
+            <span dir="auto" className="min-w-0 truncate">{symbol}</span>
             {verified === true && (
               // Lane 4: the tick never splits from its label.
-              <Badge size="sm" className="ml-2 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />} aria-label="Verified token">Verified</Badge>
+              <Badge size="sm" className="ml-2 shrink-0 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />}>Verified</Badge>
             )}
             {/* Lane 1: an unverified token says so — the mark shows
                 whether the token is verified or not, never silence. */}
             {verified === false && (
-              <span className="ml-2 text-sm font-normal" aria-label="Unverified token">Unverified</span>
+              <span className="ml-2 shrink-0 text-sm font-normal">Unverified</span>
             )}
           </div>
           {' '}
           {subline !== undefined && (
-            <div className="text-xs text-ink">{subline}</div>
+            <div dir="auto" title={subline} className="truncate text-xs text-ink">{subline}</div>
           )}
           <div className="text-base text-ink">{amount}</div>
         </div>

@@ -155,6 +155,8 @@ const ICON_PATHS: Record<BawaIconName, readonly string[]> = {
   ],
   // Lane T (P1, item 4): link is the token-logo fallback mark,
   // moved in from its one-off inline SVG (same two chain-link paths).
+  // DA-131: the two chain-link paths are the Lucide `link` icon
+  // (ISC licence, lucide.dev) — credited in ui/NOTICE.md.
   link: [
     "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71",
     "M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71",
@@ -164,9 +166,16 @@ const ICON_PATHS: Record<BawaIconName, readonly string[]> = {
 export function BawaIcon({
   name,
   className,
+  // DA-131: call sites pass aria-hidden and the props type did not
+  // declare or forward it (the svg hard-coded aria-hidden, so no
+  // a11y loss, but the props were dead/type-incorrect). Declared
+  // here, defaulting to true — the icon is decorative unless a
+  // caller says otherwise.
+  'aria-hidden': ariaHidden = true,
 }: {
   name: BawaIconName;
   className?: string;
+  'aria-hidden'?: boolean | 'true' | 'false';
 }): ReactElement {
   return (
     <svg
@@ -177,7 +186,7 @@ export function BawaIcon({
       strokeWidth={2}
       strokeLinecap="round"
       strokeLinejoin="round"
-      aria-hidden="true"
+      aria-hidden={ariaHidden}
     >
       {ICON_PATHS[name].map((d) => (
         <path key={d} d={d} />

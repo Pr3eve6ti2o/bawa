@@ -5,15 +5,15 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "../lib/utils";
 
 // Lane T (P1 UI/UX build, items 3+4): one button system — 3 variants,
-// 3 sizes. Lane C (token-verify programme): tailwind-merge is gone, so
-// cn() is a plain join and conflicting classes are NOT resolved — the
-// last class in the list does not win, the stylesheet order does. The
-// Button is therefore built so exactly one class per property is ever
-// emitted: the base carries no size, radius, justification or border;
-// each size variant carries its own height/padding/gap/radius/
-// justification and each colour variant its own border/background.
-// Do not re-add a conflicting class to the base, and do not pass one
-// via className — use size/variant instead.
+// 3 sizes. Lane C (token-verify programme): the Button is built so
+// exactly one class per property is ever emitted: the base carries no
+// size, radius, justification or border; each size variant carries
+// its own height/padding/gap/radius/justification and each colour
+// variant its own border/background. Do not re-add a conflicting
+// class to the base, and do not pass one via className — use
+// size/variant instead. (DA-139: tailwind-merge is restored, so cn()
+// would resolve a conflict — but the one-class-per-property shape
+// stays.)
 //
 // Variants (plan §c): Primary (coral — the one action per screen),
 // Secondary (paper, hover sun — every other button), Ghost
@@ -93,7 +93,10 @@ function Button({
   return (
     <Comp
       data-slot="button"
-      type={type}
+      // DA-137: with asChild the child is an anchor/Link, and a
+      // `type` attribute on it is invalid HTML — type is only spread
+      // onto a real <button>.
+      {...(asChild ? {} : { type })}
       className={cn(
         buttonVariants({ variant, size, className }),
         // P3-B: ghost gets .btn-flat-ghost (radius only) — it is

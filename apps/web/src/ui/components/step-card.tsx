@@ -37,6 +37,10 @@ function StepCard({
       {...props}
       data-slot="step-card"
       data-state={state}
+      // DA-132: step state is conveyed to assistive tech, not only
+      // visually — the active step is the current step, and every
+      // step carries its state as text.
+      aria-current={state === "active" ? "step" : undefined}
       className={cn(
         "flex items-start gap-3 rounded-flat border p-4 text-ink",
         stateClasses[state],
@@ -64,6 +68,13 @@ function StepCard({
       <div className="min-w-0 flex-1">
         <p className="text-base font-bold text-ink">
           {label}
+          <span className="sr-only">
+            {state === "active"
+              ? " (current step)"
+              : state === "completed"
+                ? " (completed)"
+                : " (not started)"}
+          </span>
         </p>
         {' '}
         {detail != null && (

@@ -6,8 +6,7 @@ import { cn } from "../lib/utils"
 
 const badgeVariants = cva(
   // C-14: the text and border colours live in the variants, not the
-  // shared base — cn() is a plain join, so a variant colour could not
-  // override a base one. The destructive variant used to be identical
+  // shared base. The destructive variant used to be identical
   // to default (both bg-coral); it is now the error colour on paper.
   "inline-flex w-fit shrink-0 items-center justify-center whitespace-nowrap rounded-flat-sm border font-medium transition-colors [&>svg]:pointer-events-none [&>svg]:shrink-0",
   {

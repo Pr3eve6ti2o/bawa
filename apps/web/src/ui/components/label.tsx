@@ -1,14 +1,13 @@
-"use client"
-
 import * as React from "react"
 import * as LabelPrimitive from "@radix-ui/react-label"
 
 import { cn } from "../lib/utils"
 
-// Lane C (token-verify programme): tailwind-merge is gone, so cn() is a
-// plain join and conflicting classes are NOT resolved. Label takes its
-// one overridable weight as a prop and emits exactly one font-weight
-// and one line-height class.
+// Lane C (token-verify programme): Label takes its one overridable
+// weight as a prop and emits exactly one font-weight and one
+// line-height class. (DA-139: tailwind-merge is restored, so cn()
+// would resolve a conflict — but the one-class-per-property shape
+// stays.)
 function Label({
   className,
   weight = "medium",

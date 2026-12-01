@@ -8,7 +8,9 @@
 //
 // Behaviour:
 // - Plain dollar amounts ("$62,683.00", with an optional " (Partial)"
-//   suffix kept static) count from the previously shown value.
+//   suffix kept static) show their value on mount and tick to a new
+//   value only when it changes — the hero total never flashes a false
+//   $0.00 on load (DA-128a).
 // - Anything else ("Unavailable", "Locked", the masked "••••••") renders
 //   statically — a number that is not a number never animates.
 // - prefers-reduced-motion is respected (ui-ux-pro-max pre-delivery
@@ -21,22 +23,26 @@ import { useEffect, useRef, useState } from 'react';
 
 const DURATION_MS = 700;
 
-function parseDollarAmount(text: string): number | null {
-  const match = /^\$([\d,]+\.\d{2})$/.exec(text.trim());
+// DA-128(b): exact integer cents, never a JS Number. The old
+// parser accepted malformed grouping ("$1,2,3.00" parsed as 123.00)
+// and used Number, which loses cent precision above 2^53. The
+// grouping grammar below admits only canonical thousands separators.
+function parseDollarAmount(text: string): bigint | null {
+  const match = /^\$(\d{1,3}(?:,\d{3})*|\d+)\.(\d{2})$/.exec(text.trim());
   if (match === null) return null;
-  const digits = match[1];
-  if (digits === undefined) return null;
-  return Number(digits.replace(/,/g, ''));
+  const intPart = match[1];
+  const fracPart = match[2];
+  if (intPart === undefined || fracPart === undefined) return null;
+  return BigInt(intPart.replace(/,/g, '')) * 100n + BigInt(fracPart);
 }
 
-function formatDollarAmount(value: number): string {
-  return (
-    '$' +
-    value.toLocaleString('en-US', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })
-  );
+function formatDollarAmount(cents: bigint): string {
+  const negative = cents < 0n;
+  const abs = negative ? -cents : cents;
+  const dollars = abs / 100n;
+  const remainder = abs % 100n;
+  const grouped = dollars.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return `${negative ? '-' : ''}$${grouped}.${remainder.toString().padStart(2, '0')}`;
 }
 
 function prefersReducedMotion(): boolean {
@@ -50,16 +56,26 @@ export function NumberTicker({ text }: { text: string }) {
   const suffix = text.endsWith(' (Partial)') ? ' (Partial)' : '';
   const numericPart = suffix === '' ? text : text.slice(0, -suffix.length);
   const target = parseDollarAmount(numericPart);
-  const previousRef = useRef(0);
-  // Starts at $0.00 and counts up on mount (the Magic UI behaviour);
-  // a null target never uses this value.
-  const [displayed, setDisplayed] = useState(0);
+  // DA-128(a): the first paint is the value itself. previousRef and
+  // displayed both start at the target, so the mount effect below
+  // takes the already-settled branch and no count-up from $0.00
+  // ever runs; a null target never uses these values.
+  const previousRef = useRef<bigint>(target ?? 0n);
+  const [displayed, setDisplayed] = useState<bigint>(target ?? 0n);
+  // DA-128(c): the value on screen right now, so an interrupted
+  // animation restarts from what the user sees, not from the target
+  // the previous animation never reached.
+  const displayedRef = useRef<bigint>(target ?? 0n);
+  const setDisplayedBoth = (value: bigint): void => {
+    displayedRef.current = value;
+    setDisplayed(value);
+  };
 
   useEffect(() => {
     if (target === null) return;
     if (prefersReducedMotion() || previousRef.current === target) {
       previousRef.current = target;
-      setDisplayed(target);
+      setDisplayedBoth(target);
       return;
     }
     const from = previousRef.current;
@@ -69,8 +85,16 @@ export function NumberTicker({ text }: { text: string }) {
       const progress = Math.min((now - start) / DURATION_MS, 1);
       // easeOutCubic: fast start, gentle landing.
       const eased = 1 - Math.pow(1 - progress, 3);
-      const current = from + (target - from) * eased;
-      setDisplayed(current);
+      const delta = target - from;
+      // The delta is a Number only for the interpolation step; a
+      // delta beyond the safe integer range jumps straight to the
+      // target instead of animating through a rounded value.
+      const current =
+        delta > BigInt(Number.MAX_SAFE_INTEGER) ||
+        delta < BigInt(-Number.MAX_SAFE_INTEGER)
+          ? target
+          : from + BigInt(Math.trunc(Number(delta) * eased));
+      setDisplayedBoth(current);
       if (progress < 1) {
         frame = requestAnimationFrame(tick);
       } else {
@@ -80,7 +104,9 @@ export function NumberTicker({ text }: { text: string }) {
     frame = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(frame);
-      previousRef.current = target;
+      // DA-128(c): restart from the displayed value, never from the
+      // target this animation was heading for.
+      previousRef.current = displayedRef.current;
     };
   }, [target]);
 

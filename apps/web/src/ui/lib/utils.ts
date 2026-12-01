@@ -1,14 +1,15 @@
 import { type ClassValue, clsx } from 'clsx'
+import { twMerge } from 'tailwind-merge'
 
-// Lane C (token-verify programme): tailwind-merge was removed (25,958
-// bytes). cn() is now a plain clsx join — it does NOT resolve
-// conflicting Tailwind classes. The ui components were restructured so
-// no call site passes a class that conflicts with the component's own
-// classes: overrides are props now (Button size/variant, Card
-// radius/tone/borderTone/padding, CardHeader padding/gap, Input
-// radius/height/width, Label weight). Do not pass a conflicting class
-// via className — with a plain join the stylesheet order would decide
-// the winner, not the call site.
+// DA-139: tailwind-merge is restored (v3.7.1). Lane C removed it to
+// save 25,958 bytes and left cn() as a plain clsx join, which does
+// NOT resolve conflicting Tailwind classes — any future conflicting
+// className was decided by stylesheet order, silently. cn() now
+// resolves conflicts (the later class wins), so the contract is no
+// longer convention-only. The components keep their prop-based
+// overrides (Button size/variant, Card radius/tone/borderTone/
+// padding, CardHeader padding/gap, Input radius/height/width, Label
+// weight) — twMerge is the backstop, not the mechanism.
 export function cn(...inputs: ClassValue[]) {
-  return clsx(inputs)
+  return twMerge(clsx(inputs))
 }

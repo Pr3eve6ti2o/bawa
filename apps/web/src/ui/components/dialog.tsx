@@ -1,5 +1,3 @@
-"use client"
-
 import * as React from "react"
 import { createPortal } from "react-dom"
 
@@ -83,8 +81,109 @@ function DialogOverlay({
   )
 }
 
-const FOCUSABLE_SELECTOR =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+// DA-125: the trap's selector. [tabindex] was already here (the audit's
+// claim it was missing was inaccurate at the tip); contenteditable and
+// media controls were genuinely missing — a contenteditable field or a
+// video with controls inside a dialog was untrappable.
+// DA-125: the Trigger/Close/Overlay/Footer exports the hand-rolled
+// replacement dropped, so callers hand-managed open state. Trigger
+// and Close are plain buttons that open/close the dialog; Overlay is
+// the existing overlay, now exported; Footer is the standard action
+// row. No call site is converted here — the Add Token dialog's
+// hand-managed state works and is tested — these exist so new
+// callers do not have to hand-manage it again.
+function DialogTrigger({
+  className,
+  onClick,
+  ...props
+}: React.ComponentProps<"button">) {
+  const ctx = useDialogContext()
+  return (
+    <button
+      type="button"
+      data-slot="dialog-trigger"
+      className={className}
+      {...props}
+      onClick={(event) => {
+        onClick?.(event)
+        ctx?.setOpen(true)
+      }}
+    />
+  )
+}
+
+function DialogClose({
+  className,
+  onClick,
+  ...props
+}: React.ComponentProps<"button">) {
+  const ctx = useDialogContext()
+  return (
+    <button
+      type="button"
+      data-slot="dialog-close"
+      className={className}
+      {...props}
+      onClick={(event) => {
+        onClick?.(event)
+        ctx?.setOpen(false)
+      }}
+    />
+  )
+}
+
+function DialogFooter({
+  className,
+  ...props
+}: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="dialog-footer"
+      className={cn(
+        "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+export const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable]:not([contenteditable="false"]), audio[controls], video[controls], summary'
+
+// DA-125: is this element visible enough to trap? The old test was
+// `offsetParent !== null`, which is false for every element that is
+// itself position:fixed — the dialog's own content is fixed, so a
+// fixed focusable inside it dropped out of the trap and the list
+// could compute empty. A fixed element is visible and tabbable, so
+// it counts; an element with no offsetParent that is not fixed and
+// not the active element stays excluded (display:none subtree).
+export function isTrapFocusable(el: HTMLElement): boolean {
+  if (el === document.activeElement) return true;
+  if (el.offsetParent !== null) return true;
+  return getComputedStyle(el).position === 'fixed';
+}
+
+// DA-125: while any dialog is open the app behind it is inert —
+// unfocusable and invisible to assistive tech. The portal lives in
+// document.body, outside #root, so inerting #root never traps the
+// dialog itself. A counter, not a boolean, so two stacked dialogs
+// restore the background only when the last one closes.
+let backgroundInertDepth = 0;
+
+function applyBackgroundInert(): () => void {
+  const root = document.getElementById('root');
+  if (root === null) return () => {};
+  if (backgroundInertDepth === 0) root.setAttribute('inert', '');
+  backgroundInertDepth += 1;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    backgroundInertDepth -= 1;
+    if (backgroundInertDepth === 0) root.removeAttribute('inert');
+  };
+}
 
 function DialogContent({
   className,
@@ -104,6 +203,7 @@ function DialogContent({
     const previouslyFocused = document.activeElement as HTMLElement | null
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = "hidden"
+    const releaseInert = applyBackgroundInert()
     content.focus()
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -113,7 +213,7 @@ function DialogContent({
       }
       if (event.key !== "Tab") return
       const focusable = Array.from(content.querySelectorAll(FOCUSABLE_SELECTOR)).filter(
-        (el) => (el as HTMLElement).offsetParent !== null || el === document.activeElement
+        (el) => isTrapFocusable(el as HTMLElement),
       ) as HTMLElement[]
       if (focusable.length === 0) return
       const first = focusable[0]
@@ -129,6 +229,7 @@ function DialogContent({
     }
     document.addEventListener("keydown", onKeyDown, true)
     return () => {
+      releaseInert()
       document.removeEventListener("keydown", onKeyDown, true)
       document.body.style.overflow = previousOverflow
       if (previouslyFocused && document.contains(previouslyFocused)) {
@@ -241,8 +342,12 @@ function DialogDescription({
 
 export {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
+  DialogOverlay,
   DialogTitle,
+  DialogTrigger,
 }

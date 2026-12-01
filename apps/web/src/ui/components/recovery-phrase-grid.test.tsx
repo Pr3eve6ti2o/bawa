@@ -68,7 +68,23 @@ describe('RecoveryPhraseGrid', () => {
         const word = tile.querySelectorAll('span')[1] as HTMLElement;
         expect(word.className).toContain('font-mono');
         expect(word.className).not.toContain('font-display');
+        // DA-127: a recovery word is never truncated — the span
+        // carries no truncate class, so an over-long word overflows
+        // visibly instead of being silently cut.
+        expect(word.className).not.toContain('truncate');
       });
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('never truncates an over-long word (DA-127)', async () => {
+    const words = [...Array(23).fill('abandon'), 'congratulations'];
+    const mounted = await mount(words);
+    try {
+      expect(mounted.div.textContent).toContain('congratulations');
+      const truncating = [...mounted.div.querySelectorAll('.truncate')];
+      expect(truncating).toHaveLength(0);
     } finally {
       await mounted.cleanup();
     }

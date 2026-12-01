@@ -15,9 +15,15 @@
 // colours (background / foreground / spot, one hue family) and an
 // 8x8 grid mirrored left-right, the classic Blockie shape. The same
 // address always renders the same picture; a different address
-// renders a different one with overwhelming probability. Any address
-// format works (0x, base58, bech32, TON) — the input is hashed as
-// an opaque string, never parsed.
+// USUALLY renders a different one — but this is a 32-bit hash, not
+// an identity check. A lookalike can be ground to match a victim's
+// identicon with at most 2^32 work, so the picture is a visual aid
+// only and must NEVER be treated as an anti-phishing check: always
+// compare the address text itself. EVM hex and bech32/bech32m
+// spellings are canonicalised to lower-case before hashing, so the
+// same address renders the same picture however it is spelled;
+// every other format (base58 included, which is case-sensitive)
+// hashes exactly as written.
 //
 // Style B (polished, flat): flat HSL fills, no gradients, no
 // hand-drawn borders. The SVG carries its own light background rect,
@@ -67,8 +73,26 @@ function mulberry32(seed: number): () => number {
  * filled cells of the 8x8 mirrored grid. Pure — same input, same
  * output, no randomness, no I/O — so tests pin it exactly.
  */
+/**
+ * Canonicalise the spelling before hashing, so the same address
+ * renders the same picture however it is spelled: EVM hex is
+ * case-insensitive (checksummed vs lower-case), and bech32/bech32m
+ * is case-insensitive too (all-lower or all-upper). Anything else —
+ * base58 included, which IS case-sensitive — hashes as written, so
+ * two distinct base58 addresses never collapse onto one picture.
+ */
+function canonicaliseForIdenticon(address: string): string {
+  if (/^0x[0-9a-fA-F]{40}$/.test(address)) return address.toLowerCase();
+  if (
+    /^(bc1|tb1|ltc1)[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{6,90}$/i.test(address)
+  ) {
+    return address.toLowerCase();
+  }
+  return address;
+}
+
 export function identiconSpec(address: string): IdenticonSpec {
-  const rand = mulberry32(fnv1a(address));
+  const rand = mulberry32(fnv1a(canonicaliseForIdenticon(address)));
   const hue = Math.floor(rand() * 360);
   const background = `hsl(${hue}, 45%, 93%)`;
   const foreground = `hsl(${hue}, 60%, 42%)`;

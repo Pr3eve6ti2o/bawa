@@ -63,7 +63,8 @@ export function Skeleton({
           counter lives here, so the wait and its progress are one card
           instead of a card with a detached line below it. */}
       {children}
-      <style>{`@keyframes bawa-skeleton-pulse { 0%, 100% { opacity: 0.12; } 50% { opacity: 0.28; } }`}</style>
+      {/* DA-136: the pulse keyframes live in globals.css now — this
+          used to inject a <style> per mounted Skeleton. */}
     </div>
   );
 }

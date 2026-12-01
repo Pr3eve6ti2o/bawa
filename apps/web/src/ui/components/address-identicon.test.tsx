@@ -66,6 +66,28 @@ describe('identiconSpec', () => {
     }
   });
 
+  // DA-126: the same address in a different spelling renders the
+  // same picture — checksummed vs lower-case EVM, upper- vs
+  // lower-case bech32 — while distinct case-sensitive base58
+  // addresses stay distinct.
+  it('renders the same picture for the same EVM address in checksummed and lower-case form', () => {
+    expect(identiconSpec(ADDRESS_A)).toEqual(
+      identiconSpec(ADDRESS_A.toLowerCase()),
+    );
+  });
+
+  it('renders the same picture for the same bech32 address in upper- and lower-case', () => {
+    const lower = 'bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh';
+    expect(identiconSpec(lower)).toEqual(identiconSpec(lower.toUpperCase()));
+  });
+
+  it('does not collapse distinct case-sensitive base58 addresses', () => {
+    const upper = 'DYw8jCTfwHNRJhhmFcbXvVDTqWMEVFBX6ZKUmG5CNSKK';
+    expect(identiconSpec(upper)).not.toEqual(
+      identiconSpec(upper.toLowerCase()),
+    );
+  });
+
   it('never throws on an empty address', () => {
     expect(() => identiconSpec('')).not.toThrow();
     expect(identiconSpec('').cells.length).toBeGreaterThan(0);

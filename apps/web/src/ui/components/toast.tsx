@@ -43,6 +43,34 @@ export type ToastOptions = {
 /** Auto-dismiss delay in ms (sonner's default). */
 const TOAST_DURATION_MS = 4000;
 
+/** DA-129: the store is capped — past this many toasts the oldest
+    is dismissed when a new one arrives, so a retry storm cannot
+    stack unbounded toasts. */
+const MAX_TOASTS = 5;
+
+/**
+ * DA-129: an action link is rendered as a real <a>, so its href is
+ * validated at the store boundary — only http(s) and same-site
+ * relative paths. A `javascript:` (or any other scheme) from a future
+ * caller is dropped with the action, never rendered.
+ */
+export function isSafeToastActionHref(href: string): boolean {
+  if (href.startsWith('/') && !href.startsWith('//')) return true;
+  try {
+    const url = new URL(href);
+    return url.protocol === 'http:' || url.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+function sanitizeAction(
+  action: ToastAction | undefined,
+): ToastAction | undefined {
+  if (action === undefined) return undefined;
+  return isSafeToastActionHref(action.href) ? action : undefined;
+}
+
 let nextId = 1;
 let items: ToastItem[] = [];
 const listeners = new Set<() => void>();
@@ -81,6 +109,19 @@ function scheduleDismiss(id: number, durationMs: number): void {
 }
 
 function push(kind: ToastKind, message: string, options?: ToastOptions): number {
+  const action = sanitizeAction(options?.action);
+  // DA-129: identical toasts coalesce — a retry storm re-fires the
+  // same toast (and restarts its timer) instead of stacking it.
+  const existing = items.find(
+    (item) =>
+      item.kind === kind &&
+      item.message === message &&
+      item.action?.href === action?.href,
+  );
+  if (existing !== undefined) {
+    scheduleDismiss(existing.id, existing.durationMs);
+    return existing.id;
+  }
   const id = nextId++;
   const durationMs = options?.durationMs ?? TOAST_DURATION_MS;
   items = [
@@ -89,10 +130,18 @@ function push(kind: ToastKind, message: string, options?: ToastOptions): number 
       id,
       message,
       kind,
-      action: options?.action,
+      action,
       durationMs,
     },
   ];
+  // DA-129: cap — dismiss the oldest when a new toast arrives past
+  // the cap.
+  while (items.length > MAX_TOASTS) {
+    const oldest = items[0];
+    if (oldest === undefined) break;
+    clearTimer(oldest.id);
+    items = items.slice(1);
+  }
   emit();
   scheduleDismiss(id, durationMs);
   return id;
@@ -117,7 +166,10 @@ function update(
           ...item,
           message: patch.message ?? item.message,
           kind: patch.kind ?? item.kind,
-          action: patch.action === undefined ? item.action : (patch.action ?? undefined),
+          action:
+            patch.action === undefined
+              ? item.action
+              : sanitizeAction(patch.action ?? undefined),
           durationMs,
         }
       : item,

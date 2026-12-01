@@ -1,5 +1,3 @@
-"use client"
-
 import * as React from "react"
 import * as TabsPrimitive from "@radix-ui/react-tabs"
 
@@ -12,7 +10,12 @@ function Tabs({
   return (
     <TabsPrimitive.Root
       data-slot="tabs"
-      className={cn("flex flex-col gap-2 text-ink", className)}
+      // DA-130: a caller-supplied className REPLACES the default
+      // layout classes instead of appending to them — the replacement
+      // is explicit and does not depend on merge order. The import
+      // screen passes "contents" so the Tabs root generates no box
+      // around its grid children.
+      className={cn("text-ink", className ?? "flex flex-col gap-2")}
       {...props}
     />
   )
@@ -50,4 +53,24 @@ function TabsTrigger({
   )
 }
 
-export { Tabs, TabsList, TabsTrigger }
+// DA-130: the vendored set was missing TabsContent, so panels
+// rendered outside the Radix structure and lost the trigger↔panel
+// linkage. Radix wires it: the panel gets role="tabpanel" and
+// aria-labelledby pointing at its trigger, and the trigger gets
+// aria-controls pointing back. An inactive panel stays in the DOM
+// as a hidden empty shell (Radix Presence) — its content is gone,
+// so the conditional rendering it replaces behaves the same.
+function TabsContent({
+  className,
+  ...props
+}: React.ComponentProps<typeof TabsPrimitive.Content>) {
+  return (
+    <TabsPrimitive.Content
+      data-slot="tabs-content"
+      className={cn("text-ink", className)}
+      {...props}
+    />
+  )
+}
+
+export { Tabs, TabsContent, TabsList, TabsTrigger }

@@ -41,7 +41,11 @@ function Toaster({ className }: { className?: string }) {
       {toasts.map((item) => (
         <div
           key={item.id}
-          role="status"
+          // DA-129: errors assert — role="alert" is implicitly
+          // aria-live="assertive", so an error interrupts assistive
+          // tech instead of queueing behind the polite region.
+          // Everything else stays role="status" (polite).
+          role={item.kind === 'error' ? 'alert' : 'status'}
           className={cn(
             'toast rounded-flat-lg border px-4 py-3 text-base shadow-none',
             KIND_CLASSES[item.kind],

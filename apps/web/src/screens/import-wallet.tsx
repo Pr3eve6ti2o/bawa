@@ -29,7 +29,7 @@ import { ChainSearchSelect, readLastUsedChain } from './chain-search-select';
 import { useBeforeUnloadGuard } from './use-beforeunload-guard';
 import { WalletReadyActions } from './wallet-ready-actions';
 import { Alert, AlertDescription } from '../ui/components/alert';
-import { Tabs, TabsList, TabsTrigger } from '../ui/components/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/components/tabs';
 import { Badge } from '../ui/components/badge';
 import { Button } from '../ui/components/button';
 import { CopyButton } from '../ui/components/copy-button';
@@ -588,6 +588,12 @@ export function ImportWalletScreen() {
     // order (space-y-6, no bare grid class), so the mobile layout is
     // untouched.
     <div className="space-y-6 lg:grid lg:grid-cols-[5fr_7fr] lg:gap-6 lg:items-start lg:space-y-0">
+      {/* DA-130: the Tabs root wraps the intro Card and the panels
+          below it, so the panels render as TabsContent inside the
+          Radix structure (trigger↔panel aria linkage). className
+          "contents" makes the root generate no box — the Card and the
+          panels stay direct grid children of the 5/7 layout above. */}
+      <Tabs value={mode} onValueChange={(value) => setMode(value as ImportMode)} className="contents">
       <Card radius="flat">
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -599,12 +605,10 @@ export function ImportWalletScreen() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-           <Tabs value={mode} onValueChange={(value) => setMode(value as ImportMode)}>
              <TabsList aria-label="Import mode">
                <TabsTrigger value="phrase">Restore full wallet</TabsTrigger>
                <TabsTrigger value="watch-only">Watch-only</TabsTrigger>
              </TabsList>
-           </Tabs>
         </CardContent>
       </Card>
 
@@ -612,7 +616,12 @@ export function ImportWalletScreen() {
           one wrapper so the intro keeps the left column to itself.
           The wrapper is a plain div below lg, so the mobile order and
           spacing are unchanged. */}
-      <div className="space-y-6">
+      {/* DA-130: below lg the outer space-y-6 no longer separates
+          the Card from the panels (they are grandchildren now, inside
+          the display:contents Tabs root), so the wrapper carries its
+          own mt-6 below lg; at lg the grid gap does it (lg:mt-0). */}
+      <div className="mt-6 space-y-6 lg:mt-0">
+      <TabsContent value="phrase" className="space-y-6">
       {mode === 'phrase' && vaultExists && (
         <Alert>
           <AlertDescription>
@@ -919,7 +928,9 @@ export function ImportWalletScreen() {
           </CardContent>
         </Card>
       )}
+      </TabsContent>
 
+      <TabsContent value="watch-only" className="space-y-6">
       {mode === 'watch-only' && (
         <>
           {/* Lane 5: the form comes first. The two warning paragraphs
@@ -1097,8 +1108,10 @@ export function ImportWalletScreen() {
           </details>
         </>
       )}
+      </TabsContent>
 
       </div>
+      </Tabs>
 
       <Link to="/" className="inline-block text-sm underline underline-offset-4">
         Back to wallet

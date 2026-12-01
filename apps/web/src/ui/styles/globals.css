@@ -211,7 +211,6 @@
   --ai-primary: var(--bawa-coral);
   --ai-emphasis: var(--bawa-coral);
   --chart-2: var(--bawa-coral);
-  --tx-failed: var(--bawa-coral);
   --danger-border: var(--bawa-coral);
   --ring: var(--bawa-coral);
 
@@ -229,7 +228,6 @@
   --success-border: var(--bawa-success);
   --warning: var(--bawa-sun);
   --warning-surface: var(--bawa-sun);
-  --positive: var(--bawa-success);
   --positive-surface: var(--bawa-success-surface);
   --tx-pending: var(--bawa-sun);
   --tx-confirmed: var(--bawa-success);
@@ -692,6 +690,61 @@
 
   .bawa-dot:nth-child(3) {
     animation-delay: 0.3s;
+  }
+
+  /* DA-136: BawaLoading's and Skeleton's keyframes used to be
+     injected as a <style> element by every mounted instance (N
+     loaders = N copies of the same keyframes). They live here now,
+     once, in the global stylesheet. The scoped selectors are the
+     ones loading.tsx used to inject; they win over the unscoped
+     .bawa-draw-circle/.bawa-dot above by specificity, as before. */
+  .bawa-loading .bawa-draw-circle {
+    animation: bawa-loading-draw 1.6s linear infinite;
+  }
+
+  .bawa-loading .bawa-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 45% 55% 52% 48% / 55% 48% 52% 45%;
+    background-color: currentColor;
+    animation: bawa-loading-dot 1.2s ease-in-out infinite;
+  }
+
+  @keyframes bawa-loading-draw {
+    to {
+      stroke-dashoffset: -100;
+    }
+  }
+
+  @keyframes bawa-loading-dot {
+    0%,
+    60%,
+    100% {
+      transform: translateY(0);
+    }
+
+    30% {
+      transform: translateY(-3px);
+    }
+  }
+
+  @keyframes bawa-skeleton-pulse {
+    0%,
+    100% {
+      opacity: 0.12;
+    }
+
+    50% {
+      opacity: 0.28;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bawa-loading .bawa-draw-circle,
+    .bawa-loading .bawa-dot {
+      animation: none;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {

@@ -2,11 +2,12 @@ import * as React from "react"
 
 import { cn } from "../lib/utils"
 
-// Lane C (token-verify programme): tailwind-merge is gone, so cn() is a
-// plain join and conflicting classes are NOT resolved. Card therefore
-// takes its overridable surface as props — radius, tone, borderTone —
-// and emits exactly one class per property. Call sites must use the
-// props, not a conflicting className. Lane T (P1, item 3): the old
+// Lane C (token-verify programme): Card takes its overridable surface
+// as props — radius, tone, borderTone — and emits exactly one class
+// per property. Call sites must use the props, not a conflicting
+// className. (DA-139: tailwind-merge is restored, so cn() would
+// resolve a conflict — but the one-class-per-property shape stays.)
+// Lane T (P1, item 3): the old
 // size="sm" and padding="sm" props are deleted — one card padding
 // (16px mobile / 24px desktop, all round) and one inner gap (12px).
 // P3-A (style B): radius="flat" + borderWidth="hairline" is the flat
