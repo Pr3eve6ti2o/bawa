@@ -414,6 +414,7 @@ type SendFailureCode =
   | 'plan-failed'
   | 'simulation-failed'
   | 'signing-failed'
+  | 'verification-failed'
   | 'submit-failed'
   | 'adapter-unavailable'
   | 'signer-empty'
@@ -1607,7 +1608,14 @@ export async function verifyEthSignedTx(
 ): Promise<{ ok: true } | { ok: false; reason: string }> {
   try {
     const parsed = parseTransaction(signedTxHex);
-    if (parsed.to?.toLowerCase() !== intent.to.toLowerCase()) {
+    // DA-012: normalise the intent addresses — a Ronin address carries
+    // the wallet's own `ronin:` prefix while viem recovers a plain 0x
+    // sender, so an unnormalised comparison would refuse every Ronin
+    // send (fail-closed, but wrongly).
+    if (
+      parsed.to?.toLowerCase() !==
+      normalizeEvmAddress(intent.to).toLowerCase()
+    ) {
       return {
         ok: false,
         reason: 'Signed ETH transaction destination does not match the signing intent.',
@@ -1661,7 +1669,9 @@ export async function verifyEthSignedTx(
         reason: 'Signed ETH transaction failed post-sign verification.',
       };
     }
-    if (recovered.toLowerCase() !== intent.from.toLowerCase()) {
+    if (
+      recovered.toLowerCase() !== normalizeEvmAddress(intent.from).toLowerCase()
+    ) {
       return {
         ok: false,
         reason: 'Signed ETH transaction sender does not match the signing intent.',
@@ -1897,6 +1907,25 @@ export async function signEvmOffline(
       ok: false,
       code: 'invalid-input',
       reason: `Invalid ${chainConfig(chain).displayName} transaction input.`,
+    };
+  }
+  // DA-012: post-sign verification runs here, inside the signer, before
+  // the signed payload can reach any broadcast. The signed transaction
+  // is re-decoded with viem (an independent RLP/ecrecover path from
+  // Wallet Core's signer) and from/to/value/nonce/chainId are asserted
+  // against the signing intent; a mismatch refuses the send outright.
+  const verified = await verifyEthSignedTx(signed.signedTxHex, {
+    from: normalizeEvmAddress(from),
+    to: toAddress,
+    amountBaseUnits,
+    nonce,
+    chainId,
+  });
+  if (!verified.ok) {
+    return {
+      ok: false,
+      code: 'verification-failed',
+      reason: verified.reason,
     };
   }
   return {
@@ -3057,7 +3086,12 @@ export async function verifyEvmTokenSignedTx(
 ): Promise<{ ok: true } | { ok: false; reason: string }> {
   try {
     const parsed = parseTransaction(signedTxHex);
-    if (parsed.to?.toLowerCase() !== intent.contract.toLowerCase()) {
+    // DA-012: normalise the intent addresses (see verifyEthSignedTx —
+    // Ronin `ronin:` form vs viem's plain 0x recovery).
+    if (
+      parsed.to?.toLowerCase() !==
+      normalizeEvmAddress(intent.contract).toLowerCase()
+    ) {
       return {
         ok: false,
         reason: 'Signed token transaction contract does not match the signing intent.',
@@ -3070,7 +3104,7 @@ export async function verifyEvmTokenSignedTx(
       };
     }
     const expectedData = buildErc20TransferData(
-      intent.to,
+      normalizeEvmAddress(intent.to),
       intent.amountBaseUnits,
     );
     if ((parsed.data ?? '0x').toLowerCase() !== expectedData.toLowerCase()) {
@@ -3132,7 +3166,9 @@ export async function verifyEvmTokenSignedTx(
         reason: 'Signed token transaction failed post-sign verification.',
       };
     }
-    if (recovered.toLowerCase() !== intent.from.toLowerCase()) {
+    if (
+      recovered.toLowerCase() !== normalizeEvmAddress(intent.from).toLowerCase()
+    ) {
       return {
         ok: false,
         reason: 'Signed token transaction sender does not match the signing intent.',
@@ -3371,6 +3407,26 @@ export async function signEvmTokenOffline(
       ok: false,
       code: 'invalid-input',
       reason: `Invalid ${chainConfig(chain).displayName} token transaction input.`,
+    };
+  }
+  // DA-012: post-sign verification runs here, inside the signer, before
+  // the signed payload can reach any broadcast — contract, zero value,
+  // calldata, nonce, chain id, gas limit and recovered sender are
+  // asserted against the signing intent (see verifyEvmTokenSignedTx).
+  const verified = await verifyEvmTokenSignedTx(signed.signedTxHex, {
+    from: normalizeEvmAddress(from),
+    contract: tokenContract,
+    to: recipient,
+    amountBaseUnits,
+    nonce,
+    chainId,
+    gasLimitBaseUnits: gasLimit.toString(),
+  });
+  if (!verified.ok) {
+    return {
+      ok: false,
+      code: 'verification-failed',
+      reason: verified.reason,
     };
   }
   return {

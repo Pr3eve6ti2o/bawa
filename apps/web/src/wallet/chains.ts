@@ -151,6 +151,11 @@ function capabilitiesForAdapterChain(
         },
     'unsigned-plan': verifiedBySendTests('unsigned-plan'),
     'local-sign': verifiedBySendTests('local-sign'),
+    // DA-012 (2026-12-01): for non-TON chains the verifiers are now
+    // wired into the send flow itself — signEvmOffline calls
+    // verifyEthSignedTx and signEvmTokenOffline calls
+    // verifyEvmTokenSignedTx before returning a signed payload, so no
+    // unverified EVM payload can reach broadcast.
     'post-sign-verify':
       chain === 'ton'
         ? {

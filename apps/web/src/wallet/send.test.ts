@@ -839,6 +839,93 @@ describe('signEvmOffline BSC (native BNB, chain id 56)', () => {
   });
 });
 
+describe('DA-012 post-sign verification wired into the send flow', () => {
+  const TO = '0x27Ef5cDBe01777D62438AfFeb695e33fC2335979';
+  const OTHER = '0x1111111111111111111111111111111111111111';
+
+  it('signEvmOffline returns only a verified payload; the gate refuses a tampered intent', async () => {
+    const mnemonic = await createWallet();
+    const signed = await signEvmOffline(
+      'bsc',
+      mnemonic,
+      '',
+      TO,
+      '10000000000000000',
+      '0',
+      '20000000000',
+    );
+    // The signer itself ran verifyEthSignedTx before returning: ok:true
+    // here proves the wiring accepts a good live-flow signature.
+    expect(signed.ok).toBe(true);
+    if (!signed.ok) return;
+    await expect(
+      verifyEthSignedTx(signed.signedTxHex, {
+        from: signed.from,
+        to: TO,
+        amountBaseUnits: '10000000000000000',
+        nonce: '0',
+        chainId: 56,
+      }),
+    ).resolves.toEqual({ ok: true });
+    // The same payload against a tampered amount is refused — this is
+    // the gate that now stands between signing and broadcast.
+    await expect(
+      verifyEthSignedTx(signed.signedTxHex, {
+        from: signed.from,
+        to: TO,
+        amountBaseUnits: '20000000000000000',
+        nonce: '0',
+        chainId: 56,
+      }),
+    ).resolves.toEqual({
+      ok: false,
+      reason: 'Signed ETH transaction value does not match the signing intent.',
+    });
+  });
+
+  it('signEvmTokenOffline returns only a verified payload; the gate refuses a tampered recipient', async () => {
+    const usdc = DEFAULT_TOKENS.find(
+      (token) => token.chain === 'eth' && token.symbol === 'USDC',
+    )!;
+    const mnemonic = await createWallet();
+    const signed = await signEvmTokenOffline(
+      'eth',
+      mnemonic,
+      '',
+      usdc.contract,
+      TO,
+      '25000000',
+      '3',
+      '20000000000',
+    );
+    expect(signed.ok).toBe(true);
+    if (!signed.ok) return;
+    await expect(
+      verifyEvmTokenSignedTx(signed.signedTxHex, {
+        from: signed.from,
+        contract: usdc.contract,
+        to: TO,
+        amountBaseUnits: '25000000',
+        nonce: '3',
+        chainId: 1,
+      }),
+    ).resolves.toEqual({ ok: true });
+    await expect(
+      verifyEvmTokenSignedTx(signed.signedTxHex, {
+        from: signed.from,
+        contract: usdc.contract,
+        to: OTHER,
+        amountBaseUnits: '25000000',
+        nonce: '3',
+        chainId: 1,
+      }),
+    ).resolves.toEqual({
+      ok: false,
+      reason: 'Signed token transaction calldata does not match the signing intent.',
+    });
+  });
+});
+
 describe('signEvmOffline new EVM chains (Lane 80-APP, 2026-11-24)', () => {
   const TO = '0x27Ef5cDBe01777D62438AfFeb695e33fC2335979';
 
