@@ -109,21 +109,21 @@ Use test funds only; do not use recovery material that controls real assets.
 
 ### A.3 Required wallet operations
 
-The operations below are **APPROVED BUT UNEXECUTED**: they define what the completed wallet must do. Live wallet creation has been performed from the web draft in a real browser (V2, 8 November 2026: 24-word creation, exact ordered backup re-entry accepted, wallet saved, portfolio shown); the Android draft has never had a live creation, restore or testnet spend. No live testnet spend has been made from either draft, and no mnemonic restore has been exercised from either draft — send, signing and broadcast were not exercised.
+The operations below are **APPROVED BUT UNEXECUTED**: they define what the completed wallet must do. Create / Import / Restore / Send / Backup are **DRAFT — unbuilt** (the shipped app is watch-only: no on-device wallet creation, no vault, no send); Receive / Balances / History / Multi-network use are the shipped watch-only operations. Live wallet creation has been performed from the web draft in a real browser (V2, 8 November 2026: 24-word creation, exact ordered backup re-entry accepted, wallet saved, portfolio shown); the Android draft has never had a live creation, restore or testnet spend. No live testnet spend has been made from either draft, and no mnemonic restore has been exercised from either draft — send, signing and broadcast were not exercised.
 
 Keep the BIP-39 passphrase empty by policy. Use the separate vault unlock passphrase as the PBKDF2 input for the vault.
 
 | Operation | Required behaviour |
 | --- | --- |
-| Create | Generate a 24-word BIP-39 mnemonic and initialise the vault. |
-| Import | Import an existing mnemonic using the specified derivation. |
-| Restore | Restore the wallet from your mnemonic or seed bundle. |
+| Create (DRAFT — unbuilt, §E) | Generate a 24-word BIP-39 mnemonic and initialise the vault. |
+| Import (DRAFT — unbuilt, §E) | Import an existing mnemonic using the specified derivation. |
+| Restore (DRAFT — unbuilt, §E) | Restore the wallet from your mnemonic or seed bundle. |
 | Receive | Derive and display an address for the selected network. |
 | Balances | Fetch and display balances for the selected network with their refresh status. |
 | History | Fetch and display transaction history for the selected network with distinct transaction states. |
-| Send | Construct, review, sign and submit a transaction on the selected network. |
+| Send (DRAFT — unbuilt, §G) | Construct, review, sign and submit a transaction on the selected network. |
 | Multi-network use | Use the allowed networks while keeping addresses, balances, history and transactions tied to the correct network. |
-| Backup | Back up the mnemonic and export the encrypted seed bundle as `seed.enc.json`. |
+| Backup (DRAFT — unbuilt, §E) | Back up the mnemonic and export the encrypted seed bundle as `seed.enc.json`. |
 
 If a request fails, show 'Not refreshed' and retain any last-known data with that status. If no earlier data exists, show 'unavailable'. Never substitute zero for a failed request.
 
@@ -179,7 +179,7 @@ Figure 1 — Where keys live, what leaves the device, and what never does. Takea
 ```mermaid
 flowchart LR
     subgraph Trusted["Trusted boundary — secrets never leave"]
-        M["Mnemonic (24 words)<br/>BIP-39, empty passphrase"] --> H["HDWallet<br/>Trust Wallet Core 4.9.2"]
+        M["Mnemonic (24 words)<br/>BIP-39, empty passphrase"] --> H["HDWallet<br/>Trust Wallet Core 4.8.4 (shipped AAR)"]
         H --> K["Private keys<br/>operation-scoped"]
         K --> S["Signing<br/>AnySigner, inside adapter"]
         DK["Data key<br/>32 random bytes"] --> V["Vault envelope<br/>AES-256-GCM, AAD nova-shop-seed-v1"]
@@ -202,7 +202,7 @@ This guide is testnet only. VERIFIED means the value was checked first-hand on 8
 
 | Component | Scope | Declared value | Required release-verification pin | Status |
 |---|---|---|---|---|
-| Trust Wallet Core | App + Core build | 4.9.2 | 4.9.2, commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3` | VERIFIED (tag resolves to that commit; GitHub API, 8 Nov 2026) |
+| Trust Wallet Core (shipped AAR) | App + Core build | 4.8.4 | 4.8.4, commit `d40d24a63d92619167903369308bf0e2f7eb3a59` | VERIFIED (shipped AAR `apps/android/core/libs/wallet-core-4.8.4.aar`, Step 4 `f9f312b`; 4.9.2 was the 2026-11-08 testnet demonstration pin, superseded for the shipped app — no 4.9.2 AAR was ever built) |
 | Trust Wallet Core (previous pin) | Reference only | 4.8.4 | 4.8.4, commit `d40d24a63d92619167903369308bf0e2f7eb3a59` | VERIFIED (tag resolves to that commit; GitHub API, 8 Nov 2026) |
 | App JDK | App build | JDK 21 | JDK 21, vendor and patch unpinned | OPEN (OI-001) |
 | Core JDK | Core module build | JDK 17 | JDK 17, vendor and patch unpinned | OPEN (OI-001) |
@@ -894,6 +894,8 @@ This is a toolchain sign-off, not permission to enable the wallet.
 - [Git revision parsing](https://git-scm.com/docs/git-rev-parse)
 
 ## C. Building the Core AAR from source
+
+> **Shipped-app note (2026-12-01, DA fix programme (hands-on, 0 Sol calls)).** The shipped Android app uses the prebuilt 4.8.4 AAR (`apps/android/core/libs/wallet-core-4.8.4.aar`, Step 4 `f9f312b`) — do **not** build the app against the 4.9.2 source pin below. The 4.9.2 source-build procedure in this section is retained as the 2026-11-08 testnet demonstration record only.
 
 > **Note (2026-11-28, docs-audit-b, token-gaps ceade79).** The shipped AAR is 4.8.4, built from source in Step 4 (f9f312b; see `apps/android/TWC-AAR.md`) — builders reproducing the shipped artifact must use 4.8.4, not the 4.9.2 this section prescribes. This section's 4.9.2 testnet source-build pin is retained as the guide's own prescription and is not re-pinned here; OI-005 (no AAR exists) is CLOSED by Step 4.
 

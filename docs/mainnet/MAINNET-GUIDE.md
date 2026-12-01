@@ -2,7 +2,7 @@
 
 Doc 4 is one new standalone document: the mainnet guide for creating a non-custodial wallet with the Bawa repository (`Pr3eve6ti2o/bawa` at `56396a20`), covering Bitcoin, Ethereum, TRON and TON mainnet with real funds. Guide prose only — no app or UI code. Docs 1–3 remain unchanged as the testnet guide set; they do not cover mainnet.
 
-Evidence baseline: 2026-11-09 (research slices M01–M36; live checks dated 2026-11-09). The code pin is the repair commit `e3b65fb832db287fdc8d54794980dd0b3456cc12` (short `e3b65fb8`), decided 2026-11-10 — see §5 and M-33.
+Evidence baseline: 2026-11-09 (research slices M01–M36; live checks dated 2026-11-09), re-baselined on the money axis 2026-12-01 (DA-024): the web wallet now has offline signing and live EVM broadcast (first mainnet send 2026-11-29, OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250) and swap execution (§74, 2026-11-30). The code pin below is the 2026-11-10 repair commit `e3b65fb832db287fdc8d54794980dd0b3456cc12` (short `e3b65fb8`), decided 2026-11-10 — see §5 and M-33. The rest of this guide remains the pinned 2026-11-09..13 record except where a dated correction says otherwise.
 
 > **Currency note (2026-11-28, docs-audit-b, token-gaps ceade79).** This guide is a pinned-baseline document (2026-11-09..13); its pinned values are intentionally not rewritten here — re-issue remains a coordinator/owner decision per §5. The pinned baseline no longer matches the current tree: the root README is 278 lines at ceade79 (the guide pins 1275/1295 lines from 2026-11-10/12), main is at af828a9, and several 2026-11-12 evidence notes describe the web starter as having no signing code — offline signing now exists in apps/web (EVM broadcast live since 2026-11-29; other chains still cannot broadcast). The M-35 row's "no reviewed small-amount rehearsal procedure exists" is also superseded: the reviewed draft now exists at docs/mainnet/M35-REHEARSAL-PROCEDURE.md (E04, 2026-11-13); funding was declined by the owner 2026-11-13 and M-35 stays closed unless separately re-authorised (see the dated note on the M-35 row). (Update 2026-12-01, docs-refresh Lane D: main is now `41091d58`; the live site serves `index-BS8f8g4v.js`.)
 
@@ -71,7 +71,7 @@ The repository already uses mainnet derivation paths: Bitcoin `m/84'/0'`, Ethere
 - **Not a hosted wallet, custody service or exchange.** This guide is for non-custodial use.
 - **No security, audit or production-readiness claim.** Do not treat the repository or this guide as audited or production-ready.
 - **No hardware-wallet support or multisig.** Neither is provided by the repository.
-- **No verified sending procedure.** The repository contains no transaction construction or signing code (README L1197). Signing exists only in the separate Web/Android validation drafts. No send/sign/broadcast flow has been exercised on-chain on any network. Every send procedure in this guide is **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL**.
+- **Sending procedure (re-baselined 2026-12-01, DA-024).** The web wallet now has transaction construction and offline signing (`apps/web/src/wallet/send.ts`) and live EVM broadcast (first mainnet send 2026-11-29, OP Mainnet, tx `0x51fb1b…a682a05`, block 160,185,250; see SEND-FLOW.md §§11–12 and DECISIONS.md §73). Non-EVM chains still cannot broadcast, and the Android starter still cannot send. Every send procedure *in this guide* remains **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL** — this guide's own procedures were not the ones exercised on-chain.
 - **Testnet gates are not mainnet authorisation.** README §18 (README.md:1160-1192 at 56396a20) places any mainnet work outside the testnet guide set as a separate, reviewed change. Passing the testnet gates does not authorise it.
 
 ### Mainnet warnings
@@ -264,7 +264,7 @@ Check your local law and keep records.
 
 ## 4. Choose your task and prerequisites
 
-Bawa is a practical open-source reference for HD-wallet generation, watch-only derivation, recovery, tracking and reconciliation—not a hosted wallet, custody service or exchange. The repo has **no transaction-construction, signing, broadcast or import tool**. This guide is prose only; it does not add those capabilities. [M16-F09]
+Bawa is a practical open-source reference for HD-wallet generation, watch-only derivation, recovery, tracking and reconciliation—not a hosted wallet, custody service or exchange. The repo's *guide tooling* has **no transaction-construction, signing, broadcast or import tool** — but the example web wallet does: offline signing and EVM broadcast live in `apps/web/src/wallet/send.ts` (first live mainnet send 2026-11-29). This guide is prose only; it does not add those capabilities. This guide is prose only; it does not add those capabilities. [M16-F09]
 
 ### Choose your task
 
@@ -277,7 +277,7 @@ Read §5 before §6, then the applicable procedures in §§7–9. The tool names
 | **Compare derivations against an independent reference** | §5 → §6 → §§7–9: derivation, then comparison with `tools/hdwallet-gen/compare.js` against that reference. |
 | **Recover from a backup** | §5 → §6 → §§7–9: backup dependencies, decryption with `tools/decrypt_seed.py`, then recovery rehearsal. Decryption is not import; Bawa supplies no import tool. [M16-F09] |
 | **Track balances** | §5 → §6 → §§7–9: watch-only setup and tracking prerequisites, using `tools/hdwallet-gen/daemon.js` as the tracking entry point. |
-| **Send** | §5 → §6 → §§7–9 for prerequisites only, then an external sending route or the app drafts. The drafts’ send/sign/broadcast was never exercised on-chain in either verification round: **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL**. [M16-F09; M27] |
+| **Send** | §5 → §6 → §§7–9 for prerequisites only, then an external sending route or the app drafts. The drafts’ send/sign/broadcast was never exercised on-chain in either verification round: **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL**. (The shipped web wallet's EVM send has since been exercised on-chain — first live send 2026-11-29, OP Mainnet — but that was the app, not this guide's draft procedures.) [M16-F09; M27] |
 
 ### Prerequisites and stop conditions
 

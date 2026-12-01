@@ -26,7 +26,7 @@ Bawa is a practical open-source reference for HD-wallet workflows and an AI Wall
 
 ## 1. Scope and non-goals
 
-Bawa keeps the wallet reference and the project builder together. Sections 2–18 are the reference: generate a wallet, derive watch-only addresses, compare derivations, recover from a backup and track balances — on testnets only. The builder uses the checked-in starters and registries to turn a plain request into a buildable Web, Android or multi-chain project.
+Bawa keeps the wallet reference and the project builder together. Sections 2–18 are the reference: generate a wallet, derive watch-only addresses, compare derivations, recover from a backup and track balances. The guide set itself is testnet-framed, but the example web wallet has since shipped a vault and live EVM mainnet send (first send 2026-11-29, OP Mainnet) — see SEND-FLOW.md §§11–12. The builder uses the checked-in starters and registries to turn a plain request into a buildable Web, Android or multi-chain project.
 
 ### Builder entry points and workflow
 
@@ -42,7 +42,7 @@ Two real, buildable starters are checked in:
 
 | Starter | Stack and UI foundation | Mode | Licence |
 | --- | --- | --- | --- |
-| [`apps/web`](../apps/web) | React 19 + Vite + Tailwind; token-ui foundation | Watch-only | MIT |
+| [`apps/web`](../apps/web) | React 19 + Vite + Tailwind; token-ui foundation | Vault + live EVM send (watch-only for non-EVM chains) | MIT |
 | [`apps/android`](../apps/android) | Kotlin + Compose + Material 3; Tether WDK Starter UI layer only | Watch-only | Apache-2.0 |
 
 The Android starter uses the Tether WDK Starter **UI layer only**. That is not a claim of WDK transaction or signing integration.
@@ -71,7 +71,7 @@ A BIP-39 passphrase changes the derived seed; it is not the same thing as a pass
 ### Non-goals and limits
 
 - **No hosted service or custody.** Bawa is not a hosted wallet, custodian or exchange. It does not hold your keys. You are responsible for recovery material generated or restored through the reference workflows.
-- **Watch-only starters.** Both starters validate extended public keys and derive and display addresses. They do not hold secrets and cannot spend. The reference's wallet-generation examples do not make the starters secret-holding wallets.
+- **Starters.** The Android starter is watch-only: it validates extended public keys and derives and displays addresses, holds no secrets and cannot spend. The web starter has a vault and sends on EVM mainnet (first live send 2026-11-29, OP Mainnet); it is watch-only for non-EVM chains. The reference's wallet-generation examples do not make the Android starter a secret-holding wallet.
 - **No transactions (reference tools).** The reference generation tools contain no signing, transaction-construction or broadcast code. Signing exists in the built apps only, offline: EVM signing via `signEvmOffline` (`apps/web/src/wallet/send.ts`), SOL signing via the minimal Solana module (`apps/web/src/wallet/solana-tx.ts`), STON.fi order signing (signed BoC only). Broadcast is implemented for EVM only in the example web wallet (first live mainnet send 2026-11-29, OP Mainnet, tx 0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05, block 160,185,250); on other chains broadcast stays disabled and send/sign/broadcast has never been exercised.
 - **No mainnet send (reference tools).** Testnet is the default for the reference workflows; mainnet send is out of scope for the reference tools. The example web wallet reads mainnet balances and prices, and sends on EVM mainnet (first live send 2026-11-29, see above).
 - **No production or security assurance.** Bawa is not production-ready, secure or audited. Use throwaway test material, not real funds or production recovery phrases.
@@ -332,7 +332,7 @@ No signing in the reference generation tools; signing exists in the built apps, 
 
 ### 5.2 Supported capabilities
 
-What Bawa owns and does not own; mainnet send is absent (the example wallet reads mainnet balances and prices but cannot send); no production-ready claims. Home: §1.
+What Bawa owns and does not own; mainnet send is implemented for EVM in the example web wallet (first live send 2026-11-29, OP Mainnet) and absent for non-EVM chains; no production-ready claims. Home: §1.
 
 **OI-062 — Supported-capabilities contract not established.** Supported-capabilities contract not established. Record support per surface and operation with cited verification; the V3 TON fixture alone does not establish application support. Owner: W1; evidence contributors: W3, W4 and W5.
 
@@ -1237,7 +1237,7 @@ Dependency rules: every dependency is pinned exactly — @trustwallet/wallet-cor
 
 Limitations, stated plainly: no zeroisation guarantee; no protection from a compromised OS, debugger, core dump, swap or memory capture, or a malicious terminal; no claim that the Android vault, Keystore or signing flows are verified on device (57 unit tests — see §18); no claim that any pinned dependency graph or lockfile exists that the repo does not have; never describe a value, timeout or policy as "repository-defined" without a cited file:line — auto-lock in the web wallet is now an optional setting, off by default, with a duration choice on /security (`apps/web/src/wallet/auto-lock.ts`); never claim the repo broadcasts transactions or sends funds — offline signing in the built apps is the limit; never claim TON compatibility with any specific wallet; never claim recovery is tested until a rehearsal has been executed on a clean install and recorded (see §18 — the rehearsal is still open).
 
-Never publish: seed words, private keys, data keys, vault unlock passphrases, .env files used in production, wallet-backup artefacts, account/service credentials. Never claim "secure", "safe", "secure because encrypted", "production-ready", "ready" or "ready for real money" about anything unverified. Never claim "audited" or "reviewed" without scope, reviewer, date and evidence. Never claim mainnet send: mainnet send is absent from this guide set; the example wallet reads mainnet balances and prices but cannot send; any mainnet-send work is a separate, reviewed change outside this set, and passing the gates does not authorise it.
+Never publish: seed words, private keys, data keys, vault unlock passphrases, .env files used in production, wallet-backup artefacts, account/service credentials. Never claim "secure", "safe", "secure because encrypted", "production-ready", "ready" or "ready for real money" about anything unverified. Never claim "audited" or "reviewed" without scope, reviewer, date and evidence. Never claim mainnet send from this guide set: the guide set does not cover it — the example web wallet's live EVM send is recorded in SEND-FLOW.md §§11–12 and DECISIONS.md §73, not in this set; any further mainnet-send work is a separate, reviewed change outside this set, and passing the gates does not authorise it.
 
 Incident response (per-scenario playbook): lost or stolen device — revoke the device's access, change the vault unlock passphrase, and move funds to a fresh wallet if the device held signing ability; a changed vault password cannot secure an exposed phrase — only a fresh seed and migration can. Compromised vault — treat the phrase as exposed: create a fresh wallet, move everything, retire the old wallet. Disclosed phrase — the same: fresh wallet, move everything, retire the old wallet. In every case, record what happened, what was moved, and what was retired, without recording secrets.
 
@@ -1253,7 +1253,7 @@ Docs/08 is the security reference for this guide set: it carries the full postur
 
 ## 18. Gates
 
-A gate is a check that must pass before the guide set can claim the thing it guards. A gate that has not passed is FAIL — not "pending", not "in progress". Passing a gate does not prove the guide is safe, production-ready, or authorised for mainnet send: mainnet send is absent from this guide set; any mainnet-send work is a separate, reviewed change outside this set, and passing the gates does not authorise it.
+A gate is a check that must pass before the guide set can claim the thing it guards. A gate that has not passed is FAIL — not "pending", not "in progress". Passing a gate does not prove the guide is safe, production-ready, or authorised for mainnet send: mainnet send is not covered by this guide set (see SEND-FLOW.md §§11–12 for the web wallet's live EVM send); any mainnet-send work is a separate, reviewed change outside this set, and passing the gates does not authorise it.
 
 Readiness gates (repo):
 
@@ -1287,7 +1287,7 @@ Platform gates (mapped from the Web and Android guides): Web fixture gate — en
 ## 19. About this guide and the builder programme
 
 Sections 2–18 remain Bawa’s wallet reference: generate, derive, compare, recover and track.
-They are for testnets only; that scope has not changed.
+They are for testnets only; that scope has not changed for this guide set. (The example web wallet outside this set has since shipped live EVM mainnet send — see SEND-FLOW.md §§11–12.)
 
 The AI Wallet Builder programme, owner-approved on 2026-11-10, adds one-prompt wallet building.
 Bawa is now an AI-readable guide and resource repository, with committed, watch-only starters

@@ -16,9 +16,9 @@ unless noted. **Broadcast stays disabled on mainnet in the pre-fix state recorde
 | 1 | Chain | `chain` | Chain picker + a "Scan a QR code" tile (`send.tsx:2091-2123`). Dashboard Scan tile deep-links here (`/send?scan=1`, `send.tsx:327-330`). |
 | 2 | Token | `token` | Token picker for the chosen chain (native first, then tokens). |
 | 3 | Address & amount | `details` | Recipient (with Scan / Paste in one row, P2-A M7, `send.tsx:2390-2408`) + amount + fee-tier selector (EVM only) + fee estimate. |
-| 4 | Review | `review` | `screens/send-review.tsx` — network, sending account (From row), recipient, amount, network fee + total, fee breakdown in a `<details>`, clear-signing section for ERC-20 sends. Only action: "Sign offline". No broadcast button. |
+| 4 | Review | `review` | `screens/send-review.tsx` — network, sending account (From row), recipient, amount, network fee + total, fee breakdown in a `<details>`, clear-signing section for ERC-20 sends. Only action (then): "Sign offline". No broadcast button (then). |
 | 5 | Sign | `signing` (transient) | Offline signing per §7, behind a signing-intent check (`send.tsx:1060-1120`, `send-approval.ts`). |
-| 6 | Result | `result` | The signed payload (hex / JSON / base64 / BOC per chain) + the broadcast-disabled reason. The transaction is signed, **not sent**. |
+| 6 | Result | `result` | The signed payload (hex / JSON / base64 / BOC per chain) + the broadcast-disabled reason. The transaction was signed, **not sent** (pre-fix state). |
 
 Entry points: `/send` (chain step), `/send?scan=1` (chain step, scanner open),
 asset-detail Send / Receive / Swap deep links (prefill chain + token), and the
@@ -266,14 +266,15 @@ still throw `BROADCAST_DISABLED_MESSAGE`, reported as `unsupported` at
 numbers this section cited (`send.ts:1363-1462`, shifted to `:1376-1475` by
 Phase 6) are recorded in the guide §29.
 
-- **Mainnet: `broadcastSigned` (`send.ts:1980-2015`) always returns
-  `{ status: 'disabled', reason: BROADCAST_DISABLED_MESSAGE }` and never touches the
+- **Mainnet (pre-fix state): `broadcastSigned` (`send.ts:1980-2015`) always returned
+  `{ status: 'disabled', reason: BROADCAST_DISABLED_MESSAGE }` and never touched the
   network.** `BROADCAST_DISABLED_MESSAGE` (`adapters/types.ts:181-182`): "Sending
   funds is switched off until it is separately approved." The EVM adapter's
-  `broadcast` is `createDisabledBroadcast()` (throws the same message); the same
-  single definition replaced seven per-adapter copies. The review screen has no
-  broadcast button; the result step shows the signed payload and the disabled reason.
-  No mainnet send has ever run.
+  `broadcast` was `createDisabledBroadcast()` (threw the same message); the same
+  single definition replaced seven per-adapter copies. The review screen had no
+  broadcast button; the result step showed the signed payload and the disabled reason.
+  No mainnet send had ever run at that point — superseded by §11.4/§12: broadcast
+  is live for EVM, first mainnet send 2026-11-29 (OP Mainnet, tx `0x51fb1b…a682a05`).
 - **Test accounts are barred separately:** `assertNotTestAccount` (`send.ts:1936-1949`)
   throws "Broadcast blocked: account has test provenance." when the vault is
   test-marked. (`isBroadcastAllowedFor` no longer exists — the test-provenance guard
