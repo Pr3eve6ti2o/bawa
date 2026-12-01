@@ -1,10 +1,10 @@
 # Bawa
 
-[![CI build status for panel-rebuild/token-gaps](https://github.com/Pr3eve6ti2o/bawa/actions/workflows/ci.yml/badge.svg?branch=panel-rebuild%2Ftoken-gaps)](https://github.com/Pr3eve6ti2o/bawa/actions/workflows/ci.yml?query=branch%3Apanel-rebuild%2Ftoken-gaps)
+[![CI build status for main](https://github.com/Pr3eve6ti2o/bawa/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Pr3eve6ti2o/bawa/actions/workflows/ci.yml?query=branch%3Amain)
 [![MIT licence](https://img.shields.io/github/license/Pr3eve6ti2o/bawa)](LICENSE)
 [![GitHub stars](https://img.shields.io/github/stars/Pr3eve6ti2o/bawa?style=social)](https://github.com/Pr3eve6ti2o/bawa)
 [![GitHub forks](https://img.shields.io/github/forks/Pr3eve6ti2o/bawa?style=social)](https://github.com/Pr3eve6ti2o/bawa/fork)
-[![Last commit](https://img.shields.io/github/last-commit/Pr3eve6ti2o/bawa/panel-rebuild/token-gaps)](https://github.com/Pr3eve6ti2o/bawa/commits/panel-rebuild/token-gaps)
+[![Last commit](https://img.shields.io/github/last-commit/Pr3eve6ti2o/bawa/main)](https://github.com/Pr3eve6ti2o/bawa/commits/main)
 [![Live demo](https://img.shields.io/badge/demo-live-brightgreen)](https://pr3eve6ti2o.github.io/bawa)
 
 **One plain request in, a real, buildable wallet project out.**
@@ -17,13 +17,13 @@ How it fits together — the full box-by-box trace is in [How Bawa works](docs/H
 
 **[Try the example wallet live](https://pr3eve6ti2o.github.io/bawa)** — no install, no clone. It serves the latest build of this branch.
 
-**87 chains** in the example wallet (22 enabled by default) · **168 chains** in the guide · **22 default tokens** · **440 checks** passing in a clean clone · **first live mainnet send succeeded 2026-11-29** — EVM broadcast via the single Send tap, never auto-send.
+**87 chains** in the example wallet (22 enabled by default) · **168 chains** in the guide · **22 default tokens** · **455 checks** passing in a clean clone · **first live mainnet send succeeded 2026-11-29** — EVM broadcast via the single Send tap, never auto-send.
 
 ## Showcase
 
 Real screenshots of the example web wallet running from this branch, taken with a fresh unfunded test wallet (zero balances, live prices). Desktop shots are 1280 px, mobile shots are 390 px. Both shots show the dashboard, the wallet homepage.
 
-Every key screen of the wallet, desktop (1280 px) and mobile (390 px), shot 2026-11-28 from the `7f24ef1` build served locally — the build with the mobile-overflow fix, the redesigned Receive QR card and the fix programme below. The live demo always serves the latest published build of this branch; the shots were taken from the `7f24ef1` build, so small details on the live site may be newer (the Receive shots here show Ethereum, so they predate the BNB header icon on QR cards for BNB — and they predate the QR-colour fix, DECISIONS.md §57, so the card colours here are the pre-fix palette). All shots use a fresh unfunded test wallet (zero balances, live prices); the Receive QR code encodes that disposable wallet's address. No screen scrolls sideways at either width.
+Every key screen of the wallet, desktop (1280 px) and mobile (390 px), shot 2026-12-01 from the live site serving the `41091d58` build (`index-BS8f8g4v.js`) — the build with the 12h programme + Phase 11 fixes. The live demo always serves the latest published build of this branch. The Receive shots here show Ethereum; the BNB QR card, with the real BNB header icon, is in `docs/preview/lane4-bnb-header/`. All shots use a fresh unfunded test wallet (zero balances, live prices); each Receive QR code encodes its own disposable wallet's address. No screen scrolls sideways at either width.
 
 <!-- To extend this grid, add a cell to a table below: one image per cell, width="100%" on every image so each shot scales to its cell and the grid fits any viewport. Desktop and mobile shots live in separate grids because they are different shapes — mixing them in one row leaves a tall empty space under the desktop shot. Do not use a fixed height on the images — a fixed height forces the table wider than a phone. -->
 
@@ -77,14 +77,14 @@ Every key screen of the wallet, desktop (1280 px) and mobile (390 px), shot 2026
   </tr>
 </table>
 
-Home is the portfolio dashboard with one-tap Copy on the address. Assets lists every token with live price and 24h change. Receive is the redesigned flat QR card (Ethereum here — pick any chain, then any token). Send is a single tap — review, then Send signs offline and broadcasts on EVM chains. Swap executes: quotes, approval, signing, broadcast and confirmation. Add Token adds by contract address, verified by contract address, with a pre-add preview (the shots here show the earlier ticker search). Wallets renames accounts and deletes per-account. Security holds auto-lock, backup and the change-password form. Activity is the wallet-switchable transaction history.
+Home is the portfolio dashboard with one-tap Copy on the address. Assets lists every token with live price and 24h change. Receive is the redesigned flat QR card (Ethereum here — pick any chain, then any token). Send is a single tap — review, then Send signs offline and broadcasts on EVM chains. Swap executes: quotes, approval, signing, broadcast and confirmation. Add Token adds by contract address, verified by contract address, with a pre-add preview. Wallets renames accounts and deletes per-account. Security holds auto-lock, backup and the password form. Activity is the wallet-switchable transaction history.
 
 ### Create your own
 
 Prefer to build one yourself? Follow [Create the example web wallet](docs/CREATE-EXAMPLE-WALLET.md) — or run it straight from a terminal:
 
 ```sh
-git clone --branch panel-rebuild/token-gaps https://github.com/Pr3eve6ti2o/bawa.git
+git clone --branch main https://github.com/Pr3eve6ti2o/bawa.git
 cd bawa
 cd apps/web
 npm ci
@@ -118,7 +118,7 @@ If you arrived looking for a wallet to hold funds, read [If you want a wallet to
 Install Node **22** (`22.23.4` verified) and Python **3.12+**. For the Android starter, also install **JDK 17** and **Android SDK 35**.
 
 ```sh
-git clone --branch panel-rebuild/token-gaps https://github.com/Pr3eve6ti2o/bawa.git
+git clone --branch main https://github.com/Pr3eve6ti2o/bawa.git
 cd bawa
 ```
 
@@ -144,7 +144,7 @@ Check the generator from the repo root:
 cd tools/hdwallet-gen && npm ci && npm test
 ```
 
-**Verified expected result:** in a clean clone of this branch, exit `0`, `440` checks pass, `0` fail. The output includes:
+**Verified expected result:** in a clean clone of this branch, exit `0`, `455` checks pass, `0` fail. The output includes:
 
 ```text
 All register-links checks passed
@@ -196,7 +196,7 @@ The single entry point for Bawa documentation is [docs/index.md](docs/index.md).
 
 | You need | Read |
 | --- | --- |
-| Full manual | [docs/README-FULL.md](docs/README-FULL.md) — the previous 1,316-line README (80,655 bytes), substantially reworked from the e3b65fb8 root README — not a verbatim copy |
+| Full manual | [docs/README-FULL.md](docs/README-FULL.md) — the previous 1,321-line README (82,055 bytes), substantially reworked from the e3b65fb8 root README — not a verbatim copy |
 | Guide map | [docs/README.md](docs/README.md) |
 | Docs index | [docs/index.md](docs/index.md) |
 | How it works | [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) |
@@ -295,7 +295,7 @@ Recent programmes, each with its full record, gates and branch state in `docs/`:
 - **Token Verify programme (2026-11-24)** — token verification by contract address, new-chains bug hunt, bundle gate kept under budget, npm audit 9 → 0, all 28 icon-less chains get real icons; merged into `token-gaps` (commit `7f12de4`); Pages republished from the final tip. Record: [docs/TOKEN-VERIFY-PROGRAMME.md](docs/TOKEN-VERIFY-PROGRAMME.md).
 - **CI budget align (2026-11-25)** — CI bundle budget aligned to `CONSTRAINTS.md` (4,177,711); merged into `token-gaps` (commit `6a91cbd`). Superseded the same day by the owner-ordered re-baseline below.
 - **Bundle budget re-baseline (2026-11-25)** — budget re-baselined to 4,650,000 by owner order; merged tree measures 4,648,952 total JS, passing by 1,048 bytes (commit `7a170f4`). Record: [docs/DECISIONS.md](docs/DECISIONS.md) §27.
-- **Providers programme (2026-11-26)** — WalletConnect fully removed; Buy picker on Receive (Ramp, MoonPay, Onramper, Banxa, Transak, Mercuryo, Coinbase — none set up yet, no key invented); Swaps button with gas.zip refuel and Relay quotes-first; STON.fi as the TON corridor (SDK 0.8.13, live quote on screen); LI.FI stays as the broadest aggregator; merged into `token-gaps` (commit `e9d3d3d`). Swap execution is not implemented and broadcast stays disabled.
+- **Providers programme (2026-11-26)** — WalletConnect fully removed; Buy picker on Receive (Ramp, MoonPay, Onramper, Banxa, Transak, Mercuryo, Coinbase — none set up yet, no key invented); Swaps button with gas.zip refuel and Relay quotes-first; STON.fi as the TON corridor (SDK 0.8.13, live quote on screen); LI.FI stays as the broadest aggregator; merged into `token-gaps` (commit `e9d3d3d`). At this point Swap execution was not implemented and broadcast stayed disabled; both landed 2026-11-29 — see the Send-flow fix and Swap programme below.
 - **Bundle budget re-baseline to 6,000,000 (2026-11-26)** — budget re-baselined to 6,000,000 by owner order (commit `2a0fa75`); the P0 build below measures 4,473,583 total JS. Record: [docs/DECISIONS.md](docs/DECISIONS.md).
 - **Desktop-layout merge + bug hunt (2026-11-27)** — desktop layout merged into `token-gaps` (merge commit `34849a2`, then `b65e8c3`); full-repo bug hunt, 69 findings fixed (commit `7efba14`); Android registry export (commit `58d85c5`).
 - **UI/UX style-B P0 build (2026-11-27)** — hero Copy button, 24h change on asset rows, no-wallet $0.00 rows hidden on /assets, /create hub deleted, Welcome shortened to one headline + one line + two cards, one error pattern everywhere (reason + gated Retry), Wallets desktop grid fixed at 1280 px, tx-detail resolves any real hash; merged into `token-gaps` (commit `33f1ff1`); was live on GitHub Pages (Pages `d50fda0`, serving `index-YvzSzcRD.js`). Gates at the push: typecheck 0, lint 0, build 0, vitest 3,216 passed + 5 skipped, diagram test 5/5, bundle 4,473,583 / 6,000,000.
@@ -322,8 +322,10 @@ Recent programmes, each with its full record, gates and branch state in `docs/`:
 - **Send-flow fix (2026-11-29)** — Max leaves an L1-fee reserve and one tap sends (the two-step "Sign offline" → "Send now" is gone; Review's only action is a single Send button). Merged into `token-gaps` (tip `5c0eec98`, hands-on, 0 Sol calls); live on GitHub Pages (Pages `eedd7a99`, serving `index-C3lOhZM3.js`). Gates at `5c0eec98`: tsc 0, eslint clean, build 0, vitest 3,607 passed + 5 skipped (131 files), bundle 4,578,732 / 6,000,000. Record: [docs/DECISIONS.md](docs/DECISIONS.md) §73.
 - **First live mainnet send (2026-11-29)** — the third attempt SUCCEEDED: 0.000048964274351392 ETH sent on OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250, receipt status 1, gas used 21,000. The first two attempts were refused by the node (L1-fee shortfall); §73 fixed the root cause. Record: [docs/DECISIONS.md](docs/DECISIONS.md) §73 "Live validation".
 - **Survey follow-through (2026-11-29)** — the repo survey's honest gaps closed in five lanes and merged into `token-gaps` (tip `9ff381eb`, hands-on, 0 Sol calls): Kenning address-poisoning defence in Send, price alerts V1 (foreground), design-system verification, address-book search, caching pattern, Kotlin `parsePaymentUri`, Tatum Fantom gateway, README Credits. Live on GitHub Pages (Pages `a87632f2`, serving `index-BBjEgs6m.js`). Gates at `9ff381eb`: tsc 0, lint clean, build 0, vitest 3,692 passed + 5 skipped (135 files, loud-stone), bundle 4,608,696 / 6,000,000. Record: [docs/DECISIONS.md](docs/DECISIONS.md) §75.
-- **Swap programme (2026-11-30)** — Swap, Refuel, token balance and Add Token fixed in five lanes and merged into `token-gaps` (tip `2675504a`, hands-on, 0 Sol calls): swap execution (LI.FI + Velora quotes, exact-amount approval, offline signing, broadcast → submitted → confirmed), gas.zip refuel, token-balance refresh on Swap, Add Token rebuild (contract-address search + verification, pre-add preview). Live on GitHub Pages (Pages `1ca03abf`, serving `index-BgG48cFs.js`). Gates at `2675504a`: tsc 0, lint clean, build 0, vitest 3,728 passed + 5 skipped (137 files), bundle 4,687,695 / 6,000,000. `main` is now `e8bab15a`, fully current with `token-gaps`. Record: [docs/DECISIONS.md](docs/DECISIONS.md) §74.
-No code from these programmes was merged into `adopt-proper`. Lanes E and F (captcha generalisation, FuckCaptcha guides) merged into `main` at `7f9d364`. The durable preview (GitHub Pages) serves the latest published `token-gaps` build. To preview this branch, check out `panel-rebuild/token-gaps` and run the web starter locally.
+- **Swap programme (2026-11-30)** — Swap, Refuel, token balance and Add Token fixed in five lanes and merged into `token-gaps` (tip `2675504a`, hands-on, 0 Sol calls): swap execution (LI.FI + Velora quotes, exact-amount approval, offline signing, broadcast → submitted → confirmed), gas.zip refuel, token-balance refresh on Swap, Add Token rebuild (contract-address search + verification, pre-add preview). Live on GitHub Pages (Pages `1ca03abf`, serving `index-BgG48cFs.js`). Gates at `2675504a`: tsc 0, lint clean, build 0, vitest 3,728 passed + 5 skipped (137 files), bundle 4,687,695 / 6,000,000. `main` was then `e8bab15a`, fully current with `token-gaps` at that point; it has since moved to `41091d58` (see below). Record: [docs/DECISIONS.md](docs/DECISIONS.md) §74.
+- **12h programme + Phase 11 remaining-findings fixes (2026-12-01)** — the deeper-audit remaining findings, fixed one by one (hands-on, 0 Sol calls): 9 findings, 8 fixed, 1 open with proof. Fixed: `llms-full.txt` one-liner, registry stamp regenerated + Android pin moved together, SEND-FLOW re-traced + 8 blank-line citations, check-wallet-cycles 14 violations fixed (0 cycles, 157 files / 763 edges), assembleRelease lintVitalRelease blocker fixed (4 invalid `device_*` domains removed), 6 Phase 3 UNCONFIRMED resolved (3 NOT-A-FLAW, 3 CONFIRMED + FIXED — incl. Bitget SafeMoon V2 100% buy tax now HIGH-RISK, vpub/tpub rejected pre-WASM), captcha/ F6/F93/F94 fixed on a separate main-based branch (`p11d-captcha-main` `3d91364d`, not merged here), template-aware test suite fixed (minimal vendored suite 84 failed → 0 failed, one-prompt build-wallet VERIFIED: 3,909 passed / 56 skipped / 0 failed). 9B-1b STON.fi pinning stays OPEN with proof: no STON.fi-published target set exists (the only observed target is the trader's own jetton wallet), so pinning would break working swaps; the sound fix needs payload-level decoding + a live native-TON escrow probe. Merged into `token-gaps` (tip `f386105f`); `main` `41091d58` (merge of `token-gaps` `f386105f` + captcha branch `3d91364d`). Gates at the merge (Phase 11 report): tsc 0, eslint 0, build 0, vitest 149 files, 3,960 passed + 5 skipped, 0 failed; root 448/448; Gradle 295/295 ×2; assembleRelease BUILD SUCCESSFUL; check-links OK 212; secret-scan OK; npm audit 0/0. Build + bundle re-verified first-hand on mild-elm (Node 22.23.4): build exit 0, total JS 4,752,338 / 6,000,000, entry `index-BS8f8g4v.js` — the entry the live site serves. Record: [docs/DECISIONS.md](docs/DECISIONS.md) §81.
+- **12h programme push + republish (2026-12-01)** — `token-gaps` `843f0948` → `f386105f`, `main` `d23e92e2` → `41091d58`, `gh-pages` `c570a5be` → `8d0581e1` (hands-on, 0 Sol calls). The main merge had 7 conflicted files (13 markers), all resolved keeping both sides; one substantive catch: the incoming Phase 4 F-16 rework had silently dropped the M-09 Node v22 version gate from `_resolve_node` — the merged version now trust-checks AND version-checks (Python tests 108/108 pass on the merged tree). Live on GitHub Pages (Pages `8d0581e1`, serving `index-BS8f8g4v.js`, root 200).
+No code from these programmes was merged into `adopt-proper`. Lanes E and F (captcha generalisation, FuckCaptcha guides) merged into `main` at `7f9d364`. The durable preview (GitHub Pages) serves the latest published `main` build. To preview this branch, check out `main` and run the web starter locally.
 
 ## Credits
 
