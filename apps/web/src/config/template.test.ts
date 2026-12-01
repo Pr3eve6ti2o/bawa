@@ -21,13 +21,29 @@ import {
 } from './template';
 import { DEFAULT_ENABLED_CHAINS } from '../wallet/tokens';
 
+import templateJson from '../../template.json';
+
 describe('resolveTemplateConfig', () => {
-  it('resolves the committed default to the full wallet', () => {
-    expect(TEMPLATE_CONFIG.id).toBe('web-wallet');
-    expect(TEMPLATE_CONFIG.chains).toBe('curated');
-    expect(TEMPLATE_CONFIG.allowedChains).toBe('all');
-    expect(templateAllowedChains()).toBeNull();
-    expect(TEMPLATE_CONFIG.features).toEqual({
+  it('resolves the committed template.json as-is (whatever template this build is)', () => {
+    // The singleton is the committed file, not necessarily the full
+    // wallet: in a generated copy this file IS the template, so the
+    // test pins the wiring (config == resolved file), not web-wallet.
+    expect(TEMPLATE_CONFIG).toEqual(resolveTemplateConfig(templateJson));
+    expect(TEMPLATE_CONFIG.id).toBe((templateJson as { id: string }).id);
+  });
+
+  it('resolves the full-wallet literal to the full wallet', () => {
+    const full = resolveTemplateConfig({
+      id: 'web-wallet',
+      name: 'Bawa web wallet (full)',
+      chains: 'curated',
+      allowedChains: 'all',
+      features: { send: true, swap: true, priceAlerts: true, addressBook: true, multiAccount: true, watchOnly: true },
+    });
+    expect(full.id).toBe('web-wallet');
+    expect(full.chains).toBe('curated');
+    expect(full.allowedChains).toBe('all');
+    expect(full.features).toEqual({
       send: true,
       swap: true,
       priceAlerts: true,
@@ -35,10 +51,6 @@ describe('resolveTemplateConfig', () => {
       multiAccount: true,
       watchOnly: true,
     });
-    expect(templateDefaultChains()).toBeNull();
-    for (const feature of ['send', 'swap', 'priceAlerts', 'addressBook', 'multiAccount', 'watchOnly'] as const) {
-      expect(isTemplateFeatureEnabled(feature)).toBe(true);
-    }
   });
 
   it('keeps an explicit single-chain list, in registry order', () => {
@@ -128,7 +140,13 @@ describe('templateAllowedChains / filterAllowedChains (Phase 8C)', () => {
   };
 
   it('returns null for an unrestricted allowlist', () => {
-    expect(templateAllowedChains(TEMPLATE_CONFIG)).toBeNull();
+    const full = resolveTemplateConfig({
+      id: 'web-wallet',
+      chains: 'curated',
+      allowedChains: 'all',
+      features: {},
+    });
+    expect(templateAllowedChains(full)).toBeNull();
     expect(templateAllowedChains(resolveTemplateConfig({ allowedChains: 'all' }))).toBeNull();
   });
 
@@ -143,8 +161,14 @@ describe('templateAllowedChains / filterAllowedChains (Phase 8C)', () => {
   });
 
   it('filterAllowedChains leaves the list unchanged when unrestricted', () => {
+    const full = resolveTemplateConfig({
+      id: 'web-wallet',
+      chains: 'curated',
+      allowedChains: 'all',
+      features: {},
+    });
     const input = ['btc', 'eth', 'sol'] as const;
-    expect(filterAllowedChains(input)).toEqual(['btc', 'eth', 'sol']);
+    expect(filterAllowedChains(input, { config: full })).toEqual(['btc', 'eth', 'sol']);
   });
 
   it('filterAllowedChains narrows to the allowlist, preserving input order', () => {
