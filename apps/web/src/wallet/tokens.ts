@@ -831,15 +831,27 @@ export const DEFAULT_ENABLED_CHAINS: readonly ChainId[] = [
   'opbnb', 'metis', 'aurora', 'fantom',
 ];
 
-/** Default (nothing stored): the 22 curated chains (DEFAULT_ENABLED_CHAINS). */
-export function readEnabledChains(store?: TokenStore): ChainId[] {
+/**
+ * Read the enabled-chains list. A stored list always wins. When nothing
+ * valid is stored, `fallbackChains` is used (default: the 22 curated
+ * chains). Phase 8: the caller that owns the template — the wallet
+ * provider — passes the template default here, so this data-layer
+ * module never imports the template config (which reads template.json
+ * — a static JSON import the Android-registry generator's transpile
+ * closure cannot load). Any other caller gets the curated default.
+ */
+export function readEnabledChains(
+  store?: TokenStore,
+  fallbackChains: readonly ChainId[] = DEFAULT_ENABLED_CHAINS,
+): ChainId[] {
   const storage = store ?? defaultStore();
+  const fallback = [...fallbackChains];
   try {
     const raw = storage?.getItem(ENABLED_CHAINS_KEY);
-    if (raw === null || raw === undefined) return [...DEFAULT_ENABLED_CHAINS];
+    if (raw === null || raw === undefined) return fallback;
     const parsed: unknown = JSON.parse(raw);
     if (!isRecord(parsed) || parsed.version !== 1 || !Array.isArray(parsed.chains)) {
-      return [...DEFAULT_ENABLED_CHAINS];
+      return fallback;
     }
     const chains = (parsed.chains as unknown[]).filter(
       (chain): chain is ChainId =>
@@ -849,10 +861,10 @@ export function readEnabledChains(store?: TokenStore): ChainId[] {
     // only when it was explicitly stored that way — but an empty list
     // can never be produced by the UI (the last chain cannot be
     // disabled), so treat it as corrupt and fall back to the curated default.
-    if (chains.length === 0) return [...DEFAULT_ENABLED_CHAINS];
+    if (chains.length === 0) return fallback;
     return SUPPORTED_CHAINS.filter((chain) => chains.includes(chain));
   } catch {
-    return [...DEFAULT_ENABLED_CHAINS];
+    return fallback;
   }
 }
 

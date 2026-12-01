@@ -803,6 +803,17 @@ describe('enabled-chains persistence', () => {
     });
     expect(readEnabledChains(store)).toEqual(['btc']);
   });
+
+  it('uses an explicit fallback when nothing valid is stored (Phase 8 templates)', () => {
+    expect(readEnabledChains(memoryStore(), ['eth'])).toEqual(['eth']);
+    expect(
+      readEnabledChains(memoryStore({ [ENABLED_CHAINS_KEY]: 'not json' }), ['eth']),
+    ).toEqual(['eth']);
+    // A stored list still wins over the fallback.
+    const store = memoryStore();
+    writeEnabledChains(['btc', 'eth'], store);
+    expect(readEnabledChains(store, ['eth'])).toEqual(['btc', 'eth']);
+  });
 });
 
 describe('custom-tokens persistence', () => {

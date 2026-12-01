@@ -19,6 +19,7 @@ import { watchOnlyFamilyChains } from '../engine/watch-only-families';
 import type { AdapterBalance, AdapterResult, AdapterTx, ChainAdapter } from '../wallet/adapters/types';
 import { messageOf } from '../wallet/adapters/types';
 import {
+  DEFAULT_ENABLED_CHAINS,
   DEFAULT_TOKENS,
   addCustomTokenToList,
   removeCustomTokenFromList,
@@ -30,6 +31,7 @@ import {
   writeEnabledChains,
   type TokenRecord,
 } from '../wallet/tokens';
+import { templateDefaultChains } from '../config/template';
 import * as vault from '../wallet/vault';
 import {
   AUTO_LOCK_OPTIONS,
@@ -1299,7 +1301,14 @@ function initialWalletState(): WalletState {
     tokenBalances,
     watchTokenBalances: {},
     balancesUpdatedAtMs: null,
-    enabledChains: readEnabledChains(),
+    // Phase 8: the fresh-vault chain default comes from this build's
+    // template (e.g. Ethereum only for the minimal starter); a stored
+    // list still wins over it (see readEnabledChains). Null means the
+    // template did not narrow anything, so the curated default stands.
+    enabledChains: readEnabledChains(
+      undefined,
+      templateDefaultChains() ?? DEFAULT_ENABLED_CHAINS,
+    ),
     customTokens: readCustomTokens(),
     hydrating: true,
   };

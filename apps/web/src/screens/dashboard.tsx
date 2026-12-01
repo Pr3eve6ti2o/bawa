@@ -12,6 +12,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router';
 import { BawaIcon } from '../ui/components/icons';
 import { humanReasonMessage, useWallet, type BalanceState } from '../state/wallet-context';
+import { isTemplateActionEnabled } from '../config/template';
 import { availableFor, chainConfig } from '../wallet/chains';
 import type { ChainId } from '../engine/boundary';
 import {
@@ -1738,12 +1739,14 @@ export function DashboardScreen() {
             word each, 1px hairline border, uniform 8px radius, flat
             sun disc (no 2px ink border, no wobble). P0 made them
             functional; this is the polished shape. */}
-        {ACTION_LINKS.map(({ to, icon, label }) => {
+        {ACTION_LINKS.filter(({ label }) => isTemplateActionEnabled(label)).map(({ to, icon, label }) => {
           // Watch-only display programme (Trust Wallet's rule): Send
           // and Swap are never offered as if spendable from a watched
           // wallet — they render disabled, with the reason on hover,
           // instead of landing on an honest-but-dead empty state.
           // Receive and Copy stay: the only actions that make sense.
+          // Phase 8: a template-switched-off action is filtered out
+          // above instead — the feature does not exist in this build.
           const unavailable =
             viewingWatchOnly && (label === 'Send' || label === 'Swap');
           const inner = (
