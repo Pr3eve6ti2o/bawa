@@ -28,6 +28,10 @@ const allowed = new Set([
   '#FFFDF7', // Paper
   '#2B2B2B', // Ink
   '#FF6B4A', // Coral
+  '#F76847', // Coral-dark (S4, UI/UX next-phase, 2026-12-02; decision
+  // in docs/DECISIONS.md, S4 section): the primary hover fill, one
+  // step darker than coral — ink on it is 4.74:1, the darkest coral
+  // that still clears AA for ink text. Hover only, never body text.
   '#C23A1D', // Deep coral link text (Lane T2 F1/F4, 2026-11-28;
   // decision in docs/DECISIONS.md §41). Link text and destructive
   // text only — the CTA button keeps #FF6B4A. No other screen may

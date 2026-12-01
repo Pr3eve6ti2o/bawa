@@ -21,7 +21,11 @@ function Switch({
       data-slot="switch"
       className={cn(
         "peer inline-flex h-7 w-12 shrink-0 items-center rounded-flat-sm border border-ink bg-paper",
-        "transition-colors data-[state=checked]:bg-coral data-[state=unchecked]:bg-paper",
+        // S4: the checked track is the deep coral, not bright coral —
+        // bright coral on paper is 2.77:1, below the 3:1 UI bar for a
+        // state indicator; deep coral #C23A1D is 5.27:1. The thumb
+        // position still marks the state as well.
+        "transition-colors data-[state=checked]:bg-coral-deep data-[state=unchecked]:bg-paper",
         "disabled:cursor-not-allowed disabled:opacity-40",
         className
       )}

@@ -116,7 +116,7 @@ const GENESIS_BTC_HASH =
 function TrackGuide({ onUseExample }: { onUseExample: () => void }) {
   return (
     <section aria-labelledby="track-guide-heading" className="space-y-4 rounded-flat-lg border border-ink bg-paper p-6">
-      <h2 id="track-guide-heading" className="font-display font-semibold text-ink">
+      <h2 id="track-guide-heading" className="font-semibold text-ink">
         How tracking works
       </h2>
 

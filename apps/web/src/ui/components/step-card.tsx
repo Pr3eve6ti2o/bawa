@@ -14,7 +14,10 @@ type StepCardProps = ComponentProps<"div"> & {
 
 const stateClasses: Record<StepState, string> = {
   pending: "border-ink bg-paper",
-  active: "border-coral bg-paper",
+  // S4: the active border is the deep coral, not bright coral —
+  // bright coral on paper is 2.77:1, below the 3:1 UI bar for a state
+  // indicator; deep coral #C23A1D is 5.27:1.
+  active: "border-coral-deep bg-paper",
   completed: "border-ink bg-sun/20",
 };
 

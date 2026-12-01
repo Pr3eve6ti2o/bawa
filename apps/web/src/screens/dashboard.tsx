@@ -1400,13 +1400,19 @@ export function DashboardScreen() {
             stays in the caption row. */}
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm font-medium leading-5 text-panel-text-muted">Portfolio balance</p>
+          {/* S4: no local focus classes on this screen's buttons —
+              the old focus-visible:ring-coral was 2.77:1, below the
+              3:1 bar; the global :focus-visible 2px ink outline in
+              globals.css is the focus signal. Do not re-add a ring
+              class here (same for the switcher menu, the action
+              tiles and every other button below). */}
           <button
             type="button"
             aria-pressed={hideBalance}
             aria-label={hideBalance ? 'Show balance' : 'Hide balance'}
             title={hideBalance ? 'Show balance' : 'Hide balance'}
             onClick={() => toggleHideBalance()}
-            className="flex size-11 shrink-0 items-center justify-center rounded-flat-sm border border-ink bg-paper text-ink hover:bg-sun focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral"
+            className="flex size-11 shrink-0 items-center justify-center rounded-flat-sm border border-ink bg-paper text-ink hover:bg-sun"
           >
             {hideBalance ? (
               <BawaIcon name="eye-off" className="size-5" />
@@ -1445,7 +1451,7 @@ export function DashboardScreen() {
                 closeSwitcher();
               }
             }}
-            className="flex min-h-11 min-w-0 max-w-full items-center gap-1.5 rounded-flat-sm text-base font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral"
+            className="flex min-h-11 min-w-0 max-w-full items-center gap-1.5 rounded-flat-sm text-base font-semibold text-ink"
           >
             <span className="min-w-0 truncate">{heroButtonLabel}</span>
             <BawaIcon
@@ -1475,7 +1481,7 @@ export function DashboardScreen() {
                     type="button"
                     aria-label="Close wallet menu"
                     onClick={() => closeSwitcher()}
-                    className="flex size-11 items-center justify-center rounded-flat-sm text-ink hover:bg-sun focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral"
+                    className="flex size-11 items-center justify-center rounded-flat-sm text-ink hover:bg-sun"
                   >
                     <BawaIcon name="close" className="size-5" aria-hidden="true" />
                   </button>
@@ -1493,7 +1499,7 @@ export function DashboardScreen() {
                       }}
                       onClick={() => selectHeroWallet(option.value)}
                       onKeyDown={(event) => onSwitcherItemKeyDown(event, index)}
-                      className="flex min-h-11 w-full items-center justify-between gap-3 rounded-flat-sm px-3 py-2.5 text-left hover:bg-sun focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral"
+                      className="flex min-h-11 w-full items-center justify-between gap-3 rounded-flat-sm px-3 py-2.5 text-left hover:bg-sun"
                     >
                       <span className="flex min-w-0 items-center gap-2">
                         {selected ? (
@@ -1525,7 +1531,7 @@ export function DashboardScreen() {
                   }}
                   onClick={() => closeSwitcher()}
                   onKeyDown={(event) => onSwitcherItemKeyDown(event, heroOptions.length)}
-                  className="flex min-h-11 w-full items-center rounded-flat-sm px-3 py-2.5 text-base font-semibold text-ink hover:bg-sun focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral"
+                  className="flex min-h-11 w-full items-center rounded-flat-sm px-3 py-2.5 text-base font-semibold text-ink hover:bg-sun"
                 >
                   Add wallet
                 </Link>
@@ -1537,7 +1543,7 @@ export function DashboardScreen() {
                   }}
                   onClick={() => closeSwitcher()}
                   onKeyDown={(event) => onSwitcherItemKeyDown(event, heroOptions.length + 1)}
-                  className="flex min-h-11 w-full items-center rounded-flat-sm px-3 py-2.5 text-base font-semibold text-ink hover:bg-sun focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral"
+                  className="flex min-h-11 w-full items-center rounded-flat-sm px-3 py-2.5 text-base font-semibold text-ink hover:bg-sun"
                 >
                   Manage wallets
                 </Link>
@@ -1763,7 +1769,7 @@ export function DashboardScreen() {
             </>
           );
           const tileClassName =
-            'flex cursor-pointer flex-col items-center gap-2 rounded-flat-sm border border-ink bg-paper py-1 hover:bg-sun/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral active:bg-sun';
+            'flex cursor-pointer flex-col items-center gap-2 rounded-flat-sm border border-ink bg-paper py-1 hover:bg-sun/50 active:bg-sun';
           return unavailable ? (
             <button
               key={to}
@@ -1791,7 +1797,7 @@ export function DashboardScreen() {
           disabled={heroAddress === undefined}
           aria-live="polite"
           onClick={() => void copyPrimaryAddress()}
-          className="flex cursor-pointer flex-col items-center gap-2 rounded-flat-sm border border-ink bg-paper py-1 hover:bg-sun/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral active:bg-sun disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex cursor-pointer flex-col items-center gap-2 rounded-flat-sm border border-ink bg-paper py-1 hover:bg-sun/50 active:bg-sun disabled:cursor-not-allowed disabled:opacity-40"
         >
           <span className="flex size-14 items-center justify-center rounded-flat-sm border border-ink bg-sun text-ink max-[359px]:size-11">
             <BawaIcon name="copy" className="size-6" />

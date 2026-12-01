@@ -75,6 +75,15 @@
   --bawa-paper: #FFFDF7;
   --bawa-ink: #2B2B2B;
   --bawa-coral: #FF6B4A;
+  /* S4 (UI/UX next-phase, 2026-12-02; decision in docs/DECISIONS.md,
+     S4 section): the primary HOVER fill — one step darker than coral.
+     Darkening coral lowers ink-on-fill contrast (ink is dark), so the
+     step is the darkest coral that still clears AA for ink text:
+     #F76847, ink on it 4.74:1, computed first-hand (coral itself is
+     5.03:1; the next darker steps fall to 4.60:1 and 4.01:1 — both too
+     thin or failing, so they are not used). The active/pressed state
+     keeps the same fill; the press scale marks it. */
+  --bawa-coral-dark: #F76847;
   /* P3-B (style B, 2026-11-28; decision in docs/DECISIONS.md §42):
      semantic colours, restored. The 4-colour cap collapsed success
      and warning into the same yellow and left errors with no colour
@@ -199,15 +208,18 @@
 
   --primary: var(--bawa-coral);
   --link: var(--bawa-coral-deep);
-  --primary-hover: var(--bawa-coral);
+  /* S4: hover is one step darker than the resting fill (research
+     pattern 4) — the old aliases were coral, i.e. no hover change
+     at all. --primary-active stays coral: the press scale marks it. */
+  --primary-hover: var(--bawa-coral-dark);
   --primary-active: var(--bawa-coral);
   --primary-solid: var(--bawa-coral);
-  --primary-solid-hover: var(--bawa-coral);
+  --primary-solid-hover: var(--bawa-coral-dark);
   --primary-solid-active: var(--bawa-coral);
   --destructive: var(--bawa-coral);
-  --destructive-hover: var(--bawa-coral);
+  --destructive-hover: var(--bawa-coral-dark);
   --brand: var(--bawa-coral);
-  --brand-hover: var(--bawa-coral);
+  --brand-hover: var(--bawa-coral-dark);
   --ai-primary: var(--bawa-coral);
   --ai-emphasis: var(--bawa-coral);
   --chart-2: var(--bawa-coral);
@@ -423,6 +435,13 @@
   --color-paper: var(--bawa-paper);
   --color-ink: var(--bawa-ink);
   --color-coral: var(--bawa-coral);
+  /* S4: the hover fill (#F76847, ink on it 4.74:1) and the deep coral
+     as a fill/border token (#C23A1D, 5.27:1 on paper) — the switch
+     track and the step-card active border use it, since bright coral
+     at 2.77:1 fails the 3:1 UI bar. --color-link already maps the
+     same value for text; this is the fill/border spelling. */
+  --color-coral-dark: var(--bawa-coral-dark);
+  --color-coral-deep: var(--bawa-coral-deep);
   --color-sun: var(--bawa-sun);
 
   /* QR-card template colours — see the --qr-* note in :root above.
@@ -476,12 +495,21 @@
   --font-prototype-sans: var(--font-sans);
   --font-chinese: "Noto Sans SC", "Inter", ui-sans-serif, system-ui, sans-serif;
 
-  /* Lane T (P1, item 3): ONE type scale, one line-height each.
-     * Display 36/600/40 Baloo 2 (hero numbers only), Title h1
-     * 28/700/36, H2 24/600/32, H3 20/600/28, Body 16/400/24,
-     * Body small 14/400/20 (secondary only), Caption 12/500/16
-     * (floor, never below), Label/button 14/600/20, Mono 14/400/20.
-     * The 11px / 13px / 15px sizes are deleted. */
+  /* Lane T (P1, item 3) + S4 (UI/UX next-phase, 2026-12-02): ONE type
+     * scale, one line-height each. S4 rescale (research pattern 3:
+     * desktop type scale 12 / 14 / 16 / 20 / 24): h1 was 28px and h2
+     * 24px, both above the scale — h1 is 24/700/32, h2 20/600/28, h3
+     * 16/600/24 now, and all three render in Inter, not Baloo 2: the
+     * rounded comic face on every money screen read as a prototype,
+     * not a financial product (owner verdict 2026-11-27). Baloo 2
+     * stays ONLY as --font-display for the one brand touch per screen
+     * (sidebar wordmark, Welcome hero, lock brand) and the QR
+     * templates, which own it. Display 36/600/40 stays for the
+     * portfolio hero figure ONLY — the one number the owner checks —
+     * and renders in Inter (the figure never carried font-display).
+     * Body 16/400/24, Body small 14/400/20 (secondary only), Caption
+     * 12/500/16 (floor, never below), Label/button 14/600/20,
+     * Mono 14/400/20. The 11px / 13px / 15px sizes are deleted. */
   --text-display-lg: 2.25rem;
   --text-display-lg--line-height: 2.5rem;
   --text-title-lg: 1.75rem;
@@ -570,29 +598,32 @@
     color: var(--bawa-ink);
   }
 
+  /* S4: headings render in Inter (see the type-scale comment above).
+     * Baloo 2 survives only where a call site asks for it explicitly
+     * (font-display: sidebar wordmark, Welcome hero, QR templates). */
   h1,
   h2,
   h3 {
-    font-family: var(--font-display);
+    font-family: var(--font-sans);
     font-weight: 600;
   }
 
   h1 {
-    font-size: var(--text-title-lg);
-    line-height: var(--text-title-lg--line-height);
+    font-size: var(--text-title-md);
+    line-height: var(--text-title-md--line-height);
     font-weight: 700;
     letter-spacing: var(--tracking-tight);
   }
 
   h2 {
-    font-size: var(--text-title-md);
-    line-height: var(--text-title-md--line-height);
+    font-size: var(--text-title-sm);
+    line-height: var(--text-title-sm--line-height);
     letter-spacing: var(--tracking-snug);
   }
 
   h3 {
-    font-size: var(--text-title-sm);
-    line-height: var(--text-title-sm--line-height);
+    font-size: var(--text-body-lg);
+    line-height: var(--text-body-lg--line-height);
     letter-spacing: var(--tracking-normal);
   }
 

@@ -87,15 +87,15 @@ function CardHeader({
 // — the div left every section heading out of the heading outline.
 // The visual style is unchanged: the text-base/leading-6 utilities
 // here override the base h2 size in globals.css, as they did on the
-// div. The one call site that wrapped its title in a span
-// (wallet-management's watch-only group) uses a div now, since a
-// heading cannot live inside a span.
+// div. S4: the face is Inter (font-sans), not Baloo 2 — section
+// headings on money screens are financial, not comic; Baloo 2 stays
+// only on the Welcome hero and the QR templates.
 function CardTitle({ className, ...props }: React.ComponentProps<"h2">) {
   return (
     <h2
       data-slot="card-title"
       className={cn(
-        "font-display text-base font-semibold leading-6 text-ink",
+        "font-sans text-base font-semibold leading-6 text-ink",
         className
       )}
       {...props}

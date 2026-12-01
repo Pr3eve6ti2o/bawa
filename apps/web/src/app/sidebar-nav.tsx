@@ -173,7 +173,15 @@ export function SidebarNav({
                     // UX-major Lane 2: py-3 (44 px row) — the old py-2
                     // rows were 36 px, below the DESIGN-SYSTEM §2.5
                     // touch rule for nav items.
-                    "flex w-full items-center gap-3 rounded-flat px-3 py-3 text-sm font-semibold transition-colors",
+                    // S4: relative — the active bar below positions
+                    // against the item. The active item keeps its sun
+                    // fill and gains the B2B left accent bar (3px
+                    // ink, 10.28:1 on sun): the fill alone was the
+                    // only mark, and a hovered item's sun fill read
+                    // the same as the selected one (same defect as
+                    // the chain-picker tabs, fixed there the same
+                    // way — selected carries a mark hover does not).
+                    "relative flex w-full items-center gap-3 rounded-flat px-3 py-3 text-sm font-semibold transition-colors",
                     collapsed ? "justify-center" : "",
                     isActive
                       ? "bg-sun font-semibold text-ink"
@@ -181,8 +189,14 @@ export function SidebarNav({
                   ].join(" ")
                 }
               >
-                {() => (
+                {({ isActive: itemActive }) => (
                   <>
+                    {itemActive && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-ink"
+                      />
+                    )}
                     <span aria-hidden="true" className="shrink-0 text-ink">
                       <BawaIcon name={item.icon} className="size-5" />
                     </span>

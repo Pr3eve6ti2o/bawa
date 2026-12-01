@@ -25,16 +25,19 @@ describe('globals.css', () => {
     // decision in docs/DECISIONS.md §42): green #177245 (success /
     // up, 5.85:1 on paper), red #B42318 (error / down, 6.46:1),
     // grey #5B5850 (secondary text, 6.98:1) and the light-green
-    // success surface #E7F3EA (green on it 5.22:1). No further
-    // literal may be added without a recorded decision in
-    // docs/DECISIONS.md.
+    // success surface #E7F3EA (green on it 5.22:1). Plus #F76847
+    // (S4, UI/UX next-phase, 2026-12-02; decision in docs/DECISIONS.md,
+    // S4 section): the primary hover fill, one step darker than coral
+    // #FF6B4A — ink on it is 4.74:1, the darkest coral that still
+    // clears AA for ink text. No further literal may be added
+    // without a recorded decision in docs/DECISIONS.md.
     const hexLiterals = css.match(/#[0-9a-f]+\b/gi) ?? [];
     const palette = [...new Set(hexLiterals.map((hex) => hex.toUpperCase()))]
       .sort()
       .join(' ');
 
     expect(palette).toMatch(
-      /^#011F29 #023139 #111111 #177245 #2A4A52 #2B2B2B #5B5850 #6B7280 #9CA3AF #A7C4C1 #B42318 #C23A1D #E7F3EA #FF6B4A #FFD93B #FFE9E4 #FFFDF7$/,
+      /^#011F29 #023139 #111111 #177245 #2A4A52 #2B2B2B #5B5850 #6B7280 #9CA3AF #A7C4C1 #B42318 #C23A1D #E7F3EA #F76847 #FF6B4A #FFD93B #FFE9E4 #FFFDF7$/,
     );
   });
 
@@ -127,5 +130,31 @@ describe('globals.css', () => {
         /@import\s+[^;{}]*@fontsource-variable\/baloo-2(?=[/'"\s);])/,
       ),
     );
+  });
+
+  it('defines the S4 primary hover fill and its theme utilities', () => {
+    // --bawa-coral-dark #F76847: the darkest coral that still clears
+    // AA for ink text (4.74:1) — the primary hover fill, one step
+    // darker than coral. --color-coral-deep is the same deep coral
+    // as --color-link, spelled for fills/borders (switch track,
+    // step-card active border).
+    expect(css).toMatch(
+      containingAll(
+        /--bawa-coral-dark\s*:\s*#F76847\s*[;}]/,
+        /--primary-hover\s*:\s*var\(--bawa-coral-dark\)\s*[;}]/,
+        /--color-coral-dark\s*:\s*var\(--bawa-coral-dark\)\s*[;}]/,
+        /--color-coral-deep\s*:\s*var\(--bawa-coral-deep\)\s*[;}]/,
+      ),
+    );
+  });
+
+  it('renders headings in Inter on the 12/14/16/20/24 scale (S4)', () => {
+    // h1 was 28px Baloo 2, h2 24px Baloo 2 — above the brief's scale
+    // and the wrong face for a financial product. Baloo 2 survives
+    // only where a call site asks for it explicitly (font-display).
+    expect(css).toMatch(/h1,\s*h2,\s*h3\s*\{[^}]*font-family:\s*var\(--font-sans\)/);
+    expect(css).toMatch(/h1\s*\{[^}]*font-size:\s*var\(--text-title-md\)/);
+    expect(css).toMatch(/h2\s*\{[^}]*font-size:\s*var\(--text-title-sm\)/);
+    expect(css).toMatch(/h3\s*\{[^}]*font-size:\s*var\(--text-body-lg\)/);
   });
 });

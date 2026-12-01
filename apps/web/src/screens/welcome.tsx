@@ -26,7 +26,11 @@ export function WelcomeScreen() {
         </div>
         <h1
           id="welcome-title"
-          className="mt-3 text-title-lg font-bold tracking-tight text-ink"
+          // S4: the Welcome hero KEEPS Baloo 2 — this screen owns the
+          // comic fraction (brief: QR templates / Welcome / at most
+          // one small brand touch per screen). The base h1 is Inter
+          // since the S4 rescale, so the face is explicit here.
+          className="mt-3 font-display text-title-lg font-bold tracking-tight text-ink"
         >
           Welcome to <span className="bawa-marker">Bawa</span>
         </h1>

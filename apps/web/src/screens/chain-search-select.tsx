@@ -587,10 +587,20 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
                     }}
                     onClick={() => selectFamily(tab.id)}
                     onKeyDown={(event) => handleFamilyTabKeyDown(event, tab.id)}
-                    className={`min-h-11 shrink-0 rounded-flat-sm px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-panel-accent ${
+                    // S4: the selected tab carries a border the hover
+                    // does not. Hover and selected used to share the
+                    // bare sun fill, so a hovered tab read as
+                    // selected — proven live (Bitcoin tab computed
+                    // sun, aria-selected=false, :hover=true). The
+                    // unselected tabs carry a transparent border so
+                    // selecting one never shifts the row. The old
+                    // focus-visible:outline-panel-accent is gone too
+                    // (coral outline, 2.77:1) — the global 2px ink
+                    // :focus-visible rule is the focus signal now.
+                    className={`min-h-11 shrink-0 rounded-flat-sm border px-3 py-2 text-sm font-semibold transition-colors ${
                       effectiveFamily === tab.id
-                        ? 'bg-sun text-ink'
-                        : 'text-ink hover:bg-sun'
+                        ? 'border-ink bg-sun text-ink'
+                        : 'border-transparent text-ink hover:bg-sun'
                     }`}
                   >
                     {`${tab.label} (${tab.count})`}
@@ -623,7 +633,11 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
                 }}
                 onClick={() => selectAll()}
                 className={`flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-base ${
-                  activeId === 'all' ? 'bg-muted' : ''
+                  // S4: the keyboard-active row is sun, not muted —
+                  // --muted IS paper, so the old bg-muted highlight
+                  // was invisible and keyboard navigation had no
+                  // visible position at all.
+                  activeId === 'all' ? 'bg-sun' : ''
                 } ${value === 'all' ? 'font-semibold' : ''}`}
               >
                 <span data-chain-option-name className="min-w-0 flex-1 truncate">
@@ -669,7 +683,7 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
                       }}
                       onClick={() => select(chain)}
                       className={`flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-base ${
-                        isActive ? 'bg-muted' : ''
+                        isActive ? 'bg-sun' : ''
                       } ${isSelected ? 'font-semibold' : ''} ${
                         disabledReason !== null
                           ? 'cursor-not-allowed opacity-40'
@@ -730,7 +744,13 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
                 type="button"
                 disabled={disabled}
                 onClick={() => select(chain)}
-                className="h-11 rounded-full border border-border bg-card px-3 text-xs font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                // S4: the pills are flat 8px controls in ink, not
+                // pill-shaped grey chips — radius discipline (no
+                // pill-everything) and the 12px grey text read washed
+                // out next to the search field. Hover is the sun
+                // fill; focus is the global 2px ink outline (the old
+                // coral ring was 2.77:1, below the 3:1 bar).
+                className="h-11 rounded-flat-sm border border-border bg-card px-3 text-xs font-semibold text-ink hover:bg-sun"
               >
                 {chainConfig(chain).displayName}
               </button>

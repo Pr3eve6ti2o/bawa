@@ -317,7 +317,10 @@ function DialogTitle({
       id={ctx?.titleId}
       data-slot="dialog-title"
       className={cn(
-        "font-display text-xl font-semibold leading-7 text-ink",
+        // S4: Inter, not Baloo 2 — dialog titles are functional
+        // headings on money/security screens (see the type-scale note
+        // in globals.css); the QR templates own the display face.
+        "font-sans text-xl font-semibold leading-7 text-ink",
         className
       )}
       {...props}

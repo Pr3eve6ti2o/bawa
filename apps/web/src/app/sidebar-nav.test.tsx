@@ -229,4 +229,23 @@ describe('sidebar nav — collapse toggle (Lane A)', () => {
       await mounted.cleanup();
     }
   });
+
+  it('marks the active item with an ink left bar as well as the sun fill (S4)', async () => {
+    // The sun fill alone was the only active mark, and a hovered
+    // item's sun fill read the same — the B2B pattern wants a left
+    // accent bar too (3px ink, 10.28:1 on sun).
+    const mounted = await mountNav({}, '/assets');
+    try {
+      const active = mounted.div.querySelector('a[href="/assets"]');
+      expect(active).not.toBeNull();
+      expect(active?.className).toContain('bg-sun');
+      const bar = active?.querySelector('span.bg-ink');
+      expect(bar).not.toBeNull();
+      expect(bar?.className).toContain('w-[3px]');
+      const inactive = mounted.div.querySelector('a[href="/"]');
+      expect(inactive?.querySelector('span.bg-ink')).toBeNull();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
 });

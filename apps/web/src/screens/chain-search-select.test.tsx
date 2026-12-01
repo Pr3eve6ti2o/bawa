@@ -240,6 +240,52 @@ describe('ChainSearchSelect', () => {
     },
   );
 
+  it.skipIf(pickerFamilyTabs(templateExpectedChains(CHAINS)).length <= 2)(
+    'marks the selected family tab with an ink border hover does not have (S4)',
+    () => {
+      // A hovered tab used to read as selected: hover and selected
+      // shared the bare sun fill (proven live — a hovered Bitcoin tab
+      // computed sun with aria-selected=false). The selected tab now
+      // also carries an ink border, so selected ≠ hover.
+      renderSelect();
+      openList();
+      const tabs = [...container.querySelectorAll('[role="tab"]')];
+      expect(tabs.length).toBeGreaterThan(2);
+      const selected = tabs.filter(
+        (tab) => tab.getAttribute('aria-selected') === 'true',
+      );
+      expect(selected).toHaveLength(1);
+      // Token-exact: the unselected tabs carry `hover:bg-sun`, which
+      // contains the substring 'bg-sun' — a substring assertion
+      // cannot tell hover from selected.
+      expect(selected[0]?.className.split(' ')).toContain('bg-sun');
+      expect(selected[0]?.className).toContain('border-ink');
+      for (const tab of tabs.filter(
+        (tab) => tab.getAttribute('aria-selected') !== 'true',
+      )) {
+        expect(tab.className).toContain('border-transparent');
+        expect(tab.className.split(' ')).not.toContain('bg-sun');
+      }
+    },
+  );
+
+  it('renders Recent pills as flat ink controls, not pill-shaped grey chips (S4)', () => {
+    window.localStorage.setItem(
+      RECENT_CHAINS_KEY,
+      JSON.stringify(['sol', 'eth']),
+    );
+    renderSelect('btc');
+    const pills = [
+      ...container.querySelectorAll('[role="group"] button'),
+    ];
+    expect(pills.length).toBeGreaterThan(0);
+    for (const pill of pills) {
+      expect(pill.className).toContain('rounded-flat-sm');
+      expect(pill.className).not.toContain('rounded-full');
+      expect(pill.className).toContain('text-ink');
+    }
+  });
+
   it('picks a chain on click, closes, and remembers it in Recent', () => {
     const onChange = vi.fn();
     renderSelect('btc', onChange);

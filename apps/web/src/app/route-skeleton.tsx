@@ -74,7 +74,10 @@ function CreateWalletSkeleton() {
     >
       <span className="sr-only">Loading Create a wallet…</span>
       <div className="space-y-4 rounded-flat-lg border border-ink bg-paper p-4">
-        <h2 className="font-display text-xl font-bold text-ink">Create a wallet</h2>
+        {/* S4: Inter — the skeleton mirrors the real screen, whose h1
+            is Inter since the S4 type rescale; the Baloo face here
+            would preview a heading the real screen no longer has. */}
+        <h2 className="text-xl font-bold text-ink">Create a wallet</h2>
         <SkeletonBar className="h-4 w-64" />
         <div aria-hidden="true" className="flex items-center">
           {[1, 2, 3, 4].map((step) => (

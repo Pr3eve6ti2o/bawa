@@ -78,7 +78,11 @@ describe("BawaLoading", () => {
     const svg = status.querySelector("svg");
 
     expect(status.contains(label)).toBe(true);
-    expect(label.classList.contains("font-display")).toBe(true);
+    // S4: the loading label is Inter semibold now, not Baloo 2 — the
+    // hand-drawn spinner circle above it is the one brand touch on
+    // this screen (see the type-scale note in globals.css).
+    expect(label.classList.contains("font-sans")).toBe(true);
+    expect(label.classList.contains("font-display")).toBe(false);
     expect(svg).not.toBeNull();
     expect(svg?.getAttribute("viewBox")).toBe("0 0 48 48");
     expect(svg?.querySelector("path.bawa-draw-circle")).not.toBeNull();

@@ -15,8 +15,18 @@ import { cn } from "../lib/utils";
 // would resolve a conflict — but the one-class-per-property shape
 // stays.)
 //
-// Variants (plan §c): Primary (coral — the one action per screen),
-// Secondary (paper, hover sun — every other button), Ghost
+// Variants (plan §c): Primary (coral — the one action per screen;
+// S4: hover is one step darker, bg-coral-dark #F76847, ink on it
+// 4.74:1 — the darkest coral that still clears AA for ink text;
+// the press scale marks the active state. The hover is a plain
+// `hover:`, NOT `enabled:hover:` — `:enabled` never matches an
+// `<a>`, and Button is used asChild on links across 12 screens
+// (Welcome CTA, Import, Receive, Lock, Swap, Send…), so the
+// enabled: form left every link-button with no hover at all —
+// proven live on the Welcome CTA (hover computed coral, not
+// coral-dark). A disabled <button> darkening slightly on hover is
+// the lesser evil; it already sits at opacity-40.), Secondary
+// (paper, hover sun — every other button), Ghost
 // (borderless, plain underline — inline navigation only, never for an
 // action that changes state). P3-B: the ghost's wavy coral underline
 // and the primary's wavy press underline are gone (style B — no
@@ -35,13 +45,14 @@ import { cn } from "../lib/utils";
 // long labels at 390px). Deleted: hero (→ lg), lg's old 48px slot
 // (→ md), default/xs/tall/compact/pill (→ sm), icon/icon-sm (unused).
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center font-semibold transition-colors select-none disabled:cursor-not-allowed disabled:opacity-40 aria-invalid:border-coral [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0",
+  "inline-flex shrink-0 items-center font-semibold transition-colors select-none disabled:cursor-not-allowed disabled:opacity-40 aria-invalid:border-error [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
         primary:
-          "border-2 border-ink bg-coral text-ink active:scale-[0.98]",
-        secondary: "border-2 border-ink bg-paper text-ink enabled:hover:bg-sun",
+          "border-2 border-ink bg-coral text-ink hover:bg-coral-dark active:scale-[0.98]",
+        secondary:
+          "border-2 border-ink bg-paper text-ink hover:bg-sun active:scale-[0.98]",
         ghost:
           "border-0 bg-transparent text-ink underline underline-offset-4",
       },

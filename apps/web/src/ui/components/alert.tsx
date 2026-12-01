@@ -14,7 +14,12 @@ const alertVariants = cva(
         // lines are. (.text-destructive is defined later than the
         // generated text-ink in globals.css, so it wins on the root;
         // AlertDescription inherits it — see below.)
-        destructive: "border-coral text-destructive [&>svg]:text-link",
+        // S4: the destructive border is the error red, not bright
+        // coral — coral on paper is 2.77:1, below the 3:1 non-text
+        // bar; red #B42318 is 6.46:1. (The Card's destructive border
+        // is the link token #C23A1D, 5.27:1 — the same fix, already
+        // passing; this alert used the bright coral, not the link.)
+        destructive: "border-error text-destructive [&>svg]:text-link",
       },
     },
     defaultVariants: {

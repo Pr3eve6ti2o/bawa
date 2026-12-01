@@ -3644,3 +3644,21 @@ removed here (verified by grep over `tests/`, `scripts/`,
 **Still open (needs the owner's word).** D-03; provider keys (Ramp/MoonPay/Onramper/Banxa/Transak/Relay/STON.fi); Send Max with a funded vault (needs real funds); 9B-1b (see above). The deeper-audit's 44 findings were not touched — that programme remains stopped by the 2026-12-01 safety flag. (Correction 2026-12-01 ~20:03 IST, Lane B: the publish decision is CLOSED — pushed + republished 2026-12-01 ~19:50–20:03 IST, live now serves `index-BS8f8g4v.js`, old bundle 404; the `captcha/` fixes ARE merged to main at `41091d58`.)
 
 **Sol calls: 0. No external-model calls.**
+
+## UI/UX next-phase programme, Section S4 — Desktop shell (owner order 2026-12-02 ~02:16 IST; branch `ui-next-phase`, hands-on Muse on mild-elm via boxd exec, 0 Sol calls, 0 external-model calls; no crypto moved; nothing signed or broadcast; commits local only, never pushed — UNNUMBERED, coordinator assigns § at merge)
+
+**Research:** `bawa-ui-next-phase/research/RESEARCH.md` §S4 (REA 10-dimension audit first; three-layer tokens; type scale 12/14/16/20/24; button hover one darker; palette cap; mobile as a designed state). Full audit: `bawa-ui-next-phase/s4/AUDIT.md`.
+
+**Type scale + face.** Base h1/h2/h3 render in Inter now, not Baloo 2 (the rounded comic face on every money screen read as a prototype, not a financial product — owner verdict 2026-11-27). h1 28→24 (title-md, 700/32), h2 24→20 (title-sm, 600/28), h3 20→16 (body-lg, 600/24) — the brief's 12/14/16/20/24 scale. Display 36 stays ONLY for the portfolio hero figure. Baloo 2 (`--font-display`, still imported and pinned by `globals.test.ts`) stays only where the brief allows it: sidebar wordmark, Welcome hero (explicit class), lock-screen brand, QR templates, Receive tagline. CardTitle / DialogTitle / loading label / route-skeleton heading / Track h2 moved to Inter with it.
+
+**New palette literal #F76847 (one only).** The primary HOVER fill, one step darker than coral #FF6B4A. Darkening coral lowers ink-on-fill contrast (ink is dark), so the step is the darkest coral that still clears AA for ink text: ink on #F76847 is 4.74:1, computed first-hand (coral itself 5.03:1; #F66443 4.60:1, #E85A38 4.01:1). `--primary-hover`, `--primary-solid-hover`, `--brand-hover`, `--destructive-hover` point at it; Button primary gains `enabled:hover:bg-coral-dark`. `--primary-active` stays coral (the press scale marks it). Allowlisted in `apps/web/scripts/palette-audit.mjs` and in the `globals.test.ts` palette string.
+
+**Contrast fixes (all ratios computed first-hand, WCAG).** Bright coral on paper is 2.77:1, below the 3:1 UI bar, so it no longer marks state: Switch checked track → deep coral #C23A1D (5.27:1); StepCard active border → deep coral; Alert destructive border → error red #B42318 (6.46:1); Button `aria-invalid:border-coral` → `border-error`. Local `focus-visible:ring-coral` classes removed from the dashboard (8 sites) and the chain picker so the global 2px ink `:focus-visible` outline (13.92:1) applies. The same coral-ring pattern REMAINS in Receive, Send, Swap, QR-card, token-picker-row, asset-detail, tx-row — other sections' files, not touched here.
+
+**Sidebar.** Active item keeps its sun fill and gains the B2B left accent bar (3px ink, 10.28:1 on sun). No routes or nav items renamed.
+
+**Chain picker (shared select bar).** Recent pills: flat 8px radius (was pill), ink text (was grey), sun hover, global ink focus outline (was coral ring). Keyboard-active dropdown row is sun now — `bg-muted` IS paper, so the highlight was invisible. Family tabs: the selected tab carries an ink border the hover does not — proven live, a hovered tab computed sun with `aria-selected=false`, so two tabs read as selected.
+
+**Not done (recorded, not attempted).** Dark mode (no dark palette exists; `globals.test.ts` forbids `.dark`); hover gating on touch (`@media (hover:hover)` needs a variant-level change); 200% zoom re-check after the rescale (at merge).
+
+**Sol calls: 0. No external-model calls.**

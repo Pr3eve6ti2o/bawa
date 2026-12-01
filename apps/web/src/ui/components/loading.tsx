@@ -128,7 +128,10 @@ export function BawaLoading({
       </div>
 
       <span
-        className="font-display"
+        // S4: Inter semibold, not Baloo 2 — the loading label is a
+        // status line, not a brand moment; the hand-drawn spinner
+        // circle above it is the one brand touch on this screen.
+        className="font-sans font-semibold"
         style={
           compact
             ? { fontSize: "0.875rem", lineHeight: 1.2 }
