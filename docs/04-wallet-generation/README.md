@@ -416,7 +416,7 @@ node scripts/generate-project.mjs web-minimal-starter
 The generator copies `apps/web`, then writes the profile's `template`
 object into the generated copy as `template.json` (replacing the
 starter default, which is the full wallet). The app reads that file at
-build time (`apps/web/src/config/template.ts`): a fresh vault enables
+build time (`apps/web/src/wallet/template.ts`): a fresh vault enables
 the template chains by default, and each switched-off feature is hidden
 from the sidebar, the mobile bottom nav and the dashboard, with its
 route rendering the template notice instead of the screen. A stored

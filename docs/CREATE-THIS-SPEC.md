@@ -29,17 +29,20 @@ Each section below was re-checked against the merged code by the
 coordinator's re-check pass (2026-11-26, hands-on, 0 Sol calls);
 where implementation differs from the survey, the section matches
 the implementation. Lane H's mining record is §18. Merged-tree gates (mild-elm, Node 22): typecheck 0, build 0, vitest 147 files / 3,919 passed + 5 skipped (gates at `b0a93982`, 2026-12-01 — Phase 4 fix merge, run first-hand on mild-elm, Node v22.23.4; the 137-file / 3,728-passed figure was the gates at `2675504a`, 2026-11-30 — swap/refuel/token programme merge, run first-hand on the internal VM, Node v22.23.4; 32 sandbox timeout failures, proven environment artifacts by reference comparison against pristine `9ff381eb`; the 130-file / 3,591-passed figure was the gates at `75429bb9`, 2026-11-29 — bug-hunt fix-phase tip, re-run first-hand on loud-stone by the bughunt fix-phase Lane D (docs), Node v22.23.4, 98.43 s; the 130-file / 3,573-passed figure was the gates at `0b787f8`, 2026-11-29 — polish programme merge, re-run first-hand on loud-stone by the bughunt fix-phase Lane D, Node v22.23.4, 95.67 s; the 130-file / 3,479-passed figure was the gates at `bcf180e`, 2026-11-29 — fix-all programme merge, run first-hand on loud-stone by the coordinator; the earlier 129-file / 3,477-passed figure was the gates at token-gaps `658937d`, 2026-11-28 — password-only vault merge; the 129-file / 3,459-passed figure was the gates at `65daa64` — honest partials (Routescan + Blockscout v2 fallback); the 129-file / 3,437-passed figure was the gates at `1a85258`, 2026-11-28 — three findings fixed; the 129-file / 3,429-passed figure was the gates at `1253bf6` — honest remains; the 129-file / 3,416-passed figure was the gates at `7f24ef1`, 2026-11-28 — Lanes A+B merged, run first-hand on loud-stone by the Lane D guide-gap audit; the earlier 129-file / 3,351-passed figure was the publish gates at token-gaps `734cfef`, 2026-11-28 — wobbly-cards + Starknet QR warning + web follow-ups, verified first-hand on loud-stone before pushing; the 129-file / 3,347-passed figure was the publish gates at `2205f15`, P2/P3 merge + bughunt-v2-fixes; the 121-file / 3,245-passed figure was the loud-stone run at `f1f0e6c`, 2026-11-27; earlier sandbox runs on Node 22 did not reproduce the loud-stone figure — see docs/index.md), eslint 0, link check 0,
-`check-wallet-cycles` FAILS — 2 violations at the audit base
-(`131210d4`, checked 2026-12-01, Phase 4): a layer violation
-(screens/asset-rows.tsx:13 imports app/route-preload.ts) and the
-cycle screens/asset-rows.tsx → app/route-preload.ts →
-screens/asset-list.tsx → screens/asset-rows.tsx (153 files, 745
-edges). The "0" recorded here was written when the only cycle was
-a checker false positive, fixed in the checker (see §17); the
-current cycle is real and is open web work — break it by moving
-the shared code so screens no longer imports app (or vice versa),
-then re-run the check until it exits 0. Do not read this line as
-passing until then.
+`check-wallet-cycles` PASSES - 0 violations (156 files, 761 edges,
+0 cycles, 0 layer violations), re-run first-hand on mild-elm,
+Node v22.23.4, at 3337e2d4 (Lane G, Phase 11, 2026-12-01, hands-on,
+0 Sol calls). The audit-base violations (a layer violation,
+screens/asset-rows.tsx:13 importing app/route-preload.ts, and the
+cycle screens/asset-rows.tsx -> app/route-preload.ts ->
+screens/asset-list.tsx -> screens/asset-rows.tsx) plus the 13 Phase 8
+template layer violations (config/template.ts imported from app,
+screens and state) are all fixed: the preload registry moved to
+screens/route-preload.ts, the /assets list loader moved to
+app/asset-list-preload.ts and registers itself from app/app.tsx, and
+the template config moved to wallet/template.ts (`config/` is not an
+importable layer). The "0" recorded here was written when the only
+cycle was a checker false positive, fixed in the checker (see §17).
 
 | Lane | Work | Section | Status |
 | --- | --- | --- | --- |
