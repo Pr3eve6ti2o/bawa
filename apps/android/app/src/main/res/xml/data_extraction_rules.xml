@@ -5,13 +5,17 @@
      rules (including OEM device-to-device transfer) and exclude every
      storage domain in both sections. No wallet data may leave the
      device through system backup or transfer.
-     Both sections need ALL NINE domains (C5 re-audit, confirmed against
-     AOSP BackupAgent path matching and published nine-domain guidance):
+     Both sections list ALL FIVE valid domains (lint FullBackupContent
+     accepts only root, file, database, sharedpref, external):
      exclusions do NOT inherit across sections, and excluding `root`
      alone does not cover `file`/`database`/`sharedpref` — each domain
-     is traversed from its own root. The `device_*` entries cover
-     device-protected storage areas, which are storage areas, not
-     transports; the ordinary five cover credential-encrypted storage.
+     is traversed from its own root. There are no `device_*` domains in
+     the data-extraction-rules schema — the four `device_*` entries were
+     removed 2026-12-01 (Lane H): they failed lintVitalRelease with
+     "Unexpected domain device_root, expected one of root, file,
+     database, sharedpref, external". The app writes nothing to
+     device-protected storage (no createDeviceProtectedStorageContext
+     call sites), so no coverage is lost by removing them.
      An empty <device-transfer> would mean "transfer everything". -->
 <data-extraction-rules>
     <cloud-backup>
@@ -20,10 +24,6 @@
         <exclude domain="database" path="." />
         <exclude domain="sharedpref" path="." />
         <exclude domain="external" path="." />
-        <exclude domain="device_root" path="." />
-        <exclude domain="device_file" path="." />
-        <exclude domain="device_database" path="." />
-        <exclude domain="device_sharedpref" path="." />
     </cloud-backup>
     <device-transfer>
         <exclude domain="root" path="." />
@@ -31,9 +31,5 @@
         <exclude domain="database" path="." />
         <exclude domain="sharedpref" path="." />
         <exclude domain="external" path="." />
-        <exclude domain="device_root" path="." />
-        <exclude domain="device_file" path="." />
-        <exclude domain="device_database" path="." />
-        <exclude domain="device_sharedpref" path="." />
     </device-transfer>
 </data-extraction-rules>
