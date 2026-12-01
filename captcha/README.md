@@ -1,13 +1,18 @@
 # captcha/
 
-A captcha challenge-solving toolkit for any website that asks for a captcha:
-reference code plus a working runner that completes (or bypasses) the
-challenge and returns the page to a usable state. Point it at any page that
-shows a captcha — the target is set with `CAPTCHA_URL`, not hard-coded.
+A captcha challenge-solving toolkit: reference code plus a working
+runner that completes (or bypasses) the challenge and returns the page
+to a usable state. The runner only targets sites the operator owns or
+has permission to test — the target is set with `CAPTCHA_URL` and must
+also be allowlisted by origin with `CAPTCHA_ALLOWLIST` (DA-158); with
+no allowlist it refuses every target.
 
 The vendored files are third-party code, copied verbatim with their licences
 and credits below. They are reference material and a runnable experiment —
 not Bawa code, and not a claim that any particular site's challenge is solved.
+One exception: `vendors/trawl/packages/tiers/src/solvers/cloudflareCapture.ts`
+carries a DA-158 security removal — the token-injection `deliver` method was
+deleted, so it is no longer verbatim upstream.
 
 ## Running it
 
@@ -15,13 +20,17 @@ not Bawa code, and not a claim that any particular site's challenge is solved.
 cd captcha
 npm install
 npm run check
-# Env: CAPTCHA_URL, CAPTCHA_PROXY (empty = direct egress), CAPTCHA_TIMEOUT_MS
+# Env: CAPTCHA_URL, CAPTCHA_ALLOWLIST, CAPTCHA_PROXY (empty = direct egress), CAPTCHA_TIMEOUT_MS
 ```
 
-Set `CAPTCHA_URL` to any page that shows a captcha. It is required — the
-runner has no default target and refuses to run without it. The TronScan
-Approval tab (`https://tronscan.org/#/tokenapproval`) is the worked
-example in the section below.
+Set `CAPTCHA_URL` to the page that shows a captcha, and `CAPTCHA_ALLOWLIST`
+to the origins the runner may target (comma-separated, exact origin match,
+e.g. `CAPTCHA_ALLOWLIST=https://example.com`). Both are required — the
+runner has no default target, refuses to run without a URL, and refuses any
+target whose origin is not allowlisted (DA-158). The TronScan Approval tab
+(`https://tronscan.org/#/tokenapproval`) is the worked example in the section
+below — a record of a past experiment, not a standing permission: running it
+again requires the operator to allowlist `https://tronscan.org` deliberately.
 
 The runner is read-only: it only interacts with the captcha challenge
 itself; it never submits forms or clicks page action buttons, and never
@@ -36,8 +45,9 @@ Two approaches, from the two Android apps:
 1. **Browser-automation solvers (trawl, TypeScript).** A real browser
    (patchright / Playwright fork + headless Chromium) loads the target page.
    `CloudflareCapture` hooks `window.turnstile.render` and captures the
-   challenge parameters (sitekey, action, cData, page data) so a token can be
-   produced and delivered back to the page callback. `challengeWait`
+   challenge parameters (sitekey, action, cData, page data) for observation.
+   The token-injection step was removed (DA-158): nothing in this repo
+   injects a token into a page. `challengeWait`
    (`waitForChallengeResolution`) polls the page title, clicks the Turnstile
    widget (shadow DOM, frame DOM, page coordinates, keyboard fallback) and
    watches for the `cf_clearance` cookie. `turnstile` (`solveTurnstile`)

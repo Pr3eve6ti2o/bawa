@@ -24,14 +24,12 @@ function observeCloudflare(key: string) {
     document.querySelector("#challenge-form")
       ? { ...captured.render }
       : null
+  // DA-158: this bridge is read-only. The token-injection primitive
+  // (`deliver`, which called the page's Turnstile callback with an
+  // externally obtained token) was removed — nothing in this repo
+  // injects a token into a page.
   const bridge = {
     read,
-    deliver(expected: CloudflareRender, token: string) {
-      if (!captured || JSON.stringify(read()) !== JSON.stringify(expected)) return false
-      captured.used = true
-      captured.callback(token)
-      return true
-    },
   }
   Object.defineProperty(window, key, { value: bridge })
   const wrapped = new WeakSet<SDK>()
@@ -140,11 +138,7 @@ export class CloudflareCapture {
       .catch(() => null)
   }
 
-  async deliver(page: Page, render: CloudflareRender, token: string): Promise<boolean> {
-    return page
-      .evaluate<boolean>(
-        `mw:window[${JSON.stringify(this.key)}]?.deliver(${JSON.stringify(render)},${JSON.stringify(token)}) === true`,
-      )
-      .catch(() => false)
-  }
+  // DA-158: no deliver() — the token-injection primitive was removed.
+  // The capture only observes the challenge parameters (see read());
+  // nothing in this repo injects a token into a page.
 }

@@ -8,12 +8,18 @@
 // Run from captcha/:  npm install && npm run check
 // Env:  CAPTCHA_URL     (required — the page that shows the captcha challenge;
 //                     no default; the runner refuses to run without it)
+//       CAPTCHA_ALLOWLIST (required — comma-separated origins the runner may
+//                     target, e.g. CAPTCHA_ALLOWLIST=https://example.com.
+//                     DA-158: the runner only targets sites the operator
+//                     owns or has permission to test. A target whose origin
+//                     is not allowlisted exactly is refused; with no
+//                     allowlist the runner refuses every target.)
 //       CAPTCHA_PROXY   (default http://127.0.0.1:3129; empty = direct egress)
 //       CAPTCHA_TIMEOUT_MS (challenge wait budget, default 90000)
 //
 // Writes captcha-result.json + captcha-result.png next to this file.
 // Exit 0 = ran to completion (outcome is in the JSON, not the exit code);
-// exit 1 = CAPTCHA_URL is not set;
+// exit 1 = CAPTCHA_URL is not set, or the target is not allowlisted (DA-158);
 // exit 2 = the browser never reached the target (network failure, no challenge seen).
 
 import { chromium } from "patchright";
@@ -23,6 +29,7 @@ import { solveTurnstile } from "../vendors/trawl/packages/tiers/src/solvers/turn
 import * as fs from "fs";
 import * as path from "path";
 import { fileURLToPath } from "url";
+import { checkTargetAllowed, parseAllowlist } from "./allowlist";
 
 // Results go next to this script, wherever the command is run from.
 const OUT_DIR = fileURLToPath(new URL(".", import.meta.url));
@@ -31,6 +38,18 @@ const TARGET = process.env.CAPTCHA_URL;
 if (!TARGET) {
   console.error(
     "CAPTCHA_URL is not set. Set CAPTCHA_URL to the page that shows the captcha challenge, e.g. CAPTCHA_URL=https://example.com/page-with-captcha npm run check",
+  );
+  process.exit(1);
+}
+// DA-158: the target must be allowlisted by origin (exact match).
+// The runner only targets sites the operator owns or has permission
+// to test; with no allowlist it refuses every target.
+const allowed = checkTargetAllowed(TARGET, parseAllowlist(process.env.CAPTCHA_ALLOWLIST));
+if (!allowed.ok) {
+  console.error(
+    "CAPTCHA_URL refused:",
+    allowed.reason,
+    "\nSet CAPTCHA_ALLOWLIST to the origins you own or have permission to test, e.g. CAPTCHA_ALLOWLIST=https://example.com",
   );
   process.exit(1);
 }
