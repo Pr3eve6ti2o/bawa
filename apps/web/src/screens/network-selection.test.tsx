@@ -305,9 +305,15 @@ describe('NetworkSelectionScreen', () => {
       }
       // Scoped to the chain list: "Bitcoin" still appears in the
       // family option label and the RPC manager's Dogecoin note.
-      const list = chainList(mounted);
-      expect(list.querySelectorAll('[role="switch"]')).toHaveLength(arbiMatches.length);
-      expect(list.textContent).not.toContain('Bitcoin');
+      // Phase 11, Lane F: with no match the screen renders its empty
+      // state instead of the list — there is no list to count.
+      if (arbiMatches.length > 0) {
+        const list = chainList(mounted);
+        expect(list.querySelectorAll('[role="switch"]')).toHaveLength(arbiMatches.length);
+        expect(list.textContent).not.toContain('Bitcoin');
+      } else {
+        expect(mounted.div.textContent).toContain('No chains match');
+      }
     } finally {
       await mounted.cleanup();
     }

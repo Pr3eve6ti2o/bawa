@@ -28,10 +28,10 @@ import type { ChainId } from '../engine/boundary';
 // Phase 11, Lane F: where a test picks a chain, it picks Solana where
 // the template offers it and Ethereum under the single-chain template —
 // the interaction is the same either way, only the chain differs.
-const PICKED_CHAIN: { id: ChainId; label: string; name: string } =
+const PICKED_CHAIN: { id: ChainId; label: string; name: string; alt: string } =
   templateAllowsChain('sol')
-    ? { id: 'sol', label: 'Solana SOL', name: 'Solana' }
-    : { id: 'eth', label: 'Ethereum ETH', name: 'Ethereum' };
+    ? { id: 'sol', label: 'Solana SOL', name: 'Solana', alt: 'Solana logo' }
+    : { id: 'eth', label: 'Ethereum ETH', name: 'Ethereum', alt: 'ETH logo' };
 
 // UI/UX Round 2, item 3: the watch-only chain picker was one horizontal
 // row of 22 pills that slid sideways and cut chains off past the edge.
@@ -344,7 +344,7 @@ describe('ChainSearchSelect', () => {
       JSON.parse(
         window.localStorage.getItem(SEND_RECENT_CHAINS_KEY) ?? '[]',
       ),
-    ).toEqual(['sol']);
+    ).toEqual([PICKED_CHAIN.id]);
   });
 
   it.skipIf(!templateAllowsAllChains(CHAINS))('selects with ArrowDown and Enter, and closes with Escape', () => {
@@ -411,7 +411,11 @@ describe('ChainSearchSelect', () => {
     expect(picked).not.toBeUndefined();
     const img = picked!.querySelector('img');
     expect(img).not.toBeNull();
-    expect(img?.getAttribute('alt')).toBe(`${PICKED_CHAIN.name} logo`);
+    // Phase 11, Lane F: the picked row's mark — Solana's real chain
+    // logo under the full wallet, Ethereum's TokenLogo fallback
+    // (alt "ETH logo") under the single-chain template, where the
+    // chain has no logo asset of its own.
+    expect(img?.getAttribute('alt')).toBe(PICKED_CHAIN.alt);
   });
 
   it('records the last-used chain on every pick', () => {
