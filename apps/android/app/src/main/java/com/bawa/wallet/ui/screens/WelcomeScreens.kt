@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.bawa.wallet.core.Chain
 import com.bawa.wallet.core.ValidationResult
 import com.bawa.wallet.ui.ChainAvatar
@@ -208,10 +209,10 @@ fun CreateWalletScreen(vm: WalletViewModel) {
 
 @Composable
 fun ImportWalletScreen(vm: WalletViewModel) {
-    var xpub by remember { mutableStateOf("") }
-    var label by remember { mutableStateOf("") }
-    var validationMessage by remember { mutableStateOf<String?>(null) }
-    var successMessage by remember { mutableStateOf<String?>(null) }
+    var xpub by rememberSaveable { mutableStateOf("") }
+    var label by rememberSaveable { mutableStateOf("") }
+    var validationMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var successMessage by rememberSaveable { mutableStateOf<String?>(null) }
     val wallets by vm.wallets.collectAsState()
     val selectedChain by vm.selectedChain.collectAsState()
     val importedWallets = wallets.mapNotNull { (chain, wallet) ->
@@ -228,7 +229,7 @@ fun ImportWalletScreen(vm: WalletViewModel) {
             "Only extended PUBLIC keys are accepted. Private extended keys (xprv/zprv) " +
                 "are rejected. Never paste a mnemonic, seed or private key here."
         )
-        Text("Selected chain: ${selectedChain.name}")
+        Text("Active chain: ${selectedChain.name}")
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -271,10 +272,18 @@ fun ImportWalletScreen(vm: WalletViewModel) {
                 validationMessage = null
                 successMessage = null
             },
-            label = { Text("Label (optional)") },
+            label = { Text("Label (optional, max 40 characters)") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
+
+        if (wallets[selectedChain] != null) {
+            Text(
+                text = "A wallet is already imported for ${selectedChain.name} — " +
+                    "adding another replaces it and clears its live data.",
+                color = MaterialTheme.colorScheme.error
+            )
+        }
 
         Button(
             onClick = {
@@ -285,6 +294,8 @@ fun ImportWalletScreen(vm: WalletViewModel) {
                         label = ""
                         validationMessage = null
                         successMessage = "Watch-only wallet added for ${selectedChain.name}."
+                        // Fresh live data for the (possibly replaced) wallet (F2).
+                        vm.requestRefresh(setOf(selectedChain))
                     }
                 }
             },

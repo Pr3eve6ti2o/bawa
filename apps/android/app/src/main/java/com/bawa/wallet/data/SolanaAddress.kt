@@ -27,7 +27,6 @@ const val SOL_TOKEN_2022_PROGRAM_ID = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxu
 const val SOL_ASSOCIATED_TOKEN_PROGRAM_ID = "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
 
 /** Metaplex Token Metadata program id. */
-const val SOL_METAPLEX_METADATA_PROGRAM_ID = "metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s"
 
 /** Ed25519 field prime p = 2^255 - 19. */
 private val ED25519_P: BigInteger =
@@ -155,17 +154,3 @@ fun deriveAssociatedTokenAddress(
     )
 }
 
-/**
- * Derive a mint's Metaplex metadata account — pure PDA math, no RPC.
- * Seeds are ["metadata", metadata program, mint], the program is the
- * Metaplex Token Metadata program. Returns null on a malformed mint.
- */
-fun deriveMetaplexMetadataAddress(mintAddress: String): String? {
-    val mint = decodeBase58(mintAddress) ?: return null
-    val program = decodeBase58(SOL_METAPLEX_METADATA_PROGRAM_ID) ?: return null
-    if (mint.size != 32 || program.size != 32) return null
-    return findProgramAddress(
-        listOf("metadata".toByteArray(Charsets.UTF_8), program, mint),
-        SOL_METAPLEX_METADATA_PROGRAM_ID
-    )
-}

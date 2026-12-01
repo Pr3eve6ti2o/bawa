@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bawa.wallet.core.Chain
 import com.bawa.wallet.core.ExtendedKeyValidator
+import com.bawa.wallet.core.Reason
 import com.bawa.wallet.core.ValidationResult
 import com.bawa.wallet.data.AddressDeriver
 import com.bawa.wallet.data.BalanceRepository
@@ -23,11 +24,16 @@ import com.bawa.wallet.ui.scanner.PaymentRequest
 import com.bawa.wallet.ui.scanner.PaymentTokenInfo
 import com.bawa.wallet.ui.scanner.extractPaymentDeepLinkUri
 import com.bawa.wallet.ui.scanner.parsePaymentUri
+import java.math.BigInteger
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -99,6 +105,11 @@ class WalletViewModel(
     private val priceRepository: PriceRepository? = null,
     private val addressDeriver: AddressDeriver? = null
 ) : ViewModel() {
+    companion object {
+        /** Wallet label cap, mirroring the web's LABEL_MAX_LENGTH (40). */
+        const val LABEL_MAX_LENGTH = 40
+    }
+
     private val _currentScreen = MutableStateFlow(Screen.Welcome)
     val currentScreen: StateFlow<Screen> = _currentScreen.asStateFlow()
 
@@ -159,6 +170,11 @@ class WalletViewModel(
     )
     val errors: StateFlow<Map<Chain, String?>> = _errors.asStateFlow()
 
+    /**
+     * The single active chain, shared by Send, Receive, Transactions
+     * and Import: picking it on one screen switches it everywhere.
+     * There is no per-screen chain (F13).
+     */
     private val _selectedChain = MutableStateFlow(Chain.BTC)
     val selectedChain: StateFlow<Chain> = _selectedChain.asStateFlow()
 
@@ -204,6 +220,16 @@ class WalletViewModel(
     private val _history = MutableStateFlow<Map<Chain, HistoryResult>>(emptyMap())
     val history: StateFlow<Map<Chain, HistoryResult>> = _history.asStateFlow()
 
+    /**
+     * Bumped on every removeWallet; a refresh in flight drops its
+     * results when the generation moves, so a removed wallet can never
+     * be resurrected by a late fetch (F3).
+     */
+    private val refreshGeneration = AtomicInteger(0)
+
+    /** Guards refresh target selection so concurrent refreshes cannot double-fetch a chain (F23). */
+    private val refreshMutex = Mutex()
+
     /** Chains with a refresh currently in flight (the Loading state). */
     private val _refreshing = MutableStateFlow<Set<Chain>>(emptySet())
     val refreshing: StateFlow<Set<Chain>> = _refreshing.asStateFlow()
@@ -232,6 +258,18 @@ class WalletViewModel(
     /** The hash the last lookup ran for, trimmed. */
     private val _lookupHash = MutableStateFlow("")
     val lookupHash: StateFlow<String> = _lookupHash.asStateFlow()
+
+    /**
+     * Result of the last transaction-detail lookup, kept apart from
+     * Track's [lookupResult] so the detail screen never overwrites —
+     * or shows — the Track answer (F7).
+     */
+    private val _detailLookupResult = MutableStateFlow<HistoryResult?>(null)
+    val detailLookupResult: StateFlow<HistoryResult?> = _detailLookupResult.asStateFlow()
+
+    /** The hash the last detail lookup ran for, trimmed. */
+    private val _detailLookupHash = MutableStateFlow("")
+    val detailLookupHash: StateFlow<String> = _detailLookupHash.asStateFlow()
 
     /** Scanner overlay target, or null when the scanner is closed. */
     private val _scanTarget = MutableStateFlow<ScanTarget?>(null)
@@ -300,18 +338,30 @@ class WalletViewModel(
      * provider failure and never invents a value.
      */
     suspend fun refreshLiveData(chains: Set<Chain>? = null) {
-        val targets = (chains ?: Chain.watchOnlyChains.toSet())
-            .filter { _wallets.value[it] != null }
-            .filter { it !in _refreshing.value }
-            .toSet()
+        // Single-flight: target selection + the _refreshing mark happen
+        // under one lock, so two concurrent refreshes cannot both fetch
+        // the same chain (F23). The fetch itself runs outside the lock.
+        val targets = refreshMutex.withLock {
+            val selected = (chains ?: Chain.watchOnlyChains.toSet())
+                .filter { _wallets.value[it] != null }
+                .filter { it !in _refreshing.value }
+                .toSet()
+            if (selected.isEmpty() || !liveAvailable) return@withLock emptySet()
+            _refreshing.update { it + selected }
+            selected
+        }
         if (targets.isEmpty()) return
-        if (!liveAvailable) return
-        _refreshing.update { it + targets }
+        // A removal bumps the generation (see removeWallet): results
+        // fetched for a wallet that no longer exists are dropped, never
+        // applied (F3).
+        val generation = refreshGeneration.get()
         try {
             val results = withContext(Dispatchers.IO) {
                 targets.map { async { refreshChain(it) } }.awaitAll().filterNotNull()
             }
+            if (refreshGeneration.get() != generation) return
             for (result in results) {
+                if (_wallets.value[result.chain] == null) continue
                 result.addressResult?.let { address ->
                     _addresses.update { it + (result.chain to address) }
                 }
@@ -406,15 +456,35 @@ class WalletViewModel(
         for ((chain, balance) in balances) {
             if (balance !is BalanceResult.Available) continue
             val value = prices[chain.id]?.let { usdValue(balance, it) }
-            if (value == null) unpriced++ else values += value
+            if (value == null) {
+                // A zero balance is not an unpriced holding: there is
+                // nothing to value, so it must not inflate the count (F22).
+                if (!isZeroBalance(balance)) unpriced++
+            } else {
+                values += value
+            }
         }
         for ((tokenKey, balance) in tokenBalances) {
             if (balance !is BalanceResult.Available) continue
             val value = prices[tokenKey]?.let { usdValue(balance, it) }
-            if (value == null) unpriced++ else values += value
+            if (value == null) {
+                if (!isZeroBalance(balance)) unpriced++
+            } else {
+                values += value
+            }
         }
         _totalWorthUsd.value = totalWorthUsd(values)
         _unpricedHoldings.value = unpriced
+    }
+
+    /**
+     * True when an Available balance is exactly zero base units; an
+     * unparsable amount counts as nonzero (fail-closed).
+     */
+    private fun isZeroBalance(balance: BalanceResult.Available): Boolean = try {
+        BigInteger(balance.rawAmount) == BigInteger.ZERO
+    } catch (_: Exception) {
+        false
     }
 
     /**
@@ -432,8 +502,35 @@ class WalletViewModel(
         if (hash.isEmpty()) {
             return
         }
+        val result = performLookup(chain, hash)
+        // A newer lookup has superseded this one: drop the stale
+        // answer instead of overwriting the newer result (F6).
+        if (_lookupHash.value != hash) return
+        _lookupResult.value = result
+    }
+
+    /**
+     * Looks one transaction hash up for the detail screen
+     * (TransactionDetailScreen). Separate state from
+     * [lookupTransaction]: the detail lookup must never overwrite —
+     * or be mistaken for — the Track answer (F7).
+     */
+    suspend fun lookupDetailTransaction(chain: Chain, txHash: String) {
+        val hash = txHash.trim()
+        _detailLookupHash.value = hash
+        _detailLookupResult.value = null
+        if (hash.isEmpty()) {
+            return
+        }
+        val result = performLookup(chain, hash)
+        if (_detailLookupHash.value != hash) return
+        _detailLookupResult.value = result
+    }
+
+    /** One hash lookup through the history repository (or Unavailable when none is configured). */
+    private suspend fun performLookup(chain: Chain, hash: String): HistoryResult {
         val repo = historyRepository
-        _lookupResult.value = if (repo == null) {
+        return if (repo == null) {
             HistoryResult.Unavailable(
                 "No provider is selected, so this app cannot fetch transactions."
             )
@@ -446,9 +543,13 @@ class WalletViewModel(
         }
     }
 
+    /** The in-flight Track lookup, if any: a new lookup cancels the old one (F6). */
+    private var lookupJob: Job? = null
+
     /** UI entry point for a hash lookup (Look up button). */
     fun requestLookup(chain: Chain, txHash: String) {
-        viewModelScope.launch { lookupTransaction(chain, txHash) }
+        lookupJob?.cancel()
+        lookupJob = viewModelScope.launch { lookupTransaction(chain, txHash) }
     }
 
     /** A repository call that throws anyway (a bug, not a provider failure) becomes Unavailable, never a crash. */
@@ -465,6 +566,15 @@ class WalletViewModel(
 
     fun navigate(screen: Screen) {
         if (screen == _currentScreen.value) return
+        val stack = _backStack.value
+        val existing = stack.indexOf(screen)
+        if (existing != -1) {
+            // The target is already on the stack: pop back to it instead
+            // of pushing a duplicate (A→B→A→B grew the stack forever, F8).
+            _backStack.update { it.take(existing) }
+            _currentScreen.value = screen
+            return
+        }
         _backStack.update { it + _currentScreen.value }
         _currentScreen.value = screen
     }
@@ -513,6 +623,7 @@ class WalletViewModel(
         _hideBalances.update { !it }
     }
 
+    /** Sets the single active chain (see [_selectedChain]): every screen that shows a chain follows it. */
     fun selectChain(chain: Chain) {
         _selectedChain.value = chain
     }
@@ -534,18 +645,34 @@ class WalletViewModel(
         if (result is ValidationResult.Invalid) {
             return result
         }
+        // The web caps labels at 40 characters (LABEL_MAX_LENGTH); the
+        // Android field had no cap (F10).
+        val trimmedLabel = label.trim()
+        if (trimmedLabel.length > LABEL_MAX_LENGTH) {
+            return ValidationResult.Invalid(
+                Reason.LABEL_TOO_LONG,
+                "Label must be at most $LABEL_MAX_LENGTH characters."
+            )
+        }
 
-        val wallet = WatchOnlyWallet(chain, trimmedXpub, label.trim())
+        val wallet = WatchOnlyWallet(chain, trimmedXpub, trimmedLabel)
         _wallets.update { it + (chain to wallet) }
         _uiState.update { it + (chain to UiState.Ready) }
         _errors.update { it + (chain to null) }
+        // Re-adding a chain replaces its wallet: the old wallet's live
+        // entries must go with it, or the screens keep showing the old
+        // wallet's address, balance and history (F2).
+        clearChainLiveData(chain)
         return ValidationResult.Valid
     }
 
-    fun removeWallet(chain: Chain) {
-        _wallets.update { it + (chain to null) }
-        _uiState.update { it + (chain to UiState.Empty) }
-        _errors.update { it + (chain to null) }
+    /**
+     * Drops every live entry for [chain] (address, balances, token
+     * balances, history, prices) and recomputes the totals. Shared by
+     * [removeWallet] and [addWallet]: a removed or replaced wallet must
+     * leave no live data behind.
+     */
+    private fun clearChainLiveData(chain: Chain) {
         _addresses.update { it - chain }
         _balances.update { it - chain }
         _history.update { it - chain }
@@ -560,6 +687,16 @@ class WalletViewModel(
             }
         }
         recomputeTotals(_balances.value, _tokenBalances.value, _prices.value)
+    }
+
+    fun removeWallet(chain: Chain) {
+        // Bump the generation first: any refresh already in flight
+        // drops its results instead of resurrecting this wallet (F3).
+        refreshGeneration.incrementAndGet()
+        _wallets.update { it + (chain to null) }
+        _uiState.update { it + (chain to UiState.Empty) }
+        _errors.update { it + (chain to null) }
+        clearChainLiveData(chain)
     }
 
     fun lock() {

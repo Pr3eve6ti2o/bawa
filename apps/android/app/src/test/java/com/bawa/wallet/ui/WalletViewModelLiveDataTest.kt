@@ -15,6 +15,8 @@ import com.bawa.wallet.data.network.HttpResult
 import com.bawa.wallet.data.network.HttpTransport
 import com.bawa.wallet.data.network.PriceRepository
 import com.bawa.wallet.data.network.PriceResult
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -49,6 +51,12 @@ class WalletViewModelLiveDataTest {
         private val postRules = mutableListOf<PostRule>()
         val requestedUrls = mutableListOf<String>()
 
+        /** Uniform delay (ms) applied to every answer; tests pass 0. */
+        var responseDelayMs = 0L
+
+        /** Extra delay (ms) for POST bodies the lambda matches. */
+        var postDelay: (String) -> Long = { 0 }
+
         fun onGet(prefix: String, body: String) {
             getRules += GetRule(prefix) { HttpResult.Response(200, body) }
         }
@@ -67,12 +75,14 @@ class WalletViewModelLiveDataTest {
 
         override suspend fun get(url: String): HttpResult {
             requestedUrls += url
+            delay(responseDelayMs)
             return getRules.firstOrNull { url.startsWith(it.prefix) }?.answer?.invoke()
                 ?: HttpResult.Failure("no fake GET rule for $url")
         }
 
         override suspend fun postJson(url: String, body: String): HttpResult {
             requestedUrls += url
+            delay(responseDelayMs + postDelay(body))
             val method = try {
                 Json.parseToJsonElement(body).jsonObject["method"]?.jsonPrimitive?.content
             } catch (e: Exception) {
@@ -374,5 +384,126 @@ class WalletViewModelLiveDataTest {
 
         assertNull(vm.lastRefreshMs.value)
         assertTrue(vm.balances.value.isEmpty())
+    }
+
+    @Test
+    fun reAddClearsLiveEntries() = runBlocking {
+        val vm = viewModel(happyTransport())
+        addEth(vm)
+        vm.refreshLiveData()
+        assertTrue(vm.balances.value.containsKey(Chain.ETH))
+        assertEquals(2002.5, vm.totalWorthUsd.value!!, 0.001)
+
+        val result = vm.addWallet(Chain.ETH, ethXpub, "Second")
+
+        assertEquals(ValidationResult.Valid, result)
+        assertEquals("Second", vm.wallets.value[Chain.ETH]?.label)
+        assertTrue(vm.balances.value.isEmpty())
+        assertTrue(vm.history.value.isEmpty())
+        assertTrue(vm.addresses.value.isEmpty())
+        assertTrue(vm.tokenBalances.value.isEmpty())
+        assertTrue(vm.prices.value.isEmpty())
+        assertNull(vm.totalWorthUsd.value)
+        assertEquals(0, vm.unpricedHoldings.value)
+    }
+
+    @Test
+    fun zeroBalanceNotCountedAsUnpriced() = runBlocking {
+        val transport = FakeTransport()
+        transport.onRpc("https://rpc1.example", "eth_getBalance", rpcResult("\"0x0\""))
+        transport.onRpc("https://rpc1.example", "eth_call", rpcResult("\"0x0\""))
+        transport.onRpc("https://rpc1.example", "eth_chainId", rpcResult("\"0x1\""))
+        // CoinGecko prices the token but not the native asset.
+        transport.onGet(
+            "https://api.coingecko.com",
+            """{"usd-coin": {"usd": 1.0, "last_updated_at": ${nowSec()}}}"""
+        )
+        val vm = viewModel(transport)
+        addEth(vm)
+
+        vm.refreshLiveData()
+
+        // Both balances are exactly zero, so neither counts as an
+        // unpriced holding even though the native asset has no price (F22).
+        assertEquals(0, vm.unpricedHoldings.value)
+        val balance = vm.balances.value[Chain.ETH] as BalanceResult.Available
+        assertEquals("0", balance.rawAmount)
+        val usdc = vm.tokenBalances.value[usdcKey] as BalanceResult.Available
+        assertEquals("0", usdc.rawAmount)
+    }
+
+    @Test
+    fun refreshDroppedWhenWalletRemovedMidFlight() = runBlocking {
+        val transport = happyTransport()
+        transport.responseDelayMs = 300
+        val vm = viewModel(transport)
+        addEth(vm)
+
+        val job = async { vm.refreshLiveData() }
+        delay(50)
+        vm.removeWallet(Chain.ETH)
+        job.join()
+
+        assertTrue(vm.balances.value.isEmpty())
+        assertTrue(vm.history.value.isEmpty())
+        assertTrue(vm.addresses.value.isEmpty())
+        assertTrue(vm.tokenBalances.value.isEmpty())
+        assertTrue(vm.prices.value.isEmpty())
+        assertNull(vm.totalWorthUsd.value)
+        assertNull(vm.lastRefreshMs.value)
+        assertTrue(vm.refreshing.value.isEmpty())
+    }
+
+    @Test
+    fun concurrentRefreshesFetchEachChainOnce() = runBlocking {
+        val transport = happyTransport()
+        transport.responseDelayMs = 200
+        val vm = viewModel(transport)
+        addEth(vm)
+        vm.refreshLiveData()
+        // A warm sequential refresh is the baseline: the cold first
+        // refresh makes one extra call (the price cache is cold), and
+        // single-flight means the concurrent pair must match one warm
+        // refresh exactly (F23).
+        transport.requestedUrls.clear()
+        vm.refreshLiveData()
+        val warmCount = transport.requestedUrls.size
+        transport.requestedUrls.clear()
+
+        val first = async { vm.refreshLiveData() }
+        val second = async { vm.refreshLiveData() }
+        first.join()
+        second.join()
+
+        assertEquals(warmCount, transport.requestedUrls.size)
+    }
+
+    @Test
+    fun supersededLookupDoesNotOverwriteNewerResult() = runBlocking {
+        val transport = happyTransport()
+        transport.onRpc(
+            "https://rpc1.example",
+            "eth_getTransactionByHash",
+            rpcResult("""{"hash":"$txHash"}""")
+        )
+        transport.onRpc(
+            "https://rpc1.example",
+            "eth_getTransactionReceipt",
+            rpcResult("""{"status":"0x1"}""")
+        )
+        val hash1 = "0x" + "11".repeat(32)
+        val hash2 = "0x" + "22".repeat(32)
+        transport.postDelay = { body -> if (body.contains(hash1)) 400 else 0 }
+        val vm = viewModel(transport)
+
+        val first = async { vm.lookupTransaction(Chain.ETH, hash1) }
+        delay(50)
+        vm.lookupTransaction(Chain.ETH, hash2)
+        first.join()
+
+        assertEquals(hash2, vm.lookupHash.value)
+        val result = vm.lookupResult.value as HistoryResult.Available
+        assertEquals(1, result.transactions.size)
+        assertEquals(hash2, result.transactions[0].hash)
     }
 }

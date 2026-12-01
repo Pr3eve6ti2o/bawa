@@ -4,7 +4,7 @@ import java.io.InputStream
 import kotlinx.serialization.json.Json
 
 // Token lists from the generated export (registry/tokens.json,
-// bundled under app/src/main/assets/registry/). 21 curated tokens
+// bundled under app/src/main/assets/registry/). 22 curated tokens
 // across 10 chains, each verified by contract address — never by
 // name or symbol alone. Pure Kotlin, unit-testable on the JVM.
 class TokenRepository private constructor(private val file: TokensFile) {
@@ -13,7 +13,7 @@ class TokenRepository private constructor(private val file: TokensFile) {
     val sourceCommit: String get() = file.sourceCommit
     val sourceDirty: Boolean get() = file.sourceDirty
 
-    /** All 21 tokens, in export order. */
+    /** All 22 tokens, in export order. */
     val allTokens: List<TokenRecord> get() = file.tokens
 
     private val byKey: Map<String, TokenRecord> =

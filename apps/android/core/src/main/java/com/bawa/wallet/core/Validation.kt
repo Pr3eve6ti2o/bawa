@@ -148,6 +148,26 @@ object Validation {
         }
     }
 
+    /** Base58Check P2PKH (0x00) / P2SH (0x05) with a valid checksum. */
+    fun isValidBtcBase58(address: String): Boolean {
+        val decoded = decodeBase58(address) ?: return false
+        if (decoded.size != 25) return false
+        if (decoded[0] != 0x00.toByte() && decoded[0] != 0x05.toByte()) return false
+        val payload = decoded.copyOfRange(0, 21)
+        val checksum = decoded.copyOfRange(21, 25)
+        return doubleSha256(payload).copyOfRange(0, 4).contentEquals(checksum)
+    }
+
+    /**
+     * Any mainnet BTC address form this wallet derives: P2PKH (1...),
+     * P2SH (3...) or segwit bech32 (bc1q...). The segwit-only check
+     * below was correct while the wallet derived zpub only; with
+     * version-aware derivation (Phase 4, F1) the other two forms are
+     * real deposit addresses and must validate.
+     */
+    fun isValidBtc(address: String): Boolean =
+        isValidBtcSegwit(address) || isValidBtcBase58(address)
+
     /** EIP-55 checksum validation (all-lowercase / all-uppercase pass as unchecksummed). */
     fun isValidEth(address: String): Boolean {
         if (!address.startsWith("0x") || address.length != 42) return false
@@ -220,7 +240,7 @@ object Validation {
         isValidTonFriendly(address) || isValidTonRaw(address)
 
     fun isValidAddress(chain: Chain, address: String): Boolean = when (chain) {
-        Chain.BTC -> isValidBtcSegwit(address)
+        Chain.BTC -> isValidBtc(address)
         Chain.ETH -> isValidEth(address)
         Chain.TRX -> isValidTrx(address)
         Chain.TON -> isValidTon(address)
