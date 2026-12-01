@@ -63,7 +63,8 @@ one `DerivationPolicy.kt` in `:core`:
   ("4.9.3", the app's recorded repo pin — Step 4 pins Core 4.8.4) and
   `ENGINE_BINDING_AVAILABLE` (false until the AAR lands and the
   fixture gate passes; the test
-  `DerivationPolicyTest.engineBindingIsUnavailable` asserts both).
+  `DerivationPolicyTest.engineBindingIsUnavailable` asserted both —
+  it is now `engineBindingIsAvailable`, asserting 4.8.4 and binding available).
   (Update 2026-11-28, docs-audit-b, Step 4 f9f312b: RESOLVED — `ENGINE_VERSION` is now `4.8.4` and `ENGINE_BINDING_AVAILABLE` is `true`; the AAR has landed. The fixture gate passed on-device in the Phase 1 verification (emulator p1c, API 35, 2026-12-01), so on-device derivation is verified.)
 
 No other overlaps: `Validation` (reference, light xpub/address checks)
