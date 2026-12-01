@@ -149,17 +149,25 @@ fun TokenLogo(
 ) {
     val context = LocalContext.current
     val assetPath = com.bawa.wallet.data.TokenIconResolver.assetPathFor(symbol)
-    val bitmap = remember(assetPath) {
-        if (assetPath == null) null
-        else try {
-            context.assets.open(assetPath).use { BitmapFactory.decodeStream(it) }
-        } catch (_: Exception) {
-            null
+    // DA-154: the WebP decode runs off the UI thread
+    // (Dispatchers.Default): decoding in remember() blocked frames
+    // in every list row (same fix as QrCodeImage, F17). The fallback
+    // disc shows until the decode lands.
+    var bitmap by remember(assetPath) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(assetPath) {
+        bitmap = withContext(Dispatchers.Default) {
+            if (assetPath == null) null
+            else try {
+                context.assets.open(assetPath).use { BitmapFactory.decodeStream(it) }
+            } catch (_: Exception) {
+                null
+            }
         }
     }
-    if (bitmap != null) {
+    val currentBitmap = bitmap
+    if (currentBitmap != null) {
         Image(
-            bitmap = bitmap.asImageBitmap(),
+            bitmap = currentBitmap.asImageBitmap(),
             contentDescription = null,
             contentScale = ContentScale.Fit,
             modifier = Modifier
@@ -298,17 +306,25 @@ fun ChainLogo(
 ) {
     val context = LocalContext.current
     val assetPath = com.bawa.wallet.data.ChainIconResolver.assetPathFor(chainId)
-    val bitmap = remember(assetPath) {
-        if (assetPath == null) null
-        else try {
-            context.assets.open(assetPath).use { BitmapFactory.decodeStream(it) }
-        } catch (_: Exception) {
-            null
+    // DA-154: the WebP decode runs off the UI thread
+    // (Dispatchers.Default): decoding in remember() blocked frames
+    // in every list row (same fix as QrCodeImage, F17). The fallback
+    // disc shows until the decode lands.
+    var bitmap by remember(assetPath) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(assetPath) {
+        bitmap = withContext(Dispatchers.Default) {
+            if (assetPath == null) null
+            else try {
+                context.assets.open(assetPath).use { BitmapFactory.decodeStream(it) }
+            } catch (_: Exception) {
+                null
+            }
         }
     }
-    if (bitmap != null) {
+    val currentBitmap = bitmap
+    if (currentBitmap != null) {
         Image(
-            bitmap = bitmap.asImageBitmap(),
+            bitmap = currentBitmap.asImageBitmap(),
             contentDescription = null,
             contentScale = ContentScale.Fit,
             modifier = Modifier
@@ -339,16 +355,24 @@ fun ChainLogo(
 @Composable
 private fun AssetLogoImage(assetPath: String, iconText: String?, iconColor: Color, name: String) {
     val context = LocalContext.current
-    val bitmap = remember(assetPath) {
-        try {
-            context.assets.open(assetPath).use { BitmapFactory.decodeStream(it) }
-        } catch (_: Exception) {
-            null
+    // DA-154: the WebP decode runs off the UI thread
+    // (Dispatchers.Default): decoding in remember() blocked frames
+    // in every list row (same fix as QrCodeImage, F17). The fallback
+    // disc shows until the decode lands.
+    var bitmap by remember(assetPath) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(assetPath) {
+        bitmap = withContext(Dispatchers.Default) {
+            try {
+                context.assets.open(assetPath).use { BitmapFactory.decodeStream(it) }
+            } catch (_: Exception) {
+                null
+            }
         }
     }
-    if (bitmap != null) {
+    val currentBitmap = bitmap
+    if (currentBitmap != null) {
         Image(
-            bitmap = bitmap.asImageBitmap(),
+            bitmap = currentBitmap.asImageBitmap(),
             contentDescription = null,
             contentScale = ContentScale.Fit,
             modifier = Modifier

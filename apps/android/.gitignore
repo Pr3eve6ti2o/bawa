@@ -3,3 +3,9 @@ local.properties
 build/
 app/build/
 *.iml
+
+# DA-157: release signing is external and undocumented, so a keystore
+# created inside apps/android/ must never be committable unstopped.
+*.jks
+*.keystore
+key.properties

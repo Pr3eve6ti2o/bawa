@@ -163,4 +163,38 @@ class WalletViewModelDeepLinkTest {
         assertEquals("bitcoin:$btcAddress?amount=0.5", vm.sendRecipient.value)
         assertNull(vm.scannedPayment.value)
     }
+
+    // DA-152: while locked, a payment link prefills nothing — no
+    // recipient, no scanned request, no scanner target — and the app
+    // lands on the locked home screen instead of Send.
+    @Test
+    fun deepLinkWhileLockedDropsPayloadAndOpensLockedHome() {
+        val vm = viewModel()
+        vm.lock()
+        assertTrue(vm.locked.value)
+
+        assertTrue(vm.onDeepLink("bitcoin:$btcAddress?amount=0.5&label=My%20Shop"))
+
+        assertEquals(Screen.Portfolio, vm.currentScreen.value)
+        assertEquals("", vm.sendRecipient.value)
+        assertNull(vm.scannedPayment.value)
+        assertNull(vm.scanTarget.value)
+    }
+
+    // DA-152: the payload is dropped, not deferred — tapping the
+    // same link again after unlocking prefills Send as normal.
+    @Test
+    fun deepLinkAfterUnlockPrefillsAgain() {
+        val vm = viewModel()
+        vm.lock()
+        assertTrue(vm.onDeepLink("bitcoin:$btcAddress?amount=0.5&label=My%20Shop"))
+        assertEquals(Screen.Portfolio, vm.currentScreen.value)
+
+        vm.unlock()
+        assertTrue(vm.onDeepLink("bitcoin:$btcAddress?amount=0.5&label=My%20Shop"))
+
+        assertEquals(Screen.Send, vm.currentScreen.value)
+        assertEquals(btcAddress, vm.sendRecipient.value)
+        assertTrue(vm.scannedPayment.value != null)
+    }
 }

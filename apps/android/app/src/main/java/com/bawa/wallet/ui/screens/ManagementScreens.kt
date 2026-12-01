@@ -61,11 +61,33 @@ import com.bawa.wallet.ui.scanner.QrCodeScanner
 
 @Composable
 fun SendScreen(vm: WalletViewModel) {
+    // DA-152: Send hides while locked, like WalletManagementScreen
+    // and PortfolioScreen — the prefilled recipient and payment
+    // summary must not show on a locked screen (a deep link used to
+    // open Send while locked, and goBack could also land here from
+    // the stack). The state is collected unconditionally above the
+    // branch, so the collect order never changes across recompositions.
+    val locked by vm.locked.collectAsState()
     val selectedChain by vm.selectedChain.collectAsState()
     val sendRecipient by vm.sendRecipient.collectAsState()
     val scannedPayment by vm.scannedPayment.collectAsState()
     val scanTarget by vm.scanTarget.collectAsState()
     val scanError by vm.scanError.collectAsState()
+
+    if (locked) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            ScreenHeader(title = "Send", onBack = { vm.goBack() })
+            Text("Locked — send details are hidden until you unlock.")
+            Button(onClick = { vm.unlock() }) { Text("Unlock") }
+        }
+        return
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(

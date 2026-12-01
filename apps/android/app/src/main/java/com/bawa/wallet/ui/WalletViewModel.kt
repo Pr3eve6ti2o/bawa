@@ -775,9 +775,20 @@ class WalletViewModel(
      * payment link; the Send screen shows what arrived) and even
      * with no wallet imported (the Send screen renders its form and
      * its not-implemented disclaimer with no wallet).
+     *
+     * DA-152: while locked, a recognised link prefills nothing. The
+     * payload is dropped, not deferred — the user taps the link again
+     * after unlocking — and the app lands on the locked home screen
+     * (Portfolio, which shows the Unlock button). Before this, the
+     * link opened Send with the full prefilled recipient and payment
+     * summary while locked, and SendScreen never checked the lock.
      */
     fun onDeepLink(dataString: String?): Boolean {
         val uri = extractPaymentDeepLinkUri(dataString) ?: return false
+        if (_locked.value) {
+            navigate(Screen.Portfolio)
+            return true
+        }
         _scanTarget.value = ScanTarget.SendRecipient
         onScanned(uri)
         navigate(Screen.Send)
