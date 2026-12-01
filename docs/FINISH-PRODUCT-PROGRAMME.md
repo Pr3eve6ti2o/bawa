@@ -254,3 +254,5 @@ tier, DOGE fallback, xDAI+MNT no keyless fallback, FTM low-liquidity pair,
 devnet+unlocked-vault Retry, asset-detail sticky Refresh, Number Ticker
 CDP-unverified, live-camera scan unverified, review/sign CDP-unverified,
 Receive tagline, showcase link.
+
+**Update (2026-12-01, docs-refresh Lane D):** review/sign CDP-unverified is closed — the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250). The live site now serves main `41091d58` (`index-BS8f8g4v.js`) — the C-11 item (GitHub Pages serving the saved `67c48e2` build) is closed. Live-camera scan unverified, E2E-02 race and the rest remain open.

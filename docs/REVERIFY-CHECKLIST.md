@@ -22,6 +22,8 @@ camera), O-12 (README showcase reference), C-21/C-25 item 19
 (SOL/DOGE live balances and Solana failover — shared-egress
 rate-limits, environmental).
 
+**Update (2026-12-01, docs-refresh Lane D):** O-07 (review + sign) is closed — the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250), proving review, sign and broadcast for a funded flow. The live site now serves main `41091d58` (`index-BS8f8g4v.js`), not the token-gaps `1a85258` build named above. O-04 (faucets), O-05 (funded DOGE watch row), O-08 (live camera) and C-21/C-25 item 19 remain open.
+
 This document REPLACES the first checklist's verdicts (same file, written by
 Reverify Lane 1, coordinator `3e052fbd`, base `b089c28`). The old verdicts
 are kept in the table's "Old verdict" column so every correction is visible;

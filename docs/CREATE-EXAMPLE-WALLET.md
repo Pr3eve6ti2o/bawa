@@ -2,6 +2,8 @@
 
 _Last verified: 2026-11-29, from `panel-rebuild/token-gaps` at `75429bb9` (Node v22.23.4; `npm run build` exit 0, total JS 4,578,155, entry `index-Ba_-F3Kb.js` at that tip — the live site serves this build, gh-pages `4282736b`; vitest 130 files, 3,591 passed + 5 skipped). The Welcome screen render in headless Chromium (Create, Import and Watch-a-wallet options) and the preview-root / `wallet-core.wasm` 200s were verified 2026-11-27 at `33f1ff1` (not re-run in this lane — no live browser for a subagent)._
 
+> **Update (2026-12-01, docs-refresh Lane D):** the live site now serves main `41091d58` (`index-BS8f8g4v.js`); gates at main: vitest 149 files, 3,960 passed + 5 skipped, 0 failed; bundle total JS 4,752,338 / 6,000,000. The 2026-11-29 line above is the dated record.
+
 ## What you will have
 
 A running copy of the Bawa example web wallet on your machine. It is a fully
@@ -27,7 +29,7 @@ balances come from public read-only endpoints.
 ### Step 1: Clone the repository
 
 ```sh
-git clone --branch panel-rebuild/token-gaps https://github.com/Pr3eve6ti2o/bawa.git
+git clone --branch main https://github.com/Pr3eve6ti2o/bawa.git
 cd bawa
 ```
 
