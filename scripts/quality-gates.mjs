@@ -1,4 +1,16 @@
 #!/usr/bin/env node
+// quality-gates.mjs — the repo quality-gates runner (CI: quality-gates job).
+//
+// Usage: node scripts/quality-gates.mjs [--skip-android]
+// (Node >=22 <23 is required; the web suite has pre-existing failures
+// on Node 24.) Runs each gate in turn — web typecheck / lint / tests,
+// root tests, Android unit tests, registry + generator checks,
+// secret-scan, lockfile pins — and prints one line per gate plus the
+// verdict from ./gate-verdict.mjs (OK / OK with skips / INCOMPLETE /
+// FAILED). Exit 0 only when nothing failed; --skip-android is the one
+// intentional skip. A gate whose evidence was never produced reports
+// INCOMPLETE, never a silent OK.
+
 import { spawnSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';

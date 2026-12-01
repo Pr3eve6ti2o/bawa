@@ -1,3 +1,11 @@
+// wallet-management.tsx — WalletManagementScreen: the Wallets screen.
+//
+// The vault (Backed up state), Create more accounts (1 / 10 / 50),
+// Rename, and the imported watch-only wallets with their chain chips
+// ("Watching this address on 59 chains" for an EVM address). Adding a
+// watch-only address is detected per chain family and confirmed with
+// the "Watch-only wallet added." toast.
+
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import type { WatchOnlyWallet } from "@bawa/contracts";

@@ -1,3 +1,13 @@
+// palette-audit.mjs — built-CSS palette audit (brand-colour gate).
+//
+// Usage: node apps/web/scripts/palette-audit.mjs (run from apps/web;
+// scans the built dist CSS in the project that owns this script).
+// Every colour literal in the built CSS must be in the approved
+// palette (plus the one allowed functional form); any other literal is
+// printed with its file and the run exits 1 ("Palette audit failed:
+// N offending literals; M files scanned"). Exit 0 prints
+// "Palette audit passed: M files scanned, N approved colour literals."
+
 // apps/web/scripts/palette-audit.mjs
 import { readdir, readFile } from 'node:fs/promises';
 import { dirname, extname, relative, resolve } from 'node:path';

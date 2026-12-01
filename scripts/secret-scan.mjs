@@ -1,3 +1,14 @@
+// secret-scan.mjs — the repo secret scanner (CI runs it on every push/PR).
+//
+// Usage: node scripts/secret-scan.mjs [root] (default root: ".").
+// Walks the tracked tree (skipping apps/web/dist, Android build dirs
+// and .git) and fails on anything that looks like a live secret
+// (private keys, tokens, mnemonics, high-entropy strings); test
+// vectors and allowlisted fixtures are excluded by the allowlist.
+// Exit 0 prints `secret-scan: OK (no secrets found)`. It scans files
+// containing NUL bytes and honours WIF boundaries (both fixed in
+// Phase 4, Lane 4D).
+
 import { spawnSync } from 'node:child_process';
 import { lstatSync, readFileSync, readdirSync, readlinkSync } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
