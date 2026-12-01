@@ -69,7 +69,7 @@ async function openAddToken(page: Page): Promise<void> {
   throw new Error('Add Token dialog did not open after 5 attempts');
 }
 
-test('Lane 1 — CAKE adds by contract on BSC when the first two RPCs are down', async ({
+test('E2E-15 CAKE adds by contract on BSC when the first two RPCs are down', async ({
   page,
 }) => {
   test.setTimeout(300_000);

@@ -138,9 +138,13 @@ describe.sequential('App', () => {
 
     try {
       await withRenderedApp('/', (div) => {
-        // Vault-lock removal: there is no locked state and no /lock
-        // route any more — a vault present means the dashboard, with
-        // the hero and rows, straight away.
+        // DA-150: the old comment claimed there is no locked state
+        // and no /lock route any more — wrong on both counts. The lock
+        // returned under the password-only order (2026-11-28): a reload
+        // locks the vault and /lock re-opens it (pinned by E2E-02 and
+        // the lock tests). What this test pins is narrower: with this
+        // fixture the dashboard renders straight away, with the hero
+        // and rows, and no lock interstitial appears on this path.
         expect(div.textContent).not.toContain(
           'Vault locked — your vault addresses are hidden until you unlock.',
         );
@@ -180,7 +184,8 @@ describe.sequential('App', () => {
     await withRenderedApp('/track', (div) => {
       const main = div.querySelector('main');
       expect(main).not.toBeNull();
-      expect(main?.className).toContain('pb-24');
+      // DA-151: the clearance contract as data, not the pb-24 class.
+      expect(main?.getAttribute('data-clearance')).toBe('nav');
       expect(main?.className).toContain('desktop:py-6');
     });
   });
@@ -194,8 +199,8 @@ describe.sequential('App', () => {
     await withRenderedApp('/send', (div) => {
       const main = div.querySelector('main');
       expect(main).not.toBeNull();
-      expect(main?.className).toContain('pb-0');
-      expect(main?.className).not.toContain('pb-24');
+      // DA-151: the clearance contract as data, not the pb-0 class.
+      expect(main?.getAttribute('data-clearance')).toBe('none');
     });
   });
 
@@ -210,8 +215,8 @@ describe.sequential('App', () => {
       ).not.toBeNull();
       expect(div.querySelector('aside')).not.toBeNull();
       const main = div.querySelector('main');
-      expect(main?.className).toContain('pb-24');
-      expect(main?.className).not.toContain('pb-0');
+      // DA-151: the clearance contract as data, not the pb-24 class.
+      expect(main?.getAttribute('data-clearance')).toBe('nav');
     });
   });
 
@@ -225,7 +230,8 @@ describe.sequential('App', () => {
       expect(div.querySelector('nav[aria-label="Main navigation"]')).toBeNull();
       expect(div.querySelector('aside')).toBeNull();
       const main = div.querySelector('main');
-      expect(main?.className).toContain('pb-0');
+      // DA-151: the clearance contract as data, not the pb-0 class.
+      expect(main?.getAttribute('data-clearance')).toBe('none');
       expect(div.querySelector('header a[href="/wallets"]')).toBeNull();
     });
   });
@@ -250,7 +256,8 @@ describe.sequential('App', () => {
       const asides = div.querySelectorAll('aside');
       expect(asides.length).toBeGreaterThanOrEqual(2);
       const shellAside = asides[0] as Element;
-      expect(shellAside.className).toContain('desktop:w-[224px]');
+      // DA-151: the sidebar width as data, not the class string.
+      expect(shellAside.getAttribute('data-sidebar-width')).toBe('224');
       expect(shellAside.className).not.toContain('lg:border-r-2');
       expect(shellAside.className).not.toContain('desktop:border-r-2');
       const stickyWrapper = shellAside.children[0] as Element;
@@ -280,7 +287,8 @@ describe.sequential('App', () => {
       expect(frame?.className).not.toContain('lg:flex-row');
 
       const shellAside = div.querySelectorAll('aside')[0] as Element;
-      expect(shellAside.className).toContain('desktop:w-[224px]');
+      // DA-151: the sidebar width as data, not the class string.
+      expect(shellAside.getAttribute('data-sidebar-width')).toBe('224');
       expect(shellAside.className).not.toContain('lg:w-[224px]');
 
       const headers = div.querySelectorAll('header');

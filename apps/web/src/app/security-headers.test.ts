@@ -74,11 +74,17 @@ describe('T47 security headers', () => {
       .map((directive) => directive.trim())
       .find((directive) => directive.startsWith('connect-src '));
     expect(connectSrc).toBe(EXPECTED_CONNECT_SRC);
-    // Exactly two hundred and nineteen https: origins in the whole policy: the
-    // five img-src token-icon origins (Lane A, 2026-11-24 — see below) plus
-    // the two hundred and fourteen https connect-src origins (two hundred and
-    // fifteen connect-src origins in total — the STON.fi origin is wss, not
-    // https): mempool.space (BTC), ethereum-rpc.publicnode.com (ETH RPC)
+    // DA-149: counting rule, stated once — "origins" below means
+    // remote origins, excluding 'self'; the wss origin counts as one.
+    // Exactly two hundred and nineteen https: OCCURRENCES in the whole
+    // policy: the five img-src token-icon origins (Lane A, 2026-11-24
+    // — see below) plus the two hundred and fourteen https connect-src
+    // origins. Three hosts appear in both directives
+    // (raw.githubusercontent.com, tokens.1inch.io,
+    // tokens.pancakeswap.finance), so the UNIQUE https total is two
+    // hundred and sixteen. The connect-src origins number two hundred
+    // and fifteen in total — the STON.fi origin is wss, not https:
+    // mempool.space (BTC), ethereum-rpc.publicnode.com (ETH RPC)
     // + eth.blockscout.com (ETH history), api.trongrid.io (TRX),
     // toncenter.com (TON), api.coingecko.com (CoinGecko price feed) +
     // api.dexscreener.com (DexScreener fallback price feed, item D,
@@ -149,7 +155,10 @@ describe('T47 security headers', () => {
     // for the devnet mode).
     // Devnet is TEMPORARY: the removal checklist in docs/DECISIONS.md
     // reverts this test and security-headers.ts to the two hundred and
-    // eight mainnet origins.
+    // nine mainnet origins (two hundred and eight https plus the
+    // STON.fi wss origin — DA-149: the old "two hundred and eight"
+    // counted https only, while the test title counts all remote
+    // origins).
     // Plus the four Lane A trusted-list origins (token-verify,
     // 2026-11-24): tokens.1inch.io (1inch list), tokens.pancakeswap.finance
     // (PancakeSwap lists), tokens.uniswap.org (Uniswap Default list) and

@@ -90,7 +90,7 @@ async function btcAddress(page: Page): Promise<string> {
   return (await address.innerText()).trim();
 }
 
-test('E2E-02 header pill toggles mainnet to devnet and back', async ({ page }) => {
+test('E2E-12 header pill toggles mainnet to devnet and back', async ({ page }) => {
   test.setTimeout(180_000);
   await createTestWallet(page);
 

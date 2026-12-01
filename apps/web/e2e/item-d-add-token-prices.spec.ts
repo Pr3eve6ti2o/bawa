@@ -144,7 +144,7 @@ async function addTokenByContract(
   await expect(page.getByText('Token added')).toBeVisible({ timeout: 120_000 });
 }
 
-test('Item D — EVM unlisted ANTS on BSC has no DexScreener pair, so Price unavailable', async ({
+test('E2E-07 EVM unlisted ANTS on BSC has no DexScreener pair, so Price unavailable', async ({
   page,
 }) => {
   test.setTimeout(300_000);
@@ -179,7 +179,7 @@ test('Item D — EVM unlisted ANTS on BSC has no DexScreener pair, so Price unav
   await page.screenshot({ path: 'test-results/item-d/item-d-ants-390.png' });
 });
 
-test('Item D — SPL unlisted DISC on Solana is thin-liquidity, so Price unavailable', async ({
+test('E2E-07 SPL unlisted DISC on Solana is thin-liquidity, so Price unavailable', async ({
   page,
 }) => {
   test.setTimeout(300_000);
@@ -210,7 +210,7 @@ test('Item D — SPL unlisted DISC on Solana is thin-liquidity, so Price unavail
   await page.screenshot({ path: 'test-results/item-d/item-d-disc-1919.png' });
 });
 
-test('Item D — EVM listed SHIB on Ethereum still prices via CoinGecko', async ({
+test('E2E-07 EVM listed SHIB on Ethereum still prices via CoinGecko', async ({
   page,
 }) => {
   test.setTimeout(300_000);
@@ -248,7 +248,7 @@ test('Item D — EVM listed SHIB on Ethereum still prices via CoinGecko', async 
   await page.screenshot({ path: 'test-results/item-d/item-d-shib-1919.png' });
 });
 
-test('Item D — EVM unpriced aGnoGHO on Gnosis shows Price unavailable', async ({
+test('E2E-07 EVM unpriced aGnoGHO on Gnosis shows Price unavailable', async ({
   page,
 }) => {
   test.setTimeout(300_000);
@@ -278,7 +278,7 @@ test('Item D — EVM unpriced aGnoGHO on Gnosis shows Price unavailable', async 
   await page.screenshot({ path: 'test-results/item-d/item-d-agnogho-390.png' });
 });
 
-test('Item D — Jetton unlisted MY on TON gets a live TonAPI price', async ({
+test('E2E-07 Jetton unlisted MY on TON gets a live TonAPI price', async ({
   page,
 }) => {
   test.setTimeout(300_000);
@@ -308,7 +308,7 @@ test('Item D — Jetton unlisted MY on TON gets a live TonAPI price', async ({
   await page.screenshot({ path: 'test-results/item-d/item-d-my-390.png' });
 });
 
-test('Item D — Jetton listed NOT on TON resolves its CoinGecko id', async ({
+test('E2E-07 Jetton listed NOT on TON resolves its CoinGecko id', async ({
   page,
 }) => {
   test.setTimeout(300_000);

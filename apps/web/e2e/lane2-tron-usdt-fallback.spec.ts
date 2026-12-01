@@ -46,7 +46,7 @@ async function tronUsdtRow(page: Page) {
   return page.getByRole('link', { name: /USDT · TRON/ }).first();
 }
 
-test('Lane 2 — TRON USDT balance loads via PublicNode when Trongrid is down', async ({
+test('E2E-16 TRON USDT balance loads via PublicNode when Trongrid is down', async ({
   page,
 }) => {
   test.setTimeout(300_000);
@@ -83,7 +83,7 @@ test('Lane 2 — TRON USDT balance loads via PublicNode when Trongrid is down', 
   await page.screenshot({ path: 'test-results/lane2/usdt-row-390.png' });
 });
 
-test('Lane 2 — TRON USDT balance loads on the normal path (Trongrid up)', async ({
+test('E2E-16 TRON USDT balance loads on the normal path (Trongrid up)', async ({
   page,
 }) => {
   test.setTimeout(300_000);

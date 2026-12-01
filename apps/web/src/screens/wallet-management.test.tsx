@@ -158,9 +158,13 @@ describe('wallet management — vault account selection', () => {
     }
   });
 
-  it('always shows the accounts section — the vault never locks', async () => {
-    // Vault-lock removal: the section used to hide when the vault was
-    // locked. There is no locked state any more, so it always renders.
+  it('always shows the accounts section', async () => {
+    // DA-150: the old title claimed "the vault never locks" — wrong.
+    // The vault DOES lock (password-only order, 2026-11-28; E2E-02).
+    // What is true is that this screen never reads the lock state, so
+    // the section renders in this harness (mocked unlocked wallet)
+    // and is not gated on it; the shell routes a locked vault to /lock
+    // before this screen is reachable.
     setWallet(vi.fn(async () => {}));
     const mounted = await mountScreen();
     try {

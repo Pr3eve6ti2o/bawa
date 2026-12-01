@@ -137,12 +137,28 @@ async function main() {
 
     for (const literal of colourLiterals(source)) {
       colourCount++;
-      // Only the four hex literals are whitelisted; functional forms fail.
+      // DA-148: the allow-set is the 17 approved hex literals below
+      // (four Bawa colours + deep coral + four P3-B semantic colours
+      // + eight QR-card template colours), not "only the four" — that
+      // comment predates the semantic, deep-coral and QR additions.
+      // Functional forms fail unless in the one allowed functional form.
       if (!allowed.has(literal) && !allowedFunctional.has(literal.toLowerCase())) {
         offendingCount++;
         console.error(`${displayPath}: ${JSON.stringify(literal)}`);
       }
     }
+  }
+
+  // DA-148: a vacuous pass — if dist exists but holds no
+  // .css/.svg/.html files, the loop above scans nothing and the audit
+  // used to pass having audited 0 files. (A missing dist already
+  // fails: filesUnder throws ENOENT.) Zero files scanned is a failure.
+  if (fileCount === 0) {
+    console.error(
+      'Palette audit failed: no .css/.svg/.html files found under dist — nothing was audited.',
+    );
+    process.exitCode = 1;
+    return;
   }
 
   if (offendingCount > 0) {

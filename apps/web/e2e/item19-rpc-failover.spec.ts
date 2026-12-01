@@ -56,7 +56,7 @@ function row(page: Page, symbol: string) {
     .first();
 }
 
-test('E2E-19 Solana falls back to the backup RPC', async ({ page }) => {
+test('E2E-11 Solana falls back to the backup RPC', async ({ page }) => {
   test.setTimeout(300_000);
   await createTestWallet(page);
 
@@ -80,7 +80,7 @@ test('E2E-19 Solana falls back to the backup RPC', async ({ page }) => {
   await page.screenshot({ path: 'test-results/lane-b/item19-failover-390.png' });
 });
 
-test('E2E-19 Solana fails honestly when both RPCs are down', async ({ page }) => {
+test('E2E-11 Solana fails honestly when both RPCs are down', async ({ page }) => {
   test.setTimeout(300_000);
   await createTestWallet(page);
 
@@ -109,7 +109,7 @@ test('E2E-19 Solana fails honestly when both RPCs are down', async ({ page }) =>
   });
 });
 
-test('E2E-19 Ethereum falls back to the backup RPC, and the RPC manager adds/removes one', async ({
+test('E2E-11 Ethereum falls back to the backup RPC, and the RPC manager adds/removes one', async ({
   page,
 }) => {
   // 420 s: the bounded waits in this flow sum past 300 s (wallet

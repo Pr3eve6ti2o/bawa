@@ -219,9 +219,14 @@ describe('wallet context — adapter-backed balances and history', () => {
     }
   });
 
-  // 'clears balances and history on vault lock' was deleted with the lock
-  // (owner order 2026-11-20): lockVault no longer exists, so there is no
-  // lock that clears balances or history any more.
+  // DA-150: the 'clears balances and history on vault lock' test was
+  // deleted with the 2026-11-20 lock removal — but the lock has since
+  // returned under the password-only order (2026-11-28), and lockVault
+  // EXISTS again (wallet-context.test.tsx exercises it; the auto-lock
+  // setting calls it). The old comment's "lockVault no longer exists"
+  // is wrong. This test stays deleted (its clear-on-lock behaviour is
+  // not re-pinned here); lock behaviour is pinned by
+  // wallet-context.test.tsx and E2E-02.
 
   it('issues no balance fetch at addXpub; an explicit refresh loads it', async () => {
     // fix-import-err-name-not-resolved (2026-11-29): adding a

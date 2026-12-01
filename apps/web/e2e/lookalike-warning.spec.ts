@@ -28,7 +28,7 @@ function poisonedLookalike(own: string): string {
   return '0x' + body.slice(0, 6) + middle + body.slice(-4);
 }
 
-test('Survey Lane 2 — lookalike of your own address warns and blocks Review', async ({
+test('E2E-17 lookalike of your own address warns and blocks Review', async ({
   page,
 }) => {
   // Wallet creation (WASM derivation) plus the unlock plus the two

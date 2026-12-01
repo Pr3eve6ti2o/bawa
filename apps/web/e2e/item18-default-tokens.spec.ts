@@ -15,7 +15,7 @@ import {
 
 setupMaskedScreenshots();
 
-test('E2E-18 thirteen new primary defaults settle on the Assets list', async ({
+test('E2E-10 thirteen new primary defaults settle on the Assets list', async ({
   page,
 }) => {
   test.setTimeout(300_000);

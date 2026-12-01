@@ -84,7 +84,7 @@ async function openAddToken(page: Page): Promise<void> {
   throw new Error('Add Token dialog did not open after 5 attempts');
 }
 
-test('E2E-13 add SPL token by mint adds RAY with real Metaplex metadata', async ({
+test('E2E-08 add SPL token by mint adds RAY with real Metaplex metadata', async ({
   page,
 }) => {
   test.setTimeout(300_000);
@@ -126,7 +126,7 @@ test('E2E-13 add SPL token by mint adds RAY with real Metaplex metadata', async 
   await page.screenshot({ path: 'test-results/lane-b/item13-spl-390.png' });
 });
 
-test('E2E-13 add Jetton token by master adds NOT with real TonAPI metadata', async ({
+test('E2E-08 add Jetton token by master adds NOT with real TonAPI metadata', async ({
   page,
 }) => {
   test.setTimeout(300_000);
@@ -167,7 +167,7 @@ test('E2E-13 add Jetton token by master adds NOT with real TonAPI metadata', asy
   await page.screenshot({ path: 'test-results/lane-b/item13-jetton-390.png' });
 });
 
-test('E2E-13 native-coin-only chains stay unselectable, SPL and Jetton are selectable', async ({
+test('E2E-08 native-coin-only chains stay unselectable, SPL and Jetton are selectable', async ({
   page,
 }) => {
   await createTestWallet(page);

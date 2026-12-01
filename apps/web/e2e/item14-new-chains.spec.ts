@@ -30,7 +30,7 @@ const NEW_CHAINS = [
   'fantom',
 ] as const;
 
-test('E2E-14 nine new chains settle on the dashboard', async ({ page }) => {
+test('E2E-09 nine new chains settle on the dashboard', async ({ page }) => {
   test.setTimeout(300_000);
   await createTestWallet(page);
   await gotoInApp(page, 'Home');

@@ -55,7 +55,7 @@ function ethHostsAfter(
     .map((entry) => entry.host);
 }
 
-test('E2E-LANE-F switching Ethereum to its backup refreshes the balance from the backup', async ({
+test('E2E-14 switching Ethereum to its backup refreshes the balance from the backup', async ({
   page,
 }) => {
   test.setTimeout(300_000);
@@ -108,7 +108,7 @@ test('E2E-LANE-F switching Ethereum to its backup refreshes the balance from the
   });
 });
 
-test('E2E-LANE-F a one-tap custom RPC takes effect live', async ({ page }) => {
+test('E2E-14 a one-tap custom RPC takes effect live', async ({ page }) => {
   test.setTimeout(300_000);
   await createTestWallet(page);
   await gotoInApp(page, 'Networks');
@@ -165,7 +165,7 @@ test('E2E-LANE-F a one-tap custom RPC takes effect live', async ({ page }) => {
   );
 });
 
-test('E2E-LANE-F Check probes the endpoints live and reports them working', async ({
+test('E2E-14 Check probes the endpoints live and reports them working', async ({
   page,
 }) => {
   test.setTimeout(300_000);

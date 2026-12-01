@@ -235,6 +235,13 @@ function validateCoins(registry) {
           errors.push(
             `generate-chains: registry/capabilities.json ${label(key, 'rpcEndpoints')}: a supported entry needs an array of https: URLs`,
           );
+        } else if (entry.rpcEndpoints.length === 0) {
+          // DA-147: an empty list passed validation (array + https
+          // checks only) and would emit an empty RPC list for a
+          // supported chain. A supported chain needs at least one.
+          errors.push(
+            `generate-chains: registry/capabilities.json ${label(key, 'rpcEndpoints')}: a supported entry needs at least one rpcEndpoint`,
+          );
         } else {
           for (const endpoint of entry.rpcEndpoints) {
             let https = false;

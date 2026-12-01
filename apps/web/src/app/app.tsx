@@ -319,6 +319,11 @@ function AppLayout() {
       <div className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-paper text-ink sm:min-h-[720px] sm:rounded-flat-lg sm:border sm:border-ink desktop:max-w-none desktop:flex-row desktop:rounded-none desktop:border-0 desktop:min-h-dvh">
         {!isFocusedFlow && (
           <aside
+            // DA-151: the sidebar width as data, not only as a class —
+            // app.test.tsx asserts this attribute instead of pinning
+            // the desktop:w-[224px]/desktop:w-[72px] class strings,
+            // so a restyle that keeps the widths passes.
+            data-sidebar-width={sidebarCollapsed ? '72' : '224'}
             className={
               // The shell owns the sidebar width (and its transition);
               // SidebarNav fills it with w-full. No border here:
@@ -418,6 +423,11 @@ function AppLayout() {
           <main
             id="main-content"
             tabIndex={-1}
+            // DA-151: the bottom clearance as data, not only as a class
+            // — app.test.tsx asserts this attribute instead of pinning
+            // the pb-24/pb-0 class strings, so a restyle that keeps the
+            // clearance contract passes.
+            data-clearance={isFocusedFlow ? 'none' : 'nav'}
             className={`mx-auto w-full max-w-[1024px] flex-1 px-4 desktop:px-6 desktop:py-6 xl:max-w-[1152px] xl:px-8 2xl:max-w-[1440px] ${
               isFocusedFlow ? 'pb-0' : 'pb-24'
             }`}

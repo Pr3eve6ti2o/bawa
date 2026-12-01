@@ -33,7 +33,7 @@ const TEMPLATES = [
   { id: 'd', label: 'Poster' },
 ] as const;
 
-test('QR-cards every template shares a PNG decoding to the payment URI', async ({
+test('E2E-18 every template shares a PNG decoding to the payment URI', async ({
   page,
 }) => {
   test.setTimeout(240_000);

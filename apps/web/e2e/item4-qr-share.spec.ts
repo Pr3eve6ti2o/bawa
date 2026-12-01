@@ -20,7 +20,7 @@ import { decodePng } from './png-decode';
 
 setupMaskedScreenshots();
 
-test('E2E-04 shared/downloaded QR is a real PNG encoding the payment URI', async ({
+test('E2E-13 shared/downloaded QR is a real PNG encoding the payment URI', async ({
   page,
 }) => {
   test.setTimeout(180_000);

@@ -1,5 +1,5 @@
 {
-  "$schema": "E2E harness manifest \u2014 repo-study Phase 3, item 27. The harness is the critical-path check for the web wallet: it runs the built app in Chromium and its verdict is machine-enforced (CI fails unless every case passes). This file is the contract the specs implement; a spec that contradicts it is wrong, not the manifest.",
+  "$schema": "E2E harness manifest \u2014 repo-study Phase 3, item 27. The harness is the critical-path check for the web wallet: it runs the built app in Chromium and its verdict is machine-enforced (CI fails unless every case passes). This file is the contract the specs implement; a spec that contradicts it is wrong, not the manifest. It lists every spec file in e2e/ \u2014 18 cases, E2E-01\u2026E2E-18 \u2014 so the contract describes the whole suite it governs.",
   "browserCheckProcedure": {
     "reconThenAction": "before acting on a page, the spec reads the page first (waits for the expected heading / state) and only then interacts; a spec never clicks a selector it has not seen rendered",
     "stableSelectors": "prefer role/text selectors (getByRole, getByText) over CSS classes; the app has no data-testid attributes, so specs must not invent them"
@@ -76,6 +76,138 @@
       "id": "E2E-06",
       "phase": "add-token",
       "title": "Add Token flow works end to end"
+    },
+    {
+      "asserts": [
+        "unlisted and thin-liquidity tokens show Price unavailable",
+        "listed SHIB still prices via CoinGecko",
+        "unlisted Jetton MY on TON gets a live TonAPI price",
+        "listed Jetton NOT on TON resolves its CoinGecko id"
+      ],
+      "covers": "Item D add-token pricing: unlisted EVM ANTS on BSC (no DexScreener pair), SPL DISC on Solana (thin liquidity), listed SHIB on Ethereum, unpriced aGnoGHO on Gnosis, unlisted Jetton MY and listed Jetton NOT on TON",
+      "file": "e2e/item-d-add-token-prices.spec.ts",
+      "id": "E2E-07",
+      "phase": "add-token-prices",
+      "title": "Add Token prices: unlisted and thin-liquidity tokens show Price unavailable"
+    },
+    {
+      "asserts": [
+        "adding SPL RAY by mint adds the token with real Metaplex metadata",
+        "adding Jetton NOT by master adds the token with real TonAPI metadata",
+        "native-coin-only chains stay unselectable"
+      ],
+      "covers": "Item 13 add-token by contract for non-EVM tokens (SPL by mint, Jetton by master)",
+      "file": "e2e/item13-add-token.spec.ts",
+      "id": "E2E-08",
+      "phase": "add-token",
+      "title": "Add SPL and Jetton tokens by contract"
+    },
+    {
+      "asserts": [
+        "all nine new chains settle on the dashboard"
+      ],
+      "covers": "Item 14 nine new chains on the dashboard",
+      "file": "e2e/item14-new-chains.spec.ts",
+      "id": "E2E-09",
+      "phase": "chains",
+      "title": "Nine new chains settle on the dashboard"
+    },
+    {
+      "asserts": [
+        "all thirteen new primary defaults settle on the Assets list"
+      ],
+      "covers": "Item 18 thirteen new primary default tokens on the Assets list",
+      "file": "e2e/item18-default-tokens.spec.ts",
+      "id": "E2E-10",
+      "phase": "tokens",
+      "title": "Thirteen new primary defaults settle on the Assets list"
+    },
+    {
+      "asserts": [
+        "Solana falls back to the backup RPC",
+        "Solana fails honestly when both RPCs are down",
+        "Ethereum falls back to the backup RPC, and the RPC manager adds/removes one"
+      ],
+      "covers": "Item 19 RPC failover (Solana and Ethereum backup fallbacks, honest failure, RPC manager)",
+      "file": "e2e/item19-rpc-failover.spec.ts",
+      "id": "E2E-11",
+      "phase": "rpc-failover",
+      "title": "Solana and Ethereum fall back to backup RPCs"
+    },
+    {
+      "asserts": [
+        "the header pill switches mainnet to devnet and back"
+      ],
+      "covers": "Item 2 devnet toggle (header network-mode pill)",
+      "file": "e2e/item2-devnet-toggle.spec.ts",
+      "id": "E2E-12",
+      "phase": "devnet",
+      "title": "Header pill toggles mainnet to devnet and back"
+    },
+    {
+      "asserts": [
+        "the shared/downloaded QR is a real PNG decoding to the payment URI"
+      ],
+      "covers": "Item 4 QR share/download (PNG encoding the payment URI)",
+      "file": "e2e/item4-qr-share.spec.ts",
+      "id": "E2E-13",
+      "phase": "qr-share",
+      "title": "Shared/downloaded QR is a real PNG encoding the payment URI"
+    },
+    {
+      "asserts": [
+        "switching Ethereum to its backup refreshes the balance from the backup",
+        "a one-tap custom RPC takes effect live",
+        "Check probes the endpoints live and report them working"
+      ],
+      "covers": "Lane F RPC security (backup switch, one-tap custom RPC, live endpoint probes)",
+      "file": "e2e/lane-f-rpc-security.spec.ts",
+      "id": "E2E-14",
+      "phase": "rpc-security",
+      "title": "Switching to a backup RPC refreshes from the backup"
+    },
+    {
+      "asserts": [
+        "CAKE adds by contract on BSC when the first two RPCs are down"
+      ],
+      "covers": "Lane 1 CAKE add-by-contract on BSC through the RPC fallback",
+      "file": "e2e/lane1-cake-bsc-fallback.spec.ts",
+      "id": "E2E-15",
+      "phase": "rpc-failover",
+      "title": "CAKE adds by contract on BSC when the first two RPCs are down"
+    },
+    {
+      "asserts": [
+        "the TRON USDT row carries a real non-zero balance via the PublicNode fallback when Trongrid is down",
+        "the TRON USDT row carries a real non-zero balance on the normal path",
+        "a token read reaches PublicNode when Trongrid is aborted"
+      ],
+      "covers": "Lane 2 TRON USDT dashboard balance through the PublicNode fallback (funded public watch-only address)",
+      "file": "e2e/lane2-tron-usdt-fallback.spec.ts",
+      "id": "E2E-16",
+      "phase": "rpc-failover",
+      "title": "TRON USDT balance loads via the PublicNode fallback"
+    },
+    {
+      "asserts": [
+        "a lookalike of your own address warns",
+        "the warning blocks the Review step"
+      ],
+      "covers": "Survey Lane 2 lookalike warning (own-address lookalike blocks Review)",
+      "file": "e2e/lookalike-warning.spec.ts",
+      "id": "E2E-17",
+      "phase": "lookalike",
+      "title": "Lookalike of your own address warns and blocks Review"
+    },
+    {
+      "asserts": [
+        "every template's PNG decodes to the payment URI"
+      ],
+      "covers": "QR-cards programme: every QR template shares a PNG decoding to the payment URI",
+      "file": "e2e/qr-card-templates.spec.ts",
+      "id": "E2E-18",
+      "phase": "qr-templates",
+      "title": "Every QR template shares a PNG decoding to the payment URI"
     }
   ],
   "harness": {

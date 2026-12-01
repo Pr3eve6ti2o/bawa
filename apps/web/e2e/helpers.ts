@@ -8,20 +8,36 @@ export const TEST_PASSWORD = 'correct horse battery staple';
  * secret-bearing region masked. Playwright cannot mask regions in its
  * automatic failure screenshots, so the config sets screenshot 'off' and
  * this helper is the only failure evidence. Masked: the recovery-phrase
- * section (headed "Write down your recovery phrase") and every password
- * input. A locator that matches nothing is left out rather than failing
- * the shot — a useless screenshot beats a leaked phrase.
+ * section (headed "Write down your recovery phrase"), the confirm-words
+ * inputs (text inputs holding phrase words — DA-143: these were
+ * unmasked), and every password input. A locator that matches nothing
+ * is left out rather than failing the shot. If no secret-bearing region
+ * can be located precisely on a create/backup screen, the whole main
+ * element is masked instead — a useless screenshot beats a leaked
+ * phrase (the manifest's rule).
  */
 export function setupMaskedScreenshots(): void {
   test.afterEach(async ({ page }, testInfo: TestInfo) => {
     if (testInfo.status === 'passed') return;
     const candidates = [
       page.locator('section', { hasText: 'Write down your recovery phrase' }),
+      page.locator('input[id^="confirm-word-"]'),
       page.locator('input[type=password]'),
     ];
     const mask = [];
     for (const locator of candidates) {
       if ((await locator.count()) > 0) mask.push(locator);
+    }
+    // DA-143: whole-<main> fallback — only on screens that can hold a
+    // phrase (create/backup), and only when no secret region was
+    // located precisely. Anywhere else a masked main would destroy
+    // the failure evidence for no benefit.
+    if (
+      mask.length === 0 &&
+      /create-wallet|mnemonic-backup/.test(page.url())
+    ) {
+      const main = page.locator('main');
+      if ((await main.count()) > 0) mask.push(main);
     }
     await page.screenshot({ path: testInfo.outputPath('failure.png'), mask });
   });
