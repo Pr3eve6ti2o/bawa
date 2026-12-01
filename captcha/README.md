@@ -50,7 +50,11 @@ Two approaches, from the two Android apps:
    injects a token into a page. `challengeWait`
    (`waitForChallengeResolution`) polls the page title, clicks the Turnstile
    widget (shadow DOM, frame DOM, page coordinates, keyboard fallback) and
-   watches for the `cf_clearance` cookie. `turnstile` (`solveTurnstile`)
+   watches for the `cf_clearance` cookie. The shadow-DOM leg of that click
+   loop is dead in this repo: it needs pool.ts's shadowRootUnl patch and
+   Camoufox forceScopeAccess, neither of which is vendored, and the runner
+   uses patchright Chromium — so strategy A silently no-ops and the loop
+   falls through to frame/coords/keyboard (DA-168). `turnstile` (`solveTurnstile`)
    polls for the `cf-turnstile-response` token. This is what
    `run-captcha-check/` runs.
 2. **WebView cookie reuse (YTDLnis / Super Video Downloader, Android).**
@@ -92,9 +96,7 @@ Both runs: no `cf_clearance` cookie, no Approval-tab UI. The two different
 egress IPs getting the same flat block page means it is not one bad IP — the
 datacenter egress class is blocked. Evidence: the run's
 `run-captcha-check/captcha-result.json` and
-`run-captcha-check/captcha-result.png` (renamed from their original
-`tronscan-result.*` names when the tool was generalised; the contents are
-unchanged, the record of the 2026-11-17 TronScan run).
+`run-captcha-check/captcha-result.png` (renamed from their original `tronscan-result.*` names when the tool was generalised; the rename changed no bytes, and the file is the record of the 2026-11-17 TronScan run. It predates the current runner: it carries an `approvalUI` field the current runner never writes, so it is not a sample of current output — DA-167).
 
 P22 stays blocked from here. Its live options remain: retry on
 `tronscan.io`, or leave the rendered-UI finding UNVERIFIABLE.
@@ -112,6 +114,7 @@ P22 stays blocked from here. Its live options remain: retry on
   `database/viewmodel/CookieViewModel.kt`, `core/RuntimeManager.kt`,
   `core/packages/` (Python, NodeJS, Deno, QuickJS, FFmpeg, Aria2c, base),
   `assets/yt_dlp_plugins/` (yt-dlp postprocessor plugins).
+  Note (DA-164): `core/packages/` downloads runtime APKs and yt-dlp updates from GitHub releases with no checksum or signature verification anywhere in this vendored code — the package manager's signature check is the only backstop, and only if the install goes through it. None of it runs in Bawa; do not copy this download path into product code. (`updateYTDL` delegates to `YTDLUpdater`, which is not vendored in this tree, so its verification behaviour cannot be inspected here.)
 - `vendors/super-video-downloader/` — WebView challenge handling from Super
   Video Downloader (`master`). `ui/main/home/browser/` (CustomWebViewClient,
   BrowserFragment, CustomWebChromeClient, `webTab/`), `ui/component/widget/`
@@ -155,4 +158,8 @@ under its own licences, included on the owner's explicit instruction.
 
 ## Field guides: FuckCaptcha
 
-`guides/fuckcaptcha/` holds the 39 guide files from FuckCaptcha (referred to as @fcukcaptcha) by @vsmutok — 37 type guides (one per CAPTCHA type), plus a solvers guide and a resources list. They are documentation only: no code from that project was imported. Licence: CC0 1.0 Universal (see `guides/fuckcaptcha/LICENSE`). The guides header images point at the upstream assets folder and do not render from this copy; see the README in `guides/fuckcaptcha/` for details.
+`guides/fuckcaptcha/` holds the 39 guide files from FuckCaptcha (referred to as @fcukcaptcha) by @vsmutok — 37 type guides (one per CAPTCHA type), plus a solvers guide and a resources list. They are documentation, copied verbatim — with one exception to the 'no code' reading: `captchas/arcaptcha.md` embeds a complete, runnable ~90-line Python solver (Patchright + PuzzleCaptchaSolver, lines 62–126) as part of that verbatim guide, so code WAS imported with it (DA-163). Licence: CC0 1.0 Universal (see `guides/fuckcaptcha/LICENSE`). The guides header images point at the upstream assets folder and do not render from this copy; see the README in `guides/fuckcaptcha/` for details.
+
+## Authorised use only
+
+The guides in `guides/fuckcaptcha/` are operational bypass playbooks for named third parties' anti-bot systems — including Binance's login CAPTCHA and five enterprise bot-management vendors (Akamai, DataDome, Human, Imperva, Kasada) — plus generic family guides (text-OCR, GeeTest, hCaptcha, slider, VK PoW). They are research material, shipped for education and authorised research only (the framing in `guides/fuckcaptcha/README.md`), not for evading protections on services without permission. The runner is bound by the same rule in code: since DA-158 it refuses every target whose origin is not on `CAPTCHA_ALLOWLIST`, which the operator sets deliberately per run for origins they own or have permission to test. Removing the guides entirely is an owner decision (DA-162/DA-174) — this section records the guardrail, it does not remove the material.

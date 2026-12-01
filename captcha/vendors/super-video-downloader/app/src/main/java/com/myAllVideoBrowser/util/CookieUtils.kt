@@ -179,7 +179,14 @@ object CookieUtils {
             }
             val resCode = con.responseCode
             if (resCode == HttpURLConnection.HTTP_SEE_OTHER || resCode == HttpURLConnection.HTTP_MOVED_PERM || resCode == HttpURLConnection.HTTP_MOVED_TEMP) {
-                var location = con.getHeaderField("Location")
+                // DA-180: Location may be absent even on a 3xx — the
+                // old code dereferenced it and the NPE was swallowed by
+                // the outer catch, so a redirect failure was
+                // indistinguishable from 'no redirect'. A missing
+                // Location now returns the original URL, honestly.
+                val locationHeader = con.getHeaderField("Location")
+                    ?: return Pair(url, currentHeaders.toHeaders())
+                var location = locationHeader
 
                 val origin = con.getHeaderField("Access-Control-Allow-Origin")
 

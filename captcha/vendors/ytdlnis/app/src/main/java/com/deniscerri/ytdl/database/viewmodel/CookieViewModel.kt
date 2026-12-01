@@ -131,8 +131,9 @@ class CookieViewModel(private val application: Application) : AndroidViewModel(a
                 val path = getString(getColumnIndexOrThrow(CookieObject.PATH))
                 val secure = getLong(getColumnIndexOrThrow(CookieObject.SECURE)) == 1L
                 val hostKey = getString(getColumnIndexOrThrow(CookieObject.HOST))
-
-
+                // DA-170: a row with an empty host_key used to crash
+                // here on hostKey[0] — skip the row instead.
+                if (hostKey.isNullOrEmpty()) continue
                 val host = if (hostKey[0] != '.') ".$hostKey" else hostKey
                 cookieList.add(
                     WebViewActivity.CookieItem(
@@ -166,7 +167,9 @@ class CookieViewModel(private val application: Application) : AndroidViewModel(a
             val clipboard: ClipboardManager =
                 application.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             var clip = clipboard.primaryClip!!.getItemAt(0).text
-            Log.e("Aaa", clip.toString())
+            // DA-170: the old Log.e("Aaa", clip.toString()) printed the
+            // clipboard — which this feature expects to be a cookie file
+            // (session credentials) — to the system log. Deleted.
 
             if (clip.startsWith("# Netscape HTTP Cookie File")){
                 clip = clip.removePrefix(CookieRepository.cookieHeader)

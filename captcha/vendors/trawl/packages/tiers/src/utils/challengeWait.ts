@@ -1,6 +1,10 @@
 // Mirrors Byparr's CF challenge resolution strategy:
 // poll title every 300ms, try Turnstile click every 3s via shadow DOM → frame → coords → keyboard.
 // Navigates manually if cf_clearance is set but redirect hasn't fired after 5s.
+// DA-168: the shadow-DOM leg (strategy A below) is dead in this repo —
+// pool.ts's shadowRootUnl patch and Camoufox forceScopeAccess are not
+// vendored and the runner uses patchright Chromium, so it silently
+// no-ops; the loop falls through to frame/coords/keyboard.
 
 import type { Frame, Page } from "patchright"
 import { isCloudflareChallengeTitle, isCloudflareErrorUrl, isCloudflarePage } from "./detect"

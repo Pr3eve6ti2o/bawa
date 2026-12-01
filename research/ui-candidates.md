@@ -106,11 +106,11 @@ The `app-web` draft is local at `/home/boxd/workspace/bawa-wallet/app-web`; it i
 
 The draft vault is **not repo-compatible**: the repository has no vault format, and the Web guide's vault is a separate design. The test-block count records the correspondence with the mocked-test claim, not an independently reproduced test-run result.
 
-### Working decision — REPLACE
+### Recommendation — REPLACE (not adopted; no disposition established)
 
-For **plan section 6, decision 4**, the recommendation is adopted as the working decision under the standing all-phases approval. The Web foundation was pre-approved by the owner on 2026-11-10.
+For **plan section 6, decision 4**, the recommendation is REPLACE — but it is a recommendation only, NOT an adopted working decision. The Decisions table in this file records 'Draft treatment — Web: OPEN' and the handoff repeats that no disposition is established; the old heading claiming adoption 'under the standing all-phases approval' contradicted the table (DA-173). The Web foundation was pre-approved by the owner on 2026-11-10; that pre-approval does not establish the treatment of the draft.
 
-**Replace the draft foundation/vault with token-ui (WEB-01), selectively reusing reviewed draft screens where they match the 14-screen contract.**
+**Recommended (not decided): replace the draft foundation/vault with token-ui (WEB-01), selectively reusing reviewed draft screens where they match the 14-screen contract.**
 
 - Use token-ui as the Web component foundation.
 - **Do not promote the draft vault format into a repository standard.**

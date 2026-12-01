@@ -54,3 +54,27 @@ describe('bigint-buffer security fork (Lane D)', () => {
     }
   });
 });
+
+describe('bigint-buffer overflow / negative inputs (DA-171)', () => {
+  it('throws instead of silently truncating an overflowing value', () => {
+    // The old code kept the most-significant digits: 0x100 in 1 byte
+    // encoded as 0x01. That must never happen again — an amount that
+    // does not fit is a caller bug, not a silently wrong amount.
+    expect(() => toBufferLE(256n, 1)).toThrow(RangeError);
+    expect(() => toBufferBE(256n, 1)).toThrow(RangeError);
+    expect(() => toBufferLE(18446744073709551616n, 8)).toThrow(RangeError);
+    expect(() => toBufferBE(18446744073709551616n, 8)).toThrow(RangeError);
+  });
+
+  it('throws on negative values instead of mangling them', () => {
+    expect(() => toBufferLE(-1n, 8)).toThrow(RangeError);
+    expect(() => toBufferBE(-1n, 8)).toThrow(RangeError);
+  });
+
+  it('still encodes the exact-width boundaries', () => {
+    expect(toBufferLE(255n, 1).toString('hex')).toBe('ff');
+    expect(toBufferBE(255n, 1).toString('hex')).toBe('ff');
+    expect(toBufferLE(0n, 0).length).toBe(0);
+    expect(() => toBufferLE(1n, 0)).toThrow(RangeError);
+  });
+});

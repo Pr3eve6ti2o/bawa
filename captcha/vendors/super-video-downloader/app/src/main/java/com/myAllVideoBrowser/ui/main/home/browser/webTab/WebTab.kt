@@ -61,8 +61,11 @@ class WebTab(
     }
 
 
+    // DA-176: headers are redacted — they can carry cookies/auth and
+    // must never land in a log that prints a tab. (The HOME_TAB
+    // @SuppressLint above is already field-scoped; nothing to narrow.)
     override fun toString(): String {
-        return "WebTab(url='$url', title=$title, icon=$icon, headers=$headers, webview=$webview, resultMsg=$resultMsg, id='$id')"
+        return "WebTab(url='$url', title=$title, icon=$icon, headers=<redacted>, webview=$webview, resultMsg=$resultMsg, id='$id')"
     }
 
     override fun equals(other: Any?): Boolean {

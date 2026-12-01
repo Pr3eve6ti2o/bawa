@@ -440,13 +440,17 @@ class WebTabFragment : BaseWebTabFragment() {
         currentWebView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
         currentWebView.isScrollbarFadingEnabled = true
 
+        // DA-175: the three settings below were the upstream defaults
+        // (mixed content allowed, file access, windows from JS) — a weak
+        // posture to copy into any wallet WebView. Hardened here: no mixed
+        // content, no file access, no automatic windows.
         webSettings.apply {
-            mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             setSupportZoom(true)
             setSupportMultipleWindows(true)
             setGeolocationEnabled(false)
             allowContentAccess = true
-            allowFileAccess = true
+            allowFileAccess = false
             offscreenPreRaster = false
             displayZoomControls = false
             builtInZoomControls = true
@@ -456,7 +460,7 @@ class WebTabFragment : BaseWebTabFragment() {
             domStorageEnabled = true
             javaScriptEnabled = true
             cacheMode = WebSettings.LOAD_NO_CACHE
-            javaScriptCanOpenWindowsAutomatically = true
+            javaScriptCanOpenWindowsAutomatically = false
             mediaPlaybackRequiresUserGesture = false
             if (mainActivity.settingsViewModel.isDesktopMode.get()) {
                 userAgentString = BrowserFragment.DESKTOP_USER_AGENT

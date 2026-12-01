@@ -198,6 +198,14 @@ abstract class PackageBase {
         )
     }
 
+    // DA-164: this downloads an executable APK from a GitHub release
+    // asset URL and returns it with NO checksum or signature verification
+    // anywhere in this vendored code — the package manager's signature
+    // check is the only backstop, and only if the install goes through
+    // it. Vendored reference bulk that Bawa never executes; do not copy
+    // this download path into product code, and do not execute a
+    // downloaded runtime without verifying it against a hash published
+    // by the release author.
     @SuppressLint("UnspecifiedRegisterReceiverFlag", "Range")
     suspend fun downloadReleaseApk(release: PackageRelease, onProgress: (Long) -> Unit) : Result<File> {
         return withContext(Dispatchers.IO) {

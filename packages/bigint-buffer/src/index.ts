@@ -1,12 +1,3 @@
-
-interface ConverterInterface {
-  toBigInt(buf: Buffer, bigEndian?: boolean): bigint;
-  fromBigInt(num: BigInt, buf: Buffer, bigEndian?: boolean): Buffer;
-}
-
-declare var process: {browser: boolean;};
-
-let converter: ConverterInterface | undefined;
 // Bawa fork 1.1.6 (see PATCH-NOTES.md): native binding removed; the pure-JS
 // implementation runs unconditionally.
 
@@ -16,16 +7,13 @@ let converter: ConverterInterface | undefined;
  * @returns A BigInt with the little-endian representation of buf.
  */
 export function toBigIntLE(buf: Buffer): bigint {
-  if (process.browser || converter === undefined) {
-    const reversed = Buffer.from(buf);
-    reversed.reverse();
-    const hex = reversed.toString('hex');
-    if (hex.length === 0) {
-      return BigInt(0);
-    }
-    return BigInt(`0x${hex}`);
+  const reversed = Buffer.from(buf);
+  reversed.reverse();
+  const hex = reversed.toString('hex');
+  if (hex.length === 0) {
+    return BigInt(0);
   }
-  return converter.toBigInt(buf, false);
+  return BigInt(`0x${hex}`);
 }
 
 /**
@@ -34,14 +22,37 @@ export function toBigIntLE(buf: Buffer): bigint {
  * @returns A BigInt with the big-endian representation of buf.
  */
 export function toBigIntBE(buf: Buffer): bigint {
-  if (process.browser || converter === undefined) {
-    const hex = buf.toString('hex');
-    if (hex.length === 0) {
-      return BigInt(0);
-    }
-    return BigInt(`0x${hex}`);
+  const hex = buf.toString('hex');
+  if (hex.length === 0) {
+    return BigInt(0);
   }
-  return converter.toBigInt(buf, true);
+  return BigInt(`0x${hex}`);
+}
+
+// DA-171: the pure-JS encoder used to silently truncate on overflow —
+// `hex.padStart(width * 2, '0').slice(0, width * 2)` keeps the
+// MOST-significant digits and discards the low-order ones — and to
+// mangle negatives (`(-1n).toString(16)` is '-1'). Both now throw a
+// RangeError: a value that does not fit, or a negative value, is a
+// caller bug, never a silently wrong amount (this feeds SPL amount
+// encoding). The dead native-converter branches (`converter` was never
+// assigned in this fork) are deleted with their allocUnsafe call sites,
+// so there is no path back to them.
+function checkFits(num: bigint, width: number): void {
+  if (!Number.isInteger(width) || width < 0) {
+    throw new RangeError(
+      `bigint-buffer: width must be a non-negative integer, got ${width}`,
+    );
+  }
+  if (num < 0n) {
+    throw new RangeError(`bigint-buffer: cannot encode negative value ${num}`);
+  }
+  const needed = num === 0n ? 0 : Math.ceil(num.toString(16).length / 2);
+  if (needed > width) {
+    throw new RangeError(
+      `bigint-buffer: value ${num} does not fit in ${width} bytes`,
+    );
+  }
 }
 
 /**
@@ -51,15 +62,11 @@ export function toBigIntBE(buf: Buffer): bigint {
  * @returns A little-endian buffer representation of num.
  */
 export function toBufferLE(num: bigint, width: number): Buffer {
-  if (process.browser || converter === undefined) {
-    const hex = num.toString(16);
-    const buffer =
-        Buffer.from(hex.padStart(width * 2, '0').slice(0, width * 2), 'hex');
-    buffer.reverse();
-    return buffer;
-  }
-  // Allocation is done here, since it is slower using napi in C
-  return converter.fromBigInt(num, Buffer.allocUnsafe(width), false);
+  checkFits(num, width);
+  const hex = num.toString(16);
+  const buffer = Buffer.from(hex.padStart(width * 2, '0'), 'hex');
+  buffer.reverse();
+  return buffer;
 }
 
 /**
@@ -69,9 +76,7 @@ export function toBufferLE(num: bigint, width: number): Buffer {
  * @returns A big-endian buffer representation of num.
  */
 export function toBufferBE(num: bigint, width: number): Buffer {
-  if (process.browser || converter === undefined) {
-    const hex = num.toString(16);
-    return Buffer.from(hex.padStart(width * 2, '0').slice(0, width * 2), 'hex');
-  }
-  return converter.fromBigInt(num, Buffer.allocUnsafe(width), true);
+  checkFits(num, width);
+  const hex = num.toString(16);
+  return Buffer.from(hex.padStart(width * 2, '0'), 'hex');
 }

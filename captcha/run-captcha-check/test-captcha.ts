@@ -70,7 +70,9 @@ const log = (...a: unknown[]) => console.log(`[${new Date().toISOString()}]`, ..
       userAgent:
         "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
       ...(PROXY ? { proxy: { server: PROXY } } : {}),
-      ignoreHTTPSErrors: true,
+      // DA-160: no ignoreHTTPSErrors — TLS verification stays on for
+      // the session whose cf_clearance cookie is the prize; a MITM on
+      // the proxy path must not be able to feed a forged challenge.
     });
     const page = await context.newPage();
     const capture = new CloudflareCapture();

@@ -5,6 +5,9 @@
 // T47: the copy is integrity-checked. The binary must hash to the published
 // @trustwallet/wallet-core@4.9.3 value in scripts/wasm-integrity.mjs; a
 // mismatch fails the build instead of silently shipping a tampered engine.
+// DA-182: that hash pins the published tarball's bytes — it is not an
+// audit of the WASM binary itself, which is never committed and cannot
+// be verified from this tree.
 import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

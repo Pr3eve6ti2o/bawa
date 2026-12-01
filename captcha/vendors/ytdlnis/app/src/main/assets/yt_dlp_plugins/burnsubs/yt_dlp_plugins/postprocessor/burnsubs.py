@@ -43,7 +43,15 @@ class BurnSubsPP(FFmpegPostProcessor):
 
             opts.extend(['-crf', '20', '-c:a', 'copy'])
 
-            self.run_ffmpeg_multiple_files([path], temp_out, opts)
+            # DA-178: if ffmpeg fails, the {path}.burn.mp4 temp output
+            # used to be left behind — remove it on the failure path
+            # (os.replace below only runs on success).
+            try:
+                self.run_ffmpeg_multiple_files([path], temp_out, opts)
+            except Exception:
+                if os.path.exists(temp_out):
+                    os.remove(temp_out)
+                raise
 
         os.replace(temp_out, path)
         info['filepath'] = path

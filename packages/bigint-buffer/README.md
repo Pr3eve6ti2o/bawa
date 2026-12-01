@@ -5,7 +5,7 @@
 [![Coverage Status](https://img.shields.io/coveralls/no2chem/bigint-buffer.svg?style=flat-square)](https://coveralls.io/r/no2chem/bigint-buffer)
 ![node](https://img.shields.io/node/v/bigint-buffer.svg?style=flat-square)
 
-[bigint-buffer](https://www.npmjs.org/package/bigint-buffer) is a utility converts [TC39 Proposed BigInts](https://github.com/tc39/proposal-bigint) to and from buffers. This utility is necessary because BigInts, as proposed, do not support direct conversion between Buffers (or UInt8Arrays), but rather require conversion from buffers to hexadecimal strings then to BigInts, which is suboptimal. This utility includes N-API bindings, so under node, conversion is performed without generating a hexadecimal string. In the browser, normal string conversion is used.
+[bigint-buffer](https://www.npmjs.org/package/bigint-buffer) is a utility converts [TC39 Proposed BigInts](https://github.com/tc39/proposal-bigint) to and from buffers. This utility is necessary because BigInts, as proposed, do not support direct conversion between Buffers (or UInt8Arrays), but rather require conversion from buffers to hexadecimal strings then to BigInts, which is suboptimal. In this fork the conversion always goes through a hexadecimal string on every platform — the N-API binding that upstream uses to avoid it was removed (see the fork notice above), so the upstream performance claims below do not apply to this copy.
 
 # Why use BigInts?
 
@@ -81,9 +81,9 @@ toBigIntLE(Buffer.from('deadbeef', 'hex'));
 // ↪ 4022250974n (0xefbeadd0en)
 ```
 
-bigint-buffer uses N-API native bindings to perform the conversion efficiently without generating the
+Upstream bigint-buffer uses N-API native bindings to perform the conversion efficiently without generating the
 immediate hex strings necessary in pure javascript. This results in a significant performance increase,
-about 2x for small buffer to bigint conversions, and 8x better than BN:
+about 2x for small buffer to bigint conversions, and 8x better than BN. None of that applies to this fork: the binding is removed and the pure-JS implementation (hex-string conversion) runs unconditionally, so treat the benchmark figures below as upstream history, not this copy's performance:
 
 ```
 BN to buffer (small): 981703±68.30% ops/s 1018.64±3194.648 ns/op (81 runs)
@@ -98,7 +98,7 @@ BE bigint to hex string to buffer (large): 1714292±1.35% ops/s 583.33±37.995 n
 BE bigint-buffer to buffer (large, truncated): 5977218±4.68% ops/s 167.30±37.284 ns/op (87 runs)
 ```
 
-You can run the benchmarks by running `npm run benchmark`.
+Benchmarks are not available in this fork: `npm run benchmark` was removed with the native binding and the benchmark script (see the fork notice above).
 
 # Typescript Support
 
@@ -119,4 +119,4 @@ the name of the original functions to meet style guidelines.
 
 # Benchmarks
 
-Benchmarks can be run by executing `npm run benchmark` from the package directory.
+Benchmarks cannot be run from this fork: the benchmark script was removed with the native binding (see the fork notice above).

@@ -9,7 +9,7 @@ CutCaptcha ("cut" + "captcha") is a puzzle CAPTCHA where the user selects the co
 
 #### How to identify:
 - Challenge inside an `<iframe>`; the page has a global `CUTCAPTCHA_MISERY_KEY` variable
-- The key is a 40-character hex string (SHA-1 length), e.g. `56a9e9b989aa8cf99e0cea28d4b4678b84fa7a4e`
+- The key is a 40-character hex string (SHA-1 length), e.g. `0123456789abcdef0123456789abcdef01234567` (format example only — a sequential placeholder, not a real key; DA-179)
 - The iframe's inner `document.body` has a `data-apikey` attribute (8 letters/digits), e.g. `SAb83IIB`
 - The same 8-character API key is often the name of the included JS file
 - Result field `input#cap_token`; callback `capResponseCallback(token)`
