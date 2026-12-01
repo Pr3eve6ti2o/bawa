@@ -109,6 +109,24 @@ export function PriceAlertsScreen() {
     const parsed = parsePriceAlertTargetParam(searchParams.get('asset'));
     if (parsed === null) return;
     setChain(parsed.chain);
+    if (parsed.kind === 'token') {
+      const known = [...DEFAULT_TOKENS, ...(customTokens ?? [])].some(
+        (candidate) =>
+          candidate.chain === parsed.chain &&
+          candidate.contract.toLowerCase() ===
+            parsed.contract.toLowerCase(),
+      );
+      if (!known) {
+        // Phase 4 (3B F25): the linked token is no longer saved —
+        // watch the native asset instead and say so, rather than
+        // pre-filling a token the form cannot resolve.
+        setAssetChoice({ kind: 'native', chain: parsed.chain });
+        setNote(
+          'That token is no longer saved, so the alert will watch the native asset instead.',
+        );
+        return;
+      }
+    }
     setAssetChoice(
       parsed.kind === 'native'
         ? { kind: 'native', chain: parsed.chain }

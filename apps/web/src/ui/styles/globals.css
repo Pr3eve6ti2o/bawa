@@ -322,7 +322,6 @@
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-hover: var(--destructive-hover);
   --color-destructive-foreground: var(--destructive-foreground);
@@ -379,7 +378,6 @@
   --color-surface-blue-info: var(--surface-blue-info);
 
   --color-success: var(--success);
-  --color-success-foreground: var(--success-foreground);
   --color-success-text: var(--success-text);
   --color-success-surface: var(--success-surface);
   --color-success-border: var(--success-border);
@@ -413,7 +411,6 @@
   --color-ai-subtle-border: var(--ai-subtle-border);
   --color-ai-emphasis: var(--ai-emphasis);
   --color-ai-text: var(--ai-text);
-  --color-ai-icon: var(--ai-icon);
   --color-progress-track: var(--progress-track);
 
   --color-sidebar: var(--sidebar);

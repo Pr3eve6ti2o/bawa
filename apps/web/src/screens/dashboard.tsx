@@ -27,6 +27,7 @@ import { Card } from '../ui/components/card';
 import { Skeleton } from '../ui/components/skeleton';
 import { useLivePrices } from './use-live-prices';
 import { useLiveBalances } from './use-live-balances';
+import { useHideZero } from './use-hide-zero';
 import { parseDollarAmount, useAnimatedHeroValue } from './use-hero-ticker';
 import {
   heldHeroFromCachedTotal,
@@ -129,6 +130,7 @@ export function DashboardScreen() {
     balances,
     watchBalances,
     refreshBalances,
+    refreshTokenBalances,
     vaultState,
     tokenBalances,
     watchTokenBalances,
@@ -143,7 +145,7 @@ export function DashboardScreen() {
   // keeps the hero and the rows fresh and auto-retries failed fetches.
   useLiveBalances();
   const isLocked = vaultState === 'locked';
-  const [hideZero, setHideZero] = useState(false);
+  const [hideZero, setHideZero] = useHideZero();
   const [addTokenOpen, setAddTokenOpen] = useState(false);
   // Hide-balance toggle (Rabby's DashboardPanel): masks the hero total
   // and the strip amounts. Local state only — it never hides a state
@@ -1204,7 +1206,7 @@ export function DashboardScreen() {
   };
   const selectHeroWallet = (value: string) => {
     setHeroWallet(value);
-    setSwitcherOpen(false);
+    closeSwitcher();
   };
   const focusSwitcherItem = (index: number) => {
     const items = switcherItemRefs.current;
@@ -1309,7 +1311,7 @@ export function DashboardScreen() {
                 aria-label="Close wallet menu"
                 tabIndex={-1}
                 className="fixed inset-0 z-40 cursor-default"
-                onClick={() => setSwitcherOpen(false)}
+                onClick={() => closeSwitcher()}
               />
               <div
                 id="hero-wallet-menu"
@@ -1322,8 +1324,8 @@ export function DashboardScreen() {
                   <button
                     type="button"
                     aria-label="Close wallet menu"
-                    onClick={() => setSwitcherOpen(false)}
-                    className="flex size-9 items-center justify-center rounded-flat-sm text-ink hover:bg-sun focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral"
+                    onClick={() => closeSwitcher()}
+                    className="flex size-11 items-center justify-center rounded-flat-sm text-ink hover:bg-sun focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral"
                   >
                     <BawaIcon name="close" className="size-5" aria-hidden="true" />
                   </button>
@@ -1371,7 +1373,7 @@ export function DashboardScreen() {
                   ref={(element) => {
                     switcherItemRefs.current[heroOptions.length] = element;
                   }}
-                  onClick={() => setSwitcherOpen(false)}
+                  onClick={() => closeSwitcher()}
                   onKeyDown={(event) => onSwitcherItemKeyDown(event, heroOptions.length)}
                   className="flex min-h-11 w-full items-center rounded-flat-sm px-3 py-2.5 text-base font-semibold text-ink hover:bg-sun focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral"
                 >
@@ -1383,7 +1385,7 @@ export function DashboardScreen() {
                   ref={(element) => {
                     switcherItemRefs.current[heroOptions.length + 1] = element;
                   }}
-                  onClick={() => setSwitcherOpen(false)}
+                  onClick={() => closeSwitcher()}
                   onKeyDown={(event) => onSwitcherItemKeyDown(event, heroOptions.length + 1)}
                   className="flex min-h-11 w-full items-center rounded-flat-sm px-3 py-2.5 text-base font-semibold text-ink hover:bg-sun focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral"
                 >
@@ -1562,7 +1564,12 @@ export function DashboardScreen() {
               type="button"
               variant="secondary"
               disabled={heroLoading}
-              onClick={() => void refreshBalances()}
+              onClick={() =>
+                void (async () => {
+                  await refreshBalances();
+                  await refreshTokenBalances?.();
+                })()
+              }
             >
               {heroLoading ? 'Refreshing…' : hero.retry ? 'Retry' : 'Refresh balances'}
             </Button>

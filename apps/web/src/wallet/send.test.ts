@@ -1337,6 +1337,52 @@ describe('signBtcOffline (hands-on, probe-proven)', () => {
       await signBtcOffline('abandon abandon', '', 'bc1qpsp72plnsqe6e2dvtsetxtww2cz36ztmfxghpd', '50000', [{ txid: '00'.repeat(32), vout: 0, valueBaseUnits: '100000' }], '10', 'bc1qpsp72plnsqe6e2dvtsetxtww2cz36ztmfxghpd'),
     ).toEqual({ ok: false, code: 'invalid-mnemonic', reason: 'Invalid mnemonic.' });
   });
+  it('refuses a transaction that does not match the approved intent (3B F36)', async () => {
+    const mnemonic = await createWallet();
+    const from = (await deriveAddresses(mnemonic, '')).btc;
+    const dest = 'bc1qpsp72plnsqe6e2dvtsetxtww2cz36ztmfxghpd';
+    const fakeTxid = createHash('sha256')
+      .update('lane3-btc-test-utxo')
+      .digest('hex');
+    const intent = createTransactionIntent('btc', dest, '50001', '');
+    const signed = await signBtcOffline(
+      mnemonic,
+      '',
+      dest,
+      '50000',
+      [{ txid: fakeTxid, vout: 0, valueBaseUnits: '100000' }],
+      '10',
+      from,
+      { intent },
+    );
+    expect(signed).toEqual({
+      ok: false,
+      code: 'intent-mismatch',
+      reason: 'Transaction does not match the approved intent.',
+    });
+  });
+
+  it('signs when the transaction matches the approved intent (3B F36)', async () => {
+    const mnemonic = await createWallet();
+    const from = (await deriveAddresses(mnemonic, '')).btc;
+    const dest = 'bc1qpsp72plnsqe6e2dvtsetxtww2cz36ztmfxghpd';
+    const fakeTxid = createHash('sha256')
+      .update('lane3-btc-test-utxo')
+      .digest('hex');
+    const intent = createTransactionIntent('btc', dest, '50000', '');
+    const signed = await signBtcOffline(
+      mnemonic,
+      '',
+      dest,
+      '50000',
+      [{ txid: fakeTxid, vout: 0, valueBaseUnits: '100000' }],
+      '10',
+      from,
+      { intent },
+    );
+    expect(signed.ok).toBe(true);
+  });
+
 });
 
 describe('signTrxOffline (hands-on, probe-proven)', () => {
@@ -1397,6 +1443,32 @@ describe('signTrxOffline (hands-on, probe-proven)', () => {
       bytesToHex(tronAddressToBytes(from)).slice(2),
     );
   });
+  it('refuses a transaction that does not match the approved intent (3B F36)', async () => {
+    const mnemonic = await createWallet();
+    const from = (await deriveAddresses(mnemonic, '')).trx;
+    const dest = 'TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c';
+    const intent = createTransactionIntent('trx', dest, '999999', '');
+    const signed = await signTrxOffline(
+      mnemonic,
+      '',
+      dest,
+      '1000000',
+      {
+        timestamp: Date.now(),
+        number: 1,
+        txTrieRoot: '00'.repeat(32),
+        parentHash: '00'.repeat(32),
+        witnessAddress: from,
+      },
+      { intent },
+    );
+    expect(signed).toEqual({
+      ok: false,
+      code: 'intent-mismatch',
+      reason: 'Transaction does not match the approved intent.',
+    });
+  });
+
 });
 
 describe('signTonOffline (hands-on, probe-proven)', () => {
@@ -1418,6 +1490,29 @@ describe('signTonOffline (hands-on, probe-proven)', () => {
     expect(boc.subarray(0, 4).toString('hex')).toBe('b5ee9c72');
     expect(boc.length).toBeGreaterThan(100);
   });
+  it('refuses a transaction that does not match the approved intent (3B F36)', async () => {
+    const mnemonic = await createWallet();
+    const intent = createTransactionIntent(
+      'ton',
+      'UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn',
+      '999999999',
+      '',
+    );
+    const signed = await signTonOffline(
+      mnemonic,
+      '',
+      'UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn',
+      '1000000000',
+      0,
+      { intent },
+    );
+    expect(signed).toEqual({
+      ok: false,
+      code: 'intent-mismatch',
+      reason: 'Transaction does not match the approved intent.',
+    });
+  });
+
 });
 
 describe('tronAddressToBytes', () => {

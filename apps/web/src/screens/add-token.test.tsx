@@ -19,9 +19,16 @@ import {
 } from '../wallet/token-verification';
 import type { TokenRecord } from '../wallet/tokens';
 
-vi.mock('../state/wallet-context', () => ({
-  useWallet: vi.fn(),
-}));
+vi.mock('../state/wallet-context', async (importOriginal) => {
+  // Phase 4 (3B F24/F26/F27): the screens import humanReasonMessage
+  // from this module — keep the real mapper, mock only useWallet.
+  const actual =
+    await importOriginal<typeof import('../state/wallet-context')>();
+  return {
+    ...actual,
+    useWallet: vi.fn(),
+  };
+});
 
 vi.mock('../wallet/adapters/token-balances', () => ({
   verifyEvmToken: vi.fn(),
@@ -1168,8 +1175,11 @@ describe('AddTokenDialog — ticker in the contract field', () => {
     const mounted = await mountDialog();
     try {
       await submitTicker('sushi');
+      // Phase 4 (3B F27): the raw provider reason is mapped through
+      // humanReasonMessage before display — a rate-limit now reads as
+      // the transient message, not the provider's wording.
       expect(document.querySelector('[role="alert"]')?.textContent).toContain(
-        'Search failed: CoinGecko is rate-limiting',
+        'Search failed: The network is busy or unreachable. Please try again in a moment.',
       );
       expect(verifyEvmToken).not.toHaveBeenCalled();
       expect(mockAddCustomToken).not.toHaveBeenCalled();

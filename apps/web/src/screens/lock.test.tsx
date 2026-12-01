@@ -7,9 +7,16 @@ import { LockScreen } from './lock';
 import { useWallet } from '../state/wallet-context';
 import { setPassphraseUsed } from '../wallet/passphrase';
 
-vi.mock('../state/wallet-context', () => ({
-  useWallet: vi.fn(),
-}));
+vi.mock('../state/wallet-context', async (importOriginal) => {
+  // Phase 4 (3B F24/F26/F27): the screens import humanReasonMessage
+  // from this module — keep the real mapper, mock only useWallet.
+  const actual =
+    await importOriginal<typeof import('../state/wallet-context')>();
+  return {
+    ...actual,
+    useWallet: vi.fn(),
+  };
+});
 
 const testGlobal = globalThis as typeof globalThis & {
   IS_REACT_ACT_ENVIRONMENT?: boolean;

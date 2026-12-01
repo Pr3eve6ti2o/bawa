@@ -146,7 +146,7 @@ export async function createTestWallet(page: Page, password: string = TEST_PASSW
   await page.getByLabel('Vault password', { exact: true }).fill(password);
   await page.getByLabel('Repeat vault password').fill(password);
   await page.getByRole('button', { name: 'Generate recovery phrase' }).click();
-  // CardTitle renders a div, not a heading, and its text also appears
+  // CardTitle renders an h2, and its text also appears
   // in the steps list — so wait on the unique step indicator instead.
   await page.getByText('Step 2 of 4: Write down 24 words').waitFor();
 

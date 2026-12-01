@@ -25,7 +25,6 @@ const EXPECTED_ICON_NAMES: readonly BawaIconName[] = [
   "close",
   "check",
   "chevron-down",
-  "alert",
   "bell",
   "arrow-up-right",
   "arrow-left",
@@ -33,7 +32,6 @@ const EXPECTED_ICON_NAMES: readonly BawaIconName[] = [
   "arrow-left-right",
   "swap",
   "copy",
-  "card",
   "link",
 ];
 

@@ -8,7 +8,10 @@
 // state (the pre-existing test requires it).
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
-import { useWallet } from '../state/wallet-context';
+import {
+  humanReasonMessage,
+  useWallet,
+} from '../state/wallet-context';
 import { CopyButton } from '../ui/components/copy-button';
 import { BawaLoading } from '../ui/components/loading';
 import { Button } from '../ui/components/button';
@@ -474,12 +477,12 @@ export function TransactionDetailScreen() {
             )}
             {lookup !== null && lookup.status === 'error' && (
               <p role="alert" className="mt-4 text-base text-ink">
-                {`The public indexer could not be reached: ${lookup.reason}`}
+                {`The public indexer could not be reached: ${humanReasonMessage(lookup.reason, 'track')}`}
               </p>
             )}
             {lookup !== null && lookup.status === 'unsupported' && (
               <p className="mt-4 text-sm text-muted-foreground">
-                {lookup.reason}
+                {humanReasonMessage(lookup.reason, 'track')}
               </p>
             )}
             {lookup !== null && lookup.status === 'not-found' && (

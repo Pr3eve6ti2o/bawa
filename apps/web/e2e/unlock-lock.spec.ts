@@ -24,7 +24,7 @@ setupMaskedScreenshots();
 // form for a password vault (it is a route, not a state — the old
 // "no unlock screen while unlocked" claim was false for the current
 // LockScreen, which renders the form unconditionally). (The title is
-// a CardTitle, which renders a <div>, so no heading role ever matches
+// a CardTitle, which renders an <h2>, so a heading role matches
 // it — getByText matches the real element.)
 test('E2E-02 vault locks on reload and re-opens with the password (no auto-unlock)', async ({ page }) => {
   test.setTimeout(180_000);
