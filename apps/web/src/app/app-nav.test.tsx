@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
 import { App } from './app';
+import { templateAllowsFeature } from '../config/template-test';
 
 const testGlobal = globalThis as typeof globalThis & {
   IS_REACT_ACT_ENVIRONMENT?: boolean;
@@ -72,7 +73,7 @@ describe('app nav — focused flows and sidebar collapse (Lane A)', () => {
     }
   });
 
-  it('hides the sidebar and bottom nav during the send flow (review sits inside /send)', async () => {
+  it.skipIf(!templateAllowsFeature('send'))('hides the sidebar and bottom nav during the send flow (review sits inside /send)', async () => {
     const mounted = await mountApp('/send', 'No wallet yet');
     try {
       expect(mounted.div.querySelector('aside')).toBeNull();
@@ -109,6 +110,9 @@ describe('app nav — focused flows and sidebar collapse (Lane A)', () => {
   it('shows the 5-slot bottom nav — Home, Assets, Receive, Send, Activity — and no More button', async () => {
     // P1 (Lane S1): the More button and its sheet are gone; Activity
     // (Transactions, renamed) takes the fifth slot.
+    // Phase 11, Lane F: the bottom nav is the template's nav — Send
+    // takes its slot only where the template keeps send on (four
+    // slots under a receive-only template).
     const mounted = await mountApp('/', 'Welcome to Bawa');
     try {
       // Two navs share the label: the desktop sidebar (first in the DOM)
@@ -118,8 +122,18 @@ describe('app nav — focused flows and sidebar collapse (Lane A)', () => {
       );
       expect(navs).toHaveLength(2);
       const nav = navs[1] as Element;
-      for (const label of ['Home', 'Assets', 'Receive', 'Send', 'Activity']) {
+      const expectedSlots = [
+        'Home',
+        'Assets',
+        'Receive',
+        ...(templateAllowsFeature('send') ? ['Send'] : []),
+        'Activity',
+      ];
+      for (const label of expectedSlots) {
         expect(nav?.textContent).toContain(label);
+      }
+      if (!templateAllowsFeature('send')) {
+        expect(nav?.textContent).not.toContain('Send');
       }
       expect(nav?.textContent).not.toContain('More');
       expect(mounted.div.querySelector('button[aria-label="More"]')).toBeNull();
