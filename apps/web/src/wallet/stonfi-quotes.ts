@@ -604,7 +604,7 @@ type StonfiTonOrderTxResult =
   | {
       ok: true;
       orderTx: TonTransaction;
-      /** Hex of the generated 32-byte HTLC secret (order settlement only; null for swaps). The caller keeps it with the quoteId until disclosure — never logged or persisted here. */
+      /** Hex of the generated 32-byte HTLC secret (order settlement only; null for swaps). The caller persists it encrypted under the vault key via wallet/stonfi-htlc-secrets, keyed by quoteId, until disclosure — never logged or persisted here. */
       htlcSecretHex: string | null;
     }
   | { ok: false; reason: string };
@@ -691,10 +691,11 @@ export async function hashHtlcSecret(
  * quote's hashing function and passes the single hash in provided
  * mode — Omniston supports one execution per HTLC order, so exactly
  * one hash. The secret is returned hex-encoded for the caller to
- * keep with the quoteId until disclosure; it is never logged or
- * persisted here. Builds only: nothing here signs, sends or
- * registers anything; signing is signStonfiOrderTonOffline,
- * execution needs the owner's separate broadcast authorisation.
+ * persist via the vault-backed store (wallet/stonfi-htlc-secrets) with
+ * the quoteId until disclosure; it is never logged or persisted here.
+ * Builds only: nothing here signs, sends or registers anything; signing
+ * is signStonfiOrderTonOffline, execution needs the owner's separate
+ * broadcast authorisation.
  */
 export async function buildStonfiTonOrderTx(
   input: StonfiTonOrderTxInput,

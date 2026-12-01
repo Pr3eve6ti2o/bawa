@@ -84,6 +84,14 @@ import {
   WalletErrorCodes,
 } from './errors';
 import { clearBackupDone } from './backup-state';
+// DA-013: the HTLC secret store encrypts under this module's key, and
+// this module rotates/wipes the store on password change / delete.
+// The import cycle (vault <-> stonfi-htlc-secrets) is call-time only:
+// neither module calls the other during module evaluation.
+import {
+  clearHtlcSecrets,
+  reencryptHtlcSecrets,
+} from './stonfi-htlc-secrets';
 import { invalidatePartialSigners } from './core';
 import { accountName } from './account-names';
 
@@ -500,6 +508,82 @@ export async function exportUnlockedKeyBytes(): Promise<Uint8Array | null> {
 }
 
 /**
+ * DA-013: encrypt small secrets under the open vault's key (AES-GCM-256,
+ * the same cipher as the vault envelope, fresh random IV per value).
+ * The ciphertext may sit in localStorage — it is opaque without the key,
+ * which lives in memory only while the vault is open. lock() drops the
+ * key, so a stored secret is undecryptable while locked and readable
+ * again on the next unlock. Throws the plain Error 'Vault is not
+ * unlocked.' when locked (same throw as withMnemonic); a tampered
+ * ciphertext throws VAULT_WRONG_PASSWORD, undecodable base64 throws
+ * VAULT_CORRUPTED — the same mapping as the envelope paths.
+ */
+export async function encryptWithUnlockedKey(
+  plaintext: Uint8Array,
+): Promise<{ ivB64: string; ciphertextB64: string }> {
+  if (unlockedKey === null) {
+    throw new Error('Vault is not unlocked.');
+  }
+  return encryptWithKey(unlockedKey, plaintext);
+}
+
+export async function decryptWithUnlockedKey(
+  ivB64: string,
+  ciphertextB64: string,
+): Promise<Uint8Array> {
+  if (unlockedKey === null) {
+    throw new Error('Vault is not unlocked.');
+  }
+  return decryptWithKey(unlockedKey, ivB64, ciphertextB64);
+}
+
+/**
+ * DA-013: the explicit-key forms, for the HTLC store's password-change
+ * rotation (changePassword holds both the old and the new key). They
+ * take a key the caller already holds, so they grant no new power.
+ */
+export async function encryptWithKey(
+  key: CryptoKey,
+  plaintext: Uint8Array,
+): Promise<{ ivB64: string; ciphertextB64: string }> {
+  const iv = globalThis.crypto.getRandomValues(new Uint8Array(IV_BYTES));
+  const ciphertext = await globalThis.crypto.subtle.encrypt(
+    { name: VAULT_CIPHER, iv: iv as BufferSource },
+    key,
+    plaintext as BufferSource,
+  );
+  return {
+    ivB64: toBase64(iv),
+    ciphertextB64: toBase64(new Uint8Array(ciphertext)),
+  };
+}
+
+export async function decryptWithKey(
+  key: CryptoKey,
+  ivB64: string,
+  ciphertextB64: string,
+): Promise<Uint8Array> {
+  let iv: Uint8Array;
+  let ciphertext: Uint8Array;
+  try {
+    iv = fromBase64(ivB64);
+    ciphertext = fromBase64(ciphertextB64);
+  } catch {
+    throw createWalletError(WalletErrorCodes.VAULT_CORRUPTED);
+  }
+  try {
+    const plaintext = await globalThis.crypto.subtle.decrypt(
+      { name: VAULT_CIPHER, iv: iv as BufferSource },
+      key,
+      ciphertext as BufferSource,
+    );
+    return new Uint8Array(plaintext);
+  } catch {
+    throw createWalletError(WalletErrorCodes.VAULT_WRONG_PASSWORD);
+  }
+}
+
+/**
  * Trial-decrypts the stored vault envelope with candidate key bytes —
  * the integrity check Shamir reconstruction needs. Returns true only
  * when the bytes are the vault's key; false for wrong bytes, a corrupt
@@ -782,6 +866,7 @@ export async function changePassword(newPassword: string): Promise<void> {
     throw createWalletError(WalletErrorCodes.VAULT_NOT_FOUND);
   }
   const mnemonic = withMnemonic((m) => m);
+  const oldKey = unlockedKey;
   const preservedProvenance = provenanceFromEnvelope(envelope);
   const { envelope: next, key } = await encryptEnvelope(
     mnemonic,
@@ -792,6 +877,20 @@ export async function changePassword(newPassword: string): Promise<void> {
   writeEnvelope(next);
   writeVaultBackup();
   unlockedKey = key;
+  // DA-013: the vault key changed — stored STON.fi HTLC secrets are
+  // encrypted under the old key; re-encrypt them under the new one so a
+  // broadcast settlement stays claimable after a password change. A
+  // corrupt entry is dropped by the store, never allowed to fail the
+  // password change.
+  if (oldKey !== null) {
+    try {
+      await reencryptHtlcSecrets(oldKey, key);
+    } catch {
+      // The store never throws, but a password change must not fail on
+      // an auxiliary store either: the old ciphertext is inert without
+      // the old key, which no longer exists.
+    }
+  }
   // DA-011: the vault session changed (new key) — old signers are revoked.
   invalidatePartialSigners();
 }
@@ -840,6 +939,8 @@ export async function restoreVaultFromBackup(password: string): Promise<void> {
  */
 export function deleteVault(): void {
   getStorage().removeItem(VAULT_STORAGE_KEY);
+  // DA-013: a deleted vault takes its stored HTLC secrets with it.
+  clearHtlcSecrets();
   // A deleted vault takes any leftover pre-change stored key with it:
   // the raw key is useless without its envelope, and leaving it behind
   // would keep bytes that must never sit in storage.

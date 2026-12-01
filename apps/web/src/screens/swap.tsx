@@ -181,6 +181,11 @@ import {
   broadcastStonfiOrderTon,
   signStonfiOrderTonOffline,
 } from '../wallet/stonfi-signing';
+import {
+  listStoredHtlcSecrets,
+  saveHtlcSecret,
+  type StoredHtlcSecretMeta,
+} from '../wallet/stonfi-htlc-secrets';
 import { lookupTransaction } from '../wallet/tracker';
 import { getAdapterForMode } from '../wallet/adapters';
 import { getSessionPassphrase, withMnemonicAsync } from '../wallet/vault';
@@ -521,8 +526,21 @@ type StonfiSignState =
       messageCount: number;
       validUntil: number;
       from: string;
-      /** Hex of the generated HTLC secret, held in memory for this session only — never shown or stored. Execution + disclosure are not wired yet. */
+      /**
+       * Hex of the generated HTLC secret — never shown. DA-013: it is
+       * persisted encrypted under the vault key the moment the order is
+       * signed (see wallet/stonfi-htlc-secrets), so it survives a
+       * parameter change or unmount. Execution + disclosure are not
+       * wired yet.
+       */
       htlcSecretHex: string | null;
+      /**
+       * True when the secret above was persisted to the vault-backed
+       * store (or when there is no secret — a swap settlement). False
+       * means the save failed: the order must not be broadcast, or a
+       * broadcast settlement would be unclaimable.
+       */
+      secretPersisted: boolean;
       /** The signed BoC, base64 — held in memory for the Broadcast
           order step, never shown or stored. */
       signedBocBase64: string;
@@ -662,6 +680,10 @@ export function SwapScreen() {
     useState<StonfiSignState>({ status: 'idle' });
   const [stonfiBroadcastState, setStonfiBroadcastState] =
     useState<StonfiBroadcastState>({ status: 'idle' });
+  // DA-013: metadata of a settlement secret saved for the current quote
+  // (survives a parameter change or unmount — the signed panel does not).
+  const [storedHtlcSecret, setStoredHtlcSecret] =
+    useState<StoredHtlcSecretMeta | null>(null);
   const [execState, setExecState] = useState<SwapExecutionState>({
     status: 'idle',
   });
@@ -759,6 +781,22 @@ export function SwapScreen() {
     setStonfiBroadcastState({ status: 'idle' });
     setExecState({ status: 'idle' });
   }, [fromChain, toChain, fromToken, toToken, amount, recipient]);
+
+  // DA-013: when the current quote already has a settlement secret saved
+  // (signed before a parameter change or unmount wiped the panel), say
+  // so — the secret was not lost with the signed state.
+  useEffect(() => {
+    const quoteId =
+      stonfiState?.status === 'ok' ? stonfiState.quote.quoteId : null;
+    if (quoteId === null) {
+      setStoredHtlcSecret(null);
+      return;
+    }
+    setStoredHtlcSecret(
+      listStoredHtlcSecrets().find((entry) => entry.quoteId === quoteId) ??
+        null,
+    );
+  }, [stonfiState]);
 
   // A refuel quote belongs to one exact request too: changing either
   // chain or the amount clears it — and any deposit execution in
@@ -1169,6 +1207,24 @@ export function SwapScreen() {
       setStonfiSignState({ status: 'error', reason: signed.reason });
       return;
     }
+    // DA-013: persist the settlement secret encrypted under the vault
+    // key BEFORE the order can be broadcast — a broadcast settlement
+    // without a persisted secret is unclaimable after any unmount.
+    // A swap settlement has no secret (null) and needs no persistence.
+    let secretPersisted = true;
+    if (built.htlcSecretHex !== null) {
+      try {
+        await saveHtlcSecret({
+          quoteId: quote.quoteId,
+          messageHash: signed.messageHash,
+          from: signed.from,
+          validUntil: signed.validUntil,
+          secretHex: built.htlcSecretHex,
+        });
+      } catch {
+        secretPersisted = false;
+      }
+    }
     setStonfiSignState({
       status: 'signed',
       messageHash: signed.messageHash,
@@ -1176,6 +1232,7 @@ export function SwapScreen() {
       validUntil: signed.validUntil,
       from: signed.from,
       htlcSecretHex: built.htlcSecretHex,
+      secretPersisted,
       signedBocBase64: signed.signedBocBase64,
     });
   }
@@ -2626,6 +2683,14 @@ export function SwapScreen() {
    */
   async function handleBroadcastStonfiOrder(): Promise<void> {
     if (stonfiSignState.status !== 'signed') return;
+    // DA-013: never broadcast an order whose settlement secret was not
+    // persisted — the broadcast would be unclaimable after any unmount.
+    if (
+      stonfiSignState.htlcSecretHex !== null &&
+      !stonfiSignState.secretPersisted
+    ) {
+      return;
+    }
     if (stonfiBroadcastState.status === 'broadcasting') return;
     setStonfiBroadcastState({ status: 'broadcasting' });
     const result = await broadcastStonfiOrderTon(
@@ -3446,6 +3511,13 @@ export function SwapScreen() {
                           Signing returns a BoC only. Nothing is sent until
                           you broadcast it.
                         </p>
+                        {storedHtlcSecret !== null && (
+                          <p>
+                            A settlement secret for this quote is already
+                            saved encrypted in your vault (message{' '}
+                            {storedHtlcSecret.messageHash}).
+                          </p>
+                        )}
                         <Button
                           type="button"
                           variant="secondary"
@@ -3475,13 +3547,26 @@ export function SwapScreen() {
                         <p className="break-all">
                           Message hash {stonfiSignState.messageHash}
                         </p>
-                        <p>
-                          Secret held in memory only.
-                        </p>
+                        {stonfiSignState.htlcSecretHex !== null &&
+                          (stonfiSignState.secretPersisted ? (
+                            <p>
+                              Settlement secret saved encrypted in your
+                              vault — it survives closing this screen.
+                            </p>
+                          ) : (
+                            <p role="alert">
+                              The settlement secret could not be saved. Do
+                              not broadcast — sign the order again.
+                            </p>
+                          ))}
                         {stonfiBroadcastState.status === 'idle' && (
                           <Button
                             type="button"
                             size="md"
+                            disabled={
+                              stonfiSignState.htlcSecretHex !== null &&
+                              !stonfiSignState.secretPersisted
+                            }
                             onClick={() => void handleBroadcastStonfiOrder()}
                           >
                             Broadcast order
@@ -3516,6 +3601,10 @@ export function SwapScreen() {
                               type="button"
                               variant="secondary"
                               size="md"
+                              disabled={
+                                stonfiSignState.htlcSecretHex !== null &&
+                                !stonfiSignState.secretPersisted
+                              }
                               onClick={() => void handleBroadcastStonfiOrder()}
                             >
                               Try broadcasting again

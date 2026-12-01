@@ -12,7 +12,10 @@ import { SwapScreen } from './swap';
 import { useWallet } from '../state/wallet-context';
 import { DEFAULT_TOKENS, tokenKey } from '../wallet/tokens';
 import type { StonfiQuoteInput } from '../wallet/stonfi-quotes';
-import { signStonfiOrderTonOffline } from '../wallet/stonfi-signing';
+import {
+  broadcastStonfiOrderTon,
+  signStonfiOrderTonOffline,
+} from '../wallet/stonfi-signing';
 import type { ChainId } from '../engine/boundary';
 import { templateAllowsChain } from '../wallet/template-test';
 
@@ -135,6 +138,42 @@ vi.mock('../wallet/stonfi-signing', () => ({
       'https://tonviewer.com/transaction/0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef',
   })),
 }));
+
+// DA-013: the vault-backed HTLC secret store is faked in memory — the
+// screen test proves the panel drives it, not the vault crypto (that is
+// covered by wallet/stonfi-htlc-secrets.test.ts).
+const mockHtlcState = vi.hoisted(() => {
+  const saved = new Map<string, Record<string, unknown>>();
+  return {
+    saved,
+    STONFI_HTLC_SECRETS_STORAGE_KEY: 'bawa-stonfi-htlc-secrets:v1',
+    saveHtlcSecret: vi.fn(async (record: Record<string, unknown>) => {
+      saved.set(record.quoteId as string, record);
+    }),
+    loadHtlcSecret: vi.fn(async (quoteId: string) => {
+      const entry = saved.get(quoteId);
+      return (entry?.secretHex as string | undefined) ?? null;
+    }),
+    listStoredHtlcSecrets: vi.fn(() =>
+      [...saved.values()].map((entry) => ({
+        quoteId: entry.quoteId,
+        messageHash: entry.messageHash,
+        from: entry.from,
+        validUntil: entry.validUntil,
+        savedAtMs: Date.now(),
+      })),
+    ),
+    deleteHtlcSecret: vi.fn((quoteId: string) => {
+      saved.delete(quoteId);
+    }),
+    clearHtlcSecrets: vi.fn(() => {
+      saved.clear();
+    }),
+    reencryptHtlcSecrets: vi.fn(async () => {}),
+  };
+});
+
+vi.mock('../wallet/stonfi-htlc-secrets', () => mockHtlcState);
 
 vi.mock('../wallet/vault', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../wallet/vault')>();
@@ -511,6 +550,7 @@ async function pickChain(
 
 beforeEach(() => {
   vi.restoreAllMocks();
+  mockHtlcState.saved.clear();
   delete (globalThis as unknown as Record<string, unknown>)
     .__bawaTestEthAdapter;
   // P1 (Lane S4): the screen reads the shared last-used chain on
@@ -1258,8 +1298,19 @@ describe('SwapScreen', () => {
       // only. Nothing is sent." — once signed, the signed line keeps
       // "…broadcast authorisation — nothing was sent."
       expect(mounted.div.textContent).toContain('nothing was sent');
-      // Lane X (Lane D #89): "Secret held in memory only."
-      expect(mounted.div.textContent).toContain('Secret held in memory only.');
+      // DA-013: the settlement secret is persisted encrypted under the
+      // vault key the moment the order is signed — never "held in
+      // memory only".
+      expect(mounted.div.textContent).toContain(
+        'Settlement secret saved encrypted in your vault',
+      );
+      expect(mockHtlcState.saveHtlcSecret).toHaveBeenCalledWith(
+        expect.objectContaining({
+          quoteId: 'quote-test-1',
+          messageHash: 'aabbccddeeff',
+          secretHex: `0x${'ab'.repeat(32)}`,
+        }),
+      );
     } finally {
       await mounted.cleanup();
     }
@@ -1291,6 +1342,49 @@ describe('SwapScreen', () => {
       expect(
         mounted.div.querySelector('a[href*="tonviewer.com/transaction/"]'),
       ).not.toBeNull();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it.skipIf(!templateAllowsChain('ton') || !templateAllowsChain('base'))('refuses to broadcast a signed STON.fi order whose settlement secret could not be saved (DA-013)', async () => {
+    setWallet({
+      vaultAddresses: { ton: [TON_ADDRESS], base: [RECIPIENT] },
+      balances: {
+        ton: { status: 'available', value: '10000000000' },
+        base: { status: 'available', value: '1000000000000000000' },
+      },
+    });
+    stubFetch(LIFI_OK_FIXTURE);
+    // The broadcast mock is shared across the file and beforeEach's
+    // restoreAllMocks() does not clear vi.fn() call history — clear it
+    // so this test's not-toHaveBeenCalled assertion is its own.
+    vi.mocked(broadcastStonfiOrderTon).mockClear();
+    mockHtlcState.saveHtlcSecret.mockRejectedValueOnce(
+      new Error('Storage is unavailable.'),
+    );
+    const mounted = await mountScreen();
+    try {
+      await pickChain(mounted.div, 'swap-from-chain', 'ton', 'TON');
+      await pickToken(mounted.div, 'Token on TON', 'USD₮');
+      await pickChain(mounted.div, 'swap-to-chain', 'base', 'Base');
+      await pickToken(mounted.div, 'Token on Base', 'USDC');
+      await enterAmount(mounted.div, '1');
+      await click(mounted.div, 'Get quote');
+      await waitForText(mounted.div, 'Compare providers');
+      await click(mounted.div, 'Sign order');
+      await waitForText(mounted.div, 'Signed, not yet broadcast');
+      expect(mounted.div.textContent).toContain(
+        'The settlement secret could not be saved.',
+      );
+      const broadcast = findButton(mounted.div, 'Broadcast order');
+      expect(broadcast.disabled).toBe(true);
+      await click(mounted.div, 'Broadcast order');
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      });
+      expect(mounted.div.textContent).not.toContain('Order broadcast');
+      expect(vi.mocked(broadcastStonfiOrderTon)).not.toHaveBeenCalled();
     } finally {
       await mounted.cleanup();
     }
