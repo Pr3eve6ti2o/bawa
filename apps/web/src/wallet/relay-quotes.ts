@@ -325,7 +325,7 @@ export async function fetchRelayQuote(
   ) {
     return { status: 'no-route' };
   }
-  const fetchFn = deps.fetchFn ?? fetch;
+  const fetchFn = deps.fetchFn ?? (typeof fetch === 'function' ? fetch : () => { throw new Error('fetch is not available in this runtime.'); });
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
   };
@@ -410,7 +410,7 @@ export async function fetchRelayChains(
   if (proxyUrl === null || proxyUrl === '') {
     return { status: 'not-configured', reason: RELAY_NOT_CONFIGURED_MESSAGE };
   }
-  const fetchFn = deps.fetchFn ?? fetch;
+  const fetchFn = deps.fetchFn ?? (typeof fetch === 'function' ? fetch : () => { throw new Error('fetch is not available in this runtime.'); });
   let response: Response;
   try {
     response = await fetchFn(`${proxyUrl}/chains`, {

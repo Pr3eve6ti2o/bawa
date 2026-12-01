@@ -227,7 +227,7 @@ export async function fetchVeloraQuote(
     return { status: 'no-route' };
   }
   const timeoutMs = deps.timeoutMs ?? VELORA_TIMEOUT_MS;
-  const fetcher = deps.fetcher ?? constructFetchFetcher(fetch);
+  const fetcher = deps.fetcher ?? constructFetchFetcher(typeof fetch === 'function' ? fetch : () => { throw new Error('fetch is not available in this runtime.'); });
   const { getRate } = constructGetRate({
     chainId,
     apiURL: VELORA_API_URL,
@@ -274,6 +274,10 @@ export interface VeloraExecutionRequest {
   gasLimitBaseUnits: string | null;
   /** Gas price Velora quoted (legacy, or the max fee when EIP-1559), or null. */
   gasPriceBaseUnits: string | null;
+  /** EVM chain id the transaction was built for. */
+  chainId?: number;
+  /** Sender the transaction was built for. */
+  from?: string;
 }
 
 export interface VeloraBuildTxInput {
@@ -357,7 +361,7 @@ export async function buildVeloraSwapTx(
     return { status: 'unavailable', reason: UNAVAILABLE_MESSAGE };
   }
   const timeoutMs = deps.timeoutMs ?? VELORA_TIMEOUT_MS;
-  const fetcher = deps.fetcher ?? constructFetchFetcher(fetch);
+  const fetcher = deps.fetcher ?? constructFetchFetcher(typeof fetch === 'function' ? fetch : () => { throw new Error('fetch is not available in this runtime.'); });
   const { buildTx } = constructBuildTx({
     chainId,
     apiURL: VELORA_API_URL,
@@ -389,5 +393,8 @@ export async function buildVeloraSwapTx(
   if (execution === null) {
     return { status: 'unavailable', reason: UNAVAILABLE_MESSAGE };
   }
-  return { status: 'ok', execution };
+  return {
+    status: 'ok',
+    execution: { ...execution, chainId, from: input.fromAddress },
+  };
 }

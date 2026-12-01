@@ -273,12 +273,12 @@ describe('splitMnemonicAndPassphrase', () => {
     });
   });
 
-  // Lane B L11: past 24 words the shortest plausible prefix wins. This
-  // brute-forces an entropy whose 24-word mnemonic has a first 12 words
-  // that also pass the 12-word checksum (~1 in 16): under the old
-  // longest-first rule a 12-word mnemonic plus a 13-word passphrase
-  // split at 24 and restored the wrong wallet.
-  it('splits a 25-word input at the shortest valid prefix past 24 words', () => {
+  // Phase 4 (3A F11): an input where two prefixes validate is
+  // ambiguous and is refused. This brute-forces an entropy whose
+  // 24-word mnemonic has a first 12 words that also pass the 12-word
+  // checksum (~1 in 16): the old shortest-first rule split it at 12
+  // and silently restored the wrong wallet.
+  it('refuses a 25-word input where two prefixes validate', () => {
     let colliding: string | null = null;
     for (let b = 0; b < 256 && colliding === null; b += 1) {
       const entropy = Uint8Array.from([
@@ -294,11 +294,9 @@ describe('splitMnemonicAndPassphrase', () => {
     }
     expect(colliding).not.toBeNull();
     if (colliding === null) throw new Error('no colliding mnemonic found');
-    const words = colliding.split(' ');
-    expect(splitMnemonicAndPassphrase(`${colliding} TREZOR`)).toEqual({
-      mnemonic: words.slice(0, 12).join(' '),
-      passphrase: [...words.slice(12), 'TREZOR'].join(' '),
-    });
+    expect(() => splitMnemonicAndPassphrase(`${colliding} TREZOR`)).toThrow(
+      /more than one way/,
+    );
   });
 
   it('treats words past a 12-word mnemonic as the passphrase', () => {

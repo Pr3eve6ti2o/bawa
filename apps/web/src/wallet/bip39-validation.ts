@@ -52,10 +52,12 @@ export function generateBip39Mnemonic(
 
 // Lane C, item 5: one import field takes every recovery-phrase form.
 // A 12/15/18/21/24-word phrase is read as-is; anything longer splits at
-// the longest valid BIP-39 mnemonic (up to 24 words) or, past 24 words,
-// the shortest plausible prefix (Lane B L11) — and the rest is the
-// passphrase, so a 25-word paste (24 words + an extra word) works in
-// the same field as a 24-word paste, with no second section.
+// the single valid BIP-39 prefix — and the rest is the passphrase, so
+// a 25-word paste (24 words + an extra word) works in the same field
+// as a 24-word paste, with no second section. When more than one
+// prefix validates the input is ambiguous and is refused (Phase 4,
+// 3A F11): the old shortest-first rule silently restored the wrong
+// wallet in ~11% of 24-word + passphrase pastes.
 //
 // Splitting rule, chosen so a mistyped phrase can never silently restore
 // a DIFFERENT wallet: when the total word count is itself a valid
@@ -96,27 +98,36 @@ export function splitMnemonicAndPassphrase(input: string): SplitMnemonic {
     );
   }
 
-  // A longer input is a mnemonic plus a passphrase. The order depends
-  // on the length (Lane B L11): up to 24 words the longest valid
-  // mnemonic wins — a 24-word mnemonic plus a one-word passphrase is
-  // the documented case and must keep working. Past 24 words the
-  // shortest plausible prefix is tried first: a 12-word mnemonic with
-  // a long passphrase must not lose to a longer prefix that merely
-  // passes its shorter checksum (a 25-word 12+13 input has a ~5%
-  // false-accept rate longest-first, restoring a different wallet).
+  // A longer input is a mnemonic plus a passphrase. Every plausible
+  // prefix is checked and the split is accepted only when exactly one
+  // prefix validates: when two validate the input is ambiguous (a
+  // 24-word mnemonic whose first 12 words also pass their checksum,
+  // or a 12-word mnemonic whose 24-word prefix passes) and either
+  // order would silently restore the wrong wallet for one shape, so
+  // the input is refused instead of guessed.
   const counts =
     words.length > 24
       ? ([12, 15, 18, 21, 24] as const)
       : MNEMONIC_WORD_COUNTS;
+  const valid: { count: number; mnemonic: string }[] = [];
   for (const count of counts) {
     if (words.length < count) continue;
     const candidate = words.slice(0, count).join(' ');
     if (validateBip39Mnemonic(candidate)) {
-      return {
-        mnemonic: candidate,
-        passphrase: words.slice(count).join(' '),
-      };
+      valid.push({ count, mnemonic: candidate });
     }
+  }
+  if (valid.length === 1) {
+    const only = valid[0]!;
+    return {
+      mnemonic: only.mnemonic,
+      passphrase: words.slice(only.count).join(' '),
+    };
+  }
+  if (valid.length > 1) {
+    throw new Error(
+      'This phrase could be split more than one way into a recovery phrase and extra words. Enter the exact 12-, 15-, 18-, 21- or 24-word recovery phrase on its own.',
+    );
   }
 
   throw new Error(

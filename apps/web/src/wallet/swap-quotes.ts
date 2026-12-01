@@ -290,7 +290,7 @@ export async function fetchSwapQuote(
   const fromChainId = lifiChainIdFor(input.fromChain);
   const toChainId = lifiChainIdFor(input.toChain);
   if (fromChainId === null || toChainId === null) return { status: 'no-route' };
-  const fetchFn = deps.fetchFn ?? fetch;
+  const fetchFn = deps.fetchFn ?? (typeof fetch === 'function' ? fetch : () => { throw new Error('fetch is not available in this runtime.'); });
   const params = new URLSearchParams({
     fromChain: String(fromChainId),
     toChain: String(toChainId),

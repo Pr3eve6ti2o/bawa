@@ -86,7 +86,7 @@ describe('detectAddressFormat', () => {
       [`cosmos1${'a'.repeat(38)}`, 'cosmos', 'Cosmos Hub'],
       [`r${'A'.repeat(28)}`, 'xrp', 'XRP Ledger'],
       [`G${'A'.repeat(55)}`, 'stellar', 'Stellar'],
-      [`f1${'a'.repeat(37)}`, 'filecoin', 'Filecoin'],
+      [`f1${'a'.repeat(39)}`, 'filecoin', 'Filecoin'],
       [`tz1${'A'.repeat(33)}`, 'tezos', 'Tezos'],
       ['0.0.12345', 'hedera', 'Hedera'],
       [`1${'A'.repeat(47)}`, 'polkadot', 'Polkadot'],

@@ -24,6 +24,8 @@ describe('normalizeSwapExecution', () => {
     data: '0xdeadbeef',
     gasLimitBaseUnits: '215013',
     gasPriceBaseUnits: '100579361',
+    chainId: 1,
+    from: OWNER,
   };
 
   it('normalises a provider transaction for the signer', () => {
@@ -43,6 +45,37 @@ describe('normalizeSwapExecution', () => {
     expect(normalizeSwapExecution({ ...request, data: '0xzz' })).toBeNull();
     expect(
       normalizeSwapExecution({ ...request, valueBaseUnits: '1.5' }),
+    ).toBeNull();
+  });
+
+  it('refuses a provider transaction that does not match the swap', () => {
+    const expected = {
+      chainId: 1,
+      fromAddress: OWNER,
+      valueBaseUnits: '100000000000000000',
+      to: '0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE',
+    };
+    expect(normalizeSwapExecution(request, expected)).toEqual(request);
+    expect(
+      normalizeSwapExecution(request, { ...expected, chainId: 137 }),
+    ).toBeNull();
+    expect(
+      normalizeSwapExecution(request, {
+        ...expected,
+        fromAddress: '0x0000000000000000000000000000000000000001',
+      }),
+    ).toBeNull();
+    expect(
+      normalizeSwapExecution(request, {
+        ...expected,
+        valueBaseUnits: '200000000000000000',
+      }),
+    ).toBeNull();
+    expect(
+      normalizeSwapExecution(request, {
+        ...expected,
+        to: '0x0000000000000000000000000000000000000001',
+      }),
     ).toBeNull();
   });
 

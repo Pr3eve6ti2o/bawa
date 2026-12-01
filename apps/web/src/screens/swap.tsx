@@ -2005,7 +2005,12 @@ export function SwapScreen() {
       if (quoteState.status !== 'ok' || quoteState.quote.execution === null) {
         return;
       }
-      exec = normalizeSwapExecution(quoteState.quote.execution);
+      exec = normalizeSwapExecution(quoteState.quote.execution, {
+        chainId: chainConfig(fromChain).evmChainId ?? undefined,
+        fromAddress,
+        valueBaseUnits:
+          fromToken.kind === 'native' ? amountBaseUnits : '0',
+      });
     } else {
       if (veloraState?.status !== 'ok') return;
       const built = await buildVeloraSwapTx({
@@ -2022,7 +2027,12 @@ export function SwapScreen() {
         setExecState({ status: 'error', reason: built.reason });
         return;
       }
-      exec = normalizeSwapExecution(built.execution);
+      exec = normalizeSwapExecution(built.execution, {
+        chainId: chainConfig(fromChain).evmChainId ?? undefined,
+        fromAddress,
+        valueBaseUnits:
+          fromToken.kind === 'native' ? amountBaseUnits : '0',
+      });
     }
     if (exec === null) {
       setExecState({
@@ -2292,7 +2302,13 @@ export function SwapScreen() {
         toAddress: recipient.trim(),
       });
       if (fresh.status === 'ok' && fresh.quote.execution !== null) {
-        freshExec = normalizeSwapExecution(fresh.quote.execution);
+        freshExec = normalizeSwapExecution(fresh.quote.execution, {
+          chainId: chainConfig(fromChain).evmChainId ?? undefined,
+          fromAddress,
+          valueBaseUnits:
+            fromToken.kind === 'native' ? amountBaseUnits : '0',
+          to: exec.to,
+        });
         freshMin = fresh.quote.toAmountMinBaseUnits;
       }
     } else {
@@ -2315,7 +2331,13 @@ export function SwapScreen() {
           toAddress: recipient.trim(),
         });
         if (built.status === 'ok') {
-          freshExec = normalizeSwapExecution(built.execution);
+          freshExec = normalizeSwapExecution(built.execution, {
+            chainId: chainConfig(fromChain).evmChainId ?? undefined,
+            fromAddress,
+            valueBaseUnits:
+              fromToken.kind === 'native' ? amountBaseUnits : '0',
+            to: exec.to,
+          });
           freshMin = fresh.quote.toAmountMinBaseUnits;
         }
       }

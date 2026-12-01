@@ -111,10 +111,11 @@ describe('custom RPC allowlist (Lane F, FIX-ALL)', () => {
     expect(isCustomRpcOriginUsable('not a url')).toBe(false);
   });
 
-  it('lists the two verified one-tap suggestions, both for Ethereum', () => {
+  it('lists the verified one-tap suggestion for Ethereum', () => {
+    // Phase 4 (3A F2): the dRPC suggestion was a dead button — its URL
+    // is already a registry endpoint for Ethereum — so it was removed.
     expect(SUGGESTED_CUSTOM_RPCS).toEqual([
       { chain: 'eth', label: 'Flashbots', url: 'https://rpc.flashbots.net' },
-      { chain: 'eth', label: 'dRPC', url: 'https://eth.drpc.org' },
     ]);
   });
 });
