@@ -8,6 +8,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -453,6 +454,99 @@ class LiveBalanceRepositoryTest {
         val result = repo.balance("trx", "TU3kjFuhtEo42tsCBtfYUAZxoqQ4yuSLQ5")
         assertTrue(result is BalanceResult.Available)
         assertEquals("0", (result as BalanceResult.Available).rawAmount)
+    }
+
+    // --- DA-017: TRC-20 must query the right account ---------------------
+
+    @Test
+    fun tronAddressToHexStripsTheChecksum() {
+        // DA-017: 42 hex chars (0x41 + 20 address bytes) — never the
+        // 50-char decode with the 4 checksum bytes still attached.
+        assertEquals(
+            "41a614f803b6fd780986a42c78ec9c7f77e6ded13c",
+            LiveBalanceRepository.tronAddressToHex(
+                "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+            ),
+        )
+        assertEquals(
+            "410011223344556677889900aabbccddeeff001122",
+            LiveBalanceRepository.tronAddressToHex(
+                "T9yZXXENpbqxic5x9cpDXgfy32MeMezZT8",
+            ),
+        )
+        // A bad checksum is not an address at all.
+        assertNull(
+            LiveBalanceRepository.tronAddressToHex(
+                "T9yZXXENpbqxic5x9cpDXgfy32MeMezZT9",
+            ),
+        )
+        assertNull(LiveBalanceRepository.tronAddressToHex("not an address"))
+    }
+
+    @Test
+    fun isTronAddressRejectsBadChecksum() {
+        assertTrue(
+            LiveBalanceRepository.isTronAddress(
+                "T9yZXXENpbqxic5x9cpDXgfy32MeMezZT8",
+            ),
+        )
+        assertTrue(
+            LiveBalanceRepository.isTronAddress(
+                "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+            ),
+        )
+        // Same shape, flipped last character: the checksum fails.
+        assertTrue(
+            !LiveBalanceRepository.isTronAddress(
+                "T9yZXXENpbqxic5x9cpDXgfy32MeMezZT9",
+            ),
+        )
+    }
+
+    @Test
+    fun tronTokenBalanceQueriesTheRightAccount() = runBlocking {
+        // DA-017 end to end: the balanceOf parameter must be the
+        // OWNER's 20 address bytes as a 64-char ABI word — not the old
+        // buggy word (last 16 address bytes + the 4 checksum bytes).
+        val owner = "T9yZXXENpbqxic5x9cpDXgfy32MeMezZT8"
+        val registry = registryWith(
+            chainJson("trx", null, 6, listOf("https://tron-rpc.example")),
+        )
+        val transport = FakeTransport()
+        transport.onPost(
+            "https://tron-rpc.example/wallet/triggerconstantcontract",
+            """{"result":{"result":true},"constant_result":["000000000000000000000000000000000000000000000000000000000f4240"]}""",
+        )
+        val repo = LiveBalanceRepository(registry, tokensWith(trxUsdt), transport)
+        val token = TokenRepository.load(
+            """{"version":1,"sourceCommit":"test","sourceDirty":false,"tokenCount":1,"tokens":[$trxUsdt]}""",
+        ).tokenByKey("trx:TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t")!!
+        val result = repo.tokenBalance(token, owner)
+        assertTrue(result is BalanceResult.Available)
+        assertEquals("1000000", (result as BalanceResult.Available).rawAmount)
+        assertEquals(6, result.decimals)
+        val callBody = transport.calls.first { it.first == "POST" }.third!!
+        // The right account: 24 zero bytes + the 20 owner bytes.
+        assertTrue(
+            callBody.contains(
+                "\"parameter\":\"0000000000000000000000000011223344556677889900aabbccddeeff001122\"",
+            ),
+        )
+        // The old buggy word (checksum bytes 607c7f63 in the low bytes)
+        // must not appear anywhere in the request.
+        assertTrue(!callBody.contains("607c7f63"))
+        // owner_address / contract_address are the 42-char hex forms
+        // TronGrid expects with visible=false.
+        assertTrue(
+            callBody.contains(
+                "\"owner_address\":\"410011223344556677889900aabbccddeeff001122\"",
+            ),
+        )
+        assertTrue(
+            callBody.contains(
+                "\"contract_address\":\"41a614f803b6fd780986a42c78ec9c7f77e6ded13c\"",
+            ),
+        )
     }
 
     @Test

@@ -151,6 +151,11 @@ private const val BASE58_ALPHABET =
  * Base58-decoded bytes as lowercase hex, or null for an invalid input.
  * Used for TRON addresses (base58check, 0x41 + 20 bytes + 4 checksum
  * bytes); the caller checks the 0x41 prefix and length.
+ *
+ * DA-017: this returns the RAW decode, checksum bytes included. An
+ * address is 21 payload bytes + 4 checksum bytes — never use this
+ * result as an address. Use base58CheckToHex below, which verifies
+ * the checksum and returns the payload only.
  */
 internal fun base58ToHex(input: String): String? {
     if (input.isEmpty() || input.any { it !in BASE58_ALPHABET }) return null
@@ -167,6 +172,42 @@ internal fun base58ToHex(input: String): String? {
     val leadingOnes = input.takeWhile { it == '1' }.length
     val leadingZeros = "00".repeat(leadingOnes)
     return leadingZeros + hex
+}
+
+/**
+ * DA-017: base58check decode with checksum verification, checksum
+ * stripped — the payload hex (42 chars for a TRON address: 0x41 + 20
+ * address bytes), or null for a bad alphabet, a wrong length, or a
+ * bad checksum. The checksum is the first 4 bytes of double-SHA256
+ * over the payload (the same check Validation.isValidTrx performs in
+ * :core). A bad-checksum input is not an address at all — it must
+ * never reach a balanceOf parameter.
+ */
+internal fun base58CheckToHex(input: String): String? {
+    val hex = base58ToHex(input) ?: return null
+    if (hex.length != 50) return null
+    val bytes = hexToBytes(hex) ?: return null
+    val payload = bytes.copyOfRange(0, 21)
+    val checksum = bytes.copyOfRange(21, 25)
+    if (!doubleSha256(payload).copyOfRange(0, 4).contentEquals(checksum)) {
+        return null
+    }
+    return hex.substring(0, 42)
+}
+
+private fun hexToBytes(hex: String): ByteArray? {
+    if (hex.length % 2 != 0) return null
+    if (!hex.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) {
+        return null
+    }
+    return ByteArray(hex.length / 2) { i ->
+        hex.substring(i * 2, i * 2 + 2).toInt(16).toByte()
+    }
+}
+
+private fun doubleSha256(data: ByteArray): ByteArray {
+    val digest = java.security.MessageDigest.getInstance("SHA-256")
+    return digest.digest(digest.digest(data))
 }
 
 /** Base64 (TonCenter transaction hashes) to lowercase hex, or null. */

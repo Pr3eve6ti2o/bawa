@@ -596,7 +596,13 @@ class LiveBalanceRepository(
 
         fun isTronAddress(address: String): Boolean {
             if (address.length != 34 || !address.startsWith("T")) return false
-            return address.all { it in "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz" }
+            if (!address.all { it in "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz" }) {
+                return false
+            }
+            // DA-017: shape alone is not an address — the base58check
+            // checksum must verify, or a mistyped address would pass
+            // the gate and query a stranger's account downstream.
+            return base58CheckToHex(address) != null
         }
 
         fun isTonAddress(address: String): Boolean {
@@ -610,13 +616,24 @@ class LiveBalanceRepository(
         }
 
         /**
-         * TRON base58 address to hex (0x41 + 20 bytes, 50 hex chars),
-         * or null when the address is not a well-formed TRON address.
+         * DA-017: TRON base58 address to hex (0x41 + 20 bytes, 42 hex
+         * chars), checksum verified and stripped, or null when the
+         * address is not a well-formed TRON address.
+         *
+         * The old form required 50 hex chars — the 25-byte base58check
+         * decode INCLUDING the 4 checksum bytes — and returned it as
+         * the "hex address". The balanceOf call site then built its
+         * ABI word from that string, so the word's low 20 bytes were
+         * the last 16 bytes of the real address plus the checksum: the
+         * sole TRX token (USDT) queried a different, almost certainly
+         * empty account and could return an authoritative-looking
+         * zero. The call site is unchanged — with a 42-char hex,
+         * removePrefix("41").padStart(64, '0') is the right account.
          */
         fun tronAddressToHex(address: String): String? {
             if (!isTronAddress(address)) return null
-            val hex = base58ToHex(address) ?: return null
-            if (hex.length != 50 || !hex.startsWith("41")) return null
+            val hex = base58CheckToHex(address) ?: return null
+            if (hex.length != 42 || !hex.startsWith("41")) return null
             return hex
         }
     }

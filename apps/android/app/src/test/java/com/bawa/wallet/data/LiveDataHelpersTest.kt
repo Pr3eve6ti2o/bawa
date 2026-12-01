@@ -24,6 +24,30 @@ class LiveDataHelpersTest {
     }
 
     @Test
+    fun base58CheckToHexVerifiesChecksumAndStripsIt() {
+        // DA-017: the payload hex only — 0x41 + 20 address bytes.
+        // Vectors computed independently (Python base58check).
+        assertEquals(
+            "41a614f803b6fd780986a42c78ec9c7f77e6ded13c",
+            base58CheckToHex("TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"),
+        )
+        assertEquals(
+            "410011223344556677889900aabbccddeeff001122",
+            base58CheckToHex("T9yZXXENpbqxic5x9cpDXgfy32MeMezZT8"),
+        )
+    }
+
+    @Test
+    fun base58CheckToHexRejectsBadChecksumAndBadLength() {
+        // Last character flipped: same shape, bad checksum.
+        assertNull(base58CheckToHex("T9yZXXENpbqxic5x9cpDXgfy32MeMezZT9"))
+        assertNull(base58CheckToHex("TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6u"))
+        // Too short to hold 21 payload bytes + 4 checksum bytes.
+        assertNull(base58CheckToHex("T9yZXXENpbqxic5x9cpDXgfy32MeMez"))
+        assertNull(base58CheckToHex(""))
+    }
+
+    @Test
     fun base64ToHexDecodes() {
         // 32 zero bytes, base64 (TonCenter transaction-hash form).
         assertEquals("00".repeat(32), base64ToHex("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="))
