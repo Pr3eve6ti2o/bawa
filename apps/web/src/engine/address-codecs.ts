@@ -46,6 +46,10 @@ export function decodeBase58(input: string): Uint8Array | null {
 export function encodeBase58(bytes: Uint8Array): string {
   let zeros = 0;
   while (zeros < bytes.length && bytes[zeros] === 0) zeros += 1;
+  // An all-zero input is exactly its leading ones (and empty input is
+  // empty): the digit loop below starts from [0], which would append
+  // one spurious '1' (Phase 4, 3A F12).
+  if (zeros === bytes.length) return '1'.repeat(zeros);
   const digits: number[] = [0];
   for (let i = zeros; i < bytes.length; i += 1) {
     let carry = bytes[i] as number;

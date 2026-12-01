@@ -1034,7 +1034,8 @@ function readCachedHistory(): Partial<Record<ChainId, CachedHistory>> {
       out[chain] = {
         address: entry.address,
         status: entry.status,
-        txs: entry.status === 'empty' ? [] : txs.slice(0, 25),
+        txs:
+          entry.status === 'empty' ? [] : txs.slice(0, HISTORY_MAX_LIMIT),
         fetchedAtMs: entry.fetchedAtMs,
         addresses: addresses.length > 0 ? addresses : [entry.address],
       };
@@ -1971,7 +1972,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           const owned = ownerAddressesFor(chain);
           const settled = await Promise.all(
             owned.map((entry) =>
-              fetchWithRetry(() => adapter.getHistory(entry.address, 25)),
+              fetchWithRetry(() =>
+                adapter.getHistory(entry.address, historyLimitRef.current),
+              ),
             ),
           );
           const primary = settled[0];
@@ -1989,7 +1992,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           }
           return {
             kind: 'merged' as const,
-            txs: mergeHistories(lists),
+            txs: mergeHistories(lists, historyLimitRef.current),
             partial,
             addresses: owned.map((entry) => entry.address),
           };
@@ -2019,7 +2022,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
             entries[chain] = {
               address,
               status: cachedStatus,
-              txs: outcome.txs.slice(0, 25),              fetchedAtMs,
+              txs: outcome.txs.slice(0, historyLimitRef.current),
+              fetchedAtMs,
               addresses: outcome.addresses,
             };
             saveCachedHistory(entries);
@@ -3373,6 +3377,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       balances: clearedBalances(),
       watchBalances: clearedBalances(),
       history: clearedHistory(),
+      balancesUpdatedAtMs: null,
       tokenBalances: {},
       watchTokenBalances: {},
     }));

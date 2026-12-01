@@ -556,7 +556,7 @@ export async function deriveAddressesAt(
  * - ETH / TRX reuse the mainnet derivation (the same address).
  * - TON re-encodes the mainnet UQ address with the testnet flag
  *   (tag 0xD1, CRC recomputed).
- * - The other nine chains stay mainnet-only (derive-only, no adapter).
+ * - All other chains stay mainnet-only (derive-only, no adapter).
  * DEFAULT_PATHS and pathFor are untouched: recovery profiles are pinned.
  */
 export async function deriveDevnetAddressesAt(

@@ -405,7 +405,7 @@ export async function broadcastStonfiOrderTon(
       reason: 'The signed order is not a valid BoC, so it cannot be broadcast.',
     };
   }
-  const fetchFn = deps.fetchFn ?? fetch;
+  const fetchFn = deps.fetchFn ?? (typeof fetch === 'function' ? fetch : () => { throw new Error('fetch is not available in this runtime.'); });
   let response: Response;
   try {
     response = await fetchFn(STONFI_TONCENTER_JSONRPC_URL, {
@@ -423,7 +423,7 @@ export async function broadcastStonfiOrderTon(
     return {
       status: 'error',
       reason:
-        'The TON network did not answer the broadcast. Nothing was sent — check the order and try again.',
+        'The TON network did not answer the broadcast, so it is unknown whether the order was sent — check the order status in the explorer before retrying.',
     };
   }
   let raw: unknown = null;

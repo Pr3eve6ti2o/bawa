@@ -168,9 +168,11 @@ export function assessConfirmation(
   if (!isValidBlockHash(observation.canonicalBlockHashAtInclusionHeight)) {
     return unknown('Canonicality not established: no valid canonical block hash was supplied for the inclusion height.');
   }
+  // Hex case is insignificant: the same hash spelled in different
+  // cases is the same block, not a reorg (Phase 4, 3A F14).
   if (
-    observation.canonicalBlockHashAtInclusionHeight !==
-    observation.inclusionBlockHash
+    observation.canonicalBlockHashAtInclusionHeight.toLowerCase() !==
+    observation.inclusionBlockHash.toLowerCase()
   ) {
     return {
       status: 'reorged',

@@ -420,7 +420,7 @@ export function tokenKeyOf(record: TokenRecord): string {
   return tokenKey(record.chain, record.contract);
 }
 
-/** True when the record is one of the 21 verified default tokens. */
+/** True when the record is one of the 22 verified default tokens. */
 export function isDefaultToken(record: TokenRecord): boolean {
   const key = tokenKeyOf(record);
   return DEFAULT_TOKENS.some((candidate) => tokenKeyOf(candidate) === key);
@@ -796,7 +796,7 @@ export function removeCustomTokenFromList(
 // Follows the existing precedent (bawa-watch-only-xpubs,
 // bawa-vault-addresses:v1): versioned JSON, best-effort writes, never
 // secrets. The 22 default tokens are NOT stored here — they live in code
-// so a fresh wallet always loads the 43; this key holds user-added
+// so a fresh wallet always loads the 44; this key holds user-added
 // tokens only.
 
 export const ENABLED_CHAINS_KEY = 'bawa:enabled-chains:v1';

@@ -244,7 +244,7 @@ export function looksLikeAddress(value: string, family: LookalikeFamily): boolea
     case 'bitcoin':
       return (
         /^(bc1|tb1|ltc1)[qp][a-z0-9]{38,58}$/.test(v) ||
-        /^[13][1-9A-HJ-NP-Za-km-z]{25,34}$/.test(v)
+        /^[13D][1-9A-HJ-NP-Za-km-z]{25,34}$/.test(v)
       );
     case 'tron':
       return /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(v);

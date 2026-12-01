@@ -38,7 +38,7 @@ const LEGACY_CASES: Array<[string, string]> = [
   [`noble1${'a'.repeat(38)}`, 'noble'],
   [`juno1${'a'.repeat(38)}`, 'juno'],
   [`r${'A'.repeat(28)}`, 'xrp'],
-  [`f1${'a'.repeat(37)}`, 'filecoin'],
+  [`f1${'a'.repeat(39)}`, 'filecoin'],
   [`ronin:${'a'.repeat(40)}`, 'ronin'],
   [`G${'A'.repeat(55)}`, 'stellar'],
   [`tz1${'A'.repeat(33)}`, 'tezos'],

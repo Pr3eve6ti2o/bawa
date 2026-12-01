@@ -294,7 +294,7 @@ function parseChain(raw: unknown): GasZipChain | null {
 export async function fetchGasZipChains(
   deps: GasZipDeps = {},
 ): Promise<GasZipChainsResult> {
-  const fetchFn = deps.fetchFn ?? fetch;
+  const fetchFn = deps.fetchFn ?? (typeof fetch === 'function' ? fetch : () => { throw new Error('fetch is not available in this runtime.'); });
   let response: Response;
   try {
     response = await fetchFn(GASZIP_CHAINS_URL, {
@@ -448,7 +448,7 @@ export async function fetchGasZipQuote(
   if (input.toChain === 'sol') {
     return { status: 'no-route', reason: GASZIP_NOT_COVERED_SOLANA_MESSAGE };
   }
-  const fetchFn = deps.fetchFn ?? fetch;
+  const fetchFn = deps.fetchFn ?? (typeof fetch === 'function' ? fetch : () => { throw new Error('fetch is not available in this runtime.'); });
   const url =
     `${GASZIP_BASE_URL}/quotes/${fromChainId}/${input.fromAmountBaseUnits}/${toChainId}` +
     `?from=${encodeURIComponent(input.fromAddress)}` +

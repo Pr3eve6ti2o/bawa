@@ -808,16 +808,20 @@ export async function estimateEvmSendGas(input: {
 }): Promise<EvmSendGasEstimate> {
   const { adapter } = input;
   let contractRecipient = false;
+  let codeReadFailed = false;
+  let estimateFailed = false;
   if (adapter.getCode !== undefined) {
     const code = await adapter.getCode(
       input.contractCheckAddress ?? input.to,
     );
     if (code.status === 'ok') {
       contractRecipient = code.data.code !== '0x' && code.data.code !== '';
+    } else {
+      // A failed code read leaves contractRecipient false — but it is
+      // remembered: if the estimate fails too, neither leg could say
+      // anything about the recipient, and guessing is refused below.
+      codeReadFailed = true;
     }
-    // A failed code read leaves contractRecipient false: the
-    // estimate below still decides, and its failure falls back
-    // rather than refusing on an unknown recipient.
   }
   if (adapter.estimateCallGas !== undefined) {
     const estimated = await adapter.estimateCallGas({
@@ -845,6 +849,7 @@ export async function estimateEvmSendGas(input: {
         contractRecipient,
       };
     }
+    estimateFailed = true;
     if (contractRecipient) {
       return {
         ok: false,
@@ -854,6 +859,19 @@ export async function estimateEvmSendGas(input: {
           'The send is refused rather than signed with a guessed gas limit.',
       };
     }
+  }
+  // Phase 4 (3A F16): when both RPC legs failed, nothing is known
+  // about the recipient — a guessed limit could underfund a
+  // gas-hungry contract recipient, so the send is refused instead.
+  // (When an adapter offers no code read or no estimator at all,
+  // the fallback below still applies: there was nothing to fail.)
+  if (codeReadFailed && estimateFailed) {
+    return {
+      ok: false,
+      code: 'adapter-unavailable',
+      reason:
+        'The network could not be read or estimate gas for this send, so the gas limit cannot be known. The send is refused rather than signed with a guessed gas limit.',
+    };
   }
   return {
     ok: true,
@@ -1816,6 +1834,13 @@ export async function signEvmOffline(
     options?.gasLimitBaseUnits !== undefined
       ? BigInt(options.gasLimitBaseUnits)
       : EVM_NATIVE_GAS_LIMIT;
+  if (gasLimit < 21_000n || gasLimit > 10_000_000n) {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason: 'Gas limit is outside the sane band (21,000–10,000,000).',
+    };
+  }
   const unsigned =
     fee.kind === 'eip1559'
       ? {
@@ -2838,7 +2863,7 @@ export async function estimateTrc20TransferEnergy(input: {
     `${toHex.slice(2).padStart(64, '0')}${amount.toString(16).padStart(64, '0')}`;
   const baseUrl =
     input.devnet === true ? 'https://nile.trongrid.io' : 'https://api.trongrid.io';
-  const fetchFn = input.fetchFn ?? fetch;
+  const fetchFn = input.fetchFn ?? (typeof fetch === 'function' ? fetch : () => { throw new Error('fetch is not available in this runtime.'); });
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TRC20_ENERGY_ESTIMATE_TIMEOUT_MS);
   try {
@@ -3220,6 +3245,13 @@ export async function signEvmTokenOffline(
     options?.gasLimitBaseUnits !== undefined
       ? BigInt(options.gasLimitBaseUnits)
       : ERC20_GAS_LIMIT;
+  if (gasLimit < 21_000n || gasLimit > 10_000_000n) {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason: 'Gas limit is outside the sane band (21,000–10,000,000).',
+    };
+  }
   const unsigned =
     fee.kind === 'eip1559'
       ? {
@@ -3468,7 +3500,8 @@ export async function signEvmCallOffline(
     ) ||
     !/^0x[0-9a-fA-F]{40}$/.test(normalizeEvmAddress(to)) ||
     !/^0x[0-9a-fA-F]*$/.test(data) ||
-    BigInt(gasLimitBaseUnits) <= 0n
+    BigInt(gasLimitBaseUnits) < 21_000n ||
+    BigInt(gasLimitBaseUnits) > 10_000_000n
   ) {
     return {
       ok: false,

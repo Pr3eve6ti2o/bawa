@@ -64,11 +64,16 @@ import { withRetry } from '../retry';
 // the L2 fee, on OP 2.8%). A chain joins this list only with a live
 // probe: chains NOT listed either have no L1 data fee (Ethereum,
 // Polygon, BSC, Avalanche...) or bake it into the gas price
-// (zkSync, Linea, Scroll, Mantle...). Arbitrum was probed live too
+// (zkSync, Linea, Scroll, Mantle...). Fraxtal (252), Hemi (43111)
+// and BOB (60808) joined 2026-12-01 (Phase 4, 3A F1): live RPC +
+// receipt probes show a real L1 fee on all three (Fraxtal up to
+// 290x the L2 fee on the native template), so fee previews and the
+// Max guard must reserve it. Arbitrum was probed live too
 // (NodeInterface precompile): its L1 component is ~1.3e8 wei, 0.03%
 // of its L2 fee — negligible, so no separate estimate there.
 const OP_STACK_CHAIN_IDS: ReadonlySet<number> = new Set([
   10, 8453, 204, 7777777, 34443, 1868, 288, 57073, 480, 130, 169,
+  252, 43111, 60808,
 ]);
 
 /**

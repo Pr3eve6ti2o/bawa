@@ -1505,7 +1505,8 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     // status ok). historyExplorerBase is the link base; historyApiBase
     // is the fetch base (see tracker.ts). No historyBaseUrl: no v1
     // Etherscan-compatible indexer is wired for PulseChain, so history
-    // stays unavailable — only the /track hash lookup gains coverage.
+    // is read via the Blockscout v2 API at historyApiBase (verified
+    // live 2026-12-01, Phase 1A); the /track hash lookup is covered too.
     historyExplorerBase: 'https://scan.pulsechain.com',
     historyApiBase: 'https://api.scan.pulsechain.com',
     capabilities: capabilitiesForExpandedBalanceChain(
@@ -2324,7 +2325,6 @@ export const SUGGESTED_CUSTOM_RPCS: readonly {
   url: string;
 }[] = [
   { chain: 'eth', label: 'Flashbots', url: 'https://rpc.flashbots.net' },
-  { chain: 'eth', label: 'dRPC', url: 'https://eth.drpc.org' },
 ];
 
 /**
