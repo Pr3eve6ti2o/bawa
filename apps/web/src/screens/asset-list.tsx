@@ -167,7 +167,7 @@ export function AssetListScreen() {
             <BawaIcon name="wallet" className="size-6" />
           </span>
           <p className="min-w-40 flex-1 text-base leading-6 font-medium text-ink">
-            Zero balances — no wallet yet.
+            No wallet yet.
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Button type="button" size="lg" asChild>
@@ -193,7 +193,7 @@ export function AssetListScreen() {
             <BawaIcon name="eye" className="size-6" />
           </span>
           <p className="min-w-40 flex-1 text-base leading-6 font-medium text-ink">
-            Watch-only — showing balances for addresses you watch. They can’t send.
+            Watch-only balances. They can’t send.
           </p>
           <Button type="button" variant="secondary" size="md" asChild>
             <Link to="/wallets">Manage watched wallets</Link>

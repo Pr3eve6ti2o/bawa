@@ -554,11 +554,11 @@ describe('asset list screen', () => {
     } as unknown as ReturnType<typeof useWallet>);
     const mounted = await mountScreen();
     try {
-      await waitForText(mounted, 'Zero balances');
+      await waitForText(mounted, 'No wallet yet.');
       expect(mounted.div.textContent).not.toContain('Balance unavailable');
       expect(mounted.div.textContent).not.toContain('Could not load balance');
-      // Lane X (Lane D #44): the line is "Zero balances — no wallet yet."
-      expect(mounted.div.textContent).toContain('Zero balances — no wallet yet.');
+      // S1: the line is "No wallet yet." — short, no em dash.
+      expect(mounted.div.textContent).toContain('No wallet yet.');
       // No rows at all — no $0.00 values, no per-unit prices, no
       // filter bar, no per-row Retry.
       expect(mounted.div.textContent).not.toContain('$0.00');
@@ -599,10 +599,10 @@ describe('asset list screen', () => {
     } as unknown as ReturnType<typeof useWallet>);
     const mounted = await mountScreen();
     try {
-      await waitForText(mounted, 'Zero balances');
-      // Lane X (Lane D #44): the line is "Zero balances — no wallet yet."
+      await waitForText(mounted, 'No wallet yet.');
+      // S1: the line is "No wallet yet." — short, no em dash.
       expect(mounted.div.textContent).toContain(
-        'Zero balances — no wallet yet.',
+        'No wallet yet.',
       );
       expect(mounted.div.querySelector('a[href="/create-wallet"]')?.textContent).toBe('Create a wallet');
       expect(mounted.div.querySelector('a[href="/import-wallet"]')?.textContent).toBe('Import a wallet');
@@ -638,6 +638,71 @@ describe('asset list screen', () => {
       const eth = rows.find((row) => row.textContent?.includes('Ethereum'));
       expect(eth).not.toBeUndefined();
       expect(eth?.textContent).toContain('24h -1.00%');
+      // S1: the direction glyph rides with the sign — never colour alone.
+      expect(btc?.textContent).toContain('▲');
+      expect(eth?.textContent).toContain('▼');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('sorts funded rows by fiat value descending, largest first (S1)', async () => {
+    // S1 (RESEARCH.md pattern 1): the list reads largest holding
+    // first — ETH at 20 x $1,774.93 ($35,498.60) outranks BTC at 0.5 x
+    // $62,683 ($31,341.50), even though the chain order puts Bitcoin
+    // first. Zero rows sort after every funded row.
+    stubPriceFetch({
+      ok: true,
+      status: 200,
+      json: async () => freshPayload(),
+    });
+    vi.mocked(useWallet).mockReturnValue({
+      balances: balancesFor({
+        btc: { status: 'available', value: '50000000' },
+        eth: { status: 'available', value: '20000000000000000000' },
+        trx: { status: 'zero', value: '0' },
+        ton: { status: 'zero', value: '0' },
+      }),
+      refreshBalances: vi.fn().mockResolvedValue(undefined),
+      vaultState: 'unlocked',
+    } as unknown as ReturnType<typeof useWallet>);
+    const mounted = await mountScreen();
+    try {
+      await waitForText(mounted, '$35,498.60');
+      const rows = [...mounted.div.querySelectorAll('li')];
+      const indexOf = (name: string) =>
+        rows.findIndex((row) => row.textContent?.includes(name));
+      expect(indexOf('Ethereum')).toBeGreaterThan(-1);
+      expect(indexOf('Bitcoin')).toBeGreaterThan(-1);
+      expect(indexOf('Ethereum')).toBeLessThan(indexOf('Bitcoin'));
+      expect(indexOf('TRON')).toBeGreaterThan(indexOf('Bitcoin'));
+      expect(indexOf('TON')).toBeGreaterThan(indexOf('Bitcoin'));
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('says what is loading while rows fetch (S1)', async () => {
+    // S1 (RESEARCH.md pattern 5): loading names what is loading — a
+    // visible "Loading balances…" line above the list while any row is
+    // still fetching, above the row-mimicking skeletons.
+    stubPriceFetch({
+      ok: true,
+      status: 200,
+      json: async () => freshPayload(),
+    });
+    vi.mocked(useWallet).mockReturnValue({
+      balances: balancesFor({
+        btc: { status: 'loading' },
+      }),
+      refreshBalances: vi.fn().mockResolvedValue(undefined),
+      vaultState: 'unlocked',
+    } as unknown as ReturnType<typeof useWallet>);
+    const mounted = await mountScreen();
+    try {
+      await waitForText(mounted, 'Loading balances…');
+      expect(mounted.div.textContent).toContain('Loading balances…');
+      expect(mounted.div.textContent).toContain('Loading Bitcoin balance…');
     } finally {
       await mounted.cleanup();
     }

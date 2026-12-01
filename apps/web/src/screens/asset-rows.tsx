@@ -8,7 +8,7 @@
 // asset-rows -> route-preload -> asset-list -> asset-rows cycle
 // (and the screens-imports-app layer violation with it).
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { preloadRoute } from './route-preload';
 import { ensureAdapters, useWallet } from '../state/wallet-context';
@@ -43,7 +43,6 @@ import { AssetRow } from '../ui/components/asset-row';
 import { Badge } from '../ui/components/badge';
 import { Button } from '../ui/components/button';
 import { BawaIcon } from '../ui/components/icons';
-import { Skeleton } from '../ui/components/skeleton';
 import type { ChainId } from '../engine/boundary';
 import { ChainLogo, TokenLogo } from './token-logo';
 
@@ -108,6 +107,21 @@ function change24hClass(change: RowChange24h): string | undefined {
     : change.direction === 'down'
       ? 'text-error'
       : undefined;
+}
+
+/**
+ * S1: the direction glyph for a 24 h change (▲ up, ▼ down, none flat) —
+ * the same sign + number + colour + glyph rule as AssetRow's own change
+ * line. Aria-hidden: the +/- sign already says the direction to
+ * assistive tech.
+ */
+function changeGlyph(change: RowChange24h): ReactNode {
+  if (change.direction === 'flat') return null;
+  return (
+    <span aria-hidden="true">
+      {change.direction === 'up' ? '▲ ' : '▼ '}
+    </span>
+  );
 }
 
 /**
@@ -184,6 +198,13 @@ type AssetRowModel =
        */
       listAmount: string;
       valueText: string | undefined;
+      /**
+       * S1: the holding's fiat value in minor units, when the feed
+       * priced it — the sort key for value-descending order. A row
+       * the feed could not price has none, so it sorts after the
+       * priced rows instead of being guessed at $0.
+       */
+      valueMinorUnits?: number;
       detail: string;
       price: PriceCell;
       /** P0-A: the 24 h movement for the price cell, when the feed sent one. */
@@ -353,22 +374,95 @@ function fiatDetail(
 }
 
 /**
- * Shared loading row for the list and the wide table: same skeleton.
+ * S1: one skeleton bar — the same pulsing ink bar the Skeleton
+ * component draws, as a bare block so a loading row can mimic the
+ * real row's shape (icon + lines + right-hand figures) instead of
+ * one wide bar in a box.
+ */
+function SkeletonBar({ className }: { className: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={className}
+      style={{
+        display: 'block',
+        borderRadius: '999px',
+        backgroundColor: 'var(--bawa-ink)',
+        opacity: 0.18,
+        animation: 'bawa-skeleton-pulse 1.4s ease-in-out infinite',
+      }}
+    />
+  );
+}
+
+/**
+ * Shared loading row for the list and the wide table: the skeleton
+ * mimics the real row layout (RESEARCH.md S1 pattern 5: a skeleton
+ * that mimics a layout the real data never fills is a placeholder,
+ * not a state) — icon circle + title/subtitle/amount lines on the
+ * left, value + price lines on the right; the table variant mimics
+ * its four-column grid. The old single bar in a bordered box read as
+ * a placeholder, not as a row still loading.
  * Lane 2 (dashboard row count): a row still loading is still a row —
  * with a link it navigates to its asset detail like a settled row, so
  * the linked-row count is the full list from the first paint, not only
  * after the slowest fetch lands. Watch-only rows link to their watched
  * detail (F5, D1) — the detail disables Send/Swap there.
  */
-function RowLoadingStatus({ title, link }: { title: string; link?: string }) {
+function RowLoadingStatus({
+  title,
+  link,
+  variant = 'list',
+}: {
+  title: string;
+  link?: string;
+  variant?: 'list' | 'table';
+}) {
   const inner = (
     <>
-      <Skeleton className="h-[68px] w-full" />
+      {variant === 'table' ? (
+        <div className={TABLE_GRID}>
+          <span className="col-start-1 row-start-1 flex min-w-0 items-center gap-3 @md:col-start-auto @md:row-start-auto">
+            <SkeletonBar className="h-10 w-10 shrink-0" />
+            <span className="min-w-0 flex-1 space-y-2">
+              <SkeletonBar className="h-4 w-28" />
+              <SkeletonBar className="h-3 w-36" />
+            </span>
+          </span>
+          <span className="col-start-1 row-start-2 @md:col-start-auto @md:row-start-auto">
+            <SkeletonBar className="h-4 w-20 @md:ml-auto" />
+          </span>
+          <span className="col-start-2 row-start-2 @md:col-start-auto @md:row-start-auto">
+            <span className="block space-y-2">
+              <SkeletonBar className="ml-auto h-4 w-16" />
+              <SkeletonBar className="ml-auto h-3 w-14" />
+            </span>
+          </span>
+          <span className="col-start-2 row-start-1 @md:col-start-auto @md:row-start-auto">
+            <SkeletonBar className="ml-auto h-4 w-16" />
+          </span>
+        </div>
+      ) : (
+        <div className="flex min-h-[68px] items-center justify-between gap-3 px-4 py-3">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <SkeletonBar className="h-10 w-10 shrink-0" />
+            <div className="min-w-0 flex-1 space-y-2">
+              <SkeletonBar className="h-4 w-28" />
+              <SkeletonBar className="h-3 w-36" />
+              <SkeletonBar className="h-4 w-20" />
+            </div>
+          </div>
+          <div className="shrink-0 space-y-2">
+            <SkeletonBar className="ml-auto h-4 w-16" />
+            <SkeletonBar className="ml-auto h-3 w-14" />
+          </div>
+        </div>
+      )}
       <span className="sr-only">{`Loading ${title} balance…`}</span>
     </>
   );
   return (
-    <li role="status" className="py-3">
+    <li role="status">
       {link === undefined ? (
         inner
       ) : (
@@ -495,10 +589,14 @@ function getNativeRowModel(
           config.symbol,
         );
   let fiatText: string | undefined;
+  let valueMinorUnits: number | undefined;
   let detail = mainnetLabel(config.displayName);
 
   if (entry !== undefined) {
     const fiat = fiatValueForBalance(chain, balance, entry, nowMs);
+    // S1: the sort key — a priced holding only. Devnet balances are
+    // valueless by construction, so they never carry one.
+    if (!devnet && fiat.kind === 'fiat') valueMinorUnits = fiat.minorUnits;
     ({ fiatText, detail } = fiatDetail(
       detail,
       fiat,
@@ -537,6 +635,7 @@ function getNativeRowModel(
             config.symbol,
           ),
     valueText: fiatText,
+    ...(valueMinorUnits === undefined ? {} : { valueMinorUnits }),
     detail,
     price: priceCell(displayUnit),
     ...(change24h === undefined ? {} : { change24h }),
@@ -658,6 +757,7 @@ function getTokenRowModel(
       ? '0'
       : formatListAmountWithSymbol(balance.value, token.decimals, token.symbol);
   let fiatText: string | undefined;
+  let valueMinorUnits: number | undefined;
   // Lane A: the row detail names who verified the token, so a
   // Verified tick is never a mystery ("Verified (CoinGecko)").
   const verifiedSource = verificationSourceOf(token);
@@ -667,6 +767,8 @@ function getTokenRowModel(
 
   if (entry !== undefined) {
     const fiat = fiatValueForTokenBalance(balance, token.decimals, entry, nowMs);
+    // S1: the sort key — a priced holding only (see the native model).
+    if (!devnet && fiat.kind === 'fiat') valueMinorUnits = fiat.minorUnits;
     ({ fiatText, detail } = fiatDetail(
       detail,
       fiat,
@@ -702,6 +804,7 @@ function getTokenRowModel(
             token.symbol,
           ),
     valueText: fiatText,
+    ...(valueMinorUnits === undefined ? {} : { valueMinorUnits }),
     detail,
     price: priceCell(displayUnit),
     ...(change24h === undefined ? {} : { change24h }),
@@ -769,14 +872,15 @@ function ListRow({ model, hideBalance }: { model: AssetRowModel; hideBalance?: b
         </span>
         {model.price.kind === 'fresh' ? (
           <span className="text-right">
-            <span className="block text-base font-bold text-foreground">
+            <span className="block text-base font-bold tabular-nums text-foreground">
               {model.price.text}
             </span>
             {/* P0-A: no "per <symbol>" label here — the price stands
                 alone, with the 24 h movement under it when the feed
                 sent one (same shape as the table price cell). */}
             {model.change24h !== undefined ? (
-              <span className={`block text-xs ${change24hClass(model.change24h) ?? 'text-muted-foreground'}`}>
+              <span className={`block text-xs tabular-nums ${change24hClass(model.change24h) ?? 'text-muted-foreground'}`}>
+                {changeGlyph(model.change24h)}
                 {model.change24h.text}
                 {model.change24h.stale ? ' · stale' : ''}
               </span>
@@ -867,9 +971,10 @@ function TablePriceCell({ price, change }: { price: PriceCell; change?: RowChang
   if (price.kind === 'fresh') {
     return (
       <span>
-        <span className="block text-base font-bold text-foreground">{price.text}</span>
+        <span className="block text-base font-bold tabular-nums text-foreground">{price.text}</span>
         {change !== undefined ? (
-          <span className={`block text-xs ${change24hClass(change) ?? 'text-muted-foreground'}`}>
+          <span className={`block text-xs tabular-nums ${change24hClass(change) ?? 'text-muted-foreground'}`}>
+            {changeGlyph(change)}
             {change.text}
             {change.stale ? ' · stale' : ''}
           </span>
@@ -889,6 +994,7 @@ function TableRow({ model, hideValue, hideBalance }: { model: AssetRowModel; hid
       <RowLoadingStatus
         title={model.title}
         link={model.link}
+        variant="table"
       />
     );
   }
@@ -1021,7 +1127,7 @@ function TableRow({ model, hideValue, hideBalance }: { model: AssetRowModel; hid
           </span>
         </span>
       </span>
-      <span className="col-start-1 row-start-2 truncate text-sm text-muted-foreground @md:col-start-auto @md:row-start-auto @md:text-right @md:text-base @md:font-semibold @md:text-foreground">
+      <span className="col-start-1 row-start-2 truncate tabular-nums text-sm text-muted-foreground @md:col-start-auto @md:row-start-auto @md:text-right @md:text-base @md:font-semibold @md:text-foreground">
         {/* F5 (polish, L2): the table shows the capped amount (≤6
             decimals) — the full-precision figure used to truncate
             mid-number with "…" here at every width. H1 (S1 H3):
@@ -1036,7 +1142,7 @@ function TableRow({ model, hideValue, hideBalance }: { model: AssetRowModel; hid
           {valueText === undefined ? (
             <span className="text-base font-semibold text-muted-foreground">—</span>
           ) : (
-            <span className="text-base font-bold text-foreground">
+            <span className="text-base font-bold tabular-nums text-foreground">
               {valueText}
             </span>
           )}
@@ -1084,6 +1190,40 @@ function priceProvenanceLine(
   );
   const sources = [...new Set(fresh.map((entry) => entry.quote.source))];
   return { label: quoteFreshnessLabel(newest.quote, nowMs), sources: sources.join(', ') };
+}
+
+/**
+ * S1: value order — the list reads largest holding first (RESEARCH.md
+ * S1 pattern 1). Priced funded rows sort by fiat value descending;
+ * funded rows the feed could not price, and failed rows, keep list
+ * order next; zero rows follow; rows still loading settle last, so
+ * the first paint does not shuffle as fetches land. Stable: the
+ * original index breaks every tie.
+ */
+function sortByValueDesc(models: AssetRowModel[]): AssetRowModel[] {
+  const tier = (model: AssetRowModel): number => {
+    if (model.kind === 'ready') {
+      if (model.valueMinorUnits !== undefined) return 0;
+      if (model.balanceStatus === 'available') return 1;
+      return 2;
+    }
+    if (model.kind === 'unavailable') return 1;
+    return 3;
+  };
+  const valueOf = (model: AssetRowModel): number =>
+    model.kind === 'ready' ? (model.valueMinorUnits ?? 0) : 0;
+  return models
+    .map((model, index) => ({ model, index }))
+    .sort((a, b) => {
+      const tierDiff = tier(a.model) - tier(b.model);
+      if (tierDiff !== 0) return tierDiff;
+      if (tier(a.model) === 0) {
+        const valueDiff = valueOf(b.model) - valueOf(a.model);
+        if (valueDiff !== 0) return valueDiff;
+      }
+      return a.index - b.index;
+    })
+    .map((entry) => entry.model);
 }
 
 interface AssetRowsProps {
@@ -1421,7 +1561,7 @@ export function AssetRows({
       return (
         <div className="space-y-2 p-4">
           <p className="text-sm text-muted-foreground">
-            No chains enabled — enable one in Networks to see balances.
+            No chains enabled. Enable one in Networks.
           </p>
           <Button type="button" variant="secondary" asChild>
             <Link to="/networks">Go to Networks</Link>
@@ -1468,6 +1608,8 @@ export function AssetRows({
         .includes(normalizedQuery),
     );
   }
+  // S1: largest holding first (see sortByValueDesc).
+  visible = sortByValueDesc(visible);
   // (3) The watch rows: same prices + 24 h change as the HD rows,
   // built from the context's watch balances (or the direct fetch
   // fallback). Zero watch balances collapse into one count line (an
@@ -1531,7 +1673,8 @@ export function AssetRows({
     );
   }
   const watchZeroCount = watchFiltered.filter(isZeroBalance).length;
-  const watchVisible = watchFiltered.filter((model) => !isZeroBalance(model));
+  // S1: the watch section sorts by value too (see sortByValueDesc).
+  const watchVisible = sortByValueDesc(watchFiltered.filter((model) => !isZeroBalance(model)));
   // Watch-only display programme: the per-chain allocation (OKX +
   // Zerion's pattern) — one watched wallet's total, then each chain's
   // subtotal and share of it. Only priced holdings count; an unpriced
@@ -1670,6 +1813,19 @@ export function AssetRows({
       </p>
     ) : null;
 
+  // S1: loading says what is loading — a visible line above the list
+  // while any row is still fetching (each row also carries its own
+  // sr-only label). It clears when the last row settles; the 45 s
+  // poll never re-shows it, because a refresh keeps last-good rows.
+  const anyRowLoading =
+    visible.some((model) => model.kind === 'loading') ||
+    watchVisible.some((model) => model.kind === 'loading');
+  const loadingLine = anyRowLoading ? (
+    <p role="status" className="px-4 pt-3 pb-1 text-xs text-muted-foreground">
+      Loading balances…
+    </p>
+  ) : null;
+
   // (3) The watch-only section: labelled, never linked, with its own
   // retry for failed rows (5a) and a pointer at /wallets for the full
   // list. Under an active search with no watch match it stays hidden
@@ -1718,7 +1874,7 @@ export function AssetRows({
         </ul>
         {watchAllocation.chains.length > 5 ? (
           <p className="px-4 pt-1 text-xs text-muted-foreground">
-            {`And ${watchAllocation.chains.length - 5} more chain${watchAllocation.chains.length - 5 === 1 ? '' : 's'} — see the rows below.`}
+            {`And ${watchAllocation.chains.length - 5} more chain${watchAllocation.chains.length - 5 === 1 ? '' : 's'} below.`}
           </p>
         ) : null}
       </>
@@ -1754,7 +1910,7 @@ export function AssetRows({
           ) : null}
         </div>
         <p className="px-4 pt-1 text-sm text-muted-foreground">
-          Balances for addresses you watch. Watch-only wallets can’t send — manage them in{' '}
+          Watch-only balances. They can’t send. Manage them in{' '}
           <Link to="/wallets" className="font-semibold underline underline-offset-4">
             Wallets
           </Link>
@@ -1812,7 +1968,7 @@ export function AssetRows({
         )}
         {watchZeroCount > 0 ? (
           <p className="px-4 pt-2 text-xs text-muted-foreground">
-            {`${watchZeroCount} watched chain${watchZeroCount === 1 ? '' : 's'} at zero — see Wallets for the full list.`}
+            {`${watchZeroCount} watched chain${watchZeroCount === 1 ? '' : 's'} at zero. See Wallets for the full list.`}
           </p>
         ) : null}
       </section>
@@ -1836,7 +1992,7 @@ export function AssetRows({
       return (
         <div className="space-y-2 p-4">
           <p className="text-sm text-muted-foreground">
-            {`No assets match “${query?.trim()}” — try Add token to search by name or contract address.`}
+            {`No assets match “${query?.trim()}”. Try Add token.`}
           </p>
           <Button type="button" variant="secondary" onClick={() => onClearQuery?.()}>
             Show all assets
@@ -1866,9 +2022,7 @@ export function AssetRows({
         return (
           <div className="space-y-2 p-4">
             <p className="text-sm text-muted-foreground">
-              No separate balances for this watched wallet — its
-              addresses match your vault, so there is nothing extra to
-              show here.
+              No separate balances here. This wallet matches your vault.
             </p>
             <Button type="button" variant="secondary" asChild>
               <Link to="/wallets">Manage wallets</Link>
@@ -1957,6 +2111,7 @@ export function AssetRows({
           </div>
         ) : null}
         {hideZero && visible.length === 0 && normalizedQuery === '' ? hideZeroEmpty : null}
+        {loadingLine}
         {visible.length === 0 ? null : (
           <div
             aria-hidden="true"
@@ -2002,6 +2157,7 @@ export function AssetRows({
         </div>
       ) : null}
       {hideZero && visible.length === 0 && normalizedQuery === '' ? hideZeroEmpty : null}
+      {loadingLine}
       <ul className="divide-y divide-border">
         {visible.map((model) => (
           <ListRow key={model.key} model={model} hideBalance={hideBalance} />

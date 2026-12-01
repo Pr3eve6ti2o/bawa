@@ -73,16 +73,16 @@ function AssetRow({
           {subline !== undefined && (
             <div dir="auto" title={subline} className="truncate text-xs text-ink">{subline}</div>
           )}
-          <div className="text-base text-ink">{amount}</div>
+          <div className="text-base tabular-nums text-ink">{amount}</div>
         </div>
       </div>
       {' '}
       {(value || detail || change24h) && (
         <div className="max-desktop:max-w-[7rem] max-desktop:shrink-0 text-right">
-          {value ? <div className="text-base font-semibold">{value}</div> : null}
+          {value ? <div className="text-base font-semibold tabular-nums">{value}</div> : null}
           {' '}
           {detail || change24h !== undefined ? (
-            <div className="text-xs text-ink">
+            <div className="text-xs tabular-nums text-ink">
               {detail !== undefined ? (
                 <span className="block whitespace-nowrap">{detail}</span>
               ) : null}
@@ -97,6 +97,15 @@ function AssetRow({
                         : 'text-muted-foreground',
                   )}
                 >
+                  {/* S1: the direction glyph rides with the sign — the
+                      change is sign + number + colour + glyph, never
+                      colour alone. Aria-hidden: the +/- sign already
+                      says the direction to assistive tech. */}
+                  {change24h.direction === 'flat' ? null : (
+                    <span aria-hidden="true">
+                      {change24h.direction === 'up' ? '▲ ' : '▼ '}
+                    </span>
+                  )}
                   {change24h.text}
                   {change24h.stale ? ' · stale' : ''}
                 </span>
