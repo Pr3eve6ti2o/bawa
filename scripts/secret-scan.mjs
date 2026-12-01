@@ -1018,6 +1018,22 @@ export const secretAllowlist = [
     pattern: 2,
     line: 'return { mnemonic: candidate, passphrase: \'\' };',
   },
+  // Phase 4 Lane 4A (2026-12-01, 3A F11): splitMnemonicAndPassphrase now
+  // collects every validating prefix and returns the single one. The two
+  // new return-object lines are the same reviewed shape as the old
+  // allowlisted ones above: `mnemonic`/`passphrase` properties holding
+  // runtime references to the validated user input (only.mnemonic, a
+  // slice of the pasted words), never a literal secret.
+  {
+    file: 'apps/web/src/wallet/bip39-validation.ts',
+    pattern: 2,
+    line: 'mnemonic: only.mnemonic,',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-validation.ts',
+    pattern: 2,
+    line: 'passphrase: words.slice(only.count).join(\' \'),',
+  },
   // apps/web/src/wallet/bip39-vectors.test.ts (pattern 2)
   {
     file: 'apps/web/src/wallet/bip39-vectors.test.ts',
