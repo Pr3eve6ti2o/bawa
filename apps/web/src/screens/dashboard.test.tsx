@@ -485,6 +485,35 @@ describe('dashboard screen', () => {
     }
   });
 
+  // Phase 7 (7B-2, progressive hero): once one native balance has
+  // landed, the hero shows the settled-subset total at once instead
+  // of holding the skeleton until the slowest chain settles — here
+  // 1 BTC (≈ $62,683.00) while ETH is still loading. The figure is
+  // marked updating, with no Partial badge and no freshness stamps
+  // while it is still growing; the full total replaces it in place.
+  it('shows the settled-subset total with an updating note while one chain still loads (Phase 7, 7B-2)', async () => {
+    setWallet(
+      balancesFor({
+        btc: { status: 'available', value: '100000000' },
+        eth: { status: 'loading' },
+        trx: { status: 'zero', value: '0' },
+        ton: { status: 'zero', value: '0' },
+      }),
+    );
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.querySelector('[aria-label="Loading balances"]')).toBeNull();
+      await waitForHeroAmount(mounted, '$62,683.00');
+      expect(heroAmount(mounted)).toBe('$62,683.00');
+      expect(mounted.div.textContent).toContain('Updating balances…');
+      expect(mounted.div.textContent).not.toContain('Partial');
+      expect(mounted.div.textContent).not.toContain('Prices updated');
+      expect(mounted.div.textContent).not.toContain('Balances updated');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('shows no single-wallet address or banner on All wallets with two watched wallets and no vault (hero-switcher fix, D5)', async () => {
     // Lane 1 D5: All wallets used to show the chain-order-first
     // wallet's address and a "Watching <that>" banner while the
