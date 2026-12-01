@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
 import { App } from './app';
+import { templateAllowsFeature } from '../wallet/template-test';
 
 const testGlobal = globalThis as typeof globalThis & {
   IS_REACT_ACT_ENVIRONMENT?: boolean;
@@ -161,7 +162,7 @@ describe('app routing — subpath basename (UI/UX round 2, deep-link fix)', () =
     sessionStorage.clear();
   });
 
-  it('renders the Send screen for a /bawa/send deep link when built with base /bawa/', async () => {
+  it.skipIf(!templateAllowsFeature('send'))('renders the Send screen for a /bawa/send deep link when built with base /bawa/', async () => {
     // The Pages build serves the app under /bawa/. Without a matching
     // BrowserRouter basename the router sees /bawa/send, matches
     // nothing, and renders the app's own "Page not found".

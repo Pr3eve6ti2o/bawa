@@ -14,6 +14,7 @@ import { DEFAULT_TOKENS, tokenKey } from '../wallet/tokens';
 import type { StonfiQuoteInput } from '../wallet/stonfi-quotes';
 import { signStonfiOrderTonOffline } from '../wallet/stonfi-signing';
 import type { ChainId } from '../engine/boundary';
+import { templateAllowsChain } from '../wallet/template-test';
 
 // Lane 3: the refuel deposit path is mocked at the module boundary
 // (sign + verify + broadcast) so the screen test proves the panel
@@ -618,7 +619,7 @@ describe('SwapScreen', () => {
     }
   });
 
-  it('shows a real LI.FI quote with route, fee and timing', async () => {
+  it.skipIf(!templateAllowsChain('matic'))('shows a real LI.FI quote with route, fee and timing', async () => {
     setWallet();
     const seen = stubFetch(LIFI_OK_FIXTURE);
     const mounted = await mountScreen();
@@ -664,7 +665,7 @@ describe('SwapScreen', () => {
     }
   });
 
-  it('offers the execution review for an executable LI.FI quote (swap-execution lane)', async () => {
+  it.skipIf(!templateAllowsChain('matic'))('offers the execution review for an executable LI.FI quote (swap-execution lane)', async () => {
     setWallet();
     stubFetch(LIFI_OK_FIXTURE);
     const mounted = await mountScreen();
@@ -718,7 +719,7 @@ describe('SwapScreen', () => {
     }
   });
 
-  it('offers a Retry on a failed quote that refetches it', async () => {
+  it.skipIf(!templateAllowsChain('matic'))('offers a Retry on a failed quote that refetches it', async () => {
     // P0-6: a failed quote said why and offered no way back —
     // re-entering the amount was the only retry. The first fetch
     // fails (rate limit); Retry refetches and the live quote lands.
@@ -777,7 +778,7 @@ describe('SwapScreen', () => {
     }
   });
 
-  it('shows the rate row when the quoted amount is over 1,000 units', async () => {
+  it.skipIf(!templateAllowsChain('matic'))('shows the rate row when the quoted amount is over 1,000 units', async () => {
     // formatNativeAmount groups thousands, so a float-based rate goes
     // NaN and the row vanishes on exactly these quotes (seen live:
     // 0.1 ETH -> 2,209 POL showed no rate until the BigInt fix).
@@ -969,7 +970,7 @@ describe('SwapScreen', () => {
     }
   });
 
-  it('flags an invalid recipient inline and blocks the quote', async () => {
+  it.skipIf(!templateAllowsChain('matic'))('flags an invalid recipient inline and blocks the quote', async () => {
     setWallet();
     const mounted = await mountScreen();
     try {
@@ -1007,7 +1008,7 @@ describe('SwapScreen', () => {
     }
   });
 
-  it('flips the direction with the switch button', async () => {
+  it.skipIf(!templateAllowsChain('matic'))('flips the direction with the switch button', async () => {
     setWallet();
     const mounted = await mountScreen();
     try {
@@ -1041,7 +1042,7 @@ describe('SwapScreen', () => {
     }
   });
 
-  it('compares providers after a quote: Relay honest state, STON.fi corridor, best quote', async () => {
+  it.skipIf(!templateAllowsChain('matic'))('compares providers after a quote: Relay honest state, STON.fi corridor, best quote', async () => {
     setWallet();
     stubFetch(LIFI_OK_FIXTURE);
     const mounted = await mountScreen();
@@ -1180,7 +1181,7 @@ describe('SwapScreen', () => {
     }
   });
 
-  it('a refuel chain pick does not move the Swap screen From default (S14)', async () => {
+  it.skipIf(!templateAllowsChain('base'))('a refuel chain pick does not move the Swap screen From default (S14)', async () => {
     // The refuel pickers used to share the Swap screen's last-used
     // chain, so picking a refuel network silently moved the Swap
     // screen's own From chain. Refuel picks now record into their
@@ -1219,7 +1220,7 @@ describe('SwapScreen', () => {
     }
   });
 
-  it('signs a TON-source STON.fi order offline and shows the signed BoC, never sending it', async () => {
+  it.skipIf(!templateAllowsChain('ton') || !templateAllowsChain('base'))('signs a TON-source STON.fi order offline and shows the signed BoC, never sending it', async () => {
     setWallet({
       vaultAddresses: { ton: [TON_ADDRESS], base: [RECIPIENT] },
       balances: {
@@ -1264,7 +1265,7 @@ describe('SwapScreen', () => {
     }
   });
 
-  it('broadcasts a signed STON.fi order and shows the explorer link (swap-execution lane)', async () => {
+  it.skipIf(!templateAllowsChain('ton') || !templateAllowsChain('base'))('broadcasts a signed STON.fi order and shows the explorer link (swap-execution lane)', async () => {
     setWallet({
       vaultAddresses: { ton: [TON_ADDRESS], base: [RECIPIENT] },
       balances: {
@@ -1295,7 +1296,7 @@ describe('SwapScreen', () => {
     }
   });
 
-  it('offers no signing when TON is only the destination leg', async () => {
+  it.skipIf(!templateAllowsChain('ton') || !templateAllowsChain('base'))('offers no signing when TON is only the destination leg', async () => {
     setWallet({
       vaultAddresses: { base: [RECIPIENT], ton: [TON_ADDRESS] },
       balances: {
@@ -1515,7 +1516,7 @@ describe('SwapScreen', () => {
     }
   });
 
-  it('opens Swap for a watch-only wallet and shows its real ETH balance (C1)', async () => {
+  it.skipIf(!templateAllowsChain('matic'))('opens Swap for a watch-only wallet and shows its real ETH balance (C1)', async () => {
     // Lane 1 C1: the same session's dashboard showed vitalik.eth at
     // 5.80108 ETH while Swap said "No wallet yet". A watch-only-only
     // session has no vault, so vaultState is 'no-vault' — but the

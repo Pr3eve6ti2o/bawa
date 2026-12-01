@@ -8,6 +8,12 @@ import { toast } from '../ui/components/toast';
 import { expandUniquePrefix } from './import-wallet';
 import { deriveAddresses } from '../wallet/core';
 import { deleteVault, hasVault, vaultProvenance } from '../wallet/vault';
+import {
+  templateAllowsChain,
+  templateExpectedChains,
+} from '../wallet/template-test';
+import { SUPPORTED_CHAINS } from '../wallet/chains';
+import type { ChainId } from '../engine/boundary';
 
 // jsdom has no matchMedia; the vendored theme toggle reads it on mount.
 if (typeof window.matchMedia !== 'function') {
@@ -166,7 +172,7 @@ describe.sequential('ImportWalletScreen TON (R01)', () => {
     }
   });
 
-  it('switches the label to TON public address when TON is clicked', async () => {
+  it.skipIf(!templateAllowsChain('ton'))('switches the label to TON public address when TON is clicked', async () => {
     const { div, cleanup } = await mountImportScreen();
     try {
       // Lane C: restore-first is the default tab — switch to Watch-only first.
@@ -182,7 +188,7 @@ describe.sequential('ImportWalletScreen TON (R01)', () => {
     }
   });
 
-  it('shows a valid TON wallet in the imported list', async () => {
+  it.skipIf(!templateAllowsChain('ton'))('shows a valid TON wallet in the imported list', async () => {
     const { div, cleanup } = await mountImportScreen();
     try {
       // Lane C: restore-first is the default tab — switch to Watch-only first.
@@ -208,7 +214,7 @@ describe.sequential('ImportWalletScreen TON (R01)', () => {
     }
   });
 
-  it('clears a rejected mnemonic on the TON tab and shows a secret-free error', async () => {
+  it.skipIf(!templateAllowsChain('ton'))('clears a rejected mnemonic on the TON tab and shows a secret-free error', async () => {
     const { div, cleanup } = await mountImportScreen();
     try {
       // Lane C: restore-first is the default tab — switch to Watch-only first.
@@ -282,49 +288,60 @@ describe.sequential('ImportWalletScreen TON (R01)', () => {
         }
       });
       const options = [...div.querySelectorAll('[role="option"]')];
-      expect(options).toHaveLength(87);
-      for (const name of [
-        'Bitcoin',
-        'Ethereum',
-        'TRON',
-        'TON',
-        'Solana',
-        'BNB Smart Chain',
-        'Polygon',
-        'Arbitrum One',
-        'OP Mainnet',
-        'Base',
-        'Avalanche C-Chain',
-        'Litecoin',
-        'Dogecoin',
-        'Gnosis',
-        'Celo',
-        'Linea',
-        'Mantle',
-        'Scroll',
-        'opBNB',
-        'Metis',
-        'Aurora',
-        'Fantom',
-        'ZKsync Era',
-        'Cosmos Hub',
-        'Ronin',
-      ]) {
+      // Phase 11, Lane F: the picker offers the template's share of
+      // the registry — all 87 in-repo, only Ethereum under minimal.
+      expect(options).toHaveLength(templateExpectedChains(SUPPORTED_CHAINS).length);
+      for (const [name, chain] of [
+        ['Bitcoin', 'btc'],
+        ['Ethereum', 'eth'],
+        ['TRON', 'trx'],
+        ['TON', 'ton'],
+        ['Solana', 'sol'],
+        ['BNB Smart Chain', 'bsc'],
+        ['Polygon', 'matic'],
+        ['Arbitrum One', 'arb'],
+        ['OP Mainnet', 'op'],
+        ['Base', 'base'],
+        ['Avalanche C-Chain', 'avax'],
+        ['Litecoin', 'ltc'],
+        ['Dogecoin', 'doge'],
+        ['Gnosis', 'gnosis'],
+        ['Celo', 'celo'],
+        ['Linea', 'linea'],
+        ['Mantle', 'mantle'],
+        ['Scroll', 'scroll'],
+        ['opBNB', 'opbnb'],
+        ['Metis', 'metis'],
+        ['Aurora', 'aurora'],
+        ['Fantom', 'fantom'],
+        ['ZKsync Era', 'zksync'],
+        ['Cosmos Hub', 'cosmos'],
+        ['Ronin', 'ronin'],
+      ] as [string, ChainId][]) {
         expect(
           options.some((option) => option.textContent?.includes(name)),
           `watch-only picker offers ${name}`,
-        ).toBe(true);
+        ).toBe(templateAllowsChain(chain));
       }
-      await selectChain(div, 'SOL');
-      expect(
-        div.querySelector('label[for="wallet-xpub"]')?.textContent?.trim(),
-      ).toBe('Solana public address');
+      // Selecting a chain changes the label — Solana where offered,
+      // Ethereum under the single-chain template.
+      if (templateAllowsChain('sol')) {
+        await selectChain(div, 'SOL');
+        expect(
+          div.querySelector('label[for="wallet-xpub"]')?.textContent?.trim(),
+        ).toBe('Solana public address');
+      } else {
+        await selectChain(div, 'Ethereum');
+        expect(
+          div.querySelector('label[for="wallet-xpub"]')?.textContent?.trim(),
+        ).toBe('Ethereum address (0x…) or account public key (xpub)');
+      }
     } finally {
       await cleanup();
     }
   });
 
-  it('adds a watch-only Solana address and lists it', async () => {
+  it.skipIf(!templateAllowsChain('sol'))('adds a watch-only Solana address and lists it', async () => {
     // Token gaps, item 6: end-to-end watch-only for SOL, with the
     // public Lane 1 address (known live balance 0.00236821 SOL).
     const SOL_ADDRESS = '4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM';
@@ -1104,8 +1121,19 @@ describe.sequential('ImportWalletScreen watch-only address fan-out (Lane B)', ()
       // One grouped row: the truncated address once, with the family badges.
       expect(div.textContent).toContain('0x9858EfFD23');
       expect(div.textContent).toContain('EcaEda94');
-      for (const badge of ['ETH', 'BSC', 'MATIC', 'ARB', 'FANTOM']) {
-        expect(div.textContent).toContain(badge);
+      // Phase 11, Lane F: the imported row carries the family badges
+      // of the chains the template offers — all five in-repo, only
+      // Ethereum under minimal.
+      for (const [badge, chain] of [
+        ['ETH', 'eth'],
+        ['BSC', 'bsc'],
+        ['MATIC', 'matic'],
+        ['ARB', 'arb'],
+        ['FANTOM', 'fantom'],
+      ] as const) {
+        if (templateAllowsChain(chain)) {
+          expect(div.textContent).toContain(badge);
+        }
       }
       // The full address never appears in the DOM.
       expect(div.textContent).not.toContain(EVM_ADDRESS);

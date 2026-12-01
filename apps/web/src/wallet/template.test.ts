@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   TEMPLATE_CONFIG,
+  TEMPLATE_FEATURES,
   filterAllowedChains,
   filterTemplateGroups,
   filterTemplateItems,
@@ -205,11 +206,36 @@ describe('template route and nav helpers (default full template)', () => {
   });
 
   it('enables every route under the default template', () => {
-    for (const path of ['/', '/assets', '/receive', '/send', '/swap', '/alerts', '/address-book', '/wallets', '/security']) {
-      expect(isTemplateRouteEnabled(path)).toBe(true);
+    // Phase 11, Lane F: the singleton is whatever template this build
+    // is — in a generated copy it is NOT the full wallet. Pin the full
+    // wallet through the explicit literal, and pin the singleton
+    // relatively: a route is enabled exactly when its feature is on.
+    // In-repo the singleton IS the full wallet, so every route is on.
+    const full = resolveTemplateConfig({
+      id: 'web-wallet',
+      chains: 'curated',
+      allowedChains: 'all',
+      features: {
+        send: true,
+        swap: true,
+        priceAlerts: true,
+        addressBook: true,
+        multiAccount: true,
+        watchOnly: true,
+      },
+    });
+    expect(templateAllowedChains(full)).toBeNull();
+    for (const feature of TEMPLATE_FEATURES) {
+      expect(full.features[feature]).toBe(true);
     }
-    expect(isTemplateActionEnabled('Send')).toBe(true);
-    expect(isTemplateActionEnabled('Swap')).toBe(true);
+    for (const path of ['/', '/assets', '/receive', '/send', '/swap', '/alerts', '/address-book', '/wallets', '/security']) {
+      const feature = templateFeatureForRoute(path);
+      expect(isTemplateRouteEnabled(path)).toBe(
+        feature === null || TEMPLATE_CONFIG.features[feature],
+      );
+    }
+    expect(isTemplateActionEnabled('Send')).toBe(TEMPLATE_CONFIG.features.send);
+    expect(isTemplateActionEnabled('Swap')).toBe(TEMPLATE_CONFIG.features.swap);
     expect(isTemplateActionEnabled('Receive')).toBe(true);
   });
 
@@ -220,9 +246,25 @@ describe('template route and nav helpers (default full template)', () => {
       { heading: 'Money', items: moneyItems },
       { heading: 'Wallets', items: walletsItems },
     ];
-    // Default template: nothing filtered.
-    expect(filterTemplateItems(moneyItems)).toHaveLength(3);
-    expect(filterTemplateGroups(groups)).toHaveLength(2);
+    // Phase 11, Lane F: the filtered lists hold exactly the items
+    // whose route this build's template enables — under the default
+    // template that is all of them; under a narrowed template the
+    // switched-off routes drop out and an emptied group goes with them.
+    const enabled = (to: string): boolean => {
+      const feature = templateFeatureForRoute(to);
+      return feature === null || TEMPLATE_CONFIG.features[feature];
+    };
+    expect(filterTemplateItems(moneyItems)).toEqual(
+      moneyItems.filter((item) => enabled(item.to)),
+    );
+    expect(filterTemplateGroups(groups)).toEqual(
+      groups
+        .map((group) => ({
+          ...group,
+          items: group.items.filter((item) => enabled(item.to)),
+        }))
+        .filter((group) => group.items.length > 0),
+    );
   });
 
   it('filterTemplateItems keeps ungated routes', () => {

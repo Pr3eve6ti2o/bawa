@@ -18,6 +18,13 @@ import {
   resolveTokenListVerification,
 } from '../wallet/token-verification';
 import type { TokenRecord } from '../wallet/tokens';
+import {
+  templateAllowsAllChains,
+  templateAllowsChain,
+  templateExpectedChains,
+} from '../wallet/template-test';
+import { SUPPORTED_CHAINS } from '../wallet/chains';
+import type { ChainId } from '../engine/boundary';
 
 vi.mock('../state/wallet-context', async (importOriginal) => {
   // Phase 4 (3B F24/F26/F27): the screens import humanReasonMessage
@@ -87,9 +94,17 @@ const USDC_RECORD: TokenRecord = {
 const mockSetChainEnabled = vi.fn();
 const mockAddCustomToken = vi.fn();
 
+// Phase 11, Lane F: the fixture enables 12 chains — all of them in the
+// curated 22, so a curated template still offers the other 10 as
+// addable, while the minimal template offers none (its only chain is
+// already enabled).
+const FIXTURE_ENABLED_CHAINS: readonly ChainId[] = [
+  'btc', 'eth', 'trx', 'ton', 'bsc', 'matic', 'arb', 'op', 'base', 'avax', 'ltc', 'doge',
+];
+
 function setWallet(overrides: Record<string, unknown> = {}): void {
   vi.mocked(useWallet).mockReturnValue({
-    enabledChains: ['btc', 'eth', 'trx', 'ton', 'bsc', 'matic', 'arb', 'op', 'base', 'avax', 'ltc', 'doge'],
+    enabledChains: [...FIXTURE_ENABLED_CHAINS],
     setChainEnabled: mockSetChainEnabled,
     customTokens: [],
     addCustomToken: mockAddCustomToken,
@@ -270,7 +285,7 @@ afterEach(() => {
 });
 
 describe('AddTokenDialog — add chain mode', () => {
-  it('lists disabled registry chains only and adds one', async () => {
+  it.skipIf(!templateAllowsChain('sol'))('lists disabled registry chains only and adds one', async () => {
     const mounted = await mountDialog();
     try {
       clickButton(document, 'Add chain');
@@ -284,8 +299,14 @@ describe('AddTokenDialog — add chain mode', () => {
           (button) => button.textContent?.trim() === 'Add',
         ),
       );
-      // 87 registry chains minus the 12 enabled in this fixture.
-      expect(addRows).toHaveLength(75);
+      // Phase 11, Lane F: 87 registry chains minus the 12 enabled in
+      // this fixture — under a narrowed template, the template's share
+      // of the registry minus the enabled chains it also offers
+      // (10 under a curated template).
+      const expectedRows =
+        templateExpectedChains(SUPPORTED_CHAINS).length -
+        FIXTURE_ENABLED_CHAINS.filter((chain) => templateAllowsChain(chain)).length;
+      expect(addRows).toHaveLength(expectedRows);
       expect(
         addRows.some(
           (li) =>
@@ -429,7 +450,7 @@ describe('AddTokenDialog — add token mode', () => {
     }
   });
 
-  it('resolves a Jetton CoinGecko id via the-open-network', async () => {
+  it.skipIf(!templateAllowsChain('ton'))('resolves a Jetton CoinGecko id via the-open-network', async () => {
     const NOT_MASTER = 'EQAvlWFDxGF2lXm67y4yzC17wYKD9A0guwPkMs1gOsM__NOT';
     vi.mocked(resolveTokenCoingeckoId).mockResolvedValue({ id: 'notcoin', image: null });
     vi.mocked(verifyJettonToken).mockResolvedValue({
@@ -560,7 +581,7 @@ describe('AddTokenDialog — add token mode', () => {
 
   // Lane A (token-verify): a mint on Jupiter's banned list is refused
   // outright — it is never added, so it can never show a tick.
-  it('refuses a banned Solana mint', async () => {
+  it.skipIf(!templateAllowsChain('sol'))('refuses a banned Solana mint', async () => {
     const BANNED_MINT = '3mXx1bNiB5bhgwznk4eeqM9eoy6DU3CeCkm1LPabeoEh';
     setWallet({
       vaultAddresses: {
@@ -687,7 +708,7 @@ describe('AddTokenDialog — add token mode', () => {
     }
   });
 
-  it('adds a TRC-20 token by contract on TRON', async () => {
+  it.skipIf(!templateAllowsChain('trx'))('adds a TRC-20 token by contract on TRON', async () => {
     // Lane 4: TRON USDT is a default, so the preview step refuses it
     // as "Already added" before any verification. The contract below
     // is a format-valid TRON address from the fixtures; the on-chain
@@ -716,7 +737,7 @@ describe('AddTokenDialog — add token mode', () => {
     }
   });
 
-  it('shows native-coin-only chains as disabled options with the reason, and SPL/Jetton chains as enabled', async () => {
+  it.skipIf(!templateAllowsAllChains(['btc', 'ltc', 'doge', 'ton', 'sol']))('shows native-coin-only chains as disabled options with the reason, and SPL/Jetton chains as enabled', async () => {
     const mounted = await mountDialog();
     try {
       // P1 (Lane S1): the chain is the shared search picker now, not
@@ -752,7 +773,7 @@ describe('AddTokenDialog — add token mode', () => {
     }
   });
 
-  it('adds a verified SPL token by mint with its real metadata', async () => {
+  it.skipIf(!templateAllowsChain('sol'))('adds a verified SPL token by mint with its real metadata', async () => {
     // Lane 4: Solana USDC is a default, so the preview step refuses
     // it as "Already added" before any verification. The mint below
     // is a format-valid Solana address from the fixtures; the
@@ -806,7 +827,7 @@ describe('AddTokenDialog — add token mode', () => {
     }
   });
 
-  it('adds a verified Jetton token by master with its real metadata', async () => {
+  it.skipIf(!templateAllowsChain('ton'))('adds a verified Jetton token by master with its real metadata', async () => {
     // Lane 4: TON USDT is a default, so the preview step refuses it
     // as "Already added" before any verification. The master below
     // is a format-valid TON address from the fixtures; the TonAPI
@@ -1291,21 +1312,31 @@ describe('AddTokenDialog — pre-add preview (Lane 4)', () => {
       expect(verifyEvmToken).not.toHaveBeenCalled();
       expect(previewRegion()).toBeNull();
       expect(mockAddCustomToken).not.toHaveBeenCalled();
-      pickChain(document, 'TRON');
-      await submitContract(TRON_USDT);
-      expect(document.querySelector('[role="alert"]')?.textContent).toContain('Already added');
-      expect(verifyTronToken).not.toHaveBeenCalled();
-      expect(previewRegion()).toBeNull();
-      pickChain(document, 'Solana');
-      await submitContract(SOL_USDC_MINT);
-      expect(document.querySelector('[role="alert"]')?.textContent).toContain('Already added');
-      expect(verifySplToken).not.toHaveBeenCalled();
-      expect(previewRegion()).toBeNull();
-      pickChain(document, 'TON');
-      await submitContract(TON_USDT_MASTER);
-      expect(document.querySelector('[role="alert"]')?.textContent).toContain('Already added');
-      expect(verifyJettonToken).not.toHaveBeenCalled();
-      expect(previewRegion()).toBeNull();
+      // Phase 11, Lane F: the duplicate rule is checked per chain the
+      // template offers — Ethereum always, the others only where
+      // offered (the TRON/Solana/TON blocks are the same check on
+      // their chain's default token).
+      if (templateAllowsChain('trx')) {
+        pickChain(document, 'TRON');
+        await submitContract(TRON_USDT);
+        expect(document.querySelector('[role="alert"]')?.textContent).toContain('Already added');
+        expect(verifyTronToken).not.toHaveBeenCalled();
+        expect(previewRegion()).toBeNull();
+      }
+      if (templateAllowsChain('sol')) {
+        pickChain(document, 'Solana');
+        await submitContract(SOL_USDC_MINT);
+        expect(document.querySelector('[role="alert"]')?.textContent).toContain('Already added');
+        expect(verifySplToken).not.toHaveBeenCalled();
+        expect(previewRegion()).toBeNull();
+      }
+      if (templateAllowsChain('ton')) {
+        pickChain(document, 'TON');
+        await submitContract(TON_USDT_MASTER);
+        expect(document.querySelector('[role="alert"]')?.textContent).toContain('Already added');
+        expect(verifyJettonToken).not.toHaveBeenCalled();
+        expect(previewRegion()).toBeNull();
+      }
     } finally {
       await mounted.cleanup();
     }

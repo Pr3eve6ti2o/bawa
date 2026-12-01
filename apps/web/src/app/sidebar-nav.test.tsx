@@ -4,6 +4,10 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
 import { MemoryRouter } from 'react-router';
 import { SIDEBAR_GROUPS, SIDEBAR_LINKS, SidebarNav } from './sidebar-nav';
+import {
+  filterTemplateGroups,
+  filterTemplateItems,
+} from '../wallet/template';
 
 const testGlobal = globalThis as typeof globalThis & {
   IS_REACT_ACT_ENVIRONMENT?: boolean;
@@ -56,14 +60,18 @@ async function click(button: Element): Promise<void> {
 
 describe('sidebar nav — collapse toggle (Lane A)', () => {
   it('lists every destination expanded, with a collapse button', async () => {
+    // Phase 11, Lane F: the rendered nav lists the destinations this
+    // build's template enables — the exported full list stays pinned
+    // by the grouping test below; only the render is filtered.
+    const expected = filterTemplateItems(SIDEBAR_LINKS);
     const mounted = await mountNav({});
     try {
       const text = mounted.div.textContent ?? '';
-      for (const { label } of SIDEBAR_LINKS) {
+      for (const { label } of expected) {
         expect(text).toContain(label);
       }
       expect(mounted.div.querySelectorAll('nav a')).toHaveLength(
-        SIDEBAR_LINKS.length,
+        expected.length,
       );
       const toggle = mounted.div.querySelector(
         'button[aria-label="Collapse sidebar"]',
@@ -179,11 +187,21 @@ describe('sidebar nav — collapse toggle (Lane A)', () => {
   });
 
   it('renders the group headings expanded', async () => {
+    // Phase 11, Lane F: only the groups this build's template leaves
+    // non-empty render — under a narrowed template the Wallets group
+    // (every item gated off) drops entirely, heading and all.
+    const expected = filterTemplateGroups(SIDEBAR_GROUPS).map(
+      ({ heading }) => heading,
+    );
     const mounted = await mountNav({});
     try {
       const text = mounted.div.textContent ?? '';
-      for (const heading of ['Money', 'Wallets', 'Settings']) {
-        expect(text).toContain(heading);
+      for (const { heading } of SIDEBAR_GROUPS) {
+        if (expected.includes(heading)) {
+          expect(text).toContain(heading);
+        } else {
+          expect(text).not.toContain(heading);
+        }
       }
     } finally {
       await mounted.cleanup();

@@ -5,7 +5,19 @@ import { act } from 'react-dom/test-utils';
 import { MemoryRouter } from 'react-router';
 import { NetworkSelectionScreen } from './network-selection';
 import { useWallet } from '../state/wallet-context';
-import { SUPPORTED_CHAINS } from '../wallet/chains';
+import { SUPPORTED_CHAINS, RPC_MANAGED_CHAINS, CHAINS } from '../wallet/chains';
+import {
+  templateAllowsAllChains,
+  templateAllowsChain,
+  templateExpectedChains,
+} from '../wallet/template-test';
+import {
+  CHAIN_FAMILY_LABELS,
+  CHAIN_FAMILY_ORDER,
+  chainFamilyId,
+  filterChains,
+} from './chain-search-select';
+import type { ChainId } from '../engine/boundary';
 
 vi.mock('../state/wallet-context', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../state/wallet-context')>()),
@@ -110,22 +122,27 @@ describe('NetworkSelectionScreen', () => {
     setWallet([...SUPPORTED_CHAINS].filter((chain) => chain !== 'sol'));
     const mounted = await mountScreen();
     try {
-      for (const name of [
-        'Bitcoin',
-        'Ethereum',
-        'TRON',
-        'TON',
-        'Solana',
-        'BNB Smart Chain',
-        'Polygon',
-        'Arbitrum One',
-        'OP Mainnet',
-        'Base',
-        'Avalanche C-Chain',
-        'Litecoin',
-        'Dogecoin',
-      ]) {
-        expect(mounted.div.textContent).toContain(name);
+      // Phase 11, Lane F: the list is the template's share of the
+      // registry — all 87 in-repo, only Ethereum under minimal.
+      const offered = templateExpectedChains(SUPPORTED_CHAINS);
+      for (const [name, chain] of [
+        ['Bitcoin', 'btc'],
+        ['Ethereum', 'eth'],
+        ['TRON', 'trx'],
+        ['TON', 'ton'],
+        ['Solana', 'sol'],
+        ['BNB Smart Chain', 'bsc'],
+        ['Polygon', 'matic'],
+        ['Arbitrum One', 'arb'],
+        ['OP Mainnet', 'op'],
+        ['Base', 'base'],
+        ['Avalanche C-Chain', 'avax'],
+        ['Litecoin', 'ltc'],
+        ['Dogecoin', 'doge'],
+      ] as [string, ChainId][]) {
+        if (templateAllowsChain(chain)) {
+          expect(mounted.div.textContent).toContain(name);
+        }
       }
       expect(mounted.div.textContent).not.toContain('DISABLED');
       expect(mounted.div.textContent).not.toContain('ACTIVE');
@@ -134,19 +151,23 @@ describe('NetworkSelectionScreen', () => {
       // switch, which is not a chain toggle.
       expect(
         chainList(mounted).querySelectorAll('[role="switch"]'),
-      ).toHaveLength(87);
-      // Family filter options (M5, C-16: a radiogroup, not tabs) with registry counts.
+      ).toHaveLength(offered.length);
+      // Family filter options (M5, C-16: a radiogroup, not tabs) with
+      // registry counts — the counts are the template's share per
+      // family, and every family tab renders even at zero.
+      const familyCounts = new Map<string, number>();
+      for (const chain of offered) {
+        const family = chainFamilyId(chain);
+        familyCounts.set(family, (familyCounts.get(family) ?? 0) + 1);
+      }
       const tabs = [...mounted.div.querySelectorAll('[role="radio"]')].map(
         (tab) => tab.textContent,
       );
       expect(tabs).toEqual([
-        'All (87)',
-        'EVM (61)',
-        'Solana (1)',
-        'Bitcoin (3)',
-        'TRON (1)',
-        'TON (1)',
-        'Other (20)',
+        `All (${offered.length})`,
+        ...CHAIN_FAMILY_ORDER.map(
+          (id) => `${CHAIN_FAMILY_LABELS[id]} (${familyCounts.get(id) ?? 0})`,
+        ),
       ]);
     } finally {
       await mounted.cleanup();
@@ -158,17 +179,22 @@ describe('NetworkSelectionScreen', () => {
     const mounted = await mountScreen();
     try {
       const switches = chainList(mounted).querySelectorAll('[role="switch"]');
-      expect(switches).toHaveLength(87);
-      const btc = chainList(mounted).querySelector(
-        '[aria-label="Bitcoin"]',
+      expect(switches).toHaveLength(templateExpectedChains(SUPPORTED_CHAINS).length);
+      // Phase 11, Lane F: toggle Bitcoin where offered, Ethereum under
+      // the single-chain template — the toggle behaviour is the same.
+      const toggled: { id: ChainId; name: string } = templateAllowsChain('btc')
+        ? { id: 'btc', name: 'Bitcoin' }
+        : { id: 'eth', name: 'Ethereum' };
+      const button = chainList(mounted).querySelector(
+        `[aria-label="${toggled.name}"]`,
       ) as HTMLButtonElement | null;
-      expect(btc).not.toBeNull();
-      expect(btc?.getAttribute('aria-checked')).toBe('true');
+      expect(button).not.toBeNull();
+      expect(button?.getAttribute('aria-checked')).toBe('true');
       await act(async () => {
-        btc!.click();
+        button!.click();
       });
       expect(wallet.setChainEnabled).toHaveBeenCalledTimes(1);
-      expect(wallet.setChainEnabled).toHaveBeenCalledWith('btc', false);
+      expect(wallet.setChainEnabled).toHaveBeenCalledWith(toggled.id, false);
     } finally {
       await mounted.cleanup();
     }
@@ -178,21 +204,26 @@ describe('NetworkSelectionScreen', () => {
     const wallet = setWallet([...SUPPORTED_CHAINS]);
     const mounted = await mountScreen();
     try {
+      // Phase 11, Lane F: the row is Bitcoin where offered, Ethereum
+      // under the single-chain template.
+      const toggled: { id: ChainId; name: string } = templateAllowsChain('btc')
+        ? { id: 'btc', name: 'Bitcoin' }
+        : { id: 'eth', name: 'Ethereum' };
       const row = chainList(mounted)
-        .querySelector('[aria-label="Bitcoin"]')
+        .querySelector(`[aria-label="${toggled.name}"]`)
         ?.closest('li');
       expect(row).not.toBeNull();
       await act(async () => {
         (row as HTMLLIElement).click();
       });
       expect(wallet.setChainEnabled).toHaveBeenCalledTimes(1);
-      expect(wallet.setChainEnabled).toHaveBeenCalledWith('btc', false);
+      expect(wallet.setChainEnabled).toHaveBeenCalledWith(toggled.id, false);
     } finally {
       await mounted.cleanup();
     }
   });
 
-  it('enabling a disabled chain calls setChainEnabled with true', async () => {
+  it.skipIf(!templateAllowsChain('sol'))('enabling a disabled chain calls setChainEnabled with true', async () => {
     const wallet = setWallet([...SUPPORTED_CHAINS].filter((chain) => chain !== 'sol'));
     const mounted = await mountScreen();
     try {
@@ -214,7 +245,7 @@ describe('NetworkSelectionScreen', () => {
     }
   });
 
-  it('the Bitcoin family option shows only the three UTXO chains', async () => {
+  it.skipIf(!templateAllowsAllChains(['btc', 'ltc', 'doge']))('the Bitcoin family option shows only the three UTXO chains', async () => {
     setWallet([...SUPPORTED_CHAINS]);
     const mounted = await mountScreen();
     try {
@@ -242,8 +273,13 @@ describe('NetworkSelectionScreen', () => {
     setWallet([...SUPPORTED_CHAINS]);
     const mounted = await mountScreen();
     try {
+      // Phase 11, Lane F: the EVM tab label carries the template's
+      // EVM count, and 'arbi' matches the Arbitrum chains the template
+      // offers (both in-repo, neither under minimal).
+      const offered = templateExpectedChains(SUPPORTED_CHAINS);
+      const evmOffered = offered.filter((chain) => chainFamilyId(chain) === 'evm');
       const tab = [...mounted.div.querySelectorAll('[role="radio"]')].find(
-        (entry) => entry.textContent === 'EVM (61)',
+        (entry) => entry.textContent === `EVM (${evmOffered.length})`,
       ) as HTMLButtonElement | undefined;
       expect(tab).not.toBeUndefined();
       await act(async () => {
@@ -263,13 +299,21 @@ describe('NetworkSelectionScreen', () => {
           input.dispatchEvent(new Event('input', { bubbles: true }));
         }
       });
-      expect(mounted.div.textContent).toContain('Arbitrum One');
-      expect(mounted.div.textContent).toContain('Arbitrum Nova');
+      const arbiMatches = filterChains(evmOffered, 'arbi');
+      for (const chain of arbiMatches) {
+        expect(mounted.div.textContent).toContain(CHAINS[chain].displayName);
+      }
       // Scoped to the chain list: "Bitcoin" still appears in the
       // family option label and the RPC manager's Dogecoin note.
-      const list = chainList(mounted);
-      expect(list.querySelectorAll('[role="switch"]')).toHaveLength(2);
-      expect(list.textContent).not.toContain('Bitcoin');
+      // Phase 11, Lane F: with no match the screen renders its empty
+      // state instead of the list — there is no list to count.
+      if (arbiMatches.length > 0) {
+        const list = chainList(mounted);
+        expect(list.querySelectorAll('[role="switch"]')).toHaveLength(arbiMatches.length);
+        expect(list.textContent).not.toContain('Bitcoin');
+      } else {
+        expect(mounted.div.textContent).toContain('No chains match');
+      }
     } finally {
       await mounted.cleanup();
     }
@@ -380,10 +424,15 @@ describe('NetworkSelectionScreen — RPC endpoints (UI/UX fixes, item 19)', () =
       expect(eth.textContent).toContain('eth.drpc.org');
       expect(eth.textContent).toContain('Primary');
       expect(eth.textContent).toContain('Backup');
-      await selectRpcChain(mounted, 'Bitcoin');
-      const btc = rowFor(mounted, 'Bitcoin');
-      expect(btc.textContent).toContain('mempool.space');
-      expect(btc.textContent).toContain('blockstream.info');
+      // Phase 11, Lane F: the Bitcoin row only exists where the
+      // template offers Bitcoin — the Ethereum row above is always
+      // present, and the Dogecoin note is static text.
+      if (templateAllowsChain('btc')) {
+        await selectRpcChain(mounted, 'Bitcoin');
+        const btc = rowFor(mounted, 'Bitcoin');
+        expect(btc.textContent).toContain('mempool.space');
+        expect(btc.textContent).toContain('blockstream.info');
+      }
       // Dogecoin keeps its built-in pair and takes no custom RPC.
       // Lane X (Lane D #135): "Dogecoin: built-in failover, no custom RPC."
       expect(mounted.div.textContent).toContain(
@@ -574,7 +623,10 @@ describe('NetworkSelectionScreen — RPC endpoints (UI/UX fixes, item 19)', () =
       );
       expect(options.join(' ')).toContain('Ethereum');
       expect(options.join(' ')).not.toContain('Dogecoin');
-      expect(options).toHaveLength(86);
+      // Phase 11, Lane F: the picker offers the managed chains this
+      // build's template allows — all 86 in-repo, only Ethereum under
+      // minimal.
+      expect(options).toHaveLength(templateExpectedChains(RPC_MANAGED_CHAINS).length);
     } finally {
       await mounted.cleanup();
     }
@@ -592,8 +644,12 @@ describe('NetworkSelectionScreen — RPC endpoints (UI/UX fixes, item 19)', () =
       expect(rowFor(mounted, 'Ethereum').textContent).toContain(
         'eth.drpc.org',
       );
-      await selectRpcChain(mounted, 'Bitcoin');
-      expect(rowFor(mounted, 'Bitcoin').textContent).toContain('blockstream.info');
+      // Phase 11, Lane F: the Bitcoin row only exists where the
+      // template offers Bitcoin.
+      if (templateAllowsChain('btc')) {
+        await selectRpcChain(mounted, 'Bitcoin');
+        expect(rowFor(mounted, 'Bitcoin').textContent).toContain('blockstream.info');
+      }
       const resetAll = [...mounted.div.querySelectorAll('button')].find(
         (b) => b.textContent === 'Reset all to defaults',
       );
@@ -754,11 +810,15 @@ describe('NetworkSelectionScreen — Lane F, FIX-ALL', () => {
       // eth.blockscout.com to Routescan (api.routescan.io).
       expect(eth.textContent).toContain('History: api.routescan.io');
       expect(eth.textContent).toContain('working');
-      await selectRpcChain(mounted, 'Gnosis');
-      const gnosis = rpcRow(mounted, 'Gnosis');
-      // Gnosis history wired 2026-11-28 via gnosisscan.io (keyless,
-      // browser fetch; plain curl is 403 Cloudflare).
-      expect(gnosis.textContent).toContain('History: gnosisscan.io');
+      // Phase 11, Lane F: the Gnosis row only exists where the
+      // template offers Gnosis.
+      if (templateAllowsChain('gnosis')) {
+        await selectRpcChain(mounted, 'Gnosis');
+        const gnosis = rpcRow(mounted, 'Gnosis');
+        // Gnosis history wired 2026-11-28 via gnosisscan.io (keyless,
+        // browser fetch; plain curl is 403 Cloudflare).
+        expect(gnosis.textContent).toContain('History: gnosisscan.io');
+      }
     } finally {
       await mounted.cleanup();
     }
