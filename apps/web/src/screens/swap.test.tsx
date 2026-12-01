@@ -12,6 +12,7 @@ import { SwapScreen } from './swap';
 import { useWallet } from '../state/wallet-context';
 import { DEFAULT_TOKENS, tokenKey } from '../wallet/tokens';
 import type { StonfiQuoteInput } from '../wallet/stonfi-quotes';
+import { signStonfiOrderTonOffline } from '../wallet/stonfi-signing';
 import type { ChainId } from '../engine/boundary';
 
 // Lane 3: the refuel deposit path is mocked at the module boundary
@@ -114,6 +115,9 @@ vi.mock('../wallet/stonfi-quotes', async (importOriginal) => {
 });
 
 vi.mock('../wallet/stonfi-signing', () => ({
+  // Phase 9 (9B-1): the gas allowance the screen adds to the
+  // reviewed from amount for the attached-TON bound.
+  STONFI_TON_GAS_ALLOWANCE_NANO: '1000000000',
   signStonfiOrderTonOffline: vi.fn(async () => ({
     ok: true,
     signedBocBase64: 'dGVzdGJvYw==',
@@ -1237,6 +1241,16 @@ describe('SwapScreen', () => {
       expect(findButton(mounted.div, 'Sign order')).not.toBeUndefined();
       await click(mounted.div, 'Sign order');
       await waitForText(mounted.div, 'Signed, not yet broadcast');
+      // Phase 9 (9B-1): the sign call binds the order to the reviewed
+      // swap — 1 USD₮ is a Jetton, so the attached TON is gas only:
+      // the 1 TON allowance, not the swap amount.
+      expect(vi.mocked(signStonfiOrderTonOffline)).toHaveBeenCalledWith(
+        expect.any(String),
+        '',
+        expect.any(Object),
+        expect.any(Number),
+        expect.objectContaining({ maxTotalSendNano: '1000000000' }),
+      );
       expect(mounted.div.textContent).toContain(`signed from ${TON_ADDRESS}`);
       expect(mounted.div.textContent).toContain('Message hash aabbccddeeff');
       // Lane X (Lane D #88): the idle line is "Signing returns a BoC
