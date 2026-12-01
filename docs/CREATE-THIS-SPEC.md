@@ -29,9 +29,17 @@ Each section below was re-checked against the merged code by the
 coordinator's re-check pass (2026-11-26, hands-on, 0 Sol calls);
 where implementation differs from the survey, the section matches
 the implementation. Lane H's mining record is §18. Merged-tree gates (internal VM, Node 22): typecheck 0, build 0, vitest 137 files / 3,728 passed + 5 skipped (gates at `2675504a`, 2026-11-30 — swap/refuel/token programme merge, run first-hand on the internal VM, Node v22.23.4; 32 sandbox timeout failures, proven environment artifacts by reference comparison against pristine `9ff381eb`; the 130-file / 3,591-passed figure was the gates at `75429bb9`, 2026-11-29 — bug-hunt fix-phase tip, re-run first-hand on loud-stone by the bughunt fix-phase Lane D (docs), Node v22.23.4, 98.43 s; the 130-file / 3,573-passed figure was the gates at `0b787f8`, 2026-11-29 — polish programme merge, re-run first-hand on loud-stone by the bughunt fix-phase Lane D, Node v22.23.4, 95.67 s; the 130-file / 3,479-passed figure was the gates at `bcf180e`, 2026-11-29 — fix-all programme merge, run first-hand on loud-stone by the coordinator; the earlier 129-file / 3,477-passed figure was the gates at token-gaps `658937d`, 2026-11-28 — password-only vault merge; the 129-file / 3,459-passed figure was the gates at `65daa64` — honest partials (Routescan + Blockscout v2 fallback); the 129-file / 3,437-passed figure was the gates at `1a85258`, 2026-11-28 — three findings fixed; the 129-file / 3,429-passed figure was the gates at `1253bf6` — honest remains; the 129-file / 3,416-passed figure was the gates at `7f24ef1`, 2026-11-28 — Lanes A+B merged, run first-hand on loud-stone by the Lane D guide-gap audit; the earlier 129-file / 3,351-passed figure was the publish gates at token-gaps `734cfef`, 2026-11-28 — wobbly-cards + Starknet QR warning + web follow-ups, verified first-hand on loud-stone before pushing; the 129-file / 3,347-passed figure was the publish gates at `2205f15`, P2/P3 merge + bughunt-v2-fixes; the 121-file / 3,245-passed figure was the loud-stone run at `f1f0e6c`, 2026-11-27; earlier sandbox runs on Node 22 did not reproduce the loud-stone figure — see docs/index.md), eslint 0, link check 0,
-`check-wallet-cycles` 0 (the one pre-existing type-only cycle was
-a checker false positive — fixed in the checker, not the source;
-see §17).
+`check-wallet-cycles` FAILS — 2 violations at the audit base
+(`131210d4`, checked 2026-12-01, Phase 4): a layer violation
+(screens/asset-rows.tsx:3 imports app/route-preload.ts) and the
+cycle screens/asset-rows.tsx → app/route-preload.ts →
+screens/asset-list.tsx → screens/asset-rows.tsx (151 files, 739
+edges). The "0" recorded here was written when the only cycle was
+a checker false positive, fixed in the checker (see §17); the
+current cycle is real and is open web work — break it by moving
+the shared code so screens no longer imports app (or vice versa),
+then re-run the check until it exits 0. Do not read this line as
+passing until then.
 
 | Lane | Work | Section | Status |
 | --- | --- | --- | --- |
@@ -318,7 +326,7 @@ guide must not let an agent assume otherwise:
 - Network permissions: `INTERNET` (`AndroidManifest.xml:8`) and `CAMERA` (`:15`) are declared — INTERNET for the Step 5 network stack, CAMERA for the Step 5 QR scanner.
 - Data layer: OkHttp 4.12.0 + CameraX 1.3.4 (`app/build.gradle.kts:79-82`); live prices (`PriceRepository`, CoinGecko / DexScreener / TonAPI / CoinLore / Coinbase), live balances + history (`LiveBalanceRepository`, `LiveHistoryRepository`) and on-device address derivation (`CoreAddressDeriver`) are built and wired (Steps 5–6, below). No Room, Ktor or Retrofit in the build — the data layer reads the bundled JSON export, it does not run a local database.
 - On-device derivation: `ENGINE_BINDING_AVAILABLE = true` (`apps/android/core/src/main/java/com/bawa/wallet/core/DerivationPolicy.kt:205`, version 4.8.4 at `:201`) — the Trust Wallet Core 4.8.4 AAR is in `core/libs/` (Step 4, `f9f312b`) and Step 6 wires it through `CoreAddressDeriver(CoreWalletEngine())` in `MainActivity.kt`, deriving the index-0 address of the imported account. The on-device fixture gate runs lazily on first derivation and has still never run on a device or emulator — derivation is wired, not device-verified.
-- Tests: 175 `@Test` annotations counted across the Android tree (re-counted 2026-11-29 at `75429bb9`, bughunt fix-phase Lane D (docs) — 148 at Step 6, `f0a85aa`, merged `5d0bdc0`, plus 27 added by the bug-hunt fix-phase Lane C Android fixes, merged `ebc9758f`; `./gradlew testDebugUnitTest` BUILD SUCCESSFUL, 148 tests, 0 failures, at Step 6 — the 175 count is the annotation count at this tip, the executed passing count was not re-run here).
+- Tests: 295 `@Test` annotations counted across the Android tree (re-counted 2026-12-01 after the Lane 4C merge — 267 at the audit base `131210d4` plus 28 added by the Phase 4 Lane 4C Android fixes; `./gradlew testDebugUnitTest` BUILD SUCCESSFUL, 295 tests, 0 failures, at the Lane 4C tip).
 - Toolchain — INSTALLED and proven (2026-11-27, loud-stone): JDK 17 (OpenJDK 17.0.21.1), Android SDK at `/home/boxd/Android/Sdk` with platform-tools 37.0.3, platforms `android-34` + `android-35`, build-tools 34.0.0 + 35.0.0, cmake 3.22.1, ndk 27.2.12479018. `./gradlew assembleDebug` succeeds (clean build re-run first-hand by the docs-currency lane, BUILD SUCCESSFUL in 32 s; the earlier proven run took 1 m 49 s). The build needs `ANDROID_HOME=/home/boxd/Android/Sdk` in the shell (or `sdk.dir` in `local.properties`) — without it Gradle fails with "SDK location not found". AGP is 8.2.2 with compileSdk 35 (`build.gradle.kts:3-4,12`). Step 3 of the Android programme is DONE (`e20cee6`, 2026-11-28, hands-on, 0 Sol calls): the data layer from the Step 1 export — 87 chains, 169 RPCs, 4 testnets, 21 tokens, 77 unit tests, APK 53,712,159 bytes. Step 4 is DONE (`f9f312b`, 2026-11-28): the Trust Wallet Core 4.8.4 AAR built from source + `:core` wired in. Step 5 is DONE (2026-11-28; the three lanes merged at `dc97f6b`, 126 tests green): live prices (Lane A, `5934887`), live balances + history (Lane B, `66f1708`), QR scanner (Lane C, `78d5475`). Step 6 is DONE (`f0a85aa`, 2026-11-28, merged `5d0bdc0`): the UI is wired to the live data — Portfolio / AssetList / AssetDetail / Receive / History show live balances, prices and history; Receive shows the derived address + QR and opens the scanner; Send takes a scanned recipient (sending itself is not implemented). Steps 3–6 were BLOCKED before Step 4: the Step 3 lane's report was removed by safety classifiers before the coordinator could see it, and the coordinator was instructed not to continue that request — the same pattern that blocked Step 2. The full record is `docs/DECISIONS.md` §70 and `apps/android/STEP5-STEP6.md`.
 - **Policy tension, recorded not resolved:** watch-only is
   mainnet-only by owner order 2026-11-23 (`docs/DECISIONS.md`,
@@ -327,14 +335,16 @@ guide must not let an agent assume otherwise:
   out of scope"). Any Android watch-only work must resolve this with
   the owner first; do not thread devnet through watch-only silently.
 
-### §2.7 History indexers — the 18/4 split, Gnosis, and the four still blocked
+### §2.7 History indexers — the 27/4 split, Gnosis, and the four still blocked
 
-**Status: 18 verified, 4 blocked (2026-11-28).** The verified set is
+**Status: 27 verified, 4 blocked (2026-12-01).** The verified set is
 pinned by test — `availableFor('history')` in
-`apps/web/src/wallet/chains.test.ts:416` lists exactly BTC, ETH, TRX,
+`apps/web/src/wallet/chains.test.ts:416-451` lists exactly BTC, ETH, TRX,
 TON, SOL, MATIC, ARB, OP, Base, AVAX, LTC, DOGE, Gnosis, CELO, Linea,
-Mantle, Scroll, Aurora. A chain outside that list has no working
-keyless history indexer and its history stays blocked, never faked.
+Mantle, Scroll, Aurora, Manta, Ronin, Fuse, Syscoin, Songbird,
+PulseChain, Ethereum Classic, Flare, ZetaChain. A chain outside that
+list has no working keyless history indexer and its history stays
+blocked, never faked.
 
 - **Gnosis — wired 2026-11-28 (`d06a224`), keyless.**
   `https://gnosisscan.io/api` (Etherscan v1 API) with
@@ -352,6 +362,14 @@ keyless history indexer and its history stays blocked, never faked.
   different transactions (address filter proven). Single source — the
   host itself, no second keyless indexer answers for Gnosis. Recorded
   in `HISTORY_EVIDENCE_2026_11_28_GNOSIS` (`chains.ts:299-310`).
+- **The nine Blockscout v2 chains — verified 2026-12-01 (Lane 1A).**
+  Manta, Ronin, Fuse, Syscoin, Songbird, PulseChain, Ethereum Classic,
+  Flare, ZetaChain join the verified set via their explorers'
+  Blockscout v2 API as the primary source, probed live 2026-12-01
+  (`HISTORY_EVIDENCE_2026_12_01_V2`, `chains.ts:306`, used at
+  `:1185–1588`). Mode and Hemi stay blocked (Mode's explorer API
+  answered 503 twice that day; Hemi's Blockscout 404s every
+  `/api/v2/addresses/*` route).
 - **The four still blocked — BSC, opBNB, Metis, Fantom.** Probed live
   2026-11-24 and again 2026-11-28; no keyless source exists for any
   of them (`chains.ts:231-264`): Routescan does not index any of them;
@@ -1746,7 +1764,7 @@ The survey's verified facts, which Lane F implemented from:
   2026-11-27) and the toolchain is installed and proven
   (`./gradlew assembleDebug` succeeds) — Android Steps 3, 4, 5 and 6
   are all DONE (`e20cee6`, `f9f312b`, `5934887` / `66f1708` /
-  `78d5475`, `f0a85aa`, 2026-11-28; merged `5d0bdc0`; 148 tests at Step 6, 175 `@Test` annotations at `75429bb9` — see §2.6) — and
+  `78d5475`, `f0a85aa`, 2026-11-28; merged `5d0bdc0`; 295 `@Test` annotations (re-counted 2026-12-01 after the Lane 4C merge; 267 at the audit base + 28 new Lane 4C tests) — see §2.6) — and
   the owner still has to resolve
   the mainnet-only vs testnet-only tension (§2.6).
 - Style B governs the visual direction (§0.3); the four-colour cap no
@@ -1888,7 +1906,7 @@ were re-measured from that tree (see the rows below).
 | §2.3 RPCs verified live | `chains-expanded.ts` header (`rpcEvidence`) | Correct | Verified |
 | §2.4 XRP/Stellar/NEAR | Coordinator first-hand registry check, 2026-11-25 (survey) | Not previously recorded in the guide | Added |
 | §2.5 Cardano/Starknet/Kaspa | `chains.ts` `SUPPORTED_CHAINS` (ends with the three); `chains-expanded.ts:1832` (cardano), `:1859` (kaspa), `:1886` (starknet); `core.ts:468` (`getPublicKeyEd25519Cardano`); `kaspa-address.ts`, `starknet-derive.ts` (lazy) | `docs/02-chains` §2 called Cardano reference-only with the CIP-1852 path (kept); the three were absent from the app | Implemented (Lane B, derive-only) |
-| §2.6 Android JSON export + toolchain | `registry/chains.json` (87 chains, 174 RPCs, 4 testnets, `sourceCommit 56e5dfab`), `registry/tokens.json` (22 tokens); `apps/web/scripts/generate-android-registry.mjs`; `./gradlew assembleDebug` BUILD SUCCESSFUL (clean, 32 s, 2026-11-27) | Was "Proposal (not yet implemented)" with no SDK/JDK on loud-stone | Fixed in place (docs-currency Lane 2, 2026-11-27; export Step 1 commit `58d85c5`; steps 3–6 were BLOCKED, Step 3 report removed by safety classifiers; Steps 3–6 all DONE 2026-11-28 — Step 3 `e20cee6`, Step 4 `f9f312b`, Step 5 lanes `5934887` / `66f1708` / `78d5475`, Step 6 `f0a85aa`, merged `5d0bdc0`; 148 tests at Step 6, 175 `@Test` annotations at `75429bb9` — bughunt fix-phase Lane D (docs), 2026-11-29) |
+| §2.6 Android JSON export + toolchain | `registry/chains.json` (87 chains, 174 RPCs, 4 testnets, `sourceCommit 56e5dfab`), `registry/tokens.json` (22 tokens); `apps/web/scripts/generate-android-registry.mjs`; `./gradlew assembleDebug` BUILD SUCCESSFUL (clean, 32 s, 2026-11-27) | Was "Proposal (not yet implemented)" with no SDK/JDK on loud-stone | Fixed in place (docs-currency Lane 2, 2026-11-27; export Step 1 commit `58d85c5`; steps 3–6 were BLOCKED, Step 3 report removed by safety classifiers; Steps 3–6 all DONE 2026-11-28 — Step 3 `e20cee6`, Step 4 `f9f312b`, Step 5 lanes `5934887` / `66f1708` / `78d5475`, Step 6 `f0a85aa`, merged `5d0bdc0`; 295 `@Test` annotations (re-counted 2026-12-01 after the Lane 4C merge; 267 at the audit base + 28 new Lane 4C tests) — Phase 4 Lane 4D (docs), 2026-12-01) |
 | §3 engine pins | `WALLET_BUILDER.md` "Verified 4.9.3 workflow"; `apps/web/package.json` pin | Test counts stale (40 files / 460 tests, 2026-11-20); engine smoke 217 stale; `dinero.js` listed as adopted but removed by token-verify Lane C (0 hits in `package-lock.json`) | Fixed in place (110 files — the 2,945 + 5 skipped figure is Lane C's loud-stone run, not reproduced in this sandbox, 2026-11-26; smoke 440; dinero.js dropped) |
 | §4 vault + auto-lock | `apps/web/src/wallet/vault.ts:97` (`PBKDF2_ITERATIONS`), `:138` (`hasPassword`); `auto-lock.ts:17-19` (`AUTO_LOCK_OPTIONS`, `AUTO_LOCK_LABELS`) | `WALLET_BUILDER.md` + `AGENTS.md` said "no lock exists" (5e7eb1d) | Fixed in place |
 | §5 offline signing | `apps/web/src/wallet/send.ts:2845` (Solana signing); capability table in `WALLET_BUILDER.md` | Correct; SOL `@solana/web3.js` route added from code | Verified; citation re-traced 2026-11-29, bughunt fix-phase Lane D (docs) |
@@ -1911,7 +1929,7 @@ were re-measured from that tree (see the rows below).
 | §18 Lane H mining | Wallet-repos survey + agent-repos dirs (sandbox, read-only) + FEC skills (MIT) | Not in the guide before | Added |
 | §15 UI contract | `WALLET_BUILDER.md` "UI foundations and contract"; Doc 14 §5.1; owner style-B pick 2026-11-27 | Said "Bawa Balanced" + four-colour cap; /assets showed zero rows with no wallet | Fixed in place (docs-currency Lane 2, 2026-11-27: style B, /assets no-wallet list hidden per P0 `33f1ff1`) |
 | §16 verify/report | `AGENTS.md` §5/§6 | Correct | Verified |
-| §2 history 18/4 + Gnosis | `chains.ts:308` (`HISTORY_EVIDENCE_2026_11_28_GNOSIS`), `:838` (Gnosis `historyBaseUrl`), `:839` (`historyExplorerBase`); `adapters/evm.ts:442-451` (gnosisscan branch); `chains.test.ts:416-434` (`availableFor('history')`, 18 entries) | Said 17 verified / 5 blocked incl. Gnosis | Fixed in place (Lane D audit, 2026-11-28; Gnosis wired `d06a224`; citations re-traced 2026-11-29, bughunt fix-phase Lane D (docs)) |
+| §2 history 27/4 + Gnosis + Blockscout v2 nine | `chains.ts:308` (`HISTORY_EVIDENCE_2026_11_28_GNOSIS`), `:306` (`HISTORY_EVIDENCE_2026_12_01_V2`, the nine Blockscout v2 chains), `:838` (Gnosis `historyBaseUrl`), `:839` (`historyExplorerBase`); `adapters/evm.ts:442-451` (gnosisscan branch); `chains.test.ts:416-451` (`availableFor('history')`, 27 entries) | Said 17 verified / 5 blocked incl. Gnosis | Fixed in place (Lane D audit, 2026-11-28; Gnosis wired `d06a224`; citations re-traced 2026-11-29, bughunt fix-phase Lane D (docs)); 27-chain set recorded Phase 4 (2026-12-01, Blockscout v2 nine) |
 | §2.7 history indexers | `chains.ts:231-264` (blocked-set probes), `adapters/index.ts:26-48` (`EVM_HISTORY_SOURCES`) | Not in the guide before | Added (Lane D audit, 2026-11-28) |
 | §4 change password | `vault.ts:775` (`changePassword`), `:647` (`verifyVaultPassword`); `security-settings.tsx:251`, `:339` | No change-password path existed before `f77b803` | Implemented (fix programme, 2026-11-28); citations re-traced 2026-11-29, bughunt fix-phase Lane D (docs) |
 | §6.8 remove token | `tokens.ts:783` (`removeCustomTokenFromList`); `wallet-context.tsx:1630`; `asset-detail.tsx:1485` | No remove control existed before `9fc01e9` | Implemented (fix programme, 2026-11-28); citations re-traced 2026-11-29, bughunt fix-phase Lane D (docs) |

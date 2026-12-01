@@ -57,14 +57,18 @@ function readText(root, file) {
   if (stat.isSymbolicLink()) return readlinkSync(absolute, 'utf8');
   if (!stat.isFile()) throw new Error('Not a regular file');
   const data = readFileSync(absolute);
-  // Recognise BOM-marked UTF-16 before applying the binary NUL-byte check.
+  // Recognise BOM-marked UTF-16 first; anything else is decoded as UTF-8.
+  // Phase 4, F-37: a file containing a NUL byte used to be skipped
+  // entirely (return null), so a secret placed after a NUL byte evaded
+  // the gate. toString('utf8') replaces undecodable sequences with
+  // U+FFFD and the text is scanned like any other file.
   if (data[0] === 0xff && data[1] === 0xfe) {
     return new TextDecoder('utf-16le', { fatal: true }).decode(data);
   }
   if (data[0] === 0xfe && data[1] === 0xff) {
     return new TextDecoder('utf-16be', { fatal: true }).decode(data);
   }
-  return data.includes(0) ? null : data.toString('utf8');
+  return data.toString('utf8');
 }
 
 function* walk(root, directory, onReadError) {
@@ -165,7 +169,22 @@ export const secretPatterns = [
   // characters. 51: uncompressed (5) and testnet uncompressed (9);
   // 52: compressed mainnet (K/L) and testnet (c). The first fix
   // covered 51-char 5/K/L only and missed compressed and testnet WIF.
-  /\b[5KL9c][1-9A-HJ-NP-Za-km-z]{50,51}\b/,
+  // Phase 4, F-36: no leading \b — a WIF glued immediately after
+  // another Base58 character (no word boundary) evaded the gate. The
+  // trailing \b stays: a longer Base58 run must not be split into a
+  // false WIF. Guard: the negative lookahead blocks only an all-hex
+  // match that continues a hex run (preceded by a hex char, with a
+  // hex WIF prefix 5/9/c and 50-51 hex chars to a boundary) — without
+  // it a bare 64-hex string of 'c's matched as a WIF, breaking the
+  // T43 decision that bare 64-hex is deliberately not flagged (hex
+  // length alone cannot tell a secret from a hash, r2a §3). A real
+  // WIF essentially always holds a non-hex base58 char, so the guard
+  // does not hide one. Second guard: the match must not be preceded
+  // by two consecutive base58 characters — without it the pattern
+  // matched a 51/52-char tail of the repo's 111-char xpubs/zpubs
+  // (public keys) and the real-repo scan went exit 1. A WIF glued
+  // after at most one base58 char (the F-36 case) still matches.
+  /(?!(?<=[0-9a-fA-F])[59c][0-9a-fA-F]{50,51}\b)(?<![1-9A-HJ-NP-Za-km-z][1-9A-HJ-NP-Za-km-z])[5KL9c][1-9A-HJ-NP-Za-km-z]{50,51}\b/,
   // T44-F3 (s4b re-audit): seed-material assignment spellings. The
   // first fix covered the spellings but the anchor missed the forms
   // secrets actually take in committed code: declarations, exports,

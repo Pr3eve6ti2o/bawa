@@ -55,6 +55,17 @@ function run(command, commandArgs, cwd) {
 }
 
 if (platform !== 'android') {
+  // Phase 4, F-11: this block shells out to bare `npm` (npm ci +
+  // npm run build) — the ambient Node is the toolchain. Fail fast
+  // unless it is Node 22, the pinned major (the web suite has
+  // pre-existing failures on Node 24), the same guard
+  // scripts/setup.mjs applies. Android-only runs never reach here.
+  const nodeVersion = /^v(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/.exec(process.version);
+  const nodeMajor = nodeVersion ? Number(nodeVersion[1]) : NaN;
+  if (!(nodeMajor >= 22 && nodeMajor < 23)) {
+    console.error(`build-platforms: Node.js ${process.version} — Node >=22 <23 is required (this script shells out to npm; the web suite has pre-existing failures on Node 24)`);
+    process.exit(1);
+  }
   // T44-F6: npm ci, not npm install — the lockfile is enforced, matching
   // F-19/F-24 in build-wallet.mjs and quality-gates.mjs. `npm install`
   // could silently resolve unpinned ranges and rewrite the lockfile.

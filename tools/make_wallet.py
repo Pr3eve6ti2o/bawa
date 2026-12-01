@@ -136,14 +136,17 @@ def _copy_versioned_0600(src: str, dst: str) -> None:
     first. _copy_0600's os.replace then overwrites dst atomically — a
     failing copy leaves the old bundle in place at dst plus the archive
     (no early unlink, T43 r1d rework). The archive inherits the old
-    inode's mode, so it is chmodded 0600 only AFTER the replace, when
-    the inode is private to the archive; chmodding before the replace
-    would have changed the live dst too.
+    inode's mode, so it is chmodded 0600 immediately after the link,
+    before the replace (Phase 4, F-16): the live dst shares the inode
+    until the replace, so it is tightened too — which is harmless,
+    because dst is about to be replaced and 0600 is the tool's
+    invariant for wallet material anyway. The old post-replace chmod
+    left a window in which the archive was readable under dst's old
+    (looser) mode.
     """
     if os.path.islink(src) or os.path.islink(dst):
         raise SystemExit("refusing symlinked wallet material path")
     archive = None
-    archive_needs_chmod = False
     if os.path.exists(dst):
         if not os.path.isfile(dst):
             raise SystemExit("refusing non-regular wallet material destination")
@@ -160,14 +163,15 @@ def _copy_versioned_0600(src: str, dst: str) -> None:
             break
         if archive is None:
             raise SystemExit("could not create a versioned backup name")
-        archive_needs_chmod = stat.S_IMODE(os.stat(archive).st_mode) != 0o600
-        _fsync_dir(os.path.dirname(dst) or ".")
-    _copy_0600(src, dst)
-    if archive is not None and archive_needs_chmod:
+        # Phase 4, F-16: chmod the archive NOW, immediately after the
+        # link, instead of after the replace (see the docstring).
         try:
-            os.chmod(archive, 0o600)
+            if stat.S_IMODE(os.stat(archive).st_mode) != 0o600:
+                os.chmod(archive, 0o600)
         except OSError:
             pass
+        _fsync_dir(os.path.dirname(dst) or ".")
+    _copy_0600(src, dst)
 
 
 def _clean_text(value) -> bool:
@@ -767,9 +771,19 @@ def _resolve_node() -> str:
     if override:
         if not os.path.isabs(override) or not os.path.isfile(override):
             raise SystemExit("BAWA_NODE must be an absolute path to an existing file")
+        # Phase 4, F-16: the override gets the same trust checks as
+        # the PATH lookup below — an absolute path to an existing
+        # file is not a trusted executable (a writable or
+        # foreign-owned directory/executable would be run with the
+        # wallet's secrets in scope).
+        _assert_trusted_executable(override)
         return override
     resolved = shutil.which("node")
     if resolved is None:
+        # Phase 4, F-16: the /usr/bin/node fallback was returned
+        # unchecked; it gets the same trust checks (and fails closed
+        # if it cannot be inspected).
+        _assert_trusted_executable("/usr/bin/node")
         return "/usr/bin/node"
     _assert_trusted_executable(resolved)
     return resolved

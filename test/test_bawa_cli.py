@@ -1,4 +1,5 @@
 import unittest
+from unittest import mock
 import subprocess
 import sys
 import os
@@ -441,6 +442,66 @@ class TestNoShell(unittest.TestCase):
         self.assertNotIn("os.system", source)
         self.assertNotIn("os.popen", source)
 
+
+
+
+class TestResolveNode(unittest.TestCase):
+    """Phase 4, F-12: resolve_node tries every candidate; a timeout is
+    a failed run (returncode 124), not an uncaught exception."""
+
+    def test_first_candidate_wrong_version_tries_next(self):
+        calls = []
+
+        def fake_run(argv, timeout=10):
+            calls.append(argv[0])
+            version = "v24.22.3\n" if len(calls) == 1 else "v22.23.4\n"
+            return subprocess.CompletedProcess(argv, 0, version, "")
+
+        with mock.patch.object(
+            bawa_cli, "NODE_CANDIDATES", [sys.executable, sys.executable]
+        ):
+            with mock.patch.object(
+                bawa_cli, "run_captured", side_effect=fake_run
+            ):
+                self.assertEqual(bawa_cli.resolve_node(), sys.executable)
+        self.assertEqual(len(calls), 2)
+
+    def test_timeout_on_first_candidate_tries_next(self):
+        calls = {"n": 0}
+
+        def fake_run(argv, timeout=10):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                raise subprocess.TimeoutExpired(argv, timeout)
+            return subprocess.CompletedProcess(argv, 0, "v22.23.4\n", "")
+
+        with mock.patch.object(
+            bawa_cli, "NODE_CANDIDATES", [sys.executable, sys.executable]
+        ):
+            with mock.patch.object(
+                bawa_cli, "run_captured", side_effect=fake_run
+            ):
+                self.assertEqual(bawa_cli.resolve_node(), sys.executable)
+        self.assertEqual(calls["n"], 2)
+
+    def test_all_candidates_fail_returns_none(self):
+        def fake_run(argv, timeout=10):
+            return subprocess.CompletedProcess(argv, 0, "v24.22.3\n", "")
+
+        with mock.patch.object(
+            bawa_cli, "NODE_CANDIDATES", [sys.executable, sys.executable]
+        ):
+            with mock.patch.object(
+                bawa_cli, "run_captured", side_effect=fake_run
+            ):
+                self.assertIsNone(bawa_cli.resolve_node())
+
+    def test_run_captured_timeout_returns_124(self):
+        result = bawa_cli.run_captured(
+            [sys.executable, "-c", "import time; time.sleep(5)"], timeout=1
+        )
+        self.assertEqual(result.returncode, 124)
+        self.assertIn("timed out", result.stderr)
 
 if __name__ == "__main__":
     unittest.main()

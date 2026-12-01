@@ -146,6 +146,14 @@ const NON_ETH_EVM_CHAINS = [
 // chain mention), 'apt' (aptos is covered; bare "apt" is an English
 // word). The evm branch's NON_ETH_EVM_CHAINS check still covers
 // scroll/blast/harmony/mode when the request names Ethereum/EVM.
+//
+// Phase 4, F-05: every value is a registry chain id
+// (registry/chains.json) — the same canonicalisation
+// plan-build.mjs CHAIN_ALIASES applies. A name with no registry id
+// (xmr, zec, moonbeam, moonriver, zkevm, sui, icp) keeps a
+// fail-closed token that matches no profile, so a request naming
+// one stays unclassifiable instead of routing to a profile that
+// cannot build for it.
 export const CHAIN_NAME_TO_ID = {
   bitcoin: 'btc',
   btc: 'btc',
@@ -155,31 +163,31 @@ export const CHAIN_NAME_TO_ID = {
   tron: 'trx',
   trx: 'trx',
   ton: 'ton',
-  solana: 'solana',
-  sol: 'solana',
+  solana: 'sol',
+  sol: 'sol',
   cosmos: 'cosmos',
   atom: 'cosmos',
   dogecoin: 'doge',
   doge: 'doge',
   litecoin: 'ltc',
   ltc: 'ltc',
-  cardano: 'ada',
-  ada: 'ada',
-  polkadot: 'dot',
+  cardano: 'cardano',
+  ada: 'cardano',
+  polkadot: 'polkadot',
   ripple: 'xrp',
   xrp: 'xrp',
-  stellar: 'xlm',
-  xlm: 'xlm',
+  stellar: 'stellar',
+  xlm: 'stellar',
   monero: 'xmr',
   xmr: 'xmr',
   zcash: 'zec',
   zec: 'zec',
   avalanche: 'avax',
   avax: 'avax',
-  polygon: 'polygon',
-  matic: 'polygon',
-  arbitrum: 'arbitrum',
-  optimism: 'optimism',
+  polygon: 'matic',
+  matic: 'matic',
+  arbitrum: 'arb',
+  optimism: 'op',
   bsc: 'bsc',
   'binance smart chain': 'bsc',
   'bnb chain': 'bsc',
@@ -204,14 +212,14 @@ export const CHAIN_NAME_TO_ID = {
   'polygon zkevm': 'zkevm',
   sui: 'sui',
   aptos: 'aptos',
-  hedera: 'hbar',
-  hbar: 'hbar',
-  algorand: 'algo',
-  algo: 'algo',
-  tezos: 'xtz',
-  xtz: 'xtz',
-  filecoin: 'fil',
-  fil: 'fil',
+  hedera: 'hedera',
+  hbar: 'hedera',
+  algorand: 'algorand',
+  algo: 'algorand',
+  tezos: 'tezos',
+  xtz: 'tezos',
+  filecoin: 'filecoin',
+  fil: 'filecoin',
   'internet computer': 'icp',
   icp: 'icp',
   'near protocol': 'near',
@@ -253,6 +261,46 @@ function loadProfiles() {
     // Registry unreadable: skip the chain check (see above).
   }
   return cachedProfiles;
+}
+
+// The EVM-transaction chains: registry chains with a numeric
+// evmChainId, except Filecoin. Filecoin carries an evmChainId (314)
+// but has no native send (send.tsx: the screen says so honestly;
+// EVM_TX_CHAINS in apps/web/src/engine/watch-only-families.ts excludes
+// it), so it is not an EVM transaction chain for broadcast purposes.
+// Derived from registry/chains.json — never hard-coded — cached after
+// the first read; null when the file cannot be read, in which case the
+// EVM carve-out in findRefusal is disabled (fail-closed).
+let cachedEvmTxChains;
+function loadEvmTxChains() {
+  if (cachedEvmTxChains !== undefined) return cachedEvmTxChains;
+  cachedEvmTxChains = null;
+  try {
+    const chainsPath = join(
+      dirname(fileURLToPath(import.meta.url)),
+      '..',
+      'registry',
+      'chains.json',
+    );
+    const parsed = JSON.parse(readFileSync(chainsPath, 'utf8'));
+    const list = Array.isArray(parsed) ? parsed : parsed.chains;
+    if (Array.isArray(list)) {
+      cachedEvmTxChains = new Set(
+        list
+          .filter(
+            (entry) =>
+              entry?.evmChainId !== null &&
+              entry?.evmChainId !== undefined &&
+              entry?.id !== 'filecoin',
+          )
+          .map((entry) => entry.id)
+          .filter(Boolean),
+      );
+    }
+  } catch {
+    // Registry unreadable: no EVM carve-out (see above).
+  }
+  return cachedEvmTxChains;
 }
 
 // withChainCheck(result, request, profiles): fail-closed wrapper for a
@@ -362,7 +410,7 @@ const REFUSAL_TON_SEND =
 const REFUSAL_TON_XPUB =
   'I cannot provide TON xpub support; the proposed TON scope has no xpub support.';
 const REFUSAL_SIGNING =
-  'I cannot claim signing or broadcast support for production use: the web wallet signs offline with real vault keys, but broadcast is not implemented, so no signed transaction can leave the device; the other signing code is a local, test-only signer restricted to temporary unfunded test credentials.';
+  'I cannot claim signing or broadcast support for production use: the web wallet signs offline with real vault keys and broadcasts for EVM chains only (live Send since 2026-11-29), but broadcast is not implemented for the BTC/TRX/TON adapters, so no signed transaction can leave the device on those chains; the other signing code is a local, test-only signer restricted to temporary unfunded test credentials.';
 const REFUSAL_MAINNET =
   'I cannot support mainnet use without separate approval.';
 // B-5 (2026-11-29): the web wallet ships swaps (LI.FI + STON.fi,
@@ -422,7 +470,30 @@ export function findRefusal(request) {
     (word('broadcast', lower) && !negated('broadcast', request)) ||
     (word('send', lower) && !negated('send', request)) ||
     sendSynonymRequested(request);
-  if (wantsSigning) return REFUSAL_SIGNING;
+  // Phase 4, F-02: the web wallet DOES broadcast — for EVM chains
+  // only (live Send since 2026-11-29; broadcastSigned submits through
+  // the EVM adapter, the other adapters still throw). A signing /
+  // broadcast / send request scoped to the web wallet and to EVM
+  // chains is a request the shipped wallet can fulfil, so it is not
+  // refused: classification routes it to web-wallet and the planner's
+  // broadcast gate (which allows 'enabled' only for EVM web-wallet
+  // networks) is the backstop. Anything else — a non-EVM chain, a
+  // mixed request, no chain named, a CLI/Android profile — still
+  // hits the refusal below.
+  const evmTxChains = loadEvmTxChains();
+  const namedChains = extractChains(request);
+  const allNamedAreEvm =
+    evmTxChains !== null &&
+    namedChains.every((chain) => evmTxChains.has(chain));
+  const hasWeb =
+    requested('web', request) ||
+    requested('website', request) ||
+    requested('browser', request);
+  const evmWebSend =
+    hasWeb &&
+    (namedChains.length > 0 || requested('evm', request)) &&
+    allNamedAreEvm;
+  if (wantsSigning && !evmWebSend) return REFUSAL_SIGNING;
 
   // 4. Mainnet. T46: normalise "main-net" / "main net" spellings so
   // they cannot evade the whole-word "mainnet" check; negation is

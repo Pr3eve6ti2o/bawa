@@ -35,11 +35,16 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
+# Phase 4, F-12: the candidate list used to carry a machine-specific
+# path (/home/boxd/workspace/android-tooling/node22/bin/node) from a
+# decommissioned machine — it does not exist on mild-elm, so it
+# could never match. The list is now portable: the BAWA_NODE
+# override, then the node on PATH. Set BAWA_NODE to a Node 22
+# executable if PATH does not provide one.
 NODE_CANDIDATES = [
     candidate
     for candidate in [
         os.environ.get("BAWA_NODE"),
-        "/home/boxd/workspace/android-tooling/node22/bin/node",
         shutil.which("node"),
     ]
     if isinstance(candidate, str) and candidate
@@ -205,7 +210,7 @@ ROUTES = [
             "node tests/mainnet-unsigned-tx.test.mjs\n"
             "Run each mainnet test separately for per-file pass/fail.\n"
             "[AI-GUIDED IMPLEMENTATION] No signing/broadcast path exists "
-            "in this checkout. M-35 execution is NOT authorised.\n"
+            "in this CLI tool. M-35 execution is NOT authorised.\n"
             f"{DOCS['security']}\n"
             f"{DOCS['mainnet_guards']}"
         ),
@@ -366,7 +371,7 @@ def render_submenu(name: str) -> str:
                 f"   {DOCS['threat']}",
                 f"   {DOCS['decisions']}",
                 f"   {DOCS['hardware']}",
-                "   No signing/broadcast path exists in this checkout.",
+                "   No signing/broadcast path exists in this CLI tool.",
                 "   M-35 execution is NOT authorised.",
                 "4. [AI-GUIDED IMPLEMENTATION] Independent derivation verification",
                 "   Read:",
@@ -387,7 +392,12 @@ def render_submenu(name: str) -> str:
 
 
 def resolve_node() -> str | None:
-    """Require Node 22 from the first existing executable candidate."""
+    """Require Node 22 from the first working executable candidate.
+
+    Every candidate is tried in order (BAWA_NODE first, then the node
+    on PATH); a candidate that cannot be version-checked or does not
+    report v22 is skipped, not fatal — the next candidate may work.
+    """
     for candidate in NODE_CANDIDATES:
         try:
             executable = Path(candidate).is_file() and os.access(
@@ -401,24 +411,25 @@ def resolve_node() -> str | None:
         try:
             result = run_captured([candidate, "--version"], timeout=10)
         except (OSError, subprocess.SubprocessError):
+            # Phase 4, F-12: a candidate that cannot be
+            # version-checked is skipped — the next candidate may
+            # work. The old code returned None here, so a bad first
+            # candidate hid a working later one.
             print(
-                "Error: Node >=22 <23 is required; the first executable "
-                "candidate could not be version-checked. Set BAWA_NODE "
-                "to a working Node 22 executable.",
+                f"Warning: Node candidate {candidate} could not be "
+                "version-checked; trying the next candidate.",
                 file=sys.stderr,
             )
-            return None
+            continue
 
         if result.returncode == 0 and result.stdout.startswith("v22"):
             return candidate
 
         print(
-            "Error: Node >=22 <23 is required; the first executable "
-            "candidate did not report a working v22 version. Set BAWA_NODE "
-            "to a Node 22 executable.",
+            f"Warning: Node candidate {candidate} did not report a "
+            "working v22 version; trying the next candidate.",
             file=sys.stderr,
         )
-        return None
 
     print(
         "Error: Node >=22 <23 is required; no executable Node candidate "
@@ -443,16 +454,30 @@ def require_tool(rel: str, doc: str) -> Path | None:
 def run_captured(
     argv, input_text=None, timeout=120
 ) -> subprocess.CompletedProcess:
-    """Capture only non-secret tool output, using an argv list."""
+    """Capture only non-secret tool output, using an argv list.
+
+    A timeout is a failed run, not an exception: it returns a
+    CompletedProcess with returncode 124 (the conventional timeout
+    code) and the timeout named on stderr, so every caller — which
+    already treats a non-zero returncode as failure — handles it the
+    same way as any other failed tool run.
+    """
     if not isinstance(argv, list):
         raise TypeError("argv must be a list")
-    return subprocess.run(
-        argv,
-        input=input_text,
-        capture_output=True,
-        text=True,
-        timeout=timeout,
-    )
+    try:
+        return subprocess.run(
+            argv,
+            input=input_text,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
+    except subprocess.TimeoutExpired:
+        # Phase 4, F-12: the timeout used to propagate uncaught from
+        # every caller. Catch it here and report it as a failed run.
+        return subprocess.CompletedProcess(
+            argv, 124, "", f"timed out after {timeout}s"
+        )
 
 
 def run_inherited(argv) -> int:
@@ -928,7 +953,7 @@ def handle_security(choice: str) -> None:
                 DOCS["hardware"],
             ],
             [
-                "No signing/broadcast path exists in this checkout.",
+                "No signing/broadcast path exists in this CLI tool.",
                 "M-35 execution is NOT authorised: stop before broadcasting.",
             ],
         )

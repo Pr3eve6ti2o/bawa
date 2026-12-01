@@ -79,7 +79,13 @@ const TRX_TIMESTAMP_MS = '1763506000000';
 const TRX_EXPIRATION_MS = '1763509600000';
 const TON_AMOUNT_NANO = '120000000'; // 0.12 TON
 const TON_SEQNO = 5;
-const TON_VALID_UNTIL = 1800000000;
+// Phase 4, F-22: validUntil is derived from the run clock (now +
+// 1 h), not a hardcoded epoch — the old fixed value (1800000000,
+// 2027-01-15) would make the TON leg fail its validUntil >
+// reviewClock check after that date. (TRX_TIMESTAMP_MS above is
+// already past, but TRX has no wall-clock freshness check, so it
+// still passes; it is not changed.)
+const TON_VALID_UNTIL = Math.floor(Date.now() / 1000) + 3600;
 const TON_MODE = 3;
 
 function sha256Hex(bytes) {

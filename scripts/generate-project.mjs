@@ -102,7 +102,11 @@ const deniedEntry = (name) => {
     /^\.npmrc$/i.test(name) ||
     /\.(pem|key)$/i.test(name) ||
     /^id_rsa/i.test(name) ||
-    /\.enc\.json\.bak\./i.test(name) ||
+    // Phase 4, F-08: the bare `.bak` suffix is denied too — the old
+    // pattern required a trailing dot, so `seed.enc.json.bak` (no
+    // suffix after .bak) slipped through while `seed.enc.json.bak.1`
+    // was caught.
+    /\.enc\.json\.bak(\.|$)/i.test(name) ||
     /\.(enc\.json|jks|keystore)$/i.test(name)
   );
 };
@@ -185,6 +189,7 @@ function readmeFor(profile) {
       'Read-only mainnet balances and transaction history via per-chain adapters',
       'Live prices via the CoinGecko provider (ADR-0007)',
       'Offline send: transaction construction (plan-transfer) and local signing via wallet-core AnySigner for all four chains, with post-sign verification for BTC/ETH/TRX',
+      'Mainnet broadcast for EVM chains (live Send since 2026-11-29, owner order; broadcastSigned submits through the EVM adapter and reports \'unsupported\' for the other chains)',
     ],
     android: [
       'Extended-public-key validation (no secrets)',
@@ -195,7 +200,7 @@ function readmeFor(profile) {
   };
   const fallbackMissing = {
     cli: ['send', 'sign', 'broadcast', 'balances', 'prices', 'history'],
-    web: ['broadcast'],
+    web: ['broadcast for the BTC/TRX/TON adapters (EVM broadcast is implemented)'],
     android: ['send', 'broadcast', 'wallet creation and backup (repository tools only)'],
   };
   const implemented = Array.isArray(profile.implemented)
@@ -225,7 +230,7 @@ function readmeFor(profile) {
     profile.platform === 'web'
       ? [
           '- Mainnet only. Testnet addresses are rejected as wrong-network.',
-          '- Offline send and signing exist in this starter; broadcast is not implemented anywhere.',
+          '- Offline send and signing exist in this starter; broadcast is implemented for EVM chains only (live Send since 2026-11-29).',
           '- Read-only mainnet balances and transaction history exist in this starter via per-chain adapters; prices come from the CoinGecko provider (ADR-0007).',
           '- Secrets (mnemonics, seeds, private keys, private extended keys) never leave the trusted key/vault boundary and never enter adapters, UI state, logs or telemetry.',
         ]

@@ -819,7 +819,7 @@ export function buildTronMainnetUnsignedTransfer(input) {
 // ---------------------------------------------------------------------------
 
 export function buildTonV4R2UnsignedTransfer(input) {
-  let sender, destination, amountNano, seqno, validUntil;
+  let sender, destination, amountNano, seqno, validUntil, bounce;
 
   try {
     if (input === null || typeof input !== "object" || Array.isArray(input)) {
@@ -831,11 +831,17 @@ export function buildTonV4R2UnsignedTransfer(input) {
       throw new Error("Invalid input");
     }
 
-    const allowedKeys = ["sender", "destination", "amountNano", "seqno", "validUntil"];
+    // "bounce" is optional (default true: a rejected transfer returns
+    // the funds instead of stranding them — Phase 4, F-03). The other
+    // five keys are required.
+    const allowedKeys = ["sender", "destination", "amountNano", "seqno", "validUntil", "bounce"];
+    const requiredKeys = ["sender", "destination", "amountNano", "seqno", "validUntil"];
     const keys = Reflect.ownKeys(input);
     if (
-      keys.length !== allowedKeys.length ||
-      keys.some(key => typeof key !== "string" || !allowedKeys.includes(key))
+      keys.length < requiredKeys.length ||
+      keys.length > allowedKeys.length ||
+      keys.some(key => typeof key !== "string" || !allowedKeys.includes(key)) ||
+      requiredKeys.some(key => !keys.includes(key))
     ) {
       throw new Error("Invalid input keys");
     }
@@ -847,7 +853,7 @@ export function buildTonV4R2UnsignedTransfer(input) {
       }
     }
 
-    ({ sender, destination, amountNano, seqno, validUntil } = input);
+    ({ sender, destination, amountNano, seqno, validUntil, bounce = true } = input);
   } catch {
     throw new Error("Invalid input");
   }
@@ -870,6 +876,9 @@ export function buildTonV4R2UnsignedTransfer(input) {
     validUntil > 4294967295
   ) {
     throw new Error("Invalid validUntil");
+  }
+  if (typeof bounce !== "boolean") {
+    throw new Error("Invalid bounce");
   }
 
   let amount;
@@ -1096,10 +1105,15 @@ export function buildTonV4R2UnsignedTransfer(input) {
   const senderHash = addressHash(sender, "sender", true);
   const destinationHash = addressHash(destination, "destination", false);
 
+  // Internal message (int_msg_info$0): tag 0, ihr_disabled 1,
+  // bounce 1 by default — a rejected transfer returns the funds to
+  // the sender instead of stranding them (Phase 4, F-03; the TON
+  // docs wallet tutorial and @ton/ton internal() both default to
+  // bounceable), bounced 0, src addr_none.
   const internalMessage = new Cell()
     .storeUint(0, 1)
     .storeUint(1, 1)
-    .storeUint(0, 1)
+    .storeUint(bounce ? 1 : 0, 1)
     .storeUint(0, 1)
     .storeUint(0, 2);
 

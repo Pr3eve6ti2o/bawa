@@ -91,9 +91,17 @@ function detectEngine() {
   const pin = name => requirements.match(
     new RegExp(`^[\\t ]*${name}[\\t ]*==[\\t ]*([^\\s#;=]+)`, 'mi')
   )?.[1] ?? null;
+  // Phase 4, F-29: any declared version used to report 'ok'. The
+  // declared version must equal the pinned 4.9.3 (the pin lives in
+  // scripts/check-pinned-dependencies.js as WALLET_CORE); anything else
+  // is a mismatch, so the engine capability fails the core check.
+  const WALLET_CORE_PIN = '4.9.3';
+  const status = version === null ? 'missing' : version === WALLET_CORE_PIN ? 'ok' : 'mismatch';
   return {
-    status: version === null ? 'missing' : 'ok',
-    detail: `@trustwallet/wallet-core ${version ?? 'missing'} (tools/hdwallet-gen/package.json)`,
+    status,
+    detail: version === null || version === WALLET_CORE_PIN
+      ? `@trustwallet/wallet-core ${version ?? 'missing'} (tools/hdwallet-gen/package.json)`
+      : `@trustwallet/wallet-core ${version} (tools/hdwallet-gen/package.json) — expected the pinned ${WALLET_CORE_PIN}`,
     version,
     pythonPins: { cryptography: pin('cryptography'), 'bip-utils': pin('bip-utils') }
   };
@@ -126,7 +134,10 @@ function detectFiles() {
       "registry/schemas/profile.schema.json",
       "registry/schemas/registry.schema.json",
     ]),
-    templates: check(["templates/web", "templates/android", "templates/shared"]),
+    // Phase 4, F-29: templates/shared does not exist and nothing
+    // references it — the check used to report templates: partial on a
+    // healthy tree.
+    templates: check(["templates/web", "templates/android"]),
     starters: check(["apps/web", "apps/android"]),
     catalogue: check(["docs/UI-UX-CATALOGUE.md", "docs/UI-TEMPLATE-REGISTRY.yaml"]),
     ci: check([".github/workflows/ci.yml"]),

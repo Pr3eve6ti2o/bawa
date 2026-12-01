@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process';
+import { readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { secretScan } from './secret-scan.mjs';
@@ -10,6 +11,17 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 if (args.some(arg => arg !== '--skip-android')) {
   console.error('Usage: node scripts/quality-gates.mjs [--skip-android]');
+  process.exit(1);
+}
+
+// Phase 4, F-11: this script shells out to bare `npm` — the ambient
+// Node is the toolchain. Fail fast unless it is Node 22, the pinned
+// major (the web suite has pre-existing failures on Node 24), the
+// same guard scripts/setup.mjs applies (same regex form).
+const nodeVersion = /^v(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/.exec(process.version);
+const nodeMajor = nodeVersion ? Number(nodeVersion[1]) : NaN;
+if (!(nodeMajor >= 22 && nodeMajor < 23)) {
+  console.error(`quality-gates: Node.js ${process.version} — Node >=22 <23 is required (this script shells out to npm; the web suite has pre-existing failures on Node 24)`);
   process.exit(1);
 }
 
@@ -27,15 +39,18 @@ function report(name, status, detail = '') {
 function check(name, work) {
   try {
     report(name, work() ? 'PASS' : 'FAIL');
-  } catch {
-    report(name, 'FAIL', 'check could not be completed');
+  } catch (error) {
+    // Phase 4, F-11: surface the underlying error — a bare
+    // 'check could not be completed' hid which gate broke and why,
+    // so a failing gate looked identical to every other failing gate.
+    report(name, 'FAIL', error instanceof Error ? error.message : String(error));
   }
 }
 
 function runCommand(name, executable, commandArgs, cwd = root) {
   check(name, () => {
     const result = spawnSync(executable, commandArgs, { cwd, stdio: 'inherit' });
-    if (result.error) console.error(`  ${name}: command could not be started`);
+    if (result.error) console.error(`  ${name}: command could not be started: ${result.error.message}`);
     return !result.error && result.status === 0 && !result.signal;
   });
 }
@@ -76,6 +91,17 @@ runCommand('negative-inputs', process.execPath, ['--test', 'tests/negative-input
 runCommand('engine-suite', process.execPath, ['--test', 'test/smoke.test.js']);
 runCommand('phase9-tests', process.execPath, ['--test', 'tests/chain-fixtures.test.mjs', 'tests/mainnet-derivation-vectors.test.mjs', 'tests/failure-modes.test.mjs', 'tests/stale-data.test.mjs', 'tests/secrets-dir.test.mjs', 'tests/mainnet-guards.test.mjs', 'tests/mainnet-unsigned-tx.test.mjs', 'tests/mainnet-signing.test.mjs', 'tests/publish-lock.test.mjs', 'tests/lockfiles.test.mjs', 'tests/secret-scan.test.mjs']);
 runCommand('mainnet-fees-tests', process.execPath, ['--test', 'tests/mainnet-fees.test.mjs']);
+
+// Phase 4, F-06: the full root suite. The individual gates above
+// cover only a subset of tests/ — a new test file would run nowhere
+// unless someone remembered to add it — so this gate enumerates the
+// directory and runs every *.test.mjs file. It is the completeness
+// backstop for the per-area gates, not a replacement for them.
+const rootTestFiles = readdirSync(join(root, 'tests'))
+  .filter((file) => file.endsWith('.test.mjs'))
+  .sort()
+  .map((file) => join('tests', file));
+runCommand('root-suite', process.execPath, ['--test', ...rootTestFiles]);
 
 const web = join(root, 'apps/web');
 // The web gates run the pinned toolchain from apps/web/node_modules.
