@@ -462,7 +462,7 @@ function main() {
     // default template.json, so the generated copy builds as that
     // template. Profiles without a template keep the starter default
     // (the full wallet). The file is validated again at build time by
-    // src/config/template.ts, which falls back to the full wallet on
+    // src/wallet/template.ts, which falls back to the full wallet on
     // any unrecognised value.
     if (profile.template !== null && typeof profile.template === 'object') {
       writeFileSync(

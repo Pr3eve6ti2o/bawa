@@ -17,7 +17,7 @@ import {
   templateFeatureForRoute,
   type TemplateConfig,
 } from './template';
-import { DEFAULT_ENABLED_CHAINS } from '../wallet/tokens';
+import { DEFAULT_ENABLED_CHAINS } from './tokens';
 
 import templateJson from '../../template.json';
 

@@ -5,8 +5,8 @@
 // and links back to the dashboard.
 import { Link } from 'react-router';
 
-import { TEMPLATE_CONFIG } from '../config/template';
-import type { TemplateFeature } from '../config/template';
+import { TEMPLATE_CONFIG } from '../wallet/template';
+import type { TemplateFeature } from '../wallet/template';
 
 const FEATURE_LABELS: Record<TemplateFeature, string> = {
   send: 'Send',

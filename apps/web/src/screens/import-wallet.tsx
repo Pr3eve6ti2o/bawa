@@ -24,7 +24,7 @@ import {
   splitMnemonicAndPassphrase,
 } from '../wallet/bip39-validation';
 import { chainConfig, profileFor, SUPPORTED_CHAINS } from '../wallet/chains';
-import { filterAllowedChains } from '../config/template';
+import { filterAllowedChains } from '../wallet/template';
 import { ChainSearchSelect, readLastUsedChain } from './chain-search-select';
 import { useBeforeUnloadGuard } from './use-beforeunload-guard';
 import { WalletReadyActions } from './wallet-ready-actions';

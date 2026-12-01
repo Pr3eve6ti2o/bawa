@@ -15,7 +15,7 @@ import {
   useWallet,
 } from '../state/wallet-context';
 import { availableFor, canRotateReceiveAddress, chainConfig, type ChainId } from '../wallet/chains';
-import { filterAllowedChains } from '../config/template';
+import { filterAllowedChains } from '../wallet/template';
 import { devnetChainConfigOrUndefined } from '../wallet/devnet-endpoints';
 import {
   buildOnrampAddresses,

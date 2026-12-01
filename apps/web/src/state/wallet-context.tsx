@@ -31,7 +31,7 @@ import {
   writeEnabledChains,
   type TokenRecord,
 } from '../wallet/tokens';
-import { filterAllowedChains, templateDefaultChains } from '../config/template';
+import { filterAllowedChains, templateDefaultChains } from '../wallet/template';
 import * as vault from '../wallet/vault';
 import {
   AUTO_LOCK_OPTIONS,

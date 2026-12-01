@@ -1,4 +1,8 @@
 // Template configuration for generated wallet templates (Phase 8).
+// Moved from src/config/ (Lane G, Phase 11): config/ is not an
+// importable layer - the checker allows no layer to import it - so
+// this config lives in wallet/, which app, screens and state may
+// all import. Behaviour unchanged.
 //
 // A template is a build-time configuration of the web wallet: which chains
 // are enabled by default (`chains`), which chains the build may show or
@@ -17,8 +21,8 @@
 // policy — a template only hides chains and features that already exist.
 import templateJson from '../../template.json';
 
-import { SUPPORTED_CHAINS, type ChainId } from '../wallet/chains';
-import { DEFAULT_ENABLED_CHAINS } from '../wallet/tokens';
+import { SUPPORTED_CHAINS, type ChainId } from './chains';
+import { DEFAULT_ENABLED_CHAINS } from './tokens';
 
 /** Features a template can switch off. Every feature defaults to on. */
 export type TemplateFeature =

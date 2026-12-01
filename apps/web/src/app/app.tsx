@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { BawaIcon, type BawaIconName } from '../ui/components/icons';
 import { BawaLoading } from '../ui/components/loading';
-import { filterTemplateItems, isTemplateFeatureEnabled, type TemplateFeature } from '../config/template';
+import { filterTemplateItems, isTemplateFeatureEnabled, type TemplateFeature } from '../wallet/template';
 import { TemplateNotIncluded } from './template-not-included';
 import { BrowserRouter, Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { DashboardScreen } from '../screens/dashboard';
@@ -15,12 +15,16 @@ import { WelcomeScreen } from '../screens/welcome';
 // screens in the entry chunk. The re-lazy also drops the 123 KB
 // @ston-fi/omniston-sdk chunk (dist-*.js) from the entry graph:
 // asset-detail pulled it in via swap-providers → stonfi-quotes.
-// The loaders + preloadRoute live in ./route-preload so the asset-row
-// links can preload the detail chunk without importing this file.
+// The loaders + preloadRoute live in ../screens/route-preload so the
+// asset-row links can preload the detail chunk without importing this
+// file. The /assets list loader is the exception: it lives in
+// ./asset-list-preload and registers itself below, because asset-list
+// imports asset-rows - a loader edge in route-preload would close the
+// asset-rows -> route-preload -> asset-list -> asset-rows cycle
+// (Lane G, Phase 11).
 import {
   loadAddressBook,
   loadAssetDetail,
-  loadAssetList,
   loadBackup,
   loadCreateWallet,
   loadImportWallet,
@@ -36,8 +40,16 @@ import {
   loadTransactionHistory,
   loadWalletManagement,
   preloadRoute,
-} from './route-preload';
+  registerRoutePreloader,
+} from '../screens/route-preload';
+import { loadAssetList } from './asset-list-preload';
 import { RouteSkeleton, routeKeyForPathname } from './route-skeleton';
+
+// Lane G (Phase 11): the /assets loader cannot live in
+// screens/route-preload.ts (it would close the asset-rows cycle), so
+// it is registered here at startup; hovering the Assets nav item still
+// preloads the list chunk.
+registerRoutePreloader('/assets', loadAssetList);
 
 const AssetDetailScreen = lazy(loadAssetDetail);
 const CreateWalletScreen = lazy(loadCreateWallet);

@@ -12,7 +12,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router';
 import { BawaIcon } from '../ui/components/icons';
 import { humanReasonMessage, useWallet, type BalanceState } from '../state/wallet-context';
-import { isTemplateActionEnabled } from '../config/template';
+import { isTemplateActionEnabled } from '../wallet/template';
 import { availableFor, chainConfig } from '../wallet/chains';
 import type { ChainId } from '../engine/boundary';
 import {

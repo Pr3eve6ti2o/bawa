@@ -30,7 +30,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
 import type { ChainId } from '../engine/boundary';
 import { chainConfig, filterChains, SUPPORTED_CHAINS } from '../wallet/chains';
-import { filterAllowedChains } from '../config/template';
+import { filterAllowedChains } from '../wallet/template';
 import { Input } from '../ui/components/input';
 import { Label } from '../ui/components/label';
 import { BawaIcon } from '../ui/components/icons';
