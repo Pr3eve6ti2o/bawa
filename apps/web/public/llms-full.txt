@@ -148,11 +148,11 @@ A change is done when all of these hold:
 
 This index is the single entry point for Bawa documentation; the root [README.md](../README.md), [WALLET_BUILDER.md](../WALLET_BUILDER.md), and [docs/README.md](README.md) each point here.
 
-This index maps Bawa's wallet reference and AI Wallet Builder: where to start, where the implementation lives, what has been checked and what remains open. It is organised by purpose, after Diátaxis: tutorials teach by doing, how-to guides solve a task, reference states facts, explanation builds understanding. Statuses reflect the evidence recorded on 10 November 2026, with re-verifications through 30 November 2026 named below (engine smoke 440, re-run 2026-11-30 at `2675504a` on the internal VM; web vitest 137 files — 3,728 passed + 5 skipped at `2675504a`, 2026-11-30, with 32 sandbox timeout failures proven environment artefacts, zero AssertionErrors — see `docs/DECISIONS.md` §74; the earlier loud-stone pass was 130 files, 3,591 passed + 5 skipped, 0 failed, gates at token-gaps `75429bb9`, 2026-11-29); passing local checks does not establish mainnet readiness. How the docs are organised, written and checked is [DOCUMENTATION.md](DOCUMENTATION.md).
+This index maps Bawa's wallet reference and AI Wallet Builder: where to start, where the implementation lives, what has been checked and what remains open. It is organised by purpose, after Diátaxis: tutorials teach by doing, how-to guides solve a task, reference states facts, explanation builds understanding. Statuses reflect the evidence recorded on 10 November 2026, with re-verifications through 30 November 2026 named below (engine smoke 440, re-run 2026-11-30 at `2675504a` on the internal VM; web vitest 137 files — 3,728 passed + 5 skipped at `2675504a`, 2026-11-30, with 32 sandbox timeout failures proven environment artefacts, zero AssertionErrors — see `docs/DECISIONS.md` §74; the earlier loud-stone pass was 130 files, 3,591 passed + 5 skipped, 0 failed, gates at token-gaps `75429bb9`, 2026-11-29. Phase 11 re-verified on merged main `41091d58` (2026-12-01, `docs/DECISIONS.md` §81): web vitest 149 files, 3,960 passed + 5 skipped, 0 failed; root suite 448/448; Gradle 295/295 ×2; bundle 4,752,338 / 6,000,000 (`index-BS8f8g4v.js`)); passing local checks does not establish mainnet readiness. How the docs are organised, written and checked is [DOCUMENTATION.md](DOCUMENTATION.md).
 
 ## Start here
 
-- **For agents (and humans in a hurry)** — the smallest high-signal set first: [AGENTS.md](../AGENTS.md) (repo rules), [llms.txt](../apps/web/public/llms.txt) (agent-readable map — generated, never hand-edited; see [DOCUMENTATION.md](DOCUMENTATION.md)), this index, then [CREATE-THIS-SPEC.md](CREATE-THIS-SPEC.md) (the full spec, §0–§29). Detail just-in-time, never the whole corpus up front.
+- **For agents (and humans in a hurry)** — the smallest high-signal set first: [AGENTS.md](../AGENTS.md) (repo rules), [llms.txt](../apps/web/public/llms.txt) (agent-readable map — generated, never hand-edited; see [DOCUMENTATION.md](DOCUMENTATION.md)), this index, then [CREATE-THIS-SPEC.md](CREATE-THIS-SPEC.md) (the full spec, §0–§31). Detail just-in-time, never the whole corpus up front.
 
 - [AGENTS.md](../AGENTS.md) — `DOCUMENTED_NOT_TESTED`: read first for repository instructions.
 - [WALLET_BUILDER.md](../WALLET_BUILDER.md) — `DOCUMENTED_NOT_TESTED`: route a request through the builder.
@@ -228,7 +228,7 @@ Numbered labels (Doc 01, Doc 02, and so on) follow the guide sequence in docs/01
 
 ## The builder
 
-- Registries — `IMPLEMENTED_AND_VERIFIED` (the 10/10 claim was withdrawn 2026-11-26 and re-earned 2026-11-27): [profiles](../registry/profiles.json) (12 profiles), [capabilities](../registry/capabilities.json), [engines](../registry/engines.json) and [UI](../registry/ui.json). `node scripts/validate-registry.mjs` exits 0 with 0 errors on this tree — the validator was upgraded to the v4 model on 2026-11-27 (version check 4, the 87-chain `chainSupport` vocabulary from the schema, the v4 profiles rule for the 74 expansion chains). Note: `chainSupport.history` I&V is 18 in the registry, while `chains.ts` history covers 27 — the registry lags the app on the nine Phase 1A chains (verified first-hand at `2675504a`: 18 chains, including Gnosis; that figure is the dated 2026-11-30 record). (Correction 2026-12-01, Phase 4 Lane 4E.) The 149-error state (13-chain universe, v3 version check, history lag 10 vs 17) is recorded in the git history.
+- Registries — `IMPLEMENTED_AND_VERIFIED` (the 10/10 claim was withdrawn 2026-11-26 and re-earned 2026-11-27): [profiles](../registry/profiles.json) (12 profiles), [capabilities](../registry/capabilities.json), [engines](../registry/engines.json) and [UI](../registry/ui.json). `node scripts/validate-registry.mjs` exits 0 with 0 errors on this tree — the validator was upgraded to the v4 model on 2026-11-27 (version check 4, the 87-chain `chainSupport` vocabulary from the schema, the v4 profiles rule for the 74 expansion chains). Note: `chainSupport.history` I&V is 18 in the registry, while `chains.ts` history covers 27 — the registry lags the app on the nine Phase 1A chains (verified first-hand at `2675504a`: 18 chains, including Gnosis; that figure is the dated 2026-11-30 record). (Correction 2026-12-01, Phase 4 Lane 4E.) (Correction 2026-12-01, Lane C docs refresh: the registry has since been regenerated — `chainSupport.history` I&V is now 27, matching `chains.ts`; the lag is closed.) The 149-error state (13-chain universe, v3 version check, history lag 10 vs 17) is recorded in the git history.
 - Price feed: CoinGecko, see ADR-0007 (`docs/adr/0007-price-feed-provider.md`).
 - [Schema validation](../scripts/validate-registry.mjs) — `IMPLEMENTED_AND_VERIFIED`: validation entry point for `registry/schemas/`. Exits 0 with 0 errors on this tree (validator upgraded to the v4 model, 2026-11-27).
 - [AI request routing](../ai/request-routing.md) — `DOCUMENTED_NOT_TESTED`: routing guidance and the route into prompts in `ai/`.
@@ -236,7 +236,7 @@ Numbered labels (Doc 01, Doc 02, and so on) follow the guide sequence in docs/01
 - [UI candidates](../research/ui-candidates.md) — `PROPOSED`: candidate research, not implementation evidence.
 - [Web template upstream](../templates/web/UPSTREAM.md) — `DOCUMENTED_NOT_TESTED`: upstream provenance.
 - [Android template upstream](../templates/android/UPSTREAM.md) — `DOCUMENTED_NOT_TESTED`: upstream provenance.
-- [Web starter](../apps/web/README.md) — `IMPLEMENTED_AND_VERIFIED`: `apps/web/` — build passes and engine smoke is 440/440, and web vitest at `2675504a` (2026-11-30, internal VM, Node v22.23.4): 137 files, 3,728 passed + 5 skipped, with 32 timeout failures that are proven sandbox environment artefacts (the same files fail 42 tests on the pristine reference tip `9ff381eb` in the same sandbox; zero AssertionErrors — see `docs/DECISIONS.md` §74). The earlier loud-stone pass was 130 files, 3,591 passed + 5 skipped, 0 failed, gates at `75429bb9`, 2026-11-29.
+- [Web starter](../apps/web/README.md) — `IMPLEMENTED_AND_VERIFIED`: `apps/web/` — build passes and engine smoke is 440/440, and web vitest at `2675504a` (2026-11-30, internal VM, Node v22.23.4): 137 files, 3,728 passed + 5 skipped, with 32 timeout failures that are proven sandbox environment artefacts (the same files fail 42 tests on the pristine reference tip `9ff381eb` in the same sandbox; zero AssertionErrors — see `docs/DECISIONS.md` §74). The earlier loud-stone pass was 130 files, 3,591 passed + 5 skipped, 0 failed, gates at `75429bb9`, 2026-11-29. Phase 11 (2026-12-01, merged main `41091d58`, `docs/DECISIONS.md` §81): 149 files, 3,960 passed + 5 skipped, 0 failed.
 - [Android starter](../apps/android/README.md) — `IMPLEMENTED_AND_VERIFIED` for the starter build scope only: `apps/android/`, 226 `@Test` annotations counted across the Android tree (survey follow-through Lane 4, 2026-11-29, `docs/DECISIONS.md` §75 — was 175 at `75429bb9`, bug-hunt fix-phase Lane D (docs); 148 at Step 6, `f0a85aa`, merged `5d0bdc0`, 2026-11-28 — was 77 at Step 4, 126 at Step 5); Steps 5–6 are done: live prices / balances / history + QR scanner (Step 5 lanes `5934887` / `66f1708` / `78d5475`) wired into the UI (Step 6), `ENGINE_BINDING_AVAILABLE` is `true`. The executed passing count IS established: 226 pass, 0 fail on `./gradlew testDebugUnitTest` (survey Lane 4 gates, 2026-11-29, on loud-stone — now stopped). The earlier "57/57 pass by a clean Gradle run" note is unsourced in `docs/android-evidence.md`. APK build and emulator install/launch; Add remains `UNVERIFIED`; on-device derivation execution remains unverified (bound in `:core`, fixture gate never run on device).
 - [Contracts](../packages/contracts/src/index.ts) — `IMPLEMENTED_AND_VERIFIED` for compilation: imported by `apps/web` and checked by the web typecheck and build. One consumer today (`apps/web`); see `ARCHITECTURE.md`.
 - Scripts — `IMPLEMENTED_AND_VERIFIED` for the exercised workflow: [setup](../scripts/setup.mjs), [build](../scripts/build-platforms.mjs), [test](../scripts/run-test-suites.mjs) and [wallet build](../scripts/build-wallet.mjs) (web 3/3, multi-chain 6/6 steps VERIFIED).
@@ -276,8 +276,8 @@ The registry covers 87 chains: btc, eth, trx, ton, sol, bsc, matic, arb, op, bas
 
 ## Project structure
 
-Verified against the `panel-rebuild/token-gaps` tree at `0b787f8`
-(2026-11-29). Counts are tracked files (`git ls-files`).
+Verified against `main` at `41091d58`
+(2026-12-01, Lane C docs refresh). Counts are tracked files (`git ls-files`).
 
 ```text
 bawa/
@@ -292,33 +292,33 @@ bawa/
     devnet issues log, performance and security-findings records, and
     the dated 2026-11-18 research reports.
   apps/
-    web/            (502 files) The wallet web app: React 19 + TypeScript
+    web/            (547 files) The wallet web app: React 19 + TypeScript
                     + Vite + vitest. Entry `src/main.tsx`; `src/app`
-                    (routing, shell), `src/screens` (69 files, one
+                    (routing, shell), `src/screens` (79 files, one
                     screen per route), `src/state` (wallet context; the refresh lives
-                    in wallet-context), `src/wallet` (136 files: chains, vault,
+                    in wallet-context), `src/wallet` (147 files: chains, vault,
                     adapters, send, prices, tokens), `src/engine`
                     (address codecs, boundary,
                     confirmation policy), `src/ui` (components, styles),
-                    `src/assets` (chain/token icons), `e2e/` (20
-                    files: 17 Playwright specs, plus helpers and manifest),
+                    `src/assets` (chain/token icons), `e2e/` (21
+                    files: 18 Playwright specs, plus helpers, manifest and png-decode),
                     `scripts/` (wasm copy,
                     palette audit, chains generation).
-    android/        (174 files) The Android starter (Kotlin): app, core
+    android/        (185 files) The Android starter (Kotlin): app, core
                     (derivation/confirmation policy, key validation, the
                     Trust Wallet Core 4.8.4 AAR binding), data layer
                     over the Step 1 JSON export, ui screens and ViewModel.
-  docs/             (262 files) The guide and programme records, in
+  docs/             (280 files) The guide and programme records, in
                     Diátaxis order (see the sections above): numbered
                     docs 01-16, platform guides, reference, evidence,
                     archive. The single entry point is this index.
-  registry/         (10 files) Machine-readable registries: 6 JSON
+  registry/         (11 files) Machine-readable registries: 6 JSON
                     (`capabilities`, `chains`, `engines`, `profiles`,
                     `tokens`, `ui`) + 4 schemas (`chains`, `profile`,
-                    `registry`, `tokens`).
+                    `registry`, `tokens`) + `AGENTS.md`.
   packages/
     contracts/      The `@bawa/contracts` package (package + index).
-  scripts/          (23 files) Builder and gate scripts (`.mjs`):
+  scripts/          (25 files) Builder and gate scripts (`.mjs`):
                     `build-wallet`, `generate-project`, `plan-build`,
                     `classify-request`, `quality-gates`, `gate-verdict`,
                     `secret-scan`, `check-wallet-cycles`,
@@ -327,12 +327,12 @@ bawa/
                     `build-platforms`, `run-test-suites`, plus
                     `crypto-architecture` and `build-wallet` /
                     `plan-build` test files, and `generate-templates/`.
-  tools/            (20 files) Python CLIs (`bawa_cli`, `make_wallet`,
+  tools/            (21 files) Python CLIs (`bawa_cli`, `make_wallet`,
                     `decrypt_seed`, `check-links`) and Node tools:
                     `hdwallet-gen/` (Trust Wallet Core derivation),
                     `mainnet-fees/`, `mainnet-guards/`,
                     `mainnet-signing/`, `mainnet-tx/`, `verify-sign/`.
-  tests/            (32 files) Node `.mjs` suites run by
+  tests/            (34 files) Node `.mjs` suites run by
                     `scripts/quality-gates.mjs`: registry, derivation
                     vectors, mainnet guards/fees/signing, failure modes,
                     lockfiles, secret scan, gate verdicts.
@@ -344,7 +344,7 @@ bawa/
                     `test/` and `tests/` are different runners; merging
                     them is a runner-consolidation decision, not a
                     rename (Lane E, 2026-11-23).
-  ai/               (19 files) Builder capability detection and
+  ai/               (27 files) Builder capability detection and
                     profiles for the AI Wallet Builder.
   .github/workflows/ `ci.yml` (web, node-tests, python-tests,
                     docs-checks, e2e, floor-guard) and `security-audit.yml`.
@@ -384,7 +384,7 @@ into one of them. Files are NOT moved into quadrant directories — the map
 labels the quadrants without a cosmetic re-organisation (see DECISIONS
 note for why).
 
-The canonical spec is `docs/CREATE-THIS-SPEC.md` (§0–§29): every
+The canonical spec is `docs/CREATE-THIS-SPEC.md` (§0–§31): every
 capability as explicit, ordered, machine-readable instructions, each
 section traced to repo evidence. Decisions are `docs/DECISIONS.md`
 (dated sections; a new note never claims a section number — the
@@ -460,7 +460,7 @@ those in; do not delete them.
 
 | Check | Command | What it enforces |
 | --- | --- | --- |
-| Internal links | `python tools/check-links.py` | Every internal link resolves (204 files). |
+| Internal links | `python tools/check-links.py` | Every internal link resolves (253 files, checked 2026-12-01 on `main` `41091d58`, Lane C docs refresh). |
 | Live-claim pins | `node scripts/check-live-claim.mjs` | No present-tense live-build claim carries a stale build hash. |
 | Drift | `docs-checks` drift step | `WALLET_BUILDER.md` capability section is not older than `chains.ts`; every `docs/*.md` is named in `docs/inventory.md`. |
 | Markdown style | `npx markdownlint-cli2 "**/*.md"` (config `.markdownlint.jsonc`) — in CI, scoped to the live docs list in the `docs-checks` job (see below) | Headings, lists, code fences, bare URLs. Long lines are allowed (house style); table-pipe spacing, list numbering, bold-as-heading and blank `>` lines are deliberate relaxations — see the config. `CLAUDE.md` is out of scope (one-line include pointer, not a document). MD038 quirk: a bare `$` earlier in a paragraph can false-flag a clean line — fence the amount in backticks. The rest of the tree is grandfathered (3,420 pre-existing issues at 2026-11-29, mostly table/list style in the big guides) and is not linted in CI; a lane that substantially rewrites a grandfathered file adds it to the scope list in `ci.yml`. |
