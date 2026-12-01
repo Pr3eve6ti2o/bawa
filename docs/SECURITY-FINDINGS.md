@@ -296,7 +296,7 @@ other scans is still open.**
 
 ## 10. Android pass count — 17 executed vs 57 in the tree
 
-**Status: resolved in part — the executed count is now known (Phase 1C: 267 tests, 0 failures on-device); the annotation count is 267. (Correction 2026-12-01, Phase 4 Lane 4E.)**
+**Status: resolved in part — the executed count is now known (Phase 1C: 267 tests, 0 failures on-device); the annotation count is 295 (267 at p1-merged + 28 added by Phase 4 Lane 4C). (Correction 2026-12-01, Phase 4 Lane 4E; merge update 2026-12-01.)**
 
 - Executed: **17/17, 0 failures** per `docs/android-evidence.md`
   (muse-vm, 2026-11-10): `ExtendedKeyValidatorTest` 10/10,

@@ -106,7 +106,7 @@ Treat these as unlocked dependency installs, not as evidence of a reproducible d
 
 ## CI workflow
 
-Use the first-hand reading of `.github/workflows/ci.yml` as the workflow record. The file defines six jobs on `ubuntu-24.04` — `node-tests`, `python-tests`, `secret-scan`, `docs-checks`, `web` and `floor-guard` — plus a separate manual-only `.github/workflows/security-audit.yml` (workflow_dispatch; see below). The two original test jobs date from the CI repair 2026-11-12 (OI-075 partial fix); the `web`, `docs-checks` and `floor-guard` jobs were added later. GitHub runs exist: CHANGELOG records 51 runs by 2026-11-13, the latest at branch tip `27ff384` completed successfully 2026-11-13T16:39:49Z.
+Use the first-hand reading of `.github/workflows/ci.yml` as the workflow record. The file defines eight jobs on `ubuntu-24.04` — `node-tests`, `root-tests`, `python-tests`, `secret-scan`, `docs-checks`, `web`, `e2e` and `floor-guard` — plus a separate manual-only `.github/workflows/security-audit.yml` (workflow_dispatch; see below). The two original test jobs date from the CI repair 2026-11-12 (OI-075 partial fix); the `web`, `docs-checks` and `floor-guard` jobs were added later. GitHub runs exist: CHANGELOG records 51 runs by 2026-11-13, the latest at branch tip `27ff384` completed successfully 2026-11-13T16:39:49Z.
 
 `node-tests`:
 
@@ -716,7 +716,7 @@ Establish the following sequence, and stop wherever required procedures or evide
 
 ### Implement the CI extension
 
-Extend the current workflow, which now runs six jobs (`node-tests`, `python-tests`, `secret-scan`, `docs-checks`, `web`, `floor-guard` — see the CI workflow section above; the "one job" wording below is the 2026-11-08 record). Make the workflow file change in the repository; do not treat this prose as an implemented change. The CI workflow is `.github/workflows/ci.yml`.
+Extend the current workflow, which now runs eight jobs (`node-tests`, `root-tests`, `python-tests`, `secret-scan`, `docs-checks`, `web`, `e2e`, `floor-guard` — see the CI workflow section above; the "one job" wording below is the 2026-11-08 record). Make the workflow file change in the repository; do not treat this prose as an implemented change. The CI workflow is `.github/workflows/ci.yml`.
 
 Implement the following requirements:
 

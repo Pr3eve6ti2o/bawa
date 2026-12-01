@@ -34,7 +34,7 @@ Repo facts the toolchain is sized for (snapshot `981d0ba`):
   from source and in-tree (Step 4, `f9f312b`, 2026-11-28),
   `ENGINE_BINDING_AVAILABLE` is `true`, on-device derivation is
   bound, not stubbed; on-device execution is still unverified.
-- CI today (`.github/workflows/ci.yml`, 2026-11-30, token-gaps `177d4b0b`) runs six jobs — `node-tests`, `python-tests`, `secret-scan` (the repo's own `scripts/secret-scan.mjs`, on every push/PR), `docs-checks`, `web` (typecheck, lint, vitest, build, bundle-size gate, `npm audit`) and `floor-guard` — and the manual `.github/workflows/security-audit.yml` runs `npm audit`, `pip-audit`, Bandit, Ruff, Semgrep and OSV-Scanner. No fuzzer in CI.
+- CI today (`.github/workflows/ci.yml`, 2026-11-30, token-gaps `177d4b0b`) runs eight jobs — `node-tests`, `root-tests` (root lint + `node --test tests/*.test.mjs`), `python-tests`, `secret-scan` (the repo's own `scripts/secret-scan.mjs`, on every push/PR), `docs-checks`, `web` (typecheck, lint, vitest, build, bundle-size gate, `npm audit`), `e2e` and `floor-guard` — and the manual `.github/workflows/security-audit.yml` runs `npm audit`, `pip-audit`, Bandit, Ruff, Semgrep and OSV-Scanner. No fuzzer in CI.
 
 ## 1. Dependency-vulnerability scanning (run first — minutes, no new deps)
 

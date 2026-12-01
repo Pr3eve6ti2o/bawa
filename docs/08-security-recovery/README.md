@@ -258,7 +258,7 @@ Do not share the same Bawa adapter logic between the two paths. Before a real-mo
 
 ### Current CI
 
-`.github/workflows/ci.yml` (token-gaps `ceade79`) runs six jobs on pinned `ubuntu-24.04` with actions pinned to full SHAs: `node-tests` (Node smoke/differential checks), `python-tests` (Python 3.13, `bip_utils` differential test, `py_compile` of the tools), `secret-scan` (the repo’s own secret scanner, added by Phase 1D), `docs-checks` (link check, registry drift check, docs gates), `web` (typecheck, lint, vitest, build, bundle-size gate at 6,000,000) and `floor-guard`. The nine-step single-workflow description below is the 2026-11-08 snapshot, retained as the record of what CI was then; the TARGET items "pin the runner to a fixed Ubuntu label" and "pin every action to a full-length commit SHA" are now met (see above).
+`.github/workflows/ci.yml` (token-gaps `ceade79`) runs eight jobs on pinned `ubuntu-24.04` with actions pinned to full SHAs: `node-tests` (Node smoke/differential checks), `root-tests` (root lint + `node --test tests/*.test.mjs`, added Phase 4 Lane 4D), `python-tests` (Python 3.13, `bip_utils` differential test, `py_compile` of the tools), `secret-scan` (the repo’s own secret scanner, added by Phase 1D), `docs-checks` (link check, registry drift check, docs gates), `web` (typecheck, lint, vitest, build, bundle-size gate at 6,000,000), `e2e` (Playwright end-to-end tests, runs after `web`) and `floor-guard`. The nine-step single-workflow description below is the 2026-11-08 snapshot, retained as the record of what CI was then; the TARGET items "pin the runner to a fixed Ubuntu label" and "pin every action to a full-length commit SHA" are now met (see above).
 
 ## 5. Common mistakes
 

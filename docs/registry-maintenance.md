@@ -211,7 +211,7 @@ and fixtures. Registry checks are not a substitute for those runs.
    The current baseline prints `OK: 7 files, 33 entries validated` and exits `0`.
    An intentional addition may change the totals; investigate unexplained changes.
 
-3. Run `node --test tests/registry.test.mjs`. The current suite contains 31 tests;
+3. Run `node --test tests/registry.test.mjs`. The current suite contains 39 tests;
    require all tests to pass. Do not weaken checks to hide an unsupported entry.
 
 4. Run `node ai/detect-capabilities.mjs`. Review the result against the edited
