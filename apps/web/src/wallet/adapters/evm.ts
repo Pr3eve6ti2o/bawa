@@ -479,6 +479,30 @@ function writePinnedUrl(chain: ChainId, url: string): void {
 const pinClearCallbacks = new Map<ChainId, Set<() => void>>();
 
 /**
+ * Phase 7 (performance): endpoints whose chain identity was already
+ * verified on this page lifetime, keyed by network id + URL.
+ * runOnHealthyClient used to call eth_chainId before EVERY read
+ * (native balance, token multicall, history) — two RPC round-trips
+ * per read, roughly half the requests in a balance pass (measured:
+ * ~10 requests per EVM chain per Home pass, 2 of them eth_chainId
+ * per read). An endpoint's chain id cannot change without the
+ * operator redeploying the endpoint behind the URL, so the first
+ * read on an endpoint still verifies it and every later read on
+ * the same endpoint skips the check. A mismatch evicts the entry
+ * (the endpoint is then tried no further on that call). The cache
+ * is page-lifetime only: a reload re-verifies, and
+ * clearPinnedEndpoint drops a chain's entries at once, so an
+ * owner-initiated endpoint reorder re-verifies on the next read.
+ * Injected clients (tests, devnet Sepolia) have no URL and never
+ * enter the cache — they verify on every call, as before.
+ */
+const verifiedChainEndpoints = new Map<string, number>();
+
+function verifiedEndpointKey(networkId: string, url: string): string {
+  return networkId + '|' + url;
+}
+
+/**
  * Drops the remembered healthy endpoint for a chain, in memory
  * and in storage, so the next read follows the owner's current
  * endpoint order. Called when the endpoint list is reordered or
@@ -769,7 +793,9 @@ export function createEvmAdapter(
    * endpoint (the next one is tried); when every endpoint fails, the
    * last error surfaces — a wrong-chain error when that is what every
    * endpoint reported, a transport error when the network is down.
-   * Chain identity is checked on every call, per endpoint.
+   * Chain identity is verified on the first call per endpoint per
+   * page lifetime (Phase 7: verifiedChainEndpoints); later calls on
+   * the same endpoint skip the eth_chainId round-trip.
    */
   // Health-pinned endpoint (Lane 3B): the last URL that answered a
   // read for this chain is tried first on every later call, and the
@@ -788,6 +814,15 @@ export function createEvmAdapter(
   }
   pinCallbacks.add(() => {
     pinnedUrl = null;
+  });
+  // Phase 7: an endpoint reorder also drops this chain's verified
+  // chain-id entries, so the next read re-verifies the endpoints
+  // instead of trusting a pre-reorder verification.
+  pinCallbacks.add(() => {
+    const prefix = networkId + '|';
+    for (const key of [...verifiedChainEndpoints.keys()]) {
+      if (key.startsWith(prefix)) verifiedChainEndpoints.delete(key);
+    }
   });
   const orderedClients = (timeoutMs: number): EndpointClient[] => {
     const clients = getClients(timeoutMs);
@@ -819,15 +854,27 @@ export function createEvmAdapter(
     let lastError: unknown = new Error('No RPC endpoints configured.');
     for (const { client, source, url } of clients) {
       try {
-        const chainId = await client.getChainId();
-        if (chainId !== evmChainId) {
-          lastError = new Error(
-            `Network identity mismatch: expected chain ${evmChainId} ` +
-              `(${networkId}), got ${chainId}.`,
-          );
-          continue;
+        // Phase 7: skip eth_chainId when this endpoint's chain
+        // identity was already verified this page lifetime (see
+        // verifiedChainEndpoints). The first read on an endpoint
+        // still verifies it; a mismatch evicts the entry below.
+        const cacheKey =
+          url === undefined
+            ? undefined
+            : verifiedEndpointKey(networkId, url);
+        if (cacheKey === undefined || verifiedChainEndpoints.get(cacheKey) !== evmChainId) {
+          const chainId = await client.getChainId();
+          if (chainId !== evmChainId) {
+            if (cacheKey !== undefined) verifiedChainEndpoints.delete(cacheKey);
+            lastError = new Error(
+              `Network identity mismatch: expected chain ${evmChainId} ` +
+                `(${networkId}), got ${chainId}.`,
+            );
+            continue;
+          }
+          assertNetworkId(`eip155:${chainId}`, networkId, source);
+          if (cacheKey !== undefined) verifiedChainEndpoints.set(cacheKey, chainId);
         }
-        assertNetworkId(`eip155:${chainId}`, networkId, source);
         const value = await operation(client);
         // The endpoint URL that answered becomes the pin for the
         // next call. An injected client (tests, devnet Sepolia) has

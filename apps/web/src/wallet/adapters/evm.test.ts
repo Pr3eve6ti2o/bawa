@@ -1520,7 +1520,10 @@ describe('evm adapter — Lane 3B bound fetches (Rank 2)', () => {
         expect(two.status).toBe('ok');
         // Without a clear, the pin wins over the reordered list:
         // the old primary is asked again and the new one never is.
-        expect(first.requests).toHaveLength(4);
+        // Phase 7: the second read is 1 request, not 2 — the
+        // endpoint's chain id was verified on the first read, so
+        // only the balance is fetched.
+        expect(first.requests).toHaveLength(3);
         expect(second.requests).toHaveLength(0);
         // Clearing the pin (what persistRpcEndpoints now does with
         // every reorder) makes the next read follow the new order.
@@ -1528,10 +1531,85 @@ describe('evm adapter — Lane 3B bound fetches (Rank 2)', () => {
         const three = await adapter.getBalance(ADDRESS);
         expect(three.status).toBe('ok');
         expect(second.requests).toHaveLength(2);
-        expect(first.requests).toHaveLength(4);
+        expect(first.requests).toHaveLength(3);
       } finally {
         await first.close();
         await second.close();
+      }
+    },
+  );
+});
+
+describe('evm adapter — Phase 7 verified-endpoint chain-id cache', () => {
+  it(
+    'skips eth_chainId on later reads to the same endpoint',
+    { timeout: 30000 },
+    async () => {
+      const rpc = await startLocalRpc(healthyBscHandler);
+      try {
+        clearPinnedEndpoint('bsc');
+        const adapter = createEvmAdapter(BSC, { rpcUrls: [rpc.url] });
+        expect((await adapter.getBalance(ADDRESS)).status).toBe('ok');
+        // First read verifies the endpoint: chain id + balance.
+        expect(rpc.requests.map((r) => r.method)).toEqual([
+          'eth_chainId',
+          'eth_getBalance',
+        ]);
+        expect((await adapter.getBalance(ADDRESS)).status).toBe('ok');
+        // Second read skips the check: balance only.
+        expect(rpc.requests.map((r) => r.method)).toEqual([
+          'eth_chainId',
+          'eth_getBalance',
+          'eth_getBalance',
+        ]);
+      } finally {
+        await rpc.close();
+      }
+    },
+  );
+
+  it(
+    'trusts the verified identity within the page lifetime, then re-verifies after a pin clear',
+    { timeout: 30000 },
+    async () => {
+      // The endpoint starts serving BSC, then is redeployed behind
+      // the same URL serving chain 1. The cache trusts the first
+      // verification until the pin is cleared — the documented
+      // trade-off (see verifiedChainEndpoints): identity is
+      // operator-controlled, and a reload or a pin clear
+      // re-verifies.
+      let servedChain = '0x38';
+      const rpc = await startLocalRpc((body) => {
+        if (body.method === 'eth_chainId') return servedChain;
+        if (body.method === 'eth_getBalance') return '0x1bc16d674ec80000';
+        throw new Error('unexpected method ' + body.method);
+      });
+      try {
+        clearPinnedEndpoint('bsc');
+        const adapter = createEvmAdapter(BSC, { rpcUrls: [rpc.url] });
+        expect((await adapter.getBalance(ADDRESS)).status).toBe('ok');
+        servedChain = '0x1';
+        expect((await adapter.getBalance(ADDRESS)).status).toBe('ok');
+        expect(rpc.requests.map((r) => r.method)).toEqual([
+          'eth_chainId',
+          'eth_getBalance',
+          'eth_getBalance',
+        ]);
+        clearPinnedEndpoint('bsc');
+        const third = await adapter.getBalance(ADDRESS);
+        expect(third.status).toBe('error');
+        if (third.status === 'error') {
+          expect(third.reason).toContain('expected chain 56');
+          expect(third.reason).toContain('got 1');
+        }
+        expect(rpc.requests.map((r) => r.method)).toEqual([
+          'eth_chainId',
+          'eth_getBalance',
+          'eth_getBalance',
+          'eth_chainId',
+        ]);
+      } finally {
+        await rpc.close();
       }
     },
   );
