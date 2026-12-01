@@ -54,7 +54,7 @@ dashboard Scan tile. A scanned payment prefill can land directly on `details`
    chain ("This QR is for …, which has no wallet here yet.") instead of silently
    staying put.
 2. **Bare address:** set as recipient, validated by `validateRecipient`
-   (`wallet/send.ts:227`) — ENS names resolve to their address (P2-A M1) — then the
+   (`wallet/send.ts:214`) — ENS names resolve to their address (P2-A M1) — then the
    flow advances to the `details` step. The advance is required because the
    recipient/amount inputs only render there; a bare-address scan from the chain
    step used to close the scanner with nothing visibly changed (fixed 2026-11-24,
@@ -134,7 +134,7 @@ error (or, for TON, an honest unknown) — never an invented number.
   | Fast | maxFee × 2 | priority ÷ 2 | ~15 sec |
 
   Tier fee = tier max fee × gas limit (21,000 native, **100,000 ERC-20**,
-  `ERC20_GAS_LIMIT`, `send.ts:2150`). Time estimates are pattern estimates, not
+  `ERC20_GAS_LIMIT`, `send.ts:2137`). Time estimates are pattern estimates, not
   measured. A legacy chain's priority fee of `0` omits the priority row downstream
   rather than showing a fake 0. `formatGwei` (`fee-tiers.ts:121-133`) formats wei as
   Gwei, half-up, trailing zeros trimmed; priority fees need 9 decimals to survive.
@@ -143,7 +143,7 @@ error (or, for TON, an honest unknown) — never an invented number.
   flow moves to review (the review fee was quoted from that tier, so the breakdown
   must read the same tier). Picking a chain or returning to details re-fetches.
   A failed read leaves the selector off and the flat fee stands.
-- **Preview wiring** (`send.ts:558-677`, `previewSendAmount`): the flat adapter quote
+- **Preview wiring** (`send.ts:545-653`, `previewSendAmount`): the flat adapter quote
   is still read as the liveness check and the fallback when no tier is picked. With
   a tier picked, the preview fee is the tier's max fee × 21,000 and the note names
   the tier ("… tier at … Gwei max fee, 21000 gas; not a final fee"). The signer
@@ -156,14 +156,14 @@ error (or, for TON, an honest unknown) — never an invented number.
 
 ### Bitcoin family (BTC, LTC, DOGE) — sat/vB
 
-- `adapters/btc.ts:200-237` (`readFeeFor` + `estimateFee`): mempool.space
+- `adapters/btc.ts:192-229` (`readFeeFor` + `estimateFee`): mempool.space
   `/v1/fees/recommended`, taking `fastestFee` (truncated to an integer); on HTTP 404
   it falls back to `/fee-estimates` target `1`, floored at 1 sat/vB. Endpoints are
   tried in order with retry (`withRetry`, operation `btc.estimateFee`); the base is
-  `https://mempool.space/api` with a fallback URL (`btc.ts:42,105-106`). Unit
+  `https://mempool.space/api` with a fallback URL (`btc.ts:34,105-106`). Unit
   `sat/vB`; note: "Rate per virtual byte; multiply by tx vsize in Phase 4".
 - **Only the fastest rate is read — there is no Slow / Medium choice on BTC** (§10).
-- **Planning:** `planBtcFee` (`send.ts:433-517`) plans the fee from the live UTXO set
+- **Planning:** `planBtcFee` (`send.ts:420-485`) plans the fee from the live UTXO set
   (`adapter.getTxInputs`) at that rate via Trust Wallet Core (`Bitcoin.Proto.SigningInput`,
   `byteFee`, change back to the sender; dust threshold 546 sats, `BTC_DUST_SATS` —
   change at or below dust folds into the fee). Devnet re-encodes `tb1q` addresses
@@ -193,16 +193,16 @@ error (or, for TON, an honest unknown) — never an invented number.
 
 ### TON — unknown at preview, by design
 
-- `adapters/ton.ts:565-573`: `estimateFee` returns `status: 'unavailable'` —
+- `adapters/ton.ts:557-564`: `estimateFee` returns `status: 'unavailable'` —
   "TON fees depend on the unsigned message; estimated in the Phase 4 send flow".
-  `previewSendAmount` (`send.ts:597-624`) proceeds with the fee marked unknown
+  `previewSendAmount` (`send.ts:580-597`) proceeds with the fee marked unknown
   (`feeBaseUnits '0'` as a placeholder that is never displayed); the review screen
-  shows unknown-fee copy and no breakdown at all (`fee-display.ts:44,54`). The note
+  shows unknown-fee copy and no breakdown at all (`fee-display.ts:54,77`). The note
   tells the user the network charges the fee on top of the amount at broadcast.
 
 ### Token sends
 
-- `estimateTokenSendFee` (`send.ts:3428-3616`) / `previewTokenSendAmount`
+- `estimateTokenSendFee` (`send.ts:3415-3575`) / `previewTokenSendAmount`
   (`:3603-3716`): the fee is always in the native token (gas / energy / SOL
   signatures / unknown for TON) — never taken out of the sent tokens. EVM token fee
   = tier max fee × 100,000, or gas price × 100,000 without a tier (`send.ts:3550-3582`).
@@ -211,12 +211,12 @@ error (or, for TON, an honest unknown) — never an invented number.
 
 ## 5. Preview, simulation, review
 
-- `previewSendAmount` (`send.ts:558-677`): validates the amount (> 0, in base units),
+- `previewSendAmount` (`send.ts:545-653`): validates the amount (> 0, in base units),
   checks the balance via the adapter, then the fee path per §4 (TON special-cased,
   BTC planned from UTXOs, EVM tier-or-flat). A balance shortfall (amount + fee >
   balance) returns the shortfall instead of a preview — the review step is never
   reached without funds for amount + fee.
-- `simulateSend` / `simulateTokenSend` (`send.ts:764-1001`, `:3729-3844`):
+- `simulateSend` / `simulateTokenSend` (`send.ts:751-978`, `:3716-3831`):
   the review step simulates the send before signing (nonce freshness is checked for
   EVM incl. BSC; the simulation result feeds the review screen). Simulation failure
   is a review-step error, not a silent proceed.
@@ -254,18 +254,32 @@ error (or, for TON, an honest unknown) — never an invented number.
 
 ## 7. Broadcast — disabled on mainnet, devnet-only path
 
-- **Mainnet: `broadcastSigned` (`send.ts:1396-1406`) always returns
+**Note (2026-12-01, Phase 11 Lane B, hands-on, 0 Sol calls).** This section records
+the pre-fix state at `c631f65`, when mainnet broadcast was disabled — its prose
+("always returns `{status:'disabled'}`", "No mainnet send has ever run") describes
+that state, superseded by §11.4 and §12: broadcast is live, and the first mainnet
+send succeeded 2026-11-29 (DECISIONS.md §73). The citations below were re-traced
+to the current tree so the functions can still be found: `broadcastSigned` is now
+`send.ts:1980-2015` (it submits through the chain's adapter; only non-EVM adapters
+still throw `BROADCAST_DISABLED_MESSAGE`, reported as `unsupported` at
+`send.ts:2004-2008`); `isBroadcastAllowedFor` no longer exists. The pre-§73
+numbers this section cited (`send.ts:1363-1462`, shifted to `:1376-1475` by
+Phase 6) are recorded in the guide §29.
+
+- **Mainnet: `broadcastSigned` (`send.ts:1980-2015`) always returns
   `{ status: 'disabled', reason: BROADCAST_DISABLED_MESSAGE }` and never touches the
-  network.** `BROADCAST_DISABLED_MESSAGE` (`adapters/types.ts:165-166`): "Sending
+  network.** `BROADCAST_DISABLED_MESSAGE` (`adapters/types.ts:181-182`): "Sending
   funds is switched off until it is separately approved." The EVM adapter's
   `broadcast` is `createDisabledBroadcast()` (throws the same message); the same
   single definition replaced seven per-adapter copies. The review screen has no
   broadcast button; the result step shows the signed payload and the disabled reason.
   No mainnet send has ever run.
-- **Test accounts are barred separately:** `assertNotTestAccount` (`send.ts:1376-1394`)
+- **Test accounts are barred separately:** `assertNotTestAccount` (`send.ts:1936-1949`)
   throws "Broadcast blocked: account has test provenance." when the vault is
-  test-marked; `isBroadcastAllowedFor` (`:1359-1361`) is false for test provenance.
-- **Devnet only:** `broadcastSignedDevnet` (`send.ts:1416-1457`, owner order
+  test-marked. (`isBroadcastAllowedFor` no longer exists — the test-provenance guard
+  is the `assertNotTestAccount()` call at the top of `broadcastSigned`,
+  `send.ts:1984`.)
+- **Devnet only:** `broadcastSignedDevnet` (`send.ts:2026-2060`, owner order
   2026-11-22, temporary exception E1, **expires 2027-02-20**). Three gates in order:
   devnet mode on, vault not test-provenance, adapter network id a devnet id — then
   the signed transaction is submitted through the devnet adapter only. It never
@@ -274,7 +288,7 @@ error (or, for TON, an honest unknown) — never an invented number.
   when the adapter returns no URL). Devnet test sends have run (TON testnet, app
   sends 1–3; the hashes are recorded in `DEVNET-ISSUES.md:50-66` at the repo root (correction 2026-12-01, Phase 6 Lane 6C — the Phase 4 note saying the file did not exist was wrong: the file exists at the root, only the `docs/` path was dead)); that is the only send
   history.
-- **Ambiguous outcome:** `markBroadcastUnknown` (`send.ts:1457-1475`, OneKey
+- **Ambiguous outcome:** `markBroadcastUnknown` (`send.ts:2067-2078`, OneKey
   ServiceSend pattern) — an unknown outcome stays unresolved: never resend, never
   blindly compose a replacement; only independent reconciliation may resolve it.
 
@@ -365,7 +379,7 @@ The pre-fix state above (§1–§10) is the record at `c631f65`. The fix program
 - **Second refusal (owner-pasted error, ~14:07 IST).** A second node refusal was observed (value 49,977,563,665,555 wei, shortfall 67,059,310 wei — larger than the first, because the gas price had dropped and the recomputed Max had risen). Its origin is not established as an agent attempt: the retry agent's runs both stopped at pre-broadcast gates and broadcast nothing. It is consistent with the owner tapping on their own device.
 - **Third attempt — SUCCEEDED (owner order 2026-11-29 ~21:44 IST, option (a): Max minus the 0.000001 ETH buffer).** The republish was live (§73 on the site, build `index-C3lOhZM3.js`), so the attempt ran against the fixed build. Amount sent **48,964,274,351,392 wei = 0.000048964274351392 ETH** (live Max 0.000049964274351392 ETH, which now includes the §73 L1-fee reserve, minus the additional 1,000,000,000,000 wei buffer, exact BigInt). Transaction hash `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block **160,185,250**, receipt status **1 (success)**, gas used **21,000**, from `0xF99847a1E05913Ca2De44530A48b5681cC689F88` to `0x4e2CA414541B24df8761959A5Cd02c27B71bb092` (OP Mainnet, chainId 10). The node accepted it on the first try — no refusal, no retry. Exactly one Send button; result "Step 6 of 6: Result | Sent". Verified on-chain twice (agent curl + parent OP RPC first-hand): sender balance now 1,001,581,644,055 wei, nonce 1; recipient balance increased by the sent amount. This is the first live mainnet send. Full record: `docs/DECISIONS.md` §73 "Live validation".
 - **Standing consequence.** The wallet's Max calculation should leave a buffer for OP L1 fee volatility — that is a code fix, not part of the send, and it is now done (§12.2 — Max = balance − fee − 1× L1 fee) and proven live by the third attempt above. `broadcastSigned` itself is verified working to the node: the refusals prove the `eth_sendRawTransaction` path reaches the OP node and the node answers, and the third attempt proves a send completes.
-- **Update (2026-11-29, §12).** The Max buffer this section calls for is now done (§12.2 — Max = balance − fee − 1× L1 fee). `broadcastSigned` (the submission primitive, `send.ts:1423`) is still called by the merged `handleSend` immediately after signing; only the separate 'Send now' step is gone (§12.3). The single Send tap submits via the same EVM `sendRawTransaction` path the refusals proved.
+- **Update (2026-11-29, §12).** The Max buffer this section calls for is now done (§12.2 — Max = balance − fee − 1× L1 fee). `broadcastSigned` (the submission primitive, `send.ts:1980`) is still called by the merged `handleSend` immediately after signing; only the separate 'Send now' step is gone (§12.3). The single Send tap submits via the same EVM `sendRawTransaction` path the refusals proved.
 
 ## 12. The send-flow fix (2026-11-29, owner order ~14:14 IST, DECISIONS.md §73)
 
@@ -385,7 +399,7 @@ The owner ordered a live send of the OP ETH wallet's full 0.00005 ETH. The OP no
 
 ### 12.3 One tap sends — 'Sign offline' is gone (Lane B, `send-flow-send` `fb8f71c3`)
 
-- **Flow:** Review → **Send** (one button) → simulating → signing → broadcasting → sent / broadcast-failed. There is no intermediate 'Signed — ready to send' state — `broadcastSigned` (`send.ts:1423`) is still the submission primitive, now called by the merged `handleSend` immediately after signing, so there is no staged signed transaction waiting for a second tap. The copy is "One tap sends it: tapping Send signs the transaction and broadcasts it."
+- **Flow:** Review → **Send** (one button) → simulating → signing → broadcasting → sent / broadcast-failed. There is no intermediate 'Signed — ready to send' state — `broadcastSigned` (`send.ts:1980`) is still the submission primitive, now called by the merged `handleSend` immediately after signing, so there is no staged signed transaction waiting for a second tap. The copy is "One tap sends it: tapping Send signs the transaction and broadcasts it."
 - **Retry:** "Try sending again" re-runs the FULL Send (fresh sign, never a replay of a refused payload). Unknown outcome still offers no retry (the hex is kept; the transaction may have gone through). The toast starts at the Send tap ("Transaction submitted / Waiting for confirmation…").
 - **Tests:** 13 flow tests rewritten to pin the single-tap flow (exact broadcast-call count, no 'signed'/'ready-to-send' stage ever emitted). No flow-specific test was deleted.
 - **Browser proof (merged tip, 412px, mocked RPC):** entry banner "One tap sends it…"; Review shows exactly one **Send** button (no "Sign offline", no "Send now"); one Send tap → **Sent** with the mocked hash + explorer link; the mocked broadcast was called **exactly once**. No horizontal overflow. Nothing was broadcast for real.
@@ -399,4 +413,4 @@ The owner ordered a live send of the OP ETH wallet's full 0.00005 ETH. The OP no
 - §11.4 (broadcast) — **superseded**: the Result screen no longer reads "Signed — ready to send" and there is no "Send now" button; the Send tap on Review is the single confirmation, and the Result screen reads "Sent" (or the broadcast-failed state).
 - §11.5 (§10 baseline observations) — item 1 (tiers fetched once per details-step entry) unchanged; items 2–6 unchanged.
 - §11.6 (merge-time L1/signing fix) — unchanged; signing still uses the tier's `maxFeePerGasWei` directly.
-- §11.7 (live-send attempts) — the Max buffer it calls for is now done (see §12.2); the `broadcastSigned` reference stands (the primitive still exists at `send.ts:1423`, now called by the merged `handleSend`); only the separate 'Send now' step is gone.
+- §11.7 (live-send attempts) — the Max buffer it calls for is now done (see §12.2); the `broadcastSigned` reference stands (the primitive still exists at `send.ts:1980`, now called by the merged `handleSend`); only the separate 'Send now' step is gone.

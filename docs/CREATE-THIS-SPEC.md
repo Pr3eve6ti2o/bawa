@@ -62,7 +62,7 @@ above — Part A is the six lanes only.
 ## §0. Hard constraints — these are not negotiable
 
 1. **Mainnet broadcast is implemented for EVM chains and has landed; swap execution is implemented (§74).**
-   The single **Send** button on the Review screen signs and broadcasts in one tap — `broadcastSigned` (`apps/web/src/wallet/send.ts:1980`) submits the signed transaction through the chain's mainnet adapter (`adapter.broadcast(signedTxHex)`; the EVM adapter implements it with viem `sendRawTransaction` at `adapters/evm.ts:1315`, per-endpoint chain-identity check + RPC failover) immediately after signing, with no intermediate 'Signed — ready to send' state and no second confirmation; signing itself stays offline, nothing auto-sends. Non-EVM chains still cannot broadcast: their adapters throw `BROADCAST_DISABLED_MESSAGE` and `broadcastSigned` reports them `unsupported` (`send.ts:2004-2008`). The "Nothing here broadcasts" comments are in the offline signers and verifiers: `send.ts:1697` (`verifyEthSignedTx`), `:2375` (`signBtcOffline`), `:2863` (`signTonOffline`), `:3516` (`verifyEvmCallSignedTx`), `:3713` (`signEvmCallOffline`), `:3930` and `:4085` (`signTrc20Offline`) (§5). `signEvmCalldataOffline` (def `:3724`) carries no such comment. Mainnet send history: three attempts on OP Mainnet under the owner's explicit orders (2026-11-29). The first two were refused by the node — the first (agent attempt, 0.00005 ETH to `0x4e2CA414541B24df8761959A5Cd02c27B71bb092`) with "insufficient funds for gas * price + value: have 50000000000000 want 50000019747279" (shortfall 19,747,279 wei — the OP L1 data fee moved between estimation and execution, and Max leaves no headroom for it); the second refusal (error pasted by the owner ~14:07 IST, value 49,977,563,665,555 wei, shortfall 67,059,310 wei) is not established as an agent attempt. The third attempt (owner order ~21:44 IST, Max minus the 0.000001 ETH buffer, against the live §73 build) SUCCEEDED — 0.000048964274351392 ETH sent, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250, receipt status 1. Sender balance now 0.000001001581644055 ETH, nonce 1. The wallet's Max calculation now leaves a safety reserve equal to 1× the tier's L1 fee (DECISIONS.md §73, fixed 2026-11-29). (Corrected 2026-11-29, bughunt fix-phase Lane D (docs) — the old "broadcast disabled / no mainnet send has ever run" wording predated the Send-fix merge `9d0344b` and the owner's live-send orders; updated again 2026-11-29 for the single-tap flow and the Max reserve, DECISIONS.md §73.) Devnet
+   The single **Send** button on the Review screen signs and broadcasts in one tap — `broadcastSigned` (`apps/web/src/wallet/send.ts:1980`) submits the signed transaction through the chain's mainnet adapter (`adapter.broadcast(signedTxHex)`; the EVM adapter implements it with viem `sendRawTransaction` at `adapters/evm.ts:1362`, per-endpoint chain-identity check + RPC failover) immediately after signing, with no intermediate 'Signed — ready to send' state and no second confirmation; signing itself stays offline, nothing auto-sends. Non-EVM chains still cannot broadcast: their adapters throw `BROADCAST_DISABLED_MESSAGE` and `broadcastSigned` reports them `unsupported` (`send.ts:2004-2008`). The "Nothing here broadcasts" comments are in the offline signers and verifiers: `send.ts:1697` (`verifyEthSignedTx`), `:2375` (`signBtcOffline`), `:2863` (`signTonOffline`), `:3516` (`verifyEvmCallSignedTx`), `:3713` (`signEvmCallOffline`), `:3930` and `:4085` (`signTrc20Offline`) (§5). `signEvmCalldataOffline` (def `:3724`) carries no such comment. Mainnet send history: three attempts on OP Mainnet under the owner's explicit orders (2026-11-29). The first two were refused by the node — the first (agent attempt, 0.00005 ETH to `0x4e2CA414541B24df8761959A5Cd02c27B71bb092`) with "insufficient funds for gas * price + value: have 50000000000000 want 50000019747279" (shortfall 19,747,279 wei — the OP L1 data fee moved between estimation and execution, and Max leaves no headroom for it); the second refusal (error pasted by the owner ~14:07 IST, value 49,977,563,665,555 wei, shortfall 67,059,310 wei) is not established as an agent attempt. The third attempt (owner order ~21:44 IST, Max minus the 0.000001 ETH buffer, against the live §73 build) SUCCEEDED — 0.000048964274351392 ETH sent, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250, receipt status 1. Sender balance now 0.000001001581644055 ETH, nonce 1. The wallet's Max calculation now leaves a safety reserve equal to 1× the tier's L1 fee (DECISIONS.md §73, fixed 2026-11-29). (Corrected 2026-11-29, bughunt fix-phase Lane D (docs) — the old "broadcast disabled / no mainnet send has ever run" wording predated the Send-fix merge `9d0344b` and the owner's live-send orders; updated again 2026-11-29 for the single-tap flow and the Max reserve, DECISIONS.md §73.) Devnet
    test sends have run (TON testnet, app sends 1–3 with transaction hashes;
    `DEVNET-ISSUES.md:50-66`). Owner order 2026-11-27 approved swap execution — it is now implemented and live (DECISIONS.md §74, 2026-11-30): LI.FI + Velora quotes, exact-amount approval, offline signing, broadcast → submitted → confirmed with an explorer link.
    The only other broadcast path is the temporary devnet-only path, §10. No new broadcast path may be built or enabled without the owner's explicit approval, and nothing auto-sends.
@@ -922,7 +922,7 @@ Implementation: `apps/web/src/screens/qr-card.tsx`,
   fetched: a no-address / devnet-no-tokens row renders as zero,
   because a Retry for it could only fail again
   (`asset-rows.tsx:249`, `noWalletBalance`). The 24h change rides on
-  the same row model (`asset-rows.tsx:76`, `change24hForEntry`) —
+  the same row model (`asset-rows.tsx:87`, `change24hForEntry`) —
   /assets rows now show it, closing Lane B's gap (dashboard and
   /assets both render `AssetRows`).
 - **Activity wallet switcher, counted progress, /track auto-retry
@@ -1642,7 +1642,7 @@ The survey's verified facts, which Lane E implemented from:
   (`BackupSharesPanel` `onBackedUp`) calls `markBackedUp()`
   (`apps/web/src/screens/backup.tsx:858-859`), which calls
   `writeBackupDone()`. The Wallets screen reads it
-  (`apps/web/src/screens/wallet-management.tsx:184`): a backed-up
+  (`apps/web/src/screens/wallet-management.tsx:191`): a backed-up
   wallet shows a "Backed up" badge, otherwise a "Back up your recovery
   phrase" nudge linking to `/mnemonic-backup`. Deleting the vault
   clears the flag (`vault.ts:844`), so a fresh vault never inherits a
@@ -2295,7 +2295,7 @@ DECISIONS.md §58–§60 as it lands.
   BSC/the other EVM chains and Solana. Verified against `SIGNING_CHAINS`
   (`screens/send.tsx:157-163`) and the per-chain signers in `wallet/send.ts`.
 - **Docs gates at this pass:** `python tools/check-links.py` OK (185 files); `node scripts/check-live-claim.mjs` OK — no pinned live-build claim in README.md, apps/web/README.md, ARCHITECTURE.md.
-- **Send-flow fix (2026-11-29, owner order ~14:14 IST, DECISIONS.md §73, `docs/SEND-FLOW.md` §12) — this section's two-step flow is superseded.** The live send was refused twice (`insufficient funds for gas * price + value`) because Max was balance − estimated fee with zero headroom and the OP L1 data fee is volatile. Max now leaves a safety reserve equal to 1× the tier's L1 fee (`maxSendReserveWei` in `wallet/fee-tiers.ts`), and Max is disabled when the L1 fee is unavailable. The "Sign offline" step is gone: Review has a single **Send** button that signs and broadcasts in one tap — there is no intermediate 'Signed — ready to send' state; `broadcastSigned` (`send.ts:1423`) is still the submission primitive, now called by the merged `handleSend` immediately after signing. "Try sending again" re-runs the full Send (fresh sign, never a replay). Browser-verified on the merged tip at 412px with a mocked RPC (Max left a 619,073,948 wei reserve, inside the live L1-fee probe range; one Send tap → Sent, mocked broadcast called exactly once). No real funds moved in the mocked verification; the live send itself has since succeeded — the third attempt (2026-11-29 ~21:52 IST, Max minus the 0.000001 ETH buffer) sent 0.000048964274351392 ETH on OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250, receipt status 1 (DECISIONS.md §73 "Live validation").
+- **Send-flow fix (2026-11-29, owner order ~14:14 IST, DECISIONS.md §73, `docs/SEND-FLOW.md` §12) — this section's two-step flow is superseded.** The live send was refused twice (`insufficient funds for gas * price + value`) because Max was balance − estimated fee with zero headroom and the OP L1 data fee is volatile. Max now leaves a safety reserve equal to 1× the tier's L1 fee (`maxSendReserveWei` in `wallet/fee-tiers.ts`), and Max is disabled when the L1 fee is unavailable. The "Sign offline" step is gone: Review has a single **Send** button that signs and broadcasts in one tap — there is no intermediate 'Signed — ready to send' state; `broadcastSigned` (`send.ts:1980`) is still the submission primitive, now called by the merged `handleSend` immediately after signing. "Try sending again" re-runs the full Send (fresh sign, never a replay). Browser-verified on the merged tip at 412px with a mocked RPC (Max left a 619,073,948 wei reserve, inside the live L1-fee probe range; one Send tap → Sent, mocked broadcast called exactly once). No real funds moved in the mocked verification; the live send itself has since succeeded — the third attempt (2026-11-29 ~21:52 IST, Max minus the 0.000001 ETH buffer) sent 0.000048964274351392 ETH on OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250, receipt status 1 (DECISIONS.md §73 "Live validation").
 
 - **Live-send update (2026-11-29, bughunt fix-phase Lane D (docs)).** The "first live mainnet submission still awaits the owner's explicit tap" line is superseded: the owner ordered the live send (2026-11-29 ~13:46 IST, 0.00005 ETH on OP Mainnet to `0x4e2CA414541B24df8761959A5Cd02c27B71bb092`) and it was attempted — the OP node refused it ("insufficient funds for gas * price + value", shortfall 19,747,279 wei), so nothing was sent, no transaction hash exists, and the balances are unchanged. A second node refusal was pasted by the owner the same day (shortfall 67,059,310 wei); its origin is not established as an agent attempt. The third attempt has since succeeded (2026-11-29 ~21:52 IST, option (a): Max minus the 0.000001 ETH buffer) — 0.000048964274351392 ETH sent, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250, receipt status 1. See §0.1 for the corrected broadcast state and `docs/SEND-FLOW.md` §11.7 for the full record.
 
@@ -2447,11 +2447,11 @@ sign → broadcast → confirmation, all on the Swap screen.
    or sends anything until the user confirms.
 4. **Sign + broadcast:** signing stays offline with the vault key;
    broadcast goes through `broadcastSigned`
-   (`apps/web/src/wallet/send.ts:1967`, `adapter.broadcast(signedTxHex)` — the EVM adapter implements it with viem `sendRawTransaction` at `adapters/evm.ts:1315`,
+   (`apps/web/src/wallet/send.ts:1980`, `adapter.broadcast(signedTxHex)` — the EVM adapter implements it with viem `sendRawTransaction` at `adapters/evm.ts:1362`,
    per-endpoint chain-identity check + RPC failover) — the same path
    Send uses, governed by §0.1. Nothing auto-sends; the user taps
    once to send. Non-EVM chains still cannot broadcast through this
-   path (`send.ts:1991-1995` reports them `unsupported`) — the TON leg is
+   path (`send.ts:2004-2008` reports them `unsupported`) — the TON leg is
    §27.4, not this section.
 5. **Confirmation:** receipt watched, then a confirmation state with
    the transaction hash and an explorer link. A refused broadcast
@@ -3028,3 +3028,65 @@ section still cites the pre-§73 layout (`send.ts:1363-1462`); the true
 re-trace, out of Phase 6 scope. One code-comment citation was also
 already blank-line imprecise: `recent-activity.tsx:97` cites
 `wallet-context.tsx:165` (blank at `p5-merged`); left alone.
+
+---
+
+## §30. Phase 11 Lane B — SEND-FLOW re-trace + the 8 imprecise citations (2026-12-01, hands-on, 0 Sol calls)
+
+**Base:** local `p9-merged` tip `cfcec2cf`. The 8 pre-existing imprecise citations
+from §29 are resolved, and `docs/SEND-FLOW.md` is re-traced in full (60 citation
+instances checked first-hand against `c631f65` — the doc's stated baseline for
+§§1–10 — and against the current tree).
+
+**The 8, resolved:**
+- Guide `asset-rows.tsx:76` → `:87` (`change24hForEntry` def).
+- Guide `wallet-management.tsx:184` → `:191` (`readBackupDone()` read on mount).
+- Guide `asset-rows.tsx:1424` (shorthand, §17 row) — verified correct as written:
+  at `0b787f8` line 1424 is `watchTokens`, exactly what the "were `:1424` at
+  `0b787f8`" clause claims; the live numbers in the same row are also correct
+  (`watchTokens` `:1487`, allocation memo `:1539-1655`, "Allocation by chain"
+  `:1694`). Left unchanged.
+- `docs/SEND-FLOW.md` `send.ts:1423` (×3, §11/§12) → `:1980` (`broadcastSigned` def).
+- Guide §22 `send.ts:1423` → `:1980` (same primitive).
+- Code comment `recent-activity.tsx:97` cites `wallet-context.tsx:165` →
+  `:205-206` (the "No-fetch initial state" comment: balances/history start
+  unavailable with no address in memory, "no fetch can run at all").
+
+**SEND-FLOW §§1–6 (baseline at `c631f65`):** Phase 6's header shift corrupted
+several baseline citations by +13 (send.ts), +8 (btc.ts, ton.ts). Restored to the
+true `c631f65` numbers, each content-verified: `validateRecipient` `:227` → `:214`;
+`ERC20_GAS_LIMIT` `:2150` → `:2137`; `previewSendAmount` `:558-677` → `:545-653`;
+`planBtcFee` `:433-517` → `:420-485`; `estimateTokenSendFee` `:3428-3616` →
+`:3415-3575`; `simulateSend` `:764-1001` → `:751-978`; `simulateTokenSend`
+`:3729-3844` → `:3716-3831`; TON branch `:597-624` → `:580-597` (the exact
+`if (chain === 'ton')` block); `readFeeFor` + `estimateFee` `btc.ts:200-237` →
+`:192-229`; `BASE_URL` `btc.ts:42` → `:34` (fallback list `:105-106` already
+right); `ton.ts:565-573` → `:557-564`; `fee-display.ts:44,54` → `:54,77` (TON
+comment + the `feeUnknown` early return). Left alone as correct at `c631f65`:
+§6 signer ranges, `send.tsx` step/scanner/intent ranges, `evm.ts`
+`estimateFee`/`estimateFeeTiers`/`runOnHealthyClient`, `fee-tiers.ts`,
+`fee-display.ts:40-171` / `:121-143`, `sol.ts:438-470`, `trx.ts:590-625`
+(correct at the current tree — a later addition), `send.tsx:1660-1666`
+(correct at the current tree). The EVM token-fee block `send.ts:3550-3582`
+contains both branches as cited and was left alone.
+
+**SEND-FLOW §7 (broadcast section):** re-traced against the current tree per the
+brief (not the `c631f65` baseline): `broadcastSigned` `:1396-1406` → `:1980-2015`;
+`assertNotTestAccount` `:1376-1394` → `:1936-1949`; `broadcastSignedDevnet`
+`:1416-1457` → `:2026-2060`; `markBroadcastUnknown` `:1457-1475` → `:2067-2078`;
+`BROADCAST_DISABLED_MESSAGE` `adapters/types.ts:165-166` → `:181-182`;
+`isBroadcastAllowedFor` (`:1359-1361`) no longer exists — the guard is the
+`assertNotTestAccount()` call inside `broadcastSigned` (`send.ts:1984`). The
+section's prose still records the pre-fix disabled state at `c631f65`; a dated
+note at the top of §7 says so and points at §11.4/§12. Also fixed in passing
+(same primitive, live guide text): §0.1 and §27.2 `adapters/evm.ts:1315` →
+`:1362` (`client.sendRawTransaction`); §27.2 `send.ts:1967` → `:1980`,
+`:1991-1995` → `:2004-2008`.
+
+**Not fixed here (recorded):** `docs/diagrams/architecture.svg:146` still names
+`isBroadcastAllowedFor` ("guard: isBroadcastAllowedFor(provenance) — test
+accounts barred") — a diagram, out of this lane's docs scope. The citation
+checker `p5c-citations.mjs` was not found on mild-elm (searched the
+verification workspace), so verification is the hand re-trace above, not a
+checker re-run. Gates: `python tools/check-links.py` OK (212 files) before
+and after.

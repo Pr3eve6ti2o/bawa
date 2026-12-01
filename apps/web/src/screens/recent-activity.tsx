@@ -94,7 +94,7 @@ export function RecentActivity() {
         // unavailable block renders when the wallet has activity, while
         // locked, or when any chain's history REALLY failed. 'no-address'
         // is not a failure — it is the initial state for every chain
-        // (wallet-context.tsx:165: no fetch can run yet), so a fresh
+        // (wallet-context.tsx:205-206: no fetch can run yet), so a fresh
         // wallet whose only failed chain is 'no-address' shows the empty
         // state only, never a dead Retry (dashboard.test.tsx). A failed
         // fetch ('down' and friends) is different: when every chain
