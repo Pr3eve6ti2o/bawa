@@ -1576,8 +1576,8 @@ export function DashboardScreen() {
               disabled={heroLoading}
               onClick={() =>
                 void (async () => {
-                  await refreshBalances();
-                  await refreshTokenBalances?.();
+                  await refreshBalances({ force: true });
+                  await refreshTokenBalances?.({ force: true });
                 })()
               }
             >

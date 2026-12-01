@@ -2912,8 +2912,8 @@ export function SendScreen() {
                       // its Retry re-runs the live read too.
                       setFromLiveNonce((nonce) => nonce + 1);
                       void (selectedToken !== null
-                        ? refreshTokenBalances()
-                        : refreshBalances());
+                        ? refreshTokenBalances({ force: true })
+                        : refreshBalances({ force: true }));
                     }}
                   >
                     Retry

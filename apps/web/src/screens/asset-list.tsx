@@ -49,8 +49,8 @@ export function FailedBalancesRetry(): ReactNode {
     if (refreshing) return;
     setRefreshing(true);
     try {
-      await refreshBalances();
-      await refreshTokenBalances?.();
+      await refreshBalances({ force: true });
+      await refreshTokenBalances?.({ force: true });
     } finally {
       setRefreshing(false);
     }
@@ -134,8 +134,8 @@ export function AssetListScreen() {
     if (refreshing) return;
     setRefreshing(true);
     try {
-      await refreshBalances();
-      await refreshTokenBalances?.();
+      await refreshBalances({ force: true });
+      await refreshTokenBalances?.({ force: true });
     } finally {
       setRefreshing(false);
     }
