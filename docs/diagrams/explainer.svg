@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="400" height="692" viewBox="0 0 400 692" role="img" aria-labelledby="expTitle expDesc">
   <title id="expTitle">One phrase, one account, 87 chains</title>
-  <desc id="expDesc">Bawa is an HD-wallet reference and AI Wallet Builder: one 24-word recovery phrase creates one HD wallet account, which derives one address on each of 87 chains. The 57 chains at m/44'/60'/0'/0/0 share one key — 56 EVM chains render it as the same 0x address (Ronin shares the key with a ronin: prefix) and Injective renders it bech32; the other 30 have their own paths. TON and SOL use Ed25519, the rest use secp256k1 — one literal pubkey for all chains is impossible in any standards-compliant wallet. Chain labels use the wallet registry's own native symbols. The web wallet is one example output — the HD wallet stands alone; Android and more wallets are planned.</desc>
+  <desc id="expDesc">Bawa is an HD-wallet reference and AI Wallet Builder: one 24-word recovery phrase creates one HD wallet account, which derives one address on each of 87 chains. The 57 chains at m/44'/60'/0'/0/0 share one key — 55 EVM chains render it as the same 0x address (Ronin shares the key with a ronin: prefix) and Injective renders it bech32; the other 30 have their own paths. TON and SOL use Ed25519, the rest use secp256k1 — one literal pubkey for all chains is impossible in any standards-compliant wallet. Chain labels use the wallet registry's own native symbols. The web wallet is one example output — the HD wallet stands alone; Android wallet built (incomplete) and more wallets are planned.</desc>
   <style>
     .t { font-family: "Baloo 2", "Trebuchet MS", Verdana, sans-serif; fill: #2B2B2B; }
     .b { font-family: Inter, "Trebuchet MS", Verdana, sans-serif; fill: #2B2B2B; }
@@ -95,6 +95,6 @@
 
   <!-- Footer -->
   <text class="b" x="16" y="652" font-size="10.5">Web wallet is one example output — the HD wallet stands alone;</text>
-  <text class="b" x="16" y="666" font-size="10.5">Android + more wallets planned.</text>
-  <text class="b" x="16" y="684" font-size="10.5">Self-custodial · Real balances &amp; prices · Broadcast disabled</text>
+  <text class="b" x="16" y="666" font-size="10.5">Android wallet built (incomplete); more wallets planned.</text>
+  <text class="b" x="16" y="684" font-size="10.5">Self-custodial · Real balances &amp; prices · EVM broadcast live since 2026-11-29</text>
 </svg>
