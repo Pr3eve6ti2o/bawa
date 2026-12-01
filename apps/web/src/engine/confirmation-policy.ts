@@ -86,12 +86,19 @@ export const BTC_CONFIRMATIONS_REQUIRED = 6;
 // standalone threshold. Finalised inclusion remains mandatory.
 export const ETH_CONFIRMATIONS_MINIMUM = 12;
 
-function isValidHeight(value: number | null): value is number {
+// DA-112: a count that must be a non-negative integer — heights,
+// block numbers, seqnos, SR counts. Number.isInteger already
+// rejects NaN, Infinity, fractions and non-numbers.
+function isValidNonNegativeInteger(value: number | null): value is number {
   return (
     typeof value === 'number' &&
     Number.isInteger(value) &&
     value >= 0
   );
+}
+
+function isValidHeight(value: number | null): value is number {
+  return isValidNonNegativeInteger(value);
 }
 
 // Block hashes are 32-byte hashes in hex (64 characters, no 0x prefix).
@@ -120,6 +127,12 @@ export function assessConfirmation(
   }
   if (typeof observation.txid !== 'string' || observation.txid.trim() === '') {
     return unknown('Invalid observation: transaction id is missing.');
+  }
+  // DA-120(a): the chain is typed 'btc' | 'eth', but a mistyped or
+  // untyped caller could pass anything — and any non-'btc' value used
+  // to fall into the ETH branch and be confirmed under ETH rules.
+  if (observation.chain !== 'btc' && observation.chain !== 'eth') {
+    return unknown('Invalid observation: chain is not a recognised chain.');
   }
   if (!isValidHeight(observation.tipHeight)) {
     return unknown('Invalid observation: chain tip height is missing or invalid.');
@@ -309,6 +322,23 @@ export function evaluateTron(obs: TronObservation): Evaluation {
     return unknownEvaluation('not-included');
   }
 
+  // DA-112: numeric validation, like the BTC/ETH evaluator's heights.
+  // A malformed adapter observation must never manufacture a verdict:
+  // negative or fractional block numbers / SR counts are invalid, and
+  // the distinct-SR count can never exceed the 27 Super Representatives
+  // that exist. The confirm comparisons below would otherwise accept
+  // e.g. solidified -100 >= block -100, or 19.5 / 27.5 SRs.
+  if (
+    !isValidNonNegativeInteger(obs.blockNumber) ||
+    (obs.solidifiedBlockNumber !== null &&
+      !isValidNonNegativeInteger(obs.solidifiedBlockNumber)) ||
+    (obs.distinctSolidifyingSRs !== null &&
+      (!isValidNonNegativeInteger(obs.distinctSolidifyingSRs) ||
+        obs.distinctSolidifyingSRs > TRX_TOTAL_SUPER_REPRESENTATIVES))
+  ) {
+    return unknownEvaluation('invalid-observation');
+  }
+
   if (obs.contractRet === 'FAILED') {
     return {
       state: 'included',
@@ -383,6 +413,18 @@ export function evaluateTon(obs: TonObservation): Evaluation {
     return unknownEvaluation('not-included');
   }
 
+  // DA-112: seqnos are non-negative integers. Without this, an anchor
+  // of -100 and a current seqno of -100 with 'delivered' would confirm
+  // (-100 >= -100 + 1 - 1), and fractional seqnos would compare
+  // meaninglessly.
+  if (
+    !isValidNonNegativeInteger(obs.currentMasterchainSeqno) ||
+    (obs.inclusionAnchorSeqno !== null &&
+      !isValidNonNegativeInteger(obs.inclusionAnchorSeqno))
+  ) {
+    return unknownEvaluation('invalid-observation');
+  }
+
   // The anchor block itself is the one required confirmation
   // (TON_REQUIRED_MASTERCHAIN_SEQNO = 1): current >= anchor + 1 - 1.
   const confirmed =
@@ -453,6 +495,39 @@ export function transition(
       state: 'included',
       manualReview: false,
       reason: 'cannot-skip-inclusion',
+    };
+  }
+
+  // DA-113: a confirmed transaction whose evaluation drops to
+  // 'included' loses confirmation — the file's revocation principle.
+  // The transaction is still on-chain (not displaced), so the state
+  // is 'included', not 'reorged'; a settled payment losing
+  // confirmation needs manual review.
+  if (current === 'confirmed' && evaluation.state === 'included') {
+    return {
+      state: 'included',
+      manualReview: wasSettled,
+      reason: 'confirmation-lost',
+    };
+  }
+
+  // DA-113: 'unknown' is not absorbing — a confirmed evaluation from
+  // unknown cannot skip inclusion (same rule as seen → confirmed).
+  if (current === 'unknown' && evaluation.state === 'confirmed') {
+    return {
+      state: 'included',
+      manualReview: false,
+      reason: 'cannot-skip-inclusion',
+    };
+  }
+
+  // DA-113: seen → included is the natural progression (mempool to
+  // block); it was previously unhandled and preserved 'seen'.
+  if (current === 'seen' && evaluation.state === 'included') {
+    return {
+      state: 'included',
+      manualReview: false,
+      reason: evaluation.reason,
     };
   }
 

@@ -601,3 +601,101 @@ describe('transition', () => {
     expect(result.state).toBe('included')
   })
 })
+
+describe('DA-112 numeric validation (TRX/TON)', () => {
+  it('TRON: negative or fractional block numbers never confirm', () => {
+    expect(
+      evaluateTron(tronObs({ blockNumber: -100, solidifiedBlockNumber: -100 })),
+    ).toMatchObject({ state: 'unknown', reason: 'invalid-observation' });
+    expect(
+      evaluateTron(tronObs({ blockNumber: 100.5, solidifiedBlockNumber: 100 })),
+    ).toMatchObject({ state: 'unknown', reason: 'invalid-observation' });
+    expect(
+      evaluateTron(tronObs({ solidifiedBlockNumber: -1 })),
+    ).toMatchObject({ state: 'unknown', reason: 'invalid-observation' });
+  });
+
+  it('TRON: fractional or over-total SR counts never confirm', () => {
+    expect(
+      evaluateTron(
+        tronObs({ solidifiedBlockNumber: null, distinctSolidifyingSRs: 19.5 }),
+      ),
+    ).toMatchObject({ state: 'unknown', reason: 'invalid-observation' });
+    expect(
+      evaluateTron(
+        tronObs({ solidifiedBlockNumber: null, distinctSolidifyingSRs: 27.5 }),
+      ),
+    ).toMatchObject({ state: 'unknown', reason: 'invalid-observation' });
+    expect(
+      evaluateTron(
+        tronObs({ solidifiedBlockNumber: null, distinctSolidifyingSRs: 28 }),
+      ),
+    ).toMatchObject({ state: 'unknown', reason: 'invalid-observation' });
+    // 27 is the whole set: valid, and >= 19 confirms.
+    expect(
+      evaluateTron(
+        tronObs({ solidifiedBlockNumber: null, distinctSolidifyingSRs: 27 }),
+      ),
+    ).toMatchObject({ state: 'confirmed', confirmed: true });
+  });
+
+  it('TON: negative or fractional seqnos never confirm', () => {
+    expect(
+      evaluateTon(
+        tonObs({ inclusionAnchorSeqno: -100, currentMasterchainSeqno: -100 }),
+      ),
+    ).toMatchObject({ state: 'unknown', reason: 'invalid-observation' });
+    expect(
+      evaluateTon(tonObs({ currentMasterchainSeqno: 50.5 })),
+    ).toMatchObject({ state: 'unknown', reason: 'invalid-observation' });
+    expect(
+      evaluateTon(tonObs({ inclusionAnchorSeqno: -1 })),
+    ).toMatchObject({ state: 'unknown', reason: 'invalid-observation' });
+  });
+});
+
+describe('DA-113 transition gaps', () => {
+  it('confirmed drops to included (with manual review when settled) on an included evaluation', () => {
+    const evaluation = evaluateTron(tronObs({ solidifiedBlockNumber: 99 }));
+    expect(evaluation).toMatchObject({ state: 'included', confirmed: false });
+
+    expect(transition('confirmed', evaluation, true)).toMatchObject({
+      state: 'included',
+      manualReview: true,
+      reason: 'confirmation-lost',
+    });
+    expect(transition('confirmed', evaluation, false)).toMatchObject({
+      state: 'included',
+      manualReview: false,
+    });
+  });
+
+  it('unknown does not absorb a confirmed evaluation (cannot skip inclusion)', () => {
+    const evaluation = evaluateTron(tronObs());
+    expect(evaluation).toMatchObject({ state: 'confirmed', confirmed: true });
+
+    expect(transition('unknown', evaluation, false)).toMatchObject({
+      state: 'included',
+      reason: 'cannot-skip-inclusion',
+    });
+  });
+
+  it('seen moves to included on an included evaluation', () => {
+    const evaluation = evaluateTron(tronObs({ solidifiedBlockNumber: 99 }));
+    expect(evaluation).toMatchObject({ state: 'included', confirmed: false });
+
+    expect(transition('seen', evaluation, false)).toMatchObject({
+      state: 'included',
+    });
+  });
+});
+
+describe('DA-120(a) chain validation', () => {
+  it('refuses an unrecognised chain instead of confirming under ETH rules', () => {
+    const result = assessConfirmation(
+      btc({ chain: 'sol' as unknown as ConfirmationObservation['chain'] }),
+    );
+    expect(result.status).toBe('unknown');
+    expect(result.reason).toMatch(/chain is not a recognised chain/);
+  });
+});

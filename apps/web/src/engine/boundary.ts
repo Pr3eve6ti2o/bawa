@@ -13,13 +13,14 @@ import {
   type WatchOnlyValueKind,
 } from './watch-only-families';
 
-import { crc16Xmodem } from './address-codecs';
+import {
+  BASE58_ALPHABET,
+  crc16Xmodem,
+  decodeBase58,
+} from './address-codecs';
 import { COIN_TYPE_KEY_FOR_CHAIN } from './coin-type-keys';
 
 export type ChainId = 'btc' | 'eth' | 'trx' | 'ton' | 'sol' | 'bsc' | 'matic' | 'arb' | 'op' | 'base' | 'avax' | 'ltc' | 'doge' | 'gnosis' | 'celo' | 'linea' | 'mantle' | 'scroll' | 'opbnb' | 'metis' | 'aurora' | 'fantom' | 'zksync' | 'cronos' | 'kava' | 'filecoin' | 'zora' | 'mode' | 'fraxtal' | 'berachain' | 'sei' | 'arbnova' | 'worldchain' | 'manta' | 'unichain' | 'ink' | 'abstract' | 'soneium' | 'apechain' | 'sonic' | 'hyperevm' | 'monad' | 'ronin' | 'immutable' | 'fuse' | 'velas' | 'syscoin' | 'theta' | 'iotex' | 'xlayer' | 'boba' | 'taiko' | 'astar' | 'telos' | 'conflux' | 'core' | 'songbird' | 'rootstock' | 'pulsechain' | 'xdc' | 'chiliz' | 'etc' | 'flare' | 'zetachain' | 'hemi' | 'bob' | 'flowevm' | 'cosmos' | 'osmosis' | 'xrp' | 'stellar' | 'polkadot' | 'near' | 'aptos' | 'tezos' | 'algorand' | 'hedera' | 'injective' | 'celestia' | 'dydx' | 'seicosmos' | 'axelar' | 'noble' | 'juno' | 'cardano' | 'kaspa' | 'starknet';
-
-const BASE58_ALPHABET =
-  '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 
 const PRIVATE_VERSIONS = new Set([
   '0488ade4',
@@ -168,7 +169,9 @@ const NO_INDEX_DERIVATION_CHAINS: ReadonlySet<ChainId> = new Set([
   'stellar',
 ]);
 
-const DERIVATION_PREFIXES: Readonly<Record<Exclude<ChainId, 'ton' | 'sol'>, string>> = {
+// DA-123: Partial — Kaspa and Starknet have no entry (see the note
+// below the table). The lookup in deriveAddress guards the undefined.
+const DERIVATION_PREFIXES: Readonly<Partial<Record<Exclude<ChainId, 'ton' | 'sol'>, string>>> = {
   ltc: "m/84'/2'/0'/0",
   doge: "m/44'/3'/0'/0",
   bsc: "m/44'/60'/0'/0",
@@ -259,12 +262,17 @@ const DERIVATION_PREFIXES: Readonly<Record<Exclude<ChainId, 'ton' | 'sol'>, stri
   axelar: "m/44'/118'/0'/0",
   noble: "m/44'/118'/0'/0",
   juno: "m/44'/118'/0'/0",
-  // Lane B (2026-11-25): Cardano is CIP-1852; Kaspa (111111) and
-  // Starknet (9004) are BIP-44. These are account-level prefixes
-  // (derivation path minus the index); deriveAddress appends /{index}.
+  // Lane B (2026-11-25): Cardano is CIP-1852. These are account-level
+  // prefixes (derivation path minus the index); deriveAddress appends
+  // /{index}.
+  // DA-123: Kaspa and Starknet have NO entry here. Both have empty
+  // version allowlists above, so no xpub for them can ever pass
+  // validateAccountKey — the entries were dead, and the Starknet one
+  // did not even describe the real double-derivation (m/44'/60'/
+  // {account}'/0/0 as the seed, then m/44'/9004'/{account}'/0/{index};
+  // see starknet-derive.ts). Their derivation lives in their own
+  // modules, not on the xpub path.
   cardano: "m/1852'/1815'/0'/0",
-  kaspa: "m/44'/111111'/0'/0",
-  starknet: "m/44'/9004'/0'/0",
 };
 
 export type WalletCore = Awaited<ReturnType<typeof initWasm>>;
@@ -674,35 +682,10 @@ export function validateSolanaAddress(
     };
   }
 
-  function decodeBase58(input: string): Uint8Array | null {
-    const bytes: number[] = [];
 
-    for (const character of input) {
-      const digit = BASE58_ALPHABET.indexOf(character);
-      if (digit < 0) return null;
-
-      let carry = digit;
-
-      for (let i = 0; i < bytes.length; i++) {
-        carry += (bytes[i] ?? 0) * 58;
-        bytes[i] = carry & 0xff;
-        carry >>>= 8;
-      }
-
-      while (carry > 0) {
-        bytes.push(carry & 0xff);
-        carry >>>= 8;
-      }
-    }
-
-    for (const character of input) {
-      if (character !== '1') break;
-      bytes.push(0);
-    }
-
-    return Uint8Array.from(bytes.reverse());
-  }
-
+  // DA-118: decodeBase58 is the shared one from address-codecs.ts —
+  // the facade used to carry its own copy, so a codec fix would not
+  // have reached Solana validation here.
   const decoded = decodeBase58(value);
 
   if (decoded?.length === 64) {
@@ -740,6 +723,13 @@ export type WatchOnlyImportValidation =
   | { ok: true; kind: WatchOnlyValueKind }
   | { ok: false; reason: string; message: string };
 
+// DA-122: an EVM-chain address failure used to be labelled 'Invalid
+// Ethereum address.' for every chain, including BSC, Polygon and
+// Arbitrum. The message names the chain the user was actually on.
+function invalidEvmAddressMessage(chain: ChainId): string {
+  return `Invalid ${chain === 'eth' ? 'Ethereum' : chain.toUpperCase()} address.`;
+}
+
 // Checksum validation for a plain watch-only address. EVM uses viem's
 // isAddress (EIP-55 checksum for mixed-case input; the same check the
 // EVM adapter uses). TRX/BTC/LTC/DOGE use Wallet Core's per-coin
@@ -754,7 +744,7 @@ async function validateWatchOnlyAddress(
       : {
           ok: false,
           reason: 'invalid-address',
-          message: 'Invalid Ethereum address.',
+          message: invalidEvmAddressMessage(chain),
         };
   }
   if (chain === 'kaspa') {
@@ -896,7 +886,7 @@ export async function deriveAddress(
     }
     if (isEvmChain(chain)) {
       if (!isAddress(key)) {
-        throw new Error('Invalid Ethereum address.');
+        throw new Error(invalidEvmAddressMessage(chain));
       }
       return getAddress(key);
     }
@@ -938,11 +928,18 @@ export async function deriveAddress(
 
   try {
     const core = await loadCore();
+    // DA-123: the prefix is Partial now — Kaspa/Starknet have none.
+    // (Unreachable for them: validateAccountKey rejects first. The
+    // guard is a backstop, not a path.)
+    const prefix = DERIVATION_PREFIXES[chain];
+    if (prefix === undefined) {
+      throw new Error('no xpub derivation for this chain');
+    }
     const path = NO_INDEX_DERIVATION_CHAINS.has(chain)
-      ? DERIVATION_PREFIXES[chain]
+      ? prefix
       : HARDENED_INDEX_DERIVATION_CHAINS.has(chain)
-        ? `${DERIVATION_PREFIXES[chain]}/${index}'`
-        : `${DERIVATION_PREFIXES[chain]}/${index}`;
+        ? `${prefix}/${index}'`
+        : `${prefix}/${index}`;
     ({ address, valid } = deriveAddressWithCore(core, chain, key, path));
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);

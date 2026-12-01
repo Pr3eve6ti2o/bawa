@@ -532,6 +532,13 @@ export function clearPinnedEndpoint(chain: ChainId): void {
   for (const clear of pinClearCallbacks.get(chain) ?? []) clear();
 }
 
+// DA-122: an EVM-chain address failure used to be labelled 'Invalid
+// Ethereum address' for every chain, including BSC, Polygon and
+// Arbitrum. The reason names the chain the adapter is actually on.
+function invalidEvmAddressReason(chain: ChainId): string {
+  return `Invalid ${chain === 'eth' ? 'Ethereum' : chain.toUpperCase()} address`;
+}
+
 export function createEvmAdapter(
   config: EvmAdapterConfig,
   overrides: EvmAdapterOverrides = {},
@@ -897,7 +904,7 @@ export function createEvmAdapter(
   ): Promise<AdapterResult<AdapterBalance>> => {
     const normalized = normalizeEvmAddress(address);
     if (!isAddress(normalized)) {
-      return { status: 'error', reason: 'Invalid Ethereum address' };
+      return { status: 'error', reason: invalidEvmAddressReason(config.chain) };
     }
     try {
       const { value: balance, source } = await runOnHealthyClient(
@@ -938,7 +945,7 @@ export function createEvmAdapter(
   ): Promise<AdapterResult<AdapterTx[]>> => {
     const normalized = normalizeEvmAddress(address);
     if (!isAddress(normalized)) {
-      return { status: 'error', reason: 'Invalid Ethereum address' };
+      return { status: 'error', reason: invalidEvmAddressReason(config.chain) };
     }
     if (!historyBaseUrl) {
       // Lane 1A (2026-12-01): explorer-only chains in
@@ -1249,7 +1256,7 @@ export function createEvmAdapter(
     const from = normalizeEvmAddress(input.from);
     const to = normalizeEvmAddress(input.to);
     if (!isAddress(from) || !isAddress(to)) {
-      return { status: 'error', reason: 'Invalid Ethereum address' };
+      return { status: 'error', reason: invalidEvmAddressReason(config.chain) };
     }
     if (
       !/^[0-9]+$/.test(input.valueBaseUnits) ||
@@ -1293,7 +1300,7 @@ export function createEvmAdapter(
   ): Promise<AdapterResult<{ code: string }>> => {
     const normalized = normalizeEvmAddress(address);
     if (!isAddress(normalized)) {
-      return { status: 'error', reason: 'Invalid Ethereum address' };
+      return { status: 'error', reason: invalidEvmAddressReason(config.chain) };
     }
     try {
       const { value: code, source } = await runOnHealthyClient((client) =>
@@ -1315,7 +1322,7 @@ export function createEvmAdapter(
   ): Promise<AdapterResult<TxInput>> => {
     const normalized = normalizeEvmAddress(address);
     if (!isAddress(normalized)) {
-      return { status: 'error', reason: 'Invalid Ethereum address' };
+      return { status: 'error', reason: invalidEvmAddressReason(config.chain) };
     }
     try {
       const { value: nonce, source } = await runOnHealthyClient((client) =>

@@ -109,8 +109,10 @@ export const COIN_TYPE_KEY_FOR_CHAIN: Partial<
   // chains with a Wallet Core 4.9.3 coin. Kaspa and Starknet have no
   // coin, so they have no entry here — the table is Partial and both
   // coinTypeForChain (boundary.ts) and coinForChain (wallet/core.ts)
-  // throw for them; their derivation lives in wallet/kaspa-address.ts
-  // and wallet/starknet-derive.ts, and core.ts special-cases them
+  // throw for them; their derivation lives in engine/kaspa-address.ts
+  // and engine/starknet-derive.ts (DA-119: the wallet/ paths were stale
+  // — both files moved to engine/ on 2026-11-29), and core.ts
+  // special-cases them
   // before coinForChain. Do NOT map them to 'ethereum': that would
   // make validation and derivation return ETH addresses for them.
   cardano: 'cardano',

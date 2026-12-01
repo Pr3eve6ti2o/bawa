@@ -75,6 +75,13 @@ describe('watch-only address families', () => {
     );
   });
 
+  it('DA-114: all-uppercase bech32 addresses route to address (BIP-173/350)', () => {
+    // Some wallets and QR generators emit uppercase bech32; the
+    // shapes are lowercase-only, so the lowercased form is tested too.
+    expect(watchOnlyValueKind('btc', BTC_ADDRESS.toUpperCase())).toBe('address');
+    expect(watchOnlyValueKind('ltc', LTC_ADDRESS.toUpperCase())).toBe('address');
+  });
+
   it('treats TON and SOL values as addresses (neither has an xpub)', () => {
     expect(
       watchOnlyValueKind('sol', 'GjJyeC1r2RgkuoCWMyPYkCWSGSGLcz266EaAkLA27AhL'),

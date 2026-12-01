@@ -154,9 +154,22 @@ export function watchOnlyValueKind(
     case 'trx':
       return TRON_ADDRESS_SHAPE.test(trimmed) ? 'address' : 'xpub';
     case 'btc':
-      return BTC_ADDRESS_SHAPE.test(trimmed) ? 'address' : 'xpub';
+      // DA-114: bech32/bech32m addresses are valid all-uppercase
+      // (BIP-173/350 — some wallets and QR generators emit them), but
+      // the shape above is lowercase-only, so an uppercase address
+      // matched nothing and was misrouted to the xpub path. Test the
+      // lowercased form too; routing is shape-only and the checksum
+      // validation in boundary.ts still fails closed (a mixed-case
+      // bech32 routes here and is rejected there).
+      return BTC_ADDRESS_SHAPE.test(trimmed) ||
+        BTC_ADDRESS_SHAPE.test(trimmed.toLowerCase())
+        ? 'address'
+        : 'xpub';
     case 'ltc':
-      return LTC_ADDRESS_SHAPE.test(trimmed) ? 'address' : 'xpub';
+      return LTC_ADDRESS_SHAPE.test(trimmed) ||
+        LTC_ADDRESS_SHAPE.test(trimmed.toLowerCase())
+        ? 'address'
+        : 'xpub';
     case 'doge':
       return DOGE_ADDRESS_SHAPE.test(trimmed) ? 'address' : 'xpub';
     default:

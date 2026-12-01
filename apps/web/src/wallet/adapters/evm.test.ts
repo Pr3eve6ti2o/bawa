@@ -71,7 +71,7 @@ describe('evm adapter — balance', () => {
   it('rejects an invalid address', async () => {
     const adapter = createEvmAdapter(BSC, { client: mockClient() });
     const result = await adapter.getBalance('not-an-address');
-    expect(result).toEqual({ status: 'error', reason: 'Invalid Ethereum address' });
+    expect(result).toEqual({ status: 'error', reason: 'Invalid BSC address' });
   });
 
   it('errors when the RPC reports the wrong chain id', async () => {
@@ -1255,7 +1255,7 @@ describe('evm adapter — estimateCallGas (Lane 3, refuel deposit)', () => {
     });
     expect(
       await adapter.estimateCallGas!({ ...CALL, to: 'not-an-address' }),
-    ).toEqual({ status: 'error', reason: 'Invalid Ethereum address' });
+    ).toEqual({ status: 'error', reason: 'Invalid BSC address' });
     expect(await adapter.estimateCallGas!({ ...CALL, data: 'zz' })).toEqual({
       status: 'error',
       reason: 'Invalid contract-call input',
@@ -1320,7 +1320,7 @@ describe('evm adapter — getCode (W-02)', () => {
     });
     expect(await adapter.getCode!('not-an-address')).toEqual({
       status: 'error',
-      reason: 'Invalid Ethereum address',
+      reason: 'Invalid BSC address',
     });
     expect(getCode).not.toHaveBeenCalled();
   });

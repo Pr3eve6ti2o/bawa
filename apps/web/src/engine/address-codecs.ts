@@ -15,9 +15,13 @@
 export const BASE58_ALPHABET =
   '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 
-// Decodes a Base58 string to bytes; returns null on an invalid character.
-// Leading '1' characters are leading zero bytes.
+// Decodes a Base58 string to bytes; returns null on an invalid character
+// or on empty input (DA-116: the empty string is not a valid base58
+// encoding — it used to return an empty array, while encodeBase58 of
+// that array returned '1'; the encode half was fixed separately,
+// Phase 4 F12, to ''). Leading '1' characters are leading zero bytes.
 export function decodeBase58(input: string): Uint8Array | null {
+  if (input.length === 0) return null;
   let value = 0n;
   for (const character of input) {
     const digit = BASE58_ALPHABET.indexOf(character);
@@ -120,6 +124,13 @@ export function convertBits(
   const result: number[] = [];
   const maxValue = (1 << toBits) - 1;
   for (const value of data) {
+    // DA-117: values outside the input word size used to be folded
+    // into the accumulator, silently corrupting the output. Reject
+    // them instead (the kaspa module's private copy throws; this
+    // module's contract is null).
+    if (!Number.isInteger(value) || value < 0 || value >= 2 ** fromBits) {
+      return null;
+    }
     accumulator = (accumulator << fromBits) | value;
     bits += fromBits;
     while (bits >= toBits) {

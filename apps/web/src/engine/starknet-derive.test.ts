@@ -79,6 +79,34 @@ describe('starknet-derive (Lane B)', () => {
     }
   });
 
+  it('DA-115: rejects account/index at or above 2^31 (BIP32 uint32 wrap)', () => {
+    const key = new Uint8Array(32).fill(1);
+    expect(() => starknetPrivateKeyFromEthKey(key, 2 ** 31, 0)).toThrow(
+      /below 2\^31/,
+    );
+    expect(() => starknetPrivateKeyFromEthKey(key, 0, 2 ** 31)).toThrow(
+      /below 2\^31/,
+    );
+    expect(() => starknetPrivateKeyFromEthKey(key, 2 ** 32, 0)).toThrow(
+      /below 2\^31/,
+    );
+    // Just below the bound still derives.
+    expect(starknetPrivateKeyFromEthKey(key, 2 ** 31 - 1, 0)).toMatch(
+      /^0x[0-9a-f]+$/,
+    );
+  });
+
+  it('DA-121: rejects over-long leading-zero encodings', () => {
+    expect(isValidStarknetAddress('0x' + '0'.repeat(100))).toBe(false);
+    // The same value as a valid 66-char address, padded with one
+    // extra leading zero: non-canonical, must not validate.
+    expect(
+      isValidStarknetAddress(
+        '0x0036d5a79899430e71529a201899de2ba628fa576e7c56de933d9fda68dacfdb4',
+      ),
+    ).toBe(false);
+  });
+
   it('validates Starknet addresses the way the SDK does', () => {
     expect(
       isValidStarknetAddress(

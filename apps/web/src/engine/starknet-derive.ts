@@ -215,6 +215,12 @@ const STARKNET_ADDRESS_REGEX = /^0x[0-9a-fA-F]+$/;
 export function isValidStarknetAddress(address: string): boolean {
   if (!STARKNET_ADDRESS_REGEX.test(address)) return false;
   if (address.length <= 50) return false;
+  // DA-121: no upper length bound used to accept over-long
+  // leading-zero encodings ('0x' + 100 hex digits of zeros). A field
+  // element needs at most 64 hex digits, so the canonical padded form
+  // is 0x + 64 chars = 66; anything longer is a non-canonical spelling
+  // that will not match the padded form in string-keyed stores.
+  if (address.length > 66) return false;
   let value: bigint;
   try {
     value = BigInt(address);
@@ -312,11 +318,15 @@ export function starknetPrivateKeyFromEthKey(
   if (ethPrivateKey.length !== 32) {
     throw new Error('Ethereum private key must be 32 bytes.');
   }
-  if (!Number.isSafeInteger(account) || account < 0) {
-    throw new Error('Starknet account must be a non-negative safe integer.');
+  // DA-115: BIP32 child numbers are uint32 — and the hardened step
+  // adds 2^31 before setUint32, which wraps modulo 2^32. An account of
+  // 2^31 would derive the same child as account 0, silently. Both
+  // must stay below 2^31.
+  if (!Number.isSafeInteger(account) || account < 0 || account >= 0x80000000) {
+    throw new Error('Starknet account must be a non-negative integer below 2^31.');
   }
-  if (!Number.isSafeInteger(index) || index < 0) {
-    throw new Error('Starknet index must be a non-negative safe integer.');
+  if (!Number.isSafeInteger(index) || index < 0 || index >= 0x80000000) {
+    throw new Error('Starknet index must be a non-negative integer below 2^31.');
   }
   const child = deriveBip32(ethPrivateKey, account, index);
   const ground = starkGrindKey(child);

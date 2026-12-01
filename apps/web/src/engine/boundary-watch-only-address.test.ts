@@ -44,6 +44,32 @@ describe('watch-only plain-address import (Lane B)', () => {
     ).resolves.toEqual({ ok: true, kind: 'xpub' });
   });
 
+  it('DA-122: an EVM address failure names the chain, not Ethereum', async () => {
+    // The test-vector address with one case bit flipped: still 0x +
+    // 40 hex (so it routes to the address branch) but the EIP-55
+    // checksum no longer validates.
+    const BAD_CHECKSUM_ADDRESS = '0x9858EffD232B4033E47d90003D41EC34EcaEda94';
+    for (const chain of ['bsc', 'matic', 'arb'] as const) {
+      await expect(
+        validateWatchOnlyImport(chain, BAD_CHECKSUM_ADDRESS),
+      ).resolves.toEqual({
+        ok: false,
+        reason: 'invalid-address',
+        message: `Invalid ${chain.toUpperCase()} address.`,
+      });
+      await expect(
+        deriveAddress(chain, BAD_CHECKSUM_ADDRESS, 0),
+      ).rejects.toThrow(`Invalid ${chain.toUpperCase()} address.`);
+    }
+    await expect(
+      validateWatchOnlyImport('eth', BAD_CHECKSUM_ADDRESS),
+    ).resolves.toEqual({
+      ok: false,
+      reason: 'invalid-address',
+      message: 'Invalid Ethereum address.',
+    });
+  });
+
   it('accepts test-vector addresses on btc, trx, ltc and doge', async () => {
     await expect(
       validateWatchOnlyImport('btc', BTC_VECTOR_ADDRESS),
