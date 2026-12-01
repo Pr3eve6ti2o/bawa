@@ -35,7 +35,11 @@ class RegistryParsingTest {
         // chains.ts and the export was regenerated at the merge.
         // Phase 11 Lane A regen (2026-12-01): stamp moved to a52e126d —
         // Phase 8 commit 8B touched a registry data source; export regenerated.
-        assertEquals("a52e126d80c767c80f30053a2b5f9f8199ccd0c3", registry.sourceCommit)
+        // DA programme regen (2026-12-02): stamp moved to 4619c09c — the
+        // DA-012 comment and Group A source changes (address-codecs,
+        // boundary, coin-type-keys, watch-only-families) moved the source
+        // stamp; the export was regenerated (stamp-only, data unchanged).
+        assertEquals("4619c09c62770b871a20d2b6726061cb64eed823", registry.sourceCommit)
         assertEquals(false, registry.sourceDirty)
     }
 
