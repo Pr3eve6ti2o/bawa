@@ -909,7 +909,9 @@ describe('asset detail screen', () => {
     });
     const mounted = await mountScreen('/assets/eth');
     try {
-      expect(mounted.div.textContent).toContain('24h +2.50% · CoinGecko');
+      // S2: the 24h line carries the direction glyph (▲ up) as well
+      // as the sign — the same rule S1 put on the asset rows.
+      expect(mounted.div.textContent).toContain('▲ 24h +2.50% · CoinGecko');
     } finally {
       await mounted.cleanup();
     }

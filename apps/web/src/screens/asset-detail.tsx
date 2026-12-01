@@ -932,10 +932,19 @@ export function AssetDetailScreen() {
         )}
         {/* Lane 4 (UX-major, data): the 24 h movement next to the
             holding, from the same live feed as the per-unit price.
-            Omitted when the feed did not send one — never 0.00%. */}
+            Omitted when the feed did not send one — never 0.00%.
+            S2: the direction glyph (▲ up, ▼ down, none flat) — the
+            same sign + number + colour + glyph rule S1 put on the
+            asset rows. Aria-hidden: the +/- sign already says the
+            direction to assistive tech. */}
         {change24hPct !== undefined ? (
           <p className="text-base text-ink">
             <span className={change24hPct > 0 ? 'text-success' : change24hPct < 0 ? 'text-error' : undefined}>
+              {change24hPct > 0 ? (
+                <span aria-hidden="true">▲ </span>
+              ) : change24hPct < 0 ? (
+                <span aria-hidden="true">▼ </span>
+              ) : null}
               {`24h ${formatChangePct(change24hPct)}`}
             </span>
             {change24hStale ? ' · stale' : ''}

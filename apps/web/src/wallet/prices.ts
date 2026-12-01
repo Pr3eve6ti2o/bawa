@@ -806,7 +806,7 @@ async function fetchCoinGeckoHistory(
 }
 
 /**
- * Lane 4 (UX-major, data): 7-day price history for one CoinGecko id
+ * Lane 4 (UX-major, data): price history for one CoinGecko id
  * (a native asset's PRICE_IDS id, or a token's coingeckoId) — the
  * chart's data source, now with retry + a second source (chart
  * reliability fix, 2026-11-28). Lane B measured the chart loading
@@ -834,6 +834,15 @@ async function fetchCoinGeckoHistory(
  *    blended one. No invented points anywhere: fewer than two
  *    points from either source is `unavailable`, and the chart says
  *    so honestly. The sleep is injectable so tests never wait.
+ * 5. S2: the fallback is skipped for days <= 1 (the 24H interval).
+ *    Daily closes cannot fill an intraday window — at most two
+ *    closes would plot as a straight line pretending to be a day
+ *    of movement. The CoinGecko result stands instead, and a 429
+ *    retries CoinGecko once as in (2). The windows the chart
+ *    offers (24H/7D/30D/1Y) are the ones CoinGecko fills honestly,
+ *    measured live 2026-12-02: days=1 gives 288 five-minute
+ *    points, days=7 gives 169 hourly, days=30 gives 721 hourly,
+ *    days=365 gives 366 daily.
  */
 export async function fetchPriceHistory(
   fetchFn: typeof fetch,
@@ -841,23 +850,23 @@ export async function fetchPriceHistory(
   days = 7,
   sleep: (ms: number) => Promise<void> = resolvePriceWait(),
 ): Promise<PriceHistoryResult> {
+  // S2: the Coinbase fallback is daily closes — it cannot fill an
+  // intraday window (see (5) above). For days <= 1 there is no
+  // honest fallback, so fetchFallback is a no-op and the CoinGecko
+  // result (or its one retry) stands.
+  const fetchFallback = async (): Promise<PriceHistoryResult> =>
+    days > 1
+      ? fetchCoinbaseChartHistory(fetchFn, coingeckoId, days)
+      : { status: 'unavailable' };
   const first = await fetchCoinGeckoHistory(fetchFn, coingeckoId, days);
   if (first.result.status === 'ok') return first.result;
   if (first.result.status === 'unavailable') {
-    const fallback = await fetchCoinbaseChartHistory(
-      fetchFn,
-      coingeckoId,
-      days,
-    );
+    const fallback = await fetchFallback();
     return fallback.status === 'ok' ? fallback : first.result;
   }
   const firstError = first.result;
   if (firstError.reason === 'rate-limited') {
-    const fallback = await fetchCoinbaseChartHistory(
-      fetchFn,
-      coingeckoId,
-      days,
-    );
+    const fallback = await fetchFallback();
     if (fallback.status === 'ok') return fallback;
     if (fallback.status === 'unavailable') {
       // No Coinbase product for this id (or its candles are empty):
@@ -885,15 +894,86 @@ export async function fetchPriceHistory(
   const second = await fetchCoinGeckoHistory(fetchFn, coingeckoId, days);
   if (second.result.status === 'ok') return second.result;
   if (second.result.status === 'unavailable') {
-    const fallback = await fetchCoinbaseChartHistory(
-      fetchFn,
-      coingeckoId,
-      days,
-    );
+    const fallback = await fetchFallback();
     return fallback.status === 'ok' ? fallback : second.result;
   }
-  const fallback = await fetchCoinbaseChartHistory(fetchFn, coingeckoId, days);
+  const fallback = await fetchFallback();
   return fallback.status === 'ok' ? fallback : second.result;
+}
+
+/**
+ * S2: 24 h market stats for one CoinGecko id, from /coins/markets —
+ * one call, no retry: the stats ride beside the chart and must never
+ * block it. High/low/volume/market-cap are returned only when the
+ * provider sent finite positive numbers; a field the provider did
+ * not send is absent, so the UI omits that row instead of showing a
+ * fabricated 0. No stats at all is `unavailable`, never zeroes.
+ * Measured live 2026-12-02: the endpoint answers keyless (200) with
+ * high_24h, low_24h, total_volume and market_cap present.
+ */
+export type CoinMarketStats = {
+  high24h?: number;
+  low24h?: number;
+  volume24hUsd?: number;
+  marketCapUsd?: number;
+};
+
+export type CoinMarketStatsResult =
+  | { status: 'ok'; stats: CoinMarketStats }
+  | { status: 'unavailable' }
+  | {
+      status: 'error';
+      reason: 'rate-limited' | 'network' | 'provider' | 'timeout';
+    };
+
+export function parseCoinMarketStats(
+  payload: unknown,
+): CoinMarketStatsResult {
+  if (!Array.isArray(payload) || payload.length === 0) {
+    return { status: 'unavailable' };
+  }
+  const entry = payload[0];
+  if (!isPlainObject(entry)) return { status: 'unavailable' };
+  const readNumber = (key: string): number | undefined => {
+    const value = ownValue(entry, key);
+    return typeof value === 'number' && Number.isFinite(value) && value > 0
+      ? value
+      : undefined;
+  };
+  const high24h = readNumber('high_24h');
+  const low24h = readNumber('low_24h');
+  const volume24hUsd = readNumber('total_volume');
+  const marketCapUsd = readNumber('market_cap');
+  if (
+    high24h === undefined &&
+    low24h === undefined &&
+    volume24hUsd === undefined &&
+    marketCapUsd === undefined
+  ) {
+    return { status: 'unavailable' };
+  }
+  return {
+    status: 'ok',
+    stats: {
+      ...(high24h !== undefined ? { high24h } : {}),
+      ...(low24h !== undefined ? { low24h } : {}),
+      ...(volume24hUsd !== undefined ? { volume24hUsd } : {}),
+      ...(marketCapUsd !== undefined ? { marketCapUsd } : {}),
+    },
+  };
+}
+
+export async function fetchCoinMarketStats(
+  fetchFn: typeof fetch,
+  coingeckoId: string,
+): Promise<CoinMarketStatsResult> {
+  const url =
+    `${PRICE_PROVIDER_BASE_URL}/coins/markets?vs_currency=usd&ids=${encodeURIComponent(coingeckoId)}`;
+  const result = await fetchJsonWithTimeout(fetchFn, url, coingeckoHeaders());
+  if (result.status === 'error') {
+    return { status: 'error', reason: result.error.reason };
+  }
+  return parseCoinMarketStats(result.payload);
 }
 
 export function usdPriceToMinorUnitsPerWhole(usdPrice: string): string {
@@ -965,6 +1045,38 @@ export function formatUnitPriceUsd(usdPrice: string): string {
   const trimmedFraction = fraction.replace(/0+$/, '').padEnd(2, '0');
 
   return `$${groupedWhole}.${trimmedFraction}`;
+}
+
+/**
+ * S2: a USD amount abbreviated for axis labels and big-number stats
+ * ($1.68K, $12.4M, $2.5B) — the chart-visualization rule for axis
+ * labels, applied to the rail too. Full precision lives in the
+ * summary line (formatUnitPriceUsd); this is display-only shortening,
+ * never a rounded value used in maths. Non-finite input throws, like
+ * formatUnitPriceUsd on invalid input — callers pass validated
+ * numbers only, and a missing stat is an omitted row, never a
+ * fabricated $0.00.
+ */
+export function formatCompactUsd(value: number): string {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    throw new Error('Invalid USD value: expected a finite number.');
+  }
+  const abs = Math.abs(value);
+  const sign = value < 0 ? '-' : '';
+  const oneDecimal = (scaled: number): string =>
+    scaled.toFixed(1).replace(/\.0$/, '');
+  const grouped = (amount: number): string =>
+    amount.toLocaleString('en-GB', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  if (abs >= 1e12) return `${sign}$${oneDecimal(abs / 1e12)}T`;
+  if (abs >= 1e9) return `${sign}$${oneDecimal(abs / 1e9)}B`;
+  if (abs >= 1e6) return `${sign}$${oneDecimal(abs / 1e6)}M`;
+  if (abs >= 1e3) return `${sign}$${oneDecimal(abs / 1e3)}K`;
+  if (abs >= 1) return `${sign}$${grouped(abs)}`;
+  if (abs === 0) return '$0.00';
+  return `${sign}$${Number(abs.toPrecision(4))}`;
 }
 
 export function unitPriceForChain(

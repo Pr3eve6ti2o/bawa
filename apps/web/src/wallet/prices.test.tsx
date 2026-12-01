@@ -7,13 +7,16 @@ import {
   PRICE_ASSET_IDS,
   PRICE_CACHE_KEY,
   PRICE_IDS,
+  fetchCoinMarketStats,
   fetchPriceHistory,
   fetchPrices,
   fiatValueForBalance,
   formatChangePct,
+  formatCompactUsd,
   formatUnitPriceUsd,
   isFreshQuote,
   loadCachedPrices,
+  parseCoinMarketStats,
   parsePriceHistory,
   parsePriceResponse,
   portfolioTotal,
@@ -908,6 +911,29 @@ describe('formatUnitPriceUsd', () => {
     for (const price of ['0', '-1', 'not-a-number', '']) {
       expect(() => formatUnitPriceUsd(price)).toThrow();
     }
+  });
+});
+
+describe('formatCompactUsd', () => {
+  it('abbreviates thousands and above with one decimal', () => {
+    expect(formatCompactUsd(1678.63)).toBe('$1.7K');
+    expect(formatCompactUsd(62683)).toBe('$62.7K');
+    expect(formatCompactUsd(12345678)).toBe('$12.3M');
+    expect(formatCompactUsd(750000000000)).toBe('$750B');
+    expect(formatCompactUsd(1234567890123)).toBe('$1.2T');
+  });
+
+  it('keeps two decimals below one thousand and four significant digits below one dollar', () => {
+    expect(formatCompactUsd(999)).toBe('$999.00');
+    expect(formatCompactUsd(1)).toBe('$1.00');
+    expect(formatCompactUsd(0.2899)).toBe('$0.2899');
+    expect(formatCompactUsd(0)).toBe('$0.00');
+  });
+
+  it('keeps the sign for negative values and throws for non-finite input', () => {
+    expect(formatCompactUsd(-2500)).toBe('-$2.5K');
+    expect(() => formatCompactUsd(Number.NaN)).toThrow();
+    expect(() => formatCompactUsd(Number.POSITIVE_INFINITY)).toThrow();
   });
 });
 
@@ -2205,5 +2231,141 @@ describe('price history (Lane 4, UX-major data)', () => {
       sleep,
     );
     expect(result).toEqual({ status: 'error', reason: 'network' });
+  });
+
+  it('never falls back to daily closes for the 24H window', async () => {
+    // S2: the Coinbase fallback is daily closes, which cannot fill
+    // an intraday window — a 24H CoinGecko 429 stays a rate-limit
+    // error, and no Coinbase URL is called at all.
+    const sleep = vi.fn(async () => {});
+    const calls: string[] = [];
+    const fetchFn = vi.fn(async (url: RequestInfo | URL) => {
+      calls.push(String(url));
+      if (String(url).includes('api.exchange.coinbase.com')) {
+        return okJson(coinbaseCandles());
+      }
+      return rateLimited('60');
+    });
+    const result = await fetchPriceHistory(
+      fetchFn as unknown as typeof fetch,
+      'bitcoin',
+      1,
+      sleep,
+    );
+    expect(result).toEqual({ status: 'error', reason: 'rate-limited' });
+    expect(
+      calls.some((url) => url.includes('api.exchange.coinbase.com')),
+    ).toBe(false);
+    expect(calls).toHaveLength(2);
+    expect(calls.every((url) => url.includes('api.coingecko.com'))).toBe(
+      true,
+    );
+    // The 60 s Retry-After is capped at 5 s, as for days=7.
+    expect(sleep).toHaveBeenCalledWith(5_000);
+  });
+
+  it('does not fall back on an empty 24H CoinGecko payload either', async () => {
+    const fetchFn = vi.fn(async (url: RequestInfo | URL) => {
+      if (String(url).includes('api.exchange.coinbase.com')) {
+        return okJson(coinbaseCandles());
+      }
+      return okJson({ prices: [] });
+    });
+    const result = await fetchPriceHistory(
+      fetchFn as unknown as typeof fetch,
+      'bitcoin',
+      1,
+      vi.fn(async () => {}),
+    );
+    expect(result).toEqual({ status: 'unavailable' });
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('coin market stats (S2)', () => {
+  function marketsEntry() {
+    return [
+      {
+        id: 'bitcoin',
+        current_price: 62683,
+        high_24h: 63000,
+        low_24h: 59000,
+        total_volume: 12345678901,
+        market_cap: 750000000000,
+      },
+    ];
+  }
+
+  it('parses high/low/volume/market-cap from a markets entry', () => {
+    expect(parseCoinMarketStats(marketsEntry())).toEqual({
+      status: 'ok',
+      stats: {
+        high24h: 63000,
+        low24h: 59000,
+        volume24hUsd: 12345678901,
+        marketCapUsd: 750000000000,
+      },
+    });
+  });
+
+  it('omits a field the provider did not send instead of inventing a zero', () => {
+    const entry = marketsEntry();
+    delete (entry[0] as Record<string, unknown>).total_volume;
+    delete (entry[0] as Record<string, unknown>).market_cap;
+    expect(parseCoinMarketStats(entry)).toEqual({
+      status: 'ok',
+      stats: { high24h: 63000, low24h: 59000 },
+    });
+  });
+
+  it('is unavailable when no field is usable', () => {
+    expect(parseCoinMarketStats([])).toEqual({ status: 'unavailable' });
+    expect(parseCoinMarketStats([{ id: 'bitcoin' }])).toEqual({
+      status: 'unavailable',
+    });
+    expect(parseCoinMarketStats(null)).toEqual({ status: 'unavailable' });
+    expect(
+      parseCoinMarketStats([
+        { high_24h: '63000', low_24h: -5, total_volume: 0, market_cap: 0 },
+      ]),
+    ).toEqual({ status: 'unavailable' });
+  });
+
+  it('fetches one markets entry for the id', async () => {
+    const calls: string[] = [];
+    const fetchFn = vi.fn(async (url: RequestInfo | URL) => {
+      calls.push(String(url));
+      return {
+        ok: true,
+        status: 200,
+        json: async () => marketsEntry(),
+        headers: { get: () => null },
+      };
+    });
+    const result = await fetchCoinMarketStats(
+      fetchFn as unknown as typeof fetch,
+      'bitcoin',
+    );
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toBe(
+      'https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bitcoin',
+    );
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.stats.marketCapUsd).toBe(750000000000);
+    }
+  });
+
+  it('maps a 429 to a rate-limited stats error', async () => {
+    const fetchFn = vi.fn(async () => ({
+      ok: false,
+      status: 429,
+      headers: { get: () => null },
+    }));
+    const result = await fetchCoinMarketStats(
+      fetchFn as unknown as typeof fetch,
+      'bitcoin',
+    );
+    expect(result).toEqual({ status: 'error', reason: 'rate-limited' });
   });
 });
