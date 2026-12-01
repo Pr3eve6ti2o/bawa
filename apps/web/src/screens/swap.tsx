@@ -77,6 +77,7 @@
 // does not apply here; derivation stays with Wallet Core.
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { Badge } from '../ui/components/badge';
 import { Button } from '../ui/components/button';
 import { BawaIcon } from '../ui/components/icons';
 import { Input } from '../ui/components/input';
@@ -90,9 +91,18 @@ import {
   CHAIN_DECIMALS,
   decimalToBaseUnits,
   formatNativeAmount,
-  formatNativeWithSymbol,
+  formatNativeWithSymbolCapped,
 } from '../wallet/chain-amount-format';
-import { DEFAULT_TOKENS, tokenKey } from '../wallet/tokens';
+import { DEFAULT_TOKENS, tokenKey, tokenKeyOf } from '../wallet/tokens';
+import {
+  isFreshQuote,
+  usdPriceToMinorUnitsPerWhole,
+  usePrices,
+  type PriceEntry,
+} from '../wallet/prices';
+import { useTokenPrices } from '../wallet/token-prices';
+import { fiatMinorUnits, formatFiatUSD } from '../wallet/money';
+import { usePriceFeedAutoRefresh } from './use-live-prices';
 import {
   ChainSearchSelect,
   REFUEL_RECENT_CHAINS_KEY,
@@ -297,6 +307,27 @@ function QuoteRow({
       <span className="shrink-0 text-ink">{label}</span>
       <span className="min-w-0 text-right">{children}</span>
     </div>
+  );
+}
+
+/**
+ * S3: one skeleton bar — the same pulsing ink bar the S1 asset rows
+ * use, as a bare block so the loading quote card can mimic the real
+ * card's shape (heading + rows) instead of one bare line of text.
+ */
+function SkeletonBar({ className }: { className: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={className}
+      style={{
+        display: 'block',
+        borderRadius: '999px',
+        backgroundColor: 'var(--bawa-ink)',
+        opacity: 0.18,
+        animation: 'bawa-skeleton-pulse 1.4s ease-in-out infinite',
+      }}
+    />
   );
 }
 /** Token choices for a chain: the native coin first, then the verified tokens. */
@@ -661,6 +692,14 @@ export function SwapScreen() {
   );
   const [amount, setAmount] = useState('');
   const [recipient, setRecipient] = useState('');
+  // S3: whether the user has typed in the recipient field. The
+  // "Recipient address is required." error reads as a fault on a
+  // pristine form when the wallet has no address on the To chain
+  // (watch-only + non-EVM destination) — the error shows only once
+  // the field has been touched. The Get quote button's reason line
+  // still names the missing recipient before that, and the
+  // quoteDisabledReason itself is untouched.
+  const [recipientTouched, setRecipientTouched] = useState(false);
   const [quoteState, setQuoteState] = useState<QuoteState>({ status: 'idle' });
   // Phase 4 (3B F15): non-blocking warning when the token being
   // received is on no verified token list.
@@ -746,6 +785,71 @@ export function SwapScreen() {
       COMPARE_CHAINS.some((chain) => (addresses?.[chain] ?? []).length > 0),
     [addresses],
   );
+
+  // S3: fiat equivalent under the amount (Send's pattern, same
+  // hooks). The native feed covers the native coin, the token feed
+  // covers the From token only — both read the dashboard's shared
+  // price cache first, so opening Swap adds no fresh CoinGecko call
+  // while the cache is fresh. The From token's record comes from
+  // DEFAULT_TOKENS, the same list the chips are built from, so the
+  // price lookup can never name a token the screen does not offer.
+  const fromTokenRecord = useMemo(
+    () =>
+      fromToken.kind === 'token'
+        ? (DEFAULT_TOKENS.find(
+            (token) =>
+              token.chain === fromChain &&
+              token.contract.toLowerCase() === fromToken.contract.toLowerCase(),
+          ) ?? null)
+        : null,
+    [fromChain, fromToken],
+  );
+  const { state: pricesState, refresh: refreshPrices } = usePrices();
+  usePriceFeedAutoRefresh(pricesState.status, refreshPrices);
+  const priceTokenList = useMemo(
+    () => (fromTokenRecord === null ? [] : [fromTokenRecord]),
+    [fromTokenRecord],
+  );
+  const { state: tokenPricesState, refresh: refreshTokenPrices } =
+    useTokenPrices(priceTokenList);
+  usePriceFeedAutoRefresh(tokenPricesState.status, refreshTokenPrices);
+  useEffect(() => {
+    if (fromTokenRecord === null) return;
+    if (
+      tokenPricesState.entries[tokenKeyOf(fromTokenRecord)] !== undefined
+    )
+      return;
+    refreshTokenPrices();
+  }, [fromTokenRecord, tokenPricesState.entries, refreshTokenPrices]);
+  const fromPriceEntry: PriceEntry | undefined =
+    fromToken.kind === 'token'
+      ? fromTokenRecord === null
+        ? undefined
+        : tokenPricesState.entries[tokenKeyOf(fromTokenRecord)]
+      : pricesState.entries[fromChain];
+  // Fiat equivalent of a base-units amount, from the live feed.
+  // Mainnet only: devnet test tokens have no value. Null when there
+  // is no fresh quote or the amount does not convert — never an
+  // invented dollar figure. (Send's helper, same shape.)
+  function fiatTextForBaseUnits(
+    valueBaseUnits: string,
+    decimals: number,
+    entry: PriceEntry | undefined,
+  ): string | null {
+    if (devnetEnabled) return null;
+    if (entry === undefined || entry.status !== 'fresh') return null;
+    if (!isFreshQuote(entry.quote, Date.now())) return null;
+    try {
+      const minorUnits = fiatMinorUnits(
+        valueBaseUnits,
+        decimals,
+        usdPriceToMinorUnitsPerWhole(entry.quote.usdPrice),
+      );
+      return `≈ ${formatFiatUSD(minorUnits)}`;
+    } catch {
+      return null;
+    }
+  }
 
   // The recipient defaults to the wallet's own address on the
   // destination chain. A hand-typed recipient is never overwritten:
@@ -890,11 +994,16 @@ export function SwapScreen() {
       return null;
     return fromBalanceEntry.value ?? '0';
   })();
+  // S3: the balance caps at 6 fraction digits (the shared capped
+  // helper, truncated never rounded up) — the full 18-decimal
+  // native balance wrapped the line and read as noise
+  // ("5.801590281237777884 ETH"). The exact balance is what the
+  // quote guard compares against, underneath.
   const fromBalanceText = fromBalanceLoading
     ? 'Checking balance…'
     : fromBalanceBaseUnits === null
       ? 'Balance unavailable'
-      : formatNativeWithSymbol(
+      : formatNativeWithSymbolCapped(
           fromBalanceBaseUnits,
           fromToken.decimals,
           fromToken.symbol,
@@ -902,6 +1011,38 @@ export function SwapScreen() {
 
   const amountBaseUnits =
     amount.trim() === '' ? null : decimalToBaseUnits(amount, fromToken.decimals);
+  // S3: fiat equivalent of the typed amount, under the field
+  // (Send's pattern). Null while empty, unpriced or devnet — the
+  // field shows nothing rather than an invented dollar figure.
+  const amountFiatText =
+    amountBaseUnits === null
+      ? null
+      : fiatTextForBaseUnits(
+          amountBaseUnits,
+          fromToken.decimals,
+          fromPriceEntry,
+        );
+  // S3: Max, Send's pattern. A token swap pays gas in the native
+  // coin, so the full token balance is spendable. A native swap pays
+  // gas from the same balance, and the gas is not known until the
+  // quote lands — so Max stays disabled for the native coin rather
+  // than filling an amount the swap itself could not afford.
+  const maxInfo =
+    fromToken.kind === 'token'
+      ? fromBalanceBaseUnits === null
+        ? {
+            enabled: false as const,
+            reason: 'Max is unavailable while the balance is loading.',
+          }
+        : {
+            enabled: true as const,
+            maxBaseUnits: fromBalanceBaseUnits,
+          }
+      : {
+          enabled: false as const,
+          reason:
+            'Max is for tokens — a native swap keeps some balance for gas.',
+        };
   const amountError =
     amount.trim() === ''
       ? null
@@ -914,6 +1055,10 @@ export function SwapScreen() {
             ? 'Amount exceeds available balance.'
             : null;
   const recipientError = recipientShapeError(toChain, recipient);
+  // S3: the error under the field shows only once the field has
+  // been touched — see recipientTouched. The button's reason line
+  // still names a missing recipient before that.
+  const showRecipientError = recipientTouched && recipientError !== null;
   /** True when the amount is above the KNOWN balance. A quote the
       user cannot use must not be shown (S9): the warning used to sit
       above a live quote with an enabled Get quote, so the screen
@@ -1244,6 +1389,20 @@ export function SwapScreen() {
     setToToken(fromToken);
   }
 
+  // S3: Max fills the full token balance (Send's handleMax, same
+  // exact-decimal split). Native stays disabled — see maxInfo.
+  function handleMax(): void {
+    if (!maxInfo.enabled) return;
+    const maxBase = BigInt(maxInfo.maxBaseUnits);
+    const divisor = 10n ** BigInt(fromToken.decimals);
+    const whole = maxBase / divisor;
+    const frac = (maxBase % divisor)
+      .toString()
+      .padStart(fromToken.decimals, '0')
+      .replace(/0+$/, '');
+    setAmount(frac ? `${whole}.${frac}` : `${whole}`);
+  }
+
   function handleFromChainChange(chain: ChainId): void {
     setFromChain(chain);
     setFromToken(nativeChoice(chain));
@@ -1391,11 +1550,12 @@ export function SwapScreen() {
       return null;
     return refuelFromBalanceEntry.value ?? '0';
   })();
+  // S3: same 6-decimal cap as the swap balance above.
   const refuelFromBalanceText = refuelFromBalanceLoading
     ? 'Checking balance…'
     : refuelFromBalanceBaseUnits === null
       ? 'Balance unavailable'
-      : formatNativeWithSymbol(
+      : formatNativeWithSymbolCapped(
           refuelFromBalanceBaseUnits,
           CHAIN_DECIMALS[refuelFromChain],
           refuelFromConfig.symbol,
@@ -2009,6 +2169,22 @@ export function SwapScreen() {
       ? quoteState.quote.toAmountMinBaseUnits
       : executableProvider === 'velora' && veloraState?.status === 'ok'
         ? veloraState.quote.toAmountMinBaseUnits
+        : null;
+  // S3: the EXPECTED receive for the review step — the confirm must
+  // show outAmount as well as minAmount (Bitget's confirm rule).
+  // Display-only, read from the same live quote the minimum comes
+  // from; the execution still guards on the minimum alone.
+  const executableExpectedBaseUnits: string | null =
+    executableProvider === 'lifi' && quoteState.status === 'ok'
+      ? quoteState.quote.toAmountBaseUnits
+      : executableProvider === 'velora' && veloraState?.status === 'ok'
+        ? veloraState.quote.toAmountBaseUnits
+        : null;
+  const executableExpectedUsd: string | null =
+    executableProvider === 'lifi' && quoteState.status === 'ok'
+      ? quoteState.quote.toAmountUsd
+      : executableProvider === 'velora' && veloraState?.status === 'ok'
+        ? veloraState.quote.toAmountUsd
         : null;
 
   /**
@@ -2724,9 +2900,9 @@ export function SwapScreen() {
               back here only when the proxy is configured. */}
           Live quotes from LI.FI, Velora and STON.fi.
         </p>
-        <p className="text-sm leading-5 text-muted-foreground">
-          {UNCOVERED_CHAINS.length} networks have no swap provider yet.
-        </p>
+        {/* S3: the "N networks have no swap provider yet" line is
+            gone — the count already lives in the disclosure summary
+            below it ("Which N chains"), so the line only repeated it. */}
         <details>
           <summary className="cursor-pointer text-sm font-medium text-foreground">
             Which {UNCOVERED_CHAINS.length} chains
@@ -2774,11 +2950,28 @@ export function SwapScreen() {
               aria-describedby={amountError !== null ? 'swap-amount-error' : undefined}
               className="min-w-0 flex-1 bg-transparent text-xl font-semibold tabular-nums outline-none placeholder:font-normal placeholder:text-muted-foreground selection:bg-sun selection:text-ink"
             />
+            {/* S3: Max, Send's shape (secondary sm, inside the
+                amount group). Token-only — a native swap keeps some
+                balance for gas, so Max stays disabled there rather
+                than filling an amount the swap could not afford. */}
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={!maxInfo.enabled}
+              title={maxInfo.enabled ? 'Use the full balance' : maxInfo.reason}
+              onClick={handleMax}
+            >
+              Max
+            </Button>
           </div>
           {amountError && (
             <p id="swap-amount-error" role="alert" className="text-base text-error">
               {amountError}
             </p>
+          )}
+          {amountFiatText !== null && (
+            <p className="text-sm text-muted-foreground">{amountFiatText}</p>
           )}
           <p className="text-sm text-muted-foreground">
             Balance: {fromBalanceText}
@@ -2841,13 +3034,17 @@ export function SwapScreen() {
             id="swap-recipient"
             type="text"
             value={recipient}
-            onChange={(event) => setRecipient(event.target.value)}
+            onChange={(event) => {
+              setRecipientTouched(true);
+              setRecipient(event.target.value);
+            }}
+            onBlur={() => setRecipientTouched(true)}
             placeholder={`${toConfig.displayName} address`}
             autoComplete="off"
-            aria-invalid={recipientError !== null}
-            aria-describedby={recipientError !== null ? 'swap-recipient-error' : undefined}
+            aria-invalid={showRecipientError}
+            aria-describedby={showRecipientError ? 'swap-recipient-error' : undefined}
           />
-          {recipientError && (
+          {showRecipientError && (
             <p id="swap-recipient-error" role="alert" className="text-base text-error">
               {recipientError}
             </p>
@@ -2890,9 +3087,26 @@ export function SwapScreen() {
         </p>
       )}
       {quoteState.status === 'loading' && (
-        <p aria-live="polite" className="text-sm text-muted-foreground">
-          Getting quotes…
-        </p>
+        <section
+          aria-label="Quote loading"
+          aria-live="polite"
+          className="space-y-2 rounded-flat-sm border border-ink bg-paper p-4 text-base"
+        >
+          <SkeletonBar className="h-5 w-16" />
+          <div className="flex justify-between gap-3">
+            <SkeletonBar className="h-4 w-24" />
+            <SkeletonBar className="h-5 w-32" />
+          </div>
+          <div className="flex justify-between gap-3">
+            <SkeletonBar className="h-4 w-20" />
+            <SkeletonBar className="h-4 w-28" />
+          </div>
+          <div className="flex justify-between gap-3">
+            <SkeletonBar className="h-4 w-16" />
+            <SkeletonBar className="h-4 w-24" />
+          </div>
+          <p className="text-sm text-muted-foreground">Getting quotes…</p>
+        </section>
       )}
       {quoteState.status === 'no-route' && (
         <p role="alert" className="text-base text-ink">
@@ -2922,7 +3136,7 @@ export function SwapScreen() {
       {quoteState.status === 'ok' && !isSamePair && !amountExceedsBalance && (
         <section
           aria-labelledby="swap-quote-heading"
-          className="space-y-1 rounded-flat-sm border border-ink bg-paper p-3 text-base"
+          className="space-y-2 rounded-flat-sm border border-ink bg-paper p-4 text-base"
         >
           <h2 id="swap-quote-heading" className="font-semibold">
             Quote
@@ -2934,7 +3148,7 @@ export function SwapScreen() {
           )}
           <div className="flex justify-between gap-3">
             <span className="shrink-0 text-ink">You receive</span>
-            <span className="min-w-0 text-right font-semibold">
+            <span className="min-w-0 text-right text-xl font-semibold">
               {formatDisplayAmount(
                 quoteState.quote.toAmountBaseUnits,
                 toToken.decimals,
@@ -2985,10 +3199,9 @@ export function SwapScreen() {
             {(LIFI_SLIPPAGE * 100).toFixed(0)}%
           </QuoteRow>
           <p className="text-sm text-muted-foreground">
-            Quote from LI.FI, fetched{' '}
-            {new Date(quoteState.quote.fetchedAtMs).toLocaleTimeString('en-GB')}.
-            Quotes go stale in about a minute — fetch a fresh one before
-            acting on it.
+            Quote from LI.FI · fetched{' '}
+            {new Date(quoteState.quote.fetchedAtMs).toLocaleTimeString('en-GB')}
+            {' · '}stale in about a minute.
           </p>
           <Button
             type="button"
@@ -3012,14 +3225,16 @@ export function SwapScreen() {
         executableProvider !== null && (
         <section
           aria-labelledby="swap-execute-heading"
-          className="space-y-2 rounded-flat-sm border border-ink bg-paper p-3 text-base"
+          className="space-y-2 rounded-flat-sm border border-ink bg-paper p-4 text-base"
         >
           <h2 id="swap-execute-heading" className="font-semibold">
             Swap with {PROVIDER_INFO[executableProvider].name}
           </h2>
           {execState.status === 'idle' && (
             <>
-              <p>
+              {/* S3: break-all — a long recipient address (Solana,
+                  TON) overflowed this paragraph at 390 px. */}
+              <p className="break-all">
                 {formatDisplayAmount(
                   amountBaseUnits ?? '0',
                   fromToken.decimals,
@@ -3055,6 +3270,22 @@ export function SwapScreen() {
                   fromToken.symbol,
                 )}
               </QuoteRow>
+              {/* S3: the confirm shows the expected receive as well
+                  as the minimum (Bitget's confirm rule: outAmount,
+                  minAmount, gasTotalAmount). The expected comes from
+                  the same live quote as the minimum; the execution
+                  still guards on the minimum alone. */}
+              {executableExpectedBaseUnits !== null && (
+                <QuoteRow label="You receive">
+                  {formatDisplayAmount(
+                    executableExpectedBaseUnits,
+                    toToken.decimals,
+                    toToken.symbol,
+                  )}
+                  {formatQuoteUsd(executableExpectedUsd) !== null &&
+                    ` (${formatQuoteUsd(executableExpectedUsd)})`}
+                </QuoteRow>
+              )}
               <QuoteRow label="You receive at least">
                 {formatDisplayAmount(
                   execState.toAmountMinBaseUnits,
@@ -3070,7 +3301,7 @@ export function SwapScreen() {
               </QuoteRow>
               <QuoteRow label="Maximum network fee">
                 {execState.exec.gasPriceBaseUnits !== null
-                  ? formatNativeWithSymbol(
+                  ? formatNativeWithSymbolCapped(
                       (
                         BigInt(execState.exec.gasPriceBaseUnits) *
                         BigInt(execState.exec.gasLimitBaseUnits)
@@ -3384,7 +3615,14 @@ export function SwapScreen() {
                 )}
                 {formatQuoteUsd(quoteState.quote.toAmountUsd) !== null &&
                   ` (${formatQuoteUsd(quoteState.quote.toAmountUsd)})`}
-                {bestProvider === 'lifi' ? ' — Best quote' : ''}
+                {bestProvider === 'lifi' && (
+                  <>
+                    {' '}
+                    <Badge variant="success" size="sm">
+                      Best quote
+                    </Badge>
+                  </>
+                )}
               </p>
             ) : quoteState.status === 'no-route' ? (
               <p>
@@ -3425,7 +3663,14 @@ export function SwapScreen() {
                     )}
                     {formatQuoteUsd(relayState.quote.toAmountUsd) !== null &&
                       ` (${formatQuoteUsd(relayState.quote.toAmountUsd)})`}
-                    {bestProvider === 'relay' ? ' — Best quote' : ''}
+                    {bestProvider === 'relay' && (
+                      <>
+                        {' '}
+                        <Badge variant="success" size="sm">
+                          Best quote
+                        </Badge>
+                      </>
+                    )}
                   </p>
                 );
               }
@@ -3462,7 +3707,14 @@ export function SwapScreen() {
                     )}
                     {formatQuoteUsd(veloraState.quote.toAmountUsd) !== null &&
                       ` (${formatQuoteUsd(veloraState.quote.toAmountUsd)})`}
-                    {bestProvider === 'velora' ? ' — Best quote' : ''}
+                    {bestProvider === 'velora' && (
+                      <>
+                        {' '}
+                        <Badge variant="success" size="sm">
+                          Best quote
+                        </Badge>
+                      </>
+                    )}
                   </p>
                 );
               }
@@ -3491,7 +3743,14 @@ export function SwapScreen() {
                     toToken.decimals,
                     toToken.symbol,
                   )}
-                  {bestProvider === 'stonfi' ? ' — Best quote' : ''}
+                  {bestProvider === 'stonfi' && (
+                    <>
+                      {' '}
+                      <Badge variant="success" size="sm">
+                        Best quote
+                      </Badge>
+                    </>
+                  )}
                 </p>
                 {stonfiState.quote.tradeStartDeadlineMs !== null && (
                   <p>
@@ -3892,16 +4151,13 @@ export function SwapScreen() {
                   </span>
                 </QuoteRow>
                 <p className="text-sm text-muted-foreground">
-                  Quote from gas.zip, fetched{' '}
+                  Quote from gas.zip · fetched{' '}
                   {new Date(
                     refuelQuoteState.quote.fetchedAtMs,
                   ).toLocaleTimeString('en-GB')}
-                  . Refuelling sends one transaction to the deposit
-                  address above, from your {refuelFromConfig.displayName}{' '}
-                  balance. Check the summary and tap Refuel to send it
-                  — nothing is signed until then. Quotes go stale in
-                  about a minute — fetch a fresh one before acting on
-                  it.
+                  {' · '}stale in about a minute. Refuelling sends one
+                  transaction to the deposit address above — nothing is
+                  signed until you tap Refuel.
                 </p>
                 {isGasZipQuoteStale(refuelQuoteState.quote) && (
                   <p role="alert" className="text-base text-ink">
@@ -3962,7 +4218,7 @@ export function SwapScreen() {
                       )}
                     </QuoteRow>
                     <QuoteRow label="Network fee (maximum)">
-                      {formatNativeWithSymbol(
+                      {formatNativeWithSymbolCapped(
                         refuelExecuteState.maxFeeBaseUnits,
                         CHAIN_DECIMALS[refuelFromChain],
                         refuelFromConfig.symbol,
@@ -3974,7 +4230,7 @@ export function SwapScreen() {
                         : ' — upper bound, gas estimate unavailable'}
                     </QuoteRow>
                     <QuoteRow label="Total (maximum)">
-                      {formatNativeWithSymbol(
+                      {formatNativeWithSymbolCapped(
                         (
                           BigInt(refuelExecuteState.deposit.valueBaseUnits) +
                           BigInt(refuelExecuteState.maxFeeBaseUnits)

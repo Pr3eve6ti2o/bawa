@@ -10,6 +10,7 @@ import { act } from 'react-dom/test-utils';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { SwapScreen } from './swap';
 import { useWallet } from '../state/wallet-context';
+import { usePrices } from '../wallet/prices';
 import { DEFAULT_TOKENS, tokenKey } from '../wallet/tokens';
 import type { StonfiQuoteInput } from '../wallet/stonfi-quotes';
 import {
@@ -77,6 +78,33 @@ vi.mock('../state/wallet-context', async (importOriginal) => {
     useWallet: vi.fn(),
   };
 });
+
+// S3: Swap reads the price feeds for the fiat line under the amount
+// (Send's pattern — see send.test.tsx). The hooks are stubbed with
+// idle entries, so no real CoinGecko fetch fires from these tests
+// and the `seen` fetch arrays stay quote-only. A test that needs a
+// price uses setPrices() below.
+const { mockUsePrices } = vi.hoisted(() => {
+  const idlePriceState = {
+    state: { status: 'idle' as const, entries: {}, lastFetchedAtMs: null },
+    refresh: vi.fn(),
+  };
+  return {
+    mockUsePrices: vi.fn(() => idlePriceState),
+  };
+});
+
+vi.mock('../wallet/prices', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../wallet/prices')>()),
+  usePrices: mockUsePrices,
+}));
+
+vi.mock('../wallet/token-prices', () => ({
+  useTokenPrices: () => ({
+    state: { status: 'idle', entries: {} },
+    refresh: vi.fn(),
+  }),
+}));
 
 // D-16 sign flow: the STON.fi quote is canned (real coverage check),
 // the order builder returns a canned unsigned transaction, and the
@@ -410,6 +438,30 @@ function setWallet(overrides: Record<string, unknown> = {}): void {
   } as unknown as ReturnType<typeof useWallet>);
 }
 
+function setPrices(): void {
+  // S3: a fresh ETH quote — 0.1 ETH is $200.00. Same shape as
+  // send.test.tsx's setPrices.
+  const now = Date.now();
+  const fresh = (chain: 'eth', usdPrice: string) => ({
+    status: 'fresh' as const,
+    quote: {
+      chain,
+      usdPrice,
+      providerUpdatedAtMs: now,
+      fetchedAtMs: now,
+      source: 'CoinGecko' as const,
+    },
+  });
+  vi.mocked(usePrices).mockReturnValue({
+    state: {
+      status: 'ready',
+      entries: { eth: fresh('eth', '2000') },
+      lastFetchedAtMs: now,
+    },
+    refresh: vi.fn(),
+  } as unknown as ReturnType<typeof usePrices>);
+}
+
 function stubFetch(body: unknown, status = 200): string[] {
   const seen: string[] = [];
   const fn = (async (url: unknown) => {
@@ -723,9 +775,110 @@ describe('SwapScreen', () => {
         '0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE',
       );
       expect(mounted.div.textContent).toContain('166.163059 USDC');
+      // S3: the review shows the expected receive as well as the
+      // minimum — scoped to the execute section, so the quote card
+      // above cannot satisfy it. The expected is the live quote's
+      // amount (with its dollar value); the minimum is what the
+      // execution guards on.
+      const executeSection = mounted.div.querySelector(
+        'section[aria-labelledby="swap-execute-heading"]',
+      );
+      expect(executeSection).not.toBeNull();
+      expect(executeSection?.textContent).toContain('167.627101 USDC');
+      expect(executeSection?.textContent).toContain('($167.74)');
+      expect(executeSection?.textContent).toContain('166.163059 USDC');
       expect(mounted.div.textContent).toContain('Maximum network fee');
       expect(findButton(mounted.div, 'Swap')).not.toBeUndefined();
       expect(mounted.div.textContent).not.toContain('Transaction ');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('caps a long native balance to six decimals (S3)', async () => {
+    // The watch-only probe showed "Balance: 5.801590281237777884
+    // ETH" — an 18-decimal balance spilling across the row. Six
+    // decimals is the most the row can carry; the exact balance
+    // still lives on the asset detail screen.
+    setWallet({
+      balances: {
+        eth: { status: 'available', value: '5801590281237777884' },
+        matic: { status: 'available', value: '10000000000000000000' },
+      },
+    });
+    const mounted = await mountScreen();
+    try {
+      await waitForText(mounted.div, 'Balance: 5.80159 ETH');
+      expect(mounted.div.textContent).not.toContain(
+        '5.801590281237777884',
+      );
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('fills the full token balance from the Max button (S3)', async () => {
+    const usdc = DEFAULT_TOKENS.find(
+      (token) => token.chain === 'eth' && token.symbol === 'USDC',
+    )!;
+    setWallet({
+      tokenBalances: {
+        [tokenKey('eth', usdc.contract)]: {
+          status: 'available',
+          value: '25000000',
+        },
+      },
+    });
+    const mounted = await mountScreen();
+    try {
+      await pickToken(mounted.div, 'Token on Ethereum', 'USDC');
+      await waitForText(mounted.div, 'Balance: 25 USDC');
+      await click(mounted.div, 'Max');
+      const input = mounted.div.querySelector(
+        '#swap-amount',
+      ) as HTMLInputElement | null;
+      expect(input).not.toBeNull();
+      expect(input?.value).toBe('25');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows the fiat equivalent under the amount when the price is fresh (S3)', async () => {
+    setWallet();
+    setPrices();
+    const mounted = await mountScreen();
+    try {
+      await enterAmount(mounted.div, '0.1');
+      await waitForText(mounted.div, '≈ $200.00');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it.skipIf(!templateAllowsChain('ton'))('keeps the recipient error off the pristine form until the field is touched (S3)', async () => {
+    // To defaults to Solana with an address in the fixture wallet,
+    // so pick TON — no TON address in the fixture, which used to
+    // paint "Recipient address is required." on first paint.
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      await pickChain(mounted.div, 'swap-to-chain', 'ton', 'TON');
+      expect(mounted.div.querySelector('#swap-recipient-error')).toBeNull();
+      expect(mounted.div.textContent).not.toContain(
+        'Recipient address is required.',
+      );
+      const recipient = mounted.div.querySelector(
+        '#swap-recipient',
+      ) as HTMLInputElement | null;
+      expect(recipient).not.toBeNull();
+      await act(async () => {
+        setInputValue(recipient as HTMLInputElement, 'not-an-address');
+      });
+      await waitForText(mounted.div, 'Invalid TON address.');
+      expect(
+        mounted.div.querySelector('#swap-recipient-error'),
+      ).not.toBeNull();
     } finally {
       await mounted.cleanup();
     }
@@ -1087,11 +1240,10 @@ describe('SwapScreen', () => {
     stubFetch(LIFI_OK_FIXTURE);
     const mounted = await mountScreen();
     try {
-      // Lane X (Lane D #83): "{N} networks have no swap provider yet."
-      await waitForText(
-        mounted.div,
-        'networks have no swap provider yet',
-      );
+      // S3: the "{N} networks have no swap provider yet." line is
+      // gone — the count lives in the disclosure summary now. The
+      // header line is the mount-readiness signal instead.
+      await waitForText(mounted.div, 'Live quotes from LI.FI');
       // P1 (Lane S4, item 10): To defaults to Solana with no
       // last-used chain — pick Polygon explicitly for this pair.
       await pickChain(mounted.div, 'swap-to-chain', 'matic', 'Polygon');
