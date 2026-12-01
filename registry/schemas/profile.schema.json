@@ -265,6 +265,7 @@
       "description": "Phase 8 wallet-template configuration, written into generated web copies as template.json: the chain set, the chain allowlist, and the features the template switches off. Absent on non-template profiles.",
       "required": [
         "id",
+        "name",
         "chains",
         "allowedChains",
         "features"
@@ -273,6 +274,10 @@
       "properties": {
         "id": {
           "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name shown in the generated template notice (e.g. \"Minimal starter\")."
         },
         "chains": {
           "description": "\"all\" (every supported chain), \"curated\" (the 22 curated chains), or an explicit list of chain ids.",

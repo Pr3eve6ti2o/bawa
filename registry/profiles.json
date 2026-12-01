@@ -754,7 +754,8 @@
       },
       "allowedChains": [
         "eth"
-      ]
+      ],
+      "name": "Minimal starter"
     }
   },
   {
@@ -879,7 +880,8 @@
         "multiAccount": false,
         "watchOnly": true
       },
-      "allowedChains": "curated"
+      "allowedChains": "curated",
+      "name": "Multi-chain portfolio"
     }
   },
   {
@@ -1002,7 +1004,8 @@
         "multiAccount": false,
         "watchOnly": true
       },
-      "allowedChains": "curated"
+      "allowedChains": "curated",
+      "name": "Merchant receive-only"
     }
   },
   {
@@ -1196,7 +1199,8 @@
         "multiAccount": true,
         "watchOnly": true
       },
-      "allowedChains": "all"
+      "allowedChains": "all",
+      "name": "Power user"
     }
   }
 ]

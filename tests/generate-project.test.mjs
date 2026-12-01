@@ -236,24 +236,28 @@ describe('generate-project wallet templates (Phase 8)', () => {
   const templateProfiles = [
     {
       id: 'web-minimal-starter',
+      name: 'Minimal starter',
       chains: ['eth'],
       allowedChains: ['eth'],
       features: { send: true, swap: false, priceAlerts: false, addressBook: false, multiAccount: false, watchOnly: true },
     },
     {
       id: 'web-multichain-portfolio',
+      name: 'Multi-chain portfolio',
       chains: 'curated',
       allowedChains: 'curated',
       features: { send: true, swap: false, priceAlerts: false, addressBook: false, multiAccount: false, watchOnly: true },
     },
     {
       id: 'web-merchant-receive',
+      name: 'Merchant receive-only',
       chains: 'curated',
       allowedChains: 'curated',
       features: { send: false, swap: false, priceAlerts: false, addressBook: false, multiAccount: false, watchOnly: true },
     },
     {
       id: 'web-power-user',
+      name: 'Power user',
       chains: 'all',
       allowedChains: 'all',
       features: { send: true, swap: true, priceAlerts: true, addressBook: true, multiAccount: true, watchOnly: true },
@@ -273,6 +277,7 @@ describe('generate-project wallet templates (Phase 8)', () => {
       assert.equal(result.status, 0, result.stdout + result.stderr);
       const written = JSON.parse(readFileSync(join(out, 'template.json'), 'utf8'));
       assert.equal(written.id, profile.id);
+      assert.equal(written.name, profile.name);
       assert.deepEqual(written.chains, profile.chains);
       assert.deepEqual(written.allowedChains, profile.allowedChains);
       assert.deepEqual(written.features, profile.features);
@@ -292,6 +297,7 @@ describe('generate-project wallet templates (Phase 8)', () => {
     assert.equal(result.status, 0, result.stdout + result.stderr);
     const written = JSON.parse(readFileSync(join(out, 'template.json'), 'utf8'));
     assert.equal(written.id, 'web-wallet');
+    assert.equal(written.name, 'Bawa web wallet (full)');
     assert.equal(written.chains, 'curated');
     assert.equal(written.allowedChains, 'all');
     assert.deepEqual(written.features, {
