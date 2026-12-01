@@ -1,3 +1,11 @@
+// track-transaction.tsx — TrackTransactionScreen: hash lookup.
+//
+// Looks up a transaction hash (or an address's recent activity) on any
+// supported chain and shows the result (TransactionDetails): status,
+// amount, fee, confirmations and an explorer link. A hash the chain
+// cannot resolve is reported as unavailable, never as a fabricated
+// transaction.
+
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Badge } from '../ui/components/badge';
 import { Link, useSearchParams } from 'react-router';

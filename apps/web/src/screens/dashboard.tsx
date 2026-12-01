@@ -1,3 +1,13 @@
+// dashboard.tsx — DashboardScreen: the Home screen.
+//
+// The hero total (with the wallet switcher), the four action tiles
+// (Send, Receive, Swap, Copy), the assets summary and recent
+// activity. Balances come from useWallet with honest failure states —
+// "Some balances couldn't be checked" and a per-row Retry, never a
+// fabricated zero. Home settles slowly on the live site (tens of
+// seconds behind rate limits); that is a timing observation, not a
+// render failure.
+
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router';
 import { BawaIcon } from '../ui/components/icons';

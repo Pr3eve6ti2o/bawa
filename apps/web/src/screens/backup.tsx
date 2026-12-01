@@ -1,3 +1,11 @@
+// backup.tsx — BackupScreen: mnemonic backup and backup shares.
+//
+// Recovery phrase / Backup shares tabs: Reveal is password-gated and
+// shows the phrase (or the shares), with the backed-up state, recovery
+// profiles and the redirect to the backup-shares flow. The phrase is
+// only ever shown from the unlocked vault in memory — it is never
+// written to disk or the network by this screen.
+
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { QRCodeSVG } from 'qrcode.react';

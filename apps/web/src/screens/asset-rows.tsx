@@ -1,3 +1,13 @@
+// asset-rows.tsx — AssetRows: the token rows of the Assets list.
+//
+// One row per token: logo (via token-logo.tsx), balance, price and the
+// verified-source mark; rows link to the asset-detail page and preload
+// its route (preloadRoute from ../app/route-preload). NOTE: that import
+// is the known check-wallet-cycles layer violation (asset-rows ->
+// route-preload -> asset-list -> asset-rows); the guide header records
+// the check as FAIL with the true counts — do not "fix" the doc, fix
+// the cycle.
+
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { preloadRoute } from '../app/route-preload';

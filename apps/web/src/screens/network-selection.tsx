@@ -1,3 +1,11 @@
+// network-selection.tsx — NetworkSelectionScreen: the Networks screen.
+//
+// Which of the 87 chains are enabled (22 of 87 by default), with
+// search, filter chips and per-chain toggles, plus the devnet toggle.
+// Toggling a chain re-derives that chain's addresses and re-runs its
+// balance/history checks; disabling a chain hides it everywhere
+// (Add Token re-enables a disabled chain).
+
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/components/card';
 import { Input } from '../ui/components/input';

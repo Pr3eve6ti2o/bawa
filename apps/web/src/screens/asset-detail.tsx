@@ -1,3 +1,11 @@
+// asset-detail.tsx — AssetDetailScreen: one asset's detail page.
+//
+// Balance, price (with chart), recent activity and the verified-source
+// detail for a single token on a single chain, reached from the Assets
+// list; Remove token lives here. Amounts and
+// history come from useWallet; the screen never invents a balance —
+// a chain that could not be checked says so.
+
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { humanReasonMessage, useWallet } from '../state/wallet-context';

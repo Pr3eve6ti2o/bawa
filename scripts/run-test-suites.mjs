@@ -1,4 +1,12 @@
 #!/usr/bin/env node
+// run-test-suites.mjs — run the web and Android test suites in one call.
+//
+// Usage: node scripts/run-test-suites.mjs [--platform web|android|all]
+// (default: all). Web runs `npm test` in apps/web; Android runs
+// ./gradlew testDebugUnitTest. Prints `test <suite>: PASS|FAIL|NOT-RUN`
+// per suite and `test: OK|FAILED` at the end; exit 0 only when every
+// selected suite passed.
+
 
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';

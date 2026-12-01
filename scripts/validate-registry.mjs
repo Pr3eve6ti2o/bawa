@@ -1,3 +1,16 @@
+// validate-registry.mjs — registry validator (CI: registry job).
+//
+// Usage: node scripts/validate-registry.mjs
+// Validates all 7 registry files (33 entries): schemas, profiles,
+// capabilities, engines, ui, chains and tokens — shape, cross-file
+// references and the chainSupport history/broadcast claims against the
+// live code (registry drift is a failure, not a warning). Prints
+// `OK: 7 files, 33 entries validated` and exits 0 when clean, 1 with
+// the errors listed otherwise. A skipped capability-drift check prints
+// a WARNING (it needs apps/web/node_modules installed) but does not
+// fail the run. Never hand-edit registry/chains.json or tokens.json —
+// regenerate them with node apps/web/scripts/generate-android-registry.mjs.
+
 import { pathToFileURL } from "node:url";
 import { dirname, join, resolve, sep } from "node:path";
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";

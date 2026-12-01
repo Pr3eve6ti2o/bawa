@@ -1,3 +1,13 @@
+// token-logo.tsx — the one logo path for chains and tokens.
+//
+// chainLogoFor / tokenLogoFor / ChainLogo / TokenLogo: a real logo when
+// one is registered, the deliberate link mark otherwise — never a broken
+// image and never a ticker-letter chip. Chain-keyed (Arbitrum, OP
+// Mainnet and Base have their own marks; a symbol lookup would show the
+// Ethereum logo for all three); the symbol-logo fallback applies only
+// to BTC / ETH / TRX / TON, whose native token logo IS the chain mark.
+// A logo that fails to load falls back to the link mark.
+
 import { useState } from 'react';
 import { BawaIcon } from '../ui/components/icons';
 import bitcoinLogo from '../assets/chains/bitcoin.webp';
