@@ -1,9 +1,11 @@
 // T35 mainnet local-signing tests (T1–T14, preflight spec section 4).
 //
-// All fixtures use deterministic, temporary, unfunded test keys held in
-// memory only (private key = 32 bytes with a small integer in the last
-// byte). No key is ever written to disk, printed, or logged. The keys
-// are test-only and must never be funded.
+// All signing fixtures use temporary keys created by the module itself
+// (createTemporaryKey: fresh CSPRNG bytes per run, DA-010). No key is
+// ever written to disk, printed, or logged. The keys are test-only and
+// must never be funded. priv(n) below survives ONLY for pure-function
+// uses that never sign through the module (a direct wallet-core
+// negative test, the redaction fixture, ecdsa pubkey derivation).
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -14,6 +16,8 @@ import { containsSecret, guardedLog, redactText } from '../tools/mainnet-guards/
 import {
   assertNoNetworkCapability,
   bigIntToMinimalBytes,
+  createTemporaryKey,
+  destroyTemporaryKey,
   buildEvidenceRecord,
   bytesToHex,
   decodeBech32P2wpkh,
@@ -34,6 +38,9 @@ import {
   signEth,
   signTon,
   signTron,
+  temporaryKeyPublicKey,
+  temporaryKeyPublicKeyEd25519,
+  tonAddressToHash,
   tonHashToFriendlyAddress,
   tronRefBlockHash,
   tronBlockHeaderForRefBlockId,
@@ -45,10 +52,19 @@ import {
 import * as localSigning from '../tools/mainnet-signing/local-signing.mjs';
 
 function priv(n) {
+  // Pure-function fixture only (see the file header): never passed to a
+  // sign function — the sign functions refuse raw key bytes (DA-010).
   const b = Buffer.alloc(32);
   b[31] = n;
   return b;
 }
+
+// DA-010: the signing fixtures' keys. Fresh CSPRNG bytes per run,
+// created by the module itself; the fixture addresses below are derived
+// from their public keys, so the signers' ownership checks still pass.
+const KEY1 = createTemporaryKey();
+const KEY2 = createTemporaryKey();
+const KEY3 = createTemporaryKey();
 
 const tmpIsolationDir = mkdtempSync(join(tmpdir(), 't35-isolation-'));
 function isolation(overrides = {}) {
@@ -61,21 +77,21 @@ function isolation(overrides = {}) {
 }
 
 // --- Fixture keys and addresses (derived with the module's own helpers) ---
-const btcPub0 = privateKeyToPublicKey(priv(1), true);
-const btcPub1 = privateKeyToPublicKey(priv(2), true);
-const btcPub2 = privateKeyToPublicKey(priv(3), true);
+const btcPub0 = temporaryKeyPublicKey(KEY1, true);
+const btcPub1 = temporaryKeyPublicKey(KEY2, true);
+const btcPub2 = temporaryKeyPublicKey(KEY3, true);
 const BTC_A0 = encodeBech32('bc', hash160(btcPub0));
 const BTC_A1 = encodeBech32('bc', hash160(btcPub1));
 const BTC_AC = encodeBech32('bc', hash160(btcPub2));
 const BTC_SCRIPT0 = `0014${bytesToHex(hash160(btcPub0))}`;
 const BTC_TXID = Buffer.from([...Array(32).keys()]).toString('hex');
-const ETH_SENDER = publicKeyToEthAddress(privateKeyToPublicKey(priv(1), false));
+const ETH_SENDER = publicKeyToEthAddress(temporaryKeyPublicKey(KEY1, false));
 const ETH_DEAD = '0x000000000000000000000000000000000000dEaD';
-const TRON_OWNER = publicKeyToTronAddress(privateKeyToPublicKey(priv(1), false));
-const TRON_TO = publicKeyToTronAddress(privateKeyToPublicKey(priv(2), false));
+const TRON_OWNER = publicKeyToTronAddress(temporaryKeyPublicKey(KEY1, false));
+const TRON_TO = publicKeyToTronAddress(temporaryKeyPublicKey(KEY2, false));
 const TRON_REF_BLOCK_ID = '11'.repeat(32);
 const { core, TW } = await loadWalletCore();
-const tonEdPub = core.PrivateKey.createWithData(priv(1)).getPublicKeyEd25519();
+const tonEdPub = core.PublicKey.createWithData(await temporaryKeyPublicKeyEd25519(KEY1), core.PublicKeyType.ed25519);
 const TON_PUB_HEX = bytesToHex(tonEdPub.data());
 const TON_SENDER = tonHashToFriendlyAddress(core.AnyAddress.createWithPublicKey(tonEdPub, core.CoinType.ton).data());
 // The TON destination is key 2's derived address, NOT the all-zero
@@ -83,7 +99,7 @@ const TON_SENDER = tonHashToFriendlyAddress(core.AnyAddress.createWithPublicKey(
 // signer encodes an all-zero destination hash as addr_none (the
 // transfer then has no destination), so the all-zero fixture cannot
 // be signed. Any non-zero valid mainnet address works.
-const tonEdPub2 = core.PrivateKey.createWithData(priv(2)).getPublicKeyEd25519();
+const tonEdPub2 = core.PublicKey.createWithData(await temporaryKeyPublicKeyEd25519(KEY2), core.PublicKeyType.ed25519);
 const TON_DEST = tonHashToFriendlyAddress(core.AnyAddress.createWithPublicKey(tonEdPub2, core.CoinType.ton).data());
 
 function btcUnsigned(changeAddress = BTC_AC) {
@@ -205,7 +221,7 @@ describe('T35 mainnet local signing', () => {
   test('T1 BTC happy path: fixture signs, verifies, preflight 11/11 pass', async () => {
     const unsigned = btcUnsigned();
     const approval = btcApproval();
-    const signed = await signBtc(unsigned, approval, priv(1), isolation());
+    const signed = await signBtc(unsigned, approval, KEY1, isolation());
     assert.equal(signed.network, 'bitcoin-mainnet');
     assert.equal(signed.feeSats, '141');
     assert.equal(signed.outputs[0].valueSats, '20000');
@@ -235,10 +251,12 @@ describe('T35 mainnet local signing', () => {
   test('T2 ETH happy path: fixture signs, ecrecover matches expected sender, preflight 11/11 pass', async () => {
     const unsigned = ethUnsigned();
     const approval = ethApproval();
-    const signed = await signEth(unsigned, approval, priv(1), isolation());
+    const signed = await signEth(unsigned, approval, KEY1, isolation());
     assert.equal(signed.network, 'ethereum-mainnet');
     assert.ok(signed.encoded.startsWith('0x02'));
-    assert.equal(signed.v, 0);
+    // yParity is 0 or 1 depending on the key's recovery id (the retired
+    // deterministic key always gave 0; a fresh temporary key gives either).
+    assert.ok(signed.v === 0 || signed.v === 1, `expected yParity 0 or 1, got ${signed.v}`);
     assert.equal(signed.verification.valid, true);
     assert.equal(signed.verification.method, 'ecrecover');
     assert.equal(signed.verification.sender.toLowerCase(), ETH_SENDER.toLowerCase());
@@ -248,6 +266,7 @@ describe('T35 mainnet local signing', () => {
     assert.equal(again.valid, true);
     assert.equal(again.sender.toLowerCase(), ETH_SENDER.toLowerCase());
     const parsed = parseEthSignedTx(signed.encoded);
+    assert.equal(parsed.yParity, BigInt(signed.v));
     assert.equal(parsed.chainId, 1n);
     assert.equal(parsed.amount, 1000000000000000n);
     assert.equal(parsed.gasLimit, 21000n);
@@ -256,7 +275,7 @@ describe('T35 mainnet local signing', () => {
   test('T3 TRON happy path: fixture signs, recovery matches owner, txID recompute matches, preflight 11/11 pass', async () => {
     const unsigned = tronUnsigned();
     const approval = tronApproval();
-    const signed = await signTron(unsigned, approval, priv(1), isolation());
+    const signed = await signTron(unsigned, approval, KEY1, isolation());
     assert.equal(signed.network, 'tron-mainnet');
     assert.equal(signed.signature.length, 130);
     assert.equal(signed.verification.valid, true);
@@ -281,7 +300,7 @@ describe('T35 mainnet local signing', () => {
   test('T4 TON happy path: fixture signs, Ed25519 verifies, normalised hash matches T33 signing hash, preflight 11/11 pass', async () => {
     const unsigned = tonUnsigned();
     const approval = tonApproval();
-    const signed = await signTon(unsigned, approval, priv(1), isolation());
+    const signed = await signTon(unsigned, approval, KEY1, isolation());
     assert.equal(signed.network, 'ton-mainnet');
     assert.ok(signed.signedBocBase64.startsWith('te6'));
     assert.equal(signed.verification.valid, true);
@@ -309,7 +328,7 @@ describe('T35 mainnet local signing', () => {
       validUntil: 2000000000,
       bounce: false,
     });
-    const signed = await signTon(tonUnsigned(), tonApproval(), priv(1), isolation());
+    const signed = await signTon(tonUnsigned(), tonApproval(), KEY1, isolation());
     const result = verifyTon(signed, nonBounceable, tonApproval());
     assert.equal(result.valid, false);
     assert.match(result.reason, /bounce is not 1/);
@@ -318,7 +337,7 @@ describe('T35 mainnet local signing', () => {
   test('T5 tampered payload after approval: tampering fails preflight, no signed artifact returned', async () => {
     const unsigned = ethUnsigned();
     const approval = ethApproval();
-    const signed = await signEth(unsigned, approval, priv(1), isolation());
+    const signed = await signEth(unsigned, approval, KEY1, isolation());
     const fields = parseEthSignedTx(signed.encoded);
     const retamper = (mutate) => {
       const list = [
@@ -386,14 +405,14 @@ describe('T35 mainnet local signing', () => {
 
   test('T7 wrong network: BTC testnet address in approval fails check 2', async () => {
     const unsigned = btcUnsigned();
-    const signed = await signBtc(unsigned, btcApproval(), priv(1), isolation());
+    const signed = await signBtc(unsigned, btcApproval(), KEY1, isolation());
     const testnetAddress = encodeBech32('tb', hash160(btcPub1));
     assertPreflightThrows(
       () => runPreflight('bitcoin-mainnet', signed, unsigned, btcApproval({ toAddress: testnetAddress }), isolation()),
       2,
     );
     await assert.rejects(
-      () => signBtc(unsigned, btcApproval({ toAddress: testnetAddress }), priv(1), isolation()),
+      () => signBtc(unsigned, btcApproval({ toAddress: testnetAddress }), KEY1, isolation()),
       /mainnet hrp bc/,
     );
   });
@@ -401,7 +420,7 @@ describe('T35 mainnet local signing', () => {
   test('T8 fee overrun: BTC fee above approved maxFee fails check 5', async () => {
     const unsigned = btcUnsigned();
     await assert.rejects(
-      () => signBtc(unsigned, btcApproval({ maxFeeSats: '100' }), priv(1), isolation()),
+      () => signBtc(unsigned, btcApproval({ maxFeeSats: '100' }), KEY1, isolation()),
       (error) => error instanceof PreflightError && error.checkId === 5,
     );
   });
@@ -409,7 +428,7 @@ describe('T35 mainnet local signing', () => {
   test('T9 unreviewed change: BTC change address not the approved one fails check 6', async () => {
     const unsigned = btcUnsigned(BTC_A1);
     await assert.rejects(
-      () => signBtc(unsigned, btcApproval(), priv(1), isolation()),
+      () => signBtc(unsigned, btcApproval(), KEY1, isolation()),
       (error) => error instanceof PreflightError && error.checkId === 6,
     );
   });
@@ -450,7 +469,7 @@ describe('T35 mainnet local signing', () => {
     assert.ok(count > 0);
     assert.ok(!captured.includes(keyHex));
     const unsigned = btcUnsigned();
-    const signed = await signBtc(unsigned, btcApproval(), priv(1), isolation());
+    const signed = await signBtc(unsigned, btcApproval(), KEY1, isolation());
     const record = buildEvidenceRecord('bitcoin-mainnet', unsigned, signed, btcApproval(), signed.preflight, signed.verification);
     assert.equal(containsSecret(JSON.stringify(record)), false);
     assert.equal(record.checks.length, 11);
@@ -459,17 +478,17 @@ describe('T35 mainnet local signing', () => {
   test('T12 isolation gate: signing without an isolation handle, or with a revoked/expired handle, throws', async () => {
     const unsigned = btcUnsigned();
     const approval = btcApproval();
-    await assert.rejects(() => signBtc(unsigned, approval, priv(1), undefined), /Isolation required/);
+    await assert.rejects(() => signBtc(unsigned, approval, KEY1, undefined), /Isolation required/);
     await assert.rejects(
-      () => signBtc(unsigned, approval, priv(1), isolation({ revoked: true })),
+      () => signBtc(unsigned, approval, KEY1, isolation({ revoked: true })),
       /revoked/,
     );
     await assert.rejects(
-      () => signBtc(unsigned, approval, priv(1), isolation({ assertIsolated: () => false })),
+      () => signBtc(unsigned, approval, KEY1, isolation({ assertIsolated: () => false })),
       /did not confirm isolation/,
     );
     await assert.rejects(
-      () => signBtc(unsigned, approval, priv(1), isolation({ expiresAt: Date.now() - 1000 })),
+      () => signBtc(unsigned, approval, KEY1, isolation({ expiresAt: Date.now() - 1000 })),
       /expired/,
     );
   });
@@ -478,15 +497,15 @@ describe('T35 mainnet local signing', () => {
     const unsigned = btcUnsigned();
     const approval = btcApproval();
     await assert.rejects(
-      () => signBtc(unsigned, approval, priv(1), isolation({ credentialKind: undefined })),
+      () => signBtc(unsigned, approval, KEY1, isolation({ credentialKind: undefined })),
       /temporary-unfunded/,
     );
     await assert.rejects(
-      () => signBtc(unsigned, approval, priv(1), isolation({ dir: 'relative/path' })),
+      () => signBtc(unsigned, approval, KEY1, isolation({ dir: 'relative/path' })),
       /absolute/,
     );
     await assert.rejects(
-      () => signBtc(unsigned, approval, priv(1), isolation({ dir: '/nonexistent/isolation-dir' })),
+      () => signBtc(unsigned, approval, KEY1, isolation({ dir: '/nonexistent/isolation-dir' })),
       /does not exist/,
     );
   });
@@ -510,19 +529,24 @@ describe('T35 mainnet local signing', () => {
       chars[index] = chars[index] === '0' ? '1' : '0';
       return chars.join('');
     };
-    // BTC: flip one hex digit inside the witness DER signature.
+    // BTC: flip one hex digit inside the witness DER signature — in s's
+    // last value byte (second-to-last byte of the witness item; the last
+    // byte is the sighash flag). Flipping r's first byte can make a
+    // sign-padded r non-minimal, which fails check 9 instead of 10 for
+    // about half of keys; an s-value flip keeps DER intact so the
+    // corruption must surface at ECDSA verification (check 10).
     const btcUnsignedFixture = btcUnsigned();
-    const btcSigned = await signBtc(btcUnsignedFixture, btcApproval(), priv(1), isolation());
+    const btcSigned = await signBtc(btcUnsignedFixture, btcApproval(), KEY1, isolation());
     const btcParsed = parseBtcSignedTx(btcSigned.signedTxHex);
     const sigHex = bytesToHex(btcParsed.witnesses[0][0]);
-    const badBtcHex = btcSigned.signedTxHex.replace(sigHex, flipHexChar(sigHex, 10));
+    const badBtcHex = btcSigned.signedTxHex.replace(sigHex, flipHexChar(sigHex, sigHex.length - 4));
     assert.equal(verifyBtc({ ...btcSigned, signedTxHex: badBtcHex }, btcUnsignedFixture, btcApproval()).valid, false);
     assertPreflightThrows(
       () => runPreflight('bitcoin-mainnet', { ...btcSigned, signedTxHex: badBtcHex }, btcUnsignedFixture, btcApproval(), isolation()),
       10,
     );
     // ETH: flip one hex digit inside s.
-    const ethSigned = await signEth(ethUnsigned(), ethApproval(), priv(1), isolation());
+    const ethSigned = await signEth(ethUnsigned(), ethApproval(), KEY1, isolation());
     const ethFields = parseEthSignedTx(ethSigned.encoded);
     const badS = flipHexChar(bytesToHex(bigIntToMinimalBytes(ethFields.s)), 0);
     const badEthList = [
@@ -546,14 +570,14 @@ describe('T35 mainnet local signing', () => {
       10,
     );
     // TRON: flip one hex digit inside the 65-byte signature.
-    const tronSigned = await signTron(tronUnsigned(), tronApproval(), priv(1), isolation());
+    const tronSigned = await signTron(tronUnsigned(), tronApproval(), KEY1, isolation());
     const badTronHex = tronSigned.signedTransactionHex.replace(tronSigned.signature, flipHexChar(tronSigned.signature, 10));
     assert.equal(
       verifyTron({ ...tronSigned, signedTransactionHex: badTronHex }, tronUnsigned(), tronApproval()).valid,
       false,
     );
     // TON: flip one byte of the signed BOC at the body cell data offset.
-    const tonSigned = await signTon(tonUnsigned(), tonApproval(), priv(1), isolation());
+    const tonSigned = await signTon(tonUnsigned(), tonApproval(), KEY1, isolation());
     const tonBytes = Buffer.from(tonSigned.signedBocBase64, 'base64');
     const tonParsed = parseTonBoc(tonSigned.signedBocBase64);
     const envelope = tonParsed.cells[tonParsed.rootIndex];
@@ -567,27 +591,49 @@ describe('T35 mainnet local signing', () => {
   test('T14 determinism: same fixture + same key signs to identical bytes twice; different key fails the sender check', async () => {
     const unsigned = btcUnsigned();
     const approval = btcApproval();
-    const first = await signBtc(unsigned, approval, priv(1), isolation());
-    const second = await signBtc(unsigned, approval, priv(1), isolation());
+    const first = await signBtc(unsigned, approval, KEY1, isolation());
+    const second = await signBtc(unsigned, approval, KEY1, isolation());
     assert.equal(first.signedTxHex, second.signedTxHex);
     assert.equal(first.txid, second.txid);
     await assert.rejects(
-      () => signBtc(unsigned, approval, priv(2), isolation()),
+      () => signBtc(unsigned, approval, KEY2, isolation()),
       (error) => error instanceof PreflightError && error.checkId === 10,
     );
   });
 });
 
 describe('T35 fixture sanity', () => {
-  test('derived fixture addresses match the first-hand probe values', () => {
-    assert.equal(BTC_A0, 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4');
-    assert.equal(BTC_A1, 'bc1qq6hag67dl53wl99vzg42z8eyzfz2xlkvxechjp');
-    assert.equal(BTC_AC, 'bc1q0ht9tyks4vh7p5p904t340cr9nvahy7u3re7zg');
-    assert.equal(ETH_SENDER, '0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf');
-    assert.equal(TRON_OWNER, 'TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC');
-    assert.equal(TRON_TO, 'TDvSsdrNM5eeXNL3czpa6AxLDHZA9nwe9K');
-    assert.equal(TON_SENDER, 'UQAkxuybaeBflbgYW3vgQvcFgyAQVcLtXZwdrpeLNqzZ0xDZ');
-    assert.equal(decodeBech32P2wpkh(BTC_A0).toString('hex'), '751e76e8199196d454941c45d1b3a323f1433bd6');
+  // DA-010: the fixture keys are fresh temporary keys per run, so no
+  // address can be pinned to a probe value. Assert derivation
+  // consistency instead: every fixture address decodes back to the
+  // hash / public key it was derived from.
+  test('derived fixture addresses are consistent with their keys', () => {
+    assert.equal(
+      decodeBech32P2wpkh(BTC_A0).toString('hex'),
+      bytesToHex(hash160(btcPub0)),
+    );
+    assert.equal(
+      decodeBech32P2wpkh(BTC_A1).toString('hex'),
+      bytesToHex(hash160(btcPub1)),
+    );
+    assert.equal(
+      decodeBech32P2wpkh(BTC_AC).toString('hex'),
+      bytesToHex(hash160(btcPub2)),
+    );
+    assert.equal(
+      ETH_SENDER,
+      publicKeyToEthAddress(temporaryKeyPublicKey(KEY1, false)),
+    );
+    assert.equal(
+      TRON_OWNER,
+      publicKeyToTronAddress(temporaryKeyPublicKey(KEY1, false)),
+    );
+    assert.equal(
+      TRON_TO,
+      publicKeyToTronAddress(temporaryKeyPublicKey(KEY2, false)),
+    );
+    assert.equal(TON_SENDER.slice(0, 2), 'UQ');
+    assert.equal(tonAddressToHash(TON_SENDER, 'ton sender').length, 32);
   });
 });
 
@@ -629,22 +675,36 @@ describe('R02-F12 signing strictness', () => {
   });
 
   test('rejects a DER negative r in a BTC witness signature', async () => {
-    // Only priv(1) owns the fixture prevout (BTC_A0); the other priv(n)
-    // keys fail preflight 10. The default 20000-sat fixture's r is NOT
-    // sign-padded (DER 30 44 02 20 12...); the 20004-sat variant IS
-    // (verified first-hand: DER 30 45 02 21 00...), so build that variant.
-    const btcUnsignedFixture = buildBtcP2wpkhUnsignedTx({
-      utxos: [{ txid: BTC_TXID, vout: 0, valueSats: '30000', scriptPubKey: BTC_SCRIPT0 }],
-      toAddress: BTC_A1,
-      amountSats: '20004',
-      feeSats: '200',
-      maxFeeSats: '200',
-      changeAddress: BTC_AC,
-    });
-    const btcApproval20004 = btcApproval({ amountSats: '20004' });
-    const btcSigned = await signBtc(btcUnsignedFixture, btcApproval20004, priv(1), isolation());
-    const btcParsed = parseBtcSignedTx(btcSigned.signedTxHex);
-    assert.equal(btcParsed.witnesses[0][0][4], 0x00, 'fixture r must be sign-padded for this test');
+    // Only KEY1 owns the fixture prevout (BTC_A0); the other keys fail
+    // preflight 10. Whether r is sign-padded (DER 30 45 02 21 00...)
+    // depends on the signature, so search amounts until one signs with
+    // a padded r (about half of signatures pad; the old 20004-sat
+    // variant was the padded one for the retired deterministic key).
+    let btcUnsignedFixture;
+    let btcApproval20004;
+    let btcSigned;
+    let btcParsed;
+    for (let amount = 20000; amount < 20064; amount += 1) {
+      const candidate = buildBtcP2wpkhUnsignedTx({
+        utxos: [{ txid: BTC_TXID, vout: 0, valueSats: '30000', scriptPubKey: BTC_SCRIPT0 }],
+        toAddress: BTC_A1,
+        amountSats: String(amount),
+        feeSats: '200',
+        maxFeeSats: '200',
+        changeAddress: BTC_AC,
+      });
+      const approval = btcApproval({ amountSats: String(amount) });
+      const signed = await signBtc(candidate, approval, KEY1, isolation());
+      const parsed = parseBtcSignedTx(signed.signedTxHex);
+      if (parsed.witnesses[0][0][4] === 0x00) {
+        btcUnsignedFixture = candidate;
+        btcApproval20004 = approval;
+        btcSigned = signed;
+        btcParsed = parsed;
+        break;
+      }
+    }
+    assert.ok(btcSigned, 'no sign-padded r found in 64 amounts');
     assert.equal(verifyBtc(btcSigned, btcUnsignedFixture, btcApproval20004).valid, true);
 
     const signature = btcParsed.witnesses[0][0];
@@ -661,5 +721,60 @@ describe('R02-F12 signing strictness', () => {
     const result = verifyBtc({ ...btcSigned, signedTxHex: badBtcHex }, btcUnsignedFixture, btcApproval20004);
     assert.equal(result.valid, false);
     assert.match(result.reason, /negative r/);
+  });
+});
+
+describe('DA-010 temporary-key proof', () => {
+  test('signing refuses raw 32-byte key material, even a valid secp key', async () => {
+    const unsigned = btcUnsigned();
+    const approval = btcApproval();
+    await assert.rejects(
+      () => signBtc(unsigned, approval, priv(1), isolation()),
+      /not a temporary key/,
+    );
+    await assert.rejects(
+      () => signEth(ethUnsigned(), ethApproval(), Buffer.alloc(32, 1), isolation()),
+      /not a temporary key/,
+    );
+  });
+
+  test('signing refuses a forged handle that merely claims the kind', async () => {
+    const unsigned = btcUnsigned();
+    const approval = btcApproval();
+    const forged = Object.freeze({ kind: 'temporary-unfunded', createdAt: Date.now() });
+    await assert.rejects(
+      () => signBtc(unsigned, approval, forged, isolation()),
+      /not a temporary key/,
+    );
+  });
+
+  test('two temporary keys are distinct keys, and a destroyed key refuses to sign', async () => {
+    const keyA = createTemporaryKey();
+    const keyB = createTemporaryKey();
+    assert.notEqual(
+      bytesToHex(temporaryKeyPublicKey(keyA, true)),
+      bytesToHex(temporaryKeyPublicKey(keyB, true)),
+    );
+    destroyTemporaryKey(keyA);
+    const unsigned = btcUnsigned();
+    const approval = btcApproval();
+    await assert.rejects(
+      () => signBtc(unsigned, approval, keyA, isolation()),
+      /destroyed/,
+    );
+    destroyTemporaryKey(keyB);
+  });
+
+  test('a temporary key exposes no secret bytes on the handle', () => {
+    const key = createTemporaryKey();
+    const values = [
+      ...Object.values(key),
+      ...Object.getOwnPropertyNames(key).map((n) => key[n]),
+    ];
+    for (const value of values) {
+      assert.equal(value instanceof Uint8Array, false, 'handle leaks key bytes');
+    }
+    assert.equal(key.kind, 'temporary-unfunded');
+    destroyTemporaryKey(key);
   });
 });

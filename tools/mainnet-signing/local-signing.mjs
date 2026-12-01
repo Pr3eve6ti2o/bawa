@@ -46,15 +46,17 @@
 // - Offline cryptographic success proves neither balance, unspentness,
 //   current nonce/seqno, block freshness, nor executability.
 // - The module never prints, logs, or uploads a secret. Private keys are
-//   accepted only as in-memory Uint8Array, never as text, and are never
-//   included in any returned object, error, or evidence record.
+//   NEVER accepted from a caller at all: the only signable keys are the
+//   temporary handles createTemporaryKey() returns (DA-010). Key bytes
+//   live in a module-private WeakMap, never in a returned object, error,
+//   or evidence record, and no handle ever exposes them.
 // - Verification is independent of wallet-core signing where the spec
 //   requires it: own BigInt secp256k1 code + own keccak256 for BTC/ETH/
 //   TRON, Node Ed25519 + own BOC parsing for TON. Wallet-core is used
 //   only to PRODUCE signatures and to derive fixture addresses in tests.
 
 import { Buffer } from 'node:buffer';
-import { createHash, createPublicKey, verify as cryptoVerify } from 'node:crypto';
+import { createHash, createPublicKey, getRandomValues, verify as cryptoVerify } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, isAbsolute, join } from 'node:path';
@@ -627,11 +629,16 @@ export async function loadWalletCore() {
 // assertIsolated() returns true, AND the T25 guard allows local signing
 // with temporary unfunded credentials.
 //
-// Honest limit (Phase 4, F-20): assertIsolated is caller-supplied, so a
-// handle whose function returns true without checking anything still
-// passes. This gate enforces the handle's contents; it does not
-// independently verify that the directory is isolated. Callers that
-// need a real isolation proof must supply a handle that checks it.
+// Proof boundary (DA-010): this gate attests the SESSION (an existing
+// absolute directory, a named temporary-unfunded credential kind, not
+// revoked/expired, assertIsolated() true, and the T25 guard allowing
+// local signing). It does NOT prove the key — the key proof is
+// structural: the sign functions accept ONLY temporary handles from
+// createTemporaryKey() (see above), so no funded key can reach the
+// signer whatever a handle claims. assertIsolated stays
+// caller-supplied because only the caller can check its own directory;
+// a handle whose function returns true without checking still passes
+// THIS gate, but it cannot smuggle a funded key past requireTemporaryKey.
 
 export function assertIsolation(isolation) {
   if (isolation === null || typeof isolation !== 'object' || Array.isArray(isolation)) {
@@ -731,20 +738,112 @@ function parseCanonicalDecimal(value, label, min, max) {
   return parsed;
 }
 
-function requirePrivateKey(privateKey) {
-  if (!(privateKey instanceof Uint8Array) || privateKey.length !== 32) {
-    throw new SigningError('Private key must be a 32-byte Uint8Array (in memory only, never text)');
-  }
-  const d = bigIntFromBytes(privateKey);
-  if (d < 1n || d >= SECP_N) throw new SigningError('Private key out of range');
-  return Buffer.from(privateKey);
+// ---------------------------------------------------------------------------
+// Temporary keys (DA-010): the real signing-isolation proof.
+// ---------------------------------------------------------------------------
+//
+// The old gate trusted a caller-supplied assertIsolated() and an asserted
+// credentialKind while the sign functions accepted ANY 32-byte key — a
+// funded mainnet key signed behind a compliant-looking handle. The proof
+// is now by construction, not attestation:
+//
+// - The ONLY way to obtain a signable key is createTemporaryKey(): 32
+//   fresh CSPRNG bytes, generated in this process, never loaded from
+//   disk, a mnemonic, or a caller argument.
+// - The bytes live in a module-private WeakMap keyed by a frozen handle
+//   branded with a module-private Symbol. The handle exposes no key
+//   bytes: a caller can sign with it and derive public keys from it, but
+//   cannot read, export, or substitute the secret. The Symbol is never
+//   exported, so a handle cannot be forged from outside this module.
+// - signBtc/signEth/signTron/signTon accept ONLY such handles
+//   (requireTemporaryKey). Raw key bytes are refused outright — there is
+//   no API that wraps arbitrary bytes into a handle, so a funded key
+//   cannot be presented for signing, whatever the isolation handle says.
+// - destroyTemporaryKey() zeroes the bytes and voids the handle; a
+//   destroyed handle refuses to sign.
+const TEMPORARY_KEY_BRAND = Symbol('bawa-temporary-key');
+const TEMPORARY_KEY_BYTES = new WeakMap();
+const TEMPORARY_KEY_DESTROYED = new WeakSet();
+
+/**
+ * Create a fresh temporary signing key: 32 CSPRNG bytes, generated
+ * in-process, wrapped in a frozen branded handle. The key is
+ * temporary-unfunded by construction — it did not exist before this
+ * process and nothing about it was ever persisted or funded.
+ */
+export function createTemporaryKey() {
+  let bytes;
+  do {
+    bytes = Buffer.from(getRandomValues(new Uint8Array(32)));
+  } while (bigIntFromBytes(bytes) < 1n || bigIntFromBytes(bytes) >= SECP_N);
+  const handle = Object.freeze({
+    kind: 'temporary-unfunded',
+    createdAt: Date.now(),
+    [TEMPORARY_KEY_BRAND]: true,
+  });
+  TEMPORARY_KEY_BYTES.set(handle, bytes);
+  return handle;
 }
 
-function requireEdPrivateKey(privateKey) {
-  if (!(privateKey instanceof Uint8Array) || privateKey.length !== 32) {
-    throw new SigningError('Private key must be a 32-byte Uint8Array (in memory only, never text)');
+/** Derive the secp256k1 public key of a temporary key (never the secret). */
+export function temporaryKeyPublicKey(temporaryKey, compressed = true) {
+  const bytes = requireTemporaryKey(temporaryKey);
+  return privateKeyToPublicKey(bytes, compressed);
+}
+
+/** Derive the Ed25519 public key of a temporary key (never the secret). */
+export async function temporaryKeyPublicKeyEd25519(temporaryKey) {
+  const bytes = requireTemporaryKey(temporaryKey);
+  const { core } = await loadWalletCore();
+  const priv = core.PrivateKey.createWithData(bytes);
+  try {
+    const pub = priv.getPublicKeyEd25519();
+    try {
+      return Buffer.from(pub.data());
+    } finally {
+      pub.delete();
+    }
+  } finally {
+    priv.delete();
   }
-  return Buffer.from(privateKey);
+}
+
+/** Zero a temporary key's bytes and void its handle. Safe to call twice. */
+export function destroyTemporaryKey(temporaryKey) {
+  if (
+    temporaryKey === null ||
+    (typeof temporaryKey !== 'object' && typeof temporaryKey !== 'function') ||
+    temporaryKey[TEMPORARY_KEY_BRAND] !== true
+  ) {
+    return;
+  }
+  const bytes = TEMPORARY_KEY_BYTES.get(temporaryKey);
+  if (bytes !== undefined) {
+    bytes.fill(0);
+    TEMPORARY_KEY_BYTES.delete(temporaryKey);
+  }
+  TEMPORARY_KEY_DESTROYED.add(temporaryKey);
+}
+
+function requireTemporaryKey(temporaryKey) {
+  if (
+    temporaryKey === null ||
+    (typeof temporaryKey !== 'object' && typeof temporaryKey !== 'function') ||
+    temporaryKey[TEMPORARY_KEY_BRAND] !== true ||
+    temporaryKey.kind !== 'temporary-unfunded'
+  ) {
+    throw new SigningError(
+      'Refusing to sign: key is not a temporary key created by this module (createTemporaryKey). Raw key bytes are never accepted — a funded key cannot be presented for signing.',
+    );
+  }
+  if (TEMPORARY_KEY_DESTROYED.has(temporaryKey)) {
+    throw new SigningError('Refusing to sign: temporary key was destroyed.');
+  }
+  const bytes = TEMPORARY_KEY_BYTES.get(temporaryKey);
+  if (bytes === undefined) {
+    throw new SigningError('Refusing to sign: unknown temporary key handle.');
+  }
+  return Buffer.from(bytes);
 }
 
 function checkEip55(address, label) {
@@ -1247,11 +1346,11 @@ export function verifyBtc(signed, unsigned, approval, options = {}) {
   };
 }
 
-export async function signBtc(unsigned, approval, privateKey, isolation) {
+export async function signBtc(unsigned, approval, temporaryKey, isolation) {
   requireIsolationAndGuard(isolation);
   const unsignedInfo = validateBtcUnsigned(unsigned);
   const approvalInfo = validateBtcApproval(approval);
-  const priv = requirePrivateKey(privateKey);
+  const priv = requireTemporaryKey(temporaryKey);
   const pubkey = privateKeyToPublicKey(priv, true);
   // Pre-sign policy: the signing key must own every prevout.
   unsigned.signingInputs.forEach((input, i) => {
@@ -1515,11 +1614,11 @@ export function verifyEth(signed, unsigned, approval, options = {}) {
   };
 }
 
-export async function signEth(unsigned, approval, privateKey, isolation) {
+export async function signEth(unsigned, approval, temporaryKey, isolation) {
   requireIsolationAndGuard(isolation);
   const unsignedFields = validateEthUnsigned(unsigned);
   const approvalInfo = validateEthApproval(approval);
-  const priv = requirePrivateKey(privateKey);
+  const priv = requireTemporaryKey(temporaryKey);
   const pubkey = privateKeyToPublicKey(priv, false);
   const sender = publicKeyToEthAddress(pubkey);
   if (sender.toLowerCase() !== approval.expectedSender.toLowerCase()) {
@@ -1808,11 +1907,11 @@ export function verifyTron(signed, unsigned, approval, options = {}) {
   };
 }
 
-export async function signTron(unsigned, approval, privateKey, isolation) {
+export async function signTron(unsigned, approval, temporaryKey, isolation) {
   requireIsolationAndGuard(isolation);
   const parsedUnsigned = validateTronUnsigned(unsigned);
   const approvalInfo = validateTronApproval(approval);
-  const priv = requirePrivateKey(privateKey);
+  const priv = requireTemporaryKey(temporaryKey);
   const pubkey = privateKeyToPublicKey(priv, false);
   const ownerFromKey = publicKeyToTronAddress(pubkey);
   if (ownerFromKey !== approval.ownerAddress) {
@@ -2427,12 +2526,12 @@ export function verifyTon(signed, unsigned, approval, options = {}) {
   };
 }
 
-export async function signTon(unsigned, approval, privateKey, isolation) {
+export async function signTon(unsigned, approval, temporaryKey, isolation) {
   requireIsolationAndGuard(isolation);
   const { parsedSigning } = validateTonUnsigned(unsigned);
   const approvalInfo = validateTonApproval(approval);
   const signing = parseTonSigningCell(unsigned, approval);
-  const priv = requireEdPrivateKey(privateKey);
+  const priv = requireTemporaryKey(temporaryKey);
   if (signing.walletId !== TON_WALLET_ID) throw new PreflightError(2, 'NETWORK', 'unsigned walletId is not 698983191');
   if (signing.validUntil !== approval.validUntil) throw new PreflightError(7, 'NONCE-SEQUENCE-EXPIRY', 'unsigned validUntil differs from approval');
   if (signing.seqno !== approval.seqno) throw new PreflightError(7, 'NONCE-SEQUENCE-EXPIRY', 'unsigned seqno differs from approval');

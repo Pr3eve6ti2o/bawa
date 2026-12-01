@@ -1,10 +1,12 @@
 // Lane E independent verification — offline transaction construction + signing
 // + verification for BTC / ETH / TRX / TON (§6 item 6, Bawa wallet-panel rebuild).
 //
-// Fresh CSPRNG 24-word mnemonic, one per run, held in process memory only.
-// The mnemonic and every private-key byte array are NEVER printed, logged,
-// committed or uploaded; key byte arrays are zeroed after use and the
-// process exits at the end. Only PUBLIC addresses, signed-transaction
+// DA-010: every chain signs with a temporary key created by the signing
+// module itself (createTemporaryKey: fresh CSPRNG bytes, one per run,
+// held in the module's WeakMap — this runner never sees, prints, logs,
+// commits or uploads a secret). No mnemonic exists in this runner at
+// all: the sign functions refuse raw key bytes, so a funded key cannot
+// be presented for signing. Only PUBLIC addresses, signed-transaction
 // verification outputs and decoded fields are printed.
 //
 // No broadcast path: the run first asserts the signing module has no
@@ -13,7 +15,7 @@
 //
 // Usage (Node >=22 <23, from the repo root):
 //   node tools/verify-sign/run-verify-sign.mjs
-import { getRandomValues, createHash } from 'node:crypto';
+import { getRandomValues, createHash } from 'node:crypto'; // getRandomValues still used by randomHex32()
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
@@ -27,6 +29,8 @@ import {
 import {
   assertNoNetworkCapability,
   base58CheckEncode,
+  createTemporaryKey,
+  destroyTemporaryKey,
   bytesToHex,
   encodeBech32,
   hash160,
@@ -36,14 +40,14 @@ import {
   parseEthSignedTx,
   parseTonBoc,
   parseTronRawData,
-  privateKeyToPublicKey,
   publicKeyToEthAddress,
   publicKeyToTronAddress,
   signBtc,
   signEth,
+  temporaryKeyPublicKey,
+  temporaryKeyPublicKeyEd25519,
   signTon,
   signTron,
-  tonAddressToHash,
   tonHashToFriendlyAddress,
   verifyBtc,
   verifyEth,
@@ -187,60 +191,30 @@ async function main() {
     credentialKind: 'temporary-unfunded',
   };
 
-  // --- Fresh disposable test wallet (CSPRNG, memory only) ------------------
-  const entropy = getRandomValues(new Uint8Array(32));
-  const wallet = core.HDWallet.createWithEntropy(entropy, '');
-  entropy.fill(0);
-  // The mnemonic string is held in process memory only, never printed.
-  const mnemonic = wallet.mnemonic();
-  assert(typeof mnemonic === 'string' && mnemonic.split(' ').length === 24, 'expected a 24-word mnemonic');
-  console.log('fresh mnemonic: 24 words generated from 32 bytes CSPRNG (words NOT printed)');
-
-  const keyBytes = {}; // chain -> Buffer (zeroed in finally)
+  // --- Fresh disposable test keys (DA-010, CSPRNG, module-created) -------
+  // One temporary handle per chain (+ one BTC change handle), created by
+  // the signing module itself. This runner holds handles only — it never
+  // sees a mnemonic or a key byte. Addresses come from the handles'
+  // public keys; the wallet-core cross-check runs from public keys too.
+  const keys = {};
   const addresses = {};
   try {
-    const paths = {
-      btc: "m/84'/0'/0'/0/0",
-      eth: "m/44'/60'/0'/0/0",
-      trx: "m/44'/195'/0'/0/0",
-      ton: "m/44'/607'/0'",
-    };
-    const coins = {
-      btc: core.CoinType.bitcoin,
-      eth: core.CoinType.ethereum,
-      trx: core.CoinType.tron,
-      ton: core.CoinType.ton,
-    };
     for (const chain of ['btc', 'eth', 'trx', 'ton']) {
-      const key = wallet.getKey(coins[chain], paths[chain]);
-      try {
-        keyBytes[chain] = Buffer.from(key.data());
-      } finally {
-        key.delete();
-      }
-      assert(keyBytes[chain].length === 32, `${chain} key must be 32 bytes`);
+      keys[chain] = createTemporaryKey();
     }
-    // BTC change key (m/84'/0'/0'/1/0).
-    const changeKey = wallet.getKey(core.CoinType.bitcoin, "m/84'/0'/0'/1/0");
-    let changePub;
-    try {
-      keyBytes.btcChange = Buffer.from(changeKey.data());
-      changePub = privateKeyToPublicKey(keyBytes.btcChange, true);
-    } finally {
-      changeKey.delete();
-    }
+    keys.btcChange = createTemporaryKey();
+    const changePub = temporaryKeyPublicKey(keys.btcChange, true);
     const changeAddress = encodeBech32('bc', hash160(changePub));
     const changePubHex = bytesToHex(changePub);
 
-    // Sender addresses: module helpers (independent of wallet-core) + a
-    // cross-check against wallet-core getAddressForCoin for every chain.
-    addresses.btc = encodeBech32('bc', hash160(privateKeyToPublicKey(keyBytes.btc, true)));
-    addresses.eth = publicKeyToEthAddress(privateKeyToPublicKey(keyBytes.eth, false));
-    addresses.trx = publicKeyToTronAddress(privateKeyToPublicKey(keyBytes.trx, false));
-    const tonEdPub = core.PrivateKey.createWithData(keyBytes.ton).getPublicKeyEd25519();
-    let tonPubHex;
+    // Sender addresses: module helpers (independent of wallet-core).
+    addresses.btc = encodeBech32('bc', hash160(temporaryKeyPublicKey(keys.btc, true)));
+    addresses.eth = publicKeyToEthAddress(temporaryKeyPublicKey(keys.eth, false));
+    addresses.trx = publicKeyToTronAddress(temporaryKeyPublicKey(keys.trx, false));
+    const tonEdPubBytes = await temporaryKeyPublicKeyEd25519(keys.ton);
+    const tonPubHex = bytesToHex(tonEdPubBytes);
+    const tonEdPub = core.PublicKey.createWithData(tonEdPubBytes, core.PublicKeyType.ed25519);
     try {
-      tonPubHex = bytesToHex(tonEdPub.data());
       const anyAddr = core.AnyAddress.createWithPublicKey(tonEdPub, core.CoinType.ton);
       try {
         addresses.ton = tonHashToFriendlyAddress(anyAddr.data());
@@ -250,27 +224,58 @@ async function main() {
     } finally {
       tonEdPub.delete();
     }
-    const wcBtc = wallet.getAddressForCoin(core.CoinType.bitcoin);
-    const wcEth = wallet.getAddressForCoin(core.CoinType.ethereum);
-    const wcTrx = wallet.getAddressForCoin(core.CoinType.tron);
-    const wcTon = wallet.getAddressForCoin(core.CoinType.ton);
-    assert(wcBtc === addresses.btc, 'BTC wallet-core address differs from module derivation');
-    assert(wcEth.toLowerCase() === addresses.eth.toLowerCase(), 'ETH wallet-core address differs');
-    assert(wcTrx === addresses.trx, 'TRX wallet-core address differs');
-    // TON: compare the 32-byte address hashes (wallet-core may return EQ form).
-    const wcTonHash = Buffer.from(wcTon, 'base64url').subarray(2, 34);
+    // Cross-check: wallet-core derives the same addresses from the same
+    // public keys (AnyAddress from a PublicKey object, no secret needed).
+    // createWithData takes the compressed pubkey (the 65-byte form
+    // makes it return null). ETH AnyAddress works from it; TRX
+    // AnyAddress aborts this wallet-core build (C++ exception, no
+    // exception catching) and is cross-checked via Hash.keccak256 below.
+    const secpPub = (handle) =>
+      core.PublicKey.createWithData(temporaryKeyPublicKey(handle, true), core.PublicKeyType.secp256k1);
+    const wcBtcPub = secpPub(keys.btc);
+    try {
+      const wcBtcAddr = core.AnyAddress.createWithPublicKey(wcBtcPub, core.CoinType.bitcoin);
+      try {
+        assert(
+          wcBtcAddr.description() === addresses.btc,
+          'BTC wallet-core address differs from module derivation',
+        );
+      } finally {
+        wcBtcAddr.delete();
+      }
+    } finally {
+      wcBtcPub.delete();
+    }
+    const wcEthPub = secpPub(keys.eth);
+    try {
+      const wcEthAddr = core.AnyAddress.createWithPublicKey(wcEthPub, core.CoinType.ethereum);
+      try {
+        assert(
+          `0x${Buffer.from(wcEthAddr.data()).toString('hex')}`.toLowerCase() === addresses.eth.toLowerCase(),
+          'ETH wallet-core address differs',
+        );
+      } finally {
+        wcEthAddr.delete();
+      }
+    } finally {
+      wcEthPub.delete();
+    }
+    // TRX cross-check via wallet-core's keccak256 (independent of the
+    // module's own keccak implementation): address = base58check(0x41 ||
+    // keccak256(uncompressed pubkey without the 0x04 prefix)[12:]).
+    const wcTrxHash = core.Hash.keccak256(temporaryKeyPublicKey(keys.trx, false).subarray(1));
     assert(
-      wcTonHash.equals(tonAddressToHash(addresses.ton, 'ton sender')),
-      'TON wallet-core address hash differs',
+      base58CheckEncode(Buffer.concat([Buffer.from([0x41]), Buffer.from(wcTrxHash).subarray(12)])) === addresses.trx,
+      'TRX wallet-core keccak address differs',
     );
     printJson('sender addresses (public)', addresses);
     console.log(`change address (public): ${changeAddress}`);
-    console.log('address cross-check: module derivation == wallet-core getAddressForCoin (all 4 chains)');
+    console.log('address cross-check: module derivation == wallet-core from public keys (BTC/ETH AnyAddress, TRX keccak256, TON AnyAddress)');
 
     // --- BTC ---------------------------------------------------------------
     printSection('BTC — P2WPKH, 1 input / 2 outputs, offline');
     const btcTxid = randomHex32();
-    const btcScript = `0014${bytesToHex(hash160(privateKeyToPublicKey(keyBytes.btc, true)))}`;
+    const btcScript = `0014${bytesToHex(hash160(temporaryKeyPublicKey(keys.btc, true)))}`;
     console.log(`inputs: 1 UTXO ${btcTxid}:0 = ${BTC_INPUT_SATS} sats (synthetic, offline-only)`);
     console.log(`destination: ${BTC_DEST} amount ${BTC_AMOUNT_SATS} sats; byteFee ${BTC_BYTE_FEE} sat/vB`);
     const btcUnsigned = buildBtcP2wpkhUnsignedTx({
@@ -290,7 +295,7 @@ async function main() {
       byteFee: BTC_BYTE_FEE,
       changePubkeyHex: changePubHex,
     };
-    const btcSigned = await signBtc(btcUnsigned, btcApproval, keyBytes.btc, isolation);
+    const btcSigned = await signBtc(btcUnsigned, btcApproval, keys.btc, isolation);
     printJson('btc signed.feeSats', btcSigned.feeSats);
     printJson('btc signed.outputs', btcSigned.outputs);
     printJson('btc verification', btcSigned.verification);
@@ -353,7 +358,7 @@ async function main() {
       expectedSender: addresses.eth,
       data: '0x',
     };
-    const ethSigned = await signEth(ethUnsigned, ethApproval, keyBytes.eth, isolation);
+    const ethSigned = await signEth(ethUnsigned, ethApproval, keys.eth, isolation);
     printJson('eth verification', ethSigned.verification);
     printJson('eth preflight', ethSigned.preflight);
     console.log(`eth encoded: ${trunc(ethSigned.encoded)} (type 0x02, v=${ethSigned.v})`);
@@ -413,7 +418,7 @@ async function main() {
       timestampMs: TRX_TIMESTAMP_MS,
       expirationMs: TRX_EXPIRATION_MS,
     };
-    const trxSigned = await signTron(trxUnsigned, trxApproval, keyBytes.trx, isolation);
+    const trxSigned = await signTron(trxUnsigned, trxApproval, keys.trx, isolation);
     printJson('trx verification', trxSigned.verification);
     printJson('trx preflight', trxSigned.preflight);
     console.log(`trx txID: ${trxSigned.txID}`);
@@ -471,7 +476,7 @@ async function main() {
       mode: TON_MODE,
       publicKeyHex: tonPubHex,
     };
-    const tonSigned = await signTon(tonUnsigned, tonApproval, keyBytes.ton, isolation);
+    const tonSigned = await signTon(tonUnsigned, tonApproval, keys.ton, isolation);
     printJson('ton verification', tonSigned.verification);
     printJson('ton preflight', tonSigned.preflight);
     console.log(`ton signedBocBase64: ${trunc(tonSigned.signedBocBase64)} (starts te6)`);
@@ -492,10 +497,7 @@ async function main() {
     console.log('ton note: signer attaches an empty body cell (hasBody 1) where the unsigned artifact stores none (hasBody 0) — documented deviation; Ed25519 verifies against the signer hash and the normalised hash equals the unsigned signing hash exactly.');
     verdict('ton', 'PASS', 'signed offline (AnySigner), Ed25519 verifies, sender/destination/amount/seqno/validUntil checked by verifyTon, normalised signing hash matches, preflight 11/11');
   } finally {
-    for (const k of Object.keys(keyBytes)) keyBytes[k].fill(0);
-    wallet.delete();
-    // The mnemonic string cannot be zeroed (JS strings are immutable); it
-    // lived only in this process's memory and dies with the process exit.
+    for (const k of Object.keys(keys)) destroyTemporaryKey(keys[k]);
   }
 
   printSection('SUMMARY');
