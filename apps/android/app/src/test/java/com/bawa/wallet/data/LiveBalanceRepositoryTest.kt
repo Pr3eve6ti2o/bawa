@@ -29,6 +29,7 @@ class LiveBalanceRepositoryTest {
 
     private class FakeTransport : HttpTransport {
         private val rules = mutableListOf<Rule>()
+        private val statusRules = mutableListOf<Triple<String, Int, String>>()
         val calls = mutableListOf<Triple<String, String, String?>>()
 
         fun onGet(urlPrefix: String, response: String) {
@@ -37,6 +38,11 @@ class LiveBalanceRepositoryTest {
                 { _, _, _ -> response },
                 once = false
             )
+        }
+
+        /** Answer a GET with a non-200 status (e.g. TonAPI 404). */
+        fun onGetStatus(urlPrefix: String, statusCode: Int, response: String) {
+            statusRules += Triple(urlPrefix, statusCode, response)
         }
 
         fun onGetOnce(urlPrefix: String, response: String) {
@@ -115,10 +121,16 @@ class LiveBalanceRepositoryTest {
             throw IOException("No fake rule for $method $url")
         }
 
-        override suspend fun get(url: String): HttpResult = try {
-            HttpResult.Response(200, dispatch("GET", url, null))
-        } catch (e: IOException) {
-            HttpResult.Failure(e.message ?: "fake failure")
+        override suspend fun get(url: String): HttpResult {
+            val statusRule = statusRules.firstOrNull { url.startsWith(it.first) }
+            if (statusRule != null) {
+                return HttpResult.Response(statusRule.second, statusRule.third)
+            }
+            return try {
+                HttpResult.Response(200, dispatch("GET", url, null))
+            } catch (e: IOException) {
+                HttpResult.Failure(e.message ?: "fake failure")
+            }
         }
 
         override suspend fun postJson(url: String, body: String): HttpResult = try {
@@ -188,6 +200,33 @@ class LiveBalanceRepositoryTest {
         "coingeckoPlatform":"tron","verifiedSource":"test","priceSource":"test",
         "priceFallback":"test"}
     """.trimIndent()
+
+    // Fixtures mirror the real registry export (tokenKeys are
+    // lowercased there): sol USDC EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v,
+    // ton USD₮ EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs.
+    private val solUsdc = """
+        {"chain":"sol","contract":"EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "tokenKey":"sol:epjfwdd5aufqssqem2qn1xzybapc8g4weggkzwytdt1v",
+        "name":"USD Coin","symbol":"USDC","decimals":6,"coingeckoId":"usd-coin",
+        "coingeckoPlatform":"solana","verifiedSource":"test","priceSource":"test",
+        "priceFallback":"test"}
+    """.trimIndent()
+
+    private val tonUsdt = """
+        {"chain":"ton","contract":"EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs",
+        "tokenKey":"ton:eqcxe6mutqjkfngfarotkot1lzbdiix1kcixrv7nw2id_sds",
+        "name":"Tether USD","symbol":"USD₮","decimals":6,"coingeckoId":"tether",
+        "coingeckoPlatform":"the-open-network","verifiedSource":"test","priceSource":"test",
+        "priceFallback":"test"}
+    """.trimIndent()
+
+    private fun solToken(): TokenRecord = TokenRepository.load(
+        """{"version":1,"sourceCommit":"test","sourceDirty":false,"tokenCount":1,"tokens":[$solUsdc]}"""
+    ).tokenByKey("sol:epjfwdd5aufqssqem2qn1xzybapc8g4weggkzwytdt1v")!!
+
+    private fun tonToken(): TokenRecord = TokenRepository.load(
+        """{"version":1,"sourceCommit":"test","sourceDirty":false,"tokenCount":1,"tokens":[$tonUsdt]}"""
+    ).tokenByKey("ton:eqcxe6mutqjkfngfarotkot1lzbdiix1kcixrv7nw2id_sds")!!
 
     private val address = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045"
 
@@ -551,5 +590,211 @@ class LiveBalanceRepositoryTest {
         assertTrue(result is BalanceResult.Available)
         assertEquals("1234567890", (result as BalanceResult.Available).rawAmount)
         assertEquals(8, result.decimals)
+    }
+
+    // --- SPL (Solana associated token accounts) --------------------------
+
+    // OWNER_B from the web's ATA oracle vectors
+    // (token-balances.test.ts): its derived USDC ATA is
+    // 6wzzozWHyumGXyBgFpxnYkpoPN2fserASyYW3Yj882Br.
+    private val splOwnerB = "DYw8jCTfwHNRJhhmFcbXvVDTqWMEVFBX6ZKUmG5CNSKK"
+    private val splOwnerBAta = "6wzzozWHyumGXyBgFpxnYkpoPN2fserASyYW3Yj882Br"
+
+    private fun solRegistry(): ChainRegistry = registryWith(
+        chainJson("sol", null, 9, listOf("https://solana-rpc.example", "https://solana2.example"))
+    )
+
+    /**
+     * A getAccountInfo (jsonParsed) account value in the exact shape
+     * PublicNode returned live for 6wzzozWHyumGXyBgFpxnYkpoPN2fserASyYW3Yj882Br
+     * (amount "0", owner usdc8UkQMkuhJmcceTmrJBcW5P2V5LRZGy9MCGvH6Lw);
+     * amount/owner substituted per test.
+     */
+    private fun splAccountValue(owner: String, amount: String): String =
+        """{"data":{"parsed":{"info":{"owner":"$owner","tokenAmount":{"amount":"$amount","decimals":6,"uiAmount":0}},"type":"account"},"program":"spl-token","space":165},"executable":false,"lamports":2039280,"owner":"TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA","rentEpoch":18446744073709551615}"""
+
+    @Test
+    fun splBalanceMissingAccountIsExactZero() = runBlocking {
+        val transport = FakeTransport()
+        transport.onRpc(
+            "https://solana-rpc.example",
+            "getAccountInfo",
+            rpcResult("""{"context":{"slot":1},"value":null}""")
+        )
+        val repo = LiveBalanceRepository(solRegistry(), tokensWith(solUsdc), transport)
+        val result = repo.tokenBalance(solToken(), splOwnerB)
+        assertTrue(result is BalanceResult.Available)
+        assertEquals("0", (result as BalanceResult.Available).rawAmount)
+        assertEquals(6, result.decimals)
+        // The call really went to the derived ATA, not the owner.
+        val callBody = transport.calls.first { it.first == "POST" }.third!!
+        assertTrue(callBody.contains(splOwnerBAta))
+        assertTrue(callBody.contains("jsonParsed"))
+    }
+
+    @Test
+    fun splBalanceExistingAccountReadsAmount() = runBlocking {
+        val transport = FakeTransport()
+        transport.onRpc(
+            "https://solana-rpc.example",
+            "getAccountInfo",
+            rpcResult(
+                """{"context":{"slot":1},"value":${splAccountValue(splOwnerB, "1234567")}}"""
+            )
+        )
+        val repo = LiveBalanceRepository(solRegistry(), tokensWith(solUsdc), transport)
+        val result = repo.tokenBalance(solToken(), splOwnerB)
+        assertTrue(result is BalanceResult.Available)
+        assertEquals("1234567", (result as BalanceResult.Available).rawAmount)
+        assertEquals(6, result.decimals)
+    }
+
+    @Test
+    fun splBalanceOwnerMismatchIsUnavailable() = runBlocking {
+        // The live anomaly (probed 2026-12-01): OWNER_B's derived ATA
+        // exists on chain but its parsed owner is
+        // usdc8UkQMkuhJmcceTmrJBcW5P2V5LRZGy9MCGvH6Lw, not OWNER_B.
+        // That is a derivation drift, not a balance — it fails loudly,
+        // exactly like the web's rule, never a wrong number.
+        val transport = FakeTransport()
+        transport.onRpc(
+            "https://solana-rpc.example",
+            "getAccountInfo",
+            rpcResult(
+                """{"context":{"slot":1},"value":${splAccountValue("usdc8UkQMkuhJmcceTmrJBcW5P2V5LRZGy9MCGvH6Lw", "0")}}"""
+            )
+        )
+        val repo = LiveBalanceRepository(solRegistry(), tokensWith(solUsdc), transport)
+        val result = repo.tokenBalance(solToken(), splOwnerB)
+        assertTrue(result is BalanceResult.Unavailable)
+    }
+
+    @Test
+    fun splBalanceSweepsToSecondEndpoint() = runBlocking {
+        val transport = FakeTransport()
+        transport.failRpcOnce("https://solana-rpc.example", "getAccountInfo")
+        transport.onRpc(
+            "https://solana2.example",
+            "getAccountInfo",
+            rpcResult("""{"context":{"slot":1},"value":null}""")
+        )
+        val repo = LiveBalanceRepository(solRegistry(), tokensWith(solUsdc), transport)
+        val result = repo.tokenBalance(solToken(), splOwnerB)
+        assertTrue(result is BalanceResult.Available)
+        assertEquals("0", (result as BalanceResult.Available).rawAmount)
+    }
+
+    @Test
+    fun splBalanceAllEndpointsDownIsUnavailable() = runBlocking {
+        val transport = FakeTransport()
+        transport.failRpcOnce("https://solana-rpc.example", "getAccountInfo")
+        transport.failRpcOnce("https://solana2.example", "getAccountInfo")
+        val repo = LiveBalanceRepository(solRegistry(), tokensWith(solUsdc), transport)
+        val result = repo.tokenBalance(solToken(), splOwnerB)
+        assertTrue(result is BalanceResult.Unavailable)
+    }
+
+    @Test
+    fun splBalanceInvalidOwnerIsUnavailable() = runBlocking {
+        val repo = LiveBalanceRepository(solRegistry(), tokensWith(solUsdc), FakeTransport())
+        val result = repo.tokenBalance(solToken(), "not-an-address")
+        assertTrue(result is BalanceResult.Unavailable)
+    }
+
+    // --- Jetton (TON) ------------------------------------------------------
+
+    private fun tonRegistry(): ChainRegistry = registryWith(
+        chainJson("ton", null, 9, listOf("https://toncenter.com/api/v2/jsonRPC"))
+    )
+
+    // The TON fixture address TonCenter/TonAPI were probed live with
+    // (2026-12-01): it holds no USD₮ jetton wallet, so TonAPI 404s.
+    private val tonFixture = "UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn"
+
+    @Test
+    fun jettonBalanceSuccess() = runBlocking {
+        val transport = FakeTransport()
+        transport.onGet(
+            "https://tonapi.io/v2/accounts/$tonFixture/jettons/",
+            """{"balance":"258880897"}"""
+        )
+        val repo = LiveBalanceRepository(tonRegistry(), tokensWith(tonUsdt), transport)
+        val result = repo.tokenBalance(tonToken(), tonFixture)
+        assertTrue(result is BalanceResult.Available)
+        assertEquals("258880897", (result as BalanceResult.Available).rawAmount)
+        assertEquals(6, result.decimals)
+    }
+
+    @Test
+    fun jettonBalanceMissingWalletIsExactZero() = runBlocking {
+        // TonAPI 404s an account with no jetton wallet for the master
+        // (probed live 2026-12-01 for the fixture address): a real
+        // zero, not an error.
+        val transport = FakeTransport()
+        transport.onGetStatus(
+            "https://tonapi.io/v2/accounts/$tonFixture/jettons/",
+            404,
+            """{"error":"account $tonFixture has no jetton wallet for EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs"}"""
+        )
+        val repo = LiveBalanceRepository(tonRegistry(), tokensWith(tonUsdt), transport)
+        val result = repo.tokenBalance(tonToken(), tonFixture)
+        assertTrue(result is BalanceResult.Available)
+        assertEquals("0", (result as BalanceResult.Available).rawAmount)
+        assertEquals(6, result.decimals)
+    }
+
+    @Test
+    fun jettonBalanceMalformedIsUnavailable() = runBlocking {
+        val transport = FakeTransport()
+        transport.onGet(
+            "https://tonapi.io/v2/accounts/$tonFixture/jettons/",
+            """{"balance":"not-a-number"}"""
+        )
+        val repo = LiveBalanceRepository(tonRegistry(), tokensWith(tonUsdt), transport)
+        val result = repo.tokenBalance(tonToken(), tonFixture)
+        assertTrue(result is BalanceResult.Unavailable)
+    }
+
+    @Test
+    fun jettonBalanceServerErrorIsUnavailable() = runBlocking {
+        val transport = FakeTransport()
+        transport.onGetStatus(
+            "https://tonapi.io/v2/accounts/$tonFixture/jettons/",
+            500,
+            """{"error":"internal"}"""
+        )
+        val repo = LiveBalanceRepository(tonRegistry(), tokensWith(tonUsdt), transport)
+        val result = repo.tokenBalance(tonToken(), tonFixture)
+        assertTrue(result is BalanceResult.Unavailable)
+    }
+
+    @Test
+    fun jettonBalanceInvalidAddressIsUnavailable() = runBlocking {
+        val repo = LiveBalanceRepository(tonRegistry(), tokensWith(tonUsdt), FakeTransport())
+        val result = repo.tokenBalance(tonToken(), "not-a-ton-address")
+        assertTrue(result is BalanceResult.Unavailable)
+    }
+
+    @Test
+    fun dogeBalanceUsesRegistryEndpoints() = runBlocking {
+        // The SoChain base is a registry endpoint, not the old hardcoded
+        // constant: api.sochain.com answers, sochain.com has no rule (F16).
+        val registry = registryWith(
+            chainJson("doge", null, 8, listOf("https://api.sochain.com/api/v3", "https://api.blockcypher.com/v1/doge/main"))
+        )
+        val transport = FakeTransport()
+        transport.onGet(
+            "https://api.sochain.com/api/v3/balance/DOGE/",
+            """{"status":"success","data":{"confirmed":"1.5","unconfirmed":"0"}}"""
+        )
+        val repo = LiveBalanceRepository(registry, emptyTokens(), transport)
+        val result = repo.balance("doge", "D8r8y7n8testaddress1234567890abcd")
+        assertTrue(result is BalanceResult.Available)
+        assertEquals("150000000", (result as BalanceResult.Available).rawAmount)
+        assertTrue(
+            transport.calls.any {
+                it.second.startsWith("https://api.sochain.com/api/v3/balance/DOGE/")
+            }
+        )
     }
 }

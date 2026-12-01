@@ -242,7 +242,7 @@ updates: `tests/registry.test.mjs:319` (fixture manifest now uses
 `apps/web/README.md:11`, `docs/14-wallet-app-implementation/README.md:22`.
 Deliberately untouched: the vault AAD `bawa-web-vault-v1` and database
 `bawa-web-wallet` (different identifiers — asserted by
-`tests/register-t01.test.mjs`, must not change), the archived
+`tests/register-t01.test.mjs`, must not change; correction 2026-12-01, Phase 4 Lane 4E: the test asserts only that a guide contains the '-mainnet'-suffixed strings, and neither identifier exists in code — the web vault uses no AAD, keys `bawa-vault` / `bawa-vault-backup`), the archived
 `docs/archive/multibranch-report.md:412` (historical report), and the
 archived `lane-f` build logs (`> bawa-web@0.1.0 build` — run records).
 Lockfile sync verified: `npm install --package-lock-only --dry-run` in
@@ -365,4 +365,4 @@ Run log: `/home/boxd/workspace/bawa-layout-study/lane-i-p4-renames/RUN-LOG.jsonl
   relocate it. It is the reason the `bawa-web-vault-v1` AAD and the
   `bawa-web-wallet` database were left untouched (different identifiers
   from the package name), and why historical prose keeps old names instead
-  of being rewritten.
+  of being rewritten. (Correction 2026-12-01, Phase 4 Lane 4E: neither identifier exists in code — the web vault uses no AAD and its localStorage keys are `bawa-vault` / `bawa-vault-backup`; the §11 safety justification is wrong.)

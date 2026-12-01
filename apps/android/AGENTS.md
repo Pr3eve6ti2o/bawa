@@ -19,15 +19,20 @@ The full how-to is `docs/android-wallet/ANDROID-GUIDE.md`.
 ## State (2026-11-29, at `75429bb9`)
 
 - Steps 3–6 are DONE: Step 3 data layer over the Step 1 JSON export
-  (87 chains, 171 RPCs, 4 testnets, 22 tokens); Step 4 Trust Wallet
+  (87 chains, 174 RPCs, 4 testnets, 22 tokens); Step 4 Trust Wallet
   Core 4.8.4 AAR built from source + `:core` wired in
   (`ENGINE_BINDING_AVAILABLE` is `true`); Step 5 live prices /
   balances / history + QR scanner; Step 6 UI wired to live data.
   Record: `docs/DECISIONS.md` §70.
-- Never run: the on-device fixture gate, the on-device camera check,
-  emulator install/launch of the Step 6 APK, recovery rehearsal.
-- Sending is not implemented. SPL/Jetton balances read Unavailable by
-  design. History covers only the keyless-indexer chains.
+- First run on-device 2026-12-01 (Lane 1C, emulator p1c API 35):
+  fixture gate PASSED (ETH index-0 derived = published fixture
+  0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7), camera check ran
+  (CameraX OPEN, Preview + ImageAnalysis attached), Step 6 APK
+  installed + launched. Still never run: recovery rehearsal.
+- Sending is not implemented. SPL/Jetton balances are live since
+  2026-12-01 (Lane 1C: ATA PDA + TonAPI; 267 tests pass). History
+  covers only the keyless-indexer chains; TON lookup by hash is live
+  via TonAPI.
 
 ## Rules
 

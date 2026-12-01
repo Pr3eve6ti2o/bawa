@@ -1,6 +1,8 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { BawaIcon, type BawaIconName } from '../ui/components/icons';
 import { BawaLoading } from '../ui/components/loading';
+import { filterTemplateItems, isTemplateFeatureEnabled, type TemplateFeature } from '../wallet/template';
+import { TemplateNotIncluded } from './template-not-included';
 import { BrowserRouter, Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { DashboardScreen } from '../screens/dashboard';
 import { WelcomeScreen } from '../screens/welcome';
@@ -13,12 +15,16 @@ import { WelcomeScreen } from '../screens/welcome';
 // screens in the entry chunk. The re-lazy also drops the 123 KB
 // @ston-fi/omniston-sdk chunk (dist-*.js) from the entry graph:
 // asset-detail pulled it in via swap-providers → stonfi-quotes.
-// The loaders + preloadRoute live in ./route-preload so the asset-row
-// links can preload the detail chunk without importing this file.
+// The loaders + preloadRoute live in ../screens/route-preload so the
+// asset-row links can preload the detail chunk without importing this
+// file. The /assets list loader is the exception: it lives in
+// ./asset-list-preload and registers itself below, because asset-list
+// imports asset-rows - a loader edge in route-preload would close the
+// asset-rows -> route-preload -> asset-list -> asset-rows cycle
+// (Lane G, Phase 11).
 import {
   loadAddressBook,
   loadAssetDetail,
-  loadAssetList,
   loadBackup,
   loadCreateWallet,
   loadImportWallet,
@@ -34,8 +40,16 @@ import {
   loadTransactionHistory,
   loadWalletManagement,
   preloadRoute,
-} from './route-preload';
+  registerRoutePreloader,
+} from '../screens/route-preload';
+import { loadAssetList } from './asset-list-preload';
 import { RouteSkeleton, routeKeyForPathname } from './route-skeleton';
+
+// Lane G (Phase 11): the /assets loader cannot live in
+// screens/route-preload.ts (it would close the asset-rows cycle), so
+// it is registered here at startup; hovering the Assets nav item still
+// preloads the list chunk.
+registerRoutePreloader('/assets', loadAssetList);
 
 const AssetDetailScreen = lazy(loadAssetDetail);
 const CreateWalletScreen = lazy(loadCreateWallet);
@@ -76,6 +90,14 @@ const tabs: ReadonlyArray<{ to: string; label: string; icon: BawaIconName }> = [
   { to: '/send', label: 'Send', icon: 'arrow-up-right' },
   { to: '/transactions', label: 'Activity', icon: 'activity' },
 ];
+
+// Phase 8: a route whose feature is switched off by the template
+// renders the notice instead of the screen, so a deep link can never
+// reach a feature the build was generated without (e.g. /send in the
+// receive-only merchant template). The screen chunk is not loaded.
+function TemplateRoute({ feature, children }: { feature: TemplateFeature; children: ReactElement }) {
+  return isTemplateFeatureEnabled(feature) ? children : <TemplateNotIncluded feature={feature} />;
+}
 
 function HomeScreen() {
   const { vaultState, addresses, hydrating } = useWallet();
@@ -206,6 +228,10 @@ function AppLayout() {
   );
   const location = useLocation();
   const pathname = location.pathname;
+  // Phase 8: the mobile bottom nav drops the template's switched-off
+  // tabs (Send in the merchant template). The full `tabs` list stays
+  // the source of truth; only the rendered list is filtered.
+  const visibleTabs = useMemo(() => filterTemplateItems(tabs), []);
   const navigate = useNavigate();
   const prevVaultState = useRef(vaultState);
   // Lock-with-return-to (Rabby `/unlock?from=`, MetaMask `state.from`).
@@ -430,8 +456,11 @@ function AppLayout() {
               aria-label="Main navigation"
             className="sticky bottom-0 z-10 border-t border-ink bg-paper pb-[env(safe-area-inset-bottom)] desktop:hidden"
           >
-            <div className="grid grid-cols-5">
-              {tabs.map(({ to, label, icon }) => (
+            {/* Phase 8: the template drops its switched-off tabs (Send
+                in the merchant template); the column count follows the
+                visible tabs so the row stays evenly spaced. */}
+            <div className={visibleTabs.length === 4 ? 'grid grid-cols-4' : 'grid grid-cols-5'}>
+              {visibleTabs.map(({ to, label, icon }) => (
                 <NavLink
                   key={to}
                   to={to}
@@ -508,15 +537,17 @@ export function App() {
             <Route path="assets/:chain" element={<AssetDetailScreen />} />
             <Route path="assets/:chain/:token" element={<AssetDetailScreen />} />
             <Route path="receive" element={<ReceiveScreen />} />
-            <Route path="send" element={<SendScreen />} />
-            <Route path="swap" element={<SwapScreen />} />
+            {/* Phase 8: a template-switched-off feature renders the
+                notice instead of its screen (see TemplateRoute). */}
+            <Route path="send" element={<TemplateRoute feature="send"><SendScreen /></TemplateRoute>} />
+            <Route path="swap" element={<TemplateRoute feature="swap"><SwapScreen /></TemplateRoute>} />
             <Route path="transactions" element={<TransactionHistoryScreen />} />
             <Route path="transactions/:id" element={<TransactionDetailScreen />} />
             <Route path="track" element={<TrackTransactionScreen />} />
             <Route path="networks" element={<NetworkSelectionScreen />} />
-            <Route path="wallets" element={<WalletManagementScreen />} />
-            <Route path="address-book" element={<AddressBookScreen />} />
-            <Route path="alerts" element={<PriceAlertsScreen />} />
+            <Route path="wallets" element={<TemplateRoute feature="multiAccount"><WalletManagementScreen /></TemplateRoute>} />
+            <Route path="address-book" element={<TemplateRoute feature="addressBook"><AddressBookScreen /></TemplateRoute>} />
+            <Route path="alerts" element={<TemplateRoute feature="priceAlerts"><PriceAlertsScreen /></TemplateRoute>} />
             <Route path="security" element={<SecuritySettingsScreen />} />
             <Route path="lock" element={<LockScreen />} />
             <Route path="*" element={<NotFound />} />

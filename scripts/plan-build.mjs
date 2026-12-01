@@ -161,7 +161,25 @@ export function loadRegistry(registryDir = DEFAULT_REGISTRY_DIR) {
     );
   }
   const chainIds = chainList.map((entry) => entry?.id).filter(Boolean);
-  return { profiles: profileList, capabilityEntries, chainIds, dir: registryDir };
+  // EVM-transaction chains: a numeric evmChainId, except Filecoin
+  // (evmChainId 314 but no native send — see classify-request.mjs).
+  // The broadcast gate uses this, never a hard-coded list.
+  const evmTxChainIds = chainList
+    .filter(
+      (entry) =>
+        entry?.evmChainId !== null &&
+        entry?.evmChainId !== undefined &&
+        entry?.id !== 'filecoin',
+    )
+    .map((entry) => entry.id)
+    .filter(Boolean);
+  return {
+    profiles: profileList,
+    capabilityEntries,
+    chainIds,
+    evmTxChainIds,
+    dir: registryDir,
+  };
 }
 
 function isObject(value) {
@@ -396,7 +414,8 @@ function mainnetEntryFor(capabilityEntries, chain) {
 // --- Planner ---
 
 export function planFromRequest(request, registryDir = DEFAULT_REGISTRY_DIR) {
-  const { profiles, capabilityEntries, chainIds } = loadRegistry(registryDir);
+  const { profiles, capabilityEntries, chainIds, evmTxChainIds } =
+    loadRegistry(registryDir);
   const errors = [];
 
   // 1. Schema shape. Deeper checks cannot run on a malformed request.
@@ -406,12 +425,34 @@ export function planFromRequest(request, registryDir = DEFAULT_REGISTRY_DIR) {
   const profileById = new Map(profiles.map((p) => [p?.id, p]));
   const knownProfileIds = profiles.map((p) => p?.id).filter(Boolean);
 
-  // 2. Broadcast must be exactly "disabled".
-  if (request.broadcast !== 'disabled') {
+  // 2. Broadcast must be "disabled" — unless it is "enabled" and
+  // every network is an EVM-transaction chain in the web-wallet
+  // profile (Phase 4, F-02). Broadcast IS implemented for EVM chains
+  // in the web wallet (live Send since 2026-11-29, owner order;
+  // broadcastSigned submits through the EVM adapter, the other
+  // adapters still throw), so the planner authorises it there and
+  // only there. Every other profile/chain still requires broadcast
+  // "disabled": the planner never authorises broadcasting real
+  // transactions the shipped wallet cannot send.
+  const broadcastAllowed =
+    Array.isArray(request.networks) &&
+    request.networks.length > 0 &&
+    request.networks.every((network) => {
+      const chain = CHAIN_ALIASES[network?.id] ?? network?.id;
+      return (
+        network?.profile === 'web-wallet' &&
+        typeof chain === 'string' &&
+        evmTxChainIds.includes(chain)
+      );
+    });
+  if (
+    request.broadcast !== 'disabled' &&
+    !(request.broadcast === 'enabled' && broadcastAllowed)
+  ) {
     errors.push(
       err(
         'BROADCAST_NOT_DISABLED',
-        `broadcast must be "disabled", got ${JSON.stringify(request.broadcast)}; the planner never authorises broadcasting real transactions`,
+        `broadcast must be "disabled" unless every network is an EVM-transaction chain in the web-wallet profile, got ${JSON.stringify(request.broadcast)}; the planner never authorises broadcasting real transactions the shipped wallet cannot send`,
       ),
     );
   }

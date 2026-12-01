@@ -154,6 +154,20 @@ const ALLOWED_VERSIONS: Readonly<Record<ChainId, readonly string[]>> = {
   starknet: [],
 };
 
+/** Chains whose wallet template hardens the final (index) segment. */
+const HARDENED_INDEX_DERIVATION_CHAINS: ReadonlySet<ChainId> = new Set([
+  'algorand',
+  'aptos',
+  'polkadot',
+  'tezos',
+]);
+
+/** Chains whose wallet template carries no index segment (one address per account). */
+const NO_INDEX_DERIVATION_CHAINS: ReadonlySet<ChainId> = new Set([
+  'near',
+  'stellar',
+]);
+
 const DERIVATION_PREFIXES: Readonly<Record<Exclude<ChainId, 'ton' | 'sol'>, string>> = {
   ltc: "m/84'/2'/0'/0",
   doge: "m/44'/3'/0'/0",
@@ -178,6 +192,11 @@ const DERIVATION_PREFIXES: Readonly<Record<Exclude<ChainId, 'ton' | 'sol'>, stri
   // Lane 80-APP: the account-level prefix (derivation path minus the
   // index segment). The 8 Ed25519 prefixes (Lane B adds Cardano) are unreachable — those
   // chains allow no xpub version — but the Record type requires them.
+  // Phase 4 (3A F13): the six prefixes below are the wallet's own
+  // account-level templates; deriveAddress appends the index the way
+  // each template does (hardened for algorand/aptos/polkadot/tezos,
+  // no index segment for near/stellar), so a watch-only import would
+  // derive the same address the wallet shows.
   zksync: "m/44'/60'/0'/0",
   cronos: "m/44'/60'/0'/0",
   kava: "m/44'/60'/0'/0",
@@ -919,7 +938,11 @@ export async function deriveAddress(
 
   try {
     const core = await loadCore();
-    const path = `${DERIVATION_PREFIXES[chain]}/${index}`;
+    const path = NO_INDEX_DERIVATION_CHAINS.has(chain)
+      ? DERIVATION_PREFIXES[chain]
+      : HARDENED_INDEX_DERIVATION_CHAINS.has(chain)
+        ? `${DERIVATION_PREFIXES[chain]}/${index}'`
+        : `${DERIVATION_PREFIXES[chain]}/${index}`;
     ({ address, valid } = deriveAddressWithCore(core, chain, key, path));
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);

@@ -1,7 +1,18 @@
+// dashboard.tsx — DashboardScreen: the Home screen.
+//
+// The hero total (with the wallet switcher), the four action tiles
+// (Send, Receive, Swap, Copy), the assets summary and recent
+// activity. Balances come from useWallet with honest failure states —
+// "Some balances couldn't be checked" and a per-row Retry, never a
+// fabricated zero. Home settles slowly on the live site (tens of
+// seconds behind rate limits); that is a timing observation, not a
+// render failure.
+
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router';
 import { BawaIcon } from '../ui/components/icons';
 import { humanReasonMessage, useWallet, type BalanceState } from '../state/wallet-context';
+import { isTemplateActionEnabled } from '../wallet/template';
 import { availableFor, chainConfig } from '../wallet/chains';
 import type { ChainId } from '../engine/boundary';
 import {
@@ -27,6 +38,7 @@ import { Card } from '../ui/components/card';
 import { Skeleton } from '../ui/components/skeleton';
 import { useLivePrices } from './use-live-prices';
 import { useLiveBalances } from './use-live-balances';
+import { useHideZero } from './use-hide-zero';
 import { parseDollarAmount, useAnimatedHeroValue } from './use-hero-ticker';
 import {
   heldHeroFromCachedTotal,
@@ -129,6 +141,7 @@ export function DashboardScreen() {
     balances,
     watchBalances,
     refreshBalances,
+    refreshTokenBalances,
     vaultState,
     tokenBalances,
     watchTokenBalances,
@@ -143,7 +156,7 @@ export function DashboardScreen() {
   // keeps the hero and the rows fresh and auto-retries failed fetches.
   useLiveBalances();
   const isLocked = vaultState === 'locked';
-  const [hideZero, setHideZero] = useState(false);
+  const [hideZero, setHideZero] = useHideZero();
   const [addTokenOpen, setAddTokenOpen] = useState(false);
   // Hide-balance toggle (Rabby's DashboardPanel): masks the hero total
   // and the strip amounts. Local state only — it never hides a state
@@ -229,6 +242,11 @@ export function DashboardScreen() {
     // ("Last known total — updating…") and the live figure replaces
     // it in place when it settles.
     stale?: boolean;
+    // Phase 7 (7B-2, progressive hero): true while the figure is
+    // the settled-subset total, not the full one. The render marks
+    // it updating ("Updating balances…") and the full total
+    // replaces it in place when it settles.
+    updating?: boolean;
   }>(
     // Lane 3A: seed the held hero from the cached total when there is
     // one, so the first paint shows the exact last-known figure
@@ -823,6 +841,115 @@ export function DashboardScreen() {
           minorUnits: 0,
         })
       : combinedTotal;
+  // Phase 7 (7B-2, progressive hero): the same totals over the
+  // settled-only subset — chains and tokens whose balance has
+  // landed, loading ones excluded. portfolioTotal's loading gate
+  // never fires on the subset (no chain in it is loading), so it
+  // totals what has landed; a settled failure still marks it
+  // partial. The subset mirrors displayTotal's three branches
+  // (vault / one watched wallet / combined), so the progressive
+  // figure is the same machinery on fewer inputs — never a
+  // different formula. A loading token is excluded from its side's
+  // contribution entirely (it would otherwise mark the subset
+  // partial via tokenContributionFor's balance-unavailable path).
+  const settledChainsFor = (
+    chains: readonly ChainId[],
+    map: Partial<Record<ChainId, BalanceState>> | Record<ChainId, BalanceState>,
+  ): ChainId[] =>
+    chains.filter(
+      (chain) => (map as Record<ChainId, BalanceState>)[chain]?.status !== 'loading',
+    );
+  const settledTokensFor = (
+    map: Record<string, BalanceState> | undefined,
+  ): readonly TokenRecord[] =>
+    tokenList.filter(
+      (token) =>
+        (map ?? {})[tokenKey(token.chain, token.contract)]?.status !== 'loading',
+    );
+  const progressiveVaultPart: HeroTotal | null = hasVault
+    ? portfolioTotal(
+        balances,
+        priceEntriesForTotal,
+        Date.now(),
+        settledChainsFor(heroChains, balances),
+        tokenContributionFor(
+          settledTokensFor(tokenBalances),
+          tokenBalances,
+          tokenPricesState.entries,
+          null,
+        ),
+      )
+    : null;
+  const progressiveWatchPart: HeroTotal | null = !hasWatchAddresses
+    ? null
+    : hasVault
+      ? portfolioTotal(
+          watchBalances ?? {},
+          priceEntriesForTotal,
+          Date.now(),
+          settledChainsFor(watchHeroChains, watchBalances ?? {}),
+          tokenContributionFor(
+            settledTokensFor(watchTokenBalances),
+            watchTokenBalances,
+            tokenPricesState.entries,
+            null,
+          ),
+        )
+      : portfolioTotal(
+          balances,
+          priceEntriesForTotal,
+          Date.now(),
+          settledChainsFor(watchOnlyOnlyHeroChains, balances),
+          tokenContributionFor(
+            settledTokensFor(tokenBalances),
+            tokenBalances,
+            tokenPricesState.entries,
+            null,
+          ),
+        );
+  const progressiveWatchedWalletTotal: HeroTotal | null =
+    selectedWatchAddress === undefined
+      ? null
+      : portfolioTotal(
+          selectedWatchNativeMap,
+          priceEntriesForTotal,
+          Date.now(),
+          settledChainsFor(selectedWatchHeroChains, selectedWatchNativeMap),
+          tokenContributionFor(
+            settledTokensFor(selectedWatchTokenMap),
+            selectedWatchTokenMap,
+            tokenPricesState.entries,
+            settledChainsFor(selectedWatchHeroChains, selectedWatchNativeMap),
+          ),
+        );
+  const progressiveTotal: HeroTotal = viewingVaultOnly
+    ? (progressiveVaultPart ?? {
+        status: 'unavailable',
+        text: 'Unavailable',
+        partial: false,
+        minorUnits: 0,
+      })
+    : selectedWatchAddress !== undefined
+      ? (progressiveWatchedWalletTotal ??
+        progressiveWatchPart ?? {
+          status: 'unavailable',
+          text: 'Unavailable',
+          partial: false,
+          minorUnits: 0,
+        })
+      : combineTotals(progressiveVaultPart, progressiveWatchPart);
+  // The progressive hero shows once at least one VIEWED native
+  // balance has landed (available/zero) — a token-only settle does
+  // not count, and a subset that totals to Unavailable (nothing
+  // priced, nothing zero) keeps the skeleton (D8: a fresh wallet
+  // with everything still loading shows the skeleton, never
+  // "Unavailable" in 36px bold).
+  const hasProgressiveHero =
+    viewedHeroLoading &&
+    viewedHeroBalances.some(
+      (b) => b?.status === 'available' || b?.status === 'zero',
+    ) &&
+    progressiveTotal.status !== 'unavailable';
   // One side of the split line: the priced figure, $0.00 for a
   // genuinely empty side, Unavailable when that side failed to load.
   const partText = (part: HeroTotal): string =>
@@ -935,8 +1062,33 @@ export function DashboardScreen() {
   // null and the figure renders a loading skeleton instead (see
   // hasSettledHero below). The last-settled text is still held
   // across re-polls, so a refresh never flashes Unavailable.
+  // Phase 7 (7B-2, progressive hero): while the viewed wallet is
+  // still loading, the hero shows the settled-subset total (above)
+  // as soon as one native balance has landed, instead of holding
+  // the skeleton until the slowest chain settles. The figure is
+  // marked updating, with no Partial badge, no timestamps and no
+  // fresh-zero / quiet / partial notes while it is partial — those
+  // all belong to the settled total, which replaces it in place.
+  // A subset that totals to Unavailable never renders (see
+  // hasProgressiveHero): the skeleton stays until something real
+  // has landed.
+  const progressiveHero: typeof lastHeroRef.current = {
+    text: progressiveTotal.status === 'zero' ? '$0.00' : progressiveTotal.text,
+    noPriceFeed: false,
+    retry: false,
+    partialNote: false,
+    quietNote: false,
+    freshZeroNote: false,
+    showAttribution: false,
+    isPartial: false,
+    showTimestamps: false,
+    priceError: null,
+    balancesFailed: false,
+    stale: false,
+    updating: true,
+  };
   const nextHero: typeof lastHeroRef.current | null = viewedHeroLoading
-    ? null
+    ? (hasProgressiveHero ? progressiveHero : null)
     : (() => {
         // Round 2, item 6: in devnet mode the hero totals against idle
         // entries, never against live prices — test tokens are valueless,
@@ -1204,7 +1356,7 @@ export function DashboardScreen() {
   };
   const selectHeroWallet = (value: string) => {
     setHeroWallet(value);
-    setSwitcherOpen(false);
+    closeSwitcher();
   };
   const focusSwitcherItem = (index: number) => {
     const items = switcherItemRefs.current;
@@ -1309,7 +1461,7 @@ export function DashboardScreen() {
                 aria-label="Close wallet menu"
                 tabIndex={-1}
                 className="fixed inset-0 z-40 cursor-default"
-                onClick={() => setSwitcherOpen(false)}
+                onClick={() => closeSwitcher()}
               />
               <div
                 id="hero-wallet-menu"
@@ -1322,8 +1474,8 @@ export function DashboardScreen() {
                   <button
                     type="button"
                     aria-label="Close wallet menu"
-                    onClick={() => setSwitcherOpen(false)}
-                    className="flex size-9 items-center justify-center rounded-flat-sm text-ink hover:bg-sun focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral"
+                    onClick={() => closeSwitcher()}
+                    className="flex size-11 items-center justify-center rounded-flat-sm text-ink hover:bg-sun focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral"
                   >
                     <BawaIcon name="close" className="size-5" aria-hidden="true" />
                   </button>
@@ -1371,7 +1523,7 @@ export function DashboardScreen() {
                   ref={(element) => {
                     switcherItemRefs.current[heroOptions.length] = element;
                   }}
-                  onClick={() => setSwitcherOpen(false)}
+                  onClick={() => closeSwitcher()}
                   onKeyDown={(event) => onSwitcherItemKeyDown(event, heroOptions.length)}
                   className="flex min-h-11 w-full items-center rounded-flat-sm px-3 py-2.5 text-base font-semibold text-ink hover:bg-sun focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral"
                 >
@@ -1383,7 +1535,7 @@ export function DashboardScreen() {
                   ref={(element) => {
                     switcherItemRefs.current[heroOptions.length + 1] = element;
                   }}
-                  onClick={() => setSwitcherOpen(false)}
+                  onClick={() => closeSwitcher()}
                   onKeyDown={(event) => onSwitcherItemKeyDown(event, heroOptions.length + 1)}
                   className="flex min-h-11 w-full items-center rounded-flat-sm px-3 py-2.5 text-base font-semibold text-ink hover:bg-sun focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral"
                 >
@@ -1418,6 +1570,9 @@ export function DashboardScreen() {
             {hero.stale === true && (
               <p className="text-xs leading-4 text-panel-text-muted">Last known total — updating…</p>
             )}
+            {hero.updating === true && (
+              <p className="text-xs leading-4 text-panel-text-muted">Updating balances…</p>
+            )}
           </>
         )}
         {/* Watch-only display programme: the combined total, with the
@@ -1428,7 +1583,7 @@ export function DashboardScreen() {
             H1 (S1 H3): while hidden both parts read •••••• — the old
             line printed the exact amounts one line under a masked
             figure, so the toggle hid nothing. */}
-        {hasSettledHero && heroWallet === 'all' && vaultPart !== null && watchPart !== null && !devnetEnabled && (
+        {hasSettledHero && !viewedHeroLoading && heroWallet === 'all' && vaultPart !== null && watchPart !== null && !devnetEnabled && (
           <p className="text-sm leading-5 font-medium text-ink">
             {hideBalance
               ? 'Your wallets •••••• · Watched ••••••'
@@ -1562,7 +1717,12 @@ export function DashboardScreen() {
               type="button"
               variant="secondary"
               disabled={heroLoading}
-              onClick={() => void refreshBalances()}
+              onClick={() =>
+                void (async () => {
+                  await refreshBalances({ force: true });
+                  await refreshTokenBalances?.({ force: true });
+                })()
+              }
             >
               {heroLoading ? 'Refreshing…' : hero.retry ? 'Retry' : 'Refresh balances'}
             </Button>
@@ -1579,12 +1739,14 @@ export function DashboardScreen() {
             word each, 1px hairline border, uniform 8px radius, flat
             sun disc (no 2px ink border, no wobble). P0 made them
             functional; this is the polished shape. */}
-        {ACTION_LINKS.map(({ to, icon, label }) => {
+        {ACTION_LINKS.filter(({ label }) => isTemplateActionEnabled(label)).map(({ to, icon, label }) => {
           // Watch-only display programme (Trust Wallet's rule): Send
           // and Swap are never offered as if spendable from a watched
           // wallet — they render disabled, with the reason on hover,
           // instead of landing on an honest-but-dead empty state.
           // Receive and Copy stay: the only actions that make sense.
+          // Phase 8: a template-switched-off action is filtered out
+          // above instead — the feature does not exist in this build.
           const unavailable =
             viewingWatchOnly && (label === 'Send' || label === 'Swap');
           const inner = (

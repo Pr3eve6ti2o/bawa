@@ -67,7 +67,7 @@ function btcStub({ mempool = { fastestFee: 3, halfHourFee: 2, hourFee: 1 }, bloc
   ]);
 }
 
-function ethStub({ primaryBaseFee = '0x10', secondBaseFee = '0x10', gasPrice = '0x20', reward = '0x5', oldestBlock = '0x100' } = {}) {
+function ethStub({ primaryBaseFee = '0x10', secondBaseFee = '0x10', gasPrice = '0x20', secondGasPrice = gasPrice, reward = '0x5', oldestBlock = '0x100' } = {}) {
   return stubFetch([
     {
       match: (url, init) => url.includes('publicnode') && JSON.parse(init.body).method === 'eth_feeHistory',
@@ -80,6 +80,10 @@ function ethStub({ primaryBaseFee = '0x10', secondBaseFee = '0x10', gasPrice = '
     {
       match: (url, init) => url.includes('cloudflare-eth') && JSON.parse(init.body).method === 'eth_feeHistory',
       respond: () => jsonResponse({ result: { baseFeePerGas: [secondBaseFee, secondBaseFee], oldestBlock, reward: [[reward]] } }),
+    },
+    {
+      match: (url, init) => url.includes('cloudflare-eth') && JSON.parse(init.body).method === 'eth_gasPrice',
+      respond: () => jsonResponse({ result: secondGasPrice }),
     },
   ]);
 }
@@ -222,7 +226,10 @@ describe('ETH fee retrieval (M-09)', () => {
     const quote = await getEthFee(21_000n, 'legacy', ethStub(), clock.nowMs);
     assert.equal(quote.quote, 0x20n * 21_000n);
     assert.equal(quote.unit, 'wei');
-    assert.equal(quote.sources.length, 3);
+    // Phase 4, F-26: 4 sources now — feeHistory from both RPCs plus
+    // eth_gasPrice from both RPCs (was 3: the second gas price was
+    // never fetched).
+    assert.equal(quote.sources.length, 4);
     assert.ok(quote.sources.some((s) => s.url.includes('cloudflare-eth')));
     assert.equal(quote.expiresAtMs - quote.quotedAtMs, QUOTE_TTL_MS.ETH);
     assert.equal(QUOTE_TTL_MS.ETH, 15_000);
@@ -238,6 +245,14 @@ describe('ETH fee retrieval (M-09)', () => {
     const clock = makeClock();
     await assert.rejects(
       () => getEthFee(21_000n, 'legacy', ethStub({ secondBaseFee: '0x12' }), clock.nowMs),
+      SourceDisagreementError,
+    );
+  });
+
+  test('second-RPC gas price diverging beyond 1% fails closed (Phase 4, F-26)', async () => {
+    const clock = makeClock();
+    await assert.rejects(
+      () => getEthFee(21_000n, 'legacy', ethStub({ secondGasPrice: '0x22' }), clock.nowMs),
       SourceDisagreementError,
     );
   });
@@ -304,6 +319,16 @@ describe('TON fee retrieval', () => {
   test('a non-ok estimate fails closed', async () => {
     const clock = makeClock();
     await assert.rejects(() => getTonFee(TON_MESSAGE, tonStub({ ok: false }), clock.nowMs), FetchFailureError);
+  });
+
+  test('omitted optional init fields are treated like null (Phase 4, F-27)', async () => {
+    const clock = makeClock();
+    const quote = await getTonFee(
+      { address: TON_MESSAGE.address, bodyBocBase64: TON_MESSAGE.bodyBocBase64 },
+      tonStub(),
+      clock.nowMs,
+    );
+    assert.equal(quote.quote, 100n);
   });
 });
 

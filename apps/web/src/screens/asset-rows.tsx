@@ -1,6 +1,16 @@
+// asset-rows.tsx — AssetRows: the token rows of the Assets list.
+//
+// One row per token: logo (via token-logo.tsx), balance, price and the
+// verified-source mark; rows link to the asset-detail page and preload
+// its route (preloadRoute from ./route-preload). Lane G, Phase 11:
+// the preload registry moved from app/ to screens/ and the /assets
+// list loader out to app/asset-list-preload.ts, which broke the
+// asset-rows -> route-preload -> asset-list -> asset-rows cycle
+// (and the screens-imports-app layer violation with it).
+
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { preloadRoute } from '../app/route-preload';
+import { preloadRoute } from './route-preload';
 import { ensureAdapters, useWallet } from '../state/wallet-context';
 import type { BalanceState } from '../state/wallet-context';
 import { availableFor, chainConfig, mainnetLabel } from '../wallet/chains';
@@ -279,6 +289,12 @@ function fiatDetail(
   const effectiveFiat =
     devnet && fiat.kind === 'fiat' ? { kind: 'zero' as const } : fiat;
   // The per-unit price line, or the price state when the feed is not fresh.
+  // The row detail carries the "· Verified (source)" suffix; the price
+  // line replaces the detail, so the suffix is re-attached here instead
+  // of being dropped on every settled row (Phase 4, 3B F7).
+  const verifiedSuffix = initialDetail.includes(' · Verified (')
+    ? initialDetail.slice(initialDetail.indexOf(' · Verified ('))
+    : '';
   const priceLine =
     displayUnit.kind === 'fresh'
       ? displayUnit.text
@@ -291,21 +307,42 @@ function fiatDetail(
             : initialDetail;
   switch (effectiveFiat.kind) {
     case 'fiat':
-      return { fiatText: effectiveFiat.text, detail: priceLine };
+      return {
+        fiatText: effectiveFiat.text,
+        detail:
+          priceLine === initialDetail
+            ? priceLine
+            : priceLine + verifiedSuffix,
+      };
     case 'zero':
       // A genuine zero balance is worth $0.00 whatever the feed says;
       // a devnet-funded balance forced into this branch keeps the old
       // shape — the live per-unit price in the value slot.
       if (isGenuineZero) {
-        return { fiatText: '$0.00', detail: priceLine };
+        return {
+          fiatText: '$0.00',
+          detail:
+            priceLine === initialDetail
+              ? priceLine
+              : priceLine + verifiedSuffix,
+        };
       }
       return {
         fiatText:
           displayUnit.kind === 'fresh' ? displayUnit.text : undefined,
-        detail: priceLine,
+        detail:
+          priceLine === initialDetail
+            ? priceLine
+            : priceLine + verifiedSuffix,
       };
     case 'balance-unavailable':
-      return { fiatText: undefined, detail: priceLine };
+      return {
+        fiatText: undefined,
+        detail:
+          priceLine === initialDetail
+            ? priceLine
+            : priceLine + verifiedSuffix,
+      };
     case 'expired':
       return { fiatText: undefined, detail: 'Price expired' };
     case 'unavailable':

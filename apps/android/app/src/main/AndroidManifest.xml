@@ -20,8 +20,8 @@
          cloud backup or an adb backup. The starter currently keeps xpubs in
          memory only; this closes the backup exfiltration path before any
          persistence is added. networkSecurityConfig states the existing
-         posture explicitly: no cleartext traffic (the app makes no network
-         calls yet; INTERNET is declared for the Step 5 network stack). -->
+         posture explicitly: no cleartext traffic (INTERNET is declared for the Step 5 network
+         stack, which makes live calls to keyless public sources). -->
     <application
         android:allowBackup="false"
         android:networkSecurityConfig="@xml/network_security_config"

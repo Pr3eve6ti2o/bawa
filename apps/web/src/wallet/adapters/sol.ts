@@ -39,7 +39,7 @@ const NETWORK_ID = 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp';
 const PRIMARY_URL = 'https://solana-rpc.publicnode.com';
 const FALLBACK_URL = 'https://solana.publicnode.com';
 /** Mainnet genesis hash, pinned by the identity check (Lane B L5). */
-const MAINNET_GENESIS_HASH = '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2R8';
+const MAINNET_GENESIS_HASH = '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d';
 /** Bounded concurrency for the per-signature history fetches (Lane B L4). */
 const SOL_HISTORY_CONCURRENCY = 6;
 const PRIMARY_SOURCE = 'solana-publicnode';

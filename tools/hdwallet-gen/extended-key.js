@@ -95,8 +95,12 @@ const KEY_DATA_OFFSET = 45;
 // This bound includes any leading zeroes represented by Base58 "1" characters.
 const MAX_BASE58_LENGTH = 112;
 
+// Phase 4, F-40: also redacts 64-hex private keys and WIF-shaped keys.
+// A 64-hex key in an error message was not redacted before — validation
+// rejects private keys before the WASM call, so exposure needed a
+// validation bypass, but the redaction is the last line of defence.
 const REDACTION_PATTERN =
-  /(?:[xyzYZtuv](?:prv|pub)[1-9A-HJ-NP-Za-km-z]+|[1-9A-HJ-NP-Za-km-z]{100,})/g;
+  /(?:[xyzYZtuv](?:prv|pub)[1-9A-HJ-NP-Za-km-z]+|[1-9A-HJ-NP-Za-km-z]{100,}|[0-9a-fA-F]{64}|[5KL9c][1-9A-HJ-NP-Za-km-z]{50,51})/g;
 
 function failure(reason, message) {
   return { ok: false, reason, message };

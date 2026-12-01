@@ -16,6 +16,9 @@
  * transactions with no key, rate-limited to 1 req/5s — the base URL
  * carries the chainid query, so the txlist params join with '&');
  * the other EVM chains report history unavailable — never faked.
+ * The nine explorer-only chains in V2_PRIMARY_HISTORY_CHAINS read
+ * history from their explorers' Blockscout v2 API as the primary
+ * source (Lane 1A, 2026-12-01) — still never faked.
  * Broadcast stays disabled.
  */
 import {
@@ -61,11 +64,16 @@ import { withRetry } from '../retry';
 // the L2 fee, on OP 2.8%). A chain joins this list only with a live
 // probe: chains NOT listed either have no L1 data fee (Ethereum,
 // Polygon, BSC, Avalanche...) or bake it into the gas price
-// (zkSync, Linea, Scroll, Mantle...). Arbitrum was probed live too
+// (zkSync, Linea, Scroll, Mantle...). Fraxtal (252), Hemi (43111)
+// and BOB (60808) joined 2026-12-01 (Phase 4, 3A F1): live RPC +
+// receipt probes show a real L1 fee on all three (Fraxtal up to
+// 290x the L2 fee on the native template), so fee previews and the
+// Max guard must reserve it. Arbitrum was probed live too
 // (NodeInterface precompile): its L1 component is ~1.3e8 wei, 0.03%
 // of its L2 fee — negligible, so no separate estimate there.
 const OP_STACK_CHAIN_IDS: ReadonlySet<number> = new Set([
   10, 8453, 204, 7777777, 34443, 1868, 288, 57073, 480, 130, 169,
+  252, 43111, 60808,
 ]);
 
 /**
@@ -166,6 +174,12 @@ export interface EvmAdapterConfig {
   /** Explorer base for history links, e.g. https://eth.blockscout.com. */
   historyExplorerBase?: string;
   /**
+   * Blockscout v2 API base, when it differs from historyExplorerBase
+   * (PulseChain: api.scan.pulsechain.com). The adapter derives the v2
+   * base from historyExplorerBase unless this is set.
+   */
+  historyApiBase?: string;
+  /**
    * Label for the history source in adapter results, e.g. 'blockscout'.
    * Defaults to 'blockscout'; Optimism reports 'optimism-explorer' and
    * Scroll 'scrollscan' so the result names the host that answered.
@@ -183,6 +197,7 @@ interface EvmAdapterOverrides {
    */
   rpcUrls?: EndpointList;
   historyBaseUrl?: string;
+  historyApiBase?: string;
   /** Injectable transport for the Blockscout history read. */
   transport?: FetchTransport;
   /**
@@ -449,6 +464,74 @@ function writePinnedUrl(chain: ChainId, url: string): void {
   }
 }
 
+/**
+ * Live adapters register a pin-clear callback here so an
+ * owner-initiated endpoint reorder can drop the in-memory pin at
+ * once. The pin lives in two places — the adapter closure (set at
+ * construction and on every successful read) and localStorage
+ * (survives reloads) — and clearing only the stored copy would
+ * leave a live adapter reading the stale in-memory value until
+ * reload, so the owner's switch would never take effect on reads.
+ * Lane 1B: the Networks screen's "Use backup" / "Use this one"
+ * wrote the new order and the row showed the new primary, but the
+ * Lane 3B pin kept the old primary first on every balance read.
+ */
+const pinClearCallbacks = new Map<ChainId, Set<() => void>>();
+
+/**
+ * Phase 7 (performance): endpoints whose chain identity was already
+ * verified on this page lifetime, keyed by network id + URL.
+ * runOnHealthyClient used to call eth_chainId before EVERY read
+ * (native balance, token multicall, history) — two RPC round-trips
+ * per read, roughly half the requests in a balance pass (measured:
+ * ~10 requests per EVM chain per Home pass, 2 of them eth_chainId
+ * per read). An endpoint's chain id cannot change without the
+ * operator redeploying the endpoint behind the URL, so the first
+ * read on an endpoint still verifies it and every later read on
+ * the same endpoint skips the check. A mismatch evicts the entry
+ * (the endpoint is then tried no further on that call). The cache
+ * is page-lifetime only: a reload re-verifies, and
+ * clearPinnedEndpoint drops a chain's entries at once, so an
+ * owner-initiated endpoint reorder re-verifies on the next read.
+ * Injected clients (tests, devnet Sepolia) have no URL and never
+ * enter the cache — they verify on every call, as before.
+ */
+const verifiedChainEndpoints = new Map<string, number>();
+
+function verifiedEndpointKey(networkId: string, url: string): string {
+  return networkId + '|' + url;
+}
+
+/**
+ * Drops the remembered healthy endpoint for a chain, in memory
+ * and in storage, so the next read follows the owner's current
+ * endpoint order. Called when the endpoint list is reordered or
+ * changed (chains.ts persistRpcEndpoints). The pin is re-learned
+ * from the next successful read, so the fast-path benefit is kept
+ * after one read. Best-effort: a failed storage write still clears
+ * every live adapter's in-memory pin.
+ */
+export function clearPinnedEndpoint(chain: ChainId): void {
+  try {
+    if (typeof window !== 'undefined') {
+      const raw = window.localStorage.getItem(PINNED_ENDPOINT_KEY);
+      if (raw !== null) {
+        const value: unknown = JSON.parse(raw);
+        if (isRecord(value)) {
+          delete value[chain];
+          window.localStorage.setItem(
+            PINNED_ENDPOINT_KEY,
+            JSON.stringify(value),
+          );
+        }
+      }
+    }
+  } catch {
+    // Pinning is best-effort; a failed write changes nothing.
+  }
+  for (const clear of pinClearCallbacks.get(chain) ?? []) clear();
+}
+
 export function createEvmAdapter(
   config: EvmAdapterConfig,
   overrides: EvmAdapterOverrides = {},
@@ -515,6 +598,7 @@ export function createEvmAdapter(
   const historyBaseUrl = overrides.historyBaseUrl ?? config.historyBaseUrl;
   const historyExplorerBase =
     overrides.historyExplorerBase ?? config.historyExplorerBase;
+  const historyApiBase = overrides.historyApiBase ?? config.historyApiBase;
   // The history source label names the indexer that answered: an
   // explicit config label wins (Lane D: optimism-explorer, scrollscan);
   // otherwise derive it from the URL — Routescan for Ethereum/
@@ -535,6 +619,26 @@ export function createEvmAdapter(
   const readJson = (url: string, operation: string): Promise<unknown> =>
     withRetry(() => transport.request(url), { operation });
 
+  /**
+   * Explorer-only chains whose history the adapter reads from Blockscout
+   * v2 as the PRIMARY source (no Etherscan-compatible v1 indexer covers
+   * them). Membership is probe-gated: each chain's explorer answered
+   * the v2 address-transactions list — and the token-transfers list —
+   * with real items, probed live 2026-12-01 (Lane 1A; evidence in
+   * chains.ts HISTORY_EVIDENCE_2026_12_01_V2).
+   */
+  const V2_PRIMARY_HISTORY_CHAINS: ReadonlySet<ChainId> = new Set([
+    'manta',
+    'ronin',
+    'fuse',
+    'syscoin',
+    'songbird',
+    'pulsechain',
+    'etc',
+    'flare',
+    'zetachain',
+  ]);
+
   // Partials fix (2026-11-28): the Blockscout v2 REST fallback base.
   // The v1 Etherscan-compatible API and the v2 REST API live on
   // separate rate-limit buckets on the same host (v1: 10, v2: 180 —
@@ -543,15 +647,36 @@ export function createEvmAdapter(
   // explorer base is a Blockscout host get one (eth, matic, base, arb,
   // celo); Routescan/Etherscan/scrollscan hosts have no v2 endpoint
   // here, and their primary is the only path.
+  //
+  // Deep Verification Phase 1, Lane 1A (2026-12-01): the same v2 base
+  // is also the PRIMARY history source for the nine explorer-only
+  // chains in V2_PRIMARY_HISTORY_CHAINS — their explorers answer the
+  // v2 address-transactions and token-transfers lists with real items
+  // (probed live 2026-12-01; see chains.ts
+  // HISTORY_EVIDENCE_2026_12_01_V2). Mode is NOT in the set: its
+  // explorer API answered 503 twice that day. Hemi is NOT in the set
+  // either: its Blockscout answers /api/v2/stats and single-tx lookups
+  // but 404s every /api/v2/addresses/* route, so no address history
+  // exists there. A chain joins this set only with a live probe.
+  // PulseChain's v2 API lives on historyApiBase
+  // (api.scan.pulsechain.com), not on the explorer host.
   const blockscoutV2Base: string | undefined = (() => {
     if (historyExplorerBase === undefined) return undefined;
+    if (historyApiBase !== undefined) {
+      return V2_PRIMARY_HISTORY_CHAINS.has(config.chain)
+        ? `${historyApiBase}/api/v2`
+        : undefined;
+    }
     let host: string;
     try {
       host = new URL(historyExplorerBase).hostname;
     } catch {
       return undefined;
     }
-    return host === 'blockscout.com' || host.endsWith('.blockscout.com')
+    if (host === 'blockscout.com' || host.endsWith('.blockscout.com')) {
+      return `${historyExplorerBase}/api/v2`;
+    }
+    return V2_PRIMARY_HISTORY_CHAINS.has(config.chain)
       ? `${historyExplorerBase}/api/v2`
       : undefined;
   })();
@@ -668,7 +793,9 @@ export function createEvmAdapter(
    * endpoint (the next one is tried); when every endpoint fails, the
    * last error surfaces — a wrong-chain error when that is what every
    * endpoint reported, a transport error when the network is down.
-   * Chain identity is checked on every call, per endpoint.
+   * Chain identity is verified on the first call per endpoint per
+   * page lifetime (Phase 7: verifiedChainEndpoints); later calls on
+   * the same endpoint skip the eth_chainId round-trip.
    */
   // Health-pinned endpoint (Lane 3B): the last URL that answered a
   // read for this chain is tried first on every later call, and the
@@ -677,6 +804,26 @@ export function createEvmAdapter(
   // The pin is learned from successful reads only — health is never
   // probed out of band on the user's first paint.
   let pinnedUrl: string | null = readPinnedUrl(config.chain);
+  // Lane 1B: register the in-memory half of the pin so
+  // clearPinnedEndpoint (called on an owner-initiated reorder)
+  // drops it at once, without waiting for a reload.
+  let pinCallbacks = pinClearCallbacks.get(config.chain);
+  if (pinCallbacks === undefined) {
+    pinCallbacks = new Set();
+    pinClearCallbacks.set(config.chain, pinCallbacks);
+  }
+  pinCallbacks.add(() => {
+    pinnedUrl = null;
+  });
+  // Phase 7: an endpoint reorder also drops this chain's verified
+  // chain-id entries, so the next read re-verifies the endpoints
+  // instead of trusting a pre-reorder verification.
+  pinCallbacks.add(() => {
+    const prefix = networkId + '|';
+    for (const key of [...verifiedChainEndpoints.keys()]) {
+      if (key.startsWith(prefix)) verifiedChainEndpoints.delete(key);
+    }
+  });
   const orderedClients = (timeoutMs: number): EndpointClient[] => {
     const clients = getClients(timeoutMs);
     if (pinnedUrl === null) return clients;
@@ -707,15 +854,27 @@ export function createEvmAdapter(
     let lastError: unknown = new Error('No RPC endpoints configured.');
     for (const { client, source, url } of clients) {
       try {
-        const chainId = await client.getChainId();
-        if (chainId !== evmChainId) {
-          lastError = new Error(
-            `Network identity mismatch: expected chain ${evmChainId} ` +
-              `(${networkId}), got ${chainId}.`,
-          );
-          continue;
+        // Phase 7: skip eth_chainId when this endpoint's chain
+        // identity was already verified this page lifetime (see
+        // verifiedChainEndpoints). The first read on an endpoint
+        // still verifies it; a mismatch evicts the entry below.
+        const cacheKey =
+          url === undefined
+            ? undefined
+            : verifiedEndpointKey(networkId, url);
+        if (cacheKey === undefined || verifiedChainEndpoints.get(cacheKey) !== evmChainId) {
+          const chainId = await client.getChainId();
+          if (chainId !== evmChainId) {
+            if (cacheKey !== undefined) verifiedChainEndpoints.delete(cacheKey);
+            lastError = new Error(
+              `Network identity mismatch: expected chain ${evmChainId} ` +
+                `(${networkId}), got ${chainId}.`,
+            );
+            continue;
+          }
+          assertNetworkId(`eip155:${chainId}`, networkId, source);
+          if (cacheKey !== undefined) verifiedChainEndpoints.set(cacheKey, chainId);
         }
-        assertNetworkId(`eip155:${chainId}`, networkId, source);
         const value = await operation(client);
         // The endpoint URL that answered becomes the pin for the
         // next call. An injected client (tests, devnet Sepolia) has
@@ -782,12 +941,32 @@ export function createEvmAdapter(
       return { status: 'error', reason: 'Invalid Ethereum address' };
     }
     if (!historyBaseUrl) {
+      // Lane 1A (2026-12-01): explorer-only chains in
+      // V2_PRIMARY_HISTORY_CHAINS read history from Blockscout v2 as
+      // their primary source — the v2 read below is the real answer,
+      // not a fallback. A null v2 result (page failed, or the bounded
+      // token walk found nothing) is inconclusive, so the history is
+      // unavailable rather than a false "no transactions".
+      if (blockscoutV2Base !== undefined) {
+        const v2 = await fetchBlockscoutV2(action, address, limit, contract);
+        if (v2 !== null) return v2;
+        return {
+          status: 'unavailable',
+          reason: `History could not be loaded for ${config.chainName} right now — its indexer did not answer, so only the balance shows here.`,
+        };
+      }
       return {
         status: 'unavailable',
-        // Fix-all Lane H, item 6: four chains stay balance-only — no
-        // keyless indexer covers them — so the reason says so, and that
-        // the balance still loads. Shown as-is by humanReasonMessage.
-        // (Gnosis left this set 2026-11-28: gnosisscan.io answers keyless.)
+        // Fix-all Lane H, item 6: the remaining chains stay
+        // balance-only — no keyless indexer covers them — so the
+        // reason says so, and that the balance still loads. Shown
+        // as-is by humanReasonMessage. (Gnosis left this set
+        // 2026-11-28: gnosisscan.io answers keyless. Nine
+        // explorer-only chains left it 2026-12-01: their Blockscout
+        // v2 address lists are the primary source — see
+        // V2_PRIMARY_HISTORY_CHAINS above. Mode and Hemi stay here:
+        // Mode's explorer API was down (503) and Hemi's Blockscout
+        // 404s every /addresses/ route, both probed 2026-12-01.)
         reason: `History is not connected for ${config.chainName} yet — no keyless indexer covers this chain, so only the balance shows here.`,
       };
     }

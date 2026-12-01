@@ -53,7 +53,7 @@ The intended exit statuses are:
 
 For stdin, the 200-character limit counts all characters read, including any trailing newline. Accumulated input exceeding that total is rejected while reading, before derivation.
 
-Testnet-format extended public keys (`vpub`/`tpub`) are not supported by this workflow. A valid-checksum `vpub` can cause `derive.js` to abort with exit 1 and no address, emitting only an opaque WASM-abort message. See the testnet-format key limitation in docs/11.
+Testnet-format extended public keys (`vpub`/`tpub`) are not supported by this workflow. A valid-checksum `vpub` is rejected before WASM initialisation with exit 2 and a clear version message (`extended key version 045f1cf6 is not allowed for btc`; `043587cf` for `tpub`) — verified live 2026-12-01 on Core 4.9.3, correcting the earlier claim of an exit-1 opaque WASM abort. See the testnet-format key limitation in docs/11.
 
 The approved receiving paths are:
 
@@ -62,6 +62,9 @@ The approved receiving paths are:
 | `btc` | `m/84'/0'/0'/0/${i}` |
 | `eth` | `m/44'/60'/0'/0/${i}` |
 | `trx` | `m/44'/195'/0'/0/${i}` |
+| `ltc` | `m/84'/2'/0'/0/${i}` |
+| `doge` | `m/44'/3'/0'/0/${i}` |
+| `bsc`, `matic`, `arb`, `op`, `base`, `avax`, `gnosis`, `celo`, `linea`, `mantle`, `scroll`, `opbnb`, `metis`, `aurora`, `fantom` (15 EVM chains) | `m/44'/60'/0'/0/${i}` |
 
 **Daemon interface**
 
@@ -79,7 +82,7 @@ node tools/hdwallet-gen/derive-daemon.js
 >
 > This is a readiness marker, not an address response. It is printed only after WASM initialisation and creation of the stdin interface.
 
-Wait for the readiness marker before sending JSONL requests: one JSON object per line. This illustrative request uses `<ETH_XPUB>` as a placeholder for your ETH account xpub:
+Wait for the readiness marker before sending JSONL requests: one JSON object per line. This illustrative request uses `<ETH_XPUB>` for a value the reader supplies (your ETH account xpub):
 
 ```json
 {"chain":"eth","xpub":"<ETH_XPUB>","index":5}
@@ -93,7 +96,7 @@ Wait for the readiness marker before sending JSONL requests: one JSON object per
 > {"ok":true,"address":"<DERIVED_ADDRESS>"}
 > ```
 >
-> `<DERIVED_ADDRESS>` is a placeholder, not an example address.
+> `<DERIVED_ADDRESS>` marks a value the reader supplies, not an example address.
 
 Responses contain no request ID. Extra request fields are ignored; your client must not depend on an ID being echoed.
 
@@ -101,7 +104,7 @@ All three fields are required, with no defaults:
 
 | Field | Validation |
 | --- | --- |
-| `chain` | Exactly `"btc"`, `"eth"` or `"trx"`, case-sensitive. |
+| `chain` | Exactly one of the 20 supported chains, case-sensitive: `btc`, `eth`, `trx`, `ltc`, `doge` and 15 EVM chains (`bsc`, `matic`, `arb`, `op`, `base`, `avax`, `gnosis`, `celo`, `linea`, `mantle`, `scroll`, `opbnb`, `metis`, `aurora`, `fantom`). |
 | `xpub` | A string, non-empty after trimming, with an original length of at most `200` characters. Whitespace counts towards that limit but is removed before private-key detection and derivation. |
 | `index` | A JSON number that is an integer from `0` to `2147483647` inclusive. Numeric strings are rejected. |
 
@@ -318,7 +321,7 @@ A successful response has this format:
 
 Keep your requests within these limits:
 
-- `chain`: exactly `btc`, `eth` or `trx`.
+- `chain`: exactly one of the 20 supported chains (`btc`, `eth`, `trx`, `ltc`, `doge` + 15 EVM chains).
 - `xpub`: at most 200 characters.
 - `index`: `0` to `2147483647`, inclusive.
 
@@ -356,11 +359,11 @@ The prefixes are case-sensitive. Redaction does not verify checksums. Do not tre
 
 ### Bad input and line handling
 
-Keep each input line to at most 4096 characters, measured as JavaScript string length: UTF-16 code units, not bytes.
+Keep each input line to at most 4096 UTF-8 bytes, measured as `Buffer.byteLength(line, "utf8")` (`derive-daemon.js:167`) — not UTF-16 code units. A line of ≤4096 UTF-16 units with multi-byte characters can exceed 4096 bytes and be rejected.
 
 The length check runs after `readline` delivers the completed line, **before** whitespace handling or JSON parsing. It is not a streaming input-buffer limit.
 
-If you send an empty or whitespace-only line of at most 4096 characters, the daemon ignores it without a response. Any longer line returns the following, even if it contains only whitespace:
+If you send an empty or whitespace-only line, the daemon answers it with a bad-json error (`fail("bad json")`, `derive-daemon.js:168`) — it is answered, not ignored. Any longer line returns the following, even if it contains only whitespace:
 
 ```json
 {"ok":false,"error":"request too large"}
@@ -368,7 +371,7 @@ If you send an empty or whitespace-only line of at most 4096 characters, the dae
 
 ### EOF and SIGTERM
 
-When `readline` closes, the daemon sets `process.exitCode` to `0` and sends no shutdown JSON record. `SIGTERM` sets the same exit code and calls `rl.close()` without forcing an immediate exit.
+When `readline` closes, the daemon sets `process.exitCode` to `0` and sends no shutdown JSON record. `SIGTERM` calls `process.exit(0)` directly (`derive-daemon.js:222-227`) — it DOES force an immediate exit.
 
 If startup fails, the daemon writes `FATAL: <message>` to `stderr` and exits with status `1`. That message is neither JSON nor redacted. Do not assume that collecting `stderr` gives you the same protection as collecting per-request errors.
 

@@ -1,3 +1,13 @@
+// wallet-context.tsx — the web wallet's React state (WalletProvider).
+//
+// The single context behind every screen: vault open/lock state,
+// derived and watch-only addresses, live balances and history per
+// chain (history pages of HISTORY_PAGE_SIZE = 25, up to
+// HISTORY_MAX_LIMIT), price alerts, address book and account names
+// (LABEL_MAX_LENGTH = 40). Screens read it via useWallet; it owns
+// the refresh, retry and failure state the dashboard renders — it
+// never holds a key (keys live in memory only while the vault is open).
+
 import {
   createContext, useCallback, useContext, useEffect, useMemo, useRef, useState,
   type ReactNode,
@@ -9,6 +19,7 @@ import { watchOnlyFamilyChains } from '../engine/watch-only-families';
 import type { AdapterBalance, AdapterResult, AdapterTx, ChainAdapter } from '../wallet/adapters/types';
 import { messageOf } from '../wallet/adapters/types';
 import {
+  DEFAULT_ENABLED_CHAINS,
   DEFAULT_TOKENS,
   addCustomTokenToList,
   removeCustomTokenFromList,
@@ -20,6 +31,7 @@ import {
   writeEnabledChains,
   type TokenRecord,
 } from '../wallet/tokens';
+import { filterAllowedChains, templateDefaultChains } from '../wallet/template';
 import * as vault from '../wallet/vault';
 import {
   AUTO_LOCK_OPTIONS,
@@ -94,7 +106,7 @@ export { ensureAdapters, ensureDevnetAdapters };
 // fits — see REPORT.md. The label input also carries maxLength={40}.
 // localStorage contains public watch-only data only (xpubs and labels), never secrets.
 const STORAGE_KEY = 'bawa-watch-only-xpubs';
-const LABEL_MAX_LENGTH = 40;
+export const LABEL_MAX_LENGTH = 40;
 type PerChain<T> = Record<ChainId, T>;
 // Kept as a literal list, not SUPPORTED_CHAINS: the screen tests mock
 // '../wallet/chains' with only {availableFor, chainConfig}, so importing
@@ -294,6 +306,18 @@ export type RefreshHistoryOptions = {
   force?: boolean;
 };
 
+/**
+ * Phase 7 (7B-3, mount-fetch freshness guard): `force: true` runs a
+ * full balance/token pass even when the last pass for the same
+ * addresses finished recently. The default (no force) is what the
+ * mount ticks and the 45 s poll use; an explicit user ask (Refresh
+ * buttons, Retry buttons, a confirmed swap) forces. See
+ * BALANCE_REFRESH_FRESHNESS_MS.
+ */
+export type RefreshBalancesOptions = {
+  force?: boolean;
+};
+
 export interface WalletContextValue extends WalletState {
   selectedChain: ChainId;
   addXpub(chain: ChainId, xpub: string, label: string): Promise<void>;
@@ -400,7 +424,7 @@ export interface WalletContextValue extends WalletState {
     },
     options?: VaultRefreshOptions,
   ): Promise<void>;
-  refreshBalances(): Promise<void>;
+  refreshBalances(options?: RefreshBalancesOptions): Promise<void>;
   refreshHistory(options?: RefreshHistoryOptions): Promise<void>;
   /**
    * Audit W-15: the current history window, in transactions per
@@ -417,7 +441,7 @@ export interface WalletContextValue extends WalletState {
   // addresses, and a boot-wired token refresh would fire live RPC calls
   // from unit tests. Native balances stay boot-wired; token balances are
   // asset-screen state, like prices (usePrices/useTokenPrices).
-  refreshTokenBalances(): Promise<void>;
+  refreshTokenBalances(options?: RefreshBalancesOptions): Promise<void>;
   setChainEnabled(chain: ChainId, enabled: boolean): void;
   addCustomToken(record: TokenRecord): { ok: true } | { ok: false; error: string };
   /**
@@ -744,6 +768,19 @@ export const REFRESH_CONCURRENCY_LIMIT = 4;
 // is the backstop: anything the window never flushed still lands.
 export const BALANCE_STREAM_MERGE_WINDOW_MS = 75;
 
+// Phase 7 (7B-3, mount-fetch freshness guard): a balance or token
+// pass that finished for the same addresses within this window is
+// fresh — a mount tick or poll tick inside it skips the pass instead
+// of re-firing ~500 requests. The window covers the navigation burst
+// (Home -> Assets -> Receive -> Send -> Swap mounts within seconds of
+// each other after one pass) and is far shorter than the 45 s poll,
+// so the poll still runs. A pass that ended with any chain in
+// 'error' is never treated as fresh — its retry is not delayed —
+// and any address / enabled-chain / token-list change (a different
+// fingerprint) re-runs immediately, so a wallet added after boot
+// still shows its balances on the next mount (token gaps item 6).
+export const BALANCE_REFRESH_FRESHNESS_MS = 15_000;
+
 // Lane 3A (perf), extended by Lane V (still-open programme,
 // 2026-11-30): every refreshBalances pass races the bounded retry
 // against this timeout per chain — the race used to apply only to
@@ -1034,7 +1071,8 @@ function readCachedHistory(): Partial<Record<ChainId, CachedHistory>> {
       out[chain] = {
         address: entry.address,
         status: entry.status,
-        txs: entry.status === 'empty' ? [] : txs.slice(0, 25),
+        txs:
+          entry.status === 'empty' ? [] : txs.slice(0, HISTORY_MAX_LIMIT),
         fetchedAtMs: entry.fetchedAtMs,
         addresses: addresses.length > 0 ? addresses : [entry.address],
       };
@@ -1263,7 +1301,25 @@ function initialWalletState(): WalletState {
     tokenBalances,
     watchTokenBalances: {},
     balancesUpdatedAtMs: null,
-    enabledChains: readEnabledChains(),
+    // Phase 8: the fresh-vault chain default comes from this build's
+    // template (e.g. Ethereum only for the minimal starter); a stored
+    // list still wins over it (see readEnabledChains). Null means the
+    // template did not narrow anything, so the curated default stands.
+    // Either way the result is clamped to the template allowlist, so
+    // a vault imported from a wider build cannot widen this one; a
+    // stored list that contributes no allowed chain falls back to this
+    // template's default, never to an empty wallet.
+    enabledChains: (() => {
+      const read = readEnabledChains(
+        undefined,
+        templateDefaultChains() ?? DEFAULT_ENABLED_CHAINS,
+      );
+      const clamped = filterAllowedChains(read, { emptyMeansUnchanged: false });
+      // DEFAULT_ENABLED_CHAINS is readonly; the state field is mutable.
+      return clamped.length > 0
+        ? clamped
+        : [...(templateDefaultChains() ?? DEFAULT_ENABLED_CHAINS)];
+    })(),
     customTokens: readCustomTokens(),
     hydrating: true,
   };
@@ -1311,6 +1367,34 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // Per-token request generations (same stale-write guard as the
   // per-chain counters above, keyed by tokenKey).
   const tokenBalanceRequests = useRef<Record<string, number>>({});
+  // Phase 7 (7B-3, mount-fetch freshness guard): the last completed
+  // balance / token pass, and the pass currently in flight, per
+  // refresher. A non-forced refresh joins the in-flight pass when
+  // the addresses are unchanged, and skips entirely when the last
+  // pass for the same fingerprint finished within
+  // BALANCE_REFRESH_FRESHNESS_MS with no chain in 'error'. The
+  // fingerprint is the full input set of a pass (see
+  // balanceFingerprint / tokenBalanceFingerprint below); a change
+  // to it re-runs the pass, so an import, a chain re-enable or an
+  // added token is never swallowed by the guard.
+  const balancePassInFlight = useRef<{
+    promise: Promise<void>;
+    fingerprint: string;
+  } | null>(null);
+  const balancePassLast = useRef<{
+    atMs: number;
+    fingerprint: string;
+    hadFailure: boolean;
+  } | null>(null);
+  const tokenPassInFlight = useRef<{
+    promise: Promise<void>;
+    fingerprint: string;
+  } | null>(null);
+  const tokenPassLast = useRef<{
+    atMs: number;
+    fingerprint: string;
+    hadFailure: boolean;
+  } | null>(null);
   // Shared refresh limiter (see createRefreshLimiter): one instance
   // caps balances + token balances together at 4 concurrent network
   // calls, so the refreshers can never re-form the burst. History has
@@ -1424,7 +1508,35 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     return found === undefined ? null : found.index;
   }, []);
 
-  const refreshBalances = useCallback(async () => {
+  // Phase 7 (7B-3, mount-fetch freshness guard): the fingerprint is
+  // the full input set of a balance pass — every address a pass reads
+  // (vault + watched + discovered receive) and the devnet flag that
+  // selects the adapter set. The token pass adds the enabled-chain
+  // set and the token list (a token is only read when its chain is
+  // enabled). The maps are built in registry order, so the string is
+  // stable for unchanged inputs. A pass is fresh only for the exact
+  // fingerprint it ran with.
+  const balanceFingerprint = useCallback((): string => JSON.stringify({
+    v: current.current.vaultAddresses,
+    a: current.current.addresses,
+    d: current.current.discoveredReceiveAddresses,
+    n: devnetEnabledRef.current,
+  }), []);
+
+  const tokenBalanceFingerprint = useCallback((): string => JSON.stringify({
+    v: current.current.vaultAddresses,
+    a: current.current.addresses,
+    d: current.current.discoveredReceiveAddresses,
+    n: devnetEnabledRef.current,
+    e: current.current.enabledChains,
+    t: [...DEFAULT_TOKENS, ...current.current.customTokens].map((token) => tokenKeyOf(token)),
+  }), []);
+
+  // Phase 7 (7B-3): the unguarded pass. The guarded entry point is
+  // refreshBalances below; internal callers (boot, import, unlock,
+  // chain enable) all go through it, and the fingerprint they ran
+  // with is stamped on completion (see the two stamp sites).
+  const runRefreshBalances = useCallback(async (fingerprint: string) => {
     // Lane PERF: do not load the adapters chunk when no chain can fetch.
     // loadAdapters() pulls in the ~294 KB adapters chunk (viem + all
     // adapters); the old code called it before any per-chain check, so
@@ -1456,6 +1568,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         balances: { ...previous.balances, ...startMerge },
         watchBalances: { ...previous.watchBalances, ...watchStartMerge },
       }));
+      // Phase 7 (7B-3): a no-fetch pass still completes — stamp it
+      // (no chain can fail when nothing was fetched), so a mount tick
+      // seconds later does not repeat the same empty resolution.
+      balancePassLast.current = { atMs: Date.now(), fingerprint, hadFailure: false };
       return;
     }
     const { resolveAdapter } = await loadAdapters();
@@ -1479,6 +1595,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     const requests: Partial<Record<ChainId, number>> = {};
     const startMerge: Partial<Record<ChainId, BalanceState>> = {};
     const results: Partial<Record<ChainId, BalanceState>> = {};
+    // Phase 7 (7B-3): whether any chain's fetch ended in an adapter
+    // 'error' this pass. Read from the raw adapter result in
+    // storeResult below, not from the stored state: a chain with a
+    // last-good value stores stale-available on failure, so the
+    // stored state alone cannot tell a failed pass from a clean one.
+    // A failed pass is never fresh (the next mount tick re-runs it).
+    let hadFailure = false;
     // Watch-only display programme (2026-11-28): the second fetch per
     // chain — a watched address's own balance, read alongside the
     // vault's through the same limiter + bounded retry. Only when a
@@ -1551,6 +1674,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       // overwrite the newer run's state (the fetchers check this too
       // before calling, but the late-delivery path re-enters here).
       if (request !== balanceRequests.current[chain]) return;
+      // Phase 7 (7B-3): the raw adapter outcome, before the
+      // last-good mapping below turns a failure into stale-available.
+      if (result.status === 'error') hadFailure = true;
       const hasLastGood = previous.status === 'available' || previous.status === 'zero';
       if (result.status === 'ok') {
         const fetchedAtMs = Date.now();
@@ -1842,6 +1968,18 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       watchBalances: { ...previous.watchBalances, ...freshWatchResults },
       balancesUpdatedAtMs: Date.now(),
     }));
+    // Phase 7 (7B-3): stamp the completed pass before the rejection
+    // re-throw below — the results have landed either way. A pass
+    // with any chain in 'error' is never fresh: the next mount tick
+    // re-runs it (the bounded auto-retry), instead of waiting out the
+    // freshness window. hadFailure is the raw adapter outcome (see
+    // storeResult), so a failed chain with a last-good value — stored
+    // stale-available — still counts.
+    balancePassLast.current = {
+      atMs: Date.now(),
+      fingerprint,
+      hadFailure,
+    };
     // Preserve the old rejection contract: a chain whose fetch threw
     // rejects the refresh (callers catch it), but only after the other
     // chains' results have landed.
@@ -1849,6 +1987,45 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       if (entry.status === 'rejected') throw entry.reason;
     }
   }, [update, loadAdapters, ownerAddressesFor]);
+
+  // Phase 7 (7B-3, mount-fetch freshness guard): the guarded entry
+  // point every caller uses. A non-forced refresh joins the pass
+  // already in flight for the same addresses (two screens mounting
+  // within one pass share it instead of starting a second), and
+  // skips entirely when the last pass for the same fingerprint
+  // finished within BALANCE_REFRESH_FRESHNESS_MS with no chain in
+  // 'error'. `force: true` always runs (Refresh buttons, Retry
+  // buttons, a confirmed swap) and never consults the guard. The
+  // in-flight join returns the running pass's promise, so a caller
+  // awaiting it still awaits its own data landing.
+  const refreshBalances = useCallback(async (options?: RefreshBalancesOptions) => {
+    const force = options?.force === true;
+    const fingerprint = balanceFingerprint();
+    if (!force) {
+      const inFlight = balancePassInFlight.current;
+      if (inFlight !== null && inFlight.fingerprint === fingerprint) {
+        return inFlight.promise;
+      }
+      const last = balancePassLast.current;
+      if (
+        last !== null &&
+        last.fingerprint === fingerprint &&
+        !last.hadFailure &&
+        Date.now() - last.atMs < BALANCE_REFRESH_FRESHNESS_MS
+      ) {
+        return;
+      }
+    }
+    const run = runRefreshBalances(fingerprint);
+    balancePassInFlight.current = { promise: run, fingerprint };
+    try {
+      await run;
+    } finally {
+      if (balancePassInFlight.current?.promise === run) {
+        balancePassInFlight.current = null;
+      }
+    }
+  }, [balanceFingerprint, runRefreshBalances]);
 
   const refreshHistory = useCallback(async (options?: RefreshHistoryOptions) => {
     // Lane 3C: without `force`, a chain whose cache entry is still
@@ -1971,7 +2148,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           const owned = ownerAddressesFor(chain);
           const settled = await Promise.all(
             owned.map((entry) =>
-              fetchWithRetry(() => adapter.getHistory(entry.address, 25)),
+              fetchWithRetry(() =>
+                adapter.getHistory(entry.address, historyLimitRef.current),
+              ),
             ),
           );
           const primary = settled[0];
@@ -1989,7 +2168,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           }
           return {
             kind: 'merged' as const,
-            txs: mergeHistories(lists),
+            txs: mergeHistories(lists, historyLimitRef.current),
             partial,
             addresses: owned.map((entry) => entry.address),
           };
@@ -2019,7 +2198,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
             entries[chain] = {
               address,
               status: cachedStatus,
-              txs: outcome.txs.slice(0, 25),              fetchedAtMs,
+              txs: outcome.txs.slice(0, historyLimitRef.current),
+              fetchedAtMs,
               addresses: outcome.addresses,
             };
             saveCachedHistory(entries);
@@ -2108,7 +2288,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // chain's tokens resolve unavailable/disabled and are hidden by the
   // asset rows. The token-balance module is dynamically imported so the
   // viem chunk stays out of first paint, like the adapters above.
-  const refreshTokenBalances = useCallback(async () => {
+  // Phase 7 (7B-3): the unguarded token pass; the guarded entry
+  // point is refreshTokenBalances below. Same stamping rule as the
+  // native pass (see runRefreshBalances).
+  const runRefreshTokenBalances = useCallback(async (fingerprint: string) => {
     // TEMPORARY devnet mode (UI/UX fixes, item 2): token balances are
     // mainnet reads — ERC-20 eth_call / TRC-20 triggerconstant-contract
     // against mainnet RPCs and mainnet contracts. In devnet mode the
@@ -2134,6 +2317,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         tokenBalances: { ...previous.tokenBalances, ...devnetUnavailable },
         watchTokenBalances: { ...previous.watchTokenBalances, ...devnetUnavailable },
       }));
+      // Phase 7 (7B-3): the devnet resolution is a completed pass
+      // with no fetch and no failure — stamp it like the no-fetch
+      // native early return.
+      tokenPassLast.current = { atMs: Date.now(), fingerprint, hadFailure: false };
       return;
     }
     const { fetchTokenBalance, fetchTokenBalances } = await import('../wallet/adapters/token-balances');
@@ -2188,6 +2375,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     const requests: Record<string, number> = {};
     const startMerge: Record<string, BalanceState> = {};
     const results: Record<string, BalanceState> = {};
+    // Phase 7 (7B-3): whether any token's fetch ended in an adapter
+    // 'error' this pass — raw adapter outcome (see mergeResult), not
+    // the stored state, for the same last-good reason as the native
+    // pass. A failed pass is never fresh.
+    let hadFailure = false;
     // Watch-only display programme (2026-11-28): the watched
     // address's token balances, same rule as the natives — only when a
     // vault address exists AND a watched address exists that differs.
@@ -2259,6 +2451,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       };
       const mergeResult = (result: AdapterResult<AdapterBalance>): void => {
         if (request !== tokenBalanceRequests.current[key]) return;
+        // Phase 7 (7B-3): the raw adapter outcome, before the
+        // last-good mapping below turns a failure into stale-available.
+        if (result.status === 'error') hadFailure = true;
         if (result.status === 'ok') {
           into[key] = balanceStateFromValue(result.data.valueBaseUnits, Date.now());
         } else if (hasLastGood && previous !== undefined) {
@@ -2307,6 +2502,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         previous: BalanceState | undefined,
       ): void => {
         if (entry.request !== tokenBalanceRequests.current[entry.key]) return;
+        // Phase 7 (7B-3): the raw adapter outcome, before the
+        // last-good mapping below turns a failure into stale-available.
+        if (result.status === 'error') hadFailure = true;
         const hasLastGood =
           previous !== undefined &&
           (previous.status === 'available' || previous.status === 'zero');
@@ -2587,10 +2785,54 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       watchTokenBalances: { ...previous.watchTokenBalances, ...freshWatchResults },
       balancesUpdatedAtMs: Date.now(),
     }));
+    // Phase 7 (7B-3): stamp the completed token pass before the
+    // rejection re-throw below — same rule as the native pass: a
+    // pass with any token in 'error' is never fresh. hadFailure is
+    // the raw adapter outcome (see mergeResult), so a failed token
+    // with a last-good value — stored stale-available — still counts.
+    tokenPassLast.current = {
+      atMs: Date.now(),
+      fingerprint,
+      hadFailure,
+    };
     for (const entry of settled) {
       if (entry.status === 'rejected') throw entry.reason;
     }
   }, [update]);
+
+  // Phase 7 (7B-3, mount-fetch freshness guard): the guarded token
+  // entry point — same join/skip/force rules as refreshBalances
+  // above. The token fingerprint adds the enabled-chain set and the
+  // token list, so adding a token or re-enabling its chain re-runs
+  // the pass even inside the freshness window.
+  const refreshTokenBalances = useCallback(async (options?: RefreshBalancesOptions) => {
+    const force = options?.force === true;
+    const fingerprint = tokenBalanceFingerprint();
+    if (!force) {
+      const inFlight = tokenPassInFlight.current;
+      if (inFlight !== null && inFlight.fingerprint === fingerprint) {
+        return inFlight.promise;
+      }
+      const last = tokenPassLast.current;
+      if (
+        last !== null &&
+        last.fingerprint === fingerprint &&
+        !last.hadFailure &&
+        Date.now() - last.atMs < BALANCE_REFRESH_FRESHNESS_MS
+      ) {
+        return;
+      }
+    }
+    const run = runRefreshTokenBalances(fingerprint);
+    tokenPassInFlight.current = { promise: run, fingerprint };
+    try {
+      await run;
+    } finally {
+      if (tokenPassInFlight.current?.promise === run) {
+        tokenPassInFlight.current = null;
+      }
+    }
+  }, [tokenBalanceFingerprint, runRefreshTokenBalances]);
 
   // Adding a watch-only wallet issues NO network request: import
   // is a purely local operation (validate, derive, persist). The
@@ -2696,11 +2938,17 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // kept in registry order. Enabling re-fetches the chain's native
   // balance and its tokens; disabling hides its rows (AssetRows filters
   // on enabledChains) and marks its tokens unavailable/disabled.
+  // Phase 8: the result is clamped to the template allowlist — the
+  // Networks screen only lists allowed chains, and this is the backstop
+  // for any other caller (a toggle for an excluded chain is a no-op).
   const setChainEnabled = useCallback((chain: ChainId, enabled: boolean) => {
     const next = enabled
       ? [...current.current.enabledChains, chain]
       : current.current.enabledChains.filter((candidate) => candidate !== chain);
-    const ordered = SUPPORTED_CHAINS.filter((candidate) => next.includes(candidate));
+    const ordered = filterAllowedChains(
+      SUPPORTED_CHAINS.filter((candidate) => next.includes(candidate)),
+      { emptyMeansUnchanged: false },
+    );
     writeEnabledChains(ordered);
     update(previous => ({ ...previous, enabledChains: ordered }));
     if (enabled) {
@@ -3373,6 +3621,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       balances: clearedBalances(),
       watchBalances: clearedBalances(),
       history: clearedHistory(),
+      balancesUpdatedAtMs: null,
       tokenBalances: {},
       watchTokenBalances: {},
     }));

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PublicClient } from 'viem';
 import {
+  clearPinnedEndpoint,
   createEvmAdapter,
   parseBlockscoutV2TokenTransfers,
   parseBlockscoutV2TxList,
@@ -1493,4 +1494,326 @@ describe('evm adapter — Lane 3B bound fetches (Rank 2)', () => {
       }
     },
   );
+
+  it(
+    'an owner-initiated reorder takes effect on reads once the pin is cleared',
+    { timeout: 30000 },
+    async () => {
+      const first = await startLocalRpc(healthyBscHandler);
+      const second = await startLocalRpc(healthyBscHandler);
+      try {
+        // Start clean: an earlier test in this file may have pinned
+        // bsc to a server that has since closed.
+        clearPinnedEndpoint('bsc');
+        let urls = [first.url, second.url];
+        const adapter = createEvmAdapter(BSC, {
+          rpcUrls: () => [...urls],
+        });
+        const one = await adapter.getBalance(ADDRESS);
+        expect(one.status).toBe('ok');
+        // First read pins the endpoint that answered.
+        expect(first.requests).toHaveLength(2);
+        expect(second.requests).toHaveLength(0);
+        // The owner swaps the order (Networks "Use backup").
+        urls = [second.url, first.url];
+        const two = await adapter.getBalance(ADDRESS);
+        expect(two.status).toBe('ok');
+        // Without a clear, the pin wins over the reordered list:
+        // the old primary is asked again and the new one never is.
+        // Phase 7: the second read is 1 request, not 2 — the
+        // endpoint's chain id was verified on the first read, so
+        // only the balance is fetched.
+        expect(first.requests).toHaveLength(3);
+        expect(second.requests).toHaveLength(0);
+        // Clearing the pin (what persistRpcEndpoints now does with
+        // every reorder) makes the next read follow the new order.
+        clearPinnedEndpoint('bsc');
+        const three = await adapter.getBalance(ADDRESS);
+        expect(three.status).toBe('ok');
+        expect(second.requests).toHaveLength(2);
+        expect(first.requests).toHaveLength(3);
+      } finally {
+        await first.close();
+        await second.close();
+      }
+    },
+  );
+});
+
+describe('evm adapter — Phase 7 verified-endpoint chain-id cache', () => {
+  it(
+    'skips eth_chainId on later reads to the same endpoint',
+    { timeout: 30000 },
+    async () => {
+      const rpc = await startLocalRpc(healthyBscHandler);
+      try {
+        clearPinnedEndpoint('bsc');
+        const adapter = createEvmAdapter(BSC, { rpcUrls: [rpc.url] });
+        expect((await adapter.getBalance(ADDRESS)).status).toBe('ok');
+        // First read verifies the endpoint: chain id + balance.
+        expect(rpc.requests.map((r) => r.method)).toEqual([
+          'eth_chainId',
+          'eth_getBalance',
+        ]);
+        expect((await adapter.getBalance(ADDRESS)).status).toBe('ok');
+        // Second read skips the check: balance only.
+        expect(rpc.requests.map((r) => r.method)).toEqual([
+          'eth_chainId',
+          'eth_getBalance',
+          'eth_getBalance',
+        ]);
+      } finally {
+        await rpc.close();
+      }
+    },
+  );
+
+  it(
+    'trusts the verified identity within the page lifetime, then re-verifies after a pin clear',
+    { timeout: 30000 },
+    async () => {
+      // The endpoint starts serving BSC, then is redeployed behind
+      // the same URL serving chain 1. The cache trusts the first
+      // verification until the pin is cleared — the documented
+      // trade-off (see verifiedChainEndpoints): identity is
+      // operator-controlled, and a reload or a pin clear
+      // re-verifies.
+      let servedChain = '0x38';
+      const rpc = await startLocalRpc((body) => {
+        if (body.method === 'eth_chainId') return servedChain;
+        if (body.method === 'eth_getBalance') return '0x1bc16d674ec80000';
+        throw new Error('unexpected method ' + body.method);
+      });
+      try {
+        clearPinnedEndpoint('bsc');
+        const adapter = createEvmAdapter(BSC, { rpcUrls: [rpc.url] });
+        expect((await adapter.getBalance(ADDRESS)).status).toBe('ok');
+        servedChain = '0x1';
+        expect((await adapter.getBalance(ADDRESS)).status).toBe('ok');
+        expect(rpc.requests.map((r) => r.method)).toEqual([
+          'eth_chainId',
+          'eth_getBalance',
+          'eth_getBalance',
+        ]);
+        clearPinnedEndpoint('bsc');
+        const third = await adapter.getBalance(ADDRESS);
+        expect(third.status).toBe('error');
+        if (third.status === 'error') {
+          expect(third.reason).toContain('expected chain 56');
+          expect(third.reason).toContain('got 1');
+        }
+        expect(rpc.requests.map((r) => r.method)).toEqual([
+          'eth_chainId',
+          'eth_getBalance',
+          'eth_getBalance',
+          'eth_chainId',
+        ]);
+      } finally {
+        await rpc.close();
+      }
+    },
+  );
+});
+
+// Deep Verification Phase 1, Lane 1A (2026-12-01): Blockscout v2 as the
+// PRIMARY history source for the nine explorer-only chains. Each
+// explorer answered the v2 address-transactions and token-transfers
+// lists with real items, probed live 2026-12-01 (Manta, Ronin, Fuse,
+// Syscoin, Songbird, PulseChain, Ethereum Classic, Flare, ZetaChain).
+// Fixtures below are the live v2 shapes, trimmed — the same shapes as
+// the fallback describe above. Mode and Hemi stay unavailable: Mode's
+// explorer API answered 503 twice that day, and Hemi's Blockscout 404s
+// every /api/v2/addresses/* route.
+describe('evm adapter — Blockscout v2 primary history (explorer-only chains)', () => {
+  const MANTA: EvmAdapterConfig = {
+    chain: 'manta',
+    networkId: 'eip155:169',
+    rpcUrl: 'https://pacific-rpc.manta.network/http',
+    evmChainId: 169,
+    chainName: 'Manta Pacific',
+    nativeSymbol: 'MANTA',
+    source: 'manta',
+    historyExplorerBase: 'https://pacific-explorer.manta.network',
+  };
+  const PULSECHAIN: EvmAdapterConfig = {
+    chain: 'pulsechain',
+    networkId: 'eip155:369',
+    rpcUrl: 'https://rpc.pulsechain.com',
+    evmChainId: 369,
+    chainName: 'PulseChain',
+    nativeSymbol: 'PLS',
+    source: 'pulsechain',
+    historyExplorerBase: 'https://scan.pulsechain.com',
+    historyApiBase: 'https://api.scan.pulsechain.com',
+  };
+  const HEMI: EvmAdapterConfig = {
+    chain: 'hemi',
+    networkId: 'eip155:43111',
+    rpcUrl: 'https://rpc.hemi.network/rpc',
+    evmChainId: 43111,
+    chainName: 'Hemi',
+    nativeSymbol: 'ETH',
+    source: 'hemi',
+    historyExplorerBase: 'https://explorer.hemi.xyz',
+  };
+  const MODE: EvmAdapterConfig = {
+    chain: 'mode',
+    networkId: 'eip155:34443',
+    rpcUrl: 'https://mainnet.mode.network',
+    evmChainId: 34443,
+    chainName: 'Mode',
+    nativeSymbol: 'ETH',
+    source: 'mode',
+    historyExplorerBase: 'https://explorer.mode.network',
+  };
+  const USDC = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48';
+
+  const V2_MANTA_TX = {
+    hash: '0x1e6c1aa13a958ff0c9de7cd873e4aff6a1c1191069242e64e9432da895d9db2d',
+    block_number: 6099599,
+    timestamp: '2026-11-30T00:00:00.000000Z',
+    status: 'ok',
+    value: '0',
+    from: { hash: '0x378476669E891dA8289B326286d907Fb9917b359' },
+    to: { hash: ADDRESS },
+    fee: { value: '1376750000000000' },
+  };
+  const V2_MANTA_TRANSFER = {
+    transaction_hash:
+      '0x9d0afd8e33eebbbde1b5ae5eceeb1dc1c84f9fd7171ebe9f06121b14aab07f5a',
+    block_number: 6099599,
+    timestamp: '2026-11-30T00:00:00.000000Z',
+    from: { hash: '0x378476669E891dA8289B326286d907Fb9917b359' },
+    to: { hash: ADDRESS },
+    token: {
+      address_hash: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+      symbol: 'USDC',
+      decimals: '6',
+    },
+    total: { value: '25000000', decimals: '6' },
+    token_type: 'ERC-20',
+  };
+
+  function mockRoutedFetch(
+    handler: (url: string) => { ok: boolean; status: number; body?: unknown },
+  ): void {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const res = handler(url);
+        return {
+          ok: res.ok,
+          status: res.status,
+          json: async () => res.body ?? {},
+        };
+      }),
+    );
+  }
+
+  it('reads v2 txlist as the primary source when no v1 history base is configured', async () => {
+    const seen: string[] = [];
+    mockRoutedFetch((url) => {
+      seen.push(url);
+      return {
+        ok: true,
+        status: 200,
+        body: { items: [V2_MANTA_TX], next_page_params: null },
+      };
+    });
+    const adapter = createEvmAdapter(MANTA, { client: mockClient() });
+    const result = await adapter.getHistory(ADDRESS);
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.source).toBe('blockscout-v2');
+      expect(result.data).toHaveLength(1);
+      expect(result.data[0]).toMatchObject({
+        hash: V2_MANTA_TX.hash,
+        direction: 'in',
+        amountBaseUnits: '0',
+        explorerUrl: `https://pacific-explorer.manta.network/tx/${V2_MANTA_TX.hash}`,
+      });
+    }
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toContain('pacific-explorer.manta.network/api/v2/addresses');
+    expect(seen[0]).toContain('transactions?items_count=');
+  });
+
+  it('reads v2 token-transfers as the primary source for token history', async () => {
+    mockRoutedFetch(() => ({
+      ok: true,
+      status: 200,
+      body: { items: [V2_MANTA_TRANSFER], next_page_params: null },
+    }));
+    const adapter = createEvmAdapter(MANTA, { client: mockClient() });
+    const result = await adapter.getTokenHistory?.(USDC, ADDRESS, 5);
+    expect(result?.status).toBe('ok');
+    if (result?.status === 'ok') {
+      expect(result.source).toBe('blockscout-v2');
+      expect(result.data).toHaveLength(1);
+      expect(result.data[0]).toMatchObject({
+        hash: V2_MANTA_TRANSFER.transaction_hash,
+        direction: 'in',
+        amountBaseUnits: '25000000',
+        token: { symbol: 'USDC', decimals: 6 },
+      });
+    }
+  });
+
+  it('reads PulseChain v2 from historyApiBase, not the explorer host', async () => {
+    const seen: string[] = [];
+    mockRoutedFetch((url) => {
+      seen.push(url);
+      return {
+        ok: true,
+        status: 200,
+        body: { items: [V2_MANTA_TX], next_page_params: null },
+      };
+    });
+    const adapter = createEvmAdapter(PULSECHAIN, { client: mockClient() });
+    const result = await adapter.getHistory(ADDRESS);
+    expect(result.status).toBe('ok');
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toContain('api.scan.pulsechain.com/api/v2/addresses');
+    // The api host contains the explorer host as a substring
+    // (api.scan.pulsechain.com), so the negative check must
+    // anchor on the scheme + host, not the bare hostname.
+    expect(seen[0]).not.toContain('://scan.pulsechain.com/api/v2');
+  });
+
+  it('stays unavailable for Hemi without touching the network', async () => {
+    const seen: string[] = [];
+    mockRoutedFetch((url) => {
+      seen.push(url);
+      return { ok: true, status: 200, body: { items: [], next_page_params: null } };
+    });
+    const adapter = createEvmAdapter(HEMI, { client: mockClient() });
+    const result = await adapter.getHistory(ADDRESS);
+    expect(result.status).toBe('unavailable');
+    // Hemi's Blockscout 404s every /addresses/ route (probed live
+    // 2026-12-01), so the adapter must not even attempt the v2 read.
+    expect(seen).toHaveLength(0);
+  });
+
+  it('stays unavailable for Mode without touching the network', async () => {
+    const seen: string[] = [];
+    mockRoutedFetch((url) => {
+      seen.push(url);
+      return { ok: true, status: 200, body: { items: [], next_page_params: null } };
+    });
+    const adapter = createEvmAdapter(MODE, { client: mockClient() });
+    const result = await adapter.getHistory(ADDRESS);
+    expect(result.status).toBe('unavailable');
+    // Mode's explorer API answered 503 twice on 2026-12-01.
+    expect(seen).toHaveLength(0);
+  });
+
+  it('reports unavailable, not an error, when the v2 primary does not answer', async () => {
+    mockRoutedFetch(() => ({ ok: false, status: 503 }));
+    const adapter = createEvmAdapter(MANTA, { client: mockClient() });
+    const result = await adapter.getHistory(ADDRESS);
+    expect(result.status).toBe('unavailable');
+    if (result.status === 'unavailable') {
+      expect(result.reason).toContain('did not answer');
+    }
+  });
 });

@@ -1,3 +1,11 @@
+// QrCodeScanner — Android QR scanner (CameraX composable).
+//
+// Opens the camera, scans a QR code (address or payment URI) and
+// returns the decoded text to the caller; handles the camera
+// permission flow (including the jump to system Settings when the
+// permission was permanently denied). Scanning only — it never
+// derives, signs or sends.
+
 package com.bawa.wallet.ui.scanner
 
 import android.Manifest
@@ -47,6 +55,7 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -73,8 +82,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * - Torch toggle is shown only when the bound camera reports a
  *   flash unit.
  *
- * On-device camera verification is still open (no device or
- * emulator was available); the decode path is covered by JVM unit
+ * On-device camera verification ran on emulator p1c (API 35) in the
+ * Phase 1 verification (2026-12-01); the decode path is covered by JVM unit
  * tests on [decodeLuminance] / [decodeBarcode], and the camera
  * plumbing by a successful build.
  */
@@ -91,7 +100,7 @@ fun QrCodeScanner(
                 PackageManager.PERMISSION_GRANTED
         )
     }
-    var permissionRequested by remember { mutableStateOf(false) }
+    var permissionRequested by rememberSaveable { mutableStateOf(false) }
 
     // The user may grant the camera in app settings and return: re-check
     // on every resume, otherwise the denied state sticks after the grant

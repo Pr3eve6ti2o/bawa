@@ -44,6 +44,22 @@ export interface ExecutableSwapTx {
   gasLimitBaseUnits: string;
   /** Gas price the provider quoted, or null. */
   gasPriceBaseUnits: string | null;
+  /** EVM chain id the provider priced for, or null when it did not report one. */
+  chainId: number | null;
+  /** Sender the provider priced for, or null when it did not report one. */
+  from: string | null;
+}
+
+/** The swap the screen reviewed, against which a provider transaction is checked. */
+export interface SwapExecutionExpectation {
+  /** EVM chain id of the source chain. */
+  chainId?: number;
+  /** Sender address on the source chain. */
+  fromAddress?: string;
+  /** Native value the transaction must carry ('0' for an ERC-20 from-token). */
+  valueBaseUnits?: string;
+  /** Router the review approved (execution-time re-check only). */
+  to?: string;
 }
 
 /** Smallest gas limit a swap transaction may carry (a plain transfer). */
@@ -79,6 +95,7 @@ function asDecimalString(value: unknown): string | null {
  */
 export function normalizeSwapExecution(
   request: SwapExecutionRequest | VeloraExecutionRequest,
+  expected?: SwapExecutionExpectation,
 ): ExecutableSwapTx | null {
   if (!isRecord(request)) return null;
   const to = ownValue(request, 'to');
@@ -86,6 +103,46 @@ export function normalizeSwapExecution(
   if (!isEvmAddress(to) || !isHexData(data)) return null;
   const value = asDecimalString(ownValue(request, 'valueBaseUnits'));
   if (value === null) return null;
+  // Phase 4 (3A F6): the provider transaction must match the swap it
+  // executes. A provider mix-up that changed the chain, the sender,
+  // the native value or (at execution time) the router is refused
+  // here, before any key is used — previously only the fresh
+  // toAmountMin was checked.
+  const requestChainId =
+    typeof ownValue(request, 'chainId') === 'number'
+      ? (ownValue(request, 'chainId') as number)
+      : null;
+  const requestFrom = ownValue(request, 'from');
+  const from =
+    typeof requestFrom === 'string' && isEvmAddress(requestFrom)
+      ? requestFrom
+      : null;
+  if (
+    expected?.chainId !== undefined &&
+    requestChainId !== null &&
+    requestChainId !== expected.chainId
+  ) {
+    return null;
+  }
+  if (
+    expected?.fromAddress !== undefined &&
+    from !== null &&
+    from.toLowerCase() !== expected.fromAddress.toLowerCase()
+  ) {
+    return null;
+  }
+  if (
+    expected?.valueBaseUnits !== undefined &&
+    value !== expected.valueBaseUnits
+  ) {
+    return null;
+  }
+  if (
+    expected?.to !== undefined &&
+    to.toLowerCase() !== expected.to.toLowerCase()
+  ) {
+    return null;
+  }
   const gasLimit = asDecimalString(ownValue(request, 'gasLimitBaseUnits'));
   if (gasLimit === null) return null;
   let gasLimitBig: bigint;
@@ -104,6 +161,8 @@ export function normalizeSwapExecution(
     data,
     gasLimitBaseUnits: gasLimit,
     gasPriceBaseUnits: gasPrice,
+    chainId: requestChainId ?? expected?.chainId ?? null,
+    from: from ?? expected?.fromAddress ?? null,
   };
 }
 

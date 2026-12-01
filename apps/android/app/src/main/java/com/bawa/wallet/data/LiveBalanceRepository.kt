@@ -1,6 +1,7 @@
 package com.bawa.wallet.data
 
 import com.bawa.wallet.core.Validation
+import com.bawa.wallet.data.network.HttpStatusException
 import com.bawa.wallet.data.network.HttpTransport
 import com.bawa.wallet.data.network.OkHttpHttpTransport
 import com.bawa.wallet.data.network.getText
@@ -8,6 +9,7 @@ import com.bawa.wallet.data.network.postJsonText
 import java.math.BigInteger
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
@@ -20,11 +22,13 @@ import kotlinx.serialization.json.put
 // Live native + token balances (Step 5, Lane B). Mirrors the web's
 // adapters (apps/web/src/wallet/adapters/): EVM eth_getBalance and
 // ERC-20 balanceOf over the chain's registry RPCs in order (first 200
-// wins), Solana getBalance, TRON Trongrid -> PublicNode, TON TonCenter
-// -> TonAPI, BTC/LTC Esplora, DOGE SoChain -> BlockCypher. Keyless
-// sources only; a chain with no keyless source answers Unavailable
-// with the reason, never $0.00 and never an invented balance. Read-only
-// throughout: no signing, no broadcast, no funds moved.
+// wins), Solana getBalance, SPL getAccountInfo on the derived ATA
+// (SolanaAddress.kt), TRON Trongrid -> PublicNode, TON TonCenter
+// -> TonAPI (Jetton balances via TonAPI), BTC/LTC Esplora, DOGE
+// SoChain -> BlockCypher. Keyless sources only; a chain with no
+// keyless source answers Unavailable with the reason, never $0.00
+// and never an invented balance. Read-only throughout: no signing,
+// no broadcast, no funds moved.
 //
 // The BalanceRepository contract covers the native balance only, so
 // token balances live on the extra tokenBalance/tokenBalances methods
@@ -191,7 +195,7 @@ class LiveBalanceRepository(
         var lastError: String? = null
         for (base in chain.rpcEndpoints) {
             try {
-                val result = jsonRpcCall(base, "getAddressBalance", buildJsonObject {
+                val result = jsonRpcCall(transport, base, "getAddressBalance", buildJsonObject {
                     put("address", address)
                 })
                 val balance = try {
@@ -254,23 +258,33 @@ class LiveBalanceRepository(
     }
 
     private suspend fun dogeBalance(chain: ChainRecord, address: String): BalanceResult {
-        // SoChain first, then BlockCypher — the web's order.
-        try {
-            val text = transport.getText("$SOCHAIN_BASE/balance/DOGE/$address")
-            val data = parseJsonObject(text)?.objectField("data")
-            val confirmed = data?.stringField("confirmed")
-            if (parseJsonObject(text)?.stringField("status") == "success" && confirmed != null) {
+        // SoChain first, then BlockCypher — the web's order. Both bases
+        // come from the chain's registry endpoints (F16), and the
+        // answer is parsed once, not twice.
+        val sochainBase = chain.rpcEndpoints.firstOrNull { it.contains("sochain.com") }
+        if (sochainBase != null) {
+            try {
+                val text = transport.getText("$sochainBase/balance/DOGE/$address")
+                val root = parseJsonObject(text)
+                val data = root?.objectField("data")
+                val confirmed = data?.stringField("confirmed")
+                if (root?.stringField("status") == "success" && confirmed != null) {
                 val koinu = decimalToBaseUnits(confirmed, chain.decimals)
                     ?: return BalanceResult.Unavailable(
                         "The SoChain answer for Dogecoin was not a balance."
                     )
                 return BalanceResult.Available(koinu.toString(), chain.decimals)
             }
-        } catch (e: Exception) {
-            // Fall through to BlockCypher.
+            } catch (e: Exception) {
+                // Fall through to BlockCypher.
+            }
         }
+        val blockcypherBase = chain.rpcEndpoints.firstOrNull { it.contains("blockcypher.com") }
+            ?: return BalanceResult.Unavailable(
+                "All Dogecoin endpoints failed; no balance could be read."
+            )
         try {
-            val text = transport.getText("$BLOCKCYPHER_DOGE_BASE/addrs/$address/balance")
+            val text = transport.getText("$blockcypherBase/addrs/$address/balance")
             val balance = parseJsonObject(text)?.numberStringField("balance")
             if (balance != null) {
                 return BalanceResult.Available(BigInteger(balance).toString(), chain.decimals)
@@ -290,9 +304,10 @@ class LiveBalanceRepository(
 
     /**
      * Balance of one curated token for [address]. ERC-20 on EVM chains
-     * (eth_call balanceOf) and TRC-20 on TRON (triggerconstantcontract).
-     * SPL (Solana) and Jetton (TON) tokens answer Unavailable — their
-     * reads are not implemented here, and the honest answer is to say so.
+     * (eth_call balanceOf), TRC-20 on TRON (triggerconstantcontract),
+     * SPL on Solana (getAccountInfo on the derived ATA) and Jetton on
+     * TON (TonAPI). A missing SPL account or a missing Jetton wallet
+     * (TonAPI 404) is an exact zero, not an error.
      */
     suspend fun tokenBalance(token: TokenRecord, address: String): BalanceResult {
         val chain = registry.chainById(token.chain)
@@ -302,6 +317,8 @@ class LiveBalanceRepository(
         return try {
             when {
                 token.chain == "trx" -> tronTokenBalance(token, chain, address)
+                token.chain == "sol" -> splTokenBalance(token, chain, address)
+                token.chain == "ton" -> jettonTokenBalance(token, address)
                 chain.evmChainId != null -> evmTokenBalance(token, chain, address)
                 else -> BalanceResult.Unavailable(
                     "Token balances for ${chain.name} are not supported yet, " +
@@ -414,6 +431,105 @@ class LiveBalanceRepository(
         )
     }
 
+    /**
+     * SPL token balance: the owner's associated token account (ATA)
+     * for the mint, read with getAccountInfo (jsonParsed) swept over
+     * the chain's registry RPCs. Ports the web's fetchSplTokenBalance
+     * (apps/web/src/wallet/adapters/token-balances.ts): no account at
+     * the ATA means the owner holds none of this token — an exact
+     * zero, not an error. A token account whose parsed owner is not
+     * the queried owner is a derivation drift, not a balance — it
+     * fails loudly as Unavailable. Decimals come from the registry
+     * TokenRecord, not from on-chain metadata.
+     */
+    private suspend fun splTokenBalance(
+        token: TokenRecord,
+        chain: ChainRecord,
+        address: String
+    ): BalanceResult {
+        val ata = deriveAssociatedTokenAddress(address, token.contract)
+            ?: return BalanceResult.Unavailable(
+                "Invalid Solana owner or token mint address."
+            )
+        val result = sweepJsonRpc(
+            chain.rpcEndpoints,
+            "getAccountInfo",
+            buildJsonArray {
+                add(JsonPrimitive(ata))
+                add(buildJsonObject { put("encoding", "jsonParsed") })
+            }
+        ) ?: return BalanceResult.Unavailable(
+            "All RPC endpoints failed for ${chain.name}; " +
+                "no ${token.symbol} balance could be read."
+        )
+        // getAccountInfo answers { context, value } — value is null
+        // when the account does not exist: an exact zero.
+        val value = try {
+            result.jsonObject["value"]
+        } catch (e: Exception) {
+            null
+        }
+        if (value == null || value is JsonNull) {
+            return BalanceResult.Available("0", token.decimals)
+        }
+        val info = try {
+            value.jsonObject.objectField("data")
+                ?.objectField("parsed")?.objectField("info")
+        } catch (e: Exception) {
+            null
+        }
+        val amount = info?.objectField("tokenAmount")?.stringField("amount")
+        val owner = info?.stringField("owner")
+        if (amount == null || !amount.matches(Regex("[0-9]+")) || owner != address) {
+            return BalanceResult.Unavailable(
+                "The RPC answer for ${token.symbol} was not a balance for this owner."
+            )
+        }
+        return BalanceResult.Available(BigInteger(amount).toString(), token.decimals)
+    }
+
+    /**
+     * Jetton token balance via TonAPI: GET /v2/accounts/{owner}/
+     * jettons/{master} answers {"balance": "<base units>"}. Ports the
+     * web's fetchJettonTokenBalance: a 404 means the owner has no
+     * jetton wallet for this master — an exact zero, not an error
+     * (probed live 2026-12-01: the fixture TON address has no USD₮
+     * jetton wallet and TonAPI answers 404). Any other failure is
+     * Unavailable. Decimals come from the registry TokenRecord.
+     */
+    private suspend fun jettonTokenBalance(
+        token: TokenRecord,
+        address: String
+    ): BalanceResult {
+        if (!isTonAddress(address)) {
+            return BalanceResult.Unavailable("Invalid TON address.")
+        }
+        val url = "$TONAPI_BASE_URL/v2/accounts/$address/jettons/${token.contract}"
+        val text = try {
+            transport.getText(url)
+        } catch (e: HttpStatusException) {
+            if (e.statusCode == 404) {
+                return BalanceResult.Available("0", token.decimals)
+            }
+            return BalanceResult.Unavailable(
+                "TonAPI answered HTTP ${e.statusCode} for ${token.symbol}; " +
+                    "no ${token.symbol} balance could be read."
+            )
+        } catch (e: Exception) {
+            return BalanceResult.Unavailable(
+                "TonAPI could not be reached for ${token.symbol}: " +
+                    (e.message ?: e.javaClass.simpleName)
+            )
+        }
+        val balance = parseJsonObject(text)?.stringField("balance")
+        if (balance == null || !balance.matches(Regex("[0-9]+"))) {
+            return BalanceResult.Unavailable(
+                "The TonAPI answer for ${token.symbol} was not a balance."
+            )
+        }
+        return BalanceResult.Available(BigInteger(balance).toString(), token.decimals)
+    }
+
     // --- Shared JSON-RPC sweep -------------------------------------------
 
     /**
@@ -434,7 +550,7 @@ class LiveBalanceRepository(
     ): JsonElement? {
         for (base in endpoints) {
             try {
-                val result = jsonRpcCall(base, method, params)
+                val result = jsonRpcCall(transport, base, method, params)
                 if (expectedChainId != null && !chainIdMatches(base, expectedChainId)) {
                     continue
                 }
@@ -449,7 +565,7 @@ class LiveBalanceRepository(
     /** True when [base] answers eth_chainId with [expected]. */
     private suspend fun chainIdMatches(base: String, expected: Int): Boolean {
         return try {
-            val result = jsonRpcCall(base, "eth_chainId", buildJsonArray { })
+            val result = jsonRpcCall(transport, base, "eth_chainId", buildJsonArray { })
             hexToBigInteger(result.jsonPrimitive.content) == BigInteger.valueOf(expected.toLong())
         } catch (e: Exception) {
             false
@@ -472,37 +588,8 @@ class LiveBalanceRepository(
         return sweepJsonRpc(endpoints, "eth_call", params, expectedChainId)
     }
 
-    private suspend fun jsonRpcCall(
-        url: String,
-        method: String,
-        params: JsonElement
-    ): JsonElement {
-        val body = buildJsonObject {
-            put("jsonrpc", "2.0")
-            put("id", 1)
-            put("method", method)
-            put("params", params)
-        }.toString()
-        val text = transport.postJsonText(url, body)
-        val root = parseJsonObject(text)
-            ?: throw IllegalStateException("Invalid RPC response from $url")
-        val error = root["error"]
-        if (error != null) {
-            val message = try {
-                error.jsonObject.stringField("message") ?: "RPC error"
-            } catch (e: Exception) {
-                "RPC error"
-            }
-            throw IllegalStateException(message)
-        }
-        return root["result"]
-            ?: throw IllegalStateException("Invalid RPC response from $url")
-    }
-
     companion object {
         const val TONAPI_BASE_URL = "https://tonapi.io"
-        const val SOCHAIN_BASE = "https://sochain.com/api/v3"
-        const val BLOCKCYPHER_DOGE_BASE = "https://api.blockcypher.com/v1/doge/main"
 
         /** ERC-20 balanceOf(address) selector. */
         const val BALANCE_OF_SELECTOR = "0x70a08231"

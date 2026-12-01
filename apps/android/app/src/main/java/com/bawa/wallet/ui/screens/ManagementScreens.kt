@@ -42,6 +42,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import com.bawa.wallet.core.Chain
 import com.bawa.wallet.data.HistoryResult
 import com.bawa.wallet.ui.ChainLogo
@@ -76,8 +81,9 @@ fun SendScreen(vm: WalletViewModel) {
                     "The engine can sign a frozen payload, but no send flow calls it and there is no broadcast."
             )
             // The chain the review rows describe, chosen explicitly —
-            // no silent switching (catalogue §6/§7).
-            Text("Chain", style = MaterialTheme.typography.titleSmall)
+            // no silent switching (catalogue §6/§7). One active chain,
+            // shared with Receive, Transactions and Import (F13).
+            Text("Active chain", style = MaterialTheme.typography.titleSmall)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -201,8 +207,8 @@ fun SendScreen(vm: WalletViewModel) {
 @Composable
 fun TransactionHistoryScreen(vm: WalletViewModel) {
     // Track lives here: lookup first, guide second (Lane C §8).
-    var hash by remember { mutableStateOf("") }
-    var lookupMessage by remember { mutableStateOf<String?>(null) }
+    var hash by rememberSaveable { mutableStateOf("") }
+    var lookupMessage by rememberSaveable { mutableStateOf<String?>(null) }
     val selectedChain by vm.selectedChain.collectAsState()
     val history by vm.history.collectAsState()
     val refreshing by vm.refreshing.collectAsState()
@@ -220,6 +226,7 @@ fun TransactionHistoryScreen(vm: WalletViewModel) {
     ) {
         ScreenHeader(title = "Transactions", onBack = { vm.goBack() })
         Text("Track a transaction", style = MaterialTheme.typography.titleMedium)
+        Text("Active chain", style = MaterialTheme.typography.titleSmall)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -366,12 +373,12 @@ fun TransactionHistoryScreen(vm: WalletViewModel) {
 fun TransactionDetailScreen(vm: WalletViewModel) {
     val requestedId by vm.detailTxId.collectAsState()
     val requestedChain by vm.detailTxChain.collectAsState()
-    val lookupResult by vm.lookupResult.collectAsState()
+    val lookupResult by vm.detailLookupResult.collectAsState()
 
     LaunchedEffect(requestedId, requestedChain) {
         val id = requestedId
         val chain = requestedChain
-        if (id != null && chain != null) vm.lookupTransaction(chain, id)
+        if (id != null && chain != null) vm.lookupDetailTransaction(chain, id)
     }
 
     Column(
@@ -429,46 +436,57 @@ fun TransactionDetailScreen(vm: WalletViewModel) {
                 }
             }
         }
-        OutlinedButton(onClick = { vm.navigate(Screen.TransactionHistory) }) {
+        OutlinedButton(onClick = { vm.goBack() }) {
             Text("Back")
         }
     }
 }
 
-// Network selection (Step 3): every network comes from the registry
-// — 87 mainnet chains + 4 testnets — instead of the hardcoded
-// 3-testnet list. Mainnet is the programme default. Selection still
-// changes nothing yet: picking a network does not switch anything
-// (live providers are connected for balances, prices and history,
-// but the selection itself is display-only).
+// Network directory (Step 3): every network comes from the registry —
+// 87 mainnet chains + 4 testnets — instead of the hardcoded 3-testnet
+// list. Mainnet is the programme default. This screen is a directory,
+// not a selector: the rows are not clickable and there is no selected
+// network to persist, because the wallet is watch-only per chain and
+// there is nothing to switch (F11). The 87 mainnet rows compose lazily
+// (F17).
 @Composable
 fun NetworkSelectionScreen(vm: WalletViewModel) {
     val chains by vm.registryChains.collectAsState()
     val testnets by vm.registryTestnets.collectAsState()
 
-    Column(
+    if (!vm.registryLoaded) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            ScreenHeader(title = "Networks", onBack = { vm.goBack() })
+            Text("Network list unavailable — the registry did not load.")
+            Text(
+                text = "A directory of the networks in this build — " +
+                    "the wallet is watch-only per chain, so there is nothing to switch."
+            )
+        }
+        return
+    }
+    LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        ScreenHeader(title = "Networks", onBack = { vm.goBack() })
-        if (!vm.registryLoaded) {
-            Text("Network list unavailable — the registry did not load.")
+        item { ScreenHeader(title = "Networks", onBack = { vm.goBack() }) }
+        item { Text("Mainnet — ${chains.size} networks from the registry.") }
+        item {
             Text(
-                text = "Network selection changes nothing yet — " +
-                    "it does not switch the wallet's network."
+                text = "A directory of the networks in this build — " +
+                    "the wallet is watch-only per chain, so there is nothing to switch."
             )
-            return@Column
         }
-        Text("Mainnet — ${chains.size} networks from the registry.")
-        Text(
-            text = "Network selection changes nothing yet — " +
-                "it does not switch the wallet's network."
-        )
-        Text("Mainnet", style = MaterialTheme.typography.titleMedium)
-        chains.forEach { record ->
+        item { Text("Mainnet", style = MaterialTheme.typography.titleMedium) }
+        items(chains) { record ->
             Card(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier.padding(16.dp),
@@ -495,8 +513,8 @@ fun NetworkSelectionScreen(vm: WalletViewModel) {
                 }
             }
         }
-        Text("Testnets", style = MaterialTheme.typography.titleMedium)
-        testnets.forEach { testnet ->
+        item { Text("Testnets", style = MaterialTheme.typography.titleMedium) }
+        items(testnets) { testnet ->
             Card(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier.padding(16.dp),
@@ -527,6 +545,7 @@ fun NetworkSelectionScreen(vm: WalletViewModel) {
 fun WalletManagementScreen(vm: WalletViewModel) {
     val locked by vm.locked.collectAsState()
     val wallets by vm.wallets.collectAsState()
+    var pendingRemove by remember { mutableStateOf<Chain?>(null) }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -563,7 +582,7 @@ fun WalletManagementScreen(vm: WalletViewModel) {
                                 text = "Extended public key: " +
                                     "${wallet.xpub.take(12)}…${wallet.xpub.takeLast(8)}"
                             )
-                            OutlinedButton(onClick = { vm.removeWallet(chain) }) {
+                            OutlinedButton(onClick = { pendingRemove = chain }) {
                                 Text("Remove")
                             }
                         }
@@ -575,6 +594,27 @@ fun WalletManagementScreen(vm: WalletViewModel) {
             text = "Only extended public keys are stored in memory. " +
                 "No secrets are stored anywhere in this starter."
         )
+        pendingRemove?.let { chain ->
+            AlertDialog(
+                onDismissRequest = { pendingRemove = null },
+                title = { Text("Remove wallet?") },
+                text = {
+                    Text(
+                        "Remove the ${chain.name} watch-only wallet? " +
+                            "Its live data will be cleared."
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        vm.removeWallet(chain)
+                        pendingRemove = null
+                    }) { Text("Remove") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { pendingRemove = null }) { Text("Cancel") }
+                }
+            )
+        }
     }
 }
 

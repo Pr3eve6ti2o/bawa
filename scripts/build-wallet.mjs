@@ -24,7 +24,7 @@ import { validateAll } from './validate-registry.mjs';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const notes = [
-  'broadcast is not implemented anywhere',
+  'broadcast is implemented for EVM chains only (live Send since 2026-11-29); the BTC/TRX/TON adapters still cannot broadcast',
   'prices come from the CoinGecko provider (ADR-0007)',
   'on-device address derivation is bound to the Trust Wallet Core 4.8.4 AAR on Android (Step 4); the on-device fixture gate has never run on hardware',
   'a successful build on one platform does not imply success on the other',
@@ -35,12 +35,12 @@ const notes = [
 // not require implemented/missing, so a future profile may still omit them.
 const fallbackImplemented = {
   cli: ['Derivation primitives via the repository tools (see security notes)'],
-  web: ['In-browser HD wallet creation (BIP-39 24 words, empty passphrase) with password-protected encrypted local vault (AES-256-GCM, PBKDF2 600k) and recovery confirmation reproducing identical addresses', 'Watch-only address derivation in the browser for BTC/ETH/TRX via wallet-core WASM', '14 screens with honest loading/empty/stale/locked/gate-failed/error states', 'Receive-QR display', 'Import of extended public keys only', 'Read-only mainnet balances and transaction history via per-chain adapters', 'Live prices via the CoinGecko provider (ADR-0007)', 'Offline send: transaction construction (plan-transfer) and local signing via wallet-core AnySigner for all four chains, with post-sign verification for BTC/ETH/TRX'],
+  web: ['In-browser HD wallet creation (BIP-39 24 words, empty passphrase) with password-protected encrypted local vault (AES-256-GCM, PBKDF2 600k) and recovery confirmation reproducing identical addresses', 'Watch-only address derivation in the browser for BTC/ETH/TRX via wallet-core WASM', '14 screens with honest loading/empty/stale/locked/gate-failed/error states', 'Receive-QR display', 'Import of extended public keys only', 'Read-only mainnet balances and transaction history via per-chain adapters', 'Live prices via the CoinGecko provider (ADR-0007)', 'Offline send: transaction construction (plan-transfer) and local signing via wallet-core AnySigner for all four chains, with post-sign verification for BTC/ETH/TRX', 'Mainnet broadcast for EVM chains (live Send since 2026-11-29, owner order; broadcastSigned submits through the EVM adapter and reports \'unsupported\' for the other chains)'],
   android: ['Extended-public-key validation (no secrets)', 'On-device address derivation bound to the Trust Wallet Core 4.8.4 AAR (Step 4)', '14-screen UI navigation with live balances, prices and transaction history via public providers', 'Receive with a derived address and QR display, plus a QR scanner'],
 };
 const fallbackMissing = {
   cli: ['send', 'sign', 'broadcast', 'balances', 'prices', 'history'],
-  web: ['broadcast'],
+  web: ['broadcast for the BTC/TRX/TON adapters (EVM broadcast is implemented)'],
   android: ['send', 'broadcast', 'wallet creation and backup (repository tools only)'],
 };
 
@@ -208,6 +208,20 @@ function main() {
   }
   const platform = profile.platform;
   const generatedPath = join(repoRoot, 'generated', profileId);
+
+  // Phase 4, F-11: the cli and web builds shell out to bare `npm`
+  // (npm ci, npm run build, npx vitest) — the ambient Node is the
+  // toolchain. Fail fast unless it is Node 22, the pinned major
+  // (the web suite has pre-existing failures on Node 24), the same
+  // guard scripts/setup.mjs applies. Android builds need no Node.
+  if (platform !== 'android') {
+    const nodeVersion = /^v(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/.exec(process.version);
+    const nodeMajor = nodeVersion ? Number(nodeVersion[1]) : NaN;
+    if (!(nodeMajor >= 22 && nodeMajor < 23)) {
+      console.error(`build-wallet: Node.js ${process.version} — Node >=22 <23 is required (this build shells out to npm; the web suite has pre-existing failures on Node 24)`);
+      return 1;
+    }
+  }
 
   // PR2 Lane C: planner gate. After classification succeeds and before
   // ANY generation step, prove the classified profile can build for the

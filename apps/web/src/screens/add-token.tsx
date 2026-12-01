@@ -47,6 +47,7 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { ChainId } from '../engine/boundary';
 import { availableFor, chainConfig, filterChains } from '../wallet/chains';
+import { filterAllowedChains } from '../wallet/template';
 import { ChainLogo } from './token-logo';
 import {
   ChainSearchSelect,
@@ -56,7 +57,10 @@ import {
 } from './chain-search-select';
 import { Badge } from '../ui/components/badge';
 import { BawaIcon } from '../ui/components/icons';
-import { useWallet } from '../state/wallet-context';
+import {
+  humanReasonMessage,
+  useWallet,
+} from '../state/wallet-context';
 import {
   DEFAULT_TOKENS,
   COINGECKO_PLATFORM_FOR_CHAIN,
@@ -258,12 +262,14 @@ export function AddTokenDialog({
   }, [open ]);
 
   // The addable chains are the registry chains with derivation —
-  // availableFor('derive') is the full 84 in production. The
+  // availableFor('derive') is the full 87 in production. The
   // screen layer only depends on the two chains-module names the
   // screen tests mock (availableFor, chainConfig); importing
   // SUPPORTED_CHAINS here broke those tests at module load even
   // though the dialog never opens there.
-  const addableChains = availableFor('derive');
+  // Phase 8: only chains this build's template allows can gain a token.
+  // The picker itself filters again.
+  const addableChains = filterAllowedChains(availableFor('derive'));
   const enabledChains = wallet.enabledChains ?? [...addableChains];
   const chainDisplayName = chainConfig(chain).displayName;
   // Lane 4: the previewed token's verification, for the preview card
@@ -356,7 +362,9 @@ export function AddTokenDialog({
         // searchError instead (see the else branch), never here.
         setSearchNoMatch(query);
       } else {
-        setSearchError(`Search failed: ${resolved.reason}`);
+        setSearchError(
+          `Search failed: ${humanReasonMessage(resolved.reason, 'general')}`,
+        );
       }
     } finally {
       setSearching(false);
@@ -704,7 +712,9 @@ export function AddTokenDialog({
       try {
         const resolved = await resolveQuery(raw);
         if (resolved.kind === 'error') {
-          setError(`Search failed: ${resolved.reason}`);
+          setError(
+            `Search failed: ${humanReasonMessage(resolved.reason, 'general')}`,
+          );
           inputRef.current?.focus();
           return;
         }

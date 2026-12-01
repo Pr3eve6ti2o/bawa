@@ -9,6 +9,7 @@ import contextlib
 import io
 import os
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -1064,6 +1065,9 @@ class TestResolveNode(unittest.TestCase):
 
     def test_bawa_node_wrong_version_is_refused(self):
         # M-09: an explicit override must still report Node 22.
+        # (Merged: the override is trust-checked first, then
+        # version-checked; sys.executable passes the trust check,
+        # so the mocked version failure is what raises.)
         with mock.patch.dict(
             os.environ, {"BAWA_NODE": sys.executable}, clear=True
         ), mock.patch("make_wallet.shutil.which", return_value=None), mock.patch(
@@ -1072,6 +1076,23 @@ class TestResolveNode(unittest.TestCase):
             with self.assertRaises(SystemExit) as raised:
                 _resolve_node()
         self.assertEqual(str(raised.exception), self._WRONG_VERSION_MESSAGE)
+
+    def test_bawa_node_group_writable_executable_is_refused(self):
+        # Phase 4, F-16: the BAWA_NODE override gets the same trust
+        # checks as the PATH lookup — a group/other-writable executable
+        # is refused even though it is an absolute path to an existing
+        # file.
+        with tempfile.TemporaryDirectory() as tmp:
+            node = os.path.join(tmp, "node")
+            with open(node, "w") as handle:
+                handle.write("#!/bin/sh\nexit 0\n")
+            os.chmod(node, 0o666)
+            with mock.patch.dict(
+                os.environ, {"BAWA_NODE": node}, clear=True
+            ), mock.patch("make_wallet.shutil.which", return_value=None):
+                with self.assertRaises(SystemExit) as raised:
+                    _resolve_node()
+        self.assertEqual(str(raised.exception), self._FILE_WRITABLE_MESSAGE)
 
     def test_bawa_node_relative_path_is_refused(self):
         with mock.patch.dict(
@@ -1126,10 +1147,36 @@ class TestResolveNode(unittest.TestCase):
         self.assertEqual(str(raised.exception), self._DIR_OWNER_MESSAGE)
 
     def test_which_none_uses_fallback(self):
+        # Phase 4, F-16: the /usr/bin/node fallback is trust-checked
+        # like every other node path, so this test mocks os.stat as
+        # a trusted executable (the file's own pattern) — the
+        # fallback is returned when it IS inspectable and trusted.
         with mock.patch.dict(os.environ, {}, clear=True), mock.patch(
             "make_wallet.shutil.which", return_value=None
+        ), mock.patch(
+            "os.stat",
+            return_value=mock.Mock(st_mode=0o40755, st_uid=os.getuid()),
         ), mock.patch("make_wallet._node_version_ok", return_value=True):
+            # Merged: the fallback is trust-checked (mocked here) AND
+            # version-checked (mocked here); both must pass for it to
+            # be returned.
             self.assertEqual(_resolve_node(), "/usr/bin/node")
+
+    def test_which_none_fallback_missing_is_refused(self):
+        # Phase 4, F-16: when the fallback cannot be inspected it
+        # fails closed instead of being returned unchecked. (On
+        # mild-elm /usr/bin/node does not exist, so this runs
+        # against the real filesystem.)
+        with mock.patch.dict(os.environ, {}, clear=True), mock.patch(
+            "make_wallet.shutil.which", return_value=None
+        ):
+            # (Merged: HEAD's fallback-returns variant of this test is
+            # covered by test_which_none_uses_fallback above, which
+            # mocks both the trust check and the version check. This
+            # test keeps the F-16 fails-closed behaviour.)
+            with self.assertRaises(SystemExit) as raised:
+                _resolve_node()
+        self.assertEqual(str(raised.exception), self._FILE_UNINSPECTABLE_MESSAGE)
 
     def test_node_version_ok_accepts_v22(self):
         import subprocess

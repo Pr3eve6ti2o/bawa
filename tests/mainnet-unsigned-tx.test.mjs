@@ -330,13 +330,19 @@ describe('golden vectors (frozen; verified first-hand with independent decoders)
     assert.equal(transfer.find((x) => x.field === 1).value[0], 65);
   });
 
+  // F-03 (Phase 4): the pinned vectors below are for the bounce=1
+  // default. The old values were correct for the old bounce=0 build;
+  // they changed because the message changed (one bit: the bounce
+  // flag), not because the old pins were wrong. The new values were
+  // verified bit-for-bit against an independent @ton/core reference
+  // (internal(), bounce=true): 416 bits, 0 differing bits.
   test('ton signing hash and unsigned BoC', () => {
     const ton = buildTonV4R2UnsignedTransfer(tonInput());
     assert.equal(ton.kind, 'ton-v4r2-native-unsigned');
-    assert.equal(ton.signingHashBase64, 'JTT2ozh28ytwaw3G873t63D1ljjEUKJrmGTNL/2W5bo=');
+    assert.equal(ton.signingHashBase64, 'o1TxKhopsyfN0J8YWZaXNkLovAm7OEUtDibM3phyPts=');
     assert.equal(
       ton.unsignedBocBase64,
-      'te6cckEBAwEArQAJRYgBdwM3jKuhYswngNZsx8bttQAuJMPm34IM0TPRvTGc4B4MAQGcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACmpoxdqsTuAAAAABQADAgBoQgBdwM3jKuhYswngNZsx8bttQAuJMPm34IM0TPRvTGc4B6Hc1lAAAAAAAAAAAAAAAAAAANEbwlE=',
+      'te6cckEBAwEArQAJRYgBdwM3jKuhYswngNZsx8bttQAuJMPm34IM0TPRvTGc4B4MAQGcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACmpoxdqsTuAAAAABQADAgBoYgBdwM3jKuhYswngNZsx8bttQAuJMPm34IM0TPRvTGc4B6Hc1lAAAAAAAAAAAAAAAAAAAEU6apU=',
     );
     const boc = Buffer.from(ton.unsignedBocBase64, 'base64');
     assert.deepEqual([...boc.subarray(0, 4)], [0xb5, 0xee, 0x9c, 0x72]);
@@ -480,7 +486,19 @@ describe('validation', () => {
     assert.throws(() => buildTonV4R2UnsignedTransfer({ ...good(), validUntil: 0 }), /Invalid/);
     assert.throws(() => buildTonV4R2UnsignedTransfer({ ...good(), sender: 'EQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn' }), /Invalid/);
     assert.throws(() => buildTonV4R2UnsignedTransfer({ ...good(), destination: 'UQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' }), /Invalid/);
-    assert.throws(() => buildTonV4R2UnsignedTransfer({ ...good(), bounce: true }), /Invalid/);
+    // F-03 (Phase 4): bounce is an option, defaulting to bounceable.
+    // bounce:true builds exactly the default message; bounce:false
+    // builds a different (non-bounceable) one; a non-boolean throws.
+    assert.equal(
+      buildTonV4R2UnsignedTransfer({ ...good(), bounce: true }).signingHashBase64,
+      buildTonV4R2UnsignedTransfer(good()).signingHashBase64,
+    );
+    assert.notEqual(
+      buildTonV4R2UnsignedTransfer({ ...good(), bounce: false }).signingHashBase64,
+      buildTonV4R2UnsignedTransfer(good()).signingHashBase64,
+    );
+    assert.throws(() => buildTonV4R2UnsignedTransfer({ ...good(), bounce: 'yes' }), /Invalid/);
+    assert.throws(() => buildTonV4R2UnsignedTransfer({ ...good(), bounce: 1 }), /Invalid/);
     assert.throws(() => buildTonV4R2UnsignedTransfer({ ...good(), payload: '00' }), /Invalid/);
     assert.throws(() => buildTonV4R2UnsignedTransfer({ ...good(), privateKey: '00'.repeat(32) }), /Invalid/);
     // EQ (bounceable) destination for the same account is valid.

@@ -7,6 +7,7 @@
 import { describe, test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import {
   existsSync,
   lstatSync,
@@ -296,6 +297,36 @@ describe('CLI (T25 guard 3)', () => {
   function run(args) {
     return spawnSync(process.execPath, [modulePath, ...args], { encoding: 'utf8' });
   }
+
+  test('F-25: --manifest hash walk skips .git/ and node_modules/ like the content sweep', () => {
+    const bytes = Buffer.from('credential-bytes-for-f25-test', 'utf8');
+    const manifest = join(dir, 'manifest.json');
+    writeFileSync(manifest, JSON.stringify({ sha256: createHash('sha256').update(bytes).digest('hex') }));
+    mkdirSync(join(dir, '.git'));
+    writeFileSync(join(dir, '.git', 'copy.txt'), bytes);
+    const result = run(['verify', '--scope', dir, '--manifest', manifest]);
+    assert.equal(result.status, 0, result.stderr);
+  });
+
+  test('F-25: --manifest hash walk still flags a copy in the scope', () => {
+    const bytes = Buffer.from('credential-bytes-for-f25-test', 'utf8');
+    const manifest = join(dir, 'manifest.json');
+    writeFileSync(manifest, JSON.stringify({ sha256: createHash('sha256').update(bytes).digest('hex') }));
+    writeFileSync(join(dir, 'copy.txt'), bytes);
+    const result = run(['verify', '--scope', dir, '--manifest', manifest]);
+    assert.equal(result.status, 1, result.stderr);
+    assert.ok(result.stderr.includes('copy.txt:0'));
+  });
+
+  test('F-25: a large file skipped by the hash walk is reported once, not twice', () => {
+    const manifest = join(dir, 'manifest.json');
+    writeFileSync(manifest, JSON.stringify({ sha256: '0'.repeat(64) }));
+    writeFileSync(join(dir, 'big.bin'), Buffer.alloc(5 * 1024 * 1024 + 1, 0x78));
+    const result = run(['verify', '--scope', dir, '--manifest', manifest]);
+    assert.equal(result.status, 2, result.stderr);
+    const occurrences = result.stderr.split(join(dir, 'big.bin')).length - 1;
+    assert.equal(occurrences, 1, result.stderr);
+  });
 
   test('destroy exits 0 and removes the file; verify exits 0 on a clean scope', () => {
     const cred = join(dir, 'cred.json');

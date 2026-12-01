@@ -14,7 +14,7 @@ not be checked, the document says so instead of filling the gap.
 > The body below is the 2026-11-23/24 Lane E record, left as written.
 > What has changed since: **Gap 1 — Gnosis fixed** (`d06a224`,
 > 2026-11-28, keyless gnosisscan.io): history now covers **18 chains**,
-> and the four still blocked are **BSC, opBNB, Metis, Fantom** (the
+> and the four still blocked are **BSC, opBNB, Metis, Fantom** (update 2026-12-01, Phase 4 Lane 4E: history now covers **27 chains**, and the blocked set is six — BSC, opBNB, Metis, Fantom, Mode, Hemi) (the
 > "five remain" in the summary table and in "Decisions needed" §1, and
 > the "17 verified / five blocked" in the §3 guide-update note, are
 > the pre-Gnosis state). The "16 EVM chains" framing in §1 is the

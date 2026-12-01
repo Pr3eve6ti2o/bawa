@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { classifyRequest, extractChains, findRefusal, negated } from '../scripts/classify-request.mjs';
+import { CHAIN_NAME_TO_ID, classifyRequest, extractChains, findRefusal, negated } from '../scripts/classify-request.mjs';
 
 describe('negated()', () => {
   test('a token preceded by "no" within 30 chars does not count', () => {
@@ -38,7 +38,7 @@ describe('negated()', () => {
 });
 
 describe('classifyRequest()', () => {
-  test('the eight profiles route as before', () => {
+  test('the eight base profiles route as before', () => {
     assert.deepEqual(classifyRequest('Create a Web wallet'), { profile: 'web-wallet' });
     assert.deepEqual(classifyRequest('Create an Android wallet'), { profile: 'android-wallet' });
     assert.deepEqual(classifyRequest('Create a CLI wallet'), { profile: 'hd-wallet-cli' });
@@ -58,6 +58,41 @@ describe('classifyRequest()', () => {
     // The eighth profile (multichain-extended-wallet) has no classifier
     // route: it is reached by explicit profile id only (see
     // ai/request-routing.md), so no routing assertion exists for it.
+  });
+
+  test('Phase 8: a web request naming a template routes to that template', () => {
+    assert.deepEqual(
+      classifyRequest('Create a minimal web wallet'),
+      { profile: 'web-minimal-starter' },
+    );
+    assert.deepEqual(
+      classifyRequest('Create a merchant web wallet for receiving payments'),
+      { profile: 'web-merchant-receive' },
+    );
+    assert.deepEqual(
+      classifyRequest('Create a receive-only web wallet'),
+      { profile: 'web-merchant-receive' },
+    );
+    assert.deepEqual(
+      classifyRequest('Create a power user web wallet'),
+      { profile: 'web-power-user' },
+    );
+    assert.deepEqual(
+      classifyRequest('Create a portfolio web wallet'),
+      { profile: 'web-multichain-portfolio' },
+    );
+    // A plain web request still routes to the generic starter.
+    assert.deepEqual(classifyRequest('Create a Web wallet'), { profile: 'web-wallet' });
+  });
+
+  test('Phase 8: a template request naming an unsupported chain fails closed', () => {
+    assert.deepEqual(
+      classifyRequest('Create a minimal web wallet for Solana'),
+      {
+        unclassifiable: true,
+        reason: "chain 'sol' requested but not supported by the web-minimal-starter profile (supported chains: eth)",
+      },
+    );
   });
 
   test('F-22: "CLI wallet with no web UI" selects hd-wallet-cli, not web-wallet', () => {
@@ -151,11 +186,11 @@ describe('findRefusal()', () => {
   test('generic signing / broadcast / send is refused', () => {
     assert.equal(
       findRefusal('Add signing support to the web wallet'),
-      'I cannot claim signing or broadcast support for production use: the web wallet signs offline with real vault keys, but broadcast is not implemented, so no signed transaction can leave the device; the other signing code is a local, test-only signer restricted to temporary unfunded test credentials.',
+      'I cannot claim signing or broadcast support for production use: the web wallet signs offline with real vault keys and broadcasts for EVM chains only (live Send since 2026-11-29), but broadcast is not implemented for the BTC/TRX/TON adapters, so no signed transaction can leave the device on those chains; the other signing code is a local, test-only signer restricted to temporary unfunded test credentials.',
     );
     assert.equal(
       findRefusal('Add broadcast support'),
-      'I cannot claim signing or broadcast support for production use: the web wallet signs offline with real vault keys, but broadcast is not implemented, so no signed transaction can leave the device; the other signing code is a local, test-only signer restricted to temporary unfunded test credentials.',
+      'I cannot claim signing or broadcast support for production use: the web wallet signs offline with real vault keys and broadcasts for EVM chains only (live Send since 2026-11-29), but broadcast is not implemented for the BTC/TRX/TON adapters, so no signed transaction can leave the device on those chains; the other signing code is a local, test-only signer restricted to temporary unfunded test credentials.',
     );
   });
 
@@ -168,6 +203,43 @@ describe('findRefusal()', () => {
 
   test('"sign in" (login) does NOT trigger the signing refusal', () => {
     assert.equal(findRefusal('Build a web wallet with sign in'), null);
+  });
+
+  test('F-02 (Phase 4): an EVM web-wallet send is not refused', () => {
+    // The shipped wallet broadcasts for EVM chains (live Send since
+    // 2026-11-29): the builder must not refuse a request it can fulfil.
+    assert.equal(findRefusal('Build a web wallet that can send ETH'), null);
+    assert.equal(findRefusal('Build a web wallet with EVM send'), null);
+    assert.deepEqual(classifyRequest('Build a web wallet that can send ETH'), {
+      profile: 'web-wallet',
+    });
+  });
+
+  test('F-05 (Phase 4): a named non-ETH EVM chain is covered by the EVM carve-out once its name maps to a registry id', () => {
+    // F-02's carve-out depends on F-05: 'Polygon' must map to the
+    // registry id 'matic', which is in the EVM-transaction set, or
+    // the request is refused as a non-EVM send. Only the refusal is
+    // asserted: classifyRequest still returns unclassifiable, because
+    // the web-wallet profile lists only btc/eth/trx/ton and
+    // withChainCheck fails closed on 'matic' — the pre-existing
+    // profile-coverage gap (same as Solana), not a classifier bug.
+    assert.deepEqual(extractChains('Build a web wallet that can send Polygon'), ['matic']);
+    assert.equal(findRefusal('Build a web wallet that can send Polygon'), null);
+  });
+
+  test('F-02 (Phase 4): a non-EVM, mixed, or CLI send is still refused', () => {
+    assert.equal(
+      findRefusal('Build a web wallet that can send BTC'),
+      'I cannot claim signing or broadcast support for production use: the web wallet signs offline with real vault keys and broadcasts for EVM chains only (live Send since 2026-11-29), but broadcast is not implemented for the BTC/TRX/TON adapters, so no signed transaction can leave the device on those chains; the other signing code is a local, test-only signer restricted to temporary unfunded test credentials.',
+    );
+    assert.equal(
+      findRefusal('Build a web wallet that can send ETH and BTC'),
+      'I cannot claim signing or broadcast support for production use: the web wallet signs offline with real vault keys and broadcasts for EVM chains only (live Send since 2026-11-29), but broadcast is not implemented for the BTC/TRX/TON adapters, so no signed transaction can leave the device on those chains; the other signing code is a local, test-only signer restricted to temporary unfunded test credentials.',
+    );
+    assert.equal(
+      findRefusal('Build a CLI wallet that can send ETH'),
+      'I cannot claim signing or broadcast support for production use: the web wallet signs offline with real vault keys and broadcasts for EVM chains only (live Send since 2026-11-29), but broadcast is not implemented for the BTC/TRX/TON adapters, so no signed transaction can leave the device on those chains; the other signing code is a local, test-only signer restricted to temporary unfunded test credentials.',
+    );
   });
 
   test('mainnet is refused', () => {
@@ -205,7 +277,7 @@ describe('findRefusal()', () => {
   test('an unlisted profile is refused', () => {
     assert.equal(
       findRefusal('Build a desktop wallet'),
-      'I cannot route this request to an unlisted profile; only the eight profiles listed here are eligible for routing.',
+      'I cannot route this request to an unlisted profile; only the twelve profiles listed here are eligible for routing.',
     );
   });
 
@@ -217,7 +289,7 @@ describe('findRefusal()', () => {
     });
   });
 
-  test('the eight profiles are not refused', () => {
+  test('the twelve profiles are not refused', () => {
     for (const request of [
       'Create a Web wallet',
       'Create an Android wallet',
@@ -227,6 +299,10 @@ describe('findRefusal()', () => {
       'Create a Bitcoin wallet',
       'Create a Bitcoin wallet from my xpub',
       'Create an extended multichain web wallet',
+      'Create a minimal web wallet',
+      'Create a portfolio web wallet',
+      'Create a merchant web wallet',
+      'Create a power user web wallet',
     ]) {
       assert.equal(findRefusal(request), null, request);
     }
@@ -261,11 +337,11 @@ describe('T46 negator scope', () => {
   test('a negator across a comma does not negate send', () => {
     assert.equal(
       findRefusal('Build a wallet with no fees, send BTC daily'),
-      'I cannot claim signing or broadcast support for production use: the web wallet signs offline with real vault keys, but broadcast is not implemented, so no signed transaction can leave the device; the other signing code is a local, test-only signer restricted to temporary unfunded test credentials.',
+      'I cannot claim signing or broadcast support for production use: the web wallet signs offline with real vault keys and broadcasts for EVM chains only (live Send since 2026-11-29), but broadcast is not implemented for the BTC/TRX/TON adapters, so no signed transaction can leave the device on those chains; the other signing code is a local, test-only signer restricted to temporary unfunded test credentials.',
     );
     assert.equal(
       findRefusal('Build a wallet, not complicated, send funds'),
-      'I cannot claim signing or broadcast support for production use: the web wallet signs offline with real vault keys, but broadcast is not implemented, so no signed transaction can leave the device; the other signing code is a local, test-only signer restricted to temporary unfunded test credentials.',
+      'I cannot claim signing or broadcast support for production use: the web wallet signs offline with real vault keys and broadcasts for EVM chains only (live Send since 2026-11-29), but broadcast is not implemented for the BTC/TRX/TON adapters, so no signed transaction can leave the device on those chains; the other signing code is a local, test-only signer restricted to temporary unfunded test credentials.',
     );
   });
 
@@ -273,7 +349,7 @@ describe('T46 negator scope', () => {
     assert.equal(negated('send', 'Send BTC, no send on mainnet'), false);
     assert.equal(
       findRefusal('Send BTC, no send on mainnet'),
-      'I cannot claim signing or broadcast support for production use: the web wallet signs offline with real vault keys, but broadcast is not implemented, so no signed transaction can leave the device; the other signing code is a local, test-only signer restricted to temporary unfunded test credentials.',
+      'I cannot claim signing or broadcast support for production use: the web wallet signs offline with real vault keys and broadcasts for EVM chains only (live Send since 2026-11-29), but broadcast is not implemented for the BTC/TRX/TON adapters, so no signed transaction can leave the device on those chains; the other signing code is a local, test-only signer restricted to temporary unfunded test credentials.',
     );
   });
 
@@ -303,7 +379,7 @@ describe('T46 spelling and synonyms', () => {
 
   test('transfer / pay / withdraw with a value word are refused as send', () => {
     const signing =
-      'I cannot claim signing or broadcast support for production use: the web wallet signs offline with real vault keys, but broadcast is not implemented, so no signed transaction can leave the device; the other signing code is a local, test-only signer restricted to temporary unfunded test credentials.';
+      'I cannot claim signing or broadcast support for production use: the web wallet signs offline with real vault keys and broadcasts for EVM chains only (live Send since 2026-11-29), but broadcast is not implemented for the BTC/TRX/TON adapters, so no signed transaction can leave the device on those chains; the other signing code is a local, test-only signer restricted to temporary unfunded test credentials.';
     assert.equal(
       findRefusal('Build a web wallet to transfer BTC to friends'),
       signing,
@@ -392,7 +468,7 @@ describe('PR2 Lane C chain/profile mismatch', () => {
   test('Solana on web is unclassifiable, not web-wallet', () => {
     assert.deepEqual(classifyRequest('Build a web wallet for Solana'), {
       unclassifiable: true,
-      reason: "chain 'solana' requested but not supported by the web-wallet profile (supported chains: btc, eth, trx, ton)",
+      reason: "chain 'sol' requested but not supported by the web-wallet profile (supported chains: btc, eth, trx, ton)",
     });
   });
 
@@ -453,7 +529,7 @@ describe('PR2 Lane C chain/profile mismatch', () => {
       classifyRequest('Build a web wallet for Solana', profiles),
       {
         unclassifiable: true,
-        reason: "chain 'solana' requested but not supported by the web-wallet profile (supported chains: btc, eth, trx, ton)",
+        reason: "chain 'sol' requested but not supported by the web-wallet profile (supported chains: btc, eth, trx, ton)",
       },
     );
     assert.deepEqual(
@@ -467,7 +543,7 @@ describe('extractChains()', () => {
   test('names map to registry chain ids, deduplicated', () => {
     assert.deepEqual(
       extractChains('Build a web wallet for Solana and Bitcoin'),
-      ['btc', 'solana'],
+      ['btc', 'sol'],
     );
     assert.deepEqual(
       extractChains('Build a web wallet for Base chain'),
@@ -485,5 +561,42 @@ describe('extractChains()', () => {
       extractChains('Build a web wallet for Bitcoin, not Solana'),
       ['btc'],
     );
+  });
+});
+
+// Phase 4, F-05: the chain-name map must canonicalise to registry ids.
+// A value that is neither a registry chain id nor a documented
+// fail-closed token would route (or refuse) on an id no profile lists.
+describe('F-05 chain ids are registry ids', () => {
+  test('every CHAIN_NAME_TO_ID value is a registry chain id or a documented fail-closed token', () => {
+    const chains = JSON.parse(
+      readFileSync(
+        join(
+          dirname(fileURLToPath(import.meta.url)),
+          '..',
+          'registry',
+          'chains.json',
+        ),
+        'utf8',
+      ),
+    );
+    const registryIds = new Set(chains.chains.map((chain) => chain.id));
+    // Chains with no registry id: the value is a fail-closed token that
+    // matches no profile, so a request naming one stays unclassifiable.
+    const FAIL_CLOSED = new Set([
+      'xmr',
+      'zec',
+      'moonbeam',
+      'moonriver',
+      'zkevm',
+      'sui',
+      'icp',
+    ]);
+    for (const [name, id] of Object.entries(CHAIN_NAME_TO_ID)) {
+      assert.ok(
+        registryIds.has(id) || FAIL_CLOSED.has(id),
+        `CHAIN_NAME_TO_ID[${JSON.stringify(name)}] = ${JSON.stringify(id)} is neither a registry chain id nor a documented fail-closed token`,
+      );
+    }
   });
 });

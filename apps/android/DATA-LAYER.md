@@ -11,9 +11,9 @@ wired from the Step 1 JSON export. Hands-on, 0 Sol calls.
     schema (`registry/schemas/*.schema.json`). Nullability was measured
     from the export, not guessed.
   - `ChainRegistry.kt` — loads `chains.json`: 87 mainnet chains, 4
-    testnets, 169 live-verified RPC endpoints. Lookups by chain id,
+    testnets, 174 live-verified RPC endpoints. Lookups by chain id,
     explorer transaction URLs from the recorded patterns.
-  - `TokenRepository.kt` — loads `tokens.json`: 21 curated tokens on
+  - `TokenRepository.kt` — loads `tokens.json`: 22 curated tokens on
     10 chains, keyed by contract address.
   - `BalanceRepository.kt` / `HistoryRepository.kt` — the contracts
     Step 5 implemented (`LiveBalanceRepository.kt`,
@@ -26,7 +26,7 @@ wired from the Step 1 JSON export. Hands-on, 0 Sol calls.
     `CHAIN_LOGOS` / `TOKEN_LOGOS` (`apps/web/src/screens/token-logo.tsx`).
     Unmapped ids return null so the UI falls back to the letter disc.
 - `app/src/main/assets/registry/` — verbatim copies of
-  `registry/chains.json` + `tokens.json` (sourceCommit 7efba14,
+  `registry/chains.json` + `tokens.json` (sourceCommit 56e5dfab,
   sourceDirty false). The app reads these at runtime.
 - `app/src/main/assets/icons/chains/` (87 .webp) +
   `icons/tokens/` (8 .webp) — verbatim copies of the web's canonical
@@ -50,9 +50,9 @@ wired from the Step 1 JSON export. Hands-on, 0 Sol calls.
 
 ## What is NOT done (later steps)
 
-- Live prices, balances, history — Step 5 DONE 2026-11-28 (Lane A `5934887` prices via CoinGecko / DexScreener / TonAPI / CoinLore / Coinbase; Lane B `66f1708` balances + history; merged `dc97f6b`) and wired into the UI in Step 6 DONE 2026-11-28 (`f0a85aa`, merged `5d0bdc0`); 148 unit tests pass (Step 6 gates). 175 `@Test` annotations counted at `75429bb9` (re-counted 2026-11-29, bug-hunt fix-phase Lane D (docs) — the 27 added since Step 6 are the bug-hunt fix-phase Lane C Android fixes, merged `ebc9758f`; the executed passing count at this tip was not re-run here). History covers only the keyless-indexer chains; SPL/Jetton balances read Unavailable by design.
-- On-device derivation (Trust Wallet Core AAR) — Step 4 DONE 2026-11-28 (f9f312b): the 4.8.4 AAR is built and wired into :core; `CoreAddressDeriver` is wired into the UI in Step 6 (`f0a85aa`); the on-device fixture gate has still never run.
-- QR scanner — Step 5 DONE 2026-11-28 (Lane C `78d5475`, CameraX + error-correction M); the on-device camera check has never run. UI wiring to real data throughout — Step 6 DONE 2026-11-28 (`f0a85aa`, merged `5d0bdc0`).
+- Live prices, balances, history — Step 5 DONE 2026-11-28 (Lane A `5934887` prices via CoinGecko / DexScreener / TonAPI / CoinLore / Coinbase; Lane B `66f1708` balances + history; merged `dc97f6b`) and wired into the UI in Step 6 DONE 2026-11-28 (`f0a85aa`, merged `5d0bdc0`); 148 unit tests pass (Step 6 gates). 175 `@Test` annotations counted at `75429bb9` (re-counted 2026-11-29, bug-hunt fix-phase Lane D (docs) — the 27 added since Step 6 are the bug-hunt fix-phase Lane C Android fixes, merged `ebc9758f`; the executed passing count at this tip was not re-run here). History covers only the keyless-indexer chains. SPL/Jetton balances + TON lookup by hash — DONE 2026-12-01 (Bawa 12h Deep Verification, Phase 1 Lane 1C, branch `p1c-android`): SPL via `getAccountInfo` on the pure-PDA derived ATA, Jetton via TonAPI (404 → exact zero), TON lookup via TonAPI `/v2/blockchain/transactions/{hash}`; 267 unit tests pass (245 baseline at `843f0948` + 22 new), 0 failures, `./gradlew assembleDebug` BUILD SUCCESSFUL. Update 2026-12-01, Phase 4 Lane 4C: 295 unit tests pass, 0 failures.
+- On-device derivation (Trust Wallet Core AAR) — Step 4 DONE 2026-11-28 (f9f312b): the 4.8.4 AAR is built and wired into :core; `CoreAddressDeriver` is wired into the UI in Step 6 (`f0a85aa`); the on-device fixture gate passed on emulator p1c (API 35) in the Phase 1 verification (2026-12-01).
+- QR scanner — Step 5 DONE 2026-11-28 (Lane C `78d5475`, CameraX + error-correction M); the on-device camera check ran on emulator p1c (API 35) in the Phase 1 verification (2026-12-01). UI wiring to real data throughout — Step 6 DONE 2026-11-28 (`f0a85aa`, merged `5d0bdc0`).
 
 ## Regenerating the bundled copies
 
@@ -72,8 +72,8 @@ cd apps/android && ./gradlew testDebugUnitTest   # drift test fails if a copy dr
 - `./gradlew assembleDebug` BUILD SUCCESSFUL
 - `./gradlew testDebugUnitTest` — new data-layer tests (counts below)
   - all pre-existing tests pass
-- Registry counts verified: 87 chains, 4 testnets, 169 RPC endpoints,
-  21 tokens on 10 chains, 87 chain logos, 8 token logos.
+- Registry counts verified: 87 chains, 4 testnets, 174 RPC endpoints,
+  22 tokens on 10 chains, 87 chain logos, 8 token logos.
 
 ## Counts
 

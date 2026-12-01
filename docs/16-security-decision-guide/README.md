@@ -180,7 +180,7 @@ Use Bawa to learn how the pieces fit, but do not rely on it to watch your funds.
 
 ### External security review gate (open)
 
-**Open item:** No external security review has been commissioned.
+**Open item:** No external security review has been commissioned that satisfies this gate. An owner-requested external audit was received 2026-11-30 (`bawa-audit-findings.md`, Claude AI) and its findings were adjudicated in `docs/DECISIONS.md` (W-11 etc.), but it does not close this gate: it was not a review against the threat model in docs/15 by an independent security reviewer, and its own §1 records coverage limits (docs 08–16 read as outlines only; signer internals, Playwright e2e, most UI screens and Android Kotlin internals not reviewed; a second pass is needed). The gate stays open until such a review is commissioned, its findings recorded, and all critical and high findings resolved.
 
 Treat the external security review as a mandatory gate, not an optional extra. Require an independent review against the threat model in docs/15 of Bawa’s documented workflow and relevant repository code, covering key generation, key handling and storage guidance, watch-only derivation with no seed present, and independent checks. Explicitly define the boundaries with external coordinators, signers and hardware wallets. Identify separately any review of those external components’ signing or network code; do not describe that code as Bawa’s.
 

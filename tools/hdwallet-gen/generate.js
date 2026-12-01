@@ -6,6 +6,7 @@ const crypto = require("crypto");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
+const { redact } = require("./extended-key");
 
 const VEC_MNEMONIC = "ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal";
 const VEC = {
@@ -281,7 +282,10 @@ function acquirePublishLock(encPath) {
       // with --force both can publish. The publish fence in
       // publishSeedBundle is the second line of defence, and a
       // kernel flock on a stable, never-unlinked inode remains the
-      // full fix (no Node stdlib binding exists for it).
+      // full fix (no Node stdlib binding exists for it). The fence is
+      // checked at entry and again immediately before the final link/rename
+      // (Phase 4, F-24), so the remaining window is the check-to-rename
+      // syscall gap.
       const second = probeLock();
       if (!second.exists) continue; // Vanished; re-create from the top.
       if (second.live || second.ino !== first.ino || second.dev !== first.dev) {
@@ -387,19 +391,33 @@ function fsyncDir(dir) {
 // link/unlink/rename is durable (T43 r1b Fix 1 / c1b): neither the
 // temp-file fsync nor any earlier backup-directory fsync commits the
 // pathname change itself.
-function publishSeedBundle({ encPath, tmpPath, force, lockPath, lockPid }) {
-  if (lockPath !== undefined && lockPid !== undefined) {
-    let owner = null;
-    try {
-      owner = fs.readFileSync(lockPath, "utf8").trim();
-    } catch (_) {
-      owner = null;
-    }
-    if (owner !== String(lockPid)) {
-      throw new Error("publish lock lost for " + encPath);
-    }
+// Phase 4, F-24: the publish fence — the lock file must still name our
+// PID, or another publisher has taken the lock and we refuse instead of
+// publishing concurrently. It is checked at entry AND immediately before
+// the final link/rename: the entry check alone leaves a check-to-publish
+// window in which a rival reclaimer can steal the lock after we passed
+// the fence but before the rename lands. The re-check narrows that window
+// to the single syscall gap between the check and the rename; it does not
+// close it — only a kernel flock on a stable, never-unlinked inode would
+// (no Node stdlib binding exists for it). See acquirePublishLock.
+function assertPublishLockHeld(lockPath, lockPid, encPath) {
+  let owner = null;
+  try {
+    owner = fs.readFileSync(lockPath, "utf8").trim();
+  } catch (_) {
+    owner = null;
   }
+  if (owner !== String(lockPid)) {
+    throw new Error("publish lock lost for " + encPath);
+  }
+}
+
+function publishSeedBundle({ encPath, tmpPath, force, lockPath, lockPid }) {
+  const fenceHeld = lockPath !== undefined && lockPid !== undefined;
+  if (fenceHeld) assertPublishLockHeld(lockPath, lockPid, encPath);
   if (!force) {
+    // Phase 4, F-24: re-check the fence immediately before publishing.
+    if (fenceHeld) assertPublishLockHeld(lockPath, lockPid, encPath);
     try {
       fs.linkSync(tmpPath, encPath);
     } catch (err) {
@@ -410,6 +428,8 @@ function publishSeedBundle({ encPath, tmpPath, force, lockPath, lockPid }) {
     }
     fs.unlinkSync(tmpPath);
   } else {
+    // Phase 4, F-24: re-check the fence immediately before publishing.
+    if (fenceHeld) assertPublishLockHeld(lockPath, lockPid, encPath);
     fs.renameSync(tmpPath, encPath);
   }
   fsyncDir(path.dirname(encPath));
@@ -817,8 +837,16 @@ async function main() {
 }
 
 if (require.main === module) {
-  main().catch(() => {
-    console.error("FATAL: wallet generation failed — details redacted");
+  main().catch((error) => {
+    // Phase 4, F-23: the old catch hid every failure behind one generic
+    // line, so a real failure (conflicting secrets dirs, a failed WASM
+    // check, a bad confirmation) was indistinguishable from any other.
+    // Print the operational error, with secret-shaped values redacted
+    // (extended-key.js redact covers extended keys, 100+ base58 runs,
+    // 64-hex private keys and WIFs after F-40). No error in this file
+    // can contain the mnemonic: verification returns booleans and
+    // confirmation-failure messages never include it.
+    console.error("FATAL: wallet generation failed — " + redact(error?.message ?? String(error)));
     process.exit(1);
   });
 }

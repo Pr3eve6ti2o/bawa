@@ -1,4 +1,5 @@
 import type { ChainId } from '../engine/boundary';
+import { clearPinnedEndpoint } from './adapters/evm';
 import { formatChainId } from './caip';
 
 export type { ChainId };
@@ -290,6 +291,23 @@ const HISTORY_EVIDENCE_2026_11_23 =
   + 'different real transaction for a second address (address filter proven), and the live response matches the '
   + 'Blockscout shape the adapter parses. Single source — the host itself, no second indexer answers keyless.';
 
+// Deep Verification Phase 1, Lane 1A (2026-12-01): the nine
+// explorer-only chains whose history is read from their explorers'
+// Blockscout v2 API as the primary source (no Etherscan-compatible v1
+// indexer covers them). Each explorer answered
+// /api/v2/addresses/{address}/transactions and
+// /api/v2/addresses/{address}/token-transfers with real items for a
+// known-active address, probed live 2026-12-01 (Manta, Ronin, Fuse,
+// Syscoin, Songbird, PulseChain, Ethereum Classic, Flare, ZetaChain).
+// Mode is excluded: its explorer API answered 503 twice that day.
+// Hemi is excluded: its Blockscout answers /api/v2/stats and
+// single-transaction lookups but 404s every /api/v2/addresses/*
+// route, so no address history exists there.
+const HISTORY_EVIDENCE_2026_12_01_V2 =
+  'Verified by apps/web/src/wallet/adapters/evm.test.ts (generic EVM adapter, Blockscout v2 primary history) + '
+  + 'live mainnet cross-check 2026-12-01: the explorer answers /api/v2/addresses/{address}/transactions and '
+  + '/api/v2/addresses/{address}/token-transfers with real items for a known-active address (address filter proven on a second address where the first had no transactions). Single source — the host itself, no second indexer answers keyless.';
+
 const BALANCE_EVIDENCE_2026_11_23 =
   'Verified by apps/web/src/wallet/adapters/evm.test.ts (generic EVM adapter) + '
   + 'live mainnet cross-check 2026-11-23 (two independent RPC endpoints agree '
@@ -435,6 +453,8 @@ const STARKNET_DERIVE_EVIDENCE =
 function capabilitiesForExpandedBalanceChain(
   chain: ChainId,
   balanceEvidenceOverride?: string,
+  historyVerified = false,
+  historyEvidence?: string,
 ): Capabilities {
   const base = capabilitiesForExpandedChain(chain, true);
   return {
@@ -444,6 +464,15 @@ function capabilitiesForExpandedBalanceChain(
       evidenceLevel: 'mainnet-confirmed',
       evidence: balanceEvidenceOverride ?? BALANCE_EVIDENCE_2026_11_24,
     },
+    history: historyVerified
+      ? {
+          status: 'verified',
+          evidenceLevel: 'mainnet-confirmed',
+          evidence:
+            historyEvidence ??
+            `Verified by apps/web/src/wallet/adapters/evm.test.ts (generic EVM adapter) + live mainnet cross-check 2026-12-01 for history.`,
+        }
+      : base.history,
   };
 }
 
@@ -729,7 +758,22 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     coinTypeName: 'polygon',
     ...evmChainFacts(137, 966),
     pathFor: expandedPathFor(EVM_PATH),
-    rpcEndpoints: ['https://polygon-bor-rpc.publicnode.com'],
+    rpcEndpoints: [
+      'https://polygon-bor-rpc.publicnode.com',
+      // Lane 1A (2026-12-01): polygon.drpc.org answered
+      // eth_chainId 0x89 live 2026-12-01 — the second keyless
+      // endpoint, so a dead PublicNode host no longer leaves
+      // Polygon balance-only. 1rpc.io/matic also answered 0x89
+      // live, but 1RPC is NOT pinned: FIX-ALL Lane A
+      // (2026-11-24) dropped it after -32001 usage-limit
+      // errors, its origin is banned from the custom-RPC
+      // allowlist (Lane F) and absent from CSP connect-src.
+      // polygon-rpc.com is dead (401 tenant disabled),
+      // rpc.ankr.com/polygon now requires an API key, Blast
+      // public is retired (403, use Alchemy) and
+      // polygon.llamarpc.com failed to connect — none pinned.
+      'https://polygon.drpc.org',
+    ],
     evmChainId: 137,
     // Lane B: polygon.blockscout.com answers HTTP 200 with real txs
     // to a browser fetch (curl gets 403 Cloudflare) — probed live
@@ -750,7 +794,12 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     coinTypeName: 'arbitrum',
     ...evmChainFacts(42161),
     pathFor: expandedPathFor(EVM_PATH),
-    rpcEndpoints: ['https://arbitrum-rpc.publicnode.com'],
+    rpcEndpoints: [
+      'https://arbitrum-rpc.publicnode.com',
+      // Lane 1A (2026-12-01): arb1.arbitrum.io/rpc (official)
+      // answered eth_chainId 0xa4b1 live 2026-12-01.
+      'https://arb1.arbitrum.io/rpc',
+    ],
     evmChainId: 42161,
     // Lane B: arbitrum.blockscout.com answers HTTP 200 with real txs
     // to a browser fetch (curl gets 403 Cloudflare) — probed live
@@ -785,7 +834,12 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     coinTypeName: 'base',
     ...evmChainFacts(8453),
     pathFor: expandedPathFor(EVM_PATH),
-    rpcEndpoints: ['https://base-rpc.publicnode.com'],
+    rpcEndpoints: [
+      'https://base-rpc.publicnode.com',
+      // Lane 1A (2026-12-01): mainnet.base.org (official)
+      // answered eth_chainId 0x2105 live 2026-12-01.
+      'https://mainnet.base.org',
+    ],
     evmChainId: 8453,
     // Lane B: base.blockscout.com answers HTTP 200 with real txs to a
     // browser fetch (curl gets 403 Cloudflare) — probed live
@@ -1124,7 +1178,12 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     rpcEndpoints: ['https://pacific-rpc.manta.network/http', 'https://manta-pacific.drpc.org'],
     evmChainId: 169,
     historyExplorerBase: 'https://pacific-explorer.manta.network',
-    capabilities: capabilitiesForExpandedBalanceChain('manta'),
+    capabilities: capabilitiesForExpandedBalanceChain(
+      'manta',
+      undefined,
+      true,
+      HISTORY_EVIDENCE_2026_12_01_V2,
+    ),
   },
   unichain: {
     id: 'unichain',
@@ -1231,6 +1290,8 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
         + 'chain id 2020 and balance; backup https://ronin.drpc.org answers eth_chainId but '
         + 'returns HTTP 400/500 on eth_getBalance (4 attempts 2026-11-24), so the two-RPC '
         + 'balance-agreement bar is NOT met for ronin — balance loads from the primary only.',
+      true,
+      HISTORY_EVIDENCE_2026_12_01_V2,
     ),
   },
   immutable: {
@@ -1254,7 +1315,12 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     rpcEndpoints: ['https://rpc.fuse.io', 'https://fuse.drpc.org'],
     evmChainId: 122,
     historyExplorerBase: 'https://explorer.fuse.io',
-    capabilities: capabilitiesForExpandedBalanceChain('fuse'),
+    capabilities: capabilitiesForExpandedBalanceChain(
+      'fuse',
+      undefined,
+      true,
+      HISTORY_EVIDENCE_2026_12_01_V2,
+    ),
   },
   velas: {
     id: 'velas',
@@ -1277,7 +1343,12 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     rpcEndpoints: ['https://rpc.syscoin.org', 'https://57.rpc.thirdweb.com'],
     evmChainId: 57,
     historyExplorerBase: 'https://explorer.syscoin.org',
-    capabilities: capabilitiesForExpandedBalanceChain('syscoin'),
+    capabilities: capabilitiesForExpandedBalanceChain(
+      'syscoin',
+      undefined,
+      true,
+      HISTORY_EVIDENCE_2026_12_01_V2,
+    ),
   },
   theta: {
     id: 'theta',
@@ -1392,7 +1463,12 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     rpcEndpoints: ['https://songbird-api.flare.network/ext/C/rpc', 'https://songbird-api.flare.network/ext/bc/C/rpc'],
     evmChainId: 19,
     historyExplorerBase: 'https://songbird-explorer.flare.network',
-    capabilities: capabilitiesForExpandedBalanceChain('songbird'),
+    capabilities: capabilitiesForExpandedBalanceChain(
+      'songbird',
+      undefined,
+      true,
+      HISTORY_EVIDENCE_2026_12_01_V2,
+    ),
   },
   rootstock: {
     id: 'rootstock',
@@ -1429,10 +1505,16 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     // status ok). historyExplorerBase is the link base; historyApiBase
     // is the fetch base (see tracker.ts). No historyBaseUrl: no v1
     // Etherscan-compatible indexer is wired for PulseChain, so history
-    // stays unavailable — only the /track hash lookup gains coverage.
+    // is read via the Blockscout v2 API at historyApiBase (verified
+    // live 2026-12-01, Phase 1A); the /track hash lookup is covered too.
     historyExplorerBase: 'https://scan.pulsechain.com',
     historyApiBase: 'https://api.scan.pulsechain.com',
-    capabilities: capabilitiesForExpandedBalanceChain('pulsechain'),
+    capabilities: capabilitiesForExpandedBalanceChain(
+      'pulsechain',
+      undefined,
+      true,
+      HISTORY_EVIDENCE_2026_12_01_V2,
+    ),
   },
   xdc: {
     id: 'xdc',
@@ -1466,7 +1548,12 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     rpcEndpoints: ['https://geth-at.etc-network.info', 'https://etc.etcdesktop.com'],
     evmChainId: 61,
     historyExplorerBase: 'https://etc.blockscout.com',
-    capabilities: capabilitiesForExpandedBalanceChain('etc'),
+    capabilities: capabilitiesForExpandedBalanceChain(
+      'etc',
+      undefined,
+      true,
+      HISTORY_EVIDENCE_2026_12_01_V2,
+    ),
   },
   flare: {
     id: 'flare',
@@ -1478,7 +1565,12 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     rpcEndpoints: ['https://flare-api.flare.network/ext/C/rpc', 'https://flare.rpc.thirdweb.com'],
     evmChainId: 14,
     historyExplorerBase: 'https://flare-explorer.flare.network',
-    capabilities: capabilitiesForExpandedBalanceChain('flare'),
+    capabilities: capabilitiesForExpandedBalanceChain(
+      'flare',
+      undefined,
+      true,
+      HISTORY_EVIDENCE_2026_12_01_V2,
+    ),
   },
   zetachain: {
     id: 'zetachain',
@@ -1490,7 +1582,12 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     rpcEndpoints: ['https://zetachain-evm.blockpi.network/v1/rpc/public', 'https://zetachain-mainnet.g.allthatnode.com/archive/evm'],
     evmChainId: 7000,
     historyExplorerBase: 'https://zetascan.com',
-    capabilities: capabilitiesForExpandedBalanceChain('zetachain'),
+    capabilities: capabilitiesForExpandedBalanceChain(
+      'zetachain',
+      undefined,
+      true,
+      HISTORY_EVIDENCE_2026_12_01_V2,
+    ),
   },
   hemi: {
     id: 'hemi',
@@ -2158,6 +2255,13 @@ function persistRpcEndpoints(
     overrides[chain] = next;
   }
   writeStoredOverrides(overrides, storage);
+  // Lane 1B: the EVM adapter pins the last endpoint that answered
+  // (Lane 3B) and tries it first on every read, so a reorder that
+  // leaves the old primary in the list would never take effect on
+  // reads — the row would show the new primary while every balance
+  // still came from the old one. Drop the pin with the reorder; it
+  // is re-learned from the next successful read.
+  clearPinnedEndpoint(chain);
   return true;
 }
 
@@ -2221,7 +2325,6 @@ export const SUGGESTED_CUSTOM_RPCS: readonly {
   url: string;
 }[] = [
   { chain: 'eth', label: 'Flashbots', url: 'https://rpc.flashbots.net' },
-  { chain: 'eth', label: 'dRPC', url: 'https://eth.drpc.org' },
 ];
 
 /**

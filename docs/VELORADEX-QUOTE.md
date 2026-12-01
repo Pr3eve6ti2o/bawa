@@ -35,4 +35,4 @@ A direct REST probe of the same endpoint (`GET https://api.velora.xyz/prices/?sr
 
 ## What was NOT done
 
-VeloraDEX was **not** wired into the swap UI — that is the swap programme's job (its Lane 2). No provider key was invented (none is needed). No funds moved; the quote is read-only.
+VeloraDEX was **not** wired into the swap UI — that is the swap programme's job (its Lane 2). (Update 2026-12-01, Phase 4 Lane 4E: Velora IS wired now — `swap.tsx:21-22,36-37`, `wallet/velora-quotes.ts`, `@velora-dex/sdk` 11.0.2 pinned. The quote figures below are the dated 2026-11-29 record.) No provider key was invented (none is needed). No funds moved; the quote is read-only.

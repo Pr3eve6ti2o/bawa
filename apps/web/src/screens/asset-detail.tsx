@@ -1,3 +1,11 @@
+// asset-detail.tsx — AssetDetailScreen: one asset's detail page.
+//
+// Balance, price (with chart), recent activity and the verified-source
+// detail for a single token on a single chain, reached from the Assets
+// list; Remove token lives here. Amounts and
+// history come from useWallet; the screen never invents a balance —
+// a chain that could not be checked says so.
+
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { humanReasonMessage, useWallet } from '../state/wallet-context';
@@ -732,7 +740,7 @@ export function AssetDetailScreen() {
 
   function refreshAll() {
     void refreshChain(chainId);
-    void Promise.resolve(refreshBalances()).finally(() => {
+    void Promise.resolve(refreshBalances({ force: true })).finally(() => {
       // F5 (polish, D1): the viewed wallet's history refreshes — the
       // watched view's direct fetch, not the vault's all-chain batch.
       if (needsWatchHistory) {
@@ -917,7 +925,7 @@ export function AssetDetailScreen() {
             </p>
             <LockedOrRetry
               lockedMessage="Locked. Unlock to see balances."
-              onRetry={() => void (isToken ? refreshTokenBalances() : refreshBalances())}
+              onRetry={() => void (isToken ? refreshTokenBalances({ force: true }) : refreshBalances({ force: true }))}
               hideRetry={effectiveBalance.reason === 'no-adapter'}
             />
           </>

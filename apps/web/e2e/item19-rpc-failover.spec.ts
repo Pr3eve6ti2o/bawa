@@ -20,7 +20,14 @@
 // is now https://eth.drpc.org — 1rpc.io answers -32001 "usage limit"
 // from this egress (twice). The assertions below now expect dRPC.
 import { expect, test, type Page } from '@playwright/test';
-import { createTestWallet, gotoInApp, setupMaskedScreenshots } from './helpers';
+import {
+  createTestWallet,
+  gotoInApp,
+  openRpcEndpoints,
+  pickChain,
+  setupMaskedScreenshots,
+  unlockIfLocked,
+} from './helpers';
 
 setupMaskedScreenshots();
 
@@ -60,7 +67,9 @@ test('E2E-19 Solana falls back to the backup RPC', async ({ page }) => {
   await page.route(SOL_PRIMARY, (route) => route.abort());
 
   await gotoInApp(page, 'Home');
-  await expect(row(page, 'SOL')).toContainText('Zero balance', {
+
+  await unlockIfLocked(page);
+  await expect(row(page, 'SOL')).toContainText('0 SOL', {
     timeout: 90_000,
   });
   expect(requestedHosts).toContain('solana.publicnode.com');
@@ -79,6 +88,8 @@ test('E2E-19 Solana fails honestly when both RPCs are down', async ({ page }) =>
   await page.route(SOL_BACKUP, (route) => route.abort());
 
   await gotoInApp(page, 'Home');
+
+  await unlockIfLocked(page);
   // A failed row shows the display name first ("Solana SOL Could
   // not load balance ..."), unlike a settled row, which starts
   // with the symbol — so the failed row is located by name.
@@ -93,7 +104,7 @@ test('E2E-19 Solana fails honestly when both RPCs are down', async ({ page }) =>
 
   // The failure is contained: Bitcoin (a different adapter, different
   // hosts) still settles to zero.
-  await expect(row(page, 'BTC')).toContainText('Zero balance', {
+  await expect(row(page, 'BTC')).toContainText('0 BTC', {
     timeout: 90_000,
   });
 });
@@ -101,7 +112,11 @@ test('E2E-19 Solana fails honestly when both RPCs are down', async ({ page }) =>
 test('E2E-19 Ethereum falls back to the backup RPC, and the RPC manager adds/removes one', async ({
   page,
 }) => {
-  test.setTimeout(300_000);
+  // 420 s: the bounded waits in this flow sum past 300 s (wallet
+  // creation + two unlock round-trips + a 120 s ETH-row wait + the
+  // RPC-manager refresh) — the budget fits the waits, it is not
+  // tolerance for a hang.
+  test.setTimeout(420_000);
   await createTestWallet(page);
 
   const requestedHosts: string[] = [];
@@ -111,7 +126,9 @@ test('E2E-19 Ethereum falls back to the backup RPC, and the RPC manager adds/rem
   await page.route(ETH_PRIMARY, (route) => route.abort());
 
   await gotoInApp(page, 'Home');
-  await expect(row(page, 'ETH')).toContainText('Zero balance', {
+
+  await unlockIfLocked(page);
+  await expect(row(page, 'ETH')).toContainText('0 ETH', {
     timeout: 120_000,
   });
   // The balance came through the backup, not the dead primary.
@@ -120,12 +137,11 @@ test('E2E-19 Ethereum falls back to the backup RPC, and the RPC manager adds/rem
   // The RPC manager: add a custom ETH endpoint, see it listed as
   // Custom, then remove it again.
   await gotoInApp(page, 'Networks');
-  // The Chain label wraps its select, so the label's computed name
-  // includes the option texts — select by the eth option instead.
-  await page
-    .locator('select', { has: page.locator('option[value="eth"]') })
-    .first()
-    .selectOption('eth');
+  await unlockIfLocked(page);
+  await openRpcEndpoints(page);
+  // The RPC manager's chain picker is a ChainSearchSelect combobox
+  // (id rpc-chain), not a <select>.
+  await pickChain(page, 'rpc-chain', 'eth', 'Ethereum');
   // Add a genuinely custom endpoint: Flashbots is on the wallet's
   // allowed-connection list and is not in the ETH registry, so the
   // manager stores and lists it. (The old choice here, ankr, is no

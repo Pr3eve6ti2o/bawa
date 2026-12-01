@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { createTestWallet, gotoInApp, setupMaskedScreenshots } from './helpers';
+import {
+  createTestWallet,
+  gotoInApp,
+  setupMaskedScreenshots,
+  unlockIfLocked,
+} from './helpers';
 
 setupMaskedScreenshots();
 
@@ -13,7 +18,7 @@ setupMaskedScreenshots();
 // block while the wallet has no activity — a failed history is not an
 // empty history, and a dead Retry for a 429 is not offered. Proved
 // first-hand by a 180 s probe (route-abort, disposable wallet): the
-// screen shows 'Loading transactions…' until ~60 s, then settles to
+// screen shows 'Loading your activity…' until ~60 s, then settles to
 // the filter chips with a blank content area — no empty message, no
 // failure line, no Retry — and 'No transactions yet' never appears
 // in 180 s. So this spec asserts the honest behaviour the screen
@@ -41,19 +46,20 @@ test('E2E-05 refresh failure is shown honestly', async ({ page }) => {
   });
   await createTestWallet(page);
 
-  // Client-side navigation: the failure under test is the blocked
-  // refresh, not the boot — so reach Transactions without a reload.
-  await gotoInApp(page, 'Transactions');
+  // gotoInApp from the create-ready step does a full load (no shell
+  // nav there), which LOCKS the vault - unlock before asserting.
+  await gotoInApp(page, 'Activity');
+  await unlockIfLocked(page);
   // Wait for the loading state to settle: the history tasks sit behind
   // the shared refresh limiter (cap 4 across ~50 balance/token/history
   // tasks, with retry backoff), so the skeleton can take ~60 s to clear
   // with the network fully down — allow 120 s. The indicator must be
   // seen first: asserting only its absence would pass trivially before
   // the screen mounts.
-  await expect(page.getByText(/Loading transactions/)).toBeVisible({
+  await expect(page.getByText(/Loading your activity/)).toBeVisible({
     timeout: 30_000,
   });
-  await expect(page.getByText(/Loading transactions/)).toHaveCount(0, {
+  await expect(page.getByText(/Loading your activity/)).toHaveCount(0, {
     timeout: 120_000,
   });
   // Honest blank state (merged Lane C decision, unit-pinned): no
@@ -67,11 +73,12 @@ test('E2E-05 refresh failure is shown honestly', async ({ page }) => {
 
   // Unblock and reload: the failure was the network, not the vault —
   // and a fresh wallet genuinely has no transactions, so the empty
-  // state now appears for real (every history loads empty). The reload
-  // re-opens the vault via auto-unlock (auto-lock is off), so no
-  // password prompt appears.
+  // state now appears for real (every history loads empty). Phase 4
+  // (3B F37): the reload can land on the lock screen when the vault
+  // is locked — unlock first, then assert the empty state.
   await page.unrouteAll({ behavior: 'wait' });
   await page.goto('/transactions');
+  await unlockIfLocked(page);
   await expect(page.getByText('No transactions yet').first()).toBeVisible({
     timeout: 120_000,
   });

@@ -33,10 +33,10 @@
     },
     {
       "asserts": [
-        "each of the 20 tokens (13 natives + 7 default tokens) shows zero balance or an honest unavailable state with a reason",
+        "each of the 44 tokens (22 natives + 22 default tokens) shows zero balance or an honest unavailable state with a reason",
         "no invented balance or price is ever shown"
       ],
-      "covers": "dashboard refresh after unlock, per-token balance states (token discovery: 20-token default list)",
+      "covers": "dashboard refresh after unlock, per-token balance states (token discovery: 44-row default list)",
       "file": "e2e/balances.spec.ts",
       "id": "E2E-03",
       "phase": "balance",

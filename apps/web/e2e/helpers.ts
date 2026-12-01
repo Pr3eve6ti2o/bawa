@@ -32,11 +32,31 @@ export function setupMaskedScreenshots(): void {
  * (page.goto) re-boots the app: a password vault boots LOCKED (owner
  * order 2026-11-28 — auto-lock OFF only means the vault does not lock
  * itself while open; a reload still locks it), so every navigation
- * after creation goes through the app's own nav: the Home / Assets /
- * Receive / Send tabs, or the More menu (Wallets, Transactions,
- * Security, ...). When a full load is unavoidable, the caller unlocks
- * afterwards with unlockIfLocked.
+ * after creation goes through the app's own nav: the five bottom tabs
+ * (Home, Assets, Receive, Send, Activity) on small screens, or the
+ * sidebar (Home, Assets, Receive, Send, Swap, Activity, Track, Price
+ * alerts, Wallets, Address book, Security, Networks, Mnemonic backup)
+ * on desktop widths. The More menu is gone (P1 Lane S1 removed it):
+ * there is no 'More' button to open and no menuitem role anywhere.
+ * A label with no visible nav link falls back to a full load via
+ * NAV_ROUTES — the caller unlocks afterwards with unlockIfLocked.
  */
+const NAV_ROUTES: Record<string, string> = {
+  Home: '/',
+  Assets: '/assets',
+  Receive: '/receive',
+  Send: '/send',
+  Swap: '/swap',
+  Activity: '/transactions',
+  Track: '/track',
+  'Price alerts': '/alerts',
+  Wallets: '/wallets',
+  'Address book': '/address-book',
+  Security: '/security',
+  Networks: '/networks',
+  'Mnemonic backup': '/mnemonic-backup',
+};
+
 export async function gotoInApp(page: Page, label: string): Promise<void> {
   // Focused flows (/create-wallet, /send) hide the shell nav entirely,
   // so there is no navigation to click from the ready step. A full load
@@ -47,14 +67,67 @@ export async function gotoInApp(page: Page, label: string): Promise<void> {
   if ((await nav.count()) === 0) {
     await page.goto('/');
   }
-  const direct = nav.getByRole('link', { name: label, exact: true });
-  if ((await direct.count()) > 0) {
-    await direct.click();
+  // Both navs exist in the DOM at every width; exactly one is visible
+  // (bottom nav below the desktop breakpoint, sidebar at and above it).
+  // A hidden link still matches getByRole, and clicking it times out —
+  // so only a VISIBLE link is a usable one.
+  const links = page.getByRole('link', { name: label, exact: true });
+  const count = await links.count();
+  for (let i = 0; i < count; i++) {
+    const link = links.nth(i);
+    if (await link.isVisible()) {
+      await link.click();
+      return;
+    }
+  }
+  const route = NAV_ROUTES[label];
+  if (route !== undefined) {
+    await page.goto(route);
     return;
   }
-  await nav.getByRole('button', { name: 'More' }).click();
-  // The More menu renders its links with role="menuitem", not "link".
-  await page.getByRole('menuitem', { name: label, exact: true }).click();
+  throw new Error(`gotoInApp: no navigation link or route for "${label}"`);
+}
+
+/**
+ * Picks a chain in a ChainSearchSelect combobox. The picker is NOT a
+ * <select>: it is a text input (role="combobox", id `${pickerId}`) whose
+ * options are <li role="option"> rows (id `${pickerId}-option-${chain}`).
+ * Type the display name to filter, then click the option row.
+ * Pass { assertValue: false } when picking advances the flow and the
+ * picker unmounts (Receive's stepped flow: the chain step leaves the
+ * DOM once a chain is chosen, so there is no input left to assert on).
+ */
+export async function pickChain(
+  page: Page,
+  pickerId: string,
+  chain: string,
+  displayName: string,
+  opts: { assertValue?: boolean } = {},
+): Promise<void> {
+  const input = page.locator(`#${pickerId}`);
+  await input.click();
+  await input.fill(displayName);
+  const option = page.locator(`#${pickerId}-option-${chain}`);
+  await expect(option).toBeVisible({ timeout: 5_000 });
+  await option.click();
+  if (opts.assertValue !== false) {
+    await expect(input).toHaveValue(displayName);
+  }
+}
+
+/**
+ * Opens the Networks screen's "RPC endpoints" disclosure. The RPC
+ * manager (chain picker, custom-RPC form, endpoint rows) lives inside
+ * a native <details> that starts closed; its content stays in the DOM
+ * while closed, so locators resolve but clicks wait for visibility
+ * until the test timeout. Clicking the <summary> opens it; the guard
+ * keeps an already-open disclosure open.
+ */
+export async function openRpcEndpoints(page: Page): Promise<void> {
+  const picker = page.locator('#rpc-chain');
+  if (await picker.isVisible()) return;
+  await page.locator('summary', { hasText: 'RPC endpoints' }).click();
+  await expect(picker).toBeVisible({ timeout: 5_000 });
 }
 
 /**
@@ -73,7 +146,7 @@ export async function createTestWallet(page: Page, password: string = TEST_PASSW
   await page.getByLabel('Vault password', { exact: true }).fill(password);
   await page.getByLabel('Repeat vault password').fill(password);
   await page.getByRole('button', { name: 'Generate recovery phrase' }).click();
-  // CardTitle renders a div, not a heading, and its text also appears
+  // CardTitle renders an h2, and its text also appears
   // in the steps list — so wait on the unique step indicator instead.
   await page.getByText('Step 2 of 4: Write down 24 words').waitFor();
 

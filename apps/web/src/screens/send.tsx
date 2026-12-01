@@ -25,6 +25,7 @@ import {
   useWallet,
 } from '../state/wallet-context';
 import { chainConfig, SUPPORTED_CHAINS } from '../wallet/chains';
+import { filterAllowedChains } from '../wallet/template';
 import { readAddressBook, shortAddress } from '../wallet/address-book';
 import {
   buildKnownAddresses,
@@ -274,9 +275,9 @@ export function SendScreen() {
   // step (devnetChainConfig throws for them). Mainnet offers all chains.
   // chainsWithWallet follows the same list, so the starting chain is
   // always a devnet chain in devnet mode.
-  const offeredChains: readonly ChainId[] = devnetEnabled
-    ? DEVNET_CHAINS
-    : SUPPORTED_CHAINS;
+  const offeredChains: readonly ChainId[] = filterAllowedChains(
+    devnetEnabled ? DEVNET_CHAINS : SUPPORTED_CHAINS,
+  );
   const chainsWithWallet: ChainId[] = offeredChains.filter(
     (chain) => (vaultAddresses[chain] ?? []).length > 0,
   );
@@ -1077,7 +1078,11 @@ export function SendScreen() {
       await selectVaultAccount(account);
       setChosenAccount(account);
     } catch (error: unknown) {
-      setChooserError(error instanceof Error ? error.message : String(error));
+      setChooserError(
+        error instanceof Error
+          ? humanReasonMessage(error.message, 'general')
+          : humanReasonMessage(String(error), 'general'),
+      );
     } finally {
       setSwitchingAccount(false);
     }
@@ -1793,7 +1798,11 @@ export function SendScreen() {
             fee.data.feeBaseUnits,
             from,
             // W-03: sign from the chosen receive address (default 0).
-          { devnet: devnetEnabled, addressIndex: signingIndex },
+          {
+            devnet: devnetEnabled,
+            addressIndex: signingIndex,
+            intent: reviewIntent ?? undefined,
+          },
           );
           if (!result.ok) return result;
           return signedTxResult(result.txHash, result.signedTxHex, 'Signed transaction (hex)');
@@ -1812,7 +1821,11 @@ export function SendScreen() {
             previewOk.amountBaseUnits,
             header.data,
             // W-03: sign from the chosen receive address (default 0).
-          { devnet: devnetEnabled, addressIndex: signingIndex },
+          {
+            devnet: devnetEnabled,
+            addressIndex: signingIndex,
+            intent: reviewIntent ?? undefined,
+          },
           );
           if (!result.ok) return result;
           return signedTxResult(result.txId, result.signedTxJson, 'Signed transaction (JSON)');
@@ -1847,7 +1860,12 @@ export function SendScreen() {
           previewOk.amountBaseUnits,
           inputs.data.seqno,
           // W-03: sign from the chosen receive address (default 0).
-          { devnet: devnetEnabled, account: vaultAccount.account, addressIndex: signingIndex },
+          {
+            devnet: devnetEnabled,
+            account: vaultAccount.account,
+            addressIndex: signingIndex,
+            intent: reviewIntent ?? undefined,
+          },
         );
         if (!result.ok) return result;
         return signedTxResult(result.messageHash, result.signedBocBase64, 'Signed message (base64 BOC)');
@@ -1900,7 +1918,9 @@ export function SendScreen() {
           setDevnetBroadcast({
             status: 'error',
             reason:
-              error instanceof Error ? error.message : 'Broadcast failed.',
+              error instanceof Error
+                ? humanReasonMessage(error.message, 'general')
+                : 'Broadcast failed.',
           });
           txToastRef.current?.failed();
           txToastRef.current = null;
@@ -1921,7 +1941,7 @@ export function SendScreen() {
             dismissLifecycleToast();
             setMainnetBroadcast({
               status: 'unsupported',
-              reason: broadcast.reason,
+              reason: humanReasonMessage(broadcast.reason, 'general'),
             });
             setApprovalStage('broadcast-failed');
             return;
@@ -1963,7 +1983,11 @@ export function SendScreen() {
             txToastRef.current?.failed();
             txToastRef.current = null;
           }
-          setMainnetBroadcast({ status: 'error', reason, unknownOutcome });
+          setMainnetBroadcast({
+            status: 'error',
+            reason: humanReasonMessage(reason, 'general'),
+            unknownOutcome,
+          });
           setApprovalStage('broadcast-failed');
         }
       }
@@ -1971,7 +1995,9 @@ export function SendScreen() {
       setSignState({
         status: 'error',
         reason:
-          error instanceof Error ? error.message : 'Signing failed.',
+          error instanceof Error
+            ? humanReasonMessage(error.message, 'general')
+            : 'Signing failed.',
       });
       setApprovalStage('review');
       setStep('review');
@@ -2628,13 +2654,13 @@ export function SendScreen() {
         />
       )}
       {/* Redesign Lane 3: the chain picker is a search picker, not an
-          84-chip wall. Measured before: the chip group alone was
+          87-chip wall. Measured before: the chip group alone was
           1,180 px tall at 390 px — the step never fit, and finding a
-          chain meant scanning all 84. The search picker is the same
+          chain meant scanning all 87. The search picker is the same
           component the watch-only screen uses (search + Recent row +
           listbox); Send keeps its own Recent list so the two never
           mix. Deviation from DESIGN-SYSTEM §6 "chain step is chips
-          only", recorded: chips-only cannot fit 84 chains without
+          only", recorded: chips-only cannot fit 87 chains without
           scrolling, and the system's own §1 convenience test plus the
           Receive picker pattern (§6 Receive) call for search. */}
       <ChainSearchSelect
@@ -2887,8 +2913,8 @@ export function SendScreen() {
                       // its Retry re-runs the live read too.
                       setFromLiveNonce((nonce) => nonce + 1);
                       void (selectedToken !== null
-                        ? refreshTokenBalances()
-                        : refreshBalances());
+                        ? refreshTokenBalances({ force: true })
+                        : refreshBalances({ force: true }));
                     }}
                   >
                     Retry

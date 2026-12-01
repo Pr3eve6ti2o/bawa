@@ -48,7 +48,7 @@ Accepted. Decided 2026-11-20 by Orion/coordinator under owner delegation
 Accept the residual risk; do not replace or remove `ecdsa`. The
 acceptance is recorded in `docs/SECURITY-FINDINGS.md` §1 (full
 adjudication), `docs/SECURITY.md` (canonical summary) and
-`docs/security-AUDIT-TOOLCHAIN.md` §6 (audit record), and guarded by a
+`docs/SECURITY-AUDIT-TOOLCHAIN.md` §6 (audit record), and guarded by a
 fail-closed test (`test/test_ecdsa_guard.py`) that fails the gate if any
 safety fact changes. The OSV/pip-audit scan stays report-only — no ignore
 entry is added to `.osv-scanner.toml` (its own rule forbids silencing

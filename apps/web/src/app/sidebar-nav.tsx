@@ -1,5 +1,6 @@
 import { NavLink } from "react-router";
 
+import { filterTemplateGroups } from "../wallet/template";
 import { BawaIcon, type BawaIconName } from "../ui/components/icons";
 
 type NavItem = {
@@ -89,13 +90,17 @@ export function SidebarNav({
   // phrase, so "Mnemonic backup" has nothing to back up. The exported
   // SIDEBAR_GROUPS / SIDEBAR_LINKS stay the full list (tests pin them);
   // only the rendered groups drop the item.
+  // Phase 8: the template drops its switched-off features the same way
+  // (e.g. no Send/Swap in the receive-only merchant template). The
+  // template filter runs first; the vault filter then applies on top.
+  const templateGroups = filterTemplateGroups(SIDEBAR_GROUPS);
   const visibleGroups =
     hasVault === false
-      ? SIDEBAR_GROUPS.map((group) => ({
+      ? templateGroups.map((group) => ({
           ...group,
           items: group.items.filter((item) => item.to !== "/mnemonic-backup"),
         }))
-      : SIDEBAR_GROUPS;
+      : templateGroups;
 
   return (
     // Width is owned by the shell in app.tsx (desktop:w-[224px] / desktop:w-[72px]);

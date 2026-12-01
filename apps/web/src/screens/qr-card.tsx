@@ -112,10 +112,10 @@ export { QR_CARD_FOOTER };
  * Split an address into balanced lines at clean boundaries — a
  * 42-char EVM address reads as two 21-char lines, exactly like the
  * Bitget bar (0x4e2C…A5Cd / 02c27B71bb092); a 44-char address as
- * 22 + 22; a 66-char Starknet address as 22 + 22 + 22. No line is
- * ever a 1–2 char orphan (the old greedy wrap left 'BD' alone on a
- * line in the PNG export), and no break ever falls mid-address at a
- * random fill point. Pure, so tests can check it without rendering.
+ * 22 + 22; a 66-char Starknet address as 22 + 22 + 22. The lines are
+ * balanced, never greedy: a 45-char address reads 23 + 22, never
+ * 22 + 22 + 1, so no line is ever a 1–2 char orphan (Phase 4, 3B F2).
+ * Pure, so tests can check it without rendering.
  */
 export function splitAddressLines(address: string): string[] {
   if (address.length === 0) return [];
@@ -125,9 +125,15 @@ export function splitAddressLines(address: string): string[] {
   if (address.length <= 21) return [address];
   const perLine =
     address.length <= 44 ? Math.ceil(address.length / 2) : 22;
+  const lineCount = Math.ceil(address.length / perLine);
+  const base = Math.floor(address.length / lineCount);
+  const extra = address.length % lineCount;
   const lines: string[] = [];
-  for (let i = 0; i < address.length; i += perLine) {
-    lines.push(address.slice(i, i + perLine));
+  let at = 0;
+  for (let i = 0; i < lineCount; i++) {
+    const take = base + (i < extra ? 1 : 0);
+    lines.push(address.slice(at, at + take));
+    at += take;
   }
   return lines;
 }
@@ -1035,19 +1041,19 @@ export function QrCard({
           <div className="min-w-0 space-y-3">
             <h2
               data-testid="qr-card-title"
-              className="font-display text-[34px] font-extrabold leading-tight text-white"
+              className="font-display text-[34px] font-extrabold leading-tight text-ink"
             >
               {title}
             </h2>
             <NetworkSubtitle
               subtitle={subtitle}
               networkName={networkName}
-              className="text-[15px] leading-[22px] text-qr-white-dim"
-              boldClassName="font-bold text-white"
+              className="text-[15px] leading-[22px] text-ink"
+              boldClassName="font-bold text-ink"
             />
             <StarknetWarning
               chain={chain}
-              className="text-left text-[13px] leading-[19px] text-white"
+              className="text-left text-[13px] leading-[19px] text-ink"
             />
           </div>
           <span className="flex size-[72px] shrink-0 items-center justify-center rounded-full bg-white">
@@ -1067,7 +1073,7 @@ export function QrCard({
           </div>
         </div>
         <div className="space-y-2">
-          <p className="font-display text-2xl font-bold text-white">
+          <p className="font-display text-2xl font-bold text-ink">
             {amountText ?? 'Any amount'}
           </p>
           <span className="block h-1 w-12 bg-sun" aria-hidden="true" />
@@ -1100,10 +1106,10 @@ export function QrCard({
             />
           </div>
         </div>
-        <QrCardFooter className="text-[15px] text-qr-white-dim" />
+        <QrCardFooter className="text-[15px] text-ink" />
         <BrandMark
           markClassName="size-9 rounded-[8px] bg-ink text-xl"
-          textClassName="font-display text-[22px] font-extrabold text-white"
+          textClassName="font-display text-[22px] font-extrabold text-ink"
         />
       </div>
     );

@@ -22,6 +22,8 @@ describes the pattern they implement so the merge lands on one
 shape, not two. The token-balances cache and any IndexedDB use are
 still unbuilt (see §5).
 
+> **Update 2026-12-01 (Phase 4 Lane 4E):** all four items have since landed in the app — the history cache (`HISTORY_CACHE_KEY = 'bawa:history-cache:v1'`, `HISTORY_CACHE_MAX_AGE_MS` 10 min, `wallet-context.tsx:139-140`), the service worker (`apps/web/scripts/sw-template.mjs`, the `bawa-sw` plugin in `vite.config.ts:127`, `src/app/service-worker.ts`, registration in `main.tsx:41-42`), the token-balances cache (`TOKEN_BALANCE_CACHE_KEY = 'bawa:token-balances-cache:v1'`, `wallet-context.tsx:149`, with its own test file) and the hero-total cache (`apps/web/src/screens/hero-total-cache.ts`, `HERO_TOTAL_CACHE_KEY = 'bawa:hero-total-cache:v1'`). The pattern content above remains accurate; only the merge status was stale.
+
 ---
 
 ## 1. The pattern in one paragraph
@@ -45,7 +47,7 @@ no payload has yet (see §4).
 | Balances (native) | `bawa:balances-cache:v1` | 10 min (`BALANCE_CACHE_MAX_AGE_MS`) | Per chain: address + status + balance + `fetchedAtMs` | Per chain as it lands in `refreshBalances` (read-modify-write) | At boot in `initialWalletState`; rendered at once, `stale: true` |
 | Prices (native) | `bawa:prices-cache:v1` | 10 min (`MAX_QUOTE_AGE_MS`) | Per chain: last-good `PriceQuote` | When any quote is fresh (`saveCachedPrices`) | At boot; stale marker survives a 429 |
 | Prices (token) | `bawa:token-prices-cache:v2` | 10 min | Per token key: last-good quote | Same, via `saveCachedTokenPrices` | At boot; same stale language |
-| History | `bawa:history-cache:v1` (Lane 3C — branch only) | 10 min (`HISTORY_CACHE_MAX_AGE_MS`) | Per chain: address + `loaded`/`empty` + txs (max = current window; starts 25, +25 per "Load more" tap on the Activity screen, up to 100 — audit W-15, 2026-11-30) + `fetchedAtMs` | Per chain as it lands in `refreshHistory` | At boot; stale rows render as "Showing saved activity" |
+| History | `bawa:history-cache:v1` (Lane 3C — merged) | 10 min (`HISTORY_CACHE_MAX_AGE_MS`) | Per chain: address + `loaded`/`empty` + txs (max = current window; starts 25, +25 per "Load more" tap on the Activity screen, up to 100 — audit W-15, 2026-11-30) + `fetchedAtMs` | Per chain as it lands in `refreshHistory` | At boot; stale rows render as "Showing saved activity" |
 
 **The rules every cache follows (copy these, do not re-invent them):**
 
@@ -93,7 +95,7 @@ no payload has yet (see §4).
 | Prices cache, same profile | 11,959–16,440 |
 | Worst-case bound, full wallet (25 txs × 18 chains, ~200–300 B/tx) | ~90–135 KB |
 
-## 3. The service worker (Lane 3D — branch only, `perf-lane3d-shell`)
+## 3. The service worker (Lane 3D — merged, `perf-lane3d-shell`)
 
 Hand-rolled, no Workbox (`apps/web/scripts/sw-template.mjs`; the
 `bawa-sw` Vite plugin injects the precache manifest at build time
@@ -188,3 +190,5 @@ That is a deliberate non-use, not a gap to fill by default:
   work, large perceived-speed win — same pattern, one more key.
 - **No IndexedDB work is justified yet** (§4). Revisit only on a
   measured payload, not on principle.
+
+> **Update 2026-12-01 (Phase 4 Lane 4E):** the three items above have landed — history cache + service worker merged, token-balances cache built, hero-total cache built (see the update note in the merge-status header).

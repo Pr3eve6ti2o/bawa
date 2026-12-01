@@ -93,7 +93,7 @@ const CHAIN_PATTERNS: ReadonlyArray<readonly [RegExp, ChainId, string]> = [
   [/^noble1[0-9a-z]{38}$/, 'noble', 'Noble'],
   [/^juno1[0-9a-z]{38}$/, 'juno', 'Juno'],
   [/^r[0-9A-HJ-NP-Za-km-z]{24,34}$/, 'xrp', 'XRP Ledger'],
-  [/^f1[1-9a-z]{37}$/, 'filecoin', 'Filecoin'],
+  [/^f1[1-9a-z]{39}$/, 'filecoin', 'Filecoin'],
   [/^ronin:[0-9a-fA-F]{40}$/, 'ronin', 'Ronin'],
   [/^G[A-Z0-9]{55}$/, 'stellar', 'Stellar'],
   [/^tz1[1-9A-HJ-NP-Za-km-z]{33}$/, 'tezos', 'Tezos'],

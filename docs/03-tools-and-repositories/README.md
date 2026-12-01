@@ -143,7 +143,7 @@ Authority stays with the scheme: BIPs 32, 39, 43, 44, 49, 84 and SLIPs 0010, 004
 2. Review boundary enforcement at the call sites — evidence that metadata, network, and application-record calls receive no secret material under this policy, or a recorded violation or unresolved review item; do not assume the boundary is enforced.
 3. Review verification and signing examples — cited published vectors or clearly marked placeholders; bip_utils confined to independent checking; signing examples limited to testnet or conceptual use, never real funds; only claim a successful comparison when both the vector and the observed result are recorded.
 
-**Version pins:** the "Version pins" table lives in the README (§5 shared contracts); this document cross-references it. Core 4.9.3 (source: `tools/hdwallet-gen/package.json`) and bip-utils 2.12.3 (source: `requirements.txt`).
+**Version pins:** Core 4.9.3 (source: `tools/hdwallet-gen/package.json`) and bip-utils 2.12.3 (source: `requirements.txt`). (Correction 2026-12-01, Phase 4 Lane 4E: the rewritten root README has no §5 and no version-pins table — the earlier cross-reference to it is removed.)
 
 **Lockfile — RESOLVED 2026-11-26 (docs-currency re-check 2026-11-28, token-gaps `734cfef`):** the root lockfile now exists (`package-lock.json`), so `npm ci` runs against the repository root (0 vulnerabilities, verified 2026-11-28); the former "missing root lockfile" release blocker (README §18) is closed. `tools/hdwallet-gen/package-lock.json` is committed at `e3b65fb832db287fdc8d54794980dd0b3456cc12` (Core 4.8.4 exact, verified 2026-11-08); at adopt-proper HEAD 5e7eb1d the lockfile pins @trustwallet/wallet-core to 4.9.3; `npm ci` runs inside `tools/hdwallet-gen` (verified exit 0, D22). Exact commands: run `npm install` from a clean tree, commit `package.json` and `package-lock.json` together, then use `npm ci` for every later install. `npm ci` requires an existing lockfile, exits with an error on mismatch, deletes `node_modules` first, and never writes to `package.json` or the lockfile.
 
@@ -197,7 +197,7 @@ Lane C note, 2026-11-24 (owner order, FIX-ALL programme): this rule is scoped, n
 
 ### UI sources mined in earlier programmes
 
-Full research, with what was read and what was applied, in `~/workspace/bawa-fix-all/RESEARCH.md` (13 sources, all fetched and read, 2026-11-23). What the wallet took, and the licence that governs each take:
+Full research, with what was read and what was applied, was recorded in `~/workspace/bawa-fix-all/RESEARCH.md` (13 sources, all fetched and read, 2026-11-23) — that file is not in this tree. What the wallet took, and the licence that governs each take, is in the table below. What the wallet took, and the licence that governs each take:
 
 **ui-ux-pro-max-skill** — `nextlevelbuilder/ui-ux-pro-max-skill`, MIT. The Fintech/Crypto reasoning rule and the pre-delivery checklist (SVG icons only, 4.5:1 contrast, 375 px responsive check) adopted as the gate for the UI lanes. Rules reference, not components.
 
@@ -215,6 +215,6 @@ Full research, with what was read and what was applied, in `~/workspace/bawa-fix
 
 **UI Vault registry** — `sanketpatel32/ui-vault`. A vetted index of free, vendorable component sources (Number Flow, Animata, Animate UI, ReactBits, Origin UI); a shopping list for the next round, not code in the tree.
 
-**consenlabs/token-ui — VENDORED.** `apps/web/src/ui/`, commit `6380d5d4dfeebf89704c0527e3c552be6ee2d231` (2026-05-14), MIT — see `apps/web/src/ui/NOTICE.md`. 65 components plus `hooks/use-mobile.ts`, `lib/utils.ts` and `styles/globals.css` copied, import paths rewritten to relative paths, no behaviour changed. 12 vendored files nothing imported were removed 2026-11-23 (Lane 4); they are still upstream and can be re-copied.
+**consenlabs/token-ui — VENDORED.** `apps/web/src/ui/`, commit `6380d5d4dfeebf89704c0527e3c552be6ee2d231` (2026-05-14), MIT — see `apps/web/src/ui/NOTICE.md`. 65 components plus `hooks/use-mobile.ts`, `lib/utils.ts` and `styles/globals.css` copied, import paths rewritten to relative paths, no behaviour changed. 12 vendored files nothing imported were removed 2026-11-23 (Lane 4); they are still upstream and can be re-copied. (Update 2026-12-01, Phase 4 Lane 4E: a further 36 dead UI components were deleted in `82970d20`; the tree now has 33 files under `apps/web/src/ui/`.)
 
 **Not usable, recorded so nobody re-mines them:** `abdoutech19/shop-app` (five years stale, e-commerce, no wallet patterns); liquid-glass / aurora / neon styling (clashes with the polished flat style — take structure, never the skin); `pixel-paper-editorial` (a different illustration style).

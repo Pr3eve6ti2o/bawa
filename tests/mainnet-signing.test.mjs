@@ -300,6 +300,21 @@ describe('T35 mainnet local signing', () => {
     assert.equal(again.valid, true);
   });
 
+  test('F-03 (Phase 4): a non-bounceable TON artifact fails verification — the verifier only approves bounceable transfers', async () => {
+    const nonBounceable = buildTonV4R2UnsignedTransfer({
+      sender: TON_SENDER,
+      destination: TON_DEST,
+      amountNano: '50000000',
+      seqno: 1,
+      validUntil: 2000000000,
+      bounce: false,
+    });
+    const signed = await signTon(tonUnsigned(), tonApproval(), priv(1), isolation());
+    const result = verifyTon(signed, nonBounceable, tonApproval());
+    assert.equal(result.valid, false);
+    assert.match(result.reason, /bounce is not 1/);
+  });
+
   test('T5 tampered payload after approval: tampering fails preflight, no signed artifact returned', async () => {
     const unsigned = ethUnsigned();
     const approval = ethApproval();
@@ -408,11 +423,15 @@ describe('T35 mainnet local signing', () => {
     assert.equal(assertNoNetworkCapability(), true);
     const modulePath = new URL('../tools/mainnet-signing/local-signing.mjs', import.meta.url);
     const source = readFileSync(modulePath, 'utf8');
-    assert.ok(!/^\s*import\s+[^;]*from\s+['"]node:(?:https?|net|dgram)['"]/m.test(source), 'module has a network import');
-    assert.ok(!/require\(\s*['"]node:(?:https?|net|dgram)['"]\s*\)/.test(source), 'module has a network require');
-    assert.ok(!/\bfetch\s*\(/.test(source), 'module calls fetch');
-    assert.ok(!/(?:^|\n)\s*(?:export\s+)?(?:async\s+)?function\s+(?:broadcast|sendRawTransaction|submit|publish)\b/.test(source), 'module defines a send function');
-    assert.ok(!/export\s+(?:const|let|var|function)\s+(?:broadcast|sendRawTransaction|submit|publish)\b/.test(source), 'module exports a send entry');
+    // Phase 4, F-21: the no-network property is a property of the CODE,
+    // so the patterns run over the comment/string-stripped source — a
+    // comment mentioning fetch( must not fail this test.
+    const code = localSigning.stripNonCode(source);
+    assert.ok(!/^\s*import\s+[^;]*from\s+['"]node:(?:https?|net|dgram)['"]/m.test(code), 'module has a network import');
+    assert.ok(!/require\(\s*['"]node:(?:https?|net|dgram)['"]\s*\)/.test(code), 'module has a network require');
+    assert.ok(!/\bfetch\s*\(/.test(code), 'module calls fetch');
+    assert.ok(!/(?:^|\n)\s*(?:export\s+)?(?:async\s+)?function\s+(?:broadcast|sendRawTransaction|submit|publish)\b/.test(code), 'module defines a send function');
+    assert.ok(!/export\s+(?:const|let|var|function)\s+(?:broadcast|sendRawTransaction|submit|publish)\b/.test(code), 'module exports a send entry');
   });
 
   test('T11 secret redaction: a log line with a planted key and mnemonic is redacted by T25 patterns', async () => {
@@ -453,6 +472,36 @@ describe('T35 mainnet local signing', () => {
       () => signBtc(unsigned, approval, priv(1), isolation({ expiresAt: Date.now() - 1000 })),
       /expired/,
     );
+  });
+
+  test('T12b isolation gate (Phase 4, F-20): a handle that omits credentialKind, or names a non-absolute or missing dir, throws', async () => {
+    const unsigned = btcUnsigned();
+    const approval = btcApproval();
+    await assert.rejects(
+      () => signBtc(unsigned, approval, priv(1), isolation({ credentialKind: undefined })),
+      /temporary-unfunded/,
+    );
+    await assert.rejects(
+      () => signBtc(unsigned, approval, priv(1), isolation({ dir: 'relative/path' })),
+      /absolute/,
+    );
+    await assert.rejects(
+      () => signBtc(unsigned, approval, priv(1), isolation({ dir: '/nonexistent/isolation-dir' })),
+      /does not exist/,
+    );
+  });
+
+  test('stripNonCode (Phase 4, F-21): a fetch( mention in a comment or string is stripped; a real call and a ${} call survive', () => {
+    const { stripNonCode } = localSigning;
+    assert.equal(stripNonCode('const x = 1; // call fetch( here\nfetch(url);').includes('fetch('), true);
+    assert.ok(!stripNonCode('// call fetch( here\nconst x = 1;').includes('fetch('));
+    assert.ok(!stripNonCode('const s = "call fetch( now";').includes('fetch('));
+    assert.ok(!stripNonCode("const s = 'call fetch( now';").includes('fetch('));
+    assert.ok(!stripNonCode('/* multi\nfetch( line */\nconst x = 1;').includes('fetch('));
+    assert.ok(stripNonCode('`result: ${fetch(url)}`').includes('fetch('));
+    assert.ok(stripNonCode('const a = `text fetch( here`;').includes('fetch(') === false);
+    // Newlines are preserved, so ^-anchored patterns still see line starts.
+    assert.equal(stripNonCode('a\n// c\nb').split('\n').length, 3);
   });
 
   test('T13 negative verification: corrupt one signature byte per chain, check 10 fails', async () => {

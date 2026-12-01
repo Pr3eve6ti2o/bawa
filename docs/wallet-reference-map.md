@@ -109,8 +109,7 @@ Repo-verified test vectors (public fixtures, not secrets):
 4. Real balances only — loading/unavailable/error states, never fabricated
    amounts or unverified zero.
 5. Complete send flow (review → local sign → broadcast → report actual network
-   status), never simulate success. **Broadcast stays DISABLED until separately
-   authorised; this lane builds no broadcast path.**
+   status), never simulate success. **Broadcast stays DISABLED until separately authorised; this lane builds no broadcast path.** (Superseded 2026-12-01, Phase 4 Lane 4E: EVM broadcast was separately authorised 2026-11-29 — first live mainnet send tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250. This rule is the 2026-11-18 lane record.)
 6. Public fixtures stay in tests, never production defaults.
 
 ## Reference-file index (verified 2026-11-18, corrected paths)
@@ -210,7 +209,7 @@ priority slice: its create → backup → restore → receive path is proven fir
 the other chains follow the same core, each listed as available only when its
 adapter exists and its vectors pass.
 
-**Update 2026-11-28 (docs-currency Lane B, corrected 2026-11-28 by Lane A docs audit):** the table above is the 2026-11-18 lane record. Since then: balances/history adapters exist and are verified in Node (read-only `getBalance`/`getHistory`); Solana is a wired chain (adapter, balance, offline signing for native SOL and SPL tokens); Cardano/Kaspa/Starknet are derive-only; the Android data layer is done (Step 3, `e20cee6` — chain registry, RPCs, tokens, prices, icons in the app; 77 unit tests) and Step 4 is DONE (`f9f312b`, 2026-11-28 — the Trust Wallet Core 4.8.4 AAR is built from source and in-tree, `ENGINE_BINDING_AVAILABLE` is `true`, on-device derivation bound, execution still unverified); devnet mode exists as a temporary, expiring exception (E1, expires 2027-02-20), so 'No testnet entries anywhere in the new code' below no longer holds — devnet entries are test-only and never merged into mainnet behaviour. The upstream pins and derivation paths above are unchanged.
+**Update 2026-11-28 (docs-currency Lane B, corrected 2026-11-28 by Lane A docs audit):** the table above is the 2026-11-18 lane record. Since then: balances/history adapters exist and are verified in Node (read-only `getBalance`/`getHistory`); Solana is a wired chain (adapter, balance, offline signing for native SOL and SPL tokens); Cardano/Kaspa/Starknet are derive-only; the Android data layer is done (Step 3, `e20cee6` — chain registry, RPCs, tokens, prices, icons in the app; 77 unit tests) and Step 4 is DONE (`f9f312b`, 2026-11-28 — the Trust Wallet Core 4.8.4 AAR is built from source and in-tree, `ENGINE_BINDING_AVAILABLE` is `true`, on-device derivation bound, execution verified (Phase 1C fixture gate PASSED on-device)); devnet mode exists as a temporary, expiring exception (E1, expires 2027-02-20), so 'No testnet entries anywhere in the new code' below no longer holds — devnet entries are test-only and never merged into mainnet behaviour. The upstream pins and derivation paths above are unchanged.
 
 ### Upstream additions from the guide (§3)
 

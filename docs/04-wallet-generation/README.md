@@ -24,13 +24,13 @@ The surrounding tools have distinct roles:
 - `compare.js` gives you a diagnostic cross-check of derived addresses against the parent application’s expectations.
 - `decrypt_seed.py` is your recovery utility for the application-specific seed bundle.
 
-At `e3b65fb832db287fdc8d54794980dd0b3456cc12`, the npm `test` script targets `test/smoke.test.js`, which is in this tree; the 28-check smoke suite passes 28/28 (verified 2026-11-08). At the former pin `082f7915` the file was absent and the suite belonged only to an unpushed local repair copy.
+At `e3b65fb832db287fdc8d54794980dd0b3456cc12`, the npm `test` script targets `test/smoke.test.js`, which is in this tree; the smoke suite is now 412 checks (TESTING.md; Phase 1D re-run). (The 28-check figure is the dated 2026-11-08 record.) At the former pin `082f7915` the file was absent and the suite belonged only to an unpushed local repair copy.
 
 Keep the empty BIP-39 passphrase and the 24-word mnemonic: both are fixed policy. A non-empty passphrase or a different word count gives you a different wallet. The confirmations exist because you have no second chance to record the mnemonic.
 
 ## 2. Install pointer
 
-Follow the root README §§5–7 as the single canonical installation procedure.
+Follow the root README Quickstart (§2) as the single canonical installation procedure.
 
 You need:
 
@@ -175,7 +175,7 @@ This is application-specific encryption at rest, **not** a universal replacement
 
    Your BIP-39 passphrase is **EMPTY**. The data key is a separate recovery key, not that passphrase.
 
-   Check your records before answering the confirmation prompts. Re-type all 24 words from your written copy, then re-type the data key from your saved copy. If either confirmation fails, `seed.enc.json` is not written. The 120-second limit applies to the entire generator subprocess, including time spent recording, checking and answering confirmations. If it expires, the generator is killed and generation fails, even if the mnemonic and data key have already been displayed.
+   Check your records before answering the confirmation prompts. Re-enter the full mnemonic (all words, in order), then re-enter the data key. If either re-entry does not match, `seed.enc.json` is not written (`generate.js:663` full re-entry confirmation; `:686` data-key re-entry). The 120-second limit applies to the entire generator subprocess, including time spent recording, checking and answering confirmations. If it expires, the generator is killed and generation fails, even if the mnemonic and data key have already been displayed.
 
    **Scrollback risk (M-10).** The seed phrase and data key appear on the controlling terminal, and the generator clears the screen and scrollback before showing them and again after the bundle is written. Clearing cannot retract what a session recorder already captured: scrollback, tmux logs and `script` recordings keep a copy of both secrets together. Confirm a private, unrecorded session with screen sharing off before the secrets appear, and never run generation in a recorded or shared terminal.
 
@@ -290,7 +290,7 @@ wallet-core generation failed; stderr suppressed
 
 The cause was confirmed: stdin was not a terminal and `/dev/tty` could not be opened. `generate.js` refused at its first step, exactly as intended. Those startup lines did not mean a wallet had been created.
 
-No `seed.enc.json`, `.env` or backup directory was created. Only an empty secrets directory at `0700` remained. The disposable directory was then deleted. **No live wallet was created [in this scratch run].** Live wallet creation has since been performed end to end on the pushed head (2026-11-08, under a real pty; see README §18).
+No `seed.enc.json`, `.env` or backup directory was created. Only an empty secrets directory at `0700` remained. The disposable directory was then deleted. **No live wallet was created [in this scratch run].** Live wallet creation has since been performed end to end on the pushed head (2026-11-08, under a real pty; see docs/14-wallet-app-implementation/README.md, “Live validation so far”). (Correction 2026-12-01, Phase 4 Lane 4E: the rewritten root README has 16 ## sections; there is no §18.)
 
 **Existing-wallet refusal.** This protects an existing wallet against replacement; it is not a housekeeping error. Stop and check which wallet location you selected. Do not delete or rename wallet files to make generation run. Keep the existing wallet and its backups intact, and use a separate disposable location for a fresh test.
 
@@ -305,7 +305,7 @@ No `seed.enc.json`, `.env` or backup directory was created. Only an empty secret
 
    Your recovery set needs that seed bundle and its separately stored data key. Save the key now. The seed bundle is written only after both terminal confirmations.
 
-2. **Complete both terminal confirmations.** Re-type all 24 words from your written copy, then re-type the data key from your saved copy. Do not confirm storage until you have stored and checked your recovery material. If either confirmation fails, no write happens.
+2. **Complete both terminal confirmations.** Re-enter the full mnemonic, then re-enter the data key (`generate.js:663`, `:686`). Do not confirm storage until you have stored and checked your recovery material. If either re-entry does not match, no write happens.
 
 3. **Check the seed bundle and backup bundle.** Check that:
    - the secrets directory has mode `0700`;
@@ -393,3 +393,50 @@ No `seed.enc.json`, `.env` or backup directory was created. Only an empty secret
 - [BitPay testnet wallet guide](https://support.bitpay.com/hc/en-us/articles/360015463612-How-to-Create-a-Testnet-Wallet) — returned `403` to an automated check on 8 November 2026; existence confirmed via the Zendesk public API. Keep this dated check note with the link.
 - [Trust Wallet Core HDWallet API](https://github.com/trustwallet/wallet-core/blob/master/src/HDWallet.h).
 - Derivation and oracle sources the wallet is built from (Lane C, 2026-11-24 — full entries in [docs/11](../11-trust-wallet-and-independent-verification/README.md#derivation-and-oracle-sources-the-wallet-is-built-from)): Trust Wallet Core 4.9.3 WASM (the mnemonic, derivation and signing engine); `tools/hdwallet-gen` (the repo's offline generation and watch-only derivation tools on Core 4.9.3); bip_utils 2.12.3 (independent verification only, `requirements.txt`); @scure/bip39 2.4.0 (validation and test vectors only); bip39 3.1.2 (devDependency test oracle only).
+
+## 14. Wallet templates (Phase 8, 2026-12-01)
+
+A template is a build-time configuration of the web wallet: which chains
+a fresh vault enables by default (`chains`), which chains the build may
+show or use at all (`allowedChains`), and which features exist at all.
+The four templates are registry profiles (`registry/profiles.json`) and
+are generated by the existing generator — they are not hand-placed copies.
+
+| Template | Profile | Chains | Allowed chains | Features off |
+| --- | --- | --- | --- | --- |
+| Minimal starter | `web-minimal-starter` | Ethereum only | Ethereum only | Swap, Price alerts, Address book, Wallets |
+| Multi-chain portfolio | `web-multichain-portfolio` | 22 curated | 22 curated | Swap, Price alerts, Address book, Wallets |
+| Merchant / receive-only | `web-merchant-receive` | 22 curated | 22 curated | Send, Swap, Price alerts, Address book, Wallets |
+| Power user | `web-power-user` | All 87 | All 87 | None |
+
+Generate one with:
+
+```sh
+node scripts/generate-project.mjs web-minimal-starter
+```
+
+The generator copies `apps/web`, then writes the profile's `template`
+object into the generated copy as `template.json` (replacing the
+starter default, which is the full wallet). The app reads that file at
+build time (`apps/web/src/wallet/template.ts`): a fresh vault enables
+the template chains by default, and each switched-off feature is hidden
+from the sidebar, the mobile bottom nav and the dashboard, with its
+route rendering the template notice instead of the screen. A stored
+enabled-chains list still wins over the template default.
+
+`allowedChains` is what makes the narrowing real rather than a default
+(Phase 8C): the receive/send chain pickers, the Add Token and
+watch-only chain lists, the Networks toggles and the enabled-chains
+state are all restricted to it — a minimal-starter build offers
+Ethereum and nothing else anywhere, and a vault imported from a wider
+build is clamped to it. The full wallet declares `allowedChains: "all"`,
+so its pickers still offer all 87 chains exactly as before. A template
+never changes derivation, signing or broadcast policy.
+
+Verify a generated template the same way as the starter: `npm ci`,
+`npm run build` (exit 0), then the flows in a real browser with a
+disposable vault — create/import, balance load, receive QR renders,
+send flow reaches review without a broadcast (except the merchant
+template, where `/send` renders the template notice), swap reaches a
+quote (power user only). The one-prompt flow routes template requests
+too: `node scripts/build-wallet.mjs "Create a minimal web wallet"`.

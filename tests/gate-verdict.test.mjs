@@ -13,9 +13,21 @@ describe('verdict()', () => {
       verdict(0, ['android-tests']),
       'quality-gates: OK with skips (1 skipped: android-tests)',
     );
+    // Phase 4, F-41: a non-intentional skip is missing evidence, not OK.
     assert.equal(
       verdict(0, ['android-tests', 'web-build']),
-      'quality-gates: OK with skips (2 skipped: android-tests, web-build)',
+      'quality-gates: INCOMPLETE (1 missing evidence: web-build) (1 skipped: android-tests)',
+    );
+  });
+
+  test('evidence-missing skips are INCOMPLETE, naming the missing evidence', () => {
+    assert.equal(
+      verdict(0, ['audit-pip', 'sast-bandit', 'sast-ruff']),
+      'quality-gates: INCOMPLETE (3 missing evidence: audit-pip, sast-bandit, sast-ruff)',
+    );
+    assert.equal(
+      verdict(0, ['audit-npm-engine']),
+      'quality-gates: INCOMPLETE (1 missing evidence: audit-npm-engine)',
     );
   });
 

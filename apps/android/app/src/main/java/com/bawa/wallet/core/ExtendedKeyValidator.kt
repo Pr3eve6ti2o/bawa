@@ -14,7 +14,9 @@ enum class Reason {
     INVALID_DEPTH_METADATA,
     PRIVATE_KEY,
     VERSION_NOT_ALLOWED,
-    INVALID_POINT
+    INVALID_POINT,
+    /** Wallet label over the 40-character cap (enforced by addWallet, not a key rule). */
+    LABEL_TOO_LONG
 }
 
 sealed interface ValidationResult {

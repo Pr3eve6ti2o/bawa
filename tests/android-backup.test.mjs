@@ -52,28 +52,23 @@ describe('generated Android wallet backup opt-out (T49 F-03)', () => {
 
   test('the extraction rules exclude every storage domain in both sections', () => {
     const xml = readFileSync(RULES, 'utf8');
-    // All nine domains in EACH section: exclusions do not inherit
+    // All FIVE valid domains in EACH section: exclusions do not inherit
     // across sections, and an empty device-transfer would transfer
-    // everything (T49 F-03, C5 re-audit).
-    const allNine = [
-      'database',
-      'device_database',
-      'device_file',
-      'device_root',
-      'device_sharedpref',
-      'external',
-      'file',
-      'root',
-      'sharedpref',
-    ];
+    // everything (T49 F-03, C5 re-audit). There are no `device_*`
+    // domains in the data-extraction-rules schema — lint
+    // (FullBackupContent) accepts only root, file, database,
+    // sharedpref, external, and rejects the four `device_*` entries
+    // the rules previously listed (removed 2026-12-01, Lane H, after
+    // clean assembleRelease failed lintVitalRelease on them).
+    const allFive = ['database', 'external', 'file', 'root', 'sharedpref'];
     assert.deepEqual(
       domains(section(xml, 'cloud-backup')).sort(),
-      allNine,
+      allFive,
       'cloud-backup must exclude every domain',
     );
     assert.deepEqual(
       domains(section(xml, 'device-transfer')).sort(),
-      allNine,
+      allFive,
       'device-transfer must exclude every domain',
     );
   });

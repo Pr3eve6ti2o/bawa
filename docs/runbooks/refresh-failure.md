@@ -28,10 +28,9 @@ Rules that never change:
   set inline in `wallet-context.tsx` — there is no single sanitiser
   function; the dead `sanitiseReason` lived only in the deleted
   `wallet-refresh.ts`): `no-adapter`,
-  `adapter-load-failed` (report only), `timeout`, `network`,
-  `rate-limited` (HTTP 429), `not-found`, `bad-request`,
-  `provider-unavailable` (HTTP 502/503/504), `provider`,
-  `invalid-response`, `invalid-address`, `network-mismatch`, `unknown`.
+  `timeout`, `network`,
+  `rate-limited` (HTTP 429), `not-found`, `provider`,
+  `invalid-response`, `invalid-address`, `no-address`, `no-result`, `invalid-balance`, `partial-discovery`, `unknown`. (Correction 2026-12-01, Phase 4 Lane 4E: `adapter-load-failed`, `bad-request`, `provider-unavailable` and `network-mismatch` never occur in any non-test source file in `apps/web/src/`; the adapter layer returns free-form reason strings, not a fixed token set — this list is the tokens the code actually produces, not a closed set.)
 
 ## Triage
 

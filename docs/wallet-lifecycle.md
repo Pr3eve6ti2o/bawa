@@ -9,7 +9,7 @@ where the two disagree, and a disagreement is a bug in this document.
 
 ```
 create / restore vault → unlock → derive addresses → refresh balances/history
-→ review → sign (local, offline) → broadcast (DISABLED) → explicit refresh
+→ review → sign (local, offline) → broadcast (EVM only) → explicit refresh
 ```
 
 1. **Create or restore.** A vault is created from a fresh 24-word phrase
@@ -18,7 +18,7 @@ create / restore vault → unlock → derive addresses → refresh balances/hist
    state only until it is validated and derived, then the input is cleared
    immediately and on unmount. It is never stored, logged, or passed to the
    watch-only path.
-2. **Unlock.** `unlockVault(password, passphrase?)` decrypts the vault
+2. **Unlock.** `unlock(password, passphrase = '')` (`vault.ts:677`) decrypts the vault
    envelope (PBKDF2 600,000 / AES-GCM-256, `apps/web/src/wallet/vault.ts`)
    and derives the vault addresses for the selected account and index.
    Unlocking never re-derives with a stale selection: the caller passes the
@@ -48,12 +48,8 @@ create / restore vault → unlock → derive addresses → refresh balances/hist
    engine boundary (`apps/web/src/engine/boundary.ts`) and the wallet
    core (`apps/web/src/wallet/core.ts`, `send.ts`). Callers receive
    signatures, never key bytes. Signing never touches the network.
-7. **Broadcast — DISABLED.** Broadcast is built but disabled by standing
-   owner order (`BROADCAST_DISABLED_MESSAGE` in
-   `apps/web/src/wallet/adapters/types.ts`). No send has ever run on
-   token-gaps on any network. (Devnet TON test sends ran on the
-   separate `panel-rebuild/devnet-temp` branch — see
-   `docs/DEVNET-ISSUES.md` — not on token-gaps.) A pending broadcast
+7. **Broadcast — ENABLED for EVM only.** EVM broadcast is enabled via the single Send tap (owner order 2026-11-29; first live mainnet send tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250). No send has run on token-gaps on any non-EVM network. (Devnet TON test sends ran on the
+   separate `panel-rebuild/devnet-temp` branch — not on token-gaps. The cited file is `DEVNET-ISSUES.md` at the repo root, not under `docs/` (correction 2026-12-01, Phase 6 Lane 6C — the Phase 4 note saying it did not exist was wrong: the file exists at the root, only the `docs/` path was dead).) A pending broadcast
    is never auto-resubmitted: if a broadcast outcome is unknown, it
    stays unknown (`markBroadcastUnknown`).
 8. **Explicit history refresh.** After any send attempt, history is

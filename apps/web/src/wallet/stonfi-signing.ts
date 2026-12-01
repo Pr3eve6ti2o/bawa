@@ -66,6 +66,16 @@ const STONFI_TON_SEND_MODE = 3;
 /** Default validity window, seconds (same as signTonOffline). */
 const STONFI_TON_DEFAULT_VALIDITY_SECONDS = 600;
 
+/**
+ * Gas allowance for the attached-TON bound (Phase 9, 9B-1): 1 TON in
+ * nanotons. A Jetton swap attaches gas only (0.4 TON in the live RFQ
+ * fixture); a native-TON swap attaches the swap amount plus gas. The
+ * allowance is deliberately generous — 2.5x the observed gas — so a
+ * legitimate order never trips it, while an inflated attached amount
+ * still refuses.
+ */
+export const STONFI_TON_GAS_ALLOWANCE_NANO = '1000000000';
+
 type StonfiTonSignedOrder =
   | {
       ok: true;
@@ -187,6 +197,20 @@ export async function signStonfiOrderTonOffline(
     /** Unix timestamp (seconds) the transaction expires at. Must be in the future. */
     validUntil?: number;
     walletVersion?: 'v4r2';
+    /**
+     * Phase 9 (9B-1): the most the built order may attach in total,
+     * nanotons, across all messages. The caller binds it to the
+     * reviewed swap — the from amount when the from token is native
+     * TON, plus the gas allowance, or the gas allowance alone for a
+     * Jetton swap, where the value moves in the payload rather than
+     * in the attached TON. A provider response that inflates the
+     * attached amount past the reviewed swap refuses here, before
+     * any key is used. This bounds the loss to the reviewed amount
+     * plus gas; it does NOT pin the message target — that needs
+     * STON.fi to publish stable router/escrow addresses (Phase 9
+     * report, open item 9B-1b).
+     */
+    maxTotalSendNano?: string;
   },
 ): Promise<StonfiTonSignedOrder> {
   const walletVersion = options?.walletVersion ?? 'v4r2';
@@ -223,6 +247,30 @@ export async function signStonfiOrderTonOffline(
         'Invalid STON.fi order message: each message needs a target ' +
         'address, a decimal nanotons amount, and a hex-encoded payload BoC.',
     };
+  }
+  // Phase 9 (9B-1): bind the built order to the reviewed swap. Every
+  // sendAmount is a validated decimal string by this point, so the
+  // sum cannot throw.
+  if (options?.maxTotalSendNano !== undefined) {
+    if (!/^[0-9]+$/.test(options.maxTotalSendNano)) {
+      return {
+        ok: false,
+        code: 'invalid-input',
+        reason: 'Invalid STON.fi order: bad expected attached-amount bound.',
+      };
+    }
+    let totalSendNano = 0n;
+    for (const message of messages) {
+      totalSendNano += BigInt(message.sendAmount);
+    }
+    if (totalSendNano > BigInt(options.maxTotalSendNano)) {
+      return {
+        ok: false,
+        code: 'invalid-input',
+        reason:
+          'Invalid STON.fi order: the order attaches more TON than the reviewed swap.',
+      };
+    }
   }
   if (!Number.isSafeInteger(seqno) || seqno < 0) {
     return { ok: false, code: 'invalid-input', reason: 'Invalid TON signing seqno.' };
@@ -405,7 +453,7 @@ export async function broadcastStonfiOrderTon(
       reason: 'The signed order is not a valid BoC, so it cannot be broadcast.',
     };
   }
-  const fetchFn = deps.fetchFn ?? fetch;
+  const fetchFn = deps.fetchFn ?? (typeof fetch === 'function' ? fetch : () => { throw new Error('fetch is not available in this runtime.'); });
   let response: Response;
   try {
     response = await fetchFn(STONFI_TONCENTER_JSONRPC_URL, {
@@ -423,7 +471,7 @@ export async function broadcastStonfiOrderTon(
     return {
       status: 'error',
       reason:
-        'The TON network did not answer the broadcast. Nothing was sent — check the order and try again.',
+        'The TON network did not answer the broadcast, so it is unknown whether the order was sent — check the order status in the explorer before retrying.',
     };
   }
   let raw: unknown = null;

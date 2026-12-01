@@ -32,6 +32,7 @@ const ROUTE_NAMES: Record<string, string> = {
   track: 'Track a transaction',
   networks: 'Networks',
   wallets: 'Wallets',
+  'address-book': 'Address book',
   security: 'Security',
   lock: 'Lock',
 };

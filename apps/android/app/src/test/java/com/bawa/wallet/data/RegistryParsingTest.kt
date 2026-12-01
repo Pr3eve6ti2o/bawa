@@ -23,14 +23,19 @@ class RegistryParsingTest {
         assertEquals(1, registry.version)
         assertEquals(87, registry.allChains.size)
         assertEquals(4, registry.testnets.size)
-        assertEquals(171, registry.allChains.sumOf { it.rpcEndpoints.size })
+        assertEquals(174, registry.allChains.sumOf { it.rpcEndpoints.size })
         assertEquals(87, registry.allChains.map { it.id }.toSet().size)
     }
 
     @Test
     fun exportIsNotDirty() {
         val registry = registry()
-        assertEquals("4bee1a5c2e3375aa9fd54ddd60ed53224ea568ca", registry.sourceCommit)
+        // Phase 4 merge (2026-12-01): stamp moved from the Phase 1 stamp
+        // 56e5dfab — Lane 4A (3A F9) corrected the Filecoin f1 pattern in
+        // chains.ts and the export was regenerated at the merge.
+        // Phase 11 Lane A regen (2026-12-01): stamp moved to a52e126d —
+        // Phase 8 commit 8B touched a registry data source; export regenerated.
+        assertEquals("a52e126d80c767c80f30053a2b5f9f8199ccd0c3", registry.sourceCommit)
         assertEquals(false, registry.sourceDirty)
     }
 

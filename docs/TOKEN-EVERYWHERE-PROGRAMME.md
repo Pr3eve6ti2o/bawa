@@ -255,14 +255,14 @@ then merge fix `c92e2fd`.
 
 ## Per-chain coverage
 
-### Token sending (offline signing only; broadcast stays disabled)
+### Token sending (offline signing only; EVM broadcast live since 2026-11-29, other chains broadcast stays disabled)
 
 | Chain | Token sending | Evidence |
 |---|---|---|
-| All 16 EVM chains (ERC-20) | Works | CDP review+sign+payload parse for ETH (chainId 1), BSC (56), Base (8453); all-16-chainIds unit test; MATIC USDC screen test reaches review while native Polygon stays unavailable |
+| All 61 EVM chains (ERC-20) | Works | CDP review+sign+payload parse for ETH (chainId 1), BSC (56), Base (8453); all-16-chainIds unit test; MATIC USDC screen test reaches review while native Polygon stays unavailable |
 | TRX (TRC-20) | Works | CDP review+sign; payload parsed: TriggerSmartContract, contract hex `41a614f8…`, data `a9059cbb…` + recipient word + amount `25000000`, fee_limit 100000000, txid = sha256(raw_data_hex) |
 | TON (Jetton) | Works | CDP review+sign; BOC base64, magic `b5ee9c72` |
-| SOL (SPL) | Not available | Wallet Core 4.9.3's Solana signer returns an `encoded` tx that is not a valid Solana wire tx (fails to parse with @solana/web3.js, contains none of the tx fields, signature does not verify against the correctly-built message); same failure for native SOL. Preview refuses with the concrete reason; ATA derivation kept as a verified utility |
+| SOL (SPL) | Works (offline signing) | The old Wallet Core 4.9.3 Solana signer returned an `encoded` tx that was not a valid Solana wire tx; the expansion programme replaced it with @solana/web3.js — send.ts now signs with SolTransaction (`transaction.sign(keyBytes)` :4287) and parses back with `SolTransaction.from` + verifySignatures (:4159,:4292). SOL native + SPL sign offline and verify in the browser (broadcast still disabled for SOL). The old defect is recorded in send.ts:4145 as history. ATA derivation kept as a verified utility |
 | BTC / LTC / DOGE | Not applicable | No token standard; the block is kept with the reason |
 
 ### Token receiving

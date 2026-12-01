@@ -90,7 +90,7 @@ Do not proceed on the strength of this record without reassessment if:
 ## 7. Adoption (Phase 6 — done 2026-11-10)
 
 - Vendored: `packages/ui/src` from the pinned commit into
-  `apps/web/src/ui/` — 67 files (65 components, `hooks/use-mobile.ts`,
+  `apps/web/src/ui/` — 67 files (62 components, `hooks/use-mobile.ts`,
   `lib/utils.ts`, `styles/globals.css`, `LICENSE-token-ui`, `NOTICE.md`).
   Change made: `@repo/ui/...` import paths rewritten to relative paths
   (59 files). No behaviour changed. No upstream code was modified beyond

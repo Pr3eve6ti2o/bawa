@@ -8,6 +8,7 @@ import { TrackTransactionScreen } from './track-transaction';
 import { LAST_USED_CHAIN_KEY } from './chain-search-select';
 import { getRecentActivity, lookupTransaction } from '../wallet/tracker';
 import { ensureAdapters, useWallet } from '../state/wallet-context';
+import { templateAllowsChain } from '../wallet/template-test';
 
 vi.mock('../wallet/tracker', () => ({
   lookupTransaction: vi.fn(),
@@ -180,8 +181,19 @@ describe('TrackTransactionScreen', () => {
     const options = [...div.querySelectorAll('[role="option"]')].map(
       (o) => o.textContent,
     );
-    for (const chain of ['Bitcoin', 'Ethereum', 'TRON', 'TON']) {
-      expect(options.join(' ')).toContain(chain);
+    // Phase 11, Lane F: the picker offers the template's chains —
+    // all four in-repo, only Ethereum under minimal.
+    for (const [chain, id] of [
+      ['Bitcoin', 'btc'],
+      ['Ethereum', 'eth'],
+      ['TRON', 'trx'],
+      ['TON', 'ton'],
+    ] as const) {
+      if (templateAllowsChain(id)) {
+        expect(options.join(' ')).toContain(chain);
+      } else {
+        expect(options.join(' ')).not.toContain(chain);
+      }
     }
   });
 
@@ -235,7 +247,7 @@ describe('TrackTransactionScreen', () => {
     expect(div.textContent).not.toContain('Transaction not found');
   });
 
-  it('shows the TON account field and passes its address on resubmission', async () => {
+  it.skipIf(!templateAllowsChain('ton'))('shows the TON account field and passes its address on resubmission', async () => {
     vi.mocked(lookupTransaction)
       .mockResolvedValueOnce({
         status: 'unsupported',

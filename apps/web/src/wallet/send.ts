@@ -1,3 +1,16 @@
+// send.ts — send preview, simulation, offline signing and broadcast.
+//
+// The single-tap Send flow: validateRecipient, previewSendAmount and
+// simulateSend (fee preview via eth_estimateGas on EVM) run before the
+// review; the offline signers (signBtcOffline, signTrxOffline,
+// signTonOffline, signSolOffline / signSplOffline, the generalised
+// signEvmOffline / signEvmTokenOffline / signEvmCallOffline family)
+// sign without network access. broadcastSigned submits for EVM chains
+// — live on mainnet since 2026-11-29 (first live send: OP Mainnet,
+// tx 0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05,
+// block 160,185,250); broadcastSignedDevnet covers devnet. Non-EVM
+// mainnet chains still cannot broadcast.
+
 import Long from 'long';
 import { TW } from '@trustwallet/wallet-core';
 import {
@@ -808,16 +821,20 @@ export async function estimateEvmSendGas(input: {
 }): Promise<EvmSendGasEstimate> {
   const { adapter } = input;
   let contractRecipient = false;
+  let codeReadFailed = false;
+  let estimateFailed = false;
   if (adapter.getCode !== undefined) {
     const code = await adapter.getCode(
       input.contractCheckAddress ?? input.to,
     );
     if (code.status === 'ok') {
       contractRecipient = code.data.code !== '0x' && code.data.code !== '';
+    } else {
+      // A failed code read leaves contractRecipient false — but it is
+      // remembered: if the estimate fails too, neither leg could say
+      // anything about the recipient, and guessing is refused below.
+      codeReadFailed = true;
     }
-    // A failed code read leaves contractRecipient false: the
-    // estimate below still decides, and its failure falls back
-    // rather than refusing on an unknown recipient.
   }
   if (adapter.estimateCallGas !== undefined) {
     const estimated = await adapter.estimateCallGas({
@@ -845,6 +862,7 @@ export async function estimateEvmSendGas(input: {
         contractRecipient,
       };
     }
+    estimateFailed = true;
     if (contractRecipient) {
       return {
         ok: false,
@@ -854,6 +872,19 @@ export async function estimateEvmSendGas(input: {
           'The send is refused rather than signed with a guessed gas limit.',
       };
     }
+  }
+  // Phase 4 (3A F16): when both RPC legs failed, nothing is known
+  // about the recipient — a guessed limit could underfund a
+  // gas-hungry contract recipient, so the send is refused instead.
+  // (When an adapter offers no code read or no estimator at all,
+  // the fallback below still applies: there was nothing to fail.)
+  if (codeReadFailed && estimateFailed) {
+    return {
+      ok: false,
+      code: 'adapter-unavailable',
+      reason:
+        'The network could not be read or estimate gas for this send, so the gas limit cannot be known. The send is refused rather than signed with a guessed gas limit.',
+    };
   }
   return {
     ok: true,
@@ -1816,6 +1847,13 @@ export async function signEvmOffline(
     options?.gasLimitBaseUnits !== undefined
       ? BigInt(options.gasLimitBaseUnits)
       : EVM_NATIVE_GAS_LIMIT;
+  if (gasLimit < 21_000n || gasLimit > 10_000_000n) {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason: 'Gas limit is outside the sane band (21,000–10,000,000).',
+    };
+  }
   const unsigned =
     fee.kind === 'eip1559'
       ? {
@@ -2113,6 +2151,26 @@ export async function signBtcOffline(
     };
   }
 
+  // Phase 4 (3B F36): bind the signed transaction to the reviewed
+  // intent — a tampered recipient or amount is refused here, before
+  // any key is derived.
+  if (options?.intent !== undefined) {
+    try {
+      assertIntentMatchesTransaction(options.intent, {
+        chain: 'btc',
+        to,
+        amountBaseUnits: amountSats,
+        sequence: '',
+      });
+    } catch {
+      return {
+        ok: false,
+        code: 'intent-mismatch',
+        reason: 'Transaction does not match the approved intent.',
+      };
+    }
+  }
+
   let from: string;
   try {
     // W-03: `from` is the address at the signing index — at index 0
@@ -2336,6 +2394,26 @@ export async function signTrxOffline(
     };
   }
   const amount = toSafeInt(amountSun);
+
+  // Phase 4 (3B F36): bind the signed transaction to the reviewed
+  // intent — a tampered recipient or amount is refused here, before
+  // any key is derived.
+  if (options?.intent !== undefined) {
+    try {
+      assertIntentMatchesTransaction(options.intent, {
+        chain: 'trx',
+        to,
+        amountBaseUnits: amountSun,
+        sequence: '',
+      });
+    } catch {
+      return {
+        ok: false,
+        code: 'intent-mismatch',
+        reason: 'Transaction does not match the approved intent.',
+      };
+    }
+  }
   let headerBytes: {
     txTrieRoot: Uint8Array;
     parentHash: Uint8Array;
@@ -2567,6 +2645,9 @@ export async function signTonOffline(
     // address). The key path and the from address follow it, like the
     // account above.
     addressIndex?: number;
+    // Phase 4 (3B F36): the reviewed intent, when present — a
+    // tampered recipient, amount or seqno is refused before signing.
+    intent?: SigningIntent;
   },
 ): Promise<TonSignedTx> {
   const devnet = options?.devnet === true;
@@ -2579,6 +2660,26 @@ export async function signTonOffline(
       code: 'invalid-input',
       reason: 'Invalid receive address index.',
     };
+  }
+
+  // Phase 4 (3B F36): bind the signed transaction to the reviewed
+  // intent — a tampered recipient, amount or seqno is refused here,
+  // before any key is derived.
+  if (options?.intent !== undefined) {
+    try {
+      assertIntentMatchesTransaction(options.intent, {
+        chain: 'ton',
+        to,
+        amountBaseUnits: amountNano,
+        sequence: String(seqno),
+      });
+    } catch {
+      return {
+        ok: false,
+        code: 'intent-mismatch',
+        reason: 'Transaction does not match the approved intent.',
+      };
+    }
   }
   // Version dispatch (S5): only V4R2 is supported because derivation is
   // V4R2-only. Any other value fails loudly naming the version, before
@@ -2838,7 +2939,7 @@ export async function estimateTrc20TransferEnergy(input: {
     `${toHex.slice(2).padStart(64, '0')}${amount.toString(16).padStart(64, '0')}`;
   const baseUrl =
     input.devnet === true ? 'https://nile.trongrid.io' : 'https://api.trongrid.io';
-  const fetchFn = input.fetchFn ?? fetch;
+  const fetchFn = input.fetchFn ?? (typeof fetch === 'function' ? fetch : () => { throw new Error('fetch is not available in this runtime.'); });
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TRC20_ENERGY_ESTIMATE_TIMEOUT_MS);
   try {
@@ -3220,6 +3321,13 @@ export async function signEvmTokenOffline(
     options?.gasLimitBaseUnits !== undefined
       ? BigInt(options.gasLimitBaseUnits)
       : ERC20_GAS_LIMIT;
+  if (gasLimit < 21_000n || gasLimit > 10_000_000n) {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason: 'Gas limit is outside the sane band (21,000–10,000,000).',
+    };
+  }
   const unsigned =
     fee.kind === 'eip1559'
       ? {
@@ -3468,7 +3576,8 @@ export async function signEvmCallOffline(
     ) ||
     !/^0x[0-9a-fA-F]{40}$/.test(normalizeEvmAddress(to)) ||
     !/^0x[0-9a-fA-F]*$/.test(data) ||
-    BigInt(gasLimitBaseUnits) <= 0n
+    BigInt(gasLimitBaseUnits) < 21_000n ||
+    BigInt(gasLimitBaseUnits) > 10_000_000n
   ) {
     return {
       ok: false,

@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { createTestWallet, gotoInApp, setupMaskedScreenshots } from './helpers';
+import {
+  createTestWallet,
+  gotoInApp,
+  setupMaskedScreenshots,
+  unlockIfLocked,
+} from './helpers';
 
 setupMaskedScreenshots();
 
@@ -17,6 +22,7 @@ test('E2E-03 home shows honest zero balances', async ({ page }) => {
   test.setTimeout(300_000);
   await createTestWallet(page);
   await gotoInApp(page, 'Home');
+  await unlockIfLocked(page);
 
   // Forty-four rows (22 natives + 22 default tokens incl. Base USDC),
   // UI/UX fixes item 14 (2026-11-23): nine new chains (Gnosis, Celo,
@@ -44,7 +50,9 @@ test('E2E-03 home shows honest zero balances', async ({ page }) => {
   // Note the exact:true on every count: getByText substring matching
   // would also match the "Hide zero balances" button, inflating the
   // zero count by one (that cost a debugging round: 21, not 20).
-  const zeroText = page.getByText('Zero balance', { exact: true });
+  // Lane D #49: a settled zero row shows the amount figure ('0 BTC')
+  // + '$0.00', never the words 'Zero balance'.
+  const zeroText = page.getByText(/^0( \S+)?$/);
   const failedText = page.locator(
     'text=/^(Balance unavailable|Could not load balance)$/',
   );
@@ -92,6 +100,6 @@ test('E2E-03 home shows honest zero balances', async ({ page }) => {
   // by its asset link, not by display name.
   const solRow = page.locator('a[href="/assets/sol"]').first();
   await expect(solRow).toContainText(
-    /Zero balance|Could not load balance|Balance unavailable/,
+    /\b0 SOL|Could not load balance|Balance unavailable/,
   );
 });

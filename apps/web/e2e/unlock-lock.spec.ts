@@ -24,7 +24,7 @@ setupMaskedScreenshots();
 // form for a password vault (it is a route, not a state — the old
 // "no unlock screen while unlocked" claim was false for the current
 // LockScreen, which renders the form unconditionally). (The title is
-// a CardTitle, which renders a <div>, so no heading role ever matches
+// a CardTitle, which renders an <h2>, so a heading role matches
 // it — getByText matches the real element.)
 test('E2E-02 vault locks on reload and re-opens with the password (no auto-unlock)', async ({ page }) => {
   test.setTimeout(180_000);
@@ -36,7 +36,9 @@ test('E2E-02 vault locks on reload and re-opens with the password (no auto-unloc
   // vault content.
   await gotoInApp(page, 'Home');
   await unlockIfLocked(page);
-  await expect(page.getByText('Zero balance').first()).toBeVisible();
+  await expect(page.getByText(/^0( \S+)?$/).first()).toBeVisible({
+    timeout: 60_000,
+  });
 
   // The Security screen states auto-lock is off in password-only terms:
   // unlocked until locked or reloaded, password needed after a reload.
@@ -60,10 +62,12 @@ test('E2E-02 vault locks on reload and re-opens with the password (no auto-unloc
   // re-opens it — no auto-unlock.
   await page.reload();
   await expect(page.getByText('Vault locked.')).toBeVisible();
-  await expect(page.getByText('Zero balance').first()).toHaveCount(0);
+  await expect(page.getByText(/^0( \S+)?$/).first()).toHaveCount(0);
   await unlockIfLocked(page);
   await gotoInApp(page, 'Home');
-  await expect(page.getByText('Zero balance').first()).toBeVisible();
+  await expect(page.getByText(/^0( \S+)?$/).first()).toBeVisible({
+    timeout: 60_000,
+  });
 
   // "Lock now" locks the vault from the Security screen; the app
   // navigates to the lock screen, and unlocking returns to Security.

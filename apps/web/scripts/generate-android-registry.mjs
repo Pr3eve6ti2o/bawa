@@ -3,7 +3,7 @@
 //
 // Usage (from the repo root or from apps/web):
 //   node apps/web/scripts/generate-android-registry.mjs           rewrite the JSON files
-//   node apps/web/scripts/generate-android-registry.mjs --check   exit 1 when the JSON files drift
+//   node apps/web/scripts/generate-android-registry.mjs --check   exit 1 when the JSON files drift, or when the live capabilities drift from chainSupport
 //
 // Direction: the web wallet is the source of truth. The generator reads
 // the evaluated TS modules (CHAINS, EXPANDED_CHAINS, DEFAULT_TOKENS,
@@ -40,8 +40,8 @@
 // Polygon, 9000 for Avalanche, 527 for Celo, 250 for Fantom). Where
 // they differ the entry carries a note. The live CHAINS capabilities
 // are compared against capabilities.json chainSupport and any
-// divergence is printed as a warning — the export itself carries no
-// capability claims.
+// divergence fails --check (and is a warning on a plain regeneration)
+// — the export itself carries no capability claims.
 //
 // The --check comparison ignores `generatedAt` (a wall-clock timestamp
 // would make every regeneration look like drift); everything else,
@@ -170,6 +170,22 @@ async function loadWalletSources() {
     fail(
       'cannot load `typescript` from apps/web/node_modules — run `npm ci` ' +
         'in apps/web first.',
+    );
+  }
+  // The require above succeeds whenever ANY `typescript` resolves —
+  // including the TypeScript 7 stub at the filesystem root, which
+  // exports only version/versionMajorMinor and has no compiler API.
+  // Check the API surface the loader actually uses before the first
+  // transpileModule call, so a stub fails here with the `npm ci`
+  // message instead of a TypeError at the transpileModule call (P1D).
+  if (
+    typeof typescript?.transpileModule !== 'function' ||
+    typeof typescript?.ModuleKind?.ESNext === 'undefined' ||
+    typeof typescript?.ScriptTarget?.ES2022 === 'undefined'
+  ) {
+    fail(
+      'the `typescript` resolved from apps/web/node_modules has no ' +
+        'compiler API (a TypeScript 7 stub?) — run `npm ci` in apps/web first.',
     );
   }
   const tmpDir = mkdtempSync(join(cacheDir, 'android-registry-'));
@@ -1037,7 +1053,7 @@ export async function buildRegistry(options = {}) {
       errors.push('duplicate tokenKey in DEFAULT_TOKENS');
     }
 
-    // --- live capabilities vs registry chainSupport (warning only) --------
+    // --- live capabilities vs registry chainSupport (--check fails on drift) --------
     const capabilityMap = {
       create: (c) => c.derive.status === 'verified' && c.restore.status === 'verified',
       derive: (c) => c.derive.status === 'verified',
@@ -1176,7 +1192,8 @@ function usage() {
   return (
     'usage: node apps/web/scripts/generate-android-registry.mjs [--check]\n' +
     '  (no flag)  rewrite registry/chains.json and registry/tokens.json\n' +
-    '  --check    exit 1 when either file differs from the sources\n' +
+    '  --check    exit 1 when either file differs from the sources,\n' +
+    '             or when the live CHAINS capabilities drift from registry/capabilities.json chainSupport\n' +
     'Run from the repo root or from apps/web.'
   );
 }
@@ -1229,6 +1246,15 @@ async function main(argv) {
     for (const warning of warnings) {
       console.error(`generate-android-registry: WARNING — ${warning}`);
     }
+    return 1;
+  }
+  // Capability drift fails --check: the registry must record the same
+  // capabilities the code serves (Phase 4, F-01). The warnings were
+  // already printed by buildRegistry; name the failure explicitly.
+  if (warnings.length > 0) {
+    console.error(
+      `generate-android-registry: capability drift: ${warnings.length} warning(s) — fix registry/capabilities.json chainSupport to match the live CHAINS capabilities`,
+    );
     return 1;
   }
   console.log('generate-android-registry: OK — registry/chains.json and registry/tokens.json match the sources');

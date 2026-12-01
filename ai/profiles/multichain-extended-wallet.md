@@ -14,7 +14,7 @@
 - in-browser HD wallet creation (BIP-39 24 words, empty passphrase) with password-protected encrypted local vault (AES-256-GCM, PBKDF2 600k) and recovery confirmation reproducing identical addresses for the nine extended chains
 - derivation and receive-address display for SOL, BNB Smart Chain, Polygon, Arbitrum, Optimism, Base, Avalanche, Litecoin and Dogecoin via wallet-core 4.9.3 WASM (verified by the 2026-11-20 derivation probe)
 - live balances for all nine chains and live transaction history for eight (all but BNB Smart Chain) via per-chain adapters (registry/capabilities.json v4, 2026-11-26)
-- live prices for the 21 default tokens via the CoinGecko feed with DexScreener/TonAPI fallback (registry/tokens.json: all 21 with a CoinGecko ID and a price fallback)
+- live prices for the 22 default tokens via the CoinGecko feed with DexScreener/TonAPI fallback (registry/tokens.json: all 22 with a CoinGecko ID and a price fallback)
 
 ## Missing
 

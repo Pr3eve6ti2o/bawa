@@ -677,4 +677,115 @@ describe('wallet context — Lane 3A streaming balances', () => {
       await mounted.cleanup();
     }
   }, 20000);
+
+  // Phase 7 (7B-3, mount-fetch freshness guard): a second refresh
+  // for the same addresses immediately after a clean pass issues no
+  // new adapter call — the mount tick of the next portfolio screen
+  // shares the pass instead of re-firing one. Two concurrent
+  // refreshes share one pass (the second joins the in-flight one).
+  // `force: true` (the Refresh / Retry buttons, a confirmed swap)
+  // always re-runs. A pass that ended with a chain in 'error' is
+  // never fresh: the next refresh re-runs it instead of waiting out
+  // the window.
+  it('skips a second immediate refresh; concurrent calls share one pass; force re-runs; a failed pass re-runs', async () => {
+    const mounted = await mountProvider();
+    try {
+      let ethCalls = 0;
+      let btcCalls = 0;
+      const eth = stubAdapter('eth', okBalance('1500000000000000000'), okTxs([]));
+      const originalEthGetBalance = eth.getBalance;
+      eth.getBalance = async (address) => {
+        ethCalls += 1;
+        return originalEthGetBalance(address);
+      };
+      const btc = stubAdapter('btc', okBalance('0'), okTxs([]));
+      const originalBtcGetBalance = btc.getBalance;
+      btc.getBalance = async (address) => {
+        btcCalls += 1;
+        return originalBtcGetBalance(address);
+      };
+      registerAdapter(eth);
+      registerAdapter(btc);
+      // All five capability chains get an ok stub here: adapter
+      // registrations are module-global, so a stub from an earlier
+      // test in this file (e.g. the ton 'boom' stub in the first
+      // test) would otherwise leak into this test's background pass
+      // and mark it failed, which the guard then rightly refuses to
+      // treat as fresh.
+      registerAdapter(stubAdapter('trx', okBalance('0'), okTxs([])));
+      registerAdapter(stubAdapter('ton', okBalance('0'), okTxs([])));
+      await act(async () => {
+        await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_VAULT_PROFILE_IDS);
+        await latest?.refreshVaultAccounts();
+      });
+      // Let the background passes from vault creation settle
+      // first, and read the baseline counts after they are quiet:
+      // vault creation can fire more than one background pass (the
+      // refresh inside refreshVaultAccounts and the boot effect that
+      // re-fires when the accounts land), so the assertions below are
+      // deltas from a quiet baseline, not absolute counts.
+      let quiet = 0;
+      let lastEthCalls = -1;
+      for (
+        let i = 0;
+        i < 100 && (latest?.balances.eth.status !== 'available' || quiet < 2);
+        i++
+      ) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        quiet = ethCalls === lastEthCalls ? quiet + 1 : 0;
+        lastEthCalls = ethCalls;
+      }
+      expect(latest?.balances.eth.status).toBe('available');
+      const baseEth = ethCalls;
+      const baseBtc = btcCalls;
+      expect(baseEth).toBeGreaterThan(0);
+      expect(baseBtc).toBeGreaterThan(0);
+      // Second immediate refresh, same addresses, clean pass: no new calls.
+      await act(async () => {
+        await latest?.refreshBalances();
+      });
+      expect(ethCalls).toBe(baseEth);
+      expect(btcCalls).toBe(baseBtc);
+      // Concurrent refreshes share one pass: the forced pass starts,
+      // the plain call joins it instead of starting a second.
+      await act(async () => {
+        await Promise.all([
+          latest?.refreshBalances({ force: true }),
+          latest?.refreshBalances(),
+        ]);
+      });
+      expect(ethCalls).toBe(baseEth + 1);
+      expect(btcCalls).toBe(baseBtc + 1);
+      // Force re-runs both chains.
+      await act(async () => {
+        await latest?.refreshBalances({ force: true });
+      });
+      expect(ethCalls).toBe(baseEth + 2);
+      expect(btcCalls).toBe(baseBtc + 2);
+      // A failed pass is never fresh, even with a last-good value
+      // (the chain stores stale-available, not 'error').
+      const failing = stubAdapter('eth', { status: 'error', reason: 'boom' }, okTxs([]));
+      const originalFailingGetBalance = failing.getBalance;
+      failing.getBalance = async (address) => {
+        ethCalls += 1;
+        return originalFailingGetBalance(address);
+      };
+      registerAdapter(failing);
+      await act(async () => {
+        await latest?.refreshBalances({ force: true });
+      });
+      expect(ethCalls).toBe(baseEth + 3);
+      expect(btcCalls).toBe(baseBtc + 3);
+      expect(latest?.balances.eth.status).toBe('available');
+      expect(latest?.balances.eth.stale).toBe(true);
+      // Immediate re-run after the failed pass: re-fetches.
+      await act(async () => {
+        await latest?.refreshBalances();
+      });
+      expect(ethCalls).toBe(baseEth + 4);
+      expect(btcCalls).toBe(baseBtc + 4);
+    } finally {
+      await mounted.cleanup();
+    }
+  }, 20000);
 });

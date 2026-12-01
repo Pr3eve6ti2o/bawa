@@ -9,7 +9,8 @@
         "IMPLEMENTED_AND_VERIFIED",
         "STARTER_IMPLEMENTED_AND_VERIFIED",
         "DOCUMENTED_NOT_TESTED",
-        "NOT_SUPPORTED"
+        "NOT_SUPPORTED",
+        "PARTIAL"
       ]
     }
   },
@@ -37,7 +38,11 @@
         "web-wallet",
         "android-wallet",
         "watch-only-wallet",
-        "multichain-extended-wallet"
+        "multichain-extended-wallet",
+        "web-minimal-starter",
+        "web-multichain-portfolio",
+        "web-merchant-receive",
+        "web-power-user"
       ]
     },
     "platform": {
@@ -253,6 +258,77 @@
         "plan-transfer": { "$ref": "#/definitions/operationStatus" },
         "local-sign": { "$ref": "#/definitions/operationStatus" },
         "verify-signature": { "$ref": "#/definitions/operationStatus" }
+      }
+    },
+    "template": {
+      "type": "object",
+      "description": "Phase 8 wallet-template configuration, written into generated web copies as template.json: the chain set, the chain allowlist, and the features the template switches off. Absent on non-template profiles.",
+      "required": [
+        "id",
+        "name",
+        "chains",
+        "allowedChains",
+        "features"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name shown in the generated template notice (e.g. \"Minimal starter\")."
+        },
+        "chains": {
+          "description": "\"all\" (every supported chain), \"curated\" (the 22 curated chains), or an explicit list of chain ids.",
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "all",
+                "curated"
+              ]
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "allowedChains": {
+          "description": "Chains this build may show or use at all: \"all\" (unrestricted — every supported chain), \"curated\" (the 22 curated chains), or an explicit list of chain ids. A template that narrows `chains` must narrow this too, or the narrowing is only a default the user could widen again (Phase 8C).",
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "all",
+                "curated"
+              ]
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "features": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "send": { "type": "boolean" },
+            "swap": { "type": "boolean" },
+            "priceAlerts": { "type": "boolean" },
+            "addressBook": { "type": "boolean" },
+            "multiAccount": { "type": "boolean" },
+            "watchOnly": { "type": "boolean" }
+          }
+        }
       }
     }
   }

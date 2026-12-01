@@ -1,7 +1,21 @@
+// receive.tsx — ReceiveScreen: three-step Receive (chain -> token -> QR).
+//
+// Step 1 is a searchable chain picker; picking a chain advances to the
+// token step, picking the native token advances to the QR — there is no
+// Continue button on step 1, by design (selectChain calls
+// setStep('token'), receive.tsx:751). A fresh visit opens straight on
+// the last-used chain's QR. The QR is QRCodeSVG (an SVG, not a canvas);
+// devnet Bitcoin derives a tb1q address with the testnet-only notice.
+// QR card styles (incl. the Poster / template D card) live in qr-card.tsx.
+
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { useWallet } from '../state/wallet-context';
+import {
+  humanReasonMessage,
+  useWallet,
+} from '../state/wallet-context';
 import { availableFor, canRotateReceiveAddress, chainConfig, type ChainId } from '../wallet/chains';
+import { filterAllowedChains } from '../wallet/template';
 import { devnetChainConfigOrUndefined } from '../wallet/devnet-endpoints';
 import {
   buildOnrampAddresses,
@@ -699,7 +713,10 @@ export function ReceiveScreen() {
     }
   }
 
-  const chains = availableFor('receive');
+  // Phase 8: the receive chains (and the token list below, which is
+  // filtered on the same list) are the template's allowlist, not every
+  // chain that can receive. The picker itself filters again.
+  const chains = filterAllowedChains(availableFor('receive'));
   const chain = chains.includes(selectedChain) ? selectedChain : chains[0];
 
   // The tokens on the networks this screen can receive on (allTokens
@@ -791,7 +808,9 @@ export function ReceiveScreen() {
       setCopyStatus('New receiving address ready.');
     } catch (cause) {
       setCopyStatus(
-        cause instanceof Error ? cause.message : 'Unable to make a new address.',
+        cause instanceof Error
+          ? humanReasonMessage(cause.message, 'general')
+          : 'Unable to make a new address.',
       );
     } finally {
       setIsRotating(false);
@@ -813,12 +832,12 @@ export function ReceiveScreen() {
       if (result.found.length > 0) {
         setScanMessage(
           result.stopped === 'error'
-            ? `Found ${result.found.length} older address${result.found.length === 1 ? '' : 'es'} before the check stopped: ${result.error ?? 'unknown error'}. Try again to look further.`
+            ? `Found ${result.found.length} older address${result.found.length === 1 ? '' : 'es'} before the check stopped: ${result.error === undefined ? 'unknown error' : humanReasonMessage(result.error, 'general')}. Try again to look further.`
             : `Found ${result.found.length} older address${result.found.length === 1 ? '' : 'es'}. Their balances are now in the dashboard total.`,
         );
       } else if (result.stopped === 'error') {
         setScanMessage(
-          `The check stopped early: ${result.error ?? 'unknown error'}. No older addresses were found before it — try again.`,
+          `The check stopped early: ${result.error === undefined ? 'unknown error' : humanReasonMessage(result.error, 'general')}. No older addresses were found before it — try again.`,
         );
       } else {
         setScanMessage('No payments to older addresses found.');
@@ -1495,7 +1514,7 @@ export function ReceiveScreen() {
             )}
             {paymentUriUnavailable && (
               <p className="text-base text-ink">
-                Requested amount: {amount.trim()} {assetSymbol} (shown as text — TRON has no
+                Requested amount: {amount.trim()} {assetSymbol} (shown as text — this chain has no
                 standard payment-request link, so the QR encodes the address only. The share
                 link below still carries the amount.)
               </p>

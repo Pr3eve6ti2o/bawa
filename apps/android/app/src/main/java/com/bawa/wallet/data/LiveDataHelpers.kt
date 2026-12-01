@@ -1,13 +1,17 @@
 package com.bawa.wallet.data
 
+import com.bawa.wallet.data.network.HttpTransport
+import com.bawa.wallet.data.network.postJsonText
 import java.math.BigInteger
 import java.util.Base64
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 
 // Small parsing helpers shared by the live Step 5 repositories. All
 // parsing is defensive: a malformed provider answer is a failure to
@@ -70,6 +74,41 @@ internal fun hexToBigInteger(hex: String): BigInteger? {
     } catch (e: Exception) {
         null
     }
+}
+
+/**
+ * One JSON-RPC call over [transport] (POST {jsonrpc, id, method,
+ * params}); the raw result element, or a throw on a transport failure,
+ * an invalid answer or an RPC error. Shared by the live repositories —
+ * it was duplicated verbatim in LiveBalanceRepository and
+ * LiveHistoryRepository (Phase 4, F15).
+ */
+internal suspend fun jsonRpcCall(
+    transport: HttpTransport,
+    url: String,
+    method: String,
+    params: JsonElement
+): JsonElement {
+    val body = buildJsonObject {
+        put("jsonrpc", "2.0")
+        put("id", 1)
+        put("method", method)
+        put("params", params)
+    }.toString()
+    val text = transport.postJsonText(url, body)
+    val root = parseJsonObject(text)
+        ?: throw IllegalStateException("Invalid RPC response from $url")
+    val error = root["error"]
+    if (error != null) {
+        val message = try {
+            error.jsonObject.stringField("message") ?: "RPC error"
+        } catch (e: Exception) {
+            "RPC error"
+        }
+        throw IllegalStateException(message)
+    }
+    return root["result"]
+        ?: throw IllegalStateException("Invalid RPC response from $url")
 }
 
 internal fun isEvmAddress(address: String): Boolean {

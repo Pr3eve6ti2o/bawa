@@ -1,5 +1,5 @@
 // :app — Bawa Android wallet, watch-only. Mainnet data layer (Step 3):
-// the 87-chain registry + 21 tokens load from the generated export
+// the 87-chain registry + 22 tokens load from the generated export
 // bundled under src/main/assets/registry/. Step 5 added the live
 // network stack (prices, balances, history, QR scanner); Step 6 wires
 // the UI to it, including watch-only address derivation through the
@@ -26,7 +26,9 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // Phase 4, F26: release ships minified (R8). The default
+            // rules plus :core's consumer rules (JNI keeps) apply.
+            isMinifyEnabled = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

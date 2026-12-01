@@ -23,6 +23,8 @@ How-to guide.
 - [Output descriptors: make the watch target explicit](#output-descriptors-make-the-watch-target-explicit)
 - [Checksums, multipath and a verified import](#checksums-multipath-and-a-verified-import)
 - [Hardware signing: transfer routes and screen review](#hardware-signing-transfer-routes-and-screen-review)
+- [Practise test funding, fees and change](#practise-test-funding-fees-and-change)
+- [Finish the test-only signing rehearsal](#finish-the-test-only-signing-rehearsal)
 
 Use this when you need to authorise transactions. The signing environment should be a separate trust domain from the online tracker.
 
@@ -69,7 +71,7 @@ Identify this policy as `bawa-derivation-policy-v1` so a future change is detect
 | TRX | BIP-44, `m/44'/195'/0'/0/i` |
 | TON | Generation-only from `m/44'/607'/0'`, single deposit address, no xpub |
 | BIP-39 mnemonic | [BIP-39](https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki), 256-bit entropy, 24 words |
-| BIP-39 passphrase | Empty, zero characters |
+| BIP-39 passphrase | Empty, zero characters (guide-model / CLI-tools policy — the example web wallet accepts a non-empty passphrase at import, `import-wallet.tsx:351-367`) |
 
 Changing these values can produce different addresses. Do not add alternative paths, and never change this policy in a wallet built from this guide. Check every derivation setting against this versioned table.
 
@@ -87,7 +89,7 @@ Different paths, a changed mnemonic or a non-empty BIP-39 passphrase produce dif
 
 **BIP-39 mnemonic.** Changing the word count changes the seed and addresses. Use a 24-word mnemonic to encode the required 256 random bits plus 8 checksum bits. The checksum adds no independent randomness. Check the 256-bit entropy requirement and the 24-word count.
 
-**BIP-39 passphrase.** A non-empty BIP-39 passphrase changes the seed and addresses. Use the fixed empty BIP-39 passphrase, which contributes no additional secret, to keep the seed determined by the mnemonic alone. Check that the value contains zero characters.
+**BIP-39 passphrase.** A non-empty BIP-39 passphrase changes the seed and addresses. Use the fixed empty BIP-39 passphrase, which contributes no additional secret, to keep the seed determined by the mnemonic alone. Check that the value contains zero characters (CLI-tools policy only; the web wallet keeps a session passphrase, `vault.ts:677`).
 
 NFKD-normalise the BIP-39 mnemonic and BIP-39 passphrase. Derive the 64-byte seed from the normalised mnemonic using PBKDF2-HMAC-SHA512 with 2,048 iterations and a salt of `"mnemonic"` plus the normalised BIP-39 passphrase. Assess seed-guessing resistance separately from randomness quality, implementation security and device compromise.
 

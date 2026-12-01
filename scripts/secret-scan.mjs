@@ -1,6 +1,18 @@
+// secret-scan.mjs — the repo secret scanner (CI runs it on every push/PR).
+//
+// Usage: node scripts/secret-scan.mjs [root] (default root: ".").
+// Walks the tracked tree (skipping apps/web/dist, Android build dirs
+// and .git) and fails on anything that looks like a live secret
+// (private keys, tokens, mnemonics, high-entropy strings); test
+// vectors and allowlisted fixtures are excluded by the allowlist.
+// Exit 0 prints `secret-scan: OK (no secrets found)`. It scans files
+// containing NUL bytes and honours WIF boundaries (both fixed in
+// Phase 4, Lane 4D).
+
 import { spawnSync } from 'node:child_process';
 import { lstatSync, readFileSync, readdirSync, readlinkSync } from 'node:fs';
-import { isAbsolute, join } from 'node:path';
+import { isAbsolute, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const excludedTrees = [
   'apps/web/dist', 'apps/android/app/build', 'apps/android/.gradle',
@@ -56,14 +68,18 @@ function readText(root, file) {
   if (stat.isSymbolicLink()) return readlinkSync(absolute, 'utf8');
   if (!stat.isFile()) throw new Error('Not a regular file');
   const data = readFileSync(absolute);
-  // Recognise BOM-marked UTF-16 before applying the binary NUL-byte check.
+  // Recognise BOM-marked UTF-16 first; anything else is decoded as UTF-8.
+  // Phase 4, F-37: a file containing a NUL byte used to be skipped
+  // entirely (return null), so a secret placed after a NUL byte evaded
+  // the gate. toString('utf8') replaces undecodable sequences with
+  // U+FFFD and the text is scanned like any other file.
   if (data[0] === 0xff && data[1] === 0xfe) {
     return new TextDecoder('utf-16le', { fatal: true }).decode(data);
   }
   if (data[0] === 0xfe && data[1] === 0xff) {
     return new TextDecoder('utf-16be', { fatal: true }).decode(data);
   }
-  return data.includes(0) ? null : data.toString('utf8');
+  return data.toString('utf8');
 }
 
 function* walk(root, directory, onReadError) {
@@ -164,7 +180,22 @@ export const secretPatterns = [
   // characters. 51: uncompressed (5) and testnet uncompressed (9);
   // 52: compressed mainnet (K/L) and testnet (c). The first fix
   // covered 51-char 5/K/L only and missed compressed and testnet WIF.
-  /\b[5KL9c][1-9A-HJ-NP-Za-km-z]{50,51}\b/,
+  // Phase 4, F-36: no leading \b — a WIF glued immediately after
+  // another Base58 character (no word boundary) evaded the gate. The
+  // trailing \b stays: a longer Base58 run must not be split into a
+  // false WIF. Guard: the negative lookahead blocks only an all-hex
+  // match that continues a hex run (preceded by a hex char, with a
+  // hex WIF prefix 5/9/c and 50-51 hex chars to a boundary) — without
+  // it a bare 64-hex string of 'c's matched as a WIF, breaking the
+  // T43 decision that bare 64-hex is deliberately not flagged (hex
+  // length alone cannot tell a secret from a hash, r2a §3). A real
+  // WIF essentially always holds a non-hex base58 char, so the guard
+  // does not hide one. Second guard: the match must not be preceded
+  // by two consecutive base58 characters — without it the pattern
+  // matched a 51/52-char tail of the repo's 111-char xpubs/zpubs
+  // (public keys) and the real-repo scan went exit 1. A WIF glued
+  // after at most one base58 char (the F-36 case) still matches.
+  /(?!(?<=[0-9a-fA-F])[59c][0-9a-fA-F]{50,51}\b)(?<![1-9A-HJ-NP-Za-km-z][1-9A-HJ-NP-Za-km-z])[5KL9c][1-9A-HJ-NP-Za-km-z]{50,51}\b/,
   // T44-F3 (s4b re-audit): seed-material assignment spellings. The
   // first fix covered the spellings but the anchor missed the forms
   // secrets actually take in committed code: declarations, exports,
@@ -502,6 +533,40 @@ const knownMnemonicVectors = [
   'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon art',
   // Hardhat account #0 (test/differential_test.py).
   'test test test test test test test test test test test junk',
+  // Lane 1D (2026-12-01): the Trezor BIP-39 vectors.json English
+  // corpus used by apps/web/src/wallet/bip39-vectors.test.ts and
+  // bip39-oracle.test.ts, verified first-hand by entropy->mnemonic and
+  // mnemonic->seed derivation with bip_utils (46 checks, 0 failed);
+  // plus the 21-word zero-entropy vector (28 zero bytes -> abandon x20
+  // + admit, verified the same way) and the published README fixtures
+  // from go-ethereum-hdwallet (GOETH) and hd-wallet-derive (HDWD).
+  // Published test vectors, never for funds. Each line exempts itself:
+  // the run on the line IS a known vector.
+  'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon admit',
+  'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon agent',
+  'all hour make first leader extend hole alien behind guard gospel lava path output census museum junior mass reopen famous sing advance salt reform',
+  'cat swing flag economy stadium alone churn speed unique patch report train',
+  'gravity machine north sort system female filter attitude volume fold club stay feature office ecology stable narrow fog',
+  'hamster diagram private dutch cause delay private meat slide toddler razor book happy fancy gospel tennis maple dilemma loan word shrug inflict delay length',
+  'horn tenant knee talent sponsor spell gate clip pulse soap slush warm silver nephew swap uncle crack brave',
+  'legal winner thank year wave sausage worth useful legal winner thank year wave sausage worth useful legal will',
+  'legal winner thank year wave sausage worth useful legal winner thank year wave sausage worth useful legal winner thank year wave sausage worth title',
+  'legal winner thank year wave sausage worth useful legal winner thank yellow',
+  'letter advice cage absurd amount doctor acoustic avoid letter advice cage above',
+  'letter advice cage absurd amount doctor acoustic avoid letter advice cage absurd amount doctor acoustic avoid letter advice cage absurd amount doctor acoustic bless',
+  'letter advice cage absurd amount doctor acoustic avoid letter advice cage absurd amount doctor acoustic avoid letter always',
+  'light rule cinnamon wrap drastic word pride squirrel upgrade then income fatal apart sustain crack supply proud access',
+  'ozone drill grab fiber curtain grace pudding thank cruise elder eight picnic',
+  'panda eyebrow bullet gorilla call smoke muffin taste mesh discover soft ostrich alcohol speed nation flash devote level hobby quick inner drive ghost inside',
+  'refuse brush romance together undo document tortoise life equal trash sun ask',
+  'scheme spot photo card baby mountain device kick cradle pact join borrow',
+  'scissors invite lock maple supreme raw rapid void congress muscle digital elegant little brisk hair mango congress clump',
+  'tag volcano eight thank tide danger coast health above argue embrace heavy',
+  'vessel ladder alter error federal sibling chat ability sun glass valve picture',
+  'void come effort suffer camp survey warrior heavy shoot primary clutch crush open amazing screen patrol group space point ten exist slush involve unfold',
+  'zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong',
+  'zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo when',
+  'zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo vote',
 ];
 
 // A run is exempt only when it is a known published test vector, or
@@ -555,6 +620,15 @@ export const knownTestVectors = [
   // above; any other private extended key literal still fails.
   'YprvAUcRCyQ3qDCdyfFffou2tZLydpCn5NWe8YhoeoBGhyfK833zgehK7d972cxHm7HTEbjC2XT68GhGxdVbiWQ5jER4GR2egAtGcgBtB4bVYDG',
   'ZprvAoSgWe4xytk7pxSnWAgf6eSUonME1zW93fE2SC5A5z3CB8sDwJrsjgoF3pusm1wNeEqzn13eaw3pqv7ASCp6XU6f8kj5G5hktQFXZczz4kw',
+  // Lane 1D (2026-12-01): BIP-32 xprvs derived from the published
+  // Trezor seeds (core.test.ts seed-to-xprv vectors), verified
+  // first-hand by derivation: seed -> master xprv and m/44'/0'/0'
+  // account xprv with bip_utils (6 checks, 0 failed). Public test
+  // vectors, never for funds.
+  'xprv9z3rKW6EbJfnxwVmsXBRWABiT5Zfh37GsqTXrcdaMssUntP2wumTtqKxSkZsytaxQZknwAhb3U8UR5cc3cxoMxdo4871tPPCTmeqckJyrWL',
+  'xprv9s21ZrQH143K3h3fDYiay8mocZ3afhfULfb5GX8kCBdno77K4HiA15Tg23wpbeF1pLfs1c5SPmYHrEpTuuRhxMwvKDwqdKiGJS9XFKzUsAF',
+  'xprv9yxpr2jZR35N6RHqgKAv2HCg1FnBvnSEgTi6ywrQSXkpVdUC2PmDLUMyK8GcEK2ca6i9ujqmnh5coVg9Mu9in194c5KYsG1KJzspxBYTmds',
+  'xprv9s21ZrQH143K3Z5LVjLkoHSa1bsnRiMAGwPBwcL45YuU98ku7wcsaq72fC15FHnZRuZm1QY6r3azFttpb2CZxwJZqS3fZz5TerqqT7DvnBv',
 ];
 
 // Exceptions apply only to these exact trimmed statements, not entire files.
@@ -668,6 +742,525 @@ export const secretAllowlist = [
     pattern: 2,
     line: 'mnemonic = assert_bundle_decrypts(reported, data_key)',
   },
+  // Lane 1D (2026-12-01): the gate failed at 843f0948 on three false
+  // positives, all pattern 2 branch B/D. Each line is reviewed below;
+  // any other line text in these files still fails the gate.
+  // CoreWalletEngine.kt — Kotlin parameter declarations, not
+  // assignments: the parameter names spell seed material, the values
+  // are types (List<String>, String).
+  {
+    file: 'apps/android/core/src/main/java/com/bawa/wallet/core/CoreWalletEngine.kt',
+    pattern: 2,
+    line: 'mnemonicWords: List<String>,',
+  },
+  {
+    file: 'apps/android/core/src/main/java/com/bawa/wallet/core/CoreWalletEngine.kt',
+    pattern: 2,
+    line: 'passphrase: String,',
+  },
+  // apps/web/package-lock.json — an npm dependency name and version,
+  // not a secret. NOTE: the entry is the exact line, so a version bump
+  // of the mnemonic-words package re-breaks the gate until the entry
+  // is updated with the new version.
+  {
+    file: 'apps/web/package-lock.json',
+    pattern: 2,
+    line: '"mnemonic-words": "2.0.0",',
+  },
+  // Lane 1D (2026-12-01): the remaining gate failures at 843f0948
+  // (88 lines; the gate actually failed with 168 hits, not the 3 first
+  // recorded — the earlier probe undercounted). Each entry is one exact
+  // trimmed line, reviewed in the lane report:
+  //  - pattern 2: TypeScript type annotations (mnemonic/passphrase:
+  //    string), protobuf field assignments with runtime values
+  //    (privateKey: keyBytes/seed/[keyBytes]/[], never a literal),
+  //    and test-object lines whose values are constants or variables
+  //    (MNEMONIC_12, FIFTEEN, TWENTY_FOUR, 'TREZOR', ''), plus the
+  //    test-double `seed:` cache-seeding function and the synthetic
+  //    0x1111... test key;
+  //  - pattern 4: published Trezor vector entropy / seed hex
+  //    (verified by derivation with bip_utils);
+  //  - pattern 5: the Kaspa test mnemonic (a valid 12-word test
+  //    fixture, never funded).
+  // A different line text in any of these files still fails the gate.
+  // apps/web/package.json (pattern 2)
+  {
+    file: 'apps/web/package.json',
+    pattern: 2,
+    line: '"mnemonic-words": "2.0.0",',
+  },
+  // apps/web/src/app/service-worker-navigation.test.ts (pattern 2)
+  {
+    file: 'apps/web/src/app/service-worker-navigation.test.ts',
+    pattern: 2,
+    line: 'seed: (url: string, response: FakeResponse) => Promise<void>;',
+  },
+  {
+    file: 'apps/web/src/app/service-worker-navigation.test.ts',
+    pattern: 2,
+    line: 'seed: async (url, response) => {',
+  },
+  // apps/web/src/engine/kaspa-address.test.ts (pattern 5)
+  {
+    file: 'apps/web/src/engine/kaspa-address.test.ts',
+    pattern: 5,
+    line: '\'reopen vivid parent want raw main filter ' +
+      'rotate earth true fossil dream\',',
+  },
+  // apps/web/src/engine/starknet-derive.ts (pattern 2)
+  {
+    file: 'apps/web/src/engine/starknet-derive.ts',
+    pattern: 2,
+    line: 'privateKey: bigIntToBytes(childPrivate, 32),',
+  },
+  {
+    file: 'apps/web/src/engine/starknet-derive.ts',
+    pattern: 2,
+    line: 'seed: Uint8Array,',
+  },
+  // apps/web/src/screens/send.tsx (pattern 2)
+  {
+    file: 'apps/web/src/screens/send.tsx',
+    pattern: 2,
+    line: 'mnemonic: string,',
+  },
+  // apps/web/src/wallet/address-detection.test.ts (pattern 2)
+  {
+    file: 'apps/web/src/wallet/address-detection.test.ts',
+    pattern: 2,
+    line: 'const PRIVATE_KEY = `0x${\'11\'.repeat(32)}`;',
+  },
+  // apps/web/src/wallet/bip39-oracle.test.ts (pattern 2)
+  {
+    file: 'apps/web/src/wallet/bip39-oracle.test.ts',
+    pattern: 2,
+    line: 'const passphrase = \'caf\\u00e9\'.normalize(form);',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-oracle.test.ts',
+    pattern: 2,
+    line: 'mnemonic: \'zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong\',',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-oracle.test.ts',
+    pattern: 2,
+    line: 'mnemonic: extraBitcoinjs.entropyToMnemonic(',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-oracle.test.ts',
+    pattern: 2,
+    line: 'mnemonic: extraScure.entropyToMnemonic(entropy, extraEnglish),',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-oracle.test.ts',
+    pattern: 2,
+    line: 'mnemonic: vector.mnemonic,',
+  },
+  // apps/web/src/wallet/bip39-oracle.test.ts (pattern 4)
+  {
+    file: 'apps/web/src/wallet/bip39-oracle.test.ts',
+    pattern: 4,
+    line: 'entropy: \'' + '00000000000000000000000000000000' + '00000000000000000000000000000000' + '\',',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-oracle.test.ts',
+    pattern: 4,
+    line: 'entropy: \'' + '066dca1a2bb7e8a1db2832148ce9933e' + 'ea0f3ac9548d793112d9a95c9407efad' + '\',',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-oracle.test.ts',
+    pattern: 4,
+    line: 'entropy: \'' + '68a79eaca2324873eacc50cb9c6eca8c' + 'c68ea5d936f98787c60c7ebc74e6ce7c' + '\',',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-oracle.test.ts',
+    pattern: 4,
+    line: 'entropy: \'' + '7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f' + '7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f' + '\',',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-oracle.test.ts',
+    pattern: 4,
+    line: 'entropy: \'' + '80808080808080808080808080808080' + '80808080808080808080808080808080' + '\',',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-oracle.test.ts',
+    pattern: 4,
+    line: 'entropy: \'' + '9f6a2878b2520799a44ef18bc7df394e' + '7061a224d2c33cd015b157d746869863' + '\',',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-oracle.test.ts',
+    pattern: 4,
+    line: 'entropy: \'' + 'f585c11aec520db57dd353c69554b21a' + '89b20fb0650966fa0a9d6f74fd989d8f' + '\',',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-oracle.test.ts',
+    pattern: 4,
+    line: 'entropy: \'' + 'ffffffffffffffffffffffffffffffff' + 'ffffffffffffffffffffffffffffffff' + '\',',
+  },
+  // apps/web/src/wallet/bip39-validation.test.ts (pattern 2)
+  {
+    file: 'apps/web/src/wallet/bip39-validation.test.ts',
+    pattern: 2,
+    line: ').toEqual({ mnemonic: MNEMONIC_12, passphrase: \'TREZOR\' });',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-validation.test.ts',
+    pattern: 2,
+    line: 'mnemonic: BAD_CHECKSUM_MNEMONIC,',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-validation.test.ts',
+    pattern: 2,
+    line: 'mnemonic: FIFTEEN,',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-validation.test.ts',
+    pattern: 2,
+    line: 'mnemonic: MNEMONIC_12,',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-validation.test.ts',
+    pattern: 2,
+    line: 'mnemonic: MNEMONIC_12.replace(\'about\', \'notaword\'),',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-validation.test.ts',
+    pattern: 2,
+    line: 'mnemonic: TWENTY_FOUR,',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-validation.test.ts',
+    pattern: 2,
+    line: 'mnemonic: `${MNEMONIC_12} abandon`,',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-validation.test.ts',
+    pattern: 2,
+    line: 'mnemonic: words.slice(0, 12).join(\' \'),',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-validation.test.ts',
+    pattern: 2,
+    line: 'passphrase: \'\',',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-validation.test.ts',
+    pattern: 2,
+    line: 'passphrase: \'TREZOR\',',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-validation.test.ts',
+    pattern: 2,
+    line: 'passphrase: \'extra\',',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-validation.test.ts',
+    pattern: 2,
+    line: 'passphrase: \'first second\',',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-validation.test.ts',
+    pattern: 2,
+    line: 'passphrase: [...words.slice(12), \'TREZOR\'].join(\' \'),',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-validation.test.ts',
+    pattern: 2,
+    line: '{ form: \'NFC\', passphrase: \'caf\\u00E9\' },',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-validation.test.ts',
+    pattern: 2,
+    line: '{ form: \'NFD\', passphrase: \'cafe\\u0301\' },',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-validation.test.ts',
+    pattern: 2,
+    line: '{ form: \'NFKC\', passphrase: \'caf\\u00E9\'.normalize(\'NFKC\') },',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-validation.test.ts',
+    pattern: 2,
+    line: '{ wordCount: 12, mnemoni' + 'c: `${\'abandon \'.repeat(11)}about` },',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-validation.test.ts',
+    pattern: 2,
+    line: '{ wordCount: 15, mnemoni' + 'c: `${\'abandon \'.repeat(14)}address` },',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-validation.test.ts',
+    pattern: 2,
+    line: '{ wordCount: 18, mnemoni' + 'c: `${\'abandon \'.repeat(17)}agent` },',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-validation.test.ts',
+    pattern: 2,
+    line: '{ wordCount: 21, mnemoni' + 'c: `${\'abandon \'.repeat(20)}admit` },',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-validation.test.ts',
+    pattern: 2,
+    line: '{ wordCount: 24, mnemoni' + 'c: `${\'abandon \'.repeat(23)}art` },',
+  },
+  // apps/web/src/wallet/bip39-validation.ts (pattern 2)
+  {
+    file: 'apps/web/src/wallet/bip39-validation.ts',
+    pattern: 2,
+    line: 'mnemonic: candidate,',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-validation.ts',
+    pattern: 2,
+    line: 'mnemonic: string;',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-validation.ts',
+    pattern: 2,
+    line: 'passphrase: string;',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-validation.ts',
+    pattern: 2,
+    line: 'passphrase: words.slice(count).join(\' \'),',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-validation.ts',
+    pattern: 2,
+    line: 'return { mnemonic: candidate, passphrase: \'\' };',
+  },
+  // Phase 4 Lane 4A (2026-12-01, 3A F11): splitMnemonicAndPassphrase now
+  // collects every validating prefix and returns the single one. The two
+  // new return-object lines are the same reviewed shape as the old
+  // allowlisted ones above: `mnemonic`/`passphrase` properties holding
+  // runtime references to the validated user input (only.mnemonic, a
+  // slice of the pasted words), never a literal secret.
+  {
+    file: 'apps/web/src/wallet/bip39-validation.ts',
+    pattern: 2,
+    line: 'mnemonic: only.mnemonic,',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-validation.ts',
+    pattern: 2,
+    line: 'passphrase: words.slice(only.count).join(\' \'),',
+  },
+  // apps/web/src/wallet/bip39-vectors.test.ts (pattern 2)
+  {
+    file: 'apps/web/src/wallet/bip39-vectors.test.ts',
+    pattern: 2,
+    line: 'const MNEMONIC = \'abandon \'.repeat(11) + \'about\';',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-vectors.test.ts',
+    pattern: 2,
+    line: 'mnemonic: \'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon art\',',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-vectors.test.ts',
+    pattern: 2,
+    line: 'mnemonic: \'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\',',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-vectors.test.ts',
+    pattern: 2,
+    line: 'mnemonic: \'all hour make first leader extend hole alien behind guard gospel lava path output census museum junior mass reopen famous sing advance salt reform\',',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-vectors.test.ts',
+    pattern: 2,
+    line: 'mnemonic: \'legal winner thank year wave sausage worth useful legal winner thank yellow\',',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-vectors.test.ts',
+    pattern: 2,
+    line: 'mnemonic: \'letter advice cage absurd amount doctor acoustic avoid letter advice cage above\',',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-vectors.test.ts',
+    pattern: 2,
+    line: 'mnemonic: \'ozone drill grab fiber curtain grace pudding thank cruise elder eight picnic\',',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-vectors.test.ts',
+    pattern: 2,
+    line: 'mnemonic: \'zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong\',',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-vectors.test.ts',
+    pattern: 2,
+    line: 'mnemonic: \'zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo vote\',',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-vectors.test.ts',
+    pattern: 2,
+    line: 'mnemonic: string;',
+  },
+  // apps/web/src/wallet/bip39-vectors.test.ts (pattern 4)
+  {
+    file: 'apps/web/src/wallet/bip39-vectors.test.ts',
+    pattern: 4,
+    line: 'seedHex: \'' + '26e975ec644423f4a4c4f4215ef09b4b' + 'd7ef924e85d1d17c4cf3f136c2863cf6' + 'df0a475045652c57eb5fb41513ca2a2d' + '67722b77e954b4b3fc11f7590449191d' + '\',',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-vectors.test.ts',
+    pattern: 4,
+    line: 'seedHex: \'' + '274ddc525802f7c828d8ef7ddbcdc530' + '4e87ac3535913611fbbfa986d0c9e547' + '6c91689f9c8a54fd55bd38606aa6a859' + '5ad213d4c9c9f9aca3fb217069a41028' + '\',',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-vectors.test.ts',
+    pattern: 4,
+    line: 'seedHex: \'' + '2e8905819b8723fe2c1d161860e5ee18' + '30318dbf49a83bd451cfb8440c28bd6f' + 'a457fe1296106559a3c80937a1c1069b' + 'e3a3a5bd381ee6260e8d9739fce1f607' + '\',',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-vectors.test.ts',
+    pattern: 4,
+    line: 'seedHex: \'' + 'ac27495480225222079d7be181583751' + 'e86f571027b0497b5b5d11218e0a8a13' + '332572917f0f8e5a589620c6f15b11c6' + '1dee327651a14c34e18231052e48c069' + '\',',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-vectors.test.ts',
+    pattern: 4,
+    line: 'seedHex: \'' + 'bda85446c68413707090a52022edd26a' + '1c9462295029f2e60cd7c4f2bbd30971' + '70af7a4d73245cafa9c3cca8d561a7c3' + 'de6f5d4a10be8ed2a5e608d68f92fcc8' + '\',',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-vectors.test.ts',
+    pattern: 4,
+    line: 'seedHex: \'' + 'c55257c360c07c72029aebc1b53c05ed' + '0362ada38ead3e3e9efa3708e5349553' + '1f09a6987599d18264c1e1c92f2cf141' + '630c7a3c4ab7c81b2f001698e7463b04' + '\',',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-vectors.test.ts',
+    pattern: 4,
+    line: 'seedHex: \'' + 'd71de856f81a8acc65e6fc851a38d4d7' + 'ec216fd0796d0a6827a3ad6ed5511a30' + 'fa280f12eb2e47ed2ac03b5c462a0358' + 'd18d69fe4f985ec81778c1b370b652a8' + '\',',
+  },
+  {
+    file: 'apps/web/src/wallet/bip39-vectors.test.ts',
+    pattern: 4,
+    line: 'seedHex: \'' + 'dd48c104698c30cfe2b6142103248622' + 'fb7bb0ff692eebb00089b32d22484e16' + '13912f0a5b694407be899ffd31ed3992' + 'c456cdf60f5d4564b8ba3f05a69890ad' + '\',',
+  },
+  // apps/web/src/wallet/core.test.ts (pattern 2)
+  {
+    file: 'apps/web/src/wallet/core.test.ts',
+    pattern: 2,
+    line: 'mnemonic: ETH_VECTOR_MNEMONIC,',
+  },
+  {
+    file: 'apps/web/src/wallet/core.test.ts',
+    pattern: 2,
+    line: '{ mnemonic, passphrase: \'\' },',
+  },
+  {
+    file: 'apps/web/src/wallet/core.test.ts',
+    pattern: 2,
+    line: '{ mnemonic: ETH_VECTOR_MNEMONIC, passphrase: \'TREZOR\' },',
+  },
+  // apps/web/src/wallet/core.ts (pattern 2)
+  {
+    file: 'apps/web/src/wallet/core.ts',
+    pattern: 2,
+    line: 'mnemonic: string,',
+  },
+  {
+    file: 'apps/web/src/wallet/core.ts',
+    pattern: 2,
+    line: 'passphrase = \'\',',
+  },
+  {
+    file: 'apps/web/src/wallet/core.ts',
+    pattern: 2,
+    line: 'passphrase: string,',
+  },
+  // apps/web/src/wallet/send.test.ts (pattern 2)
+  {
+    file: 'apps/web/src/wallet/send.test.ts',
+    pattern: 2,
+    line: 'const mnemonic = \'abandon \'.repeat(11) + \'about\';',
+  },
+  {
+    file: 'apps/web/src/wallet/send.test.ts',
+    pattern: 2,
+    line: 'const passphrase = \'TREZOR\';',
+  },
+  // apps/web/src/wallet/send.ts (pattern 2)
+  {
+    file: 'apps/web/src/wallet/send.ts',
+    pattern: 2,
+    line: 'mnemonic: string,',
+  },
+  {
+    file: 'apps/web/src/wallet/send.ts',
+    pattern: 2,
+    line: 'passphrase: string,',
+  },
+  {
+    file: 'apps/web/src/wallet/send.ts',
+    pattern: 2,
+    line: 'privateKey: [],',
+  },
+  {
+    file: 'apps/web/src/wallet/send.ts',
+    pattern: 2,
+    line: 'privateKey: [keyBytes],',
+  },
+  {
+    file: 'apps/web/src/wallet/send.ts',
+    pattern: 2,
+    line: 'privateKey: keyBytes,',
+  },
+  {
+    file: 'apps/web/src/wallet/send.ts',
+    pattern: 2,
+    line: 'privateKey: seed,',
+  },
+  // apps/web/src/wallet/signing.integration.test.tsx (pattern 2)
+  {
+    file: 'apps/web/src/wallet/signing.integration.test.tsx',
+    pattern: 2,
+    line: 'const passphrase = \'\';',
+  },
+  // apps/web/src/wallet/stonfi-signing.ts (pattern 2)
+  {
+    file: 'apps/web/src/wallet/stonfi-signing.ts',
+    pattern: 2,
+    line: 'mnemonic: string,',
+  },
+  {
+    file: 'apps/web/src/wallet/stonfi-signing.ts',
+    pattern: 2,
+    line: 'passphrase: string,',
+  },
+  {
+    file: 'apps/web/src/wallet/stonfi-signing.ts',
+    pattern: 2,
+    line: 'privateKey: seed,',
+  },
+  // apps/web/src/wallet/vault.ts (pattern 2)
+  {
+    file: 'apps/web/src/wallet/vault.ts',
+    pattern: 2,
+    line: 'mnemonic: string,',
+  },
+  {
+    file: 'apps/web/src/wallet/vault.ts',
+    pattern: 2,
+    line: 'passphrase = \'\',',
+  },
+  // test/test_make_wallet.py (pattern 2)
+  {
+    file: 'test/test_make_wallet.py',
+    pattern: 2,
+    line: 'mnemonic = " ".join(["abandon"] * 23 + ["zoo"])',
+  },
+  {
+    file: 'test/test_make_wallet.py',
+    pattern: 2,
+    line: 'seed = Mnemonic("english").to_seed(words, passphrase="")',
+  },
+  // tests/mainnet-derivation-vectors.test.mjs (pattern 2)
+  {
+    file: 'tests/mainnet-derivation-vectors.test.mjs',
+    pattern: 2,
+    line: 'privateKey = wallet.getKey(core.CoinType.bitcoin, "m/44\'/0\'/0\'/0/0");',
+  },
 ];
 
 const displayPath = file => JSON.stringify(file).slice(1, -1);
@@ -726,4 +1319,15 @@ export function secretScan(root) {
     }
   }
   return passed;
+}
+
+// CLI entry point: `node scripts/secret-scan.mjs [root]` (CI runs it
+// with no argument, scanning the current directory). Exit 0 when the
+// tree is clean, 1 when a hit is printed. The importable secretScan()
+// above stays the test seam; importing this file never runs the scan.
+if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
+  const root = process.argv[2] ?? '.';
+  const passed = secretScan(root);
+  if (passed) console.log('secret-scan: OK (no secrets found)');
+  process.exitCode = passed ? 0 : 1;
 }

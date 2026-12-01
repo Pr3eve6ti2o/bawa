@@ -258,7 +258,9 @@ fun parsePaymentUri(
         setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
     ).find(trimmed) ?: return fail("Not a payment URI.")
     val scheme = schemeMatch.groupValues[1].lowercase()
-    val rest = schemeMatch.groupValues[2]
+    // A leading "//" after the scheme (bitcoin://<address>) is not
+    // part of the address (F21).
+    val rest = schemeMatch.groupValues[2].removePrefix("//")
 
     // BIP-21: <scheme>:<address>[?amount=&label=&message=]
     val bip21 = BIP21_SCHEMES[scheme]
@@ -337,11 +339,20 @@ fun parsePaymentUri(
             if (!isValidSolMintAddress(splToken)) {
                 return fail("Unknown SPL token mint in the payment link.")
             }
+            // The amount still has to be a well-formed decimal: an
+            // unknown mint has no decimals to convert with, but a
+            // malformed amount must fail here, not prefill Send (F21).
+            // SPL mints cap at 9 decimals, so the 9-decimal conversion
+            // is an exact format check — its result is discarded.
+            val unknownAmount = params["amount"]
+            if (unknownAmount != null && decimalToBaseUnits(unknownAmount, 9) == null) {
+                return fail("Invalid SPL token amount.")
+            }
             return ParsePaymentUriResult.Ok(
                 PaymentRequest(
                     chain = "sol",
                     address = address,
-                    amount = params["amount"],
+                    amount = unknownAmount,
                     tokenContract = splToken,
                     label = label,
                     message = message,

@@ -1,3 +1,11 @@
+// wallet-management.tsx — WalletManagementScreen: the Wallets screen.
+//
+// The vault (Backed up state), Create more accounts (1 / 10 / 50),
+// Rename, and the imported watch-only wallets with their chain chips
+// ("Watching this address on 59 chains" for an EVM address). Adding a
+// watch-only address is detected per chain family and confirmed with
+// the "Watch-only wallet added." toast.
+
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import type { WatchOnlyWallet } from "@bawa/contracts";
@@ -32,11 +40,11 @@ const chains = [
   { id: "ton", name: "TON" },
 ] as const;
 
-// Token gaps, item 6 + item 8, extended by Lane C to all 22 registry
+// Token gaps, item 6 + item 8, extended by Lane C to all 87 registry
 // chains: the WATCH-ONLY list used to cover 13 chains, so a watch-only
 // wallet imported for any of the nine newer chains (e.g. Gnosis) was
 // stored but invisible here. Fix-all Lane H, item 12 (jscpd family W):
-// the watch-only and export lists were the same 22-chain literal
+// the watch-only and export lists were the same 87-chain literal
 // twice — both now derive from SUPPORTED_CHAINS (same order, same
 // display names, verified against chains.ts), so a new registry chain
 // appears in both automatically. The vault section keeps the original
@@ -46,7 +54,7 @@ const watchChains = SUPPORTED_CHAINS.map((id) => ({ id, name: chainConfig(id).di
 // Lane C (bot use case): every chain the vault can export an extended
 // public key for, plus TON and SOL, which have no extended public key
 // (fully hardened paths) — the address itself is what the bot uses.
-// Same 22 as watchChains above — one list, not a second literal.
+// Same 87 as watchChains above — one list, not a second literal.
 const exportChains: ReadonlyArray<{ id: ChainId; name: string }> = watchChains;
 
 // Lane B (Finish the Product, 2026-11-23): the balance of a watched
@@ -1257,7 +1265,7 @@ export function WalletManagementScreen() {
           what is stored, what is never stored, and the one caveat
           that matters (a copy cannot be revoked). */}
       <p className="text-sm text-muted-foreground">
-        Stored here: only extended public keys and TON addresses, in
+        Stored here: only extended public keys, TON addresses and imported addresses, in
         this browser. No phrase or private key is stored anywhere.
         Forgetting a key removes it here, but cannot revoke a copy
         someone already took.

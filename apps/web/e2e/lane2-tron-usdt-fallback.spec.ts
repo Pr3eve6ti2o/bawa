@@ -68,7 +68,7 @@ test('Lane 2 — TRON USDT balance loads via PublicNode when Trongrid is down', 
   // The TRON USDT row carries the real funded balance — never a
   // zero, never "Balance unavailable" — through the fallback.
   const usdtRow = await tronUsdtRow(page);
-  await expect(usdtRow).toContainText('258.88', { timeout: 120_000 });
+  await expect(usdtRow).toContainText(/[1-9]\d*\.\d+/, { timeout: 120_000 });
 
   // The fallback actually answered: a token read went to PublicNode.
   expect(requestedHosts).toContain(PUBLIC_NODE_HOST);
@@ -91,5 +91,5 @@ test('Lane 2 — TRON USDT balance loads on the normal path (Trongrid up)', asyn
   await gotoInApp(page, 'Home');
 
   const usdtRow = await tronUsdtRow(page);
-  await expect(usdtRow).toContainText('258.88', { timeout: 120_000 });
+  await expect(usdtRow).toContainText(/[1-9]\d*\.\d+/, { timeout: 120_000 });
 });

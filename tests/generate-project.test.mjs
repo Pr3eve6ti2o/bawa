@@ -10,6 +10,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   readdirSync,
   rmSync,
   symlinkSync,
@@ -108,6 +109,7 @@ describe('generate-project secret-file exclusion (T49 F-01)', () => {
     '__t49-test__.key',
     'id_rsa_test',
     'seed.enc.json.bak.2026-01-01T00-00-00.0123456789abcdef',
+    'seed.enc.json.bak',
     '.environment.ts',
     '.env.example',
     '__t49-control__.txt',
@@ -223,5 +225,86 @@ describe('generate-project secret-file exclusion (T49 F-01)', () => {
     const result = runGenerate(['web-wallet', '--out', webOut]);
     assert.notEqual(result.status, 0, result.stdout + result.stderr);
     assert.match(result.stderr, /unsafe source entry/i);
+  });
+});
+
+// Phase 8: wallet templates. A template profile's generation writes its
+// registry `template` object into the generated copy as template.json
+// (replacing the starter default), and the generated README names the
+// template; a non-template profile keeps the starter default.
+describe('generate-project wallet templates (Phase 8)', () => {
+  const templateProfiles = [
+    {
+      id: 'web-minimal-starter',
+      name: 'Minimal starter',
+      chains: ['eth'],
+      allowedChains: ['eth'],
+      features: { send: true, swap: false, priceAlerts: false, addressBook: false, multiAccount: false, watchOnly: true },
+    },
+    {
+      id: 'web-multichain-portfolio',
+      name: 'Multi-chain portfolio',
+      chains: 'curated',
+      allowedChains: 'curated',
+      features: { send: true, swap: false, priceAlerts: false, addressBook: false, multiAccount: false, watchOnly: true },
+    },
+    {
+      id: 'web-merchant-receive',
+      name: 'Merchant receive-only',
+      chains: 'curated',
+      allowedChains: 'curated',
+      features: { send: false, swap: false, priceAlerts: false, addressBook: false, multiAccount: false, watchOnly: true },
+    },
+    {
+      id: 'web-power-user',
+      name: 'Power user',
+      chains: 'all',
+      allowedChains: 'all',
+      features: { send: true, swap: true, priceAlerts: true, addressBook: true, multiAccount: true, watchOnly: true },
+    },
+  ];
+  const outs = templateProfiles.map((profile) => join(generatedRoot, '__p8-' + profile.id + '__'));
+
+  afterEach(() => {
+    for (const out of outs) rmSync(out, { recursive: true, force: true });
+    rmSync(join(generatedRoot, '__p8-web-wallet__'), { recursive: true, force: true });
+  });
+
+  for (const [index, profile] of templateProfiles.entries()) {
+    test(profile.id + ' writes its template.json and names the template in the README', () => {
+      const out = outs[index];
+      const result = runGenerate([profile.id, '--out', out]);
+      assert.equal(result.status, 0, result.stdout + result.stderr);
+      const written = JSON.parse(readFileSync(join(out, 'template.json'), 'utf8'));
+      assert.equal(written.id, profile.id);
+      assert.equal(written.name, profile.name);
+      assert.deepEqual(written.chains, profile.chains);
+      assert.deepEqual(written.allowedChains, profile.allowedChains);
+      assert.deepEqual(written.features, profile.features);
+      const manifest = JSON.parse(readFileSync(join(out, 'profile.json'), 'utf8'));
+      assert.equal(manifest.id, profile.id);
+      assert.deepEqual(manifest.template, written);
+      const readme = readFileSync(join(out, 'README.md'), 'utf8');
+      assert.match(readme, /## Template/);
+      assert.ok(readme.includes(profile.id), 'README must name the template');
+      assert.ok(existsSync(join(out, 'README-starter.md')));
+    });
+  }
+
+  test('web-wallet keeps the starter default template and has no Template section', () => {
+    const out = join(generatedRoot, '__p8-web-wallet__');
+    const result = runGenerate(['web-wallet', '--out', out]);
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    const written = JSON.parse(readFileSync(join(out, 'template.json'), 'utf8'));
+    assert.equal(written.id, 'web-wallet');
+    assert.equal(written.name, 'Bawa web wallet (full)');
+    assert.equal(written.chains, 'curated');
+    assert.equal(written.allowedChains, 'all');
+    assert.deepEqual(written.features, {
+      send: true, swap: true, priceAlerts: true,
+      addressBook: true, multiAccount: true, watchOnly: true,
+    });
+    const readme = readFileSync(join(out, 'README.md'), 'utf8');
+    assert.doesNotMatch(readme, /## Template/);
   });
 });

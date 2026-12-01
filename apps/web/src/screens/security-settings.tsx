@@ -45,6 +45,7 @@ export function SecuritySettingsScreen() {
     unlockVault,
   } = useWallet();
   const [deleteArmed, setDeleteArmed] = useState(false);
+  const [deleteSuccess, setDeleteSuccess] = useState<string | null>(null);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -433,12 +434,21 @@ export function SecuritySettingsScreen() {
                   // The deleted vault's HD receive rotation goes with it.
                   resetReceiveRotation();
                   await refreshVaultAccounts();
+                  setDeleteArmed(false);
+                  setDeleteSuccess(
+                    'Vault deleted from this device. Your recovery phrase can still restore it.',
+                  );
                 }}
               >
                 {deleteArmed ? "Tap again to confirm" : "Delete"}
               </Button>
             </span>
           </li>
+        )}
+        {deleteSuccess && (
+          <p role="status" className="px-4 pb-3 text-base leading-6">
+            {deleteSuccess}
+          </p>
         )}
       </ul>
 

@@ -30,7 +30,7 @@
   (`implementation(project(":core"))`) and `MainActivity` constructs
   `CoreAddressDeriver(CoreWalletEngine())` (`f0a85aa`, merged `5d0bdc0`)
   for on-device derivation. Signing (`signFrozenPayload`) still has no UI call sites.
-  The on-device fixture gate has still never run.
+  The on-device fixture gate passed on emulator p1c (API 35) in the Phase 1 verification (2026-12-01).
 
 ## DerivationPolicy merge (Step 4, Lane B)
 
@@ -64,7 +64,7 @@ one `DerivationPolicy.kt` in `:core`:
   `ENGINE_BINDING_AVAILABLE` (false until the AAR lands and the
   fixture gate passes; the test
   `DerivationPolicyTest.engineBindingIsUnavailable` asserts both).
-  (Update 2026-11-28, docs-audit-b, Step 4 f9f312b: RESOLVED — `ENGINE_VERSION` is now `4.8.4` and `ENGINE_BINDING_AVAILABLE` is `true`; the AAR has landed. The fixture gate itself has still never run, so the binding is wired but on-device derivation is unverified.)
+  (Update 2026-11-28, docs-audit-b, Step 4 f9f312b: RESOLVED — `ENGINE_VERSION` is now `4.8.4` and `ENGINE_BINDING_AVAILABLE` is `true`; the AAR has landed. The fixture gate passed on-device in the Phase 1 verification (emulator p1c, API 35, 2026-12-01), so on-device derivation is verified.)
 
 No other overlaps: `Validation` (reference, light xpub/address checks)
 and `ExtendedKeyValidator` (app, deep extended-key checks) are
@@ -77,7 +77,7 @@ exists in `:app`.
 
 `CoreWalletEngine.kt` compiles ONLY when the
 4.8.4 AAR (`wallet-core-4.8.4.aar`) and proto JAR
-(`wallet-core-proto-4.8.4.jar`) are in `core/libs/`. (Update 2026-11-28, docs-audit-b, Step 4 f9f312b: the artefacts are in `core/libs/` and `:core` compiles — `./gradlew assembleDebug` BUILD SUCCESSFUL, 77 unit tests pass at Step 4. Update 2026-11-29, bughunt fix-phase Lane D: 148 unit tests pass at Step 6, `f0a85aa`, merged `5d0bdc0`. Update 2026-11-29, bug-hunt fix phase Lane C: 175 unit tests pass. The "ready for AAR" state below is the 2026-11-02 record.)
+(`wallet-core-proto-4.8.4.jar`) are in `core/libs/`. (Update 2026-11-28, docs-audit-b, Step 4 f9f312b: the artefacts are in `core/libs/` and `:core` compiles — `./gradlew assembleDebug` BUILD SUCCESSFUL, 77 unit tests pass at Step 4. Update 2026-11-29, bughunt fix-phase Lane D: 148 unit tests pass at Step 6, `f0a85aa`, merged `5d0bdc0`. Update 2026-11-29, bug-hunt fix phase Lane C: 175 unit tests pass. Update 2026-12-01, Phase 4 Lane 4C: 295 unit tests pass, 0 failures. The "ready for AAR" state below is the 2026-11-02 record.)
 
 Verified 2026-11-02 against the 4.8.4 tag (NOT substitute versions):
 

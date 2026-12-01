@@ -1066,10 +1066,17 @@ async function fetchSplTokenMetadata(input: {
     };
   }
   const owner = typeof value['owner'] === 'string' ? value['owner'] : '';
-  if (
-    owner !== SOL_TOKEN_PROGRAM &&
-    owner !== SOL_TOKEN_2022_PROGRAM
-  ) {
+  if (owner === SOL_TOKEN_2022_PROGRAM) {
+    // Phase 4 (3A F17): Token-2022 is out of scope — the balance and
+    // send paths assume the classic SPL program, so a 2022 mint would
+    // show balance 0 and its send would fail. It is refused here
+    // instead of being added unusable.
+    return {
+      ok: false,
+      error: 'Token-2022 mints are not supported yet — only classic SPL tokens can be added.',
+    };
+  }
+  if (owner !== SOL_TOKEN_PROGRAM) {
     return {
       ok: false,
       error: 'This address is not a token mint on Solana',

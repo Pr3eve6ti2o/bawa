@@ -1,12 +1,14 @@
 # Accessibility review
 
+> **Scope note (2026-12-01, Phase 4 Lane 4E):** this review is a Phase 9 snapshot of the Phases 6–7 checkout and carries no date; the scope figures below are stale in places (see the corrections in place) — the tree now has 33 files under `apps/web/src/ui/`, on-device derivation is bound (Step 6, CoreAddressDeriver, `f0a85aa`) and `QrCodeImage` is used (`PortfolioScreens.kt:833`).
+
 ## Scope
 
 Phase 9 uses WCAG 2.2 as the reference standard, with AA as the target.
 
 The intended scope is the two starters as committed in Phases 6–7:
 
-- **Web:** the 14 screens in `apps/web/src/screens/`, their React/react-router composition, the 65 vendored token-ui components in `src/ui/components/`, and `src/ui/styles/globals.css`.
+- **Web:** the 14 screens in `apps/web/src/screens/`, their React/react-router composition, the 33 files under `apps/web/src/ui/` (36 dead components deleted in `82970d20`; correction 2026-12-01, Phase 4 Lane 4E), and `src/ui/styles/globals.css`.
 - **Android:** the 14 Jetpack Compose screens in `apps/android/app/src/main/java/com/bawa/wallet/ui/screens/` and `ui/Components.kt`: `ScreenHeader`, `PrimaryButton`, `OutlineActionButton`, `AssetRow` and `QrCodeImage`.
 
 **Evidence limit:** this document assesses the supplied descriptions of the code. The checkout was not inspected. Component-level observations can be recorded, but an independently verified screen-by-screen review and state mapping cannot be claimed.
@@ -49,7 +51,7 @@ Neither starter has automated accessibility tests. This is a limited review, not
 
 - No TalkBack run was performed. Traversal order, accessible names, back navigation and changing-state announcements remain unchecked.
 - No `contentDescription` audit was performed. Several `Image`/`Icon` usages may lack useful descriptions. Each needs classification: an omitted description can be correct for decoration, but not for meaningful content without another accessible label.
-- The bare placeholder text `QR` gives no further explanation or useful alternative. It must not be mistaken for a working QR code: Receive derives no address on-device and shows no generated QR. The vendored `QrCodeImage` remains unused until on-device derivation exists.
+- The bare placeholder text `QR` gives no further explanation or useful alternative. (Correction 2026-12-01, Phase 4 Lane 4E: on-device derivation IS bound — Step 6, CoreAddressDeriver, `f0a85aa` — and `QrCodeImage` IS used: `PortfolioScreens.kt:833` renders `QrCodeImage(addressResult.address, size = 200)` from a derived address. The 'no address on-device, no generated QR' gap no longer describes the tree.)
 - No large-text or font-scaling check was performed. Clipping, truncation, wrapping and access to actions at larger system text sizes remain unchecked.
 
 ## Required states

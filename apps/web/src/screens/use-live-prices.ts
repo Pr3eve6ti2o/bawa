@@ -39,6 +39,9 @@ export function usePriceFeedAutoRefresh(
   });
   useEffect(() => {
     const interval = setInterval(() => {
+      // Like the balance poll: skip the tick while the tab is hidden
+      // (Phase 4, 3B F8) — a hidden tab needs no fresh prices.
+      if (typeof document !== 'undefined' && document.hidden) return;
       refreshRef.current();
     }, 60_000);
 

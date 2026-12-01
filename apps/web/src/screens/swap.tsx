@@ -81,7 +81,10 @@ import { Button } from '../ui/components/button';
 import { BawaIcon } from '../ui/components/icons';
 import { Input } from '../ui/components/input';
 import { Label } from '../ui/components/label';
-import { useWallet } from '../state/wallet-context';
+import {
+  humanReasonMessage,
+  useWallet,
+} from '../state/wallet-context';
 import { chainConfig, SUPPORTED_CHAINS } from '../wallet/chains';
 import {
   CHAIN_DECIMALS,
@@ -107,6 +110,7 @@ import {
   type SwapQuoteResult,
   type SwapTokenChoice,
 } from '../wallet/swap-quotes';
+import { checkSwapTokenRisk } from '../wallet/swap-risk';
 import {
   GASZIP_MAX_USD_PER_CHAIN,
   GASZIP_MIN_USD_PER_CHAIN,
@@ -173,6 +177,7 @@ import {
   type SwapProviderId,
 } from '../wallet/swap-providers';
 import {
+  STONFI_TON_GAS_ALLOWANCE_NANO,
   broadcastStonfiOrderTon,
   signStonfiOrderTonOffline,
 } from '../wallet/stonfi-signing';
@@ -639,8 +644,19 @@ export function SwapScreen() {
   const [amount, setAmount] = useState('');
   const [recipient, setRecipient] = useState('');
   const [quoteState, setQuoteState] = useState<QuoteState>({ status: 'idle' });
+  // Phase 4 (3B F15): non-blocking warning when the token being
+  // received is on no verified token list.
+  const [swapRiskWarning, setSwapRiskWarning] = useState<string | null>(null);
   const [relayState, setRelayState] = useState<RelayState>(null);
   const [stonfiState, setStonfiState] = useState<StonfiState>(null);
+  // Phase 9 (9B-1): the from amount the STON.fi quote was fetched
+  // for, base units. The sign step binds the built order's attached
+  // TON to this reviewed amount — never to the live input, which the
+  // user may have edited since the quote landed. Cleared with the
+  // quote itself (same effect, same fetch).
+  const [stonfiQuotedFromAmount, setStonfiQuotedFromAmount] = useState<
+    string | null
+  >(null);
   const [veloraState, setVeloraState] = useState<VeloraState>(null);
   const [stonfiSignState, setStonfiSignState] =
     useState<StonfiSignState>({ status: 'idle' });
@@ -737,6 +753,7 @@ export function SwapScreen() {
     setQuoteState({ status: 'idle' });
     setRelayState(null);
     setStonfiState(null);
+    setStonfiQuotedFromAmount(null);
     setVeloraState(null);
     setStonfiSignState({ status: 'idle' });
     setStonfiBroadcastState({ status: 'idle' });
@@ -917,6 +934,24 @@ export function SwapScreen() {
     ].join('|');
     const id = ++requestId.current;
     setQuoteState({ status: 'loading' });
+    setSwapRiskWarning(null);
+    // Phase 4 (3B F15): risk-check before any quote is fetched — a
+    // banned token refuses the quote outright; an unverified token
+    // still quotes, with a warning on the quote card.
+    const risk = await checkSwapTokenRisk({
+      fromChain,
+      toChain,
+      fromToken,
+      toToken,
+    });
+    if (requestId.current !== id) return;
+    if (risk.status === 'blocked') {
+      setQuoteState({ status: 'unavailable', reason: risk.reason });
+      return;
+    }
+    if (risk.status === 'unverified') {
+      setSwapRiskWarning(risk.reason);
+    }
     const result: SwapQuoteResult = await fetchSwapQuote({
       fromChain,
       toChain,
@@ -952,6 +987,9 @@ export function SwapScreen() {
     });
     if (requestId.current !== id) return;
     setStonfiState(stonfiResult);
+    setStonfiQuotedFromAmount(
+      stonfiResult.status === 'ok' ? amountBaseUnits : null,
+    );
     // Velora quotes live through the installed SDK; an uncovered
     // pair or a non-Velora chain returns no-route without touching
     // the network either.
@@ -1033,6 +1071,24 @@ export function SwapScreen() {
       });
       return;
     }
+    // Phase 9 (9B-1): bind the built order to the reviewed swap. The
+    // quote carries no from amount, so the amount stored with the
+    // quote at fetch time is the binding — a missing one refuses
+    // rather than signing unbound. Native TON attaches the swap
+    // amount plus gas; a Jetton swap attaches gas only (0.4 TON in
+    // the live RFQ fixture), so the allowance is 1 TON either way.
+    if (stonfiQuotedFromAmount === null) {
+      setStonfiSignState({
+        status: 'error',
+        reason:
+          'This STON.fi quote has no recorded amount — fetch a fresh quote and sign that one.',
+      });
+      return;
+    }
+    const maxTotalSendNano = (
+      (fromToken.kind === 'native' ? BigInt(stonfiQuotedFromAmount) : 0n) +
+      BigInt(STONFI_TON_GAS_ALLOWANCE_NANO)
+    ).toString();
     setStonfiSignState({ status: 'signing' });
     setStonfiBroadcastState({ status: 'idle' });
     const built = await buildStonfiTonOrderTx({
@@ -1060,7 +1116,10 @@ export function SwapScreen() {
     try {
       const inputs = await adapter.getTxInputs(fromAddress);
       if (inputs.status !== 'ok') {
-        setStonfiSignState({ status: 'error', reason: inputs.reason });
+        setStonfiSignState({
+          status: 'error',
+          reason: humanReasonMessage(inputs.reason, 'general'),
+        });
         return;
       }
       if (inputs.data.kind !== 'seqno') {
@@ -1076,7 +1135,7 @@ export function SwapScreen() {
         status: 'error',
         reason:
           error instanceof Error
-            ? error.message
+            ? humanReasonMessage(error.message, 'general')
             : 'Could not read the TON seqno.',
       });
       return;
@@ -1089,7 +1148,10 @@ export function SwapScreen() {
           getSessionPassphrase(),
           built.orderTx,
           seqno,
-          { account: vaultAccount?.account ?? 0 },
+          {
+            account: vaultAccount?.account ?? 0,
+            maxTotalSendNano,
+          },
         ),
       );
     } catch (error: unknown) {
@@ -1543,7 +1605,10 @@ export function SwapScreen() {
     const inputs = await adapter.getTxInputs(refuelFromAddress);
     if (refuelExecuteId.current !== execId) return;
     if (inputs.status !== 'ok') {
-      setRefuelExecuteState({ status: 'error', reason: inputs.reason });
+      setRefuelExecuteState({
+        status: 'error',
+        reason: humanReasonMessage(inputs.reason, 'general'),
+      });
       return;
     }
     if (inputs.data.kind !== 'nonce') {
@@ -1627,13 +1692,19 @@ export function SwapScreen() {
           reason: `${markBroadcastUnknown(signed.txHash).message} Transaction hash ${signed.txHash}.`,
         });
       } else {
-        setRefuelExecuteState({ status: 'error', reason });
+        setRefuelExecuteState({
+          status: 'error',
+          reason: humanReasonMessage(reason, 'general'),
+        });
       }
       return;
     }
     if (refuelExecuteId.current !== execId) return;
     if (broadcast.status === 'unsupported') {
-      setRefuelExecuteState({ status: 'error', reason: broadcast.reason });
+      setRefuelExecuteState({
+        status: 'error',
+        reason: humanReasonMessage(broadcast.reason, 'general'),
+      });
       return;
     }
     recordPendingBroadcast({ txHash: broadcast.txHash, chain: refuelFromChain });
@@ -1920,7 +1991,10 @@ export function SwapScreen() {
     try {
       const inputs = await adapter.getTxInputs(from);
       if (inputs.status !== 'ok') {
-        return { status: 'error', reason: inputs.reason };
+        return {
+          status: 'error',
+          reason: humanReasonMessage(inputs.reason, 'general'),
+        };
       }
       if (inputs.data.kind !== 'nonce') {
         return {
@@ -1934,7 +2008,7 @@ export function SwapScreen() {
         status: 'error',
         reason:
           error instanceof Error
-            ? error.message
+            ? humanReasonMessage(error.message, 'general')
             : 'Could not read the transaction nonce.',
       };
     }
@@ -1982,7 +2056,7 @@ export function SwapScreen() {
         status: 'error',
         reason:
           error instanceof Error
-            ? error.message
+            ? humanReasonMessage(error.message, 'general')
             : 'Could not read the live gas price.',
       };
     }
@@ -2005,7 +2079,12 @@ export function SwapScreen() {
       if (quoteState.status !== 'ok' || quoteState.quote.execution === null) {
         return;
       }
-      exec = normalizeSwapExecution(quoteState.quote.execution);
+      exec = normalizeSwapExecution(quoteState.quote.execution, {
+        chainId: chainConfig(fromChain).evmChainId ?? undefined,
+        fromAddress,
+        valueBaseUnits:
+          fromToken.kind === 'native' ? amountBaseUnits : '0',
+      });
     } else {
       if (veloraState?.status !== 'ok') return;
       const built = await buildVeloraSwapTx({
@@ -2022,7 +2101,12 @@ export function SwapScreen() {
         setExecState({ status: 'error', reason: built.reason });
         return;
       }
-      exec = normalizeSwapExecution(built.execution);
+      exec = normalizeSwapExecution(built.execution, {
+        chainId: chainConfig(fromChain).evmChainId ?? undefined,
+        fromAddress,
+        valueBaseUnits:
+          fromToken.kind === 'native' ? amountBaseUnits : '0',
+      });
     }
     if (exec === null) {
       setExecState({
@@ -2088,8 +2172,10 @@ export function SwapScreen() {
    * on the token contract — never unlimited — then wait for it to
    * confirm and re-read the allowance before offering the swap.
    * Some tokens (USDT-style) refuse an approve from a non-zero
-   * allowance; that refusal surfaces as the broadcast/confirmation
-   * outcome, honestly, not as a silent success.
+   * allowance, so a short non-zero allowance is first reset to
+   * zero in its own confirmed transaction (submitApproval) and
+   * the exact-amount approval follows — otherwise the approval
+   * reverts on-chain and the user pays gas for a doomed approval.
    */
   async function handleApprove(): Promise<void> {
     if (execState.status !== 'review') return;
@@ -2114,146 +2200,199 @@ export function SwapScreen() {
     const inputs = await prepareSwapTxInputs(exec, fromAddress);
     if (inputs.status === 'error') {
       toastHandle.failed();
-      setExecState({ status: 'error', reason: inputs.reason });
-      return;
-    }
-    let approveData: string;
-    try {
-      approveData = buildErc20ApproveData(exec.to, amountBaseUnits);
-    } catch {
-      toastHandle.failed();
       setExecState({
         status: 'error',
-        reason: 'The approval could not be built for this token.',
+        reason: humanReasonMessage(inputs.reason, 'general'),
       });
       return;
     }
-    let signed: Awaited<ReturnType<typeof signEvmCalldataOffline>>;
-    try {
-      signed = await withMnemonicAsync((mnemonic) =>
-        signEvmCalldataOffline(
-          fromChain,
-          mnemonic,
-          getSessionPassphrase(),
-          fromToken.contract,
-          '0',
-          approveData,
-          inputs.nonce,
-          ERC20_GAS_LIMIT.toString(),
-          inputs.gasPriceBaseUnits,
-          {
-            recipient: fromToken.contract,
-            addressIndex: swapSigningIndex,
-            // W-01: the Standard tier's priority fee when the fee
-            // came from the tiers; null (zero tip) for a provider
-            // gas price.
-            maxPriorityFeePerGasWei:
-              inputs.maxPriorityFeePerGasWei ?? undefined,
-            intent: createTransactionIntent(
-              fromChain,
-              fromToken.contract,
-              '0',
-              inputs.nonce,
-              fromToken.contract,
-            ),
-          },
-        ),
-      );
-    } catch (error: unknown) {
-      toastHandle.failed();
-      setExecState({
-        status: 'error',
-        reason:
-          error instanceof Error &&
-          error.message === 'Vault is not unlocked.'
-            ? 'Your wallet is locked. Unlock it to approve the swap.'
-            : 'The approval could not be signed.',
-      });
-      return;
-    }
-    if (!signed.ok) {
-      toastHandle.failed();
-      setExecState({ status: 'error', reason: signed.reason });
-      return;
-    }
-    let broadcast;
-    try {
-      broadcast = await broadcastSigned(fromChain, signed.signedTxHex);
-    } catch (error: unknown) {
-      toastHandle.failed();
-      setExecState({
-        status: 'error',
-        reason:
-          error instanceof Error
-            ? error.message
-            : 'The approval could not be broadcast.',
-      });
-      return;
-    }
-    if (broadcast.status !== 'submitted') {
-      toastHandle.failed();
-      setExecState({ status: 'error', reason: broadcast.reason });
-      return;
-    }
-    recordPendingBroadcast({
-      txHash: broadcast.txHash,
-      chain: fromChain,
-      nonce: Number(inputs.nonce),
-    });
-    toastHandle.submitted({
-      chain: fromChain,
-      txHash: broadcast.txHash,
-      explorerUrl: broadcast.explorerUrl ?? '',
-      devnet: false,
-    });
-    setExecState({
-      status: 'approving',
-      provider,
-      exec,
-      toAmountMinBaseUnits,
-      approvalTxHash: broadcast.txHash,
-      approvalExplorerUrl: broadcast.explorerUrl,
-    });
-    const outcome = await waitForSwapConfirmation(
-      fromChain,
-      broadcast.txHash,
-    );
-    if (outcome === 'confirmed') {
-      const rechecked = await fetchErc20Allowance({
+    // Submit one approval (exact amount, never unlimited) and wait
+    // for it to confirm. Returns the confirmed broadcast so the
+    // caller can still link the explorer if the allowance re-check
+    // fails, or null when the approval did not go through (the
+    // error state is already set).
+    // `nonce` is passed in because a zero-reset approval consumes a
+    // nonce: the exact-amount approval that follows it must use the
+    // next nonce, not the one read before the reset.
+    const submitApproval = async (
+      amount: string,
+      nonce: string,
+    ): Promise<{ txHash: string; explorerUrl: string | null } | null> => {
+      let approveData: string;
+      try {
+        approveData = buildErc20ApproveData(exec.to, amount);
+      } catch {
+        toastHandle.failed();
+        setExecState({
+          status: 'error',
+          reason: 'The approval could not be built for this token.',
+        });
+        return null;
+      }
+      let signed: Awaited<ReturnType<typeof signEvmCalldataOffline>>;
+      try {
+        signed = await withMnemonicAsync((mnemonic) =>
+          signEvmCalldataOffline(
+            fromChain,
+            mnemonic,
+            getSessionPassphrase(),
+            fromToken.contract,
+            '0',
+            approveData,
+            nonce,
+            ERC20_GAS_LIMIT.toString(),
+            inputs.gasPriceBaseUnits,
+            {
+              recipient: fromToken.contract,
+              addressIndex: swapSigningIndex,
+              // W-01: the Standard tier's priority fee when the fee
+              // came from the tiers; null (zero tip) for a provider
+              // gas price.
+              maxPriorityFeePerGasWei:
+                inputs.maxPriorityFeePerGasWei ?? undefined,
+              intent: createTransactionIntent(
+                fromChain,
+                fromToken.contract,
+                '0',
+                nonce,
+                fromToken.contract,
+              ),
+            },
+          ),
+        );
+      } catch (error: unknown) {
+        toastHandle.failed();
+        setExecState({
+          status: 'error',
+          reason:
+            error instanceof Error &&
+            error.message === 'Vault is not unlocked.'
+              ? 'Your wallet is locked. Unlock it to approve the swap.'
+              : 'The approval could not be signed.',
+        });
+        return null;
+      }
+      if (!signed.ok) {
+        toastHandle.failed();
+        setExecState({
+          status: 'error',
+          reason: humanReasonMessage(signed.reason, 'general'),
+        });
+        return null;
+      }
+      let broadcast;
+      try {
+        broadcast = await broadcastSigned(fromChain, signed.signedTxHex);
+      } catch (error: unknown) {
+        toastHandle.failed();
+        setExecState({
+          status: 'error',
+          reason:
+            error instanceof Error
+              ? humanReasonMessage(error.message, 'general')
+              : 'The approval could not be broadcast.',
+        });
+        return null;
+      }
+      if (broadcast.status !== 'submitted') {
+        toastHandle.failed();
+        setExecState({
+          status: 'error',
+          reason: humanReasonMessage(broadcast.reason, 'general'),
+        });
+        return null;
+      }
+      recordPendingBroadcast({
+        txHash: broadcast.txHash,
         chain: fromChain,
-        tokenContract: fromToken.contract,
-        owner: fromAddress,
-        spender: exec.to,
+        nonce: Number(nonce),
       });
-      if (
-        rechecked.status === 'ok' &&
-        allowanceCovers(rechecked.allowanceBaseUnits, amountBaseUnits)
-      ) {
-        setExecState({ status: 'ready', provider, exec, toAmountMinBaseUnits });
+      toastHandle.submitted({
+        chain: fromChain,
+        txHash: broadcast.txHash,
+        explorerUrl: broadcast.explorerUrl ?? '',
+        devnet: false,
+      });
+      setExecState({
+        status: 'approving',
+        provider,
+        exec,
+        toAmountMinBaseUnits,
+        approvalTxHash: broadcast.txHash,
+        approvalExplorerUrl: broadcast.explorerUrl,
+      });
+      const outcome = await waitForSwapConfirmation(
+        fromChain,
+        broadcast.txHash,
+      );
+      if (outcome === 'confirmed') {
+        return {
+          txHash: broadcast.txHash,
+          explorerUrl: broadcast.explorerUrl,
+        };
+      }
+      if (outcome === 'failed') {
+        setExecState({
+          status: 'error',
+          reason:
+            'The approval transaction failed on-chain. No allowance was set — check the explorer link and try again.',
+          txHash: broadcast.txHash,
+          explorerUrl: broadcast.explorerUrl,
+        });
       } else {
         setExecState({
           status: 'error',
           reason:
-            'The approval confirmed, but the allowance still does not cover the swap. Check the token and try again.',
+            'The approval was submitted, but its confirmation could not be tracked. Check the explorer link before swapping.',
           txHash: broadcast.txHash,
           explorerUrl: broadcast.explorerUrl,
         });
       }
-    } else if (outcome === 'failed') {
-      setExecState({
-        status: 'error',
-        reason:
-          'The approval transaction failed on-chain. No allowance was set — check the explorer link and try again.',
-        txHash: broadcast.txHash,
-        explorerUrl: broadcast.explorerUrl,
-      });
+      return null;
+    };
+    // Phase 4 (3B F17): USDT-style tokens refuse approve() from a
+    // non-zero allowance, so a short non-zero allowance is reset to
+    // zero first — otherwise the exact-amount approval reverts
+    // on-chain and the user pays gas for a doomed approval.
+    const allowance = execState.allowance;
+    let approvalBroadcast: {
+      txHash: string;
+      explorerUrl: string | null;
+    } | null = null;
+    // The zero-reset consumes one nonce; the exact-amount approval
+    // that follows uses the next one.
+    let approvalNonce = inputs.nonce;
+    if (
+      allowance.kind === 'short' &&
+      BigInt(allowance.allowanceBaseUnits) > 0n
+    ) {
+      approvalBroadcast = await submitApproval('0', approvalNonce);
+      if (approvalBroadcast === null) return;
+      approvalNonce = (BigInt(approvalNonce) + 1n).toString();
+    }
+    approvalBroadcast = await submitApproval(
+      amountBaseUnits,
+      approvalNonce,
+    );
+    if (approvalBroadcast === null) return;
+    const rechecked = await fetchErc20Allowance({
+      chain: fromChain,
+      tokenContract: fromToken.contract,
+      owner: fromAddress,
+      spender: exec.to,
+    });
+    if (
+      rechecked.status === 'ok' &&
+      allowanceCovers(rechecked.allowanceBaseUnits, amountBaseUnits)
+    ) {
+      setExecState({ status: 'ready', provider, exec, toAmountMinBaseUnits });
     } else {
       setExecState({
         status: 'error',
         reason:
-          'The approval was submitted, but its confirmation could not be tracked. Check the explorer link before swapping.',
-        txHash: broadcast.txHash,
-        explorerUrl: broadcast.explorerUrl,
+          'The approval confirmed, but the allowance still does not cover the swap. Check the token and try again.',
+        txHash: approvalBroadcast.txHash,
+        explorerUrl: approvalBroadcast.explorerUrl,
       });
     }
   }
@@ -2292,7 +2431,13 @@ export function SwapScreen() {
         toAddress: recipient.trim(),
       });
       if (fresh.status === 'ok' && fresh.quote.execution !== null) {
-        freshExec = normalizeSwapExecution(fresh.quote.execution);
+        freshExec = normalizeSwapExecution(fresh.quote.execution, {
+          chainId: chainConfig(fromChain).evmChainId ?? undefined,
+          fromAddress,
+          valueBaseUnits:
+            fromToken.kind === 'native' ? amountBaseUnits : '0',
+          to: exec.to,
+        });
         freshMin = fresh.quote.toAmountMinBaseUnits;
       }
     } else {
@@ -2315,7 +2460,13 @@ export function SwapScreen() {
           toAddress: recipient.trim(),
         });
         if (built.status === 'ok') {
-          freshExec = normalizeSwapExecution(built.execution);
+          freshExec = normalizeSwapExecution(built.execution, {
+            chainId: chainConfig(fromChain).evmChainId ?? undefined,
+            fromAddress,
+            valueBaseUnits:
+              fromToken.kind === 'native' ? amountBaseUnits : '0',
+            to: exec.to,
+          });
           freshMin = fresh.quote.toAmountMinBaseUnits;
         }
       }
@@ -2341,7 +2492,10 @@ export function SwapScreen() {
     const inputs = await prepareSwapTxInputs(freshExec, fromAddress);
     if (inputs.status === 'error') {
       toastHandle.failed();
-      setExecState({ status: 'error', reason: inputs.reason });
+      setExecState({
+        status: 'error',
+        reason: humanReasonMessage(inputs.reason, 'general'),
+      });
       return;
     }
     let signed: Awaited<ReturnType<typeof signEvmCalldataOffline>>;
@@ -2404,14 +2558,17 @@ export function SwapScreen() {
         status: 'error',
         reason:
           error instanceof Error
-            ? error.message
+            ? humanReasonMessage(error.message, 'general')
             : 'The swap could not be broadcast.',
       });
       return;
     }
     if (broadcast.status !== 'submitted') {
       toastHandle.failed();
-      setExecState({ status: 'error', reason: broadcast.reason });
+      setExecState({
+        status: 'error',
+        reason: humanReasonMessage(broadcast.reason, 'general'),
+      });
       return;
     }
     recordPendingBroadcast({
@@ -2442,7 +2599,7 @@ export function SwapScreen() {
         txHash: broadcast.txHash,
         explorerUrl: broadcast.explorerUrl,
       });
-      void refreshBalances();
+      void refreshBalances({ force: true });
     } else if (outcome === 'failed') {
       setExecState({
         status: 'error',
@@ -2567,8 +2724,8 @@ export function SwapScreen() {
                   type="button"
                   onClick={() =>
                     void (fromToken.kind === 'token'
-                      ? refreshTokenBalances()
-                      : refreshBalances())
+                      ? refreshTokenBalances({ force: true })
+                      : refreshBalances({ force: true }))
                   }
                   className="font-medium text-primary underline underline-offset-4"
                 >
@@ -2705,6 +2862,11 @@ export function SwapScreen() {
           <h2 id="swap-quote-heading" className="font-semibold">
             Quote
           </h2>
+          {swapRiskWarning !== null && (
+            <p role="status" className="text-sm text-ink">
+              {swapRiskWarning}
+            </p>
+          )}
           <div className="flex justify-between gap-3">
             <span className="shrink-0 text-ink">You receive</span>
             <span className="min-w-0 text-right font-semibold">
@@ -2732,7 +2894,9 @@ export function SwapScreen() {
               the provider that found the route, never the slug. The
               quote's own `tool` stays in the data (tests/fixtures),
               it is just not shown. */}
-          <QuoteRow label="Route">Best route via LI.FI</QuoteRow>
+          <QuoteRow label="Route">
+            {bestProvider === 'lifi' ? 'Best route via LI.FI' : 'Route via LI.FI'}
+          </QuoteRow>
           <QuoteRow label="Network fee">
             {networkFeeParts.length > 0 ? (
               <>
@@ -3530,7 +3694,7 @@ export function SwapScreen() {
                     {' '}
                     <button
                       type="button"
-                      onClick={() => void refreshBalances()}
+                      onClick={() => void refreshBalances({ force: true })}
                       className="font-medium text-primary underline underline-offset-4"
                     >
                       Retry

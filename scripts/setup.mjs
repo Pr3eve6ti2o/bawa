@@ -93,9 +93,14 @@ if (platform !== 'android') {
     report('FAIL', 'apps/web/package.json: missing, unreadable or invalid JSON');
   }
 
+  // Phase 4, F-15: a missing required install is a FAIL, not a
+  // SKIP — SKIP does not count as a failure, so `setup: OK` (exit 0)
+  // was printed with dependencies not installed. The platform-gated
+  // SKIPs below ('web not selected' / 'android not selected') stay
+  // SKIP: that platform genuinely is not selected.
   const modulesExist = existsSync(join(webDir, 'node_modules'));
   report(
-    modulesExist ? 'PASS' : 'SKIP',
+    modulesExist ? 'PASS' : 'FAIL',
     modulesExist
       ? 'apps/web/node_modules: exists'
       : 'apps/web/node_modules: missing; run npm ci in apps/web'

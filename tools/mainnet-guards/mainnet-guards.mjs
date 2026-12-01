@@ -290,6 +290,11 @@ export function fingerprintSecret(secret) {
 
 const MAX_SCAN_BYTES = 5 * 1024 * 1024;
 
+// Directory names the content sweep skips (verifyNoCopies) and the
+// --manifest hash walk must skip too (Phase 4, F-25). One shared
+// constant so the two walks cannot drift apart again.
+const DEFAULT_EXCLUDE_DIRS = ['.git', 'node_modules'];
+
 function secretVariants(secret) {
   const variants = new Set();
   if (!secret) return variants;
@@ -301,7 +306,7 @@ function secretVariants(secret) {
 }
 
 // options: { scopeDirs: [absolute paths], secrets: [in-memory strings],
-//   credentialPath, excludeDirs: ['.git', 'node_modules'] }
+//   credentialPath, excludeDirs: DEFAULT_EXCLUDE_DIRS }
 // Returns { passed, findings: [{ file, line }], scannedFiles, skipped,
 //   coverageComplete }. passed is true only with zero findings AND zero
 // skipped (incomplete coverage is a failure, exit 2 at the CLI). Findings
@@ -310,7 +315,7 @@ export function verifyNoCopies(options = {}) {
   const scopeDirs = (options.scopeDirs ?? []).map((dir) => resolve(String(dir)));
   const secrets = (options.secrets ?? []).map((secret) => String(secret));
   const credentialPath = options.credentialPath ? resolve(String(options.credentialPath)) : null;
-  const excludeDirs = new Set(options.excludeDirs ?? ['.git', 'node_modules']);
+  const excludeDirs = new Set(options.excludeDirs ?? DEFAULT_EXCLUDE_DIRS);
   const findings = [];
   const skipped = [];
   let scannedFiles = 0;
@@ -500,14 +505,24 @@ function cliVerify(flags) {
       for (const entry of entries) {
         const path = join(dir, entry.name);
         if (entry.isSymbolicLink() || !entry.isFile()) {
-          if (entry.isDirectory() && !entry.isSymbolicLink()) hashWalk(path);
+          // Phase 4, F-25: apply the same directory excludes as the content
+        // sweep (verifyNoCopies) — the hash walk used to hash every file
+        // in .git/ and node_modules/, so a destroyed credential's copy
+        // there was flagged although the sweep skips those trees.
+        if (entry.isDirectory() && !entry.isSymbolicLink() &&
+            !DEFAULT_EXCLUDE_DIRS.includes(entry.name)) hashWalk(path);
           continue;
         }
         if (seen.has(path)) continue;
         seen.add(path);
         try {
           const data = readFileSync(path);
-          if (data.length <= MAX_SCAN_BYTES && !data.includes(0)) {
+          if (data.length > MAX_SCAN_BYTES || data.includes(0)) {
+            // Phase 4, F-25: a file the hash walk cannot check is a coverage
+            // gap, not a clean pass — record it as skipped. verifyNoCopies
+            // records the same files in its content sweep, so dedupe.
+            if (!result.skipped.includes(path)) result.skipped.push(path);
+          } else {
             const hash = createHash('sha256').update(data).digest('hex');
             if (hash === manifestHash) result.findings.push({ file: path, line: 0 });
           }

@@ -3,9 +3,8 @@
 // they were never linted anywhere, so Node globals (`console`,
 // `process`, `URL`, …) were unchecked. This config is node-scoped only;
 // the web wallet keeps its own config in apps/web/eslint.config.mjs.
-// Root lint: `npm run lint` (does not run in CI yet — CI lints
-// apps/web only; wire it in when the root toolchain install is
-// added to the workflow).
+// Root lint: `npm run lint` (runs in CI in the root-tests job,
+// after the root toolchain install).
 import globals from 'globals';
 import js from '@eslint/js';
 

@@ -1,23 +1,34 @@
 // Route-chunk loaders + preloading (Lane 3D, Rank 7). Extracted from
 // app/app.tsx so the asset-row links (screens/asset-rows.tsx) can
 // preload the detail chunk on hover/focus without importing app.tsx
-// (which would be a cycle: app → dashboard → asset-rows → app).
+// (which would be a cycle: app -> dashboard -> asset-rows -> app).
 // The loaders are dynamic imports: the screens below are lazy routes,
 // never in the entry chunk.
+//
+// Layering (Lane G, Phase 11): this module lives in screens/ (moved
+// from app/) so screens/asset-rows.tsx may import preloadRoute -
+// screens may import screens, but not app. The one loader that cannot
+// live here is loadAssetList: screens/asset-list.tsx statically imports
+// screens/asset-rows.tsx, so an asset-list edge out of this module
+// would close the cycle asset-rows -> route-preload -> asset-list ->
+// asset-rows. It lives in app/asset-list-preload.ts instead (app is
+// imported by no screen) and app/app.tsx registers it into
+// ROUTE_PRELOADERS at startup, so hovering the Assets nav item still
+// preloads the list chunk exactly as before.
 export const loadAssetDetail = () =>
-  import('../screens/asset-detail').then((m) => ({
+  import('./asset-detail').then((m) => ({
     default: m.AssetDetailScreen,
   }));
 export const loadCreateWallet = () =>
-  import('../screens/create-wallet').then((m) => ({
+  import('./create-wallet').then((m) => ({
     default: m.CreateWalletScreen,
   }));
 export const loadSecuritySettings = () =>
-  import('../screens/security-settings').then((m) => ({
+  import('./security-settings').then((m) => ({
     default: m.SecuritySettingsScreen,
   }));
 export const loadImportWallet = () =>
-  import('../screens/import-wallet').then((m) => ({
+  import('./import-wallet').then((m) => ({
     default: m.ImportWalletScreen,
   }));
 // S3-A (P1 item 8): one Backup screen — the Recovery phrase tab and
@@ -25,52 +36,50 @@ export const loadImportWallet = () =>
 // /backup-shares route redirects to /mnemonic-backup?tab=shares, so the
 // Security link and any saved link still land on the right tab.
 export const loadBackup = () =>
-  import('../screens/backup').then((m) => ({
+  import('./backup').then((m) => ({
     default: m.BackupScreen,
   }));
-export const loadAssetList = () =>
-  import('../screens/asset-list').then((m) => ({ default: m.AssetListScreen }));
 export const loadReceive = () =>
-  import('../screens/receive').then((m) => ({ default: m.ReceiveScreen }));
+  import('./receive').then((m) => ({ default: m.ReceiveScreen }));
 export const loadSend = () =>
-  import('../screens/send').then((m) => ({ default: m.SendScreen }));
+  import('./send').then((m) => ({ default: m.SendScreen }));
 export const loadTransactionHistory = () =>
-  import('../screens/transaction-history').then((m) => ({
+  import('./transaction-history').then((m) => ({
     default: m.TransactionHistoryScreen,
   }));
 export const loadTransactionDetail = () =>
-  import('../screens/transaction-detail').then((m) => ({
+  import('./transaction-detail').then((m) => ({
     default: m.TransactionDetailScreen,
   }));
 export const loadTrackTransaction = () =>
-  import('../screens/track-transaction').then((m) => ({
+  import('./track-transaction').then((m) => ({
     default: m.TrackTransactionScreen,
   }));
 export const loadNetworkSelection = () =>
-  import('../screens/network-selection').then((m) => ({
+  import('./network-selection').then((m) => ({
     default: m.NetworkSelectionScreen,
   }));
 export const loadWalletManagement = () =>
-  import('../screens/wallet-management').then((m) => ({
+  import('./wallet-management').then((m) => ({
     default: m.WalletManagementScreen,
   }));
 export const loadAddressBook = () =>
-  import('../screens/address-book').then((m) => ({
+  import('./address-book').then((m) => ({
     default: m.AddressBookScreen,
   }));
 // Repo-survey follow-through Lane 3: price alerts (owner-named 24th
 // UX point) — a lazy route like the others, its own chunk.
 export const loadPriceAlerts = () =>
-  import('../screens/price-alerts').then((m) => ({
+  import('./price-alerts').then((m) => ({
     default: m.PriceAlertsScreen,
   }));
 // Lane 6 (UX-major programme): the Swap screen is a lazy route like
 // the others — its own chunk, never in the main bundle. Quotes only;
 // nothing in it signs or broadcasts.
 export const loadSwap = () =>
-  import('../screens/swap').then((m) => ({ default: m.SwapScreen }));
+  import('./swap').then((m) => ({ default: m.SwapScreen }));
 export const loadLock = () =>
-  import('../screens/lock').then((m) => ({ default: m.LockScreen }));
+  import('./lock').then((m) => ({ default: m.LockScreen }));
 
 // A detail path (/assets/<chain> or /assets/<chain>/<token>) needs the
 // detail loader, not the /assets list loader the first segment maps to.
@@ -78,12 +87,14 @@ export function isAssetDetailPath(to: string): boolean {
   return /^\/assets\/[^/]+/.test(to);
 }
 
-export const ROUTE_PRELOADERS: Readonly<Record<string, () => Promise<unknown>>> = {
+// Mutable by design: app/app.tsx registers the '/assets' loader at
+// startup (see the header note - the loader cannot live in this
+// module). Nothing else writes to this map.
+export const ROUTE_PRELOADERS: Record<string, () => Promise<unknown>> = {
   '/create-wallet': loadCreateWallet,
   '/security': loadSecuritySettings,
   '/import-wallet': loadImportWallet,
   '/mnemonic-backup': loadBackup,
-  '/assets': loadAssetList,
   '/receive': loadReceive,
   '/send': loadSend,
   '/transactions': loadTransactionHistory,
@@ -95,6 +106,11 @@ export const ROUTE_PRELOADERS: Readonly<Record<string, () => Promise<unknown>>> 
   '/swap': loadSwap,
   '/lock': loadLock,
 };
+
+/** Register one more route preloader (app/app.tsx registers '/assets'). */
+export function registerRoutePreloader(path: string, loader: () => Promise<unknown>): void {
+  ROUTE_PRELOADERS[path] = loader;
+}
 
 const preloadedRoutes = new Set<string>();
 

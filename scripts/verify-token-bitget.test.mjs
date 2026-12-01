@@ -129,6 +129,30 @@ test('sell tax at 50 is high-risk; at 15 it is a warning', async () => {
   assert.match(warned.warnings.join(' '), /sell tax 15%/);
 });
 
+test('sell/buy tax fractions normalise (live 2026-12-01: 0.09 = 9%, 1 = 100%)', async () => {
+  const sixty = await verifyToken({
+    chain: CHAIN,
+    contract: CONTRACT,
+    fetchFn: mockFetch(infoEntry(), auditEntry({ sellTax: 0.6 })),
+  });
+  assert.equal(sixty.verdict, 'HIGH-RISK');
+  assert.match(sixty.reasons.join(' '), /sell tax 60%/);
+  const fifteen = await verifyToken({
+    chain: CHAIN,
+    contract: CONTRACT,
+    fetchFn: mockFetch(infoEntry(), auditEntry({ sellTax: 0.15 })),
+  });
+  assert.equal(fifteen.verdict, 'VERIFIED-WITH-WARNINGS');
+  assert.match(fifteen.warnings.join(' '), /sell tax 15%/);
+  const hundred = await verifyToken({
+    chain: CHAIN,
+    contract: CONTRACT,
+    fetchFn: mockFetch(infoEntry(), auditEntry({ buyTax: 1 })),
+  });
+  assert.equal(hundred.verdict, 'HIGH-RISK');
+  assert.match(hundred.reasons.join(' '), /buy tax 100%/);
+});
+
 test('sniper holders above 10 warn; top-10 above 50 warn (fractions normalised)', async () => {
   const result = await verifyToken({
     chain: CHAIN,

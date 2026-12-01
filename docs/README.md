@@ -44,7 +44,7 @@ The order is deliberate: first understand the rule, then choose software, then r
 - [References](REFERENCES.md)
 - [Security](SECURITY.md)
 - [Testing](TESTING.md)
-- Registries: [Profiles](../registry/profiles.json) (8 profiles), [Capabilities](../registry/capabilities.json), [Engines](../registry/engines.json), [UI](../registry/ui.json)
+- Registries: [Profiles](../registry/profiles.json) (12 profiles), [Capabilities](../registry/capabilities.json), [Engines](../registry/engines.json), [UI](../registry/ui.json)
 
 ## Platform guides
 

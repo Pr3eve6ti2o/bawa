@@ -9,7 +9,10 @@ import {
 } from "../ui/components/card";
 import { Input } from "../ui/components/input";
 import { Label } from "../ui/components/label";
-import { useWallet } from '../state/wallet-context';
+import {
+  humanReasonMessage,
+  useWallet,
+} from '../state/wallet-context';
 import { isPassphraseUsed } from "../wallet/passphrase";
 
 const RETURN_TO_KEY = "bawa-lock-return-to";
@@ -87,7 +90,13 @@ function readStoredReturnTo(): string | null {
 }
 
 function vaultErrorMessage(error: unknown): string {
-  if (typeof error === "string" && error) return error;
+  const fallback = "Unable to unlock your wallet. Please try again.";
+  // Phase 4 (3B F24): the raw unlock error never reaches the user —
+  // adapter/indexer wording is mapped to the human message, and an
+  // unmapped message falls back to the generic line.
+  const map = (raw: string): string =>
+    humanReasonMessage(raw, 'general') || fallback;
+  if (typeof error === "string" && error) return map(error);
 
   if (typeof error === "object" && error !== null) {
     if (
@@ -95,21 +104,21 @@ function vaultErrorMessage(error: unknown): string {
       typeof error.message === "string" &&
       error.message
     ) {
-      return error.message;
+      return map(error.message);
     }
 
     if ("error" in error) {
       if (typeof error.error === "string" && error.error) {
-        return error.error;
+        return map(error.error);
       }
 
       if (error.error instanceof Error && error.error.message) {
-        return error.error.message;
+        return map(error.error.message);
       }
     }
   }
 
-  return "Unable to unlock your wallet. Please try again.";
+  return fallback;
 }
 
 function PadlockDoodle() {

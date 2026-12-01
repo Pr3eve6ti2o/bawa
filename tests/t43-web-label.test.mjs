@@ -18,7 +18,7 @@ const CONTEXT = new URL(
   import.meta.url,
 );
 const BACKUP = new URL(
-  '../apps/web/src/screens/mnemonic-backup.tsx',
+  '../apps/web/src/screens/backup.tsx',
   import.meta.url,
 );
 

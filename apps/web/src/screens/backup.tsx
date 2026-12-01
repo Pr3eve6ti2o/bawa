@@ -1,3 +1,11 @@
+// backup.tsx — BackupScreen: mnemonic backup and backup shares.
+//
+// Recovery phrase / Backup shares tabs: Reveal is password-gated and
+// shows the phrase (or the shares), with the backed-up state, recovery
+// profiles and the redirect to the backup-shares flow. The phrase is
+// only ever shown from the unlocked vault in memory — it is never
+// written to disk or the network by this screen.
+
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { QRCodeSVG } from 'qrcode.react';
@@ -56,7 +64,7 @@ const BACKUP_TABS: ReadonlyArray<{ id: BackupTab; label: string }> = [
 
 const MAX_CHECK_BOXES = 5;
 
-// One row per DISTINCT derivation profile across all 84 supported
+// One row per DISTINCT derivation profile across all 87 supported
 // chains — the same dedup the create and import flows use when they
 // store the vault's profileIds. The fifty-nine EVM chains share
 // bawa-evm-bip44-v1, so they collapse to one "Ethereum" row; Solana,
@@ -308,6 +316,15 @@ function RecoveryPhrasePanel({
               </li>
             ))}
           </ul>
+          {/* T43 (d): the backup screen states what an xpub alone
+              cannot do. An extended public key restores watch-only
+              monitoring, never spending access — spending is restored
+              from the 24 words. */}
+          <p className="text-base text-ink">
+            An extended public key alone cannot recover spending access.
+            It only restores watch-only monitoring. Spending access is
+            restored from the 24 words.
+          </p>
         </section>
 
       <section aria-labelledby="reveal-heading" className="order-2 space-y-3 lg:order-2">

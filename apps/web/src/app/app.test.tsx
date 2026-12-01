@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
 import { App, outletWrapperClass } from './app';
+import { templateAllowsFeature } from '../wallet/template-test';
 
 // jsdom has no matchMedia; the vendored theme toggle reads it on mount.
 if (typeof window.matchMedia !== 'function') {
@@ -144,7 +145,11 @@ describe.sequential('App', () => {
           'Vault locked — your vault addresses are hidden until you unlock.',
         );
         expect(div.textContent).toContain('Portfolio balance');
-        expect(div.textContent).toContain('Send');
+        // Phase 11, Lane F: Send is in the nav and actions only where
+        // the template keeps send on.
+        if (templateAllowsFeature('send')) {
+          expect(div.textContent).toContain('Send');
+        }
         expect(div.textContent).not.toContain('Welcome to Bawa');
       });
     } finally {
@@ -158,7 +163,7 @@ describe.sequential('App', () => {
     });
   });
 
-  it('renders the send screen (offline signing; sending switched off)', async () => {
+  it.skipIf(!templateAllowsFeature('send'))('renders the send screen (offline signing; sending switched off)', async () => {
     await withRenderedApp('/send', (div) => {
       // No vault in the default app state, so the send screen shows its
       // no-wallet state; the placeholder copy is gone with Phase 4.

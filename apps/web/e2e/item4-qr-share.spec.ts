@@ -9,7 +9,13 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import jsQR from 'jsqr';
-import { createTestWallet, gotoInApp, setupMaskedScreenshots } from './helpers';
+import {
+  createTestWallet,
+  gotoInApp,
+  pickChain,
+  setupMaskedScreenshots,
+  unlockIfLocked,
+} from './helpers';
 import { decodePng } from './png-decode';
 
 setupMaskedScreenshots();
@@ -20,10 +26,13 @@ test('E2E-04 shared/downloaded QR is a real PNG encoding the payment URI', async
   test.setTimeout(180_000);
   await createTestWallet(page);
   await gotoInApp(page, 'Receive');
-  // The chain buttons are named "Ethereum ETH" (no separator dot):
-  // the earlier /Ethereum · ETH/ pattern never matched the rendered
-  // accessible name and the spec timed out waiting for it.
-  await page.getByRole('button', { name: /Ethereum ETH/ }).click();
+  await unlockIfLocked(page);
+  // The network step is the shared chain picker (combobox,
+  // id 'receive-chain'), not chain buttons — no /Ethereum ETH/
+  // button exists, so the old click timed out waiting for it.
+  await pickChain(page, 'receive-chain', 'eth', 'Ethereum', {
+    assertValue: false,
+  });
   // Item 20 stepped flow: the chain button lands on the token step;
   // the native coin opens the details step where the QR renders.
   // The token-step button carries the dot: "Ethereum · ETH · Native coin".

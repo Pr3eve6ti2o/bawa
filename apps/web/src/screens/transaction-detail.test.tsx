@@ -10,9 +10,16 @@ import { availableFor, chainConfig } from '../wallet/chains';
 import type { ChainId } from '../engine/boundary';
 import type { HistoryState } from '../state/wallet-context';
 
-vi.mock('../state/wallet-context', () => ({
-  useWallet: vi.fn(),
-}));
+vi.mock('../state/wallet-context', async (importOriginal) => {
+  // Phase 4 (3B F24/F26/F27): the screens import humanReasonMessage
+  // from this module — keep the real mapper, mock only useWallet.
+  const actual =
+    await importOriginal<typeof import('../state/wallet-context')>();
+  return {
+    ...actual,
+    useWallet: vi.fn(),
+  };
+});
 
 vi.mock('../wallet/tracker', () => ({
   // Lane P2-B (F30): the screen calls the any-chain lookup, and the

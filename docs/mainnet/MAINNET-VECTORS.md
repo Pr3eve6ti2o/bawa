@@ -11,7 +11,7 @@
 ```sh
 # Node side — Trust Wallet Core 4.9.3 (requires tools/hdwallet-gen deps)
 node --test tests/mainnet-derivation-vectors.test.mjs
-# Python side — bip_utils 2.12.2 (independent implementation)
+# Python side — bip_utils 2.12.3 (independent implementation)
 python3 test/differential_test.py
 ```
 

@@ -10,9 +10,9 @@ import kotlinx.serialization.Serializable
 // tokens.schema.json) and are validated against it by the unit tests.
 // Nullability below was measured from the export itself, not guessed:
 // curve is null for 30 chains, evmChainId for 26, addressFormat for 6,
-// derivationTemplate for 2 (sol, ton), explorerUrl for 13,
+// derivationTemplate for 2 (sol, ton), explorerUrl for 12,
 // explorerTxUrlPattern for 22. Every chain has at least one RPC
-// endpoint (171 total) and a CoinGecko id.
+// endpoint (174 total) and a CoinGecko id.
 
 @Serializable
 data class AddressFormat(
