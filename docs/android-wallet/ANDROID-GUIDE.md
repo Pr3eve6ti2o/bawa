@@ -1736,7 +1736,7 @@ The testnet fixture gate reports **READY** only when every check in D.7 passes. 
 
 ### Derivation warnings (D31, 2026-11-08)
 
-Do not feed BTC testnet `vpub` or `tpub` keys to the repo `derive.js` workflow: with the tested Core WASM builds these inputs produce no address, only an opaque WASM-abort error. Changing only the derivation path does not fix this; a `zpub` with a testnet-looking path can instead produce a mainnet address.
+Do not feed BTC testnet `vpub` or `tpub` keys to the repo `derive.js` workflow: these inputs are rejected before WASM initialisation with exit 2 and a clear version message (`extended key version 045f1cf6 is not allowed for btc` for `vpub`, `043587cf` for `tpub`) — verified live 2026-12-01 on Core 4.9.3, correcting the earlier claim of an opaque WASM-abort error. Changing only the derivation path does not fix this; a `zpub` with a testnet-looking path can instead produce a mainnet address.
 
 The path's first three levels are the caller's responsibility: Core derives from the key at the trailing change/index levels only.
 

@@ -34,6 +34,14 @@
 // scale before comparing. The dev_rug_percent scale has no live
 // non-zero sample; it is normalised like its sibling fields, and
 // that inference is stated in asPercent, not hidden.
+// Tax scale (verified live 2026-12-01, Phase 11 Lane C): the audit
+// endpoint's buyTax/sellTax are FRACTIONS too — MetaSafeMoon
+// (0xf7a086bff67ded4aa785e8a0a81d4345d9bb4740, BSC) returns 0.09/0.09
+// against a documented 9%/9% tax, and SafeMoon V2
+// (0x8076c74c5e3f5852037f31ff0093eeb8c8add8d3, BSC) returns 1/0
+// against a documented 100%/0% tax (GoPlus agrees on both). Taxes
+// are therefore normalised with asPercent like the holder fields;
+// before this fix a 100% buy tax read as 1% and passed verification.
 //
 // Chains: the same six Lane A verified live (eth, bnb, matic,
 // arbitrum, base, avax). Solana is deliberately absent: chain "sol"
@@ -251,8 +259,12 @@ export async function verifyToken({ chain, contract, fetchFn = globalThis.fetch 
     result.reasons.push('security audit not supported for this token (support 0) — no audit, fail-closed');
     return result;
   }
-  const buyTax = asNumber(auditEntry.buyTax);
-  const sellTax = asNumber(auditEntry.sellTax);
+  // Phase 11 Lane C (3D U-01): taxes are fractions (see scale note
+  // above), so they normalise through asPercent like the holder
+  // fields — raw use against the 50/10 percent thresholds let a 100%
+  // buy tax (1) read as 1% and pass.
+  const buyTax = asPercent(auditEntry.buyTax);
+  const sellTax = asPercent(auditEntry.sellTax);
   result.facts.highRisk = auditEntry.highRisk === true;
   result.facts.riskCount = asNumber(auditEntry.riskCount);
   result.facts.warnCount = asNumber(auditEntry.warnCount);

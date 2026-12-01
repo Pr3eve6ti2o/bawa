@@ -53,7 +53,7 @@ The intended exit statuses are:
 
 For stdin, the 200-character limit counts all characters read, including any trailing newline. Accumulated input exceeding that total is rejected while reading, before derivation.
 
-Testnet-format extended public keys (`vpub`/`tpub`) are not supported by this workflow. A valid-checksum `vpub` can cause `derive.js` to abort with exit 1 and no address, emitting only an opaque WASM-abort message. See the testnet-format key limitation in docs/11.
+Testnet-format extended public keys (`vpub`/`tpub`) are not supported by this workflow. A valid-checksum `vpub` is rejected before WASM initialisation with exit 2 and a clear version message (`extended key version 045f1cf6 is not allowed for btc`; `043587cf` for `tpub`) — verified live 2026-12-01 on Core 4.9.3, correcting the earlier claim of an exit-1 opaque WASM abort. See the testnet-format key limitation in docs/11.
 
 The approved receiving paths are:
 

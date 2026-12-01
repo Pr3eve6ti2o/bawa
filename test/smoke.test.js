@@ -1379,6 +1379,16 @@ Module._load = function (request, parent, isMain) {
   }
   const emptyXpub = runCli("derive.js", ["btc", "0"], "\n");
   check("derive.js rejects empty xpub", emptyXpub.status === 2, `status=${emptyXpub.status}`);
+  // Phase 11 Lane C (3E F34, unconfirmed item resolved live 2026-12-01):
+  // a valid-checksum testnet vpub/tpub is rejected BEFORE WASM with
+  // exit 2 and a clear version message — never an opaque WASM abort.
+  // Both vectors are the in-repo BTC fixture xpub re-encoded with the
+  // SLIP-0132 vpub (045f1cf6) / tpub (043587cf) version bytes and a
+  // recomputed checksum, so the key data is identical to the control.
+  const vpub = runCli("derive.js", ["btc", "0"], "vpub5YCtaFBkeaa8DgbQL6cBoMfPx9ZfScaQSAR5BjdgkXEFDMNYhp8bi7dF1VGLJ8FPBwknoxnDXpzao3aw9rVdwtqkLw9MNMmrqdcKBV4nQXK\n");
+  check("derive.js rejects a valid-checksum vpub with exit 2, never a WASM abort", vpub.status === 2 && vpub.stdout === "" && vpub.stderr.includes("extended key version 045f1cf6 is not allowed for btc"), `status=${vpub.status}, stdout=${JSON.stringify(vpub.stdout)}, stderr=${JSON.stringify(vpub.stderr)}`);
+  const tpub = runCli("derive.js", ["btc", "0"], "tpubDCF3hpMGfDcYC5AVT1AXRTBmdCxDKF4Tp23p75UbrSju4qfiHMJp6gcMHwGHpSWTo8XJvVVCzFXjFoJfz7AuRofF9DHWDi54y3L1icwbZuH\n");
+  check("derive.js rejects a valid-checksum tpub with exit 2, never a WASM abort", tpub.status === 2 && tpub.stdout === "" && tpub.stderr.includes("extended key version 043587cf is not allowed for btc"), `status=${tpub.status}, stdout=${JSON.stringify(tpub.stdout)}, stderr=${JSON.stringify(tpub.stderr)}`);
   for (const token of ["", "0x10", "1e2", " 1", "+1"]) {
     const result = runCli("derive.js", ["btc", token], FIXTURES.btc.xpub + "\n");
     check(

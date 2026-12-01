@@ -94,8 +94,10 @@ Bawa's own threat model already covers the infostealer class, in
 ## 2. TonTradingBot (`Xbener/TonTradingBot`) — leaked bot token + Redis URL
 
 Security finding, verified read-only against the public GitHub API on
-2026-11-29. The credential values were **never viewed and never used**;
-they are recorded here only as redacted placeholders.
+2026-11-29 and re-verified 2026-12-01 (same three commits, same dates;
+`.env.example` still absent at HEAD, 404). The credential values were
+**never viewed and never used**; they are recorded here only as redacted
+placeholders.
 
 ### What leaked
 
@@ -139,6 +141,7 @@ values instead of placeholders.
 - Repo survey, 2026-11-29: `REPORT.md` §D and §7, `lane-d/REPORT.md`
   §5.10 and §12 (both repos surfaced there).
 - TonTradingBot timeline verified against the public GitHub API,
-  2026-11-29 (commit list, per-commit diffs, HEAD tree check).
+  2026-11-29 (commit list, per-commit diffs, HEAD tree check) and
+  re-verified 2026-12-01 (commit dates/messages + HEAD 404 check).
 - Bawa defences cited from `docs/SECURITY.md` and
   `docs/15-threat-model-and-theft-prevention/README.md`.
