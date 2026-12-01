@@ -1630,7 +1630,9 @@ describe('receive screen — network picker (shared picker, P1 Lane S4)', () => 
       expect(mounted.div.querySelector('#receive-chain-listbox')).not.toBeNull();
       // Picking a chain still advances the flow.
       const offered = templateExpectedChains(ALL_CHAINS);
-      await pickChain(mounted.div, offered[offered.length - 1]);
+      const lastOffered = offered[offered.length - 1];
+      expect(lastOffered).toBeDefined();
+      await pickChain(mounted.div, lastOffered!);
       expect(mounted.div.textContent).toContain('Step 2 of 3: Token');
     } finally {
       await mounted.cleanup();
