@@ -5,7 +5,7 @@ files before Lane P5, 78 with Lane P5's 10 new files (ADR-0009 and
 the 9 process docs below) plus Lane P2's 2 new files (vault-design, custody), 106 after the repo-study merge into adopt-proper (2026-11-22) adds 36 adopt-proper-side docs: ADRs 0007–0008, DECISIONS.md, RENAME-MAP.md, SECURITY-RELEASE-GATES.md and 31 archive files — and drops 8 rows whose files moved into `docs/archive/` (7) or were renamed (lowercase `security-release-gates.md` → uppercase), 107 after the layout-rebuild merge (2026-11-22) adds ADR-0010 (renumbered from 0009), 110 after the reverify-pro Lane 3 pass (2026-11-23) adds the 3 programme/how-to docs below (CREATE-EXAMPLE-WALLET, UI-UX-FIXES-PROGRAMME, UI-UX-ROUND2-PROGRAMME), 112 after the reverify-pro merge-lane pass (2026-11-23) adds the 2 reverify docs below (REVERIFY-PROGRAMME, REVERIFY-CHECKLIST). 129 after the guide-update pass (2026-11-26) adds the 17 rows below (the 16 files the drift check was failing on, plus the new docs/DESIGN-SYSTEM.md). 130 after the M9 note (2026-11-28) adds docs/M9-NOT-BUILT.md below. 131 after the Lane D fix (2026-11-29) adds docs/TOOLS.md below. 133 after the held-items Lane 1 fix (2026-11-29) adds docs/SEND-FLOW.md and docs/SENDFIX-REPO-RESEARCH.md below. 139 after the bughunt fix-phase Lane D (docs) (2026-11-29) adds the 6 rows below (DOCUMENTATION.md, STYLE-GUIDE.md, the 4 templates). 146 after the Phase 4 Lane 4E docs fix (2026-12-01) adds the 7 rows below (BUNDLE-SONDA.md, SECURITY-RESEARCH.md, CACHING-PATTERN.md, VELORADEX-QUOTE.md, SURVEY-L1-REGISTRY-REPORT.md, evidence/05-watch-only-pin-history.md, evidence/agents-table-history.md) and moves 27 live docs out of the Archive section. Who owns each doc and how fresh it is. A doc without an owner here defaults to the repository owner
 (**Pr3eve6ti2o**); a doc that needs a different owner must name one in
 the table. "Last changed" is the last commit touching the file on this
-branch (`git log -1 --format=%cs`), measured 2026-12-01. A recent date
+branch (`git log -1 --format=%cs`), re-measured 2026-12-01 on `main` `41091d58` (Lane C docs refresh). A recent date
 is not proof the doc is accurate — it is proof the doc was touched.
 Staleness is decided by the drift check (below), not by this table.
 
@@ -51,117 +51,117 @@ Staleness is decided by the drift check (below), not by this table.
 
 | Doc | Owner | Last changed | Notes |
 | --- | --- | --- | --- |
-| `docs/01-fundamentals/README.md` | Pr3eve6ti2o | 2026-11-09 | |
-| `docs/02-chains/README.md` | Pr3eve6ti2o | 2026-11-19 | Owned by P4 in Phase 3 (item 21). Do not edit in this lane. |
-| `docs/03-tools-and-repositories/README.md` | Pr3eve6ti2o | 2026-11-19 | |
-| `docs/04-wallet-generation/README.md` | Pr3eve6ti2o | 2026-11-19 | |
-| `docs/05-watch-only/README.md` | Pr3eve6ti2o | 2026-11-19 | |
+| `docs/01-fundamentals/README.md` | Pr3eve6ti2o | 2026-12-01 | |
+| `docs/02-chains/README.md` | Pr3eve6ti2o | 2026-12-01 | Owned by P4 in Phase 3 (item 21). Do not edit in this lane. |
+| `docs/03-tools-and-repositories/README.md` | Pr3eve6ti2o | 2026-12-01 | |
+| `docs/04-wallet-generation/README.md` | Pr3eve6ti2o | 2026-12-01 | |
+| `docs/05-watch-only/README.md` | Pr3eve6ti2o | 2026-12-01 | |
 | `docs/05-watch-only/gui-watch-only-workflow.md` | Pr3eve6ti2o | 2026-11-19 | |
 | `docs/05-watch-only/ton-watch-only-testing.md` | Pr3eve6ti2o | 2026-11-19 | |
-| `docs/06-tracking/README.md` | Pr3eve6ti2o | 2026-11-09 | |
-| `docs/07-payment-tracking/README.md` | Pr3eve6ti2o | 2026-11-09 | |
-| `docs/08-security-recovery/README.md` | Pr3eve6ti2o | 2026-11-19 | |
-| `docs/09-signing-and-hardware/README.md` | Pr3eve6ti2o | 2026-11-09 | |
-| `docs/10-operations-and-testing/README.md` | Pr3eve6ti2o | 2026-11-19 | |
-| `docs/11-trust-wallet-and-independent-verification/README.md` | Pr3eve6ti2o | 2026-11-13 | Canonical fixture home (§5.3). |
-| `docs/12-chain-registry-and-assets/README.md` | Pr3eve6ti2o | 2026-11-20 | Owned by P4 in Phase 3 (item 21). Do not edit in this lane. |
-| `docs/13-wallet-app-architecture/README.md` | Pr3eve6ti2o | 2026-11-20 | |
-| `docs/14-wallet-app-implementation/README.md` | Pr3eve6ti2o | 2026-11-19 | |
-| `docs/15-threat-model-and-theft-prevention/README.md` | Pr3eve6ti2o | 2026-11-09 | |
-| `docs/16-security-decision-guide/README.md` | Pr3eve6ti2o | 2026-11-09 | |
+| `docs/06-tracking/README.md` | Pr3eve6ti2o | 2026-12-01 | |
+| `docs/07-payment-tracking/README.md` | Pr3eve6ti2o | 2026-12-01 | |
+| `docs/08-security-recovery/README.md` | Pr3eve6ti2o | 2026-12-01 | |
+| `docs/09-signing-and-hardware/README.md` | Pr3eve6ti2o | 2026-12-01 | |
+| `docs/10-operations-and-testing/README.md` | Pr3eve6ti2o | 2026-12-01 | |
+| `docs/11-trust-wallet-and-independent-verification/README.md` | Pr3eve6ti2o | 2026-12-01 | Canonical fixture home (§5.3). |
+| `docs/12-chain-registry-and-assets/README.md` | Pr3eve6ti2o | 2026-12-01 | Owned by P4 in Phase 3 (item 21). Do not edit in this lane. |
+| `docs/13-wallet-app-architecture/README.md` | Pr3eve6ti2o | 2026-12-01 | |
+| `docs/14-wallet-app-implementation/README.md` | Pr3eve6ti2o | 2026-12-01 | |
+| `docs/15-threat-model-and-theft-prevention/README.md` | Pr3eve6ti2o | 2026-12-01 | |
+| `docs/16-security-decision-guide/README.md` | Pr3eve6ti2o | 2026-12-01 | |
 
 ### Specialist guides
 
 | Doc | Owner | Last changed | Notes |
 | --- | --- | --- | --- |
-| `docs/web-wallet/WEB-GUIDE.md` | Pr3eve6ti2o | 2026-11-19 | |
-| `docs/android-wallet/ANDROID-GUIDE.md` | Pr3eve6ti2o | 2026-11-13 | |
-| `docs/mainnet/MAINNET-GUIDE.md` | Pr3eve6ti2o | 2026-11-20 | |
+| `docs/web-wallet/WEB-GUIDE.md` | Pr3eve6ti2o | 2026-12-01 | |
+| `docs/android-wallet/ANDROID-GUIDE.md` | Pr3eve6ti2o | 2026-12-01 | |
+| `docs/mainnet/MAINNET-GUIDE.md` | Pr3eve6ti2o | 2026-12-01 | |
 | `docs/mainnet/MAINNET-GUARDS.md` | Pr3eve6ti2o | 2026-11-12 | |
-| `docs/mainnet/MAINNET-SIGNING.md` | Pr3eve6ti2o | 2026-11-13 | |
+| `docs/mainnet/MAINNET-SIGNING.md` | Pr3eve6ti2o | 2026-11-25 | |
 | `docs/mainnet/MAINNET-UNSIGNED-TX.md` | Pr3eve6ti2o | 2026-11-12 | |
-| `docs/mainnet/MAINNET-VECTORS.md` | Pr3eve6ti2o | 2026-11-13 | |
-| `docs/mainnet/M35-REHEARSAL-PROCEDURE.md` | Pr3eve6ti2o | 2026-11-13 | |
-| `docs/android-evidence.md` | Pr3eve6ti2o | 2026-11-28 | |
+| `docs/mainnet/MAINNET-VECTORS.md` | Pr3eve6ti2o | 2026-12-01 | |
+| `docs/mainnet/M35-REHEARSAL-PROCEDURE.md` | Pr3eve6ti2o | 2026-11-28 | |
+| `docs/android-evidence.md` | Pr3eve6ti2o | 2026-12-01 | |
 
 ### Reference and index
 
 | Doc | Owner | Last changed | Notes |
 | --- | --- | --- | --- |
-| `docs/index.md` | Pr3eve6ti2o | 2026-11-28 | The docs sidebar/index. No second docs root. |
-| `docs/README.md` | Pr3eve6ti2o | 2026-11-21 | Documentation map. |
-| `docs/README-FULL.md` | Pr3eve6ti2o | 2026-11-14 | Preserved README, 1,318 lines (was 1,308 at the 2026-11-14 preservation; the currency note at the top is updated as the tree moves). |
-| `docs/CAPABILITY-MAP.md` | Pr3eve6ti2o | 2026-11-28 | |
-| `docs/GLOSSARY.md` | Pr3eve6ti2o | 2026-11-27 | |
-| `docs/FAQ.md` | Pr3eve6ti2o | 2026-11-27 | |
-| `docs/FURTHER-READING.md` | Pr3eve6ti2o | 2026-11-09 | |
-| `docs/REFERENCES.md` | Pr3eve6ti2o | 2026-11-13 | |
-| `docs/RECOVERY.md` | Pr3eve6ti2o | 2026-11-12 | |
-| `docs/TESTING.md` | Pr3eve6ti2o | 2026-11-28 | |
-| `docs/IMPLEMENTATION.md` | Pr3eve6ti2o | 2026-11-28 | |
-| `docs/registry-maintenance.md` | Pr3eve6ti2o | 2026-11-28 | |
-| `docs/sample-requests.md` | Pr3eve6ti2o | 2026-11-28 | |
-| `docs/wallet-reference-map.md` | Pr3eve6ti2o | 2026-11-28 | |
-| `docs/engine-reproducibility.md` | Pr3eve6ti2o | 2026-11-28 | Engine smoke suite 440 checks pass (2026-11-26). |
-| `docs/accessibility-review.md` | Pr3eve6ti2o | 2026-11-10 | |
-| `docs/UI-UX-CATALOGUE.md` | Pr3eve6ti2o | 2026-11-13 | |
+| `docs/index.md` | Pr3eve6ti2o | 2026-12-01 | The docs sidebar/index. No second docs root. |
+| `docs/README.md` | Pr3eve6ti2o | 2026-12-01 | Documentation map. |
+| `docs/README-FULL.md` | Pr3eve6ti2o | 2026-12-01 | Preserved README, 1,318 lines (was 1,308 at the 2026-11-14 preservation; the currency note at the top is updated as the tree moves). |
+| `docs/CAPABILITY-MAP.md` | Pr3eve6ti2o | 2026-12-01 | |
+| `docs/GLOSSARY.md` | Pr3eve6ti2o | 2026-12-01 | |
+| `docs/FAQ.md` | Pr3eve6ti2o | 2026-11-30 | |
+| `docs/FURTHER-READING.md` | Pr3eve6ti2o | 2026-11-28 | |
+| `docs/REFERENCES.md` | Pr3eve6ti2o | 2026-12-01 | |
+| `docs/RECOVERY.md` | Pr3eve6ti2o | 2026-12-01 | |
+| `docs/TESTING.md` | Pr3eve6ti2o | 2026-12-01 | |
+| `docs/IMPLEMENTATION.md` | Pr3eve6ti2o | 2026-12-01 | |
+| `docs/registry-maintenance.md` | Pr3eve6ti2o | 2026-12-01 | |
+| `docs/sample-requests.md` | Pr3eve6ti2o | 2026-12-01 | |
+| `docs/wallet-reference-map.md` | Pr3eve6ti2o | 2026-12-01 | |
+| `docs/engine-reproducibility.md` | Pr3eve6ti2o | 2026-12-01 | Engine smoke suite 440 checks pass (2026-11-26). |
+| `docs/accessibility-review.md` | Pr3eve6ti2o | 2026-12-01 | |
+| `docs/UI-UX-CATALOGUE.md` | Pr3eve6ti2o | 2026-11-28 | |
 | `docs/UI-UX-REFERENCE-RESEARCH.md` | Pr3eve6ti2o | 2026-11-19 | |
 | `docs/EXTERNAL-TOOLS.md` | Pr3eve6ti2o | 2026-11-14 | |
 | `docs/EXTERNAL-TOOLS-RESEARCH-NOTES.md` | Pr3eve6ti2o | 2026-11-14 | |
-| `docs/AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md` | Pr3eve6ti2o | 2026-11-19 | Governs architecture, phases, templates, gates, decisions. |
-| `docs/vault-design.md` | Lane P2 | 2026-11-23 | Vault envelope, backup/migration, error table, KDF evaluation. |
+| `docs/AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md` | Pr3eve6ti2o | 2026-12-01 | Governs architecture, phases, templates, gates, decisions. |
+| `docs/vault-design.md` | Lane P2 | 2026-11-28 | Vault envelope, backup/migration, error table, KDF evaluation. |
 | `docs/custody.md` | Lane P2 | 2026-11-28 | Custody guarantees/non-guarantees, unlock behaviour, test identities. |
-| `docs/DECISIONS.md` | Pr3eve6ti2o | 2026-11-28 | Owner-delegated decisions register (ECDSA, confirmation policy, merges). |
-| `docs/RENAME-MAP.md` | Pr3eve6ti2o | 2026-11-20 | Rename map (env/file renames). |
-| `docs/SECURITY-RELEASE-GATES.md` | Pr3eve6ti2o | 2026-11-20 | Security release gates (renamed from lowercase `security-release-gates.md`). |
+| `docs/DECISIONS.md` | Pr3eve6ti2o | 2026-12-01 | Owner-delegated decisions register (ECDSA, confirmation policy, merges). |
+| `docs/RENAME-MAP.md` | Pr3eve6ti2o | 2026-12-01 | Rename map (env/file renames). |
+| `docs/SECURITY-RELEASE-GATES.md` | Pr3eve6ti2o | 2026-12-01 | Security release gates (renamed from lowercase `security-release-gates.md`). |
 
 ### Programme records
 
 | Doc | Owner | Last changed | Notes |
 | --- | --- | --- | --- |
-| `docs/CREATE-EXAMPLE-WALLET.md` | Pr3eve6ti2o | 2026-11-28 | Create the pre-built example web wallet from a clean checkout. |
-| `docs/UI-UX-FIXES-PROGRAMME.md` | Pr3eve6ti2o | 2026-11-23 | UI/UX Fixes programme record (21 items, merged into token-gaps). |
-| `docs/UI-UX-ROUND2-PROGRAMME.md` | Pr3eve6ti2o | 2026-11-23 | UI/UX Round 2 programme record (10 items, merged into token-gaps). |
-| `docs/REVERIFY-PROGRAMME.md` | Pr3eve6ti2o | 2026-11-23 | Reverify + Professional Polish programme record (5 lanes, merged into token-gaps). |
-| `docs/REVERIFY-CHECKLIST.md` | Pr3eve6ti2o | 2026-11-23 | Reverify checklist: every owner order 2026-11-22 through 2026-11-23 ~18:14 IST, verdict + evidence per order. |
+| `docs/CREATE-EXAMPLE-WALLET.md` | Pr3eve6ti2o | 2026-11-30 | Create the pre-built example web wallet from a clean checkout. |
+| `docs/UI-UX-FIXES-PROGRAMME.md` | Pr3eve6ti2o | 2026-11-29 | UI/UX Fixes programme record (21 items, merged into token-gaps). |
+| `docs/UI-UX-ROUND2-PROGRAMME.md` | Pr3eve6ti2o | 2026-11-29 | UI/UX Round 2 programme record (10 items, merged into token-gaps). |
+| `docs/REVERIFY-PROGRAMME.md` | Pr3eve6ti2o | 2026-11-28 | Reverify + Professional Polish programme record (5 lanes, merged into token-gaps). |
+| `docs/REVERIFY-CHECKLIST.md` | Pr3eve6ti2o | 2026-11-28 | Reverify checklist: every owner order 2026-11-22 through 2026-11-23 ~18:14 IST, verdict + evidence per order. |
 
 ### Security
 
 | Doc | Owner | Last changed | Notes |
 | --- | --- | --- | --- |
-| `docs/SECURITY.md` | Pr3eve6ti2o | 2026-11-28 | Canonical security summary. |
-| `docs/SECURITY-FINDINGS.md` | Pr3eve6ti2o | 2026-11-20 | Canonical findings register (14 items). Deferral decisions live in the root `SECURITY-FINDINGS.md`. |
-| `docs/SECURITY-AUDIT-TOOLCHAIN.md` | Pr3eve6ti2o | 2026-11-20 | Audit toolchain (§6: ecdsa adjudication). |
+| `docs/SECURITY.md` | Pr3eve6ti2o | 2026-12-01 | Canonical security summary. |
+| `docs/SECURITY-FINDINGS.md` | Pr3eve6ti2o | 2026-12-01 | Canonical findings register (14 items). Deferral decisions live in the root `SECURITY-FINDINGS.md`. |
+| `docs/SECURITY-AUDIT-TOOLCHAIN.md` | Pr3eve6ti2o | 2026-12-01 | Audit toolchain (§6: ecdsa adjudication). |
 
 ### ADRs
 
 | Doc | Owner | Last changed | Notes |
 | --- | --- | --- | --- |
-| `docs/adr/README.md` | Pr3eve6ti2o | 2026-11-19 | ADR index. |
+| `docs/adr/README.md` | Pr3eve6ti2o | 2026-11-28 | ADR index. |
 | `docs/adr/0001-wallet-core-pin.md` | Pr3eve6ti2o | 2026-11-14 | Engine pin 4.9.3. |
-| `docs/adr/0002-ai-wallet-builder.md` | Pr3eve6ti2o | 2026-11-14 | |
-| `docs/adr/0003-mainnet-first.md` | Pr3eve6ti2o | 2026-11-14 | |
+| `docs/adr/0002-ai-wallet-builder.md` | Pr3eve6ti2o | 2026-11-28 | |
+| `docs/adr/0003-mainnet-first.md` | Pr3eve6ti2o | 2026-12-01 | |
 | `docs/adr/0004-monorepo-by-deployable.md` | Pr3eve6ti2o | 2026-11-14 | |
-| `docs/adr/0005-adopted-libraries.md` | Pr3eve6ti2o | 2026-11-19 | |
-| `docs/adr/0006-use-case-split.md` | Pr3eve6ti2o | 2026-11-19 | |
-| `docs/adr/0007-price-feed-provider.md` | Pr3eve6ti2o | 2026-11-20 | CoinGecko keyless price feed provider. |
-| `docs/adr/0008-ecdsa-residual-risk.md` | Pr3eve6ti2o | 2026-11-20 | ECDSA residual-risk acceptance; review date 2027-05-20. |
-| `docs/adr/0009-fetchjson-no-retry.md` | Lane P5 | 2026-11-20 | New in this lane (item 29). Single-attempt transport. |
-| `docs/adr/0010-guide-scope-extension.md` | Pr3eve6ti2o | 2026-11-20 | Guide scope extension beyond ten sections; supersedes ADR-0006's ten-section scope. Renumbered from 0009 by the layout-rebuild merge (2026-11-22). |
+| `docs/adr/0005-adopted-libraries.md` | Pr3eve6ti2o | 2026-11-29 | |
+| `docs/adr/0006-use-case-split.md` | Pr3eve6ti2o | 2026-11-29 | |
+| `docs/adr/0007-price-feed-provider.md` | Pr3eve6ti2o | 2026-11-28 | CoinGecko keyless price feed provider. |
+| `docs/adr/0008-ecdsa-residual-risk.md` | Pr3eve6ti2o | 2026-12-01 | ECDSA residual-risk acceptance; review date 2027-05-20. |
+| `docs/adr/0009-fetchjson-no-retry.md` | Lane P5 | 2026-11-21 | New in this lane (item 29). Single-attempt transport. |
+| `docs/adr/0010-guide-scope-extension.md` | Pr3eve6ti2o | 2026-11-21 | Guide scope extension beyond ten sections; supersedes ADR-0006's ten-section scope. Renumbered from 0009 by the layout-rebuild merge (2026-11-22). |
 
 ### Process docs (this lane, item 25/26/29/32/34)
 
 | Doc | Owner | Last changed | Notes |
 | --- | --- | --- | --- |
-| `docs/inventory.md` | Lane P5 | 2026-11-28 | This file. |
-| `docs/wallet-lifecycle.md` | Lane P5 | 2026-11-28 | Unlock → sign → broadcast → refresh. |
-| `docs/review-rules.md` | Lane P5 | 2026-11-28 | Per-path rules, severity taxonomy, review workflow. |
-| `docs/release-procedure.md` | Lane P5 | 2026-11-20 | Tagged baseline + rollback (full ceremony deferred). |
-| `docs/launch-checklist.md` | Lane P5 | 2026-11-23 | Pre-B-1 checklist. |
-| `docs/runbooks/refresh-failure.md` | Lane P5 | 2026-11-20 | Refresh failure states and triage. |
-| `docs/runbooks/ton-refresh.md` | Lane P5 | 2026-11-20 | TON flakiness. |
-| `docs/runbooks/price-feed.md` | Lane P5 | 2026-11-20 | Price feed by reference only (multichain-create). |
-| `docs/audits/README.md` | Lane P5 | 2026-11-20 | Audit evidence trail. |
+| `docs/inventory.md` | Lane P5 | 2026-12-01 | This file. |
+| `docs/wallet-lifecycle.md` | Lane P5 | 2026-12-01 | Unlock → sign → broadcast → refresh. |
+| `docs/review-rules.md` | Lane P5 | 2026-12-01 | Per-path rules, severity taxonomy, review workflow. |
+| `docs/release-procedure.md` | Lane P5 | 2026-12-01 | Tagged baseline + rollback (full ceremony deferred). |
+| `docs/launch-checklist.md` | Lane P5 | 2026-12-01 | Pre-B-1 checklist. |
+| `docs/runbooks/refresh-failure.md` | Lane P5 | 2026-12-01 | Refresh failure states and triage. |
+| `docs/runbooks/ton-refresh.md` | Lane P5 | 2026-12-01 | TON flakiness. |
+| `docs/runbooks/price-feed.md` | Lane P5 | 2026-11-28 | Price feed by reference only (multichain-create). |
+| `docs/audits/README.md` | Lane P5 | 2026-11-28 | Audit evidence trail. |
 
 ### Live docs moved out of Archive (2026-12-01, Phase 4 Lane 4E)
 
@@ -171,28 +171,28 @@ evidence. Moved here so the Archive section holds only `docs/archive/` files.
 
 | Doc | Owner | Last changed | Notes |
 | --- | --- | --- | --- |
-| `docs/BSC-SEND-FIX.md` | Pr3eve6ti2o | 2026-11-24 | Dated fix record: EVM signer generalised to chainId 56. |
-| `docs/CREATE-THIS-SPEC.md` | Pr3eve6ti2o | 2026-11-28 | The canonical guide (§0–§18); updated by the guide-update pass. |
-| `docs/DEEP-AUDIT-DEVNET-PROGRAMME.md` | Pr3eve6ti2o | 2026-11-23 | Dated programme record. |
-| `docs/DESIGN-SYSTEM.md` | Pr3eve6ti2o | 2026-11-28 | Design system (tokens, contrast, 44 px rule, breakpoints, per-section placement); moved into the repo by the guide-update pass. |
+| `docs/BSC-SEND-FIX.md` | Pr3eve6ti2o | 2026-12-01 | Dated fix record: EVM signer generalised to chainId 56. |
+| `docs/CREATE-THIS-SPEC.md` | Pr3eve6ti2o | 2026-12-01 | The canonical guide (§0–§18); updated by the guide-update pass. |
+| `docs/DEEP-AUDIT-DEVNET-PROGRAMME.md` | Pr3eve6ti2o | 2026-11-29 | Dated programme record. |
+| `docs/DESIGN-SYSTEM.md` | Pr3eve6ti2o | 2026-11-30 | Design system (tokens, contrast, 44 px rule, breakpoints, per-section placement); moved into the repo by the guide-update pass. |
 | `docs/DEVNET-SEND-CRASH-FIX.md` | Pr3eve6ti2o | 2026-11-24 | Dated fix record. |
-| `docs/EXPANSION-PROGRAMME.md` | Pr3eve6ti2o | 2026-11-24 | Dated programme record: 22 → 84 chains. |
-| `docs/FINISH-PRODUCT-PROGRAMME.md` | Pr3eve6ti2o | 2026-11-23 | Dated programme record. |
+| `docs/EXPANSION-PROGRAMME.md` | Pr3eve6ti2o | 2026-11-28 | Dated programme record: 22 → 84 chains. |
+| `docs/FINISH-PRODUCT-PROGRAMME.md` | Pr3eve6ti2o | 2026-11-29 | Dated programme record. |
 | `docs/FIX-ALL-PROGRAMME.md` | Pr3eve6ti2o | 2026-11-24 | Dated programme record. |
-| `docs/GAP-ANALYSIS.md` | Pr3eve6ti2o | 2026-11-26 | Gap register; reframed for the 87-chain tree by the guide-update pass. |
-| `docs/HOW-IT-WORKS.md` | Pr3eve6ti2o | 2026-11-28 | How-it-works with the accuracy trace; updated by the guide-update pass. |
-| `docs/M9-NOT-BUILT.md` | Pr3eve6ti2o | 2026-11-28 | Dated M9 record: okx-dex-market NOT-BUILT (live probes 402/401). |
+| `docs/GAP-ANALYSIS.md` | Pr3eve6ti2o | 2026-12-01 | Gap register; reframed for the 87-chain tree by the guide-update pass. |
+| `docs/HOW-IT-WORKS.md` | Pr3eve6ti2o | 2026-12-01 | How-it-works with the accuracy trace; updated by the guide-update pass. |
+| `docs/M9-NOT-BUILT.md` | Pr3eve6ti2o | 2026-11-27 | Dated M9 record: okx-dex-market NOT-BUILT (live probes 402/401). |
 | `docs/TOOLS.md` | Pr3eve6ti2o | 2026-11-28 | Tool paths (mmdc persistent install, never `/tmp`); added 2026-11-28, Lane 3 mmdc fix (DECISIONS.md §49). |
-| `docs/MARKETING-FIX-PROGRAMME.md` | Pr3eve6ti2o | 2026-11-23 | Dated programme record. |
-| `docs/README-MARKETING-PROGRAMME.md` | Pr3eve6ti2o | 2026-11-24 | Dated programme record; 440-check provenance (412 smoke + 28 register-links). |
+| `docs/MARKETING-FIX-PROGRAMME.md` | Pr3eve6ti2o | 2026-11-28 | Dated programme record. |
+| `docs/README-MARKETING-PROGRAMME.md` | Pr3eve6ti2o | 2026-11-28 | Dated programme record; 440-check provenance (412 smoke + 28 register-links). |
 | `docs/SCAN-QR-FIX.md` | Pr3eve6ti2o | 2026-11-24 | Dated fix record. |
-| `docs/SEND-FLOW.md` | Pr3eve6ti2o | 2026-11-29 | Send-flow fix programme reference: the pre-fix send flow at `c631f65` (Lane E); fix lanes recorded in DECISIONS §59–§60. |
+| `docs/SEND-FLOW.md` | Pr3eve6ti2o | 2026-12-01 | Send-flow fix programme reference: the pre-fix send flow at `c631f65` (Lane E); fix lanes recorded in DECISIONS §59–§60. |
 | `docs/SENDFIX-REPO-RESEARCH.md` | Pr3eve6ti2o | 2026-11-29 | Send-flow fix programme repo research: reference wallets for Send, fees and camera scan (Lane E); research only, nothing copied. |
-| `docs/TOKEN-EVERYWHERE-PROGRAMME.md` | Pr3eve6ti2o | 2026-11-24 | Dated programme record. |
-| `docs/TOKEN-VERIFY-PROGRAMME.md` | Pr3eve6ti2o | 2026-11-24 | Dated programme record. |
-| `docs/VALUE-PROPOSITION.md` | Pr3eve6ti2o | 2026-11-28 | Value proposition; chain count corrected to 87 by the guide-update pass. |
+| `docs/TOKEN-EVERYWHERE-PROGRAMME.md` | Pr3eve6ti2o | 2026-12-01 | Dated programme record. |
+| `docs/TOKEN-VERIFY-PROGRAMME.md` | Pr3eve6ti2o | 2026-11-28 | Dated programme record. |
+| `docs/VALUE-PROPOSITION.md` | Pr3eve6ti2o | 2026-11-30 | Value proposition; chain count corrected to 87 by the guide-update pass. |
 | `docs/adr/0011-e2e-root-base-build.md` | Pr3eve6ti2o | 2026-11-23 | ADR: E2E root-base build. |
-| `docs/DOCUMENTATION.md` | Pr3eve6ti2o | 2026-11-29 | Documentation system (Diátaxis spine, context engineering, docs-as-code, checks); added 2026-11-29, bughunt fix-phase Lane D (docs). |
+| `docs/DOCUMENTATION.md` | Pr3eve6ti2o | 2026-12-01 | Documentation system (Diátaxis spine, context engineering, docs-as-code, checks); added 2026-11-29, bughunt fix-phase Lane D (docs). |
 | `docs/STYLE-GUIDE.md` | Pr3eve6ti2o | 2026-11-29 | Bawa style guide (Google developer docs style, adapted to en-GB); added 2026-11-29, bughunt fix-phase Lane D (docs). |
 | `docs/templates/tutorial.md` | Pr3eve6ti2o | 2026-11-29 | Tutorial template (evidence label, verified-at-commit, security note); added 2026-11-29, bughunt fix-phase Lane D (docs). |
 | `docs/templates/how-to.md` | Pr3eve6ti2o | 2026-11-29 | How-to template (evidence label, verified-at-commit, security note); added 2026-11-29, bughunt fix-phase Lane D (docs). |
@@ -206,10 +206,10 @@ These 7 live files had no row in the table.
 | Doc | Owner | Last changed | Notes |
 | --- | --- | --- | --- |
 | `docs/BUNDLE-SONDA.md` | Pr3eve6ti2o | 2026-11-29 | Bundle analysis snapshot (2026-11-29, base 6d60fb53); dated figures, not current. |
-| `docs/SECURITY-RESEARCH.md` | Pr3eve6ti2o | 2026-11-29 | Security research note (TonTradingBot leak, CI secret-scan gap — now closed). |
-| `docs/CACHING-PATTERN.md` | Pr3eve6ti2o | 2026-11-30 | Caching pattern: history/token-balances/hero-total caches + service worker. |
-| `docs/VELORADEX-QUOTE.md` | Pr3eve6ti2o | 2026-11-29 | VeloraDEX quote record (2026-11-29); Velora is wired into the swap UI. |
-| `docs/SURVEY-L1-REGISTRY-REPORT.md` | Pr3eve6ti2o | 2026-11-29 | Survey L1 registry report (2026-11-29 snapshot; PulseChain API-base split done). |
+| `docs/SECURITY-RESEARCH.md` | Pr3eve6ti2o | 2026-12-01 | Security research note (TonTradingBot leak, CI secret-scan gap — now closed). |
+| `docs/CACHING-PATTERN.md` | Pr3eve6ti2o | 2026-12-01 | Caching pattern: history/token-balances/hero-total caches + service worker. |
+| `docs/VELORADEX-QUOTE.md` | Pr3eve6ti2o | 2026-12-01 | VeloraDEX quote record (2026-11-29); Velora is wired into the swap UI. |
+| `docs/SURVEY-L1-REGISTRY-REPORT.md` | Pr3eve6ti2o | 2026-12-01 | Survey L1 registry report (2026-11-29 snapshot; PulseChain API-base split done). |
 | `docs/evidence/05-watch-only-pin-history.md` | Pr3eve6ti2o | 2026-11-30 | Evidence record: watch-only pin history. |
 | `docs/evidence/agents-table-history.md` | Pr3eve6ti2o | 2026-11-30 | Evidence record: agents-table history. |
 
@@ -223,7 +223,7 @@ These 7 live files had no row in the table.
 | `docs/archive/branch-audit.md` | Pr3eve6ti2o | 2026-11-20 | Archived branch audit. |
 | `docs/archive/multibranch-report.md` | Pr3eve6ti2o | 2026-11-20 | Archived multibranch report. |
 | `docs/archive/bawa-env-rename-plan.md` | Pr3eve6ti2o | 2026-11-20 | Archived env rename plan. |
-| `docs/archive/handoff-2026-11-10.md` | Pr3eve6ti2o | 2026-11-20 | Archived handoff note. |
+| `docs/archive/handoff-2026-11-10.md` | Pr3eve6ti2o | 2026-11-28 | Archived handoff note. |
 | `docs/archive/lane-evidence-2026-11-20/README.md` | Pr3eve6ti2o | 2026-11-20 | Archived lane evidence index. |
 | `docs/archive/lane-evidence-2026-11-20/report-b.md` | Pr3eve6ti2o | 2026-11-20 | Archived lane evidence report B. |
 | `docs/archive/lane-d-diagrams-2026-11-20/AUDIT.md` | Pr3eve6ti2o | 2026-11-20 | Archived lane D diagrams audit. |

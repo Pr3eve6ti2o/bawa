@@ -1,7 +1,7 @@
 ---
 title: Glossary
 description: Plain definitions for the terms used across the Bawa guide set, with the authority for each term; one term per concept, en-GB throughout.
-last-updated: 2026-11-27
+last-updated: 2026-12-01
 ---
 
 # Glossary
@@ -23,7 +23,7 @@ Reference. Terms are listed alphabetically in a single table.
 | **Change branch** | The `change` level of a derivation path: `0` for receiving addresses and `1` for change addresses. The web wallet derives receiving addresses only (a send returns change to the sending address); the Node tools (`tools/hdwallet-gen/derive.js`) also derive change-branch addresses (`branch 1`, plus the `btc-change` mode). | BIP-44; Bawa code |
 | **Checksum** | A check value associated with a BIP-39 mnemonic, descriptor or address. The BIP-39 mnemonic checksum's bit length is the entropy bit length divided by 32. | BIP-39 (mnemonic); supplied corpus evidence (descriptors and addresses) |
 | **Coin type** | The `coin_type'` level of the BIP-44 derivation path, using values assigned by SLIP-0044. The listed values are BTC `0`, ETH `60`, TRX `195` and TON `607`. | BIP-44; SLIP-0044 |
-| **Confirmation** | An unconfirmed transaction has zero confirmations; on the active chain, its containing block counts as one and each subsequent block adds one. Trackers must handle reorganisations, which can reduce that count or remove the transaction from the active chain. | docs/06-tracking, line 199 (§6, Reorganisations, finality and confirmations) |
+| **Confirmation** | An unconfirmed transaction has zero confirmations; on the active chain, its containing block counts as one and each subsequent block adds one. Trackers must handle reorganisations, which can reduce that count or remove the transaction from the active chain. | docs/06-tracking, line 210 (§6, Reorganisations, finality and confirmations) |
 | **Custody vs non-custody** | Recognise custody if another party can spend your funds or stop you spending them. For non-custody, require that you alone control enough signing power to spend without needing a provider's signature. For multisig and MPC, work out which parties control the required threshold rather than accepting the product's label. | Spending control and signing threshold |
 | **Data key** | A random 32-byte key for decrypting `seed.enc.json`, shown once at creation and kept only in the reader's offline record. It is not derived from a passphrase. | `tools/hdwallet-gen/generate.js:598,611`; `tools/decrypt_seed.py:59` (`_read_key`) |
 | **Derivation path** | Read this sequence of steps leading to a derived key as `m/purpose'/coin_type'/account'/change/address_index`. Treat purpose, coin type and account as hardened levels. Read `change` as `0` for receiving addresses and `1` for change addresses. | BIP44 |
@@ -59,7 +59,7 @@ Reference. Terms are listed alphabetically in a single table.
 | **Purpose** | The first level after `m` in the BIP-44 derivation path, written `purpose'` and followed by `coin_type'`. | BIP-44 |
 | **QR code** | A machine-readable encoding of an address or payment request for display or camera scanning. Receive-QR is in scope. Evidence checked on 2026-11-09 shows display-only bare-address QR generation in the Android validation draft; it has not been runtime-verified. Web QR scanning is implemented via a jsQR camera scanner in `apps/web/src/wallet/qr-scanner.tsx`, wired into the Send screen and unit-tested; no live-browser run has been done. | Android guide; Web guide; repo `docs/13–14`; Android validation draft: Screens.kt:632; Web scanner: `apps/web/src/wallet/qr-scanner.tsx` |
 | **Recovery phrase** | Use **Mnemonic** instead of this deprecated term. | Bawa |
-| **Reorg** | Recognise a reorg as a chain reorganisation that replaces recent blocks, and allow for a transaction that looked confirmed to drop out as a result. | docs/06-tracking, line 199 (§6, Reorganisations, finality and confirmations) |
+| **Reorg** | Recognise a reorg as a chain reorganisation that replaces recent blocks, and allow for a transaction that looked confirmed to drop out as a result. | docs/06-tracking, line 210 (§6, Reorganisations, finality and confirmations) |
 | **RPC** | A remote procedure call to a node or provider that reads chain state, such as balances, history or transaction status. It does not hold keys. | docs/06-tracking, line 77 (§3, RPC is not an indexer) |
 | **Seed** | Derive this 64-byte value from the mnemonic and optional BIP-39 passphrase. NFKD-normalise both inputs before applying PBKDF2-HMAC-SHA512 with 2,048 iterations. Use the literal text `mnemonic` followed by the normalised BIP-39 passphrase as the salt. BIP32 uses the seed to derive the master private key and chain code. | BIP39; BIP32 |
 | **Seed bundle** | Use this term for `seed.enc.json`, the encrypted bundle file holding the seed, protected by a separate 32-byte data key. | Bawa |
@@ -72,7 +72,7 @@ Reference. Terms are listed alphabetically in a single table.
 | **Taproot** | The Bitcoin upgrade adding Schnorr signatures and key-path or script-path spending. Bawa does not implement Taproot signing. | BIP-340/341/342; `docs/02`; `docs/09` |
 | **Testnet** | A test network that mimics a mainnet chain for development and testing, using valueless test coins. This guide uses Bitcoin testnet4, Ethereum Sepolia, TRON Nile and TON testnet. | Guide scope |
 | **Threshold** | In multisig, it is the `m` in an `m`-of-`n` spending rule. In MPC, it is the number of shares that must co-operate to sign. | Supplied multisig and MPC evidence |
-| **Token identity** | A token's identity is its network together with its canonical contract or asset identifier. Decimals specify amount scaling, and a symbol alone is not a unique identifier. | docs/12-chain-registry-and-assets, line 72 (Token identity) |
+| **Token identity** | A token's identity is its network together with its canonical contract or asset identifier. Decimals specify amount scaling, and a symbol alone is not a unique identifier. | docs/12-chain-registry-and-assets, line 74 (Token identity) |
 | **tpub** | A Bitcoin testnet extended public key in BIP32 format, with version bytes `0x043587cf`. Its registered path prefix is `m/44'/1'`. | BIP32; SLIP-0132; BIP44 (path convention) |
 | **UTXO** | An unspent transaction output. A Bitcoin wallet's balance is the set of unspent outputs it can spend, rather than an account balance. | `docs/02`; `docs/09`; Android guide |
 | **Vault** | Use this term for the encrypted store holding the seed bundle. | Bawa |

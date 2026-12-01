@@ -1,12 +1,12 @@
 ---
 title: Signing, Descriptors, PSBT and Hardware
 description: Keep signing in a separate trust domain from tracking; use output descriptors and PSBT to hand unsigned transactions to a hardware signer, and verify the signed result before broadcast.
-last-updated: 2026-11-08
+last-updated: 2026-12-01
 ---
 
 # Signing, Descriptors, PSBT & Hardware
 
-Verified against commit `754721cd` (documentation-only rewrite; code identical to `e3b65fb832db287fdc8d54794980dd0b3456cc12`).
+Verified against main `41091d58` (2026-12-01, Lane C docs refresh; was `754721cd`).
 
 How-to guide.
 
@@ -58,7 +58,7 @@ For high-value systems, move signing into an offline or hardware-backed trust do
 
 ---
 
-The dedicated EIP-1559 construction/signing demonstration was verified on Core 4.9.2 (D21, 2026-11-08), with `txMode: 1` producing a `0x02` envelope and Python independently recovering the published fixture sender. Verification was limited to Node v24; browser send/sign was not exercised and nothing was broadcast.
+The dedicated EIP-1559 construction/signing demonstration was verified on Core 4.9.2 (D21, 2026-11-08), with `txMode: 1` producing a `0x02` envelope and Python independently recovering the published fixture sender. Verification was limited to Node v24; browser send/sign was not exercised and nothing was broadcast. (Correction 2026-12-01, Lane C docs refresh: those limits are superseded — browser send/sign has since been exercised and the first live mainnet send ran 2026-11-29, OP Mainnet tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`; the supported Node version is 22.)
 
 ## The fixed derivation policy
 

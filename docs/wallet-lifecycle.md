@@ -48,8 +48,8 @@ create / restore vault → unlock → derive addresses → refresh balances/hist
    engine boundary (`apps/web/src/engine/boundary.ts`) and the wallet
    core (`apps/web/src/wallet/core.ts`, `send.ts`). Callers receive
    signatures, never key bytes. Signing never touches the network.
-7. **Broadcast — ENABLED for EVM only.** EVM broadcast is enabled via the single Send tap (owner order 2026-11-29; first live mainnet send tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250). No send has run on token-gaps on any non-EVM network. (Devnet TON test sends ran on the
-   separate `panel-rebuild/devnet-temp` branch — not on token-gaps. The cited file is `DEVNET-ISSUES.md` at the repo root, not under `docs/` (correction 2026-12-01, Phase 6 Lane 6C — the Phase 4 note saying it did not exist was wrong: the file exists at the root, only the `docs/` path was dead).) A pending broadcast
+7. **Broadcast — ENABLED for EVM only.** EVM broadcast is enabled via the single Send tap (owner order 2026-11-29; first live mainnet send tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250). No send has run on any non-EVM network. (Devnet TON test sends ran on the
+   separate `panel-rebuild/devnet-temp` branch. The cited file is `DEVNET-ISSUES.md` at the repo root, not under `docs/` (correction 2026-12-01, Phase 6 Lane 6C — the Phase 4 note saying it did not exist was wrong: the file exists at the root, only the `docs/` path was dead).) A pending broadcast
    is never auto-resubmitted: if a broadcast outcome is unknown, it
    stays unknown (`markBroadcastUnknown`).
 8. **Explicit history refresh.** After any send attempt, history is
