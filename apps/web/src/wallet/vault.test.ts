@@ -44,6 +44,7 @@ import {
   writeVaultBackup,
 } from './vault';
 import { BTC_PROFILE_ID, EVM_PROFILE_ID } from '../state/test-helpers';
+import { createPartialSigner } from './core';
 import { BawaError, ERROR_MESSAGES, WalletErrorCodes } from './errors';
 
 // Merge 2 (layout-rebuild into adopt-proper) - Lane A2: the optional
@@ -736,6 +737,31 @@ describe('vault locking', () => {
         withMnemonicAsync(async (mnemonic) => mnemonic),
       ),
     ).rejects.toThrow('Vault is not unlocked.');
+  });
+
+  // DA-011: a signer created while the vault is open must stop signing
+  // once the vault locks, and a signer must not survive deleteVault().
+  it('revokes outstanding signers on lock() and deleteVault()', async () => {
+    await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_PROFILES);
+    const digest = new Uint8Array(32).fill(0x42);
+    const signer = await withMnemonicAsync(async (mnemonic) =>
+      createPartialSigner(mnemonic, '', 'eth'),
+    );
+    expect(await signer.signDigest(digest)).toHaveLength(65);
+
+    lock();
+    await expect(signer.signDigest(digest)).rejects.toThrow(/Signer revoked/);
+
+    await unlock(TEST_PASSWORD);
+    const afterUnlock = await withMnemonicAsync(async (mnemonic) =>
+      createPartialSigner(mnemonic, '', 'eth'),
+    );
+    expect(await afterUnlock.signDigest(digest)).toHaveLength(65);
+
+    deleteVault();
+    await expect(afterUnlock.signDigest(digest)).rejects.toThrow(
+      /Signer revoked/,
+    );
   });
 
   it('drops the mnemonic again when locked after unlocking', async () => {

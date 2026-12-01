@@ -726,6 +726,21 @@ export async function getAccountExtendedPublicKey(
  * the TON UQ normalisation); signing opens the wallet and signs with the
  * key object, so raw key bytes never leave this file.
  */
+// DA-011: signer revocation generation. Every PartialSigner captures the
+// generation current at creation; signDigest refuses once the generation
+// has moved on. The vault bumps the generation on lock(), deleteVault(),
+// changePassword() and restoreVaultFromBackup(), so a signer created
+// before the vault locks (or is deleted) can never sign again — whoever
+// holds the object holds no signing capability past the vault session.
+// The counter lives here (not in the vault) so the check cannot be
+// bypassed by a caller-supplied callback; the vault only ever bumps it.
+let partialSignerGeneration = 0;
+
+/** DA-011: revoke every outstanding PartialSigner. Called by the vault. */
+export function invalidatePartialSigners(): void {
+  partialSignerGeneration += 1;
+}
+
 export async function createPartialSigner(
   mnemonic: string,
   passphrase: string,
@@ -740,6 +755,9 @@ export async function createPartialSigner(
   if (derivationPath.length === 0) {
     throw new Error('Derivation path must not be empty');
   }
+
+  // DA-011: capture the revocation generation at creation time.
+  const signerGeneration = partialSignerGeneration;
 
   const core = await loadCore();
   const coin = coinForChain(core, chain);
@@ -780,6 +798,13 @@ export async function createPartialSigner(
   }
 
   async function signDigest(digest: Uint8Array): Promise<Uint8Array> {
+    // DA-011: the vault session this signer was created under has ended
+    // (lock, delete, password change or restore) — refuse to sign.
+    if (signerGeneration !== partialSignerGeneration) {
+      throw new Error(
+        'Signer revoked: the vault was locked or deleted after this signer was created.',
+      );
+    }
     assertPartialSignerDigest(digest);
     // Snapshot caller-owned input before asynchronous key access.
     const digestCopy = Uint8Array.from(digest);

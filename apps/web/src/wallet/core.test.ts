@@ -9,6 +9,7 @@ import {
 } from 'viem';
 import {
   createPartialSigner,
+  invalidatePartialSigners,
   createWallet,
   deriveAddresses,
   deriveAddressesAt,
@@ -523,6 +524,31 @@ describe('createPartialSigner facade', () => {
       expect(signature).toBeInstanceOf(Uint8Array);
       expect(signature).toHaveLength(signatureLength);
     }
+  });
+
+  // DA-011: a signer created before the vault locks (or is deleted) must
+  // stop signing; a signer created after the invalidation signs normally.
+  it('refuses to sign after invalidatePartialSigners, and a fresh signer still signs', async () => {
+    const mnemonic = await createWallet();
+    const digest = new Uint8Array(32).fill(0x42);
+    const stale = await createPartialSigner(mnemonic, '', 'eth');
+    const freshBefore = await createPartialSigner(mnemonic, '', 'eth');
+
+    expect(await stale.signDigest(digest)).toHaveLength(65);
+    expect(await freshBefore.signDigest(digest)).toHaveLength(65);
+
+    invalidatePartialSigners();
+
+    await expect(stale.signDigest(digest)).rejects.toThrow(/Signer revoked/);
+    await expect(stale.signMessage(new Uint8Array([1, 2, 3]))).rejects.toThrow(
+      /Signer revoked/,
+    );
+    await expect(freshBefore.signDigest(digest)).rejects.toThrow(
+      /Signer revoked/,
+    );
+
+    const freshAfter = await createPartialSigner(mnemonic, '', 'eth');
+    expect(await freshAfter.signDigest(digest)).toHaveLength(65);
   });
 
   it('signs the same ETH digest deterministically', async () => {

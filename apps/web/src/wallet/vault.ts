@@ -84,6 +84,7 @@ import {
   WalletErrorCodes,
 } from './errors';
 import { clearBackupDone } from './backup-state';
+import { invalidatePartialSigners } from './core';
 import { accountName } from './account-names';
 
 export const VAULT_STORAGE_KEY = 'bawa-vault';
@@ -719,6 +720,8 @@ export function lock(): void {
   unlockedKey = null;
   unlockedMnemonic = null;
   unlockedPassphrase = null;
+  // DA-011: a signer created before the lock must not sign after it.
+  invalidatePartialSigners();
 }
 
 /** The BIP-39 passphrase for the current session ('' if none). */
@@ -789,6 +792,8 @@ export async function changePassword(newPassword: string): Promise<void> {
   writeEnvelope(next);
   writeVaultBackup();
   unlockedKey = key;
+  // DA-011: the vault session changed (new key) — old signers are revoked.
+  invalidatePartialSigners();
 }
 
 /**
@@ -820,6 +825,8 @@ export async function restoreVaultFromBackup(password: string): Promise<void> {
   unlockedKey = key;
   unlockedMnemonic = text;
   unlockedPassphrase = '';
+  // DA-011: the vault was restored from backup — old signers are revoked.
+  invalidatePartialSigners();
 }
 
 /**
@@ -846,6 +853,8 @@ export function deleteVault(): void {
   unlockedKey = null;
   unlockedMnemonic = null;
   unlockedPassphrase = null;
+  // DA-011: a deleted vault must not leave a working signer behind.
+  invalidatePartialSigners();
 }
 
 // --- Lane C, items 6/7/17: vault accounts ---------------------------------
