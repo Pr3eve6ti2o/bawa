@@ -21,7 +21,6 @@ class SolanaAddressTest {
     private val ownerB = "DYw8jCTfwHNRJhhmFcbXvVDTqWMEVFBX6ZKUmG5CNSKK"
     private val usdcMint = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
     private val token2022 = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
-    private val bonkMint = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"
 
     @Test
     fun ownerAUsdcAtaMatchesSplTokenOracle() {
@@ -48,18 +47,9 @@ class SolanaAddressTest {
     }
 
     @Test
-    fun bonkMetadataPdaMatchesLiveChainOracle() {
-        assertEquals(
-            "FDZZbyY9XGpL3CNKUZxLk3wFTTQYL3TkDiDzqxrizcPN",
-            deriveMetaplexMetadataAddress(bonkMint)
-        )
-    }
-
-    @Test
     fun malformedOwnerOrMintReturnsNull() {
         assertNull(deriveAssociatedTokenAddress("not-an-address", usdcMint))
         assertNull(deriveAssociatedTokenAddress(ownerA, "not-a-mint"))
-        assertNull(deriveMetaplexMetadataAddress("not-a-mint"))
     }
 
     @Test

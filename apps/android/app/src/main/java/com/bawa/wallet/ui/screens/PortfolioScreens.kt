@@ -58,6 +58,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.bawa.wallet.core.Chain
+import com.bawa.wallet.core.CoreWalletEngine
 import com.bawa.wallet.core.DerivationPolicy
 import com.bawa.wallet.data.BalanceResult
 import com.bawa.wallet.data.ChainIconResolver
@@ -83,6 +84,7 @@ import com.bawa.wallet.ui.formatChange24h
 import com.bawa.wallet.ui.formatUsd
 import com.bawa.wallet.ui.scanner.QrCodeScanner
 import com.bawa.wallet.ui.usdValue
+import com.bawa.wallet.ui.TokenLogo
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -462,6 +464,23 @@ fun AssetListScreen(vm: WalletViewModel) {
     }
 }
 
+/**
+ * The index-0 path to display for a chain (F1): the imported key's
+ * version-aware path when a BTC wallet exists (xpub -> m/44', ypub ->
+ * m/49', zpub -> m/84'), else the policy template. DerivationPolicy is
+ * fixed (any change needs an explicit owner decision), so the
+ * version-aware path is computed here, not in the policy. An
+ * undetectable key version falls back to the template.
+ */
+private fun displayPathFor(chain: Chain, xpub: String?): String {
+    if (chain == Chain.BTC && xpub != null) {
+        CoreWalletEngine.btcKeyVersion(xpub)?.let {
+            return CoreWalletEngine.btcDisplayPath(it, 0)
+        }
+    }
+    return DerivationPolicy.pathFor(chain, 0)
+}
+
 @Composable
 fun AssetDetailScreen(vm: WalletViewModel) {
     val detailChain by vm.detailChain.collectAsState()
@@ -489,7 +508,7 @@ fun AssetDetailScreen(vm: WalletViewModel) {
         ) {
             if (chain == null) {
                 Text("Unknown chain", style = MaterialTheme.typography.headlineSmall)
-                Button(onClick = { vm.navigate(Screen.AssetList) }) { Text("Back") }
+                Button(onClick = { vm.goBack() }) { Text("Back") }
                 return@Column
             }
             ScreenHeader(title = chainName(chain), onBack = { vm.goBack() })
@@ -605,39 +624,51 @@ fun AssetDetailScreen(vm: WalletViewModel) {
                         val tokenBalance = tokenBalances[token.tokenKey]
                         val tokenPrice = prices[token.tokenKey]
                         Card(modifier = Modifier.fillMaxWidth()) {
-                            Column(
+                            Row(
                                 modifier = Modifier.padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Text(
-                                    "${token.symbol} — ${token.name}",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold
+                                TokenLogo(
+                                    token.symbol,
+                                    MaterialTheme.colorScheme.surfaceVariant,
+                                    sizeDp = 36,
+                                    fallbackTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                Text(
-                                    text = when (tokenBalance) {
-                                        is BalanceResult.Available ->
-                                            tokenBalance.displayAmount()?.let { "$it ${token.symbol}" }
-                                                ?: "Balance unavailable"
-                                        is BalanceResult.Unavailable ->
-                                            "Balance unavailable — ${tokenBalance.reason}"
-                                        null -> if (chainRefreshing) "Loading…" else "Balance unavailable"
-                                    },
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                                Text(
-                                    text = when (tokenPrice) {
-                                        is PriceResult.Available ->
-                                            "Price: ${formatUsd(tokenPrice.priceUsd)}" +
-                                                (formatChange24h(tokenPrice.change24h)?.let { " ($it)" } ?: "") +
-                                                " · ${tokenPrice.source}"
-                                        is PriceResult.Unavailable ->
-                                            "Price unavailable — ${tokenPrice.reason}"
-                                        null -> if (chainRefreshing) "Loading price…" else "Price unavailable"
-                                    },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(
+                                        "${token.symbol} — ${token.name}",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = when (tokenBalance) {
+                                            is BalanceResult.Available ->
+                                                tokenBalance.displayAmount()?.let { "$it ${token.symbol}" }
+                                                    ?: "Balance unavailable"
+                                            is BalanceResult.Unavailable ->
+                                                "Balance unavailable — ${tokenBalance.reason}"
+                                            null -> if (chainRefreshing) "Loading…" else "Balance unavailable"
+                                        },
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                    Text(
+                                        text = when (tokenPrice) {
+                                            is PriceResult.Available ->
+                                                "Price: ${formatUsd(tokenPrice.priceUsd)}" +
+                                                    (formatChange24h(tokenPrice.change24h)?.let { " ($it)" } ?: "") +
+                                                    " · ${tokenPrice.source}"
+                                            is PriceResult.Unavailable ->
+                                                "Price unavailable — ${tokenPrice.reason}"
+                                            null -> if (chainRefreshing) "Loading price…" else "Price unavailable"
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                         }
                     }
@@ -650,12 +681,13 @@ fun AssetDetailScreen(vm: WalletViewModel) {
                 Text(TON_NO_PATH_TEXT, style = MaterialTheme.typography.bodySmall)
             } else {
                 Text("Derivation path template (index 0 example)", style = MaterialTheme.typography.titleSmall)
-                Text(DerivationPolicy.pathFor(chain, 0))
+                Text(displayPathFor(chain, wallets[chain]?.xpub))
             }
             // The address above was derived on-device when derivation
             // worked; otherwise the repo-tools route is still the
-            // honest fallback — the AAR is present (Step 4), but the
-            // on-device fixture gate is unverified without a device.
+            // honest fallback — the AAR is present (Step 4), and the
+            // on-device fixture gate passed on emulator p1c (API 35) in
+            // the Phase 1 verification (2026-12-01).
             when (val addressResult = addresses[chain]) {
                 is DerivedAddressResult.Available -> {
                     Text(
@@ -774,6 +806,12 @@ fun ReceiveScreen(vm: WalletViewModel) {
             // network, each with its own key and path. Tapping a row
             // selects that chain; the detail below follows the selection.
             Text("Receive on a network", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "One active chain, shared with Send, Transactions and Import — " +
+                    "tapping a row switches it everywhere.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             portfolioChains.forEach { option ->
                 val optionWallet = wallets[option]
                 Card(
@@ -795,7 +833,7 @@ fun ReceiveScreen(vm: WalletViewModel) {
                                 style = MaterialTheme.typography.bodySmall
                             )
                             Text(
-                                if (option == Chain.TON) TON_NO_PATH_TEXT else DerivationPolicy.pathFor(option, 0),
+                                if (option == Chain.TON) TON_NO_PATH_TEXT else displayPathFor(option, optionWallet?.xpub),
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
@@ -861,7 +899,7 @@ fun ReceiveScreen(vm: WalletViewModel) {
                 Text(TON_NO_PATH_TEXT, style = MaterialTheme.typography.bodySmall)
             } else {
                 Text("Derivation path template (index 0 example)", style = MaterialTheme.typography.titleSmall)
-                Text(DerivationPolicy.pathFor(chain, 0))
+                Text(displayPathFor(chain, wallet?.xpub))
             }
             // Scan a QR code (Step 6): the scanned text is shown
             // verbatim so it can be checked before it is used

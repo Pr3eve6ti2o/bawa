@@ -698,4 +698,240 @@ class LiveHistoryRepositoryTest {
         assertEquals(TransactionStatus.Confirmed, txs[0].status)
         assertEquals(TransactionStatus.Failed, txs[1].status)
     }
+
+    // --- Blockscout v2 (F4) -------------------------------------------------
+
+    @Test
+    fun blockscoutV2HistoryReturnsTransactions() = runBlocking {
+        val registry = registryWith(
+            chainJson("manta", 169, 18, listOf("https://pacific-rpc.manta.network/http"))
+        )
+        val transport = FakeTransport()
+        transport.onGet(
+            "https://pacific-explorer.manta.network/api/v2/addresses/",
+            """{"items":[
+                {"hash":"${"a".repeat(64)}","status":"ok","value":"1000","from":{"hash":"$address"},"to":{"hash":"0x0000000000000000000000000000000000000001"},"timestamp":"2026-01-01T00:00:00.000000Z"},
+                {"hash":"${"b".repeat(64)}","status":"error","value":"2000","from":{"hash":"$address"},"to":{"hash":"0x0000000000000000000000000000000000000001"},"timestamp":"2026-01-02T00:00:00.000000Z"}
+            ]}"""
+        )
+        val repo = LiveHistoryRepository(registry, transport, etherscanRetryDelayMs = 0)
+        val result = repo.history("manta", address)
+        assertTrue(result is HistoryResult.Available)
+        val txs = (result as HistoryResult.Available).transactions
+        assertEquals(2, txs.size)
+        assertEquals(TransactionStatus.Confirmed, txs[0].status)
+        assertEquals(TransactionStatus.Failed, txs[1].status)
+        assertEquals("https://pacific-explorer.manta.network/tx/" + "a".repeat(64), txs[0].explorerUrl)
+        assertTrue(
+            transport.calls.any {
+                it.second.startsWith(
+                    "https://pacific-explorer.manta.network/api/v2/addresses/$address/transactions?items_count=20"
+                )
+            }
+        )
+    }
+
+    @Test
+    fun blockscoutV2EmptyItemsIsAvailable() = runBlocking {
+        val registry = registryWith(
+            chainJson("ronin", 2020, 18, listOf("https://api.roninchain.com/rpc"))
+        )
+        val transport = FakeTransport()
+        transport.onGet(
+            "https://explorer.roninchain.com/api/v2/addresses/",
+            """{"items":[]}"""
+        )
+        val repo = LiveHistoryRepository(registry, transport, etherscanRetryDelayMs = 0)
+        val result = repo.history("ronin", address)
+        assertTrue(result is HistoryResult.Available)
+        assertEquals(0, (result as HistoryResult.Available).transactions.size)
+    }
+
+    @Test
+    fun blockscoutV2PulsechainUsesApiHost() = runBlocking {
+        val registry = registryWith(
+            chainJson("pulsechain", 369, 18, listOf("https://rpc.pulsechain.com"))
+        )
+        val transport = FakeTransport()
+        transport.onGet(
+            "https://api.scan.pulsechain.com/api/v2/addresses/",
+            """{"items":[{"hash":"${"c".repeat(64)}","status":"ok"}]}"""
+        )
+        val repo = LiveHistoryRepository(registry, transport, etherscanRetryDelayMs = 0)
+        val result = repo.history("pulsechain", address)
+        assertTrue(result is HistoryResult.Available)
+        val txs = (result as HistoryResult.Available).transactions
+        assertEquals(1, txs.size)
+        assertEquals("https://scan.pulsechain.com/tx/" + "c".repeat(64), txs[0].explorerUrl)
+    }
+
+    // --- TRON lookup fallback (F5) ------------------------------------------
+
+    // Real hash from the live TronScan probe (2026-12-01): a USDT
+    // transfer whose transaction-info answers contractRet SUCCESS.
+    private val tronTxHash = "f255647911d4e524b95834a871bcb36fa790a720f84cf529301c10870d321bd9"
+
+    private fun trxRegistry(): ChainRegistry = registryWith(
+        chainJson("trx", null, 6, listOf("https://api.trongrid.io", "https://tron-rpc.publicnode.com"))
+    )
+
+    @Test
+    fun tronLookupFallsBackToTronScan() = runBlocking {
+        val transport = FakeTransport()
+        transport.failGetOnce("https://api.trongrid.io/v1/transactions/")
+        transport.onGet(
+            "https://apilist.tronscanapi.com/api/transaction-info",
+            """{"contractRet":"SUCCESS","hash":"$tronTxHash"}"""
+        )
+        val repo = LiveHistoryRepository(trxRegistry(), transport, etherscanRetryDelayMs = 0)
+        val result = repo.lookup("trx", tronTxHash)
+        assertTrue(result is HistoryResult.Available)
+        val tx = (result as HistoryResult.Available).transactions.single()
+        assertEquals(tronTxHash, tx.hash)
+        assertEquals(TransactionStatus.Confirmed, tx.status)
+        assertEquals("https://tronscan.org/#/transaction/$tronTxHash", tx.explorerUrl)
+    }
+
+    @Test
+    fun tronLookupTronScanFailedTransactionIsFailed() = runBlocking {
+        val transport = FakeTransport()
+        transport.failGetOnce("https://api.trongrid.io/v1/transactions/")
+        transport.onGet(
+            "https://apilist.tronscanapi.com/api/transaction-info",
+            """{"contractRet":"REVERT","hash":"$tronTxHash"}"""
+        )
+        val repo = LiveHistoryRepository(trxRegistry(), transport, etherscanRetryDelayMs = 0)
+        val result = repo.lookup("trx", tronTxHash)
+        assertTrue(result is HistoryResult.Available)
+        val tx = (result as HistoryResult.Available).transactions.single()
+        assertEquals(TransactionStatus.Failed, tx.status)
+    }
+
+    @Test
+    fun tronLookupTrongridSuccessDoesNotCallTronScan() = runBlocking {
+        val transport = FakeTransport()
+        transport.onGet(
+            "https://api.trongrid.io/v1/transactions/",
+            """{"data":[{"txID":"$tronTxHash","ret":[{"contractRet":"SUCCESS"}]}]}"""
+        )
+        val repo = LiveHistoryRepository(trxRegistry(), transport, etherscanRetryDelayMs = 0)
+        val result = repo.lookup("trx", tronTxHash)
+        assertTrue(result is HistoryResult.Available)
+        assertEquals(
+            TransactionStatus.Confirmed,
+            (result as HistoryResult.Available).transactions.single().status
+        )
+        assertTrue(transport.calls.none { it.second.contains("tronscanapi.com") })
+    }
+
+    // --- Fail-open statuses (F14) -------------------------------------------
+
+    @Test
+    fun evmLookupReceiptWithoutStatusIsIncluded() = runBlocking {
+        val transport = FakeTransport()
+        transport.onRpc(
+            "https://rpc1.example", "eth_getTransactionByHash",
+            rpcResult("""{"hash":"0xabc"}""")
+        )
+        transport.onRpc(
+            "https://rpc1.example", "eth_getTransactionReceipt",
+            rpcResult("""{"blockNumber":"0x100"}""")
+        )
+        val repo = LiveHistoryRepository(ethRegistry(), transport, etherscanRetryDelayMs = 0)
+        val hash = "0x" + "3".repeat(64)
+        val result = repo.lookup("eth", hash)
+        assertTrue(result is HistoryResult.Available)
+        assertEquals(
+            TransactionStatus.Included,
+            (result as HistoryResult.Available).transactions[0].status
+        )
+    }
+
+    @Test
+    fun solHistoryUnknownConfirmationStatusIsIncluded() = runBlocking {
+        val transport = FakeTransport()
+        transport.onRpc(
+            "https://solana-rpc.example", "getSignaturesForAddress",
+            rpcResult("""[
+                {"signature":"sigUnknown","err":null,"confirmationStatus":"weird","blockTime":1700000000}
+            ]""")
+        )
+        val repo = LiveHistoryRepository(ethRegistry(), transport, etherscanRetryDelayMs = 0)
+        val result = repo.history("sol", "DYw8jCTfwHNRJhhmFcbXvVDTqWMEVFBX6ZKUmG5CNSKK")
+        assertTrue(result is HistoryResult.Available)
+        val txs = (result as HistoryResult.Available).transactions
+        assertEquals(1, txs.size)
+        assertEquals(TransactionStatus.Included, txs[0].status)
+    }
+
+    // --- Registry-driven DOGE / TRON bases (F16) ----------------------------
+
+    @Test
+    fun dogeHistoryUsesRegistryEndpoints() = runBlocking {
+        val registry = registryWith(
+            chainJson("doge", null, 8, listOf("https://api.sochain.com/api/v3", "https://api.blockcypher.com/v1/doge/main"))
+        )
+        val dogeAddress = "D8r8y7n8testaddress1234567890abcd"
+        val transport = FakeTransport()
+        transport.onGet(
+            "https://api.sochain.com/api/v3/transactions/DOGE/$dogeAddress?direction=in",
+            """{"status":"success","data":{"transactions":[{"hash":"${"a".repeat(64)}","time":100,"confirmations":6}]}}"""
+        )
+        transport.onGet(
+            "https://api.sochain.com/api/v3/transactions/DOGE/$dogeAddress?direction=out",
+            """{"status":"success","data":{"transactions":[]}}"""
+        )
+        val repo = LiveHistoryRepository(registry, transport, etherscanRetryDelayMs = 0)
+        val result = repo.history("doge", dogeAddress)
+        assertTrue(result is HistoryResult.Available)
+        assertEquals(1, (result as HistoryResult.Available).transactions.size)
+        assertTrue(
+            transport.calls.any {
+                it.second.startsWith("https://api.sochain.com/api/v3/transactions/DOGE/")
+            }
+        )
+    }
+
+    @Test
+    fun dogeHistoryFallsBackToRegistryBlockcypher() = runBlocking {
+        val registry = registryWith(
+            chainJson("doge", null, 8, listOf("https://sochain.com/api/v3", "https://api.blockcypher.com/v1/doge/main"))
+        )
+        val dogeAddress = "D8r8y7n8testaddress1234567890abcd"
+        val transport = FakeTransport()
+        transport.failGetOnce("https://sochain.com/api/v3/transactions/DOGE/")
+        transport.onGet(
+            "https://api.blockcypher.com/v1/doge/main/addrs/$dogeAddress/full?limit=20",
+            """{"txs":[{"hash":"${"e".repeat(64)}","confirmations":6}]}"""
+        )
+        val repo = LiveHistoryRepository(registry, transport, etherscanRetryDelayMs = 0)
+        val result = repo.history("doge", dogeAddress)
+        assertTrue(result is HistoryResult.Available)
+        val txs = (result as HistoryResult.Available).transactions
+        assertEquals(1, txs.size)
+        assertEquals("e".repeat(64), txs[0].hash)
+        assertEquals(TransactionStatus.Confirmed, txs[0].status)
+        assertEquals("https://live.blockcypher.com/doge/tx/" + "e".repeat(64), txs[0].explorerUrl)
+    }
+
+    @Test
+    fun tronHistoryUsesRegistryTrongridBase() = runBlocking {
+        val registry = registryWith(
+            chainJson("trx", null, 6, listOf("https://trongrid.io", "https://tron-rpc.publicnode.com"))
+        )
+        val transport = FakeTransport()
+        transport.onGet(
+            "https://trongrid.io/v1/accounts/",
+            """{"data":[
+                {"txID":"txok","ret":[{"contractRet":"SUCCESS"}]}
+            ],"success":true}"""
+        )
+        val repo = LiveHistoryRepository(registry, transport, etherscanRetryDelayMs = 0)
+        val result = repo.history("trx", "TU3kjFuhtEo42tsCBtfYUAZxoqQ4yuSLQ5")
+        assertTrue(result is HistoryResult.Available)
+        assertEquals(1, (result as HistoryResult.Available).transactions.size)
+        assertTrue(
+            transport.calls.any { it.second.startsWith("https://trongrid.io/v1/accounts/") }
+        )
+    }
 }

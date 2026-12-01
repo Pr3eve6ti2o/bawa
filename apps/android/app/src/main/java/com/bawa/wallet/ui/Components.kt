@@ -42,10 +42,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Divider
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -64,8 +64,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.bawa.wallet.core.Chain
 import com.bawa.wallet.ui.scanner.encodeQrCode
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun ScreenHeader(title: String, onBack: () -> Unit) {
@@ -92,7 +98,7 @@ fun ScreenHeader(title: String, onBack: () -> Unit) {
             Spacer(Modifier.width(12.dp))
             Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
         }
-        Divider(color = MaterialTheme.colorScheme.outline)
+        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
     }
 }
 
@@ -128,6 +134,56 @@ fun MainnetBadge() {
     )
 }
 
+/**
+ * A curated token's bundled logo (TokenIconResolver), falling back to
+ * a letter disc — the same shape as ChainLogo. Wired into the asset
+ * detail token rows (Phase 4, F19): the resolver had no production
+ * caller before.
+ */
+@Composable
+fun TokenLogo(
+    symbol: String,
+    fallbackColor: Color,
+    sizeDp: Int = 36,
+    fallbackTextColor: Color = Color.White
+) {
+    val context = LocalContext.current
+    val assetPath = com.bawa.wallet.data.TokenIconResolver.assetPathFor(symbol)
+    val bitmap = remember(assetPath) {
+        if (assetPath == null) null
+        else try {
+            context.assets.open(assetPath).use { BitmapFactory.decodeStream(it) }
+        } catch (_: Exception) {
+            null
+        }
+    }
+    if (bitmap != null) {
+        Image(
+            bitmap = bitmap.asImageBitmap(),
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .size(sizeDp.dp)
+                .clip(CircleShape)
+        )
+    } else {
+        Box(
+            modifier = Modifier
+                .size(sizeDp.dp)
+                .clip(CircleShape)
+                .background(fallbackColor),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                symbol.take(1),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = fallbackTextColor
+            )
+        }
+    }
+}
+
 @Composable
 fun PrimaryButton(title: String, enabled: Boolean = true, onClick: () -> Unit) {
     Button(
@@ -161,25 +217,31 @@ fun OutlineActionButton(title: String, onClick: () -> Unit) {
 
 @Composable
 fun QrCodeImage(content: String, size: Int = 200) {
-    val bitmap = remember(content) {
-        if (content.isEmpty()) null
-        else try {
-            // Step 5, Lane C: encoded with error correction level M
-            // (see ui/scanner/QrCodeCodec.kt), not ZXing's default L.
-            val bitMatrix = encodeQrCode(content, size)
-            val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.RGB_565)
-            for (x in 0 until size) {
-                for (y in 0 until size) {
-                    bmp.setPixel(x, y, if (bitMatrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+    // The encode + 200x200 setPixel loop runs off the UI thread
+    // (Dispatchers.Default): doing it in remember() blocked frames (F17).
+    var bitmap by remember(content) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(content) {
+        bitmap = withContext(Dispatchers.Default) {
+            if (content.isEmpty()) null
+            else try {
+                // Step 5, Lane C: encoded with error correction level M
+                // (see ui/scanner/QrCodeCodec.kt), not ZXing's default L.
+                val bitMatrix = encodeQrCode(content, size)
+                val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.RGB_565)
+                for (x in 0 until size) {
+                    for (y in 0 until size) {
+                        bmp.setPixel(x, y, if (bitMatrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+                    }
                 }
-            }
-            bmp
-        } catch (_: Exception) { null }
+                bmp
+            } catch (_: Exception) { null }
+        }
     }
 
-    if (bitmap != null) {
+    val currentBitmap = bitmap
+    if (currentBitmap != null) {
         Image(
-            bitmap = bitmap.asImageBitmap(),
+            bitmap = currentBitmap.asImageBitmap(),
             contentDescription = "QR Code",
             contentScale = ContentScale.Fit,
             modifier = Modifier
@@ -367,7 +429,7 @@ fun FixedBottomActionBar(
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier.weight(1f).height(48.dp)
         ) {
-            Icon(Icons.Default.ReceiptLong, contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(Icons.AutoMirrored.Filled.ReceiptLong, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
             Text("Activity", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
@@ -470,7 +532,7 @@ fun AssetRow(
                 Text(usd, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Divider(
+        HorizontalDivider(
             color = MaterialTheme.colorScheme.outline,
             modifier = Modifier.padding(start = 74.dp)
         )

@@ -120,4 +120,53 @@ class WalletViewModelTest {
         assertEquals(Screen.Portfolio, vm.currentScreen.value)
         assertTrue(vm.canGoBack())
     }
+
+    @Test
+    fun navigateToExistingStackScreenPopsToIt() {
+        val vm = WalletViewModel()
+
+        vm.navigate(Screen.Portfolio)
+        vm.navigate(Screen.Send)
+        vm.navigate(Screen.Portfolio)
+
+        assertEquals(Screen.Portfolio, vm.currentScreen.value)
+        assertEquals(listOf(Screen.Welcome), vm.backStack.value)
+        vm.goBack()
+        assertEquals(Screen.Welcome, vm.currentScreen.value)
+        assertFalse(vm.canGoBack())
+    }
+
+    @Test
+    fun navigateCycleDoesNotGrowStack() {
+        val vm = WalletViewModel()
+
+        vm.navigate(Screen.Portfolio)
+        vm.navigate(Screen.Send)
+        vm.navigate(Screen.Portfolio)
+        vm.navigate(Screen.Send)
+
+        assertEquals(Screen.Send, vm.currentScreen.value)
+        assertEquals(listOf(Screen.Welcome, Screen.Portfolio), vm.backStack.value)
+    }
+
+    @Test
+    fun labelOverFortyCharactersRejected() {
+        val vm = WalletViewModel()
+
+        val result = vm.addWallet(Chain.ETH, ethXpub, "x".repeat(41))
+
+        assertTrue(result is ValidationResult.Invalid)
+        assertEquals(Reason.LABEL_TOO_LONG, (result as ValidationResult.Invalid).reason)
+        assertNull(vm.wallets.value[Chain.ETH])
+    }
+
+    @Test
+    fun labelOfFortyCharactersAccepted() {
+        val vm = WalletViewModel()
+
+        val result = vm.addWallet(Chain.ETH, ethXpub, "x".repeat(40))
+
+        assertEquals(ValidationResult.Valid, result)
+        assertEquals("x".repeat(40), vm.wallets.value[Chain.ETH]?.label)
+    }
 }

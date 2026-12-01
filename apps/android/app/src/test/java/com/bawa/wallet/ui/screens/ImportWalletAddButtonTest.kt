@@ -52,7 +52,7 @@ class ImportWalletAddButtonTest {
 
         composeRule.onNodeWithText("ETH").performClick()
         composeRule.onNodeWithText("Extended public key (xpub)").performTextInput(ethXpub)
-        composeRule.onNodeWithText("Label (optional)").performTextInput("My ETH")
+        composeRule.onNodeWithText("Label (optional, max 40 characters)").performTextInput("My ETH")
         // The Add button sits below the fold in the 320x470 test viewport: scroll it into
         // view first, or the tap lands outside the window and is dropped silently.
         composeRule.onNodeWithText("Add").performScrollTo().performClick()
@@ -84,6 +84,6 @@ class ImportWalletAddButtonTest {
 
         composeRule.onNodeWithText("ETH").performClick()
 
-        composeRule.onNodeWithText("Selected chain: ETH").assertIsDisplayed()
+        composeRule.onNodeWithText("Active chain: ETH").assertIsDisplayed()
     }
 }

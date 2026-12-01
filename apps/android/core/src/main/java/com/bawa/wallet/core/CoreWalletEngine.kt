@@ -2,13 +2,29 @@ package com.bawa.wallet.core
 
 import com.google.protobuf.ByteString
 import wallet.core.java.AnySigner
+import wallet.core.jni.Base58
+import wallet.core.jni.BitcoinAddress
 import wallet.core.jni.CoinType
 import wallet.core.jni.HDVersion
 import wallet.core.jni.HDWallet
+import wallet.core.jni.HRP
+import wallet.core.jni.Hash
 import wallet.core.jni.Purpose
+import wallet.core.jni.SegwitAddress
 import wallet.core.jni.proto.Bitcoin
 import wallet.core.jni.proto.Ethereum
 import wallet.core.jni.proto.Tron
+
+/**
+ * A BTC extended public key's version: which BIP purpose its account
+ * was derived under, and therefore which address encoding its deposit
+ * address uses (BIP44 P2PKH, BIP49 P2SH-P2WPKH, BIP84 P2WPKH).
+ */
+enum class BtcKeyVersion {
+    XPUB,
+    YPUB,
+    ZPUB
+}
 
 /**
  * Trust Wallet Core 4.8.4 binding (the ONLY file in the app that
@@ -59,8 +75,44 @@ import wallet.core.jni.proto.Tron
  * the AAR must confirm before relying on prompt disposal
  * (see core/README.md). No mnemonic, seed, or private-key bytes
  * are ever logged; key byte arrays are zeroed after signing.
+ *
+ * ENGINE SURFACE NOTE (Phase 4, F19): createWallet / previewImport /
+ * unlockWallet / tonDepositAddress / signFrozenPayload have no
+ * production callers in the watch-only build — they are engine surface
+ * for a future signing flow, kept deliberately, not dead code to delete.
  */
 class CoreWalletEngine : WalletEngine {
+
+    companion object {
+        /**
+         * The BTC key version an extended public key carries, from its
+         * 4 version bytes (BIP32): xpub 0488b21e (BIP44), ypub 049d7cb2
+         * (BIP49), zpub 04b24746 (BIP84). Null for any other version —
+         * the caller fails closed. Pure Kotlin (base58 decode only), so
+         * it is unit-testable on the JVM without the native library.
+         */
+        fun btcKeyVersion(xpub: String): BtcKeyVersion? {
+            val decoded = Validation.decodeBase58(xpub.trim()) ?: return null
+            if (decoded.size < 4) return null
+            val version = decoded.copyOfRange(0, 4)
+            return when {
+                version.contentEquals(byteArrayOf(0x04, 0x88.toByte(), 0xB2.toByte(), 0x1E)) ->
+                    BtcKeyVersion.XPUB
+                version.contentEquals(byteArrayOf(0x04, 0x9D.toByte(), 0x7C, 0xB2.toByte())) ->
+                    BtcKeyVersion.YPUB
+                version.contentEquals(byteArrayOf(0x04, 0xB2.toByte(), 0x47, 0x46)) ->
+                    BtcKeyVersion.ZPUB
+                else -> null
+            }
+        }
+
+        /** The derivation path a BTC key version displays (and derives under). */
+        fun btcDisplayPath(version: BtcKeyVersion, index: Int): String = when (version) {
+            BtcKeyVersion.XPUB -> "m/44'/0'/0'/0/$index"
+            BtcKeyVersion.YPUB -> "m/49'/0'/0'/0/$index"
+            BtcKeyVersion.ZPUB -> "m/84'/0'/0'/0/$index"
+        }
+    }
 
     private val unlocked = mutableMapOf<String, HDWallet>()
     private val lock = Any()
@@ -357,7 +409,30 @@ class CoreWalletEngine : WalletEngine {
         val path = chain.fullPath(index)
         return try {
             val pubkey = HDWallet.getPublicKeyFromExtended(xpub, chain.toCoinType(), path)
-            val address = chain.toCoinType().deriveAddressFromPublicKey(pubkey)
+            // BTC: the address encoding — and the displayed path — follow
+            // the key's version (BIP44 xpub -> P2PKH 1..., BIP49 ypub ->
+            // P2SH-P2WPKH 3..., BIP84 zpub -> P2WPKH bc1q...). The pubkey
+            // derivation itself is suffix-based (TWC strips the hardened
+            // components), so the same child pubkey is encoded three
+            // different ways; encoding it as segwit unconditionally
+            // showed a wrong deposit address for xpub/ypub imports
+            // (Phase 3, F1). Other chains keep the coin's default.
+            val version = if (chain == Chain.BTC) btcKeyVersion(xpub) else null
+            if (chain == Chain.BTC && version == null) {
+                return Result.failure(
+                    EngineError.MalformedXpub("Unsupported Bitcoin key version"),
+                )
+            }
+            val address = if (chain == Chain.BTC) {
+                btcAddressForVersion(requireNotNull(version), pubkey)
+            } else {
+                chain.toCoinType().deriveAddressFromPublicKey(pubkey)
+            }
+            val displayPath = if (chain == Chain.BTC) {
+                btcDisplayPath(requireNotNull(version), index)
+            } else {
+                path
+            }
             val ours = Validation.isValidAddress(chain, address)
             val coreOk = chain.toCoinType().validate(address)
             if (!ours || !coreOk) {
@@ -367,13 +442,41 @@ class CoreWalletEngine : WalletEngine {
                     ),
                 )
             }
-            Result.success(DerivedAddress(chain, index, address, path))
+            Result.success(DerivedAddress(chain, index, address, displayPath))
         } catch (e: Exception) {
             Result.failure(
                 EngineError.AddressDerivationFailed(
                     Redaction.redact(e.message ?: "derivation failed"),
                 ),
             )
+        }
+    }
+
+    /**
+     * Encodes a BTC child pubkey for the key version it was derived
+     * from. P2PKH and P2WPKH use Trust Wallet Core's own constructors;
+     * P2SH-P2WPKH is built by hand (redeem script 0x00 0x14 ||
+     * hash160(pubkey), Base58Check with a 0x05 prefix) — the Java
+     * binding has no P2SH constructor, and the checksum is computed
+     * explicitly (double-SHA256, first 4 bytes) rather than relying on
+     * Base58.encode's checksum semantics.
+     */
+    private fun btcAddressForVersion(
+        version: BtcKeyVersion,
+        pubkey: wallet.core.jni.PublicKey
+    ): String = when (version) {
+        BtcKeyVersion.XPUB -> BitcoinAddress(
+            pubkey,
+            CoinType.BITCOIN.p2pkhPrefix()
+        ).description()
+        BtcKeyVersion.ZPUB -> SegwitAddress(HRP.BITCOIN, pubkey).description()
+        BtcKeyVersion.YPUB -> {
+            val pubkeyHash = Hash.sha256RIPEMD(pubkey.data())
+            val redeem = byteArrayOf(0x00, 0x14) + pubkeyHash
+            val scriptHash = Hash.sha256RIPEMD(redeem)
+            val payload = byteArrayOf(CoinType.BITCOIN.p2shPrefix()) + scriptHash
+            val checksum = Hash.sha256SHA256(payload).copyOfRange(0, 4)
+            Base58.encodeNoCheck(payload + checksum)
         }
     }
 

@@ -195,7 +195,7 @@ class LiveBalanceRepository(
         var lastError: String? = null
         for (base in chain.rpcEndpoints) {
             try {
-                val result = jsonRpcCall(base, "getAddressBalance", buildJsonObject {
+                val result = jsonRpcCall(transport, base, "getAddressBalance", buildJsonObject {
                     put("address", address)
                 })
                 val balance = try {
@@ -258,23 +258,33 @@ class LiveBalanceRepository(
     }
 
     private suspend fun dogeBalance(chain: ChainRecord, address: String): BalanceResult {
-        // SoChain first, then BlockCypher — the web's order.
-        try {
-            val text = transport.getText("$SOCHAIN_BASE/balance/DOGE/$address")
-            val data = parseJsonObject(text)?.objectField("data")
-            val confirmed = data?.stringField("confirmed")
-            if (parseJsonObject(text)?.stringField("status") == "success" && confirmed != null) {
+        // SoChain first, then BlockCypher — the web's order. Both bases
+        // come from the chain's registry endpoints (F16), and the
+        // answer is parsed once, not twice.
+        val sochainBase = chain.rpcEndpoints.firstOrNull { it.contains("sochain.com") }
+        if (sochainBase != null) {
+            try {
+                val text = transport.getText("$sochainBase/balance/DOGE/$address")
+                val root = parseJsonObject(text)
+                val data = root?.objectField("data")
+                val confirmed = data?.stringField("confirmed")
+                if (root?.stringField("status") == "success" && confirmed != null) {
                 val koinu = decimalToBaseUnits(confirmed, chain.decimals)
                     ?: return BalanceResult.Unavailable(
                         "The SoChain answer for Dogecoin was not a balance."
                     )
                 return BalanceResult.Available(koinu.toString(), chain.decimals)
             }
-        } catch (e: Exception) {
-            // Fall through to BlockCypher.
+            } catch (e: Exception) {
+                // Fall through to BlockCypher.
+            }
         }
+        val blockcypherBase = chain.rpcEndpoints.firstOrNull { it.contains("blockcypher.com") }
+            ?: return BalanceResult.Unavailable(
+                "All Dogecoin endpoints failed; no balance could be read."
+            )
         try {
-            val text = transport.getText("$BLOCKCYPHER_DOGE_BASE/addrs/$address/balance")
+            val text = transport.getText("$blockcypherBase/addrs/$address/balance")
             val balance = parseJsonObject(text)?.numberStringField("balance")
             if (balance != null) {
                 return BalanceResult.Available(BigInteger(balance).toString(), chain.decimals)
@@ -540,7 +550,7 @@ class LiveBalanceRepository(
     ): JsonElement? {
         for (base in endpoints) {
             try {
-                val result = jsonRpcCall(base, method, params)
+                val result = jsonRpcCall(transport, base, method, params)
                 if (expectedChainId != null && !chainIdMatches(base, expectedChainId)) {
                     continue
                 }
@@ -555,7 +565,7 @@ class LiveBalanceRepository(
     /** True when [base] answers eth_chainId with [expected]. */
     private suspend fun chainIdMatches(base: String, expected: Int): Boolean {
         return try {
-            val result = jsonRpcCall(base, "eth_chainId", buildJsonArray { })
+            val result = jsonRpcCall(transport, base, "eth_chainId", buildJsonArray { })
             hexToBigInteger(result.jsonPrimitive.content) == BigInteger.valueOf(expected.toLong())
         } catch (e: Exception) {
             false
@@ -578,37 +588,8 @@ class LiveBalanceRepository(
         return sweepJsonRpc(endpoints, "eth_call", params, expectedChainId)
     }
 
-    private suspend fun jsonRpcCall(
-        url: String,
-        method: String,
-        params: JsonElement
-    ): JsonElement {
-        val body = buildJsonObject {
-            put("jsonrpc", "2.0")
-            put("id", 1)
-            put("method", method)
-            put("params", params)
-        }.toString()
-        val text = transport.postJsonText(url, body)
-        val root = parseJsonObject(text)
-            ?: throw IllegalStateException("Invalid RPC response from $url")
-        val error = root["error"]
-        if (error != null) {
-            val message = try {
-                error.jsonObject.stringField("message") ?: "RPC error"
-            } catch (e: Exception) {
-                "RPC error"
-            }
-            throw IllegalStateException(message)
-        }
-        return root["result"]
-            ?: throw IllegalStateException("Invalid RPC response from $url")
-    }
-
     companion object {
         const val TONAPI_BASE_URL = "https://tonapi.io"
-        const val SOCHAIN_BASE = "https://sochain.com/api/v3"
-        const val BLOCKCYPHER_DOGE_BASE = "https://api.blockcypher.com/v1/doge/main"
 
         /** ERC-20 balanceOf(address) selector. */
         const val BALANCE_OF_SELECTOR = "0x70a08231"

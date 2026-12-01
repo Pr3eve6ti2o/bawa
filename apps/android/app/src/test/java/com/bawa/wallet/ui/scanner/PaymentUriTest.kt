@@ -417,6 +417,36 @@ class PaymentUriTest {
         failReason("bitcoin:$btcAddress?amount=0.5&label=%ZZ")
     }
 
+    @Test
+    fun bip21DoubleSlashAddressIsStripped() {
+        val request = ok("bitcoin://$btcAddress?amount=0.5")
+
+        assertEquals("btc", request.chain)
+        assertEquals(btcAddress, request.address)
+        assertEquals("0.5", request.amount)
+    }
+
+    @Test
+    fun solanaDoubleSlashAddressIsStripped() {
+        val request = ok("solana://$solAddress?amount=1.5")
+
+        assertEquals("sol", request.chain)
+        assertEquals(solAddress, request.address)
+    }
+
+    @Test
+    fun solanaSplRejectsBadAmountForUnknownMint() {
+        val unknownMint = "So11111111111111111111111111111111111111112"
+        assertEquals(
+            "Invalid SPL token amount.",
+            failReason("solana:$solAddress?amount=abc&spl-token=$unknownMint")
+        )
+        assertEquals(
+            "Invalid SPL token amount.",
+            failReason("solana:$solAddress?amount=1.2.3&spl-token=$unknownMint")
+        )
+    }
+
     // --- base58 --------------------------------------------------------
 
     @Test

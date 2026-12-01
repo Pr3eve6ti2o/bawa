@@ -774,4 +774,27 @@ class LiveBalanceRepositoryTest {
         val result = repo.tokenBalance(tonToken(), "not-a-ton-address")
         assertTrue(result is BalanceResult.Unavailable)
     }
+
+    @Test
+    fun dogeBalanceUsesRegistryEndpoints() = runBlocking {
+        // The SoChain base is a registry endpoint, not the old hardcoded
+        // constant: api.sochain.com answers, sochain.com has no rule (F16).
+        val registry = registryWith(
+            chainJson("doge", null, 8, listOf("https://api.sochain.com/api/v3", "https://api.blockcypher.com/v1/doge/main"))
+        )
+        val transport = FakeTransport()
+        transport.onGet(
+            "https://api.sochain.com/api/v3/balance/DOGE/",
+            """{"status":"success","data":{"confirmed":"1.5","unconfirmed":"0"}}"""
+        )
+        val repo = LiveBalanceRepository(registry, emptyTokens(), transport)
+        val result = repo.balance("doge", "D8r8y7n8testaddress1234567890abcd")
+        assertTrue(result is BalanceResult.Available)
+        assertEquals("150000000", (result as BalanceResult.Available).rawAmount)
+        assertTrue(
+            transport.calls.any {
+                it.second.startsWith("https://api.sochain.com/api/v3/balance/DOGE/")
+            }
+        )
+    }
 }
