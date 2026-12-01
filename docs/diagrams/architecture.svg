@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="770" viewBox="0 0 900 770" role="img" aria-labelledby="archTitle archDesc">
   <title id="archTitle">Bawa architecture — HD core, vault, providers, outputs, send</title>
-  <desc id="archDesc">Bawa is an HD-wallet reference and AI Wallet Builder: one 24-word phrase, one account, 87 chains. The guide and registry build the example web wallet through scripts/build-wallet.mjs. The wallet runs on Trust Wallet Core 4.9.3 (WASM). One 24-word phrase derives addresses on 87 chains; the phrase is kept in an encrypted vault (PBKDF2 600,000, AES-GCM-256). Balances come from 9 public adapter modules and prices from CoinGecko with fallbacks (80 of 87 chains; a chain with no source shows unavailable, never an invented price). Send builds an intent and signs offline; mainnet broadcast is always disabled, and only the devnet path can submit. Android and further wallets are planned, not built. Every box traces to a real file in docs/HOW-IT-WORKS.md.</desc>
+  <desc id="archDesc">Bawa is an HD-wallet reference and AI Wallet Builder: one 24-word phrase, one account, 87 chains. The guide and registry build the example web wallet through scripts/build-wallet.mjs. The wallet runs on Trust Wallet Core 4.9.3 (WASM). One 24-word phrase derives addresses on 87 chains; the phrase is kept in an encrypted vault (PBKDF2 600,000, AES-GCM-256). Balances come from 9 public adapter modules and prices from CoinGecko with fallbacks (80 of 87 chains; a chain with no source shows unavailable, never an invented price). Send builds an intent and signs offline; EVM mainnet broadcast is live since 2026-11-29 (first live send, OP Mainnet), and only the devnet path can submit non-EVM sends. Android wallet is built (incomplete); further wallets are planned, not built. Every box traces to a real file in docs/HOW-IT-WORKS.md.</desc>
   <style>
     .t { font-family: "Baloo 2", "Trebuchet MS", Verdana, sans-serif; fill: #2B2B2B; }
     .b { font-family: Inter, "Trebuchet MS", Verdana, sans-serif; fill: #2B2B2B; }
@@ -70,9 +70,8 @@
   <text class="m" x="486" y="214" font-size="10.5">bawa-vault = { version,</text>
   <text class="m" x="486" y="228" font-size="10.5">  kdf: { PBKDF2, SHA-256, 600_000, saltB64 },</text>
   <text class="m" x="486" y="242" font-size="10.5">  ivB64, ciphertextB64, profileIds }</text>
-  <text class="b" x="486" y="256" font-size="11">bawa-vault-key — raw key, auto-unlock only</text>
-  <text class="b" x="486" y="270" font-size="11">bawa-vault-backup · bawa-vault-accounts:v1</text>
-  <text class="b" x="486" y="284" font-size="11">Watch-only: bawa-watch-only-xpubs — public keys only</text>
+  <text class="b" x="486" y="256" font-size="11">bawa-vault-backup · bawa-vault-accounts:v1</text>
+  <text class="b" x="486" y="270" font-size="11">Watch-only: bawa-watch-only-xpubs — public keys only</text>
 
   <!-- Arrow Row 2 -> Row 3 : addresses feed balances -->
   <path class="arrow" d="M236,292 L236,312" marker-end="url(#ah)"/>
@@ -82,7 +81,7 @@
   <rect class="panel" x="16" y="312" width="440" height="84" rx="12"/>
   <rect class="sun" x="30" y="328" width="11" height="11" rx="2" stroke="#2B2B2B" stroke-width="1.5"/>
   <text class="t" x="48" y="333" font-size="15.5" font-weight="700">Balances — public RPCs</text>
-  <text class="b" x="30" y="349" font-size="11">9 adapter modules: btc eth evm trx ton sol ltc doge</text>
+  <text class="b" x="30" y="349" font-size="11">9 adapter modules: btc eth evm trx ton sol ltc doge + token-balances</text>
   <text class="b" x="30" y="362" font-size="11">+ token-balances · eth.ts + evm.ts serve the 60 EVM-transaction chains</text>
   <text class="b" x="30" y="375" font-size="11">resolveRpcEndpoints(chain) — up to 3 per chain</text>
   <text class="b" x="30" y="388" font-size="11">refreshBalances() — a failed fetch shows as unavailable</text>
@@ -104,9 +103,9 @@
   <text class="b" x="28" y="460" font-size="10.5">Dashboard — 22 natives + 22 tokens = 44 rows</text>
   <text class="b" x="28" y="474" font-size="10.5">Guide + registry → Builder → apps/web</text>
 
-  <rect class="planned" x="328" y="420" width="272" height="64" rx="10"/>
-  <text class="t" x="340" y="445" font-size="12.5" font-weight="700">Android wallet — PLANNED</text>
-  <text class="b" x="340" y="460" font-size="10.5">Not built yet — same HD core underneath</text>
+  <rect class="panel" x="328" y="420" width="272" height="64" rx="10"/>
+  <text class="t" x="340" y="445" font-size="12.5" font-weight="700">Android wallet — BUILT (incomplete)</text>
+  <text class="b" x="340" y="460" font-size="10.5">Built, incomplete — same HD core underneath</text>
   <text class="b" x="340" y="474" font-size="10.5">planned, not started</text>
 
   <rect class="planned" x="612" y="420" width="272" height="64" rx="10"/>
@@ -136,14 +135,14 @@
   <text class="t" x="524" y="548" font-size="11" font-weight="700" text-anchor="middle">allowed?</text>
 
   <path class="arrow" d="M524,570 L236,586" marker-end="url(#ah)"/>
-  <text class="lbl" x="380" y="582" font-size="10.5" text-anchor="middle">No — mainnet</text>
+  <text class="lbl" x="380" y="582" font-size="10.5" text-anchor="middle">Yes — EVM mainnet</text>
   <path class="arrow" d="M524,570 L664,586" marker-end="url(#ah)"/>
   <text class="lbl" x="594" y="582" font-size="10.5" text-anchor="middle">Yes — devnet</text>
 
-  <rect class="tintC" x="16" y="586" width="428" height="66" rx="10"/>
-  <text class="t" x="28" y="604" font-size="12" font-weight="700">× Mainnet — blocked</text>
-  <text class="m" x="28" y="619" font-size="9.5">broadcastSigned() → { status: 'disabled' }</text>
-  <text class="b" x="28" y="633" font-size="10.5">'Sending funds is switched off until it is separately approved.'</text>
+  <rect class="tintS" x="16" y="586" width="428" height="66" rx="10"/>
+  <text class="t" x="28" y="604" font-size="12" font-weight="700">✓ EVM mainnet — live</text>
+  <text class="m" x="28" y="619" font-size="9.5">broadcastSigned() → { status: 'sent', txHash }</text>
+  <text class="b" x="28" y="633" font-size="10.5">'First live send 2026-11-29: OP Mainnet.'</text>
   <text class="b" x="28" y="646" font-size="10.5">guard: isBroadcastAllowedFor(provenance) — test accounts barred</text>
 
   <rect class="tintS" x="456" y="586" width="428" height="66" rx="10"/>
@@ -155,11 +154,11 @@
   <!-- Row 5 : Storage strip -->
   <rect class="panel" x="16" y="660" width="868" height="56" rx="12"/>
   <text class="t" x="30" y="680" font-size="13" font-weight="700">Stored on your device — localStorage</text>
-  <text class="m" x="30" y="696" font-size="10.5">Vault + watch-only: bawa-vault · bawa-vault-key · bawa-vault-backup · bawa-vault-accounts:v1 · bawa-watch-only-xpubs</text>
+  <text class="m" x="30" y="696" font-size="10.5">Vault + watch-only: bawa-vault · bawa-vault-backup · bawa-vault-accounts:v1 · bawa-watch-only-xpubs</text>
   <text class="m" x="30" y="710" font-size="10.5">Caches + devnet: bawa:prices-cache:v1 · bawa:token-prices-cache:v2 · bawa:custom-tokens:v1 · bawa:enabled-chains:v1 · bawa-devnet-enabled</text>
 
   <!-- Honest limits -->
   <rect class="tintS" x="16" y="722" width="868" height="46" rx="10"/>
-  <text class="b" x="30" y="741" font-size="11"><tspan font-weight="700">Honest limits — </tspan>mainnet broadcast stays disabled; a failed fetch shows as unavailable,</text>
+  <text class="b" x="30" y="741" font-size="11"><tspan font-weight="700">Honest limits — </tspan>EVM mainnet broadcast is live since 2026-11-29; non-EVM broadcast stays disabled; a failed fetch shows as unavailable,</text>
   <text class="b" x="30" y="756" font-size="11">never an invented figure. Watch-only holds public keys only — it cannot spend.</text>
 </svg>

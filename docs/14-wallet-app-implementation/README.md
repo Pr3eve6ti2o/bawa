@@ -45,9 +45,9 @@ Keep gate status specific to the platform:
 
 **Web:** Fixture gate enforced in-engine and covered by offline engine tests; no live-network gate run exists.
 
-**Android:** Fixture gate defined (section I.4); the on-device gate has never run. For the fixture gate’s Android side, see `docs/index.md` for the overall Android test inventory and execution status: 77 `@Test` annotations across 10 test files, executed in the Android Step 3 data-layer lane (e20cee6, 2026-11-28); debug APK built (`app-debug.apk`, 53,712,159 bytes). Step 4 is done — the Trust Wallet Core 4.8.4 AAR is built from source and in-tree (`f9f312b`, 2026-11-28; `ENGINE_BINDING_AVAILABLE` is `true`); the on-device fixture gate still has never run (no device run has happened). This annotation count is not a passing device-run result. (The "no Core AAR yet — Step 4 is running" clause is the pre-`f9f312b` record, superseded.)
+**Android:** Fixture gate defined (section I.4); the on-device gate has never run. For the fixture gate’s Android side, see `docs/index.md` for the overall Android test inventory and execution status: 77 `@Test` annotations across 10 test files, executed in the Android Step 3 data-layer lane (e20cee6, 2026-11-28); debug APK built (`app-debug.apk`, 53,712,159 bytes). Step 4 is done — the Trust Wallet Core 4.8.4 AAR is built from source and in-tree (`f9f312b`, 2026-11-28; `ENGINE_BINDING_AVAILABLE` is `true`); the on-device fixture gate has since run on-device and PASSED (Phase 1C, emulator AVD p1c). This annotation count is not a passing device-run result. (The "no Core AAR yet — Step 4 is running" clause is the pre-`f9f312b` record, superseded.)
 
-The on-device gate has never run: the Core AAR is built (Step 4, `f9f312b`) but no device run has happened. The gate's requirements are acceptance criteria, not results.
+The on-device gate has run and passed: Phase 1C ran the on-device fixture gate on-device (emulator AVD p1c): PASSED — ETH index-0 from the repo test xpub = published fixture 0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7. The gate's requirements are acceptance criteria, and they are now met.
 
 Do not substitute the pure-module fixture checks for the Android on-device gate.
 
@@ -73,9 +73,9 @@ Create and import wallets through Wallet Core. For creation, follow `generate.js
 
 Read the mnemonic internally, check the 24-word count and validate it with Wallet Core's Mnemonic.isValid operation. Seal the recovery material before reporting success.
 
-Enforce Bawa's empty BIP-39 passphrase policy. Treat a changed passphrase as selecting a different wallet, not merely changing an encryption password.
+Enforce the guide-model / CLI-tools empty BIP-39 passphrase policy (the CLI tools take no passphrase input). Treat a changed passphrase as selecting a different wallet, not merely changing an encryption password. The example web wallet accepts a non-empty passphrase at import (`import-wallet.tsx:351-367`) — the empty-only rule is not a property of the web wallet.
 
-Accept both mnemonic and passphrase for import. Validate the mnemonic with Mnemonic.isValid and enforce the passphrase policy before using Wallet Core's HDWallet.createWithMnemonic operation. Reject non-empty passphrase input rather than silently replacing it with an empty value. Make an explicit policy change before supporting a non-empty passphrase. Do not treat mnemonic validation as proof of the passphrase or the intended wallet.
+Accept both mnemonic and passphrase for import. Validate the mnemonic with Mnemonic.isValid and enforce the passphrase policy before using Wallet Core's HDWallet.createWithMnemonic operation. For the CLI tools, reject non-empty passphrase input rather than silently replacing it with an empty value; the web wallet already supports a non-empty passphrase at import, so no policy change is needed there. Do not treat mnemonic validation as proof of the passphrase or the intended wallet.
 
 Show a mnemonic only on the one-time offline backup screen. Keep import entry masked throughout, and never retain import text in persisted forms or navigation state.
 
@@ -129,7 +129,7 @@ Do not print or exit from the library. In the CLI adapter, print only the succes
 
 Reject invalid paths, wrong networks, out-of-range indices and private material at a public-only boundary with typed errors. Never use a fallback derivation. Do not silently derive a different account after rejecting an import.
 
-- **Inputs:** Accept exactly `btc`, `eth` or `trx`. Enforce the 200-character xpub limit before trimming, including while reading standard input, and reject empty trimmed input. Require a numeric integer index from `0` to `2147483647` inclusive. Treat both endpoints as non-hardened. Use distinct error kinds such as `UnsupportedChain`, `InvalidIndex`, `EmptyXpub` and `XpubTooLong`.
+- **Inputs:** Accept exactly the 20 supported chains (`btc`, `eth`, `trx`, `ltc`, `doge` + 15 EVM chains). Enforce the 200-character xpub limit before trimming, including while reading standard input, and reject empty trimmed input. Require a numeric integer index from `0` to `2147483647` inclusive. Treat both endpoints as non-hardened. Use distinct error kinds such as `UnsupportedChain`, `InvalidIndex`, `EmptyXpub` and `XpubTooLong`.
 - **Private extended keys:** Base58Check-decode the input, check its double-SHA-256 checksum, then compare the four-byte version against the eight-entry private-version set in `derive.js`, including recognised [SLIP-132 versions](https://github.com/satoshilabs/slips/blob/master/slip-0132.md) and testnet forms. Do not decide from a textual prefix alone. Return `PrivateExtendedKey` for recognised private extended keys, and never convert private input into public form. Keep address allocation from becoming a route for handling signing material.
 - **Malformed keys:** Do not treat passing the private-version guard as confirmation of a valid xpub. Require Wallet Core to parse it, and reject invalid encoding, checksum or key structure with a typed failure rather than an address.
 - **Runtime failures:** Distinguish `CoreInitialisationFailed`, `PublicDerivationFailed`, `AddressDerivationFailed` and `AddressValidationFailed`. Treat an empty address or a false validation result as a failure.
@@ -177,7 +177,7 @@ Retain Bawa’s repository envelope: AES-256-GCM, a random 32-byte data key, a f
 
 Store the nonce in `nonce_b64`. Store the ciphertext followed by the 16-byte authentication tag in `ciphertext_b64`. Preserve algorithm, KDF, AAD and provenance metadata. Release plaintext only after successful authentication, and fail closed on tampering or GCM authentication failure.
 
-Create the mnemonic and random data key in memory only, then assemble the encrypted bundle in memory. Replace the controlling-terminal display with a protected, short-lived recovery view. Show the mnemonic and recovery data key once. Require the first mnemonic word followed by literal `SAVED`, confirming that the data key was saved separately, before writing the bundle. Leave no new bundle on cancellation.
+Create the mnemonic and random data key in memory only, then assemble the encrypted bundle in memory. Replace the controlling-terminal display with a protected, short-lived recovery view. Show the mnemonic and recovery data key once. Require full re-entry of the mnemonic and re-entry of the data key (`generate.js:663`, `:686`), confirming that the data key was saved separately, before writing the bundle. Leave no new bundle on cancellation.
 
 Keep the bundle inside the configured secrets directory. Use `0700` directories and `0600` files on POSIX, with equivalent app-private sandbox controls on mobile. Refuse symlinks throughout the path. Verify location and permissions when opening existing bundles.
 
@@ -217,9 +217,9 @@ Provide one-tap copy for the receive address, with automatic clipboard clearing 
 
 ### 3.6 Vault passphrase policy and Web draft evidence
 
-Set the shared minimum vault unlock passphrase length to 8 characters. This adopts the minimum enforced by the web app (`MIN_PASSWORD_LENGTH = 8` in `apps/web/src/screens/create-wallet.tsx:53` and `security-settings.tsx:22`, verified 2026-11-28 at `ceade79`); the "Web validation draft in `main.js`" attribution in the original text is the 2026-11-08 record — that draft's `main.js` no longer exists. Enforcement outside the web app is not established by the supplied evidence. Reject weak passphrases under the recorded policy.
+Set the shared minimum vault unlock passphrase length to 8 characters. This adopts the minimum enforced by the web app (`MIN_PASSWORD_LENGTH = 8` in `apps/web/src/screens/create-wallet.tsx:54` and `security-settings.tsx:23`, verified 2026-11-28 at `ceade79`); the "Web validation draft in `main.js`" attribution in the original text is the 2026-11-08 record — that draft's `main.js` no longer exists. Enforcement outside the web app is not established by the supplied evidence. Reject weak passphrases under the recorded policy.
 
-Keep the Web validation draft’s vault distinct from the repository envelope. Treat its PBKDF2-600k with AES-256-GCM and its own AAD `bawa-web-vault-v1` as draft implementation choices. Preserve the distinction that this AAD is deliberately not the repository’s AAD. Do not claim `seed.enc.json` compatibility.
+Keep the Web validation draft’s vault distinct from the repository envelope. Treat its PBKDF2-600k with AES-256-GCM and its own AAD `bawa-web-vault-v1` as draft implementation choices. Preserve the distinction that this AAD is deliberately not the repository’s AAD. Do not claim `seed.enc.json` compatibility. (Note 2026-12-01, Phase 4 Lane 4E: this sentence is correctly scoped to the Web validation draft — it is not a flaw. For the record, the in-repo web vault uses no AAD at all — its encrypt call (`vault.ts:375-379`) passes no `additionalData` — so this draft AAD has no in-repo counterpart; only the repository envelope uses AAD `nova-shop-seed-v1`.)
 
 Treat 600,000 PBKDF2-HMAC-SHA-256 iterations as a defensible floor for the FIPS-140 branch, matching the OWASP Password Storage Cheat Sheet’s FIPS-140 option (verified live 2026-11-08). Do not present this figure as OWASP’s top recommendation; recognise Argon2id as OWASP’s primary recommendation.
 
@@ -240,7 +240,7 @@ Use deadlines, bounded read retries with backoff and jitter, and per-endpoint ra
 **Local derivation stays separate.** `derive-daemon.js` is a persistent public-only service, not a signer or RPC client:
 
 - Transport is JSONL over stdin/stdout. Wait for `{"ready":true}` before sending requests.
-- A conceptual request is `{"chain":"btc","xpub":"<XPUB>","index":5}`. Allowed chains are `btc`, `eth` and `trx`.
+- A conceptual request is `{"chain":"btc","xpub":"<XPUB>","index":5}`. Allowed chains are the 20 supported chains (`btc`, `eth`, `trx`, `ltc`, `doge` + 15 EVM chains).
 - Replies are `{"ok":true,"address":"<ADDRESS>"}` or `{"ok":false,"error":"<ERROR>"}`.
 - Limits are 4,096 characters per line, 200 per xpub, and integer indices `0..2147483647`.
 - It rejects recognised checksummed private extended keys and redacts extended-key-like strings from request errors. Success includes Wallet Core address validation, not spend authorisation.
@@ -298,7 +298,7 @@ Use the following as the single canonical screen list. Allow ordinary screens to
 - **Portfolio dashboard:** Show account and chain context, balances and transaction records. Include balance freshness information.
 - **Asset list:** Show assets and their balances for the selected account and chain, with freshness information.
 - **Asset detail:** Show the selected asset, account, chain, full account address, optional public key, balance and related transaction records. Include balance freshness information.
-- **Receive:** Receive must show the selected address, an explicit network label and an actual QR using the Receive QR payloads table in docs/07. Generate and verify the QR through `P.renderAndVerifyQr` (the docs/07 verification contract). The Receive card renders at error correction level H (`qr-card.tsx:634`, `level="H"`) — the centre-logo templates excavate modules under the mark, which needs the 30% tolerance; decode-verified in CDP, never trusted from the render alone. Backup-share QRs render at M (`backup.tsx:638`). Display request information not carried by the QR separately.
+- **Receive:** Receive must show the selected address, an explicit network label and an actual QR using the Receive QR payloads table in docs/07. Generate and verify the QR (the docs/07 verification contract names `P.renderAndVerifyQr`, but that function does not exist in the repo — the contract is a specification, not implemented behaviour; correction 2026-12-01, Phase 4 Lane 4E). The Receive card renders at error correction level H (`apps/web/src/screens/qr-card.tsx:833`, `level="H"`) — the centre-logo templates excavate modules under the mark, which needs the 30% tolerance; decode-verified in CDP, never trusted from the render alone. Backup-share QRs render at M (`backup.tsx:726`). Display request information not carried by the QR separately.
 - **Send:** Collect the recipient, asset and amount. Show sender, chain/network and fee information, and prepare a reviewable action, not a signature.
 - **Transaction history:** Show application transaction records joined to RPC/indexer status. Distinguish pending, included, confirmed, failed and replaced transactions.
 - **Transaction details:** Show the selected transaction record, transaction hash and RPC/indexer status, including inclusion and confirmations.
@@ -310,7 +310,7 @@ Implement **Review** as a required state of the **Send** flow, not as a separate
 
 > **Screens beyond the 14 (2026-11-28, Lane A docs audit; re-verified 2026-11-29 at `bcf180e`):** the app now also ships Swap (`/swap` — live LI.FI + Velora quotes, swap execution implemented (§74): approval, offline signing, broadcast and confirmation), Track (`/track` — resolve any real transaction hash) and Address book (`/address-book`) as screens beyond the canonical 14, plus Lock as a screen (`/lock`) as well as a state, plus a catch-all NotFound (`*`) route. The 14 above remain the canonical contract; these are recorded here so the list is not mistaken for the app's full screen inventory. Send Review stays a state of the Send flow, not a route; Add Token is a dialog on the Asset list, and the price chart / recent activity are embedded components, not screens.
 
-Receive-QR and scanning both stay in scope (user decision, 8 November 2026). The Android draft Receive screen currently encodes the bare derived address as a QR using ZXing core 3.5.3 with default error correction L, not the required M. It has no decode-verification step or payment-request fields. The Web draft implements QR receive: `receive.tsx` renders the derived address as a QR card in one of seven templates A–G, with a Starknet receive-only warning on every template and in the exported PNG (77e4473), as documented in `docs/web-wallet/WEB-GUIDE.md`, section J. `registry/profiles.json` lists receive-QR display as `IMPLEMENTED_AND_VERIFIED`. QR payment-request scanning is implemented at the decode level through `apps/web/src/wallet/qr-scanner.tsx` (jsQR, camera + image upload), which is wired into send; URI parsing is not implemented. `qr-scanner.test.tsx` exists alongside it. Add the Android verification half before treating it as implemented.
+Receive-QR and scanning both stay in scope (user decision, 8 November 2026). The Android draft Receive screen currently encodes the bare derived address as a QR using ZXing core 3.5.3 with error correction M (`QrCodeCodec.kt:27` sets `ErrorCorrectionLevel.M`), not the default L. It has no decode-verification step or payment-request fields. The Web draft implements QR receive: `receive.tsx` renders the derived address as a QR card in one of seven templates A–G, with a Starknet receive-only warning on every template and in the exported PNG (77e4473), as documented in `docs/web-wallet/WEB-GUIDE.md`, section J. `registry/profiles.json` lists receive-QR display as `IMPLEMENTED_AND_VERIFIED`. QR payment-request scanning is implemented at the decode level through `apps/web/src/wallet/qr-scanner.tsx` (jsQR, camera + image upload), which is wired into send; URI parsing is not implemented. `qr-scanner.test.tsx` exists alongside it. Add the Android verification half before treating it as implemented.
 
 ### 5.2 Confirmation and send flow
 
@@ -318,7 +318,7 @@ Take Send through Compose, Review, the platform-appropriate authentication or va
 
 Before any signature, show the sender, **full recipient address**, amount and asset, chain/network, fee estimate and maximum authorised fee.
 
-Copy public data only, using the complete address. Warn that other apps may read or replace clipboard contents. Never read the clipboard automatically. Validate explicit paste/scan against the chosen chain, review QR destination and amount, and reject unsupported payloads. Require comparison of the **full address** with a trusted recipient source. Scanning never authorises payment or silently changes networks. QR generation and actual-output decode-verification are required Receive behaviour. The decoded output must pass `E.parsePaymentRequest` and `E.verifyPaymentRequest` against the selected context and associated request.
+Copy public data only, using the complete address. Warn that other apps may read or replace clipboard contents. Never read the clipboard automatically. Validate explicit paste/scan against the chosen chain, review QR destination and amount, and reject unsupported payloads. Require comparison of the **full address** with a trusted recipient source. Scanning never authorises payment or silently changes networks. QR generation and actual-output decode-verification are required Receive behaviour. The decoded output has no in-repo verification step: the docs/07 verification contract names `E.parsePaymentRequest` and `E.verifyPaymentRequest`, but neither function exists in the repo (correction 2026-12-01, Phase 4 Lane 4E).
 
 Explain the decoded contract call in plain language from the actual payload, never from untrusted descriptive text. Identify the contract and function, explain the changes and transfers, and state the approval spender and allowance, including unlimited approvals. Block unknown or undecodable actions; never blind-sign. Require understandable intent for message signatures as well.
 
@@ -372,7 +372,7 @@ Keep offline tests separate from disposable local-node and testnet runs. Never u
   >
   > `test/differential_test.py` independently checks the BTC and ETH fixtures above and prints `PASS`.
 
-  Exception at 754721cd: unlike `derive.js` and `derive_daemon.js`, `compare.js` does not reject private extended keys; given a private extended key it prints silently wrong addresses with exit 0 (D06 F1). Do not feed `compare.js` anything but a verified account public root.
+  Exception at 754721cd (corrected 2026-12-01, Phase 4 Lane 4E): `compare.js` DOES reject private extended keys — it validates every env xpub via `validateAccountKey` (`compare.js:149-151`), which rejects private keys (`extended-key.js:245-251`), throws, and exits 1. Do not feed `compare.js` anything but a verified account public root.
 
   Assert exact equality in CI. Track the extension of independent coverage to TRX and indices `1` and `2` as an open item. Treat these checks as public-derivation coverage, not custody or signing coverage. Treat the addresses as fixtures, not payment destinations, and label the BTC vector as mainnet-formatted.
 
@@ -393,7 +393,7 @@ Keep offline tests separate from disposable local-node and testnet runs. Never u
 Keep the reported test results separate and retain their stated limits:
 
 - 31 offline unit tests pass (mocked transport; no live-network coverage), run by the author against the validation draft, not shipped in any repo.
-- See `docs/index.md` for the Android test count: 77 `@Test` annotations across 10 test files, executed in the Android Step 3 data-layer lane (e20cee6, 2026-11-28); debug APK `app-debug.apk`, 53,712,159 bytes. This is a unit-test count, not a device-run result — the on-device fixture gate has still never run.
+- See `docs/index.md` for the Android test count: 77 `@Test` annotations across 10 test files, executed in the Android Step 3 data-layer lane (e20cee6, 2026-11-28); debug APK `app-debug.apk`, 53,712,159 bytes. This is a unit-test count, not a device-run result. The on-device fixture gate has since run on-device and PASSED (Phase 1C, emulator AVD p1c).
 - The repository at 754721cd contains 28 smoke tests in test/smoke.test.js, and CI runs npm test. The recorded phase-1 repair result was 28 ok, 0 fail, exit 0. At token-gaps HEAD 734cfef (2026-11-28), test/smoke.test.js contains 115 check() assertions, counted directly (same count as at 8a1d681, 2026-11-27). This assertion count is not a current test-run result.
 
 Do not combine these counts or use them as evidence of a build, device run or live-network validation.
@@ -416,9 +416,9 @@ Treat the shipped web starter result as a mainnet-only app. Never use it to hold
 
 ### 6.3 Build-from-scratch checklist
 
-Treat the install steps as an unexecuted procedure, not a verified path: the debug APK has been built, installed and launched on an emulator (Step 3, `e20cee6`, 53,712,159 bytes; welcome and import screens verified visually; the on-device Add-button acceptance path remains NOT VERIFIED), but the on-device fixture gate has never run.
+Treat the install steps as an unexecuted procedure, not a verified path: the debug APK has been built, installed and launched on an emulator (Step 3, `e20cee6`, 53,712,159 bytes; welcome and import screens verified visually; the on-device Add-button acceptance path remains NOT VERIFIED), and the on-device fixture gate has since run on-device and PASSED (Phase 1C, emulator AVD p1c).
 
-Keep the on-device fixture gate marked as never run: the Core AAR is built (Step 4, `f9f312b`) but no device run has happened, so the gate has never run.
+The on-device fixture gate has run and passed: Phase 1C ran the on-device fixture gate on-device (emulator AVD p1c): PASSED — ETH index-0 from the repo test xpub = published fixture 0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7.
 
 Live validation so far: wallet creation and recovery were verified end to end in a live run on 8 November 2026 (V1; pushed head at the time: 082f7915): generation under a real pty, decrypt round trip byte-identical, differential test PASS. V1's watch-only checks — derive 9/9, compare 9/9 and smoke 28/28 — ran on the repaired working copy, byte-identical to the phase-1 repair later pushed as e3b65fb832db287fdc8d54794980dd0b3456cc12. The subsequent professional rewrite was pushed as 754721cd. The first live mainnet send ran from this wallet on 2026-11-29 (OP Mainnet, 0.000048964274351392 ETH, tx 0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05, block 160,185,250, receipt status 1); before that date no mainnet send had ever run. Devnet TON test sends have run (panel-rebuild/devnet-temp).
 
@@ -432,9 +432,9 @@ Use this nine-step checklist as work to complete, not as evidence of completion.
 
 4. **Check offline logic and public derivation.** Work through the unit, negative and differential requirements in Section 6.1. Assert exact differential equality in CI, and retain the open items for independent TRX and index `1` and `2` coverage.
 
-5. **Build the Core AAR.** Done — Trust Wallet Core 4.8.4 AAR built from source and in-tree (Step 4, `f9f312b`, 2026-11-28; `ENGINE_BINDING_AVAILABLE` is `true`, on-device derivation bound, execution still unverified). Do not substitute the pure Kotlin harness results for AAR, JNI binding or signing evidence.
+5. **Build the Core AAR.** Done — Trust Wallet Core 4.8.4 AAR built from source and in-tree (Step 4, `f9f312b`, 2026-11-28; `ENGINE_BINDING_AVAILABLE` is `true`, on-device derivation bound and execution verified — Phase 1C fixture gate PASSED on-device). Do not substitute the pure Kotlin harness results for AAR, JNI binding or signing evidence.
 
-6. **Build and install the debug APK.** Done for the build/install/launch half — debug APK built, installed and launched on an emulator (Step 3, `e20cee6`); run the on-device fixture gate and record separate evidence for the build and device run before describing either as verified. The on-device Add-button acceptance path remains NOT VERIFIED (taps swallowed under TCG emulation).
+6. **Build and install the debug APK.** Done for the build/install/launch half — debug APK built, installed and launched on an emulator (Step 3, `e20cee6`); the on-device fixture gate has run and passed on-device (Phase 1C, emulator AVD p1c); the build and device run are recorded separately. The on-device Add-button acceptance path remains NOT VERIFIED (taps swallowed under TCG emulation).
 
 7. **Exercise integration, UI and live wallet flows.** Use a disposable local node or explicitly selected testnet for integration checks. Exercise creation, backup verification and recovery with test-only inputs, and obtain evidence of end-to-end live creation and recovery and a live testnet spend. Complete the confirmation, cancellation and negative-path checks from Section 6.1.
 

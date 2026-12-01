@@ -97,10 +97,9 @@ minimum, TRX 19 of 27, TON 1).
   AAR is built from source and in-tree
   (`apps/android/core/libs/wallet-core-4.8.4.aar`; see
   `apps/android/TWC-AAR.md`), `ENGINE_BINDING_AVAILABLE` is `true`
-  (`apps/android/core/src/main/java/com/bawa/wallet/core/DerivationPolicy.kt:199`)
+  (`apps/android/core/src/main/java/com/bawa/wallet/core/DerivationPolicy.kt:201`)
   — on-device derivation is bound, not stubbed. Execution on-device is
-  still unverified. The 'no AAR for any version' lines above are the
-  Phase 7 record, superseded for the AAR's existence; the open item is
-  now the on-device execution proof.
+  now verified (Phase 1C fixture gate PASSED on-device). The 'no AAR for any version' lines above are the
+  Phase 7 record, superseded for the AAR's existence; the open item — the on-device execution proof — is now closed. (Correction 2026-12-01, Phase 4 Lane 4E.)
 - The Phase 7 evidence above (17/17 unit tests, 52,456,212-byte APK,
   TCG emulator run, Add NOT VERIFIED) is unchanged as a dated record.

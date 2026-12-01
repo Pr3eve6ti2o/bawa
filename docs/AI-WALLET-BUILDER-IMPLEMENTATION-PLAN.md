@@ -385,7 +385,7 @@ The map below distinguishes existing dependency evidence from proposed architect
 - ETH: `m/44'/60'/0'/0/i`;
 - TRX: `m/44'/195'/0'/0/i`.
 
-TON is generation-only at `m/44'/607'/0'`, producing a single address. Its published fixture uses wallet V4 R2 and wallet ID `698983191`. Published fixtures are differential-tested. There is **no signing, broadcast or transaction-construction code** in the repository.
+TON is generation-only at `m/44'/607'/0'`, producing a single address. Its published fixture uses wallet V4 R2 and wallet ID `698983191`. Published fixtures are differential-tested. There is **no signing, broadcast or transaction-construction code** in the repository. (Superseded 2026-12-01, Phase 4 Lane 4E: offline signing exists in send.ts for EVM/BTC/TRX/TON/SOL/SPL, and EVM broadcast is live since 2026-11-29. This sentence is the 2026-11-10 record; the plan's supersession addendum did not cover it.)
 
 **Guide dependencies.** Doc 1 comprises `README.md` and the 16 numbered guides, `docs/01–16`; Doc 2 covers Web, Doc 3 Android and Doc 4 mainnet. The canonical **14-screen wallet contract** is in `docs/14 §5.1`; templates and applications must not replace it with draft-specific behaviour. Doc 4’s completed done-gate concerns prose, with a 46-row register in §21—not tested mainnet product readiness.
 

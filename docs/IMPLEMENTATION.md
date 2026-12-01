@@ -33,7 +33,7 @@ The generator requires a controlling terminal. If it cannot open `/dev/tty` for 
 
 `tools/hdwallet-gen/derive-daemon.js` accepts one JSON object per line:
 `{"chain":"btc|eth|trx","xpub":"...","index":5}`.
-Only `btc`, `eth` and `trx` are supported for `chain`; TON public derivation
+Twenty chains are supported for `chain` — `btc`, `eth`, `trx`, `ltc`, `doge` and 15 EVM chains (`bsc`, `matic`, `arb`, `op`, `base`, `avax`, `gnosis`, `celo`, `linea`, `mantle`, `scroll`, `opbnb`, `metis`, `aurora`, `fantom`; `derive-daemon.js:60-64` `ALLOWED_CHAINS`, the same 20 as `derive.js`); TON public derivation
 is not provided by the daemon.
 
 On launch, the daemon prints the startup line `{"ready":true}`.
@@ -42,7 +42,7 @@ Failure responses are `{"ok":false,"error":"..."}`.
 
 The line-length limit is 4096 (`MAX_LINE_LENGTH`), the xpub-length limit
 is 200 (`MAX_XPUB_LENGTH`) and the maximum index is 2147483647 (`MAX_INDEX`).
-Blank lines are ignored. On `SIGTERM`, the daemon exits cleanly with code 0.
+Blank lines are rejected with a bad-json error. On `SIGTERM`, the daemon exits cleanly with code 0.
 
 `test/smoke.test.js` §6 exercises the startup line, a BTC derivation
 and an unknown-chain rejection.
@@ -65,7 +65,7 @@ The exported TON address uses contract Wallet V4 R2 with wallet ID / subwallet `
 1. Trust Wallet Core deterministic self-checks.
 2. Official BIP/CIP/TEP vector coverage has not been established; identify applicable fixtures, their provenance and the checks performed before claiming this layer.
 3. Independent `bip_utils` comparisons cover BTC, ETH and TRX at indices 0–1, plus BTC change 0 and the TON address fixture (`test/differential_test.py`, verified first-hand 2026-11-28).
-4. `test/smoke.test.js` includes `derive.js` rejection tests for a bad chain, a negative index and an empty xpub; no repository test feeds a private extended key to any tool.
+4. `test/smoke.test.js` includes `derive.js` rejection tests for a bad chain, a negative index and an empty xpub; no repository test feeds a private extended key to compare.js (the daemon rejection tests in the smoke suite, `test/smoke.test.js:462` and `:472`, DO feed private extended keys to the daemon).
 5. Integration and reconciliation testing is an external application responsibility; no such test file is present in this repository.
 
 See [Testing](TESTING.md).

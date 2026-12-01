@@ -80,11 +80,11 @@ Bawa's own threat model already covers the infostealer class, in
 
 ### What this class still needs from Bawa
 
-- **Secret scanning in CI is an open gap.** `docs/SECURITY.md` records
-  that secret scanning is pre-commit only and its CI evidence is
+- **Secret scanning in CI was an open gap — now closed.** `docs/SECURITY.md` recorded
+  that secret scanning was pre-commit only and its CI evidence was
   `blocked-unverified`. A pre-commit hook cannot catch a secret that
-  enters history another way (see §2). Closing this gap is the single
-  highest-value follow-up from this note.
+  enters history another way (see §2). Closing this gap was the single
+  highest-value follow-up from this note — it is closed: `.github/workflows/ci.yml` runs a `secret-scan` job, and Phase 1D gave the scanner its CLI main and triaged all 168 hits. (Update 2026-12-01, Phase 4 Lane 4E.)
 - **No defence in the wallet can protect a compromised machine.** The
   honest position, already in the threat-model guide, is containment:
   isolate and rebuild a device showing clipboard substitution before
@@ -131,8 +131,8 @@ values instead of placeholders.
   pushed, and it survives every later deletion.
 - Pre-commit secret scanning cannot catch a secret already in history.
   This is the same CI secret-scanning gap recorded in §1 and in
-  `docs/SECURITY.md`: it needs closing, and any future scan must cover
-  history, not just the working tree.
+  `docs/SECURITY.md`: it is now closed (ci.yml `secret-scan` job; Phase 1D CLI main + 168 hits triaged), and any future scan must cover
+  history, not just the working tree. (Update 2026-12-01, Phase 4 Lane 4E.)
 
 ## Sources
 

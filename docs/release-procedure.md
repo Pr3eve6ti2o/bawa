@@ -32,7 +32,7 @@ deferred until the B-1 production launch — see "Deferred" below.
   `test_decrypt_seed` 30 OK.
 - Docs drift check green; every code change in the release lists its
   affected docs.
-- No broadcast path built or enabled; no real crypto moved; no fake
+- No NEW broadcast path without the owner's explicit approval (EVM broadcast is built and enabled since 2026-11-29, first live mainnet send tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250); no real crypto moved; no fake
   data in the release notes or the build.
 - The dependency-version check (`scripts/check-pinned-dependencies.js`)
   passes: the Trust Wallet Core 4.9.3 WASM pin is verified, and any

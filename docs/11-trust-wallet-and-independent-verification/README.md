@@ -282,15 +282,15 @@ Use the mnemonic `test test test test test test test test test test test junk`, 
 
 ### Published negative test vectors
 
-Use the BIP-84 account-0 zprv vector, BIP-32 test-vector-1 root xprv, BIP-32 test-vector-5 bad-checksum xprv and BIP-32 test-vector-5 version-mismatch xpub. At the repository's Trust Wallet Core 4.9.3 pin, use `derive.js` to verify explicit private extended-key rejection; `compare.js` does not reject the first two vectors. Each tool's validator message distinguishes bad-checksum from wrong-version rejection for the test-vector-5 pair below.
+Use the BIP-84 account-0 zprv vector, BIP-32 test-vector-1 root xprv, BIP-32 test-vector-5 bad-checksum xprv and BIP-32 test-vector-5 version-mismatch xpub. At the repository's Trust Wallet Core 4.9.3 pin, use `derive.js` to verify explicit private extended-key rejection; `compare.js` also rejects private extended keys (exit 1 via `validateAccountKey`), so the first two vectors are rejected by both tools. Each tool's validator message distinguishes bad-checksum from wrong-version rejection for the test-vector-5 pair below.
 
 - **BIP-84 account-0 zprv (test vector, never for funds).** Use the abandon mnemonic above, an empty passphrase and the account path `m/84'/0'/0'`. Exercise rejection of private extended-key input with `zprvAdG4iTXWBoARxkkzNpNh8r6Qag3irQB8PzEMkAFeTRXxHpbF9z4QgEvBRmfvqWvGp42t42nvgGpNgYSJA9iefm1yYNZKEm7z6qUWCroSQnE`.
 
-  > Expected result with `derive.js` at the repository's Trust Wallet Core 4.9.3 pin: reject with exit 2 and `extended public key required (private extended keys are rejected)`. This expectation is not met by `compare.js`, which prints the same BTC address for indices 0, 1 and 2 and exits 0 without an error or warning.
+  > Expected result with `derive.js` at the repository's Trust Wallet Core 4.9.3 pin: reject with exit 2 and `extended public key required (private extended keys are rejected)`. This expectation IS met by `compare.js`: given a private extended key it throws via `validateAccountKey` and exits 1 — it prints no addresses. (Correction 2026-12-01, Phase 4 Lane 4E.)
 
 - **BIP-32 test vector 1 root xprv (test vector, never for funds).** Retain its seed-based provenance: seed `000102030405060708090a0b0c0d0e0f`, root path `m`. Exercise rejection of private extended-key input with `xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6LnF5kejMRNNU3TGtRBeJgk33yuGBxrMPHi`.
 
-  > Expected result with `derive.js` at the repository's Trust Wallet Core 4.9.3 pin: reject with exit 2 and `extended public key required (private extended keys are rejected)`. This expectation is not met by `compare.js`, which prints the same BTC address for indices 0, 1 and 2 and exits 0 without an error or warning.
+  > Expected result with `derive.js` at the repository's Trust Wallet Core 4.9.3 pin: reject with exit 2 and `extended public key required (private extended keys are rejected)`. This expectation IS met by `compare.js`: given a private extended key it throws via `validateAccountKey` and exits 1 — it prints no addresses. (Correction 2026-12-01, Phase 4 Lane 4E.)
 
 - **BIP-32 test vector 5 invalid-checksum xprv (test vector, never for funds).** Exercise the bad-checksum defect with `xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6LnF5kejMRNNU3TGtRBeJgk33yuGBxrMPHL`.
 
@@ -349,7 +349,7 @@ Report source checks as “source-verified against the Trust Wallet Core 4.9.2 t
 
 Do not expect Wallet Core to communicate with blockchain nodes, fetch balances or broadcast transactions. Keep those tasks in Bawa’s application and infrastructure code.
 
-Keep the independent verifier pinned to [bip-utils](https://pypi.org/project/bip-utils/) 2.12.2. Consult its documentation for coverage of its separate implementations of HD-wallet standards and chain-specific key and address schemes. Use it only for standards and paths supported by both implementations.
+Keep the independent verifier pinned to [bip-utils](https://pypi.org/project/bip-utils/) 2.12.3. Consult its documentation for coverage of its separate implementations of HD-wallet standards and chain-specific key and address schemes. Use it only for standards and paths supported by both implementations.
 
 Keep bip-utils in the test layer to challenge the reference engine on fixed fixtures. Do not import it into runtime wallet-generation code or make it a production alternative or fallback. Treat a disagreement as a failure to investigate, not a reason to switch engines. Retain one production engine to keep live wallet behaviour separate from the verification machinery.
 
@@ -381,7 +381,7 @@ python3 test/differential_test.py
 
 ### Independent verification and chain fixtures
 
-`bip_utils` is pinned to **2.12.2** for verification tests. It provides a separate implementation against which to check the Trust Wallet Core generator. The runtime generation code does **not** import it.
+`bip_utils` is pinned to **2.12.3** for verification tests. It provides a separate implementation against which to check the Trust Wallet Core generator. The runtime generation code does **not** import it.
 
 The [bip_utils documentation](https://pypi.org/project/bip-utils/) lists implementations of BIP-39, BIP-32, BIP-44, BIP-49 and BIP-84, together with P2PKH, P2SH and P2WPKH address generation and Base58/Bech32 encoding. The BIP specifications define the standards; library documentation establishes which combinations an implementation supports. Neither a feature list nor a library version proves that a particular repository test has run.
 

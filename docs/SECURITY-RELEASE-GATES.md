@@ -28,7 +28,7 @@ The last two rows use the clean-checkout workflow as the end-to-end route. The o
 
 - Engine: **`@trustwallet/wallet-core` 4.9.3**, the repository pin (upgraded 2026-11-13, R08 qualification + E02 application; the former pin 4.9.1 is superseded). **Do not substitute 4.9.2** or imply coverage beyond the qualified version.
 - Web starter: derives **in-browser from extended public keys only**. This is not a signing capability.
-- Android starter: on-device derivation is bound via the source-built Trust Wallet Core 4.8.4 AAR (Step 4, commit `f9f312b`, 2026-11-28 — `apps/android/core/libs/wallet-core-4.8.4.aar`, `ENGINE_BINDING_AVAILABLE` is `true`; see `apps/android/TWC-AAR.md`), but on-device derivation execution is still unverified; passing its unit tests does not demonstrate on-device derivation.
+- Android starter: on-device derivation is bound via the source-built Trust Wallet Core 4.8.4 AAR (Step 4, commit `f9f312b`, 2026-11-28 — `apps/android/core/libs/wallet-core-4.8.4.aar`, `ENGINE_BINDING_AVAILABLE` is `true`; see `apps/android/TWC-AAR.md`), but on-device derivation execution is now verified (Phase 1C fixture gate PASSED on-device); passing its unit tests does not demonstrate on-device derivation. (Correction 2026-12-01, Phase 4 Lane 4E.)
 
 | Chain | Derivation policy |
 | --- | --- |
@@ -39,7 +39,7 @@ The last two rows use the clean-checkout workflow as the end-to-end route. The o
 
 Changes to the engine pin or derivation policy require an explicit decision and fresh evidence, not an incidental dependency refresh.
 
-**Open documentation action:** the Doc 4 §5 step-4 SHA still names H5, while `main` has advanced past it. Refresh it on the next Doc 4 re-issue. H5 evidence must not be presented as evidence for later commits.
+**Closed documentation action:** the Doc 4 §5 step-4 SHA no longer names H5 (zero hits in docs/04-wallet-generation/README.md) — resolved, not open. (Correction 2026-12-01, Phase 4 Lane 4E.)
 
 ## Secret handling
 
@@ -105,21 +105,21 @@ CLOSED 2026-11-13 (commit `18ce692`): the owner accepted Sol's (`gpt-6.1-sol`, A
 
 The next step is a **GUI watch-only test on a desktop machine**, or the **`@ton/ton` expert-assisted route**.
 
-**Unblocks when:** the chosen route is completed and its expected versus observed results are reviewed and recorded without secrets. Do not substitute Android unit-test success for this check or imply that Android derives on-device.
+**Unblocks when:** the chosen route is completed and its expected versus observed results are reviewed and recorded without secrets. Do not substitute Android unit-test success for this check. (Correction 2026-12-01, Phase 4 Lane 4E: Android deriving on-device is now an established fact — Phase 1C fixture gate PASSED, AAR 4.8.4, ENGINE_BINDING_AVAILABLE true — so the blanket 'imply that Android derives on-device' wording is outdated; the prohibition on substituting unit-test success for the GUI watch-only test still stands. The M-39 GUI watch-only test itself remains OPEN.)
 
 ### OPEN — Mainnet activation
 
 Mainnet activation requires a **separate explicit approval**, plus all applicable release and real-value gates.
 
-**Unblocks when:** those gates are satisfied for the named commit, network and scope, and activation approval is recorded. Any sending scope additionally requires the transaction procedure to be implemented, reviewed and exercised; offline signing exists in the web starter, broadcast does not. A release tag or M-35 approval cannot authorise it by implication.
+**Unblocks when:** those gates are satisfied for the named commit, network and scope, and activation approval is recorded. Any sending scope additionally requires the transaction procedure to be implemented, reviewed and exercised; offline signing exists in the web starter; EVM broadcast is implemented (first live mainnet send 2026-11-29, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250); non-EVM broadcast does not exist. (Correction 2026-12-01, Phase 4 Lane 4E.) A release tag or M-35 approval cannot authorise it by implication.
 
 ### CLOSED — `SECURITY.md` disclosure procedure
 
 `docs/SECURITY.md` now documents a vulnerability-disclosure procedure, with private reporting through GitHub's private vulnerability reporting for this repository (verified 2026-11-28, token-gaps `ceade79`). No private email contact is published. Do not post exploit details publicly.
 
-### OPEN — D06 F8 environment-name collision
+### CLOSED — D06 F8 environment-name collision
 
-The `NOVA_*` collision requires a rename to **`BAWA_*` with guarded migration**.
+The `NOVA_*` collision required a rename to **`BAWA_*` with guarded migration** — done: `apps/web/src` has 0 `NOVA_` refs and 11 `BAWA_` refs; `tools/hdwallet-gen` uses `BAWA_ENV_FILE`/`BAWA_SECRETS_DIR`/`BAWA_BACKUP_DIR` as canonical names with the `NOVA_` names as deprecated aliases that warn and refuse on conflict (`generate.js:116,131,136,140,153`; `compare.js:3,16,23,27,29`). (Correction 2026-12-01, Phase 4 Lane 4E.)
 
 **Unblocks when:** consumers, configuration, documentation and tests use the new namespace, and the migration is implemented and tested. Guard legacy-variable use explicitly, reject conflicting or ambiguous old/new values, and prevent silent reuse of another application's `NOVA_*` settings. Migration diagnostics must not print secret values.
 

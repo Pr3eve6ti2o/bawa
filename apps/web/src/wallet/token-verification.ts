@@ -28,7 +28,7 @@
  * - Uniswap Default (EVM): the token-lists specification
  *   (Uniswap/token-lists) — a JSON list validated against the schema,
  *   identity is chainId + address. The published list
- *   (tokens.uniswap.org, "Uniswap Labs Default" v22.34.0, 2,176
+ *   (tokens.uniswap.org, "Uniswap Labs Default" v23.0.0, 2,178
  *   tokens, 2026-11-19) is fetched live and searched by chainId +
  *   address. (The Uniswap web app itself now verifies via a backend
  *   safetyLevel, not the list — the list is the client-checkable
@@ -431,7 +431,7 @@ async function oneInchTokens(
   return pending;
 }
 
-/** The Uniswap Labs Default list (token-lists JSON, 2,176 tokens). */
+/** The Uniswap Labs Default list (token-lists JSON, 2,178 tokens; v23.0.0, verified live 2026-12-01). */
 async function uniswapDefaultList(fetchFn: FetchFn): Promise<unknown> {
   if (uniswapCache === null) {
     uniswapCache = fetchJson('https://tokens.uniswap.org', fetchFn).then(

@@ -16,7 +16,7 @@ so they raced for the single token and whichever lost 429'd into serial
 retry chains — the "Loading TON balance…" state that lasted 10+ seconds.
 
 - **Symptom:** TON balance stuck on loading, then `error` with reason
-  `http-429` (or a timeout after retries); other chains fine.
+  `rate-limited` (or a timeout after retries); other chains fine.
 - **Fix in place:** history starts only after the balance wave settles
   (sequenced, not parallel). Do not re-parallelise them.
 - **Residual:** history can still 429 twice and retry to success in a

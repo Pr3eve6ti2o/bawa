@@ -4,7 +4,7 @@ Doc 4 is one new standalone document: the mainnet guide for creating a non-custo
 
 Evidence baseline: 2026-11-09 (research slices M01–M36; live checks dated 2026-11-09). The code pin is the repair commit `e3b65fb832db287fdc8d54794980dd0b3456cc12` (short `e3b65fb8`), decided 2026-11-10 — see §5 and M-33.
 
-> **Currency note (2026-11-28, docs-audit-b, token-gaps ceade79).** This guide is a pinned-baseline document (2026-11-09..13); its pinned values are intentionally not rewritten here — re-issue remains a coordinator/owner decision per §5. The pinned baseline no longer matches the current tree: the root README is 278 lines at ceade79 (the guide pins 1275/1295 lines from 2026-11-10/12), main is at af828a9, and several 2026-11-12 evidence notes describe the web starter as having no signing code — offline signing now exists in apps/web (broadcast still disabled). The M-35 row's "no reviewed small-amount rehearsal procedure exists" is also superseded: the reviewed draft now exists at docs/mainnet/M35-REHEARSAL-PROCEDURE.md (E04, 2026-11-13); funding was declined by the owner 2026-11-13 and M-35 stays closed unless separately re-authorised (see the dated note on the M-35 row).
+> **Currency note (2026-11-28, docs-audit-b, token-gaps ceade79).** This guide is a pinned-baseline document (2026-11-09..13); its pinned values are intentionally not rewritten here — re-issue remains a coordinator/owner decision per §5. The pinned baseline no longer matches the current tree: the root README is 278 lines at ceade79 (the guide pins 1275/1295 lines from 2026-11-10/12), main is at af828a9, and several 2026-11-12 evidence notes describe the web starter as having no signing code — offline signing now exists in apps/web (EVM broadcast live since 2026-11-29; other chains still cannot broadcast). The M-35 row's "no reviewed small-amount rehearsal procedure exists" is also superseded: the reviewed draft now exists at docs/mainnet/M35-REHEARSAL-PROCEDURE.md (E04, 2026-11-13); funding was declined by the owner 2026-11-13 and M-35 stays closed unless separately re-authorised (see the dated note on the M-35 row).
 
 **"Complete" in this guide means the prose is done and checked — never authorisation for real-fund use.**
 
@@ -670,11 +670,11 @@ The claim of “10 minutes of inactivity” is inaccurate: the timer re-arms onl
 
 #### Network identifiers and migration
 
-The Web draft browser vault currently uses the same AAD, `bawa-web-vault-v1`, and database, `bawa-web-wallet`, for both testnet and mainnet, making the two vaults indistinguishable.
+The Web draft browser vault uses no AAD and no database named `bawa-web-wallet` (the web vault's localStorage keys are `bawa-vault` / `bawa-vault-backup`); testnet/mainnet are distinguished by the devnet flag (`bawa-devnet-enabled`), not by a vault identifier. (Correction 2026-12-01, Phase 4 Lane 4E: the `bawa-web-vault-v1` AAD and `bawa-web-wallet` database never existed in code.)
 
 The decided identifiers are:
 
-- **Testnet:** retain AAD `bawa-web-vault-v1` and database `bawa-web-wallet`.
+- **Testnet:** retain the devnet-flag distinction (no AAD/database rename — neither identifier exists in code; correction 2026-12-01, Phase 4 Lane 4E).
 - **Mainnet:** use AAD `bawa-web-vault-v1-mainnet` and database `bawa-web-wallet-mainnet`.
 
 Changing the AAD requires compatible decryption and re-sealing; changing the database name requires explicit discovery or migration. Neither is a cosmetic rename.
@@ -3530,7 +3530,7 @@ These observations verify public lookup access and returned history/status; they
 
 ### M-05 — Web vault does not distinguish testnet from mainnet
 
-**Question/risk:** The AAD `bawa-web-vault-v1` and `dbName` `bawa-web-wallet` are shared, leaving testnet and mainnet vaults indistinguishable. Renaming them without migration handling breaks decryption or recovery.
+**Question/risk:** Testnet and mainnet share the web vault (`bawa-vault` / `bawa-vault-backup`), distinguished only by the devnet flag (`bawa-devnet-enabled`). (Correction 2026-12-01, Phase 4 Lane 4E: the AAD `bawa-web-vault-v1` and `dbName` `bawa-web-wallet` in the original sentence never existed in code, so the rename risk analysis concerned identifiers the code never uses.)
 
 **Affected section:** §10.
 

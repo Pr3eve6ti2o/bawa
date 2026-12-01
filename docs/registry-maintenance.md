@@ -117,7 +117,7 @@ Only these four statuses may appear in an `operations` map:
 | `IMPLEMENTED_AND_VERIFIED` | Demonstrated behaviour for the exact claim, backed by a test run, build or recorded inspection (same evidence rule as the entry-level status). |
 | `STARTER_IMPLEMENTED_AND_VERIFIED` | The starter demonstrates the operation within its documented scope; it is not a complete wallet. (Android `receive` only: receive-QR display in the starter UI, with no on-device derivation behind it.) |
 | `DOCUMENTED_NOT_TESTED` | Documented or described but not demonstrated — including documented as blocked or unavailable (TON fee-quote; TON post-sign-verify, which is partial only). |
-| `NOT_SUPPORTED` | The profile/chain does not provide the operation: no implementation in scope (all CLI send/sign/broadcast-adjacent operations; Android on-device derivation — the AAR now exists, Step 4 `f9f312b`, but on-device execution is still unverified, so the operation stays `NOT_SUPPORTED` until that verification lands). |
+| `NOT_SUPPORTED` | The profile/chain does not provide the operation: no implementation in scope (all CLI send/sign/broadcast-adjacent operations; Android on-device derivation — the AAR now exists, Step 4 `f9f312b`, and on-device execution is verified (Phase 1C fixture gate PASSED on-device), so the operation is no longer `NOT_SUPPORTED` on that ground. (Correction 2026-12-01, Phase 4 Lane 4E.)). |
 
 Do not use `PROPOSED`, `OPEN`, `UNVERIFIED` or `EXTERNALLY_DEPENDENT`
 inside an `operations` map; the validator rejects them there.
@@ -180,6 +180,8 @@ Gnosis joined via keyless gnosisscan.io (`d06a224`, 2026-11-28) and
 the registry entry has not caught up. That is a registry lag, not a
 docs fix.
 
+**Lag update (2026-12-01, Phase 4 Lane 4E):** the registry has since caught up to 18, but code now covers 27 — the lag is 18 vs 27 (registry `chainSupport.history` I&V 18, `chains.ts` history 27).
+
 ## Licences and pins
 
 MIT and Apache-2.0 foundations are adopted. Record their licence evidence; adoption
@@ -206,10 +208,10 @@ and fixtures. Registry checks are not a substitute for those runs.
    licence rules above, and record any inspection, test or build findings.
 
 2. From the repository root, run `node scripts/validate-registry.mjs`.
-   The current baseline prints `OK: 4 files, 33 entries validated` and exits `0`.
+   The current baseline prints `OK: 7 files, 33 entries validated` and exits `0`.
    An intentional addition may change the totals; investigate unexplained changes.
 
-3. Run `node --test tests/registry.test.mjs`. The current suite contains 29 tests;
+3. Run `node --test tests/registry.test.mjs`. The current suite contains 31 tests;
    require all tests to pass. Do not weaken checks to hide an unsupported entry.
 
 4. Run `node ai/detect-capabilities.mjs`. Review the result against the edited
@@ -237,7 +239,7 @@ Registry v2 (2026-11-19, PR2 Lane A): `capabilities.json` is version 2 with
 `chainSupport` for btc/eth/trx/ton; every profile carries the 10-operation
 map. The rebuilt web wallet verifies offline send (`plan-transfer` +
 `local-sign`, all four chains; post-sign verification for BTC/ETH/TRX) and
-read-only balances/history; broadcast remains not implemented anywhere.
+read-only balances/history; EVM broadcast is implemented (first live mainnet send 2026-11-29, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250); other chains still cannot broadcast. (Correction 2026-12-01, Phase 4 Lane 4E.)
 (Superseded in part — see Registry v4 above: `capabilities.json` is now
 version 4 with 87-chain `chainSupport`, and offline local-sign now covers
 BTC/ETH/TRX/TON/SOL plus the generalised EVM signer for all 61 EVM
