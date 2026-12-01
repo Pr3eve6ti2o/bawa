@@ -18,7 +18,20 @@ import {
   recordLastUsedChain,
   SEND_RECENT_CHAINS_KEY,
 } from './chain-search-select';
+import {
+  templateAllowsAllChains,
+  templateAllowsChain,
+  templateExpectedChains,
+} from '../config/template-test';
 import type { ChainId } from '../engine/boundary';
+
+// Phase 11, Lane F: where a test picks a chain, it picks Solana where
+// the template offers it and Ethereum under the single-chain template —
+// the interaction is the same either way, only the chain differs.
+const PICKED_CHAIN: { id: ChainId; label: string; name: string } =
+  templateAllowsChain('sol')
+    ? { id: 'sol', label: 'Solana SOL', name: 'Solana' }
+    : { id: 'eth', label: 'Ethereum ETH', name: 'Ethereum' };
 
 // UI/UX Round 2, item 3: the watch-only chain picker was one horizontal
 // row of 22 pills that slid sideways and cut chains off past the edge.
@@ -178,12 +191,20 @@ describe('ChainSearchSelect', () => {
     renderSelect();
     openList();
     expect(container.querySelector('[role="listbox"]')).not.toBeNull();
-    expect(options()).toHaveLength(CHAINS.length);
-    expect(options().map((option) => option.textContent)).toContain('Solana SOL');
-    expect(options().map((option) => option.textContent)).toContain('Dogecoin DOGE');
+    // Phase 11, Lane F: the picker offers the chains this build's
+    // template allows — every chain in-repo, only Ethereum under the
+    // minimal template.
+    expect(options()).toHaveLength(templateExpectedChains(CHAINS).length);
+    expect(options().map((option) => option.textContent)).toContain('Ethereum ETH');
+    if (templateAllowsChain('sol')) {
+      expect(options().map((option) => option.textContent)).toContain('Solana SOL');
+    }
+    if (templateAllowsChain('doge')) {
+      expect(options().map((option) => option.textContent)).toContain('Dogecoin DOGE');
+    }
   });
 
-  it('filters the list as the user types', () => {
+  it.skipIf(!templateAllowsChain('sol'))('filters the list as the user types', () => {
     renderSelect();
     openList();
     setInputValue('sol');
@@ -208,37 +229,40 @@ describe('ChainSearchSelect', () => {
     expect(container.querySelector('[role="listbox"]')).toBeNull();
   });
 
-  it('keeps family tabs on one scrollable row (F4, I-22 pattern)', () => {
-    renderSelect();
-    openList();
-    const tablist = container.querySelector('[role="tablist"]');
-    expect(tablist?.className).toContain('flex-nowrap');
-    expect(tablist?.className).toContain('overflow-x-auto');
-  });
+  it.skipIf(groupChainsByFamily(templateExpectedChains(CHAINS)).length < 2)(
+    'keeps family tabs on one scrollable row (F4, I-22 pattern)',
+    () => {
+      renderSelect();
+      openList();
+      const tablist = container.querySelector('[role="tablist"]');
+      expect(tablist?.className).toContain('flex-nowrap');
+      expect(tablist?.className).toContain('overflow-x-auto');
+    },
+  );
 
   it('picks a chain on click, closes, and remembers it in Recent', () => {
     const onChange = vi.fn();
     renderSelect('btc', onChange);
     openList();
-    const solana = options().find(
-      (option) => option.textContent === 'Solana SOL',
+    const picked = options().find(
+      (option) => option.textContent === PICKED_CHAIN.label,
     );
-    expect(solana).not.toBeUndefined();
+    expect(picked).not.toBeUndefined();
     act(() => {
-      solana!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-      (solana as HTMLElement).click();
+      picked!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      (picked as HTMLElement).click();
     });
-    expect(onChange).toHaveBeenCalledWith('sol');
+    expect(onChange).toHaveBeenCalledWith(PICKED_CHAIN.id);
     expect(container.querySelector('[role="listbox"]')).toBeNull();
     expect(container.textContent).toContain('Recent');
-    expect(container.textContent).toContain('Solana');
-    expect(readRecentChains()).toEqual(['sol']);
+    expect(container.textContent).toContain(PICKED_CHAIN.name);
+    expect(readRecentChains()).toEqual([PICKED_CHAIN.id]);
     expect(JSON.parse(window.localStorage.getItem(RECENT_CHAINS_KEY) ?? '[]')).toEqual([
-      'sol',
+      PICKED_CHAIN.id,
     ]);
   });
 
-  it('keeps the most recent picks first, capped, without the current chain', () => {
+  it.skipIf(!templateAllowsChain('sol'))('keeps the most recent picks first, capped, without the current chain', () => {
     const onChange = vi.fn();
     renderSelect('btc', onChange);
     // Pick SOL, then ETH, then SOL again: SOL moves back to the front.
@@ -305,16 +329,16 @@ describe('ChainSearchSelect', () => {
     // No Recent row from the watch-only key.
     expect(container.textContent).not.toContain('Recent');
     openList();
-    const solana = options().find(
-      (option) => option.textContent === 'Solana SOL',
+    const picked = options().find(
+      (option) => option.textContent === PICKED_CHAIN.label,
     );
-    expect(solana).not.toBeUndefined();
+    expect(picked).not.toBeUndefined();
     act(() => {
-      solana!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-      (solana as HTMLElement).click();
+      picked!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      (picked as HTMLElement).click();
     });
-    expect(onChange).toHaveBeenCalledWith('sol');
-    expect(readRecentChains(SEND_RECENT_CHAINS_KEY)).toEqual(['sol']);
+    expect(onChange).toHaveBeenCalledWith(PICKED_CHAIN.id);
+    expect(readRecentChains(SEND_RECENT_CHAINS_KEY)).toEqual([PICKED_CHAIN.id]);
     expect(readRecentChains()).toEqual(['eth']);
     expect(
       JSON.parse(
@@ -323,7 +347,7 @@ describe('ChainSearchSelect', () => {
     ).toEqual(['sol']);
   });
 
-  it('selects with ArrowDown and Enter, and closes with Escape', () => {
+  it.skipIf(!templateAllowsAllChains(CHAINS))('selects with ArrowDown and Enter, and closes with Escape', () => {
     const onChange = vi.fn();
     renderSelect('btc', onChange);
     openList();
@@ -356,7 +380,7 @@ describe('ChainSearchSelect', () => {
     expect(onChange).toHaveBeenCalledTimes(1);
   });
 
-  it('groups the list by chain family, Recent first', () => {
+  it.skipIf(!templateAllowsChain('sol'))('groups the list by chain family, Recent first', () => {
     window.localStorage.setItem(RECENT_CHAINS_KEY, JSON.stringify(['sol', 'eth']));
     renderSelect('btc');
     openList();
@@ -377,27 +401,35 @@ describe('ChainSearchSelect', () => {
   it('shows the real chain logo on every row', () => {
     renderSelect();
     openList();
-    const solana = options().find((option) => option.textContent === 'Solana SOL');
-    expect(solana).not.toBeUndefined();
-    const img = solana!.querySelector('img');
+    // Phase 11, Lane F: the row checked is the picked chain's — Solana
+    // where the template offers it, Ethereum under the single-chain
+    // template (a chain without a logo asset renders the fallback mark,
+    // not an img, so the check stays on one known-logo row).
+    const picked = options().find(
+      (option) => option.textContent === PICKED_CHAIN.label,
+    );
+    expect(picked).not.toBeUndefined();
+    const img = picked!.querySelector('img');
     expect(img).not.toBeNull();
-    expect(img?.getAttribute('alt')).toBe('Solana logo');
+    expect(img?.getAttribute('alt')).toBe(`${PICKED_CHAIN.name} logo`);
   });
 
   it('records the last-used chain on every pick', () => {
     const onChange = vi.fn();
     renderSelect('btc', onChange);
     openList();
-    const solana = options().find((option) => option.textContent === 'Solana SOL');
-    expect(solana).not.toBeUndefined();
+    const picked = options().find(
+      (option) => option.textContent === PICKED_CHAIN.label,
+    );
+    expect(picked).not.toBeUndefined();
     act(() => {
-      solana!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-      (solana as HTMLElement).click();
+      picked!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      (picked as HTMLElement).click();
     });
-    expect(onChange).toHaveBeenCalledWith('sol');
-    expect(readLastUsedChain()).toBe('sol');
+    expect(onChange).toHaveBeenCalledWith(PICKED_CHAIN.id);
+    expect(readLastUsedChain()).toBe(PICKED_CHAIN.id);
     expect(JSON.parse(window.localStorage.getItem(LAST_USED_CHAIN_KEY) ?? '[]')).toBe(
-      'sol',
+      PICKED_CHAIN.id,
     );
   });
 
@@ -449,7 +481,7 @@ describe('ChainSearchSelect', () => {
     expect(onChange).toHaveBeenCalledWith('all');
   });
 
-  it('shows a disabled chain with its reason and never picks it', () => {
+  it.skipIf(!templateAllowsChain('sol'))('shows a disabled chain with its reason and never picks it', () => {
     const onChange = vi.fn();
     act(() => {
       root.render(
@@ -491,7 +523,7 @@ describe('ChainSearchSelect', () => {
     ]);
   });
 
-  it('shows family tabs with counts, All selected, when the list opens', () => {
+  it.skipIf(!templateAllowsAllChains(CHAINS))('shows family tabs with counts, All selected, when the list opens', () => {
     renderSelect();
     openList();
     const tablist = container.querySelector('[role="tablist"]');
@@ -518,7 +550,7 @@ describe('ChainSearchSelect', () => {
     ).toEqual(['0', '-1', '-1', '-1', '-1', '-1']);
   });
 
-  it('filters the list to one family on tab click, and back on All', () => {
+  it.skipIf(!templateAllowsAllChains(CHAINS))('filters the list to one family on tab click, and back on All', () => {
     renderSelect();
     openList();
     const evmTab = [...container.querySelectorAll('[role="tab"]')].find(
@@ -548,7 +580,7 @@ describe('ChainSearchSelect', () => {
     expect(container.querySelectorAll('[role="presentation"]').length).toBeGreaterThan(0);
   });
 
-  it('searches inside the active family, not the whole list', () => {
+  it.skipIf(!templateAllowsAllChains(['btc', 'ltc', 'doge']))('searches inside the active family, not the whole list', () => {
     renderSelect();
     openList();
     const bitcoinTab = [...container.querySelectorAll('[role="tab"]')].find(
@@ -569,7 +601,7 @@ describe('ChainSearchSelect', () => {
     );
   });
 
-  it('moves between family tabs with arrow keys', () => {
+  it.skipIf(!templateAllowsAllChains(CHAINS))('moves between family tabs with arrow keys', () => {
     renderSelect();
     openList();
     const allTab = container.querySelector(
@@ -609,6 +641,8 @@ describe('ChainSearchSelect', () => {
     });
     openList();
     expect(container.querySelector('[role="tablist"]')).toBeNull();
-    expect(options()).toHaveLength(2);
+    // Phase 11, Lane F: the row count is the template's share of the
+    // two offered chains — both in-repo, only Ethereum under minimal.
+    expect(options()).toHaveLength(templateExpectedChains(['eth', 'base']).length);
   });
 });
