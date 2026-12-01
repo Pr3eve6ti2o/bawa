@@ -48,7 +48,7 @@ function solTransport(handlers: {
           handlers.getGenesisHash ?? {
             jsonrpc: '2.0',
             id: 2,
-            result: '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2R8',
+            result: '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d',
           }
         );
       }
@@ -219,7 +219,7 @@ describe('solana adapter — balance', () => {
       }
       if (url === 'https://solana.publicnode.com') {
         if (body.method === 'getHealth') return { jsonrpc: '2.0', id: 2, result: 'ok' };
-        if (body.method === 'getGenesisHash') return { jsonrpc: '2.0', id: 2, result: '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2R8' };
+        if (body.method === 'getGenesisHash') return { jsonrpc: '2.0', id: 2, result: '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d' };
         if (body.method === 'getBalance') {
           return { jsonrpc: '2.0', id: 1, result: { context: { slot: 1 }, value: 2368210 } };
         }
@@ -243,7 +243,7 @@ describe('solana adapter — balance', () => {
       }
       if (url === 'https://solana.publicnode.com') {
         if (body.method === 'getHealth') return { jsonrpc: '2.0', id: 2, result: 'ok' };
-        if (body.method === 'getGenesisHash') return { jsonrpc: '2.0', id: 2, result: '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2R8' };
+        if (body.method === 'getGenesisHash') return { jsonrpc: '2.0', id: 2, result: '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d' };
         if (body.method === 'getBalance') {
           return { jsonrpc: '2.0', id: 1, result: { context: { slot: 1 }, value: 7 } };
         }
@@ -395,7 +395,7 @@ describe('solana adapter — custom RPC list (UI/UX fixes, item 19)', () => {
       }
       if (url === 'https://third.invalid') {
         if (body.method === 'getHealth') return { jsonrpc: '2.0', id: 2, result: 'ok' };
-        if (body.method === 'getGenesisHash') return { jsonrpc: '2.0', id: 2, result: '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2R8' };
+        if (body.method === 'getGenesisHash') return { jsonrpc: '2.0', id: 2, result: '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d' };
         if (body.method === 'getBalance') {
           return { jsonrpc: '2.0', id: 1, result: { context: { slot: 1 }, value: 99 } };
         }
@@ -423,7 +423,7 @@ describe('solana adapter — custom RPC list (UI/UX fixes, item 19)', () => {
       const body = JSON.parse(String(init?.body ?? '{}')) as { method?: string };
       if (body.method === 'getHealth') return { jsonrpc: '2.0', id: 2, result: 'ok' };
       if (body.method === 'getGenesisHash') {
-        return { jsonrpc: '2.0', id: 2, result: '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2R8' };
+        return { jsonrpc: '2.0', id: 2, result: '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d' };
       }
       if (body.method === 'getBalance') {
         return { jsonrpc: '2.0', id: 1, result: { context: { slot: 1 }, value: 5 } };
@@ -713,7 +713,7 @@ describe('solana adapter — history', () => {
         return {
           jsonrpc: '2.0',
           id: 2,
-          result: '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2R8',
+          result: '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d',
         };
       }
       if (body.method === 'getSignaturesForAddress') {

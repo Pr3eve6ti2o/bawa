@@ -1,4 +1,5 @@
 import type { ChainId } from '../engine/boundary';
+import { clearPinnedEndpoint } from './adapters/evm';
 import { formatChainId } from './caip';
 
 export type { ChainId };
@@ -2158,6 +2159,13 @@ function persistRpcEndpoints(
     overrides[chain] = next;
   }
   writeStoredOverrides(overrides, storage);
+  // Lane 1B: the EVM adapter pins the last endpoint that answered
+  // (Lane 3B) and tries it first on every read, so a reorder that
+  // leaves the old primary in the list would never take effect on
+  // reads — the row would show the new primary while every balance
+  // still came from the old one. Drop the pin with the reorder; it
+  // is re-learned from the next successful read.
+  clearPinnedEndpoint(chain);
   return true;
 }
 

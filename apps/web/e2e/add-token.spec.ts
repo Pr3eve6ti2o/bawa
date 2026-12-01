@@ -1,5 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createTestWallet, gotoInApp, setupMaskedScreenshots } from './helpers';
+import {
+  createTestWallet,
+  gotoInApp,
+  setupMaskedScreenshots,
+  unlockIfLocked,
+} from './helpers';
 
 setupMaskedScreenshots();
 
@@ -33,8 +38,10 @@ async function openAddToken(page: Page): Promise<void> {
 const SHIB = '0x95aD61b0a150d79219dCF64E1E6Cc01f0B64C4cE';
 
 test('E2E-06 add token by contract adds SHIB with a real balance', async ({ page }) => {
+  test.setTimeout(300_000);
   await createTestWallet(page);
   await gotoInApp(page, 'Assets');
+  await unlockIfLocked(page);
 
   await openAddToken(page);
   await page.getByLabel('Ethereum contract address').fill(SHIB);
@@ -42,20 +49,29 @@ test('E2E-06 add token by contract adds SHIB with a real balance', async ({ page
 
   // Live verification: eth_getCode + name/symbol/decimals + balanceOf
   // on the pinned Ethereum RPC, plus the CoinGecko contract lookup.
-  // It takes a few seconds; the 30 s test timeout covers it.
+  // The Add Token dialog is a two-submit flow (Lane 4): the first
+  // submit builds the pre-add preview; only the second submit — on
+  // the button that then reads "Add {symbol}" — confirms the add.
+  // A single click only ever builds the preview, so 'Token added'
+  // never appears.
+  await expect(
+    page.getByRole('region', { name: 'Token preview' }),
+  ).toBeVisible({ timeout: 120_000 });
+  await page.getByRole('dialog').locator('button[type="submit"]').click();
   await expect(page.getByText('Token added')).toBeVisible({ timeout: 20_000 });
 
   // Close the dialog and see the new row with its real zero balance.
   await page.keyboard.press('Escape');
   await expect(page.getByRole('link', { name: /SHIB/ }).first()).toBeVisible();
   await expect(
-    page.getByText('Zero balance', { exact: true }).last(),
-  ).toBeVisible();
+    page.getByRole('link', { name: /SHIB/ }).first(),
+  ).toContainText('0 SHIB', { timeout: 60_000 });
 });
 
 test('E2E-06 a bad contract is rejected with an inline error', async ({ page }) => {
   await createTestWallet(page);
   await gotoInApp(page, 'Assets');
+  await unlockIfLocked(page);
 
   await openAddToken(page);
   await page.getByLabel('Ethereum contract address').fill('0x1234');
@@ -69,15 +85,24 @@ test('E2E-06 a bad contract is rejected with an inline error', async ({ page }) 
 });
 
 test('E2E-06 add chain re-enables a disabled chain', async ({ page }) => {
+  test.setTimeout(180_000);
   await createTestWallet(page);
   await page.goto('/networks');
   await expect(page.getByRole('heading', { name: 'Networks' })).toBeVisible();
 
+  // F36: the Mainnet row is logo + name + Switch only — the
+  // Enable/Disable buttons and the ACTIVE/DISABLED pill are gone.
+  // The Switch (aria-label = display name) is the control; off is
+  // the unchecked state.
   const solanaRow = page.locator('li', { hasText: 'Solana' });
-  await solanaRow.getByRole('button', { name: 'Disable' }).click();
-  await expect(solanaRow.getByText('DISABLED')).toBeVisible();
+  await solanaRow.getByRole('switch', { name: 'Solana' }).click();
+  await expect(
+    solanaRow.getByRole('switch', { name: 'Solana' }),
+  ).not.toBeChecked();
 
   await gotoInApp(page, 'Assets');
+
+  await unlockIfLocked(page);
   await openAddToken(page);
   await page.getByRole('button', { name: 'Add chain' }).click();
   const dialogSolanaRow = page

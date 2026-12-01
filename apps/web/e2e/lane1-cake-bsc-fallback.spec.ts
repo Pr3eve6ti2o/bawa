@@ -13,7 +13,12 @@
 // proves it resolves with its real on-chain metadata — name
 // "PancakeSwap Token", symbol "Cake", decimals 18 — via the fallback.
 import { expect, test, type Page } from '@playwright/test';
-import { createTestWallet, gotoInApp, setupMaskedScreenshots } from './helpers';
+import {
+  createTestWallet,
+  gotoInApp,
+  setupMaskedScreenshots,
+  unlockIfLocked,
+} from './helpers';
 
 setupMaskedScreenshots();
 
@@ -82,6 +87,8 @@ test('Lane 1 — CAKE adds by contract on BSC when the first two RPCs are down',
   });
 
   await gotoInApp(page, 'Assets');
+
+  await unlockIfLocked(page);
   await openAddToken(page);
 
   // Pick BNB Smart Chain in the shared chain picker.
@@ -100,6 +107,15 @@ test('Lane 1 — CAKE adds by contract on BSC when the first two RPCs are down',
   // Live verification through the fallback: eth_getCode +
   // name/symbol/decimals + balanceOf, plus the CoinGecko contract
   // lookup for the verified-mark path.
+  // The Add Token dialog is a two-submit flow (Lane 4): the first
+  // submit builds the pre-add preview; only the second submit — on
+  // the button that then reads "Add {symbol}" — confirms the add.
+  // A single click only ever builds the preview, so 'Token added'
+  // never appears.
+  await expect(
+    page.getByRole('region', { name: 'Token preview' }),
+  ).toBeVisible({ timeout: 120_000 });
+  await page.getByRole('dialog').locator('button[type="submit"]').click();
   await expect(page.getByText('Token added')).toBeVisible({ timeout: 120_000 });
 
   // The fallback actually answered: the token read went to DeFiBit.
