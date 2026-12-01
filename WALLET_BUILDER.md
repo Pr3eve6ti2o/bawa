@@ -7,7 +7,7 @@ Begin with one plain-language sentence stating the requested product, platform, 
 The network direction defaults to mainnet-first; a request that names testnet uses testnet; missing network facts stay OPEN. Never silently change fixed policy. Mark other missing facts OPEN. Describe the user's goal, not an already-implemented capability.
 
 ## Classify to a profile
-The profiles are validated and carry individual statuses: `hd-wallet-cli`, `bitcoin-wallet`, `evm-wallet`, `multichain-wallet`, `multichain-extended-wallet` and `watch-only-wallet` are `DOCUMENTED_NOT_TESTED` (derivation primitives verified, wallet products not built); `web-wallet` and `android-wallet` are `STARTER_IMPLEMENTED_AND_VERIFIED` (starter scope only, not complete wallets). Use the plan to resolve overlaps; unresolved fit is OPEN.
+The profiles are validated and carry individual statuses: `hd-wallet-cli`, `bitcoin-wallet`, `evm-wallet`, `multichain-wallet`, `multichain-extended-wallet` and `watch-only-wallet` are `DOCUMENTED_NOT_TESTED` (derivation primitives verified, wallet products not built); `web-wallet` and `android-wallet` are `STARTER_IMPLEMENTED_AND_VERIFIED` (starter scope only, not complete wallets). The four Phase 8 wallet templates (`web-minimal-starter`, `web-multichain-portfolio`, `web-merchant-receive`, `web-power-user`) are `STARTER_IMPLEMENTED_AND_VERIFIED` web profiles: the same web starter narrowed by a build-time template configuration (`template.json` — chain set + switched-off features; see `docs/04-wallet-generation/README.md` §14). Use the plan to resolve overlaps; unresolved fit is OPEN.
 
 - `hd-wallet-cli` — CLI generation/derivation requests under the fixed engine policy.
 - `bitcoin-wallet` — Bitcoin-focused wallet requests; transaction support must not be assumed.
@@ -18,7 +18,7 @@ The profiles are validated and carry individual statuses: `hd-wallet-cli`, `bitc
 - `android-wallet` — Android-wallet requests; the approved Android starter is for its UI layer only (inspected in Phase 5, adopted in Phase 7). It is a watch-only UI starter, not a wallet: 4 derivation-path templates + a confirmation-policy evaluator for BTC/ETH only, chain registry/RPCs/tokens now loaded from the Step 1 JSON export via the Step 3 data layer (below), live balances, prices and history over keyless sources since Steps 5–6 (see below), on-device derivation now bound (`ENGINE_BINDING_AVAILABLE = true`, Step 4 done — see below), AGP 8.2.2 + compileSdk 35. The JSON export exists (`registry/chains.json` + `registry/tokens.json` — Step 1, 2026-11-27, commit `58d85c5`; see `docs/CREATE-THIS-SPEC.md` §2.6) and the toolchain is installed and proven on loud-stone (JDK 17.0.21.1, SDK with platforms android-34 + android-35; `./gradlew assembleDebug` BUILD SUCCESSFUL). Loud-stone is stopped as of 2026-11-29 (free credits used up); work is on mild-elm, the Bawa VM since 2026-11-30 (owner order). Android Step 3 is DONE (commit `e20cee6`, 2026-11-28): the data layer over the export (ChainRegistry, TokenRepository, Balance/History repositories, icon resolvers; 87 chains, 174 RPCs, 4 testnets, 22 tokens; 295 unit tests (re-counted 2026-12-01 after the Lane 4C merge; 267 at the audit base + 28 new Lane 4C tests)). Step 4 is DONE (commit `f9f312b`, 2026-11-28): Trust Wallet Core 4.8.4 AAR built from source + `:core` wired in (`apps/android/core/libs/wallet-core-4.8.4.aar`, `apps/android/TWC-AAR.md`); `ENGINE_BINDING_AVAILABLE` is now `true`. Steps 5–6 are DONE (2026-11-28; `docs/DECISIONS.md` §70): live balances, prices and history over keyless sources, on-device derivation behind the fixture gate, Receive QR + scanner. The owner still has to resolve the mainnet-only vs testnet-only tension (watch-only is mainnet-only by owner order 2026-11-23; the Android starter states testnet-only).
 - `watch-only-wallet` — Public-data-only observation requests, without secret intake or signing; monitoring support still requires evidence.
 
-Profile selection is routing, not a capability claim. There are eight validated profiles. Do not invent a ninth profile or assume profiles can be combined without plan support.
+Profile selection is routing, not a capability claim. There are twelve validated profiles (the eight base profiles plus the four Phase 8 wallet templates). Do not invent a thirteenth profile or assume profiles can be combined without plan support.
 
 ## Select authoritative sources
 - **Plan:** `docs/AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md`; read front matter for post-draft updates. It governs architecture, phases, templates, gates and decisions.
@@ -30,7 +30,7 @@ Profile selection is routing, not a capability claim. There are eight validated 
 - **Registries and assets:** registries are installed in `registry/` (`profiles.json`, `capabilities.json`, `engines.json`, `ui.json`, `schemas/`); template and starter paths are in `AGENTS.md`. Profile files are installed in `ai/profiles/` (one per profile, derived from `registry/profiles.json`).
 - **Prompts:** installed in `ai/prompts/` (`create-*.md`); inspect actual files rather than inventing filenames.
 
-Profiles: 8
+Profiles: 12
 Chains: 87 (22 curated by default + 65 expansion) — see registry/capabilities.json and docs/CREATE-THIS-SPEC.md §2
 
 ADR reference: ADR-0007 (docs/adr/0007-price-feed-provider.md)

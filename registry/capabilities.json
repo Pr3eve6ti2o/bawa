@@ -2,7 +2,7 @@
   "registry": "capabilities",
   "version": 4,
   "updated": "2026-12-01",
-  "iv-semantics": "IMPLEMENTED_AND_VERIFIED in chainSupport means verified in at least one explicitly identified profile in that chain's profiles list, not repo-wide verification. Chain ids are the registry's own ids, not English words: the chainSupport key \"etc\" is Ethereum Classic, matching the etc id in apps/web/src/wallet/chains.ts — the bare-word key is a known wart, kept because renaming it would break every consumer that keys on it. chainSupport covers 87 chains: 22 curated (btc, eth, trx, ton, sol, bsc, matic, arb, op, base, avax, ltc, doge, gnosis, celo, linea, mantle, scroll, opbnb, metis, aurora, fantom) plus 65 expansion chains, including the 3 OKX-reference chains (cardano, kaspa, starknet); 83 of the 87 are scoped to the multichain-extended-wallet profile alone. Create, derive, restore and receive are IMPLEMENTED_AND_VERIFIED on all 87; balance on 66; history on 27 in this registry; fee-quote on 3, and plan-transfer and local-sign on the 4 adapter chains (btc, eth, trx, ton) only. The entries array has 8 entries covering only the 4 chains (btc, eth, trx, ton). In entries, send/sign/broadcast/confirm mean the end-to-end flow including broadcast, which is implemented for EVM only (live Send/swap since 2026-11-29, owner order; the other adapters still throw); plan-transfer and local-sign in chainSupport are the implemented offline steps (transaction construction and local signing without broadcast).",
+  "iv-semantics": "IMPLEMENTED_AND_VERIFIED in chainSupport means verified in at least one explicitly identified profile in that chain's profiles list, not repo-wide verification. Chain ids are the registry's own ids, not English words: the chainSupport key \"etc\" is Ethereum Classic, matching the etc id in apps/web/src/wallet/chains.ts \u2014 the bare-word key is a known wart, kept because renaming it would break every consumer that keys on it. chainSupport covers 87 chains: 22 curated (btc, eth, trx, ton, sol, bsc, matic, arb, op, base, avax, ltc, doge, gnosis, celo, linea, mantle, scroll, opbnb, metis, aurora, fantom) plus 65 expansion chains, including the 3 OKX-reference chains (cardano, kaspa, starknet); all 87 chains are listed by the web-power-user template profile, so no chain is scoped to the multichain-extended-wallet profile alone any more (that fallback now applies to no chain). Create, derive, restore and receive are IMPLEMENTED_AND_VERIFIED on all 87; balance on 66; history on 27 in this registry; fee-quote on 3, and plan-transfer and local-sign on the 4 adapter chains (btc, eth, trx, ton) only. The entries array has 8 entries covering only the 4 chains (btc, eth, trx, ton). In entries, send/sign/broadcast/confirm mean the end-to-end flow including broadcast, which is implemented for EVM only (live Send/swap since 2026-11-29, owner order; the other adapters still throw); plan-transfer and local-sign in chainSupport are the implemented offline steps (transaction construction and local signing without broadcast).",
   "chainSupport": {
     "btc": {
       "profiles": [
@@ -11,7 +11,10 @@
         "multichain-wallet",
         "web-wallet",
         "android-wallet",
-        "watch-only-wallet"
+        "watch-only-wallet",
+        "web-multichain-portfolio",
+        "web-merchant-receive",
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -33,7 +36,11 @@
         "multichain-wallet",
         "web-wallet",
         "android-wallet",
-        "watch-only-wallet"
+        "watch-only-wallet",
+        "web-minimal-starter",
+        "web-multichain-portfolio",
+        "web-merchant-receive",
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -54,7 +61,10 @@
         "multichain-wallet",
         "web-wallet",
         "android-wallet",
-        "watch-only-wallet"
+        "watch-only-wallet",
+        "web-multichain-portfolio",
+        "web-merchant-receive",
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -74,7 +84,10 @@
         "hd-wallet-cli",
         "multichain-wallet",
         "web-wallet",
-        "android-wallet"
+        "android-wallet",
+        "web-multichain-portfolio",
+        "web-merchant-receive",
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -91,7 +104,10 @@
     },
     "sol": {
       "profiles": [
-        "multichain-extended-wallet"
+        "multichain-extended-wallet",
+        "web-multichain-portfolio",
+        "web-merchant-receive",
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -108,7 +124,10 @@
     },
     "bsc": {
       "profiles": [
-        "multichain-extended-wallet"
+        "multichain-extended-wallet",
+        "web-multichain-portfolio",
+        "web-merchant-receive",
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -125,7 +144,10 @@
     },
     "matic": {
       "profiles": [
-        "multichain-extended-wallet"
+        "multichain-extended-wallet",
+        "web-multichain-portfolio",
+        "web-merchant-receive",
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -142,7 +164,10 @@
     },
     "arb": {
       "profiles": [
-        "multichain-extended-wallet"
+        "multichain-extended-wallet",
+        "web-multichain-portfolio",
+        "web-merchant-receive",
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -159,7 +184,10 @@
     },
     "op": {
       "profiles": [
-        "multichain-extended-wallet"
+        "multichain-extended-wallet",
+        "web-multichain-portfolio",
+        "web-merchant-receive",
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -176,7 +204,10 @@
     },
     "base": {
       "profiles": [
-        "multichain-extended-wallet"
+        "multichain-extended-wallet",
+        "web-multichain-portfolio",
+        "web-merchant-receive",
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -193,7 +224,10 @@
     },
     "avax": {
       "profiles": [
-        "multichain-extended-wallet"
+        "multichain-extended-wallet",
+        "web-multichain-portfolio",
+        "web-merchant-receive",
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -210,7 +244,10 @@
     },
     "ltc": {
       "profiles": [
-        "multichain-extended-wallet"
+        "multichain-extended-wallet",
+        "web-multichain-portfolio",
+        "web-merchant-receive",
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -227,7 +264,10 @@
     },
     "doge": {
       "profiles": [
-        "multichain-extended-wallet"
+        "multichain-extended-wallet",
+        "web-multichain-portfolio",
+        "web-merchant-receive",
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -244,7 +284,9 @@
     },
     "gnosis": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-multichain-portfolio",
+        "web-merchant-receive",
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -261,7 +303,9 @@
     },
     "celo": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-multichain-portfolio",
+        "web-merchant-receive",
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -278,7 +322,9 @@
     },
     "linea": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-multichain-portfolio",
+        "web-merchant-receive",
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -295,7 +341,9 @@
     },
     "mantle": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-multichain-portfolio",
+        "web-merchant-receive",
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -312,7 +360,9 @@
     },
     "scroll": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-multichain-portfolio",
+        "web-merchant-receive",
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -329,7 +379,9 @@
     },
     "opbnb": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-multichain-portfolio",
+        "web-merchant-receive",
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -346,7 +398,9 @@
     },
     "metis": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-multichain-portfolio",
+        "web-merchant-receive",
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -363,7 +417,9 @@
     },
     "aurora": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-multichain-portfolio",
+        "web-merchant-receive",
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -380,7 +436,9 @@
     },
     "fantom": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-multichain-portfolio",
+        "web-merchant-receive",
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -397,7 +455,7 @@
     },
     "zksync": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -414,7 +472,7 @@
     },
     "cronos": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -431,7 +489,7 @@
     },
     "kava": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -448,7 +506,7 @@
     },
     "filecoin": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -465,7 +523,7 @@
     },
     "zora": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -482,7 +540,7 @@
     },
     "mode": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -499,7 +557,7 @@
     },
     "fraxtal": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -516,7 +574,7 @@
     },
     "berachain": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -533,7 +591,7 @@
     },
     "sei": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -550,7 +608,7 @@
     },
     "arbnova": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -567,7 +625,7 @@
     },
     "worldchain": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -584,7 +642,7 @@
     },
     "manta": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -601,7 +659,7 @@
     },
     "unichain": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -618,7 +676,7 @@
     },
     "ink": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -635,7 +693,7 @@
     },
     "abstract": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -652,7 +710,7 @@
     },
     "soneium": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -669,7 +727,7 @@
     },
     "apechain": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -686,7 +744,7 @@
     },
     "sonic": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -703,7 +761,7 @@
     },
     "hyperevm": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -720,7 +778,7 @@
     },
     "monad": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -737,7 +795,7 @@
     },
     "ronin": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -754,7 +812,7 @@
     },
     "immutable": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -771,7 +829,7 @@
     },
     "fuse": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -788,7 +846,7 @@
     },
     "velas": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -805,7 +863,7 @@
     },
     "syscoin": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -822,7 +880,7 @@
     },
     "theta": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -839,7 +897,7 @@
     },
     "iotex": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -856,7 +914,7 @@
     },
     "xlayer": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -873,7 +931,7 @@
     },
     "boba": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -890,7 +948,7 @@
     },
     "taiko": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -907,7 +965,7 @@
     },
     "astar": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -924,7 +982,7 @@
     },
     "telos": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -941,7 +999,7 @@
     },
     "conflux": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -958,7 +1016,7 @@
     },
     "core": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -975,7 +1033,7 @@
     },
     "songbird": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -992,7 +1050,7 @@
     },
     "rootstock": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -1009,7 +1067,7 @@
     },
     "pulsechain": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -1026,7 +1084,7 @@
     },
     "xdc": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -1043,7 +1101,7 @@
     },
     "chiliz": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -1060,7 +1118,7 @@
     },
     "etc": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -1077,7 +1135,7 @@
     },
     "flare": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -1094,7 +1152,7 @@
     },
     "zetachain": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -1111,7 +1169,7 @@
     },
     "hemi": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -1128,7 +1186,7 @@
     },
     "bob": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -1145,7 +1203,7 @@
     },
     "flowevm": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -1162,7 +1220,7 @@
     },
     "cosmos": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -1179,7 +1237,7 @@
     },
     "osmosis": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -1196,7 +1254,7 @@
     },
     "xrp": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -1213,7 +1271,7 @@
     },
     "stellar": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -1230,7 +1288,7 @@
     },
     "polkadot": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -1247,7 +1305,7 @@
     },
     "near": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -1264,7 +1322,7 @@
     },
     "aptos": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -1281,7 +1339,7 @@
     },
     "tezos": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -1298,7 +1356,7 @@
     },
     "algorand": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -1315,7 +1373,7 @@
     },
     "hedera": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -1332,7 +1390,7 @@
     },
     "injective": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -1349,7 +1407,7 @@
     },
     "celestia": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -1366,7 +1424,7 @@
     },
     "dydx": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -1383,7 +1441,7 @@
     },
     "seicosmos": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -1400,7 +1458,7 @@
     },
     "axelar": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -1417,7 +1475,7 @@
     },
     "noble": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -1434,7 +1492,7 @@
     },
     "juno": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -1451,7 +1509,7 @@
     },
     "cardano": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -1468,7 +1526,7 @@
     },
     "kaspa": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -1485,7 +1543,7 @@
     },
     "starknet": {
       "profiles": [
-        "multichain-extended-wallet"
+        "web-power-user"
       ],
       "operations": {
         "create": "IMPLEMENTED_AND_VERIFIED",
@@ -2689,7 +2747,7 @@
         "broadcast": "DOCUMENTED_NOT_TESTED",
         "confirm": "DOCUMENTED_NOT_TESTED"
       },
-      "notes": "Mainnet is the default (ADR-0003); verification covers network-independent repo tools for 24-word BIP-39 generation with an empty passphrase and watch-only derivation at the fixed path m/84'/0'/0'/0/i, not live-network flows. M-38 requires 6 confirmations as policy only, without enforcement code; transaction construction and local signing are implemented in the web profile (offline, wallet-core AnySigner); local signing also exists as a test-only signer in tools/mainnet-signing (temporary unfunded credentials only); broadcast is not implemented for this chain — broadcast is implemented in the web profile for EVM only (live Send since 2026-11-29, owner order); BTC/ETH/TRX share xpub version 0488b21e, so cross-chain xpub misuse is undetectable from serialisation alone. The CoinGecko price feed via apps/web/src/wallet/prices.ts covers all 87 chains and is IMPLEMENTED_AND_VERIFIED."
+      "notes": "Mainnet is the default (ADR-0003); verification covers network-independent repo tools for 24-word BIP-39 generation with an empty passphrase and watch-only derivation at the fixed path m/84'/0'/0'/0/i, not live-network flows. M-38 requires 6 confirmations as policy only, without enforcement code; transaction construction and local signing are implemented in the web profile (offline, wallet-core AnySigner); local signing also exists as a test-only signer in tools/mainnet-signing (temporary unfunded credentials only); broadcast is not implemented for this chain \u2014 broadcast is implemented in the web profile for EVM only (live Send since 2026-11-29, owner order); BTC/ETH/TRX share xpub version 0488b21e, so cross-chain xpub misuse is undetectable from serialisation alone. The CoinGecko price feed via apps/web/src/wallet/prices.ts covers all 87 chains and is IMPLEMENTED_AND_VERIFIED."
     },
     {
       "id": "btc-testnet4",
@@ -2725,7 +2783,7 @@
         "broadcast": "DOCUMENTED_NOT_TESTED",
         "confirm": "DOCUMENTED_NOT_TESTED"
       },
-      "notes": "BTC testnet4 uses the fixed mainnet derivation path m/84'/0'/0'/0/i by documented policy deviation; verified repo tools cover network-independent 24-word BIP-39 generation with an empty passphrase and watch-only derivation. M-38 requires 6 confirmations as policy only, without enforcement code; transaction construction and local signing are implemented in the web profile (offline, wallet-core AnySigner); local signing also exists as a test-only signer in tools/mainnet-signing (temporary unfunded credentials only); broadcast is not implemented for this chain — broadcast is implemented in the web profile for EVM only (live Send since 2026-11-29, owner order); BTC/ETH/TRX share xpub version 0488b21e, so cross-chain xpub misuse is undetectable from serialisation alone."
+      "notes": "BTC testnet4 uses the fixed mainnet derivation path m/84'/0'/0'/0/i by documented policy deviation; verified repo tools cover network-independent 24-word BIP-39 generation with an empty passphrase and watch-only derivation. M-38 requires 6 confirmations as policy only, without enforcement code; transaction construction and local signing are implemented in the web profile (offline, wallet-core AnySigner); local signing also exists as a test-only signer in tools/mainnet-signing (temporary unfunded credentials only); broadcast is not implemented for this chain \u2014 broadcast is implemented in the web profile for EVM only (live Send since 2026-11-29, owner order); BTC/ETH/TRX share xpub version 0488b21e, so cross-chain xpub misuse is undetectable from serialisation alone."
     },
     {
       "id": "eth-mainnet",
@@ -2833,7 +2891,7 @@
         "broadcast": "DOCUMENTED_NOT_TESTED",
         "confirm": "DOCUMENTED_NOT_TESTED"
       },
-      "notes": "Mainnet is the default (ADR-0003); verification covers network-independent repo tools for 24-word BIP-39 generation with an empty passphrase and watch-only derivation at the fixed path m/44'/195'/0'/0/i, not live-network flows. M-38 requires confirmation by 19 distinct SRs of 27 as policy only, without enforcement code; transaction construction and local signing are implemented in the web profile (offline, wallet-core AnySigner); local signing also exists as a test-only signer in tools/mainnet-signing (temporary unfunded credentials only); broadcast is not implemented for this chain — broadcast is implemented in the web profile for EVM only (live Send since 2026-11-29, owner order); BTC/ETH/TRX share xpub version 0488b21e, so cross-chain xpub misuse is undetectable from serialisation alone. The CoinGecko price feed via apps/web/src/wallet/prices.ts covers all 87 chains and is IMPLEMENTED_AND_VERIFIED."
+      "notes": "Mainnet is the default (ADR-0003); verification covers network-independent repo tools for 24-word BIP-39 generation with an empty passphrase and watch-only derivation at the fixed path m/44'/195'/0'/0/i, not live-network flows. M-38 requires confirmation by 19 distinct SRs of 27 as policy only, without enforcement code; transaction construction and local signing are implemented in the web profile (offline, wallet-core AnySigner); local signing also exists as a test-only signer in tools/mainnet-signing (temporary unfunded credentials only); broadcast is not implemented for this chain \u2014 broadcast is implemented in the web profile for EVM only (live Send since 2026-11-29, owner order); BTC/ETH/TRX share xpub version 0488b21e, so cross-chain xpub misuse is undetectable from serialisation alone. The CoinGecko price feed via apps/web/src/wallet/prices.ts covers all 87 chains and is IMPLEMENTED_AND_VERIFIED."
     },
     {
       "id": "trx-testnet",
@@ -2869,7 +2927,7 @@
         "broadcast": "DOCUMENTED_NOT_TESTED",
         "confirm": "DOCUMENTED_NOT_TESTED"
       },
-      "notes": "Testnet selection is OPEN; verified repo tools cover network-independent 24-word BIP-39 generation with an empty passphrase and watch-only derivation at the fixed path m/44'/195'/0'/0/i. M-38 requires confirmation by 19 distinct SRs of 27 as policy only, without enforcement code; transaction construction and local signing are implemented in the web profile (offline, wallet-core AnySigner); local signing also exists as a test-only signer in tools/mainnet-signing (temporary unfunded credentials only); broadcast is not implemented for this chain — broadcast is implemented in the web profile for EVM only (live Send since 2026-11-29, owner order); BTC/ETH/TRX share xpub version 0488b21e, so cross-chain xpub misuse is undetectable from serialisation alone."
+      "notes": "Testnet selection is OPEN; verified repo tools cover network-independent 24-word BIP-39 generation with an empty passphrase and watch-only derivation at the fixed path m/44'/195'/0'/0/i. M-38 requires confirmation by 19 distinct SRs of 27 as policy only, without enforcement code; transaction construction and local signing are implemented in the web profile (offline, wallet-core AnySigner); local signing also exists as a test-only signer in tools/mainnet-signing (temporary unfunded credentials only); broadcast is not implemented for this chain \u2014 broadcast is implemented in the web profile for EVM only (live Send since 2026-11-29, owner order); BTC/ETH/TRX share xpub version 0488b21e, so cross-chain xpub misuse is undetectable from serialisation alone."
     },
     {
       "id": "ton-mainnet",
@@ -2905,7 +2963,7 @@
         "broadcast": "DOCUMENTED_NOT_TESTED",
         "confirm": "DOCUMENTED_NOT_TESTED"
       },
-      "notes": "Mainnet is the default (ADR-0003); verified repo tooling is network-independent and generation-only, using 24-word BIP-39 with an empty passphrase and fixed path m/44'/607'/0'; TON has no xpub; TON watch-only derivation is a public-key-only route via tools/hdwallet-gen/derive-ton.js (single V4 R2 address from a 32-byte Ed25519 public key, no index). M-38 requires 1 masterchain seqno plus an outgoing-message outcome check as policy only, without enforcement code; transaction construction and local signing are implemented in the web profile (offline, wallet-core AnySigner); local signing also exists as a test-only signer in tools/mainnet-signing (temporary unfunded credentials only); broadcast is not implemented for this chain — broadcast is implemented in the web profile for EVM only (live Send since 2026-11-29, owner order). The CoinGecko price feed via apps/web/src/wallet/prices.ts covers all 87 chains and is IMPLEMENTED_AND_VERIFIED."
+      "notes": "Mainnet is the default (ADR-0003); verified repo tooling is network-independent and generation-only, using 24-word BIP-39 with an empty passphrase and fixed path m/44'/607'/0'; TON has no xpub; TON watch-only derivation is a public-key-only route via tools/hdwallet-gen/derive-ton.js (single V4 R2 address from a 32-byte Ed25519 public key, no index). M-38 requires 1 masterchain seqno plus an outgoing-message outcome check as policy only, without enforcement code; transaction construction and local signing are implemented in the web profile (offline, wallet-core AnySigner); local signing also exists as a test-only signer in tools/mainnet-signing (temporary unfunded credentials only); broadcast is not implemented for this chain \u2014 broadcast is implemented in the web profile for EVM only (live Send since 2026-11-29, owner order). The CoinGecko price feed via apps/web/src/wallet/prices.ts covers all 87 chains and is IMPLEMENTED_AND_VERIFIED."
     },
     {
       "id": "ton-testnet",
@@ -2941,7 +2999,7 @@
         "broadcast": "DOCUMENTED_NOT_TESTED",
         "confirm": "DOCUMENTED_NOT_TESTED"
       },
-      "notes": "Testnet selection is OPEN; verified repo tooling is network-independent and generation-only, using 24-word BIP-39 with an empty passphrase and fixed path m/44'/607'/0'; TON has no xpub; TON watch-only derivation is a public-key-only route via tools/hdwallet-gen/derive-ton.js (single V4 R2 address from a 32-byte Ed25519 public key, no index). M-38 requires 1 masterchain seqno plus an outgoing-message outcome check as policy only, without enforcement code; transaction construction and local signing are implemented in the web profile (offline, wallet-core AnySigner); local signing also exists as a test-only signer in tools/mainnet-signing (temporary unfunded credentials only); broadcast is not implemented for this chain — broadcast is implemented in the web profile for EVM only (live Send since 2026-11-29, owner order)."
+      "notes": "Testnet selection is OPEN; verified repo tooling is network-independent and generation-only, using 24-word BIP-39 with an empty passphrase and fixed path m/44'/607'/0'; TON has no xpub; TON watch-only derivation is a public-key-only route via tools/hdwallet-gen/derive-ton.js (single V4 R2 address from a 32-byte Ed25519 public key, no index). M-38 requires 1 masterchain seqno plus an outgoing-message outcome check as policy only, without enforcement code; transaction construction and local signing are implemented in the web profile (offline, wallet-core AnySigner); local signing also exists as a test-only signer in tools/mainnet-signing (temporary unfunded credentials only); broadcast is not implemented for this chain \u2014 broadcast is implemented in the web profile for EVM only (live Send since 2026-11-29, owner order)."
     }
   ]
 }

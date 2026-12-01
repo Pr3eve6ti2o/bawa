@@ -127,8 +127,8 @@ Wallet Core 4.9.3 WASM). The builder entry point is
 into `generated/<profile-id>`, verifies, and writes a JSON report; or
 `node scripts/generate-project.mjs <profile-id>` for an explicit profile.
 
-**Profiles (8, validated, in `registry/profiles.json`).** Do not invent a
-ninth profile. Profile selection is routing, not a capability claim.
+**Profiles (12, validated, in `registry/profiles.json`).** Do not invent a
+thirteenth profile. Profile selection is routing, not a capability claim.
 
 | Profile | Scope |
 | --- | --- |
@@ -140,6 +140,10 @@ ninth profile. Profile selection is routing, not a capability claim.
 | `web-wallet` | Browser wallet; starter scope only, not a complete wallet |
 | `android-wallet` | Android wallet; approved starter is UI layer only |
 | `watch-only-wallet` | Public-data-only observation; no secret intake, no signing |
+| `web-minimal-starter` | Phase 8 template: single-chain (Ethereum) HD wallet — create/import, balance, send, receive with QR |
+| `web-multichain-portfolio` | Phase 8 template: 22 curated chains, dashboard with progressive hero, prices with fallbacks, history where verified, watch-only add |
+| `web-merchant-receive` | Phase 8 template: receive-only — receive, QR cards, payment links, watch-only tracking, no send path |
+| `web-power-user` | Phase 8 template: all 87 chains, swaps, price alerts, address book, multi-account |
 
 **Route every request** through `WALLET_BUILDER.md`: parse → plan →
 profile → engine → chains → template → inspect → scaffold → implement →

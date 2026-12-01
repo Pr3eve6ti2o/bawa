@@ -95,9 +95,10 @@ test('the real registry validates with the expected counts', async () => {
   assert.deepEqual(errors, []);
   // 7 files: two schemas + profiles, capabilities, engines, ui, chains.
   assert.equal(counts.files, 7);
+  // 37 since the four Phase 8 wallet-template profiles (2026-12-01);
   // 33 since the multichain-extended-wallet profile (2026-11-20); 32 since
   // E02 (2026-11-13): the trust-wallet-core-4-9-3 engine entry.
-  assert.equal(counts.entries, 33);
+  assert.equal(counts.entries, 37);
 });
 
 test('a profile missing its required status is rejected', async (t) => {
@@ -230,13 +231,17 @@ test('L-4: a profile listing an expansion chain validates (chain vocabulary is c
     profiles[0].chains = [...profiles[0].chains, 'gnosis'];
   });
   // chainSupport must stay in lockstep with the profiles listing the
-  // chain (validateOperationsV2): gnosis is listed by no profile, so
-  // its roll-up was ["multichain-extended-wallet"] by the v4 rule;
-  // the vocabulary check is the part under test here, so the roll-up
-  // is updated to the profile now listing it.
+  // chain (validateOperationsV2): gnosis is listed by the three Phase 8
+  // template profiles (portfolio, merchant, power-user), so the roll-up
+  // is updated to those three plus the profile now listing it.
   const capabilitiesPath = path.join(dir, 'capabilities.json');
   const capabilities = JSON.parse(fs.readFileSync(capabilitiesPath, 'utf8'));
-  capabilities.chainSupport.gnosis.profiles = ['hd-wallet-cli'];
+  capabilities.chainSupport.gnosis.profiles = [
+    'hd-wallet-cli',
+    'web-multichain-portfolio',
+    'web-merchant-receive',
+    'web-power-user',
+  ];
   fs.writeFileSync(capabilitiesPath, `${JSON.stringify(capabilities, null, 2)}\n`, 'utf8');
 
   const { errors } = await validateAll(dir);
@@ -256,7 +261,7 @@ test('L-4: a profile listing an unknown chain is still rejected', async (t) => {
 
 test('every profile contains all required profile schema fields', () => {
   const { entries: profiles } = readRegistry(registryDir, 'profiles');
-  assert.equal(profiles.length, 8);
+  assert.equal(profiles.length, 12);
 
   for (const profile of profiles) {
     for (const field of profileFields) {
@@ -335,6 +340,10 @@ const PROFILE_IDS = [
   'android-wallet',
   'watch-only-wallet',
   'multichain-extended-wallet',
+  'web-minimal-starter',
+  'web-multichain-portfolio',
+  'web-merchant-receive',
+  'web-power-user',
 ];
 
 function promptFile(id) {

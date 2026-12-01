@@ -350,6 +350,26 @@ export function classifyRequest(request, profiles) {
   } else if (hasAndroid) {
     return withChainCheck({ profile: 'android-wallet' }, request, registryProfiles);
   } else if (hasWeb) {
+    // Phase 8: a web request naming a wallet template routes to that
+    // template profile, not to the generic web-wallet starter. The
+    // keywords are template names, so a plain "Create a Web wallet"
+    // still routes to web-wallet. Each return goes through the same
+    // chain check as every other profile.
+    const templateProfile =
+      requested('minimal', request)
+        ? 'web-minimal-starter'
+        : requested('merchant', request) ||
+            requestedPhrase('receive-only', request) ||
+            requestedPhrase('receive only', request)
+          ? 'web-merchant-receive'
+          : requestedPhrase('power user', request)
+            ? 'web-power-user'
+            : requested('portfolio', request)
+              ? 'web-multichain-portfolio'
+              : null;
+    if (templateProfile) {
+      return withChainCheck({ profile: templateProfile }, request, registryProfiles);
+    }
     return withChainCheck({ profile: 'web-wallet' }, request, registryProfiles);
   } else if (word('multi-chain', lower) || word('multichain', lower)) {
     return withChainCheck({ profile: 'multichain-wallet' }, request, registryProfiles);
@@ -420,9 +440,9 @@ const REFUSAL_MAINNET =
 const REFUSAL_STAKING_BRIDGES =
   'I cannot provide staking or bridges; they are out of scope for this programme.';
 const REFUSAL_UNLISTED =
-  'I cannot route this request to an unlisted profile; only the eight profiles listed here are eligible for routing.';
+  'I cannot route this request to an unlisted profile; only the twelve profiles listed here are eligible for routing.';
 
-// Profile/type words that are NOT among the eight listed profiles.
+// Profile/type words that are NOT among the twelve listed profiles.
 // Used only for the unlisted-profile refusal: the request must name a
 // wallet/profile AND one of these types. A bare "Build a wallet" with
 // no type is unclassifiable, not a refusal. "mobile" is deliberately

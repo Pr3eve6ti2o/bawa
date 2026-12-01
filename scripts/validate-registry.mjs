@@ -44,8 +44,8 @@ export function validateStructure(files) {
   if (!Array.isArray(profiles)) {
     errors.push("ERROR profiles: expected an array");
   } else {
-    if (profiles.length !== 8) {
-      errors.push(`ERROR profiles: expected 8 profiles, found ${profiles.length}`);
+    if (profiles.length !== 12) {
+      errors.push(`ERROR profiles: expected 12 profiles, found ${profiles.length}`);
     }
 
     const ids = new Set();

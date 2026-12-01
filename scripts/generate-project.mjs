@@ -271,6 +271,22 @@ function readmeFor(profile) {
     'Status: `' + profile.status + '`. ' +
       'The implemented capabilities above are backed by the recorded first-hand evidence for this profile; the missing components are not implemented.',
     '',
+    ...(profile.template
+      ? [
+          '## Template',
+          '',
+          'This profile is a Phase 8 wallet template. The generator wrote its ' +
+            'configuration into `template.json` in this directory: chain set ' +
+            '`' + templateChainSummary(profile.template) + '` and features ' +
+            templateFeatureSummary(profile.template) + '. The app reads that file at build time: ' +
+            'a fresh vault enables the template chains by default, and each switched-off ' +
+            'feature is hidden from the sidebar, the mobile bottom nav and the dashboard, ' +
+            'with its route rendering the template notice instead of the screen. ' +
+            'A stored enabled-chains list still wins over the template default; the template ' +
+            'never changes derivation, signing or broadcast policy.',
+          '',
+        ]
+      : []),
     '## How to build and verify',
     '',
     howTo,
@@ -280,6 +296,27 @@ function readmeFor(profile) {
     ...boundaries,
     '',
   ].join('\n');
+}
+
+// Phase 8: one-line summaries of a template configuration for the
+// generated README. Unknown shapes fall back to the full wallet.
+function templateChainSummary(template) {
+  const chains = template?.chains;
+  if (chains === 'all') return 'all 87 chains';
+  if (chains === 'curated') return 'the 22 curated chains';
+  if (Array.isArray(chains)) return chains.join(', ');
+  return 'the 22 curated chains';
+}
+
+function templateFeatureSummary(template) {
+  const features = template?.features;
+  if (features === null || typeof features !== 'object' || Array.isArray(features)) {
+    return '(all features on)';
+  }
+  const off = Object.entries(features)
+    .filter(([, enabled]) => enabled === false)
+    .map(([feature]) => feature);
+  return off.length === 0 ? '(all features on)' : '(off: ' + off.join(', ') + ')';
 }
 
 function main() {
@@ -421,6 +458,19 @@ function main() {
       recursive: true,
       filter: starterFilter(source, ['node_modules', 'dist'], ['public/wallet-core.wasm']),
     });
+    // Phase 8: a template profile's configuration replaces the copied
+    // default template.json, so the generated copy builds as that
+    // template. Profiles without a template keep the starter default
+    // (the full wallet). The file is validated again at build time by
+    // src/config/template.ts, which falls back to the full wallet on
+    // any unrecognised value.
+    if (profile.template !== null && typeof profile.template === 'object') {
+      writeFileSync(
+        join(out, 'template.json'),
+        JSON.stringify(profile.template, null, 2) + '\n',
+        'utf8',
+      );
+    }
     writeFileSync(join(out, 'profile.json'), JSON.stringify(manifest, null, 2) + '\n', 'utf8');
     copyFileSync(join(out, 'README.md'), join(out, 'README-starter.md'));
     writeFileSync(join(out, 'README.md'), readme, 'utf8');

@@ -33,7 +33,7 @@ Bawa keeps the wallet reference and the project builder together. Sections 2–1
 
 Sample requests are in [`docs/sample-requests.md`](sample-requests.md). The implementation plan is [`docs/AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md`](AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md).
 
-[`registry/`](../registry/) contains eight profiles alongside the capabilities, engines and UI registries. These provide the selection data for the builder rather than leaving the agent to invent a stack.
+[`registry/`](../registry/) contains twelve profiles alongside the capabilities, engines and UI registries. These provide the selection data for the builder rather than leaving the agent to invent a stack.
 
 Two real, buildable starters are checked in:
 

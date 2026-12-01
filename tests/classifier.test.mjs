@@ -38,7 +38,7 @@ describe('negated()', () => {
 });
 
 describe('classifyRequest()', () => {
-  test('the eight profiles route as before', () => {
+  test('the eight base profiles route as before', () => {
     assert.deepEqual(classifyRequest('Create a Web wallet'), { profile: 'web-wallet' });
     assert.deepEqual(classifyRequest('Create an Android wallet'), { profile: 'android-wallet' });
     assert.deepEqual(classifyRequest('Create a CLI wallet'), { profile: 'hd-wallet-cli' });
@@ -58,6 +58,41 @@ describe('classifyRequest()', () => {
     // The eighth profile (multichain-extended-wallet) has no classifier
     // route: it is reached by explicit profile id only (see
     // ai/request-routing.md), so no routing assertion exists for it.
+  });
+
+  test('Phase 8: a web request naming a template routes to that template', () => {
+    assert.deepEqual(
+      classifyRequest('Create a minimal web wallet'),
+      { profile: 'web-minimal-starter' },
+    );
+    assert.deepEqual(
+      classifyRequest('Create a merchant web wallet for receiving payments'),
+      { profile: 'web-merchant-receive' },
+    );
+    assert.deepEqual(
+      classifyRequest('Create a receive-only web wallet'),
+      { profile: 'web-merchant-receive' },
+    );
+    assert.deepEqual(
+      classifyRequest('Create a power user web wallet'),
+      { profile: 'web-power-user' },
+    );
+    assert.deepEqual(
+      classifyRequest('Create a portfolio web wallet'),
+      { profile: 'web-multichain-portfolio' },
+    );
+    // A plain web request still routes to the generic starter.
+    assert.deepEqual(classifyRequest('Create a Web wallet'), { profile: 'web-wallet' });
+  });
+
+  test('Phase 8: a template request naming an unsupported chain fails closed', () => {
+    assert.deepEqual(
+      classifyRequest('Create a minimal web wallet for Solana'),
+      {
+        unclassifiable: true,
+        reason: "chain 'sol' requested but not supported by the web-minimal-starter profile (supported chains: eth)",
+      },
+    );
   });
 
   test('F-22: "CLI wallet with no web UI" selects hd-wallet-cli, not web-wallet', () => {
@@ -242,7 +277,7 @@ describe('findRefusal()', () => {
   test('an unlisted profile is refused', () => {
     assert.equal(
       findRefusal('Build a desktop wallet'),
-      'I cannot route this request to an unlisted profile; only the eight profiles listed here are eligible for routing.',
+      'I cannot route this request to an unlisted profile; only the twelve profiles listed here are eligible for routing.',
     );
   });
 
@@ -254,7 +289,7 @@ describe('findRefusal()', () => {
     });
   });
 
-  test('the eight profiles are not refused', () => {
+  test('the twelve profiles are not refused', () => {
     for (const request of [
       'Create a Web wallet',
       'Create an Android wallet',
@@ -264,6 +299,10 @@ describe('findRefusal()', () => {
       'Create a Bitcoin wallet',
       'Create a Bitcoin wallet from my xpub',
       'Create an extended multichain web wallet',
+      'Create a minimal web wallet',
+      'Create a portfolio web wallet',
+      'Create a merchant web wallet',
+      'Create a power user web wallet',
     ]) {
       assert.equal(findRefusal(request), null, request);
     }
