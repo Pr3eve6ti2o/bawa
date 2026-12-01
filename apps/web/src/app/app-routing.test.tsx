@@ -241,3 +241,38 @@ describe('app shell — single main landmark on /lock (D-02)', () => {
     }
   });
 });
+describe('app routing — development activity timeline (Lane H)', () => {
+  it('renders the timeline screen at /activity-timeline with no wallet', async () => {
+    // The timeline is bundled build-time data, not wallet state: a
+    // fresh profile with no vault still lands on the dev log, not
+    // Welcome and not the transaction Activity screen.
+    const mounted = await mountApp('/activity-timeline');
+    try {
+      // mountApp's settle loop has no marker for this screen (its
+      // markers are other screens' content), so it spends its full
+      // ~5 s before returning — the lazy chunk loads during that
+      // wait. Poll for the screen's own marker, not the heading:
+      // the sidebar link carries the same "Development activity"
+      // text on every screen, so only "Progress log" proves the
+      // screen itself rendered.
+      for (let i = 0; i < 50; i += 1) {
+        if ((mounted.div.textContent ?? '').includes('Progress log')) break;
+        await act(async () => {
+          await new Promise((resolve) => {
+            setTimeout(resolve, 100);
+          });
+        });
+      }
+      expect(mounted.div.querySelector('h1')?.textContent).toBe(
+        'Development activity',
+      );
+      expect(mounted.div.textContent).toContain('Progress log');
+      expect(mounted.div.textContent).not.toContain('Recent transactions');
+      // No vault, yet not the Welcome screen: its "Create a wallet"
+      // card must not render on this route.
+      expect(mounted.div.textContent).not.toContain('Create a wallet');
+    } finally {
+      await mounted.cleanup();
+    }
+  }, 15000);
+});

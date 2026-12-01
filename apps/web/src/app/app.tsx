@@ -23,6 +23,7 @@ import { WelcomeScreen } from '../screens/welcome';
 // asset-rows -> route-preload -> asset-list -> asset-rows cycle
 // (Lane G, Phase 11).
 import {
+  loadActivityTimeline,
   loadAddressBook,
   loadAssetDetail,
   loadBackup,
@@ -68,6 +69,9 @@ const AddressBookScreen = lazy(loadAddressBook);
 // Repo-survey follow-through Lane 3: price alerts (owner-named 24th
 // UX point) — a lazy route like the others, its own chunk.
 const PriceAlertsScreen = lazy(loadPriceAlerts);
+// Lane H (second deep-audit programme): the Development Activity
+// Timeline — a lazy route like the others, its own chunk.
+const ActivityTimelineScreen = lazy(loadActivityTimeline);
 const SwapScreen = lazy(loadSwap);
 const LockScreen = lazy(loadLock);
 import { WalletProvider, useWallet } from '../state/wallet-context';
@@ -558,6 +562,7 @@ export function App() {
             <Route path="wallets" element={<TemplateRoute feature="multiAccount"><WalletManagementScreen /></TemplateRoute>} />
             <Route path="address-book" element={<TemplateRoute feature="addressBook"><AddressBookScreen /></TemplateRoute>} />
             <Route path="alerts" element={<TemplateRoute feature="priceAlerts"><PriceAlertsScreen /></TemplateRoute>} />
+            <Route path="activity-timeline" element={<ActivityTimelineScreen />} />
             <Route path="security" element={<SecuritySettingsScreen />} />
             <Route path="lock" element={<LockScreen />} />
             <Route path="*" element={<NotFound />} />

@@ -133,18 +133,21 @@ describe('sidebar nav — collapse toggle (Lane A)', () => {
     }
   });
 
-  it('groups the destinations — Money, Wallets, Settings — with no Welcome, no Create', () => {
+  it('groups the destinations — Money, Wallets, Settings, Project — with no Welcome, no Create', () => {
     // P1 (Lane S1): the 15-link flat sidebar is grouped; the More
     // menu is gone, so Swap and Activity (Transactions, renamed)
     // move into Money, and Create/Import live on the Wallets screen
     // as one Add wallet. Watch-only display programme (audit F12):
     // Track is linked from Money now (it used to live inside
     // Transactions only). Repo-survey follow-through Lane 3: Price
-    // alerts join Money (13 links).
+    // alerts join Money (13 links). Lane H (second deep-audit
+    // programme): Development activity joins as its own Project
+    // group (14 links) — the dev log, never a second Activity.
     expect(SIDEBAR_GROUPS.map(({ heading }) => heading)).toEqual([
       'Money',
       'Wallets',
       'Settings',
+      'Project',
     ]);
     expect(SIDEBAR_LINKS.map(({ to }) => to)).toEqual([
       '/',
@@ -160,9 +163,11 @@ describe('sidebar nav — collapse toggle (Lane A)', () => {
       '/security',
       '/networks',
       '/mnemonic-backup',
+      '/activity-timeline',
     ]);
     const labels = SIDEBAR_LINKS.map(({ label }) => label);
     expect(labels).toContain('Activity');
+    expect(labels).toContain('Development activity');
     expect(labels).toContain('Track');
     expect(labels).toContain('Price alerts');
     expect(labels).not.toContain('Welcome');

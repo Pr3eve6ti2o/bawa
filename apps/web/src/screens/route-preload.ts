@@ -80,6 +80,13 @@ export const loadSwap = () =>
   import('./swap').then((m) => ({ default: m.SwapScreen }));
 export const loadLock = () =>
   import('./lock').then((m) => ({ default: m.LockScreen }));
+// Lane H (second deep-audit programme): the Development Activity
+// Timeline is a lazy route like the others — its own chunk, never in
+// the main bundle. It reads bundled build-time data only.
+export const loadActivityTimeline = () =>
+  import('./activity-timeline').then((m) => ({
+    default: m.ActivityTimelineScreen,
+  }));
 
 // A detail path (/assets/<chain> or /assets/<chain>/<token>) needs the
 // detail loader, not the /assets list loader the first segment maps to.
@@ -103,6 +110,7 @@ export const ROUTE_PRELOADERS: Record<string, () => Promise<unknown>> = {
   '/wallets': loadWalletManagement,
   '/address-book': loadAddressBook,
   '/alerts': loadPriceAlerts,
+  '/activity-timeline': loadActivityTimeline,
   '/swap': loadSwap,
   '/lock': loadLock,
 };

@@ -72,6 +72,17 @@ export const SIDEBAR_GROUPS: SidebarNavGroup[] = [
       { to: "/mnemonic-backup", label: "Mnemonic backup", icon: "key" },
     ],
   },
+  {
+    // Lane H (second deep-audit programme): the Development Activity
+    // Timeline is the project's own build log, not wallet activity —
+    // it gets its own group so it can never be read as a second
+    // "Activity" (transactions). It needs no vault and no feature
+    // flag, so every template keeps it.
+    heading: "Project",
+    items: [
+      { to: "/activity-timeline", label: "Development activity", icon: "timeline" },
+    ],
+  },
 ];
 
 /** Every sidebar destination, flat, in display order. */

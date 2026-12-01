@@ -39,6 +39,10 @@ const ROUTE_NAMES: Record<string, string> = {
   // QR card lives inside Receive — so no entry for it.
   swap: 'Swap',
   alerts: 'Price alerts',
+  // Lane H: the Development Activity Timeline is a real route
+  // (app.tsx); without an entry the loader showed the raw
+  // capitalised segment ("Activity-timeline").
+  'activity-timeline': 'Development activity',
   'backup-shares': 'Backup',
   security: 'Security',
   lock: 'Lock',

@@ -27,6 +27,7 @@ export const BAWA_ICON_NAMES = [
   "swap",
   "copy",
   "link",
+  "timeline",
 ] as const;
 
 export type BawaIconName = (typeof BAWA_ICON_NAMES)[number];
@@ -160,6 +161,16 @@ const ICON_PATHS: Record<BawaIconName, readonly string[]> = {
   link: [
     "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71",
     "M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71",
+  ],
+  // Lane H (second deep-audit programme): the timeline glyph for the
+  // Development activity nav entry. Same geometric strokes as the
+  // other glyphs, same 24x24 box — one axis with three milestone
+  // diamonds, hand-authored (no path data copied from any library).
+  timeline: [
+    "M3 12 H21",
+    "M6 9 L9 12 L6 15 L3 12 Z",
+    "M12 9 L15 12 L12 15 L9 12 Z",
+    "M18 9 L21 12 L18 15 L15 12 Z",
   ],
 };
 

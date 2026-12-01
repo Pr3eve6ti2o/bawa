@@ -93,7 +93,7 @@ Numbered labels (Doc 01, Doc 02, and so on) follow the guide sequence in docs/01
 - [Web starter](../apps/web/README.md) — `IMPLEMENTED_AND_VERIFIED`: `apps/web/` — build passes and engine smoke is 440/440, and web vitest at `2675504a` (2026-11-30, internal VM, Node v22.23.4): 137 files, 3,728 passed + 5 skipped, with 32 timeout failures that are proven sandbox environment artefacts (the same files fail 42 tests on the pristine reference tip `9ff381eb` in the same sandbox; zero AssertionErrors — see `docs/DECISIONS.md` §74). The earlier loud-stone pass was 130 files, 3,591 passed + 5 skipped, 0 failed, gates at `75429bb9`, 2026-11-29. Phase 11 (2026-12-01, merged main `41091d58`, `docs/DECISIONS.md` §81): 149 files, 3,960 passed + 5 skipped, 0 failed.
 - [Android starter](../apps/android/README.md) — `IMPLEMENTED_AND_VERIFIED` for the starter build scope only: `apps/android/`, 295 `@Test` annotations counted across the Android tree (verified 2026-12-01, main `4ad09ebf` — was 226 at survey follow-through Lane 4, 2026-11-29, `docs/DECISIONS.md` §75; 175 at `75429bb9`, bug-hunt fix-phase Lane D (docs); 148 at Step 6, `f0a85aa`, merged `5d0bdc0`, 2026-11-28 — was 77 at Step 4, 126 at Step 5); Steps 5–6 are done: live prices / balances / history + QR scanner (Step 5 lanes `5934887` / `66f1708` / `78d5475`) wired into the UI (Step 6), `ENGINE_BINDING_AVAILABLE` is `true`. The executed passing count IS established: 295 pass, 0 fail on `./gradlew testDebugUnitTest` (verified 2026-12-01, main `4ad09ebf`, on mild-elm; was 226 pass, 0 fail on survey Lane 4 gates, 2026-11-29, on loud-stone — now stopped). The earlier "57/57 pass by a clean Gradle run" note is unsourced in `docs/android-evidence.md`. APK build and emulator install/launch; Add remains `UNVERIFIED`; on-device derivation execution remains unverified (bound in `:core`, fixture gate never run on device).
 - [Contracts](../packages/contracts/src/index.ts) — `IMPLEMENTED_AND_VERIFIED` for compilation: imported by `apps/web` and checked by the web typecheck and build. One consumer today (`apps/web`); see `ARCHITECTURE.md`.
-- Scripts — `IMPLEMENTED_AND_VERIFIED` for the exercised workflow: [setup](../scripts/setup.mjs), [build](../scripts/build-platforms.mjs), [test](../scripts/run-test-suites.mjs) and [wallet build](../scripts/build-wallet.mjs) (web 3/3, multi-chain 6/6 steps VERIFIED).
+- Scripts — `IMPLEMENTED_AND_VERIFIED` for the exercised workflow: [build](../scripts/build-platforms.mjs) and [wallet build](../scripts/build-wallet.mjs) (web 3/3, multi-chain 6/6 steps VERIFIED). The former `setup` and `run-test-suites` convenience wrappers were removed 2026-12-02 (Lane I); CI runs the web and Android suites as separate jobs.
 - [Registry tests](../tests/registry.test.mjs) — `IMPLEMENTED_AND_VERIFIED` (the 10/10 claim was withdrawn 2026-11-26 and re-earned 2026-11-27): 31/31 pass on the internal VM (Node 22.23.4, re-run 2026-11-30 at `2675504a`; was 29/29 on loud-stone, 2026-11-27, re-run 29/29 by docs-currency Lane B, 2026-11-28). The two stale v2 tests were corrected to the v4 rule (version 4, the 87-chain `chainSupport` vocabulary, the v4 profiles rule).
 - [Negative-input tests](../tests/negative-inputs.test.mjs) — `IMPLEMENTED_AND_VERIFIED`: 36/36.
 - [Chain-fixture tests](../tests/chain-fixtures.test.mjs) — `IMPLEMENTED_AND_VERIFIED`: 8 tests, run first-hand (part of the 17 pass / 0 fail / 1 skipped Phase 9 run).
@@ -172,20 +172,20 @@ bawa/
                     `registry`, `tokens`) + `AGENTS.md`.
   packages/
     contracts/      The `@bawa/contracts` package (package + index).
-  scripts/          (25 files) Builder and gate scripts (`.mjs`):
+  scripts/          (23 files) Builder and gate scripts (`.mjs`):
                     `build-wallet`, `generate-project`, `plan-build`,
                     `classify-request`, `quality-gates`, `gate-verdict`,
                     `secret-scan`, `check-wallet-cycles`,
                     `check-lockfiles`, `check-pinned-dependencies`,
-                    `validate-registry`, `check-live-prices`, `setup`,
-                    `build-platforms`, `run-test-suites`, plus
+                    `validate-registry`, `check-live-prices`,
+                    `build-platforms`, plus
                     `crypto-architecture` and `build-wallet` /
                     `plan-build` test files, and `generate-templates/`.
-  tools/            (21 files) Python CLIs (`bawa_cli`, `make_wallet`,
+  tools/            (20 files) Python CLIs (`bawa_cli`, `make_wallet`,
                     `decrypt_seed`, `check-links`) and Node tools:
                     `hdwallet-gen/` (Trust Wallet Core derivation),
                     `mainnet-fees/`, `mainnet-guards/`,
-                    `mainnet-signing/`, `mainnet-tx/`, `verify-sign/`.
+                    `mainnet-signing/`, `mainnet-tx/`.
   tests/            (34 files) Node `.mjs` suites run by
                     `scripts/quality-gates.mjs`: registry, derivation
                     vectors, mainnet guards/fees/signing, failure modes,
