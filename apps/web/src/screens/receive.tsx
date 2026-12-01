@@ -1,6 +1,9 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { useWallet } from '../state/wallet-context';
+import {
+  humanReasonMessage,
+  useWallet,
+} from '../state/wallet-context';
 import { availableFor, canRotateReceiveAddress, chainConfig, type ChainId } from '../wallet/chains';
 import { devnetChainConfigOrUndefined } from '../wallet/devnet-endpoints';
 import {
@@ -791,7 +794,9 @@ export function ReceiveScreen() {
       setCopyStatus('New receiving address ready.');
     } catch (cause) {
       setCopyStatus(
-        cause instanceof Error ? cause.message : 'Unable to make a new address.',
+        cause instanceof Error
+          ? humanReasonMessage(cause.message, 'general')
+          : 'Unable to make a new address.',
       );
     } finally {
       setIsRotating(false);
@@ -813,12 +818,12 @@ export function ReceiveScreen() {
       if (result.found.length > 0) {
         setScanMessage(
           result.stopped === 'error'
-            ? `Found ${result.found.length} older address${result.found.length === 1 ? '' : 'es'} before the check stopped: ${result.error ?? 'unknown error'}. Try again to look further.`
+            ? `Found ${result.found.length} older address${result.found.length === 1 ? '' : 'es'} before the check stopped: ${result.error === undefined ? 'unknown error' : humanReasonMessage(result.error, 'general')}. Try again to look further.`
             : `Found ${result.found.length} older address${result.found.length === 1 ? '' : 'es'}. Their balances are now in the dashboard total.`,
         );
       } else if (result.stopped === 'error') {
         setScanMessage(
-          `The check stopped early: ${result.error ?? 'unknown error'}. No older addresses were found before it — try again.`,
+          `The check stopped early: ${result.error === undefined ? 'unknown error' : humanReasonMessage(result.error, 'general')}. No older addresses were found before it — try again.`,
         );
       } else {
         setScanMessage('No payments to older addresses found.');
@@ -1495,7 +1500,7 @@ export function ReceiveScreen() {
             )}
             {paymentUriUnavailable && (
               <p className="text-base text-ink">
-                Requested amount: {amount.trim()} {assetSymbol} (shown as text — TRON has no
+                Requested amount: {amount.trim()} {assetSymbol} (shown as text — this chain has no
                 standard payment-request link, so the QR encodes the address only. The share
                 link below still carries the amount.)
               </p>

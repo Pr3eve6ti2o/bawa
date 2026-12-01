@@ -2113,6 +2113,26 @@ export async function signBtcOffline(
     };
   }
 
+  // Phase 4 (3B F36): bind the signed transaction to the reviewed
+  // intent — a tampered recipient or amount is refused here, before
+  // any key is derived.
+  if (options?.intent !== undefined) {
+    try {
+      assertIntentMatchesTransaction(options.intent, {
+        chain: 'btc',
+        to,
+        amountBaseUnits: amountSats,
+        sequence: '',
+      });
+    } catch {
+      return {
+        ok: false,
+        code: 'intent-mismatch',
+        reason: 'Transaction does not match the approved intent.',
+      };
+    }
+  }
+
   let from: string;
   try {
     // W-03: `from` is the address at the signing index — at index 0
@@ -2336,6 +2356,26 @@ export async function signTrxOffline(
     };
   }
   const amount = toSafeInt(amountSun);
+
+  // Phase 4 (3B F36): bind the signed transaction to the reviewed
+  // intent — a tampered recipient or amount is refused here, before
+  // any key is derived.
+  if (options?.intent !== undefined) {
+    try {
+      assertIntentMatchesTransaction(options.intent, {
+        chain: 'trx',
+        to,
+        amountBaseUnits: amountSun,
+        sequence: '',
+      });
+    } catch {
+      return {
+        ok: false,
+        code: 'intent-mismatch',
+        reason: 'Transaction does not match the approved intent.',
+      };
+    }
+  }
   let headerBytes: {
     txTrieRoot: Uint8Array;
     parentHash: Uint8Array;
@@ -2567,6 +2607,9 @@ export async function signTonOffline(
     // address). The key path and the from address follow it, like the
     // account above.
     addressIndex?: number;
+    // Phase 4 (3B F36): the reviewed intent, when present — a
+    // tampered recipient, amount or seqno is refused before signing.
+    intent?: SigningIntent;
   },
 ): Promise<TonSignedTx> {
   const devnet = options?.devnet === true;
@@ -2579,6 +2622,26 @@ export async function signTonOffline(
       code: 'invalid-input',
       reason: 'Invalid receive address index.',
     };
+  }
+
+  // Phase 4 (3B F36): bind the signed transaction to the reviewed
+  // intent — a tampered recipient, amount or seqno is refused here,
+  // before any key is derived.
+  if (options?.intent !== undefined) {
+    try {
+      assertIntentMatchesTransaction(options.intent, {
+        chain: 'ton',
+        to,
+        amountBaseUnits: amountNano,
+        sequence: String(seqno),
+      });
+    } catch {
+      return {
+        ok: false,
+        code: 'intent-mismatch',
+        reason: 'Transaction does not match the approved intent.',
+      };
+    }
   }
   // Version dispatch (S5): only V4R2 is supported because derivation is
   // V4R2-only. Any other value fails loudly naming the version, before

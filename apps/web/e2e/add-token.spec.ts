@@ -113,7 +113,7 @@ test('E2E-06 add chain re-enables a disabled chain', async ({ page }) => {
 
   await page.keyboard.press('Escape');
   // The Solana row is back in the list. It is a link only once its
-  // balance resolves — and Solana's pinned RPC 403s browser requests
+  // balance resolves — and Solana's publicnode RPCs can fail browser requests
   // (see balances.spec.ts), so the row may honestly be a failed row
   // with a Retry instead of a link. Assert the row, not the link.
   const solanaRowInAssets = page.locator('main li', { hasText: 'Solana' });

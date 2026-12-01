@@ -629,7 +629,11 @@ describe('SwapScreen', () => {
       await enterAmount(mounted.div, '0.1');
       await click(mounted.div, 'Get quote');
       await waitForText(mounted.div, 'You receive');
-      expect(seen[0]).toContain(
+      // Phase 4 (3B F15): the pre-swap risk check fetches the
+      // token lists before the LI.FI quote, so find the quote request
+      // by its content instead of assuming it is the first fetch.
+      const lifiRequest = seen.find((url) => url.includes('toToken='));
+      expect(lifiRequest).toContain(
         'toToken=0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359',
       );
       expect(mounted.div.textContent).toContain('167.627101 USDC');

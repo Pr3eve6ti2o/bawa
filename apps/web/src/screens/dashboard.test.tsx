@@ -158,6 +158,10 @@ async function mountScreen() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // Phase 4 (3B F9): the hide-zero preference persists in
+  // localStorage — clear it so the toggle test cannot hide the zero
+  // rows a later test asserts on.
+  window.localStorage.removeItem('bawa:hide-zero:v1');
   mockRefreshBalances.mockResolvedValue(undefined);
   vi.mocked(availableFor).mockReturnValue(['btc', 'eth', 'trx', 'ton']);
   vi.mocked(chainConfig).mockImplementation(

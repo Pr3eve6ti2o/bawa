@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { createTestWallet, gotoInApp, setupMaskedScreenshots } from './helpers';
+import {
+  createTestWallet,
+  gotoInApp,
+  setupMaskedScreenshots,
+  unlockIfLocked,
+} from './helpers';
 
 setupMaskedScreenshots();
 
@@ -67,11 +72,12 @@ test('E2E-05 refresh failure is shown honestly', async ({ page }) => {
 
   // Unblock and reload: the failure was the network, not the vault —
   // and a fresh wallet genuinely has no transactions, so the empty
-  // state now appears for real (every history loads empty). The reload
-  // re-opens the vault via auto-unlock (auto-lock is off), so no
-  // password prompt appears.
+  // state now appears for real (every history loads empty). Phase 4
+  // (3B F37): the reload can land on the lock screen when the vault
+  // is locked — unlock first, then assert the empty state.
   await page.unrouteAll({ behavior: 'wait' });
   await page.goto('/transactions');
+  await unlockIfLocked(page);
   await expect(page.getByText('No transactions yet').first()).toBeVisible({
     timeout: 120_000,
   });

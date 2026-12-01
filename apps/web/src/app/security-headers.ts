@@ -144,7 +144,7 @@
 //   refuses every devnet fetch and devnet mode is dead in the app even
 //   though the endpoints answer curl. Devnet is TEMPORARY: the removal
 //   checklist in docs/DECISIONS.md reverts this line and the test to the
-//   fifty-seven mainnet origins.
+//   209 mainnet origins.
 //   Lane F (FIX-ALL, 2026-11-24): two more mainnet origins for the
 //   one-tap custom RPCs on the Networks screen — Flashbots
 //   https://rpc.flashbots.net and dRPC https://eth.drpc.org, both

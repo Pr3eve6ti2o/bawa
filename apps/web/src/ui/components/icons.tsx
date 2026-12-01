@@ -19,7 +19,6 @@ export const BAWA_ICON_NAMES = [
   "close",
   "check",
   "chevron-down",
-  "alert",
   "bell",
   "arrow-up-right",
   "arrow-left",
@@ -27,7 +26,6 @@ export const BAWA_ICON_NAMES = [
   "arrow-left-right",
   "swap",
   "copy",
-  "card",
   "link",
 ] as const;
 
@@ -120,11 +118,6 @@ const ICON_PATHS: Record<BawaIconName, readonly string[]> = {
   "chevron-down": [
     "M5 9 L12 16 L19 9",
   ],
-  alert: [
-    "M21 12 A9 9 0 1 1 3 12 A9 9 0 1 1 21 12 Z",
-    "M12 7.5 V13.5",
-    "M12 17.2 H12.01",
-  ],
   // Repo-survey follow-through Lane 3 (price alerts): the bell for
   // the Price alerts nav entry. Same geometric strokes as the other
   // glyphs, same 24x24 box — dome arc, rim, clapper arc.
@@ -160,14 +153,8 @@ const ICON_PATHS: Record<BawaIconName, readonly string[]> = {
     "M8.5 8 V4.5 A1 1 0 0 1 9.5 3.5 H19.5 A1 1 0 0 1 20.5 4.5 V15.5 A1 1 0 0 1 19.5 16.5 H16.5",
     "M5 8 H15.5 A1 1 0 0 1 16.5 9 V19 A1 1 0 0 1 15.5 20 H5 A1 1 0 0 1 4 19 V9 A1 1 0 0 1 5 8 Z",
   ],
-  // Lane T (P1, item 4): card is the Buy tile glyph (plus means
-  // "add", not "buy"); link is the token-logo fallback mark, moved
-  // in from its one-off inline SVG (same two chain-link paths).
-  card: [
-    "M5 6 H19 A1.5 1.5 0 0 1 20.5 7.5 V16.5 A1.5 1.5 0 0 1 19 18 H5 A1.5 1.5 0 0 1 3.5 16.5 V7.5 A1.5 1.5 0 0 1 5 6 Z",
-    "M3.5 10 H20.5",
-    "M6.5 14.5 H10.5",
-  ],
+  // Lane T (P1, item 4): link is the token-logo fallback mark,
+  // moved in from its one-off inline SVG (same two chain-link paths).
   link: [
     "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71",
     "M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71",

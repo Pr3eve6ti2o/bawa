@@ -9,6 +9,7 @@ import { AssetRows } from './asset-rows';
 import { AddTokenDialog } from './add-token';
 import { useLivePrices } from './use-live-prices';
 import { useLiveBalances } from './use-live-balances';
+import { useHideZero } from './use-hide-zero';
 
 /** A balance failure a refetch could fix: status 'error', or
     'unavailable' for a reason that is not a permanent never-fetch
@@ -105,7 +106,7 @@ export function AssetListScreen() {
   // Live balances (watch-only display programme): the 45 s poll that
   // keeps the rows fresh and auto-retries failed fetches.
   useLiveBalances();
-  const [hideZero, setHideZero] = useState(false);
+  const [hideZero, setHideZero] = useHideZero();
   const [addTokenOpen, setAddTokenOpen] = useState(false);
   // Lane 2: the filter bar's search — 44 rows are not scannable by
   // scrolling alone. Client-side only, matches name, symbol or chain.
