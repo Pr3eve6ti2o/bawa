@@ -13,11 +13,15 @@
 // The confirmation poll is module-level too, for the same reason —
 // it is not tied to the Send screen's lifecycle.
 //
-// Scope, stated plainly: this covers the DEVNET broadcast only.
-// Mainnet broadcast is disabled by standing owner order, so no
-// mainnet send ever produces a hash to follow, and no lifecycle
-// toast is started for one. The result screen still states the
-// broadcast block on mainnet; the toast never claims otherwise.
+// Scope, stated plainly: this covers every broadcast that produces
+// a hash — devnet, and EVM mainnet since broadcast went live on
+// 2026-11-29 (first live send: OP Mainnet, tx
+// 0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05).
+// Non-EVM mainnet chains still cannot broadcast, so no toast is ever
+// started for one of those. (Correction 2026-12-01, Phase 6 Lane 6A:
+// the earlier text here said mainnet broadcast was disabled outright;
+// that stopped being true for EVM on 2026-11-29, and send.tsx starts
+// this toast at the Send tap on mainnet too.)
 //
 // A poll that never resolves ends after five minutes with "Still
 // waiting for confirmation — check the explorer" (10 s, explorer

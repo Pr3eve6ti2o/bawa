@@ -1,3 +1,16 @@
+// send.ts — send preview, simulation, offline signing and broadcast.
+//
+// The single-tap Send flow: validateRecipient, previewSendAmount and
+// simulateSend (fee preview via eth_estimateGas on EVM) run before the
+// review; the offline signers (signBtcOffline, signTrxOffline,
+// signTonOffline, signSolOffline / signSplOffline, the generalised
+// signEvmOffline / signEvmTokenOffline / signEvmCallOffline family)
+// sign without network access. broadcastSigned submits for EVM chains
+// — live on mainnet since 2026-11-29 (first live send: OP Mainnet,
+// tx 0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05,
+// block 160,185,250); broadcastSignedDevnet covers devnet. Non-EVM
+// mainnet chains still cannot broadcast.
+
 import Long from 'long';
 import { TW } from '@trustwallet/wallet-core';
 import {

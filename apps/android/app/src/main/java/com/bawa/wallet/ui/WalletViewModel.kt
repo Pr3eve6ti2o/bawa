@@ -1,3 +1,11 @@
+// WalletViewModel — Android wallet state (ViewModel).
+//
+// Owns the imported watch-only wallets, address derivation (via the
+// Trust Wallet Core AAR binding), live balances / prices / history
+// and the receive / send / track screen state. Balances and history
+// come from keyless sources; derivation runs on-device behind the
+// fixture gate (Phase 1C: ran on-device on emulator AVD p1c, PASSED).
+
 package com.bawa.wallet.ui
 
 import androidx.lifecycle.ViewModel

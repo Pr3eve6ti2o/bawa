@@ -1,3 +1,12 @@
+// retry.ts — bounded retry with backoff for wallet operations.
+//
+// withRetry re-runs a fallible operation up to its attempt budget;
+// classifyRetryableError decides whether an error is worth retrying
+// (transient network / rate-limit failures yes, validation and
+// signing failures no). RetryEvent reports each attempt, success and
+// give-up to the caller; no retry runs forever or swallows the final
+// error.
+
 import { BawaError, WalletErrorCodes } from './errors';
 
 export interface RetryEvent {

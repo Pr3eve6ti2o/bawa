@@ -1,3 +1,11 @@
+// MainActivity — Android entry point (Jetpack Compose).
+//
+// The single activity: hosts the BawaApp composable (navigation
+// between the wallet screens) and the WalletViewModelFactory that
+// builds the WalletViewModel. Watch-only only: no on-device wallet
+// creation — wallets are created with the repo tools and imported by
+// extended public key (see WalletViewModel).
+
 package com.bawa.wallet
 
 import android.content.Context

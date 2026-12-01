@@ -1,3 +1,14 @@
+// core.ts — HD wallet creation, restore and address derivation.
+//
+// createWallet / restoreWallet build the mnemonic-backed wallet;
+// deriveAddresses / deriveAddressesAt derive one address per chain
+// (WalletAddresses: Record<ChainId, string>) from the wallet's paths
+// (pathFor / SUPPORTED_CHAINS in ./chains); getAccountExtendedPublicKey
+// exposes the account xpub for watch-only import; createPartialSigner /
+// withSigningKey scope a signing key to a single operation and wipe it
+// after use. Signing itself lives in ./send.ts; this module never signs
+// or broadcasts.
+
 import { bytesToBase64Url, crc16Xmodem } from '../engine/address-codecs';
 import { COIN_TYPE_KEY_FOR_CHAIN } from '../engine/coin-type-keys';
 import type { ChainId } from '../engine/boundary';

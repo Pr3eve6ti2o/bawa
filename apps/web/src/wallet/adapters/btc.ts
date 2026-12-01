@@ -1,3 +1,11 @@
+// adapters/btc.ts — Bitcoin chain adapter (balances + history).
+//
+// createBtcAdapter serves native BTC balances and transaction history
+// over the registry endpoints (tryEndpoints with failover). Mainnet
+// broadcast always throws (non-EVM broadcast is disabled); devnet
+// uses the injected devnet broadcast. Testnet address forms are
+// accepted alongside mainnet ones.
+
 import {
   createDisabledBroadcast,
   endpointHost,
