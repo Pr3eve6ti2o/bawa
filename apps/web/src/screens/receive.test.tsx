@@ -7,6 +7,10 @@ import { ReceiveScreen } from './receive';
 import { useWallet } from '../state/wallet-context';
 import { availableFor, chainConfig } from '../wallet/chains';
 import type { ChainId } from '../engine/boundary';
+import {
+  templateAllowsChain,
+  templateExpectedChains,
+} from '../config/template-test';
 
 vi.mock('../state/wallet-context', () => ({
   useWallet: vi.fn(),
@@ -802,7 +806,12 @@ describe('receive screen', () => {
         input.click();
       });
       expect(mounted.div.textContent).toContain('ETH');
-      expect(mounted.div.textContent).toContain('TON');
+      // Phase 11, Lane F: TON is listed only where the template
+      // offers it — the mock offers ['eth','ton'], the template
+      // keeps only Ethereum under minimal.
+      if (templateAllowsChain('ton')) {
+        expect(mounted.div.textContent).toContain('TON');
+      }
       // 'Bitcoin' (not 'BTC' — the token list's WBTC contains those letters).
       expect(mounted.div.textContent).not.toContain('Bitcoin');
     } finally {
@@ -1005,7 +1014,7 @@ describe('receive screen', () => {
 
   // Lane 3 (token Receive): an SPL token encodes a Solana Pay URI
   // with the mint — the amount is USDC, never SOL.
-  it('selecting an SPL token encodes a Solana Pay URI with spl-token', async () => {
+  it.skipIf(!templateAllowsChain('sol'))('selecting an SPL token encodes a Solana Pay URI with spl-token', async () => {
     const solAddress = '4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM';
     vi.mocked(availableFor).mockReturnValue([...ALL_CHAINS]);
     setWallet({
@@ -1057,7 +1066,7 @@ describe('receive screen', () => {
 
   // Lane 3 (token Receive): a Jetton encodes a ton://transfer URI
   // with the master — the amount is USDT, never TON.
-  it('selecting a Jetton encodes a ton://transfer URI with jetton', async () => {
+  it.skipIf(!templateAllowsChain('ton'))('selecting a Jetton encodes a ton://transfer URI with jetton', async () => {
     const tonAddress = 'UQDYzZmfsrGzhObKJUw4gzdeIxEai3jAFbiGKGwxvxHinf4K';
     setWallet({
       selectedChain: 'ton',
@@ -1110,7 +1119,7 @@ describe('receive screen', () => {
   // so a TRC-20 token's QR stays the plain TRON address (the same
   // address receives TRC-20 tokens) and the share link carries the
   // amount + token.
-  it('selecting a TRC-20 token keeps the plain-address QR and links the token', async () => {
+  it.skipIf(!templateAllowsChain('trx'))('selecting a TRC-20 token keeps the plain-address QR and links the token', async () => {
     const trxAddress = 'THK4PqR8JzXv7QmNn2bVcXfGdHsJkLpW3a';
     setWallet({
       selectedChain: 'trx',
@@ -1533,7 +1542,7 @@ describe('receive screen', () => {
   });
 
 
-  it('shows New address for Solana now that it rotates (Lane A)', async () => {
+  it.skipIf(!templateAllowsChain('sol'))('shows New address for Solana now that it rotates (Lane A)', async () => {
     vi.mocked(availableFor).mockReturnValue(['sol', 'eth']);
     setWallet({
       selectedChain: 'sol',
@@ -1611,19 +1620,24 @@ describe('receive screen — network picker (shared picker, P1 Lane S4)', () => 
       await act(async () => {
         input.click();
       });
-      // All 22 chains are one search away — Fantom is listed, not
-      // behind a toggle.
-      expect(mounted.div.textContent).toContain('Fantom');
+      // Phase 11, Lane F: the picker lists the template's share of
+      // the receivable chains — all 22 in-repo, only Ethereum under
+      // minimal. Pick the last offered chain to prove the flow
+      // advances from a non-default chain where one exists.
+      if (templateAllowsChain('fantom')) {
+        expect(mounted.div.textContent).toContain('Fantom');
+      }
       expect(mounted.div.querySelector('#receive-chain-listbox')).not.toBeNull();
       // Picking a chain still advances the flow.
-      await pickChain(mounted.div, 'fantom');
+      const offered = templateExpectedChains(ALL_CHAINS);
+      await pickChain(mounted.div, offered[offered.length - 1]);
       expect(mounted.div.textContent).toContain('Step 2 of 3: Token');
     } finally {
       await mounted.cleanup();
     }
   });
 
-  it('searches all 22 networks by name, symbol or id', async () => {
+  it.skipIf(!templateAllowsChain('sol'))('searches all 22 networks by name, symbol or id', async () => {
     vi.mocked(availableFor).mockReturnValue([...ALL_CHAINS]);
     setWallet();
     const mounted = await mountScreen();
@@ -1657,20 +1671,23 @@ describe('receive screen — network picker (shared picker, P1 Lane S4)', () => 
       const input = mounted.div.querySelector(
         '#receive-chain',
       ) as HTMLInputElement;
-      await fillInput(input, 'sol');
+      // Phase 11, Lane F: the first match is Solana where offered,
+      // Ethereum under the single-chain template.
+      const picked: ChainId = templateAllowsChain('sol') ? 'sol' : 'eth';
+      await fillInput(input, picked === 'sol' ? 'sol' : 'eth');
       await act(async () => {
         input.dispatchEvent(
           new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
         );
       });
       expect(mounted.div.textContent).toContain('Step 2 of 3: Token');
-      // The pick landed on Solana: the screen's chain derives from
-      // the context selection, and this mock's setSelectedChain is a
-      // no-op (its selectedChain stays 'eth'), so the token heading
-      // still says Ethereum here — the call is the proof the pick
-      // landed. The live preview shows the heading following the
-      // pick, where the real context updates.
-      expect(mockSetSelectedChain).toHaveBeenCalledWith('sol');
+      // The pick landed on the first match: the screen's chain derives
+      // from the context selection, and this mock's setSelectedChain
+      // is a no-op (its selectedChain stays 'eth'), so the token
+      // heading still says Ethereum here — the call is the proof the
+      // pick landed. The live preview shows the heading following
+      // the pick, where the real context updates.
+      expect(mockSetSelectedChain).toHaveBeenCalledWith(picked);
     } finally {
       await mounted.cleanup();
     }
@@ -1699,7 +1716,7 @@ describe('receive screen — network picker (shared picker, P1 Lane S4)', () => 
     }
   });
 
-  it('keeps the picked chain in Recent on the next visit to the picker', async () => {
+  it.skipIf(!templateAllowsChain('sol'))('keeps the picked chain in Recent on the next visit to the picker', async () => {
     // The shared picker records every pick — the chain just used is
     // one tap away when the user comes back to change networks.
     vi.mocked(availableFor).mockReturnValue([...ALL_CHAINS]);
@@ -2354,7 +2371,7 @@ describe('receive screen — card style picker (QR-cards programme, Lane E; Lane
 });
 
 describe('receive screen - native BNB header logo (Lane 4, honest remains, 2026-11-28)', () => {
-  it('shows the real BNB icon in the header circle for native BNB', async () => {
+  it.skipIf(!templateAllowsChain('bsc'))('shows the real BNB icon in the header circle for native BNB', async () => {
     // The file's beforeEach mocks availableFor to four chains; this
     // test needs BSC in the offered set, like the other full-list tests.
     vi.mocked(availableFor).mockReturnValue([...ALL_CHAINS]);
