@@ -27,6 +27,7 @@ class LiveHistoryRepositoryTest {
 
     private class FakeTransport : HttpTransport {
         private val rules = mutableListOf<Rule>()
+        private val statusRules = mutableListOf<Triple<String, Int, String>>()
         val calls = mutableListOf<Triple<String, String, String?>>()
 
         fun onGet(urlPrefix: String, response: String) {
@@ -35,6 +36,11 @@ class LiveHistoryRepositoryTest {
                 { _, _, _ -> response },
                 once = false
             )
+        }
+
+        /** Answer a GET with a non-200 status (e.g. TonAPI 404). */
+        fun onGetStatus(urlPrefix: String, statusCode: Int, response: String) {
+            statusRules += Triple(urlPrefix, statusCode, response)
         }
 
         fun onGetOnce(urlPrefix: String, response: String) {
@@ -97,10 +103,16 @@ class LiveHistoryRepositoryTest {
             throw IOException("No fake rule for $method $url")
         }
 
-        override suspend fun get(url: String): HttpResult = try {
-            HttpResult.Response(200, dispatch("GET", url, null))
-        } catch (e: IOException) {
-            HttpResult.Failure(e.message ?: "fake failure")
+        override suspend fun get(url: String): HttpResult {
+            val statusRule = statusRules.firstOrNull { url.startsWith(it.first) }
+            if (statusRule != null) {
+                return HttpResult.Response(statusRule.second, statusRule.third)
+            }
+            return try {
+                HttpResult.Response(200, dispatch("GET", url, null))
+            } catch (e: IOException) {
+                HttpResult.Failure(e.message ?: "fake failure")
+            }
         }
 
         override suspend fun postJson(url: String, body: String): HttpResult = try {
@@ -581,6 +593,86 @@ class LiveHistoryRepositoryTest {
         val txs = (result as HistoryResult.Available).transactions
         assertEquals(1, txs.size)
         assertEquals("ab".repeat(32), txs[0].hash)
+    }
+
+    // --- TON lookup by hash (TonAPI) -----------------------------------------
+
+    // Real hash from TonCenter getTransactions for the TON fixture
+    // address (probed live 2026-12-01): the same hash answers 200 on
+    // TonAPI GET /v2/blockchain/transactions/{hex} with success true.
+    private val tonTxHashHex =
+        "088cbcac96e2b64f8d90dca1d80235d3e8eab32d249bea774a4b1c96c6b46177"
+    private val tonTxHashBase64 = "CIy8rJbitk+NkNyh2AI10+jqsy0km+p3Sksclsa0YXc="
+
+    private fun tonRegistry(): ChainRegistry = registryWith(
+        chainJson("ton", null, 9, listOf("https://toncenter.com/api/v2/jsonRPC"))
+    )
+
+    @Test
+    fun tonLookupByHashFindsConfirmedTransaction() = runBlocking {
+        val transport = FakeTransport()
+        transport.onGet(
+            "https://tonapi.io/v2/blockchain/transactions/$tonTxHashHex",
+            """{"hash":"$tonTxHashHex","lt":42954571000001,"success":true,"utime":1701461634}"""
+        )
+        val repo = LiveHistoryRepository(tonRegistry(), transport, etherscanRetryDelayMs = 0)
+        val result = repo.lookup("ton", tonTxHashHex)
+        assertTrue(result is HistoryResult.Available)
+        val tx = (result as HistoryResult.Available).transactions.single()
+        assertEquals(tonTxHashHex, tx.hash)
+        assertEquals(TransactionStatus.Confirmed, tx.status)
+        assertEquals("https://tonviewer.com/transaction/$tonTxHashHex", tx.explorerUrl)
+    }
+
+    @Test
+    fun tonLookupBase64HashIsNormalisedToHex() = runBlocking {
+        // The hash as TonCenter returns it (base64) must hit the same
+        // TonAPI URL as the hex form.
+        val transport = FakeTransport()
+        transport.onGet(
+            "https://tonapi.io/v2/blockchain/transactions/$tonTxHashHex",
+            """{"hash":"$tonTxHashHex","lt":42954571000001,"success":true,"utime":1701461634}"""
+        )
+        val repo = LiveHistoryRepository(tonRegistry(), transport, etherscanRetryDelayMs = 0)
+        val result = repo.lookup("ton", tonTxHashBase64)
+        assertTrue(result is HistoryResult.Available)
+        val tx = (result as HistoryResult.Available).transactions.single()
+        assertEquals(tonTxHashHex, tx.hash)
+        assertEquals(TransactionStatus.Confirmed, tx.status)
+    }
+
+    @Test
+    fun tonLookupFailedTransactionIsFailed() = runBlocking {
+        val transport = FakeTransport()
+        transport.onGet(
+            "https://tonapi.io/v2/blockchain/transactions/$tonTxHashHex",
+            """{"hash":"$tonTxHashHex","lt":42954571000001,"success":false,"utime":1701461634}"""
+        )
+        val repo = LiveHistoryRepository(tonRegistry(), transport, etherscanRetryDelayMs = 0)
+        val result = repo.lookup("ton", tonTxHashHex)
+        assertTrue(result is HistoryResult.Available)
+        val tx = (result as HistoryResult.Available).transactions.single()
+        assertEquals(TransactionStatus.Failed, tx.status)
+    }
+
+    @Test
+    fun tonLookupNotFoundIsUnavailable() = runBlocking {
+        val transport = FakeTransport()
+        transport.onGetStatus(
+            "https://tonapi.io/v2/blockchain/transactions/",
+            404,
+            """{"error":"transaction not found"}"""
+        )
+        val repo = LiveHistoryRepository(tonRegistry(), transport, etherscanRetryDelayMs = 0)
+        val result = repo.lookup("ton", tonTxHashHex)
+        assertTrue(result is HistoryResult.Unavailable)
+    }
+
+    @Test
+    fun tonLookupInvalidHashIsUnavailable() = runBlocking {
+        val repo = LiveHistoryRepository(tonRegistry(), FakeTransport(), etherscanRetryDelayMs = 0)
+        val result = repo.lookup("ton", "not-a-hash")
+        assertTrue(result is HistoryResult.Unavailable)
     }
 
     // --- TRON ---------------------------------------------------------------

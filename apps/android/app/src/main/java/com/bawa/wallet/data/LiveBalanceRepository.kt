@@ -1,6 +1,7 @@
 package com.bawa.wallet.data
 
 import com.bawa.wallet.core.Validation
+import com.bawa.wallet.data.network.HttpStatusException
 import com.bawa.wallet.data.network.HttpTransport
 import com.bawa.wallet.data.network.OkHttpHttpTransport
 import com.bawa.wallet.data.network.getText
@@ -8,6 +9,7 @@ import com.bawa.wallet.data.network.postJsonText
 import java.math.BigInteger
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
@@ -20,11 +22,13 @@ import kotlinx.serialization.json.put
 // Live native + token balances (Step 5, Lane B). Mirrors the web's
 // adapters (apps/web/src/wallet/adapters/): EVM eth_getBalance and
 // ERC-20 balanceOf over the chain's registry RPCs in order (first 200
-// wins), Solana getBalance, TRON Trongrid -> PublicNode, TON TonCenter
-// -> TonAPI, BTC/LTC Esplora, DOGE SoChain -> BlockCypher. Keyless
-// sources only; a chain with no keyless source answers Unavailable
-// with the reason, never $0.00 and never an invented balance. Read-only
-// throughout: no signing, no broadcast, no funds moved.
+// wins), Solana getBalance, SPL getAccountInfo on the derived ATA
+// (SolanaAddress.kt), TRON Trongrid -> PublicNode, TON TonCenter
+// -> TonAPI (Jetton balances via TonAPI), BTC/LTC Esplora, DOGE
+// SoChain -> BlockCypher. Keyless sources only; a chain with no
+// keyless source answers Unavailable with the reason, never $0.00
+// and never an invented balance. Read-only throughout: no signing,
+// no broadcast, no funds moved.
 //
 // The BalanceRepository contract covers the native balance only, so
 // token balances live on the extra tokenBalance/tokenBalances methods
@@ -290,9 +294,10 @@ class LiveBalanceRepository(
 
     /**
      * Balance of one curated token for [address]. ERC-20 on EVM chains
-     * (eth_call balanceOf) and TRC-20 on TRON (triggerconstantcontract).
-     * SPL (Solana) and Jetton (TON) tokens answer Unavailable — their
-     * reads are not implemented here, and the honest answer is to say so.
+     * (eth_call balanceOf), TRC-20 on TRON (triggerconstantcontract),
+     * SPL on Solana (getAccountInfo on the derived ATA) and Jetton on
+     * TON (TonAPI). A missing SPL account or a missing Jetton wallet
+     * (TonAPI 404) is an exact zero, not an error.
      */
     suspend fun tokenBalance(token: TokenRecord, address: String): BalanceResult {
         val chain = registry.chainById(token.chain)
@@ -302,6 +307,8 @@ class LiveBalanceRepository(
         return try {
             when {
                 token.chain == "trx" -> tronTokenBalance(token, chain, address)
+                token.chain == "sol" -> splTokenBalance(token, chain, address)
+                token.chain == "ton" -> jettonTokenBalance(token, address)
                 chain.evmChainId != null -> evmTokenBalance(token, chain, address)
                 else -> BalanceResult.Unavailable(
                     "Token balances for ${chain.name} are not supported yet, " +
@@ -412,6 +419,105 @@ class LiveBalanceRepository(
             "All TRON endpoints failed; no ${token.symbol} balance could be read." +
                 (lastError?.let { " Last error: $it" } ?: "")
         )
+    }
+
+    /**
+     * SPL token balance: the owner's associated token account (ATA)
+     * for the mint, read with getAccountInfo (jsonParsed) swept over
+     * the chain's registry RPCs. Ports the web's fetchSplTokenBalance
+     * (apps/web/src/wallet/adapters/token-balances.ts): no account at
+     * the ATA means the owner holds none of this token — an exact
+     * zero, not an error. A token account whose parsed owner is not
+     * the queried owner is a derivation drift, not a balance — it
+     * fails loudly as Unavailable. Decimals come from the registry
+     * TokenRecord, not from on-chain metadata.
+     */
+    private suspend fun splTokenBalance(
+        token: TokenRecord,
+        chain: ChainRecord,
+        address: String
+    ): BalanceResult {
+        val ata = deriveAssociatedTokenAddress(address, token.contract)
+            ?: return BalanceResult.Unavailable(
+                "Invalid Solana owner or token mint address."
+            )
+        val result = sweepJsonRpc(
+            chain.rpcEndpoints,
+            "getAccountInfo",
+            buildJsonArray {
+                add(JsonPrimitive(ata))
+                add(buildJsonObject { put("encoding", "jsonParsed") })
+            }
+        ) ?: return BalanceResult.Unavailable(
+            "All RPC endpoints failed for ${chain.name}; " +
+                "no ${token.symbol} balance could be read."
+        )
+        // getAccountInfo answers { context, value } — value is null
+        // when the account does not exist: an exact zero.
+        val value = try {
+            result.jsonObject["value"]
+        } catch (e: Exception) {
+            null
+        }
+        if (value == null || value is JsonNull) {
+            return BalanceResult.Available("0", token.decimals)
+        }
+        val info = try {
+            value.jsonObject.objectField("data")
+                ?.objectField("parsed")?.objectField("info")
+        } catch (e: Exception) {
+            null
+        }
+        val amount = info?.objectField("tokenAmount")?.stringField("amount")
+        val owner = info?.stringField("owner")
+        if (amount == null || !amount.matches(Regex("[0-9]+")) || owner != address) {
+            return BalanceResult.Unavailable(
+                "The RPC answer for ${token.symbol} was not a balance for this owner."
+            )
+        }
+        return BalanceResult.Available(BigInteger(amount).toString(), token.decimals)
+    }
+
+    /**
+     * Jetton token balance via TonAPI: GET /v2/accounts/{owner}/
+     * jettons/{master} answers {"balance": "<base units>"}. Ports the
+     * web's fetchJettonTokenBalance: a 404 means the owner has no
+     * jetton wallet for this master — an exact zero, not an error
+     * (probed live 2026-12-01: the fixture TON address has no USD₮
+     * jetton wallet and TonAPI answers 404). Any other failure is
+     * Unavailable. Decimals come from the registry TokenRecord.
+     */
+    private suspend fun jettonTokenBalance(
+        token: TokenRecord,
+        address: String
+    ): BalanceResult {
+        if (!isTonAddress(address)) {
+            return BalanceResult.Unavailable("Invalid TON address.")
+        }
+        val url = "$TONAPI_BASE_URL/v2/accounts/$address/jettons/${token.contract}"
+        val text = try {
+            transport.getText(url)
+        } catch (e: HttpStatusException) {
+            if (e.statusCode == 404) {
+                return BalanceResult.Available("0", token.decimals)
+            }
+            return BalanceResult.Unavailable(
+                "TonAPI answered HTTP ${e.statusCode} for ${token.symbol}; " +
+                    "no ${token.symbol} balance could be read."
+            )
+        } catch (e: Exception) {
+            return BalanceResult.Unavailable(
+                "TonAPI could not be reached for ${token.symbol}: " +
+                    (e.message ?: e.javaClass.simpleName)
+            )
+        }
+        val balance = parseJsonObject(text)?.stringField("balance")
+        if (balance == null || !balance.matches(Regex("[0-9]+"))) {
+            return BalanceResult.Unavailable(
+                "The TonAPI answer for ${token.symbol} was not a balance."
+            )
+        }
+        return BalanceResult.Available(BigInteger(balance).toString(), token.decimals)
     }
 
     // --- Shared JSON-RPC sweep -------------------------------------------

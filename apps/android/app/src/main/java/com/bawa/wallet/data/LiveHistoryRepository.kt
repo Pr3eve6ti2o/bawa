@@ -29,7 +29,8 @@ import kotlinx.serialization.json.put
 //    Pending / Included / Confirmed; err marks Failed).
 //  - TRX: Trongrid account transactions, TronScan as fallback.
 //  - TON: TonCenter getTransactions (every registry endpoint in
-//    turn), TonAPI as fallback.
+//    turn), TonAPI as fallback; lookup by hash via TonAPI
+//    /v2/blockchain/transactions/{hash}.
 //  - BTC/LTC: Esplora /address/{address}/txs.
 //  - DOGE: SoChain in+out (merged newest-first), BlockCypher as fallback.
 // The five statuses stay distinct; nothing is merged and nothing is
@@ -81,9 +82,7 @@ class LiveHistoryRepository(
             when (chainId) {
                 "sol" -> solLookup(chain, txHash)
                 "trx" -> tronLookup(chain, txHash)
-                "ton" -> HistoryResult.Unavailable(
-                    "Transaction lookup by hash is not available for TON yet."
-                )
+                "ton" -> tonLookup(chain, txHash)
                 "btc", "ltc" -> esploraLookup(chain, txHash)
                 "doge" -> dogeLookup(chain, txHash)
                 else -> if (chain.evmChainId != null) {
@@ -564,6 +563,74 @@ class LiveHistoryRepository(
     private fun tonHashToHex(hash: String): String? {
         if (hash.matches(Regex("[0-9a-fA-F]{64}"))) return hash.lowercase()
         return base64ToHex(hash)
+    }
+
+    /**
+     * TON lookup by hash via TonAPI: GET /v2/blockchain/transactions/
+     * {hash} answers the transaction (hash, lt, account, success,
+     * utime, ...) — verified live 2026-12-01 against a real hash from
+     * TonCenter getTransactions (plain hex form; the hash:lt:account
+     * form is refused with 400). A hash may arrive base64
+     * (TonCenter-style) or as 64 hex chars; either normalises to
+     * lowercase hex. TonAPI only returns on-chain transactions, so
+     * success decides Confirmed vs Failed; a 404 means no transaction
+     * with that hash exists.
+     */
+    private suspend fun tonLookup(chain: ChainRecord, txHash: String): HistoryResult {
+        val hashHex = tonHashToHex(txHash)
+            ?: return HistoryResult.Unavailable("Invalid transaction hash.")
+        val text = try {
+            transport.getText(
+                "${LiveBalanceRepository.TONAPI_BASE_URL}/v2/blockchain/transactions/$hashHex"
+            )
+        } catch (e: HttpStatusException) {
+            if (e.statusCode == 404) {
+                return HistoryResult.Unavailable(
+                    "No TON transaction with that hash was found."
+                )
+            }
+            return HistoryResult.Unavailable(
+                "TonAPI answered HTTP ${e.statusCode}; no TON transaction could be read."
+            )
+        } catch (e: Exception) {
+            return HistoryResult.Unavailable(
+                "TonAPI could not be reached: ${e.message ?: e.javaClass.simpleName}"
+            )
+        }
+        val obj = parseJsonObject(text)
+            ?: return HistoryResult.Unavailable(
+                "The TonAPI answer was not a transaction."
+            )
+        val successRaw = try {
+            obj["success"]?.jsonPrimitive?.content
+        } catch (e: Exception) {
+            null
+        }
+        if (successRaw != "true" && successRaw != "false") {
+            return HistoryResult.Unavailable(
+                "The TonAPI answer was not a transaction."
+            )
+        }
+        val echoed = obj.stringField("hash")
+        if (echoed != null && echoed.lowercase() != hashHex) {
+            return HistoryResult.Unavailable(
+                "The TonAPI answer was for a different transaction."
+            )
+        }
+        return HistoryResult.Available(
+            listOf(
+                TransactionRecord(
+                    hash = hashHex,
+                    chainId = chain.id,
+                    status = if (successRaw == "true") {
+                        TransactionStatus.Confirmed
+                    } else {
+                        TransactionStatus.Failed
+                    },
+                    explorerUrl = "https://tonviewer.com/transaction/$hashHex"
+                )
+            )
+        )
     }
 
     // --- BTC / LTC (Esplora) ------------------------------------------------
