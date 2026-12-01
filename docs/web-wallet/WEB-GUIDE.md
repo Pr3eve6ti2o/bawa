@@ -629,7 +629,7 @@ If you want a starting point for the presentation layer, the UI-template appendi
 
 Receive-QR and scanning are both in scope, resolved by the user on 2026-11-08. Remaining OPEN items concern specification details, implementation/API integration and verification — not whether to include either feature.
 
-Receive must show the selected address, an explicit network label and an actual QR using the Receive QR payloads table in docs/07. Generate and verify the QR through `P.renderAndVerifyQr` (the docs/07 verification contract). The Receive card renders at error correction level H (`qr-card.tsx:634`, `level="H"`) — the centre-logo templates excavate modules under the mark, which needs the 30% tolerance; decode-verified in CDP, never trusted from the render alone. Backup-share QRs render at M (`backup.tsx:638`). Display request information not carried by the QR separately.
+Receive must show the selected address, an explicit network label and an actual QR using the Receive QR payloads table in docs/07. Generate and verify the QR through `P.renderAndVerifyQr` (the docs/07 verification contract). The Receive card renders at error correction level H (`qr-card.tsx:634`, `level="H"`) — the centre-logo templates excavate modules under the mark, which needs the 30% tolerance; decode-verified in CDP, never trusted from the render alone. Backup-share QRs render at M (`backup.tsx:646`). Display request information not carried by the QR separately.
 
 QR payment-request scanning is specified in Section F. See Doc 3, Consolidated open-items register, `OI-037`.
 

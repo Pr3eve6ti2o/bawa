@@ -31,7 +31,7 @@ dashboard Scan tile. A scanned payment prefill can land directly on `details`
   `const from = (vaultAddresses[chain] ?? [])[0] ?? ''` (`send.tsx:361`). There is
   **no wallet switcher on the Send screen**. The wallet switchers live elsewhere —
   the dashboard hero switcher (All wallets / vault / one watched address,
-  `screens/dashboard.tsx:480-481,938-939`, Phantom's account-switcher pattern) and
+  `screens/dashboard.tsx:490-491,938-939`, Phantom's account-switcher pattern) and
   the Activity switcher (`screens/transaction-history.tsx:438-441`).
 - A watch-only address is never a send source: "A watched address is never a send
   source — the Send screen never offers one" (guide §9); a chain with no vault
@@ -54,7 +54,7 @@ dashboard Scan tile. A scanned payment prefill can land directly on `details`
    chain ("This QR is for …, which has no wallet here yet.") instead of silently
    staying put.
 2. **Bare address:** set as recipient, validated by `validateRecipient`
-   (`wallet/send.ts:214`) — ENS names resolve to their address (P2-A M1) — then the
+   (`wallet/send.ts:227`) — ENS names resolve to their address (P2-A M1) — then the
    flow advances to the `details` step. The advance is required because the
    recipient/amount inputs only render there; a bare-address scan from the chain
    step used to close the scanner with nothing visibly changed (fixed 2026-11-24,
@@ -134,7 +134,7 @@ error (or, for TON, an honest unknown) — never an invented number.
   | Fast | maxFee × 2 | priority ÷ 2 | ~15 sec |
 
   Tier fee = tier max fee × gas limit (21,000 native, **100,000 ERC-20**,
-  `ERC20_GAS_LIMIT`, `send.ts:2137`). Time estimates are pattern estimates, not
+  `ERC20_GAS_LIMIT`, `send.ts:2150`). Time estimates are pattern estimates, not
   measured. A legacy chain's priority fee of `0` omits the priority row downstream
   rather than showing a fake 0. `formatGwei` (`fee-tiers.ts:121-133`) formats wei as
   Gwei, half-up, trailing zeros trimmed; priority fees need 9 decimals to survive.
@@ -143,7 +143,7 @@ error (or, for TON, an honest unknown) — never an invented number.
   flow moves to review (the review fee was quoted from that tier, so the breakdown
   must read the same tier). Picking a chain or returning to details re-fetches.
   A failed read leaves the selector off and the flat fee stands.
-- **Preview wiring** (`send.ts:545-664`, `previewSendAmount`): the flat adapter quote
+- **Preview wiring** (`send.ts:558-677`, `previewSendAmount`): the flat adapter quote
   is still read as the liveness check and the fallback when no tier is picked. With
   a tier picked, the preview fee is the tier's max fee × 21,000 and the note names
   the tier ("… tier at … Gwei max fee, 21000 gas; not a final fee"). The signer
@@ -156,14 +156,14 @@ error (or, for TON, an honest unknown) — never an invented number.
 
 ### Bitcoin family (BTC, LTC, DOGE) — sat/vB
 
-- `adapters/btc.ts:192-229` (`readFeeFor` + `estimateFee`): mempool.space
+- `adapters/btc.ts:200-237` (`readFeeFor` + `estimateFee`): mempool.space
   `/v1/fees/recommended`, taking `fastestFee` (truncated to an integer); on HTTP 404
   it falls back to `/fee-estimates` target `1`, floored at 1 sat/vB. Endpoints are
   tried in order with retry (`withRetry`, operation `btc.estimateFee`); the base is
-  `https://mempool.space/api` with a fallback URL (`btc.ts:34,105-106`). Unit
+  `https://mempool.space/api` with a fallback URL (`btc.ts:42,105-106`). Unit
   `sat/vB`; note: "Rate per virtual byte; multiply by tx vsize in Phase 4".
 - **Only the fastest rate is read — there is no Slow / Medium choice on BTC** (§10).
-- **Planning:** `planBtcFee` (`send.ts:420-504`) plans the fee from the live UTXO set
+- **Planning:** `planBtcFee` (`send.ts:433-517`) plans the fee from the live UTXO set
   (`adapter.getTxInputs`) at that rate via Trust Wallet Core (`Bitcoin.Proto.SigningInput`,
   `byteFee`, change back to the sender; dust threshold 546 sats, `BTC_DUST_SATS` —
   change at or below dust folds into the fee). Devnet re-encodes `tb1q` addresses
@@ -172,7 +172,7 @@ error (or, for TON, an honest unknown) — never an invented number.
 
 ### TRON — energy, not a flat fee
 
-- `adapters/trx.ts:583-618`: TronGrid `wallet/getchainparameters`, taking the
+- `adapters/trx.ts:590-625`: TronGrid `wallet/getchainparameters`, taking the
   `getEnergyFee` chain parameter (SUN per unit of energy). Missing parameter → error
   "getEnergyFee not found in chain parameters". Note: "TRON fees are energy/bandwidth,
   not a flat tx fee". Token sends price the energy live per transfer via a read-only
@@ -193,30 +193,30 @@ error (or, for TON, an honest unknown) — never an invented number.
 
 ### TON — unknown at preview, by design
 
-- `adapters/ton.ts:557-565`: `estimateFee` returns `status: 'unavailable'` —
+- `adapters/ton.ts:565-573`: `estimateFee` returns `status: 'unavailable'` —
   "TON fees depend on the unsigned message; estimated in the Phase 4 send flow".
-  `previewSendAmount` (`send.ts:584-611`) proceeds with the fee marked unknown
+  `previewSendAmount` (`send.ts:597-624`) proceeds with the fee marked unknown
   (`feeBaseUnits '0'` as a placeholder that is never displayed); the review screen
   shows unknown-fee copy and no breakdown at all (`fee-display.ts:44,54`). The note
   tells the user the network charges the fee on top of the amount at broadcast.
 
 ### Token sends
 
-- `estimateTokenSendFee` (`send.ts:3415-3603`) / `previewTokenSendAmount`
+- `estimateTokenSendFee` (`send.ts:3428-3616`) / `previewTokenSendAmount`
   (`:3603-3716`): the fee is always in the native token (gas / energy / SOL
   signatures / unknown for TON) — never taken out of the sent tokens. EVM token fee
-  = tier max fee × 100,000, or gas price × 100,000 without a tier (`send.ts:3537-3569`).
+  = tier max fee × 100,000, or gas price × 100,000 without a tier (`send.ts:3550-3582`).
   SOL token sends pass the recipient so the rent is exact (the recipient token
   account is checked live, `send.tsx:1660-1666`).
 
 ## 5. Preview, simulation, review
 
-- `previewSendAmount` (`send.ts:545-664`): validates the amount (> 0, in base units),
+- `previewSendAmount` (`send.ts:558-677`): validates the amount (> 0, in base units),
   checks the balance via the adapter, then the fee path per §4 (TON special-cased,
   BTC planned from UTXOs, EVM tier-or-flat). A balance shortfall (amount + fee >
   balance) returns the shortfall instead of a preview — the review step is never
   reached without funds for amount + fee.
-- `simulateSend` / `simulateTokenSend` (`send.ts:751-988`, `:3716-3831`):
+- `simulateSend` / `simulateTokenSend` (`send.ts:764-1001`, `:3729-3844`):
   the review step simulates the send before signing (nonce freshness is checked for
   EVM incl. BSC; the simulation result feeds the review screen). Simulation failure
   is a review-step error, not a silent proceed.
@@ -254,7 +254,7 @@ error (or, for TON, an honest unknown) — never an invented number.
 
 ## 7. Broadcast — disabled on mainnet, devnet-only path
 
-- **Mainnet: `broadcastSigned` (`send.ts:1383-1393`) always returns
+- **Mainnet: `broadcastSigned` (`send.ts:1396-1406`) always returns
   `{ status: 'disabled', reason: BROADCAST_DISABLED_MESSAGE }` and never touches the
   network.** `BROADCAST_DISABLED_MESSAGE` (`adapters/types.ts:165-166`): "Sending
   funds is switched off until it is separately approved." The EVM adapter's
@@ -262,10 +262,10 @@ error (or, for TON, an honest unknown) — never an invented number.
   single definition replaced seven per-adapter copies. The review screen has no
   broadcast button; the result step shows the signed payload and the disabled reason.
   No mainnet send has ever run.
-- **Test accounts are barred separately:** `assertNotTestAccount` (`send.ts:1363-1381`)
+- **Test accounts are barred separately:** `assertNotTestAccount` (`send.ts:1376-1394`)
   throws "Broadcast blocked: account has test provenance." when the vault is
   test-marked; `isBroadcastAllowedFor` (`:1359-1361`) is false for test provenance.
-- **Devnet only:** `broadcastSignedDevnet` (`send.ts:1403-1444`, owner order
+- **Devnet only:** `broadcastSignedDevnet` (`send.ts:1416-1457`, owner order
   2026-11-22, temporary exception E1, **expires 2027-02-20**). Three gates in order:
   devnet mode on, vault not test-provenance, adapter network id a devnet id — then
   the signed transaction is submitted through the devnet adapter only. It never
@@ -274,7 +274,7 @@ error (or, for TON, an honest unknown) — never an invented number.
   when the adapter returns no URL). Devnet test sends have run (TON testnet, app
   sends 1–3; the hashes are recorded in `DEVNET-ISSUES.md:50-66` at the repo root (correction 2026-12-01, Phase 6 Lane 6C — the Phase 4 note saying the file did not exist was wrong: the file exists at the root, only the `docs/` path was dead)); that is the only send
   history.
-- **Ambiguous outcome:** `markBroadcastUnknown` (`send.ts:1444-1462`, OneKey
+- **Ambiguous outcome:** `markBroadcastUnknown` (`send.ts:1457-1475`, OneKey
   ServiceSend pattern) — an unknown outcome stays unresolved: never resend, never
   blindly compose a replacement; only independent reconciliation may resolve it.
 

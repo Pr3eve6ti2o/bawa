@@ -3,7 +3,7 @@
 // Step 1 is a searchable chain picker; picking a chain advances to the
 // token step, picking the native token advances to the QR — there is no
 // Continue button on step 1, by design (selectChain calls
-// setStep('token'), receive.tsx:741). A fresh visit opens straight on
+// setStep('token'), receive.tsx:751). A fresh visit opens straight on
 // the last-used chain's QR. The QR is QRCodeSVG (an SVG, not a canvas);
 // devnet Bitcoin derives a tb1q address with the testnet-only notice.
 // QR card styles (incl. the Poster / template D card) live in qr-card.tsx.

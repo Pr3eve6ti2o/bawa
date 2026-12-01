@@ -152,7 +152,7 @@ This index maps Bawa's wallet reference and AI Wallet Builder: where to start, w
 
 ## Start here
 
-- **For agents (and humans in a hurry)** — the smallest high-signal set first: [AGENTS.md](../AGENTS.md) (repo rules), [llms.txt](../apps/web/public/llms.txt) (agent-readable map — generated, never hand-edited; see [DOCUMENTATION.md](DOCUMENTATION.md)), this index, then [CREATE-THIS-SPEC.md](CREATE-THIS-SPEC.md) (the full spec, §0–§28). Detail just-in-time, never the whole corpus up front.
+- **For agents (and humans in a hurry)** — the smallest high-signal set first: [AGENTS.md](../AGENTS.md) (repo rules), [llms.txt](../apps/web/public/llms.txt) (agent-readable map — generated, never hand-edited; see [DOCUMENTATION.md](DOCUMENTATION.md)), this index, then [CREATE-THIS-SPEC.md](CREATE-THIS-SPEC.md) (the full spec, §0–§29). Detail just-in-time, never the whole corpus up front.
 
 - [AGENTS.md](../AGENTS.md) — `DOCUMENTED_NOT_TESTED`: read first for repository instructions.
 - [WALLET_BUILDER.md](../WALLET_BUILDER.md) — `DOCUMENTED_NOT_TESTED`: route a request through the builder.
@@ -384,7 +384,7 @@ into one of them. Files are NOT moved into quadrant directories — the map
 labels the quadrants without a cosmetic re-organisation (see DECISIONS
 note for why).
 
-The canonical spec is `docs/CREATE-THIS-SPEC.md` (§0–§28): every
+The canonical spec is `docs/CREATE-THIS-SPEC.md` (§0–§29): every
 capability as explicit, ordered, machine-readable instructions, each
 section traced to repo evidence. Decisions are `docs/DECISIONS.md`
 (dated sections; a new note never claims a section number — the
