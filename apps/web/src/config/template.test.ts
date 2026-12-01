@@ -11,11 +11,9 @@ import {
   filterTemplateGroups,
   filterTemplateItems,
   isTemplateActionEnabled,
-  isTemplateFeatureEnabled,
   isTemplateRouteEnabled,
   resolveTemplateConfig,
   templateAllowedChains,
-  templateDefaultChains,
   templateFeatureForRoute,
   type TemplateConfig,
 } from './template';
