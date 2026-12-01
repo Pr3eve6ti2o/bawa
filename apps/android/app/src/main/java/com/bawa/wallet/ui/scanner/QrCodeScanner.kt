@@ -1,3 +1,11 @@
+// QrCodeScanner — Android QR scanner (CameraX composable).
+//
+// Opens the camera, scans a QR code (address or payment URI) and
+// returns the decoded text to the caller; handles the camera
+// permission flow (including the jump to system Settings when the
+// permission was permanently denied). Scanning only — it never
+// derives, signs or sends.
+
 package com.bawa.wallet.ui.scanner
 
 import android.Manifest

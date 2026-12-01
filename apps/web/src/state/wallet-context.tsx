@@ -1,3 +1,13 @@
+// wallet-context.tsx — the web wallet's React state (WalletProvider).
+//
+// The single context behind every screen: vault open/lock state,
+// derived and watch-only addresses, live balances and history per
+// chain (history pages of HISTORY_PAGE_SIZE = 25, up to
+// HISTORY_MAX_LIMIT), price alerts, address book and account names
+// (LABEL_MAX_LENGTH = 40). Screens read it via useWallet; it owns
+// the refresh, retry and failure state the dashboard renders — it
+// never holds a key (keys live in memory only while the vault is open).
+
 import {
   createContext, useCallback, useContext, useEffect, useMemo, useRef, useState,
   type ReactNode,

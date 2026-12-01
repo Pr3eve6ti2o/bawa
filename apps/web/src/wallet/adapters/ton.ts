@@ -1,3 +1,11 @@
+// adapters/ton.ts — TON chain adapter (balances + history).
+//
+// createTonAdapter serves TON balances and history over TonCenter
+// (toncenter.com/api/v2/jsonRPC); base64ToHex converts the base64
+// hashes the API returns. Mainnet broadcast always throws (non-EVM
+// broadcast is disabled) — the STON.fi swap corridor broadcasts its
+// signed BoC directly to TonCenter instead (see ../stonfi-signing.ts).
+
 import {
   createDisabledBroadcast,
   DEFAULT_TON_WALLET_VERSION,

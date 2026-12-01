@@ -1,3 +1,10 @@
+// adapters/trx.ts — TRON chain adapter (balances + history).
+//
+// createTronAdapter serves TRX / TRC-20 balances and history over the
+// registry endpoints; getLatestBlockHeader reads the current block
+// for the send flow. Mainnet broadcast always throws (non-EVM
+// broadcast is disabled); devnet uses the injected devnet broadcast.
+
 import { hexToBytes, sha256 } from 'viem';
 import { BASE58_ALPHABET, encodeBase58 } from '../../engine/address-codecs';
 import { isRecord } from '../guards';

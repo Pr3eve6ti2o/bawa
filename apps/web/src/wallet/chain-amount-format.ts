@@ -1,3 +1,10 @@
+// chain-amount-format.ts — per-chain native-amount formatting.
+//
+// CHAIN_DECIMALS is the native decimal count per chain (BTC 8, ETH 18,
+// TRX 6, TON 9, SOL 9, …); formatNativeAmount / formatNativeWithSymbol
+// render a base-unit amount in its chain's native unit with its symbol.
+// Pure formatting — no network, no prices, no wallet state.
+
 import type { ChainId } from '../engine/boundary';
 
 export const CHAIN_DECIMALS: Record<ChainId, number> = {
