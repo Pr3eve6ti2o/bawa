@@ -78,6 +78,13 @@ async function btcAddress(page: Page): Promise<string> {
   // there, so the run-3 "No receiving address" stays on file as
   // unreproduced rather than confirmed. The assertion is unchanged —
   // the address must still appear.
+  // Phase 11 Lane C (2026-12-01): still not reproduced — E2E-02 passed
+  // 6/6 on the p9-merged base (root-base build:e2e, Chromium), each run
+  // toggling to devnet, reloading via /receive, unlocking and showing
+  // the tb1q address, then restoring bc1q on toggle back; the Phase 4
+  // boot re-derivation (wallet-provider.test.tsx, "re-derives devnet
+  // vault addresses on boot when the record is missing") passes 7/7.
+  // Recorded NOT-A-FLAW; no code change.
   const address = page.locator('p.font-mono', { hasText: /^(bc1q|tb1q)/ }).first();
   await expect(address).toBeVisible({ timeout: 30_000 });
   return (await address.innerText()).trim();
