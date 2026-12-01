@@ -1,2 +1,0 @@
-import{O as e,c as t,o as n,t as r}from"./keccak256-xSM4oGIO.js";function i(e){return typeof e[0]==`string`?o(e):a(e)}function a(e){let t=0;for(let n of e)t+=n.length;let n=new Uint8Array(t),r=0;for(let t of e)n.set(t,r),r+=t.length;return n}function o(e){let t=``;for(let n of e)t+=n.startsWith(`0x`)?n.slice(2):n.replace(`0x`,``);return`0x${t}`}var s=`Ethereum Signed Message:
-`;function c(r){let a=typeof r==`string`?t(r):typeof r.raw==`string`?r.raw:n(r.raw);return i([t(`${s}${e(a)}`),a])}function l(e,t){return r(c(e),t)}export{i as n,o as r,l as t};

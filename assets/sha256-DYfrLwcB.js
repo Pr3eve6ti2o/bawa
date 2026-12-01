@@ -1,1 +1,0 @@
-import{t as e}from"./sha256-BrMfegYj.js";import{E as t,a as n,l as r}from"./keccak256-xSM4oGIO.js";function i(i,a){let o=a||`hex`,s=e(t(i,{strict:!1})?n(i):i);return o===`bytes`?s:r(s)}export{i as t};
