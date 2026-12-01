@@ -449,11 +449,18 @@ function RecoveryPhrasePanel({
                 label="Copy all 24 words"
                 copyLabel="Copy all 24 words"
                 flat
+                sensitive
               />
               <Button type="button" variant="secondary" onClick={handleHide} flat>
                 Hide recovery phrase
               </Button>
             </div>
+            {/* DA-124: the warning belongs to the copy action itself —
+                the clipboard holds all 24 words until it clears. */}
+            <p className="text-sm text-muted-foreground">
+              Copying puts all 24 words on the clipboard and clears it
+              after 60 seconds. Only paste them somewhere safe.
+            </p>
           </div>
         )}
       </section>

@@ -602,7 +602,10 @@ describe('create wallet screen', () => {
         button.click();
       });
       expect(writeText).toHaveBeenCalledWith(TEST_MNEMONIC);
-      expect(button.textContent).toBe('Copied');
+      // DA-124: a sensitive copy says how long it lingers, and the
+      // warning sits on the copy action itself.
+      expect(button.textContent).toBe('Copied — clears in 60 s');
+      expect(mounted.div.textContent).toContain('clears it after 60 seconds');
     } finally {
       await mounted.cleanup();
     }

@@ -516,6 +516,8 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
       });
       await waitForText(div, 'Copied');
       expect(writeText).toHaveBeenCalledWith(TEST_MNEMONIC);
+      // DA-124: the warning sits on the copy action itself.
+      expect(div.textContent).toContain('clears it after 60 seconds');
 
       // Hiding clears the phrase from the screen.
       await act(async () => {
