@@ -2565,7 +2565,7 @@ export function SwapScreen() {
         txHash: broadcast.txHash,
         explorerUrl: broadcast.explorerUrl,
       });
-      void refreshBalances();
+      void refreshBalances({ force: true });
     } else if (outcome === 'failed') {
       setExecState({
         status: 'error',
@@ -2690,8 +2690,8 @@ export function SwapScreen() {
                   type="button"
                   onClick={() =>
                     void (fromToken.kind === 'token'
-                      ? refreshTokenBalances()
-                      : refreshBalances())
+                      ? refreshTokenBalances({ force: true })
+                      : refreshBalances({ force: true }))
                   }
                   className="font-medium text-primary underline underline-offset-4"
                 >
@@ -3660,7 +3660,7 @@ export function SwapScreen() {
                     {' '}
                     <button
                       type="button"
-                      onClick={() => void refreshBalances()}
+                      onClick={() => void refreshBalances({ force: true })}
                       className="font-medium text-primary underline underline-offset-4"
                     >
                       Retry

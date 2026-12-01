@@ -740,7 +740,7 @@ export function AssetDetailScreen() {
 
   function refreshAll() {
     void refreshChain(chainId);
-    void Promise.resolve(refreshBalances()).finally(() => {
+    void Promise.resolve(refreshBalances({ force: true })).finally(() => {
       // F5 (polish, D1): the viewed wallet's history refreshes — the
       // watched view's direct fetch, not the vault's all-chain batch.
       if (needsWatchHistory) {
@@ -925,7 +925,7 @@ export function AssetDetailScreen() {
             </p>
             <LockedOrRetry
               lockedMessage="Locked. Unlock to see balances."
-              onRetry={() => void (isToken ? refreshTokenBalances() : refreshBalances())}
+              onRetry={() => void (isToken ? refreshTokenBalances({ force: true }) : refreshBalances({ force: true }))}
               hideRetry={effectiveBalance.reason === 'no-adapter'}
             />
           </>
