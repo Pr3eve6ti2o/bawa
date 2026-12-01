@@ -25,7 +25,7 @@ SPL USDC sign offline and verify in the browser (expansion
 programme, `192e53b`); the "SOL (SPL) — Not available" row in the
 per-chain coverage table below describes 2026-11-24, not today.
 Items 4 (token balances load only via the dashboard) and 6
-(review/sign CDP-unverified for funded flows) are still open.
+(review/sign CDP-unverified for funded flows) are still open. (Update 2026-12-01, docs-refresh Lane D: item 6 is closed — the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250), proving review, sign and broadcast for a funded flow. Item 4 and item 5 (live-camera confirmation, the owner's phone) are still open.)
 
 ## The owner's order, point by point
 
@@ -260,6 +260,8 @@ then merge fix `c92e2fd`.
 | Chain | Token sending | Evidence |
 |---|---|---|
 | All 61 EVM chains (ERC-20) | Works | CDP review+sign+payload parse for ETH (chainId 1), BSC (56), Base (8453); all-16-chainIds unit test; MATIC USDC screen test reaches review while native Polygon stays unavailable |
+
+(Correction 2026-12-01, docs-refresh Lane D: 'All 61 EVM chains' is the registry count — ERC-20 token sending covers the 60 EVM-transaction chains; Filecoin (`evmChainId` 314) has no native send and no token standard in the app. The 'all-16-chainIds unit test' in the evidence is the 2026-11-24 record.)
 | TRX (TRC-20) | Works | CDP review+sign; payload parsed: TriggerSmartContract, contract hex `41a614f8…`, data `a9059cbb…` + recipient word + amount `25000000`, fee_limit 100000000, txid = sha256(raw_data_hex) |
 | TON (Jetton) | Works | CDP review+sign; BOC base64, magic `b5ee9c72` |
 | SOL (SPL) | Works (offline signing) | The old Wallet Core 4.9.3 Solana signer returned an `encoded` tx that was not a valid Solana wire tx; the expansion programme replaced it with @solana/web3.js — send.ts now signs with SolTransaction (`transaction.sign(keyBytes)` :4287) and parses back with `SolTransaction.from` + verifySignatures (:4159,:4292). SOL native + SPL sign offline and verify in the browser (broadcast still disabled for SOL). The old defect is recorded in send.ts:4145 as history. ATA derivation kept as a verified utility |

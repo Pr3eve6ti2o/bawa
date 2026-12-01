@@ -15,7 +15,7 @@ node scripts/build-wallet.mjs "Create a Web wallet" --out reports/web-report.jso
 - Expected profile: `web-wallet`.
 - Expected platforms: `[web]`.
 - Expected outcome: generate, setup, build and test are each `VERIFIED`.
-- Capability boundary: Web derives in-browser via wallet-core WASM, as documented. Balances and history are now implemented via read-only mainnet adapters, and send is now implemented as offline signing with a local-sign builder for 65 chains: the generalised EVM signer covers all 61 EVM chains (`signEvmOffline`, `send.ts:1684`, generalised via `evmChainId` at `:1718-1726`), plus BTC, TRX, TON and SOL (native SOL and SPL tokens) — `signBtcOffline` `:2091`, `signTrxOffline` `:2332`, `signTonOffline` `:2564`, `signSolOffline` `:4354`, `signSplOffline` `:4589` — with ERC-20, TRC-20 and Jetton token transfers. The capability record verifies local-sign for the four adapter chains only (BTC, ETH, TRX, TON); the other builders are implemented but not verified to the record's bar, so do not claim the record verifies them. EVM broadcast is enabled via the single Send tap (first live mainnet send 2026-11-29; other chains still cannot broadcast), and prices are implemented via a CoinGecko feed covering all 87 chains, with per-chain fresh/expired/unavailable/error states and portfolio totals that include only fresh-quoted balances. Verification does not remove these limitations.
+- Capability boundary: Web derives in-browser via wallet-core WASM, as documented. Balances and history are now implemented via read-only mainnet adapters, and send is now implemented as offline signing with a local-sign builder for 64 chains: the generalised EVM signer covers all 60 EVM-transaction chains (`signEvmOffline`, `send.ts:1702`, generalised via `evmChainId` at `:1736-1744`), plus BTC, TRX, TON and SOL (native SOL and SPL tokens) — `signBtcOffline` `:2116`, `signTrxOffline` `:2377`, `signTonOffline` `:2629`, `signSolOffline` `:4450`, `signSplOffline` `:4685` — with ERC-20, TRC-20 and Jetton token transfers. The capability record verifies local-sign for the four adapter chains only (BTC, ETH, TRX, TON); the other builders are implemented but not verified to the record's bar, so do not claim the record verifies them. EVM broadcast is enabled via the single Send tap (first live mainnet send 2026-11-29; other chains still cannot broadcast), and prices are implemented via a CoinGecko feed covering all 87 chains, with per-chain fresh/expired/unavailable/error states and portfolio totals that include only fresh-quoted balances. Verification does not remove these limitations.
 
 ## 2. Create an Android wallet — NOT a one-prompt request
 
@@ -41,13 +41,13 @@ node scripts/generate-project.mjs android-wallet
 ~~~
 
 - Expected outcome: the starter is copied into `generated/android-wallet`
-  (177 files), with a README stating what is implemented and what is missing.
+  (187 files), with a README stating what is implemented and what is missing.
 - Verify the generated starter (or `apps/android` directly) with the Android
   toolchain (`JAVA_HOME` JDK 17, `ANDROID_HOME` SDK with platform 35):
   `./gradlew assembleDebug` and `./gradlew testDebugUnitTest`. If either
   variable is missing, setup is `SKIPPED`, not `FAILED` or `VERIFIED`; this
   must not be presented as a verified Android build or test.
-- Capability boundary: on-device derivation is bound via the source-built Trust Wallet Core 4.8.4 AAR (Step 4 DONE, `f9f312b`, 2026-11-28 — `apps/android/core/libs/wallet-core-4.8.4.aar`, `ENGINE_BINDING_AVAILABLE` is `true`); on-device derivation is implemented (Step 6, `f0a85aa`, `CoreAddressDeriver`) for BTC/ETH/TRX, covered by JVM unit tests (175 `@Test` across 21 files, counted first-hand 2026-11-29) — the on-device fixture gate has run on-device and PASSED (Phase 1C, emulator AVD p1c). Live balances, prices and transaction history run over keyless public providers (Steps 5–6). Wallet creation and backup are repository-tools only (`tools/make_wallet.py`, `tools/hdwallet-gen/generate.js`); send, sign and broadcast are not implemented.
+- Capability boundary: on-device derivation is bound via the source-built Trust Wallet Core 4.8.4 AAR (Step 4 DONE, `f9f312b`, 2026-11-28 — `apps/android/core/libs/wallet-core-4.8.4.aar`, `ENGINE_BINDING_AVAILABLE` is `true`); on-device derivation is implemented (Step 6, `f0a85aa`, `CoreAddressDeriver`) for BTC/ETH/TRX, covered by JVM unit tests (295 `@Test` across 26 files, counted first-hand 2026-12-01, docs-refresh Lane D) — the on-device fixture gate has run on-device and PASSED (Phase 1C, emulator AVD p1c). Live balances, prices and transaction history run over keyless public providers (Steps 5–6). Wallet creation and backup are repository-tools only (`tools/make_wallet.py`, `tools/hdwallet-gen/generate.js`); send, sign and broadcast are not implemented.
 
 ## 3. Create a multi-chain wallet
 

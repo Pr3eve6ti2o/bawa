@@ -78,6 +78,8 @@ signing for 65 chains (61 EVM + BTC/TRX/TON/SOL), with verified
 `send.ts` line refs. Items 6 (E2E suite not run on the merged tree) and 7 (live
 camera scan unverified — needs the owner's phone) are still open.
 
+**Update (2026-12-01, docs-refresh Lane D):** the live site now serves main `41091d58` (`index-BS8f8g4v.js`); bundle 4,752,338 / 6,000,000; `npm audit` 0/0 at main; the dashboard is now 44 rows (22 natives + 22 default tokens, DECISIONS §S15). Item 5's 'offline signing for 65 chains (61 EVM + BTC/TRX/TON/SOL)' is corrected: 64 chains (60 EVM-transaction chains + BTC/TRX/TON/SOL) — Filecoin (`evmChainId` 314) has no native send in the app. Items 6 (E2E suite) and 7 (live camera scan — the owner's phone) are still open.
+
 ## Open items (for the owner)
 
 1. Bundle budget: the merged tree is 297,073 bytes over the 4,177,711 budget.

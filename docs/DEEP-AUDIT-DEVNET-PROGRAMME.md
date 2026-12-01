@@ -203,6 +203,8 @@ closed — the owner decided 2026-11-23 that watch-only stays
 mainnet-only; devnet is not threaded through watch-only. The
 remaining items below are as recorded 2026-11-23 unless noted.
 
+**Update (2026-12-01, docs-refresh Lane D):** item 6 is decided — the owner tapped 'Keep the 40 px fix' 2026-11-23 ~14:17 (smaller buttons; restored in `receive.tsx`, see `docs/REVERIFY-CHECKLIST.md` item R-14). The review/sign part of item 11 is closed — the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250); the live-camera scan, non-zero DOGE watch-row and 1919-widths parts of item 11 remain open. Items 1, 2, 4, 5, 7, 8, 9 and 10 remain owner decisions.
+
 1. Faucets: complete the captchas in the owner's own browser
    (wallet-A addresses in the Lane B report) — until then
    BTC/ETH/TRX stay NOT PROVEN on devnet.

@@ -76,6 +76,8 @@ Final total JS **4,160,530 — under budget by 17,181**. Largest chunk
 | `node scripts/check-pinned-dependencies.js` | pass (exit 0) |
 | `node scripts/check-wallet-cycles.mjs` | **FAIL, 1 violation** (`engine/boundary.ts ↔ engine/coin-type-keys.ts`) — **pre-existing, identical on base 6c93e66** (115 files / 406 edges on the merged tree) |
 
+> **Update (2026-12-01, docs-refresh Lane D):** the FAIL above is the 2026-11-24 programme record — the 1 violation was fixed in Phase 11: `check-wallet-cycles` now reports 0 violations (157 files / 763 edges).
+
 Targeted re-run of the 10 lane-touching test files: **852 passed / 5 skipped**.
 
 ## CDP verification on the merged tree (summary; full evidence in MERGE-REPORT.md)

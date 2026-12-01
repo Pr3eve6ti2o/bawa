@@ -9,7 +9,7 @@ as true of this branch.
 
 ## Currency note (2026-11-28, token-gaps `734cfef`)
 
-This register is the 2026-11-20 lane record; the item statuses below are as recorded that day except where noted here. Verified since: **§3** (1,000-digit input cap) is now fixed in the tree — `MAX_INTEGER_STRING_LENGTH = 1_000` is enforced in `apps/web/src/wallet/money.ts`; **§4** (deleted components) has landed — `apps/web/src/ui/components/` holds 28 files, the 36 deleted components and ThemeToggle are gone, the 20 dead dependencies are gone (5 Radix packages remain: checkbox, label, slot, switch, tabs); **§7** (`mnemonic-words`) has landed — it is in `devDependencies`, not `dependencies`; **§10** (Android pass count) is superseded in part — the tree now has 77 `@Test` annotations across 10 test files, counted in the Android Step 3 data-layer lane (`e20cee6`), with a debug APK (`app-debug.apk`, 53,712,159 bytes); 77 is an annotation count, not an executed pass count — the executed pass count at a single revision is now known: Phase 1C ran the Android suite on-device (emulator AVD p1c), 267 tests, 0 failures (correction 2026-12-01, Phase 4 Lane 4E). **§1** (ecdsa) stands as accepted residual risk with re-review by 2027-05-20; `npm audit` for the web app is 0 vulnerabilities at token-gaps `734cfef`, re-verified first-hand on loud-stone 2026-11-28. Items not listed here remain as recorded on 2026-11-20.
+This register is the 2026-11-20 lane record; the item statuses below are as recorded that day except where noted here. Verified since: **§3** (1,000-digit input cap) is now fixed in the tree — `MAX_INTEGER_STRING_LENGTH = 1_000` is enforced in `apps/web/src/wallet/money.ts`; **§4** (deleted components) has landed — `apps/web/src/ui/components/` holds 28 files, the 36 deleted components and ThemeToggle are gone, the 20 dead dependencies are gone (5 Radix packages remain: checkbox, label, slot, switch, tabs); **§7** (`mnemonic-words`) has landed — it is in `devDependencies`, not `dependencies`; **§10** (Android pass count) is superseded in part — the tree now has 295 `@Test` annotations across 26 files (Phase 4 Lane 4C), with a debug APK (`app-debug.apk`, 53,712,159 bytes); the executed pass count at a single revision is now known: Phase 1C ran the Android suite on-device (emulator AVD p1c), 267 tests, 0 failures, and Phase 4 Lane 4C ran 295, 0 failures (correction 2026-12-01, docs-refresh Lane D). **§1** (ecdsa) stands as accepted residual risk with re-review by 2027-05-20; `npm audit` for the web app is 0 vulnerabilities at main `41091d58`, re-verified 2026-12-01 (Phase 11). Items not listed here remain as recorded on 2026-11-20.
 
 ## Status vocabulary
 
@@ -205,7 +205,7 @@ other scans is still open.**
   test-file issues). Promoting any step to a hard gate is a separate
   decision. `docs/SECURITY.md` already records that `ci.yml` has no
   dependency- or secret-scanning steps and the evidence is
-  `blocked-unverified`.
+  `blocked-unverified`. (Correction 2026-12-01, docs-refresh Lane D: superseded — `ci.yml` now runs `npm audit` and the `secret-scan` job; see `docs/SECURITY.md`.)
 - **Remains:** the hard-gate promotion decision; keep the allowlist
   exact-line (never broaden it to whole files).
 

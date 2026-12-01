@@ -12,7 +12,7 @@ paths and recorded findings; do not invent support or extrapolate between networ
 
 | Path | Contents |
 | --- | --- |
-| `registry/profiles.json` | 8 wallet profiles, each with a v2 `operations` map (10 wallet-build operations) |
+| `registry/profiles.json` | 12 wallet profiles, each with a v2 `operations` map (10 wallet-build operations) |
 | `registry/capabilities.json` | Version 4: 87-chain `chainSupport` roll-up (v4, 2026-11-26, commit `2a0fa75`), each entry recording 10 operations; `coins` table holds 57 entries |
 | `registry/engines.json` | 6 engine entries |
 | `registry/ui.json` | 11 UI entries, including 3 research-only `OPEN` entries |
@@ -21,7 +21,7 @@ The schemas are `registry/schemas/profile.schema.json`,
 `registry/schemas/registry.schema.json`,
 `registry/schemas/chains.schema.json` and
 `registry/schemas/tokens.schema.json`. Follow their existing structure when editing.
-The 33-entry total counts registry entries, not individual operation records.
+The 37-entry total counts registry entries, not individual operation records.
 
 Validation lives in `scripts/validate-registry.mjs`; registry tests live in
 `tests/registry.test.mjs`. The capability detector is `ai/detect-capabilities.mjs`.
@@ -86,7 +86,7 @@ They are NOT the per-network operations in `capabilities.json` entries
 are the repository-tooling record and are unchanged in v2; the new maps
 are the per-profile / per-chain support record. There is deliberately no
 `broadcast` wallet-build operation: broadcast is disabled in every
-adapter and in `broadcastSigned`, in all profiles.
+adapter and in `broadcastSigned`, in all profiles. (Correction 2026-12-01, docs-refresh Lane D: 'broadcast is disabled in every adapter' is the 2026-11-19 state — EVM broadcast is live since 2026-11-29, first live mainnet send OP Mainnet; the 10-operation map still carries no `broadcast` operation.)
 
 ### Where the statuses live
 
@@ -180,7 +180,7 @@ Gnosis joined via keyless gnosisscan.io (`d06a224`, 2026-11-28) and
 the registry entry has not caught up. That is a registry lag, not a
 docs fix.
 
-**Lag update (2026-12-01, Phase 4 Lane 4E):** the registry has since caught up to 18, but code now covers 27 — the lag is 18 vs 27 (registry `chainSupport.history` I&V 18, `chains.ts` history 27).
+**Lag update (2026-12-01, Phase 4 Lane 4E):** the registry has since caught up to 18, but code now covers 27 — the lag is 18 vs 27 (registry `chainSupport.history` I&V 18, `chains.ts` history 27). (Correction 2026-12-01, docs-refresh Lane D: lag closed — the registry now records history I&V 27, matching `chains.ts`; `capabilities.json` v4, generated 2026-12-01.)
 
 ## Licences and pins
 
@@ -208,7 +208,7 @@ and fixtures. Registry checks are not a substitute for those runs.
    licence rules above, and record any inspection, test or build findings.
 
 2. From the repository root, run `node scripts/validate-registry.mjs`.
-   The current baseline prints `OK: 7 files, 33 entries validated` and exits `0`.
+   The current baseline prints `OK: 7 files, 37 entries validated` and exits `0`.
    An intentional addition may change the totals; investigate unexplained changes.
 
 3. Run `node --test tests/registry.test.mjs`. The current suite contains 39 tests;
@@ -230,7 +230,7 @@ and fixtures. Registry checks are not a substitute for those runs.
 
 ## Current state
 
-The recorded baseline is 33 validated entries. `web-wallet` and `android-wallet`
+The recorded baseline is 37 validated entries. `web-wallet` and `android-wallet`
 are `STARTER_IMPLEMENTED_AND_VERIFIED` since the acceptance programme (2026-11-10);
 they carried `IMPLEMENTED_AND_VERIFIED` in Phases 6–7 under the old label. Three UI entries remain
 research-only `OPEN`, and the XChain pin is verified in `XChain-Platform/xchain-wallet`; XChain remains never selectable, and no XChain code has been copied. The XChain pin verification is fresh evidence (2026-11-12); the rest of this summary records the existing state.
