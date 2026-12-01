@@ -21,7 +21,7 @@ How it fits together — the full box-by-box trace is in [How Bawa works](docs/H
 
 ## Showcase
 
-Real screenshots of the example web wallet running from this branch, taken with a fresh unfunded test wallet (zero balances, live prices). Desktop shots are 1280 px, mobile shots are 390 px. Both shots show the dashboard, the wallet homepage.
+Real screenshots of the example web wallet running from this branch, taken with a fresh unfunded test wallet (zero balances, live prices). Desktop shots are 1280 px, mobile shots are 390 px. The Home shot shows the dashboard, the wallet homepage.
 
 Every key screen of the wallet, desktop (1280 px) and mobile (390 px), shot 2026-12-01 from the live site serving the `41091d58` build (`index-BS8f8g4v.js`) — the build with the 12h programme + Phase 11 fixes. The live demo always serves the latest published build of this branch. The Receive shots here show Ethereum; the BNB QR card, with the real BNB header icon, is in `docs/preview/lane4-bnb-header/`. All shots use a fresh unfunded test wallet (zero balances, live prices); each Receive QR code encodes its own disposable wallet's address. No screen scrolls sideways at either width.
 
@@ -31,23 +31,23 @@ Every key screen of the wallet, desktop (1280 px) and mobile (390 px), shot 2026
 
 | | | | |
 | :---: | :---: | :---: | :---: |
-| ![Dashboard of the Bawa web wallet on desktop](docs/images/web-wallet-dashboard-desktop.png) | ![Home dashboard of the Bawa web wallet on desktop](docs/preview/home-desktop.png) | ![Assets list of the Bawa web wallet on desktop](docs/preview/assets-desktop.png) | ![Receive QR card of the Bawa web wallet on desktop](docs/preview/receive-desktop.png) |
-| Dashboard | Home | Assets | Receive |
-| ![Send flow of the Bawa web wallet on desktop](docs/preview/send-desktop.png) | ![Swap screen of the Bawa web wallet on desktop](docs/preview/swap-desktop.png) | ![Add Token dialog of the Bawa web wallet on desktop](docs/preview/add-token-desktop.png) | ![Wallet management of the Bawa web wallet on desktop](docs/preview/wallets-desktop.png) |
-| Send | Swap | Add Token | Wallets |
-| ![Security settings of the Bawa web wallet on desktop](docs/preview/security-desktop.png) | ![Activity history of the Bawa web wallet on desktop](docs/preview/activity-desktop.png) | | |
-| Security | Activity | | |
+| ![Home dashboard of the Bawa web wallet on desktop](docs/preview/home-desktop.png) | ![Assets list of the Bawa web wallet on desktop](docs/preview/assets-desktop.png) | ![Receive QR card of the Bawa web wallet on desktop](docs/preview/receive-desktop.png) | ![Send flow of the Bawa web wallet on desktop](docs/preview/send-desktop.png) |
+| Home | Assets | Receive | Send |
+| ![Swap screen of the Bawa web wallet on desktop](docs/preview/swap-desktop.png) | ![Add Token dialog of the Bawa web wallet on desktop](docs/preview/add-token-desktop.png) | ![Wallet management of the Bawa web wallet on desktop](docs/preview/wallets-desktop.png) | ![Security settings of the Bawa web wallet on desktop](docs/preview/security-desktop.png) |
+| Swap | Add Token | Wallets | Security |
+| ![Activity history of the Bawa web wallet on desktop](docs/preview/activity-desktop.png) | | | |
+| Activity | | | |
 
 ### Mobile (390 px)
 
 | | | | |
 | :---: | :---: | :---: | :---: |
-| ![Dashboard of the Bawa web wallet on mobile](docs/images/web-wallet-dashboard-mobile.png) | ![Home dashboard of the Bawa web wallet on mobile](docs/preview/home-mobile.png) | ![Assets list of the Bawa web wallet on mobile](docs/preview/assets-mobile.png) | ![Receive QR card of the Bawa web wallet on mobile](docs/preview/receive-mobile.png) |
-| Dashboard | Home | Assets | Receive |
-| ![Send flow of the Bawa web wallet on mobile](docs/preview/send-mobile.png) | ![Swap screen of the Bawa web wallet on mobile](docs/preview/swap-mobile.png) | ![Add Token dialog of the Bawa web wallet on mobile](docs/preview/add-token-mobile.png) | ![Wallet management of the Bawa web wallet on mobile](docs/preview/wallets-mobile.png) |
-| Send | Swap | Add Token | Wallets |
-| ![Security settings of the Bawa web wallet on mobile](docs/preview/security-mobile.png) | ![Activity history of the Bawa web wallet on mobile](docs/preview/activity-mobile.png) | | |
-| Security | Activity | | |
+| ![Home dashboard of the Bawa web wallet on mobile](docs/preview/home-mobile.png) | ![Assets list of the Bawa web wallet on mobile](docs/preview/assets-mobile.png) | ![Receive QR card of the Bawa web wallet on mobile](docs/preview/receive-mobile.png) | ![Send flow of the Bawa web wallet on mobile](docs/preview/send-mobile.png) |
+| Home | Assets | Receive | Send |
+| ![Swap screen of the Bawa web wallet on mobile](docs/preview/swap-mobile.png) | ![Add Token dialog of the Bawa web wallet on mobile](docs/preview/add-token-mobile.png) | ![Wallet management of the Bawa web wallet on mobile](docs/preview/wallets-mobile.png) | ![Security settings of the Bawa web wallet on mobile](docs/preview/security-mobile.png) |
+| Swap | Add Token | Wallets | Security |
+| ![Activity history of the Bawa web wallet on mobile](docs/preview/activity-mobile.png) | | | |
+| Activity | | | |
 
 Home is the portfolio dashboard with one-tap Copy on the address. Assets lists every token with live price and 24h change. Receive is the redesigned flat QR card (Ethereum here — pick any chain, then any token). Send is a single tap — review, then Send signs offline and broadcasts on EVM chains. Swap executes: quotes, approval, signing, broadcast and confirmation. Add Token adds by contract address, verified by contract address, with a pre-add preview. Wallets renames accounts and deletes per-account. Security holds auto-lock, backup and the password form. Activity is the wallet-switchable transaction history.
 
