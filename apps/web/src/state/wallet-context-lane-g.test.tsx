@@ -443,7 +443,10 @@ describe('wallet context — last-good retention and retries (Lane G)', () => {
 
       registerAdapter(stubAdapter('eth', { status: 'error', reason: 'boom' }, { status: 'error', reason: 'boom' }));
       await act(async () => {
-        await latest?.refreshBalances();
+        // Phase 7 (7B-3): forced — a plain refresh would correctly
+        // skip the fresh balance pass and never hit the failing
+        // adapter (same rule as the forced history refresh below).
+        await latest?.refreshBalances({ force: true });
         // Lane 3C: forced — a plain refresh would correctly skip the
         // fresh history cache and never hit the failing adapter.
         await latest?.refreshHistory({ force: true });

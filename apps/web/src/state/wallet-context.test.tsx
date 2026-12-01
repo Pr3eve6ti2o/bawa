@@ -461,7 +461,10 @@ describe('wallet context — refresh concurrency cap (marketing fix, Lane 1)', (
       maxInFlight = 0;
       calls = 0;
       await act(async () => {
-        await exposed!.refreshBalances();
+        // Phase 7 (7B-3): forced — a plain refresh would correctly
+        // skip the fresh background pass, so no reads would run and
+        // there would be nothing to measure the limiter against.
+        await exposed!.refreshBalances({ force: true });
       });
       // All 22 balance-verified chains read (more than one limiter
       // window), yet no more than the limit ever ran at once.
