@@ -11,4 +11,4 @@ Profile: `registry/profiles.json` entry `android-wallet` (validated in Phase 3; 
 - Chain and derivation coverage: OPEN.
 - Verification required: a Phase 3 profile pass before promising this profile; 14-screen contract verification and Phase 5 foundation confirmation by inspection; exact procedures and passing evidence, including Android build evidence: OPEN.
 
-Out of scope: claiming signing or broadcast support. On-device derivation exists since Step 6 (CoreAddressDeriver via the 4.8.4 AAR, BTC/ETH/TRX from imported extended public keys; JVM-unit-tested — the on-device fixture gate has never run on hardware), so it is no longer out of scope to claim.
+Out of scope: claiming signing or broadcast support. On-device derivation exists since Step 6 (CoreAddressDeriver via the 4.8.4 AAR, BTC/ETH/TRX from imported extended public keys; JVM-unit-tested — the on-device fixture gate has since run on-device on emulator AVD `p1c` and PASSED (Phase 1C, 2026-12-01); it has not run on physical hardware), so it is no longer out of scope to claim.
