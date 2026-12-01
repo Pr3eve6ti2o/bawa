@@ -341,6 +341,20 @@ describe('signStonfiOrderTonOffline (live-shape order)', () => {
       { validUntil: Math.floor(Date.now() / 1000) - 10 },
       'invalid-input',
     ],
+    [
+      'attached amount above the bound',
+      { messages: [LIVE_ORDER_MESSAGE] },
+      0,
+      { maxTotalSendNano: '399999999' },
+      'invalid-input',
+    ],
+    [
+      'bad bound',
+      { messages: [LIVE_ORDER_MESSAGE] },
+      0,
+      { maxTotalSendNano: '1.5' },
+      'invalid-input',
+    ],
   ])('rejects %s', async (_label, orderTx, seqno, options, code) => {
     const result = await signStonfiOrderTonOffline(
       TEST_MNEMONIC,
@@ -352,6 +366,20 @@ describe('signStonfiOrderTonOffline (live-shape order)', () => {
     expect(result.ok).toBe(false);
     if (result.ok) throw new Error('unreachable');
     expect(result.code).toBe(code);
+  });
+
+  it('signs when the attached amount is exactly at the bound', async () => {
+    const validUntil = Math.floor(Date.now() / 1000) + 600;
+    const signed = await signStonfiOrderTonOffline(
+      TEST_MNEMONIC,
+      '',
+      { messages: [LIVE_ORDER_MESSAGE] },
+      7,
+      { validUntil, maxTotalSendNano: '400000000' },
+    );
+    expect(signed.ok).toBe(true);
+    if (!signed.ok) throw new Error('unreachable');
+    expect(signed.messageCount).toBe(1);
   });
 
   it('rejects an unsupported wallet version', async () => {

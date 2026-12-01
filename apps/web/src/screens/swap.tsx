@@ -177,6 +177,7 @@ import {
   type SwapProviderId,
 } from '../wallet/swap-providers';
 import {
+  STONFI_TON_GAS_ALLOWANCE_NANO,
   broadcastStonfiOrderTon,
   signStonfiOrderTonOffline,
 } from '../wallet/stonfi-signing';
@@ -648,6 +649,14 @@ export function SwapScreen() {
   const [swapRiskWarning, setSwapRiskWarning] = useState<string | null>(null);
   const [relayState, setRelayState] = useState<RelayState>(null);
   const [stonfiState, setStonfiState] = useState<StonfiState>(null);
+  // Phase 9 (9B-1): the from amount the STON.fi quote was fetched
+  // for, base units. The sign step binds the built order's attached
+  // TON to this reviewed amount — never to the live input, which the
+  // user may have edited since the quote landed. Cleared with the
+  // quote itself (same effect, same fetch).
+  const [stonfiQuotedFromAmount, setStonfiQuotedFromAmount] = useState<
+    string | null
+  >(null);
   const [veloraState, setVeloraState] = useState<VeloraState>(null);
   const [stonfiSignState, setStonfiSignState] =
     useState<StonfiSignState>({ status: 'idle' });
@@ -744,6 +753,7 @@ export function SwapScreen() {
     setQuoteState({ status: 'idle' });
     setRelayState(null);
     setStonfiState(null);
+    setStonfiQuotedFromAmount(null);
     setVeloraState(null);
     setStonfiSignState({ status: 'idle' });
     setStonfiBroadcastState({ status: 'idle' });
@@ -977,6 +987,9 @@ export function SwapScreen() {
     });
     if (requestId.current !== id) return;
     setStonfiState(stonfiResult);
+    setStonfiQuotedFromAmount(
+      stonfiResult.status === 'ok' ? amountBaseUnits : null,
+    );
     // Velora quotes live through the installed SDK; an uncovered
     // pair or a non-Velora chain returns no-route without touching
     // the network either.
@@ -1058,6 +1071,24 @@ export function SwapScreen() {
       });
       return;
     }
+    // Phase 9 (9B-1): bind the built order to the reviewed swap. The
+    // quote carries no from amount, so the amount stored with the
+    // quote at fetch time is the binding — a missing one refuses
+    // rather than signing unbound. Native TON attaches the swap
+    // amount plus gas; a Jetton swap attaches gas only (0.4 TON in
+    // the live RFQ fixture), so the allowance is 1 TON either way.
+    if (stonfiQuotedFromAmount === null) {
+      setStonfiSignState({
+        status: 'error',
+        reason:
+          'This STON.fi quote has no recorded amount — fetch a fresh quote and sign that one.',
+      });
+      return;
+    }
+    const maxTotalSendNano = (
+      (fromToken.kind === 'native' ? BigInt(stonfiQuotedFromAmount) : 0n) +
+      BigInt(STONFI_TON_GAS_ALLOWANCE_NANO)
+    ).toString();
     setStonfiSignState({ status: 'signing' });
     setStonfiBroadcastState({ status: 'idle' });
     const built = await buildStonfiTonOrderTx({
@@ -1117,7 +1148,10 @@ export function SwapScreen() {
           getSessionPassphrase(),
           built.orderTx,
           seqno,
-          { account: vaultAccount?.account ?? 0 },
+          {
+            account: vaultAccount?.account ?? 0,
+            maxTotalSendNano,
+          },
         ),
       );
     } catch (error: unknown) {
