@@ -304,8 +304,10 @@ describe('text spacing', () => {
       />,
     );
     try {
+      // DA-132: the sr-only state text sits between the label and the
+      // detail, so the pinned string includes it.
       expect(mounted.div.textContent).toContain(
-        '1 Set a vault password At least 8 characters.',
+        '1 Set a vault password (current step) At least 8 characters.',
       );
       expect(mounted.div.textContent).not.toContain('1Set a vault password');
     } finally {
