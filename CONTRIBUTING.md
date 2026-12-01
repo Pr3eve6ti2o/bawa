@@ -12,7 +12,7 @@ For bug reports, include reproduction steps, expected behaviour and actual behav
 
 ## Branch workflow
 
-Create your change branch from `panel-rebuild/token-gaps`, the working line (not `main` — `main` is a merge tip, currently `e8bab15a`, fully current with token-gaps). Name the branch after the work, for example `panel-rebuild/guide-update`. Target the pull request at the branch the work belongs to; ask in the issue if you are unsure.
+Create your change branch from `panel-rebuild/token-gaps`, the working line (not `main` — `main` is a merge tip, currently `d23e92e2`, fully current with token-gaps). Name the branch after the work, for example `panel-rebuild/guide-update`. Target the pull request at the branch the work belongs to; ask in the issue if you are unsure.
 
 The repo's branch families are `panel-rebuild/*`, `redesign/*`, `usable-*`, `gh-pages` and `main`.
 
@@ -29,6 +29,9 @@ Before opening a pull request:
 ~~~bash
 npm run check
 npm test
+node --test tests/*.test.mjs
+node scripts/validate-registry.mjs
+node scripts/secret-scan.mjs
 python3 -m py_compile tools/make_wallet.py tools/decrypt_seed.py
 python3 test/differential_test.py
 ~~~

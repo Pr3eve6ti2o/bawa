@@ -147,6 +147,31 @@ test('broadcast enabled is rejected with BROADCAST_NOT_DISABLED', () => {
   );
 });
 
+test('F-02 (Phase 4): broadcast enabled is allowed for an EVM web-wallet network', () => {
+  const result = planFromRequest(
+    request({
+      broadcast: 'enabled',
+      networks: [{ id: 'eth', profile: 'web-wallet' }],
+    }),
+    REGISTRY_DIR,
+  );
+  assert.equal(result.ok, true, JSON.stringify(result.errors));
+});
+
+test('F-02 (Phase 4): broadcast enabled is still rejected for the evm-wallet CLI profile', () => {
+  const result = planFromRequest(
+    request({
+      broadcast: 'enabled',
+      networks: [{ id: 'eth', profile: 'evm-wallet' }],
+    }),
+    REGISTRY_DIR,
+  );
+  assert.ok(
+    codes(result).includes('BROADCAST_NOT_DISABLED'),
+    JSON.stringify(result.errors),
+  );
+});
+
 test('offline mode + balance is rejected with MODE_OPERATION_CONFLICT', () => {
   const result = planFromRequest(
     request({ mode: 'offline', require: ['create', 'balance'] }),

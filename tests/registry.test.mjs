@@ -5,7 +5,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { validateAll } from '../scripts/validate-registry.mjs';
+import {
+  validateAll,
+  validateCapabilityDrift,
+} from '../scripts/validate-registry.mjs';
 
 const repoRoot = fileURLToPath(new URL('../', import.meta.url));
 const registryDir = path.join(repoRoot, 'registry');
@@ -419,9 +422,11 @@ test('T46 re-audit: euphemistic capability claims are rejected for an unverified
 
 // Registry v2 (PR2 Lane A, 2026-11-19): the web wallet's send/sign claims
 // are allowed because its operations map verifies plan-transfer and
-// local-sign (IMPLEMENTATION-REPORT.md section 6 item 6); broadcast
-// wording stays forbidden for every profile.
-test('Registry v2: an evidenced web-wallet send/sign claim is allowed, broadcast is not', async (t) => {
+// local-sign (IMPLEMENTATION-REPORT.md section 6 item 6). Broadcast
+// wording is allowed only when scoped to EVM chains in the web-wallet
+// profile (Phase 4, F-02: live EVM Send since 2026-11-29); a bare
+// broadcast claim is still rejected.
+test('Registry v2: an evidenced web-wallet send/sign claim is allowed, unscoped broadcast is not', async (t) => {
   const fixture = makeRepoFixture(t);
   mutateFixtureProfile(fixture, 'web-wallet', (profile) => {
     profile.implemented = [
@@ -441,6 +446,116 @@ test('Registry v2: an evidenced web-wallet send/sign claim is allowed, broadcast
   assert.ok(
     errors2.some((error) => error.includes('broadcasting transactions')),
     `Expected a broadcast-claim error; received:\n${errors2.join('\n') || '(none)'}`,
+  );
+  // Phase 4, F-02: an EVM-scoped broadcast claim in the web-wallet
+  // profile is true and allowed.
+  mutateFixtureProfile(fixture, 'web-wallet', (profile) => {
+    profile.implemented = [
+      ...profile.implemented,
+      'Mainnet broadcast for EVM chains (live Send since 2026-11-29)',
+    ];
+  });
+  const { errors: errors3 } = await validateAll(fixture.registry, undefined, fixture.root);
+  assert.ok(
+    !errors3.some((error) =>
+      error.includes('Mainnet broadcast for EVM chains'),
+    ),
+    `Expected no error for the EVM-scoped broadcast claim; received:\n${errors3.join('\n') || '(none)'}`,
+  );
+});
+
+// Phase 4, F-04: an implemented[] entry must not say the feature is
+// not implemented, and an operation the operations map marks
+// NOT_SUPPORTED must not be claimed live in implemented[]. A
+// partially-live operation is PARTIAL, not NOT_SUPPORTED.
+test('F-04 (Phase 4): negative-implementation phrasing in implemented[] is rejected', async (t) => {
+  const fixture = makeRepoFixture(t);
+  mutateFixtureProfile(fixture, 'web-wallet', (profile) => {
+    profile.implemented = [
+      'auto-lock is not yet implemented',
+      'no lock screen exists',
+      'prices are not supported',
+      'this feature does not exist',
+    ];
+  });
+  const { errors } = await validateAll(fixture.registry, undefined, fixture.root);
+  for (const wording of ['not yet implemented', 'no lock screen exists', 'not supported', 'does not exist']) {
+    assert.ok(
+      errors.some((error) => error.includes(wording)),
+      `Expected an error mentioning "${wording}"; received:\n${errors.join('\n') || '(none)'}`,
+    );
+  }
+});
+
+test('F-04 (Phase 4): a NOT_SUPPORTED operation claimed live in implemented[] is rejected', async (t) => {
+  const fixture = makeRepoFixture(t);
+  mutateFixtureProfile(fixture, 'multichain-extended-wallet', (profile) => {
+    profile.operations.history = 'NOT_SUPPORTED';
+    profile.implemented = ['live transaction history for eight chains'];
+  });
+  const { errors } = await validateAll(fixture.registry, undefined, fixture.root);
+  assert.ok(
+    errors.some((error) => /history/i.test(error) && /NOT_SUPPORTED/i.test(error)),
+    `Expected a history/NOT_SUPPORTED error; received:\n${errors.join('\n') || '(none)'}`,
+  );
+});
+
+test('F-04 (Phase 4): PARTIAL is a recognised status and a partial history claim is allowed', async (t) => {
+  const fixture = makeRepoFixture(t);
+  mutateFixtureProfile(fixture, 'multichain-extended-wallet', (profile) => {
+    profile.operations.history = 'PARTIAL';
+    profile.implemented = ['live transaction history for eight (all but BNB Smart Chain)'];
+  });
+  const { errors } = await validateAll(fixture.registry, undefined, fixture.root);
+  assert.ok(
+    !errors.some((error) => /history/i.test(error)),
+    `Expected no history error for the PARTIAL claim; received:\n${errors.join('\n') || '(none)'}`,
+  );
+});
+
+// Phase 4, F-17: the coins table is validated — shape per entry plus
+// the cross-reference to chainSupport (a coin's bawaChainId, when set,
+// must name a real chain; registryId must equal the coin's key).
+function mutateFixtureCapabilities(fixture, mutate) {
+  const filename = path.join(fixture.registry, 'capabilities.json');
+  const capabilities = readJson(filename);
+  mutate(capabilities);
+  fs.writeFileSync(filename, `${JSON.stringify(capabilities, null, 2)}\n`, 'utf8');
+}
+
+test('F-17 (Phase 4): a coin whose bawaChainId names no chain is rejected', async (t) => {
+  const fixture = makeRepoFixture(t);
+  mutateFixtureCapabilities(fixture, (capabilities) => {
+    capabilities.coins.bitcoin.bawaChainId = 'no-such-chain';
+  });
+  const { errors } = await validateAll(fixture.registry, undefined, fixture.root);
+  assert.ok(
+    errors.some((error) => /bawaChainId/i.test(error) && /no-such-chain/.test(error)),
+    `Expected a bawaChainId error; received:\n${errors.join('\n') || '(none)'}`,
+  );
+});
+
+test('F-17 (Phase 4): a coin whose registryId differs from its key is rejected', async (t) => {
+  const fixture = makeRepoFixture(t);
+  mutateFixtureCapabilities(fixture, (capabilities) => {
+    capabilities.coins.bitcoin.registryId = 'bitcon';
+  });
+  const { errors } = await validateAll(fixture.registry, undefined, fixture.root);
+  assert.ok(
+    errors.some((error) => /registryId/i.test(error)),
+    `Expected a registryId error; received:\n${errors.join('\n') || '(none)'}`,
+  );
+});
+
+test('F-17 (Phase 4): a coin missing a required field is rejected', async (t) => {
+  const fixture = makeRepoFixture(t);
+  mutateFixtureCapabilities(fixture, (capabilities) => {
+    delete capabilities.coins.bitcoin.decimals;
+  });
+  const { errors } = await validateAll(fixture.registry, undefined, fixture.root);
+  assert.ok(
+    errors.some((error) => /decimals/i.test(error)),
+    `Expected a decimals error; received:\n${errors.join('\n') || '(none)'}`,
   );
 });
 
@@ -462,6 +577,7 @@ const V2_STATUSES = new Set([
   'STARTER_IMPLEMENTED_AND_VERIFIED',
   'DOCUMENTED_NOT_TESTED',
   'NOT_SUPPORTED',
+  'PARTIAL',
 ]);
 
 test('Registry v4: version is 4, every profile has all ten operations, chainSupport covers every chain', () => {
@@ -640,4 +756,22 @@ test('T46 re-audit: a symlinked profile file pointing outside is rejected', asyn
   fs.symlinkSync(outside, link, 'file');
   const { errors } = await validateAll(fixture.registry, undefined, fixture.root);
   assertErrorMentions(errors, 'ai/profiles/web-wallet.md');
+});
+
+// F-01 (Phase 4): capability drift — the live CHAINS capabilities must
+// agree with registry/capabilities.json chainSupport. The positive case
+// runs against the real repo (the generator reads the real TS sources);
+// the skip case runs against a root with no web toolchain.
+test("F-01: validateCapabilityDrift reports no drift on the real repo", async () => {
+  const drift = await validateCapabilityDrift(registryDir, repoRoot);
+  assert.equal(drift.skipped, false, drift.reason ?? "not skipped");
+  assert.deepEqual(drift.errors, []);
+});
+
+test("F-01: validateCapabilityDrift skips with a reason when the web toolchain is absent", async () => {
+  const empty = fs.mkdtempSync(path.join(os.tmpdir(), "bawa-no-web-"));
+  const drift = await validateCapabilityDrift(path.join(empty, "registry"), empty);
+  assert.equal(drift.skipped, true);
+  assert.match(drift.reason, /cannot load the Android-registry generator/);
+  fs.rmSync(empty, { recursive: true, force: true });
 });

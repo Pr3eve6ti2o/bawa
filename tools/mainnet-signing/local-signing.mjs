@@ -55,9 +55,9 @@
 
 import { Buffer } from 'node:buffer';
 import { createHash, createPublicKey, verify as cryptoVerify } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
+import { dirname, isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   assertOperationAllowed,
@@ -616,13 +616,22 @@ export async function loadWalletCore() {
 //
 // The T25 guard module defines no isolation-handle type: isolation is a
 // caller-side handle. This module requires an object:
-//   { dir: <absolute path string>,
+//   { dir: <absolute path to an existing directory>,
 //     assertIsolated: () => true,
 //     credentialKind: 'temporary-unfunded',
 //     revoked?: false, expiresAt?: <epoch ms> }
-// Signing is refused unless the handle is present, asserts isolation,
-// names temporary-unfunded credentials, and is not revoked/expired, AND
-// the T25 guard allows local signing with temporary unfunded credentials.
+// Signing is refused unless the handle is present, names
+// temporary-unfunded credentials (the field is REQUIRED — a missing
+// credentialKind is refused, not treated as 'no claim'), names an
+// absolute path to an existing directory, is not revoked/expired, and
+// assertIsolated() returns true, AND the T25 guard allows local signing
+// with temporary unfunded credentials.
+//
+// Honest limit (Phase 4, F-20): assertIsolated is caller-supplied, so a
+// handle whose function returns true without checking anything still
+// passes. This gate enforces the handle's contents; it does not
+// independently verify that the directory is isolated. Callers that
+// need a real isolation proof must supply a handle that checks it.
 
 export function assertIsolation(isolation) {
   if (isolation === null || typeof isolation !== 'object' || Array.isArray(isolation)) {
@@ -631,7 +640,25 @@ export function assertIsolation(isolation) {
   if (typeof isolation.dir !== 'string' || isolation.dir.length === 0) {
     throw new SigningError('Isolation required: handle has no isolation directory');
   }
-  if (isolation.credentialKind !== undefined && isolation.credentialKind !== 'temporary-unfunded') {
+  // Phase 4, F-20: the directory must be absolute and must exist —
+  // the old check accepted any non-empty string, so a relative or
+  // nonexistent 'directory' passed the gate.
+  if (!isAbsolute(isolation.dir)) {
+    throw new SigningError('Isolation required: isolation directory is not an absolute path');
+  }
+  let dirStat = null;
+  try {
+    dirStat = statSync(isolation.dir);
+  } catch {
+    dirStat = null;
+  }
+  if (dirStat === null || !dirStat.isDirectory()) {
+    throw new SigningError('Isolation required: isolation directory does not exist or is not a directory');
+  }
+  // Phase 4, F-20: credentialKind is REQUIRED — the old check only
+  // rejected a wrong value, so a handle that omitted the field passed
+  // without naming any credential kind.
+  if (isolation.credentialKind !== 'temporary-unfunded') {
     throw new SigningError('Isolation required: credentials are not temporary-unfunded; refusing to sign');
   }
   if (isolation.revoked === true) {
@@ -1921,7 +1948,11 @@ export function tonAddressToHash(address, label) {
   if (bytes.length !== 36 || bytes.toString('base64url') !== address) {
     throw new SigningError(`Invalid ${label}: not canonical base64url`);
   }
-  if (bytes[0] !== 81) throw new SigningError(`Invalid ${label}: expected bounceable mainnet tag 81`);
+  // Phase 4, F-18: tag 81 (0x51) is the NON-bounceable mainnet tag
+  // (@ton/core Address.js: bounceable_tag = 0x11, EQ…;
+  // non_bounceable_tag = 0x51 = 81, UQ…). The check was right; only
+  // the label was wrong.
+  if (bytes[0] !== 81) throw new SigningError(`Invalid ${label}: expected non-bounceable mainnet tag 81`);
   if (bytes[1] !== 0) throw new SigningError(`Invalid ${label}: expected workchain 0`);
   if (crc16Xmodem(bytes.subarray(0, 34)) !== bytes.readUInt16BE(34)) {
     throw new SigningError(`Invalid ${label}: bad CRC16`);
@@ -2228,7 +2259,12 @@ export function verifyTon(signed, unsigned, approval, options = {}) {
   if (signing.mode !== approval.mode) return fail('signing cell mode differs from approval');
   if (signing.internal.tag !== 0) return fail('internal message tag is not 0');
   if (signing.internal.ihrDisabled !== 1) return fail('internal message ihr_disabled is not 1');
-  if (signing.internal.bounce !== 0) return fail('internal message bounce is not 0');
+  // Phase 4, F-03: the verifier only approves bounceable transfers.
+  // A rejected bounceable transfer returns the funds to the sender;
+  // a non-bounceable one strands them. An artifact with bounce 0 is
+  // not what the safe default approves, so it fails here even though
+  // the builder can still construct one when asked explicitly.
+  if (signing.internal.bounce !== 1) return fail('internal message bounce is not 1');
   if (signing.internal.bounced !== 0) return fail('internal message bounced is not 0');
   if (signing.internal.dest.workchain !== 0) return fail('internal message destination workchain is not 0');
   const destHash = tonAddressToHash(approval.destination, 'ton approval destination');
@@ -2251,8 +2287,11 @@ export function verifyTon(signed, unsigned, approval, options = {}) {
   try {
     const extTag = Number(ereader.readUint(2));
     if (extTag !== 2) return fail('signed envelope is not an external-in message');
-    const importFee = Number(ereader.readUint(2));
-    if (importFee !== 0) return fail('signed envelope import fee is not 0');
+    // Phase 4, F-19: these 2 bits are the source address tag
+    // (MsgAddressExt — addr_none = 0), not the import fee. The real
+    // import fee is the grams value read below (importFeeGrams).
+    const srcAddrNone = Number(ereader.readUint(2));
+    if (srcAddrNone !== 0) return fail('signed envelope source address is not addr_none');
     envelopeDest = ereader.readAddress();
     const importFeeGrams = ereader.readGrams();
     if (importFeeGrams !== 0n) return fail('signed envelope import fee grams are not 0');
@@ -2416,7 +2455,9 @@ export async function signTon(unsigned, approval, privateKey, isolation) {
       amount: bigIntToMinimalBytes(approvalInfo.amount),
       mode: approval.mode,
       comment: '',
-      bounceable: false,
+      // Phase 4, F-03: bounceable, matching the builder default — a
+      // rejected transfer returns the funds instead of stranding them.
+      bounceable: true,
     }],
     sequenceNumber: approval.seqno,
     expireAt: approval.validUntil,
@@ -2466,6 +2507,73 @@ const SOCKET_RE = new RegExp(`\\b${SOCKET_WORD}\\b`);
 const SEND_FUNCTION_RE = /(?:^|\n)\s*(?:export\s+)?(?:async\s+)?function\s+(?:broadcast|sendRawTransaction|submit|publish)\b/;
 const SEND_EXPORT_RE = /export\s+(?:const|let|var|function)\s+(?:broadcast|sendRawTransaction|submit|publish)\b/;
 
+// Phase 4, F-21: the self-scan must only see code. It used to run its
+// patterns over the raw source, so an innocent future comment or string
+// containing `fetch(` would fail every sign operation (check 11). Strip
+// comments and string literals first, preserving newlines (so the
+// ^-anchored patterns still see line starts). Template-literal ${...}
+// interpolations are code, so they are scanned, not stripped: the
+// scanner tracks them and only strips the literal parts. Exported for
+// testing (the scan itself reads this file's own source, so its
+// comment/string behaviour cannot be planted from a test).
+export function stripNonCode(source) {
+  let out = '';
+  let i = 0;
+  const n = source.length;
+  const blank = (ch) => (ch === '\n' ? '\n' : ' ');
+  function scanQuoted(quote) {
+    while (i < n) {
+      const ch = source[i];
+      if (ch === '\\') { out += '  '; i += 2; continue; }
+      if (ch === quote) { out += ' '; i += 1; return; }
+      out += blank(ch); i += 1;
+    }
+  }
+  function scanTemplate() {
+    while (i < n) {
+      const ch = source[i];
+      if (ch === '\\') { out += '  '; i += 2; continue; }
+      if (ch === '`') { out += ' '; i += 1; return; }
+      if (ch === '$' && source[i + 1] === '{') {
+        out += '  '; i += 2;
+        scanCode(true);
+        continue;
+      }
+      out += blank(ch); i += 1;
+    }
+  }
+  function scanLineComment() {
+    while (i < n && source[i] !== '\n') { out += ' '; i += 1; }
+  }
+  function scanBlockComment() {
+    while (i < n) {
+      if (source[i] === '*' && source[i + 1] === '/') { out += '  '; i += 2; return; }
+      out += blank(source[i]); i += 1;
+    }
+  }
+  function scanCode(untilBrace) {
+    let depth = 0;
+    while (i < n) {
+      const ch = source[i];
+      const next = source[i + 1];
+      if (untilBrace && ch === '{') { out += ch; depth += 1; i += 1; continue; }
+      if (untilBrace && ch === '}') {
+        out += ch; i += 1;
+        if (depth === 0) return;
+        depth -= 1; continue;
+      }
+      if (ch === '/' && next === '/') { out += '  '; i += 2; scanLineComment(); continue; }
+      if (ch === '/' && next === '*') { out += '  '; i += 2; scanBlockComment(); continue; }
+      if (ch === "'") { out += ' '; i += 1; scanQuoted("'"); continue; }
+      if (ch === '"') { out += ' '; i += 1; scanQuoted('"'); continue; }
+      if (ch === '`') { out += ' '; i += 1; scanTemplate(); continue; }
+      out += ch; i += 1;
+    }
+  }
+  scanCode(false);
+  return out;
+}
+
 export function assertNoNetworkCapability() {
   let source;
   try {
@@ -2473,13 +2581,17 @@ export function assertNoNetworkCapability() {
   } catch {
     throw new PreflightError(11, 'NO-BROADCAST', 'cannot read module source to prove no network capability');
   }
+  // Phase 4, F-21: scan the code only — comments and strings are
+  // stripped first (see stripNonCode), so a mention of fetch( in a
+  // comment cannot fail the gate.
+  const code = stripNonCode(source);
   const hits = [];
-  if (NETWORK_IMPORT_RE.test(source)) hits.push('network import');
-  if (NETWORK_REQUIRE_RE.test(source)) hits.push('network require');
-  if (FETCH_CALL_RE.test(source)) hits.push('fetch call');
-  if (SOCKET_RE.test(source)) hits.push('socket reference');
-  if (SEND_FUNCTION_RE.test(source)) hits.push('send function definition');
-  if (SEND_EXPORT_RE.test(source)) hits.push('send export');
+  if (NETWORK_IMPORT_RE.test(code)) hits.push('network import');
+  if (NETWORK_REQUIRE_RE.test(code)) hits.push('network require');
+  if (FETCH_CALL_RE.test(code)) hits.push('fetch call');
+  if (SOCKET_RE.test(code)) hits.push('socket reference');
+  if (SEND_FUNCTION_RE.test(code)) hits.push('send function definition');
+  if (SEND_EXPORT_RE.test(code)) hits.push('send export');
   if (hits.length > 0) {
     throw new PreflightError(11, 'NO-BROADCAST', `network capability found in module source: ${hits.join(', ')}`);
   }

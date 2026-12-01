@@ -7,6 +7,18 @@ Build served statically (lane-b serve-dir.cjs, serve-root/bawa on
 (final: index-WdAJKnuF.js). CDP scripts: cdp-l7-before.mjs,
 cdp-l7-after.mjs. Screenshots + downloaded cards: cdp-l7/.
 
+> **Evidence retention (Phase 4, F-32):** the 11 screenshots and 2
+> CDP scripts this report names (l7-before-landing-390.png,
+> l7-before-details-native-390.png, l7-before-details-usdc-390.png,
+> l7-before-after-link-tap-390.png,
+> l7-after-details-native-390.png, l7-after-details-usdc-390.png,
+> l7-after-details-usdc-25-390.png,
+> l7-after-after-link-tap-390.png, l7-after-details-btc-390.png,
+> l7-after-details-native-1440.png, l7-after-download-link.png,
+> cdp-l7-before.mjs, cdp-l7-after.mjs) were not retained in `cdp-l7/`
+> — the directory holds only this report. The "viewed" claims below
+> rest on the lane run, not on files in the repo.
+
 ## What the owner was seeing (verified first-hand in CDP, before)
 
 The template machinery existed in code (QrTemplate, qrTemplates,

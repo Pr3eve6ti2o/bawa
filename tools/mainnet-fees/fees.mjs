@@ -35,8 +35,11 @@
 //   substitutes the zero-amount self-transfer gas figure for a real
 //   transfer estimate, and it cross-checks the base fee against a
 //   second, independent RPC at the same block; a mismatch fails
-//   closed. Two RPCs returning identical values from one upstream
-//   are not independent confirmations.
+//   closed. The legacy-mode gas price is cross-checked the same way
+//   (both RPCs, 1% tolerance — Phase 4, F-26): the base-fee check
+//   alone does not cover it, since the legacy fee uses eth_gasPrice,
+//   not the feeHistory base fee. Two RPCs returning identical values
+//   from one upstream are not independent confirmations.
 // - M-44 (TRON): energy costs 100 SUN per unit. The ten-times
 //   shorthand must never be quoted; the constant below is the only
 //   energy rate in this module.
@@ -366,15 +369,41 @@ export async function getEthFee(gasLimit, mode, fetchFn, nowMs) {
 
   let fee;
   if (mode === 'legacy') {
+    // Phase 4, F-26: the legacy gas price used to come from the
+    // primary RPC only, while the M-09 dual-source cross-check
+    // covered only the eth_feeHistory base fees — whose result is
+    // unused in legacy mode. Fetch the gas price from both RPCs and
+    // apply the same 1% divergence check; a single bad primary
+    // would otherwise set the quoted fee alone.
     const gasPrice = await postJsonRpc(fetchFn, ETH_PRIMARY_RPC_URL, 'eth_gasPrice', []);
     const gasPriceFetchedAtMs = nowMs();
     const gasPriceWei = assertHex(gasPrice, 'eth_gasPrice');
+    const secondGasPrice = await postJsonRpc(fetchFn, ETH_SECOND_RPC_URL, 'eth_gasPrice', []);
+    const secondGasPriceFetchedAtMs = nowMs();
+    const secondGasPriceWei = assertHex(secondGasPrice, 'second eth_gasPrice');
+    const largerGasPrice = gasPriceWei > secondGasPriceWei ? gasPriceWei : secondGasPriceWei;
+    const gasPriceGap = gasPriceWei > secondGasPriceWei
+      ? gasPriceWei - secondGasPriceWei
+      : secondGasPriceWei - gasPriceWei;
+    if (gasPriceGap * 100n > largerGasPrice * ETH_TOLERANCE_PERCENT) {
+      throw new SourceDisagreementError(
+        `ETH gas-price sources disagree: primary ${gasPriceWei} wei vs second ${secondGasPriceWei} wei (gap exceeds 1%)`,
+      );
+    }
     sources.push({
       url: ETH_PRIMARY_RPC_URL,
       httpMethod: 'POST',
       requestBody: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_gasPrice', params: [] }),
       fetchedAtMs: gasPriceFetchedAtMs,
       rawValue: String(gasPrice),
+      statedUnit: 'wei/gas',
+    });
+    sources.push({
+      url: ETH_SECOND_RPC_URL,
+      httpMethod: 'POST',
+      requestBody: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_gasPrice', params: [] }),
+      fetchedAtMs: secondGasPriceFetchedAtMs,
+      rawValue: String(secondGasPrice),
       statedUnit: 'wei/gas',
     });
     fee = gasPriceWei * gasLimit;
@@ -444,10 +473,16 @@ export async function getTonFee(message, fetchFn, nowMs) {
   }
   assertNonEmptyString(message.address, 'message.address');
   assertNonEmptyString(message.bodyBocBase64, 'message.bodyBocBase64');
-  if (message.initCodeBocBase64 !== null && typeof message.initCodeBocBase64 !== 'string') {
+  // Phase 4, F-27: the init fields are optional — an omitted field
+  // (undefined) is treated like an explicit null. The old check
+  // threw TypeError for undefined even though JSON.stringify would
+  // simply omit the key.
+  const initCodeBocBase64 = message.initCodeBocBase64 ?? null;
+  const initDataBocBase64 = message.initDataBocBase64 ?? null;
+  if (initCodeBocBase64 !== null && typeof initCodeBocBase64 !== 'string') {
     throw new TypeError('message.initCodeBocBase64 must be a string or null');
   }
-  if (message.initDataBocBase64 !== null && typeof message.initDataBocBase64 !== 'string') {
+  if (initDataBocBase64 !== null && typeof initDataBocBase64 !== 'string') {
     throw new TypeError('message.initDataBocBase64 must be a string or null');
   }
   const request = { chain: 'TON', args: [message] };
@@ -455,8 +490,8 @@ export async function getTonFee(message, fetchFn, nowMs) {
   const body = JSON.stringify({
     address: message.address,
     body: message.bodyBocBase64,
-    init_code: message.initCodeBocBase64,
-    init_data: message.initDataBocBase64,
+    init_code: initCodeBocBase64,
+    init_data: initDataBocBase64,
     ignore_chksig: true,
   });
   const { data } = await fetchJson(fetchFn, TON_TONCENTER_URL, {

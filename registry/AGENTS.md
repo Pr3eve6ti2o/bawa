@@ -6,10 +6,13 @@ Package-local rules for the registries. Repo-wide rules live in the root
 ## Rules
 
 - Never hand-edit the generated JSON (`registry/chains.json`,
-  `registry/capabilities.json`, `registry/tokens.json`,
-  `registry/profiles.json`). Regenerate from the web wallet data
+  `registry/tokens.json`). Regenerate from the web wallet data
   (`node apps/web/scripts/generate-android-registry.mjs`) and commit
   the regeneration with its `sourceCommit`.
+- `registry/capabilities.json` and `registry/profiles.json` are
+  hand-maintained, not generated — the generator only writes
+  `chains.json` + `tokens.json`. Edit them directly; the validator
+  (`node scripts/validate-registry.mjs`) enforces their shape.
 - `sourceCommit` is the commit the JSON was generated from;
   `sourceDirty` must be false at commit time.
 - `chainSupport` I&V semantics (`capabilities.json`, `iv-semantics`):

@@ -16,16 +16,13 @@
 - R-01 point validation mirrored in pure Kotlin
 - receive-QR display
 - Step 3 data layer (e20cee6, 2026-11-28): 87 chains, 169 RPCs, 4 testnets, 21 tokens in apps/android; 77 unit tests; debug APK 53,712,159 bytes
+- Steps 5–6 (2026-11-28, Step 6 `f0a85aa`, merged `5d0bdc0`): live balances, prices and history over keyless sources; on-device derivation behind the fixture gate; Receive QR + scanner
 
 ## Missing
 
-- on-device address derivation (no AAR)
 - send
 - sign
 - broadcast
-- balances
-- prices
-- transaction history
 - on-device Add-button acceptance path (taps swallowed under TCG emulation — NOT VERIFIED)
 - KVM-backed emulator run (a KVM-engaged launch crashed the host VM in ~8 s — NOT VERIFIED)
 
@@ -39,7 +36,7 @@
 
 - Trust Wallet Core 4.9.3 is the verified tool pin in tools/hdwallet-gen and the required engine version for this profile. 4.9.2 is the guides' reference engine only, never the tool pin.
 - Step 4 is DONE (2026-11-28, f9f312b): the Trust Wallet Core 4.8.4 AAR was built from the cloned source and wired into :core (apps/android/core/libs/wallet-core-4.8.4.aar, 29,994,177 bytes); ENGINE_BINDING_AVAILABLE = true and CoreWalletEngine compiles against the real AAR. Pin conflict: this profile requires engine 4.9.3, but the shipped AAR is 4.8.4 — the 4.9.3 requirement is NOT met. On-device derivation has still never been exercised (the on-device fixture gate has never run; Steps 5–6). CLI generation and derivation evidence does not establish Android engine operation.
-- AND-01 pre-approves Tether WDK Starter, registry foundation and-01-wdk-starter-kotlin, for the UI layer only. Phase 5 inspection is complete (2026-11-10). Tether WDK Starter UI layer only (pin a4fa2172, Apache-2.0), vendored components with SeedWordCell/SeedInputCell removed; 14 screens; ./gradlew assembleDebug exits 0 (APK 53,712,159 bytes, Step 3 e20cee6; Step 4 APK 133,308,894 bytes, f9f312b, 2026-11-28; the 52,456,212-byte figure was the 2026-11-10 record); 77 @Test annotations across 10 test files (counted first-hand 2026-11-28); the historical 2026-11-10 record was 17/17 unit tests (ExtendedKeyValidatorTest 10/10 + DerivationPolicyTest 7/7); emulator (AVD bawa-pixel, API 35) install succeeds, app launches, welcome + import screens verified visually. The engine binding is wired (Step 4, f9f312b: 4.8.4 AAR, ENGINE_BINDING_AVAILABLE true) but on-device derivation is still unverified, and this foundation must not own transaction authority or signing policy.
+- AND-01 pre-approves Tether WDK Starter, registry foundation and-01-wdk-starter-kotlin, for the UI layer only. Phase 5 inspection is complete (2026-11-10). Tether WDK Starter UI layer only (pin a4fa2172, Apache-2.0), vendored components with SeedWordCell/SeedInputCell removed; 14 screens; ./gradlew assembleDebug exits 0 (APK 53,712,159 bytes, Step 3 e20cee6; Step 4 APK 133,308,894 bytes, f9f312b, 2026-11-28; the 52,456,212-byte figure was the 2026-11-10 record); 295 @Test annotations across 26 test files (re-counted 2026-12-01 after the Lane 4C merge; 267 at the audit base + 28 new Lane 4C tests; was 77 across 10 files, counted first-hand 2026-11-28); the historical 2026-11-10 record was 17/17 unit tests (ExtendedKeyValidatorTest 10/10 + DerivationPolicyTest 7/7); emulator (AVD bawa-pixel, API 35) install succeeds, app launches, welcome + import screens verified visually. The engine binding is wired (Step 4, f9f312b: 4.8.4 AAR, ENGINE_BINDING_AVAILABLE true) but on-device derivation is still unverified, and this foundation must not own transaction authority or signing policy.
 - The default visual direction is Bawa Balanced (STYLE-04). Update 2026-11-27 (docs/DECISIONS.md §34): the owner picked style B — polished financial — as the wallet's direction, superseding STYLE-04 and its 4-colour cap; the Android theme still carries STYLE-04 tokens pending the style pass. The 14-screen contract in docs/14-wallet-app-implementation section 5.1 is the single source of truth for screens.
 - Planned generation uses BIP-39 with 24 words and an empty passphrase. Fixed derivation policy: BTC m/84'/0'/0'/0/i; ETH m/44'/60'/0'/0/i; TRX m/44'/195'/0'/0/i. Account 0 and receiving branch 0 are fixed. Watch-only derivation is restricted to BTC, ETH and TRX; on-device derivation is not implemented (the 4.8.4 AAR exists since Step 4, f9f312b, but the on-device fixture gate has never run); verification is through CLI tools and the web boundary tests, not Android derivation.
 - TON is generation-only at m/44'/607'/0': a single address, wallet V4 R2, wallet ID 698983191. TON has no xpub and no watch-only route.
@@ -66,5 +63,5 @@
 - docs/mainnet/MAINNET-GUIDE.md
 - and-01-wdk-starter-kotlin
 - AND-01
-- STYLE-04
+- style B (supersedes STYLE-04, docs/DECISIONS.md §34)
 - M-38

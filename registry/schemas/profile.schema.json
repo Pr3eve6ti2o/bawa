@@ -9,7 +9,8 @@
         "IMPLEMENTED_AND_VERIFIED",
         "STARTER_IMPLEMENTED_AND_VERIFIED",
         "DOCUMENTED_NOT_TESTED",
-        "NOT_SUPPORTED"
+        "NOT_SUPPORTED",
+        "PARTIAL"
       ]
     }
   },

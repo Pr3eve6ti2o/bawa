@@ -133,11 +133,19 @@ export const V2_OPERATIONS = [
   "local-sign",
   "verify-signature",
 ];
+// Phase 4, F-04: PARTIAL means implemented and verified for a
+// documented subset of the profile's chains (or inputs) — the
+// implemented[] entry must name the subset, and missing[] must name
+// the gap. It exists because the multichain-extended-wallet
+// profile's history is live for eight of its nine chains (all but
+// BNB Smart Chain): neither NOT_SUPPORTED (false — it is live) nor
+// IMPLEMENTED_AND_VERIFIED (false — BSC is balance-only) is honest.
 export const V2_STATUSES = [
   "IMPLEMENTED_AND_VERIFIED",
   "STARTER_IMPLEMENTED_AND_VERIFIED",
   "DOCUMENTED_NOT_TESTED",
   "NOT_SUPPORTED",
+  "PARTIAL",
 ];
 
 export function validateReferences(files) {
@@ -413,10 +421,13 @@ export function validateOperationsV2(files) {
 
 // T46: operation wording that must never appear in a profile's
 // implemented[] list without backing evidence. Broadcast/submission wording
-// is forbidden for every profile: broadcast is not implemented anywhere
-// (disabled in every adapter and in broadcastSigned), so any implemented
-// claim using those words (including "broadcasting" and
-// transaction-submission wording) is false on its face.
+// is forbidden UNLESS the claim is scoped to EVM chains in the
+// web-wallet profile: broadcast IS implemented for EVM chains there
+// (live Send since 2026-11-29; broadcastSigned submits through the
+// EVM adapter, the other adapters still throw), so an EVM-scoped
+// web-wallet claim is true. Any other broadcast claim — unscoped,
+// or in any other profile — is false on its face (including
+// "broadcasting" and transaction-submission wording).
 // Send/sign wording ("sending", "signing", "sent transactions",
 // "signature creation" and near-synonyms) is forbidden UNLESS the profile's
 // own `operations` map verifies both plan-transfer and local-sign — since
@@ -430,6 +441,36 @@ export const FORBIDDEN_SEND_SIGN =
   /\b(send(s|ing)?|sent|sign(s|ed|ing)?|signature(s)?)\b/i;
 export const FORBIDDEN_BROADCAST =
   /\b(broadcast(s|ed|ing)?|submit(s|ted|ting)?|submission)\b/i;
+
+// Phase 4, F-04: negative-implementation phrasing that must never
+// appear in a profile's implemented[] list — it states the feature
+// does not exist, which contradicts the list it is in. The web-wallet
+// profile once listed auto-lock as "not yet implemented" in
+// implemented[] while missing[] listed it too. The words stay allowed
+// in missing[], where they belong.
+export const FORBIDDEN_NEGATIVE_IMPLEMENTED =
+  /not yet implemented|not implemented|not supported|does not exist|\bno\s+[\w\s]{1,30}?\s+exists\b/i;
+
+// Phase 4, F-04: keywords that identify a claim about each
+// wallet-build operation, used to catch an operation the operations
+// map marks NOT_SUPPORTED being claimed live in implemented[]. The
+// verify-signature keyword is deliberately narrow ("verify ...
+// signature" / "signature ... verification") so an unrelated
+// "verified" — e.g. a seed bundle's bundle_verified check — does
+// not trip it.
+export const NOT_SUPPORTED_OP_KEYWORDS = {
+  create: /\bcreat\w*/i,
+  derive: /deriv/i,
+  restore: /restor|recover/i,
+  receive: /receive/i,
+  balance: /balance/i,
+  history: /histor/i,
+  "fee-quote": /fee[- ]quote|fee estimator/i,
+  "plan-transfer": /plan[- ]transfer|transaction construction/i,
+  "local-sign": /local[- ]sign|offline sign/i,
+  "verify-signature":
+    /verif\w*\s+(of\s+)?(a\s+)?signatures?\b|\bsignatures?\s+verif/i,
+};
 
 export function validateProfileClaims(files) {
   const errors = [];
@@ -457,8 +498,9 @@ export function validateProfileClaims(files) {
     const missing = Array.isArray(profile?.missing) ? profile.missing : [];
 
     // Registry v2: send/sign wording is allowed only when the profile's
-    // operations map verifies plan-transfer AND local-sign; broadcast
-    // wording is never allowed in implemented[].
+    // operations map verifies plan-transfer AND local-sign. Broadcast
+    // wording is allowed only for an EVM-scoped claim in the web-wallet
+    // profile (Phase 4, F-02); every other broadcast claim is rejected.
     const operations = profile?.operations;
     const sendSignVerified =
       operations !== null &&
@@ -476,9 +518,13 @@ export function validateProfileClaims(files) {
           `ERROR ${label}.implemented: entry ${JSON.stringify(entry)} claims send/sign support, but this profile's operations map does not verify plan-transfer and local-sign`,
         );
       }
-      if (FORBIDDEN_BROADCAST.test(entry)) {
+      // Phase 4, F-02: an EVM-scoped broadcast claim in the web-wallet
+      // profile is true (live EVM Send since 2026-11-29) and allowed.
+      const broadcastEvmScoped =
+        profile?.id === "web-wallet" && /\bevm\b/i.test(entry);
+      if (FORBIDDEN_BROADCAST.test(entry) && !broadcastEvmScoped) {
         errors.push(
-          `ERROR ${label}.implemented: entry ${JSON.stringify(entry)} claims broadcast/submission support; broadcast is not implemented in any profile (disabled in every adapter and in broadcastSigned)`,
+          `ERROR ${label}.implemented: entry ${JSON.stringify(entry)} claims broadcast/submission support; broadcast is implemented for EVM chains only, in the web-wallet profile (live Send since 2026-11-29)`,
         );
       }
     }
@@ -496,6 +542,39 @@ export function validateProfileClaims(files) {
         errors.push(
           `ERROR ${label}: entry ${JSON.stringify(entry)} appears in both implemented[] and missing[]`,
         );
+      }
+    }
+
+    // Phase 4, F-04: an implemented[] entry must not say the thing
+    // is NOT implemented. A negative-implementation phrase belongs
+    // in missing[], never here.
+    for (const entry of implemented) {
+      if (typeof entry !== "string") continue;
+      if (FORBIDDEN_NEGATIVE_IMPLEMENTED.test(entry)) {
+        errors.push(
+          `ERROR ${label}.implemented: entry ${JSON.stringify(entry)} says the feature is not implemented; a not-implemented feature belongs in missing[], not implemented[]`,
+        );
+      }
+    }
+
+    // Phase 4, F-04: an operation the operations map marks
+    // NOT_SUPPORTED must not be claimed live in implemented[]. A
+    // partially-live operation is PARTIAL, not NOT_SUPPORTED — the
+    // multichain-extended-wallet profile once marked history
+    // NOT_SUPPORTED while implemented[] claimed "live transaction
+    // history for eight" chains.
+    const notSupportedOps = Object.entries(operations ?? {})
+      .filter(([, status]) => status === "NOT_SUPPORTED")
+      .map(([op]) => op);
+    for (const op of notSupportedOps) {
+      const keyword = NOT_SUPPORTED_OP_KEYWORDS[op];
+      if (!keyword) continue;
+      for (const entry of implemented) {
+        if (typeof entry === "string" && keyword.test(entry)) {
+          errors.push(
+            `ERROR ${label}.implemented: entry ${JSON.stringify(entry)} claims ${op} is live, but this profile's operations map marks ${op} NOT_SUPPORTED`,
+          );
+        }
       }
     }
   });
@@ -614,6 +693,152 @@ export function validateProfileAssets(files, repoRoot, strict) {
   return errors;
 }
 
+
+// F-01 (Phase 4): capability drift — the live CHAINS capabilities
+// (computed by the Android-registry generator from the web wallet's TS
+// sources) must agree with registry/capabilities.json chainSupport.
+// The generator is the single computation: this function reuses its
+// exported buildRegistry() rather than re-implementing the TS parsing.
+// The check needs the web toolchain (typescript under
+// apps/web/node_modules): when it cannot run, the result is `skipped`
+// with a reason and the CLI reports a WARNING without changing the
+// verdict — quality-gates runs registry-validate before web-setup, so
+// the toolchain is not guaranteed to be present. The hard gate for
+// drift is the generator's own --check (CI web job); a drift warning
+// that DOES run is an error here.
+export async function validateCapabilityDrift(
+  registryDir = "registry",
+  repoRoot,
+) {
+  const root = repoRoot ? resolve(repoRoot) : dirname(resolve(registryDir));
+  const generatorPath = join(
+    root,
+    "apps",
+    "web",
+    "scripts",
+    "generate-android-registry.mjs",
+  );
+  let buildRegistry;
+  try {
+    ({ buildRegistry } = await import(
+      pathToFileURL(generatorPath).href
+    ));
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return {
+      errors: [],
+      skipped: true,
+      reason: `cannot load the Android-registry generator at ${generatorPath}: ${message}`,
+    };
+  }
+  let warnings;
+  try {
+    ({ warnings } = await buildRegistry());
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return {
+      errors: [],
+      skipped: true,
+      reason: `the Android-registry generator failed: ${message}`,
+    };
+  }
+  return {
+    errors: (warnings ?? []).map(
+      (warning) =>
+        `ERROR capability drift: ${warning} (fix registry/capabilities.json chainSupport to match the live CHAINS capabilities)`,
+    ),
+    skipped: false,
+    reason: null,
+  };
+}
+
+// Phase 4, F-17: the coins table (capabilities.json `coins`, Trust
+// Wallet Assets coins mapped to Bawa chains) was never validated, so
+// a future edit to either side was unchecked. The table is
+// "incomplete, not absent" (guide §2.6): only 35 of the 87 chains
+// have a coin entry, and that is expected — so missing entries are
+// NOT errors. What is enforced is the shape of every entry and the
+// cross-reference the guide asserts: a coin's bawaChainId, when set,
+// must name a real chainSupport key, and registryId must equal the
+// coin's key. First-hand counts at the fix (2026-12-01): 57 coins,
+// 4 supported / 53 prospective, 53 with a null bawaChainId, every
+// coin carrying all 18 fields. rpcEndpoints is an array of http(s)
+// URLs for the 4 supported coins and null for the 53 prospective
+// coins (no endpoint recorded yet) — null is the table's shape,
+// not an error.
+export function validateCoins(files) {
+  const errors = [];
+  const coins = files.capabilities?.coins;
+  if (coins === null || typeof coins !== "object" || Array.isArray(coins)) {
+    errors.push(
+      "ERROR capabilities.json.coins: expected an object keyed by Trust Wallet Assets coin name",
+    );
+    return errors;
+  }
+  const chainSupportKeys = new Set(
+    Object.keys(files.capabilities?.chainSupport ?? {}),
+  );
+  const required = [
+    "registryId", "bawaChainId", "coinTypeName", "coinId", "slip44",
+    "symbol", "registrySymbol", "decimals", "curve",
+    "derivationTemplate", "xpubVersion", "evmChainId", "status",
+    "displayName", "networkId", "assetId", "profileId", "rpcEndpoints",
+  ];
+  for (const [key, coin] of Object.entries(coins)) {
+    const label = `capabilities.json.coins.${key}`;
+    if (coin === null || typeof coin !== "object" || Array.isArray(coin)) {
+      errors.push(`ERROR ${label}: expected an object`);
+      continue;
+    }
+    for (const field of required) {
+      if (!Object.prototype.hasOwnProperty.call(coin, field)) {
+        errors.push(`ERROR ${label}: missing required field "${field}"`);
+      }
+    }
+    if (typeof coin.registryId === "string" && coin.registryId !== key) {
+      errors.push(
+        `ERROR ${label}.registryId: must equal the coin key ${JSON.stringify(key)} (got ${JSON.stringify(coin.registryId)})`,
+      );
+    }
+    if (
+      coin.bawaChainId !== null &&
+      coin.bawaChainId !== undefined &&
+      !chainSupportKeys.has(coin.bawaChainId)
+    ) {
+      errors.push(
+        `ERROR ${label}.bawaChainId: ${JSON.stringify(coin.bawaChainId)} is not a chainSupport key`,
+      );
+    }
+    if (
+      coin.status !== undefined &&
+      !["supported", "prospective"].includes(coin.status)
+    ) {
+      errors.push(
+        `ERROR ${label}.status: unknown status ${JSON.stringify(coin.status)} (expected "supported" or "prospective")`,
+      );
+    }
+    if (coin.rpcEndpoints !== undefined && coin.rpcEndpoints !== null) {
+      if (
+        !Array.isArray(coin.rpcEndpoints) ||
+        coin.rpcEndpoints.some(
+          (url) => typeof url !== "string" || !/^https?:\/\//.test(url),
+        )
+      ) {
+        errors.push(
+          `ERROR ${label}.rpcEndpoints: expected an array of http(s) URLs or null`,
+        );
+      }
+    }
+    if (coin.coinId !== undefined && typeof coin.coinId !== "number") {
+      errors.push(`ERROR ${label}.coinId: expected a number`);
+    }
+    if (coin.decimals !== undefined && typeof coin.decimals !== "number") {
+      errors.push(`ERROR ${label}.decimals: expected a number`);
+    }
+  }
+  return errors;
+}
+
 export function validateAll(registryDir = "registry", schemaDir, repoRoot) {
   // The schema directory defaults to <registryDir>/schemas, so a single
   // absolute registry directory works from any working directory. An
@@ -657,6 +882,7 @@ export function validateAll(registryDir = "registry", schemaDir, repoRoot) {
     .concat(validateReferences(files))
     .concat(validateOperationsV2(files))
     .concat(validateProfileClaims(files))
+    .concat(validateCoins(files))
     .concat(validateEnginePin(files, resolvedRepoRoot, strict))
     .concat(validateProfileAssets(files, resolvedRepoRoot, strict));
   const entries = [
@@ -710,9 +936,27 @@ if (
     }
   }
 
-  const result = argumentErrors.length
+  let result = argumentErrors.length
     ? { errors: argumentErrors, counts: { files: 7, entries: 0 } }
     : validateAll(resolve(registryDir), resolve(schemaDir));
+
+  // F-01 (Phase 4): capability drift is checked here too, reusing the
+  // generator's own computation. It runs only when the arguments parse:
+  // a drift failure is an error; a toolchain that cannot run the check
+  // is a named WARNING, not a silent pass.
+  if (argumentErrors.length === 0) {
+    const drift = await validateCapabilityDrift(resolve(registryDir));
+    if (drift.skipped) {
+      console.error(
+        `WARNING capability-drift check skipped: ${drift.reason}`,
+      );
+    } else {
+      result = {
+        errors: [...result.errors, ...drift.errors],
+        counts: result.counts,
+      };
+    }
+  }
 
   for (const error of result.errors) {
     console.error(error);

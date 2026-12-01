@@ -4,8 +4,10 @@
 // Bawa adopts llms.txt as the agent-readable map (Lane F teaching
 // resource, adopted 2026-11-29 by the bughunt fix-phase Lane D (docs)).
 // The files are GENERATED: never hand-edit them. Regenerate with
-// `node scripts/generate-llms-txt.mjs` from the repo root; CI checks
-// they are fresh (`git diff --exit-code` after regenerating).
+// `node scripts/generate-llms-txt.mjs` from the repo root; check
+// freshness with `node scripts/generate-llms-txt.mjs --check`,
+// which compares the generated output with the committed files
+// instead of writing (CI runs --check).
 //
 // Output is deterministic: no timestamps, no commit hashes. Links are
 // absolute GitHub blob URLs on the canonical branch
@@ -25,7 +27,7 @@ const read = (rel) => readFileSync(join(root, rel), "utf8");
 
 const llmsTxt = `# Bawa
 
-> Bawa is the AI Wallet Builder's wallet-engine and canonical-guide repository: one plain request should produce a real, buildable crypto wallet project. It is not a demonstrated full transaction wallet. Offline signing exists for BTC/ETH/TRX/TON/SOL plus 61 EVM chains; mainnet broadcast is implemented for EVM chains behind the user's explicit Send-now tap. Watch-only is mainnet-only. Never describe documentation as implemented or untested features as working.
+> Bawa is the AI Wallet Builder's wallet-engine and canonical-guide repository: one plain request should produce a real, buildable crypto wallet project. It is not a demonstrated full transaction wallet. Offline signing exists for BTC/ETH/TRX/TON/SOL plus 60 EVM chains; mainnet broadcast is implemented for EVM chains behind the user's explicit Send-now tap. Watch-only is mainnet-only. Never describe documentation as implemented or untested features as working.
 
 ## Start here
 
@@ -64,9 +66,38 @@ const llmsFull = fullParts
   .map(([name, body]) => `<!-- BEGIN ${name} -->\n${body.trimEnd()}\n<!-- END ${name} -->`)
   .join("\n\n") + "\n";
 
+// Phase 4, F-30: --check compares the generated output with the
+// committed files instead of writing (CI runs this; a stale
+// committed file fails the check rather than being silently
+// rewritten by the check itself).
+const checkMode = process.argv.slice(2).includes("--check");
 const outDir = join(root, "apps/web/public");
-mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, "llms.txt"), llmsTxt);
-writeFileSync(join(outDir, "llms-full.txt"), llmsFull);
-console.log(`wrote ${join(outDir, "llms.txt")} (${llmsTxt.length} bytes)`);
-console.log(`wrote ${join(outDir, "llms-full.txt")} (${llmsFull.length} bytes)`);
+const targets = [
+  [join(outDir, "llms.txt"), llmsTxt],
+  [join(outDir, "llms-full.txt"), llmsFull],
+];
+if (checkMode) {
+  let stale = false;
+  for (const [path, expected] of targets) {
+    let actual;
+    try {
+      actual = readFileSync(path, "utf8");
+    } catch {
+      console.error(`llms-txt --check: ${path} is missing; run without --check to regenerate`);
+      stale = true;
+      continue;
+    }
+    if (actual !== expected) {
+      console.error(`llms-txt --check: ${path} is stale; run node scripts/generate-llms-txt.mjs to regenerate`);
+      stale = true;
+    }
+  }
+  if (stale) process.exit(1);
+  console.log("llms-txt --check: llms.txt and llms-full.txt are fresh");
+} else {
+  mkdirSync(outDir, { recursive: true });
+  for (const [path, content] of targets) {
+    writeFileSync(path, content);
+    console.log(`wrote ${path} (${content.length} bytes)`);
+  }
+}

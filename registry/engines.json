@@ -13,7 +13,7 @@
       "reviewed_at": "2026-11-10",
       "chains": ["btc", "eth", "trx", "ton"],
       "operations": ["generate", "derive", "watch-only"],
-      "notes": "Previously verified tool pin in tools/hdwallet-gen; npm test 92 checks pass at H7. Superseded as the active pin by 4.9.1 (proposed, T20 2026-11-12). Tooling baseline only — not proof of complete wallet readiness."
+      "notes": "Previously verified tool pin in tools/hdwallet-gen; npm test 92 checks pass at H7. Superseded as the active pin by 4.9.1 (proposed, T20 2026-11-12). Tooling baseline only — not proof of complete wallet readiness. Android AAR exists in-tree (apps/android/core/libs/wallet-core-4.8.4.aar, Step 4 f9f312b, 2026-11-28); no 4.9.x Android AAR exists."
     },
     {
       "id": "trust-wallet-core-4-9-1",
@@ -44,12 +44,12 @@
       "name": "Trust Wallet Core 4.9.2",
       "status": "DOCUMENTED_NOT_TESTED",
       "source": "trustwallet/wallet-core",
-      "revision": "17e3cd4",
+      "revision": "4.9.2",
       "licence": "Apache-2.0",
       "reviewed_at": "2026-11-10",
       "chains": ["btc", "eth", "trx", "ton"],
       "operations": ["generate", "derive", "watch-only", "sign"],
-      "notes": "Guides' reference engine (docs/09, docs/11); signing demos D21/D31 recorded on 4.9.2. Prerelease per Doc 4 M-21. In-browser send/sign/broadcast never exercised; never present as tool results."
+      "notes": "Guides' reference engine (docs/09, docs/11); signing demos D21/D31 recorded on 4.9.2. Prerelease per Doc 4 M-21. In-browser send/sign/broadcast never exercised; never present as tool results. Tag commit 17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3 (published 2026-11-06; shared with 4.9.1) — the revision field held this short commit hash before Phase 4; it now holds the version number like the other entries."
     },
     {
       "id": "bip-utils-verification-layer",

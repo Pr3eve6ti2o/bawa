@@ -54,6 +54,8 @@
 // Run: node scripts/verify-token-bitget.test.mjs (plain node:test).
 
 import { createHash } from 'node:crypto';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 /** Bitget Agent API base (bitget-wallet-skill, MIT, no key). */
 export const BITGET_AGENT_API_BASE = 'https://copenapi.bgwapi.io';
@@ -102,10 +104,15 @@ export async function bitgetSignedPost(path, body, fetchFn = globalThis.fetch) {
   const sign = `0x${hexEncode(
     createHash('sha256').update(`POST${path}${bodyStr}${ts}`).digest(),
   )}`;
+  // Phase 4, F-13: 10 s fetch timeout (AbortSignal.timeout), as
+  // scripts/check-live-prices.mjs does — a hung API must not hang
+  // the check forever. A timeout aborts the fetch, which the catch
+  // below turns into null (fail-closed, UNVERIFIED).
   let response;
   try {
     response = await fetchFn(`${BITGET_AGENT_API_BASE}${path}`, {
       method: 'POST',
+      signal: AbortSignal.timeout(10_000),
       headers: {
         'Content-Type': 'application/json',
         channel: 'toc_agent',
@@ -286,9 +293,19 @@ export async function verifyToken({ chain, contract, fetchFn = globalThis.fetch 
 function parseArgs(argv) {
   const out = { chain: null, contract: null, json: false };
   for (let i = 0; i < argv.length; i += 1) {
-    if (argv[i] === '--chain' && argv[i + 1]) out.chain = argv[++i];
-    else if (argv[i] === '--contract' && argv[i + 1]) out.contract = argv[++i];
-    else if (argv[i] === '--json') out.json = true;
+    if (argv[i] === '--chain' || argv[i] === '--contract') {
+      const value = argv[i + 1];
+      // Phase 4, F-13: a flag is not a value — `--chain --json`
+      // used to be accepted as chain '--json'. A missing or
+      // flag-like value is a usage error, not a chain.
+      if (value === undefined || value.startsWith('--')) {
+        out.unknown = argv[i];
+      } else {
+        if (argv[i] === '--chain') out.chain = value;
+        else out.contract = value;
+        i += 1;
+      }
+    } else if (argv[i] === '--json') out.json = true;
     else if (argv[i] === '--help' || argv[i] === '-h') out.help = true;
     else out.unknown = argv[i];
   }
@@ -321,7 +338,10 @@ function formatReport(result) {
 }
 
 // CLI only when run directly (importing the module runs no network).
-if (import.meta.url === `file://${process.argv[1]}`) {
+// Phase 4, F-13: the robust main-guard form (same as
+// scripts/secret-scan.mjs) — the old string comparison against
+// `file://` + argv[1] broke on symlinked or relative invocations.
+if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
     console.log(usage());

@@ -9,6 +9,7 @@ import contextlib
 import io
 import os
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -922,6 +923,23 @@ class TestResolveNode(unittest.TestCase):
         ), mock.patch("make_wallet.shutil.which", return_value=None):
             self.assertEqual(_resolve_node(), sys.executable)
 
+    def test_bawa_node_group_writable_executable_is_refused(self):
+        # Phase 4, F-16: the BAWA_NODE override gets the same trust
+        # checks as the PATH lookup — a group/other-writable executable
+        # is refused even though it is an absolute path to an existing
+        # file.
+        with tempfile.TemporaryDirectory() as tmp:
+            node = os.path.join(tmp, "node")
+            with open(node, "w") as handle:
+                handle.write("#!/bin/sh\nexit 0\n")
+            os.chmod(node, 0o666)
+            with mock.patch.dict(
+                os.environ, {"BAWA_NODE": node}, clear=True
+            ), mock.patch("make_wallet.shutil.which", return_value=None):
+                with self.assertRaises(SystemExit) as raised:
+                    _resolve_node()
+        self.assertEqual(str(raised.exception), self._FILE_WRITABLE_MESSAGE)
+
     def test_bawa_node_relative_path_is_refused(self):
         with mock.patch.dict(
             os.environ, {"BAWA_NODE": "node"}, clear=True
@@ -961,10 +979,29 @@ class TestResolveNode(unittest.TestCase):
         self.assertEqual(str(raised.exception), self._DIR_OWNER_MESSAGE)
 
     def test_which_none_uses_fallback(self):
+        # Phase 4, F-16: the /usr/bin/node fallback is trust-checked
+        # like every other node path, so this test mocks os.stat as
+        # a trusted executable (the file's own pattern) — the
+        # fallback is returned when it IS inspectable and trusted.
+        with mock.patch.dict(os.environ, {}, clear=True), mock.patch(
+            "make_wallet.shutil.which", return_value=None
+        ), mock.patch(
+            "os.stat",
+            return_value=mock.Mock(st_mode=0o40755, st_uid=os.getuid()),
+        ):
+            self.assertEqual(_resolve_node(), "/usr/bin/node")
+
+    def test_which_none_fallback_missing_is_refused(self):
+        # Phase 4, F-16: when the fallback cannot be inspected it
+        # fails closed instead of being returned unchecked. (On
+        # mild-elm /usr/bin/node does not exist, so this runs
+        # against the real filesystem.)
         with mock.patch.dict(os.environ, {}, clear=True), mock.patch(
             "make_wallet.shutil.which", return_value=None
         ):
-            self.assertEqual(_resolve_node(), "/usr/bin/node")
+            with self.assertRaises(SystemExit) as raised:
+                _resolve_node()
+        self.assertEqual(str(raised.exception), self._FILE_UNINSPECTABLE_MESSAGE)
 
     def test_assert_trusted_executable_self_owned_private_directory(self):
         with mock.patch(

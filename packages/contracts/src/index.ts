@@ -11,11 +11,6 @@ export type ChainId = 'btc' | 'eth' | 'trx' | 'ton' | 'sol' | 'bsc' | 'matic' | 
 // Alias for chains supported by the watch-only starter.
 export type SupportedChain = ChainId;
 
-// TON is watch-only address import only in the Web starter; no
-// derivation, no send. TON has no xpub: its path m/44'/607'/0' is
-// fully hardened, so one wallet is one public address.
-export type DocumentedChain = ChainId | 'ton';
-
 // Type-only signature for an indexed address derivation path.
 export type DerivationPathFn = (index: number) => string;
 
@@ -80,11 +75,6 @@ export interface WatchOnlyWallet {
   derivedCount: number;
 }
 
-// No real balances exist yet; real balance fetching is OPEN because no provider has been selected.
-export type BalanceState =
-  | { status: 'unavailable'; reason: string }
-  | { status: 'mock'; reason: string; value: string };
-
 // Required interface states, including app locking and failed gates.
 export type UiState =
   | 'loading'
@@ -118,12 +108,6 @@ export interface MockMarker {
   reason: string;
 }
 
-// The only send state the starter may express; no send may be presented as working.
-export interface SendIntent {
-  status: 'not-implemented';
-  reason: string;
-}
-
 // Evidence labels distinguish verified implementation from documentation and unresolved work.
 export type EvidenceLabel =
   | 'IMPLEMENTED_AND_VERIFIED'
@@ -142,10 +126,9 @@ export interface EngineBoundaryError {
   message: string;
 }
 
-// Chains supported for mainnet destination validation (T31). The Web
-// starter's ChainId ('btc' | 'eth' | 'trx') covers derivation; TON is
-// documented-only there, but mainnet destinations must be validated
-// for all four chains before any transaction preparation.
+// Chains supported for mainnet destination validation (T31). ChainId now
+// covers 87 chains; DestinationChain is the four chains mainnet
+// destinations are validated for before any transaction preparation.
 export type DestinationChain = 'btc' | 'eth' | 'trx' | 'ton';
 
 // EIP-55 / checksum status of a validated destination. 'absent' is a

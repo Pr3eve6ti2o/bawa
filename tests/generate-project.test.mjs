@@ -108,6 +108,7 @@ describe('generate-project secret-file exclusion (T49 F-01)', () => {
     '__t49-test__.key',
     'id_rsa_test',
     'seed.enc.json.bak.2026-01-01T00-00-00.0123456789abcdef',
+    'seed.enc.json.bak',
     '.environment.ts',
     '.env.example',
     '__t49-control__.txt',

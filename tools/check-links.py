@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Check internal links in the repo's Markdown files.
 
-Verifies, for every Markdown file under the repository root (README.md,
-docs/, and the root *.md files):
+Verifies, for every Markdown file under the repository root (the whole
+tree, excluding .git, node_modules, .venv, __pycache__ and the frozen
+snapshots in EXCLUDED):
   - relative link targets resolve to an existing file or directory;
   - #anchors resolve to a heading in the target file (GitHub slug rules,
     including duplicate-heading -1/-2 suffixes), an explicit <a id>/<a
@@ -28,7 +29,14 @@ EXCLUDED = {
     "docs/README-FULL.md",
 }
 
-LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
+# Link targets may contain one level of balanced parentheses (e.g.
+# foo_(bar).md); the target group matches a parenthesised run as
+# well as plain characters, so such a target is not truncated at
+# the first ')'. The plain class excludes '(' too, or '(' would
+# match as a plain character and the parenthesised alternative
+# would never be tried. Nested parens are still truncated.
+# (Phase 4, F-28.)
+LINK_RE = re.compile(r"!?\[[^\]]*\]\(((?:[^)\s()]|\([^)]*\))+)(?:\s+\"[^\"]*\")?\)")
 REF_LINK_RE = re.compile(r"!?\[[^\]]*\]\[([^\]]+)\]")
 REF_DEF_RE = re.compile(r"^\s*\[([^\]]+)\]:\s*(\S+)")
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.+)$")

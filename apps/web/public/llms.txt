@@ -1,6 +1,6 @@
 # Bawa
 
-> Bawa is the AI Wallet Builder's wallet-engine and canonical-guide repository: one plain request should produce a real, buildable crypto wallet project. It is not a demonstrated full transaction wallet. Offline signing exists for BTC/ETH/TRX/TON/SOL plus 61 EVM chains; mainnet broadcast is implemented for EVM chains behind the user's explicit Send-now tap. Watch-only is mainnet-only. Never describe documentation as implemented or untested features as working.
+> Bawa is the AI Wallet Builder's wallet-engine and canonical-guide repository: one plain request should produce a real, buildable crypto wallet project. It is not a demonstrated full transaction wallet. Offline signing exists for BTC/ETH/TRX/TON/SOL plus 60 EVM chains; mainnet broadcast is implemented for EVM chains behind the user's explicit Send-now tap. Watch-only is mainnet-only. Never describe documentation as implemented or untested features as working.
 
 ## Start here
 

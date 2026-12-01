@@ -72,7 +72,7 @@ reports (classification failure, refusal, ambiguous).
 ## Scope boundaries affecting routing
 
 - Mainnet-first is the direction throughout (ADR-0003); a request that names testnet uses testnet. Mainnet use without separate approval must be refused. Unspecified network details are OPEN; supplied derivation references do not authorise mainnet use.
-- Signing code in this repo is the web wallet's offline signer (real vault keys) and a local, test-only signer restricted to temporary unfunded test credentials, and broadcast is not implemented. A wallet name, UI screen or foundation choice does not establish those capabilities.
+- Signing code in this repo is the web wallet's offline signer (real vault keys) and a local, test-only signer restricted to temporary unfunded test credentials, and broadcast is implemented for EVM chains only (live Send since 2026-11-29); the BTC/TRX/TON adapters still cannot broadcast. A wallet name, UI screen or foundation choice does not establish those capabilities.
 - ETH derivation does not establish generic EVM operation. Unspecified EVM capabilities are OPEN, not supported claims.
 - TON is generation-only in the proposed multichain profile: no send and no xpub. TRX derivation is `m/44'/195'/0'/0/i`; TON derivation is `m/44'/607'/0'`, generation-only.
 - Web uses owner-approved `token-ui` (vendored in `apps/web/src/ui/`); Android uses owner-approved Tether WDK Starter Kotlin UI layer only. Phase 5 inspected these foundations; the web starter exists in `apps/web` (130 test files: 3,479 tests passed and 5 skipped, gates at token-gaps `bcf180e`, 2026-11-29, bug fixes from the last 3 messages, HEAD bcf180e, exit 0, build verified); live previews have been served and screenshot-checked, and live swap/onramp quotes have been verified in the browser, but no live-browser balance/history run on a normal network has happened (history loading diagnosed as sandbox-network, 2026-11-26).
@@ -107,7 +107,7 @@ Report the matching sentence verbatim for each unsupported part. Do not improvis
 | --- | --- |
 | Mainnet use without separate approval | “I cannot support mainnet use without separate approval.” |
 | Staking or bridges | “I cannot provide staking or bridges; they are out of scope for this programme.” |
-| Signing or broadcast claims without an engine that implements them | “I cannot claim signing or broadcast support for production use: the web wallet signs offline with real vault keys, but broadcast is not implemented, so no signed transaction can leave the device; the other signing code is a local, test-only signer restricted to temporary unfunded test credentials.” |
+| Signing or broadcast claims for a chain or profile with no broadcast path (non-EVM chains; CLI/Android profiles) | “I cannot claim signing or broadcast support for production use: the web wallet signs offline with real vault keys and broadcasts for EVM chains only (live Send since 2026-11-29), but broadcast is not implemented for the BTC/TRX/TON adapters, so no signed transaction can leave the device on those chains; the other signing code is a local, test-only signer restricted to temporary unfunded test credentials.” |
 | TON send | “I cannot provide TON send; TON is generation-only in the proposed multichain profile.” |
 | Any profile not among the eight listed here | “I cannot route this request to an unlisted profile; only the eight profiles listed here are eligible for routing.” |
 | TON xpub | “I cannot provide TON xpub support; the proposed TON scope has no xpub support.” |

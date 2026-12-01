@@ -146,6 +146,39 @@ describe('secret-scan (F-25/26)', () => {
     assert.equal(secretScan(root), true);
   });
 
+  test('F-36: a WIF glued to a preceding Base58 character still fails', () => {
+    // The WIF starts with K but is preceded by 'x' (a Base58 char), so
+    // there is no word boundary before it — the old pattern missed it.
+    // Fake shape-only literals (repeated '1's), never real keys.
+    write(root, 'wif-embedded.txt', `xK${'1'.repeat(50)}\n`);
+    assert.equal(secretScan(root), false, 'embedded WIF must fail');
+    write(root, 'wif-embedded2.txt', `aK${'1'.repeat(51)}\n`);
+    assert.equal(secretScan(root), false, 'embedded 52-char WIF must fail');
+  });
+
+  test('F-36 (guard): a long base58 run whose tail is WIF-shaped still passes', () => {
+    // A 111-char base58 run (xpub-shaped) whose last 52 chars start
+    // with K: the naive no-boundary pattern matched that tail as a
+    // WIF and flagged the repo's real xpubs/zpubs. The guard (no two
+    // preceding base58 chars) lets it pass. Built by concatenation so
+    // no long base58 literal sits in this file.
+    const longRun = 'xpub' + '1'.repeat(55) + 'K' + '1'.repeat(51);
+    assert.equal(longRun.length, 111);
+    write(root, 'xpub.txt', longRun + '\n');
+    assert.equal(secretScan(root), true, 'xpub-shaped run must pass');
+  });
+
+  test('F-37: a secret after a NUL byte still fails', () => {
+    // The file contains a NUL byte; the old readText skipped it
+    // entirely, so the WIF after the NUL evaded the gate. Fake
+    // shape-only literal (repeated '1's), never a real key.
+    writeFileSync(
+      join(root, 'nul-wif.txt'),
+      Buffer.concat([Buffer.from('prefix\x00middle ', 'utf8'), Buffer.from(`K${'1'.repeat(50)}\n`, 'utf8')]),
+    );
+    assert.equal(secretScan(root), false, 'WIF after a NUL byte must fail');
+  });
+
   test('T44-F3: seedPhrase / secret_key assignment spellings fail', () => {
     write(root, 'a.txt', 'seedPhrase = "abandon abandon abandon"\n');
     assert.equal(secretScan(root), false, 'seedPhrase assignment must fail');
