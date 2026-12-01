@@ -1,7 +1,7 @@
 ---
 title: Operations and Testing
 description: Run Bawa from a clean machine, verify it independently, keep the release gates blocked until each has its own evidence, and respond to incidents by containment first.
-last-updated: 2026-11-08
+last-updated: 2026-12-01
 ---
 
 # Operations & Testing
@@ -69,7 +69,7 @@ Distinguish declared dependency values and compatibility ranges from the pins an
 
 | Component | Scope | Declared value | Required release-verification pin | Status |
 | --- | --- | --- | --- | --- |
-| Trust Wallet Core | `tools/hdwallet-gen` | `4.9.3` | `4.9.3`; reference engine: `4.9.2` (published 2026-11-06; tag commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`; npm registry returns 200) | Pinned; the live EIP-1559 proof was demonstrated on Core 4.9.2 for the construction/signing demonstration scope (D21, 2026-11-08) and re-run on 4.9.3 (D31); in-browser offline signing is implemented (`apps/web/src/wallet/send.ts` signers; devnet TON sends ran on `panel-rebuild/devnet-temp`); mainnet broadcast is implemented for EVM chains via the single Send tap (§73), and non-EVM chains still cannot broadcast. |
+| Trust Wallet Core | `tools/hdwallet-gen` | `4.9.3` | `4.9.3`; reference engine: `4.9.2` (published 2026-11-06; tag commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`; npm registry returns 200) | Pinned; the live EIP-1559 proof was demonstrated on Core 4.9.2 for the construction/signing demonstration scope (D21, 2026-11-08) and re-run on 4.9.3 (D31); in-browser offline signing is implemented (`apps/web/src/wallet/send.ts` signers; devnet TON sends ran on `panel-rebuild/devnet-temp`); mainnet broadcast is implemented for EVM chains via the single Send tap (DECISIONS.md §73), and non-EVM chains still cannot broadcast. |
 | cryptography | Python | `==50.0.2` | `==50.0.2` | Pinned |
 | bip-utils | Python | `==2.12.3` | `==2.12.3` | Pinned |
 | Node | repo | `>=22 <23` | record the full tested version separately | Verified on Node v22.23.4 on the VM (D22, 2026-11-08; official tarball, SHA-256 verified): the full repository suite was re-run with no result changes. Separately, the operator's 2026-11-09 run on Node v24.22.2, outside the declared range, passed `npm run check`, `npm test` (28/28), differential testing and `py_compile`, all with exit 0. |
@@ -102,7 +102,7 @@ Treat these as unlocked dependency installs, not as evidence of a reproducible d
 
 2. **Failing pinned CI.** The syntax failures and the missing smoke-test file were resolved by the phase-1 repair (main @ e3b65fb832db287fdc8d54794980dd0b3456cc12, 2026-11-08); require a passing complete workflow on the candidate revision. Do not substitute a differential-test pass or a result from the repair copy.
 
-3. **Incomplete version verification.** Resolve the required version pins, including npm before any npm-based release validation. Obtain Node 22 validation, record the full tested version separately. The live EIP-1559 proof was demonstrated on Core 4.9.2 for the construction/signing demonstration scope (D21, 2026-11-08); the in-browser proof, send, sign and broadcast remain open.
+3. **Incomplete version verification.** Resolve the required version pins, including npm before any npm-based release validation. Obtain Node 22 validation, record the full tested version separately. The live EIP-1559 proof was demonstrated on Core 4.9.2 for the construction/signing demonstration scope (D21, 2026-11-08); in-browser offline signing is implemented (`apps/web/src/wallet/send.ts` signers) and mainnet broadcast is implemented for EVM chains via the single Send tap (DECISIONS.md §73), with the first live send 2026-11-29 (OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`).
 
 ## CI workflow
 
@@ -527,7 +527,7 @@ Run `npm test` from the repository root; it invokes `npm --prefix tools/hdwallet
 
 ### Web
 
-> The web starter is in the repository (`apps/web`): 3,479 tests passed + 5 skipped across 130 vitest files on 2026-11-29 (token-gaps `bcf180e`), production build green, live previews screenshot-checked. The "31 offline unit tests … not shipped in any repo" line below is the 2026-11-08 validation-draft record, superseded.
+> The web starter is in the repository (`apps/web`): 3,960 tests passed + 5 skipped across 149 vitest files (Phase 11 gates, main `41091d58`, 2026-12-01), production build green, live previews screenshot-checked. The "31 offline unit tests … not shipped in any repo" line below is the 2026-11-08 validation-draft record, superseded.
 >
 > **Web:** Fixture gate enforced in-engine and covered by offline engine tests; no live-network gate run exists.
 >
@@ -578,7 +578,7 @@ This layer has no runnable procedure in this guide yet.
 
 Retain the following limits:
 
-> V1 (live run on 8 November 2026, pushed head 082f7915) demonstrated wallet generation under a real pty and a byte-identical decrypt round trip; the differential test returned PASS. V1 did not verify full recovery. See docs/08 §3 for the unexecuted clean-install recovery rehearsal with independent derivation and address comparison; its unexecuted gates are marked FAIL. Devnet TON test sends have since run (panel-rebuild/devnet-temp); the first live mainnet send has since succeeded (2026-11-29, OP Mainnet, §73).
+> V1 (live run on 8 November 2026, pushed head 082f7915) demonstrated wallet generation under a real pty and a byte-identical decrypt round trip; the differential test returned PASS. V1 did not verify full recovery. See docs/08 §3 for the unexecuted clean-install recovery rehearsal with independent derivation and address comparison; its unexecuted gates are marked FAIL. Devnet TON test sends have since run (panel-rebuild/devnet-temp); the first live mainnet send has since succeeded (2026-11-29, OP Mainnet, DECISIONS.md §73).
 >
 > TESTNET-only does not mean testnet-tested.
 
@@ -1055,7 +1055,7 @@ Run the maintainer-confirmed checks after that install. Once they pass, commit t
 
 ## Daily and weekly rhythm by size
 
-Keep Trust Wallet Core generation on a trusted interactive machine, with mnemonics and seeds retained there. Send only account-level public roots (xpub/zpub) or public addresses to online tracking services. Those services derive addresses from public roots and use RPC, node or indexer data for tracking and reconciliation. `derive.js` rejects private extended keys with exit status 2. `compare.js` rejects a private extended key: it validates every env xpub via `validateAccountKey` (`compare.js:149-151`), which rejects private keys (`extended-key.js:245-251`), throws, and exits 1. Never supply private extended keys to online tools.
+Keep Trust Wallet Core generation on a trusted interactive machine, with mnemonics and seeds retained there. Send only account-level public roots (xpub/zpub) or public addresses to online tracking services. Those services derive addresses from public roots and use RPC, node or indexer data for tracking and reconciliation. `derive.js` rejects private extended keys with exit status 2. `compare.js` rejects a private extended key: it validates every env xpub via `validateAccountKey` (`compare.js:126`), which rejects private keys (`extended-key.js:257-262`), throws, and exits 1. Never supply private extended keys to online tools.
 
 These checks are guidance for your own setup, not Bawa monitoring features. Bawa does not document freshness thresholds, payment-confirmation rules or recovery procedures. Confirm those with the maintainer.
 
@@ -1109,7 +1109,7 @@ These checks are guidance for your own setup, not Bawa monitoring features. Bawa
 
 These checks belong to your monitoring setup, not Bawa monitoring features. Bawa does not document monitoring tools, thresholds or recovery commands; confirm tooling, timeout/retry limits, gap policy, finality rules and storage budgets with the maintainer.
 
-Use Trust Wallet Core interactively on a trusted machine; keep mnemonic and seed material there. Only account-level public roots (`xpub`/`zpub`) or public addresses belong online. `derive.js` rejects private extended keys with exit status 2. `compare.js` rejects a private extended key: it validates every env xpub via `validateAccountKey` (`compare.js:149-151`), which rejects private keys (`extended-key.js:245-251`), throws, and exits 1. Never supply private extended keys to online tools. `tools/hdwallet-gen/derive-daemon.js` performs repeated public derivation over JSON lines, not monitoring.
+Use Trust Wallet Core interactively on a trusted machine; keep mnemonic and seed material there. Only account-level public roots (`xpub`/`zpub`) or public addresses belong online. `derive.js` rejects private extended keys with exit status 2. `compare.js` rejects a private extended key: it validates every env xpub via `validateAccountKey` (`compare.js:126`), which rejects private keys (`extended-key.js:257-262`), throws, and exits 1. Never supply private extended keys to online tools. `tools/hdwallet-gen/derive-daemon.js` performs repeated public derivation over JSON lines, not monitoring.
 
 `compare.js` reads its `.env` path from `process.env.BAWA_ENV_FILE` first, with `NOVA_ENV` as a deprecated fallback. Check this setting and verify the selected `.env` file before running the tool: an inherited Nova Shop value in `NOVA_ENV` can silently redirect Bawa's env-file lookup.
 

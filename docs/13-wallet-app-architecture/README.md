@@ -1,7 +1,7 @@
 ---
 title: Wallet App Architecture
 description: Separate key management, watch-only derivation, signing and the user interface into layers with explicit boundaries; keep private material out of the watch-only runtime and review every spend on the signer.
-last-updated: 2026-11-28
+last-updated: 2026-12-01
 ---
 
 # Wallet App Architecture
@@ -59,8 +59,8 @@ The conceptual stack above is realised in the web starter as screens, one
 state provider, a vault, Core, and read-only chain adapters. Secrets live only
 inside the dashed boundary (the vault closure and Core); only public addresses
 and balance results cross to the public-data side. Verified against
-`apps/web/src/` on token-gaps (`8a1d681`); routes, screen list and chain count
-re-checked at `ceade79` (Lane A docs audit, 2026-11-28).
+`apps/web/src/` on main (`41091d58`); routes, screen list and chain count
+re-checked 2026-12-01 (Lane C docs refresh).
 
 ```mermaid
 flowchart TB
@@ -80,7 +80,7 @@ flowchart TB
 
   subgraph WALLET["Wallet layer — apps/web/src/wallet/core.ts"]
     direction TB
-    CHAINS["apps/web/src/wallet/chains.ts<br/>ChainId: 87 chains (22 curated + 65 expansion)<br/>Capabilities: derive, restore, receive, balance, history,<br/>fee-quote, unsigned-plan, local-sign, post-sign-verify<br/>Each: verified / blocked / unsupported / candidate, with evidence<br/>TON fee-quote and post-sign-verify: blocked"]
+    CHAINS["apps/web/src/wallet/chains.ts<br/>ChainId: 87 chains (22 curated + 65 expansion)<br/>Capabilities: derive, restore, receive, balance, history,<br/>fee-quote, unsigned-plan, local-sign, post-sign-verify<br/>Each: verified / blocked / unsupported / candidate, with evidence<br/>TON fee-quote and post-sign-verify: documented, not tested (registry)"]
 
     subgraph SECRET["Secret trust boundary: vault closure + Core<br/>apps/web/src/wallet/vault.ts + apps/web/src/wallet/core.ts"]
       direction TB
@@ -118,10 +118,10 @@ The read-only `BalanceProvider` registry is in `apps/web/src/wallet/balance-prov
 
 | Network | Adapter | Endpoint URL | Source |
 | --- | --- | --- | --- |
-| BTC | mempool.space REST | API: <https://mempool.space/api><br>Explorer: <https://mempool.space/tx/> | `apps/web/src/wallet/adapters/btc.ts:23` (API) |
+| BTC | mempool.space REST | API: <https://mempool.space/api><br>Explorer: <https://mempool.space/tx/> | `apps/web/src/wallet/adapters/btc.ts:42` (API) |
 | ETH | viem | RPC: <https://ethereum-rpc.publicnode.com><br>History: <https://api.routescan.io/v2/network/mainnet/evm/1/etherscan/api> (Blockscout v2 fallback; was `eth.blockscout.com/api` until 2026-11-28, DECISIONS.md §53)<br>Explorer: <https://eth.blockscout.com/tx/> | `apps/web/src/wallet/adapters/eth.ts:46–66` (RPC/history) |
-| TRX | TronGrid | API: <https://api.trongrid.io><br>Explorer: <https://tronscan.org/> | `apps/web/src/wallet/adapters/trx.ts:21` (API) |
-| TON | TonCenter | JSON-RPC: <https://toncenter.com/api/v2/jsonRPC><br>Explorer: <https://tonviewer.com/transaction/> | `apps/web/src/wallet/adapters/ton.ts:21` (JSON-RPC) |
+| TRX | TronGrid | API: <https://api.trongrid.io><br>Explorer: <https://tronscan.org/> | `apps/web/src/wallet/adapters/trx.ts:31` (API) |
+| TON | TonCenter | JSON-RPC: <https://toncenter.com/api/v2/jsonRPC><br>Explorer: <https://tonviewer.com/transaction/> | `apps/web/src/wallet/adapters/ton.ts:36` (JSON-RPC) |
 
 [Trust Wallet Core](https://github.com/trustwallet/wallet-core) is the low-level, multi-chain library within this architecture, not the whole wallet application. The open-source project reports coverage of over 130 blockchains. Its cross-platform C++ implementation has bindings for iOS, Android and WebAssembly.
 
@@ -263,8 +263,8 @@ The 24-word mnemonic and independently generated data key are disclosed once thr
 
 Before writing the encrypted seed file, the operator must:
 
-1. Record the complete phrase offline, then re-enter the full mnemonic when challenged (full re-entry confirmation, `generate.js:663`).
-2. Store the displayed hexadecimal data key separately from the encrypted seed, then re-enter the data key (`generate.js:686` — the old ‘Type SAVED’ step is gone).
+1. Record the complete phrase offline, then re-enter the full mnemonic when challenged (full re-entry confirmation, `generate.js:707`).
+2. Store the displayed hexadecimal data key separately from the encrypted seed, then re-enter the data key (`generate.js:730` — the old ‘Type SAVED’ step is gone).
 
 A mismatch or interrupted input must abort without publishing the seed file, and diagnostics must remain redacted. These checks acknowledge the operator’s actions; they do not establish that either backup is complete or readable.
 
@@ -346,7 +346,7 @@ Use the worker’s recognised request fields, `chain`, `xpub` and `index`. Do no
 
 ### Signing boundary
 
-Keep the implementation boundary explicit: offline transaction construction and local signing exist in the web app (`apps/web/src/wallet/send.ts` — signers for BTC/ETH/TRX/TON/SOL + the generalised EVM signer for 61 EVM chains; `broadcastSigned` submits for EVM chains via the single Send tap (§73) — the first live mainnet send succeeded 2026-11-29 — and non-EVM chains still cannot broadcast; devnet TON sends ran on `panel-rebuild/devnet-temp`). The repository tooling and the web app pin Trust Wallet Core version `4.9.3`; the Android Step 4 AAR build pins `4.8.4` (`DerivationPolicy.ENGINE_VERSION` is `4.8.4`, corrected when the AAR landed at `f9f312b`). Allow only the separate signer to create spending signatures. Require review of the destination, amount, change and fee on the signer’s own screen before it signs.
+Keep the implementation boundary explicit: offline transaction construction and local signing exist in the web app (`apps/web/src/wallet/send.ts` — signers for BTC/ETH/TRX/TON/SOL + the generalised EVM signer for 61 EVM chains; `broadcastSigned` submits for EVM chains via the single Send tap (DECISIONS.md §73) — the first live mainnet send succeeded 2026-11-29 — and non-EVM chains still cannot broadcast; devnet TON sends ran on `panel-rebuild/devnet-temp`). The repository tooling and the web app pin Trust Wallet Core version `4.9.3`; the Android Step 4 AAR build pins `4.8.4` (`DerivationPolicy.ENGINE_VERSION` is `4.8.4`, corrected when the AAR landed at `f9f312b`). Allow only the separate signer to create spending signatures. Require review of the destination, amount, change and fee on the signer’s own screen before it signs.
 
 Give the signer an immutable unsigned transaction, an explicit chain/network context and the minimum evidence needed to validate the proposed spend. For Bitcoin, include previous-output information sufficient to check input values and scripts. Identify signing keys through a locally authorised key reference, not by passing private keys through application messages.
 
@@ -473,7 +473,7 @@ Per-chain endpoint table (registry order is primary first; the adapter tries the
 | Aurora (aurora) | 1313161554 | `https://mainnet.aurora.dev`, `https://aurora.drpc.org` |
 | Fantom (fantom) | 250 | `https://rpc.fantom.network`, `https://rpc2.fantom.network`, `https://fantom-mainnet.gateway.tatum.io` |
 
-Two cross-checks against the code: the adapters hardcode the same defaults as the registry (ETH adapter pins `ethereum-rpc.publicnode.com`, the BTC adapter pins mempool.space then Blockstream, the Solana adapter pins PublicNode for both endpoints (solana-rpc.publicnode.com primary, solana.publicnode.com backup)) — registry and adapter agree. And `https://ethereum.publicnode.com` appears only in a comment (`apps/web/src/engine/destination.ts:548`, a chain-id probe note) — it is **not** a configured endpoint, so it is not listed above. The owner can add a custom endpoint per chain in the RPC manager; `validateRpcEndpoint` (`chains.ts`) requires https only, no embedded credentials, no query or fragment, at most 3 endpoints per chain (`MAX_RPC_ENDPOINTS_PER_CHAIN`), and registry endpoints can never be removed — only demoted.
+Two cross-checks against the code: the adapters hardcode the same defaults as the registry (ETH adapter pins `ethereum-rpc.publicnode.com`, the BTC adapter pins mempool.space then Blockstream, the Solana adapter pins PublicNode for both endpoints (solana-rpc.publicnode.com primary, solana.publicnode.com backup)) — registry and adapter agree. And `https://ethereum.publicnode.com` does not appear anywhere in `apps/web/src/` — it is **not** a configured endpoint, so it is not listed above. (The `destination.ts:548` comment cited before is gone with that file.) The owner can add a custom endpoint per chain in the RPC manager; `validateRpcEndpoint` (`chains.ts`) requires https only, no embedded credentials, no query or fragment, at most 3 endpoints per chain (`MAX_RPC_ENDPOINTS_PER_CHAIN`), and registry endpoints can never be removed — only demoted.
 
 #### Buy-provider keys and the Relay proxy (owner-configured, 2026-11-28, docs-audit Lane A)
 
@@ -489,7 +489,7 @@ URL is minted server-side with the API secret (POST refresh-token →
 POST auth/session → widgetUrl, valid 5 minutes, single-use sessionId)
 and its readiness is always `needs-backend`. Without a key, each
 provider's Buy row says "Not set up yet — {setupCopy}"
-(`receive.tsx:210`). Full table: CREATE-THIS-SPEC §12.1; "I have a
+(`receive.tsx:214`). Full table: CREATE-THIS-SPEC §12.1; "I have a
 key" section: §20.2.
 
 **Relay proxy — implementable spec.** Full spec: CREATE-THIS-SPEC
@@ -540,7 +540,7 @@ vmType, tokenSupport, disabled }`. CSP: the proxy's origin must be
 added to `connect-src` in `security-headers.ts` at deploy time — the
 CSP cannot learn a host at runtime (`security-headers.ts:68` and `:153`); no
 Relay/proxy origin is in `connect-src` today. How the app calls it:
-`swap.tsx:935` — `fetchRelayQuote({ fromChain, toChain, fromToken,
+`swap.tsx:970` — `fetchRelayQuote({ fromChain, toChain, fromToken,
 toToken, fromAmountBaseUnits, fromAddress, toAddress })` on a quote
 attempt, alongside LI.FI and STON.fi; only live quotes compete, the
 cheapest wins (Relay, then STON.fi, then LI.FI on ties). With no
@@ -566,7 +566,7 @@ One flag on the Blockscout and Scrollscan hosts: Blockscout moved all API traffi
 
 The providers above are all free tiers with unpublished or tight limits, so the app throttles itself — this is why the wallet behaves the way it does under load.
 
-**Refresh limiter — 4 concurrent network calls.** One shared limiter caps balances + history + token balances together at 4 concurrent calls (`REFRESH_CONCURRENCY_LIMIT`, `apps/web/src/state/wallet-context.tsx:744`). Before it, unlocking fired the whole 43-row dashboard at once — about 50 requests in the first second, most of them JSON-RPC against the same free-tier hosts — the free tiers 429'd and the hero read "$0.00 (Partial)". Pure promise queueing, no timers; raise the cap only with a live 429 measurement behind the change.
+**Refresh limiter — 4 concurrent network calls.** One shared limiter caps balances + history + token balances together at 4 concurrent calls (`REFRESH_CONCURRENCY_LIMIT`, `apps/web/src/state/wallet-context.tsx:758`). Before it, unlocking fired the whole 43-row dashboard at once — about 50 requests in the first second, most of them JSON-RPC against the same free-tier hosts — the free tiers 429'd and the hero read "$0.00 (Partial)". Pure promise queueing, no timers; raise the cap only with a live 429 measurement behind the change.
 
 **Read retries — 3 attempts, then stop.** `fetchWithRetry` (wallet-context) retries a failed read-only fetch 3 times with 1s then 2s delays, honouring the provider's `Retry-After` capped at 30s. `withRetry` (`apps/web/src/wallet/retry.ts`) retries 3 attempts inside a 30-second total budget, base delay 200 ms, max 5 s, full jitter, `Retry-After` honoured for rate-limit errors. Only transient failures retry: 429, 5xx, timeouts and network errors. A failed refresh never blanks data — the last good value stays and the failure is reported.
 

@@ -1,7 +1,7 @@
 ---
 title: Chain Registry & Asset Metadata
 description: Interpret Wallet Core's registry.json and Trust Wallet Assets for Bawa's chains; keep coin, network, derivation, address and asset identities separate; prepare chain and asset metadata changes.
-last-updated: 2026-11-28
+last-updated: 2026-12-01
 ---
 
 # Chain Registry & Asset Metadata
@@ -16,6 +16,7 @@ Reference.
 > **Currency note (2026-11-28, token-gaps `ceade79`, Lane A docs audit):** the 2026-11-08 verification rows below remain dated records. Re-checked at `ceade79`: `registry/capabilities.json` v4 holds 87 chains in `chainSupport` (22 curated + 65 expansion); `registry/chains.json` holds 87 chains and 169 RPC endpoints; history is `IMPLEMENTED_AND_VERIFIED` for 17 chains and `NOT_SUPPORTED` for the rest (among the 22 curated chains, only bsc, gnosis, opbnb, metis and fantom still read `NOT_SUPPORTED` in the registry — Gnosis history is verified in the app since `d06a224` (`chains.ts:913`); the registry has not been regenerated since, so it lags the app on Gnosis); balance is `IMPLEMENTED_AND_VERIFIED` for 66 chains and `NOT_SUPPORTED` for 21 derive-only chains; chain logos number 87 (see below).
 
 > **Correction 2026-12-01 (Phase 4 Lane 4E):** the currency note above is stale — `registry/chains.json` now holds 174 RPC endpoints (not 169); history is verified in the app for 27 chains (not 17/18), with six blocked (bsc, opbnb, metis, fantom, mode, hemi); Gnosis `historyBaseUrl` is `chains.ts:913`.
+> **Correction 2026-12-01 (Lane C docs refresh):** the registry has since been regenerated — `registry/capabilities.json` now records history `IMPLEMENTED_AND_VERIFIED` for the same 27 chains as the app, so the registry no longer lags it; balance is unchanged at 66 `IMPLEMENTED_AND_VERIFIED` / 21 `NOT_SUPPORTED`.
 > **Tool versions:** Node v24.22.2 (VM), outside the repo's declared >=22 <23 range
 > **Actually run:** Pinned-repository review; live `registry.json` checks
 > **Not run:** A complete metadata contribution and validation workflow
@@ -241,37 +242,38 @@ are single-address: their paths ignore account and index. The fifty-six EVM chai
 | Ethereum (eth) | `m/44'/60'/a'/0/i` | Fully verified (10/10) |
 | TRON (trx) | `m/44'/195'/a'/0/i` | Fully verified (10/10) |
 | TON (ton) | `m/44'/607'/0'` (one address) | Partial: fee-quote, verify-signature `DOCUMENTED_NOT_TESTED`; other 8 verified |
-| Solana (sol) | `m/44'/501'/0'` (one address) | Extended (5/10) |
+| Solana (sol) | `m/44'/501'/0'` (one address) | Extended (6/10) |
 | BNB Smart Chain (bsc) | `m/44'/60'/a'/0/i` | Extended (5/10) |
-| Polygon (matic) | `m/44'/60'/a'/0/i` | Extended (5/10) |
-| Arbitrum One (arb) | `m/44'/60'/a'/0/i` | Extended (5/10) |
-| OP Mainnet (op) | `m/44'/60'/a'/0/i` | Extended (5/10) |
-| Base (base) | `m/44'/60'/a'/0/i` | Extended (5/10) |
-| Avalanche C-Chain (avax) | `m/44'/60'/a'/0/i` | Extended (5/10) |
-| Litecoin (ltc) | `m/84'/2'/a'/0/i` | Extended (5/10) |
-| Dogecoin (doge) | `m/44'/3'/a'/0/i` | Extended (5/10) |
-| Gnosis (gnosis) | `m/44'/60'/a'/0/i` | Extended (5/10) |
-| Celo (celo) | `m/44'/60'/a'/0/i` | Extended (5/10) |
-| Linea (linea) | `m/44'/60'/a'/0/i` | Extended (5/10) |
-| Mantle (mantle) | `m/44'/60'/a'/0/i` | Extended (5/10) |
-| Scroll (scroll) | `m/44'/60'/a'/0/i` | Extended (5/10) |
+| Polygon (matic) | `m/44'/60'/a'/0/i` | Extended (6/10) |
+| Arbitrum One (arb) | `m/44'/60'/a'/0/i` | Extended (6/10) |
+| OP Mainnet (op) | `m/44'/60'/a'/0/i` | Extended (6/10) |
+| Base (base) | `m/44'/60'/a'/0/i` | Extended (6/10) |
+| Avalanche C-Chain (avax) | `m/44'/60'/a'/0/i` | Extended (6/10) |
+| Litecoin (ltc) | `m/84'/2'/a'/0/i` | Extended (6/10) |
+| Dogecoin (doge) | `m/44'/3'/a'/0/i` | Extended (6/10) |
+| Gnosis (gnosis) | `m/44'/60'/a'/0/i` | Extended (6/10) |
+| Celo (celo) | `m/44'/60'/a'/0/i` | Extended (6/10) |
+| Linea (linea) | `m/44'/60'/a'/0/i` | Extended (6/10) |
+| Mantle (mantle) | `m/44'/60'/a'/0/i` | Extended (6/10) |
+| Scroll (scroll) | `m/44'/60'/a'/0/i` | Extended (6/10) |
 | opBNB (opbnb) | `m/44'/60'/a'/0/i` | Extended (5/10) |
 | Metis (metis) | `m/44'/60'/a'/0/i` | Extended (5/10) |
-| Aurora (aurora) | `m/44'/60'/a'/0/i` | Extended (5/10) |
+| Aurora (aurora) | `m/44'/60'/a'/0/i` | Extended (6/10) |
 | Fantom (fantom) | `m/44'/60'/a'/0/i` | Extended (5/10) |
 
 - **Fully verified** = all 10 operations `IMPLEMENTED_AND_VERIFIED`.
-- **Extended (5/10)** = create, derive, restore, receive, balance
-  `IMPLEMENTED_AND_VERIFIED` in the registry; history, fee-quote, plan-transfer,
-  local-sign, verify-signature `NOT_SUPPORTED` there. The 5/10 label is the
-  registry's operation count: in the app, history is verified for 14 of the
+- **Extended (5/10 or 6/10)** = create, derive, restore, receive, balance
+  `IMPLEMENTED_AND_VERIFIED` in the registry for all 18 extended chains, plus
+  history `IMPLEMENTED_AND_VERIFIED` for 14 of them (the four without history —
+  bsc, opbnb, metis, fantom — stay 5/10). The n/10 label is the registry's
+  operation count: in the app, history is verified for the same 14 of the
   18 extended chains (see the note above — Gnosis since `d06a224`), while
   fee-quote, plan-transfer, local-sign and verify-signature remain
   `NOT_SUPPORTED`. An extended chain has no signing support in the repo — do not present it as a
   working wallet chain.
 - Mainnet broadcast is implemented for EVM chains via the single Send tap; the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx 0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05, block 160,185,250). Non-EVM chains still cannot broadcast.
 
-Note (resolved 2026-11-26 by the registry v4 update, commit `2a0fa75`): history is now `IMPLEMENTED_AND_VERIFIED` in the registry for SOL, LTC and DOGE and 14 further chains (17 total); only bsc, gnosis, opbnb, metis and fantom still read `NOT_SUPPORTED` in the registry. **Update 2026-11-28 (Lane A docs audit):** Gnosis history is verified in the app since `d06a224` (`chains.ts:913`, 10 real transactions rendered) — the app now has history on 18 chains while the registry still records 17. The two sources disagree on Gnosis until the registry is regenerated (registry lag, data not docs); the four genuinely blocked chains are bsc, opbnb, metis and fantom. (Correction 2026-12-01, Phase 4 Lane 4E: the app now has history on 27 chains; the blocked set is six — bsc, opbnb, metis, fantom, mode, hemi; Gnosis `historyBaseUrl` is `chains.ts:913`.)
+Note (resolved 2026-11-26 by the registry v4 update, commit `2a0fa75`): history is now `IMPLEMENTED_AND_VERIFIED` in the registry for SOL, LTC and DOGE and 14 further chains (17 total); only bsc, gnosis, opbnb, metis and fantom still read `NOT_SUPPORTED` in the registry. **Update 2026-11-28 (Lane A docs audit):** Gnosis history is verified in the app since `d06a224` (`chains.ts:913`, 10 real transactions rendered) — the app now has history on 18 chains while the registry still records 17. The two sources disagree on Gnosis until the registry is regenerated (registry lag, data not docs); the four genuinely blocked chains are bsc, opbnb, metis and fantom. (Correction 2026-12-01, Phase 4 Lane 4E: the app now has history on 27 chains; the blocked set is six — bsc, opbnb, metis, fantom, mode, hemi; Gnosis `historyBaseUrl` is `chains.ts:913`.) (Correction 2026-12-01, Lane C docs refresh: the registry has since been regenerated and now records history `IMPLEMENTED_AND_VERIFIED` for 27 chains, matching the app — the 17-total figure above is superseded; 60 chains read `NOT_SUPPORTED`, of which the six with no working keyless indexer are bsc, opbnb, metis, fantom, mode, hemi.)
 
 ## Testnet and the registry
 
@@ -545,7 +547,7 @@ A supported amount-less payload, including TRX's address-only form, is not by it
 
 Show the full recipient address and selected chain/testnet beside a matching QR, with any requested amount explicit. Validate explicit paste/scan against the chosen chain, review QR destination and amount, and reject unsupported payloads.
 
-Set QR error correction explicitly to at least `M` (~15%) — `H` (~30%) where a centre mark is excavated (the Receive card, `qr-card.tsx:634`); do not rely on an encoder default. Decode and verify the actual QR output before presenting it as verified. The docs/07 verification contract names `P.renderAndVerifyQr`, `P.scanPaymentRequest`, `E.parsePaymentRequest` and `E.verifyPaymentRequest`, but none of those functions exists in the repo — the contract is a specification, not implemented behaviour (correction 2026-12-01, Phase 4 Lane 4E). Successful verification is not proof of payment.
+Set QR error correction explicitly to at least `M` (~15%) — `H` (~30%) where a centre mark is excavated (the Receive card, `qr-card.tsx:839`, `level="H"`); do not rely on an encoder default. Decode and verify the actual QR output before presenting it as verified. The docs/07 verification contract names `P.renderAndVerifyQr`, `P.scanPaymentRequest`, `E.parsePaymentRequest` and `E.verifyPaymentRequest`, but none of those functions exists in the repo — the contract is a specification, not implemented behaviour (correction 2026-12-01, Phase 4 Lane 4E). Successful verification is not proof of payment.
 
 ## Preparing registry and asset metadata
 

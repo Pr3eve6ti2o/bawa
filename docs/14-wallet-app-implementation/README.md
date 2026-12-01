@@ -1,7 +1,7 @@
 ---
 title: Wallet App Implementation
 description: Implement the wallet app module by module, key, derivation, storage, network, signing and UI, with a fixture gate, typed errors and a build-from-scratch checklist; mainnet-only web starter, with published vectors.
-last-updated: 2026-11-28
+last-updated: 2026-12-01
 ---
 
 # Wallet app implementation
@@ -19,7 +19,7 @@ How-to guide.
 
 ## Project structure and key module
 
-Keep `@bawa/hdwallet-gen` private, pin `@trustwallet/wallet-core` to `4.9.3`, matching the repository tools and the web app (the Android Step 4 AAR build pins `4.8.4` per its build doc; see the 2026-11-28 status block in the Android guide), and require Node.js `>=22 <23` for the repository tools and Web app. Upgrading the pin to 4.9.2 is superseded: the pin moved to 4.9.3 (E02, 2026-11-13), which is newer than 4.9.2 (tag commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`, published 2026-11-06); do not present 4.9.2 as the installed pin. At base commit `754721cd`, the tools declare the Node range `>=22 <23`, but the Web draft declares `>=20`.
+Keep `@bawa/hdwallet-gen` private, pin `@trustwallet/wallet-core` to `4.9.3`, matching the repository tools and the web app (the Android Step 4 AAR build pins `4.8.4` per its build doc; see the 2026-11-28 status block in the Android guide), and require Node.js `>=22 <23` for the repository tools and Web app. Upgrading the pin to 4.9.2 is superseded: the pin moved to 4.9.3 (E02, 2026-11-13), which is newer than 4.9.2 (tag commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`, published 2026-11-06); do not present 4.9.2 as the installed pin. The old Web draft's `>=20` declaration is gone with that draft (base commit `754721cd`); the current web app declares `>=22 <23`.
 
 Treat the paths below as a conceptual layout. Use mainnet configuration and endpoints for connected exercises; keep published vectors and mainnet-format export checks offline.
 
@@ -89,7 +89,7 @@ Until the recorded ownership-contract review establishes explicit ownership and 
 
 ### Open signing proof
 
-Treat the Trust Wallet Core 4.8.4 demonstration as evidence for that release only. D21 (8 November 2026) completed the EIP-1559 construction/signing demonstration with txMode: 1 against Trust Wallet Core 4.9.2 in a work copy of the Web draft upgraded to @trustwallet/wallet-core@4.9.2. The full suite recorded 31 pass / 0 fail; the dedicated demonstration produced a 0x02 envelope with exactly 12 RLP fields, and independent Python sender recovery matched the published fixture address exactly. The demonstration was re-run on 4.9.3 (D31). In-browser offline signing is implemented (`apps/web/src/wallet/send.ts` signers for BTC/ETH/TRX/TON/SOL + generalised EVM signer for 61 EVM chains; devnet TON sends ran on `panel-rebuild/devnet-temp`); mainnet broadcast is implemented for EVM chains via the single Send tap (§73) — the first live mainnet send succeeded 2026-11-29 — and non-EVM chains still cannot broadcast.
+Treat the Trust Wallet Core 4.8.4 demonstration as evidence for that release only. D21 (8 November 2026) completed the EIP-1559 construction/signing demonstration with txMode: 1 against Trust Wallet Core 4.9.2 in a work copy of the Web draft upgraded to @trustwallet/wallet-core@4.9.2. The full suite recorded 31 pass / 0 fail; the dedicated demonstration produced a 0x02 envelope with exactly 12 RLP fields, and independent Python sender recovery matched the published fixture address exactly. The demonstration was re-run on 4.9.3 (D31). In-browser offline signing is implemented (`apps/web/src/wallet/send.ts` signers for BTC/ETH/TRX/TON/SOL + generalised EVM signer for 61 EVM chains; devnet TON sends ran on `panel-rebuild/devnet-temp`); mainnet broadcast is implemented for EVM chains via the single Send tap (DECISIONS.md §73) — the first live mainnet send succeeded 2026-11-29 — and non-EVM chains still cannot broadcast.
 
 ## Derivation module
 
@@ -177,7 +177,7 @@ Retain Bawa’s repository envelope: AES-256-GCM, a random 32-byte data key, a f
 
 Store the nonce in `nonce_b64`. Store the ciphertext followed by the 16-byte authentication tag in `ciphertext_b64`. Preserve algorithm, KDF, AAD and provenance metadata. Release plaintext only after successful authentication, and fail closed on tampering or GCM authentication failure.
 
-Create the mnemonic and random data key in memory only, then assemble the encrypted bundle in memory. Replace the controlling-terminal display with a protected, short-lived recovery view. Show the mnemonic and recovery data key once. Require full re-entry of the mnemonic and re-entry of the data key (`generate.js:663`, `:686`), confirming that the data key was saved separately, before writing the bundle. Leave no new bundle on cancellation.
+Create the mnemonic and random data key in memory only, then assemble the encrypted bundle in memory. Replace the controlling-terminal display with a protected, short-lived recovery view. Show the mnemonic and recovery data key once. Require full re-entry of the mnemonic and re-entry of the data key (`generate.js:707`, `:730`), confirming that the data key was saved separately, before writing the bundle. Leave no new bundle on cancellation.
 
 Keep the bundle inside the configured secrets directory. Use `0700` directories and `0600` files on POSIX, with equivalent app-private sandbox controls on mobile. Refuse symlinks throughout the path. Verify location and permissions when opening existing bundles.
 
@@ -298,7 +298,7 @@ Use the following as the single canonical screen list. Allow ordinary screens to
 - **Portfolio dashboard:** Show account and chain context, balances and transaction records. Include balance freshness information.
 - **Asset list:** Show assets and their balances for the selected account and chain, with freshness information.
 - **Asset detail:** Show the selected asset, account, chain, full account address, optional public key, balance and related transaction records. Include balance freshness information.
-- **Receive:** Receive must show the selected address, an explicit network label and an actual QR using the Receive QR payloads table in docs/07. Generate and verify the QR (the docs/07 verification contract names `P.renderAndVerifyQr`, but that function does not exist in the repo — the contract is a specification, not implemented behaviour; correction 2026-12-01, Phase 4 Lane 4E). The Receive card renders at error correction level H (`apps/web/src/screens/qr-card.tsx:833`, `level="H"`) — the centre-logo templates excavate modules under the mark, which needs the 30% tolerance; decode-verified in CDP, never trusted from the render alone. Backup-share QRs render at M (`backup.tsx:734`). Display request information not carried by the QR separately.
+- **Receive:** Receive must show the selected address, an explicit network label and an actual QR using the Receive QR payloads table in docs/07. Generate and verify the QR (the docs/07 verification contract names `P.renderAndVerifyQr`, but that function does not exist in the repo — the contract is a specification, not implemented behaviour; correction 2026-12-01, Phase 4 Lane 4E). The Receive card renders at error correction level H (`apps/web/src/screens/qr-card.tsx:839`, `level="H"`) — the centre-logo templates excavate modules under the mark, which needs the 30% tolerance; decode-verified in CDP, never trusted from the render alone. Backup-share QRs render at M (`backup.tsx:734`). Display request information not carried by the QR separately.
 - **Send:** Collect the recipient, asset and amount. Show sender, chain/network and fee information, and prepare a reviewable action, not a signature.
 - **Transaction history:** Show application transaction records joined to RPC/indexer status. Distinguish pending, included, confirmed, failed and replaced transactions.
 - **Transaction details:** Show the selected transaction record, transaction hash and RPC/indexer status, including inclusion and confirmations.
@@ -308,7 +308,7 @@ Use the following as the single canonical screen list. Allow ordinary screens to
 
 Implement **Review** as a required state of the **Send** flow, not as a separate screen. Implement **Lock** as a required app state, with its own screen (`/lock`, `apps/web/src/screens/lock.tsx`).
 
-> **Screens beyond the 14 (2026-11-28, Lane A docs audit; re-verified 2026-11-29 at `bcf180e`):** the app now also ships Swap (`/swap` — live LI.FI + Velora quotes, swap execution implemented (§74): approval, offline signing, broadcast and confirmation), Track (`/track` — resolve any real transaction hash) and Address book (`/address-book`) as screens beyond the canonical 14, plus Lock as a screen (`/lock`) as well as a state, plus a catch-all NotFound (`*`) route. The 14 above remain the canonical contract; these are recorded here so the list is not mistaken for the app's full screen inventory. Send Review stays a state of the Send flow, not a route; Add Token is a dialog on the Asset list, and the price chart / recent activity are embedded components, not screens.
+> **Screens beyond the 14 (2026-11-28, Lane A docs audit; re-verified 2026-11-29 at `bcf180e`):** the app now also ships Swap (`/swap` — live LI.FI + Velora quotes, swap execution implemented (DECISIONS.md §74): approval, offline signing, broadcast and confirmation), Track (`/track` — resolve any real transaction hash) and Address book (`/address-book`) as screens beyond the canonical 14, plus Lock as a screen (`/lock`) as well as a state, plus a catch-all NotFound (`*`) route. The 14 above remain the canonical contract; these are recorded here so the list is not mistaken for the app's full screen inventory. Send Review stays a state of the Send flow, not a route; Add Token is a dialog on the Asset list, and the price chart / recent activity are embedded components, not screens.
 
 Receive-QR and scanning both stay in scope (user decision, 8 November 2026). The Android draft Receive screen currently encodes the bare derived address as a QR using ZXing core 3.5.3 with error correction M (`QrCodeCodec.kt:27` sets `ErrorCorrectionLevel.M`), not the default L. It has no decode-verification step or payment-request fields. The Web draft implements QR receive: `receive.tsx` renders the derived address as a QR card in one of seven templates A–G, with a Starknet receive-only warning on every template and in the exported PNG (77e4473), as documented in `docs/web-wallet/WEB-GUIDE.md`, section J. `registry/profiles.json` lists receive-QR display as `IMPLEMENTED_AND_VERIFIED`. QR payment-request scanning is implemented at the decode level through `apps/web/src/wallet/qr-scanner.tsx` (jsQR, camera + image upload), which is wired into send; URI parsing is not implemented. `qr-scanner.test.tsx` exists alongside it. Add the Android verification half before treating it as implemented.
 
@@ -372,7 +372,7 @@ Keep offline tests separate from disposable local-node and testnet runs. Never u
   >
   > `test/differential_test.py` independently checks the BTC and ETH fixtures above and prints `PASS`.
 
-  Exception at 754721cd (corrected 2026-12-01, Phase 4 Lane 4E): `compare.js` DOES reject private extended keys — it validates every env xpub via `validateAccountKey` (`compare.js:149-151`), which rejects private keys (`extended-key.js:245-251`), throws, and exits 1. Do not feed `compare.js` anything but a verified account public root.
+  Exception at 754721cd (corrected 2026-12-01, Phase 4 Lane 4E): `compare.js` DOES reject private extended keys — it validates every env xpub via `validateAccountKey` (`compare.js:126`), which rejects private keys (`extended-key.js:257-262`), throws, and exits 1. Do not feed `compare.js` anything but a verified account public root.
 
   Assert exact equality in CI. Track the extension of independent coverage to TRX and indices `1` and `2` as an open item. Treat these checks as public-derivation coverage, not custody or signing coverage. Treat the addresses as fixtures, not payment destinations, and label the BTC vector as mainnet-formatted.
 

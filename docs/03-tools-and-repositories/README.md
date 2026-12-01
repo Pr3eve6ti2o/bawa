@@ -187,7 +187,7 @@ Lane C note, 2026-11-24 (owner order, FIX-ALL programme): this rule is scoped, n
 
 **mempool/mempool** — the mempool.space stack, AGPL-3.0. The primary BTC balance/history source; self-hosting removes its unpublished rate limit. See [docs/13](../13-wallet-app-architecture/README.md#live-services-the-app-is-built-from).
 
-**Blockscout** — `blockscout/blockscout`. The EVM explorer behind eight of the wallet's history hosts. Licence changed 22 April 2026 from GPL-3.0 to the source-available Blockscout Software Licence v1.0 — paid hosting and bundling into a product need a commercial licence. See [docs/06](../06-tracking/README.md#3-rpc-is-not-an-indexer).
+**Blockscout** — `blockscout/blockscout`. The EVM explorer behind sixteen of the wallet's history hosts (six per-instance v1 hosts plus nine Blockscout v2 hosts wired in Phase 1A, 2026-12-01, plus the ETH fallback host). Licence changed 22 April 2026 from GPL-3.0 to the source-available Blockscout Software Licence v1.0 — paid hosting and bundling into a product need a commercial licence. See [docs/06](../06-tracking/README.md#3-rpc-is-not-an-indexer).
 
 **Cosmos Chain Registry** — `cosmos/chain-registry`, open source. Chain, asset and IBC metadata; a metadata source only, not a signer and not a Bawa chain. See [docs/12](../12-chain-registry-and-assets/README.md#cosmos-chain-registry).
 
