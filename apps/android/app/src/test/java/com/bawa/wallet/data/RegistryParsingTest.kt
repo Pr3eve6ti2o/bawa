@@ -30,7 +30,10 @@ class RegistryParsingTest {
     @Test
     fun exportIsNotDirty() {
         val registry = registry()
-        assertEquals("56e5dfab7724fca2487ed49269a673e848d4adca", registry.sourceCommit)
+        // Phase 4 merge (2026-12-01): stamp moved from the Phase 1 stamp
+        // 56e5dfab — Lane 4A (3A F9) corrected the Filecoin f1 pattern in
+        // chains.ts and the export was regenerated at the merge.
+        assertEquals("67ec8a2162eaf8ec49c9fabbc784d22be60c1a5d", registry.sourceCommit)
         assertEquals(false, registry.sourceDirty)
     }
 
