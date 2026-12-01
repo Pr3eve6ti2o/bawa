@@ -944,6 +944,8 @@ F4-5 ANDROID-GUIDE:1609 wording present; scope note at ANDROID-GUIDE:756.
 
 ## 8. Outstanding items checklist
 
+> Note (2026-12-01, docs-refresh lane E): the statuses below are as of 2026-11-14. Three have since closed: item 1 (main now pins wallet-core 4.9.3 in both `tools/hdwallet-gen/package.json` and `apps/web/package.json`); item 8 (branches were merged and the three slice branches deleted on owner order 2026-11-20 — see `docs/archive/archival-tags.md`); item 9 (pushes have since happened — archival tags pushed 2026-11-20, main merged and pushed to `41091d58` on 2026-12-01). Items 2–7 remain as recorded here as of 2026-11-14; their current state was not re-verified in this lane.
+
 The nine brief §4 items — **none silently closed; all still open**:
 
 | # | Item | Status | Detail |
