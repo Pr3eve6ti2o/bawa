@@ -82,8 +82,37 @@ interface WalletEngine {
 
     /**
      * Sign a FROZEN payload. The caller must have completed review;
-     * this method verifies the payload binding and returns SIGNATURE
-     * MATERIAL ONLY. Any undecodable action is refused, never signed.
+     * this method verifies the payload binding (PayloadBinding) and
+     * returns SIGNATURE MATERIAL ONLY. Any undecodable action is
+     * refused, never signed.
+     *
+     * The binding, verified against the protobuf bytes before
+     * anything is signed:
+     * - derivationPath matches the wallet policy for the chain
+     *   (account 0, receiving branch 0, only the final index
+     *   varying; BTC purposes 44/49/84). Any other path refuses
+     *   before any key is fetched.
+     * - network is "mainnet" or the chain's testnet name
+     *   ("testnet4" / "sepolia" / "nile").
+     * - assetId names the chain's native asset (the chain id or the
+     *   registry CAIP id). Token transfers refuse: their recipient
+     *   and amount live in calldata / smart-contract fields this
+     *   binding cannot see.
+     * - amount is a positive decimal integer exactly equal to the
+     *   amount in the protobuf bytes.
+     * - feeEstimate <= maxFee, and the most the bytes can spend
+     *   (ETH gas price or maxFeePerGas x gas limit, TRX feeLimit,
+     *   the BTC caller plan's fee when a plan is present) fits the
+     *   max.
+     * - senderAddress equals the address derived from the key's
+     *   public key at derivationPath, and recipientAddress equals
+     *   the recipient in the bytes (case-insensitive for ETH,
+     *   normalised 21-byte hex for TRX). For BTC the address
+     *   network shape must also match the payload network.
+     * Inputs the binding cannot see refuse rather than sign:
+     * Bitcoin extra outputs / OP_RETURN / use-max-amount,
+     * non-Transfer Ethereum transactions and non-Legacy/Enveloped
+     * modes, non-TransferContract TRON transactions.
      */
     fun signFrozenPayload(payload: FrozenPayload): Result<ByteArray>
 }
@@ -91,7 +120,12 @@ interface WalletEngine {
 /**
  * The frozen, reviewed transaction intent. Any change to any field
  * after approval invalidates it and restarts review.
- * The signer verifies these fields against the bytes it will sign.
+ * The signer verifies these fields against the bytes it will sign
+ * (see signFrozenPayload / PayloadBinding): the derivation path must
+ * match the wallet policy, the network must be a recognised name
+ * for the chain, the asset must be the chain's native asset, the
+ * amount must equal the amount in the bytes, the fees must fit the
+ * reviewed max, and the sender must be the key at the path.
  */
 data class FrozenPayload(
     val walletId: String,

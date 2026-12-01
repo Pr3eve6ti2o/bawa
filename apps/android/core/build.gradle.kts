@@ -57,4 +57,6 @@ dependencies {
     implementation(group = "", name = "wallet-core-proto-4.8.4", version = "", ext = "jar")
     // Lite runtime for the generated proto classes (see header note).
     implementation("com.google.protobuf:protobuf-javalite:3.22.3")
+    // DA-015: PayloadBinding unit tests (JUnit4, same version as :app).
+    testImplementation("junit:junit:4.13.2")
 }

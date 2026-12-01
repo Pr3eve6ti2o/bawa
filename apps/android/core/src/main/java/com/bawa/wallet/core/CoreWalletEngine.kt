@@ -480,6 +480,24 @@ class CoreWalletEngine : WalletEngine {
         }
     }
 
+    /**
+     * DA-015: the address a key's public key derives to, for the
+     * sender tie in signFrozenPayload. BTC encoding follows the
+     * path's purpose (the same version rule as deriveAddress);
+     * other chains use Trust Wallet Core's default.
+     */
+    private fun addressForKey(
+        chain: Chain,
+        pubkey: wallet.core.jni.PublicKey,
+        btcVersion: BtcKeyVersion?,
+    ): String = when (chain) {
+        Chain.BTC -> btcAddressForVersion(
+            requireNotNull(btcVersion) { "BTC sender check needs the path purpose" },
+            pubkey,
+        )
+        else -> chain.toCoinType().deriveAddressFromPublicKey(pubkey)
+    }
+
     override fun tonDepositAddress(walletId: String): Result<String> {
         val wallet = unlockedWallet(walletId)
             ?: return Result.failure(EngineError.VaultLocked("Wallet is not unlocked"))
@@ -523,10 +541,32 @@ class CoreWalletEngine : WalletEngine {
         val wallet = unlockedWallet(payload.walletId)
             ?: return Result.failure(EngineError.VaultLocked("Wallet is not unlocked"))
         val coin = payload.chain.toCoinType()
+        // DA-015: the derivation path is policy, not a free choice —
+        // account 0, receiving branch 0, only the final index varying
+        // (PayloadBinding.checkDerivationPath). Any other path refuses
+        // before any key is fetched, so a payload can never sign with
+        // a key from a different account or purpose than reviewed.
+        val checkedPath = PayloadBinding.checkDerivationPath(payload.chain, payload.derivationPath)
+            .getOrElse { return Result.failure(it) }
         var keyBytes: ByteArray? = null
         return try {
             val key = wallet.getKey(coin, payload.derivationPath)
             keyBytes = key.data()
+            // DA-015: the sender must be the key at that path. Derive
+            // the address from the key's public key, then verify every
+            // promised field — network, native asset, recipient,
+            // amount, sender, fee ceilings — against the protobuf
+            // bytes before anything is signed. A payload that does not
+            // match the bytes refuses.
+            val senderFromKey = addressForKey(
+                payload.chain,
+                key.getPublicKeySecp256k1(true),
+                checkedPath.btcVersion,
+            )
+            val parsed = PayloadBinding.parseSigningInput(payload.chain, payload.signingInputBytes)
+                .getOrElse { return Result.failure(it) }
+            PayloadBinding.verify(payload, parsed, senderFromKey)
+                .getOrElse { return Result.failure(it) }
             val signed = when (payload.chain) {
                 Chain.BTC -> {
                     val input = Bitcoin.SigningInput.parseFrom(payload.signingInputBytes)
