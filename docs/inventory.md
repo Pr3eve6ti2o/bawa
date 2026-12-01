@@ -2,10 +2,10 @@
 
 One home per fact. This file is the inventory of `docs/`: 66 Markdown
 files before Lane P5, 78 with Lane P5's 10 new files (ADR-0009 and
-the 9 process docs below) plus Lane P2's 2 new files (vault-design, custody), 106 after the repo-study merge into adopt-proper (2026-11-22) adds 36 adopt-proper-side docs: ADRs 0007–0008, DECISIONS.md, RENAME-MAP.md, SECURITY-RELEASE-GATES.md and 31 archive files — and drops 8 rows whose files moved into `docs/archive/` (7) or were renamed (lowercase `security-release-gates.md` → uppercase), 107 after the layout-rebuild merge (2026-11-22) adds ADR-0010 (renumbered from 0009), 110 after the reverify-pro Lane 3 pass (2026-11-23) adds the 3 programme/how-to docs below (CREATE-EXAMPLE-WALLET, UI-UX-FIXES-PROGRAMME, UI-UX-ROUND2-PROGRAMME), 112 after the reverify-pro merge-lane pass (2026-11-23) adds the 2 reverify docs below (REVERIFY-PROGRAMME, REVERIFY-CHECKLIST). 129 after the guide-update pass (2026-11-26) adds the 17 rows below (the 16 files the drift check was failing on, plus the new docs/DESIGN-SYSTEM.md). 130 after the M9 note (2026-11-28) adds docs/M9-NOT-BUILT.md below. 131 after the Lane D fix (2026-11-29) adds docs/TOOLS.md below. 133 after the held-items Lane 1 fix (2026-11-29) adds docs/SEND-FLOW.md and docs/SENDFIX-REPO-RESEARCH.md below. 139 after the bughunt fix-phase Lane D (docs) (2026-11-29) adds the 6 rows below (DOCUMENTATION.md, STYLE-GUIDE.md, the 4 templates). Who owns each doc and how fresh it is. A doc without an owner here defaults to the repository owner
+the 9 process docs below) plus Lane P2's 2 new files (vault-design, custody), 106 after the repo-study merge into adopt-proper (2026-11-22) adds 36 adopt-proper-side docs: ADRs 0007–0008, DECISIONS.md, RENAME-MAP.md, SECURITY-RELEASE-GATES.md and 31 archive files — and drops 8 rows whose files moved into `docs/archive/` (7) or were renamed (lowercase `security-release-gates.md` → uppercase), 107 after the layout-rebuild merge (2026-11-22) adds ADR-0010 (renumbered from 0009), 110 after the reverify-pro Lane 3 pass (2026-11-23) adds the 3 programme/how-to docs below (CREATE-EXAMPLE-WALLET, UI-UX-FIXES-PROGRAMME, UI-UX-ROUND2-PROGRAMME), 112 after the reverify-pro merge-lane pass (2026-11-23) adds the 2 reverify docs below (REVERIFY-PROGRAMME, REVERIFY-CHECKLIST). 129 after the guide-update pass (2026-11-26) adds the 17 rows below (the 16 files the drift check was failing on, plus the new docs/DESIGN-SYSTEM.md). 130 after the M9 note (2026-11-28) adds docs/M9-NOT-BUILT.md below. 131 after the Lane D fix (2026-11-29) adds docs/TOOLS.md below. 133 after the held-items Lane 1 fix (2026-11-29) adds docs/SEND-FLOW.md and docs/SENDFIX-REPO-RESEARCH.md below. 139 after the bughunt fix-phase Lane D (docs) (2026-11-29) adds the 6 rows below (DOCUMENTATION.md, STYLE-GUIDE.md, the 4 templates). 146 after the Phase 4 Lane 4E docs fix (2026-12-01) adds the 7 rows below (BUNDLE-SONDA.md, SECURITY-RESEARCH.md, CACHING-PATTERN.md, VELORADEX-QUOTE.md, SURVEY-L1-REGISTRY-REPORT.md, evidence/05-watch-only-pin-history.md, evidence/agents-table-history.md) and moves 27 live docs out of the Archive section. Who owns each doc and how fresh it is. A doc without an owner here defaults to the repository owner
 (**Pr3eve6ti2o**); a doc that needs a different owner must name one in
 the table. "Last changed" is the last commit touching the file on this
-branch (`git log -1 --format=%cs`), measured 2026-11-28. A recent date
+branch (`git log -1 --format=%cs`), measured 2026-12-01. A recent date
 is not proof the doc is accurate — it is proof the doc was touched.
 Staleness is decided by the drift check (below), not by this table.
 
@@ -90,7 +90,7 @@ Staleness is decided by the drift check (below), not by this table.
 | --- | --- | --- | --- |
 | `docs/index.md` | Pr3eve6ti2o | 2026-11-28 | The docs sidebar/index. No second docs root. |
 | `docs/README.md` | Pr3eve6ti2o | 2026-11-21 | Documentation map. |
-| `docs/README-FULL.md` | Pr3eve6ti2o | 2026-11-14 | Preserved README, 1,316 lines (was 1,308 at the 2026-11-14 preservation; the currency note at the top is updated as the tree moves). |
+| `docs/README-FULL.md` | Pr3eve6ti2o | 2026-11-14 | Preserved README, 1,318 lines (was 1,308 at the 2026-11-14 preservation; the currency note at the top is updated as the tree moves). |
 | `docs/CAPABILITY-MAP.md` | Pr3eve6ti2o | 2026-11-28 | |
 | `docs/GLOSSARY.md` | Pr3eve6ti2o | 2026-11-27 | |
 | `docs/FAQ.md` | Pr3eve6ti2o | 2026-11-27 | |
@@ -163,6 +163,56 @@ Staleness is decided by the drift check (below), not by this table.
 | `docs/runbooks/price-feed.md` | Lane P5 | 2026-11-20 | Price feed by reference only (multichain-create). |
 | `docs/audits/README.md` | Lane P5 | 2026-11-20 | Audit evidence trail. |
 
+### Live docs moved out of Archive (2026-12-01, Phase 4 Lane 4E)
+
+These 27 rows sat under the Archive heading although the files are live
+guidance, dated programme/fix records, or live reference — not archive
+evidence. Moved here so the Archive section holds only `docs/archive/` files.
+
+| Doc | Owner | Last changed | Notes |
+| --- | --- | --- | --- |
+| `docs/BSC-SEND-FIX.md` | Pr3eve6ti2o | 2026-11-24 | Dated fix record: EVM signer generalised to chainId 56. |
+| `docs/CREATE-THIS-SPEC.md` | Pr3eve6ti2o | 2026-11-28 | The canonical guide (§0–§18); updated by the guide-update pass. |
+| `docs/DEEP-AUDIT-DEVNET-PROGRAMME.md` | Pr3eve6ti2o | 2026-11-23 | Dated programme record. |
+| `docs/DESIGN-SYSTEM.md` | Pr3eve6ti2o | 2026-11-28 | Design system (tokens, contrast, 44 px rule, breakpoints, per-section placement); moved into the repo by the guide-update pass. |
+| `docs/DEVNET-SEND-CRASH-FIX.md` | Pr3eve6ti2o | 2026-11-24 | Dated fix record. |
+| `docs/EXPANSION-PROGRAMME.md` | Pr3eve6ti2o | 2026-11-24 | Dated programme record: 22 → 84 chains. |
+| `docs/FINISH-PRODUCT-PROGRAMME.md` | Pr3eve6ti2o | 2026-11-23 | Dated programme record. |
+| `docs/FIX-ALL-PROGRAMME.md` | Pr3eve6ti2o | 2026-11-24 | Dated programme record. |
+| `docs/GAP-ANALYSIS.md` | Pr3eve6ti2o | 2026-11-26 | Gap register; reframed for the 87-chain tree by the guide-update pass. |
+| `docs/HOW-IT-WORKS.md` | Pr3eve6ti2o | 2026-11-28 | How-it-works with the accuracy trace; updated by the guide-update pass. |
+| `docs/M9-NOT-BUILT.md` | Pr3eve6ti2o | 2026-11-28 | Dated M9 record: okx-dex-market NOT-BUILT (live probes 402/401). |
+| `docs/TOOLS.md` | Pr3eve6ti2o | 2026-11-28 | Tool paths (mmdc persistent install, never `/tmp`); added 2026-11-28, Lane 3 mmdc fix (DECISIONS.md §49). |
+| `docs/MARKETING-FIX-PROGRAMME.md` | Pr3eve6ti2o | 2026-11-23 | Dated programme record. |
+| `docs/README-MARKETING-PROGRAMME.md` | Pr3eve6ti2o | 2026-11-24 | Dated programme record; 440-check provenance (412 smoke + 28 register-links). |
+| `docs/SCAN-QR-FIX.md` | Pr3eve6ti2o | 2026-11-24 | Dated fix record. |
+| `docs/SEND-FLOW.md` | Pr3eve6ti2o | 2026-11-29 | Send-flow fix programme reference: the pre-fix send flow at `c631f65` (Lane E); fix lanes recorded in DECISIONS §59–§60. |
+| `docs/SENDFIX-REPO-RESEARCH.md` | Pr3eve6ti2o | 2026-11-29 | Send-flow fix programme repo research: reference wallets for Send, fees and camera scan (Lane E); research only, nothing copied. |
+| `docs/TOKEN-EVERYWHERE-PROGRAMME.md` | Pr3eve6ti2o | 2026-11-24 | Dated programme record. |
+| `docs/TOKEN-VERIFY-PROGRAMME.md` | Pr3eve6ti2o | 2026-11-24 | Dated programme record. |
+| `docs/VALUE-PROPOSITION.md` | Pr3eve6ti2o | 2026-11-28 | Value proposition; chain count corrected to 87 by the guide-update pass. |
+| `docs/adr/0011-e2e-root-base-build.md` | Pr3eve6ti2o | 2026-11-23 | ADR: E2E root-base build. |
+| `docs/DOCUMENTATION.md` | Pr3eve6ti2o | 2026-11-29 | Documentation system (Diátaxis spine, context engineering, docs-as-code, checks); added 2026-11-29, bughunt fix-phase Lane D (docs). |
+| `docs/STYLE-GUIDE.md` | Pr3eve6ti2o | 2026-11-29 | Bawa style guide (Google developer docs style, adapted to en-GB); added 2026-11-29, bughunt fix-phase Lane D (docs). |
+| `docs/templates/tutorial.md` | Pr3eve6ti2o | 2026-11-29 | Tutorial template (evidence label, verified-at-commit, security note); added 2026-11-29, bughunt fix-phase Lane D (docs). |
+| `docs/templates/how-to.md` | Pr3eve6ti2o | 2026-11-29 | How-to template (evidence label, verified-at-commit, security note); added 2026-11-29, bughunt fix-phase Lane D (docs). |
+| `docs/templates/reference.md` | Pr3eve6ti2o | 2026-11-29 | Reference template (evidence label, verified-at-commit, security note); added 2026-11-29, bughunt fix-phase Lane D (docs). |
+| `docs/templates/explanation.md` | Pr3eve6ti2o | 2026-11-29 | Explanation template (evidence label, verified-at-commit, security note); added 2026-11-29, bughunt fix-phase Lane D (docs). |
+
+### Analysis, research and evidence (added 2026-12-01, Phase 4 Lane 4E)
+
+These 7 live files had no row in the table.
+
+| Doc | Owner | Last changed | Notes |
+| --- | --- | --- | --- |
+| `docs/BUNDLE-SONDA.md` | Pr3eve6ti2o | 2026-11-29 | Bundle analysis snapshot (2026-11-29, base 6d60fb53); dated figures, not current. |
+| `docs/SECURITY-RESEARCH.md` | Pr3eve6ti2o | 2026-11-29 | Security research note (TonTradingBot leak, CI secret-scan gap — now closed). |
+| `docs/CACHING-PATTERN.md` | Pr3eve6ti2o | 2026-11-30 | Caching pattern: history/token-balances/hero-total caches + service worker. |
+| `docs/VELORADEX-QUOTE.md` | Pr3eve6ti2o | 2026-11-29 | VeloraDEX quote record (2026-11-29); Velora is wired into the swap UI. |
+| `docs/SURVEY-L1-REGISTRY-REPORT.md` | Pr3eve6ti2o | 2026-11-29 | Survey L1 registry report (2026-11-29 snapshot; PulseChain API-base split done). |
+| `docs/evidence/05-watch-only-pin-history.md` | Pr3eve6ti2o | 2026-11-30 | Evidence record: watch-only pin history. |
+| `docs/evidence/agents-table-history.md` | Pr3eve6ti2o | 2026-11-30 | Evidence record: agents-table history. |
+
 ### Archive (adopt-proper side, 2026-11-20 programme work — kept as evidence, not live guidance)
 
 | Doc | Owner | Last changed | Notes |
@@ -198,33 +248,6 @@ Staleness is decided by the drift check (below), not by this table.
 | `docs/archive/programme-reports-2026-11-20/FINAL-REPORT.md` | Pr3eve6ti2o | 2026-11-20 | Archived programme final report. |
 | `docs/archive/programme-reports-2026-11-20/LANE-C-REPORT.md` | Pr3eve6ti2o | 2026-11-20 | Archived programme report: lane C. |
 | `docs/archive/programme-reports-2026-11-20/DIAGNOSTICS.md` | Pr3eve6ti2o | 2026-11-20 | Archived programme diagnostics. |
-| `docs/BSC-SEND-FIX.md` | Pr3eve6ti2o | 2026-11-24 | Dated fix record: EVM signer generalised to chainId 56. |
-| `docs/CREATE-THIS-SPEC.md` | Pr3eve6ti2o | 2026-11-28 | The canonical guide (§0–§18); updated by the guide-update pass. |
-| `docs/DEEP-AUDIT-DEVNET-PROGRAMME.md` | Pr3eve6ti2o | 2026-11-23 | Dated programme record. |
-| `docs/DESIGN-SYSTEM.md` | Pr3eve6ti2o | 2026-11-28 | Design system (tokens, contrast, 44 px rule, breakpoints, per-section placement); moved into the repo by the guide-update pass. |
-| `docs/DEVNET-SEND-CRASH-FIX.md` | Pr3eve6ti2o | 2026-11-24 | Dated fix record. |
-| `docs/EXPANSION-PROGRAMME.md` | Pr3eve6ti2o | 2026-11-24 | Dated programme record: 22 → 84 chains. |
-| `docs/FINISH-PRODUCT-PROGRAMME.md` | Pr3eve6ti2o | 2026-11-23 | Dated programme record. |
-| `docs/FIX-ALL-PROGRAMME.md` | Pr3eve6ti2o | 2026-11-24 | Dated programme record. |
-| `docs/GAP-ANALYSIS.md` | Pr3eve6ti2o | 2026-11-26 | Gap register; reframed for the 87-chain tree by the guide-update pass. |
-| `docs/HOW-IT-WORKS.md` | Pr3eve6ti2o | 2026-11-28 | How-it-works with the accuracy trace; updated by the guide-update pass. |
-| `docs/M9-NOT-BUILT.md` | Pr3eve6ti2o | 2026-11-27 | Dated M9 record: okx-dex-market NOT-BUILT (live probes 402/401). |
-| `docs/TOOLS.md` | Pr3eve6ti2o | 2026-11-28 | Tool paths (mmdc persistent install, never `/tmp`); added 2026-11-28, Lane 3 mmdc fix (DECISIONS.md §49). |
-| `docs/MARKETING-FIX-PROGRAMME.md` | Pr3eve6ti2o | 2026-11-23 | Dated programme record. |
-| `docs/README-MARKETING-PROGRAMME.md` | Pr3eve6ti2o | 2026-11-24 | Dated programme record; 440-check provenance (412 smoke + 28 register-links). |
-| `docs/SCAN-QR-FIX.md` | Pr3eve6ti2o | 2026-11-24 | Dated fix record. |
-| `docs/SEND-FLOW.md` | Pr3eve6ti2o | 2026-11-29 | Send-flow fix programme reference: the pre-fix send flow at `c631f65` (Lane E); fix lanes recorded in DECISIONS §59–§60. |
-| `docs/SENDFIX-REPO-RESEARCH.md` | Pr3eve6ti2o | 2026-11-29 | Send-flow fix programme repo research: reference wallets for Send, fees and camera scan (Lane E); research only, nothing copied. |
-| `docs/TOKEN-EVERYWHERE-PROGRAMME.md` | Pr3eve6ti2o | 2026-11-24 | Dated programme record. |
-| `docs/TOKEN-VERIFY-PROGRAMME.md` | Pr3eve6ti2o | 2026-11-24 | Dated programme record. |
-| `docs/VALUE-PROPOSITION.md` | Pr3eve6ti2o | 2026-11-28 | Value proposition; chain count corrected to 87 by the guide-update pass. |
-| `docs/adr/0011-e2e-root-base-build.md` | Pr3eve6ti2o | 2026-11-23 | ADR: E2E root-base build. |
-| `docs/DOCUMENTATION.md` | Pr3eve6ti2o | 2026-11-29 | Documentation system (Diátaxis spine, context engineering, docs-as-code, checks); added 2026-11-29, bughunt fix-phase Lane D (docs). |
-| `docs/STYLE-GUIDE.md` | Pr3eve6ti2o | 2026-11-29 | Bawa style guide (Google developer docs style, adapted to en-GB); added 2026-11-29, bughunt fix-phase Lane D (docs). |
-| `docs/templates/tutorial.md` | Pr3eve6ti2o | 2026-11-29 | Tutorial template (evidence label, verified-at-commit, security note); added 2026-11-29, bughunt fix-phase Lane D (docs). |
-| `docs/templates/how-to.md` | Pr3eve6ti2o | 2026-11-29 | How-to template (evidence label, verified-at-commit, security note); added 2026-11-29, bughunt fix-phase Lane D (docs). |
-| `docs/templates/reference.md` | Pr3eve6ti2o | 2026-11-29 | Reference template (evidence label, verified-at-commit, security note); added 2026-11-29, bughunt fix-phase Lane D (docs). |
-| `docs/templates/explanation.md` | Pr3eve6ti2o | 2026-11-29 | Explanation template (evidence label, verified-at-commit, security note); added 2026-11-29, bughunt fix-phase Lane D (docs). |
 
 ### Out of this lane's scope (named so nobody re-invents them)
 

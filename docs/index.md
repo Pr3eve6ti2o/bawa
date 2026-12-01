@@ -6,7 +6,7 @@ This index maps Bawa's wallet reference and AI Wallet Builder: where to start, w
 
 ## Start here
 
-- **For agents (and humans in a hurry)** — the smallest high-signal set first: [AGENTS.md](../AGENTS.md) (repo rules), [llms.txt](../apps/web/public/llms.txt) (agent-readable map — generated, never hand-edited; see [DOCUMENTATION.md](DOCUMENTATION.md)), this index, then [CREATE-THIS-SPEC.md](CREATE-THIS-SPEC.md) (the full spec, §0–§25). Detail just-in-time, never the whole corpus up front.
+- **For agents (and humans in a hurry)** — the smallest high-signal set first: [AGENTS.md](../AGENTS.md) (repo rules), [llms.txt](../apps/web/public/llms.txt) (agent-readable map — generated, never hand-edited; see [DOCUMENTATION.md](DOCUMENTATION.md)), this index, then [CREATE-THIS-SPEC.md](CREATE-THIS-SPEC.md) (the full spec, §0–§27). Detail just-in-time, never the whole corpus up front.
 
 - [AGENTS.md](../AGENTS.md) — `DOCUMENTED_NOT_TESTED`: read first for repository instructions.
 - [WALLET_BUILDER.md](../WALLET_BUILDER.md) — `DOCUMENTED_NOT_TESTED`: route a request through the builder.
@@ -14,7 +14,7 @@ This index maps Bawa's wallet reference and AI Wallet Builder: where to start, w
 - [Implementation plan](AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md) — `DOCUMENTED_NOT_TESTED`: Phases 0–10, evidence vocabulary and outstanding milestones.
 - [Workflow command](../scripts/build-wallet.mjs) — `IMPLEMENTED_AND_VERIFIED` for sample request 1 (Create a Web wallet: 3/3 steps VERIFIED) and sample request 3 (Create a multi-chain wallet: 6/6 steps VERIFIED). Sample request 2 (Create an Android wallet) is rejected by the planner (`create: NOT_SUPPORTED` \u2014 the Android starter cannot create a wallet on-device); the starter is scaffolded explicitly with `node scripts/generate-project.mjs android-wallet`. Exercise dates are not stated in this index.
 - [README](../README.md) — `DOCUMENTED_NOT_TESTED`: the front door — what Bawa is, quickstart, and where to go next.
-- [Full manual (preserved README)](README-FULL.md) — `DOCUMENTED_NOT_TESTED`: the previous 1,316-line README (80,655 bytes), an expanded manual verified 2026-11-10 at b438d3a7 — substantially reworked from the e3b65fb8 root README, not a verbatim copy.
+- [Full manual (preserved README)](README-FULL.md) — `DOCUMENTED_NOT_TESTED`: the previous README (1,256 lines / 74,107 bytes at b438d3a7), an expanded manual verified 2026-11-10 — preserved as README-FULL.md, now 1,318 lines / 81,899 bytes — substantially reworked from the e3b65fb8 root README, not a verbatim copy.
 
 ## Tutorials — learn by doing
 
@@ -64,7 +64,7 @@ Numbered labels (Doc 01, Doc 02, and so on) follow the guide sequence in docs/01
 - [Branch audit](archive/branch-audit.md) — `DOCUMENTED_NOT_TESTED`: what each of the five branches holds and where they differ.
 - [Architecture](../ARCHITECTURE.md) — `DOCUMENTED_NOT_TESTED`: code map, invariants, and boundaries.
 - [Architecture decisions](adr/README.md) — `DOCUMENTED_NOT_TESTED`: numbered decision records (ADRs).
-- [How Bawa works](HOW-IT-WORKS.md) — how the repository works, how it starts, and what it can do; two Mermaid diagrams with every box traced to a real file.
+- [How Bawa works](HOW-IT-WORKS.md) — how the repository works, how it starts, and what it can do; three Mermaid diagrams with every box traced to a real file.
 - [Decisions](DECISIONS.md) — owner-delegated decisions register (ECDSA, confirmation policy, merges).
 - [UI/UX Fixes programme](UI-UX-FIXES-PROGRAMME.md) — programme record: 21 items, merged into `panel-rebuild/token-gaps` (merge commit `4eb0242`).
 - [UI/UX Round 2 programme](UI-UX-ROUND2-PROGRAMME.md) — programme record: 10 items, merged into `panel-rebuild/token-gaps` (merge commit `6147b74`).
@@ -82,7 +82,7 @@ Numbered labels (Doc 01, Doc 02, and so on) follow the guide sequence in docs/01
 
 ## The builder
 
-- Registries — `IMPLEMENTED_AND_VERIFIED` (the 10/10 claim was withdrawn 2026-11-26 and re-earned 2026-11-27): [profiles](../registry/profiles.json) (8 profiles), [capabilities](../registry/capabilities.json), [engines](../registry/engines.json) and [UI](../registry/ui.json). `node scripts/validate-registry.mjs` exits 0 with 0 errors on this tree — the validator was upgraded to the v4 model on 2026-11-27 (version check 4, the 87-chain `chainSupport` vocabulary from the schema, the v4 profiles rule for the 74 expansion chains). Note: `chainSupport.history` I&V is 18 in the registry, matching `chains.ts` history coverage of 18 — Gnosis joined via keyless gnosisscan.io on 2026-11-28 (`d06a224`) and the registry has since caught up (verified first-hand at `2675504a`: 18 chains, including Gnosis). The 149-error state (13-chain universe, v3 version check, history lag 10 vs 17) is recorded in the git history.
+- Registries — `IMPLEMENTED_AND_VERIFIED` (the 10/10 claim was withdrawn 2026-11-26 and re-earned 2026-11-27): [profiles](../registry/profiles.json) (8 profiles), [capabilities](../registry/capabilities.json), [engines](../registry/engines.json) and [UI](../registry/ui.json). `node scripts/validate-registry.mjs` exits 0 with 0 errors on this tree — the validator was upgraded to the v4 model on 2026-11-27 (version check 4, the 87-chain `chainSupport` vocabulary from the schema, the v4 profiles rule for the 74 expansion chains). Note: `chainSupport.history` I&V is 18 in the registry, while `chains.ts` history covers 27 — the registry lags the app on the nine Phase 1A chains (verified first-hand at `2675504a`: 18 chains, including Gnosis; that figure is the dated 2026-11-30 record). (Correction 2026-12-01, Phase 4 Lane 4E.) The 149-error state (13-chain universe, v3 version check, history lag 10 vs 17) is recorded in the git history.
 - Price feed: CoinGecko, see ADR-0007 (`docs/adr/0007-price-feed-provider.md`).
 - [Schema validation](../scripts/validate-registry.mjs) — `IMPLEMENTED_AND_VERIFIED`: validation entry point for `registry/schemas/`. Exits 0 with 0 errors on this tree (validator upgraded to the v4 model, 2026-11-27).
 - [AI request routing](../ai/request-routing.md) — `DOCUMENTED_NOT_TESTED`: routing guidance and the route into prompts in `ai/`.

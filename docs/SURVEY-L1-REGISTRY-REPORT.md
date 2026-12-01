@@ -190,6 +190,6 @@ Full findings: **`docs/BUNDLE-SONDA.md`** (committed with this lane). Key number
 
 ## Open items / follow-ups for the coordinator
 
-1. PulseChain + Rootstock `/track` lookups: `historyExplorerBase` conflates the API base and the link base; PulseChain's v2 API is at `api.scan.pulsechain.com`, Rootstock has no v2 host. Needs a small tracker change (separate API-base field) — not done in this lane (data-only remit).
+1. PulseChain + Rootstock `/track` lookups: `historyExplorerBase` conflates the API base and the link base; PulseChain's v2 API is at `api.scan.pulsechain.com`, Rootstock has no v2 host. Needs a small tracker change (separate API-base field) — not done in this lane (data-only remit). (Update 2026-12-01, Phase 4 Lane 4E: done — `historyApiBase?: string` (chains.ts:95); PulseChain `historyApiBase: 'https://api.scan.pulsechain.com'` (:1510) with `historyExplorerBase: 'https://scan.pulsechain.com'` (:1509); tracker.ts:835 uses `config.historyApiBase ?? explorerBase`. Rootstock half remains honestly open: chains.ts:1486 ‘no historyApiBase, so /track stays honestly unsupported’.)
 2. The six null-explorer chains have no explorer link on Android either; needs a separate explorer-link field (schema change).
 3. Nothing else is owed by this lane. No registry data fix was needed; no clear-signing code change was needed; the sonda analysis is complete and handed to the performance programme.

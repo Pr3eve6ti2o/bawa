@@ -23,7 +23,7 @@ into one of them. Files are NOT moved into quadrant directories — the map
 labels the quadrants without a cosmetic re-organisation (see DECISIONS
 note for why).
 
-The canonical spec is `docs/CREATE-THIS-SPEC.md` (§0–§25): every
+The canonical spec is `docs/CREATE-THIS-SPEC.md` (§0–§27): every
 capability as explicit, ordered, machine-readable instructions, each
 section traced to repo evidence. Decisions are `docs/DECISIONS.md`
 (dated sections; a new note never claims a section number — the
@@ -99,7 +99,7 @@ those in; do not delete them.
 
 | Check | Command | What it enforces |
 | --- | --- | --- |
-| Internal links | `python tools/check-links.py` | Every internal link resolves (185 files). |
+| Internal links | `python tools/check-links.py` | Every internal link resolves (204 files). |
 | Live-claim pins | `node scripts/check-live-claim.mjs` | No present-tense live-build claim carries a stale build hash. |
 | Drift | `docs-checks` drift step | `WALLET_BUILDER.md` capability section is not older than `chains.ts`; every `docs/*.md` is named in `docs/inventory.md`. |
 | Markdown style | `npx markdownlint-cli2 "**/*.md"` (config `.markdownlint.jsonc`) — in CI, scoped to the live docs list in the `docs-checks` job (see below) | Headings, lists, code fences, bare URLs. Long lines are allowed (house style); table-pipe spacing, list numbering, bold-as-heading and blank `>` lines are deliberate relaxations — see the config. `CLAUDE.md` is out of scope (one-line include pointer, not a document). MD038 quirk: a bare `$` earlier in a paragraph can false-flag a clean line — fence the amount in backticks. The rest of the tree is grandfathered (3,420 pre-existing issues at 2026-11-29, mostly table/list style in the big guides) and is not linted in CI; a lane that substantially rewrites a grandfathered file adds it to the scope list in `ci.yml`. |

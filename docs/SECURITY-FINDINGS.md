@@ -9,7 +9,7 @@ as true of this branch.
 
 ## Currency note (2026-11-28, token-gaps `734cfef`)
 
-This register is the 2026-11-20 lane record; the item statuses below are as recorded that day except where noted here. Verified since: **§3** (1,000-digit input cap) is now fixed in the tree — `MAX_INTEGER_STRING_LENGTH = 1_000` is enforced in `apps/web/src/wallet/money.ts`; **§4** (deleted components) has landed — `apps/web/src/ui/components/` holds 28 files, the 36 deleted components and ThemeToggle are gone, the 20 dead dependencies are gone (5 Radix packages remain: checkbox, label, slot, switch, tabs); **§7** (`mnemonic-words`) has landed — it is in `devDependencies`, not `dependencies`; **§10** (Android pass count) is superseded in part — the tree now has 77 `@Test` annotations across 10 test files, counted in the Android Step 3 data-layer lane (`e20cee6`), with a debug APK (`app-debug.apk`, 53,712,159 bytes); 77 is an annotation count, not an executed pass count — the executed pass count at a single revision is still open; **§1** (ecdsa) stands as accepted residual risk with re-review by 2027-05-20; `npm audit` for the web app is 0 vulnerabilities at token-gaps `734cfef`, re-verified first-hand on loud-stone 2026-11-28. Items not listed here remain as recorded on 2026-11-20.
+This register is the 2026-11-20 lane record; the item statuses below are as recorded that day except where noted here. Verified since: **§3** (1,000-digit input cap) is now fixed in the tree — `MAX_INTEGER_STRING_LENGTH = 1_000` is enforced in `apps/web/src/wallet/money.ts`; **§4** (deleted components) has landed — `apps/web/src/ui/components/` holds 28 files, the 36 deleted components and ThemeToggle are gone, the 20 dead dependencies are gone (5 Radix packages remain: checkbox, label, slot, switch, tabs); **§7** (`mnemonic-words`) has landed — it is in `devDependencies`, not `dependencies`; **§10** (Android pass count) is superseded in part — the tree now has 77 `@Test` annotations across 10 test files, counted in the Android Step 3 data-layer lane (`e20cee6`), with a debug APK (`app-debug.apk`, 53,712,159 bytes); 77 is an annotation count, not an executed pass count — the executed pass count at a single revision is now known: Phase 1C ran the Android suite on-device (emulator AVD p1c), 267 tests, 0 failures (correction 2026-12-01, Phase 4 Lane 4E). **§1** (ecdsa) stands as accepted residual risk with re-review by 2027-05-20; `npm audit` for the web app is 0 vulnerabilities at token-gaps `734cfef`, re-verified first-hand on loud-stone 2026-11-28. Items not listed here remain as recorded on 2026-11-20.
 
 ## Status vocabulary
 
@@ -175,7 +175,7 @@ merged — documented, still open.**
 other scans is still open.**
 
 - Verified 2026-11-20: `node scripts/secret-scan.mjs` exits 0 with no
-  output on this branch. The gate is a hard `check` in
+  output on this branch. (Correction 2026-12-01, Phase 4 Lane 4E: that verification was vacuous — the scanner had no CLI main then, so it exited 0 with no output while failing with 168 hits; the closure stands on the Phase 1D fix.) The gate is a hard `check` in
   `scripts/quality-gates.mjs`. Exit 0 means this gate passed, not "no
   secrets": it is a pattern gate over the files it scans (tracked files;
   dependency and build trees are not walked), and its allowlist is
@@ -296,7 +296,7 @@ other scans is still open.**
 
 ## 10. Android pass count — 17 executed vs 57 in the tree
 
-**Status: documented, still open. Unresolved.**
+**Status: resolved in part — the executed count is now known (Phase 1C: 267 tests, 0 failures on-device); the annotation count is 267. (Correction 2026-12-01, Phase 4 Lane 4E.)**
 
 - Executed: **17/17, 0 failures** per `docs/android-evidence.md`
   (muse-vm, 2026-11-10): `ExtendedKeyValidatorTest` 10/10,
@@ -398,7 +398,7 @@ artefact survives.**
 - `pip-audit -r requirements.txt`: 2 records, PYSEC-2026-1325, no fix
   versions. Fresh venv: `bip-utils` 2.12.3, `coincurve` 21.0.0,
   `ecdsa` 0.19.2; `USE_COINCURVE: True`.
-- `node scripts/secret-scan.mjs`: exit 0, no output.
+- `node scripts/secret-scan.mjs`: exit 0, no output. (Correction 2026-12-01, Phase 4 Lane 4E: vacuous at the time — no CLI main then; see §5.)
 - `npm outdated --json` (`apps/web`): 53 packages.
 - `git merge-base --is-ancestor 82970d2 e493720`: no — diagnostics
   branch is a sibling commit on e493720, not merged.

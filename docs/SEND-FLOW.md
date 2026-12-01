@@ -272,7 +272,7 @@ error (or, for TON, an honest unknown) — never an invented number.
   touches a mainnet adapter or id, and the broadcast itself is never retried here.
   Returns `{ status: 'submitted', txHash, explorerUrl }` (devnet explorer fallback
   when the adapter returns no URL). Devnet test sends have run (TON testnet, app
-  sends 1–3 with hashes — `docs/DEVNET-ISSUES.md:50-66`); that is the only send
+  sends 1–3; the hashes are not recorded in-repo — the cited `docs/DEVNET-ISSUES.md` file does not exist; correction 2026-12-01, Phase 4 Lane 4E); that is the only send
   history.
 - **Ambiguous outcome:** `markBroadcastUnknown` (`send.ts:1444-1462`, OneKey
   ServiceSend pattern) — an unknown outcome stays unresolved: never resend, never

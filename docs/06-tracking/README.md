@@ -112,7 +112,7 @@ Apply this rule: **a standard RPC has no universal wallet-history method**. For 
 
 **TonCenter** — TON history (and balances). The wallet reads TON history from `https://toncenter.com/api/v2/jsonRPC`. Free and paid tiers are listed in full in [docs/13](../13-wallet-app-architecture/README.md#live-services-the-app-is-built-from): keyless 1 request/second, free key 10/second, Plus 25/second, Advanced 100/second.
 
-**Solana RPC** — Solana history is read from the Solana RPC itself (`getSignaturesForAddress`), primary PublicNode, backup Vibe Station. Free and paid tiers are listed in full in [docs/13](../13-wallet-app-architecture/README.md#live-services-the-app-is-built-from).
+**Solana RPC** — Solana history is read from the Solana RPC itself (`getSignaturesForAddress`), primary `solana-rpc.publicnode.com`, backup `solana.publicnode.com` (Vibe Station was replaced 2026-11-27). Free and paid tiers are listed in full in [docs/13](../13-wallet-app-architecture/README.md#live-services-the-app-is-built-from).
 
 **Litecoinspace / BlockCypher** — Litecoin history. The wallet reads LTC history from `https://litecoinspace.org/api` with BlockCypher (`https://api.blockcypher.com/v1/ltc/main`) as the fallback. Free and paid tiers are listed in full in [docs/13](../13-wallet-app-architecture/README.md#live-services-the-app-is-built-from).
 
@@ -135,37 +135,48 @@ Per-chain history status (probed live 2026-11-23 unless noted):
 | Avalanche C-Chain | Routescan | Verified (hash lookup unsupported — shape differs) |
 | Litecoin | Litecoinspace / BlockCypher | Verified |
 | Dogecoin | SoChain / BlockCypher | Verified |
-| Gnosis | gnosisscan.io | Verified (`d06a224`, keyless Etherscan v1 API, `chains.ts:832`; 10 real transactions rendered in the app) |
+| Gnosis | gnosisscan.io | Verified (`d06a224`, keyless Etherscan v1 API, `chains.ts:913`; 10 real transactions rendered in the app) |
 | Celo | celo.blockscout.com | Verified |
-| Linea | Etherscan V2 | Verified (wired 2026-11-24, `HISTORY_EVIDENCE_2026_11_24_LINEA`, `apps/web/src/wallet/chains.ts:868`) |
+| Linea | Etherscan V2 | Verified (wired 2026-11-24, `HISTORY_EVIDENCE_2026_11_24_LINEA` at `chains.ts:334`, `historyBaseUrl` at `chains.ts:949`) |
 | Mantle | Routescan | Verified (hash lookup unsupported — shape differs) |
 | Scroll | scrollscan.com | Verified |
 | opBNB | — | **Blocked — no keyless indexer answers** |
 | Metis | — | **Blocked — no keyless indexer answers** |
 | Aurora | explorer.aurora.dev | Verified |
+| Manta | pacific-explorer.manta.network | Verified (Blockscout v2 primary, probed live 2026-12-01, Phase 1A) |
+| Ronin | explorer.roninchain.com | Verified (Blockscout v2 primary, probed live 2026-12-01, Phase 1A) |
+| Fuse | explorer.fuse.io | Verified (Blockscout v2 primary, probed live 2026-12-01, Phase 1A) |
+| Syscoin | explorer.syscoin.org | Verified (Blockscout v2 primary, probed live 2026-12-01, Phase 1A) |
+| Songbird | songbird-explorer.flare.network | Verified (Blockscout v2 primary, probed live 2026-12-01, Phase 1A) |
+| PulseChain | api.scan.pulsechain.com | Verified (Blockscout v2 primary, probed live 2026-12-01, Phase 1A; `historyApiBase`, link base `scan.pulsechain.com`) |
+| Ethereum Classic | etc.blockscout.com | Verified (Blockscout v2 primary, probed live 2026-12-01, Phase 1A) |
+| Flare | flare-explorer.flare.network | Verified (Blockscout v2 primary, probed live 2026-12-01, Phase 1A) |
+| ZetaChain | zetascan.com | Verified (Blockscout v2 primary, probed live 2026-12-01, Phase 1A) |
 | Fantom | — | **Blocked — no keyless indexer answers** |
+| Mode | — | **Blocked — no keyless indexer answers** (explorer API answered 503, probed 2026-12-01) |
+| Hemi | — | **Blocked — no keyless indexer answers** (Blockscout 404s every `/api/v2/addresses/*` route, probed 2026-12-01) |
 
-The four blocked chains — BNB Smart Chain, opBNB, Metis, Fantom — were each probed and no keyless public history indexer answers for them (the Etherscan-family hosts 404 or 403). Their history stays blocked, never faked. (Linea was blocked until 2026-11-24, when it was wired via Etherscan V2 — see the table above — and Gnosis was blocked until 2026-11-28, when it was wired via gnosisscan.io keyless, `d06a224`.) Unblocking them needs an Etherscan API key or another indexer — an owner decision, because it is a keyed service. Note the stale comment in `apps/web/src/wallet/adapters/index.ts` (`EVM_HISTORY_SOURCES`) still says "the other twelve non-ETH EVM chains stay unwired": it predates the Lane B verification above and is out of date.
+The six blocked chains — BNB Smart Chain, opBNB, Metis, Fantom, Mode and Hemi — were each probed and no keyless public history indexer answers for them (the Etherscan-family hosts 404 or 403; Mode’s explorer API answered 503; Hemi’s Blockscout 404s every `/api/v2/addresses/*` route). Their history stays blocked, never faked. (Linea was blocked until 2026-11-24, when it was wired via Etherscan V2 — see the table above — and Gnosis was blocked until 2026-11-28, when it was wired via gnosisscan.io keyless, `d06a224`.) Unblocking them needs an Etherscan API key or another indexer — an owner decision, because it is a keyed service.
 
 ### History keys — "I have a key, what do I do?" (2026-11-28, docs-audit Lane A)
 
 **No key slot exists today.** No `apiKey` appears anywhere in
 `apps/web/src/wallet/adapters/` (verified 2026-11-28 at token-gaps
-`1a85258`). The four blocked chains are balance-only; history is
+`1a85258`). The six blocked chains are balance-only; history is
 blocked, never faked. Per-chain probe reasons (DECISIONS §46): BSC —
 Etherscan V2 refuses keyless, no Blockscout, BscScan V1 needs a key;
 opBNB — Etherscan V2 502s, opbnbscan is HTML-only with no JSON API, no
 Blockscout; Fantom — Etherscan V2 dropped the chain id, Blockscout
 503, ftmscout 522; Metis — Andromeda returns real transactions to
 curl but sends no CORS header, so the browser blocks every fetch
-(wiring was built, then reverted).
+(wiring was built, then reverted); Mode — explorer API answered 503 (probed 2026-12-01); Hemi — Blockscout 404s every `/api/v2/addresses/*` route (probed 2026-12-01).
 
 **Options for a user who has a key:** (a) a free Etherscan/BscScan API
 key, (b) a NodeReal free-tier key, or (c) Blockscout PRO. Which one,
 and where it goes, is an owner decision and code work — there is no
 env var or config file to drop a key into today, and no key value
 should be invented. **What the app shows without a key:** balances
-load; history for these four chains stays blocked with the honest
+load; history for these six chains stays blocked with the honest
 blocked state. (Full "I have a key" section: CREATE-THIS-SPEC §20.1.)
 
 ## 4. UTXO tracking vs account tracking

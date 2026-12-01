@@ -55,15 +55,15 @@ The last item is reference/research material only; its current npm page states t
 
 Lane C, FIX-ALL programme, 2026-11-24. The full entries — what each service does for the wallet, which chains it covers, and its free and paid tiers with source pages — live in docs/13 (RPCs), docs/06 (history indexers) and ADR-0007 (price sources). This section is the link index only.
 
+Removed from this list 2026-12-01 (Phase 4 Lane 4E): 1RPC (no chain has a 1rpc.io endpoint configured — F51 root) and Blockstream Esplora (zero hits in `apps/web/src/`; the BTC adapter uses mempool.space). Esplora remains under 'Repositories the wallet draws from' as a study reference only.
+
 ### RPC providers
 
 - PublicNode — https://publicnode.com
-- 1RPC — https://1rpc.io — pricing: https://1rpc.io (plans on the homepage)
 - TronGrid — https://www.trongrid.io — rate limits: https://developers.tron.network/reference/rate-limits
 - TonCenter — https://toncenter.com — rate limits: https://docs.ton.org/api/rate-limit
 - TonAPI — https://tonapi.io — pricing: https://console.tonapi.io
 - mempool.space API — https://mempool.space/docs/api/rest
-- Blockstream Esplora API — https://github.com/Blockstream/esplora/blob/master/API.md
 - Litecoinspace — https://litecoinspace.org
 - SoChain — https://sochain.com — limits: https://sochain.com/docs/limits — pricing: https://sochain.com/pricing
 - BlockCypher — https://www.blockcypher.com — pricing: https://www.blockcypher.com/pricing.html — rate limits: https://www.blockcypher.com/dev/

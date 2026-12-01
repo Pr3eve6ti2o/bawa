@@ -16,8 +16,7 @@ How-to guide.
 > (`apps/web/src/screens/import-wallet.tsx`) restores a mnemonic into
 > the vault, and Backup (`apps/web/src/screens/backup.tsx`) shows the
 > phrase for backup. The "testnet signing check" steps below cannot run in the web
-> wallet on mainnet; sending there stays switched off and broadcast
-> stays disabled.
+> wallet on mainnet; sending there stays switched off and EVM broadcast is live since 2026-11-29 (first live mainnet send OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250); other chains still cannot broadcast. (This scope note is the 2026-11-27 record; correction 2026-12-01, Phase 4 Lane 4E.)
 
 ## Contents
 

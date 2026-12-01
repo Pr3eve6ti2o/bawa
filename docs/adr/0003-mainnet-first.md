@@ -14,6 +14,10 @@ The README, capability map, and gap assessment will frame mainnet as primary and
 
 accepted
 
+## Amendment (2026-12-01, Phase 4 Lane 4E)
+
+EVM broadcast is now implemented (CREATE-THIS-SPEC §0.1/§73) and the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250, receipt status 1). The Decision (mainnet-first framing) stands; only the state description in Context/Consequences (“No broadcast exists”, “Mainnet sending remains unavailable”) is stale — it describes the 2026-11-13 state. Other chains still cannot broadcast.
+
 ## Consequences
 
 - The gap assessment is the honest readiness record.
