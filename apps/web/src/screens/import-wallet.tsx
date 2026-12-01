@@ -24,6 +24,7 @@ import {
   splitMnemonicAndPassphrase,
 } from '../wallet/bip39-validation';
 import { chainConfig, profileFor, SUPPORTED_CHAINS } from '../wallet/chains';
+import { filterAllowedChains } from '../config/template';
 import { ChainSearchSelect, readLastUsedChain } from './chain-search-select';
 import { useBeforeUnloadGuard } from './use-beforeunload-guard';
 import { WalletReadyActions } from './wallet-ready-actions';
@@ -92,7 +93,9 @@ export function detectWatchOnlyChain(value: string): ChainId | null {
 // Merge lane (2026-11-24): the picker used to hardcode the original 22
 // chains while validation, derivation and labels already covered all 87
 // registry chains — the picker is now the full SUPPORTED_CHAINS list.
-const chains: ChainId[] = [...SUPPORTED_CHAINS];
+// Phase 8: the watch-only chain search offers only chains this
+// build's template allows. The picker itself filters again.
+const chains: ChainId[] = filterAllowedChains([...SUPPORTED_CHAINS]);
 // Token gaps, item 6 + item 8: the picker used to list only the first
 // four chains even though validation (validateWatchOnlyImport), address
 // derivation (deriveAddresses, incl. the single-address SOL/TON path)

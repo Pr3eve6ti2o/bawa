@@ -262,10 +262,11 @@
     },
     "template": {
       "type": "object",
-      "description": "Phase 8 wallet-template configuration, written into generated web copies as template.json: the chain set and the features the template switches off. Absent on non-template profiles.",
+      "description": "Phase 8 wallet-template configuration, written into generated web copies as template.json: the chain set, the chain allowlist, and the features the template switches off. Absent on non-template profiles.",
       "required": [
         "id",
         "chains",
+        "allowedChains",
         "features"
       ],
       "additionalProperties": false,
@@ -275,6 +276,25 @@
         },
         "chains": {
           "description": "\"all\" (every supported chain), \"curated\" (the 22 curated chains), or an explicit list of chain ids.",
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "all",
+                "curated"
+              ]
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "allowedChains": {
+          "description": "Chains this build may show or use at all: \"all\" (unrestricted — every supported chain), \"curated\" (the 22 curated chains), or an explicit list of chain ids. A template that narrows `chains` must narrow this too, or the narrowing is only a default the user could widen again (Phase 8C).",
           "anyOf": [
             {
               "type": "string",

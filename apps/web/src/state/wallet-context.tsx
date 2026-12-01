@@ -31,7 +31,7 @@ import {
   writeEnabledChains,
   type TokenRecord,
 } from '../wallet/tokens';
-import { templateDefaultChains } from '../config/template';
+import { filterAllowedChains, templateDefaultChains } from '../config/template';
 import * as vault from '../wallet/vault';
 import {
   AUTO_LOCK_OPTIONS,
@@ -1305,10 +1305,21 @@ function initialWalletState(): WalletState {
     // template (e.g. Ethereum only for the minimal starter); a stored
     // list still wins over it (see readEnabledChains). Null means the
     // template did not narrow anything, so the curated default stands.
-    enabledChains: readEnabledChains(
-      undefined,
-      templateDefaultChains() ?? DEFAULT_ENABLED_CHAINS,
-    ),
+    // Either way the result is clamped to the template allowlist, so
+    // a vault imported from a wider build cannot widen this one; a
+    // stored list that contributes no allowed chain falls back to this
+    // template's default, never to an empty wallet.
+    enabledChains: (() => {
+      const read = readEnabledChains(
+        undefined,
+        templateDefaultChains() ?? DEFAULT_ENABLED_CHAINS,
+      );
+      const clamped = filterAllowedChains(read, { emptyMeansUnchanged: false });
+      // DEFAULT_ENABLED_CHAINS is readonly; the state field is mutable.
+      return clamped.length > 0
+        ? clamped
+        : [...(templateDefaultChains() ?? DEFAULT_ENABLED_CHAINS)];
+    })(),
     customTokens: readCustomTokens(),
     hydrating: true,
   };
@@ -2927,11 +2938,17 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // kept in registry order. Enabling re-fetches the chain's native
   // balance and its tokens; disabling hides its rows (AssetRows filters
   // on enabledChains) and marks its tokens unavailable/disabled.
+  // Phase 8: the result is clamped to the template allowlist — the
+  // Networks screen only lists allowed chains, and this is the backstop
+  // for any other caller (a toggle for an excluded chain is a no-op).
   const setChainEnabled = useCallback((chain: ChainId, enabled: boolean) => {
     const next = enabled
       ? [...current.current.enabledChains, chain]
       : current.current.enabledChains.filter((candidate) => candidate !== chain);
-    const ordered = SUPPORTED_CHAINS.filter((candidate) => next.includes(candidate));
+    const ordered = filterAllowedChains(
+      SUPPORTED_CHAINS.filter((candidate) => next.includes(candidate)),
+      { emptyMeansUnchanged: false },
+    );
     writeEnabledChains(ordered);
     update(previous => ({ ...previous, enabledChains: ordered }));
     if (enabled) {

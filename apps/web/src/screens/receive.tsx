@@ -15,6 +15,7 @@ import {
   useWallet,
 } from '../state/wallet-context';
 import { availableFor, canRotateReceiveAddress, chainConfig, type ChainId } from '../wallet/chains';
+import { filterAllowedChains } from '../config/template';
 import { devnetChainConfigOrUndefined } from '../wallet/devnet-endpoints';
 import {
   buildOnrampAddresses,
@@ -712,7 +713,10 @@ export function ReceiveScreen() {
     }
   }
 
-  const chains = availableFor('receive');
+  // Phase 8: the receive chains (and the token list below, which is
+  // filtered on the same list) are the template's allowlist, not every
+  // chain that can receive. The picker itself filters again.
+  const chains = filterAllowedChains(availableFor('receive'));
   const chain = chains.includes(selectedChain) ? selectedChain : chains[0];
 
   // The tokens on the networks this screen can receive on (allTokens

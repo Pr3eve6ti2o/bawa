@@ -751,7 +751,10 @@
         "addressBook": false,
         "multiAccount": false,
         "watchOnly": true
-      }
+      },
+      "allowedChains": [
+        "eth"
+      ]
     }
   },
   {
@@ -875,7 +878,8 @@
         "addressBook": false,
         "multiAccount": false,
         "watchOnly": true
-      }
+      },
+      "allowedChains": "curated"
     }
   },
   {
@@ -997,7 +1001,8 @@
         "addressBook": false,
         "multiAccount": false,
         "watchOnly": true
-      }
+      },
+      "allowedChains": "curated"
     }
   },
   {
@@ -1190,7 +1195,8 @@
         "addressBook": true,
         "multiAccount": true,
         "watchOnly": true
-      }
+      },
+      "allowedChains": "all"
     }
   }
 ]

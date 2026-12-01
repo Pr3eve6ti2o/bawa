@@ -25,6 +25,7 @@ import {
   useWallet,
 } from '../state/wallet-context';
 import { chainConfig, SUPPORTED_CHAINS } from '../wallet/chains';
+import { filterAllowedChains } from '../config/template';
 import { readAddressBook, shortAddress } from '../wallet/address-book';
 import {
   buildKnownAddresses,
@@ -274,9 +275,9 @@ export function SendScreen() {
   // step (devnetChainConfig throws for them). Mainnet offers all chains.
   // chainsWithWallet follows the same list, so the starting chain is
   // always a devnet chain in devnet mode.
-  const offeredChains: readonly ChainId[] = devnetEnabled
-    ? DEVNET_CHAINS
-    : SUPPORTED_CHAINS;
+  const offeredChains: readonly ChainId[] = filterAllowedChains(
+    devnetEnabled ? DEVNET_CHAINS : SUPPORTED_CHAINS,
+  );
   const chainsWithWallet: ChainId[] = offeredChains.filter(
     (chain) => (vaultAddresses[chain] ?? []).length > 0,
   );

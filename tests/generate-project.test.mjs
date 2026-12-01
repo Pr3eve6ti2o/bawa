@@ -237,21 +237,25 @@ describe('generate-project wallet templates (Phase 8)', () => {
     {
       id: 'web-minimal-starter',
       chains: ['eth'],
+      allowedChains: ['eth'],
       features: { send: true, swap: false, priceAlerts: false, addressBook: false, multiAccount: false, watchOnly: true },
     },
     {
       id: 'web-multichain-portfolio',
       chains: 'curated',
+      allowedChains: 'curated',
       features: { send: true, swap: false, priceAlerts: false, addressBook: false, multiAccount: false, watchOnly: true },
     },
     {
       id: 'web-merchant-receive',
       chains: 'curated',
+      allowedChains: 'curated',
       features: { send: false, swap: false, priceAlerts: false, addressBook: false, multiAccount: false, watchOnly: true },
     },
     {
       id: 'web-power-user',
       chains: 'all',
+      allowedChains: 'all',
       features: { send: true, swap: true, priceAlerts: true, addressBook: true, multiAccount: true, watchOnly: true },
     },
   ];
@@ -270,6 +274,7 @@ describe('generate-project wallet templates (Phase 8)', () => {
       const written = JSON.parse(readFileSync(join(out, 'template.json'), 'utf8'));
       assert.equal(written.id, profile.id);
       assert.deepEqual(written.chains, profile.chains);
+      assert.deepEqual(written.allowedChains, profile.allowedChains);
       assert.deepEqual(written.features, profile.features);
       const manifest = JSON.parse(readFileSync(join(out, 'profile.json'), 'utf8'));
       assert.equal(manifest.id, profile.id);
@@ -288,6 +293,7 @@ describe('generate-project wallet templates (Phase 8)', () => {
     const written = JSON.parse(readFileSync(join(out, 'template.json'), 'utf8'));
     assert.equal(written.id, 'web-wallet');
     assert.equal(written.chains, 'curated');
+    assert.equal(written.allowedChains, 'all');
     assert.deepEqual(written.features, {
       send: true, swap: true, priceAlerts: true,
       addressBook: true, multiAccount: true, watchOnly: true,

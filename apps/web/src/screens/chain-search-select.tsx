@@ -30,6 +30,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
 import type { ChainId } from '../engine/boundary';
 import { chainConfig, filterChains, SUPPORTED_CHAINS } from '../wallet/chains';
+import { filterAllowedChains } from '../config/template';
 import { Input } from '../ui/components/input';
 import { Label } from '../ui/components/label';
 import { BawaIcon } from '../ui/components/icons';
@@ -329,8 +330,17 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
   const [family, setFamily] = useState<'all' | ChainFamily>('all');
 
   const listboxId = `${id}-listbox`;
-  const filtered = useMemo(() => filterChains(chains, query), [chains, query]);
-  const tabs = useMemo(() => pickerFamilyTabs(chains), [chains]);
+  // Phase 8: the picker offers only chains this build's template
+  // allows. Unrestricted builds (the full wallet) get the input back
+  // unchanged, so every existing call site behaves exactly as before;
+  // a narrowed template (e.g. the minimal starter) can no longer offer
+  // a chain it was generated without. The same rule is applied at the
+  // call sites that also use the list for non-picker purposes (token
+  // lists, the Networks toggles); this is the choke point for the
+  // picker itself.
+  const offered = useMemo(() => filterAllowedChains(chains), [chains]);
+  const filtered = useMemo(() => filterChains(offered, query), [offered, query]);
+  const tabs = useMemo(() => pickerFamilyTabs(offered), [offered]);
   // A family tab with no chains in the offered set cannot stay
   // active (the offered set changed under the picker): it reads as All.
   const effectiveFamily =
@@ -522,7 +532,7 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
             const nextQuery = event.target.value;
             setQuery(nextQuery);
             setOpen(true);
-            setActiveId(firstPickable(filterChains(chains, nextQuery)));
+            setActiveId(firstPickable(filterChains(offered, nextQuery)));
           }}
           onFocus={openList}
           // After a pick the field keeps focus, so a later click would

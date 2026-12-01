@@ -1,7 +1,9 @@
 // Template configuration for generated wallet templates (Phase 8).
 //
 // A template is a build-time configuration of the web wallet: which chains
-// are enabled by default and which features exist at all. The generator
+// are enabled by default (`chains`), which chains the build may show or
+// use at all (`allowedChains` — 'all' means unrestricted, the
+// pre-template behaviour), and which features exist at all. The generator
 // (`scripts/generate-project.mjs`) writes a template's `template.json`
 // into the generated copy; the app in this repo ships the committed
 // default below (`apps/web/template.json`), which is the full wallet —
@@ -16,6 +18,7 @@
 import templateJson from '../../template.json';
 
 import { SUPPORTED_CHAINS, type ChainId } from '../wallet/chains';
+import { DEFAULT_ENABLED_CHAINS } from '../wallet/tokens';
 
 /** Features a template can switch off. Every feature defaults to on. */
 export type TemplateFeature =
@@ -41,7 +44,16 @@ export type TemplateChainSet = 'all' | 'curated' | readonly ChainId[];
 export interface TemplateConfig {
   id: string;
   name: string;
+  /** Chains a fresh vault enables by default. */
   chains: TemplateChainSet;
+  /**
+   * Chains this build may show or use at all. 'all' (the default) means
+   * every supported chain — the pre-template behaviour. A template that
+   * narrows `chains` must narrow this too, or the narrowing is only a
+   * default: the receive/send chain pickers, the Networks toggles and
+   * the enabled-chains clamp all read this, not `chains`.
+   */
+  allowedChains: TemplateChainSet;
   features: Record<TemplateFeature, boolean>;
 }
 
@@ -52,7 +64,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 /**
  * Validate an untrusted template value (the committed file, or a
  * generator-written one) into a config. Anything unrecognised falls back
- * to the full wallet: `chains` to 'curated', each feature to true.
+ * to the full wallet: `chains` to 'curated', `allowedChains` to 'all'
+ * (unrestricted), each feature to true.
  * A chain list is filtered to real chain ids in registry order, so a
  * typo or a removed chain can never invent a chain or crash the app.
  */
@@ -62,19 +75,29 @@ export function resolveTemplateConfig(raw: unknown): TemplateConfig {
   const name =
     typeof record.name === 'string' && record.name !== '' ? record.name : 'Bawa web wallet (full)';
 
-  let chains: TemplateChainSet = 'curated';
-  if (record.chains === 'all' || record.chains === 'curated') {
-    chains = record.chains;
-  } else if (Array.isArray(record.chains)) {
-    const listed = record.chains.filter(
-      (chain): chain is ChainId =>
-        typeof chain === 'string' &&
-        (SUPPORTED_CHAINS as readonly string[]).includes(chain),
-    );
-    // An empty or fully-unknown list is a broken template, not a
-    // "no chains" wallet: fall back to the curated default.
-    chains = listed.length > 0 ? SUPPORTED_CHAINS.filter((chain) => listed.includes(chain)) : 'curated';
-  }
+  const resolveChainSet = (value: unknown, fallback: TemplateChainSet): TemplateChainSet => {
+    if (value === 'all' || value === 'curated') return value;
+    if (Array.isArray(value)) {
+      const listed = value.filter(
+        (chain): chain is ChainId =>
+          typeof chain === 'string' &&
+          (SUPPORTED_CHAINS as readonly string[]).includes(chain),
+      );
+      // An empty or fully-unknown list is a broken template, not a
+      // "no chains" wallet: fall back instead of returning nothing.
+      return listed.length > 0
+        ? SUPPORTED_CHAINS.filter((chain) => listed.includes(chain))
+        : fallback;
+    }
+    return fallback;
+  };
+
+  const chains = resolveChainSet(record.chains, 'curated');
+  // A template that narrows `chains` without narrowing `allowedChains`
+  // would only change a default the user could widen again; the
+  // allowlist is therefore required to be explicit per template, and
+  // the default (full wallet) stays unrestricted.
+  const allowedChains = resolveChainSet(record.allowedChains, 'all');
 
   const rawFeatures = isRecord(record.features) ? record.features : {};
   const features = {} as Record<TemplateFeature, boolean>;
@@ -82,7 +105,7 @@ export function resolveTemplateConfig(raw: unknown): TemplateConfig {
     features[feature] = rawFeatures[feature] !== false;
   }
 
-  return { id, name, chains, features };
+  return { id, name, chains, allowedChains, features };
 }
 
 /** The template this build was generated with (the committed default in-repo). */
@@ -93,11 +116,53 @@ export function isTemplateFeatureEnabled(feature: TemplateFeature): boolean {
 }
 
 /**
+ * The chains this build may show or use at all. Returns null for 'all'
+ * (unrestricted — the pre-template behaviour), the 22 curated chains
+ * for 'curated', and the list itself for an explicit list. The curated
+ * list lives in `wallet/tokens.ts` (`DEFAULT_ENABLED_CHAINS`); this
+ * module does not duplicate it. (Importing `tokens.ts` is not a cycle:
+ * it does not import this module.) The optional config is the seam the
+ * tests use to exercise a narrowed template; callers use the default.
+ */
+export function templateAllowedChains(config: TemplateConfig = TEMPLATE_CONFIG): ChainId[] | null {
+  if (config.allowedChains === 'all') return null;
+  if (config.allowedChains === 'curated') return [...DEFAULT_ENABLED_CHAINS];
+  return [...config.allowedChains];
+}
+
+/**
+ * Restrict a chain list to a build's allowlist, preserving the input
+ * order. Unrestricted builds (allowedChains 'all') get the input back
+ * unchanged. An intersection that would leave nothing — a caller
+ * offering only chains the template excludes (e.g. the devnet chain
+ * set under a single-chain template) — returns the input unchanged
+ * rather than bricking the screen: the template restricts where it
+ * can, it never renders an empty picker. Callers that must never admit
+ * an excluded chain (the enabled-chains state) pass
+ * `{ emptyMeansUnchanged: false }` and handle the empty result
+ * themselves.
+ */
+export function filterAllowedChains(
+  chains: readonly ChainId[],
+  {
+    config = TEMPLATE_CONFIG,
+    emptyMeansUnchanged = true,
+  }: { config?: TemplateConfig; emptyMeansUnchanged?: boolean } = {},
+): ChainId[] {
+  const allowed = templateAllowedChains(config);
+  if (allowed === null) return [...chains];
+  const allowedSet = new Set(allowed);
+  const kept = chains.filter((chain) => allowedSet.has(chain));
+  if (kept.length > 0) return kept;
+  return emptyMeansUnchanged ? [...chains] : [];
+}
+
+/**
  * The chain list a fresh vault enables by default under this template.
  * Returns null for 'curated', meaning "the app's own curated default"
  * (`DEFAULT_ENABLED_CHAINS` in `wallet/tokens.ts`) — the list lives in
- * exactly one place, and this module must not duplicate it (or import
- * `tokens.ts`, which would be a cycle: tokens reads this module).
+ * exactly one place, and the caller (`wallet-context`) supplies it, so
+ * this function stays a pure mapping from the template value.
  * 'all' returns all 87 supported chains; an explicit list returns itself.
  */
 export function templateDefaultChains(): ChainId[] | null {

@@ -47,6 +47,7 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { ChainId } from '../engine/boundary';
 import { availableFor, chainConfig, filterChains } from '../wallet/chains';
+import { filterAllowedChains } from '../config/template';
 import { ChainLogo } from './token-logo';
 import {
   ChainSearchSelect,
@@ -266,7 +267,9 @@ export function AddTokenDialog({
   // screen tests mock (availableFor, chainConfig); importing
   // SUPPORTED_CHAINS here broke those tests at module load even
   // though the dialog never opens there.
-  const addableChains = availableFor('derive');
+  // Phase 8: only chains this build's template allows can gain a token.
+  // The picker itself filters again.
+  const addableChains = filterAllowedChains(availableFor('derive'));
   const enabledChains = wallet.enabledChains ?? [...addableChains];
   const chainDisplayName = chainConfig(chain).displayName;
   // Lane 4: the previewed token's verification, for the preview card

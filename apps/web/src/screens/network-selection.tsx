@@ -38,6 +38,7 @@ import {
   SUGGESTED_CUSTOM_RPCS,
   validateRpcEndpoint,
 } from '../wallet/chains';
+import { filterAllowedChains } from '../config/template';
 import type { ChainId } from '../engine/boundary';
 import { probeRpcEndpoint, type RpcProbeResult } from '../wallet/rpc-probe';
 import { loadCachedPrices, type PriceSource } from '../wallet/prices';
@@ -124,9 +125,14 @@ export function NetworkSelectionScreen() {
   // One alphabetical list per family, computed from the registry; the
   // search filters inside the active family (the same name/symbol/id
   // filter Receive's chain picker uses).
+  // Phase 8: the toggle list is this build's template allowlist, not
+  // the whole registry — a narrowed template must not offer a toggle
+  // that would widen it again. Unrestricted builds get all 87 back.
   const familyLists = useMemo(() => {
-    const sorted = [...SUPPORTED_CHAINS].sort((a, b) =>
-      CHAINS[a].displayName.localeCompare(CHAINS[b].displayName, 'en-GB'),
+    const sorted = filterAllowedChains(
+      [...SUPPORTED_CHAINS].sort((a, b) =>
+        CHAINS[a].displayName.localeCompare(CHAINS[b].displayName, 'en-GB'),
+      ),
     );
     const lists: Record<ChainFamily, ChainId[]> = {
       evm: [],
@@ -165,7 +171,7 @@ export function NetworkSelectionScreen() {
             : "Mainnet by default. Disabled chains hide from Assets."}
         </p>
         <p className="text-sm text-muted-foreground">
-          {enabled.size} of {SUPPORTED_CHAINS.length} chains enabled.
+          {enabled.size} of {familyLists.all.length} chains enabled.
         </p>
       </header>
 

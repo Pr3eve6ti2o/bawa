@@ -7,20 +7,26 @@ import { describe, expect, it } from 'vitest';
 
 import {
   TEMPLATE_CONFIG,
+  filterAllowedChains,
   filterTemplateGroups,
   filterTemplateItems,
   isTemplateActionEnabled,
   isTemplateFeatureEnabled,
   isTemplateRouteEnabled,
   resolveTemplateConfig,
+  templateAllowedChains,
   templateDefaultChains,
   templateFeatureForRoute,
+  type TemplateConfig,
 } from './template';
+import { DEFAULT_ENABLED_CHAINS } from '../wallet/tokens';
 
 describe('resolveTemplateConfig', () => {
   it('resolves the committed default to the full wallet', () => {
     expect(TEMPLATE_CONFIG.id).toBe('web-wallet');
     expect(TEMPLATE_CONFIG.chains).toBe('curated');
+    expect(TEMPLATE_CONFIG.allowedChains).toBe('all');
+    expect(templateAllowedChains()).toBeNull();
     expect(TEMPLATE_CONFIG.features).toEqual({
       send: true,
       swap: true,
@@ -40,13 +46,33 @@ describe('resolveTemplateConfig', () => {
       id: 'web-minimal-starter',
       name: 'Minimal starter',
       chains: ['eth'],
+      allowedChains: ['eth'],
       features: { send: true, swap: false },
     });
     expect(config.chains).toEqual(['eth']);
+    expect(config.allowedChains).toEqual(['eth']);
     expect(config.features.swap).toBe(false);
     expect(config.features.send).toBe(true);
     // Features not mentioned stay on.
     expect(config.features.priceAlerts).toBe(true);
+  });
+
+  it('defaults allowedChains to unrestricted when absent', () => {
+    const config = resolveTemplateConfig({ chains: ['eth'], features: {} });
+    expect(config.allowedChains).toBe('all');
+  });
+
+  it('drops unknown allowed chains and falls back to unrestricted when none remain', () => {
+    const mixed = resolveTemplateConfig({
+      chains: ['eth'],
+      allowedChains: ['eth', 'no-such-chain', 'btc'],
+      features: {},
+    });
+    expect(mixed.allowedChains).toEqual(['btc', 'eth']);
+    const none = resolveTemplateConfig({ allowedChains: ['no-such-chain'], features: {} });
+    expect(none.allowedChains).toBe('all');
+    const junk = resolveTemplateConfig({ allowedChains: 42, features: {} });
+    expect(junk.allowedChains).toBe('all');
   });
 
   it('expands "all" through templateDefaultChains', () => {
@@ -82,6 +108,63 @@ describe('resolveTemplateConfig', () => {
     const config = resolveTemplateConfig({ features: { staking: false, send: false } });
     expect(config.features.send).toBe(false);
     expect(config).not.toHaveProperty('features.staking');
+  });
+});
+
+describe('templateAllowedChains / filterAllowedChains (Phase 8C)', () => {
+  const minimal: TemplateConfig = {
+    id: 'web-minimal-starter',
+    name: 'Minimal starter',
+    chains: ['eth'],
+    allowedChains: ['eth'],
+    features: { send: true, swap: false, priceAlerts: false, addressBook: false, multiAccount: false, watchOnly: true },
+  };
+  const portfolio: TemplateConfig = {
+    id: 'web-multichain-portfolio',
+    name: 'Portfolio',
+    chains: 'curated',
+    allowedChains: 'curated',
+    features: { send: true, swap: false, priceAlerts: false, addressBook: false, multiAccount: false, watchOnly: true },
+  };
+
+  it('returns null for an unrestricted allowlist', () => {
+    expect(templateAllowedChains(TEMPLATE_CONFIG)).toBeNull();
+    expect(templateAllowedChains(resolveTemplateConfig({ allowedChains: 'all' }))).toBeNull();
+  });
+
+  it('resolves "curated" to the 22 curated chains, from the one source', () => {
+    const allowed = templateAllowedChains(portfolio);
+    expect(allowed).toEqual([...DEFAULT_ENABLED_CHAINS]);
+    expect(allowed).toHaveLength(22);
+  });
+
+  it('returns an explicit list as-is', () => {
+    expect(templateAllowedChains(minimal)).toEqual(['eth']);
+  });
+
+  it('filterAllowedChains leaves the list unchanged when unrestricted', () => {
+    const input = ['btc', 'eth', 'sol'] as const;
+    expect(filterAllowedChains(input)).toEqual(['btc', 'eth', 'sol']);
+  });
+
+  it('filterAllowedChains narrows to the allowlist, preserving input order', () => {
+    expect(filterAllowedChains(['sol', 'eth', 'btc'], { config: minimal })).toEqual(['eth']);
+    expect(
+      filterAllowedChains(['sol', 'cosmos', 'btc', 'eth', 'trx'], { config: portfolio }),
+    ).toEqual(['sol', 'btc', 'eth', 'trx']);
+  });
+
+  it('filterAllowedChains never empties a picker: an empty intersection returns the input', () => {
+    expect(filterAllowedChains(['sol', 'btc'], { config: minimal })).toEqual(['sol', 'btc']);
+  });
+
+  it('filterAllowedChains with emptyMeansUnchanged false returns [] for an empty intersection', () => {
+    expect(
+      filterAllowedChains(['sol', 'btc'], { config: minimal, emptyMeansUnchanged: false }),
+    ).toEqual([]);
+    expect(
+      filterAllowedChains(['eth', 'sol'], { config: minimal, emptyMeansUnchanged: false }),
+    ).toEqual(['eth']);
   });
 });
 
