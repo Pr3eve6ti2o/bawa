@@ -28,7 +28,7 @@ The AI should ask the user to choose only when the choice has not already been m
 
 The Bawa `main` snapshot inspected for this catalogue was commit [`b3814e0b69becf74247577915ab62da19dfaa2d6`](https://github.com/Pr3eve6ti2o/bawa/commit/b3814e0b69becf74247577915ab62da19dfaa2d6), with 74 tree entries. That snapshot did not contain a local `apps/`, `templates/`, Web application or Android application directory. It contains the Bawa documentation and wallet-generation/watch-only tools.
 
-The external projects listed below are **catalogued upstream sources**, not code already bundled in that Bawa snapshot. The registry marks them `fetch_required`. They become locally vendored only after the maintainer or an authorised agent adds them under a controlled `templates/` or equivalent directory (or pins them as submodules).
+The external projects listed below are **catalogued upstream sources**, not code already bundled in that Bawa snapshot. The registry marks them `fetch_required`. They become locally vendored only after the maintainer or an authorised agent adds them under a controlled `templates/` or equivalent directory (or pins them as submodules). One exception has since landed: consenlabs/token-ui (WEB-01, §4.1) is now vendored in `apps/web/src/ui/` — it is no longer a fetch choice; the rest remain upstream sources only.
 
 Therefore:
 
@@ -91,6 +91,7 @@ The exact source records, revisions and capabilities are in [`UI-TEMPLATE-REGIST
 - **Source:** [consenlabs/token-ui](https://github.com/consenlabs/token-ui)
 - **Reviewed revision:** `6380d5d4dfeebf89704c0527e3c552be6ee2d231`
 - **Licence:** MIT
+- **Vendored (not a fetch choice any more):** the token-ui components are vendored in `apps/web/src/ui/` — see `apps/web/src/ui/NOTICE.md`. WEB-01 is the code the app's UI is built from, not an upstream source to fetch.
 - **Stack:** React, Vite and pnpm workspace
 - **What it contains:** a runnable wallet-style UI starter, design tokens, light/dark themes, reusable UI components, wallet-dashboard composition, `DESIGN.md` and `AGENTS.md`.
 - **What it does not contain:** Bawa's wallet engine, derivation, vault, custody, signing, RPC adapters or transaction indexing.
@@ -256,9 +257,10 @@ The single source of truth remains `docs/14-wallet-app-implementation/README.md`
 **Note (2026-11-28, Lane A docs audit):** the 14-screen contract
 above is the v1.0 (10 Nov 2026) record. The app now also ships Swap,
 Track, Address book and Lock as screens beyond the 14 — `docs/14`
-§5.1 needs updating to record them (flagged 2026-11-28, docs-currency
-Lane B; see `docs/review-rules.md` §1). Until Doc 14 is updated, do
-not present the 14 as the complete shipped screen list.
+§5.1 needed updating to record them (flagged 2026-11-28, docs-currency
+Lane B; see `docs/review-rules.md` §1). **Update 2026-12-02
+(fix-audit-3 Lane C): the update has landed** — `docs/14` §5.1 carries
+the "Screens beyond the 14" note (`docs/14-wallet-app-implementation/README.md:309-311`, re-verified 2026-11-29 at `bcf180e`; the payment pages `/pay` and `/pay/create` were added to it 2026-12-02) — so the 14 are now recorded alongside the shipped screens, and the "do not present the 14 as the complete shipped screen list" caution is closed.
 
 ## 7. States and behaviours that must appear in the design
 
