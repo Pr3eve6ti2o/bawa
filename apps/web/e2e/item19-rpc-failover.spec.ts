@@ -40,9 +40,9 @@ const ETH_BACKUP_HOST = 'eth.drpc.org';
 // Lane A item 12, with the symbol underneath. A settled row is a link
 // to /assets/<chain>; a failed row is a plain <li> with no link — so
 // rows are located inside the Assets region by the display name at the
-// start of the row text. (The Popular-chains strip above the list also
-// links to /assets/<chain>, so an unscoped href locator would measure
-// the strip, not the row.)
+// start of the row text. (The region scope is what makes the locator
+// measure the row: without it, any list item elsewhere on the page
+// starting with the same display name would match first.)
 const DISPLAY_NAMES: Record<string, string> = {
   SOL: 'Solana',
   ETH: 'Ethereum',

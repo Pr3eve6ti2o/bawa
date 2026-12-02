@@ -1,6 +1,8 @@
 // Item D — ADD TOKEN, ALL TOKENS: any token by contract address, with a
 // live price even when it is NOT listed on CoinGecko.
-// - EVM unlisted (ANTS on BSC): CoinGecko 404s, DexScreener prices it.
+// - EVM unlisted (ANTS on BSC): CoinGecko 404s, and its DexScreener
+//   pair is gone (verified 2026-12-01), so the honest state is
+//   'Price unavailable' — the E2E-07 test asserts exactly that.
 // - SPL unlisted (DISC on Solana): CoinGecko 404s, DexScreener prices it.
 // - EVM listed (SHIB on Ethereum): CoinGecko prices it (regression for
 //   the listed contract-add path; WETH is a default since item 18, so

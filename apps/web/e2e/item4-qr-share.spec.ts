@@ -39,9 +39,14 @@ test('E2E-13 shared/downloaded QR is a real PNG encoding the payment URI', async
   await page.getByRole('button', { name: /Ethereum · ETH · Native coin/ }).click();
 
   // Ground truth: the payment URI the on-screen QR was rendered from.
-  const qrTitle = page.locator('div.bg-paper svg title').first();
-  await expect(qrTitle).toBeAttached({ timeout: 15_000 });
-  const expectedUri = ((await qrTitle.textContent()) ?? '').trim();
+  // 1C-F14: read it through the QR svg's role, not a theme class —
+  // qrcode.react renders the code as <svg role="img"><title>{uri},
+  // so the accessible name IS the URI and no bg-paper coupling
+  // survives a restyle. The svg's text content is the title alone
+  // (its paths carry no text).
+  const qrCode = page.getByRole('img', { name: /^ethereum:0x/ }).first();
+  await expect(qrCode).toBeAttached({ timeout: 15_000 });
+  const expectedUri = ((await qrCode.textContent()) ?? '').trim();
   expect(expectedUri.startsWith('ethereum:0x')).toBe(true);
 
   // Share in headless Chromium has no navigator.share, so it falls

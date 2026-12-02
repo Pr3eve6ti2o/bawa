@@ -60,8 +60,17 @@ test('E2E-10 thirteen new primary defaults settle on the Assets list', async ({
   await expect(
     page.getByRole('link', { name: /USD₮0/ }).first(),
   ).toContainText('0 USD₮0');
+  // TON USDT reports USD₮ — and only TON does. The negative
+  // lookahead excludes the Arbitrum USD₮0 row, whose name and amount
+  // text both contain 'USD₮0' (1C-F11: the old /USD₮/ regex matched
+  // that row too, and '0 USD₮0' contains '0 USD₮', so the check
+  // passed without ever touching the TON row). The count pins that
+  // exactly one bare-USD₮ row exists.
   await expect(
-    page.getByRole('link', { name: /USD₮/ }).first(),
+    page.getByRole('link', { name: /USD₮(?!0)/ }),
+  ).toHaveCount(1);
+  await expect(
+    page.getByRole('link', { name: /USD₮(?!0)/ }).first(),
   ).toContainText('0 USD₮');
   // SPL USDC on Solana (one of seven USDC rows).
   await expect(

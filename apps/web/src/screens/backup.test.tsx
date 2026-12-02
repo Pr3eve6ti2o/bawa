@@ -7,7 +7,10 @@ import { App } from '../app/app';
 import { createVault, deleteVault } from '../wallet/vault';
 import { checkBackupShares, createBackupShares } from '../wallet/backup-shares';
 import { setPassphraseUsed } from '../wallet/passphrase';
-import { TEST_VAULT_PROFILE_IDS } from '../state/test-helpers';
+import {
+  ALL_CHAIN_PROFILE_IDS,
+  TEST_VAULT_PROFILE_IDS,
+} from '../state/test-helpers';
 
 // S3-A (P1 item 8): one Backup screen — the Recovery phrase tab (the
 // old /mnemonic-backup) and the Backup shares tab (the old
@@ -60,35 +63,11 @@ const TEST_PROFILES = [
 
 // Every distinct derivation profile across all 84 supported chains —
 // the same dedup the create and import flows store in the vault.
-const ALL_PROFILES = [
-  'bawa-btc-bip84-v1',
-  'bawa-evm-bip44-v1',
-  'bawa-trx-bip44-v1',
-  'bawa-ton-v4r2-v1',
-  'bawa-sol-bip44-v1',
-  'bawa-ltc-bip84-v1',
-  'bawa-doge-bip44-v1',
-  'bawa-cosmos-bip44-v1',
-  'bawa-osmosis-bip44-v1',
-  'bawa-xrp-bip44-v1',
-  'bawa-stellar-bip44-v1',
-  'bawa-polkadot-bip44-v1',
-  'bawa-near-bip44-v1',
-  'bawa-aptos-bip44-v1',
-  'bawa-tezos-bip44-v1',
-  'bawa-algorand-bip44-v1',
-  'bawa-hedera-bip44-v1',
-  'bawa-injective-bip44-v1',
-  'bawa-celestia-bip44-v1',
-  'bawa-dydx-bip44-v1',
-  'bawa-seicosmos-bip44-v1',
-  'bawa-axelar-bip44-v1',
-  'bawa-noble-bip44-v1',
-  'bawa-juno-bip44-v1',
-  'bawa-cardano-cip1852-v1',
-  'bawa-kaspa-bip44-v1',
-  'bawa-starknet-bip44-v1',
-];
+// 1C-F16: the full profile list lives in the shared helper now
+// (registry-derived, so it cannot drift from the chain table) — the
+// hand-kept 27-string copy is gone. The four-profile TEST_PROFILES
+// fixture above stays: one test's whole point is a vault created
+// with only the original four.
 
 // Clearly fake test shares — never real secrets, never generated from a
 // real key; the mocked create function returns them verbatim.
@@ -386,7 +365,7 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
     // ID ("bawa-cosmos-bip44-v1") while the screen tells the user to
     // "back up the profile names". Every row now leads with a human
     // name; the ID stays as small secondary text.
-    await createVault(TEST_MNEMONIC, TEST_PASSWORD, ALL_PROFILES);
+    await createVault(TEST_MNEMONIC, TEST_PASSWORD, ALL_CHAIN_PROFILE_IDS);
     const { div, cleanup } = await mountApp('/mnemonic-backup');
     try {
       const text = div.textContent ?? '';
@@ -440,7 +419,7 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
     // F3 (polish, I-08): "Stored with this vault." used to repeat on
     // all 27 rows. One line above the list says it; rows only carry a
     // note when they are NOT stored.
-    await createVault(TEST_MNEMONIC, TEST_PASSWORD, ALL_PROFILES);
+    await createVault(TEST_MNEMONIC, TEST_PASSWORD, ALL_CHAIN_PROFILE_IDS);
     const { div, cleanup } = await mountApp('/mnemonic-backup');
     try {
       const text = div.textContent ?? '';
@@ -452,11 +431,11 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
   });
 
   it('marks all twenty-seven profiles stored for a vault created with them', async () => {
-    await createVault(TEST_MNEMONIC, TEST_PASSWORD, ALL_PROFILES);
+    await createVault(TEST_MNEMONIC, TEST_PASSWORD, ALL_CHAIN_PROFILE_IDS);
     const { div, cleanup } = await mountApp('/mnemonic-backup');
     try {
       const text = div.textContent ?? '';
-      for (const profileId of ALL_PROFILES) {
+      for (const profileId of ALL_CHAIN_PROFILE_IDS) {
         expect(text).toContain(profileId);
       }
       expect(text).not.toContain('Not stored with this vault');

@@ -1,5 +1,5 @@
 // QR-cards programme, Lane E — the template picker switches the
-// in-app card and the shared PNG between the four templates, and every
+// in-app card and the shared PNG between the seven templates, and every
 // template's PNG decodes to the same payment URI the on-screen QR
 // encodes.
 //
@@ -52,9 +52,14 @@ test('E2E-18 every template shares a PNG decoding to the payment URI', async ({
 
   // Ground truth: the payment URI the on-screen QR was rendered from,
   // read from the default (Paper) card before any switching.
-  const qrTitle = page.locator('div.bg-paper svg title').first();
-  await expect(qrTitle).toBeAttached({ timeout: 15_000 });
-  const expectedUri = ((await qrTitle.textContent()) ?? '').trim();
+  // 1C-F14: read it through the QR svg's role, not a theme class —
+  // qrcode.react renders the code as <svg role="img"><title>{uri},
+  // so the accessible name IS the URI and no bg-paper coupling
+  // survives a restyle. The svg's text content is the title alone
+  // (its paths carry no text).
+  const qrCode = page.getByRole('img', { name: /^ethereum:0x/ }).first();
+  await expect(qrCode).toBeAttached({ timeout: 15_000 });
+  const expectedUri = ((await qrCode.textContent()) ?? '').trim();
   expect(expectedUri.startsWith('ethereum:0x')).toBe(true);
 
   // The card defaults to Paper (template B).
