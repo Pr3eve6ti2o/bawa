@@ -116,11 +116,14 @@ jobs:
       - name: Run ecdsa guard tests
         run: python test/test_ecdsa_guard.py 2>&1 | tee test_ecdsa_guard.log
 
+      - name: Run check-links tests
+        run: python test/test_check_links.py 2>&1 | tee test_check_links.log
+
       - name: Compile Python tools
         run: python -m py_compile tools/make_wallet.py tools/decrypt_seed.py tools/bawa_cli.py
 
       - name: Require test output
-        run: test -s differential_test.log && test -s test_decrypt_seed.log && test -s test_bawa_cli.log && test -s test_make_wallet.log && test -s test_ecdsa_guard.log
+        run: test -s differential_test.log && test -s test_decrypt_seed.log && test -s test_bawa_cli.log && test -s test_make_wallet.log && test -s test_ecdsa_guard.log && test -s test_check_links.log
 
   # Secret scanning (DECISIONS §75 still-open item (10), closed 2026-11-30):
   # the repo's own scanner (scripts/secret-scan.mjs) runs on every push/PR,

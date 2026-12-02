@@ -55,6 +55,43 @@ ANCHOR_TAG_RE = re.compile(r"<a\s[^>]*\b(?:id|name)\s*=\s*[\"']([^\"']+)[\"']")
 LINE_ANCHOR_RE = re.compile(r"^L(\d+)(?:-L(\d+))?$")
 
 
+def content_lines(lines):
+    """Yield (number, line) for lines that are live Markdown: lines
+    inside fenced code blocks are dropped, and HTML comment spans are
+    blanked (a multi-line comment blanks through its closing -->).
+    Fences and comments do not nest: a fence marker inside a comment
+    does not toggle the fence, and a comment marker inside a fence
+    does not open a comment. 1E-F30: reference definitions (and links
+    and anchors) inside fences or comments used to be collected as
+    live, so a broken link could hide behind an example or a
+    commented-out block."""
+    in_fence = False
+    in_comment = False
+    for number, line in enumerate(lines, start=1):
+        if not in_comment and FENCE_RE.match(line):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        if in_comment:
+            close = line.find("-->")
+            if close == -1:
+                continue
+            in_comment = False
+            line = line[close + 3:]
+        while True:
+            open_at = line.find("<!--")
+            if open_at == -1:
+                break
+            close_at = line.find("-->", open_at + 4)
+            if close_at == -1:
+                line = line[:open_at]
+                in_comment = True
+                break
+            line = line[:open_at] + line[close_at + 3:]
+        yield number, line
+
+
 def slugify(text):
     """GitHub heading anchor: lowercase, drop punctuation except - and _,
     spaces become hyphens."""
@@ -72,18 +109,14 @@ def anchors_of(path):
     code collected them, so a bad anchor could pass via a ```-fenced
     "# example" line. #L<n> line anchors are handled separately in
     check_file via is_line_anchor (a range L<n>-L<m> is one anchor).
+    1E-F30: the same rule now covers HTML comments — an <a id> or a
+    heading inside a comment is not a live anchor.
     """
     anchors = set()
     counts = {}
-    in_fence = False
     with open(path, encoding="utf-8") as fh:
         lines = fh.readlines()
-    for line in lines:
-        if FENCE_RE.match(line):
-            in_fence = not in_fence
-            continue
-        if in_fence:
-            continue
+    for _number, line in content_lines(lines):
         m = HEADING_RE.match(line.rstrip("\n"))
         if m:
             slug = slugify(m.group(2))
@@ -128,18 +161,19 @@ def check_file(path, cache):
     failures = []
     with open(path, encoding="utf-8") as fh:
         lines = fh.readlines()
+    # 1E-F30: definitions, links and anchors are collected from live
+    # lines only — a [ref]: target inside a fenced example or an HTML
+    # comment is not a definition, and a link inside either is not a
+    # live link. (The old code collected defs from every line while
+    # the link loop already skipped fences, so a fenced def could
+    # satisfy — or fail — a live reference link.)
+    live = list(content_lines(lines))
     defs = {}
-    for line in lines:
+    for _number, line in live:
         m = REF_DEF_RE.match(line)
         if m:
             defs[m.group(1).lower()] = m.group(2)
-    in_fence = False
-    for number, line in enumerate(lines, start=1):
-        if FENCE_RE.match(line):
-            in_fence = not in_fence
-            continue
-        if in_fence:
-            continue
+    for number, line in live:
         targets = LINK_RE.findall(line)
         for m in REF_LINK_RE.finditer(line):
             # Collapsed reference [text][]: the label is the link text.
