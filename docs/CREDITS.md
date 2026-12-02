@@ -17,12 +17,8 @@ bundled; repos with no licence file are not reused.
 | [LedgerHQ/clear-signing-erc7730-builder](https://github.com/LedgerHQ/clear-signing-erc7730-builder) | Dev tool for building ERC-7730 metadata | Apache-2.0 |
 | [sourcifyeth/erc7730-spec-tests](https://github.com/sourcifyeth/erc7730-spec-tests) | Dev tool, ERC-7730 spec tests | CC0-1.0 |
 | [VeloraDEX/sdk](https://github.com/VeloraDEX/sdk) | No-key EVM swap source | MIT |
-| [1inch/fusion-sdk](https://github.com/1inch/fusion-sdk) | Keyed, MEV-protected swaps | MIT |
-| [1inch/cross-chain-sdk](https://github.com/1inch/cross-chain-sdk) | Keyed cross-chain swaps | MIT |
 | [Uniswap/token-lists](https://github.com/Uniswap/token-lists) | Token-list standard for Bawa's registry | MIT |
 | [1inch/spot-price-aggregator](https://github.com/1inch/spot-price-aggregator) | Spot-price aggregation | MIT |
-| [blockaid-official/blockaid-client-node](https://github.com/blockaid-official/blockaid-client-node) | Keyed transaction simulation for the Review screen | Apache-2.0 |
-| [Tenderly/tenderly-sdk](https://github.com/Tenderly/tenderly-sdk) | Keyed simulation, second option to Blockaid | MIT |
 | [toolcrypto/crypto-qr](https://github.com/toolcrypto/crypto-qr) | Correct per-chain payment URIs (EIP-681 / BIP-21 / Solana Pay / TON) | MIT |
 | [Rabbit-Company/QRCode-JS](https://github.com/Rabbit-Company/QRCode-JS) | QR generation engine | MIT |
 | [filipsobol/sonda](https://github.com/filipsobol/sonda) | Bundle analysis — what is inside the bundle | MIT |
@@ -72,6 +68,10 @@ bundled; repos with no licence file are not reused.
 
 | Repo | What Bawa uses / learns | Licence |
 | --- | --- | --- |
+| [1inch/fusion-sdk](https://github.com/1inch/fusion-sdk) | NOT adopted — keyed, MEV-protected swaps; needs an owner-approved key (spec §27.6) | MIT |
+| [1inch/cross-chain-sdk](https://github.com/1inch/cross-chain-sdk) | NOT adopted — keyed cross-chain swaps; needs an owner-approved key (spec §27.6) | MIT |
+| [blockaid-official/blockaid-client-node](https://github.com/blockaid-official/blockaid-client-node) | NOT adopted — keyed transaction simulation for the Review screen; needs an owner-approved key (spec §20) | Apache-2.0 |
+| [Tenderly/tenderly-sdk](https://github.com/Tenderly/tenderly-sdk) | NOT adopted — keyed simulation, second option to Blockaid; needs an owner-approved key (spec §20) | MIT |
 | [pimlicolabs/permissionless.js](https://github.com/pimlicolabs/permissionless.js) | Account-abstraction base | MIT |
 | [zerodevapp/sdk](https://github.com/zerodevapp/sdk) | AA session-key / permission design | MIT |
 | [alchemyplatform/aa-sdk](https://github.com/alchemyplatform/aa-sdk) | AA alternative SDK | MIT |

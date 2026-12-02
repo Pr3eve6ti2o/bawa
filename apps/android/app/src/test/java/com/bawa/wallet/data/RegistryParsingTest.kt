@@ -39,7 +39,11 @@ class RegistryParsingTest {
         // DA-012 comment and Group A source changes (address-codecs,
         // boundary, coin-type-keys, watch-only-families) moved the source
         // stamp; the export was regenerated (stamp-only, data unchanged).
-        assertEquals("4619c09c62770b871a20d2b6726061cb64eed823", registry.sourceCommit)
+        // fix-audit-2 Lane A regen (2026-12-02): stamp moved to 2b8b1bf3 —
+        // the UI-programme merges moved the source stamp; the export was
+        // regenerated (stamp-only, data unchanged) and the Android asset
+        // copies refreshed with it.
+        assertEquals("2b8b1bf3279d9472873a315a52f52ea2fef5e9a4", registry.sourceCommit)
         assertEquals(false, registry.sourceDirty)
     }
 

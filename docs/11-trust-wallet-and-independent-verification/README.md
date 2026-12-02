@@ -18,7 +18,9 @@ How-to guide.
 > **Not run:** no live testnet spend (2026-11-08 record). **Update 2026-11-28 (Lane A docs audit):** devnet TON test sends have since run on `panel-rebuild/devnet-temp`; the first live mainnet send has since succeeded (2026-11-29, OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250 — `docs/DECISIONS.md` §73). In-browser offline signing is now implemented (`apps/web/src/wallet/send.ts` signers for BTC/ETH/TRX/TON/SOL + generalised EVM signer for 61 EVM chains, Core 4.9.3 WASM); mainnet broadcast is implemented for EVM chains via the single Send tap, and still unavailable for non-EVM chains.
 > **Completed:** The Wallet Core side of the differential comparison for the xpub mapping was captured (D31, 2026-11-08).
 >
-> **Currency note (2026-12-01, Lane C docs refresh):** this guide's verification record above is dated 2026-11-08 against `754721cd`; the repo is now at main `41091d58`. The body below is a dated record except where a 2026-11-28 or 2026-12-01 update is marked inline.
+> **Currency note (2026-12-02, fix-audit-2 Lane A):** this guide's verification record above is dated 2026-11-08 against `754721cd`; the repo is now at main `0a1963f2`. The body below is a dated record except where a 2026-11-28, 2026-12-01 or 2026-12-02 update is marked inline.
+>
+> **Currency note (2026-12-01, Lane C docs refresh):** this guide's verification record above is dated 2026-11-08 against `754721cd`; the repo was then at main `41091d58`. The body below is a dated record except where a 2026-11-28 or 2026-12-01 update is marked inline.
 
 Mark the checks listed as not run above `blocked-unverified`.
 

@@ -90,7 +90,7 @@ Open the installed app from the emulator's launcher.
 
 ## What is mock or unavailable
 
-- **On-device fixture gate:** passed on emulator p1c (API 35) in the Phase 1 verification (2026-12-01). Derivation is bound to the AAR and covered by JVM unit tests (295 tests, `./gradlew testDebugUnitTest`).
+- **On-device fixture gate:** passed on emulator p1c (API 35) in the Phase 1 verification (2026-12-01). Derivation is bound to the AAR and covered by JVM unit tests (318 tests, `./gradlew testDebugUnitTest`, re-counted and re-executed 2026-12-02 at main `0a1963f2`, fix-audit-2 Lane A; was 295 at `41091d58`).
 - **Add-button acceptance path:** verified working on-device (emulator p1c, Phase 1 verification, 2026-12-01) and covered by the Robolectric `ImportWalletAddButtonTest`.
 - **Balances, prices and transaction history:** live where a keyless source covers the chain (87 chains, 174 RPCs, 75 explorers, 22 tokens bundled). A chain with no keyless source answers Unavailable with the reason, never $0.00 and never an invented balance. TON history falls back to TonAPI when TonCenter is down.
 - **Sending, signing and broadcast:** not implemented. The engine holds a frozen-payload signer (`CoreWalletEngine.signFrozenPayload`), but no send flow calls it; there is no transaction-construction code in the app and no broadcast anywhere.
@@ -146,6 +146,6 @@ Paths below are relative to `app/src/main/java/com/bawa/wallet/` unless noted.
 
 ## Evidence
 
-- `./gradlew testDebugUnitTest`: 295 tests, 0 failures (Phase 4 Lane 4C, 2026-12-01; 267 at the Phase 1 tip).
+- `./gradlew testDebugUnitTest`: 318 tests, 0 failures (fix-audit-2 Lane A, 2026-12-02, main `0a1963f2` — testDebugUnitTest 318/318 + testReleaseUnitTest 318/318; 295 at Phase 4 Lane 4C, 2026-12-01; 267 at the Phase 1 tip).
 - Debug APK (`app-debug.apk`, 133,621,048 bytes, Phase 4 Lane 4C build, 2026-12-01, `./gradlew assembleDebug`).
 - Build and emulator evidence live in [docs/android-evidence.md](../../docs/android-evidence.md); the fixture gate passed on-device, the Add-button acceptance path is verified, and the on-device camera check ran (all emulator p1c, API 35, Phase 1 verification, 2026-12-01).

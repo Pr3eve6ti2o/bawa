@@ -2,7 +2,7 @@
 title: Building the Bawa Android wallet
 seoTitle: Build a watch-only Android wallet with Bawa
 description: A how-to guide for the Bawa Android wallet, which ships as a watch-only app (no on-device wallet creation, no vault, no send) over Trust Wallet Core 4.8.4 (the shipped AAR, built from source). The guide's vault (section E) and send/signing (section G) procedures are DRAFTS describing unbuilt features, and its testnet-only scope is the 2026-11-08 demonstration scope — the shipped data layer covers 87 mainnet chains plus 4 testnets, mainnet-first per ADR-0003.
-last-updated: 2026-12-01
+last-updated: 2026-12-02
 ---
 
 # Building the Bawa Android wallet
@@ -12,7 +12,7 @@ _How-to guide. Read from top to bottom on your first pass._
 > **Verified on**
 >
 > - Verification status: Partially verified — sections A to K rewritten and checked first-hand on 8 November 2026; the procedures they specify have not been executed end to end.
-> - Status 2026-11-29 (bughunt fix-phase Lane D (docs)): the operative pin (§A.6) is now `75429bb9b7ce3875904e94e24547d7f987b9334e` (bug-hunt fix-phase tip: Steps 3–6 done, 175 `@Test` annotations; correction 2026-12-01, docs-refresh Lane D: 295 `@Test` annotations at main `41091d58`, 295 executed, 0 failures, Phase 4 Lane 4C); the `0b787f8af5807fc44fe401cf61edd59db921ba15` pin was the 2026-11-29 polish-programme tip and the `e3b65fb832db287fdc8d54794980dd0b3456cc12` pin elsewhere in this guide is the dated 2026-11-08 verification record and is left as written. `apps/android` is checked in — the "no checked-in Android project" line in §B.7 was false and is corrected there; the validation draft itself remains local-only and was never pushed.
+> - Status 2026-11-29 (bughunt fix-phase Lane D (docs)): the operative pin (§A.6) is now `75429bb9b7ce3875904e94e24547d7f987b9334e` (bug-hunt fix-phase tip: Steps 3–6 done, 175 `@Test` annotations; correction 2026-12-01, docs-refresh Lane D: 295 `@Test` annotations at main `41091d58`, 295 executed, 0 failures, Phase 4 Lane 4C; correction 2026-12-02, fix-audit-2 Lane A: 318 `@Test` annotations at main `0a1963f2`, 318 executed, 0 failures (303 app + 15 core, testDebugUnitTest 318/318 + testReleaseUnitTest 318/318)); the `0b787f8af5807fc44fe401cf61edd59db921ba15` pin was the 2026-11-29 polish-programme tip and the `e3b65fb832db287fdc8d54794980dd0b3456cc12` pin elsewhere in this guide is the dated 2026-11-08 verification record and is left as written. `apps/android` is checked in — the "no checked-in Android project" line in §B.7 was false and is corrected there; the validation draft itself remains local-only and was never pushed.
 > - Verified on: 2026-11-08.
 > - Verification scope: rewrite of sections A–K of the Android guide, against the pinned repository at e3b65fb832db287fdc8d54794980dd0b3456cc12 and the validation drafts.
 > - Repository commit: e3b65fb832db287fdc8d54794980dd0b3456cc12 (Pr3eve6ti2o/bawa).
@@ -657,7 +657,7 @@ The repository pin is now `4.9.3` (upgraded 2026-11-13 after its qualification r
 
 ### B.7 Gradle, the wrapper, and loopback
 
-The validation draft's `gradlew` is a thin launcher note: `gradle/wrapper` holds only `gradle-wrapper.properties`, and no wrapper JAR is committed. A script without that JAR is not a working wrapper. Bawa now has a checked-in Android project in the repository (`apps/android`, Steps 3–6 done, 295 unit tests — corrected 2026-12-01, docs-refresh Lane D; the "no checked-in Android project" claim was false); the draft is local-only.
+The validation draft's `gradlew` is a thin launcher note: `gradle/wrapper` holds only `gradle-wrapper.properties`, and no wrapper JAR is committed. A script without that JAR is not a working wrapper. Bawa now has a checked-in Android project in the repository (`apps/android`, Steps 3–6 done, 318 unit tests — corrected 2026-12-02, fix-audit-2 Lane A (303 app + 15 core; was 295, corrected 2026-12-01, docs-refresh Lane D); the "no checked-in Android project" claim was false); the draft is local-only.
 
 Use either a full Gradle 8.9 installation or a complete standard Gradle Wrapper with a genuine wrapper JAR whose provenance you have checked.
 

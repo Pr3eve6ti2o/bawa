@@ -60,7 +60,10 @@ state provider, a vault, Core, and read-only chain adapters. Secrets live only
 inside the dashed boundary (the vault closure and Core); only public addresses
 and balance results cross to the public-data side. Verified against
 `apps/web/src/` on main (`41091d58`); routes, screen list and chain count
-re-checked 2026-12-01 (Lane C docs refresh).
+re-checked 2026-12-01 (Lane C docs refresh). Not re-checked at main
+`0a1963f2` (2026-12-02, fix-audit-2 Lane A) — `app.tsx` now declares 28
+`<Route` elements and `src/screens` holds 45 non-test screen files, after
+the UI/UX next-phase programme (S1–S6).
 
 ```mermaid
 flowchart TB
