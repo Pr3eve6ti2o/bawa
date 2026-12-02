@@ -764,13 +764,13 @@ export const secretAllowlist = [
     line: 'passphrase: String,',
   },
   // apps/web/package-lock.json — an npm dependency name and version,
-  // not a secret. NOTE: the entry is the exact line, so a version bump
-  // of the mnemonic-words package re-breaks the gate until the entry
-  // is updated with the new version.
+  // not a secret. Matched by package name (linePrefix), not the exact
+  // versioned line: the exact-line entry re-broke the gate on every
+  // version bump of the mnemonic-words package (fix-audit-2 L-25).
   {
     file: 'apps/web/package-lock.json',
     pattern: 2,
-    line: '"mnemonic-words": "2.0.0",',
+    linePrefix: '"mnemonic-words":',
   },
   // Lane 1D (2026-12-01): the remaining gate failures at 843f0948
   // (88 lines; the gate actually failed with 168 hits, not the 3 first
@@ -788,11 +788,13 @@ export const secretAllowlist = [
   //  - pattern 5: the Kaspa test mnemonic (a valid 12-word test
   //    fixture, never funded).
   // A different line text in any of these files still fails the gate.
-  // apps/web/package.json (pattern 2)
+  // apps/web/package.json (pattern 2) — matched by package name, not
+  // the exact versioned line (fix-audit-2 L-25; see the package-lock
+  // entry above for why).
   {
     file: 'apps/web/package.json',
     pattern: 2,
-    line: '"mnemonic-words": "2.0.0",',
+    linePrefix: '"mnemonic-words":',
   },
   // apps/web/src/app/service-worker-navigation.test.ts (pattern 2)
   {
@@ -1280,6 +1282,22 @@ export const secretAllowlist = [
 
 const displayPath = file => JSON.stringify(file).slice(1, -1);
 
+// An allowlist entry matches one file + pattern + line — except entries
+// with a `linePrefix`, which match any line starting with that prefix.
+// linePrefix exists for dependency-name lines whose version moves:
+// `"mnemonic-words": "2.0.0",` in package.json / package-lock.json
+// re-broke the gate on every version bump (fix-audit-2 L-25), so those
+// two entries match the package name, not the version string. The
+// prefix includes the trailing colon, so only the dependency
+// declaration line itself can match — never a value-bearing line.
+function allowlistMatches(entry, file, patternIndex, trimmed) {
+  if (entry.file !== file || entry.pattern !== patternIndex) return false;
+  if (typeof entry.linePrefix === 'string') {
+    return trimmed.startsWith(entry.linePrefix);
+  }
+  return entry.line === trimmed;
+}
+
 /**
  * Scan a repository without logging matching text or filesystem error details.
  * Line 0 denotes a path that could not be read or enumerated safely.
@@ -1314,18 +1332,16 @@ export function secretScan(root) {
       );
       const patternHit = secretPatterns.some((pattern, patternIndex) => {
         const allowed = secretAllowlist.some(entry =>
-          entry.file === file &&
-          entry.pattern === patternIndex &&
-          entry.line === trimmed);
+          allowlistMatches(entry, file, patternIndex, trimmed));
         if (allowed) return false;
         // Patterns 0/1 (private extended keys, WIF) test the scrubbed
         // line; patterns 2-4 test the raw line.
         return pattern.test(patternIndex < 2 ? scrubbed : line);
       });
       // Pattern 5 (T43): a 12+ consecutive BIP-39 word run. The
-      // allowlist is per exact line, as for the regex patterns.
+      // allowlist is per exact line (or linePrefix), as for the regex patterns.
       const wordRunHit = hasMnemonicRun(line) && !secretAllowlist.some(entry =>
-        entry.file === file && entry.pattern === 5 && entry.line === trimmed);
+        allowlistMatches(entry, file, 5, trimmed));
       if (patternHit || wordRunHit) {
         // Report locations only, never the matching text.
         console.error(`  ${displayPath(file)}:${index + 1}`);

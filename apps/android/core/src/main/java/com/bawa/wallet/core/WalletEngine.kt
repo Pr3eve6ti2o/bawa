@@ -6,12 +6,20 @@ package com.bawa.wallet.core
  * 4.8.4). No other module imports Core types.
  *
  * Rules carried by every implementation:
- * - Fixture gate runs at startup and before the first wallet operation;
- *   any failure blocks all wallet actions (no bypass).
+ * - Fixture gate runs lazily on first derivation (AddressDeriver, 60 s
+ *   retry after a failure), NOT at startup — MainActivity deliberately
+ *   does not run it. Any failure blocks all wallet actions (no bypass).
  * - Secrets never leave this boundary: methods return public data,
  *   opaque wallet IDs, or signature material — never mnemonics, seeds,
  *   private keys, or native handles.
- * - Native/Core objects are disposed on every exit path.
+ * - Native/Core objects: unlocked HDWallet references are dropped on
+ *   lockWallet and on every failure path, but native cleanup runs only
+ *   through Core's phantom-reference mechanism when the Java wrapper
+ *   is collected — the 4.8.4 generated HDWallet binding exposes NO
+ *   public delete(), so prompt disposal is not guaranteed and there
+ *   is no auto-lock timeout: an unlocked wallet's keys stay in memory
+ *   until the wrapper is collected (fix-audit-2 L-20; auto-lock is a
+ *   separate owner decision, not implemented here).
  * - TON: single deposit address only, full TonConfig recorded.
  */
 /**

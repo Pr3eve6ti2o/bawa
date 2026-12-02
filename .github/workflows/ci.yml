@@ -317,6 +317,9 @@ jobs:
       - name: Bitget agent-side token check tests (Lane H)
         run: node scripts/verify-token-bitget.test.mjs
 
+      - name: Registry validator tests (fix-audit-2 M-09)
+        run: node scripts/validate-registry.test.mjs
+
       - name: Chains generation drift check (P4 item 22)
         run: |
           cd apps/web && node scripts/generate-chains.mjs --check

@@ -480,7 +480,8 @@
       "sign",
       "broadcast",
       "on-device Add-button acceptance path (taps swallowed under TCG emulation \u2014 NOT VERIFIED)",
-      "KVM-backed emulator run (a KVM-engaged launch crashed the host VM in ~8 s \u2014 NOT VERIFIED)"
+      "KVM-backed emulator run (a KVM-engaged launch crashed the host VM in ~8 s \u2014 NOT VERIFIED)",
+      "TON import path in the UI (the engine derives a TON deposit address, but no import screen offers TON \u2014 BTC/ETH/TRX only; ton stays in this profile's chain list because the engine supports it, not because the UI does \u2014 fix-audit-2 L-21)"
     ],
     "operations": {
       "create": "NOT_SUPPORTED",

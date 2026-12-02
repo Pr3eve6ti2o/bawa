@@ -1,11 +1,12 @@
 // validate-registry.mjs — registry validator (CI: registry job).
 //
 // Usage: node scripts/validate-registry.mjs
-// Validates all 7 registry files (33 entries): schemas, profiles,
+// Validates all 8 registry files: schemas, profiles,
 // capabilities, engines, ui, chains and tokens — shape, cross-file
 // references and the chainSupport history/broadcast claims against the
 // live code (registry drift is a failure, not a warning). Prints
-// `OK: 7 files, 33 entries validated` and exits 0 when clean, 1 with
+// `OK: 8 files, <n> entries validated` (the entry count is computed at
+// run time) and exits 0 when clean, 1 with
 // the errors listed otherwise. A skipped capability-drift check prints
 // a WARNING (it needs apps/web/node_modules installed) but does not
 // fail the run. Never hand-edit registry/chains.json or tokens.json —
@@ -852,6 +853,285 @@ export function validateCoins(files) {
   return errors;
 }
 
+// Fix-audit-2 M-09: chains.json and tokens.json were never shape-checked
+// — validateAll loaded chains.json only as a source of ids, and
+// tokens.json not at all, while the CLI printed "OK: 7 files, 37 entries
+// validated" as if the two largest registry files were covered. Every
+// chain entry gets its required fields plus RPC URL shape; every token
+// entry gets its required fields, a chain-family contract format, and
+// a cross-reference against chains.json. Fields the registry
+// legitimately leaves null (explorerUrl on 12 chains,
+// explorerTxUrlPattern on 22, curve on 30, addressFormat on 6,
+// derivationTemplate on sol and ton) are null-or-typed, not required —
+// their absence is recorded in registry/AGENTS.md (fix-audit-2 L-17),
+// not an error here.
+export function validateChainsAndTokens(files) {
+  const errors = [];
+
+  const isNonEmptyString = (value) =>
+    typeof value === "string" && value.length > 0;
+  const isHttpsUrl = (value) =>
+    typeof value === "string" && /^https:\/\//.test(value);
+
+  const chainIds = new Set();
+  const evmChainIds = new Set();
+  const chainsDoc = files.chains;
+  if (
+    chainsDoc === null ||
+    typeof chainsDoc !== "object" ||
+    Array.isArray(chainsDoc)
+  ) {
+    errors.push("ERROR chains.json: expected an object with a chains array");
+  } else {
+    const chains = chainsDoc.chains;
+    if (!Array.isArray(chains) || chains.length === 0) {
+      errors.push("ERROR chains.json.chains: expected a non-empty array");
+    } else {
+      for (const [index, chain] of chains.entries()) {
+        const label = `chains.json.chains[${chain?.id ?? index}]`;
+        if (
+          chain === null ||
+          typeof chain !== "object" ||
+          Array.isArray(chain)
+        ) {
+          errors.push(`ERROR ${label}: expected an object`);
+          continue;
+        }
+        checkRequired(
+          chain,
+          [
+            "id",
+            "name",
+            "symbol",
+            "network",
+            "coinType",
+            "decimals",
+            "derivationPath",
+            "rpcEndpoints",
+            "coingeckoId",
+          ],
+          label,
+          errors,
+        );
+        if (typeof chain.id === "string") {
+          if (chain.id.length === 0) {
+            errors.push(`ERROR ${label}.id: expected a non-empty string`);
+          } else if (chainIds.has(chain.id)) {
+            errors.push(`ERROR ${label}.id: duplicate chain id '${chain.id}'`);
+          } else {
+            chainIds.add(chain.id);
+          }
+        }
+        for (const field of [
+          "name",
+          "symbol",
+          "network",
+          "derivationPath",
+          "coingeckoId",
+        ]) {
+          if (
+            chain[field] !== undefined &&
+            !isNonEmptyString(chain[field])
+          ) {
+            errors.push(
+              `ERROR ${label}.${field}: expected a non-empty string`,
+            );
+          }
+        }
+        if (
+          chain.coinType !== undefined &&
+          !Number.isInteger(chain.coinType)
+        ) {
+          errors.push(`ERROR ${label}.coinType: expected an integer`);
+        }
+        if (
+          chain.decimals !== undefined &&
+          (!Number.isInteger(chain.decimals) || chain.decimals < 0)
+        ) {
+          errors.push(
+            `ERROR ${label}.decimals: expected an integer >= 0`,
+          );
+        }
+        if (chain.rpcEndpoints !== undefined) {
+          if (
+            !Array.isArray(chain.rpcEndpoints) ||
+            chain.rpcEndpoints.length === 0 ||
+            chain.rpcEndpoints.some((url) => !isHttpsUrl(url))
+          ) {
+            errors.push(
+              `ERROR ${label}.rpcEndpoints: expected a non-empty array of https URLs`,
+            );
+          }
+        }
+        if (
+          chain.evmChainId !== undefined &&
+          chain.evmChainId !== null
+        ) {
+          if (!Number.isInteger(chain.evmChainId)) {
+            errors.push(
+              `ERROR ${label}.evmChainId: expected an integer or null`,
+            );
+          } else if (typeof chain.id === "string") {
+            evmChainIds.add(chain.id);
+          }
+        }
+        for (const field of ["explorerUrl", "explorerTxUrlPattern"]) {
+          if (
+            chain[field] !== undefined &&
+            chain[field] !== null &&
+            !isHttpsUrl(chain[field])
+          ) {
+            errors.push(
+              `ERROR ${label}.${field}: expected an https URL or null`,
+            );
+          }
+        }
+        if (
+          chain.curve !== undefined &&
+          chain.curve !== null &&
+          typeof chain.curve !== "string"
+        ) {
+          errors.push(`ERROR ${label}.curve: expected a string or null`);
+        }
+        if (
+          chain.addressFormat !== undefined &&
+          chain.addressFormat !== null &&
+          (typeof chain.addressFormat !== "object" ||
+            Array.isArray(chain.addressFormat))
+        ) {
+          errors.push(
+            `ERROR ${label}.addressFormat: expected an object or null`,
+          );
+        }
+        if (
+          chain.derivationTemplate !== undefined &&
+          chain.derivationTemplate !== null &&
+          typeof chain.derivationTemplate !== "string"
+        ) {
+          errors.push(
+            `ERROR ${label}.derivationTemplate: expected a string or null`,
+          );
+        }
+      }
+    }
+  }
+
+  const tokensDoc = files.tokens;
+  if (
+    tokensDoc === null ||
+    typeof tokensDoc !== "object" ||
+    Array.isArray(tokensDoc)
+  ) {
+    errors.push("ERROR tokens.json: expected an object with a tokens array");
+  } else {
+    const tokens = tokensDoc.tokens;
+    if (!Array.isArray(tokens) || tokens.length === 0) {
+      errors.push("ERROR tokens.json.tokens: expected a non-empty array");
+    } else {
+      const tokenKeys = new Set();
+      for (const [index, token] of tokens.entries()) {
+        const label = `tokens.json.tokens[${token?.tokenKey ?? index}]`;
+        if (
+          token === null ||
+          typeof token !== "object" ||
+          Array.isArray(token)
+        ) {
+          errors.push(`ERROR ${label}: expected an object`);
+          continue;
+        }
+        checkRequired(
+          token,
+          [
+            "chain",
+            "contract",
+            "tokenKey",
+            "name",
+            "symbol",
+            "decimals",
+            "coingeckoId",
+          ],
+          label,
+          errors,
+        );
+        if (
+          typeof token.chain === "string" &&
+          token.chain.length > 0 &&
+          !chainIds.has(token.chain)
+        ) {
+          errors.push(
+            `ERROR ${label}.chain: ${JSON.stringify(token.chain)} is not a chain in chains.json`,
+          );
+        }
+        if (typeof token.contract === "string") {
+          if (token.contract.length === 0 || /\s/.test(token.contract)) {
+            errors.push(
+              `ERROR ${label}.contract: expected a non-empty contract address without whitespace`,
+            );
+          } else if (
+            typeof token.chain === "string" &&
+            evmChainIds.has(token.chain) &&
+            !/^0x[0-9a-fA-F]{40}$/.test(token.contract)
+          ) {
+            errors.push(
+              `ERROR ${label}.contract: expected a 0x-prefixed 40-hex-char address on EVM chain ${token.chain}`,
+            );
+          }
+        }
+        if (
+          typeof token.chain === "string" &&
+          typeof token.contract === "string" &&
+          typeof token.tokenKey === "string" &&
+          token.tokenKey !==
+            `${token.chain}:${token.contract.toLowerCase()}`
+        ) {
+          errors.push(
+            `ERROR ${label}.tokenKey: expected ${JSON.stringify(`${token.chain}:${token.contract.toLowerCase()}`)} (got ${JSON.stringify(token.tokenKey)})`,
+          );
+        }
+        if (typeof token.tokenKey === "string") {
+          if (tokenKeys.has(token.tokenKey)) {
+            errors.push(
+              `ERROR ${label}.tokenKey: duplicate token key '${token.tokenKey}'`,
+            );
+          } else {
+            tokenKeys.add(token.tokenKey);
+          }
+        }
+        for (const field of ["name", "symbol", "coingeckoId"]) {
+          if (
+            token[field] !== undefined &&
+            !isNonEmptyString(token[field])
+          ) {
+            errors.push(
+              `ERROR ${label}.${field}: expected a non-empty string`,
+            );
+          }
+        }
+        if (
+          token.decimals !== undefined &&
+          (!Number.isInteger(token.decimals) || token.decimals < 0)
+        ) {
+          errors.push(
+            `ERROR ${label}.decimals: expected an integer >= 0`,
+          );
+        }
+        for (const field of ["verifiedSource", "priceSource", "priceFallback"]) {
+          if (
+            token[field] !== undefined &&
+            !isNonEmptyString(token[field])
+          ) {
+            errors.push(
+              `ERROR ${label}.${field}: expected a non-empty string`,
+            );
+          }
+        }
+      }
+    }
+  }
+
+  return errors;
+}
+
 export function validateAll(registryDir = "registry", schemaDir, repoRoot) {
   // The schema directory defaults to <registryDir>/schemas, so a single
   // absolute registry directory works from any working directory. An
@@ -866,6 +1146,7 @@ export function validateAll(registryDir = "registry", schemaDir, repoRoot) {
     ["engines", join(registryDir, "engines.json")],
     ["ui", join(registryDir, "ui.json")],
     ["chains", join(registryDir, "chains.json")],
+    ["tokens", join(registryDir, "tokens.json")],
   ];
 
   for (const [key, filePath] of paths) {
@@ -895,6 +1176,7 @@ export function validateAll(registryDir = "registry", schemaDir, repoRoot) {
     .concat(validateReferences(files))
     .concat(validateOperationsV2(files))
     .concat(validateProfileClaims(files))
+    .concat(validateChainsAndTokens(files))
     .concat(validateCoins(files))
     .concat(validateEnginePin(files, resolvedRepoRoot, strict))
     .concat(validateProfileAssets(files, resolvedRepoRoot, strict));
@@ -903,6 +1185,8 @@ export function validateAll(registryDir = "registry", schemaDir, repoRoot) {
     files.capabilities?.entries,
     files.engines?.entries,
     files.ui?.entries,
+    files.chains?.chains,
+    files.tokens?.tokens,
   ].reduce(
     (total, collection) =>
       total + (Array.isArray(collection) ? collection.length : 0),
@@ -910,7 +1194,7 @@ export function validateAll(registryDir = "registry", schemaDir, repoRoot) {
   );
 
   // counts.files is the number of JSON files actually loaded above
-  // (7: two schemas + five registry files), not a stale constant.
+  // (8: two schemas + six registry files), not a stale constant.
   return { errors, counts: { files: paths.length, entries } };
 }
 
@@ -950,7 +1234,7 @@ if (
   }
 
   let result = argumentErrors.length
-    ? { errors: argumentErrors, counts: { files: 7, entries: 0 } }
+    ? { errors: argumentErrors, counts: { files: 8, entries: 0 } }
     : validateAll(resolve(registryDir), resolve(schemaDir));
 
   // F-01 (Phase 4): capability drift is checked here too, reusing the

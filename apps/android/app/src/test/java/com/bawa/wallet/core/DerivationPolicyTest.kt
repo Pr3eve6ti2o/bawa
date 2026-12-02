@@ -60,4 +60,31 @@ class DerivationPolicyTest {
         assertEquals("4.8.4", DerivationPolicy.ENGINE_VERSION)
         assertTrue(DerivationPolicy.ENGINE_BINDING_AVAILABLE)
     }
+
+    // Fix-audit-2 M-08: import/unlock accept every valid BIP-39 count
+    // (12/15/18/21/24), matching the web — creation still generates 24.
+    @Test
+    fun mnemonicWordCountsAcceptAllBip39Counts() {
+        assertEquals(setOf(12, 15, 18, 21, 24), DerivationPolicy.MNEMONIC_WORD_COUNTS)
+        assertEquals(24, DerivationPolicy.MNEMONIC_WORDS)
+        for (count in listOf(12, 15, 18, 21, 24)) {
+            val words = List(count) { "abandon" }
+            assertTrue(
+                "count $count must be accepted",
+                DerivationPolicy.checkMnemonicWordCount(words).isSuccess,
+            )
+        }
+    }
+
+    @Test
+    fun mnemonicWordCountsRejectOtherCounts() {
+        for (count in listOf(0, 1, 11, 13, 16, 23, 25, 48)) {
+            val words = List(count) { "abandon" }
+            val result = DerivationPolicy.checkMnemonicWordCount(words)
+            assertTrue("count $count must be rejected", result.isFailure)
+            assertTrue(
+                result.exceptionOrNull() is EngineError.InvalidMnemonic,
+            )
+        }
+    }
 }

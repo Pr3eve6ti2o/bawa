@@ -17,6 +17,20 @@ class RegistryParsingTest {
     private fun registry(): ChainRegistry =
         ChainRegistry.load(File("src/main/assets/registry/chains.json").readText())
 
+    /** Repository root: the first ancestor (or the cwd itself) that holds registry/chains.json. */
+    private fun repoRoot(): File {
+        var dir: File? = File(".").absoluteFile
+        while (dir != null) {
+            if (File(dir, "registry/chains.json").isFile) return dir
+            dir = dir.parentFile
+        }
+        error("repository root not found from ${File(".").absolutePath}")
+    }
+
+    /** The generator's own output: the canonical registry/chains.json. */
+    private fun canonicalRegistry(): ChainRegistry =
+        ChainRegistry.load(File(repoRoot(), "registry/chains.json").readText())
+
     @Test
     fun exportCountsMatchStep1() {
         val registry = registry()
@@ -30,20 +44,18 @@ class RegistryParsingTest {
     @Test
     fun exportIsNotDirty() {
         val registry = registry()
-        // Phase 4 merge (2026-12-01): stamp moved from the Phase 1 stamp
-        // 56e5dfab — Lane 4A (3A F9) corrected the Filecoin f1 pattern in
-        // chains.ts and the export was regenerated at the merge.
-        // Phase 11 Lane A regen (2026-12-01): stamp moved to a52e126d —
-        // Phase 8 commit 8B touched a registry data source; export regenerated.
-        // DA programme regen (2026-12-02): stamp moved to 4619c09c — the
-        // DA-012 comment and Group A source changes (address-codecs,
-        // boundary, coin-type-keys, watch-only-families) moved the source
-        // stamp; the export was regenerated (stamp-only, data unchanged).
-        // fix-audit-2 Lane A regen (2026-12-02): stamp moved to 2b8b1bf3 —
-        // the UI-programme merges moved the source stamp; the export was
-        // regenerated (stamp-only, data unchanged) and the Android asset
-        // copies refreshed with it.
-        assertEquals("2b8b1bf3279d9472873a315a52f52ea2fef5e9a4", registry.sourceCommit)
+        // Fix-audit-2 L-24: the expected stamp used to be a hardcoded
+        // hash in this test, updated by hand on every regen (the stamp
+        // moved 56e5dfab -> a52e126d -> 4619c09c -> 2b8b1bf3, each time by
+        // a manual edit — the 2b8b1bf3 step was fix-audit-2 Lane A's
+        // regen, 2026-12-02, stamp-only after the UI-programme merges).
+        // The expectation now comes from the generator's own
+        // output — the canonical registry/chains.json — so a regen can
+        // never leave this test asserting the previous stamp.
+        // Byte-identity between the bundled copy and the canonical file
+        // is separately gated by RegistryDriftTest; this test pins the
+        // stamp value itself (and that the export is clean).
+        assertEquals(canonicalRegistry().sourceCommit, registry.sourceCommit)
         assertEquals(false, registry.sourceDirty)
     }
 

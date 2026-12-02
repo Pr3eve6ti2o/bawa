@@ -1,3 +1,10 @@
+# Build outputs (defence in depth: apps/web/.gitignore and
+# apps/android/.gitignore already cover their own trees; the root
+# entries catch stray top-level build outputs and logs anywhere).
+dist/
+build/
+*.log
+
 # Node
 node_modules/
 npm-debug.log*

@@ -40,6 +40,13 @@ const root = process.argv[2] ?? process.cwd();
 const failures = [];
 const fail = (message) => failures.push(message);
 
+// A package name interpolated into a RegExp must be escaped: names may
+// contain '.' (a regex wildcard) — without escaping, `foo.bar` would
+// also match `fooXbar` (fix-audit-2 L-25).
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 // Phase 4, F-14: a missing or unreadable file is a recorded
 // failure, not an uncaught throw — importing or running this check
 // must fail cleanly with the file named, never a traceback.
@@ -115,7 +122,7 @@ function main() {
   }
   const lockText = readText('requirements.lock');
   for (const [name, version] of txtPins) {
-    const pattern = new RegExp(`^${name}==${version.replace(/\./g, '\\.')}(\\s|\\\\|$)`, 'mi');
+    const pattern = new RegExp(`^${escapeRegExp(name)}==${version.replace(/\./g, '\\.')}(\\s|\\\\|$)`, 'mi');
     if (!pattern.test(lockText)) {
       fail(`requirements.lock: ${name}==${version} from requirements.txt is not pinned at the same version`);
     }
@@ -149,7 +156,7 @@ function main() {
           return false;
         }
       })();
-      const inPythonLock = new RegExp(`^${pkg}==${version.replace(/\./g, '\\.')}(\\s|\\\\|$)`, 'mi').test(lockText);
+      const inPythonLock = new RegExp(`^${escapeRegExp(pkg)}==${version.replace(/\./g, '\\.')}(\\s|\\\\|$)`, 'mi').test(lockText);
       if (!inWebLock && !inToolsLock && !inPythonLock) {
         fail(`patches/${entry}: target ${pkg}@${version} is not at that version in any lockfile — update or remove the patch`);
       }
