@@ -11,7 +11,7 @@ the root `AGENTS.md`; the docs system lives in `docs/DOCUMENTATION.md`.
   literals + 1 functional form in the allow-set).
 - Full vitest suite: report passed + skipped. Bundle JS total in
   `dist/assets` must stay under 6,000,000 (owner order 2026-11-26).
-- Root `npm test` (smoke 412 + register-links 28 = 440 checks) must pass.
+- Root `npm test` (smoke 429 + register-links 28 = 457 checks) must pass.
 - `python tools/check-links.py` and `node scripts/check-live-claim.mjs`
   must be OK.
 
