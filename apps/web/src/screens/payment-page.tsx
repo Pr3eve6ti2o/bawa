@@ -42,6 +42,7 @@ import {
   lookupTransaction,
 } from '../wallet/tracker';
 import { ensureAdapters } from '../state/ensure-adapters';
+import { humanReasonMessage } from '../state/wallet-context';
 import { fetchTokenBalance } from '../wallet/adapters/token-balances';
 import type { AdapterTx } from '../wallet/adapters/types';
 import { buildBawaSendLink, buildPaymentUri } from '../wallet/payment-links';
@@ -79,6 +80,29 @@ function formatCountdown(ms: number): string {
 
 function formatClock(ms: number): string {
   return new Date(ms).toLocaleTimeString('en-GB');
+}
+
+// 1B-F36: explorer address URL for the three balance-watch chains
+// (SPL / Jetton / TRC-20 — the only chains whose watch has no
+// transaction hash, so the completed state cannot link a tx). The
+// bases match the adapters' own defaults (sol.ts explorer.solana.com,
+// ton.ts tonviewer.com, trx.ts tronscan.org); if an adapter base
+// moves, this moves with it. Any other chain has no balance watch,
+// so there is no address to link.
+export function explorerAddressUrl(
+  chain: PaymentPageParams['chain'],
+  address: string,
+): string | null {
+  switch (chain) {
+    case 'sol':
+      return `https://explorer.solana.com/address/${address}`;
+    case 'ton':
+      return `https://tonviewer.com/${address}`;
+    case 'trx':
+      return `https://tronscan.org/#/address/${address}`;
+    default:
+      return null;
+  }
 }
 
 /** Token record for the price feed: the verified default when the contract is known, else the link's own symbol/decimals (price may still resolve via DexScreener/TonAPI; otherwise "Price unavailable"). */
@@ -372,6 +396,11 @@ function PayerPage({ params }: { params: PaymentPageParams }) {
     params.tokenContract !== undefined && CHAINS[params.chain].evmChainId === null;
   const completingTx = status.completingTx;
   const explorerUrl = enriched?.explorerUrl ?? completingTx?.explorerUrl ?? null;
+  // 1B-F36: the balance watch has no transaction hash, so the
+  // completed state links the address itself instead.
+  const addressExplorerUrl = isTokenBalanceWatch
+    ? explorerAddressUrl(params.chain, params.address)
+    : null;
 
   return (
     <div className="min-h-dvh bg-paper text-ink">
@@ -466,8 +495,26 @@ function PayerPage({ params }: { params: PaymentPageParams }) {
           {status.status === 'completed' && (
             <p className="text-base leading-6 text-ink">
               Confirmed on-chain.
-              {isTokenBalanceWatch &&
-                ' Transaction details aren’t shown for this token — check the address on the explorer.'}
+              {isTokenBalanceWatch && (
+                <>
+                  {' '}
+                  Transaction details aren’t shown for this token — check
+                  the address on the{' '}
+                  {addressExplorerUrl !== null ? (
+                    <a
+                      href={addressExplorerUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="underline"
+                    >
+                      explorer
+                    </a>
+                  ) : (
+                    'explorer'
+                  )}
+                  .
+                </>
+              )}
             </p>
           )}
           {status.status === 'expired' && (
@@ -548,7 +595,11 @@ function PayerPage({ params }: { params: PaymentPageParams }) {
           </p>
           {watchError !== null && (
             <p role="alert" className="text-base text-destructive">
-              Couldn&apos;t check the payment right now — {watchError}
+              {/* 1B-F35: the raw adapter reason (e.g. "HTTP 429") never
+                  reaches the user — the watch reads recent activity,
+                  so it maps through the history kind. */}
+              Couldn&apos;t check the payment right now —{' '}
+              {humanReasonMessage(watchError, 'history')}
             </p>
           )}
           <div>

@@ -8,7 +8,7 @@ import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
 import { MemoryRouter } from 'react-router';
-import { PaymentPageScreen } from './payment-page';
+import { PaymentPageScreen, explorerAddressUrl } from './payment-page';
 import { ensureAdapters } from '../state/ensure-adapters';
 import {
   getRecentActivity,
@@ -183,6 +183,21 @@ afterEach(async () => {
   vi.useRealTimers();
 });
 
+describe('explorerAddressUrl (1B-F36)', () => {
+  it('builds the address URL on each balance-watch chain explorer', () => {
+    expect(explorerAddressUrl('sol', SOL_ADDRESS)).toBe(
+      `https://explorer.solana.com/address/${SOL_ADDRESS}`,
+    );
+    expect(explorerAddressUrl('ton', 'UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn')).toBe(
+      'https://tonviewer.com/UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn',
+    );
+    expect(explorerAddressUrl('trx', 'TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c')).toBe(
+      'https://tronscan.org/#/address/TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c',
+    );
+    expect(explorerAddressUrl('eth', ETH_ADDRESS)).toBeNull();
+  });
+});
+
 describe('payer page', () => {
   it('rejects an invalid link with a reason, not a blank page', async () => {
     const { cleanup } = await mount('/pay?chain=nope&to=x&amount=1&label=x&exp=1&id=1');
@@ -345,6 +360,40 @@ describe('payer page', () => {
     }
   });
 
+  it('links the address on the explorer when the balance watch completes (1B-F36)', async () => {
+    const exp = Math.floor(Date.now() / 1000) + 1800;
+    const link =
+      `/pay?chain=sol&to=${SOL_ADDRESS}&amount=25&token=${USDC_SOL}` +
+      `&dec=6&sym=USDC&label=SOL%20USDC%20payment&exp=${exp}&id=test-3`;
+    vi.mocked(fetchTokenBalance).mockResolvedValue({
+      status: 'ok',
+      data: {
+        chain: 'sol',
+        address: SOL_ADDRESS,
+        networkId: 'test',
+        valueBaseUnits: '25000000',
+        decimals: 6,
+        source: 'test',
+        fetchedAt: Date.now(),
+      },
+      source: 'test',
+      fetchedAt: Date.now(),
+    } as never);
+    const { cleanup } = await mount(link);
+    try {
+      expect(document.body.textContent).toContain('Payment received');
+      // The balance watch has no transaction hash, so there is no
+      // transaction link — the address itself must link out.
+      const explorerLink = document.body.querySelector(
+        `a[href="https://explorer.solana.com/address/${SOL_ADDRESS}"]`,
+      );
+      expect(explorerLink).not.toBeNull();
+      expect(explorerLink?.textContent).toBe('explorer');
+    } finally {
+      await cleanup();
+    }
+  });
+
   it('says so when the watcher cannot check this network', async () => {
     vi.mocked(getRecentActivity).mockResolvedValue({
       status: 'unavailable',
@@ -356,6 +405,26 @@ describe('payer page', () => {
       // The page still shows the payment itself.
       expect(document.body.textContent).toContain('0.01 BTC');
       expect(document.body.textContent).toContain('Waiting for payment');
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('maps a raw watch error through the human reason message (1B-F35)', async () => {
+    vi.mocked(getRecentActivity).mockResolvedValue({
+      status: 'unavailable',
+      reason: 'HTTP 429',
+    } as never);
+    const { cleanup } = await mount(btcLink());
+    try {
+      expect(document.body.textContent).toContain(
+        "Couldn't check the payment right now",
+      );
+      // The raw adapter reason never reaches the user.
+      expect(document.body.textContent).not.toContain('HTTP 429');
+      expect(document.body.textContent).toContain(
+        'The network is busy or unreachable. Please try again in a moment.',
+      );
     } finally {
       await cleanup();
     }
