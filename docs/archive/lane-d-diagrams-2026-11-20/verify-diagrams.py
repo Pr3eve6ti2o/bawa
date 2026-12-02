@@ -7,7 +7,14 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-MMDC = "/tmp/mmd/node_modules/.bin/mmdc"
+# 1E-F06 / 1F-F06: the audit-cited /home/boxd/node22/bin/mmdc does not
+# exist — the Node 22 toolchain was replaced after the 2026-11-28
+# install, taking the global mermaid-cli with it (a reinstall there
+# was attempted 2026-12-02 and hung on egress). The working persistent
+# binary is /home/boxd/.local/bin/mmdc (mermaid-cli 12.2.0, a symlink
+# into the nvm tree — outside /tmp, so it survives reboots). If it
+# ever fails, reinstall per docs/TOOLS.md.
+MMDC = "/home/boxd/.local/bin/mmdc"
 CASES = [
     ("ARCHITECTURE.md", "docs/archive/lane-d-diagrams-2026-11-20/repository-architecture-diagram-1.mmd"),
     ("docs/13-wallet-app-architecture/README.md", "docs/archive/lane-d-diagrams-2026-11-20/web-wallet-components-diagram-2.mmd"),
@@ -33,6 +40,11 @@ for doc, mmd in CASES:
         ok = False
         continue
     out = Path(f"/tmp/mmd/verify-{Path(mmd).stem}.svg")
+    # Render output is ephemeral verification scratch, so /tmp is
+    # fine for it — but the directory itself is wiped on reboot, so
+    # create it (the binary path above, by contrast, must be
+    # persistent and never under /tmp).
+    out.parent.mkdir(parents=True, exist_ok=True)
     r = subprocess.run(
         [MMDC, "-i", str(ROOT / mmd), "-o", str(out)],
         capture_output=True, text=True, timeout=120,
