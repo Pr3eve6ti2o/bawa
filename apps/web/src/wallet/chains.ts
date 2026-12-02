@@ -1,4 +1,5 @@
 import type { ChainId } from '../engine/boundary';
+import { isEvmChain, isEvmTxChain } from '../engine/watch-only-families';
 import { clearPinnedEndpoint } from './adapters/evm';
 import { formatChainId } from './caip';
 
@@ -118,6 +119,31 @@ const verifiedByCoreTests = (capability: CapabilityName): CapabilityEntry => ({
 });
 
 /**
+ * 1A-F35: the chains simulateSend covers — every chain with a mainnet
+ * adapter (the EVM_TX chains, sol, ltc) except doge, whose preview
+ * refuses because its inputs are honestly unavailable, so no
+ * simulation ever succeeds there. A chain without an adapter fails
+ * simulation closed (adapter-unavailable), so its simulate stays a
+ * candidate. The adapter-chain function (btc/eth/trx/ton) is covered
+ * wholesale: all four have adapters and working previews, and they
+ * never reach this predicate.
+ */
+function simulateCovered(chain: ChainId): boolean {
+  if (chain === 'doge') return false;
+  return isEvmTxChain(chain) || chain === 'sol' || chain === 'ltc';
+}
+
+const verifiedSimulate = (): CapabilityEntry => ({
+  status: 'verified',
+  evidenceLevel: 'probe-only',
+  evidence:
+    'Verified by apps/web/src/wallet/send.test.ts simulation checks ' +
+    '(simulateSend/simulateTokenSend: live preview + freshness check) ' +
+    'and the send screen runs one before every signing ' +
+    '(apps/web/src/screens/send.tsx). Simulation is a pre-check, never confirmation.',
+});
+
+/**
  * Phase 2 adapter capabilities (Fix Lane 2, 2026-11-19). balance/history/
  * fee-quote are verified only with evidence: the adapter's unit tests plus a
  * live mainnet cross-check against a second source on 2026-11-19. TON
@@ -169,17 +195,12 @@ function capabilitiesForAdapterChain(
               'TON signed BOC is not re-parsed (no BOC parser vendored); verification is no-error + 32-byte hash + BOC magic only.',
           }
         : verifiedBySendTests('post-sign-verify'),
-    // Item 9 (chains half): declared only. The simulate-before-send phase
-    // is owned by the send lane in send.ts; no simulation runs yet.
-    // Simulation is a pre-check, never confirmation.
-    simulate: {
-      status: 'candidate',
-      evidenceLevel: 'probe-only',
-      evidence:
-        'Candidate for item 9: the simulate-before-send phase is owned by ' +
-        'the send lane in send.ts; no simulation runs yet. Simulation is ' +
-        'a pre-check, never confirmation.',
-    },
+    // Item 9 (chains half): verified — simulateSend / simulateTokenSend
+    // run in send.ts (live preview + freshness check) and the send
+    // screen runs one before every signing. Simulation is a pre-check,
+    // never confirmation. (1A-F35: was 'candidate' with "no simulation
+    // runs yet" although simulateSend is implemented and wired in.)
+    simulate: verifiedSimulate(),
   };
 }
 
@@ -230,17 +251,20 @@ function capabilitiesForExtendedChain(chain: ChainId): Capabilities {
       evidenceLevel: 'probe-only',
       evidence: `No ${chain} send builder in this lane; post-sign-verify is blocked, never faked.`,
     },
-    // Item 9 (chains half): declared only. The simulate-before-send phase
-    // is owned by the send lane in send.ts; no simulation runs yet.
+    // Item 9 (chains half): verified where simulateSend covers the
+    // chain (1A-F35) — an adapter-backed chain with a working preview;
+    // otherwise still a candidate, owned by the send lane in send.ts.
     // Simulation is a pre-check, never confirmation.
-    simulate: {
-      status: 'candidate',
-      evidenceLevel: 'probe-only',
-      evidence:
-        'Candidate for item 9: the simulate-before-send phase is owned by ' +
-        'the send lane in send.ts; no simulation runs yet. Simulation is ' +
-        'a pre-check, never confirmation.',
-    },
+    simulate: simulateCovered(chain)
+      ? verifiedSimulate()
+      : {
+          status: 'candidate',
+          evidenceLevel: 'probe-only',
+          evidence:
+            'Candidate for item 9: the simulate-before-send phase is owned by ' +
+            'the send lane in send.ts; no simulation runs yet. Simulation is ' +
+            'a pre-check, never confirmation.',
+        },
   };
 }
 
@@ -284,9 +308,13 @@ function capabilitiesForExtendedChain(chain: ChainId): Capabilities {
  * Etherscan-compatible API. The six still blocked — bsc, gnosis,
  * linea, opbnb, metis, fantom — have no working keyless indexer
  * (owner decision: Etherscan API key or another indexer). Their
- * history stays blocked, never faked. (Merge: matic, arb and base
- * were listed here as blocked, but were verified the same day via
+ * history stays blocked, never faked. (Merge: matic and arb were
+ * listed here as blocked, but were verified the same day via
  * a headless-Chromium fetch — see HISTORY_EVIDENCE_2026_11_23_BROWSER below.)
+ * (1A-F35: base was in that list too, but its history is BLOCKED again
+ * after the 2026-12-02 probe — base.blockscout.com's API refuses
+ * cross-origin reads and Etherscan V2 free tier refuses 8453 — so base
+ * is no longer among the verified-history chains.)
  * (Fix-All Lane A, 2026-11-24: Linea left this blocked set — Etherscan
  * V2 answers keyless for chain 59144. Five remain blocked.)
  * (Gnosis left it 2026-11-28 — gnosisscan.io answers keyless to a
@@ -513,13 +541,20 @@ function expandedPathFor(
 }
 
 function assertAccountIndex(account: number, index: number): void {
+  // 1A-F37: the 2^31 cap matches core.ts assertAccountIndex — an
+  // account or index at or above it is outside the valid BIP-32
+  // range for the hardened slots these templates substitute into.
   if (
     !Number.isSafeInteger(account) ||
     account < 0 ||
+    account >= 0x80000000 ||
     !Number.isSafeInteger(index) ||
-    index < 0
+    index < 0 ||
+    index >= 0x80000000
   ) {
-    throw new Error('Account and index must be non-negative integers.');
+    throw new Error(
+      'Account and index must be non-negative integers below 0x80000000.',
+    );
   }
 }
 
@@ -1964,9 +1999,18 @@ assertHardenedEd25519Path(CHAINS.ton.pathFor(0, 1));
 assertHardenedEd25519Path(CHAINS.sol.pathFor(0, 0));
 assertHardenedEd25519Path(CHAINS.sol.pathFor(1, 0));
 assertHardenedEd25519Path(CHAINS.sol.pathFor(0, 1));
-// Lane 80-APP: the four new fully-hardened Ed25519 chains. Hedera is
+// Lane 80-APP: the fully-hardened Ed25519 chains. Hedera is
 // excluded — its Trust Wallet Core path ends in an unhardened index.
-for (const chain of ['polkadot', 'aptos', 'tezos', 'algorand'] as const) {
+// 1A-F38: stellar and near were missing here although their paths
+// are fully hardened too.
+for (const chain of [
+  'polkadot',
+  'aptos',
+  'tezos',
+  'algorand',
+  'stellar',
+  'near',
+] as const) {
   assertHardenedEd25519Path(CHAINS[chain].pathFor(0, 0));
   assertHardenedEd25519Path(CHAINS[chain].pathFor(1, 0));
   assertHardenedEd25519Path(CHAINS[chain].pathFor(0, 1));
@@ -2007,10 +2051,32 @@ export function pathFor(chain: ChainId, account: number, index: number): string 
  * every EVM chain and TRX `m/44'/60'/0'` / `m/44'/195'/0'`. TON and SOL
  * have no extended public key: their (account, 0) path is itself the
  * address path (Lane A: it varies with the account now).
+ *
+ * 1A-F36: only the chains above have an extended-public-key account
+ * path. Every other chain throws — its path does not end in `/0/0`,
+ * so stripping it would silently return the full address path as if
+ * it were an account path (Polkadot, Tezos, Hedera did exactly that).
+ * Callers that render every chain must use hasExtendedPublicKeyAccount
+ * to decide whether an account path exists at all.
  */
+export function hasExtendedPublicKeyAccount(chain: ChainId): boolean {
+  return (
+    chain === 'btc' ||
+    chain === 'ltc' ||
+    chain === 'doge' ||
+    chain === 'trx' ||
+    isEvmChain(chain)
+  );
+}
+
 export function accountPathFor(chain: ChainId, account: number): string {
   const path = pathFor(chain, account, 0);
   if (chain === 'ton' || chain === 'sol') return path;
+  if (!hasExtendedPublicKeyAccount(chain)) {
+    throw new Error(
+      `Chain ${chain} has no extended-public-key account path.`,
+    );
+  }
   return path.replace(/\/0\/0$/u, '');
 }
 

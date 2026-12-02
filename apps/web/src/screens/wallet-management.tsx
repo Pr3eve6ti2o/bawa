@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import type { WatchOnlyWallet } from "@bawa/contracts";
 import { ensureAdapters, useWallet } from "../state/wallet-context";
-import { accountPathFor, chainConfig, filterChains, SUPPORTED_CHAINS, type ChainId } from "../wallet/chains";
+import { accountPathFor, chainConfig, filterChains, hasExtendedPublicKeyAccount, pathFor, SUPPORTED_CHAINS, type ChainId } from "../wallet/chains";
 import {
   CHAIN_DECIMALS,
   formatNativeWithSymbol,
@@ -996,7 +996,13 @@ export function WalletManagementScreen() {
                   ) : (
                   <ul className="mt-3 space-y-2">
                   {exportVisible.map(({ id, name }) => {
-                    const isSingleAddress = id === "ton" || id === "sol";
+                    // 1A-F36: only the xpub chains have an account
+                    // path; every other chain (TON/SOL and the
+                    // fully-hardened Ed25519 chains, Polkadot/Tezos/
+                    // Hedera included) shows its address path, and
+                    // accountPathFor throws for them, so it is only
+                    // called for xpub chains below.
+                    const isSingleAddress = id === "ton" || id === "sol" || !hasExtendedPublicKeyAccount(id);
                     const shown = shownKeys[id];
                     // TON/SOL have no xpub: the vault address itself
                     // is what the bot uses (and what gets the
@@ -1039,7 +1045,9 @@ export function WalletManagementScreen() {
                         </div>
                         <p className="text-sm text-muted-foreground">
                           <code>
-                            {accountPathFor(id, vaultAccount.account)}
+                            {isSingleAddress
+                              ? pathFor(id, vaultAccount.account, 0)
+                              : accountPathFor(id, vaultAccount.account)}
                           </code>
                           {isSingleAddress
                             ? " — no extended public key (fully hardened path). Use the address itself."

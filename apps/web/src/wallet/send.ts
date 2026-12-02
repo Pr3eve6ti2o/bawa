@@ -1473,48 +1473,34 @@ function toSafeInt(decimal: string): number | null {
 /**
  * W-03 (receive discovery): the HD receive index a signer must sign
  * from — `options.addressIndex`, default 0 (the main address). Null
- * when the option is not a non-negative safe integer, so the caller
- * refuses with `invalid-input` instead of deriving from a bad index.
+ * when the option is not a non-negative safe integer below 2^31, so
+ * the caller refuses with `invalid-input` instead of deriving from a
+ * bad index. The 2^31 cap matches core.ts assertAccountIndex (1A-F37):
+ * an index at or above it is outside the valid BIP-32 range — a
+ * non-hardened index outside 0..2^31-1 for EVM/BTC paths, a hardened
+ * overflow for Ed25519 paths — and Wallet Core would throw or
+ * mis-derive at signing time.
  */
 function validAddressIndex(
   options: { addressIndex?: number } | undefined,
 ): number | null {
   const index = options?.addressIndex ?? 0;
-  return Number.isSafeInteger(index) && index >= 0 ? index : null;
+  return Number.isSafeInteger(index) && index >= 0 && index < 0x80000000
+    ? index
+    : null;
 }
 
 /**
  * TRON base58 address to its 21 address bytes (0x41 version + 20-byte
- * hash). A TRON base58 address decodes to 25 bytes (version + hash +
- * 4-byte checksum); the checksum is verified by length/prefix only here —
- * the address itself is validated by validateRecipient before signing.
+ * hash). The 4-byte double-SHA-256 base58check checksum is verified
+ * via tronAddressToHex (1A-F33) — length/prefix alone let a mistyped
+ * witness address produce wrong header bytes and an invalid
+ * transaction instead of a clean refusal.
  */
 export function tronAddressToBytes(address: string): Uint8Array {
-  const alphabet =
-    '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
-  const trimmed = address.trim();
-  let value = 0n;
-  for (const ch of trimmed) {
-    const digit = alphabet.indexOf(ch);
-    if (digit < 0) throw new Error('Invalid TRON address.');
-    value = value * 58n + BigInt(digit);
-  }
-  let hex = value.toString(16);
-  if (hex.length % 2 !== 0) hex = '0' + hex;
-  const decoded = hexToBytes(hex);
-  // Leading '1's in base58 are zero bytes; TRON addresses have none, but
-  // keep the count honest for a general decoder.
-  let leading = 0;
-  for (const ch of trimmed) {
-    if (ch !== '1') break;
-    leading += 1;
-  }
-  const full = new Uint8Array(leading + decoded.length);
-  full.set(decoded, leading);
-  if (full.length !== 25 || full[0] !== 0x41) {
-    throw new Error('Invalid TRON address.');
-  }
-  return full.slice(0, 21);
+  const hex = tronAddressToHex(address.trim());
+  if (hex === null) throw new Error('Invalid TRON address.');
+  return hexToBytes(hex);
 }
 
 type EthSignIntent = {

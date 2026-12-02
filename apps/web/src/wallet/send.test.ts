@@ -1614,6 +1614,15 @@ describe('tronAddressToBytes', () => {
       tronAddressToBytes('0x27Ef5cDBe01777D62438AfFeb695e33fC2335979'),
     ).toThrow('Invalid TRON address.');
   });
+
+  it('rejects an address whose base58check checksum fails (1A-F33)', () => {
+    // Last character changed: same length and 0x41 prefix, but the
+    // checksum no longer matches — the old length/prefix-only check
+    // accepted this and produced wrong witness bytes.
+    expect(() =>
+      tronAddressToBytes('TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9d'),
+    ).toThrow('Invalid TRON address.');
+  });
 });
 
 
@@ -5884,6 +5893,14 @@ describe('W-03 receive discovery: signers spend from a chosen receive index', ()
     });
     expect(
       await signEthOffline(mnemonic, '', TO_ETH, '1000', '0', '1', { addressIndex: 1.5 }),
+    ).toEqual({
+      ok: false,
+      code: 'invalid-input',
+      reason: 'Invalid receive address index.',
+    });
+    // 1A-F37: 2^31 is outside the valid BIP-32 range.
+    expect(
+      await signEthOffline(mnemonic, '', TO_ETH, '1000', '0', '1', { addressIndex: 0x80000000 }),
     ).toEqual({
       ok: false,
       code: 'invalid-input',
