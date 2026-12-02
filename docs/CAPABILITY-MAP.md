@@ -266,7 +266,7 @@ Labels are scoped to the capability named, not to the wallet as a whole.
 | External GUI watch-only import | DOCUMENTED_NOT_TESTED | Workflow documented but untested; no desktop machine was available on the test VM. |
 | GUI watch-only withdrawal | EXTERNALLY_DEPENDENT | **M-39 OPEN**; external GUI verification is outstanding, and import is not withdrawal. |
 | Recovery rehearsal | UNVERIFIED | `tools/decrypt_seed.py` exists; README’s verified-on table lists the rehearsal as not run. |
-| Live testnet spend | — | Devnet TON test sends have run (3 app sends; the `docs/DEVNET-ISSUES.md` file cited here does not exist — correction 2026-12-01, Phase 4 Lane 4E); BTC/ETH/TRX devnet sends stay NOT PROVEN (unfunded — faucet gap). Mainnet broadcast is implemented for EVM (§73) — the first live mainnet send succeeded 2026-11-29. |
+| Live testnet spend | — | Devnet TON test sends have run (3 app sends; see `DEVNET-ISSUES.md` at the repo root); BTC/ETH/TRX devnet sends stay NOT PROVEN (unfunded — faucet gap). Mainnet broadcast is implemented for EVM (§73) — the first live mainnet send succeeded 2026-11-29. |
 | Generic EVM beyond ETH | IMPLEMENTED_AND_VERIFIED (signing scope) | The generalised offline EVM signer covers all 60 EVM-transaction chains (BSC send fix, `31012a6`); broadcast is implemented for EVM via the single Send tap (§73). |
 | TON send | UNVERIFIED | TON offline signing is implemented; TON broadcast is not implemented in-app (receive-only on mainnet), and no live TON send has been executed. |
 | TON xpub | — | No TON xpub capability is evidenced; `derive-ton.js` does not establish it. |
