@@ -18,7 +18,8 @@
 // a different vault account or a changed address set never shows a
 // stale figure as its own.
 import { sumFiatUSD } from '../wallet/money';
-import { parseDollarAmount } from './use-hero-ticker';
+// 1B-F07: the strict dollar parse lives in the ui NumberTicker now.
+import { parseDollarAmount } from '../ui/components/number-ticker';
 
 export const HERO_TOTAL_CACHE_KEY = 'bawa:hero-total-cache:v1';
 

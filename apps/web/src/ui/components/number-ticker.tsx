@@ -27,7 +27,10 @@ const DURATION_MS = 700;
 // parser accepted malformed grouping ("$1,2,3.00" parsed as 123.00)
 // and used Number, which loses cent precision above 2^53. The
 // grouping grammar below admits only canonical thousands separators.
-function parseDollarAmount(text: string): bigint | null {
+// 1B-F07: shared with screens/use-hero-ticker.ts, which reuses this
+// parse (and the formatter + reduced-motion check below) instead of
+// keeping its own looser copies.
+export function parseDollarAmount(text: string): bigint | null {
   const match = /^\$(\d{1,3}(?:,\d{3})*|\d+)\.(\d{2})$/.exec(text.trim());
   if (match === null) return null;
   const intPart = match[1];
@@ -36,7 +39,7 @@ function parseDollarAmount(text: string): bigint | null {
   return BigInt(intPart.replace(/,/g, '')) * 100n + BigInt(fracPart);
 }
 
-function formatDollarAmount(cents: bigint): string {
+export function formatDollarAmount(cents: bigint): string {
   const negative = cents < 0n;
   const abs = negative ? -cents : cents;
   const dollars = abs / 100n;
@@ -45,7 +48,9 @@ function formatDollarAmount(cents: bigint): string {
   return `${negative ? '-' : ''}$${grouped}.${remainder.toString().padStart(2, '0')}`;
 }
 
-function prefersReducedMotion(): boolean {
+export function prefersReducedMotion(): boolean {
+  // 1B-F07: no matchMedia API at all (jsdom, SSR) renders the final
+  // value immediately — shared with screens/use-hero-ticker.ts.
   if (typeof window === 'undefined') return true;
   if (typeof window.matchMedia !== 'function') return true;
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;

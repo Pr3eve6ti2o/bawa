@@ -1,33 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-
-/**
- * Parse an exact "$1,234.56" hero string, or null for anything else
- * ("Unavailable", "$1,234.56 (Partial)", "Locked", "••••••"). Only an
- * exact dollar total is a value the ticker may count from or to.
- */
-export function parseDollarAmount(text: string): number | null {
-  const match = /^\$([\d,]+\.\d{2})$/.exec(text);
-  if (match === null) return null;
-  const value = Number(match[1]?.replace(/,/g, ''));
-  return Number.isFinite(value) ? value : null;
-}
-
-/** Format exactly as the hero does: "$1,234.56". */
-export function formatDollarAmount(value: number): string {
-  return `$${value.toLocaleString('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-}
+// 1B-F07: the strict parse, the exact-cents formatter and the
+// reduced-motion check are shared with the ui NumberTicker
+// (DA-128b) instead of re-implemented here. The old local parse
+// accepted malformed grouping ("$1,2,3.00") and used Number, which
+// loses cent precision above 2^53; the old reduced-motion check
+// returned false with no matchMedia API while NumberTicker returns
+// true. One implementation, one default.
+import {
+  formatDollarAmount,
+  parseDollarAmount,
+  prefersReducedMotion,
+} from '../ui/components/number-ticker';
 
 const TICKER_MS = 600;
-
-function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-    return false;
-  }
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
 
 /**
  * Magic UI Number Ticker pattern, honest variant (Lane J): the hero
@@ -60,7 +45,16 @@ export function useAnimatedHeroValue(target: string): string {
       if (start === null) start = now;
       const progress = Math.min(1, (now - start) / TICKER_MS);
       const eased = 1 - Math.pow(1 - progress, 3);
-      setShown(formatDollarAmount(from + (to - from) * eased));
+      const delta = to - from;
+      // The delta is a Number only for the interpolation step; a
+      // delta beyond the safe integer range jumps straight to the
+      // target instead of animating through a rounded value.
+      const current =
+        delta > BigInt(Number.MAX_SAFE_INTEGER) ||
+        delta < BigInt(-Number.MAX_SAFE_INTEGER)
+          ? to
+          : from + BigInt(Math.trunc(Number(delta) * eased));
+      setShown(formatDollarAmount(current));
       if (progress < 1) {
         frame = requestAnimationFrame(step);
       }

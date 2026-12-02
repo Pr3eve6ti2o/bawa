@@ -39,7 +39,9 @@ import { Skeleton } from '../ui/components/skeleton';
 import { useLivePrices } from './use-live-prices';
 import { useLiveBalances } from './use-live-balances';
 import { useHideZero } from './use-hide-zero';
-import { parseDollarAmount, useAnimatedHeroValue } from './use-hero-ticker';
+import { useAnimatedHeroValue } from './use-hero-ticker';
+// 1B-F07: the strict dollar parse lives in the ui NumberTicker now.
+import { parseDollarAmount } from '../ui/components/number-ticker';
 import {
   heldHeroFromCachedTotal,
   heroTotalFingerprint,
