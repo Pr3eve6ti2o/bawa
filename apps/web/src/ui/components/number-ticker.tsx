@@ -3,7 +3,7 @@
 // total that counts to its value on load and ticks to its new value when
 // it changes, instead of appearing or flashing. Only the hero total uses
 // it — numbers elsewhere stay static (Magic UI is animation-first;
-// Bawa's style is hand-drawn and calm, so motion is spent on the one
+// Bawa's style is polished and calm, so motion is spent on the one
 // number the screen is about).
 //
 // Behaviour:

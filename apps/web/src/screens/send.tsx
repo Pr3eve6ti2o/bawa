@@ -348,8 +348,9 @@ export function SendScreen() {
       ? 'details'
       : 'chain';
   const [step, setStep] = useState<Step>(initialStep);
-  // The step the flow entered on: the "sending is off" banner shows
-  // once, at entry, whichever step that is.
+  // The step the flow entered on: the entry banner ("One tap sends
+  // it...", or the devnet variant) shows once, at entry, whichever
+  // step that is.
   const [entryStep] = useState<Step>(initialStep);
   const [recipient, setRecipient] = useState('');
   const [recipientError, setRecipientError] = useState<string | null>(null);
