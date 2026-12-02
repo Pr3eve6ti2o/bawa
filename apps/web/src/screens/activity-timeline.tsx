@@ -19,7 +19,7 @@ import {
  * for the commit bars. Both bar plots share the day axis; each starts
  * at zero (data-analyst skill: y-axis at zero for bars) and uses a
  * square-root height scale, disclosed in the caption — commit and line
- * counts span 1 to 528 and 14 to 77,658, so a linear scale would
+ * counts span 1 to 528 and 14 to 77,694, so a linear scale would
  * render every quiet day invisible. Exact counts live in the log
  * below the chart, so the chart shows the shape and the list shows
  * the numbers.
@@ -62,7 +62,7 @@ function formatCount(value: number): string {
   return value.toLocaleString("en-GB");
 }
 
-// Axis ticks only: compact, so "77,658" fits the 34 px axis margin.
+// Axis ticks only: compact, so "77,694" fits the 34 px axis margin.
 // Exact counts are in the log below.
 function formatCompact(value: number): string {
   if (value < 1000) return String(value);

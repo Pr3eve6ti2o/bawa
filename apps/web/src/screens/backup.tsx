@@ -249,7 +249,7 @@ function RecoveryPhrasePanel({
         <h2 id="backup-profiles" className="font-semibold">
           Recovery profiles
         </h2>
-          {/* Lane 5: the 24-row profile list used to sit between the
+          {/* Lane 5: the 27-row profile list used to sit between the
               intro and the Reveal section, pushing the reveal two
               screens down. The rows are internal derivation ids the
               user cannot act on without the words, so they collapse

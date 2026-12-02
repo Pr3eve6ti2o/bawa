@@ -20,7 +20,7 @@ import { cn } from "../lib/utils";
 // 4.74:1 — the darkest coral that still clears AA for ink text;
 // the press scale marks the active state. The hover is a plain
 // `hover:`, NOT `enabled:hover:` — `:enabled` never matches an
-// `<a>`, and Button is used asChild on links across 12 screens
+// `<a>`, and Button is used asChild on links across 18 screens
 // (Welcome CTA, Import, Receive, Lock, Swap, Send…), so the
 // enabled: form left every link-button with no hover at all —
 // proven live on the Welcome CTA (hover computed coral, not

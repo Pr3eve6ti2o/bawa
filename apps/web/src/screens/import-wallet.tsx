@@ -112,8 +112,8 @@ const inputConfigByChain: Record<ChainId, ImportInputConfig> = {
   // address as well as its extended key. An address fans out to every
   // chain in its family (one 0x address covers all 59 0x EVM chains —
   // Lane 80-APP; Ronin keeps its ronin: prefix and Filecoin its f1
-  // form, so neither joins the 0x family). The seven Ed25519 chains
-  // accept an address only: they have no extended public key.
+  // form, so neither joins the 0x family). The twelve address-only
+  // chains accept an address only: they have no extended public key.
   btc: { label: 'Bitcoin address or account public key (xpub / zpub)', placeholder: 'bc1… or xpub…' },
   eth: { label: 'Ethereum address (0x…) or account public key (xpub)', placeholder: '0x… or xpub…' },
   trx: { label: 'TRON address (T…) or account public key (xpub)', placeholder: 'T… or xpub…' },
@@ -1038,9 +1038,9 @@ export function ImportWalletScreen() {
               <ul className="space-y-2">
                 {(() => {
                   // Lane B: one address import fans out to a whole family
-                  // (16 rows for one 0x address). Group by the stored
+                  // (59 rows for one 0x address). Group by the stored
                   // value so one import is one row with all its chain
-                  // badges, instead of sixteen near-identical rows.
+                  // badges, instead of fifty-nine near-identical rows.
                   const groups = new Map<string, WatchOnlyWallet[]>();
                   for (const wallet of imported) {
                     const list = groups.get(wallet.xpub) ?? [];

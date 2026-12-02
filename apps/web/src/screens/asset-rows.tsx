@@ -485,8 +485,9 @@ function getNativeRowModel(
   // (see the watch section in AssetRows) because refreshBalances is
   // vault-shadowed — balances[chain] is the HD wallet's while a vault
   // exists. The watch row keeps the same price + 24 h change as the
-  // HD row, is labelled Watch-only, and is never linked (see ListRow
-  // / TableRow), so it can never offer Send.
+  // HD row, is labelled Watch-only, and links to its watched detail
+  // (see ListRow / TableRow) — the detail is watch-only, so it can
+  // never offer Send.
   watch?: { address: string; balance: BalanceState },
 ): AssetRowModel {
   const { balances } = wallet;
@@ -657,7 +658,8 @@ function getTokenRowModel(
   // Watch-only display programme: a watched address's own token row
   // — the ~$354k of watched WETH/USDC/USDT that was invisible in
   // State A (audit F3). Same shape as the native watch row: labelled
-  // Watch-only, never linked, same price + 24 h change as the HD row.
+  // Watch-only, linked to its watched token detail, same price + 24 h
+  // change as the HD row.
   // The subtitle keeps the contract (the copycat check); the badge
   // carries the watch label (see ListRow's subline rule).
   watch?: { address: string; balance: BalanceState },
@@ -1275,7 +1277,7 @@ interface AssetRowsProps {
  * Real-balance asset rows, shared by the dashboard and the asset list.
  * A row appears for every enabled chain whose balance capability is
  * verified (availableFor('balance')), plus one row per enabled token
- * (the 7 defaults, then user-added tokens). Lane 2: one meaning per
+ * (the 22 defaults, then user-added tokens). Lane 2: one meaning per
  * column — the value is always the holding's fiat value ($0.00 for a
  * zero balance, the computed fiat value for a funded row), and the
  * bare per-unit price ("$61,706.00") sits beside it: under the value
@@ -1322,7 +1324,8 @@ interface AssetRowsProps {
  * address set — the funded, failed and loading rows for chains whose
  * watched address differs from the vault's. The balances are fetched
  * directly per chain (refreshBalances is vault-shadowed), each row is
- * labelled Watch-only, and no watch row is ever a link, so it can
+ * labelled Watch-only and links to its watched detail
+ * (?wallet=watch:<address>) — the detail is watch-only, so it can
  * never offer Send. Zero watch balances collapse into one count
  * line; /wallets holds the full list. In the watch-only-only state
  * (no vault) this section is empty — the main rows already are the
@@ -1826,10 +1829,11 @@ export function AssetRows({
     </p>
   ) : null;
 
-  // (3) The watch-only section: labelled, never linked, with its own
-  // retry for failed rows (5a) and a pointer at /wallets for the full
-  // list. Under an active search with no watch match it stays hidden
-  // — the no-match empty state owns that screen instead.
+  // (3) The watch-only section: labelled, linked to the watched
+  // details, with its own retry for failed rows (5a) and a pointer at
+  // /wallets for the full list. Under an active search with no watch
+  // match it stays hidden — the no-match empty state owns that screen
+  // instead.
   const watchFailedCount = watchVisible.filter(
     (model) => model.kind === 'unavailable',
   ).length;

@@ -169,7 +169,7 @@ import type { ChainId } from '../engine/boundary';
 // transfers offline. (C-8: 60 is the EVM-transaction chain count; 57 is the
 // count sharing the default derivation path, EVM_PATH in
 // wallet/chains.ts — the two numbers count different things.)
-// Chains with no token standard (BTC, LTC, DOGE)
+// Chains with no token standard (24 of them, including BTC, LTC and DOGE)
 // cannot send tokens at all. Filecoin, the non-EVM expanded chains,
 // LTC and DOGE have no native send: the screen says so honestly
 // instead of offering one.
@@ -273,7 +273,7 @@ export function SendScreen() {
   const [chosenAccount, setChosenAccount] = useState<number | null>(null);
   const [switchingAccount, setSwitchingAccount] = useState(false);
   const [chooserError, setChooserError] = useState<string | null>(null);
-  // Devnet mode: only the four devnet chains can send — the other 18
+  // Devnet mode: only the four devnet chains can send — the other 83
   // have no test network, and offering one used to crash the details
   // step (devnetChainConfig throws for them). Mainnet offers all chains.
   // chainsWithWallet follows the same list, so the starting chain is
