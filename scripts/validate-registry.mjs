@@ -1,11 +1,13 @@
-// validate-registry.mjs — registry validator (CI: registry job).
+// validate-registry.mjs — registry validator (run locally with
+// `node scripts/validate-registry.mjs`; CI runs its test suite in the
+// web job, step "Registry validator tests").
 //
 // Usage: node scripts/validate-registry.mjs
-// Validates all 8 registry files: schemas, profiles,
+// Validates all 10 registry files: four schemas, profiles,
 // capabilities, engines, ui, chains and tokens — shape, cross-file
 // references and the chainSupport history/broadcast claims against the
 // live code (registry drift is a failure, not a warning). Prints
-// `OK: 8 files, <n> entries validated` (the entry count is computed at
+// `OK: 10 files, <n> entries validated` (the entry count is computed at
 // run time) and exits 0 when clean, 1 with
 // the errors listed otherwise. A skipped capability-drift check prints
 // a WARNING (it needs apps/web/node_modules installed) but does not
@@ -35,6 +37,17 @@ export function checkRequired(obj, required, label, errors) {
 export function checkEnum(value, allowed, label, errors) {
   if (!allowed.includes(value)) {
     errors.push(`ERROR ${label}: value '${value}' not in enum [${allowed.join(", ")}]`);
+  }
+}
+
+export function checkNoExtraKeys(obj, allowed, label, errors) {
+  if (obj == null || typeof obj !== "object" || Array.isArray(obj)) {
+    return;
+  }
+  for (const name of Object.keys(obj)) {
+    if (!allowed.includes(name)) {
+      errors.push(`ERROR ${label}: unexpected field '${name}' (not in the schema)`);
+    }
   }
 }
 
@@ -1132,6 +1145,37 @@ export function validateChainsAndTokens(files) {
   return errors;
 }
 
+// C-L12 (fix-audit-3 Lane C): chains.schema.json and tokens.schema.json
+// were never loaded — only profile.schema.json + registry.schema.json
+// were — so nothing enforced the two largest files against their own
+// schemas. This check is schema-driven (required fields + no extra
+// keys, read from the $defs), not a second copy of the field list: when
+// a schema gains a field, the check follows it. Null-valued fields pass
+// `required` (the key is present) — see the M-09 note above.
+export function validateChainsAndTokensSchemas(files) {
+  const { chainsSchema, tokensSchema, chains, tokens } = files;
+  const errors = [];
+  const chainDef = chainsSchema.$defs.chain;
+  const tokenDef = tokensSchema.$defs.token;
+  checkRequired(chains, chainsSchema.required, "chains.json", errors);
+  checkRequired(tokens, tokensSchema.required, "tokens.json", errors);
+  const chainFields = Object.keys(chainDef.properties);
+  const chainsList = Array.isArray(chains?.chains) ? chains.chains : [];
+  for (const [index, chain] of chainsList.entries()) {
+    const label = `chains.json.chains[${chain?.id ?? index}]`;
+    checkRequired(chain, chainDef.required, label, errors);
+    checkNoExtraKeys(chain, chainFields, label, errors);
+  }
+  const tokenFields = Object.keys(tokenDef.properties);
+  const tokensList = Array.isArray(tokens?.tokens) ? tokens.tokens : [];
+  for (const [index, token] of tokensList.entries()) {
+    const label = `tokens.json.tokens[${token?.tokenKey ?? index}]`;
+    checkRequired(token, tokenDef.required, label, errors);
+    checkNoExtraKeys(token, tokenFields, label, errors);
+  }
+  return errors;
+}
+
 export function validateAll(registryDir = "registry", schemaDir, repoRoot) {
   // The schema directory defaults to <registryDir>/schemas, so a single
   // absolute registry directory works from any working directory. An
@@ -1141,6 +1185,8 @@ export function validateAll(registryDir = "registry", schemaDir, repoRoot) {
   const paths = [
     ["profileSchema", join(resolvedSchemaDir, "profile.schema.json")],
     ["registrySchema", join(resolvedSchemaDir, "registry.schema.json")],
+    ["chainsSchema", join(resolvedSchemaDir, "chains.schema.json")],
+    ["tokensSchema", join(resolvedSchemaDir, "tokens.schema.json")],
     ["profiles", join(registryDir, "profiles.json")],
     ["capabilities", join(registryDir, "capabilities.json")],
     ["engines", join(registryDir, "engines.json")],
@@ -1177,6 +1223,7 @@ export function validateAll(registryDir = "registry", schemaDir, repoRoot) {
     .concat(validateOperationsV2(files))
     .concat(validateProfileClaims(files))
     .concat(validateChainsAndTokens(files))
+    .concat(validateChainsAndTokensSchemas(files))
     .concat(validateCoins(files))
     .concat(validateEnginePin(files, resolvedRepoRoot, strict))
     .concat(validateProfileAssets(files, resolvedRepoRoot, strict));
@@ -1194,7 +1241,7 @@ export function validateAll(registryDir = "registry", schemaDir, repoRoot) {
   );
 
   // counts.files is the number of JSON files actually loaded above
-  // (8: two schemas + six registry files), not a stale constant.
+  // (10: four schemas + six registry files), not a stale constant.
   return { errors, counts: { files: paths.length, entries } };
 }
 

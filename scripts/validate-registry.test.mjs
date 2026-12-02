@@ -2,8 +2,9 @@
 // Run: node scripts/validate-registry.test.mjs
 // Plain node:test; no dependencies. The validateAll tests run against the
 // real registry/ tree (read-only) and against a temp copy for the
-// negative cases, so a malformed tokens.json / chains.json fails the
-// registry job instead of passing it (fix-audit-2 M-09).
+// negative cases, so a malformed tokens.json / chains.json fails the web
+// job's Registry validator tests step instead of passing it
+// (fix-audit-2 M-09).
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,7 +12,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validateAll, validateChainsAndTokens } from './validate-registry.mjs';
+import { validateAll, validateChainsAndTokens, validateChainsAndTokensSchemas } from './validate-registry.mjs';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const REGISTRY_DIR = join(REPO_ROOT, 'registry');
@@ -89,12 +90,124 @@ function files(overrides = {}) {
   };
 }
 
-test('real registry validates: 8 files, 146 entries', () => {
+// C-L12: the schema check reads the real schemas, so the fixtures below
+// carry every required field the schemas name (the minimal chain() /
+// token() fixtures above do not — they are for validateChainsAndTokens
+// only, which does not consult the schemas).
+const CHAINS_SCHEMA = JSON.parse(
+  readFileSync(join(REGISTRY_DIR, 'schemas', 'chains.schema.json'), 'utf8'),
+);
+const TOKENS_SCHEMA = JSON.parse(
+  readFileSync(join(REGISTRY_DIR, 'schemas', 'tokens.schema.json'), 'utf8'),
+);
+
+function fullChain(overrides = {}) {
+  return {
+    ...chain(),
+    assetSlip44: 60,
+    coinTypeName: 'Ethereum',
+    trustWalletCoinType: 60,
+    networkId: 'mainnet',
+    assetId: 'eth',
+    profileId: 'web-wallet',
+    addressFormat: null,
+    derivationTemplate: null,
+    priceSources: ['coingecko'],
+    priceFallbackIds: [],
+    ...overrides,
+  };
+}
+
+function fullToken(overrides = {}) {
+  return {
+    ...token(),
+    coingeckoPlatform: 'ethereum',
+    ...overrides,
+  };
+}
+
+function schemaFiles(overrides = {}) {
+  return {
+    chainsSchema: CHAINS_SCHEMA,
+    tokensSchema: TOKENS_SCHEMA,
+    // The top-level required fields of both schemas (generated,
+    // generator, ...), so the positive control is a conforming doc.
+    chains: {
+      generated: true,
+      generator: 'test',
+      registry: 'test',
+      version: 1,
+      generatedAt: '2026-12-02T00:00:00Z',
+      sourceCommit: 'test',
+      sourceDirty: false,
+      chainCount: 1,
+      chains: [fullChain()],
+      testnets: [],
+      coverage: {},
+    },
+    tokens: {
+      generated: true,
+      generator: 'test',
+      registry: 'test',
+      version: 1,
+      generatedAt: '2026-12-02T00:00:00Z',
+      sourceCommit: 'test',
+      sourceDirty: false,
+      tokenCount: 1,
+      tokens: [fullToken()],
+      coverage: {},
+    },
+    ...overrides,
+  };
+}
+
+test('real registry validates: 10 files, 146 entries', () => {
   const result = validateAll(REGISTRY_DIR);
   assert.deepEqual(result.errors, []);
-  assert.equal(result.counts.files, 8);
+  assert.equal(result.counts.files, 10);
   // 12 profiles + 8 capabilities + 6 engines + 11 ui + 87 chains + 22 tokens.
   assert.equal(result.counts.entries, 146);
+});
+
+// C-L12: the chains/tokens schemas are now loaded and enforced.
+test('schema check passes for a schema-conforming chain + token', () => {
+  assert.deepEqual(validateChainsAndTokensSchemas(schemaFiles()), []);
+});
+
+test('schema check fails on a chain missing a required field', () => {
+  const noCoinTypeName = fullChain();
+  delete noCoinTypeName.coinTypeName;
+  const errors = validateChainsAndTokensSchemas(
+    schemaFiles({ chains: { chains: [noCoinTypeName] } }),
+  );
+  assert.ok(errors.some((e) => e.includes('coinTypeName')));
+});
+
+test('schema check fails on a chain with an unknown field', () => {
+  const errors = validateChainsAndTokensSchemas(
+    schemaFiles({
+      chains: { chains: [fullChain({ bogusField: 'x' })] },
+    }),
+  );
+  assert.ok(errors.some((e) => e.includes('bogusField')));
+});
+
+test('schema check fails on a token missing a required field', () => {
+  const noPlatform = fullToken();
+  delete noPlatform.coingeckoPlatform;
+  const errors = validateChainsAndTokensSchemas(
+    schemaFiles({ tokens: { tokens: [noPlatform] } }),
+  );
+  assert.ok(errors.some((e) => e.includes('coingeckoPlatform')));
+});
+
+test('schema check fails on a token with an unknown field', () => {
+  const errors = validateChainsAndTokensSchemas(
+    schemaFiles({
+      tokens: { tokens: [fullToken({ bogusField: 'x' })] },
+    }),
+  );
+  assert.ok(errors.some((e) => e.includes('bogusField')));
 });
 
 test('minimal valid chains + tokens pass', () => {
@@ -221,6 +334,22 @@ test('validateAll fails on a temp registry with a bad chains.json RPC URL', () =
     const result = validateAll(join(dir, 'registry'));
     assert.ok(result.errors.length > 0);
     assert.ok(result.errors.some((e) => e.includes('chains.json')));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('validateAll fails on a temp registry with a chain missing a schema-required field', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'bawa-registry-'));
+  try {
+    cpSync(REGISTRY_DIR, join(dir, 'registry'), { recursive: true });
+    const chainsPath = join(dir, 'registry', 'chains.json');
+    const chainsDoc = JSON.parse(readFileSync(chainsPath, 'utf8'));
+    delete chainsDoc.chains[0].coinTypeName;
+    writeFileSync(chainsPath, JSON.stringify(chainsDoc, null, 2));
+    const result = validateAll(join(dir, 'registry'));
+    assert.ok(result.errors.length > 0);
+    assert.ok(result.errors.some((e) => e.includes('coinTypeName')));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
