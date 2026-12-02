@@ -1325,6 +1325,28 @@ export function SwapScreen() {
     }
     let signed: Awaited<ReturnType<typeof signStonfiOrderTonOffline>>;
     try {
+      // C-M04: bind the signed order to the reviewed swap — the first
+      // message's target, the total attached TON, the seqno and the
+      // destination recipient. The intent is built from the order just
+      // built, so a swapped orderTx between build and sign refuses
+      // in the signer before any key is used.
+      const firstMessage = built.orderTx.messages[0];
+      if (firstMessage === undefined) {
+        setStonfiSignState({
+          status: 'error',
+          reason: 'The STON.fi order has no messages to sign.',
+        });
+        return;
+      }
+      const stonfiIntent = createTransactionIntent(
+        'ton',
+        firstMessage.targetAddress,
+        built.orderTx.messages
+          .reduce((sum, message) => sum + BigInt(message.sendAmount), 0n)
+          .toString(),
+        String(seqno),
+        recipient.trim(),
+      );
       signed = await withMnemonicAsync((mnemonic) =>
         signStonfiOrderTonOffline(
           mnemonic,
@@ -1334,6 +1356,8 @@ export function SwapScreen() {
           {
             account: vaultAccount?.account ?? 0,
             maxTotalSendNano,
+            intent: stonfiIntent,
+            recipient: recipient.trim(),
           },
         ),
       );

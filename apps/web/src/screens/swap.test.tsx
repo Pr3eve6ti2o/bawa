@@ -140,7 +140,18 @@ vi.mock('../wallet/stonfi-quotes', async (importOriginal) => {
     }),
     buildStonfiTonOrderTx: vi.fn(async () => ({
       ok: true,
-      orderTx: { validUntil: 4102444800, messages: [] },
+      // C-M04: the screen builds the signing intent from the first
+      // message, so the mock carries one live-shaped message.
+      orderTx: {
+        validUntil: 4102444800,
+        messages: [
+          {
+            targetAddress: 'EQCy8Y18iib6qg8GSzouKHOxNop6fe1QLSeeN-q-nKMOzwGp',
+            sendAmount: '400000000',
+            payload: '',
+          },
+        ],
+      },
       htlcSecretHex: `0x${'ab'.repeat(32)}`,
     })),
   };
@@ -1442,7 +1453,18 @@ describe('SwapScreen', () => {
         '',
         expect.any(Object),
         expect.any(Number),
-        expect.objectContaining({ maxTotalSendNano: '1000000000' }),
+        // C-M04: the sign call binds the order to the reviewed swap —
+        // the intent (first message target + total attached TON +
+        // seqno + destination recipient) travels with the bound.
+        expect.objectContaining({
+          maxTotalSendNano: '1000000000',
+          intent: expect.objectContaining({
+            kind: 'transaction',
+            chain: 'ton',
+            recipient: expect.any(String),
+          }),
+          recipient: expect.any(String),
+        }),
       );
       expect(mounted.div.textContent).toContain(`signed from ${TON_ADDRESS}`);
       expect(mounted.div.textContent).toContain('Message hash aabbccddeeff');
