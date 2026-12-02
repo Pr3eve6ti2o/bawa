@@ -242,7 +242,7 @@ Prices change; check the vendor's current pricing before choosing.
 
 | Vendor | Reference |
 | --- | --- |
-| Casa | Consult `docs/16` for the re-checked Casa figures. For the fuller vendor price tables, including Unchained, Fireblocks and BitGo, see [docs/08-security-recovery](../08-security-recovery/). |
+| Casa | Consult `docs/16` for the re-checked Casa figures. For the fuller vendor price tables, including Unchained, Fireblocks and BitGo, see [docs/08-security-recovery](../08-security-recovery/README.md). |
 
 ### Setup and recovery checklist
 

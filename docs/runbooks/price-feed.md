@@ -97,13 +97,13 @@ feed are **wrong** and are corrected here — do not repeat them:
 - **Symptom:** intermittent `Price unavailable` / a failed price
   (quiet dash on the row, banner above the list).
 - **Triage:** a 429 is reported as `rate-limited` with the server's
-  `Retry-After` honoured as `retryAfterMs`. There is no last-good
-  cache to cover the outage — a failed refresh replaces the map with
-  errors — so the honest state is a quiet dash on the row with the
+  `Retry-After` honoured as `retryAfterMs`. (Correction 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1G-F18: the "no last-good cache" line below describes the 2026-11-20 multichain-create tree, not this tree — last-good retention EXISTS in this tree since the Lane C merge (2026-11-24): `prices.ts:359` P0-A design, `:682` "Shared last-good-cache write tail". A failed refresh now retains the last good quotes, so the honest state is the retained (possibly stale) value with its age shown, not a fabricated value.) The "no last-good cache" sentence that follows is the 2026-11-20 record, kept as history: there was no last-good
+  cache to cover the outage — a failed refresh replaced the map with
+  errors — so the honest state was a quiet dash on the row with the
   list-level banner naming the failure (`Prices couldn't be loaded
   for N assets`, with Retry) and the last successful time, not a
   fabricated value (F4, 2026-11-29). Adding last-good retention
-  is merge work (see above), not existing behaviour.
+  was merge work (see above), not existing behaviour at the time.
 
 ### 3. Stale hero total
 

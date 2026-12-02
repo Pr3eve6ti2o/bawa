@@ -137,7 +137,7 @@ Per-chain history status (probed live 2026-11-23 unless noted):
 | Dogecoin | SoChain / BlockCypher | Verified |
 | Gnosis | gnosisscan.io | Verified (`d06a224`, keyless Etherscan v1 API, `chains.ts:913`; 10 real transactions rendered in the app) |
 | Celo | celo.blockscout.com | Verified |
-| Linea | Etherscan V2 | Verified (wired 2026-11-24, `HISTORY_EVIDENCE_2026_11_24_LINEA` at `chains.ts:334`, `historyBaseUrl` at `chains.ts:949`) |
+| Linea | Etherscan V2 | Verified (wired 2026-11-24, `HISTORY_EVIDENCE_2026_11_24_LINEA` at `chains.ts:334`, `historyBaseUrl` at `chains.ts:966`) |
 | Mantle | Routescan | Verified (hash lookup unsupported — shape differs) |
 | Scroll | scrollscan.com | Verified |
 | opBNB | — | **Blocked — no keyless indexer answers** |
