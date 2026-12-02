@@ -24,17 +24,24 @@
 //      (local path) plus the presence of a version to pin later.
 //   4. Every direct Python dependency in requirements.txt appears at
 //      the same version in requirements.lock.
-//   5. Every file in patches/ names its target package and version, and
-//      the target is still at that version. A patch whose target moved
-//      fails until it is updated or removed — patches are replayable
-//      records, not undocumented local edits.
+//   5. (Dropped 2026-12-02, fix-audit-3 1E-F16.) Recorded patches used
+//      to be checked here: each file in patches/ names its target
+//      package and version, and the target must still be at that
+//      version. But patches/ holds no .patch file (only README.md),
+//      so the rule verified nothing — a vacuous pass. It was removed
+//      rather than left as false confidence. Restore it when the first
+//      real patch lands (the removed code is in git history); do not
+//      seed a patch just to have one — a patch is a record of a
+//      modification that was actually made. patches/README.md carries
+//      the same note.
 //
 // Usage: node scripts/check-pinned-dependencies.js [repo-root]
 // Exit 0 = all pins agree; exit 1 = at least one mismatch (names the
 // file and the values). No network access; reads local files only.
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { WALLET_CORE_INTEGRITY } from './check-lockfiles.mjs';
 
 const root = process.argv[2] ?? process.cwd();
 const failures = [];
@@ -87,6 +94,14 @@ function main() {
     if (spec !== WALLET_CORE || resolved !== WALLET_CORE) {
       fail(`${file}: @trustwallet/wallet-core must resolve ${WALLET_CORE} (spec: ${spec ?? 'missing'}, resolved: ${resolved ?? 'missing'})`);
     }
+    // 1E-F16: the integrity is compared exactly against the known-good
+    // 4.9.3 value (shared with check-lockfiles.mjs, the pre-install
+    // gate), not merely checked for a sha512- prefix — an
+    // attacker-chosen sha512 hash used to pass.
+    const integrity = lock?.packages?.['node_modules/@trustwallet/wallet-core']?.integrity;
+    if (integrity !== WALLET_CORE_INTEGRITY) {
+      fail(`${file}: @trustwallet/wallet-core integrity must be the pinned 4.9.3 integrity (got ${integrity ?? 'missing'})`);
+    }
   }
 
   // 2. WASM hash agreement: wasm-integrity.mjs vs ADR-0001.
@@ -98,6 +113,11 @@ function main() {
     const adr = readText('docs/adr/0001-wallet-core-pin.md');
     if (!adr.includes(hashMatch[1])) {
       fail(`docs/adr/0001-wallet-core-pin.md: does not record the WASM hash ${hashMatch[1]} from wasm-integrity.mjs`);
+    }
+    // 1E-F16: the ADR also records the known-good tarball integrity,
+    // so the pin record and the gate cannot drift apart silently.
+    if (!adr.includes(WALLET_CORE_INTEGRITY)) {
+      fail('docs/adr/0001-wallet-core-pin.md: does not record the pinned wallet-core integrity hash');
     }
   }
 
@@ -125,41 +145,6 @@ function main() {
     const pattern = new RegExp(`^${escapeRegExp(name)}==${version.replace(/\./g, '\\.')}(\\s|\\\\|$)`, 'mi');
     if (!pattern.test(lockText)) {
       fail(`requirements.lock: ${name}==${version} from requirements.txt is not pinned at the same version`);
-    }
-  }
-
-  // 5. Recorded patches: each names its target; the target is still there.
-  const patchesDir = join(root, 'patches');
-  if (existsSync(patchesDir)) {
-    for (const entry of readdirSync(patchesDir)) {
-      if (!entry.endsWith('.patch')) continue;
-      const content = readText(join('patches', entry));
-      const target = content.match(/^# Target:\s*(\S+)@(\S+)\s*$/m);
-      if (!target) {
-        fail(`patches/${entry}: must start with a "# Target: <package>@<version>" header`);
-        continue;
-      }
-      const [, pkg, version] = target;
-      const inWebLock = (() => {
-        try {
-          const lock = readJson('apps/web/package-lock.json');
-          return lock?.packages?.[`node_modules/${pkg}`]?.version === version;
-        } catch {
-          return false;
-        }
-      })();
-      const inToolsLock = (() => {
-        try {
-          const lock = readJson('tools/hdwallet-gen/package-lock.json');
-          return lock?.packages?.[`node_modules/${pkg}`]?.version === version;
-        } catch {
-          return false;
-        }
-      })();
-      const inPythonLock = new RegExp(`^${escapeRegExp(pkg)}==${version.replace(/\./g, '\\.')}(\\s|\\\\|$)`, 'mi').test(lockText);
-      if (!inWebLock && !inToolsLock && !inPythonLock) {
-        fail(`patches/${entry}: target ${pkg}@${version} is not at that version in any lockfile — update or remove the patch`);
-      }
     }
   }
 

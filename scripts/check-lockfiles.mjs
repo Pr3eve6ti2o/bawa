@@ -13,6 +13,14 @@
 // a tampered lockfile could pin 4.9.3 while pointing `resolved` at a
 // hostile registry or an `integrity` hash the attacker chose. Require
 // the npm registry URL and a sha512 integrity hash.
+// 1E-F16: a sha512 *prefix* alone does not establish provenance
+// either — any attacker-chosen sha512 hash passes it. The integrity
+// is now compared exactly against the known-good 4.9.3 value below
+// (the value in both lockfiles, verified first-hand 2026-12-02; also
+// recorded in docs/adr/0001-wallet-core-pin.md). On upgrade, change
+// this constant, the ADR record and both lockfiles together.
+export const WALLET_CORE_INTEGRITY =
+  'sha512-u3qRg55bmjWATkNaUWfL08WAYZBEHRwlugLUXTWtzaLBWk6ztPn/1rqmtb/NeTI+LcKoS5RO5r4Xej2J0uyUbA==';
 import { existsSync, lstatSync, readFileSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 
@@ -85,9 +93,9 @@ export function lockfiles(root, files = FILES) {
         );
         passed = false;
       }
-      if (typeof entry?.integrity !== 'string' || !entry.integrity.startsWith('sha512-')) {
+      if (entry?.integrity !== WALLET_CORE_INTEGRITY) {
         console.error(
-          `  ${file}: wallet-core integrity must be a sha512 hash`,
+          `  ${file}: wallet-core integrity must be the pinned 4.9.3 integrity ${WALLET_CORE_INTEGRITY} (got ${entry?.integrity ?? 'missing'})`,
         );
         passed = false;
       }

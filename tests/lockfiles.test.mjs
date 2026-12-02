@@ -18,7 +18,11 @@ const FILE = 'tools/hdwallet-gen/package-lock.json';
 const ENTRY = 'node_modules/@trustwallet/wallet-core';
 const GOOD_URL =
   'https://registry.npmjs.org/@trustwallet/wallet-core/-/wallet-core-4.9.3.tgz';
-const GOOD_INTEGRITY = 'sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
+// The real known-good 4.9.3 tarball integrity, hard-coded here on
+// purpose: the test must pin the value independently, not import the
+// script's constant (importing it would make the test tautological).
+// Same value as docs/adr/0001-wallet-core-pin.md and both lockfiles.
+const GOOD_INTEGRITY = 'sha512-u3qRg55bmjWATkNaUWfL08WAYZBEHRwlugLUXTWtzaLBWk6ztPn/1rqmtb/NeTI+LcKoS5RO5r4Xej2J0uyUbA==';
 
 function lockfile({ spec = '4.9.3', version = '4.9.3', resolved = GOOD_URL, integrity = GOOD_INTEGRITY, omitIntegrity = false } = {}) {
   const entry = { version, resolved };
@@ -71,6 +75,14 @@ describe('lockfiles (F-27, T44-F5)', () => {
 
   test('T44-F5: a non-sha512 integrity hash fails', () => {
     write(lockfile({ integrity: 'sha1-AAAAAAAAAAAAAAAAAAAAAA==' }));
+    assert.equal(lockfiles(root, [FILE]), false);
+  });
+
+  test('1E-F16: a different sha512 integrity fails even at 4.9.3', () => {
+    // The old check only required the sha512- prefix, so an
+    // attacker-chosen sha512 hash passed. The integrity is now
+    // compared exactly against the known-good 4.9.3 value.
+    write(lockfile({ integrity: `sha512-${'B'.repeat(128)}=` }));
     assert.equal(lockfiles(root, [FILE]), false);
   });
 

@@ -6,8 +6,9 @@ undocumented local edits.
 ## Convention
 
 - One file per modification: `<package>-<short-reason>.patch`.
-- Every patch starts with this header (the publish-time check
-  `scripts/check-pinned-dependencies.js` enforces it):
+- Every patch starts with this header (enforced by the publish-time
+  check `scripts/check-pinned-dependencies.js` while the rule exists —
+  see the note under "Current patches" below):
 
   ```
   # Target: <package>@<version>
@@ -25,3 +26,13 @@ undocumented local edits.
 
 None. No dependency is currently patched. The first patch must follow
 the convention above.
+
+> Note (2026-12-02, fix-audit-3 1E-F16): the rule-5 check that
+> enforced the header above was dropped from
+> `scripts/check-pinned-dependencies.js`, because with no `.patch`
+> file in this directory the rule verified nothing — a vacuous pass.
+> The convention still stands as a human rule, but nothing enforces
+> it until the rule is restored. **Restore rule 5 in the script when
+> the first real patch lands** (the removed code is in git history);
+> do not seed a patch just to have one — a patch is a record of a
+> modification that was actually made.
