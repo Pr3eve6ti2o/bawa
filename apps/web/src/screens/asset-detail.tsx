@@ -1205,7 +1205,7 @@ export function AssetDetailScreen() {
           </h2>
           <Link
             to={`/track?chain=${chain}`}
-            className="text-base text-panel-accent underline underline-offset-4"
+            className="inline-flex min-h-11 items-center text-base text-panel-accent underline underline-offset-4"
           >
             Track a transaction
           </Link>

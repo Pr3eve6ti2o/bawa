@@ -40,7 +40,7 @@ export function RecentActivity() {
         <h2 className="font-semibold text-panel-text">Recent activity</h2>
         <Link
           to="/transactions"
-          className="text-sm font-semibold text-ink underline underline-offset-4"
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4"
         >
           See all
         </Link>

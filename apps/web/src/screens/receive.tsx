@@ -1223,7 +1223,7 @@ export function ReceiveScreen() {
         <p className="text-base text-ink">
           <Link
             to="/receive"
-            className="font-medium text-primary underline underline-offset-4"
+            className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
           >
             Back to Receive
           </Link>
@@ -1508,7 +1508,7 @@ export function ReceiveScreen() {
             <p className="w-full text-center">
               <Link
                 to={`/pay/create?chain=${chain}${effectiveToken === null ? '' : `&token=${effectiveToken.contract}`}`}
-                className="text-base font-semibold text-coral underline"
+                className="inline-flex min-h-11 items-center text-base font-semibold text-coral underline"
               >
                 Create a payment page
               </Link>
@@ -1537,7 +1537,7 @@ export function ReceiveScreen() {
                 templates themselves are untouched (QR-cards
                 programme). */}
             <details className="w-full">
-              <summary className="cursor-pointer text-center text-base font-semibold text-ink">
+              <summary className="min-h-11 cursor-pointer py-2.5 text-center text-base font-semibold text-ink">
                 Customise card
               </summary>
                         {/* Lane 4 (redesign): the card-style picker is a 2-row grid

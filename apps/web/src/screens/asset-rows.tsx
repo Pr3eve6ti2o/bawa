@@ -1918,7 +1918,7 @@ export function AssetRows({
         </div>
         <p className="px-4 pt-1 text-sm text-muted-foreground">
           Watch-only balances. They can’t send. Manage them in{' '}
-          <Link to="/wallets" className="font-semibold underline underline-offset-4">
+          <Link to="/wallets" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
             Wallets
           </Link>
           .
@@ -2112,7 +2112,7 @@ export function AssetRows({
           <div className="px-4 pt-3 pb-1 text-right">
             <p className="text-xs text-muted-foreground">{provenance.label}</p>
             <details className="text-xs text-muted-foreground">
-              <summary className="cursor-pointer">Price sources</summary>
+              <summary className="min-h-11 cursor-pointer py-3.5">Price sources</summary>
               <p>{provenance.sources}</p>
             </details>
           </div>
@@ -2158,7 +2158,7 @@ export function AssetRows({
         <div className="px-4 pt-3 pb-1 text-right">
           <p className="text-xs text-muted-foreground">{provenance.label}</p>
           <details className="text-xs text-muted-foreground">
-            <summary className="cursor-pointer">Price sources</summary>
+            <summary className="min-h-11 cursor-pointer py-3.5">Price sources</summary>
             <p>{provenance.sources}</p>
           </details>
         </div>

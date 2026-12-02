@@ -1958,7 +1958,7 @@ export function DashboardScreen() {
                 exists. No owner-decision copy on user UI. */}
             <p className="mt-4 text-base text-ink">
               NFTs aren&apos;t listed yet — no indexer connected.{' '}
-              <Link to="/assets" className="font-semibold underline underline-offset-4">
+              <Link to="/assets" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
                 See assets
               </Link>
             </p>

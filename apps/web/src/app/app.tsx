@@ -410,7 +410,7 @@ function AppLayout() {
                     to="/wallets"
                     onMouseEnter={() => preloadRoute('/wallets')}
                     onFocus={() => preloadRoute('/wallets')}
-                    className="block truncate text-xs leading-4 text-ink hover:underline hover:underline-offset-4"
+                    className="block truncate py-3.5 -my-3.5 text-xs leading-4 text-ink hover:underline hover:underline-offset-4"
                   >
                     {accountLabel} &#8250;
                   </Link>

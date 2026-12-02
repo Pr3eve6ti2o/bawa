@@ -3168,7 +3168,7 @@ export function SendScreen() {
           <p className="text-sm text-muted-foreground">
             <Link
               to="/address-book"
-              className="font-medium underline underline-offset-4"
+              className="inline-flex min-h-11 items-center font-medium underline underline-offset-4"
             >
               Manage saved addresses
             </Link>
@@ -3204,7 +3204,7 @@ export function SendScreen() {
                 autoComplete="off"
                 aria-invalid={amountError !== null}
                 aria-describedby={amountError !== null ? 'send-amount-error' : undefined}
-                className="min-w-0 flex-1 bg-transparent text-xl font-semibold tabular-nums outline-none placeholder:font-normal placeholder:text-muted-foreground selection:bg-sun selection:text-ink"
+                className="h-full min-w-0 flex-1 bg-transparent text-xl font-semibold tabular-nums outline-none placeholder:font-normal placeholder:text-muted-foreground selection:bg-sun selection:text-ink"
               />
               <Button
                 type="button"
@@ -3323,7 +3323,7 @@ export function SendScreen() {
                 other networks quote one live fee, and a speed menu
                 there would need invented multipliers. */}
             <details className="text-sm text-muted-foreground">
-              <summary className="cursor-pointer py-2 font-medium text-ink">
+              <summary className="min-h-11 cursor-pointer py-3 font-medium text-ink">
                 About this fee
               </summary>
               <p className="leading-relaxed">
