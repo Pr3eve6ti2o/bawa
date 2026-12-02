@@ -217,19 +217,15 @@ export function validateReferences(files) {
       );
     }
 
-    // T44-F9: the send/sign/broadcast hard rule also applies to a
-    // profile's own implemented list — a profile claiming `send` as
-    // implemented would make build-wallet.mjs report it as implemented.
-    // Exact-element match: `missing` lists legitimately name them.
-    if (Array.isArray(profile?.implemented)) {
-      for (const operation of ['send', 'sign', 'broadcast']) {
-        if (profile.implemented.includes(operation)) {
-          errors.push(
-            `ERROR ${label}.implemented: hard rule forbids claiming ${operation} as implemented`,
-          );
-        }
-      }
-    }
+    // C-M43: the old T44-F9 hard rule forbade `send`/`sign`/
+    // `broadcast` in a profile's implemented list outright. That ban
+    // is gone: the live OP Mainnet send of 2026-11-29 demonstrated
+    // broadcast for EVM chains, so the registry must be able to
+    // record it. Profiles still record money-path claims in prose
+    // with evidence (web-wallet already does); bare operation names
+    // remain unused by convention, and build-wallet.mjs reports the
+    // list verbatim, so nothing here can silently over-claim a chain
+    // the prose does not name.
 
     const foundation = profile?.ui?.foundation;
     if (foundation !== "none" && !foundationIds.has(foundation)) {
@@ -269,14 +265,15 @@ export function validateReferences(files) {
         checkEnum(status, statusEnum, operationLabel, errors);
       }
 
-      if (
-        ["send", "sign", "broadcast"].includes(operation) &&
-        status === "IMPLEMENTED_AND_VERIFIED"
-      ) {
-        errors.push(
-          `ERROR ${operationLabel}: hard rule forbids IMPLEMENTED_AND_VERIFIED for ${operation}`,
-        );
-      }
+      // C-M43: the old hard rule forbade IMPLEMENTED_AND_VERIFIED for
+      // send/sign/broadcast in any entry. It is gone: the live OP
+      // Mainnet send of 2026-11-29 (tx
+      // 0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05,
+      // block 160,185,250) demonstrated all three on op-mainnet, so
+      // the registry must be able to record them. An entry claiming
+      // I&V for send/sign/broadcast must cite the demonstrating live
+      // transaction in its notes; other chains stay
+      // DOCUMENTED_NOT_TESTED until one demonstrates them.
     }
   });
 

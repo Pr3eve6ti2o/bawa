@@ -97,12 +97,13 @@ test('the real registry validates with the expected counts', async () => {
   // capabilities, engines, ui, chains, tokens). The old count of 7
   // predates tokens.json; the validator's own comment already says 8.
   assert.equal(counts.files, 8);
-  // 146 = profiles 12 + capabilities 8 + engines 6 + ui 11 +
+  // 147 = profiles 12 + capabilities 9 + engines 6 + ui 11 +
   // chains 87 + tokens 22: validateAll counts every collection, not
   // profiles alone. The old 37 predates that definition (it tracked
   // profile additions: 32 at E02, 33 at multichain-extended-wallet,
-  // 37 at the four Phase 8 wallet-template profiles).
-  assert.equal(counts.entries, 146);
+  // 37 at the four Phase 8 wallet-template profiles). Capabilities
+  // went 8 -> 9 with the C-M43 op-mainnet entry.
+  assert.equal(counts.entries, 147);
 });
 
 test('a profile missing its required status is rejected', async (t) => {
@@ -164,7 +165,10 @@ test('a duplicate engine id is rejected', async (t) => {
   assert.ok(errors.length > 0, 'Expected a duplicate engine id to be rejected');
 });
 
-test('send marked IMPLEMENTED_AND_VERIFIED triggers the hard rule', async (t) => {
+test('C-M43: send marked IMPLEMENTED_AND_VERIFIED is permitted once demonstrated', async (t) => {
+  // The old hard rule forbade I&V for send outright. It is gone:
+  // the live OP Mainnet send of 2026-11-29 demonstrated send, so
+  // the registry must be able to record it.
   const dir = makeFixture(t);
   mutateRegistry(dir, 'capabilities', (entries) => {
     assert.ok(Object.hasOwn(entries[0].capabilities, 'send'));
@@ -173,11 +177,11 @@ test('send marked IMPLEMENTED_AND_VERIFIED triggers the hard rule', async (t) =>
 
   const { errors } = await validateAll(dir);
   assert.ok(
-    errors.some((error) =>
+    !errors.some((error) =>
       /hard[\s-]*rule/i.test(error)
       || (/\bsend\b/i.test(error) && error.includes('IMPLEMENTED_AND_VERIFIED')),
     ),
-    `Expected the send hard-rule error; received:\n${errors.join('\n') || '(none)'}`,
+    `Expected no send hard-rule error; received:\n${errors.join('\n') || '(none)'}`,
   );
 });
 
@@ -192,7 +196,12 @@ test('T44-F9: a profile platform outside the enum is rejected', async (t) => {
   assertErrorMentions(errors, 'platform');
 });
 
-test('T44-F9: a profile claiming send as implemented triggers the hard rule', async (t) => {
+test('C-M43: a profile claiming send as implemented is permitted once demonstrated', async (t) => {
+  // The old T44-F9 hard rule forbade `send` in a profile's
+  // implemented list outright. It is gone with the entries hard
+  // rule: the live OP Mainnet send demonstrated it, and
+  // build-wallet.mjs reports the list verbatim, so a profile may
+  // now claim it — in prose with evidence, as web-wallet does.
   const dir = makeFixture(t);
   mutateRegistry(dir, 'profiles', (profiles) => {
     profiles[0].implemented = [...(profiles[0].implemented ?? []), 'send'];
@@ -200,11 +209,43 @@ test('T44-F9: a profile claiming send as implemented triggers the hard rule', as
 
   const { errors } = await validateAll(dir);
   assert.ok(
-    errors.some((error) =>
+    !errors.some((error) =>
       /hard[\s-]*rule/i.test(error) && /\bsend\b/i.test(error),
     ),
-    `Expected the send hard-rule error; received:\n${errors.join('\n') || '(none)'}`,
+    `Expected no send hard-rule error; received:\n${errors.join('\n') || '(none)'}`,
   );
+});
+
+test('C-M43: the op-mainnet entry records the live send as IMPLEMENTED_AND_VERIFIED', () => {
+  const { entries } = readRegistry(registryDir, 'capabilities');
+  const op = entries.find((entry) => entry.id === 'op-mainnet');
+  assert.ok(op, 'Expected an op-mainnet capability entry');
+  for (const operation of ['send', 'sign', 'broadcast']) {
+    assert.equal(
+      op.capabilities[operation],
+      'IMPLEMENTED_AND_VERIFIED',
+      `op-mainnet.${operation} must be IMPLEMENTED_AND_VERIFIED`,
+    );
+  }
+  assert.ok(
+    op.notes.includes('0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05'),
+    'op-mainnet notes must cite the live-send transaction hash',
+  );
+  assert.ok(
+    op.notes.includes('160,185,250'),
+    'op-mainnet notes must cite the live-send block',
+  );
+  // Other EVM chains stay DOCUMENTED_NOT_TESTED: the code path is
+  // shared, but no live transaction demonstrates them.
+  const eth = entries.find((entry) => entry.id === 'eth-mainnet');
+  assert.ok(eth, 'Expected an eth-mainnet capability entry');
+  for (const operation of ['send', 'sign', 'broadcast']) {
+    assert.equal(
+      eth.capabilities[operation],
+      'DOCUMENTED_NOT_TESTED',
+      `eth-mainnet.${operation} must stay DOCUMENTED_NOT_TESTED`,
+    );
+  }
 });
 
 test('T44-F9: a profile implemented list that is not an array of strings is rejected', async (t) => {
@@ -282,9 +323,9 @@ test('every profile contains all required profile schema fields', () => {
   }
 });
 
-test('all eight capability entries have explicit statuses for all ten operations', () => {
+test('all nine capability entries have explicit statuses for all ten operations', () => {
   const { entries } = readRegistry(registryDir, 'capabilities');
-  assert.equal(entries.length, 8);
+  assert.equal(entries.length, 9);
 
   for (const entry of entries) {
     const capabilities = entry.capabilities;
@@ -384,16 +425,30 @@ function mutateFixtureProfile(fixture, id, mutate) {
   fs.writeFileSync(filename, `${JSON.stringify(profiles, null, 2)}\n`, 'utf8');
 }
 
-test('T46: an implemented send claim is rejected', async (t) => {
+test('C-M43: an implemented send claim is allowed for the evidenced web-wallet profile', async (t) => {
+  // The old T46 hard rule rejected a bare `send` claim outright.
+  // It is gone with the entries hard rule (C-M43): the live OP
+  // Mainnet send demonstrated it. The evidence gate survives via
+  // the wording rule — web-wallet's operations map verifies
+  // plan-transfer and local-sign, so its send claim is allowed.
   const fixture = makeRepoFixture(t);
   mutateFixtureProfile(fixture, 'web-wallet', (profile) => {
     profile.implemented = ['send'];
   });
   const { errors } = await validateAll(fixture.registry, undefined, fixture.root);
-  assertErrorMentions(errors, 'web-wallet');
   assert.ok(
-    errors.some((error) => /\bsend\b/i.test(error)),
-    `Expected a send-claim error; received:\n${errors.join('\n') || '(none)'}`,
+    !errors.some((error) => /\bsend\b/i.test(error)),
+    `Expected no send-claim error; received:\n${errors.join('\n') || '(none)'}`,
+  );
+  // The same bare claim on an unverified profile is still rejected
+  // by the wording rule.
+  mutateFixtureProfile(fixture, 'hd-wallet-cli', (profile) => {
+    profile.implemented = ['send'];
+  });
+  const { errors: errors2 } = await validateAll(fixture.registry, undefined, fixture.root);
+  assert.ok(
+    errors2.some((error) => /\bsend\b/i.test(error)),
+    `Expected a send-claim error for hd-wallet-cli; received:\n${errors2.join('\n') || '(none)'}`,
   );
 });
 
