@@ -154,7 +154,7 @@ import type { SendApprovalStage } from './send-approval';
 import type { ChainId } from '../engine/boundary';
 
 // Chains with offline signing today (wallet/send.ts). Lane 80-APP
-// (2026-11-24): all sixty EVM-transaction chains join — the general
+// (2026-11-24): all fifty-nine EVM-transaction chains join — the general
 // EVM signer covers each with its own chain id and key — alongside
 // BTC, TRX and TON. Solana joined in the expansion (Lane SOL):
 // native SOL and SPL transfers are signed with @solana/web3.js from
@@ -162,8 +162,8 @@ import type { ChainId } from '../engine/boundary';
 // produce a valid wire transaction — see wallet/send.ts).
 // SIGNING_CHAINS gates NATIVE sends only. Token sends are gated
 // separately, on tokenStandardFor(chain): every chain with a token
-// standard (all 60 EVM-transaction chains, TRON, TON, Solana) signs token
-// transfers offline. (C-8: 60 is the EVM-transaction chain count; 57 is the
+// standard (all 59 EVM-transaction chains, TRON, TON, Solana) signs token
+// transfers offline. (C-8: 59 is the EVM-transaction chain count; 57 is the
 // count sharing the default derivation path, EVM_PATH in
 // wallet/chains.ts — the two numbers count different things.)
 // Chains with no token standard (BTC, LTC, DOGE)

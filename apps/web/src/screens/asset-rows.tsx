@@ -1275,7 +1275,7 @@ interface AssetRowsProps {
  * Real-balance asset rows, shared by the dashboard and the asset list.
  * A row appears for every enabled chain whose balance capability is
  * verified (availableFor('balance')), plus one row per enabled token
- * (the 7 defaults, then user-added tokens). Lane 2: one meaning per
+ * (the 22 defaults, then user-added tokens). Lane 2: one meaning per
  * column — the value is always the holding's fiat value ($0.00 for a
  * zero balance, the computed fiat value for a funded row), and the
  * bare per-unit price ("$61,706.00") sits beside it: under the value

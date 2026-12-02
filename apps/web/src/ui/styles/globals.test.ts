@@ -17,7 +17,7 @@ describe('globals.css', () => {
     // (QR-cards programme, Lane E, 2026-11-25; design/DESIGN.md in
     // bawa-qr-cards). The --qr-* tokens are the one confined
     // exception to the 4-colour cap, used only by the Receive QR
-    // card's four templates and its PNG exporter; see the --qr-*
+    // card's seven templates and its PNG exporter; see the --qr-*
     // note in :root and scripts/palette-audit.mjs. Plus deep coral
     // #C23A1D (Lane T2 F1/F4, 2026-11-28; decision in
     // docs/DECISIONS.md §41) — link text and destructive text only.

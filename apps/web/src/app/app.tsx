@@ -316,7 +316,8 @@ function AppLayout() {
       {/* UX-major Lane 2: skip link (WCAG 2.4.1) — first focusable
           element, visible on focus, jumps to #main-content below. The
           focus classes are minimal on purpose: the global :focus-visible
-          rule supplies the 2 px ink outline + wavy coral underline, and
+          rule supplies the 2px ink outline (the wavy coral underline
+          was removed in P3-B), and
           the text inherits ink on paper. */}
       <a
         href="#main-content"

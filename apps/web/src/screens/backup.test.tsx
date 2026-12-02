@@ -363,7 +363,7 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
     const { div, cleanup } = await mountApp('/mnemonic-backup');
     try {
       const text = div.textContent ?? '';
-      // The fifty-nine EVM chains share one profile, so Ethereum appears once.
+      // The sixty-one chains with an EVM chain id share one profile, so Ethereum appears once.
       expect((text.match(/Ethereum/g) ?? []).length).toBe(1);
       // Solana, Litecoin and Dogecoin have their own profiles: they get
       // their own rows. A vault created with only the original four
