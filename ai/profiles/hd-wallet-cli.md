@@ -9,6 +9,8 @@
 
 <!-- Derived from registry/profiles.json. Do not edit by hand; re-generate after any registry change. -->
 
+Operations map (from `registry/profiles.json`): create I&V · derive I&V · restore I&V · receive DNT · balance not supported · history not supported · fee-quote not supported · plan-transfer not supported · local-sign not supported · verify-signature not supported.
+
 ## Implemented
 
 - CLI generation of fresh test wallets via tools/hdwallet-gen/generate.js (24-word BIP-39, empty passphrase, AES-256-GCM seed bundle with bundle_verified check) and tools/make_wallet.py

@@ -184,7 +184,8 @@
         "Send, sign and broadcast are DOCUMENTED_NOT_TESTED. This profile does not implement transaction construction, signing or broadcast; signing exists in the web profile (offline, wallet-core AnySigner) and as a test-only signer in tools/mainnet-signing (temporary unfunded credentials only), and broadcast is implemented in the web profile for EVM only (live Send since 2026-11-29, owner order).",
         "Mainnet is the default (ADR-0003); testnet is for demonstration/testing only.",
         "M-38 confirmation policy: ETH finalised. Retain \"12\" only as an unsourced extra minimum, never as a substitute for finality. This is a documented policy, not enforced code.",
-        "No graphical UI foundation applies to this CLI profile. Derivation evidence does not establish transaction operation."
+        "No graphical UI foundation applies to this CLI profile. Derivation evidence does not establish transaction operation.",
+        "Scope note: this profile covers ETH derivation via the CLI tools only \u2014 ETH derivation does not establish generic EVM-wallet operation. (Moved out of sources 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1H-F57; same scope is stated in the security notes and verification requirements.)"
       ]
     },
     "verification": {
@@ -203,8 +204,7 @@
       "docs/11-trust-wallet-and-independent-verification",
       "docs/14-wallet-app-implementation",
       "docs/mainnet/MAINNET-GUIDE.md",
-      "M-38",
-      "tools/hdwallet-gen: ETH derivation does not establish generic EVM-wallet operation"
+      "M-38"
     ],
     "implemented": [
       "ETH watch-only derivation from extended public keys via the repo tools, fixtures exact at indices 0 and 1",
@@ -381,14 +381,17 @@
       "import of extended public keys only",
       "read-only mainnet balances and transaction history via per-chain adapters, verified against a second source (exact-zero fixture balances; real history items; section 6 item 5)",
       "offline send: transaction construction (plan-transfer) and local signing via wallet-core AnySigner for all four chains, with post-sign verification for BTC/ETH/TRX (verified section 6 item 6)",
-      "mainnet broadcast for EVM chains (live Send since 2026-11-29, owner order; broadcastSigned submits through the EVM adapter and reports 'unsupported' for the other chains)"
+      "mainnet broadcast for EVM chains (live Send since 2026-11-29, owner order; broadcastSigned submits through the EVM adapter and reports 'unsupported' for the other chains)",
+      "swap execution (CREATE-THIS-SPEC \u00a774, 2026-11-30): LI.FI + Velora quotes, exact-amount ERC-20 approval, offline signing, EVM broadcast \u2192 submitted \u2192 confirmed with explorer link",
+      "live prices for the 22 default tokens via the CoinGecko feed with DexScreener/TonAPI fallback",
+      "optional auto-lock (OFF by default; toggle + duration on /security; vault locks after the chosen period, unlocking needs the password, raw derived key not stored while on)"
     ],
     "missing": [
       "broadcast for the BTC/TRX/TON adapters (EVM broadcast is implemented; the other adapters still throw)",
       "TON fee-quote (send preview reports unavailable; signing still works with a seqno)",
       "TON post-sign verification (partial only: no-error + 32-byte hash + BOC magic, no BOC re-parse)",
       "fee estimator still missing; price feed exists (apps/web/src/wallet/prices.ts, CoinGecko, all 87 chains)",
-      "live-browser balance/history run (adapters verified in Node; the app's own CSP blocks the fetches in a served browser preview)",
+      "live-browser balance/history run (adapters verified in Node; history loading diagnosed as sandbox-network, unproven outside it \u2014 the app's own CSP does not block these fetches: every mainnet history/RPC origin is pinned in connect-src (all 11 historyBaseUrl hosts, all 170 RPC hosts and all mainnet adapter fetch hosts, verified first-hand 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1H-F55; the CSP is enforced in a served preview via vite preview headers and the build-time meta CSP, so the mechanism was plausible but the origins are all pinned))",
       "on-device derivation (web has no on-device concept - derivation is in-browser WASM)"
     ],
     "operations": {
@@ -471,7 +474,8 @@
       "R-01 point validation mirrored in pure Kotlin",
       "receive-QR display",
       "on-device address derivation for BTC/ETH/TRX via the Trust Wallet Core 4.8.4 AAR (Step 6; TON refused \u2014 no xpub)",
-      "live balances, prices and transaction history via keyless public providers (Steps 5\u20136)",
+      "live balances, prices and transaction history via keyless public providers (Steps 5\u20136; Step 6 `f0a85aa`, merged `5d0bdc0`, 2026-11-28; on-device derivation behind the fixture gate; Receive QR + scanner)",
+      "Step 3 data layer (e20cee6, 2026-11-28): 87 chains, 169 RPCs, 4 testnets, 21 tokens in apps/android; 77 unit tests; debug APK 53,712,159 bytes (snapshot figures; the registry now records 174 RPCs and 22 tokens at main `4f9b33d9`)",
       "QR scanner (CameraX) for receive addresses"
     ],
     "missing": [
@@ -559,7 +563,7 @@
     ],
     "missing": [
       "a built watch-only wallet product or monitoring interface",
-      "balances",
+      "balances (this CLI profile only \u2014 the web app dashboard now shows watch balances since the fix programme, f77b803\u20134adbd30; see ai/profiles/web-wallet.md)",
       "confirmation-policy enforcement",
       "TON (excluded: no xpub)",
       "any secret intake or signing"
@@ -630,7 +634,8 @@
     "implemented": [
       "in-browser HD wallet creation (BIP-39 24 words, empty passphrase) with password-protected encrypted local vault (AES-256-GCM, PBKDF2 600k) and recovery confirmation reproducing identical addresses for the nine extended chains",
       "derivation and receive-address display for SOL, BNB Smart Chain, Polygon, Arbitrum, Optimism, Base, Avalanche, Litecoin and Dogecoin via wallet-core 4.9.3 WASM (verified by the 2026-11-20 derivation probe)",
-      "live balances for all nine chains and live transaction history for eight (all but BNB Smart Chain) via per-chain adapters (registry/capabilities.json v4, 2026-11-26)"
+      "live balances for all nine chains and live transaction history for eight (all but BNB Smart Chain) via per-chain adapters (registry/capabilities.json v4, 2026-11-26)",
+      "live prices for the 22 default tokens via the CoinGecko feed with DexScreener/TonAPI fallback (registry/tokens.json: all 22 with a CoinGecko ID and a price fallback)"
     ],
     "missing": [
       "history for BNB Smart Chain (balance-only)",
@@ -688,14 +693,14 @@
     },
     "verification": {
       "requirements": [
-        "derivation reproduces the published fixtures",
+        "derivation reproduces the published ETH fixtures (ETH indices 0 and 1)",
         "no secret reaches adapters, UI state, logs or telemetry",
         "starter builds from a clean checkout",
-        "14-screen contract coverage checked against docs/14 section 5.1",
+        "screen coverage checked against the template's screen set (features switched off by the template render the template notice instead of their screen)",
         "the token-ui foundation completes Phase 5 inspection before adoption and retains UI-only responsibilities (met: Phase 5 inspection done 2026-11-10; foundation adopted in Phase 6)",
-        "Trust Wallet Core 4.9.3 integration is verified for the web profile without exposing secrets or signing authority to the UI",
-        "the fixed derivation policy is preserved, including BTC/ETH/TRX xpub watch-only derivation and TON public-key-only watch-only derivation (single V4 R2 address, no index)",
-        "any future transaction construction, send, sign, broadcast or confirmation-policy enforcement has separate implementation and verification evidence on testnet"
+        "Trust Wallet Core 4.9.3 integration is verified for the web minimal-starter profile without exposing secrets or signing authority to the UI",
+        "the fixed derivation policy is preserved for ETH only (m/44'/60'/0'/0/i), including ETH-only watch-only derivation",
+        "any future transaction construction, send, sign, broadcast or confirmation-policy enforcement for ETH has separate implementation and verification evidence on testnet"
       ],
       "status": "IMPLEMENTED_AND_VERIFIED"
     },
@@ -1174,7 +1179,7 @@
       "TON fee-quote (send preview reports unavailable; signing still works with a seqno)",
       "TON post-sign verification (partial only: no-error + 32-byte hash + BOC magic, no BOC re-parse)",
       "fee estimator still missing; price feed exists (apps/web/src/wallet/prices.ts, CoinGecko, all 87 chains)",
-      "live-browser balance/history run (adapters verified in Node; the app's own CSP blocks the fetches in a served browser preview)",
+      "live-browser balance/history run (adapters verified in Node; history loading diagnosed as sandbox-network, unproven outside it \u2014 the app's own CSP does not block these fetches: every mainnet history/RPC origin is pinned in connect-src (all 11 historyBaseUrl hosts, all 170 RPC hosts and all mainnet adapter fetch hosts, verified first-hand 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1H-F55; the CSP is enforced in a served preview via vite preview headers and the build-time meta CSP, so the mechanism was plausible but the origins are all pinned))",
       "on-device derivation (web has no on-device concept - derivation is in-browser WASM)"
     ],
     "operations": {

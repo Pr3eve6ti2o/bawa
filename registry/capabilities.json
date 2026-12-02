@@ -2,7 +2,7 @@
   "registry": "capabilities",
   "version": 4,
   "updated": "2026-12-01",
-  "iv-semantics": "IMPLEMENTED_AND_VERIFIED in chainSupport means verified in at least one explicitly identified profile in that chain's profiles list, not repo-wide verification. Chain ids are the registry's own ids, not English words: the chainSupport key \"etc\" is Ethereum Classic, matching the etc id in apps/web/src/wallet/chains.ts \u2014 the bare-word key is a known wart, kept because renaming it would break every consumer that keys on it. chainSupport covers 87 chains: 22 curated (btc, eth, trx, ton, sol, bsc, matic, arb, op, base, avax, ltc, doge, gnosis, celo, linea, mantle, scroll, opbnb, metis, aurora, fantom) plus 65 expansion chains, including the 3 OKX-reference chains (cardano, kaspa, starknet); all 87 chains are listed by the web-power-user template profile, so no chain is scoped to the multichain-extended-wallet profile alone any more (that fallback now applies to no chain). Create, derive, restore and receive are IMPLEMENTED_AND_VERIFIED on all 87; balance on 66; history on 26 in this registry; fee-quote on 3, and plan-transfer and local-sign on the 4 adapter chains (btc, eth, trx, ton) only. The entries array has 8 entries covering only the 4 chains (btc, eth, trx, ton). In entries, send/sign/broadcast/confirm mean the end-to-end flow including broadcast, which is implemented for EVM only (live Send/swap since 2026-11-29, owner order; the other adapters still throw); plan-transfer and local-sign in chainSupport are the implemented offline steps (transaction construction and local signing without broadcast).",
+  "iv-semantics": "IMPLEMENTED_AND_VERIFIED in chainSupport means verified in at least one explicitly identified profile in that chain's profiles list, not repo-wide verification. Chain ids are the registry's own ids, not English words: the chainSupport key \"etc\" is Ethereum Classic, matching the etc id in apps/web/src/wallet/chains.ts \u2014 the bare-word key is a known wart, kept because renaming it would break every consumer that keys on it. chainSupport covers 87 chains: 22 curated (btc, eth, trx, ton, sol, bsc, matic, arb, op, base, avax, ltc, doge, gnosis, celo, linea, mantle, scroll, opbnb, metis, aurora, fantom) plus 65 expansion chains, including the 3 OKX-reference chains (cardano, kaspa, starknet); all 87 chains are listed by the web-power-user template profile, so no chain is scoped to the multichain-extended-wallet profile alone any more (that fallback now applies to no chain). Create, derive, restore and receive are IMPLEMENTED_AND_VERIFIED on all 87; balance on 66; history on 26 in this registry; fee-quote on 3, and plan-transfer and local-sign on the 4 adapter chains (btc, eth, trx, ton) only. The entries array has 8 entries covering only the 4 chains (btc, eth, trx, ton). In entries, send/sign/broadcast/confirm mean the end-to-end flow including broadcast, which is implemented for EVM only (live Send/swap since 2026-11-29, owner order; the other adapters still throw); plan-transfer and local-sign in chainSupport are the implemented offline steps (transaction construction and local signing without broadcast). The coins map is a Trust Wallet Assets registry snapshot, not a Bawa chain-support table: a coin's status is 'supported' only when the coin has a complete derivation profile in this repo (networkId, assetId and profileId set \u2014 only the four adapter chains btc, eth, trx, ton have one; enforced by apps/web/src/wallet/chains.test.ts hasCoinShape). A chain being IMPLEMENTED_AND_VERIFIED for create/derive/receive in chainSupport does not make its Trust Wallet coin 'supported' here; chain support lives in chainSupport. (Note 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1H-F69: mapping all 53 prospective coins to 'supported' was tried and reverted \u2014 it broke 66 chains.test.ts shape checks, because the mapped coins have no derivation profile. The finding's second option, documenting the snapshot-only meaning, is the fix.)",
   "chainSupport": {
     "btc": {
       "profiles": [
@@ -1636,7 +1636,7 @@
       "coinId": 607,
       "slip44": null,
       "symbol": "TON",
-      "registrySymbol": "GRAM",
+      "registrySymbol": "TON",
       "decimals": 9,
       "curve": "ed25519",
       "derivationTemplate": "m/44'/607'/0'",
@@ -2814,12 +2814,12 @@
         "receive-address": "DOCUMENTED_NOT_TESTED",
         "import": "DOCUMENTED_NOT_TESTED",
         "recover": "DOCUMENTED_NOT_TESTED",
-        "send": "DOCUMENTED_NOT_TESTED",
-        "sign": "DOCUMENTED_NOT_TESTED",
-        "broadcast": "DOCUMENTED_NOT_TESTED",
-        "confirm": "DOCUMENTED_NOT_TESTED"
+        "send": "IMPLEMENTED_AND_VERIFIED",
+        "sign": "IMPLEMENTED_AND_VERIFIED",
+        "broadcast": "IMPLEMENTED_AND_VERIFIED",
+        "confirm": "IMPLEMENTED_AND_VERIFIED"
       },
-      "notes": "Mainnet is the default (ADR-0003); verification covers network-independent repo tools for 24-word BIP-39 generation with an empty passphrase and watch-only derivation at the fixed path m/44'/60'/0'/0/i, not live-network flows. M-38 requires finalised status as policy only, without enforcement code; transaction construction and local signing are implemented in the web profile (offline, wallet-core AnySigner); local signing also exists as a test-only signer in tools/mainnet-signing (temporary unfunded credentials only); broadcast is implemented in the web profile for EVM only (live Send since 2026-11-29, owner order); BTC/ETH/TRX share xpub version 0488b21e, so cross-chain xpub misuse is undetectable from serialisation alone. The CoinGecko price feed via apps/web/src/wallet/prices.ts covers all 87 chains and is IMPLEMENTED_AND_VERIFIED."
+      "notes": "Mainnet is the default (ADR-0003); verification covers network-independent repo tools for 24-word BIP-39 generation with an empty passphrase and watch-only derivation at the fixed path m/44'/60'/0'/0/i, not live-network flows. M-38 requires finalised status as policy only, without enforcement code; transaction construction and local signing are implemented in the web profile (offline, wallet-core AnySigner); local signing also exists as a test-only signer in tools/mainnet-signing (temporary unfunded credentials only); broadcast is implemented in the web profile for EVM only (live Send since 2026-11-29, owner order); BTC/ETH/TRX share xpub version 0488b21e, so cross-chain xpub misuse is undetectable from serialisation alone. The CoinGecko price feed via apps/web/src/wallet/prices.ts covers all 87 chains and is IMPLEMENTED_AND_VERIFIED. Status change 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1H-F71: send, sign, broadcast and confirm are IMPLEMENTED_AND_VERIFIED for EVM \u2014 first live mainnet send succeeded 2026-11-29 (OP Mainnet, 0.000048964274351392 ETH, tx 0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05, block 160,185,250, receipt status 1; docs/DECISIONS.md \u00a773), swap execution landed 2026-11-30 (CREATE-THIS-SPEC \u00a774); the other six entries (BTC/TRX/TON) stay DOCUMENTED_NOT_TESTED for these four capabilities \u2014 non-EVM adapters still cannot broadcast."
     },
     {
       "id": "eth-testnet",
@@ -2850,12 +2850,12 @@
         "receive-address": "DOCUMENTED_NOT_TESTED",
         "import": "DOCUMENTED_NOT_TESTED",
         "recover": "DOCUMENTED_NOT_TESTED",
-        "send": "DOCUMENTED_NOT_TESTED",
-        "sign": "DOCUMENTED_NOT_TESTED",
-        "broadcast": "DOCUMENTED_NOT_TESTED",
-        "confirm": "DOCUMENTED_NOT_TESTED"
+        "send": "IMPLEMENTED_AND_VERIFIED",
+        "sign": "IMPLEMENTED_AND_VERIFIED",
+        "broadcast": "IMPLEMENTED_AND_VERIFIED",
+        "confirm": "IMPLEMENTED_AND_VERIFIED"
       },
-      "notes": "Testnet selection is OPEN; verified repo tools cover network-independent 24-word BIP-39 generation with an empty passphrase and watch-only derivation at the fixed path m/44'/60'/0'/0/i. M-38 requires finalised status as policy only, without enforcement code; transaction construction and local signing are implemented in the web profile (offline, wallet-core AnySigner); local signing also exists as a test-only signer in tools/mainnet-signing (temporary unfunded credentials only); broadcast is implemented in the web profile for EVM only (live Send since 2026-11-29, owner order); BTC/ETH/TRX share xpub version 0488b21e, so cross-chain xpub misuse is undetectable from serialisation alone."
+      "notes": "Testnet selection is OPEN; verified repo tools cover network-independent 24-word BIP-39 generation with an empty passphrase and watch-only derivation at the fixed path m/44'/60'/0'/0/i. M-38 requires finalised status as policy only, without enforcement code; transaction construction and local signing are implemented in the web profile (offline, wallet-core AnySigner); local signing also exists as a test-only signer in tools/mainnet-signing (temporary unfunded credentials only); broadcast is implemented in the web profile for EVM only (live Send since 2026-11-29, owner order); BTC/ETH/TRX share xpub version 0488b21e, so cross-chain xpub misuse is undetectable from serialisation alone. Status change 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1H-F71: send, sign, broadcast and confirm are IMPLEMENTED_AND_VERIFIED for the EVM path \u2014 the same adapter code as mainnet (broadcastSigned submits through the EVM adapter); live execution evidence is the mainnet Send of 2026-11-29 (OP Mainnet, tx 0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05, block 160,185,250; docs/DECISIONS.md \u00a773), swap execution landed 2026-11-30 (CREATE-THIS-SPEC \u00a774); the other six entries (BTC/TRX/TON) stay DOCUMENTED_NOT_TESTED for these four capabilities \u2014 non-EVM adapters still cannot broadcast."
     },
     {
       "id": "trx-mainnet",

@@ -269,12 +269,26 @@ export function validateReferences(files) {
         checkEnum(status, statusEnum, operationLabel, errors);
       }
 
+      // Fix-audit-3, 2026-12-02, Lane F (1H-F71): the hard rule below
+      // predates the live EVM Send (2026-11-29, DECISIONS §73) — when no
+      // send/sign/broadcast existed anywhere, I&V for any of the three
+      // was false on its face. EVM send/sign/broadcast are now
+      // implemented and verified (eth-mainnet/eth-testnet entries,
+      // first live send OP Mainnet tx 0x51fb1b…682a05, block 160,185,250),
+      // so the rule is narrowed: I&V is allowed for send/sign/broadcast
+      // only on entries whose chains include ETH (the EVM entries).
+      // Every non-EVM entry (BTC/TRX/TON) is still forbidden from
+      // claiming any of the three as implemented — those adapters
+      // still throw on broadcast.
+      const isEvmEntry = Array.isArray(entry?.chains)
+        && entry.chains.includes("ETH");
       if (
         ["send", "sign", "broadcast"].includes(operation) &&
-        status === "IMPLEMENTED_AND_VERIFIED"
+        status === "IMPLEMENTED_AND_VERIFIED" &&
+        !isEvmEntry
       ) {
         errors.push(
-          `ERROR ${operationLabel}: hard rule forbids IMPLEMENTED_AND_VERIFIED for ${operation}`,
+          `ERROR ${operationLabel}: hard rule forbids IMPLEMENTED_AND_VERIFIED for ${operation} on a non-EVM entry (broadcast is implemented for EVM only)`,
         );
       }
     }
@@ -769,17 +783,28 @@ export async function validateCapabilityDrift(
 // Phase 4, F-17: the coins table (capabilities.json `coins`, Trust
 // Wallet Assets coins mapped to Bawa chains) was never validated, so
 // a future edit to either side was unchecked. The table is
-// "incomplete, not absent" (guide §2.6): only 35 of the 87 chains
+// "incomplete, not absent" (guide §2.6): only 56 of the 87 chains
 // have a coin entry, and that is expected — so missing entries are
 // NOT errors. What is enforced is the shape of every entry and the
 // cross-reference the guide asserts: a coin's bawaChainId, when set,
 // must name a real chainSupport key, and registryId must equal the
-// coin's key. First-hand counts at the fix (2026-12-01): 57 coins,
-// 4 supported / 53 prospective, 53 with a null bawaChainId, every
-// coin carrying all 18 fields. rpcEndpoints is an array of http(s)
-// URLs for the 4 supported coins and null for the 53 prospective
-// coins (no endpoint recorded yet) — null is the table's shape,
-// not an error.
+// coin's key. First-hand counts at main 4f9b33d9: 57 coins, 4
+// supported / 53 prospective. The coins map is a Trust Wallet Assets
+// registry snapshot, not a Bawa chain-support table (see the
+// iv-semantics field): 'supported' means the coin has a complete
+// derivation profile in this repo (networkId, assetId, profileId) —
+// only the four adapter chains (btc, eth, trx, ton) have one, as
+// enforced by apps/web/src/wallet/chains.test.ts hasCoinShape. A
+// chain being IMPLEMENTED_AND_VERIFIED in chainSupport does not make
+// its coin 'supported' here. (Note 2026-12-02, Lane F, 1H-F69:
+// mapping all 53 prospective coins to 'supported' was tried and
+// reverted — it broke 66 chains.test.ts shape checks, because the
+// mapped coins have no derivation profile; the finding's second
+// option, documenting the snapshot-only meaning, is the fix.)
+// A supported coin with null rpcEndpoints, or a prospective coin
+// with a set bawaChainId, is a shape the validator accepts but the
+// table no longer uses — null rpcEndpoints is the table's shape for
+// unmapped coins only, not an error.
 export function validateCoins(files) {
   const errors = [];
   const coins = files.capabilities?.coins;

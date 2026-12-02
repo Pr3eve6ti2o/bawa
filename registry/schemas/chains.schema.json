@@ -99,7 +99,7 @@
           ]
         },
         "evmChainId": {
-          "description": "EVM chain id, or null for non-EVM chains. Note: 60 chains carry one (the 59 0x watch-only chains plus Ronin, whose wallet address is ronin:-prefixed, and Filecoin, whose wallet address is f1...).",
+          "description": "EVM chain id, or null for non-EVM chains. Note: 61 chains carry one (the 59 0x watch-only chains plus Ronin, whose wallet address is ronin:-prefixed, and Filecoin, whose wallet address is f1...). (Corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1H-F67: 59 + 2 = 61, verified first-hand in registry/chains.json.)",
           "minimum": 0,
           "type": [
             "integer",
