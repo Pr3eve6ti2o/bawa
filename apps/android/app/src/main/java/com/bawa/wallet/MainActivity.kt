@@ -33,6 +33,7 @@ import com.bawa.wallet.data.ChainRegistry
 import com.bawa.wallet.data.CoreAddressDeriver
 import com.bawa.wallet.data.LiveBalanceRepository
 import com.bawa.wallet.data.LiveHistoryRepository
+import com.bawa.wallet.data.SharedPreferencesWalletStore
 import com.bawa.wallet.data.TokenRepository
 import com.bawa.wallet.data.network.OkHttpHttpTransport
 import com.bawa.wallet.data.network.PriceRepository
@@ -175,13 +176,18 @@ class WalletViewModelFactory(private val context: Context) : ViewModelProvider.F
                 null
             }
             @Suppress("UNCHECKED_CAST")
+            // C-M41: imported watch-only wallets persist across
+            // restarts in SharedPreferences (public keys only).
+            // The application context outlives the activity, so the
+            // store never holds the activity.
             return WalletViewModel(
                 chainRegistry = registry,
                 tokenRepository = tokens,
                 balanceRepository = balances,
                 historyRepository = history,
                 priceRepository = prices,
-                addressDeriver = deriver
+                addressDeriver = deriver,
+                walletStore = SharedPreferencesWalletStore(context.applicationContext)
             ) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
