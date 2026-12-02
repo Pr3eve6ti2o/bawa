@@ -36,6 +36,7 @@ import { CHAINS, SUPPORTED_CHAINS, chainConfig, type ChainId } from './chains';
 import { CHAIN_DECIMALS, decimalToBaseUnits, formatNativeAmount } from './chain-amount-format';
 import { detectAddressFormat } from './address-detection';
 import { appBasePath } from './payment-links';
+import type { PaymentPolicyVerdict } from './payment-confirmation';
 
 /** One payment page, as encoded in its shareable link. */
 export interface PaymentPageParams {
@@ -291,11 +292,22 @@ function compareBaseUnits(a: string, b: string): number {
  * (post-expiry reconciliation — a late payment still counts); expiry
  * only forces `expired` while the page is underpaid. Failed transfers
  * move no funds and are excluded from the total.
+ *
+ * C-M07: `verdicts` carries the confirmation-policy verdict per
+ * transfer hash (from `wallet/payment-confirmation.ts`). A verdict
+ * rules when present and available: a transfer counts as confirmed
+ * only when the pinned policy says so (BTC 6 confirmations; ETH
+ * finalised + 12) — the adapter's `status === 'confirmed'` alone
+ * never settles a payment once a verdict exists. A verdict of
+ * `unavailable` (no chain view: TRX/TON, or a failed fetch) falls
+ * back to the adapter status, so the page keeps working where the
+ * policy cannot be checked yet.
  */
 export function derivePaymentStatus(
   params: PaymentPageParams,
   incoming: readonly PaymentIncomingTx[],
   nowMs: number,
+  verdicts?: ReadonlyMap<string, PaymentPolicyVerdict>,
 ): PaymentStatusResult {
   const expected = paymentExpectedBaseUnits(params);
   if (expected === null) throw new Error('Invalid payment amount.');
@@ -325,8 +337,17 @@ export function derivePaymentStatus(
   // is shown only once every counted transfer is confirmed on-chain.
   // An overpayment that is still unconfirmed is `settling`, never a
   // success state before confirmation (see the module header).
+  // C-M07: a policy verdict, when present and available, replaces
+  // the adapter status as the confirmation test for that transfer.
   const allConfirmed =
-    counted.length > 0 && counted.every((tx) => tx.status === 'confirmed');
+    counted.length > 0 &&
+    counted.every((tx) => {
+      const verdict = verdicts?.get(tx.hash);
+      if (verdict !== undefined && verdict.state !== 'unavailable') {
+        return verdict.settlementEligible;
+      }
+      return tx.status === 'confirmed';
+    });
   let status: PaymentStatus;
   if (compareBaseUnits(received, expected) > 0) {
     status = allConfirmed ? 'overpaid' : 'settling';

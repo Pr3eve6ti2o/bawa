@@ -59,14 +59,41 @@ Both are confirmation policies, not finality guarantees. BTC (6) and ETH
   field `result.last.seqno` — verified live 2026-11-12: 104929457),
   `outMessageOutcome` (from the message trace).
 
+## Wiring into the payment pages (C-M07, fix-audit-3 Lane B, 2026-12-02)
+
+- The BTC/ETH evaluator now has a production caller:
+  `apps/web/src/wallet/payment-confirmation.ts` fetches a chain view
+  for a payment transaction — BTC from mempool.space (transaction
+  record + tip height + canonical block hash at the inclusion
+  height), EVM chains from the pinned RPC (receipt + tip +
+  finalised block + canonical block hash) — assesses it with
+  `assessConfirmation`, and hands the verdict to
+  `derivePaymentStatus` (`wallet/payment-pages.ts`), where it rules
+  when present: a transfer counts as confirmed only when the pinned
+  policy says so. The payer watcher (`screens/payment-page.tsx`)
+  fetches verdicts when a success state is at stake. Tests:
+  `wallet/payment-confirmation.test.ts` and the C-M07 cases in
+  `wallet/payment-pages.test.ts`.
+- A verdict of `unavailable` (no chain view, or a failed fetch)
+  falls back to the adapter status, as documented in
+  `derivePaymentStatus` — the page keeps working where the policy
+  cannot be checked yet.
+- Still NOT wired: TRX and TON. No chain-view fetcher exists that
+  can build a `TronObservation` (solidified view) or a
+  `TonObservation` (masterchain anchor + message outcome) from the
+  current adapters, so those verdicts stay `unavailable` and the
+  adapter status rules. That is the remaining C-M07 gap.
+
 ## Explicitly NOT in this patch
 
 - No transaction-reconciliation adapter exists yet (no `reconcileTx`, no
   `NetworkConfig.kt`, no testnet adapters; TON
   `txid` is `null` per MAINNET-GUIDE §12). (Note 2026-11-28, docs-audit-b: "no `NetworkConfig.kt`" refers to this web module — Android `:core` has its own `NetworkConfig.kt` since Step 4, a testnet connectivity config plus adapter contracts, which is a separate port, not this adapter.) Balance/history chain-data
-  adapters do exist (`apps/web/src/wallet/adapters/`). This module evaluates
-  observations only; fetching them and wiring the evaluator into a live
-  send/receive flow is a separate follow-up.
+  adapters do exist (`apps/web/src/wallet/adapters/`). Fetching
+  observations and wiring the evaluator into a live send/receive
+  flow was a separate follow-up at the time of writing; the payment
+  pages wiring above (C-M07) now covers the receive side for BTC
+  and EVM chains.
 - No live-chain finality test: exercising real solidification /
   anchoring needs a broadcast transaction; broadcasting is out of scope.
   M-35 (funded rehearsal) is not a pending gate: funding was declined

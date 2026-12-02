@@ -61,6 +61,12 @@ import {
 import { Button } from '../ui/components/button';
 import { CopyButton } from '../ui/components/copy-button';
 import { Alert, AlertDescription } from '../ui/components/alert';
+import {
+  assessPaymentTx,
+  fetchPaymentChainView,
+  supportsPaymentChainView,
+  type PaymentPolicyVerdict,
+} from '../wallet/payment-confirmation';
 
 function truncateHash(hash: string): string {
   if (hash.length <= 20) return hash;
@@ -222,15 +228,26 @@ function PayerPage({ params }: { params: PaymentPageParams }) {
   const [nowMs, setNowMs] = useState(() => Date.now());
   const checkingRef = useRef(false);
   const budgetStartRef = useRef(Date.now());
+  // C-M07: policy verdicts by transaction hash. A `confirmed`
+  // verdict is cached (the page stops polling at terminal states);
+  // any other verdict is re-fetched on the next check while a
+  // success state is at stake, so a payment progressing 3 → 6
+  // confirmations flips to completed on the next poll instead of
+  // sticking on a stale `included`.
+  const [verdicts, setVerdicts] = useState<Map<string, PaymentPolicyVerdict>>(
+    new Map(),
+  );
+  const verdictsRef = useRef(new Map<string, PaymentPolicyVerdict>());
   const paramsKey = `${params.chain}:${params.address}:${params.amount}:${params.tokenContract ?? ''}:${params.expiresAtMs}`;
 
-  const checkNow = useCallback(async () => {
+  const checkNow = useCallback(async (forceVerdicts = false) => {
     if (checkingRef.current) return;
     checkingRef.current = true;
     setChecking(true);
     setWatchError(null);
     try {
       await ensureAdapters();
+      let nextIncoming: PaymentIncomingTx[] = [];
       if (params.tokenContract !== undefined) {
         if (CHAINS[params.chain].evmChainId !== null) {
           const result = await getRecentTokenActivity(
@@ -242,11 +259,9 @@ function PayerPage({ params }: { params: PaymentPageParams }) {
           if (result.status !== 'ok') {
             setWatchError(result.reason);
           } else {
-            setIncoming(
-              result.data
-                .filter((tx) => tx.direction === 'in')
-                .map(adapterTxToIncoming),
-            );
+            nextIncoming = result.data
+              .filter((tx) => tx.direction === 'in')
+              .map(adapterTxToIncoming);
           }
         } else {
           // SPL / Jetton / TRC-20: no token-transfer history exists,
@@ -264,7 +279,7 @@ function PayerPage({ params }: { params: PaymentPageParams }) {
             result.data.valueBaseUnits !== '0' &&
             /^\d+$/.test(result.data.valueBaseUnits)
           ) {
-            setIncoming([
+            nextIncoming = [
               {
                 hash: '',
                 amountBaseUnits: result.data.valueBaseUnits,
@@ -275,9 +290,7 @@ function PayerPage({ params }: { params: PaymentPageParams }) {
                 explorerUrl: null,
                 timestamp: null,
               },
-            ]);
-          } else {
-            setIncoming([]);
+            ];
           }
         }
       } else {
@@ -285,9 +298,45 @@ function PayerPage({ params }: { params: PaymentPageParams }) {
         if (result.status !== 'ok') {
           setWatchError(result.reason);
         } else {
-          setIncoming(
-            result.data.filter((tx) => tx.direction === 'in').map(adapterTxToIncoming),
+          nextIncoming = result.data
+            .filter((tx) => tx.direction === 'in')
+            .map(adapterTxToIncoming);
+        }
+      }
+      setIncoming(nextIncoming);
+      // C-M07: when the amount has been reached, a success state is
+      // at stake — fetch the policy verdict for every counted
+      // transfer that needs one, so the pinned policy (BTC 6 /
+      // ETH finalised + 12) rules instead of the adapter's
+      // any-depth `confirmed`. Only chains with a chain view are
+      // fetched (BTC + EVM); TRX/TON keep the adapter status as
+      // the documented fallback, and a failed fetch leaves that
+      // transfer's verdict `unavailable` the same way.
+      const preliminary = derivePaymentStatus(params, nextIncoming, Date.now());
+      if (preliminary.status === 'completed' || preliminary.status === 'overpaid') {
+        const missing = preliminary.countedTxs.filter((tx) => {
+          if (tx.hash === '' || !supportsPaymentChainView(params.chain)) {
+            return false;
+          }
+          if (forceVerdicts) return true;
+          const cached = verdictsRef.current.get(tx.hash);
+          return cached === undefined || cached.state !== 'confirmed';
+        });
+        if (missing.length > 0) {
+          const fetched = await Promise.all(
+            missing.map(async (tx) => {
+              const view = await fetchPaymentChainView(params.chain, tx.hash);
+              return [tx.hash, assessPaymentTx(params.chain, tx, view)] as const;
+            }),
           );
+          let changed = false;
+          for (const [hash, verdict] of fetched) {
+            if (verdictsRef.current.get(hash)?.state !== verdict.state) {
+              verdictsRef.current.set(hash, verdict);
+              changed = true;
+            }
+          }
+          if (changed) setVerdicts(new Map(verdictsRef.current));
         }
       }
       setLastCheckedMs(Date.now());
@@ -319,8 +368,10 @@ function PayerPage({ params }: { params: PaymentPageParams }) {
   }, [autoPolling, paramsKey]);
 
   const status: PaymentStatusResult = useMemo(
-    () => derivePaymentStatus(params, incoming, nowMs),
-    [params, incoming, nowMs],
+    // C-M07: the policy verdicts rule when present; without them the
+    // adapter status is the fallback (see derivePaymentStatus).
+    () => derivePaymentStatus(params, incoming, nowMs, verdicts),
+    [params, incoming, nowMs, verdicts],
   );
 
   // Terminal states stop auto-polling; the payer can still check again.
@@ -364,7 +415,10 @@ function PayerPage({ params }: { params: PaymentPageParams }) {
   function handleCheckAgain() {
     budgetStartRef.current = Date.now();
     setAutoPolling(true);
-    void checkNowRef.current();
+    // C-M07: a manual check re-fetches every verdict, including
+    // cached `confirmed` ones, so a reorg after settlement is not
+    // hidden by the cache.
+    void checkNowRef.current(true);
   }
 
   const expiresInMs = params.expiresAtMs - nowMs;
