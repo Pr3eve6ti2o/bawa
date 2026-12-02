@@ -243,4 +243,4 @@ read-only balances/history; EVM broadcast is implemented (first live mainnet sen
 (Superseded in part — see Registry v4 above: `capabilities.json` is now
 version 4 with 87-chain `chainSupport`, and offline local-sign now covers
 BTC/ETH/TRX/TON/SOL plus the generalised EVM signer for all 61 EVM
-chains.)
+chains (60 with native send; Filecoin, `evmChainId` 314, has no native send).)

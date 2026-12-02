@@ -860,7 +860,7 @@ Account-0 zpub ([SLIP-0132, line 86](https://github.com/satoshilabs/slips/blob/m
 `zpub6rFR7y4Q2AijBEqTUquhVz398htDFrtymD9xYYfG1m4wAcvPhXNfE3EfH1r1ADqtfSdVCToUG868RvUUkgDKf31mGDtKsAYz2oz2AGutZYs`
 
 - Second receiving address, `m/84'/0'/0'/0/1`: `bc1qnjg0jd8228aq7egyzacy8cys3knf9xvrerkf9g` (verified live with `derive.js` from the account-0 zpub above, 2026-11-09)
-- First change address, `m/84'/0'/0'/1/0`: `bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el` (unverified — no repository tool derives the change branch)
+- First change address, `m/84'/0'/0'/1/0`: `bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el` (verified live with `tools/hdwallet-gen/derive.js btc-change` from the account-0 zpub above, 2026-12-02 — stdout is this address, stderr confirms "change branch m/84'/0'/0'/1/0")
 
 The change address is a published reference, not a change to Bawa’s receiving-branch-only policy.
 
