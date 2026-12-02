@@ -1,7 +1,8 @@
 // T46: generation fails closed on an invalid registry.
 // Builds a minimal repo scaffold in a temp dir (scripts + registry +
-// tools pin + ai files) so both generators run against a tampered
-// registry without mutating the real checkout. Validation runs before
+// tools pin + ai files + the app's tokens.ts, which generate-project
+// reads for the curated-chain count) so both generators run against a
+// tampered registry without mutating the real checkout. Validation runs before
 // any generation, so the tampered runs exit before touching apps/,
 // templates or the network.
 import { describe, test } from 'node:test';
@@ -34,6 +35,16 @@ function makeScaffold(t) {
     recursive: true,
     dereference: true,
   });
+  // Lane C L6: generate-project reads DEFAULT_ENABLED_CHAINS from the
+  // app's tokens.ts for the curated-chain count, so the scaffold must
+  // carry that one file (copied fresh, so it cannot go stale).
+  fs.mkdirSync(path.join(root, 'apps', 'web', 'src', 'wallet'), {
+    recursive: true,
+  });
+  fs.cpSync(
+    path.join(repoRoot, 'apps', 'web', 'src', 'wallet', 'tokens.ts'),
+    path.join(root, 'apps', 'web', 'src', 'wallet', 'tokens.ts'),
+  );
   return root;
 }
 
