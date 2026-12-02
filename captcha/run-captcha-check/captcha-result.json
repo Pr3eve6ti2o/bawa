@@ -4,6 +4,5 @@
   "outcome": "timeout",
   "title": "Attention Required! | Cloudflare",
   "url": "https://tronscan.org/#/tokenapproval",
-  "cfClearance": false,
-  "approvalUI": false
+  "cfClearance": false
 }

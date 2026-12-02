@@ -5,8 +5,9 @@ package com.bawa.wallet.ui.screens
 // Layout (Phase 2): the WDK single-screen state machine — Welcome is
 // one screen, Create and Import branch from it, and the system back
 // button reverses the stack (WalletViewModel.goBack). No tab bar.
-// The 4-chain row under the testnet pill is the strip's first
-// appearance (Lane C §8: chains visible before a vault exists).
+// The 3-avatar row (BTC, ETH, TRX) with the TON-not-supported text
+// under MainnetBadge is the strip's first appearance (Lane C §8:
+// chains visible before a vault exists).
 // Create gains a risk-check first step (Rabby CreateMnemonics
 // risk-check -> display; MetaMask Reveal -> Review -> Confirm):
 // the phrase is shown once and never stored online, stated BEFORE

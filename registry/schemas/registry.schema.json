@@ -19,7 +19,8 @@
         "PROPOSED",
         "OPEN",
         "UNVERIFIED",
-        "EXTERNALLY_DEPENDENT"
+        "EXTERNALLY_DEPENDENT",
+        "SUPERSEDED"
       ]
     },
     "operationStatus": {
@@ -165,7 +166,11 @@
                 "web-wallet",
                 "android-wallet",
                 "watch-only-wallet",
-                "multichain-extended-wallet"
+                "multichain-extended-wallet",
+                "web-minimal-starter",
+                "web-multichain-portfolio",
+                "web-merchant-receive",
+                "web-power-user"
               ]
             }
           },
@@ -282,7 +287,85 @@
                 "base",
                 "avax",
                 "ltc",
-                "doge"
+                "doge",
+                "gnosis",
+                "celo",
+                "linea",
+                "mantle",
+                "scroll",
+                "opbnb",
+                "metis",
+                "aurora",
+                "fantom",
+                "zksync",
+                "cronos",
+                "kava",
+                "filecoin",
+                "zora",
+                "mode",
+                "fraxtal",
+                "berachain",
+                "sei",
+                "arbnova",
+                "worldchain",
+                "manta",
+                "unichain",
+                "ink",
+                "abstract",
+                "soneium",
+                "apechain",
+                "sonic",
+                "hyperevm",
+                "monad",
+                "ronin",
+                "immutable",
+                "fuse",
+                "velas",
+                "syscoin",
+                "theta",
+                "iotex",
+                "xlayer",
+                "boba",
+                "taiko",
+                "astar",
+                "telos",
+                "conflux",
+                "core",
+                "songbird",
+                "rootstock",
+                "pulsechain",
+                "xdc",
+                "chiliz",
+                "etc",
+                "flare",
+                "zetachain",
+                "hemi",
+                "bob",
+                "flowevm",
+                "cosmos",
+                "osmosis",
+                "xrp",
+                "stellar",
+                "polkadot",
+                "near",
+                "aptos",
+                "tezos",
+                "algorand",
+                "hedera",
+                "injective",
+                "celestia",
+                "dydx",
+                "seicosmos",
+                "axelar",
+                "noble",
+                "juno",
+                "cardano",
+                "kaspa",
+                "starknet",
+                "BTC",
+                "ETH",
+                "TRX",
+                "TON"
               ]
             }
           },
@@ -300,6 +383,14 @@
           }
         }
       }
+    },
+    "iv-semantics": {
+      "type": "string",
+      "description": "Free-text statement of the independent-verification semantics for this registry (capabilities.json only)."
+    },
+    "coins": {
+      "type": "object",
+      "description": "Per-coin records (capabilities.json only): registry metadata for each coin, including its bawaChainId mapping."
     }
   }
 }

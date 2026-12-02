@@ -572,7 +572,7 @@ class LiveBalanceRepositoryTest {
             chainJson("trx", null, 6, listOf("https://api.trongrid.io", "https://tron-rpc.publicnode.com"))
         )
         val transport = FakeTransport()
-        // balanceOf for the owner: 258,880,897 base units (258.880897 USDT).
+        // balanceOf for the owner: 1,000,000 base units (1.000000 USDT, 6 decimals).
         val encoded = "0f4240".let { "0x" + "0".repeat(58) + "0f4240" }
         transport.onPost(
             "https://api.trongrid.io/wallet/triggerconstantcontract",

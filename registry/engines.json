@@ -68,7 +68,7 @@
       "name": "@ton/ton derivation cross-check",
       "status": "IMPLEMENTED_AND_VERIFIED",
       "source": "@ton/ton",
-      "revision": "unpinned",
+      "revision": "15.4.0",
       "licence": "Apache-2.0",
       "reviewed_at": "2026-11-10",
       "chains": ["ton"],

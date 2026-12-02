@@ -2,9 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- Step 3 data layer: INTERNET is declared for the Step 5 network
-         stack (live prices, balances, history). The app makes no
-         network calls yet — the data layer loads the bundled registry
-         export from assets only. -->
+         stack (live prices, balances, history). The app makes live
+         network calls via the Step 5/6 stack; the data layer also loads
+         the bundled registry export from assets. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Step 5, Lane C: CAMERA for the QR / barcode scanner

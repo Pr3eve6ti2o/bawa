@@ -26,7 +26,7 @@ deferred until the B-1 production launch — see "Deferred" below.
 - `CONSTRAINTS.md` checks green on the release commit (see the `Checked
   by` column for the exact commands).
 - `apps/web`: typecheck 0 errors, build 0 errors, vitest all passing,
-  `npm audit` 0, bundle-size gate green, E2E harness green.
+  `npm audit` 0 (currently 4 high — known `ws` advisory GHSA-37g9-w4hg-h9qr; see SECURITY-FINDINGS.md), bundle-size gate green, E2E harness green.
 - Root suite exit 0 (register-links checks and any root checks).
 - Python reference tests, if touched: `test_make_wallet` 89 OK,
   `test_decrypt_seed` 30 OK.

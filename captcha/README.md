@@ -96,7 +96,7 @@ Both runs: no `cf_clearance` cookie, no Approval-tab UI. The two different
 egress IPs getting the same flat block page means it is not one bad IP — the
 datacenter egress class is blocked. Evidence: the run's
 `run-captcha-check/captcha-result.json` and
-`run-captcha-check/captcha-result.png` (renamed from their original `tronscan-result.*` names when the tool was generalised; the rename changed no bytes, and the file is the record of the 2026-11-17 TronScan run. It predates the current runner: it carries an `approvalUI` field the current runner never writes, so it is not a sample of current output — DA-167).
+`run-captcha-check/captcha-result.png` (renamed from their original `tronscan-result.*` names when the tool was generalised; the rename changed no bytes, and the file is the record of the 2026-11-17 TronScan run. It predates the current runner: the `approvalUI` field the current runner never writes was removed from the record 2026-12-02 (fix-audit-3 Lane G), so it is not a sample of current output — DA-167).
 
 P22 stays blocked from here. Its live options remain: retry on
 `tronscan.io`, or leave the rendered-UI finding UNVERIFIABLE.

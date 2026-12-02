@@ -136,7 +136,7 @@
     {
       "id": "style-04-bawa-balanced",
       "name": "Bawa Balanced (STYLE-04)",
-      "status": "IMPLEMENTED_AND_VERIFIED",
+      "status": "SUPERSEDED",
       "source": "docs/UI-UX-CATALOGUE.md",
       "revision": "none",
       "licence": "none",
@@ -150,7 +150,7 @@
       "operations": [
         "ui"
       ],
-      "notes": "Default visual direction (pre-approved). Design reference only, never source code. Review pin 2026-11-10, not re-verified. Re-verification belongs to Phase 5, not Phase 3."
+      "notes": "Superseded: the owner picked style B (polished financial) as the wallet's direction on 2026-11-27 (docs/DECISIONS.md \u00a734). Design reference only, never source code. Review pin 2026-11-10, not re-verified."
     },
     {
       "id": "research-edge-react-gui",

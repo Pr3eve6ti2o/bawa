@@ -93,12 +93,13 @@ test('the real registry validates with the expected counts', async () => {
   const { errors, counts } = await validateAll(registryDir);
 
   assert.deepEqual(errors, []);
-  // 7 files: two schemas + profiles, capabilities, engines, ui, chains.
-  assert.equal(counts.files, 7);
-  // 37 since the four Phase 8 wallet-template profiles (2026-12-01);
-  // 33 since the multichain-extended-wallet profile (2026-11-20); 32 since
-  // E02 (2026-11-13): the trust-wallet-core-4-9-3 engine entry.
-  assert.equal(counts.entries, 37);
+  // 8 files: two schemas + profiles, capabilities, engines, ui, chains, tokens.
+  assert.equal(counts.files, 8);
+  // 146 entries: 12 profiles + 8 capabilities + 6 engines + 11 ui
+  // + 87 chains + 22 tokens. The old 37 was profiles + capabilities +
+  // engines + ui only; chains and tokens joined the count when
+  // validateAll started loading them (2026-12-02, fix-audit-3 Lane G).
+  assert.equal(counts.entries, 146);
 });
 
 test('a profile missing its required status is rejected', async (t) => {

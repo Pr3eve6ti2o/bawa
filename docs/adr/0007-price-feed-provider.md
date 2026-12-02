@@ -40,8 +40,7 @@ Use CoinGecko as the default (and only) price provider:
   A missing `last_updated_at` is "unavailable", never fresh.
 - Attribution: "Powered by CoinGecko" is shown whenever a price is displayed
   (CoinGecko API Terms, section 3: prominent attribution, font size 10+).
-- CSP: exactly one new pinned origin, `https://api.coingecko.com`, in
-  `connect-src` (`apps/web/src/app/security-headers.ts`). No wildcard.
+- CSP: 209 pinned mainnet provider origins in `connect-src` (`apps/web/src/app/security-headers.ts`), including `https://api.coingecko.com`, plus six TEMPORARY devnet origins. No wildcard.
 
 ## Provider terms (read first-hand 2026-11-20)
 
