@@ -103,7 +103,7 @@ guards the pin.
 ```sh
 npm run typecheck   # tsc --noEmit, 0 errors
 npm run build       # copy-wasm + tsc + vite build, 0 errors
-npm run test        # vitest run — 137 files; 3,728 passed + 5 skipped at token-gaps `2675504a` (2026-11-30, internal VM), with 32 sandbox timeout failures proven environment artefacts — see docs/index.md
+npm run test        # vitest run — 163 files; 4,151 passed + 5 skipped at `4f9b33d9` (2026-12-02)
 ```
 
 **Upstream sources.** The engine is Apache-2.0, upstream
@@ -131,7 +131,7 @@ block 160,185,250 (see `docs/DECISIONS.md` §73 "Live validation").
 Broadcast is implemented for EVM chains via a single Send tap (§73);
 non-EVM chains still cannot broadcast. (Devnet test sends have run:
 TON testnet, app sends 1–3 with transaction hashes;
-`docs/DEVNET-ISSUES.md:50-66`.)
+`DEVNET-ISSUES.md:50-66`.)
 
 ## Capability section (generated from `chains.ts`)
 
@@ -218,7 +218,7 @@ For each scoped claim/check, populate an evidence table with these columns:
 | --- | --- | --- | --- | --- | --- |
 
 Report changed files, demonstrated behaviour, mocked behaviour and unresolved work separately. Redact secrets; missing evidence is OPEN.
-The current verified baseline is 440 engine smoke checks, 0 fail (412 smoke + 28 register-links, re-verified 2026-11-30 at token-gaps `2675504a` on the internal VM; docs/engine-reproducibility.md); the H9 130-check and 217-check figures are superseded.
+The current verified baseline is 457 engine smoke checks, 0 fail (429 smoke + 28 register-links, re-verified 2026-12-02 on the fix-audit-3 Lane E tree, base `4f9b33d9`; docs/engine-reproducibility.md); the H9 130-check and 217-check figures are superseded.
 A successful build proves only its build scope; a tested mock proves only mock behaviour. Neither demonstrates real transaction handling or mainnet readiness.
 
 ## Stop rules
