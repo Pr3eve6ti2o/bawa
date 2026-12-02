@@ -22,7 +22,8 @@
 // Polygon, BSC, Avalanche, Arbitrum, Optimism, Base, Fantom).
 // Cross-chain pairs are not Velora's — they return `no-route`
 // without touching the network, and the comparison says so.
-// Slippage is 1% (100 bps), the same as LI.FI's LIFI_SLIPPAGE.
+// Slippage is 1% (100 bps) by default, the same as LI.FI's
+// LIFI_SLIPPAGE — the caller may pass its own tolerance instead.
 import {
   constructBuildTx,
   constructFetchFetcher,
@@ -122,6 +123,8 @@ export interface VeloraQuoteInput {
   fromAmountBaseUnits: string;
   /** Sender address on the source chain (Velora needs it for the quote). */
   fromAddress: string;
+  /** Slippage tolerance in basis points (100 = 1%). Defaults to VELORA_SLIPPAGE_BPS. */
+  slippageBps?: number;
 }
 
 interface VeloraQuoteDeps {
@@ -149,7 +152,10 @@ function isEvmAddress(value: unknown): value is string {
   return typeof value === 'string' && /^0x[0-9a-fA-F]{40}$/.test(value);
 }
 
-function parseVeloraQuote(raw: unknown): VeloraQuote | null {
+function parseVeloraQuote(
+  raw: unknown,
+  slippageBps: number,
+): VeloraQuote | null {
   if (!isRecord(raw)) return null;
   const destAmount = asBaseUnits(ownValue(raw, 'destAmount'));
   const proxy = ownValue(raw, 'tokenTransferProxy');
@@ -157,7 +163,7 @@ function parseVeloraQuote(raw: unknown): VeloraQuote | null {
   let toAmountMin: string;
   try {
     toAmountMin = (
-      (BigInt(destAmount) * BigInt(10_000 - VELORA_SLIPPAGE_BPS)) /
+      (BigInt(destAmount) * BigInt(10_000 - slippageBps)) /
       10_000n
     ).toString();
   } catch {
@@ -226,6 +232,7 @@ export async function fetchVeloraQuote(
   ) {
     return { status: 'no-route' };
   }
+  const slippageBps = input.slippageBps ?? VELORA_SLIPPAGE_BPS;
   const timeoutMs = deps.timeoutMs ?? VELORA_TIMEOUT_MS;
   const fetcher = deps.fetcher ?? constructFetchFetcher(typeof fetch === 'function' ? fetch : () => { throw new Error('fetch is not available in this runtime.'); });
   const { getRate } = constructGetRate({
@@ -255,7 +262,7 @@ export async function fetchVeloraQuote(
   } catch (error: unknown) {
     return mapVeloraError(error);
   }
-  const quote = parseVeloraQuote(raw);
+  const quote = parseVeloraQuote(raw, slippageBps);
   if (quote === null) {
     return { status: 'unavailable', reason: UNAVAILABLE_MESSAGE };
   }
@@ -292,6 +299,8 @@ export interface VeloraBuildTxInput {
   fromAddress: string;
   /** Recipient address on the destination chain (same chain here). */
   toAddress: string;
+  /** Slippage tolerance in basis points (100 = 1%). Defaults to VELORA_SLIPPAGE_BPS. */
+  slippageBps?: number;
 }
 
 export type VeloraBuildTxResult =
@@ -349,8 +358,9 @@ function parseVeloraExecution(raw: unknown): VeloraExecutionRequest | null {
 /**
  * Build the ready-to-sign transaction for a Velora quote. The
  * price route comes from `fetchVeloraQuote`; the slippage is the
- * module's 1% — the built transaction enforces the minimum the
- * quote showed. Nothing here signs or broadcasts.
+ * caller's tolerance (default the module's 1%) — the built
+ * transaction enforces the minimum the quote showed. Nothing here
+ * signs or broadcasts.
  */
 export async function buildVeloraSwapTx(
   input: VeloraBuildTxInput,
@@ -377,7 +387,7 @@ export async function buildVeloraSwapTx(
         srcAmount: input.fromAmountBaseUnits,
         userAddress: input.fromAddress,
         receiver: input.toAddress,
-        slippage: VELORA_SLIPPAGE_BPS,
+        slippage: input.slippageBps ?? VELORA_SLIPPAGE_BPS,
       }),
       new Promise<never>((_resolve, reject) => {
         setTimeout(

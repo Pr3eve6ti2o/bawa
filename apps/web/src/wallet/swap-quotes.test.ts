@@ -7,6 +7,7 @@ import {
   LIFI_SOLANA_CHAIN_ID,
   fetchSwapQuote,
   formatQuoteUsd,
+  isSwapQuoteStale,
   lifiChainIdFor,
   lifiTokenAddress,
   type SwapQuoteInput,
@@ -140,6 +141,22 @@ describe('fetchSwapQuote', () => {
     expect(result.quote.executionDurationSeconds).toBe(15);
   });
 
+  it('sends the caller slippage, defaulting to 1% when none is passed', async () => {
+    const seen: string[] = [];
+    const capturing = (async (url: unknown) => {
+      seen.push(String(url));
+      return new Response(JSON.stringify(LIFI_OK_FIXTURE), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    }) as unknown as typeof fetch;
+    await fetchSwapQuote({ ...INPUT, slippage: 0.005 }, { fetchFn: capturing });
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toContain('slippage=0.005');
+    await fetchSwapQuote(INPUT, { fetchFn: capturing });
+    expect(seen[1]).toContain('slippage=0.01');
+  });
+
   it('surfaces the executable transactionRequest (swap-execution lane)', async () => {
     const result = await fetchSwapQuote(INPUT, {
       fetchFn: fetchJson({
@@ -240,6 +257,19 @@ describe('fetchSwapQuote', () => {
     if (result.status === 'unavailable') {
       expect(result.reason).toContain('unavailable');
     }
+  });
+});
+
+describe('isSwapQuoteStale', () => {
+  it('is fresh inside 60 s and stale past it', async () => {
+    const result = await fetchSwapQuote(INPUT, {
+      fetchFn: fetchJson(LIFI_OK_FIXTURE),
+    });
+    expect(result.status).toBe('ok');
+    if (result.status !== 'ok') return;
+    const fetchedAt = result.quote.fetchedAtMs;
+    expect(isSwapQuoteStale(result.quote, fetchedAt + 60_000)).toBe(false);
+    expect(isSwapQuoteStale(result.quote, fetchedAt + 60_001)).toBe(true);
   });
 });
 

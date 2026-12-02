@@ -13,6 +13,10 @@ import { useWallet } from '../state/wallet-context';
 import { usePrices } from '../wallet/prices';
 import { DEFAULT_TOKENS, tokenKey } from '../wallet/tokens';
 import type { StonfiQuoteInput } from '../wallet/stonfi-quotes';
+import type {
+  VeloraQuote,
+  VeloraQuoteResult,
+} from '../wallet/velora-quotes';
 import {
   broadcastStonfiOrderTon,
   signStonfiOrderTonOffline,
@@ -67,6 +71,25 @@ vi.mock('../wallet/tracker', async (importOriginal) => {
   return {
     ...actual,
     lookupTransaction: mockLookupTransaction,
+  };
+});
+
+// Lane 3A: Velora is mocked at the module boundary so a test can
+// decide which provider wins — the real SDK would call the live API
+// through the stubbed fetch and answer with the LI.FI fixture.
+// Default: no Velora quote, as the existing tests assume.
+const { mockFetchVeloraQuote } = vi.hoisted(() => ({
+  mockFetchVeloraQuote: vi.fn(
+    async (): Promise<VeloraQuoteResult> => ({ status: 'no-route' }),
+  ),
+}));
+
+vi.mock('../wallet/velora-quotes', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('../wallet/velora-quotes')>();
+  return {
+    ...actual,
+    fetchVeloraQuote: mockFetchVeloraQuote,
   };
 });
 
@@ -540,6 +563,28 @@ async function waitForText(
   throw new Error(`timed out waiting for text: ${text}`);
 }
 
+// Lane 3A: the same wait, under fake timers — each step advances the
+// clock a little and flushes microtasks, so debounce timers and the
+// quote-staleness interval can run.
+async function waitForTextFake(
+  div: HTMLDivElement,
+  text: string,
+  budgetMs = 5000,
+): Promise<void> {
+  let waited = 0;
+  while (waited < budgetMs) {
+    if (div.textContent?.includes(text)) return;
+    await act(async () => {
+      vi.advanceTimersByTime(100);
+      for (let index = 0; index < 8; index += 1) {
+        await Promise.resolve();
+      }
+    });
+    waited += 100;
+  }
+  throw new Error(`timed out waiting for text: ${text}`);
+}
+
 function findButton(div: HTMLDivElement, text: string): HTMLButtonElement {
   const button = [...div.querySelectorAll('button')].find(
     (candidate) => candidate.textContent === text,
@@ -571,8 +616,11 @@ async function pickToken(
     `[aria-label="${groupLabel}"]`,
   ) as HTMLElement | null;
   expect(group).not.toBeNull();
+  // Lane 3A: a token chip's text now carries its "Verified" mark
+  // (sr-only), so the symbol is matched with the mark stripped.
   const chip = [...(group as HTMLElement).querySelectorAll('button')].find(
-    (candidate) => candidate.textContent === symbol,
+    (candidate) =>
+      (candidate.textContent ?? '').replace('Verified', '') === symbol,
   );
   expect(chip).not.toBeUndefined();
   await act(async () => {
@@ -602,6 +650,18 @@ async function pickChain(
 
 beforeEach(() => {
   vi.restoreAllMocks();
+  // Lane 3A: restoreAllMocks does not reset these hoisted mocks'
+  // implementations in this setup (verified first-hand: a
+  // mockResolvedValue set in one test still answered in the next),
+  // so reset them explicitly here.
+  vi.mocked(mockFetchVeloraQuote).mockResolvedValue({
+    status: 'no-route',
+  });
+  mockBroadcastSigned.mockImplementation(async () => ({
+    status: 'submitted' as const,
+    txHash: `0x${'ab'.repeat(32)}`,
+    explorerUrl: `https://etherscan.io/tx/0x${'ab'.repeat(32)}`,
+  }));
   mockHtlcState.saved.clear();
   delete (globalThis as unknown as Record<string, unknown>)
     .__bawaTestEthAdapter;
@@ -674,7 +734,9 @@ describe('SwapScreen', () => {
       ) as HTMLElement | null;
       expect(group).not.toBeNull();
       const usdc = [...(group as HTMLElement).querySelectorAll('button')].find(
-        (candidate) => candidate.textContent === 'USDC',
+        // Lane 3A: the chip text carries the "Verified" mark (sr-only).
+        (candidate) =>
+          (candidate.textContent ?? '').replace('Verified', '') === 'USDC',
       );
       expect(usdc?.getAttribute('aria-pressed')).toBe('true');
       expect(mounted.div.textContent).toContain('Amount (USDC)');
@@ -740,7 +802,26 @@ describe('SwapScreen', () => {
       // row names the provider, never the slug.
       expect(mounted.div.textContent).toContain('Best route via LI.FI');
       expect(mounted.div.textContent).not.toContain('layerswap');
-      expect(mounted.div.textContent).toContain('$0.02 gas + $0.44 bridge fees');
+      // Lane 3A: the gas and the provider fee are separate rows now —
+      // one combined "$0.02 gas + $0.44 bridge fees" row hid which
+      // half was which.
+      expect(mounted.div.textContent).toContain('Network fee');
+      expect(mounted.div.textContent).toContain('$0.02 gas');
+      expect(mounted.div.textContent).toContain('Provider fee');
+      expect(mounted.div.textContent).toContain('$0.44');
+      // Lane 3A: the card shows both sides of the swap, both rates,
+      // and says plainly that no provider reports price impact.
+      expect(mounted.div.textContent).toContain('You pay');
+      expect(mounted.div.textContent).toContain('0.1 ETH');
+      expect(mounted.div.textContent).toContain('($168.27)');
+      expect(mounted.div.textContent).toContain('Rate');
+      expect(mounted.div.textContent).toContain('1 ETH ≈ 1,676.27101 USDC');
+      expect(mounted.div.textContent).toContain('Inverse rate');
+      expect(mounted.div.textContent).toContain('1 USDC ≈ 0.000596 ETH');
+      expect(mounted.div.textContent).toContain('Price impact');
+      expect(mounted.div.textContent).toContain('Not reported by LI.FI');
+      // A fresh quote never reads stale.
+      expect(mounted.div.textContent).not.toContain('Quote stale');
       expect(mounted.div.textContent).toContain('About 15 seconds');
       expect(mounted.div.textContent).toContain('Slippage tolerance');
       expect(mounted.div.textContent).toContain('Quote from LI.FI');
@@ -787,6 +868,14 @@ describe('SwapScreen', () => {
       expect(executeSection?.textContent).toContain('167.627101 USDC');
       expect(executeSection?.textContent).toContain('($167.74)');
       expect(executeSection?.textContent).toContain('166.163059 USDC');
+      // Lane 3A: the review names both networks and the provider fee
+      // — the user sees exactly what the swap will cost, before signing.
+      expect(executeSection?.textContent).toContain('From network');
+      expect(executeSection?.textContent).toContain('Ethereum');
+      expect(executeSection?.textContent).toContain('To network');
+      expect(executeSection?.textContent).toContain('Polygon');
+      expect(executeSection?.textContent).toContain('Provider fee');
+      expect(executeSection?.textContent).toContain('$0.44');
       expect(mounted.div.textContent).toContain('Maximum network fee');
       expect(findButton(mounted.div, 'Swap')).not.toBeUndefined();
       expect(mounted.div.textContent).not.toContain('Transaction ');
@@ -794,6 +883,145 @@ describe('SwapScreen', () => {
       await mounted.cleanup();
     }
   });
+
+  // Lane 3A: when Velora quotes more than LI.FI, the card — which
+  // shows the LI.FI quote — must say the swap uses Velora's instead.
+  it.skipIf(!templateAllowsChain('matic'))(
+    'says the swap uses the Velora quote when Velora quotes more than LI.FI',
+    async () => {
+      setWallet();
+      stubFetch(LIFI_OK_FIXTURE);
+      const veloraQuote: VeloraQuote = {
+        toAmountBaseUnits: '167800000',
+        toAmountMinBaseUnits: '166122000',
+        toAmountUsd: '167.80',
+        gasUsd: '0.11',
+        tokenTransferProxy: '0x6a000f20005980200259b80c5102003040001068',
+        priceRoute: {} as VeloraQuote['priceRoute'],
+        fetchedAtMs: Date.now(),
+      };
+      vi.mocked(mockFetchVeloraQuote).mockResolvedValue({
+        status: 'ok',
+        quote: veloraQuote,
+      });
+      const mounted = await mountScreen();
+      try {
+        await pickChain(mounted.div, 'swap-to-chain', 'matic', 'Polygon');
+        await pickToken(mounted.div, 'Token on Polygon', 'USDC');
+        await enterAmount(mounted.div, '0.1');
+        await click(mounted.div, 'Get quote');
+        await waitForText(mounted.div, 'You receive');
+        // Velora's 167.8 USDC beats LI.FI's 167.627101 — the card is
+        // LI.FI's, so it must say the swap uses Velora's instead.
+        expect(mounted.div.textContent).toContain('Best quote: Velora —');
+        expect(mounted.div.textContent).toContain('167.8 USDC');
+        expect(mounted.div.textContent).toContain('($167.80)');
+        expect(mounted.div.textContent).toContain(
+          'The swap below uses that quote, not this LI.FI one.',
+        );
+        expect(mounted.div.textContent).toContain('Swap with Velora');
+      } finally {
+        await mounted.cleanup();
+      }
+    },
+  );
+
+  // Lane 3A (§7): a refused broadcast is "Not sent" — never a
+  // success state, and no transaction hash is shown as if one existed.
+  it.skipIf(!templateAllowsChain('matic'))(
+    'says "Not sent — no transaction exists on the network" when the node refuses the broadcast',
+    async () => {
+      (
+        globalThis as unknown as Record<string, unknown>
+      ).__bawaTestEthAdapter = {
+        getTxInputs: async () => ({
+          status: 'ok' as const,
+          data: { kind: 'nonce' as const, nonce: 7 },
+        }),
+      };
+      setWallet();
+      stubFetch(LIFI_OK_FIXTURE);
+      mockBroadcastSigned.mockRejectedValueOnce(
+        new Error('replacement transaction underpriced'),
+      );
+      const mounted = await mountScreen();
+      try {
+        await pickChain(mounted.div, 'swap-to-chain', 'matic', 'Polygon');
+        await pickToken(mounted.div, 'Token on Polygon', 'USDC');
+        await enterAmount(mounted.div, '0.1');
+        await click(mounted.div, 'Get quote');
+        await waitForText(mounted.div, 'Review swap');
+        await click(mounted.div, 'Review swap');
+        await waitForText(mounted.div, 'You receive at least');
+        await click(mounted.div, 'Swap');
+        await waitForText(
+          mounted.div,
+          'Not sent — no transaction exists on the network.',
+        );
+        expect(mounted.div.textContent).not.toContain('Transaction 0x');
+        expect(findButton(mounted.div, 'Start over')).not.toBeUndefined();
+      } finally {
+        await mounted.cleanup();
+      }
+    },
+  );
+
+  // Lane 3A (§7): a broadcast whose outcome is unknown stays
+  // unresolved — never "sent", never "failed" — with the signed hash
+  // and an explorer link so the user can check the network.
+  it.skipIf(!templateAllowsChain('matic'))(
+    'records an unknown broadcast outcome as unresolved, never as sent or failed',
+    async () => {
+      (
+        globalThis as unknown as Record<string, unknown>
+      ).__bawaTestEthAdapter = {
+        getTxInputs: async () => ({
+          status: 'ok' as const,
+          data: { kind: 'nonce' as const, nonce: 7 },
+        }),
+      };
+      setWallet();
+      stubFetch(LIFI_OK_FIXTURE);
+      mockBroadcastSigned.mockRejectedValueOnce(new Error('fetch failed'));
+      const mounted = await mountScreen();
+      try {
+        await pickChain(mounted.div, 'swap-to-chain', 'matic', 'Polygon');
+        await pickToken(mounted.div, 'Token on Polygon', 'USDC');
+        await enterAmount(mounted.div, '0.1');
+        await click(mounted.div, 'Get quote');
+        await waitForText(mounted.div, 'Review swap');
+        await click(mounted.div, 'Review swap');
+        await waitForText(mounted.div, 'You receive at least');
+        await click(mounted.div, 'Swap');
+        await waitForText(
+          mounted.div,
+          'It is unclear whether the transaction was sent',
+        );
+        // The hash shown is the one derived from the signed bytes,
+        // not the sign mock's placeholder — assert it is a real
+        // 32-byte hash and the explorer link points at the same one.
+        const executeSection = mounted.div.querySelector(
+          'section[aria-labelledby="swap-execute-heading"]',
+        );
+        const hashMatch = executeSection?.textContent?.match(
+          /Transaction (0x[0-9a-f]{64})/,
+        );
+        expect(hashMatch).not.toBeNull();
+        // The explorer is whatever the chain config names (Blockscout
+        // for Ethereum here) — assert the link points at the same hash.
+        const explorerLink = executeSection?.querySelector(
+          'a[href*="/tx/"]',
+        ) as HTMLAnchorElement | null;
+        expect(explorerLink).not.toBeNull();
+        expect(explorerLink?.href).toContain(hashMatch?.[1] ?? 'no-match');
+        expect(mounted.div.textContent).not.toContain(
+          'Not sent — no transaction exists on the network.',
+        );
+      } finally {
+        await mounted.cleanup();
+      }
+    },
+  );
 
   it('caps a long native balance to six decimals (S3)', async () => {
     // The watch-only probe showed "Balance: 5.801590281237777884
@@ -955,7 +1183,9 @@ describe('SwapScreen', () => {
       ) as HTMLElement | null;
       expect(fromGroup).not.toBeNull();
       const usdc = [...(fromGroup as HTMLElement).querySelectorAll('button')].find(
-        (candidate) => candidate.textContent === 'USDC',
+        // Lane 3A: the chip text carries the "Verified" mark (sr-only).
+        (candidate) =>
+          (candidate.textContent ?? '').replace('Verified', '') === 'USDC',
       );
       expect(usdc).not.toBeUndefined();
       await act(async () => {
@@ -1015,6 +1245,187 @@ describe('SwapScreen', () => {
       await waitForText(mounted.div, 'You receive');
       await waitForText(mounted.div, 'About 1 second');
       expect(mounted.div.textContent).not.toContain('About 1 seconds');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  // Lane 3A: a quote whose provider reports zero seconds must not
+  // render "About 0 seconds" — the live LI.FI data did exactly that.
+  it('says "Not reported by LI.FI" when the quote settles in zero seconds, never "About 0 seconds"', async () => {
+    setWallet();
+    stubFetch({
+      ...LIFI_OK_FIXTURE,
+      estimate: { ...LIFI_OK_FIXTURE.estimate, executionDuration: 0 },
+    });
+    const mounted = await mountScreen();
+    try {
+      await enterAmount(mounted.div, '0.1');
+      await click(mounted.div, 'Get quote');
+      await waitForText(mounted.div, 'You receive');
+      expect(mounted.div.textContent).toContain('Not reported by LI.FI');
+      expect(mounted.div.textContent).not.toContain('About 0 seconds');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  // Lane 3A: a quote older than a minute reads stale, with a refresh
+  // affordance — the price on the card is no longer the price quoted.
+  it('marks a quote stale once it passes a minute, with a refresh affordance', async () => {
+    vi.useFakeTimers();
+    try {
+      setWallet();
+      stubFetch(LIFI_OK_FIXTURE);
+      const mounted = await mountScreen();
+      try {
+        await enterAmount(mounted.div, '0.1');
+        await click(mounted.div, 'Get quote');
+        await waitForTextFake(mounted.div, 'You receive');
+        expect(mounted.div.textContent).not.toContain('Quote stale');
+        // Advance past the minute twice: the first advance can fire
+        // the auto-quote debounce, re-fetching a fresh quote — the
+        // second makes even that re-quote stale.
+        await act(async () => {
+          vi.advanceTimersByTime(61_000);
+          for (let index = 0; index < 8; index += 1) {
+            await Promise.resolve();
+          }
+        });
+        await act(async () => {
+          vi.advanceTimersByTime(61_000);
+          for (let index = 0; index < 8; index += 1) {
+            await Promise.resolve();
+          }
+        });
+        await waitForTextFake(mounted.div, 'Quote stale');
+        expect(mounted.div.textContent).toContain(
+          'Quote stale — prices move fast. Refresh for a current price.',
+        );
+        expect(findButton(mounted.div, 'Refresh quote')).not.toBeUndefined();
+      } finally {
+        await mounted.cleanup();
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // Lane 3A: slippage is a control now, not a hardcoded 1% — the
+  // chosen tolerance travels with the quote request and shows in Review.
+  it.skipIf(!templateAllowsChain('matic'))(
+    'sends the chosen slippage with the quote, and Review shows it',
+    async () => {
+      setWallet();
+      const seen = stubFetch(LIFI_OK_FIXTURE);
+      const mounted = await mountScreen();
+      try {
+        await pickChain(mounted.div, 'swap-to-chain', 'matic', 'Polygon');
+        await pickToken(mounted.div, 'Token on Polygon', 'USDC');
+        await enterAmount(mounted.div, '0.1');
+        await click(mounted.div, 'Get quote');
+        await waitForText(mounted.div, 'You receive');
+        // Default 1%.
+        const defaultRequest = seen.find((url) => url.includes('toToken='));
+        expect(defaultRequest).toContain('slippage=0.01');
+        // Preset 0.5% refires the quote with the new tolerance.
+        await click(mounted.div, '0.5%');
+        await waitForText(mounted.div, 'You receive');
+        const presetRequest = seen
+          .filter((url) => url.includes('toToken='))
+          .pop();
+        expect(presetRequest).toContain('slippage=0.005');
+        expect(mounted.div.textContent).toContain('0.5%');
+        // ...and the review shows the chosen tolerance.
+        await click(mounted.div, 'Review swap');
+        await waitForText(mounted.div, 'You receive at least');
+        const executeSection = mounted.div.querySelector(
+          'section[aria-labelledby="swap-execute-heading"]',
+        );
+        expect(executeSection?.textContent).toContain('0.5%');
+      } finally {
+        await mounted.cleanup();
+      }
+    },
+  );
+
+  // Lane 3A: a custom slippage inside 0.1–5% applies; one outside it
+  // is refused and the last valid setting still applies.
+  it.skipIf(!templateAllowsChain('matic'))(
+    'accepts a custom slippage within 0.1–5% and refuses one outside it',
+    async () => {
+      setWallet();
+      const seen = stubFetch(LIFI_OK_FIXTURE);
+      const mounted = await mountScreen();
+      try {
+        await pickChain(mounted.div, 'swap-to-chain', 'matic', 'Polygon');
+        await pickToken(mounted.div, 'Token on Polygon', 'USDC');
+        await enterAmount(mounted.div, '0.1');
+        await click(mounted.div, 'Get quote');
+        await waitForText(mounted.div, 'You receive');
+        const custom = mounted.div.querySelector(
+          '#swap-slippage-custom',
+        ) as HTMLInputElement | null;
+        expect(custom).not.toBeNull();
+        await act(async () => {
+          setInputValue(custom as HTMLInputElement, '2.5');
+        });
+        await waitForText(mounted.div, 'You receive');
+        const customRequest = seen
+          .filter((url) => url.includes('toToken='))
+          .pop();
+        expect(customRequest).toContain('slippage=0.025');
+        await act(async () => {
+          setInputValue(custom as HTMLInputElement, '9');
+        });
+        await waitForText(
+          mounted.div,
+          'Slippage must be between 0.1% and 5%.',
+        );
+        // The invalid value changes nothing — the last valid quote stands.
+        expect(mounted.div.textContent).toContain('2.5%');
+      } finally {
+        await mounted.cleanup();
+      }
+    },
+  );
+
+  // Lane 3A: token chips are searchable, and each curated token
+  // carries a real verified mark (contract-address rule, not name).
+  it('searches the token chips and marks each verified token', async () => {
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      // The search is a bare input (placeholder only, no visible
+      // label) — query it by aria-label, never by text.
+      const search = mounted.div.querySelector(
+        'input[aria-label="Search tokens on Ethereum"]',
+      ) as HTMLInputElement | null;
+      expect(search).not.toBeNull();
+      const fromGroup = mounted.div.querySelector(
+        '[aria-label="Token on Ethereum"]',
+      ) as HTMLElement | null;
+      expect(fromGroup).not.toBeNull();
+      // USDC and USDT carry the mark; the native coin does not.
+      const chips = [...(fromGroup as HTMLElement).querySelectorAll('button')];
+      expect(chips.map((chip) => chip.textContent)).toContain('USDCVerified');
+      expect(chips.map((chip) => chip.textContent)).toContain('ETH');
+      expect(chips.map((chip) => chip.textContent)).not.toContain(
+        'ETHVerified',
+      );
+      await act(async () => {
+        setInputValue(search as HTMLInputElement, 'usd');
+      });
+      const visible = [
+        ...(fromGroup as HTMLElement).querySelectorAll('button'),
+      ].map((chip) => (chip.textContent ?? '').replace('Verified', ''));
+      expect(visible).toEqual(['USDC', 'USDT']);
+      await act(async () => {
+        setInputValue(search as HTMLInputElement, 'zzz');
+      });
+      expect(mounted.div.textContent).toContain(
+        'No token matches that search.',
+      );
     } finally {
       await mounted.cleanup();
     }
@@ -1133,7 +1544,8 @@ describe('SwapScreen', () => {
       ) as HTMLElement | null;
       expect(group).not.toBeNull();
       const symbols = [...(group as HTMLElement).querySelectorAll('button')].map(
-        (candidate) => candidate.textContent,
+        // Lane 3A: chip text carries the "Verified" mark (sr-only).
+        (candidate) => (candidate.textContent ?? '').replace('Verified', ''),
       );
       expect(symbols).toEqual(['SOL', 'USDC', 'USDT']);
     } finally {

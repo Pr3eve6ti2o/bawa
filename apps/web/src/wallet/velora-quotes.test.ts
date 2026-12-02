@@ -118,6 +118,17 @@ describe('fetchVeloraQuote', () => {
     expect(result.quote.priceRoute.destAmount).toBe('166126609');
   });
 
+  it('floors the minimum at the caller slippage, not the module default', async () => {
+    const result = await fetchVeloraQuote(
+      { ...input, slippageBps: 50 },
+      { fetcher: fetcherReturning({ priceRoute: RATE_FIXTURE }) },
+    );
+    expect(result.status).toBe('ok');
+    if (result.status !== 'ok') return;
+    // 0.5% slippage floor: 166126609 * 9950 / 10000, floored.
+    expect(result.quote.toAmountMinBaseUnits).toBe('165295975');
+  });
+
   it('returns no-route for a cross-chain pair without calling the network', async () => {
     let called = false;
     const spy = (async () => {
@@ -209,6 +220,33 @@ describe('buildVeloraSwapTx', () => {
 
   it('uses the module slippage of 1%', () => {
     expect(VELORA_SLIPPAGE_BPS).toBe(100);
+  });
+
+  it('sends the caller slippage to the build, defaulting to 1%', async () => {
+    const seen: unknown[] = [];
+    const recording = (async (arg: unknown) => {
+      seen.push(arg);
+      return TX_FIXTURE;
+    }) as unknown as NonNullable<
+      Parameters<typeof buildVeloraSwapTx>[1]
+    >['fetcher'];
+    const custom = await buildVeloraSwapTx(
+      { ...input, slippageBps: 50 },
+      { fetcher: recording },
+    );
+    expect(custom.status).toBe('ok');
+    expect(seen).toHaveLength(1);
+    expect(
+      (seen[0] as { data: { slippage: number } }).data.slippage,
+    ).toBe(50);
+    const fallback = await buildVeloraSwapTx(input, {
+      fetcher: recording,
+    });
+    expect(fallback.status).toBe('ok');
+    expect(seen).toHaveLength(2);
+    expect(
+      (seen[1] as { data: { slippage: number } }).data.slippage,
+    ).toBe(100);
   });
 
   it('reports unavailable when the built transaction is malformed', async () => {
