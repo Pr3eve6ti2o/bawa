@@ -39,7 +39,9 @@ export function DevnetSetting() {
 
       <CardContent className="space-y-4">
         <div className="flex items-center justify-between gap-4">
-          <Label htmlFor="devnet-enabled">Devnet</Label>
+          <Label htmlFor="devnet-enabled" className="min-h-11">
+            Devnet
+          </Label>
           <Switch
             id="devnet-enabled"
             checked={devnetEnabled}

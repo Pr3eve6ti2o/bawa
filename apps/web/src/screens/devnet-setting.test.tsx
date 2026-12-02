@@ -99,6 +99,29 @@ describe('DevnetSetting', () => {
     }
   });
 
+  it('gives the Devnet switch a 44px label target (1B-F06)', async () => {
+    const wallet = setWallet();
+    const { div, cleanup } = mount();
+
+    try {
+      const label = div.querySelector<HTMLLabelElement>(
+        'label[for="devnet-enabled"]',
+      );
+      expect(label).not.toBeNull();
+      // The switch itself is 28px tall, below the 44px bar — the
+      // label is the touch target, so it must clear the bar, and
+      // clicking it must toggle the switch.
+      expect(label?.className).toContain('min-h-11');
+      await act(async () => {
+        label?.click();
+      });
+      expect(wallet.setDevnetEnabled).toHaveBeenCalledTimes(1);
+      expect(wallet.setDevnetEnabled).toHaveBeenCalledWith(true);
+    } finally {
+      cleanup();
+    }
+  });
+
   it('disables devnet when the switch is clicked while on', async () => {
     const wallet = setWallet({ devnetEnabled: true });
     const { div, cleanup } = mount();

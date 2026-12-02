@@ -492,6 +492,7 @@ export function CreateWalletScreen() {
                   <Label
                     htmlFor={`risk-check-${index}`}
                     weight="normal"
+                    className="min-h-11"
                   >
                     {text}
                   </Label>

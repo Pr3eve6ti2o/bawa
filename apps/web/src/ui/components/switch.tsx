@@ -12,6 +12,15 @@ import { cn } from "../lib/utils"
 // "20px + 2px border = 24px" assumed content-box; under border-box
 // the old thumb measured 20px outer with 2px top/bottom gaps and a
 // 4px shortfall on the right when checked.)
+// 1B-F06 (recorded exception, not a resize): the track is 28px
+// tall, below the owner's 44px touch-target bar — a 44px-tall
+// switch would distort the control, and the track already clears
+// the WCAG 2.2 AA 24px minimum. The EFFECTIVE target clears 44px
+// at every call site instead: devnet-setting and auto-lock-setting
+// pair the switch with a real <label htmlFor> carrying min-h-11
+// (44px), and network-selection's whole row is the target (~48px:
+// 32px logo + py-2) with an onClick that toggles. A new call site
+// must do the same — a bare 28px switch on its own is below the bar.
 function Switch({
   className,
   ...props

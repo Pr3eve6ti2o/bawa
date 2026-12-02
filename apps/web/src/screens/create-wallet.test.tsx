@@ -221,6 +221,31 @@ describe('create wallet screen', () => {
     }
   });
 
+  it('gives every risk checkbox a 44px label target (1B-F06)', async () => {
+    const mounted = await mountScreen();
+    try {
+      // Stop on the risk step itself: generate() acknowledges it
+      // and moves on, so do its first half only.
+      await fillPasswords(mounted.div);
+      await act(async () => {
+        findButton(mounted.div, 'Generate recovery phrase').click();
+      });
+      await settle();
+      const labels = [
+        ...mounted.div.querySelectorAll('label[for^="risk-check-"]'),
+      ];
+      expect(labels.length).toBe(3);
+      // The checkbox itself is 24px, below the 44px bar — the label
+      // is the touch target, so it must clear the bar even when its
+      // text is a single line.
+      for (const label of labels) {
+        expect(label.className).toContain('min-h-11');
+      }
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('creates the vault with all twenty-seven profileIds and clears the words', async () => {
     const mounted = await mountScreen();
     try {

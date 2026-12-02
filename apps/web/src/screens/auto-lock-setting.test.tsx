@@ -132,6 +132,29 @@ describe('AutoLockSetting', () => {
     }
   });
 
+  it('gives the Auto-lock switch a 44px label target (1B-F06)', async () => {
+    const wallet = setWallet();
+    const { div, cleanup } = mount();
+
+    try {
+      const label = div.querySelector<HTMLLabelElement>(
+        'label[for="auto-lock-enabled"]',
+      );
+      expect(label).not.toBeNull();
+      // The switch itself is 28px tall, below the 44px bar — the
+      // label is the touch target, so it must clear the bar, and
+      // clicking it must toggle the switch.
+      expect(label?.className).toContain('min-h-11');
+      await act(async () => {
+        label?.click();
+      });
+      expect(wallet.setAutoLockEnabled).toHaveBeenCalledTimes(1);
+      expect(wallet.setAutoLockEnabled).toHaveBeenCalledWith(true);
+    } finally {
+      cleanup();
+    }
+  });
+
   it('describes the five-minute delay when auto-lock is enabled', () => {
     setWallet({ autoLockEnabled: true, autoLockMinutes: 5 });
     const { div, cleanup } = mount();

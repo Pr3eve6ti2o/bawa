@@ -57,7 +57,9 @@ export function AutoLockSetting() {
     <div className="px-4 py-3">
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-4">
-          <Label htmlFor="auto-lock-enabled">Auto-lock</Label>
+          <Label htmlFor="auto-lock-enabled" className="min-h-11">
+            Auto-lock
+          </Label>
           <Switch
             id="auto-lock-enabled"
             checked={autoLockEnabled}

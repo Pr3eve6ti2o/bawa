@@ -200,6 +200,25 @@ describe('NetworkSelectionScreen', () => {
     }
   });
 
+  it('gives every chain row a 44px-tall click target (1B-F06)', async () => {
+    setWallet([...SUPPORTED_CHAINS]);
+    const mounted = await mountScreen();
+    try {
+      // The switch itself is 28px tall, below the 44px bar — the
+      // row is the touch target: 32px logo + py-2 (16px) + border.
+      const rows = [...chainList(mounted).querySelectorAll('li')];
+      expect(rows.length).toBeGreaterThan(0);
+      for (const row of rows) {
+        expect(row.className).toContain('py-2');
+        expect(
+          row.querySelector('img[width="32"], [style*="width: 32px"]'),
+        ).not.toBeNull();
+      }
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('clicking a chain row toggles it once', async () => {
     const wallet = setWallet([...SUPPORTED_CHAINS]);
     const mounted = await mountScreen();
