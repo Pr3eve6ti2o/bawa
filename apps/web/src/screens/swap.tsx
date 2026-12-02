@@ -3036,7 +3036,10 @@ export function SwapScreen() {
             gone — the count already lives in the disclosure summary
             below it ("Which N chains"), so the line only repeated it. */}
         <details>
-          <summary className="cursor-pointer text-sm font-medium text-foreground">
+          {/* Lane 3B: the summary is a 20px tap target on mobile —
+              min-h-11 + py-3.5 makes it 44px (Lane 1B pattern). No
+              display:flex: that would drop the disclosure marker. */}
+          <summary className="min-h-11 cursor-pointer py-3.5 text-sm font-medium text-foreground">
             Which {UNCOVERED_CHAINS.length} chains
           </summary>
           <p className="mt-2 text-sm leading-5 text-muted-foreground">
@@ -3081,7 +3084,10 @@ export function SwapScreen() {
               autoComplete="off"
               aria-invalid={amountError !== null}
               aria-describedby={amountError !== null ? 'swap-amount-error' : undefined}
-              className="min-w-0 flex-1 bg-transparent text-xl font-semibold tabular-nums outline-none placeholder:font-normal placeholder:text-muted-foreground selection:bg-sun selection:text-ink"
+              // Lane 3B: h-full — the input's own box was 28px tall
+              // inside the h-14 group; it now fills the group, so
+              // the whole field is the tap target (Lane 1B, Send).
+              className="h-full min-w-0 flex-1 bg-transparent text-xl font-semibold tabular-nums outline-none placeholder:font-normal placeholder:text-muted-foreground selection:bg-sun selection:text-ink"
             />
             {/* S3: Max, Send's shape (secondary sm, inside the
                 amount group). Token-only — a native swap keeps some
@@ -3118,7 +3124,10 @@ export function SwapScreen() {
                       ? refreshTokenBalances({ force: true })
                       : refreshBalances({ force: true }))
                   }
-                  className="font-medium text-primary underline underline-offset-4"
+                  // Lane 3B: 44px tap target on mobile (inline-flex
+                  // min-h-11, Lane 1B inline-link pattern) — this
+                  // Retry only renders when a balance fetch fails.
+                  className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
                 >
                   Retry
                 </button>
@@ -3215,25 +3224,30 @@ export function SwapScreen() {
               {pct}%
             </button>
           ))}
-          <Label htmlFor="swap-slippage-custom">Custom</Label>
-          <Input
-            id="swap-slippage-custom"
-            type="text"
-            inputMode="decimal"
-            value={customSlippage}
-            onChange={(event) => handleCustomSlippage(event.target.value)}
-            placeholder="e.g. 2.5"
-            autoComplete="off"
-            aria-invalid={customSlippageError !== null}
-            aria-describedby={
-              customSlippageError !== null
-                ? 'swap-slippage-custom-error'
-                : undefined
-            }
-            width="sm"
-            height="md"
-          />
-          <span className="text-sm text-muted-foreground">%</span>
+          {/* Lane 3B: the label, input and % wrap as one unit — the
+              "Custom" label used to strand on the preset row while
+              its input wrapped below it. */}
+          <span className="inline-flex items-center gap-2">
+            <Label htmlFor="swap-slippage-custom">Custom</Label>
+            <Input
+              id="swap-slippage-custom"
+              type="text"
+              inputMode="decimal"
+              value={customSlippage}
+              onChange={(event) => handleCustomSlippage(event.target.value)}
+              placeholder="e.g. 2.5"
+              autoComplete="off"
+              aria-invalid={customSlippageError !== null}
+              aria-describedby={
+                customSlippageError !== null
+                  ? 'swap-slippage-custom-error'
+                  : undefined
+              }
+              width="sm"
+              height="md"
+            />
+            <span className="text-sm text-muted-foreground">%</span>
+          </span>
         </div>
         {customSlippageError && (
           <p
@@ -3250,7 +3264,9 @@ export function SwapScreen() {
           swap is more likely to succeed, but you could receive less.
         </p>
         <details>
-          <summary className="cursor-pointer text-sm font-medium text-foreground">
+          {/* Lane 3B: 44px tap target on mobile (min-h-11 + py-3.5);
+              no display:flex, so the disclosure marker stays. */}
+          <summary className="min-h-11 cursor-pointer py-3.5 text-sm font-medium text-foreground">
             Which quotes use this
           </summary>
           <p className="mt-2 text-sm leading-5 text-muted-foreground">
@@ -3675,7 +3691,9 @@ export function SwapScreen() {
                         href={execState.approvalExplorerUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="font-medium text-primary underline underline-offset-4"
+                        // Lane 3B: 44px tap target on mobile
+                        // (inline-flex min-h-11, Lane 1B pattern).
+                        className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
                       >
                         View on Explorer
                       </a>
@@ -3726,12 +3744,14 @@ export function SwapScreen() {
               <p className="break-all">
                 Transaction {execState.txHash}
               </p>
+              {/* Lane 3B: 44px tap target on mobile (inline-flex
+                  min-h-11, Lane 1B inline-link pattern). */}
               {execState.explorerUrl !== null && (
                 <a
                   href={execState.explorerUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="font-medium text-primary underline underline-offset-4"
+                  className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
                 >
                   View on Explorer
                 </a>
@@ -3744,12 +3764,14 @@ export function SwapScreen() {
               <p className="break-all">
                 Transaction {execState.txHash}
               </p>
+              {/* Lane 3B: 44px tap target on mobile (inline-flex
+                  min-h-11, Lane 1B inline-link pattern). */}
               {execState.explorerUrl !== null && (
                 <a
                   href={execState.explorerUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="font-medium text-primary underline underline-offset-4"
+                  className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
                 >
                   View on Explorer
                 </a>
@@ -3774,12 +3796,14 @@ export function SwapScreen() {
               <p className="break-all">
                 Transaction {execState.txHash}
               </p>
+              {/* Lane 3B: 44px tap target on mobile (inline-flex
+                  min-h-11, Lane 1B inline-link pattern). */}
               {execState.explorerUrl !== null && (
                 <a
                   href={execState.explorerUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="font-medium text-primary underline underline-offset-4"
+                  className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
                 >
                   View on Explorer
                 </a>
@@ -3800,7 +3824,9 @@ export function SwapScreen() {
                     href={execState.explorerUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="font-medium text-primary underline underline-offset-4"
+                    // Lane 3B: 44px tap target on mobile
+                    // (inline-flex min-h-11, Lane 1B pattern).
+                    className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
                   >
                     View on Explorer
                   </a>
@@ -4113,7 +4139,9 @@ export function SwapScreen() {
                               href={stonfiBroadcastState.explorerUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="font-medium text-primary underline underline-offset-4"
+                              // Lane 3B: 44px tap target on mobile
+                              // (inline-flex min-h-11, Lane 1B pattern).
+                              className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
                             >
                               View on Explorer
                             </a>
@@ -4185,7 +4213,9 @@ export function SwapScreen() {
         {/* P1 (Lane S4, item 10): the Refuel essay is a one-line
             disclosure now — the limits and fee note live behind it. */}
         <details>
-          <summary className="cursor-pointer text-sm font-medium text-foreground">
+          {/* Lane 3B: 44px tap target on mobile (min-h-11 + py-3.5);
+              no display:flex, so the disclosure marker stays. */}
+          <summary className="min-h-11 cursor-pointer py-3.5 text-sm font-medium text-foreground">
             How refuel works
           </summary>
           <p className="mt-2 leading-relaxed text-muted-foreground">
@@ -4309,7 +4339,10 @@ export function SwapScreen() {
                     <button
                       type="button"
                       onClick={() => void refreshBalances({ force: true })}
-                      className="font-medium text-primary underline underline-offset-4"
+                      // Lane 3B: 44px tap target on mobile (inline-flex
+                      // min-h-11, Lane 1B inline-link pattern) — this
+                      // Retry only renders when a balance fetch fails.
+                      className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
                     >
                       Retry
                     </button>
@@ -4553,7 +4586,9 @@ export function SwapScreen() {
                         href={refuelExecuteState.explorerUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-block text-base font-medium text-primary underline underline-offset-4"
+                        // Lane 3B: 44px tap target on mobile
+                        // (inline-flex min-h-11, Lane 1B pattern).
+                        className="inline-flex min-h-11 items-center text-base font-medium text-primary underline underline-offset-4"
                       >
                         View on explorer
                       </a>
@@ -4611,7 +4646,9 @@ export function SwapScreen() {
             one-line disclosure now — the provider setup and
             data-sharing notes live behind it. */}
         <details>
-          <summary className="cursor-pointer text-sm font-medium text-foreground">
+          {/* Lane 3B: 44px tap target on mobile (min-h-11 + py-3.5);
+              no display:flex, so the disclosure marker stays. */}
+          <summary className="min-h-11 cursor-pointer py-3.5 text-sm font-medium text-foreground">
             What a quote shares
           </summary>
           {/* S12: the old ~250-word disclosure was build notes shown
@@ -4625,7 +4662,9 @@ export function SwapScreen() {
           </p>
           <Link
             to="/send"
-            className="mt-2 inline-block text-base font-medium text-primary underline underline-offset-4"
+            // Lane 3B: 44px tap target on mobile (inline-flex min-h-11,
+            // Lane 1B inline-link pattern).
+            className="mt-2 inline-flex min-h-11 items-center text-base font-medium text-primary underline underline-offset-4"
           >
             Send on the same network instead
           </Link>

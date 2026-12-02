@@ -1014,6 +1014,8 @@ describe('SwapScreen', () => {
         ) as HTMLAnchorElement | null;
         expect(explorerLink).not.toBeNull();
         expect(explorerLink?.href).toContain(hashMatch?.[1] ?? 'no-match');
+        // Lane 3B: the explorer link is a 44px tap target on mobile.
+        expect(explorerLink?.classList.contains('min-h-11')).toBe(true);
         expect(mounted.div.textContent).not.toContain(
           'Not sent — no transaction exists on the network.',
         );
@@ -2438,6 +2440,11 @@ describe('SwapScreen', () => {
           `a[href="https://etherscan.io/tx/0x${'ab'.repeat(32)}"]`,
         ),
       ).not.toBeNull();
+      // Lane 3B: the explorer link is a 44px tap target on mobile.
+      const refuelExplorerLink = mounted.div.querySelector(
+        `a[href="https://etherscan.io/tx/0x${'ab'.repeat(32)}"]`,
+      ) as HTMLAnchorElement | null;
+      expect(refuelExplorerLink?.classList.contains('min-h-11')).toBe(true);
       expect(mounted.div.textContent).toContain(
         'Waiting for confirmation…',
       );
@@ -2445,4 +2452,124 @@ describe('SwapScreen', () => {
       await mounted.cleanup();
     }
   });
+
+  // Lane 3B: on mobile every disclosure on the swap screen is a
+  // 44px tap target — the summaries were 20px tall.
+  it('gives every swap disclosure summary a 44px tap target', async () => {
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      const summaries = [...mounted.div.querySelectorAll('summary')];
+      expect(summaries).toHaveLength(4);
+      const joined = summaries.map((s) => s.textContent ?? '').join(' | ');
+      expect(joined).toContain('chains');
+      expect(joined).toContain('Which quotes use this');
+      expect(joined).toContain('How refuel works');
+      expect(joined).toContain('What a quote shares');
+      for (const summary of summaries) {
+        expect(summary.classList.contains('min-h-11')).toBe(true);
+        expect(summary.classList.contains('py-3.5')).toBe(true);
+      }
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  // Lane 3B: the amount input fills its 56px group (its own box was
+  // 28px), the slippage Custom label stays with its input, and the
+  // in-text Send link is a 44px target.
+  it('fills the amount group and keeps the slippage Custom label with its input', async () => {
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      const amount = mounted.div.querySelector(
+        '#swap-amount',
+      ) as HTMLInputElement | null;
+      expect(amount?.classList.contains('h-full')).toBe(true);
+      const custom = mounted.div.querySelector(
+        '#swap-slippage-custom',
+      ) as HTMLInputElement | null;
+      expect(custom).not.toBeNull();
+      expect(custom?.parentElement?.classList.contains('inline-flex')).toBe(
+        true,
+      );
+      const sendLink = [...mounted.div.querySelectorAll('a')].find(
+        (a) => a.textContent === 'Send on the same network instead',
+      ) as HTMLAnchorElement | undefined;
+      expect(sendLink).not.toBeUndefined();
+      expect(sendLink?.classList.contains('min-h-11')).toBe(true);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  // Lane 3B: the balance-failure Retry — on the From section and in
+  // the refuel panel — is a 44px tap target, not a 20px text link.
+  it('gives the balance-failure Retry buttons a 44px tap target', async () => {
+    setWallet({
+      balances: {
+        eth: { status: 'error', reason: 'no-adapter' },
+        matic: { status: 'available', value: '10000000000000000000' },
+      },
+    });
+    stubGasZipFetchFresh();
+    const mounted = await mountScreen();
+    try {
+      await waitForText(mounted.div, 'Balance unavailable');
+      const retry = findButton(mounted.div, 'Retry');
+      expect(retry).not.toBeUndefined();
+      expect(retry.classList.contains('min-h-11')).toBe(true);
+      await openRefuel(mounted.div);
+      const refuelSection = mounted.div.querySelector(
+        'section[aria-labelledby="refuel-heading"]',
+      ) as HTMLElement | null;
+      expect(refuelSection).not.toBeNull();
+      const refuelRetry = [
+        ...(refuelSection as HTMLElement).querySelectorAll('button'),
+      ].find((b) => (b.textContent ?? '').trim() === 'Retry');
+      expect(refuelRetry).not.toBeUndefined();
+      expect(refuelRetry?.classList.contains('min-h-11')).toBe(true);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  // Lane 3B: the submitted swap's explorer link is a 44px target.
+  it.skipIf(!templateAllowsChain('matic'))(
+    'shows a 44px explorer link when the swap is submitted',
+    async () => {
+      (
+        globalThis as unknown as Record<string, unknown>
+      ).__bawaTestEthAdapter = {
+        getTxInputs: async () => ({
+          status: 'ok' as const,
+          data: { kind: 'nonce' as const, nonce: 7 },
+        }),
+      };
+      setWallet();
+      stubFetch(LIFI_OK_FIXTURE);
+      const mounted = await mountScreen();
+      try {
+        await pickChain(mounted.div, 'swap-to-chain', 'matic', 'Polygon');
+        await pickToken(mounted.div, 'Token on Polygon', 'USDC');
+        await enterAmount(mounted.div, '0.1');
+        await click(mounted.div, 'Get quote');
+        await waitForText(mounted.div, 'Review swap');
+        await click(mounted.div, 'Review swap');
+        await waitForText(mounted.div, 'You receive at least');
+        await click(mounted.div, 'Swap');
+        await waitForText(mounted.div, 'Swap submitted');
+        const executeSection = mounted.div.querySelector(
+          'section[aria-labelledby="swap-execute-heading"]',
+        );
+        const explorerLink = executeSection?.querySelector(
+          'a[href*="/tx/"]',
+        ) as HTMLAnchorElement | null;
+        expect(explorerLink).not.toBeNull();
+        expect(explorerLink?.classList.contains('min-h-11')).toBe(true);
+      } finally {
+        await mounted.cleanup();
+      }
+    },
+  );
 });
