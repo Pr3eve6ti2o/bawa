@@ -222,6 +222,8 @@ Treat these registry queries as availability checks, not verification of install
 
 ## 4. Clone and verify the commit
 
+(Re-pinned 2026-12-02, fix-audit-3 Lane C: the procedure now pins main `4f9b33d9` and the root README at 272 lines; the 2026-11-08 `e3b65fb` pin it replaced is superseded. The other `e3b65fb` mentions in this guide are dated 2026-11-08 verification records and are left as written.)
+
 Clone the repository and enter its root directory.
 
 ```sh
@@ -269,7 +271,7 @@ repair commit out in this working directory: doing so would replace the
 corrected README you are reading with the older README from that commit.
 
 ```sh
-git worktree add --detach ../bawa-pinned e3b65fb832db287fdc8d54794980dd0b3456cc12
+git worktree add --detach ../bawa-pinned 4f9b33d9b130817d64da35f897a4533235b285bd
 ```
 
 Enter the pinned worktree and run the same checks there.
@@ -283,7 +285,7 @@ cd ../bawa-pinned
 test "$(git rev-parse --abbrev-ref HEAD)" = HEAD
 ```
 
-Record the full commit ID and compare it with the commit named by `e3b65fb832db287fdc8d54794980dd0b3456cc12`. Confirm that the tree remains clean.
+Record the full commit ID and compare it with the commit named by `4f9b33d9b130817d64da35f897a4533235b285bd`. Confirm that the tree remains clean.
 
 ```sh
 git rev-parse HEAD
@@ -291,12 +293,12 @@ git rev-parse HEAD
 
 **Expected result — check**
 ```sh
-test "$(git rev-parse HEAD)" = "$(git rev-parse 'e3b65fb832db287fdc8d54794980dd0b3456cc12^{commit}')" &&
+test "$(git rev-parse HEAD)" = "$(git rev-parse '4f9b33d9b130817d64da35f897a4533235b285bd^{commit}')" &&
 test -z "$(git status --short)"
 ```
 
 Return to the original directory and prove the corrected guide survived: the
-commit is still the one you cloned, the README is still 1275 lines, and the
+commit is still the one you cloned, the README is still 272 lines, and the
 tree is still clean.
 
 ```sh
@@ -305,8 +307,8 @@ cd ../bawa
 
 **Expected result — check**
 ```sh
-test "$(git rev-parse HEAD)" = "b8298197dd227916ff424dd479508887753e713f"
-test "$(wc -l < README.md | tr -d ' ')" = 1275
+test "$(git rev-parse HEAD)" = "4f9b33d9b130817d64da35f897a4533235b285bd"
+test "$(wc -l < README.md | tr -d ' ')" = 272
 test -z "$(git status --short)"
 ```
 
@@ -1089,10 +1091,10 @@ Known gaps:
 - Live wallet creation and restore were performed on the pushed head under a real pty on 2026-11-08 (completion message, four public values, seed.enc.json 0600, dirs 0700, backup byte-identical; decrypt round trip byte-identical, 24 words). That run used Node v24.22.2, outside the repository's declared Node `>=22 <23` range — the suite was re-run on Node v22.23.4 on 2026-11-08 with identical results (D22). No live testnet spend has been made from this wallet.
 - The Core side of the differential comparison is open (§11).
 - A root dependency lockfile now exists (`package-lock.json`, added 2026-11-23, commit `7328f93`); the tools lockfile exists at `tools/hdwallet-gen/package-lock.json`.
-- Dependency scanning has run: `npm audit` went 9 → 0 in the token-verify programme (commit `cc52085`, validated 0 vulnerabilities). No secret scanning has run.
+- Dependency scanning has run: `npm audit` went 9 → 0 in the token-verify programme (commit `cc52085`, validated 0 vulnerabilities). Secret scanning now runs in CI: the `secret-scan` job runs `node scripts/secret-scan.mjs` on every push/PR since 2026-11-30 (see `docs/SECURITY.md`).
 - No reproducible-build procedure exists.
-- No external security review has run.
-- No vulnerability-disclosure channel exists; this is an open item owned by the maintainers.
+- An external security review has run: the owner-requested 2026-11-30 external audit exists (see DECISIONS §79). It does not close the docs/15 threat-model review gate, which stays open.
+- A vulnerability-disclosure channel exists: GitHub private vulnerability reporting for the `Pr3eve6ti2o/bawa` repository, documented in `docs/SECURITY.md` (Vulnerability disclosure procedure). What stays open: no private email contact is published.
 
 ## 14. Short FAQ
 

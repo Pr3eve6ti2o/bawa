@@ -163,14 +163,16 @@ do NOT silently add it.
 
 ### 2.3 Type
 
-- **Display / headings:** Baloo 2 (`--font-display`), weight 600.
-  `h1` = 28 px / 36 px lh (700, tight), `h2` = 24 px / 32 px (snug),
-  `h3` = 20 px / 28 px — the headings map straight onto the title
-  tokens below, no multiplier. (Corrected 2026-11-29, Lane 3: the
+- **Display / headings:** Inter (`--font-heading`), weights 600/700.
+  `h1` = 24 px / 32 px lh (700), `h2` = 20 px / 28 px (600),
+  `h3` = 16 px / 24 px (600) — the S4 rescale (2026-11-28): the
+  desktop type scale is 12 / 14 / 16 / 20 / 24, so h1 was 28 px and
+  h2 24 px, both above the scale. (Corrected 2026-11-29, Lane 3: the
   35/30/25 px figures this section used to state were never in
   `globals.css` — the base `h1/h2/h3` rules read
-  `--text-title-lg/md/sm`.) Headings are the only Baloo 2 text;
-  everything else is Inter.
+  `--text-title-lg/md/sm`.) Headings render in Inter, not Baloo 2;
+  Baloo 2 stays ONLY as `--font-display` for the one brand touch
+  per screen.
 - **Body / UI:** Inter (`--font-sans`), weights 400/500/600/700.
   Fallback stack: `"Inter", "Noto Sans SC" (latin subsets only),
   ui-sans-serif, system-ui, -apple-system, sans-serif`.
@@ -330,7 +332,7 @@ decision.
   label ("Mainnet" / "Devnet test mode"; 10 px was below the
   readability floor — UX-major Lane 2). It is a BUTTON that toggles
   mode — never a static label. Disabled with no vault.
-- **Focused flows hide the nav:** `/send` and `/create-wallet` hide
+- **Focused flows hide the nav:** `/send`, `/create-wallet` and `/lock` hide
   both the sidebar and the bottom nav (and take `pb-0`); the desktop
   header stays for account context. Any new focused flow (e.g. a
   multi-step send review) follows the same rule — full attention, one
@@ -394,7 +396,7 @@ copying without a licence check.
 | Header: logo \| nav \| network \| wallet status | Bitget developer skill `dapp-common-skill/references/layout.md` (modelled on Uniswap/Aave/OpenSea) | Bawa already matches: logo + account left, network pill right, nav below/side. Keep. Multi-chain: chain selector sits directly under the header, never inside settings. |
 | Feature card first, secondary content second | Same layout reference | Send/Receive forms are the feature card; history/activity is the secondary card below, never above. |
 | Skeleton, never blank | Bitget `ux-patterns.md` (BalanceSkeleton) | Every balance/price/list has a skeleton state. Blank = bug. |
-| Toast follows the transaction lifecycle | Bitget `ux-patterns.md` (`sendWithToast`: waiting → submitted → confirmed / failed, hash linked) | Bawa's Sonner toasts already do this; each toast carries the tx hash + explorer link and survives navigation. Pending toasts never auto-close. |
+| Toast follows the transaction lifecycle | Bitget `ux-patterns.md` (`sendWithToast`: waiting → submitted → confirmed / failed, hash linked) | Bawa's custom toasts already do this; each toast carries the tx hash + explorer link and survives navigation. Pending toasts never auto-close. |
 | Empty state = icon + title + description + ONE action | Bitget `ux-patterns.md` | No wallet → "Create wallet" action. No history → no action, just the honest line. No balance → "Receive" action. Never an empty card. |
 | Human-readable names in address fields | Bitget `ux-patterns.md` (ENS resolution) | Send's recipient field accepts a pasted address first; name resolution is a future lane, not this programme. |
 | Onramp = one button, preset amount, destination address fixed | Coinbase `cbpay-js` README (`PayWithCoinbaseButton`, `presetFiatAmount`) | If a Buy flow ever lands: one "Buy" button beside Send/Receive, amount preset, address pre-filled from the wallet — never a form that re-asks for the address. Owner decision required (needs Coinbase onboarding + keys); not in this programme. |
@@ -464,8 +466,9 @@ the current placement is already right — restyle it, don't move it.
   Warning banners are flat + hairline; errors are red text
   (`text-error`, `role="alert"`), never a squiggle underline.
 - Review step: recipient, amount (tabular Inter, never Baloo 2),
-  network, fee — each on its own labelled row, then ONE coral "Sign &
-  send" button. Broadcast is implemented for EVM only (first live mainnet send 2026-11-29); other chains stay disabled
+  network, fee — each on its own labelled row, then ONE coral "Send"
+  button (one tap signs offline and broadcasts; there is no separate
+  sign step and no "Sign & send" button). Broadcast is implemented for EVM only (first live mainnet send 2026-11-29); other chains stay disabled
   (safety rule — absolute for non-EVM).
 - Result step: success/failure in place, hash shown + copy + explorer
   link, "Done" returns home. Errors preserve the entered values
@@ -509,7 +512,7 @@ the current placement is already right — restyle it, don't move it.
 - Exactly ONE "Create wallet" button in the whole app (owner order).
   It opens the create flow and carries a small message saying what it
   is and that creating it gives access to 87 chains (finish-product
-  Lane I; app is at 87 chains as of the 2026-11-26 guide-update pass). No duplicate create entry anywhere (sidebar, More sheet,
+  Lane I; app is at 87 chains as of the 2026-11-26 guide-update pass). No duplicate create entry anywhere (sidebar,
   welcome — one each, same target).
 - Create flow: one choice visible at a time; the multichain/HD choice
   is explicit (one 24-word phrase, one account, each chain's address
@@ -573,9 +576,10 @@ the current placement is already right — restyle it, don't move it.
 - Desktop two-column, mobile single column (480 px cap below desktop,
   §4.1). Sections in order: vault lock (auto-lock toggle + duration),
   mnemonic backup, connected wallets, devnet mode, about/version.
-- Auto-lock is OFF by default with a toggle + duration picker; the
-  stored derived key is conditional on the setting (a lock is real
-  when enabled — owner-corrected 2026-11-25).
+- Auto-lock is OFF by default with a toggle + duration picker; there
+  is no stored derived key — the password-only vault (`a606beb`,
+  2026-11-28) removed it entirely; the vault unlocks by password
+  only (a lock is real when enabled — owner-corrected 2026-11-25).
 - Destructive actions (delete wallet, reset) sit last, in their own
   section, with a confirm step — never beside primary actions.
 
