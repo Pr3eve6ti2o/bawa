@@ -244,6 +244,13 @@ export function WalletManagementScreen() {
   // Watch-only display programme: forgetting ONE watched wallet is
   // destructive too, so it takes two taps per card (same pattern).
   const [forgetWalletArmed, setForgetWalletArmed] = useState<string | null>(null);
+  // 1B-F24: which watch-only cards have had their balance disclosure
+  // opened. The per-chain rows mount (and fetch) only once opened —
+  // a closed disclosure used to mount every row, so opening Wallets
+  // with one watched 0x address fired up to 59 parallel getBalance
+  // calls. Closing and reopening re-mounts the rows and re-fetches,
+  // matching the screen's refresh-on-demand model.
+  const [openBalances, setOpenBalances] = useState<Record<string, boolean>>({});
   // Watch-only display programme: the live price feed for the rows'
   // fiat values (one feed for the screen, not one per row).
   const { pricesState } = useLivePrices();
@@ -1179,11 +1186,25 @@ export function WalletManagementScreen() {
                           import used to be 59 rows tall — and the 59
                           per-chain "Forget stored key" buttons are
                           gone. Forgetting is one two-tap control per
-                          card, below. */}
-                      <details>
+                          card, below. 1B-F24: the rows render only
+                          once the disclosure is opened, so a closed
+                          disclosure fetches no balances. */}
+                      <details
+                        open={openBalances[value] === true}
+                        onToggle={(event) => {
+                          // Read open now: the updater below runs after
+                          // the event, when currentTarget is null.
+                          const isOpen = event.currentTarget.open;
+                          setOpenBalances((prev) => ({
+                            ...prev,
+                            [value]: isOpen,
+                          }));
+                        }}
+                      >
                         <summary className="cursor-pointer text-sm font-semibold">
                           {`${entries.length} chain${entries.length === 1 ? '' : 's'} — show balances`}
                         </summary>
+                        {openBalances[value] === true ? (
                         <ul className="mt-2 divide-y rounded-flat-sm border border-ink bg-paper">
                           {entries.map(({ id, name, wallet }) => {
                             // The watched address is the first derived
@@ -1217,6 +1238,7 @@ export function WalletManagementScreen() {
                             );
                           })}
                         </ul>
+                        ) : null}
                       </details>
                       <Button
                         type="button"
