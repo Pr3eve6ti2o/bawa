@@ -6,6 +6,12 @@ import { BROADCAST_DISABLED_MESSAGE, type TonWalletVersion } from './types';
 const ADDRESS = 'UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn';
 const OTHER = 'UQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJKZ';
 
+// The EQ (bounceable) spellings of ADDRESS and OTHER — same accounts,
+// flag 0x11 instead of 0x51, CRC recomputed (verified with a Python
+// CRC16-XMODEM check on 2026-12-02).
+const ADDRESS_EQ = 'EQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wDyEi';
+const OTHER_EQ = 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c';
+
 // base64 of 32 zero bytes except the last byte 0x01 — deterministic fixture.
 const HASH_B64 = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE=';
 
@@ -43,7 +49,32 @@ const okRpc = (result: unknown): RawResponse => ({
 const http503 = (): RawResponse => ({ ok: false, status: 503, body: {} });
 const http404 = (): RawResponse => ({ ok: false, status: 404, body: {} });
 
-const MASTERCHAIN = { last: { seqno: 12345678 } };
+// The masterchain genesis (`init`) pins are the network identity
+// (L-36): mainnet's and testnet's differ, both read live from
+// toncenter.com / testnet.toncenter.com on 2026-12-02.
+const MASTERCHAIN_INIT = {
+  workchain: -1,
+  shard: '0',
+  seqno: 0,
+  root_hash: 'F6OpKZKqvqeFp6CQmFomXNMfMj2EnaUSOXN+Mh+wVWk=',
+  file_hash: 'XplPz01CXAps5qeSWUtxcyBfdAo5zVb1N979KLSKD24=',
+};
+const TESTNET_MASTERCHAIN_INIT = {
+  workchain: -1,
+  shard: '0',
+  seqno: 0,
+  root_hash: 'gj+B8wb/AmlPk1z1AhVI484rhrUpgSr2oSFIh56VoSg=',
+  file_hash: 'Z+IKwYS54DmmJmesw/nAD5DzWadnOCMzee+kdgSYDOg=',
+};
+
+const MASTERCHAIN = {
+  last: { seqno: 12345678 },
+  init: MASTERCHAIN_INIT,
+};
+const TESTNET_MASTERCHAIN = {
+  last: { seqno: 12345678 },
+  init: TESTNET_MASTERCHAIN_INIT,
+};
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -377,6 +408,64 @@ describe('ton adapter — history', () => {
     }
   });
 
+  // L-36: the self-transfer check compares by account, not by string —
+  // the wallet address is UQ, the out message names it in its EQ
+  // spelling, and the row must still read as a self-transfer.
+  it('names a self-transfer when the counterparty arrives in the other spelling', async () => {
+    mockRpcSequence([
+      MASTERCHAIN,
+      [
+        {
+          transaction_id: { lt: '100', hash: HASH_B64 },
+          utime: 1700000000,
+          in_msg: { source: '', destination: ADDRESS, value: '0' },
+          out_msgs: [{ destination: ADDRESS_EQ, value: '250000000' }],
+        },
+      ],
+    ]);
+    const adapter = createTonAdapter();
+    const result = await adapter.getHistory(ADDRESS);
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.data).toHaveLength(1);
+      expect(result.data[0]).toMatchObject({
+        direction: 'self',
+        amountBaseUnits: '250000000',
+        counterparty: null,
+      });
+    }
+  });
+
+  // L-36: the destination dedupe is by account too — two out messages
+  // to one account, one in each spelling, are one counterparty.
+  it('names one counterparty when the same account arrives in both spellings', async () => {
+    mockRpcSequence([
+      MASTERCHAIN,
+      [
+        {
+          transaction_id: { lt: '100', hash: HASH_B64 },
+          utime: 1700000000,
+          in_msg: { source: '', destination: ADDRESS, value: '0' },
+          out_msgs: [
+            { destination: OTHER, value: '250000000' },
+            { destination: OTHER_EQ, value: '100000000' },
+          ],
+        },
+      ],
+    ]);
+    const adapter = createTonAdapter();
+    const result = await adapter.getHistory(ADDRESS);
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.data).toHaveLength(1);
+      expect(result.data[0]).toMatchObject({
+        direction: 'out',
+        amountBaseUnits: '350000000',
+        counterparty: OTHER,
+      });
+    }
+  });
+
   it('returns an empty list when there are no transactions', async () => {
     mockRpcSequence([MASTERCHAIN, []]);
     const adapter = createTonAdapter();
@@ -667,6 +756,42 @@ describe('ton adapter — schema validation (item 3)', () => {
     const result = await adapter.getBalance(ADDRESS);
     expect(result.status).toBe('error');
     if (result.status === 'error') expect(result.reason).toMatch(/identity/i);
+  });
+
+  // L-36: the identity check pins the network's genesis `init` block,
+  // not just a well-formed seqno — a testnet endpoint answering with
+  // its own init must fail on the mainnet adapter, and vice versa.
+  it('rejects a testnet masterchain on the mainnet adapter', async () => {
+    mockRpcSequence([TESTNET_MASTERCHAIN]);
+    const adapter = createTonAdapter();
+    const result = await adapter.getBalance(ADDRESS);
+    expect(result.status).toBe('error');
+    if (result.status === 'error') {
+      expect(result.reason).toMatch(/identity/i);
+      expect(result.reason).toMatch(/mainnet/i);
+    }
+  });
+
+  it('accepts the testnet masterchain on the devnet adapter, and rejects the mainnet one', async () => {
+    // Devnet mode accepts testnet-flagged forms only (kQ/0Q) — a
+    // mainnet UQ address is an isolation error, so the devnet calls
+    // use ADDRESS's kQ spelling (same account, flag 0x91, CRC
+    // recomputed — verified with a Python CRC16-XMODEM check).
+    const ADDRESS_TESTNET =
+      'kQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD5qo';
+    mockRpcSequence([TESTNET_MASTERCHAIN, '123456789']);
+    const devnet = createTonAdapter({ acceptTestnetAddresses: true });
+    const ok = await devnet.getBalance(ADDRESS_TESTNET);
+    expect(ok.status).toBe('ok');
+
+    mockRpcSequence([MASTERCHAIN]);
+    const wrong = createTonAdapter({ acceptTestnetAddresses: true });
+    const result = await wrong.getBalance(ADDRESS_TESTNET);
+    expect(result.status).toBe('error');
+    if (result.status === 'error') {
+      expect(result.reason).toMatch(/identity/i);
+      expect(result.reason).toMatch(/testnet/i);
+    }
   });
 
   it('rejects a malformed seqno stack', async () => {
