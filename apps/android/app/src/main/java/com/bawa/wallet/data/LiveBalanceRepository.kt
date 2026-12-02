@@ -439,7 +439,8 @@ class LiveBalanceRepository(
      * the ATA means the owner holds none of this token — an exact
      * zero, not an error. A token account whose parsed owner is not
      * the queried owner is a derivation drift, not a balance — it
-     * fails loudly as Unavailable. Decimals come from the registry
+     * fails loudly as Unavailable. A malformed answer (no `value`
+     * key at all) is Unavailable too, never a zero (L-18). Decimals come from the registry
      * TokenRecord, not from on-chain metadata.
      */
     private suspend fun splTokenBalance(
@@ -463,12 +464,20 @@ class LiveBalanceRepository(
                 "no ${token.symbol} balance could be read."
         )
         // getAccountInfo answers { context, value } — value is null
-        // when the account does not exist: an exact zero.
-        val value = try {
-            result.jsonObject["value"]
+        // when the account does not exist: an exact zero. (L-18: a
+        // missing `value` key is a malformed answer, not a balance —
+        // it must never read as zero.)
+        val obj = try {
+            result.jsonObject
         } catch (e: Exception) {
             null
         }
+        if (obj == null || !obj.containsKey("value")) {
+            return BalanceResult.Unavailable(
+                "The RPC answer for ${token.symbol} was not a balance."
+            )
+        }
+        val value = obj["value"]
         if (value == null || value is JsonNull) {
             return BalanceResult.Available("0", token.decimals)
         }

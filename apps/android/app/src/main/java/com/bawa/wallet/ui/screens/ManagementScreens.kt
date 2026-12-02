@@ -384,7 +384,7 @@ fun TransactionHistoryScreen(vm: WalletViewModel) {
         Text(
             text = "How tracking works: paste a hash from the chain you received it on, " +
                 "and the lookup checks that chain's indexer. Statuses stay distinct — " +
-                "pending, included, confirmed, failed and replaced are never merged.",
+                "pending, included, confirmed and failed are never merged.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

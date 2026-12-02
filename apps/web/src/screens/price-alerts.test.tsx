@@ -6,7 +6,10 @@ import { MemoryRouter } from 'react-router';
 import { PriceAlertsScreen } from './price-alerts';
 import { useLivePrices } from './use-live-prices';
 import { useWallet } from '../state/wallet-context';
-import { readPriceAlerts } from '../wallet/price-alerts';
+import {
+  evaluatePriceAlerts,
+  readPriceAlerts,
+} from '../wallet/price-alerts';
 import type { PriceEntry, PriceMap, PricesState } from '../wallet/prices';
 import type { TokenPriceMap } from '../wallet/token-prices';
 
@@ -175,6 +178,33 @@ describe('PriceAlertsScreen', () => {
       expect(stored[0]?.target).toEqual({ kind: 'native', chain: 'eth' });
       expect(stored[0]?.thresholdUsd).toBe(3000);
       expect(stored[0]?.enabled).toBe(true);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('an alert created while the price is already past its threshold does not fire at once', async () => {
+    // L-11: ETH is $2,500 in the fixture. An "above $2,000" alert is
+    // already past its threshold at creation — it must start armed on
+    // the above side and fire only on the next fresh crossing.
+    const mounted = await mountScreen();
+    try {
+      await createEthAlert(mounted.div, '2000');
+      const stored = readPriceAlerts();
+      expect(stored).toHaveLength(1);
+      expect(stored[0]?.lastNotifiedSide).toBe('above');
+      const nowMs = Date.now();
+      // Still above: no fire.
+      expect(
+        evaluatePriceAlerts(stored, () => 2500, nowMs).fired,
+      ).toHaveLength(0);
+      // Dips below and re-arms, still no fire.
+      const rearmed = evaluatePriceAlerts(stored, () => 1900, nowMs).next;
+      expect(rearmed[0]?.lastNotifiedSide).toBeNull();
+      // Crosses up again: fires exactly once.
+      const crossed = evaluatePriceAlerts(rearmed, () => 2100, nowMs);
+      expect(crossed.fired).toHaveLength(1);
+      expect(crossed.fired[0]?.priceUsd).toBe(2100);
     } finally {
       await mounted.cleanup();
     }

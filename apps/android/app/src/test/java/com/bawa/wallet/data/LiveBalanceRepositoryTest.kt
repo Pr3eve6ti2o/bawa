@@ -727,6 +727,21 @@ class LiveBalanceRepositoryTest {
     }
 
     @Test
+    fun splBalanceMalformedAnswerWithoutValueIsUnavailable() = runBlocking {
+        // L-18: an answer with no `value` key at all is malformed, not
+        // "no account" — it must never read as an exact zero.
+        val transport = FakeTransport()
+        transport.onRpc(
+            "https://solana-rpc.example",
+            "getAccountInfo",
+            rpcResult("""{"context":{"slot":1}}""")
+        )
+        val repo = LiveBalanceRepository(solRegistry(), tokensWith(solUsdc), transport)
+        val result = repo.tokenBalance(solToken(), splOwnerB)
+        assertTrue(result is BalanceResult.Unavailable)
+    }
+
+    @Test
     fun splBalanceExistingAccountReadsAmount() = runBlocking {
         val transport = FakeTransport()
         transport.onRpc(

@@ -741,6 +741,9 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
       });
       await waitForText(div, 'Copied');
       expect(writeText).toHaveBeenCalledWith(FAKE_SHARES[0]);
+      // M-06: a share copies through the sensitive CopyButton, so the
+      // button says the clipboard clears after 60 seconds.
+      expect(div.textContent).toContain('Copied — clears in 60 s');
 
       await act(async () => {
         findButton(div, 'Hide shares').click();

@@ -681,6 +681,14 @@ export function createEvmAdapter(
       return undefined;
     }
     if (host === 'blockscout.com' || host.endsWith('.blockscout.com')) {
+      // Fix-audit-2 Lane C (M-26): base.blockscout.com answers no
+      // CORS headers at all (probed live 2026-12-02: v1 txlist, v2
+      // address list and v2 single-tx lookup all fail in the
+      // browser), so no v2 read is attempted for it — Base is
+      // history-blocked (see chains.ts), not retried. Any other
+      // Blockscout host joins this exclusion only with its own
+      // live probe.
+      if (host === 'base.blockscout.com') return undefined;
       return `${historyExplorerBase}/api/v2`;
     }
     return V2_PRIMARY_HISTORY_CHAINS.has(config.chain)

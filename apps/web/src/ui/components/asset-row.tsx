@@ -84,12 +84,19 @@ function AssetRow({
           {detail || change24h !== undefined ? (
             <div className="text-xs tabular-nums text-ink">
               {detail !== undefined ? (
-                <span className="block whitespace-nowrap">{detail}</span>
+                // M-24: truncate, never nowrap — the right column is
+                // capped at 7rem below the desktop breakpoint, and a
+                // nowrap price line (~200 px) overflowed the card and
+                // the page at 390 px. The full price lives on the
+                // asset detail screen; the row keeps one line.
+                <span className="block truncate">{detail}</span>
               ) : null}
               {change24h !== undefined ? (
                 <span
                   className={cn(
-                    'block whitespace-nowrap',
+                    // M-24: truncate, as the detail above — a nowrap
+                    // change line overflowed the 7rem cap the same way.
+                    'block truncate',
                     change24h.direction === 'up'
                       ? 'text-success'
                       : change24h.direction === 'down'

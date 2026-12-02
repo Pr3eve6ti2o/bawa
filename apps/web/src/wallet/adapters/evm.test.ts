@@ -1666,6 +1666,16 @@ describe('evm adapter — Blockscout v2 primary history (explorer-only chains)',
     source: 'mode',
     historyExplorerBase: 'https://explorer.mode.network',
   };
+  const BASE: EvmAdapterConfig = {
+    chain: 'base',
+    networkId: 'eip155:8453',
+    rpcUrl: 'https://base-rpc.publicnode.com',
+    evmChainId: 8453,
+    chainName: 'Base',
+    nativeSymbol: 'ETH',
+    source: 'base',
+    historyExplorerBase: 'https://base.blockscout.com',
+  };
   const USDC = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48';
 
   const V2_MANTA_TX = {
@@ -1804,6 +1814,26 @@ describe('evm adapter — Blockscout v2 primary history (explorer-only chains)',
     const result = await adapter.getHistory(ADDRESS);
     expect(result.status).toBe('unavailable');
     // Mode's explorer API answered 503 twice on 2026-12-01.
+    expect(seen).toHaveLength(0);
+  });
+
+  it('stays unavailable for Base without touching the network (M-26)', async () => {
+    const seen: string[] = [];
+    mockRoutedFetch((url) => {
+      seen.push(url);
+      return { ok: true, status: 200, body: { items: [], next_page_params: null } };
+    });
+    const adapter = createEvmAdapter(BASE, { client: mockClient() });
+    const result = await adapter.getHistory(ADDRESS);
+    expect(result.status).toBe('unavailable');
+    // base.blockscout.com answers no CORS headers at all (probed live
+    // 2026-12-02: v1 txlist, v2 address list and v2 single-tx lookup
+    // all fail in the browser), so the adapter must not even attempt
+    // the v2 read it derives from the explorer base — and there is no
+    // v1 history base any more. The reason names the missing indexer.
+    if (result.status === 'unavailable') {
+      expect(result.reason).toContain('not connected');
+    }
     expect(seen).toHaveLength(0);
   });
 

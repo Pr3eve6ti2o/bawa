@@ -26,8 +26,6 @@ const val SOL_TOKEN_2022_PROGRAM_ID = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxu
 /** Associated Token Program id (the program that owns ATAs). */
 const val SOL_ASSOCIATED_TOKEN_PROGRAM_ID = "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
 
-/** Metaplex Token Metadata program id. */
-
 /** Ed25519 field prime p = 2^255 - 19. */
 private val ED25519_P: BigInteger =
     BigInteger.ONE.shiftLeft(255).subtract(BigInteger.valueOf(19))
@@ -113,7 +111,7 @@ internal fun isOffEd25519Curve(candidate: ByteArray): Boolean {
  * Solana program-derived address (find_program_address): the first
  * bump, 255 down to 0, whose sha256(seeds + bump + program +
  * "ProgramDerivedAddress") is off the ed25519 curve wins. Pure math,
- * no RPC — shared by the ATA and the Metaplex metadata derivations.
+ * no RPC — used by the ATA derivation.
  */
 fun findProgramAddress(seeds: List<ByteArray>, programId: String): String? {
     val program = decodeBase58(programId) ?: return null

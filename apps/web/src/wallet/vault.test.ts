@@ -47,7 +47,7 @@ import { BTC_PROFILE_ID, EVM_PROFILE_ID } from '../state/test-helpers';
 import { createPartialSigner } from './core';
 import { BawaError, ERROR_MESSAGES, WalletErrorCodes } from './errors';
 
-// Merge 2 (layout-rebuild into adopt-proper) - Lane A2: the optional
+// Merge 2 (layout-rebuild into the deleted adopt-proper branch) - Lane A2: the optional
 // auto-lock vault (owner order 2026-11-20 ~23:11 IST) is merged onto the
 // Merge 1 vault (provenance, backup/restore, migration,
 // verifyVaultPassword). BOTH suites are kept:
@@ -934,7 +934,7 @@ describe('vault KDF iterations (A-10)', () => {
     localStorage.setItem(VAULT_STORAGE_KEY, JSON.stringify(envelope));
   }
 
-  it.each([0, -1, 0.5, 1e12])(
+  it.each([0, -1, 0.5, 1, 99_999, 1e12, 2_000_001])(
     'rejects a tampered iterations value %s as VAULT_CORRUPTED, never a raw error or a hang',
     async (value) => {
       await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_PROFILES);
@@ -944,6 +944,14 @@ describe('vault KDF iterations (A-10)', () => {
       );
     },
   );
+
+  it('an in-band tamper (100,000) is not corruption — unlock still fails, as a wrong password', async () => {
+    await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_PROFILES);
+    tamperIterations(100_000);
+    await expect(unlock(TEST_PASSWORD)).rejects.toThrow(
+      ERROR_MESSAGES[WalletErrorCodes.VAULT_WRONG_PASSWORD],
+    );
+  });
 
   it('rejects an out-of-range iterations value at the migration boundary', async () => {
     await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_PROFILES);

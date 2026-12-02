@@ -485,8 +485,6 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
   const [shares, setShares] = useState<string[] | null>(null);
   const [createError, setCreateError] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
-  const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
-  const [copyError, setCopyError] = useState<string | null>(null);
   const [checkThreshold, setCheckThreshold] = useState(2);
   const [checkInputs, setCheckInputs] = useState<string[]>(['', '']);
   const [checkResult, setCheckResult] = useState<
@@ -497,8 +495,6 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
   async function handleCreate() {
     if (isCreating) return;
     setCreateError(null);
-    setCopyError(null);
-    setCopiedIndex(null);
     setIsCreating(true);
     try {
       const keyBytes = await exportUnlockedKeyBytes();
@@ -543,23 +539,6 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
 
   function handleHideShares() {
     setShares(null);
-    setCopiedIndex(null);
-    setCopyError(null);
-  }
-
-  async function handleCopy(share: string, index: number) {
-    setCopyError(null);
-    try {
-      await navigator.clipboard.writeText(share);
-      setCopiedIndex(index);
-      window.setTimeout(() => {
-        setCopiedIndex((current) => (current === index ? null : current));
-      }, 2000);
-    } catch {
-      setCopyError(
-        'Copy failed — select the share text and copy it by hand.',
-      );
-    }
   }
 
   function handleCheckThreshold(value: number) {
@@ -718,13 +697,10 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
           {shares !== null && (
             <div className="space-y-3">
               <p className="text-sm leading-5 text-muted-foreground">
-                Save them now — they won&apos;t show again.
+                Save them now — they won&apos;t show again. Copying a
+                share puts it on the clipboard and clears it after 60
+                seconds.
               </p>
-              {copyError && (
-                <p role="alert" className="text-base text-destructive">
-                  {copyError}
-                </p>
-              )}
               <ol className="space-y-4">
                 {shares.map((share, index) => (
                   <li
@@ -756,16 +732,16 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
                       value={share}
                       className="w-full rounded-flat-sm border border-ink bg-paper px-3 py-2 font-mono text-xs break-all"
                     />
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="wrap"
-                      onClick={() => handleCopy(share, index)}
-                    >
-                      {copiedIndex === index
-                        ? 'Copied'
-                        : `Copy share ${index + 1}`}
-                    </Button>
+                    {/* M-06: a share is key material — it copies
+                        through the sensitive CopyButton, which clears
+                        the clipboard after 60 seconds like the
+                        recovery-phrase copy above. */}
+                    <CopyButton
+                      value={share}
+                      label={`Copy share ${index + 1}`}
+                      copyLabel={`Copy share ${index + 1}`}
+                      sensitive
+                    />
                   </li>
                 ))}
               </ol>

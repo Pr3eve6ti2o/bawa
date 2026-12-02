@@ -528,13 +528,13 @@ export function createTonAdapter(
   let identityChecked = false;
   let identityCheckInFlight: Promise<AdapterResult<never> | null> | null = null;
 
-  // Merge 1 (Lane B): adopt-proper's 429 loop kept, but the fetch goes
+  // Merge 1 (Lane B): the deleted adopt-proper branch's 429 loop kept, but the fetch goes
   // through repo-study's injectable transport with withRetry (item 2).
   // Layering, each layer owning one concern:
   // - withRetry retries TRANSIENT failures (502/503/504/network) with
   //   backoff; a 429 is never retried there. It is returned as a
   //   sentinel so the loop below owns it with retryDelaysMs, exactly as
-  //   adopt-proper did — withRetry would otherwise retry a 429 on its
+  //   the deleted branch did — withRetry would otherwise retry a 429 on its
   //   own backoff and exhaust with a bare 'HTTP 429' reason, losing the
   //   rate-limit message the tests pin. Broadcast is never retried —
   //   it stays disabled.
@@ -663,7 +663,7 @@ export function createTonAdapter(
   const requireNetwork = async (): Promise<AdapterResult<never> | null> => {
     if (identityChecked) return null;
 
-    // Merge 1 (Lane B): adopt-proper's in-flight dedup kept (concurrent
+    // Merge 1 (Lane B): the deleted adopt-proper branch's in-flight dedup kept (concurrent
     // balance + history share ONE identity check — the rate-limiting test
     // pins exactly 3 fetch calls), with repo-study's schema validator
     // (item 3) replacing the hand-rolled seqno check.

@@ -8,7 +8,7 @@ import type { ChainId, WalletCore } from './boundary';
  * themselves stay inside boundary.ts, per the facade contract there;
  * callers resolve `core.CoinType[key]` on their own core handle.
  *
- * Merge 1 (Lane B): the 9 extra chains adopt-proper added via the
+ * Merge 1 (Lane B): the 9 extra chains the deleted adopt-proper branch added via the
  * inline coin map in deriveAddress. Repo-study's deriveAddressWithCore
  * helper only mapped btc/eth/trx, so the mappings move here instead
  * of re-adding the inline map. Values verified against HEAD's map.

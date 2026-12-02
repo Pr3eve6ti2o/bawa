@@ -137,90 +137,6 @@ function sochainTxs(raw: unknown): AdapterTx[] | null {
   return txs;
 }
 
-/**
- * Parse a BlockCypher /full response. Direction follows the LTC
- * adapter's rule: 'self' only when every output returns to this
- * address (a send with change is an 'out', not a self-transfer).
- * Returns null for a bad shape.
- */
-function blockcypherTxs(raw: unknown, address: string): AdapterTx[] | null {
-  if (!isRecord(raw) || !Array.isArray(raw['txs'])) return null;
-  const txs: AdapterTx[] = [];
-  for (const entry of raw['txs'] as unknown[]) {
-    if (!isRecord(entry)) continue;
-    const hash = typeof entry['hash'] === 'string' ? entry['hash'] : '';
-    if (hash === '') continue;
-    const inputs = Array.isArray(entry['inputs']) ? entry['inputs'] : [];
-    const outputs = Array.isArray(entry['outputs']) ? entry['outputs'] : [];
-    let inSum = 0n;
-    let outToSelf = 0n;
-    let outToOthers = 0n;
-    let counterparty: string | null = null;
-    for (const input of inputs) {
-      if (!isRecord(input)) continue;
-      const addrs = Array.isArray(input['addresses'])
-        ? (input['addresses'] as unknown[])
-        : [];
-      const value =
-        typeof input['output_value'] === 'number'
-          ? BigInt(Math.trunc(input['output_value']))
-          : 0n;
-      if (addrs.includes(address)) {
-        inSum += value;
-      } else if (!counterparty && typeof addrs[0] === 'string') {
-        counterparty = addrs[0];
-      }
-    }
-    for (const output of outputs) {
-      if (!isRecord(output)) continue;
-      const addrs = Array.isArray(output['addresses'])
-        ? (output['addresses'] as unknown[])
-        : [];
-      const value =
-        typeof output['value'] === 'number'
-          ? BigInt(Math.trunc(output['value']))
-          : 0n;
-      if (addrs.includes(address)) {
-        outToSelf += value;
-      } else {
-        outToOthers += value;
-        if (!counterparty && typeof addrs[0] === 'string') {
-          counterparty = addrs[0];
-        }
-      }
-    }
-    const inVin = inSum > 0n;
-    const inVout = outToSelf > 0n;
-    const direction =
-      inVin && inVout && outToOthers === 0n
-        ? 'self'
-        : inVout && !inVin
-          ? 'in'
-          : 'out';
-    const confirmed =
-      typeof entry['confirmed'] === 'string' ? entry['confirmed'] : null;
-    const timestamp = confirmed !== null ? Date.parse(confirmed) : NaN;
-    txs.push({
-      hash,
-      chain: 'doge',
-      networkId: NETWORK_ID,
-      direction,
-      amountBaseUnits:
-        direction === 'in'
-          ? outToSelf.toString()
-          : direction === 'out'
-            ? outToOthers.toString()
-            : outToSelf.toString(),
-      counterparty,
-      timestamp: Number.isFinite(timestamp) ? timestamp : null,
-      status: confirmed !== null ? 'confirmed' : 'pending',
-      explorerUrl: `https://dogechain.info/tx/${hash}`,
-    });
-  }
-  txs.sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0));
-  return txs;
-}
-
 const BASE58_ALPHABET =
   '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 
@@ -369,8 +285,14 @@ export function createDogeAdapter(
     }
     const identity = await requireMainnet();
     if (identity) return identity;
-    // Primary: SoChain v3 transactions, in + out, merged newest-first.
-    // A bad shape falls back to BlockCypher, like the balance does.
+    // SoChain v3 transactions, in + out, merged newest-first.
+    // L-36 (fix-audit-2): the BlockCypher /full fallback is GONE —
+    // its host sends no CORS headers, so a browser can never read it
+    // (probed live 2026-12-02 in headless Chromium: the exact
+    // /addrs/<addr>/full?limit=25 URL fails with "Failed to fetch"
+    // while curl reaches it). A failed SoChain read now returns the
+    // error. The BlockCypher *balance* fallback stays — it answers
+    // cross-origin.
     try {
       const [rawIn, rawOut] = await Promise.all([
         readJson(
@@ -394,32 +316,13 @@ export function createDogeAdapter(
           fetchedAt: Date.now(),
         };
       }
-    } catch {
-      // Fall through to BlockCypher below.
-    }
-    // Fallback: BlockCypher /full (inputs/outputs per transaction).
-    let raw: unknown;
-    try {
-      raw = await readJson(
-        `${baseUrl}/addrs/${address}/full?limit=${limit}`,
-        'doge.getHistory',
-      );
-    } catch (error: unknown) {
-      return toAdapterError(error);
-    }
-    const parsed = blockcypherTxs(raw, address);
-    if (parsed === null) {
       return {
         status: 'error',
         reason: 'Invalid response: expected a transaction list',
       };
+    } catch (error: unknown) {
+      return toAdapterError(error);
     }
-    return {
-      status: 'ok',
-      data: parsed.slice(0, limit),
-      source: BLOCKCYPHER_SOURCE,
-      fetchedAt: Date.now(),
-    };
   };
 
   const estimateFee = async (): Promise<AdapterResult<FeeEstimate>> =>

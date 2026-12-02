@@ -340,6 +340,7 @@ const HISTORY_EVIDENCE_2026_11_24_LINEA =
   'Verified by apps/web/src/wallet/adapters/evm.test.ts (generic EVM adapter, Etherscan V2 history) + '
   + 'live mainnet cross-check 2026-11-24: Etherscan V2 returns real Linea transactions for a known address keyless (status 1, 1 req/5s keyless tier), and the live response matches the txlist shape the adapter parses. Single source — the host itself, no second keyless indexer answers for Linea.';
 
+
 // Gnosis history, 2026-11-28: gnosisscan.io (Etherscan v1 API),
 // keyless — GET https://gnosisscan.io/api?module=account&action=txlist&
 // address=0xd8dA...6045&page=1&offset=5&sort=desc returns status 1 with
@@ -846,17 +847,28 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
       'https://mainnet.base.org',
     ],
     evmChainId: 8453,
-    // Lane B: base.blockscout.com answers HTTP 200 with real txs to a
-    // browser fetch (curl gets 403 Cloudflare) — probed live
-    // 2026-11-23 in headless Chromium.
-    historyBaseUrl: 'https://base.blockscout.com/api',
+    // Fix-audit-2 Lane C (M-26): NO keyless history source answers
+    // for Base from a browser, probed live 2026-12-02 in headless
+    // Chromium (funded address 0xd8dA...6045):
+    // - base.blockscout.com v1 txlist: browser fetch fails (it was
+    //   HTTP 200 on 2026-11-23 — the host's CORS posture changed);
+    // - base.blockscout.com v2 address list AND single-tx lookup:
+    //   browser fetch fails too;
+    // - Etherscan V2 (chainid 8453): HTTP 200 but {status:'0',
+    //   result:'Free API access is not supported for this chain'} —
+    //   the free tier refuses chain 8453 (Linea 59144 answers
+    //   status 1 on the same call, so the mechanism is sound);
+    // - api.basescan.org v1 txlist: browser fetch fails;
+    // - Routescan: 'chain not supported' for 8453.
+    // History is therefore BLOCKED (balance-only, like bsc) until a
+    // keyed indexer is configured (owner decision). Explorer links
+    // stay on base.blockscout.com — the site loads in a browser;
+    // only its API refuses cross-origin reads. The EVM adapter
+    // never derives a v2 base for this host (see evm.ts) and the
+    // tracker reports Base lookups unsupported (see tracker.ts), so
+    // no code path fetches the dead host.
     historyExplorerBase: 'https://base.blockscout.com',
-    capabilities: capabilitiesForBalanceChain(
-      'base',
-      undefined,
-      true,
-      HISTORY_EVIDENCE_2026_11_23_BROWSER,
-    ),
+    capabilities: capabilitiesForBalanceChain('base'),
   },
   avax: {
     id: 'avax',
@@ -1550,7 +1562,12 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     coinTypeName: 'ethereumClassic',
     ...evmChainFacts(61, 61),
     pathFor: expandedPathFor("m/44'/61'/{account}'/0/{index}"),
-    rpcEndpoints: ['https://geth-at.etc-network.info', 'https://etc.etcdesktop.com'],
+    // Fix-audit-2 Lane C (M-26): etcdesktop first — geth-at
+    // answers no CORS headers, so a browser preflight rejects it on
+    // every call and the transport only then falls through to
+    // etcdesktop (probed live 2026-12-02 in headless Chromium).
+    // geth-at stays as the fallback for non-browser contexts.
+    rpcEndpoints: ['https://etc.etcdesktop.com', 'https://geth-at.etc-network.info'],
     evmChainId: 61,
     historyExplorerBase: 'https://etc.blockscout.com',
     capabilities: capabilitiesForExpandedBalanceChain(

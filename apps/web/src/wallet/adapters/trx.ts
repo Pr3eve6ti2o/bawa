@@ -164,22 +164,31 @@ export function createTronAdapter(
   const resolveBaseUrls = (): string[] =>
     resolveEndpoints(overrides.baseUrls, [baseUrl]);
   const readJsonFrom = createMempoolReader(transport, resolveBaseUrls);
+  // L-35 (fix-audit-2): the Trongrid REST paths (/v1/accounts/*)
+  // exist only on Trongrid. The sweep above also holds the PublicNode
+  // full node, which 404s every /v1/accounts/* call, so the account
+  // reads use a Trongrid-only reader; the /wallet/* calls below keep
+  // sweeping both hosts.
+  const readTrongridJsonFrom = createMempoolReader(transport, () => [baseUrl]);
   // Chain-identity check result, cached per instance: TRON has no on-chain
   // chain-id, so identity rests on the pinned endpoint responding
   // with a well-formed block. The endpoint URL is fixed at
   // construction and never changes, so one check per instance is enough.
   let identityChecked = false;
 
-  // Fix-All Lane A: the registry's second entry is PublicNode's TRON
-  // full node (tron-rpc.publicnode.com). It answers the /wallet/*
-  // full-node paths (identity, fee) but not Trongrid's /v1/* REST
-  // paths — a /v1 sweep that reaches it 404s fast (404 is not
-  // retried) and the PublicNode/TronScan fallbacks below own the
-  // balance then (PublicNode POST /wallet/getaccount first — it is
-  // the same full node the sweep just 404d on, but on its native
-  // path). Verified live 2026-11-24: Trongrid /wallet/getaccount
-  // 429d the same minute PublicNode returned the same balance,
-  // 20032755932541.
+  // Fix-All Lane A + fix-audit-2 Lane C (L-35): the registry's
+  // second entry is PublicNode's TRON full node
+  // (tron-rpc.publicnode.com). It answers the /wallet/* full-node
+  // paths (identity, fee) but not Trongrid's /v1/* REST paths — its
+  // /v1/accounts/* 404s (probed live 2026-12-02 in headless Chromium
+  // with a funded address, while the same path on api.trongrid.io
+  // answers 200). The /v1/* reads therefore use a Trongrid-only
+  // reader (above) and never sweep; the PublicNode/TronScan
+  // fallbacks below still own the balance when Trongrid itself fails
+  // (PublicNode POST /wallet/getaccount first — it is the same full
+  // node, but on its native path). Verified live 2026-11-24:
+  // Trongrid /wallet/getaccount 429d the same minute PublicNode
+  // returned the same balance, 20032755932541.
   // TronScan fallback (Fix-All Lane A): mainnet only, different API
   // shape from Trongrid, so it lives outside the base-URL sweep — the
   // same split the TON adapter uses for TonAPI.
@@ -461,7 +470,7 @@ export function createTronAdapter(
       return fallback ?? blocked;
     }
     const read = await tryRead(() =>
-      readJsonFrom((base) => `${base}/v1/accounts/${address}`, 'trx.getBalance'),
+      readTrongridJsonFrom((base) => `${base}/v1/accounts/${address}`, 'trx.getBalance'),
     );
     if ('status' in read) {
       if (!tronScanEnabled) return read;
@@ -516,7 +525,7 @@ export function createTronAdapter(
       return fallback.status === 'ok' ? fallback : blocked;
     }
     const read = await tryRead(() =>
-      readJsonFrom(
+      readTrongridJsonFrom(
         (base) =>
           `${base}/v1/accounts/${address}/transactions?limit=${limit}&order_by=block_timestamp,desc`,
         'trx.getHistory',

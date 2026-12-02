@@ -3,8 +3,10 @@
  *
  * A token is identified by network + contract, never by symbol alone
  * (docs/12). The 22 default tokens below are the token half of the
- * default list (22 natives + 22 tokens = 44 rows); the natives come
- * from the chain registry (CHAINS). Contracts were verified twice:
+ * curated default list (22 natives + 22 tokens = 44 rows) — the
+ * curated default view, not the wallet's chain count (see
+ * DEFAULT_ENABLED_CHAINS below; the registry holds 87 chains); the
+ * natives come from the chain registry (CHAINS). Contracts were verified twice:
  * in-repo (apps/web/README.md "Token logos") and live against
  * CoinGecko (2026-11-22 for the first 8, 2026-11-23 for the 13
  * item-18 primaries). Balances are never stored here — only the

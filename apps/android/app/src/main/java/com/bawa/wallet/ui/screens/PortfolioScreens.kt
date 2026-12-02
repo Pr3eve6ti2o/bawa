@@ -736,9 +736,9 @@ fun AssetDetailScreen(vm: WalletViewModel) {
                                         "${tx.hash.take(12)}…${tx.hash.takeLast(8)}",
                                         style = MaterialTheme.typography.titleSmall
                                     )
-                                    // The five statuses stay distinct —
-                                    // pending, included, confirmed,
-                                    // failed and replaced are never merged.
+                                    // The four statuses stay distinct —
+                                    // pending, included, confirmed
+                                    // and failed are never merged.
                                     Text(
                                         "Status: ${tx.status.name}",
                                         style = MaterialTheme.typography.bodySmall
@@ -833,7 +833,7 @@ fun ReceiveScreen(vm: WalletViewModel) {
                                 style = MaterialTheme.typography.bodySmall
                             )
                             Text(
-                                if (option == Chain.TON) TON_NO_PATH_TEXT else displayPathFor(option, optionWallet?.xpub),
+                                displayPathFor(option, optionWallet?.xpub),
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }

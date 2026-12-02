@@ -30,7 +30,10 @@
 // price stays on the trigger side, and re-arms the moment the price
 // moves back to the other side — so a choppy price crossing the line
 // five times notifies five times, once per crossing, never in a loop
-// on one crossing. A disabled alert never fires and its state is
+// on one crossing. A new or re-targeted alert starts armed on the side
+// the live price is already on (L-11), so it fires on the next fresh
+// crossing — never at once for a crossing that happened before the
+// alert existed. A disabled alert never fires and its state is
 // frozen until it is enabled again. Only a fresh quote fires — an
 // expired or missing quote is shown as "last known" in the UI but
 // never triggers, so a stale price cannot fire an alert the live

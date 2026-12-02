@@ -1,6 +1,7 @@
 package com.bawa.wallet.ui.scanner
 
-import java.math.BigInteger
+import com.bawa.wallet.data.decodeBase58
+
 import java.net.URLDecoder
 
 /**
@@ -149,12 +150,6 @@ private fun parseQueryParams(queryString: String?): Map<String, String>? {
     return out
 }
 
-private val BASE58_ALPHABET =
-    "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
-private val BASE58_INDEX: IntArray = IntArray(128) { -1 }.also { index ->
-    BASE58_ALPHABET.forEachIndexed { i, c -> index[c.code] = i }
-}
-
 /**
  * Base58 decode (Bitcoin alphabet), port of the web's decodeBase58
  * in tokens.ts. Returns null for a character outside the alphabet.
@@ -162,25 +157,10 @@ private val BASE58_INDEX: IntArray = IntArray(128) { -1 }.also { index ->
  * requires — a Solana mint must decode to exactly 32 bytes.
  */
 fun decodeBase58ToBytes(input: String): ByteArray? {
-    if (input.isEmpty()) return null
-    var leadingOnes = 0
-    while (leadingOnes < input.length && input[leadingOnes] == '1') leadingOnes++
-    var value = BigInteger.ZERO
-    for (c in input) {
-        val digit = if (c.code < 128) BASE58_INDEX[c.code] else -1
-        if (digit < 0) return null
-        value = value.multiply(BigInteger.valueOf(58))
-            .add(BigInteger.valueOf(digit.toLong()))
-    }
-    val raw = value.toByteArray()
-    val stripped = if (raw.isNotEmpty() && raw[0] == 0.toByte()) {
-        raw.copyOfRange(1, raw.size)
-    } else {
-        raw
-    }
-    val out = ByteArray(leadingOnes + stripped.size)
-    stripped.copyInto(out, leadingOnes)
-    return out
+    // L-23: one base58 decoder — the shared decodeBase58 in
+    // SolanaAddress.kt. This name stays (tests + isValidSolMintAddress
+    // use it); the implementation is the shared one.
+    return decodeBase58(input)
 }
 
 /** The web's validateSolMintAddress (tokens.ts): 32 decoded bytes. */

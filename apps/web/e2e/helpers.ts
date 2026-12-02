@@ -167,7 +167,7 @@ export async function createTestWallet(page: Page, password: string = TEST_PASSW
   await page.getByText('Step 2 of 4: Write down 24 words').waitFor();
 
   // The merged create screen gates the phrase behind a risk check
-  // (adopt-proper's layout-makeover flow): tick all three boxes, then
+  // (the deleted adopt-proper branch's layout-makeover flow): tick all three boxes, then
   // reveal the phrase. The phrase list renders only after that.
   for (const id of ['#risk-check-0', '#risk-check-1', '#risk-check-2']) {
     await page.locator(id).click();
