@@ -59,8 +59,8 @@
 // Network slugs: the Coinbase network names from Coinbase's own
 // onramp-demo-application (coinbase/onramp-demo-application,
 // app/components/OnrampFeature.tsx fallback list + asset map, read
-// 2026-11-25): ethereum, base, optimism, arbitrum, polygon,
-// avalanche-c-chain, solana, bitcoin, bnb-chain, tron. The live Buy
+// 2026-11-25; re-checked 2026-12-02, fix-audit-3 Lane G): ethereum, base, optimism, arbitrum, polygon,
+// avalanche-c-chain, solana, bitcoin, bnb-chain, tron — all ten still listed live. The demo map has since grown (unichain + aptos for USDC, bitcoin-lightning, and single-chain assets cardano, polkadot, cosmos, xrp, algorand, filecoin, near, stellar); unichain is a Bawa chain not yet in this map — adding it is a separate decision. The live Buy
 // Options API is the authority at onboarding time — if Coinbase adds
 // or renames a network, this map is where it changes. Chains Bawa
 // supports but Coinbase does not list as a destination (TON, LTC,

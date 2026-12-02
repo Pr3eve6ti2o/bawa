@@ -8,8 +8,8 @@
 // Coverage is computed from the four provider clients, never from a
 // second hand-written list: LI.FI via lifiChainIdFor (EVM chains +
 // Solana, the existing tree authority), Relay via relayChainIdFor /
-// relayCurrencyAddress (live /chains, verified 2026-11-26 — 58
-// chains, LTC/DOGE absent, XRP present), STON.fi via
+// relayCurrencyAddress (live /chains, verified 2026-11-26, re-checked
+// 2026-12-02 — 58 chains, LTC/DOGE absent, XRP present), STON.fi via
 // stonfiCoversPair (stablecoins only, TON corridor), Velora via
 // veloraChainIdFor (same-chain EVM only, 8 chains — see
 // wallet/velora-quotes.ts). A chain is offered in the pickers when

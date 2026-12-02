@@ -286,8 +286,9 @@ export const DEFAULT_TOKENS: TokenRecord[] = [
     // and the Solana RPC getAccountInfo for the mint returns an
     // initialised SPL mint with decimals 6 (supply 3839903000254324
     // base units). CoinGecko's contract endpoint 429'd throughout
-    // the check (shared-egress rate limit, same 429s as the S10
-    // storm) — re-check it there when the quota clears; the
+    // the 2026-11-29 check (shared-egress rate limit, same 429s as the S10
+    // storm); re-checked live 2026-12-02 (fix-audit-3 Lane G): the endpoint
+    // now returns id 'tether' for this mint, confirming the id. The
     // CoinGecko id 'tether' follows every other USDT row in this
     // file (the id names the coin, the contract is the per-chain key).
     chain: 'sol',

@@ -35,10 +35,12 @@
 // (https://li.quest/v1/quote — keyless, see wallet/swap-quotes.ts),
 // from Velora's public API through its installed SDK
 // (@velora-dex/sdk@11.0.2, exact pin, MIT — verified live 2026-11-29:
-// 0.1 ETH → 166.126609 USDC, see wallet/velora-quotes.ts), and from
+// 0.1 ETH → 166.126609 USDC, see wallet/velora-quotes.ts; re-checked live 2026-12-02,
+// fix-audit-3 Lane G: 0.1 ETH → 166.122464 USDC at block 26543444), and from
 // STON.fi through its installed SDK (@ston-fi/omniston-sdk@0.8.13,
 // exact pin, MIT — Lane A, 2026-11-27, verified live: 1 USDT on TON
-// -> 0.972487 USDC on Base). Relay quotes need a proxy or access-token
+// -> 0.972487 USDC on Base; RFQ not re-attempted 2026-12-02 — the providers
+// programme's 0.972388 for the same pair is within live quote movement). Relay quotes need a proxy or access-token
 // endpoint (VITE_RELAY_PROXY_URL) — with none configured the Relay
 // row says so plainly and no Relay request is made (see
 // wallet/relay-quotes.ts), and Relay is never an execution route.
