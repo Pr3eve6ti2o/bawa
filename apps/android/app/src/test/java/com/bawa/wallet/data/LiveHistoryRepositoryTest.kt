@@ -366,6 +366,10 @@ class LiveHistoryRepositoryTest {
     fun evmLookupPendingWithoutReceipt() = runBlocking {
         val transport = FakeTransport()
         transport.onRpc(
+            "https://rpc1.example", "eth_chainId",
+            rpcResult("\"0x1\"")
+        )
+        transport.onRpc(
             "https://rpc1.example", "eth_getTransactionByHash",
             rpcResult("""{"hash":"0xpending","from":"$address","to":"0x0000000000000000000000000000000000000001"}""")
         )
@@ -386,6 +390,10 @@ class LiveHistoryRepositoryTest {
     fun evmLookupReceiptStatusDecidesConfirmedOrFailed() = runBlocking {
         val transport = FakeTransport()
         transport.onRpc(
+            "https://rpc1.example", "eth_chainId",
+            rpcResult("\"0x1\"")
+        )
+        transport.onRpc(
             "https://rpc1.example", "eth_getTransactionByHash",
             rpcResult("""{"hash":"0xabc"}""")
         )
@@ -401,6 +409,66 @@ class LiveHistoryRepositoryTest {
             TransactionStatus.Failed,
             (result as HistoryResult.Available).transactions[0].status
         )
+    }
+
+    // 1D-F08: a wrong-chain endpoint must not have its receipt
+    // trusted. rpc1 serves BSC (0x38) and would answer Confirmed;
+    // rpc2 serves eth (0x1) and answers pending. The lookup must
+    // skip rpc1 and report rpc2's Pending, never rpc1's Confirmed.
+    @Test
+    fun evmLookupSkipsWrongChainEndpoint() = runBlocking {
+        val transport = FakeTransport()
+        transport.onRpc(
+            "https://rpc1.example", "eth_chainId",
+            rpcResult("\"0x38\"")
+        )
+        transport.onRpc(
+            "https://rpc1.example", "eth_getTransactionByHash",
+            rpcResult("""{"hash":"0xabc"}""")
+        )
+        transport.onRpc(
+            "https://rpc1.example", "eth_getTransactionReceipt",
+            rpcResult("""{"status":"0x1","blockNumber":"0x100"}""")
+        )
+        transport.onRpc(
+            "https://rpc2.example", "eth_chainId",
+            rpcResult("\"0x1\"")
+        )
+        transport.onRpc(
+            "https://rpc2.example", "eth_getTransactionByHash",
+            rpcResult("""{"hash":"0xabc"}""")
+        )
+        transport.onRpc(
+            "https://rpc2.example", "eth_getTransactionReceipt",
+            rpcResult("null")
+        )
+        val repo = LiveHistoryRepository(ethRegistry(), transport, etherscanRetryDelayMs = 0)
+        val hash = "0x" + "4".repeat(64)
+        val result = repo.lookup("eth", hash)
+        assertTrue(result is HistoryResult.Available)
+        assertEquals(
+            TransactionStatus.Pending,
+            (result as HistoryResult.Available).transactions[0].status
+        )
+    }
+
+    // 1D-F08: every endpoint on the wrong chain — nothing to trust,
+    // so the lookup reports not found rather than a foreign receipt.
+    @Test
+    fun evmLookupAllWrongChainEndpointsIsUnavailable() = runBlocking {
+        val transport = FakeTransport()
+        transport.onRpc(
+            "https://rpc1.example", "eth_chainId",
+            rpcResult("\"0x38\"")
+        )
+        transport.onRpc(
+            "https://rpc2.example", "eth_chainId",
+            rpcResult("\"0x38\"")
+        )
+        val repo = LiveHistoryRepository(ethRegistry(), transport, etherscanRetryDelayMs = 0)
+        val hash = "0x" + "5".repeat(64)
+        val result = repo.lookup("eth", hash)
+        assertTrue(result is HistoryResult.Unavailable)
     }
 
     // --- Solana ------------------------------------------------------------
@@ -829,6 +897,10 @@ class LiveHistoryRepositoryTest {
     @Test
     fun evmLookupReceiptWithoutStatusIsIncluded() = runBlocking {
         val transport = FakeTransport()
+        transport.onRpc(
+            "https://rpc1.example", "eth_chainId",
+            rpcResult("\"0x1\"")
+        )
         transport.onRpc(
             "https://rpc1.example", "eth_getTransactionByHash",
             rpcResult("""{"hash":"0xabc"}""")
