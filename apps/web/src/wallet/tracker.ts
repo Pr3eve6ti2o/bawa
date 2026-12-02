@@ -65,8 +65,14 @@ function isBlockscoutV2Chain(
  * confirmed transaction. Linea's historyBaseUrl is the keyed Etherscan V2
  * API, so there is no keyless hash lookup to fall back to; /track answers
  * "unsupported" honestly until a Linea lookup is wired.
+ *
+ * Base is excluded (fix-audit-2 Lane C, M-26, probed live 2026-12-02):
+ * base.blockscout.com answers no CORS headers at all — the v2
+ * single-tx lookup fails in the browser, like its v1/v2 history
+ * lists — so /track answers "unsupported" honestly until a Base
+ * lookup is wired.
  */
-const NO_BLOCKSCOUT_V2_LOOKUP: ReadonlySet<ChainId> = new Set(['linea']);
+const NO_BLOCKSCOUT_V2_LOOKUP: ReadonlySet<ChainId> = new Set(['linea', 'base']);
 
 function hasBlockscoutV2Lookup(chain: ChainId): boolean {
   if (NO_BLOCKSCOUT_V2_LOOKUP.has(chain)) return false;

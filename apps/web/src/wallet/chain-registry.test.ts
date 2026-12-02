@@ -144,7 +144,7 @@ describe('chain registry — token discovery', () => {
     }
   });
 
-  it('keeps fee-quote and send blocked for the 9 new chains, and history blocked except sol, ltc, doge, op, avax, matic, arb and base', () => {
+  it('keeps fee-quote and send blocked for the 9 new chains, and history blocked except sol, ltc, doge, op, avax, matic and arb', () => {
     for (const chain of ['sol', 'bsc', 'matic', 'arb', 'op', 'base', 'avax', 'ltc', 'doge'] as const) {
       const caps = capabilitiesFor(chain);
       for (const capability of ['fee-quote', 'unsigned-plan', 'local-sign', 'post-sign-verify'] as const) {
@@ -155,9 +155,13 @@ describe('chain registry — token discovery', () => {
       // doge (adapters + live mainnet cross-check 2026-11-23, second
       // source). Lane B (Finish the Product, 2026-11-23): op and avax
       // join them — Optimism via explorer.optimism.io, Avalanche via
-      // Routescan, both probed live returning real transactions; matic,
-      // arb and base join them the same day — their Blockscout hosts
-      // answer a headless-Chromium fetch (curl is 403 Cloudflare).
+      // Routescan, both probed live returning real transactions; matic
+      // and arb join them the same day — their Blockscout hosts answer
+      // a headless-Chromium fetch (curl is 403 Cloudflare). Base joined
+      // them the same day too, but its Blockscout host stopped
+      // answering cross-origin (probed live 2026-12-02) and no other
+      // keyless source covers it — Base history is blocked since
+      // fix-audit-2 Lane C (M-26), like bsc.
       // History stays blocked for bsc: no working keyless public
       // history indexer exists for it.
       if (
@@ -167,8 +171,7 @@ describe('chain registry — token discovery', () => {
         chain === 'op' ||
         chain === 'avax' ||
         chain === 'matic' ||
-        chain === 'arb' ||
-        chain === 'base'
+        chain === 'arb'
       ) {
         expect(caps.history.status).toBe('verified');
         expect(caps.history.evidence).toContain('live mainnet cross-check 2026-11-23');

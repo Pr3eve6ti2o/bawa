@@ -798,6 +798,8 @@ function metaplexMetadataBase64(name: string, symbol: string, mint: string): str
 function mockSolTransport(overrides: {
   mintNull?: boolean;
   ataNull?: boolean;
+  ataMalformed?: boolean;
+  ataValueNotObject?: boolean;
   noMetadata?: boolean;
   primaryDown?: boolean;
 } = {}): FetchTransportLike {
@@ -837,6 +839,12 @@ function mockSolTransport(overrides: {
         // the mint. The mock answers each with its own shape.
         if (address === SOL_USDC_ATA) {
           if (overrides.ataNull === true) return { result: { value: null } };
+          // L-18: a malformed answer — no `value` key at all, or a
+          // present-but-not-an-object `value` — is an error, never a zero.
+          if (overrides.ataMalformed === true) return { result: {} };
+          if (overrides.ataValueNotObject === true) {
+            return { result: { value: 'not-an-object' } };
+          }
           return {
             result: {
               value: {
@@ -940,6 +948,28 @@ describe('SPL balanceOf — UI/UX fixes, item 13', () => {
     expect(result.status).toBe('ok');
     if (result.status === 'ok') {
       expect(result.data.source).toBe('solana.publicnode.com');
+    }
+  });
+
+  it('reports an error, never a zero, when the answer has no value key (L-18)', async () => {
+    const result = await fetchTokenBalance(
+      { chain: 'sol', contract: SOL_USDC_MINT, ownerAddress: SOL_OWNER },
+      { transport: mockSolTransport({ ataMalformed: true }) },
+    );
+    expect(result.status).toBe('error');
+    if (result.status === 'error') {
+      expect(result.reason).toBe('Invalid response: expected a balance');
+    }
+  });
+
+  it('reports an error, never a zero, when value is present but not an object (L-18)', async () => {
+    const result = await fetchTokenBalance(
+      { chain: 'sol', contract: SOL_USDC_MINT, ownerAddress: SOL_OWNER },
+      { transport: mockSolTransport({ ataValueNotObject: true }) },
+    );
+    expect(result.status).toBe('error');
+    if (result.status === 'error') {
+      expect(result.reason).toBe('Invalid response: expected a balance');
     }
   });
 

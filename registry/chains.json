@@ -3,8 +3,8 @@
   "generator": "node apps/web/scripts/generate-android-registry.mjs",
   "registry": "chains",
   "version": 1,
-  "generatedAt": "2026-12-01T19:28:04.952Z",
-  "sourceCommit": "4619c09c62770b871a20d2b6726061cb64eed823",
+  "generatedAt": "2026-12-02T10:16:09.254Z",
+  "sourceCommit": "095058f402df583717034f39c686f3db0907c29b",
   "sourceDirty": false,
   "chainCount": 87,
   "chains": [
@@ -2794,8 +2794,8 @@
       "derivationTemplate": "m/44'/61'/{account}'/0/{index}",
       "decimals": 18,
       "rpcEndpoints": [
-        "https://geth-at.etc-network.info",
-        "https://etc.etcdesktop.com"
+        "https://etc.etcdesktop.com",
+        "https://geth-at.etc-network.info"
       ],
       "explorerUrl": "https://etc.blockscout.com",
       "explorerTxUrlPattern": "https://etc.blockscout.com/tx/{hash}",

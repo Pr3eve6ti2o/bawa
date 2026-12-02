@@ -150,6 +150,14 @@ const BALANCE_CACHE_MAX_AGE_MS = 10 * 60 * 1000;
 // so it never takes one of the 4 balance slots.
 const HISTORY_CACHE_KEY = 'bawa:history-cache:v1';
 const HISTORY_CACHE_MAX_AGE_MS = 10 * 60 * 1000;
+// M-26 (fix-audit-2 Lane C): a chain whose history fetch fails is not
+// re-fetched by the automatic refreshes (boot, 45 s poll, screen
+// open) for 5 minutes — without this, every poll re-fired every
+// failing indexer (Base x24 in a 35 s window: 3 fetchWithRetry
+// attempts x the v1-to-v2 fallback x repeated passes). A failed chain
+// keeps its error state; a manual Retry (force: true) always
+// re-fetches at once.
+const HISTORY_FAILURE_COOLDOWN_MS = 5 * 60 * 1000;
 // Last-good token-balances cache (Lane W, §75 still-open (4)): the same
 // shape as the balances cache, keyed by tokenKey (`${chain}:${contract}`),
 // so token rows render from cache first and a repeat boot shows the last
@@ -1371,6 +1379,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const receiveDerivations = useRef(0);
   const balanceRequests = useRef(perChain(() => 0));
   const historyRequests = useRef(perChain(() => 0));
+  // M-26: epoch ms of the last failed history fetch per chain (0 =
+  // no failure on record). Automatic refreshes skip a failed chain
+  // until HISTORY_FAILURE_COOLDOWN_MS passes; a success clears it.
+  const historyFailedAtMs = useRef(perChain(() => 0));
   // Per-token request generations (same stale-write guard as the
   // per-chain counters above, keyed by tokenKey).
   const tokenBalanceRequests = useRef<Record<string, number>>({});
@@ -2133,6 +2145,18 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         }
         return null;
       }
+      // M-26: a failed chain stays failed until the cooldown passes
+      // (or a forced refresh) — the automatic passes must not re-fire
+      // a failing indexer every 45 s. The error state already on
+      // screen is left untouched.
+      if (
+        !force &&
+        historyFailedAtMs.current[chain] !== 0 &&
+        Date.now() - historyFailedAtMs.current[chain] <
+          HISTORY_FAILURE_COOLDOWN_MS
+      ) {
+        return null;
+      }
       if (hasLastGood) {
         startMerge[chain] = { ...previous, refreshing: true, stale: false };
       } else if (previous.status !== 'loading') {
@@ -2219,6 +2243,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           next = { status: 'unavailable', reason: outcome.result.reason, txs: [] };
         } else {
           next = { status: 'error', reason: outcome.result.reason, txs: [] };
+        }
+        // M-26: remember a failed fetch so the automatic passes skip
+        // this chain until the cooldown passes; a success clears it.
+        if (outcome.kind === 'merged') {
+          historyFailedAtMs.current[chain] = 0;
+        } else if (outcome.result.status === 'error') {
+          historyFailedAtMs.current[chain] = Date.now();
         }
         results[chain] = next;
         // F5 (polish, D8): the old shape held every chain's result until

@@ -1188,7 +1188,23 @@ async function fetchSplTokenBalance(input: {
       method: 'getAccountInfo',
       params: [ata, { encoding: 'jsonParsed' }],
     });
-    const value = isRecord(raw) ? raw['value'] : undefined;
+    // L-18: a present-but-null `value` is the RPC's no-account signal
+    // — an exact zero. A missing `value` key (or a non-object answer,
+    // or a present-but-not-an-object `value`) is a malformed answer,
+    // not a balance, and must never read as zero.
+    if (!isRecord(raw) || !('value' in raw)) {
+      return {
+        status: 'error',
+        reason: 'Invalid response: expected a balance',
+      };
+    }
+    const value = raw['value'];
+    if (value !== null && !isRecord(value)) {
+      return {
+        status: 'error',
+        reason: 'Invalid response: expected a balance',
+      };
+    }
     let amount = 0n;
     if (isRecord(value)) {
       const data = isRecord(value['data']) ? value['data'] : undefined;

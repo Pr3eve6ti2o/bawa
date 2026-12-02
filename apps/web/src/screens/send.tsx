@@ -2206,10 +2206,11 @@ export function SendScreen() {
     };
   }, [step, chain, selectedToken, devnetEnabled, recipient, feeTiers, feeTierId, selectedFeeTier, from, amountBaseUnits]);
 
-  // Max preserves the fee reserve. Only ETH has a flat native fee estimate
-  // (gasPrice x 21000): BTC quotes a sat/vB rate, TRX quotes SUN per unit
-  // of energy, and TON has no fee estimate — for those chains Max stays
-  // disabled with the honest reason, per spec §8.
+  // Max preserves the fee reserve. The EVM path uses a flat native fee estimate
+  // (the selected fee tier's fee, plus the maxSendReserveWei safety reserve;
+  // the flat-quote path subtracts the fee estimate): BTC quotes a sat/vB rate,
+  // TRX quotes SUN per unit of energy, and TON has no fee estimate — for those
+  // chains Max stays disabled with the honest reason, per spec §8.
   const maxInfo = ((): { enabled: false; reason: string } | { enabled: true; maxBaseUnits: string; reserveBaseUnits: string } => {
     if (selectedToken !== null) {
       // Max for a token is the full token balance: the fee is paid in

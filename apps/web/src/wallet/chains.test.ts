@@ -401,16 +401,20 @@ describe('chains registry', () => {
     ]);
     // Lane C, item 16 (2026-11-23): ltc/doge/sol history is verified —
     // adapters + live mainnet cross-check 2026-11-23 (second source).
-    // Lane B (Finish the Product, 2026-11-23): nine EVM chains are
+    // Lane B (Finish the Product, 2026-11-23): eight EVM chains are
     // verified — Optimism, Scroll, Celo, Aurora (Blockscout
-    // instances), Avalanche, Mantle (Routescan), and Polygon, Base,
+    // instances), Avalanche, Mantle (Routescan), and Polygon,
     // Arbitrum via a headless-Chromium fetch (plain curl gets 403
     // Cloudflare). Fix-All Lane A adds Linea via Etherscan V2, keyless.
     // Gnosis joins them 2026-11-28 via gnosisscan.io, keyless (browser
     // fetch; plain curl gets 403 Cloudflare).
-    // The four remaining EVM chains stay blocked: bsc, opbnb,
+    // The five remaining EVM chains stay blocked: bsc, opbnb,
     // metis, fantom — no working keyless public history indexer exists
-    // for them (owner decision: Etherscan API key or another indexer).
+    // for them (owner decision: Etherscan API key or another indexer) —
+    // and base since fix-audit-2 Lane C (M-26, 2026-12-02): its
+    // Blockscout host stopped answering cross-origin, Etherscan V2
+    // free tier refuses chain 8453, BaseScan is CORS-blocked and
+    // Routescan does not cover 8453.
     // Lane 1A (2026-12-01): nine explorer-only chains join the
     // verified list — Manta, Ronin, Fuse, Syscoin, Songbird,
     // PulseChain, Ethereum Classic, Flare, ZetaChain — via their
@@ -427,7 +431,6 @@ describe('chains registry', () => {
       'matic',
       'arb',
       'op',
-      'base',
       'avax',
       'ltc',
       'doge',
@@ -451,7 +454,7 @@ describe('chains registry', () => {
     expect(availableFor('fee-quote')).toEqual(['btc', 'eth', 'trx']);
   });
 
-  it('pins a keyless history indexer for the eleven v1 EVM chains, and a Blockscout v2 explorer base for the nine v2-primary chains (Lane B + Fix-All Lane A + Lane 1A)', () => {
+  it('pins a keyless history indexer for the ten v1 EVM chains, and a Blockscout v2 explorer base for the nine v2-primary chains (Lane B + Fix-All Lane A + Lane 1A)', () => {
     // The adapter reads history from the pinned URL, so a chain with a
     // verified history capability must carry its endpoint here, and a
     // blocked chain must not carry one — a stale URL would fetch history
@@ -467,12 +470,16 @@ describe('chains registry', () => {
     expect(CHAINS.mantle.historyBaseUrl).toBe(
       'https://api.routescan.io/v2/network/mainnet/evm/5000/etherscan/api',
     );
-    // Lane B, same day: polygon/base/arbitrum Blockscout answer HTTP
+    // Lane B, same day: polygon/arbitrum Blockscout answer HTTP
     // 200 with real transactions to a browser fetch (curl gets 403
-    // Cloudflare) — probed live in headless Chromium.
+    // Cloudflare) — probed live in headless Chromium. Base carries no
+    // history base since fix-audit-2 Lane C (M-26, 2026-12-02): its
+    // Blockscout host stopped answering cross-origin and no other
+    // keyless source covers it (see chains.ts) — the explorer base
+    // stays for links.
     expect(CHAINS.matic.historyBaseUrl).toBe('https://polygon.blockscout.com/api');
     expect(CHAINS.matic.historyExplorerBase).toBe('https://polygon.blockscout.com');
-    expect(CHAINS.base.historyBaseUrl).toBe('https://base.blockscout.com/api');
+    expect(CHAINS.base.historyBaseUrl).toBeUndefined();
     expect(CHAINS.base.historyExplorerBase).toBe('https://base.blockscout.com');
     expect(CHAINS.arb.historyBaseUrl).toBe('https://arbitrum.blockscout.com/api');
     expect(CHAINS.arb.historyExplorerBase).toBe('https://arbitrum.blockscout.com');
@@ -503,6 +510,7 @@ describe('chains registry', () => {
     expect(CHAINS.rootstock.historyApiBase).toBeUndefined();
     for (const chain of [
       'bsc',
+      'base',
       'opbnb',
       'metis',
       'fantom',
@@ -600,9 +608,15 @@ describe('chains registry', () => {
       // doge (adapters + live mainnet cross-check 2026-11-23, second
       // source). Lane B (Finish the Product, 2026-11-23): op and avax
       // join them — Optimism via explorer.optimism.io, Avalanche via
-      // Routescan, both probed live returning real transactions; matic,
-      // arb and base join them the same day — their Blockscout hosts
-      // answer a headless-Chromium fetch (curl is 403 Cloudflare).
+      // Routescan, both probed live returning real transactions; matic
+      // and arb join them the same day — their Blockscout hosts answer
+      // a headless-Chromium fetch (curl is 403 Cloudflare). Base joined
+      // them the same day too, but its Blockscout host stopped
+      // answering cross-origin (probed live 2026-12-02: v1 txlist, v2
+      // address list and v2 single-tx lookup all fail in the browser;
+      // Etherscan V2 free tier refuses chain 8453, BaseScan is
+      // CORS-blocked and Routescan does not cover 8453) — so Base
+      // history is blocked since fix-audit-2 Lane C (M-26), like bsc.
       // History stays blocked for bsc — no working keyless public
       // history indexer exists for it.
       if (
@@ -612,8 +626,7 @@ describe('chains registry', () => {
         chain === 'op' ||
         chain === 'avax' ||
         chain === 'matic' ||
-        chain === 'arb' ||
-        chain === 'base'
+        chain === 'arb'
       ) {
         expect(caps.history.status).toBe('verified');
         expect(caps.history.evidence).toContain('live mainnet cross-check 2026-11-23');

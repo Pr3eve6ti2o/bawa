@@ -16,6 +16,9 @@ async function mount(props: {
   symbol: string;
   verified?: boolean;
   subline?: string;
+  value?: string;
+  detail?: string;
+  change24h?: { text: string; stale: boolean; direction: 'up' | 'down' | 'flat' };
 }) {
   const div = document.createElement('div');
   document.body.appendChild(div);
@@ -30,6 +33,9 @@ async function mount(props: {
         amount="100"
         verified={props.verified}
         subline={props.subline}
+        value={props.value}
+        detail={props.detail}
+        change24h={props.change24h}
       />,
     );
   });
@@ -67,6 +73,33 @@ describe('AssetRow (DA-133)', () => {
       expect(unverified.div.textContent).toContain('Unverified');
     } finally {
       await unverified.cleanup();
+    }
+  });
+
+  it('truncates a long detail and 24 h line instead of overflowing the 7rem mobile cap (M-24)', async () => {
+    const mounted = await mount({
+      symbol: 'Bitcoin',
+      value: '$0.00',
+      detail: '$61,706.00 per BTC · Verified (CoinGecko)',
+      change24h: { text: '24h -0.85%', stale: false, direction: 'down' },
+    });
+    try {
+      const row = mounted.div.querySelector('[data-slot="asset-row"]');
+      expect(row).not.toBeNull();
+      // Both right-column lines truncate: a nowrap line here overflowed
+      // the card and the page at 390 px (scrollWidth 429 vs 390).
+      const detail = [...mounted.div.querySelectorAll('span')].find((el) =>
+        el.textContent?.includes('per BTC'),
+      );
+      expect(detail?.className).toContain('truncate');
+      expect(detail?.className).not.toContain('whitespace-nowrap');
+      const change = [...mounted.div.querySelectorAll('span')].find((el) =>
+        el.textContent?.includes('24h -0.85%'),
+      );
+      expect(change?.className).toContain('truncate');
+      expect(change?.className).not.toContain('whitespace-nowrap');
+    } finally {
+      await mounted.cleanup();
     }
   });
 

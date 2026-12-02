@@ -28,6 +28,7 @@ import {
   priceAlertConditionText,
   priceAlertKey,
   priceAlertTargetLabel,
+  priceSide,
   priceUsdForEntry,
   readPriceAlerts,
   writePriceAlerts,
@@ -236,6 +237,16 @@ export function PriceAlertsScreen() {
     setNote(null);
     setIsSaving(true);
     try {
+      // L-11: arm the alert on the side the live price is already on,
+      // so a price that is past the threshold when the alert is created
+      // does not fire at once — it fires on the next fresh crossing.
+      // With no live price the side is unknown and the alert starts
+      // un-fired, as before.
+      const currentPrice = currentPriceFor(target);
+      const lastNotifiedSide =
+        currentPrice === undefined
+          ? null
+          : priceSide(currentPrice, thresholdUsd);
       if (editingId !== null) {
         const next = alerts.map((entry) =>
           entry.id === editingId
@@ -245,11 +256,13 @@ export function PriceAlertsScreen() {
                 direction,
                 thresholdUsd,
                 // A re-targeted or re-thresholded alert starts
-                // un-fired: its old crossing belongs to the old
-                // condition, not the new one.
+                // armed on the current side (L-11): its old crossing
+                // belongs to the old condition, not the new one, and
+                // a price already past the new threshold must not
+                // fire at once.
                 lastFiredAtMs: null,
                 lastFiredPriceUsd: null,
-                lastNotifiedSide: null,
+                lastNotifiedSide,
               }
             : entry,
         );
@@ -267,7 +280,7 @@ export function PriceAlertsScreen() {
           createdAtMs: Date.now(),
           lastFiredAtMs: null,
           lastFiredPriceUsd: null,
-          lastNotifiedSide: null,
+          lastNotifiedSide,
         };
         persist([...alerts, entry]);
         setNote(

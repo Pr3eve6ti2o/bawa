@@ -67,7 +67,7 @@
  * cleared by lock() and deleteVault().
  *
  * Vault failures use the shared BawaError catalogue (wallet/errors.ts);
- * the messages are the same strings adopt-proper used as plain Errors.
+ * the messages are the same strings the deleted adopt-proper branch used as plain Errors.
  * One deliberate exception: withMnemonic / withMnemonicAsync throw a
  * plain Error ('Vault is not unlocked.') - the same throw covers the
  * no-vault and the locked cases, and no caller switches on the code for
@@ -107,15 +107,20 @@ const LEGACY_VAULT_KEY_STORAGE_KEY = 'bawa-vault-key';
 const VAULT_VERSION = 1;
 export const PBKDF2_ITERATIONS = 600_000;
 /**
- * KDF iterations a stored envelope may carry (A-10). The wallet only
- * ever writes PBKDF2_ITERATIONS; the band allows a future increase
- * while keeping unlock fast and WebCrypto-legal: 0 / negative /
- * fractional values throw raw DOMExceptions, and a huge value wraps
- * through WebIDL (1e12 becomes ~3.6B) and hangs unlock for minutes.
+ * KDF iterations a stored envelope may carry (A-10; L-10 floor). The
+ * wallet only ever writes PBKDF2_ITERATIONS (600,000, the only value
+ * since the vault was introduced), so the 100,000 floor cannot lock
+ * out a real vault — it only rejects a tampered envelope that claims
+ * a trivially cheap KDF. The band allows a future increase while
+ * keeping unlock fast and WebCrypto-legal: 0 / negative / fractional
+ * values throw raw DOMExceptions, and a huge value wraps through
+ * WebIDL (1e12 becomes ~3.6B) and hangs unlock for minutes.
  * Anything outside the band is corruption (VAULT_CORRUPTED), never a
- * raw error or a hang.
+ * raw error or a hang. An in-band tamper (e.g. 100,000) still fails
+ * unlock, as a wrong password — the ciphertext was produced under
+ * the 600,000-derived key.
  */
-const PBKDF2_ITERATIONS_MIN = 1;
+const PBKDF2_ITERATIONS_MIN = 100_000;
 const PBKDF2_ITERATIONS_MAX = 2_000_000;
 const PBKDF2_HASH = 'SHA-256';
 const SALT_BYTES = 16;

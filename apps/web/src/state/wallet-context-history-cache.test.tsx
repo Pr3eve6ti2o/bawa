@@ -167,6 +167,26 @@ function countingStubAdapter(
 
 const okBalance = (value: string): StubBalance => ({ status: 'ok', value });
 
+// M-26: a stub whose history always fails (but whose balance is
+// fine), so the cooldown test can watch the fetch count. The reason
+// is deliberately NON-transient ('HTTP 400'): fetchWithRetry retries
+// a transient reason 3x with 1 s / 2 s delays, so a transient failure
+// would leave boot passes still settling seconds after the error
+// state appears and the count would never sit still for the test.
+function failingHistoryStubAdapter(
+  chain: ChainAdapter['chain'],
+  calls: Record<string, number>,
+): ChainAdapter {
+  const stub = countingStubAdapter(chain, okBalance('0'), [], calls);
+  return {
+    ...stub,
+    getHistory: async () => {
+      calls[chain] = (calls[chain] ?? 0) + 1;
+      return { status: 'error' as const, reason: 'HTTP 400' };
+    },
+  };
+}
+
 function makeTx(hash: string, chain: ChainAdapter['chain']): AdapterTx {
   return {
     hash,
@@ -293,6 +313,62 @@ describe('wallet context — history cache (Lane 3C)', () => {
         await waitFor(() => (calls.eth ?? 0) === 2),
       ).toBe(true);
       expect(calls.eth).toBe(2);
+    } finally {
+      await mounted.cleanup();
+    }
+  }, 20000);
+
+  it('does not re-fetch a failed chain on a plain refresh; a forced refresh re-fetches (M-26)', async () => {
+    const calls: Record<string, number> = {};
+    registerAdapter(failingHistoryStubAdapter('eth', calls));
+    registerAdapter(countingStubAdapter('btc', okBalance('0'), [], calls));
+    registerAdapter(countingStubAdapter('trx', okBalance('0'), [], calls));
+    registerAdapter(countingStubAdapter('ton', okBalance('0'), [], calls));
+    const mounted = await mountProvider();
+    try {
+      // createVaultAndFetch waits for history.eth 'loaded', which a
+      // failing chain never reaches — create the vault directly and
+      // wait for the error state instead.
+      setPassphraseUsed(true);
+      await act(async () => {
+        await createVault(VECTOR_MNEMONIC, TEST_PASSWORD, TEST_PROFILES, 'TREZOR');
+        await latest?.refreshVaultAccounts();
+      });
+      expect(await waitFor(() => latest?.history.eth.status === 'error')).toBe(true);
+      // The boot sequence fires refreshHistory more than once (vault
+      // creation + accounts refresh + effects); a failing chain has
+      // no cache row to satisfy the later passes, so the count is
+      // still climbing when the error state first appears — that is
+      // the storm this cooldown tames. Wait for it to settle (ten
+      // quiet ticks) before recording the baseline, so a late boot
+      // fetch cannot masquerade as a refresh under test.
+      let bootCalls = calls.eth ?? 0;
+      expect(bootCalls).toBeGreaterThan(0);
+      let quiet = 0;
+      for (let i = 0; i < 100 && quiet < 10; i += 1) {
+        await tick();
+        if ((calls.eth ?? 0) === bootCalls) quiet += 1;
+        else {
+          bootCalls = calls.eth ?? 0;
+          quiet = 0;
+        }
+      }
+      expect(quiet).toBe(10);
+
+      await act(async () => {
+        await latest?.refreshHistory();
+      });
+      await tick();
+      expect(calls.eth).toBe(bootCalls);
+      expect(latest?.history.eth.status).toBe('error');
+
+      await act(async () => {
+        await latest?.refreshHistory({ force: true });
+      });
+      expect(
+        await waitFor(() => (calls.eth ?? 0) === bootCalls + 1),
+      ).toBe(true);
+      expect(calls.eth).toBe(bootCalls + 1);
     } finally {
       await mounted.cleanup();
     }

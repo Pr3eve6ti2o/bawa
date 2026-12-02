@@ -370,10 +370,10 @@ describe('NetworkSelectionScreen', () => {
     setWallet([...SUPPORTED_CHAINS], { devnetEnabled: true });
     const mounted = await mountScreen();
     try {
-      // Lane X (Lane D #139): "Devnet on — test networks only.
-      // Switch it off anytime."
+      // Fix-audit-2 Lane C (L-16): the copy names the four testnets
+      // devnet actually covers instead of overstating it.
       expect(mounted.div.textContent).toContain(
-        'Devnet on — test networks only. Switch it off anytime.',
+        'Devnet on — BTC, ETH (Sepolia), TRON (Nile) and TON testnets only; other chains have no testnet here. Switch it off anytime.',
       );
       expect(mounted.div.textContent).not.toContain(
         'Mainnet only. This wallet never connects to a test network.',

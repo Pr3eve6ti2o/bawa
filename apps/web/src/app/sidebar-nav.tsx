@@ -27,7 +27,7 @@ type SidebarNavGroup = {
   items: NavItem[];
 };
 
-// P1 (Lane S1): the 15-link flat sidebar is grouped — Money / Wallets /
+// P1 (Lane S1): the former 15-link flat sidebar is grouped (14 links now) — Money / Wallets /
 // Settings, no Welcome. The More menu is gone; its remaining items live
 // under the header "Account 1 ›" → Wallets screen, and the grouped
 // sidebar mirrors that split: Money holds the daily actions (Swap and

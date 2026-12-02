@@ -611,7 +611,6 @@ describe('tracker — Blockscout v2 chains (Lane B)', () => {
     { chain: 'celo' as const, host: 'celo.blockscout.com', networkId: 'eip155:42220' },
     { chain: 'aurora' as const, host: 'explorer.aurora.dev', networkId: 'eip155:1313161554' },
     { chain: 'matic' as const, host: 'polygon.blockscout.com', networkId: 'eip155:137' },
-    { chain: 'base' as const, host: 'base.blockscout.com', networkId: 'eip155:8453' },
     { chain: 'arb' as const, host: 'arbitrum.blockscout.com', networkId: 'eip155:42161' },
   ])('looks up a $chain transaction from its own Blockscout host', async ({ chain, host, networkId }) => {
     queue.push(ETH_TX);
@@ -628,6 +627,12 @@ describe('tracker — Blockscout v2 chains (Lane B)', () => {
   it('rejects a malformed hash for a Blockscout chain', async () => {
     expect(await lookupTransaction('op', 'not-a-hash')).toMatchObject({
       status: 'error',
+    });
+  });
+
+  it('reports lookup unsupported for Base (its Blockscout host answers no CORS headers)', async () => {
+    expect(await lookupTransaction('base', ETH_TX.hash)).toMatchObject({
+      status: 'unsupported',
     });
   });
 

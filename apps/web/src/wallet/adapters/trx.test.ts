@@ -580,15 +580,38 @@ describe('trx adapter — RPC failover (UI/UX fixes, item 19)', () => {
     );
   }
 
-  it('loads a balance through the second endpoint when the first is down', async () => {
-    mockTrxFailover();
+  // L-35 (fix-audit-2): the /v1/accounts/* reads never sweep — they
+  // go to the Trongrid base only, because the second host (a full
+  // node) 404s every /v1 path. A dead first sweep host therefore no
+  // longer routes the balance read anywhere: the read answers from
+  // api.trongrid.io even when the sweep list is [primary, secondary].
+  it('reads a balance from the Trongrid base, never the sweep hosts', async () => {
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url.startsWith(PRIMARY)) {
+        throw new Error('Network error: primary down');
+      }
+      if (url.endsWith('/wallet/getnowblock')) return ok(NOW_BLOCK);
+      if (url.includes('/v1/accounts/')) {
+        return ok({ data: [{ balance: 123456789 }], success: true });
+      }
+      if (url.endsWith('/wallet/getchainparameters')) {
+        return ok({ chainParameter: [{ key: 'getEnergyFee', value: 420 }] });
+      }
+      throw new Error(`unexpected url ${url}`);
+    });
+    vi.stubGlobal('fetch', fetchMock);
     const adapter = createTronAdapter({ baseUrls: [PRIMARY, SECONDARY] });
     const result = await adapter.getBalance(ADDRESS);
     expect(result.status).toBe('ok');
     if (result.status === 'ok') {
       expect(result.data.valueBaseUnits).toBe('123456789');
-      expect(result.data.source).toBe('secondary.invalid');
+      expect(result.data.source).toBe('api.trongrid.io');
     }
+    const v1Calls = fetchMock.mock.calls
+      .map((call) => String(call[0]))
+      .filter((url) => url.includes('/v1/accounts/'));
+    expect(v1Calls).toHaveLength(1);
+    expect(v1Calls[0]).toBe(`https://api.trongrid.io/v1/accounts/${ADDRESS}`);
   });
 
   it('reads the energy fee through the second endpoint', async () => {

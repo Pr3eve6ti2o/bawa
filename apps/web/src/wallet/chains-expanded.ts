@@ -1218,8 +1218,11 @@ export const EXPANDED_CHAINS: ExpandedChainFacts[] = [
     networkId: "eip155:61",
     assetId: "eip155:61/slip44:61",
     evmChainId: 61,
-    rpcEndpoints: ["https://geth-at.etc-network.info", "https://etc.etcdesktop.com"],
-    rpcEvidence: ["tip block 25796456, timestamp ~probe time (-10s clock skew), 0 txs — freshness sweep 2026-11-24", "tip block 25796457, timestamp ~probe time (-20s clock skew), 1 txs — freshness sweep 2026-11-24"],
+    // Fix-audit-2 Lane C (M-26): etcdesktop first — geth-at
+    // answers no CORS headers, so a browser preflight rejects it
+    // (probed live 2026-12-02). Mirrors chains.ts.
+    rpcEndpoints: ["https://etc.etcdesktop.com", "https://geth-at.etc-network.info"],
+    rpcEvidence: ["tip block 25796457, timestamp ~probe time (-20s clock skew), 1 txs — freshness sweep 2026-11-24", "tip block 25796456, timestamp ~probe time (-10s clock skew), 0 txs — freshness sweep 2026-11-24"],
     explorerBaseUrl: "https://etc.blockscout.com",
     explorerTxUrlPattern: "https://etc.blockscout.com/tx/{hash}",
     explorerTxLive: true,

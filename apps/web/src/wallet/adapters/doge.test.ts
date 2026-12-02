@@ -11,7 +11,6 @@ function dogeTransport(handlers: {
   balance?: unknown;
   sochainTxsIn?: unknown;
   sochainTxsOut?: unknown;
-  blockcypherFull?: unknown;
 }): FetchTransport {
   return {
     request: vi.fn(async (url: string) => {
@@ -38,10 +37,6 @@ function dogeTransport(handlers: {
       ) {
         if (handlers.sochainTxsOut instanceof Error) throw handlers.sochainTxsOut;
         return handlers.sochainTxsOut;
-      }
-      if (url.includes('/addrs/') && url.includes('/full')) {
-        if (handlers.blockcypherFull instanceof Error) throw handlers.blockcypherFull;
-        return handlers.blockcypherFull;
       }
       throw new Error(`unexpected url ${url}`);
     }),
@@ -291,7 +286,9 @@ describe('dogecoin adapter — unbuilt operations', () => {
 
 describe('dogecoin adapter — history', () => {
   // Lane C, item 16: history via SoChain v3 /transactions (direction in
-  // + out), BlockCypher /full as fallback. Fixtures are the real live
+  // + out). The BlockCypher /full fallback was removed in fix-audit-2
+  // Lane C (L-36): its host sends no CORS headers, so a browser can
+  // never read it (probed live 2026-12-02). Fixtures are the real live
   // shapes probed 2026-11-23 for the repo-fixture address.
   const TXS_IN = {
     status: 'success',
@@ -391,51 +388,33 @@ describe('dogecoin adapter — history', () => {
     expect(result.status).toBe('error');
   });
 
-  it('falls back to BlockCypher /full when SoChain fails', async () => {
-    const adapter = createDogeAdapter({
-      transport: dogeTransport({
-        ...okHandlers,
-        sochainTxsIn: new Error('Network error: sochain unreachable'),
-        sochainTxsOut: new Error('Network error: sochain unreachable'),
-        blockcypherFull: {
-          address: ADDRESS,
-          txs: [
-            {
-              hash: 'abc123',
-              confirmed: '2026-11-23T00:00:00Z',
-              inputs: [{ addresses: [ADDRESS], output_value: 2000000 }],
-              outputs: [
-                { addresses: ['DOtherAddress11111111111111111111'], value: 1000000 },
-                { addresses: [ADDRESS], value: 900000 },
-              ],
-            },
-          ],
-        },
-      }),
+  it('errors when SoChain fails and never reads BlockCypher history (L-36)', async () => {
+    const transport = dogeTransport({
+      ...okHandlers,
+      sochainTxsIn: new Error('Network error: sochain unreachable'),
+      sochainTxsOut: new Error('Network error: sochain unreachable'),
     });
+    const adapter = createDogeAdapter({ transport });
     const result = await adapter.getHistory(ADDRESS);
-    expect(result.status).toBe('ok');
-    if (result.status === 'ok') {
-      expect(result.data).toHaveLength(1);
-      expect(result.data[0]).toMatchObject({
-        hash: 'abc123',
-        direction: 'out',
-        amountBaseUnits: '1000000',
-        status: 'confirmed',
-      });
-    }
+    expect(result.status).toBe('error');
+    const calls = (transport.request as ReturnType<typeof vi.fn>).mock.calls.map((call) =>
+      String(call[0]),
+    );
+    expect(calls.filter((url) => url.includes('/full'))).toHaveLength(0);
   });
 
-  it('errors when both sources fail', async () => {
+  it('errors when SoChain answers a bad shape', async () => {
     const adapter = createDogeAdapter({
       transport: dogeTransport({
         ...okHandlers,
-        sochainTxsIn: new Error('Network error: sochain unreachable'),
-        sochainTxsOut: new Error('Network error: sochain unreachable'),
-        blockcypherFull: new Error('Network error: blockcypher unreachable'),
+        sochainTxsIn: { status: 'success', data: { transactions: 'not-a-list' } },
+        sochainTxsOut: TXS_OUT,
       }),
     });
     const result = await adapter.getHistory(ADDRESS);
     expect(result.status).toBe('error');
+    if (result.status === 'error') {
+      expect(result.reason).toBe('Invalid response: expected a transaction list');
+    }
   });
 });

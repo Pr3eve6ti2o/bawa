@@ -144,9 +144,6 @@ internal fun decimalToBaseUnits(decimal: String, decimals: Int): BigInteger? {
     }
 }
 
-private const val BASE58_ALPHABET =
-    "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
-
 /**
  * Base58-decoded bytes as lowercase hex, or null for an invalid input.
  * Used for TRON addresses (base58check, 0x41 + 20 bytes + 4 checksum
@@ -158,20 +155,14 @@ private const val BASE58_ALPHABET =
  * the checksum and returns the payload only.
  */
 internal fun base58ToHex(input: String): String? {
-    if (input.isEmpty() || input.any { it !in BASE58_ALPHABET }) return null
-    var value = BigInteger.ZERO
-    for (ch in input) {
-        value = value.multiply(BigInteger.valueOf(58))
-            .add(BigInteger.valueOf(BASE58_ALPHABET.indexOf(ch).toLong()))
-    }
-    // A zero value contributes no hex digits of its own: "1" is one
-    // leading zero byte ("00"), not "0000". (Validation.decodeBase58
-    // already handles this the same way.)
-    var hex = if (value == BigInteger.ZERO) "" else value.toString(16)
-    if (hex.length % 2 == 1) hex = "0$hex"
-    val leadingOnes = input.takeWhile { it == '1' }.length
-    val leadingZeros = "00".repeat(leadingOnes)
-    return leadingZeros + hex
+    // L-23: one base58 decoder — the shared decodeBase58 in
+    // SolanaAddress.kt — rendered as hex, instead of a second copy of
+    // the same BigInteger loop. A zero value contributes no hex digits
+    // of its own: "1" is one leading zero byte ("00"), not "0000",
+    // which the shared decoder already handles (leading '1's become
+    // leading zero bytes).
+    val bytes = decodeBase58(input) ?: return null
+    return bytes.joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
 }
 
 /**
