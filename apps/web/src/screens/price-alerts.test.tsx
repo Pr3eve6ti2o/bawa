@@ -54,12 +54,16 @@ function freshEntry(price: string): PriceEntry {
   };
 }
 
-function mockPrices(price: string): void {
+function mockPrices(
+  price: string,
+  nativeAt: number = NOW,
+  tokenAt: number = NOW,
+): void {
   vi.mocked(useLivePrices).mockReturnValue({
     pricesState: {
       status: 'ready',
       entries: { eth: freshEntry(price) } as PriceMap,
-      lastFetchedAtMs: NOW,
+      lastFetchedAtMs: nativeAt,
     } satisfies PricesState,
     pricesLoading: false,
     refreshPrices: vi.fn(),
@@ -68,7 +72,7 @@ function mockPrices(price: string): void {
       entries: {
         'eth:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48': freshEntry('1.00'),
       } as TokenPriceMap,
-      lastFetchedAtMs: NOW,
+      lastFetchedAtMs: tokenAt,
     },
     tokenPricesLoading: false,
     refreshTokenPrices: vi.fn(),
@@ -200,7 +204,10 @@ describe('PriceAlertsScreen', () => {
       ).toHaveLength(0);
       // Dips below and re-arms, still no fire.
       const rearmed = evaluatePriceAlerts(stored, () => 1900, nowMs).next;
-      expect(rearmed[0]?.lastNotifiedSide).toBeNull();
+      // 1A-F13 fallout: re-arm records the side last seen ('below'),
+      // not null — null means "never evaluated", and this alert has
+      // been evaluated. (The old expectation predates the F13 model.)
+      expect(rearmed[0]?.lastNotifiedSide).toBe('below');
       // Crosses up again: fires exactly once.
       const crossed = evaluatePriceAlerts(rearmed, () => 2100, nowMs);
       expect(crossed.fired).toHaveLength(1);
@@ -227,6 +234,47 @@ describe('PriceAlertsScreen', () => {
         symbol: 'USDC',
         name: 'USD Coin',
       });
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows the watched feed check time, not always the native feed (1B-F29)', async () => {
+    const nativeAt = NOW - 60_000;
+    const tokenAt = NOW;
+    mockPrices('2500', nativeAt, tokenAt);
+    const mounted = await mountScreen();
+    try {
+      const nativeChecked = new Date(nativeAt).toLocaleTimeString('en-GB');
+      const tokenChecked = new Date(tokenAt).toLocaleTimeString('en-GB');
+      // Watching the native asset: the native feed's time.
+      expect(mounted.div.textContent).toContain(
+        `Prices checked ${nativeChecked}.`,
+      );
+      await act(async () => {
+        findButton(mounted.div, 'USDC').click();
+      });
+      // Watching the token: the token feed's time, not the native one.
+      expect(mounted.div.textContent).toContain(
+        `Prices checked ${tokenChecked}.`,
+      );
+      expect(mounted.div.textContent).not.toContain(
+        `Prices checked ${nativeChecked}.`,
+      );
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('links "add one from Assets" to /assets (1B-F30)', async () => {
+    const mounted = await mountScreen('/alerts?asset=native:btc');
+    try {
+      const note = [...mounted.div.querySelectorAll('p')].find((p) =>
+        p.textContent?.includes('No tokens on Bitcoin yet'),
+      );
+      expect(note).not.toBeUndefined();
+      const link = note?.querySelector('a[href="/assets"]');
+      expect(link?.textContent).toBe('Assets');
     } finally {
       await mounted.cleanup();
     }

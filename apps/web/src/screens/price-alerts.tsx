@@ -341,7 +341,13 @@ export function PriceAlertsScreen() {
   const selectedTarget = targetForChoice(assetChoice);
   const selectedPrice =
     selectedTarget === null ? undefined : currentPriceFor(selectedTarget);
-  const lastCheckMs = pricesState.lastFetchedAtMs;
+  // 1B-F29: the check time belongs to the watched feed — the token
+  // feed has its own refresh time, so a token watch must not show
+  // the native feed's time.
+  const lastCheckMs =
+    selectedTarget?.kind === 'token'
+      ? tokenPricesState.lastFetchedAtMs
+      : pricesState.lastFetchedAtMs;
 
   return (
     <section className="space-y-6" aria-labelledby="price-alerts-heading">
@@ -457,7 +463,14 @@ export function PriceAlertsScreen() {
               {tokensOnChain.length === 0 && (
                 <p className="text-sm text-muted-foreground">
                   No tokens on {chainConfig(chain).displayName} yet — add
-                  one from Assets to watch it too.
+                  one from{' '}
+                  <Link
+                    to="/assets"
+                    className="text-panel-accent underline underline-offset-4"
+                  >
+                    Assets
+                  </Link>{' '}
+                  to watch it too.
                 </p>
               )}
               {selectedTarget !== null && (
