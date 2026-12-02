@@ -183,7 +183,7 @@ function readmeFor(profile) {
     web: [
       'In-browser HD wallet creation (BIP-39 24 words, empty passphrase) with password-protected encrypted local vault (AES-256-GCM, PBKDF2 600k) and recovery confirmation reproducing identical addresses',
       'Watch-only address derivation in the browser for BTC/ETH/TRX via wallet-core WASM',
-      '14 screens with honest loading/empty/stale/locked/gate-failed/error states',
+      '23 screens with honest loading/empty/stale/locked/gate-failed/error states',
       'Receive-QR display',
       'Import of extended public keys only',
       'Read-only mainnet balances and transaction history via per-chain adapters',
@@ -194,7 +194,7 @@ function readmeFor(profile) {
     android: [
       'Extended-public-key validation (no secrets)',
       'On-device address derivation bound to the Trust Wallet Core 4.8.4 AAR (Step 4)',
-      '14-screen UI navigation with live balances, prices and transaction history via public providers',
+      '13-screen UI navigation with live balances, prices and transaction history via public providers',
       'Receive with a derived address and QR display, plus a QR scanner',
     ],
   };
