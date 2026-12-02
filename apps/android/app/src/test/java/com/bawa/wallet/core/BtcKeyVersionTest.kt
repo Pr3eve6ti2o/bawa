@@ -51,7 +51,7 @@ class BtcKeyVersionTest {
         assertNull(CoreWalletEngine.btcKeyVersion("not-a-key"))
         assertNull(
             CoreWalletEngine.btcKeyVersion(
-                Validation.encodeBase58(byteArrayOf(0x01, 0x02, 0x03, 0x04))
+                encodeBase58(byteArrayOf(0x01, 0x02, 0x03, 0x04))
             )
         )
     }

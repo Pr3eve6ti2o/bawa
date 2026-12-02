@@ -295,7 +295,7 @@ object PayloadBinding {
         val trimmed = value.trim()
         if (trimmed.startsWith("T")) {
             if (!Validation.isValidTrx(trimmed)) return null
-            val decoded = Validation.decodeBase58(trimmed) ?: return null
+            val decoded = decodeBase58(trimmed) ?: return null
             if (decoded.size != 25) return null
             return decoded.copyOfRange(0, 21).joinToString("") {
                 "%02x".format(it.toInt() and 0xFF)

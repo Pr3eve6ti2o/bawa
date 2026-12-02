@@ -10,8 +10,6 @@ import java.security.MessageDigest
  * enrolment must establish that separately.
  */
 object Validation {
-    const val B58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
-
     /** The 8-entry private-version set from derive.js (hex, lowercase). */
     val PRIVATE_VERSIONS = setOf(
         "0488ade4", "049d7878", "04b2430c", "0295b005",
@@ -22,38 +20,6 @@ object Validation {
         MessageDigest.getInstance("SHA-256").digest(data)
 
     private fun doubleSha256(data: ByteArray): ByteArray = sha256(sha256(data))
-
-    /** Base58 decode; null on any non-alphabet character. */
-    fun decodeBase58(s: String): ByteArray? {
-        var n = java.math.BigInteger.ZERO
-        val fiftyEight = java.math.BigInteger.valueOf(58)
-        for (ch in s) {
-            val v = B58_ALPHABET.indexOf(ch)
-            if (v < 0) return null
-            n = n.multiply(fiftyEight).add(java.math.BigInteger.valueOf(v.toLong()))
-        }
-        var hex = if (n == java.math.BigInteger.ZERO) "" else n.toString(16)
-        if (hex.length % 2 == 1) hex = "0$hex"
-        val bytes = hex.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
-        var leadingOnes = 0
-        while (leadingOnes < s.length && s[leadingOnes] == '1') leadingOnes++
-        return ByteArray(leadingOnes) + bytes
-    }
-
-    fun encodeBase58(data: ByteArray): String {
-        var n = java.math.BigInteger(1, data)
-        val fiftyEight = java.math.BigInteger.valueOf(58)
-        val sb = StringBuilder()
-        while (n > java.math.BigInteger.ZERO) {
-            val (q, r) = n.divideAndRemainder(fiftyEight)
-            sb.append(B58_ALPHABET[r.toInt()])
-            n = q
-        }
-        var leadingZeros = 0
-        while (leadingZeros < data.size && data[leadingZeros] == 0.toByte()) leadingZeros++
-        repeat(leadingZeros) { sb.append('1') }
-        return sb.reverse().toString()
-    }
 
     /** True when [s] is a recognised checksummed private extended key. */
     fun isPrivateExtendedKey(s: String): Boolean {

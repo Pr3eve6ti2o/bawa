@@ -1,5 +1,7 @@
 package com.bawa.wallet.data
 
+import com.bawa.wallet.core.decodeBase58
+import com.bawa.wallet.core.encodeBase58
 import java.math.BigInteger
 import java.security.MessageDigest
 
@@ -35,43 +37,6 @@ private val ED25519_D: BigInteger =
     ED25519_P.subtract(BigInteger.valueOf(121665))
         .multiply(BigInteger.valueOf(121666).modInverse(ED25519_P))
         .mod(ED25519_P)
-
-private const val BASE58_ALPHABET =
-    "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
-
-/** Base58-decoded bytes, or null for an invalid input. */
-internal fun decodeBase58(input: String): ByteArray? {
-    if (input.isEmpty() || input.any { it !in BASE58_ALPHABET }) return null
-    var value = BigInteger.ZERO
-    for (ch in input) {
-        value = value.multiply(BigInteger.valueOf(58))
-            .add(BigInteger.valueOf(BASE58_ALPHABET.indexOf(ch).toLong()))
-    }
-    val magnitude = if (value == BigInteger.ZERO) {
-        ByteArray(0)
-    } else {
-        val raw = value.toByteArray()
-        // BigInteger.toByteArray() prepends a 0x00 sign byte when the
-        // top bit is set; it is not part of the value.
-        if (raw.size > 1 && raw[0] == 0.toByte()) raw.copyOfRange(1, raw.size) else raw
-    }
-    val leadingOnes = input.takeWhile { it == '1' }.length
-    return ByteArray(leadingOnes) + magnitude
-}
-
-/** Base58-encoded bytes (leading zero bytes become '1's). */
-internal fun encodeBase58(bytes: ByteArray): String {
-    val leadingZeros = bytes.takeWhile { it == 0.toByte() }.count()
-    var value = BigInteger(1, bytes)
-    val chars = StringBuilder()
-    while (value > BigInteger.ZERO) {
-        val (quotient, remainder) = value.divideAndRemainder(BigInteger.valueOf(58))
-        chars.append(BASE58_ALPHABET[remainder.toInt()])
-        value = quotient
-    }
-    repeat(leadingZeros) { chars.append('1') }
-    return chars.reverse().toString()
-}
 
 /**
  * True when the 32-byte candidate is NOT a valid ed25519 curve point

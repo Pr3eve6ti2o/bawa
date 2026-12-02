@@ -1,5 +1,6 @@
 package com.bawa.wallet.data
 
+import com.bawa.wallet.core.decodeBase58
 import com.bawa.wallet.data.network.HttpTransport
 import com.bawa.wallet.data.network.postJsonText
 import java.math.BigInteger
@@ -156,8 +157,8 @@ internal fun decimalToBaseUnits(decimal: String, decimals: Int): BigInteger? {
  * the checksum and returns the payload only.
  */
 internal fun base58ToHex(input: String): String? {
-    // L-23: one base58 decoder — the shared decodeBase58 in
-    // SolanaAddress.kt — rendered as hex, instead of a second copy of
+    // L-23 / C-L05: one base58 decoder — the shared decodeBase58 in
+    // core Base58.kt — rendered as hex, instead of a second copy of
     // the same BigInteger loop. A zero value contributes no hex digits
     // of its own: "1" is one leading zero byte ("00"), not "0000",
     // which the shared decoder already handles (leading '1's become

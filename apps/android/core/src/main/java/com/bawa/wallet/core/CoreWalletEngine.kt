@@ -94,7 +94,7 @@ class CoreWalletEngine : WalletEngine {
          * it is unit-testable on the JVM without the native library.
          */
         fun btcKeyVersion(xpub: String): BtcKeyVersion? {
-            val decoded = Validation.decodeBase58(xpub.trim()) ?: return null
+            val decoded = decodeBase58(xpub.trim()) ?: return null
             if (decoded.size < 4) return null
             val version = decoded.copyOfRange(0, 4)
             return when {

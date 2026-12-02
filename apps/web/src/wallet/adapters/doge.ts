@@ -57,6 +57,7 @@ import {
   type TxInput,
 } from './types';
 import { isRecord } from '../guards';
+import { BASE58_ALPHABET } from '../../engine/address-codecs';
 import { withRetry } from '../retry';
 import { balanceResult, parseBlockcypherBalance } from './utxo-shared';
 
@@ -136,9 +137,6 @@ function sochainTxs(raw: unknown): AdapterTx[] | null {
   }
   return txs;
 }
-
-const BASE58_ALPHABET =
-  '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 
 function isDogeAddress(address: string): boolean {
   return (

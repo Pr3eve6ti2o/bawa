@@ -1,6 +1,6 @@
 package com.bawa.wallet.ui.scanner
 
-import com.bawa.wallet.data.decodeBase58
+import com.bawa.wallet.core.decodeBase58
 
 import java.net.URLDecoder
 
@@ -151,14 +151,14 @@ private fun parseQueryParams(queryString: String?): Map<String, String>? {
 }
 
 /**
- * Base58 decode (Bitcoin alphabet), port of the web's decodeBase58
- * in tokens.ts. Returns null for a character outside the alphabet.
- * Leading "1"s decode to leading zero bytes, exactly as base58
- * requires — a Solana mint must decode to exactly 32 bytes.
+ * Base58 decode (Bitcoin alphabet), the shared decoder in core
+ * Base58.kt (C-L05). Returns null for a character outside the
+ * alphabet. Leading "1"s decode to leading zero bytes, exactly as
+ * base58 requires — a Solana mint must decode to exactly 32 bytes.
  */
 fun decodeBase58ToBytes(input: String): ByteArray? {
-    // L-23: one base58 decoder — the shared decodeBase58 in
-    // SolanaAddress.kt. This name stays (tests + isValidSolMintAddress
+    // L-23 / C-L05: one base58 decoder — the shared decodeBase58 in
+    // core Base58.kt. This name stays (tests + isValidSolMintAddress
     // use it); the implementation is the shared one.
     return decodeBase58(input)
 }

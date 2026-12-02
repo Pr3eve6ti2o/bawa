@@ -13,6 +13,7 @@
  * identity and the CoinGecko id used to price the row.
  */
 import { getAddress, hexToBytes, isAddress, sha256 } from 'viem';
+import { BASE58_ALPHABET, decodeBase58 } from '../engine/address-codecs';
 import { isRecord } from './guards';
 import type { ChainId } from '../engine/boundary';
 import { SUPPORTED_CHAINS } from './chains';
@@ -584,29 +585,6 @@ export function validateEvmContractAddress(address: string): AddressValidation {
   }
 }
 
-const TRON_BASE58_ALPHABET =
-  '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
-
-/** Base58 decode (leading '1's are zero bytes). Returns null on a bad character. */
-function decodeBase58(address: string): Uint8Array | null {
-  let value = 0n;
-  for (const ch of address) {
-    const digit = TRON_BASE58_ALPHABET.indexOf(ch);
-    if (digit < 0) return null;
-    value = value * 58n + BigInt(digit);
-  }
-  let hex = value.toString(16);
-  if (hex.length % 2 === 1) hex = `0${hex}`;
-  const bytes = hex === '00' ? new Uint8Array(0) : hexToBytes(`0x${hex}`);
-  let leadingOnes = 0;
-  while (leadingOnes < address.length && address[leadingOnes] === '1') {
-    leadingOnes += 1;
-  }
-  const out = new Uint8Array(leadingOnes + bytes.length);
-  out.set(bytes, leadingOnes);
-  return out;
-}
-
 /**
  * TRON base58 address → 21-byte hex (0x41 version + 20-byte hash), or
  * null when the shape or the double-SHA-256 checksum is wrong. The
@@ -639,7 +617,7 @@ export function validateTronContractAddress(address: string): AddressValidation 
   if (
     address.length !== 34 ||
     !address.startsWith('T') ||
-    ![...address].every((ch) => TRON_BASE58_ALPHABET.includes(ch)) ||
+    ![...address].every((ch) => BASE58_ALPHABET.includes(ch)) ||
     !isValidTronAddress(address)
   ) {
     return {

@@ -1,5 +1,7 @@
 package com.bawa.wallet.data
 
+import com.bawa.wallet.core.decodeBase58
+import com.bawa.wallet.core.encodeBase58
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
