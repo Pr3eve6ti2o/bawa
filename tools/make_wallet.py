@@ -538,7 +538,9 @@ def parse_env_text(text):
     writes reads back identically in compare.js: ``KEY=value`` with an
     optional ``export `` prefix; a value may be wrapped in matching
     single or double quotes (stripped, not kept); blank lines and ``#``
-    comments are skipped. Assignment-looking lines that are indented or
+    comments are skipped. Line separators are Python str.splitlines()
+    boundaries (LF, CRLF, lone CR, and the rarer VT/FF/FS/GS/RS/NEL/LS/
+    PS breaks — 1E-F31: env-file.js splits on the same set). Assignment-looking lines that are indented or
     have whitespace before ``=`` raise ValueError naming the line, and
     over-long lines raise too — a silently skipped replacement would
     leave a stale key in force while the operator believes the rotation

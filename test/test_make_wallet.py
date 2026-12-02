@@ -107,6 +107,28 @@ class TestParseEnvText(unittest.TestCase):
             [("XPUB_BTC", "zpub123", 2)],
         )
 
+    def test_lone_cr_separators(self):
+        # 1E-F31: lone CR is a line separator, like LF and CRLF — the
+        # same fixture as the JS test in test/smoke.test.js. The JS
+        # parser used to split on \r\n|\n only and read a lone-CR file
+        # as zero entries.
+        self.assertEqual(
+            parse_env_text("XPUB_BTC=zpub123\rXPUB_ETH=xpub456\r"),
+            [("XPUB_BTC", "zpub123", 1), ("XPUB_ETH", "xpub456", 2)],
+        )
+
+    def test_mixed_separators(self):
+        self.assertEqual(
+            parse_env_text(
+                "XPUB_BTC=zpub123\r\nXPUB_ETH=xpub456\rXPUB_TRX=xpub789\n"
+            ),
+            [
+                ("XPUB_BTC", "zpub123", 1),
+                ("XPUB_ETH", "xpub456", 2),
+                ("XPUB_TRX", "xpub789", 3),
+            ],
+        )
+
 
 class TestUpdateEnvFile(unittest.TestCase):
     """M-07: rewriting .env xpubs preserves the previous .env."""

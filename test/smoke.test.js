@@ -1673,6 +1673,37 @@ Module._load = function (request, parent, isMain) {
         exportedStdout
       );
     }
+
+    // 1E-F31: lone CR is a line separator, like LF and CRLF — the same
+    // fixture as TestParseEnvText in test/test_make_wallet.py. The JS
+    // parser used to split on \r\n|\n only and read a lone-CR file as
+    // zero entries while Python saw every line.
+    {
+      const { parseEnvText } = require(path.join(TOOLS_DIR, "env-file.js"));
+      const loneCr = parseEnvText("XPUB_BTC=zpub123\rXPUB_ETH=xpub456\r");
+      check(
+        "env-file.js lone-CR separators: both entries, lines 1-2",
+        JSON.stringify(loneCr) ===
+          JSON.stringify([
+            { key: "XPUB_BTC", value: "zpub123", line: 1 },
+            { key: "XPUB_ETH", value: "xpub456", line: 2 },
+          ]),
+        JSON.stringify(loneCr)
+      );
+      const mixed = parseEnvText(
+        "XPUB_BTC=zpub123\r\nXPUB_ETH=xpub456\rXPUB_TRX=xpub789\n"
+      );
+      check(
+        "env-file.js mixed LF/CRLF/CR separators: three entries, lines 1-3",
+        JSON.stringify(mixed.map((e) => [e.key, e.value, e.line])) ===
+          JSON.stringify([
+            ["XPUB_BTC", "zpub123", 1],
+            ["XPUB_ETH", "xpub456", 2],
+            ["XPUB_TRX", "xpub789", 3],
+          ]),
+        JSON.stringify(mixed)
+      );
+    }
   }
 
   // 9. derive-daemon.js rejection checks (private key, checksum, wrong chain).
