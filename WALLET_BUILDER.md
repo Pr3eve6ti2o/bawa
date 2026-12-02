@@ -101,7 +101,7 @@ guards the pin.
 ```sh
 npm run typecheck   # tsc --noEmit, 0 errors
 npm run build       # copy-wasm + tsc + vite build, 0 errors
-npm run test        # vitest run — 137 files; 3,728 passed + 5 skipped at token-gaps `2675504a` (2026-11-30, internal VM), with 32 sandbox timeout failures proven environment artefacts — see docs/index.md
+npm run test        # vitest run — 164 files; 4,182 passed + 5 skipped at the fix-audit-3-b tip (2026-12-02, mild-elm, 0 failed, 86.89 s; was 137 files; 3,728 passed + 5 skipped at token-gaps `2675504a` (2026-11-30, internal VM), with 32 sandbox timeout failures proven environment artefacts — see docs/index.md
 ```
 
 **Upstream sources.** The engine is Apache-2.0, upstream
@@ -166,7 +166,7 @@ TON `fee-quote` is blocked: a TON fee depends on the unsigned message,
 which is Phase 4 work — no fee number is ever invented. TON
 `post-sign-verify` is blocked: the signed BOC is not re-parsed (no BOC
 parser vendored); verification is no-error + 32-byte hash + BOC magic
-only. `simulate` is candidate on all twenty-two chains: declared for item 9, owned by the send lane in `send.ts`; no simulation runs yet, and simulation is a pre-check, never confirmation. The eighteen additional chains are live listed chains with create, derive, restore, receive and balance verified. History is verified for fourteen of the eighteen — Solana, Litecoin, Dogecoin, Polygon, Arbitrum One, OP Mainnet, Base, Avalanche, Celo, Linea, Mantle, Scroll, Aurora and Gnosis (Gnosis wired 2026-11-28 via keyless gnosisscan.io, `chains.ts:832`; Linea wired 2026-11-24 via Etherscan V2, `chains.ts:868`); history is blocked for the other four (BNB Smart Chain, opBNB, Metis, Fantom — no working keyless indexer). Fee-quote, unsigned-plan, local-sign and post-sign-verify are blocked for all eighteen in the capability record — the generalised offline signer covers the EVM chains and SOL signs offline (`docs/CREATE-THIS-SPEC.md` §5), but the record verifies local-sign for the four adapter chains only — and no capability is ever faked. Listing a chain never implies it can do an operation; a chain is
+only. `simulate` is candidate on all twenty-two chains: declared for item 9, owned by the send lane in `send.ts`; no simulation runs yet, and simulation is a pre-check, never confirmation. The eighteen additional chains are live listed chains with create, derive, restore, receive and balance verified. History is verified for thirteen of the eighteen — Solana, Litecoin, Dogecoin, Polygon, Arbitrum One, OP Mainnet, Avalanche, Celo, Linea, Mantle, Scroll, Aurora and Gnosis (Gnosis wired 2026-11-28 via keyless gnosisscan.io, `chains.ts:832`; Linea wired 2026-11-24 via Etherscan V2, `chains.ts:868`); history is blocked for the other five (Base, BNB Smart Chain, opBNB, Metis, Fantom — no working keyless indexer; Base dropped to NOT_SUPPORTED by fix-audit-2 Lane C M-26). (Corrected 2026-12-02, fix-audit-3 C-M15: was "fourteen … incl. Base".) Fee-quote, unsigned-plan, local-sign and post-sign-verify are blocked for all eighteen in the capability record — the generalised offline signer covers the EVM chains and SOL signs offline (`docs/CREATE-THIS-SPEC.md` §5), but the record verifies local-sign for the four adapter chains only — and no capability is ever faked. Listing a chain never implies it can do an operation; a chain is
 available for an operation only when `availableFor(capability)` in
 `apps/web/src/wallet/chains.ts` returns it.
 
@@ -216,7 +216,7 @@ For each scoped claim/check, populate an evidence table with these columns:
 | --- | --- | --- | --- | --- | --- |
 
 Report changed files, demonstrated behaviour, mocked behaviour and unresolved work separately. Redact secrets; missing evidence is OPEN.
-The current verified baseline is 440 engine smoke checks, 0 fail (412 smoke + 28 register-links, re-verified 2026-11-30 at token-gaps `2675504a` on the internal VM; docs/engine-reproducibility.md); the H9 130-check and 217-check figures are superseded.
+The current verified baseline is 455 engine smoke checks, 0 fail (427 smoke + 28 register-links, re-verified 2026-12-02 at the fix-audit-3-b tip on mild-elm; was 440 at token-gaps `2675504a`, re-verified 2026-11-30 on the internal VM; docs/engine-reproducibility.md); the H9 130-check and 217-check figures are superseded.
 A successful build proves only its build scope; a tested mock proves only mock behaviour. Neither demonstrates real transaction handling or mainnet readiness.
 
 ## Stop rules
