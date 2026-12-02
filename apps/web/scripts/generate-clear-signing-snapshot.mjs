@@ -24,8 +24,8 @@
 //
 // Only a curated subset is vendored: the full registry is 6.1 MB
 // (814 calldata entries; the index alone is 88 KB) and the web bundle
-// has ~1.2 MB of headroom (4,739,567 of 6,000,000 bytes used), so the
-// whole registry cannot ship. The
+// budget is 6,000,000 bytes total (see CONSTRAINTS.md for the current
+// measured total), so the whole registry cannot ship. The
 // subset is the generic ERC-20 descriptors (the only contract calls
 // this wallet builds itself) plus one widely-deployed contract whose
 // descriptors prove the per-contract path. The script verifies every
@@ -55,25 +55,31 @@
 // clear-signing.ts, not in the payload — the payload is size-critical).
 
 import { readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
-const args = process.argv.slice(2);
-const checkMode = args.includes('--check');
-const registryDir = args.find((arg) => arg !== '--check');
-if (!registryDir) {
-  console.error(
-    'Usage: node scripts/generate-clear-signing-snapshot.mjs [--check] <registry-dir>',
-  );
-  process.exit(1);
-}
-
-function readJson(relativePath) {
-  return JSON.parse(readFileSync(join(registryDir, relativePath), 'utf8'));
-}
+const USAGE =
+  'Usage: node scripts/generate-clear-signing-snapshot.mjs [--check] <registry-dir>';
 
 function fail(message) {
   console.error(`generate-clear-signing-snapshot: ${message}`);
   process.exit(1);
+}
+
+// 1E-F23: a missing or unreadable registry file — or invalid JSON —
+// used to throw a raw traceback out of readJson. A recorded failure
+// through fail() instead: the file and the reason are named, and the
+// exit is the script's own exit 1 (mirroring check-pinned-dependencies'
+// readJson, Phase 4 F-14).
+function readJson(registryDir, relativePath) {
+  try {
+    return JSON.parse(readFileSync(join(registryDir, relativePath), 'utf8'));
+  } catch (error) {
+    fail(
+      `${relativePath}: cannot be read as JSON (${error instanceof Error ? error.message : String(error)})`,
+    );
+    return null;
+  }
 }
 
 // Display types are canonicalised: address stays address, any uintN
@@ -101,186 +107,223 @@ function emitParam(param) {
 // context.contract is empty), so they are keyed by function signature
 // only. The wallet builds transfer() calls itself; approve() is covered
 // because a future approval flow would show the same call.
-const erc20 = readJson('ercs/calldata-erc20-tokens.json');
-const erc20Formats = erc20?.display?.formats;
-if (!erc20Formats) fail('ercs/calldata-erc20-tokens.json has no display.formats');
-
-function erc20Function(signature, intent, params) {
-  const format = erc20Formats[signature];
-  if (!format) fail(`ERC-20 descriptor is missing ${signature}`);
-  if (format.intent !== intent) {
-    fail(`ERC-20 ${signature} intent changed: ${format.intent}`);
+// 1E-F23: this file used to execute its CLI at import time (top-level
+// reads, fail() calls, process.exit) — importing it ran the generator.
+// Everything below runs only from main(), behind the import.meta.url
+// guard at the bottom, so importing the module is side-effect-free.
+function main() {
+  const args = process.argv.slice(2);
+  const checkMode = args.includes('--check');
+  // 1E-F23: extra positional arguments used to be silently ignored
+  // (args.find took the first non---check arg and dropped the rest),
+  // and an unknown --flag was mistaken for the registry directory.
+  // Exactly one positional argument is accepted; anything else fails
+  // with the usage.
+  const unknownFlags = args.filter(
+    (arg) => arg.startsWith('--') && arg !== '--check',
+  );
+  if (unknownFlags.length > 0) {
+    fail(`unknown argument: ${unknownFlags[0]} (${USAGE})`);
   }
-  const labels = {};
-  for (const field of format.fields ?? []) {
-    labels[field.path] = field.label;
+  const positional = args.filter((arg) => !arg.startsWith('--'));
+  if (positional.length === 0) {
+    fail(`missing <registry-dir> (${USAGE})`);
   }
-  for (const param of params) {
-    if (labels[param.name] !== param.label) {
-      fail(`ERC-20 ${signature} label changed for ${param.name}`);
-    }
-    if (param.displayType !== canonicalDisplayType(param.type)) {
-      fail(`ERC-20 ${signature}: display type differs for ${param.name}`);
-    }
-  }
-  return { s: signature, i: intent, p: params.map(emitParam) };
-}
-
-const generic = [
-  erc20Function('transfer(address _to, uint256 _value)', 'Send', [
-    { name: '_to', type: 'address', displayType: 'address', label: 'To' },
-    { name: '_value', type: 'uint256', displayType: 'uint', label: 'Amount', amount: true },
-  ]),
-  erc20Function('approve(address _spender, uint256 _value)', 'Approve', [
-    { name: '_spender', type: 'address', displayType: 'address', label: 'Spender' },
-    { name: '_value', type: 'uint256', displayType: 'uint', label: 'Amount', amount: true },
-  ]),
-];
-
-// --- Per-contract descriptors --------------------------------------------
-// Deployments come from each descriptor's context.contract.deployments;
-// functions come from the shared `common-*` file the descriptor
-// includes, with labels resolved through display.definitions ($refs).
-
-function deployments(descriptorPath) {
-  const descriptor = readJson(descriptorPath);
-  const list = descriptor?.context?.contract?.deployments;
-  if (!Array.isArray(list) || list.length === 0) {
-    fail(`${descriptorPath} has no contract deployments`);
-  }
-  const address = list[0].address.toLowerCase();
-  const chains = [];
-  for (const entry of list) {
-    if (entry.address.toLowerCase() !== address) {
-      fail(`${descriptorPath} deploys different addresses per chain`);
-    }
-    chains.push(entry.chainId);
-  }
-  return { address, chains };
-}
-
-function registryFunction(formats, definitions, signature, intent, params) {
-  const format = formats[signature];
-  if (!format) fail(`descriptor is missing ${signature}`);
-  if (format.intent !== intent) {
-    fail(`${signature} intent changed: ${format.intent}`);
-  }
-  // Resolve each param's label: a field with an explicit label wins,
-  // otherwise a $ref into display.definitions supplies the label.
-  const resolved = {};
-  for (const field of format.fields ?? []) {
-    const ref = field.$ref ?? '';
-    const definitionName = ref.replace(/^\$\.display\.definitions\./, '');
-    const fromDefinition = definitions?.[definitionName]?.label;
-    const label = field.label ?? fromDefinition;
-    if (label) resolved[field.path] = label;
-  }
-  for (const param of params) {
-    // A param marked skip has no registry field by design (the
-    // registry never displays it) and is a hidden positional
-    // placeholder only — there is no label to check. Every other
-    // param must have a registry label; a missing one always fails.
-    if (param.skip === true) continue;
-    const candidates = [
-      param.name,
-      `${param.name}.[-20:]`,
-      `${param.name}.[-4:]`,
-    ];
-    const found = candidates.find((path) => resolved[path] !== undefined);
-    // A missing registry label ALWAYS fails: a label that merely
-    // equals the parameter name is not a registry label. The old
-    // check let the 1inch `token` param through with the raw name
-    // "token" as its label, for a field the registry never displays
-    // (it appears only as tokenPath inside the amount field).
-    if (found === undefined) {
-      fail(`${signature}: no registry label for ${param.name}`);
-    }
-    if (found !== undefined && resolved[found] !== param.label) {
-      fail(`${signature}: label changed for ${param.name}: ${resolved[found]}`);
-    }
-    // A display type of address for a uint256 registry type is the
-    // documented 1inch packing (low 20 bytes are the address).
-    const canonical = canonicalDisplayType(param.type);
-    if (
-      param.displayType !== canonical &&
-      !(param.type === 'uint256' && param.displayType === 'address')
-    ) {
-      fail(`${signature}: unexpected display type for ${param.name}`);
-    }
-  }
-  return { s: signature, i: intent, p: params.map(emitParam) };
-}
-
-// 1inch AggregationRouterV6 — the registry's own test vectors
-// (testsv2/calldata-AggregationRouterV6.tests.json, unoswapTo) prove
-// the decoding. Its uint256 params pack addresses (to, dex);
-// the registry slices their low 20 bytes, so the snapshot records
-// display type address for them. Only unoswapTo is vendored (the
-// registry's proven vector): swap() takes a tuple, which the decoder
-// does not support, and every further function costs bundle bytes.
-// The `token` param is a hidden positional placeholder, not a row:
-// the registry has no field for it — it appears only as tokenPath
-// inside the amount field — so it stays in the snapshot (decoding is
-// positional) with h:true and is never displayed; the snapshot shows
-// the registry's 4 rows. Its label is the human Title Case "Token",
-// not the raw parameter name.
-// Safe 1.4.1 execTransaction is NOT vendored: it needs dynamic bytes
-// decoding and the bundle has no room for it — the generator can grow
-// a second contract entry when the decoder grows with it.
-const oneInchCommon = readJson('registry/1inch/common-AggregationRouterV6.json');
-const oneInchFormats = oneInchCommon?.display?.formats;
-const oneInchDefinitions = oneInchCommon?.display?.definitions;
-if (!oneInchFormats) fail('1inch common file has no display.formats');
-const oneInch = deployments('registry/1inch/calldata-AggregationRouterV6.json');
-
-const contracts = [
-  {
-    n: '1inch AggregationRouterV6',
-    a: oneInch.address,
-    c: oneInch.chains,
-    f: [
-      registryFunction(
-        oneInchFormats,
-        oneInchDefinitions,
-        'unoswapTo(uint256 to, uint256 token, uint256 amount, uint256 minReturn, uint256 dex)',
-        'Swap',
-        [
-          { name: 'to', type: 'uint256', displayType: 'address', label: 'Beneficiary' },
-          { name: 'token', type: 'uint256', displayType: 'address', label: 'Token', skip: true },
-          { name: 'amount', type: 'uint256', displayType: 'uint', label: 'Amount to Send' },
-          { name: 'minReturn', type: 'uint256', displayType: 'uint', label: 'Minimum to Receive' },
-          { name: 'dex', type: 'uint256', displayType: 'address', label: 'Last pool' },
-        ],
-      ),
-    ],
-  },
-];
-
-const snapshot = { g: generic, c: contracts };
-
-const outPath = new URL(
-  '../src/wallet/clear-signing-snapshot.json',
-  import.meta.url,
-);
-const text = `${JSON.stringify(snapshot, null, 2)}\n`;
-if (checkMode) {
-  let committed;
-  try {
-    committed = readFileSync(outPath, 'utf8');
-  } catch {
-    fail(`committed snapshot is missing: ${outPath.pathname}`);
-  }
-  if (committed !== text) {
+  if (positional.length > 1) {
     fail(
-      `snapshot drift: ${outPath.pathname} differs from the registry checkout — re-run without --check to refresh it`,
+      `expected one <registry-dir>, got ${positional.length}: ${positional.join(' ')} (${USAGE})`,
     );
   }
-  console.log(
-    `snapshot matches the registry checkout (${generic.length} generic functions, ${contracts.length} contracts)`,
+  const registryDir = positional[0];
+
+  const erc20 = readJson(registryDir, 'ercs/calldata-erc20-tokens.json');
+  const erc20Formats = erc20?.display?.formats;
+  if (!erc20Formats) fail('ercs/calldata-erc20-tokens.json has no display.formats');
+
+  function erc20Function(formats, signature, intent, params) {
+    const format = formats[signature];
+    if (!format) fail(`ERC-20 descriptor is missing ${signature}`);
+    if (format.intent !== intent) {
+      fail(`ERC-20 ${signature} intent changed: ${format.intent}`);
+    }
+    const labels = {};
+    for (const field of format.fields ?? []) {
+      labels[field.path] = field.label;
+    }
+    for (const param of params) {
+      if (labels[param.name] !== param.label) {
+        fail(`ERC-20 ${signature} label changed for ${param.name}`);
+      }
+      if (param.displayType !== canonicalDisplayType(param.type)) {
+        fail(`ERC-20 ${signature}: display type differs for ${param.name}`);
+      }
+    }
+    return { s: signature, i: intent, p: params.map(emitParam) };
+  }
+
+  const generic = [
+    erc20Function(erc20Formats, 'transfer(address _to, uint256 _value)', 'Send', [
+      { name: '_to', type: 'address', displayType: 'address', label: 'To' },
+      { name: '_value', type: 'uint256', displayType: 'uint', label: 'Amount', amount: true },
+    ]),
+    erc20Function(erc20Formats, 'approve(address _spender, uint256 _value)', 'Approve', [
+      { name: '_spender', type: 'address', displayType: 'address', label: 'Spender' },
+      { name: '_value', type: 'uint256', displayType: 'uint', label: 'Amount', amount: true },
+    ]),
+  ];
+
+  // --- Per-contract descriptors --------------------------------------------
+  // Deployments come from each descriptor's context.contract.deployments;
+  // functions come from the shared `common-*` file the descriptor
+  // includes, with labels resolved through display.definitions ($refs).
+
+  function deployments(registryDir, descriptorPath) {
+    const descriptor = readJson(registryDir, descriptorPath);
+    const list = descriptor?.context?.contract?.deployments;
+    if (!Array.isArray(list) || list.length === 0) {
+      fail(`${descriptorPath} has no contract deployments`);
+    }
+    const address = list[0].address.toLowerCase();
+    const chains = [];
+    for (const entry of list) {
+      if (entry.address.toLowerCase() !== address) {
+        fail(`${descriptorPath} deploys different addresses per chain`);
+      }
+      chains.push(entry.chainId);
+    }
+    return { address, chains };
+  }
+
+  function registryFunction(formats, definitions, signature, intent, params) {
+    const format = formats[signature];
+    if (!format) fail(`descriptor is missing ${signature}`);
+    if (format.intent !== intent) {
+      fail(`${signature} intent changed: ${format.intent}`);
+    }
+    // Resolve each param's label: a field with an explicit label wins,
+    // otherwise a $ref into display.definitions supplies the label.
+    const resolved = {};
+    for (const field of format.fields ?? []) {
+      const ref = field.$ref ?? '';
+      const definitionName = ref.replace(/^\$\.display\.definitions\./, '');
+      const fromDefinition = definitions?.[definitionName]?.label;
+      const label = field.label ?? fromDefinition;
+      if (label) resolved[field.path] = label;
+    }
+    for (const param of params) {
+      // A param marked skip has no registry field by design (the
+      // registry never displays it) and is a hidden positional
+      // placeholder only — there is no label to check. Every other
+      // param must have a registry label; a missing one always fails.
+      if (param.skip === true) continue;
+      const candidates = [
+        param.name,
+        `${param.name}.[-20:]`,
+        `${param.name}.[-4:]`,
+      ];
+      const found = candidates.find((path) => resolved[path] !== undefined);
+      // A missing registry label ALWAYS fails: a label that merely
+      // equals the parameter name is not a registry label. The old
+      // check let the 1inch `token` param through with the raw name
+      // "token" as its label, for a field the registry never displays
+      // (it appears only as tokenPath inside the amount field).
+      if (found === undefined) {
+        fail(`${signature}: no registry label for ${param.name}`);
+      }
+      if (found !== undefined && resolved[found] !== param.label) {
+        fail(`${signature}: label changed for ${param.name}: ${resolved[found]}`);
+      }
+      // A display type of address for a uint256 registry type is the
+      // documented 1inch packing (low 20 bytes are the address).
+      const canonical = canonicalDisplayType(param.type);
+      if (
+        param.displayType !== canonical &&
+        !(param.type === 'uint256' && param.displayType === 'address')
+      ) {
+        fail(`${signature}: unexpected display type for ${param.name}`);
+      }
+    }
+    return { s: signature, i: intent, p: params.map(emitParam) };
+  }
+
+  // 1inch AggregationRouterV6 — the registry's own test vectors
+  // (testsv2/calldata-AggregationRouterV6.tests.json, unoswapTo) prove
+  // the decoding. Its uint256 params pack addresses (to, dex);
+  // the registry slices their low 20 bytes, so the snapshot records
+  // display type address for them. Only unoswapTo is vendored (the
+  // registry's proven vector): swap() takes a tuple, which the decoder
+  // does not support, and every further function costs bundle bytes.
+  // The `token` param is a hidden positional placeholder, not a row:
+  // the registry has no field for it — it appears only as tokenPath
+  // inside the amount field — so it stays in the snapshot (decoding is
+  // positional) with h:true and is never displayed; the snapshot shows
+  // the registry's 4 rows. Its label is the human Title Case "Token",
+  // not the raw parameter name.
+  // Safe 1.4.1 execTransaction is NOT vendored: it needs dynamic bytes
+  // decoding and the bundle has no room for it — the generator can grow
+  // a second contract entry when the decoder grows with it.
+  const oneInchCommon = readJson(registryDir, 'registry/1inch/common-AggregationRouterV6.json');
+  const oneInchFormats = oneInchCommon?.display?.formats;
+  const oneInchDefinitions = oneInchCommon?.display?.definitions;
+  if (!oneInchFormats) fail('1inch common file has no display.formats');
+  const oneInch = deployments(registryDir, 'registry/1inch/calldata-AggregationRouterV6.json');
+
+  const contracts = [
+    {
+      n: '1inch AggregationRouterV6',
+      a: oneInch.address,
+      c: oneInch.chains,
+      f: [
+        registryFunction(
+          oneInchFormats,
+          oneInchDefinitions,
+          'unoswapTo(uint256 to, uint256 token, uint256 amount, uint256 minReturn, uint256 dex)',
+          'Swap',
+          [
+            { name: 'to', type: 'uint256', displayType: 'address', label: 'Beneficiary' },
+            { name: 'token', type: 'uint256', displayType: 'address', label: 'Token', skip: true },
+            { name: 'amount', type: 'uint256', displayType: 'uint', label: 'Amount to Send' },
+            { name: 'minReturn', type: 'uint256', displayType: 'uint', label: 'Minimum to Receive' },
+            { name: 'dex', type: 'uint256', displayType: 'address', label: 'Last pool' },
+          ],
+        ),
+      ],
+    },
+  ];
+
+  const snapshot = { g: generic, c: contracts };
+
+  const outPath = new URL(
+    '../src/wallet/clear-signing-snapshot.json',
+    import.meta.url,
   );
-} else {
-  writeFileSync(outPath, text);
-  console.log(
-    `wrote ${outPath.pathname} (${generic.length} generic functions, ${contracts.length} contracts)`,
-  );
+  const text = `${JSON.stringify(snapshot, null, 2)}\n`;
+  if (checkMode) {
+    let committed;
+    try {
+      committed = readFileSync(outPath, 'utf8');
+    } catch {
+      fail(`committed snapshot is missing: ${outPath.pathname}`);
+    }
+    if (committed !== text) {
+      fail(
+        `snapshot drift: ${outPath.pathname} differs from the registry checkout — re-run without --check to refresh it`,
+      );
+    }
+    console.log(
+      `snapshot matches the registry checkout (${generic.length} generic functions, ${contracts.length} contracts)`,
+    );
+  } else {
+    writeFileSync(outPath, text);
+    console.log(
+      `wrote ${outPath.pathname} (${generic.length} generic functions, ${contracts.length} contracts)`,
+    );
+  }
+}
+
+const isMain =
+  process.argv[1] !== undefined &&
+  import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
+if (isMain) {
+  main();
 }
