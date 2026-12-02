@@ -107,7 +107,8 @@ class PriceRepository(
         var transportFailed = false
 
         // Phase A: CoinGecko, one batched call for every distinct id.
-        val (coingeckoPriced, coingeckoFailed) = fetchCoingecko(resolved, nowMs)
+        val (coingeckoPriced, coingeckoFailed, futureSkewKeys) =
+            fetchCoingecko(resolved, nowMs)
         transportFailed = transportFailed || coingeckoFailed
         results.putAll(coingeckoPriced)
         var pending = resolved.filterKeys { it !in results }
@@ -147,16 +148,23 @@ class PriceRepository(
             "no price source returned a price for this token"
         }
         for (key in pending.keys) {
-            results[key] = PriceResult.Unavailable(reason)
+            // 1D-F22: a future-dated CoinGecko quote is the one
+            // rejection that names its cause — the device clock.
+            results[key] = PriceResult.Unavailable(
+                if (key in futureSkewKeys) CLOCK_SKEW_REASON else reason
+            )
         }
         return results
     }
 
-    // One leg's outcome: the tokens it priced, and whether it hit a
-    // transport or provider failure (which shapes the final reason).
+    // One leg's outcome: the tokens it priced, whether it hit a
+    // transport or provider failure (which shapes the final reason),
+    // and — CoinGecko only — the keys whose quotes were dated in the
+    // future (1D-F22, device-clock skew; see fetchCoingecko).
     private data class LegOutcome(
         val priced: Map<String, PriceResult>,
-        val transportFailed: Boolean
+        val transportFailed: Boolean,
+        val futureSkewKeys: Set<String> = emptySet()
     )
 
     private suspend fun fetchCoingecko(
@@ -170,6 +178,7 @@ class PriceRepository(
             "&vs_currencies=usd&include_last_updated_at=true&include_24hr_change=true"
         val root = getJsonObject(url) ?: return LegOutcome(emptyMap(), true)
         val priced = LinkedHashMap<String, PriceResult>()
+        val futureSkewKeys = mutableSetOf<String>()
         for ((key, token) in tokens) {
             val coingeckoId = token.coingeckoId?.ifBlank { null } ?: continue
             val entry = root[coingeckoId] as? JsonObject ?: continue
@@ -178,12 +187,26 @@ class PriceRepository(
                 ?.takeIf { it.isFinite() } ?: continue
             val updatedAtMs = (updatedAtSec * 1000).toLong()
             val ageMs = nowMs - updatedAtMs
-            if (ageMs < -FUTURE_SKEW_MS || ageMs > MAX_QUOTE_AGE_MS) continue
+            // 1D-F22: the freshness check reads the device wall
+            // clock. A quote dated in the future can only mean the
+            // device clock is behind the provider's — a genuinely
+            // fresh quote rejected as if it were from tomorrow, so
+            // every refresh silently falls through to the fallbacks.
+            // Record the key so the final Unavailable reason can say
+            // the clock looks wrong instead of the generic "no price
+            // source" line. (The stale direction stays a silent
+            // fall-through: an old quote cannot be told apart from a
+            // device clock running fast.)
+            if (ageMs < -FUTURE_SKEW_MS) {
+                futureSkewKeys += key
+                continue
+            }
+            if (ageMs > MAX_QUOTE_AGE_MS) continue
             val change = entry.numberOrNumericString("usd_24h_change")
                 ?.takeIf { it.isFinite() }
             priced[key] = PriceResult.Available(price, change, "CoinGecko")
         }
-        return LegOutcome(priced, false)
+        return LegOutcome(priced, false, futureSkewKeys)
     }
 
     private suspend fun fetchDexScreener(
@@ -394,6 +417,13 @@ class PriceRepository(
 
         // Web isFreshQuote tolerates a provider clock up to 60 s ahead.
         const val FUTURE_SKEW_MS: Long = 60 * 1000
+
+        // 1D-F22: the reason shown when a CoinGecko quote was dated
+        // in the future — the device clock, not the provider, is the
+        // suspect. User-visible, so en-GB.
+        const val CLOCK_SKEW_REASON: String =
+            "The device clock looks wrong: CoinGecko's quote is dated in the future. " +
+                "Check the date and time, then refresh."
 
         // Web DEXSCREENER_MAX_ADDRESSES_PER_CALL.
         const val DEXSCREENER_MAX_ADDRESSES_PER_CALL = 30
