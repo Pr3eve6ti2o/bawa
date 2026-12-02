@@ -136,6 +136,21 @@ describe('DA-013 stonfi-htlc-secrets', () => {
     expect(localStorage.getItem(STONFI_HTLC_SECRETS_STORAGE_KEY)).toBeNull();
   });
 
+  // 1A-F03: an entry past its order's validUntil is pruned on read —
+  // never listed, never loaded, and dropped from storage.
+  it('prunes expired entries on read', async () => {
+    await openTestVault();
+    await saveHtlcSecret(record());
+    await saveHtlcSecret(record({ quoteId: 'quote-expired', validUntil: 1 }));
+    const listed = listStoredHtlcSecrets();
+    expect(listed).toHaveLength(1);
+    expect(listed[0]?.quoteId).toBe('quote-test-1');
+    expect(await loadHtlcSecret('quote-expired')).toBeNull();
+    expect(localStorage.getItem(STONFI_HTLC_SECRETS_STORAGE_KEY)).not.toContain(
+      'quote-expired',
+    );
+  });
+
   it('survives a password change — the secret stays recoverable', async () => {
     await openTestVault();
     await saveHtlcSecret(record());
