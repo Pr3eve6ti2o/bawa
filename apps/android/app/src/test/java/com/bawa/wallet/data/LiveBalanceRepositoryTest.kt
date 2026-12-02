@@ -572,7 +572,7 @@ class LiveBalanceRepositoryTest {
             chainJson("trx", null, 6, listOf("https://api.trongrid.io", "https://tron-rpc.publicnode.com"))
         )
         val transport = FakeTransport()
-        // balanceOf for the owner: 258,880,897 base units (258.880897 USDT).
+        // balanceOf for the owner: 1,000,000 base units (1 USDT).
         val encoded = "0f4240".let { "0x" + "0".repeat(58) + "0f4240" }
         transport.onPost(
             "https://api.trongrid.io/wallet/triggerconstantcontract",
@@ -760,11 +760,14 @@ class LiveBalanceRepositoryTest {
 
     @Test
     fun splBalanceOwnerMismatchIsUnavailable() = runBlocking {
-        // The live anomaly (probed 2026-12-01): OWNER_B's derived ATA
-        // exists on chain but its parsed owner is
-        // usdc8UkQMkuhJmcceTmrJBcW5P2V5LRZGy9MCGvH6Lw, not OWNER_B.
-        // That is a derivation drift, not a balance — it fails loudly,
-        // exactly like the web's rule, never a wrong number.
+        // Synthetic drift scenario: the derived ATA answers with a
+        // parsed owner that is not OWNER_B. (The ATA derivation
+        // itself is verified correct — OWNER_B + USDC derives
+        // 6wzzoz… with bump 255 — so a live probe of that ATA could
+        // not return another owner; this fixture stands for an
+        // account whose on-chain owner drifted from the expected
+        // one.) That is a derivation drift, not a balance — it fails
+        // loudly, exactly like the web's rule, never a wrong number.
         val transport = FakeTransport()
         transport.onRpc(
             "https://solana-rpc.example",

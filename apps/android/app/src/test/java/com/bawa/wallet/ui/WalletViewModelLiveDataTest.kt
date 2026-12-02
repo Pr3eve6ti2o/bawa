@@ -468,10 +468,11 @@ class WalletViewModelLiveDataTest {
         val vm = viewModel(transport)
         addEth(vm)
         vm.refreshLiveData()
-        // A warm sequential refresh is the baseline: the cold first
-        // refresh makes one extra call (the price cache is cold), and
-        // single-flight means the concurrent pair must match one warm
-        // refresh exactly (F23).
+        // A warm sequential refresh is the baseline: every refresh
+        // fetches the same four legs (balance, token balances,
+        // history, prices) — PriceRepository has no cache and nothing
+        // is skipped when warm — so single-flight means the
+        // concurrent pair must match one warm refresh exactly (F23).
         transport.requestedUrls.clear()
         vm.refreshLiveData()
         val warmCount = transport.requestedUrls.size
