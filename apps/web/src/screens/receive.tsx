@@ -1296,7 +1296,7 @@ export function ReceiveScreen() {
             type="text"
             value={tokenFilter}
             onChange={(event) => setTokenFilter(event.target.value)}
-            placeholder="Find a token by ticker or name — e.g. USDC"
+            placeholder="Find a token — e.g. USDC"
             height="md"
           />
         </div>

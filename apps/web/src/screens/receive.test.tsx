@@ -953,6 +953,10 @@ describe('receive screen', () => {
       await pickChain(mounted.div, 'eth');
       const input = mounted.div.querySelector('#receive-token-filter') as HTMLInputElement;
       expect(input).not.toBeNull();
+      // Lane 6B (mobile): the token-filter placeholder must fit a
+      // 390px input — the old "Find a token by ticker or name —
+      // e.g. USDC" clipped at the input edge.
+      expect(input.placeholder).toBe('Find a token — e.g. USDC');
       await act(async () => {
         const setter = Object.getOwnPropertyDescriptor(
           window.HTMLInputElement.prototype,

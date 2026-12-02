@@ -142,6 +142,12 @@ describe('payment create screen', () => {
     try {
       expect(document.body.textContent).toContain('Create a payment page');
       expect(document.body.textContent).toContain('Expires after');
+      // Lane 6B (mobile): the token-filter placeholder must fit a
+      // 390px input — the old "Find a token by ticker or name —
+      // e.g. USDC" clipped at the input edge. The sr-only label
+      // keeps the full wording; the placeholder stays short.
+      const tokenFilter = document.querySelector<HTMLInputElement>('#payment-token-filter');
+      expect(tokenFilter?.placeholder).toBe('Find a token — e.g. USDC');
       const createButton = Array.from(document.querySelectorAll('button')).find(
         (button) => button.textContent === 'Create payment page',
       );
