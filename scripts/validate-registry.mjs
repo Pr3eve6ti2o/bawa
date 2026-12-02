@@ -780,6 +780,18 @@ export async function validateCapabilityDrift(
 // URLs for the 4 supported coins and null for the 53 prospective
 // coins (no endpoint recorded yet) — null is the table's shape,
 // not an error.
+// 1E-F25: the coins required-field set is shared with
+// apps/web/scripts/generate-chains.mjs REQUIRED_FIELDS — the two lists
+// must stay identical (agreement test in validate-registry.test.mjs).
+// Presence is required; a field that carries no value is present as
+// null, never omitted (slip44 is null on 53 of 57 coins, xpubVersion
+// null on 54).
+export const COINS_REQUIRED_FIELDS = [
+  "registryId", "bawaChainId", "coinTypeName", "coinId", "slip44",
+  "symbol", "registrySymbol", "decimals", "curve",
+  "derivationTemplate", "xpubVersion", "evmChainId", "status",
+  "displayName", "networkId", "assetId", "profileId", "rpcEndpoints",
+];
 export function validateCoins(files) {
   const errors = [];
   const coins = files.capabilities?.coins;
@@ -792,12 +804,7 @@ export function validateCoins(files) {
   const chainSupportKeys = new Set(
     Object.keys(files.capabilities?.chainSupport ?? {}),
   );
-  const required = [
-    "registryId", "bawaChainId", "coinTypeName", "coinId", "slip44",
-    "symbol", "registrySymbol", "decimals", "curve",
-    "derivationTemplate", "xpubVersion", "evmChainId", "status",
-    "displayName", "networkId", "assetId", "profileId", "rpcEndpoints",
-  ];
+  const required = COINS_REQUIRED_FIELDS;
   for (const [key, coin] of Object.entries(coins)) {
     const label = `capabilities.json.coins.${key}`;
     if (coin === null || typeof coin !== "object" || Array.isArray(coin)) {
