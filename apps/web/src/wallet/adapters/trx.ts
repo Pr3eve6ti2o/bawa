@@ -490,6 +490,18 @@ export function createTronAdapter(
     // An account that was never funded has no data entry: exact zero.
     // JSON numbers lose precision above Number.MAX_SAFE_INTEGER; fine for a
     // personal wallet, recorded limitation.
+    // 1A-F43: when an entry IS present but its balance is not a finite
+    // number, the response is malformed — report an error, never an
+    // exact zero for a funded account (matching parsePublicNodeBalance
+    // and the TronScan parser, which return null/error there).
+    if (
+      first !== undefined &&
+      (!isRecord(first) ||
+        typeof first['balance'] !== 'number' ||
+        !Number.isFinite(first['balance']))
+    ) {
+      return { status: 'error', reason: 'Invalid response: expected a numeric balance' };
+    }
     const balance =
       isRecord(first) && typeof first['balance'] === 'number'
         ? String(Math.trunc(first['balance']))
@@ -577,6 +589,18 @@ export function createTronAdapter(
           ? value['to_address']
           : '';
       const txID = typeof entry['txID'] === 'string' ? entry['txID'] : '';
+      // 1A-F42: skip entries missing txID/owner/to/amount instead of
+      // rendering a phantom row (empty hash, zero amount, no
+      // counterparty) — matching parseTronScanTxs in this file.
+      if (
+        txID === '' ||
+        owner === '' ||
+        to === '' ||
+        !isRecord(value) ||
+        typeof value['amount'] !== 'number'
+      ) {
+        continue;
+      }
       const blockTimestamp =
         typeof entry['block_timestamp'] === 'number' ? entry['block_timestamp'] : NaN;
       const fromSelf = owner === address;

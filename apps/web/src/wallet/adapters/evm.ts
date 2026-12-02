@@ -1055,13 +1055,24 @@ export function createEvmAdapter(
       const lower = normalized.toLowerCase();
       const txs: AdapterTx[] = [];
       for (const entry of raw['result']) {
-        if (!isRecord(entry)) continue;
+        // 1A-F40: strict, like the v2 parser and parseEthTx — a
+        // malformed entry fails the whole page instead of rendering
+        // a phantom row (empty hash, zero amount, an explorer link
+        // to .../tx/ with no hash). `to` may be empty (contract
+        // creation); hash/from/value may not, and the value must be
+        // a digit string.
+        if (!isRecord(entry)) {
+          return { status: 'error', reason: 'Invalid response: malformed transaction entry' };
+        }
         const hash = typeof entry['hash'] === 'string' ? entry['hash'] : '';
         const fromRaw = typeof entry['from'] === 'string' ? entry['from'] : '';
         const toRaw = typeof entry['to'] === 'string' ? entry['to'] : '';
+        const value = typeof entry['value'] === 'string' ? entry['value'] : '';
+        if (hash === '' || fromRaw === '' || !/^[0-9]+$/.test(value)) {
+          return { status: 'error', reason: 'Invalid response: malformed transaction entry' };
+        }
         const from = fromRaw.toLowerCase();
         const to = toRaw.toLowerCase();
-        const value = typeof entry['value'] === 'string' ? entry['value'] : '0';
         const timeStamp =
           typeof entry['timeStamp'] === 'string' ? Number(entry['timeStamp']) : NaN;
         const receiptStatus = entry['txreceipt_status'];

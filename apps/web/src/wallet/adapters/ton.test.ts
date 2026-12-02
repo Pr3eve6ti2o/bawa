@@ -318,6 +318,28 @@ describe('ton adapter — history', () => {
     }
   });
 
+  it('falls back to a zero amount for a non-numeric in-message value (1A-F41)', async () => {
+    mockRpcSequence([
+      MASTERCHAIN,
+      [
+        {
+          transaction_id: { lt: '100', hash: HASH_B64 },
+          utime: 1700000000,
+          in_msg: { source: OTHER, destination: ADDRESS, value: 'not-a-number' },
+          out_msgs: [],
+        },
+      ],
+    ]);
+    const adapter = createTonAdapter();
+    const result = await adapter.getHistory(ADDRESS);
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.data).toHaveLength(1);
+      expect(result.data[0]?.direction).toBe('in');
+      expect(result.data[0]?.amountBaseUnits).toBe('0');
+    }
+  });
+
   // Lane B V3 (remainder): a plain-TON transaction with several out
   // messages sums every out value — the old code showed only the
   // first leg (outMsgs[0]).

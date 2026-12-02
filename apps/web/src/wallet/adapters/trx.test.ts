@@ -125,6 +125,14 @@ describe('trx adapter — balance', () => {
     if (result.status === 'ok') expect(result.data.valueBaseUnits).toBe('0');
   });
 
+  it('errors when a funded account answers a non-numeric balance (1A-F43)', async () => {
+    mockFetchSequence([NOW_BLOCK, { data: [{ balance: 'not-a-number' }], success: true }]);
+    const adapter = createTronAdapter();
+    const result = await adapter.getBalance(ADDRESS);
+    expect(result.status).toBe('error');
+    if (result.status === 'error') expect(result.reason).toContain('numeric balance');
+  });
+
   it('rejects an invalid address', async () => {
     const adapter = createTronAdapter();
     const result = await adapter.getBalance('not-a-tron-address');
@@ -253,6 +261,75 @@ describe('trx adapter — history', () => {
       expect(result.data[0]?.explorerUrl).toBe(
         'https://tronscan.org/#/transaction/abc-out',
       );
+    }
+  });
+
+  it('skips Trongrid entries missing txID/owner/to/amount instead of rendering phantom rows (1A-F42)', async () => {
+    mockFetchSequence([
+      NOW_BLOCK,
+      {
+        data: [
+          {
+            txID: 'good',
+            block_timestamp: 1700000000000,
+            raw_data: {
+              contract: [
+                {
+                  type: 'TransferContract',
+                  parameter: {
+                    value: { amount: 1000000, owner_address: ADDRESS, to_address: OTHER },
+                  },
+                },
+              ],
+            },
+          },
+          {
+            block_timestamp: 1700000001000,
+            raw_data: {
+              contract: [
+                {
+                  type: 'TransferContract',
+                  parameter: {
+                    value: { amount: 1000000, owner_address: ADDRESS, to_address: OTHER },
+                  },
+                },
+              ],
+            },
+          },
+          {
+            txID: 'no-amount',
+            block_timestamp: 1700000002000,
+            raw_data: {
+              contract: [
+                {
+                  type: 'TransferContract',
+                  parameter: { value: { owner_address: ADDRESS, to_address: OTHER } },
+                },
+              ],
+            },
+          },
+          {
+            txID: 'no-owner',
+            block_timestamp: 1700000003000,
+            raw_data: {
+              contract: [
+                {
+                  type: 'TransferContract',
+                  parameter: { value: { amount: 1000000, to_address: OTHER } },
+                },
+              ],
+            },
+          },
+        ],
+        success: true,
+      },
+    ]);
+    const adapter = createTronAdapter();
+    const result = await adapter.getHistory(ADDRESS);
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.data).toHaveLength(1);
+      expect(result.data[0]?.hash).toBe('good');
     }
   });
 
