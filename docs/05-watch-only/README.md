@@ -440,7 +440,7 @@ The script takes `XPUB_BTC`, `XPUB_ETH` and `XPUB_TRX` and prints the first thre
 
 A missing chain xpub throws, and the top-level handler exits with status `1`. Check the exit status even when the output looks plausible: earlier chains may already have printed before a later chain fails. Use this for a spot-check, not as an allocation mechanism.
 
-`compare.js` does not perform the private-extended-key rejection used by `derive.js` and `derive-daemon.js`. Supply public extended keys only in the chain xpub settings. An `xprv` can be accepted and produce addresses successfully, so successful output does not prove that the input is public.
+`compare.js` performs the private-extended-key rejection, like `derive.js` and `derive-daemon.js`: it calls `validateAccountKey` per chain xpub (`tools/hdwallet-gen/compare.js:126`), which rejects private extended keys (`tools/hdwallet-gen/extended-key.js:257-262`). Supply public extended keys only in the chain xpub settings — an `xprv` is refused with a non-zero exit. Covered by a regression test: `test/smoke.test.js` feeds a private key (ZPRV case) to `compare.js` and asserts the rejection. (Corrected 2026-12-02, fix-audit-3 C-H03: this paragraph previously claimed the opposite, citing a superseded 2026-11-09 probe.)
 
 **Reader pattern — not a Bawa file**
 

@@ -16,7 +16,7 @@ Online application
     RPC / node / indexer access → tracking / payment reconciliation.
 ```
 
-The generator does not need an online chain connection to create wallet material. `derive.js` and `derive-daemon.js` contain private-extended-key rejection guards; `compare.js` does not enforce a public-only input boundary.
+The generator does not need an online chain connection to create wallet material. `derive.js`, `derive-daemon.js` and `compare.js` all contain private-extended-key rejection guards — `compare.js` validates each chain xpub with `validateAccountKey` (`tools/hdwallet-gen/compare.js:126`; `tools/hdwallet-gen/extended-key.js:257-262`), so it does enforce a public-only input boundary. Covered by a regression test (`test/smoke.test.js`, ZPRV case). (Corrected 2026-12-02, fix-audit-3 C-H03: this sentence previously claimed `compare.js` had no guard.)
 
 The generator requires a controlling terminal. If it cannot open `/dev/tty` for writing, it reports FATAL and exits with status 1. Network-independent generation does not imply unattended operation.
 

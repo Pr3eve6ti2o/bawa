@@ -51,9 +51,9 @@ Required automated negative/security coverage — this is not a list of passing 
 - negative indexes — **covered**;
 - indexes at or above 2^31 — **no automated coverage**;
 - malformed Base58/checksums — **no automated coverage**;
-- private extended keys supplied where public keys are required — **no automated coverage**;
+- private extended keys supplied where public keys are required — **covered** (`test/smoke.test.js`: `compare.js` rejects a private key with a non-zero exit, ZPRV case; `derive-daemon.js` likewise);
 
-Known exception: tools/hdwallet-gen/compare.js has no private-extended-key check; a 2026-11-09 probe feeding an xprv to it printed the same BTC address three times (exit 0). No regression test covers this.
+`compare.js` rejects private extended keys (`validateAccountKey` per chain xpub, `tools/hdwallet-gen/compare.js:126`; `tools/hdwallet-gen/extended-key.js:257-262`). The 2026-11-09 probe that fed an xprv to it and printed the same BTC address three times (exit 0) is superseded — the code now rejects private keys (exit 1), and `test/smoke.test.js` covers it. (Corrected 2026-12-02, fix-audit-3 C-H03.)
 
 - corrupted AES-GCM ciphertext — **no automated coverage**;
 - wrong data keys — **no automated coverage**;
