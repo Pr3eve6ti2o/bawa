@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
-"""Validate a Bawa payment record against docs/mainnet/payment-record.schema.json.
+"""Validate a Bawa payment record.
 
-Stdlib only (no jsonschema dependency). Checks structure, field types,
+Stdlib only (no jsonschema dependency). The field, type, enum and
+arithmetic rules are hardcoded here, mirroring
+docs/mainnet/payment-record.schema.json — the schema file itself is
+not loaded, and no --schema option exists: check_record takes the
+record only. Checks structure, field types,
 enums and the arithmetic the guide requires:
 - reconciliation total equals the sum of accepted events;
 - discrepancy equals total minus requested amount;
@@ -23,7 +27,6 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_SCHEMA = ROOT / "docs" / "mainnet" / "payment-record.schema.json"
 DEFAULT_RECORD = ROOT / "docs" / "mainnet" / "payment-record.example.json"
 
 
@@ -31,7 +34,7 @@ def is_int(v) -> bool:
     return isinstance(v, int) and not isinstance(v, bool)
 
 
-def check_record(record, schema) -> list[str]:
+def check_record(record) -> list[str]:
     errors: list[str] = []
 
     def need(obj, key, where):
@@ -153,13 +156,11 @@ def check_record(record, schema) -> list[str]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Validate a Bawa payment record.")
-    ap.add_argument("--schema", type=Path, default=DEFAULT_SCHEMA)
     ap.add_argument("--record", type=Path, default=DEFAULT_RECORD)
     args = ap.parse_args()
 
-    schema = json.loads(args.schema.read_text())
     record = json.loads(args.record.read_text())
-    errors = check_record(record, schema)
+    errors = check_record(record)
     if errors:
         print("payment record check: FAIL")
         for e in errors:
@@ -170,7 +171,7 @@ def main() -> int:
     # Negative self-test: a tampered copy must fail.
     tampered = copy.deepcopy(record)
     tampered["reconciliation"]["total_atomic"] += 1
-    tampered_errors = check_record(tampered, schema)
+    tampered_errors = check_record(tampered)
     if not tampered_errors:
         print("payment record check: FAIL (tampered copy was accepted)")
         return 1

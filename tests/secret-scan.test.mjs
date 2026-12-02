@@ -405,7 +405,7 @@ describe('secret-scan (F-25/26)', () => {
     assert.equal(secretScan(root), false, 'a non-exempt literal must fail in each previously exempted file');
   });
 
-  test('P1D: the 3 reviewed lines pass, a non-exempt variant in each file fails', () => {
+  test('P1D: the 4 reviewed lines pass, a non-exempt variant in each file fails', () => {
     // Lane 1D (2026-12-01): the gate failed at 843f0948 on three false
     // positives, all pattern 2 branch B/D. Each is reviewed below; any
     // other line text in these files still fails the gate.
@@ -418,21 +418,26 @@ describe('secret-scan (F-25/26)', () => {
       '        mnemonic' + 'Words: List<String>,\n        passphrase: String,\n',
     );
     // apps/web/package-lock.json — an npm dependency name and version,
-    // not a secret. NOTE: the allowlist entry is the exact line, so a
-    // version bump (2.0.0 -> 2.0.1) re-breaks the gate until the entry
-    // is updated with the new version.
-    write(root, 'apps/web/package-lock.json', '    "mnemonic-' + 'words": "2.0.0",\n');
+    // not a secret. The allowlist entry is a linePrefix match on
+    // '"mnemonic-words":' (scripts/secret-scan.mjs, fix-audit-2 L-25),
+    // so a version bump (2.0.0 -> 2.0.1) does NOT re-break the gate —
+    // both versions are planted below to prove it.
+    write(root, 'apps/web/package-lock.json', '    "mnemonic-' + 'words": "2.0.0",\n    "mnemonic-' + 'words": "2.0.1",\n');
     git(root, ['add', '.']);
-    assert.equal(secretScan(root), true, 'the 3 reviewed lines must pass');
+    assert.equal(secretScan(root), true, 'the 4 reviewed lines must pass');
 
     // Plant a NON-exempt variant in each file: same shape, different
-    // content — a missing comma, a literal value, a bumped version.
+    // content — a missing comma, a literal value. The package-lock
+    // variant is a genuinely non-exempt line ("seed_phrase" with a
+    // literal value), NOT a version bump — a bumped mnemonic-words
+    // version is exempt by design (linePrefix, see above) and must
+    // not be used as the failing half.
     write(
       root,
       'apps/android/core/src/main/java/com/bawa/wallet/core/CoreWalletEngine.kt',
       '        mnemonic' + 'Words: List<String>\n        passphrase: "hunter2 hunter2"\n',
     );
-    write(root, 'apps/web/package-lock.json', '    "mnemonic-' + 'words": "2.0.1",\n');
+    write(root, 'apps/web/package-lock.json', '    "seed_' + 'phrase": "hunter2 hunter2",\n');
     assert.equal(
       secretScan(root),
       false,

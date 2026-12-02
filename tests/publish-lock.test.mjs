@@ -65,11 +65,15 @@ describe('publish lock (T44-F8)', () => {
     );
   });
 
-  test('an unreadable lock is treated as live (fail closed), not reclaimed', () => {
+  test('an unreadable lock is treated as live (fail closed), not reclaimed', (t) => {
     // T43 r1a §3: B must not remove A's lock when it cannot read it.
     // The lock names a dead PID, so only the fail-closed probe keeps it.
-    // Root can read anything regardless of mode, so this is skipped there.
-    if (typeof process.getuid === 'function' && process.getuid() === 0) return;
+    // Root can read anything regardless of mode, so the probe cannot
+    // run there — the skip is reported (t.skip), never a silent pass.
+    if (typeof process.getuid === 'function' && process.getuid() === 0) {
+      t.skip('root reads any file regardless of mode; the unreadable-lock probe cannot run as root');
+      return;
+    }
     writeFileSync(`${encPath}.lock`, '99999999');
     chmodSync(`${encPath}.lock`, 0o000);
     const start = Date.now();

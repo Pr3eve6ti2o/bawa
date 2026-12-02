@@ -147,6 +147,13 @@ They supersede the corresponding statements in sections 1–6 where noted.
    verification (probes, test runs, fresh-clone read-backs), not a
    second model. (Front-matter item 8 updated 2026-11-10 in the
    acceptance programme; section 6.1/6.5 now carry the same record.)
+   SUPERSEDED (owner, 2026-12-01): the Astra-only restriction above is
+   unexecutable — Astra (gpt-6-astra) and Sol (gpt-6.1-sol) both left
+   AgentRouter's catalogue on 2026-12-01, so no Astra run can be
+   commissioned. The programme is hands-on Muse only ("Ignore both
+   models, muse is best for now"); no external model is substituted
+   without the owner's explicit pick. The 2026-11-10 order stands as
+   the record of what it replaced.
 
 
 ## 1. Baseline and verified state

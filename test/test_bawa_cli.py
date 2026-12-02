@@ -318,21 +318,33 @@ class TestNoSecretsInOutput(unittest.TestCase):
         try:
             result = run_cli([], inp=menu_input)
         except subprocess.TimeoutExpired as exc:
+            # A hang is a failure, not a skip: the CLI must terminate on
+            # piped menu input. The partial-output no-echo assertions
+            # still run first, so a leaking hang fails twice over.
             for stream in (exc.stdout, exc.stderr):
                 if isinstance(stream, bytes):
                     stream = stream.decode("utf-8", errors="replace")
                 if stream:
                     self.assertNotIn(FAKE_XPUB, stream)
                     self.assertNotIn(FAKE_XPUB[4:24], stream)
-            self.skipTest(
-                "piped menu input timed out; the hidden xpub prompt may "
-                "require a tty in this checkout"
+            self.fail(
+                "watch-only CLI hung on piped menu input instead of "
+                "terminating (the hidden xpub prompt must not wait on a "
+                "tty when stdin is a pipe)"
             )
 
         output = result.stdout + result.stderr
         self.assertNotIn(FAKE_XPUB, output)
         self.assertNotIn(FAKE_XPUB[4:24], output)
 
+        # The skips below are declared environment preconditions, not
+        # escape hatches: node 22 / derive.js unavailable (the same
+        # precondition as the class-level skipUnless on TestDeriveTool),
+        # the launcher refusing piped hidden input, and a run that never
+        # reached the derive path. In the supported environment (node 22
+        # on PATH) none of them fires and the test exercises the real
+        # derivation. A hang is NOT a skip — see the TimeoutExpired
+        # handler above, which fails.
         if (
             bawa_cli.resolve_node() is None
             or not (ROOT / "tools" / "hdwallet-gen" / "derive.js").is_file()
@@ -429,10 +441,13 @@ class TestDeriveTool(unittest.TestCase):
             expected_address = published_address
         else:
             if not isinstance(data, dict) or "FIXTURES" not in data:
-                self.skipTest("no published xpub vector in fixtures")
+                # The fixture file is committed with the pair; a readable
+                # file missing it is a repo regression, not an environment
+                # gap — fail, never skip or fall back to literals.
+                self.fail("no published xpub vector in fixtures")
 
             # Locate the published pair without assuming FIXTURES' nesting.
-            # A readable file missing the pair must skip, not use literals.
+            # A readable file missing the pair must fail, not use literals.
             xpub = None
             expected_address = None
             pending = [data["FIXTURES"]]
@@ -449,7 +464,7 @@ class TestDeriveTool(unittest.TestCase):
                         expected_address = value
 
             if xpub is None or expected_address is None:
-                self.skipTest("no published xpub vector in fixtures")
+                self.fail("no published xpub vector in fixtures")
 
         result = subprocess.run(
             [

@@ -513,7 +513,7 @@ test('F-04 (Phase 4): PARTIAL is a recognised status and a partial history claim
   const fixture = makeRepoFixture(t);
   mutateFixtureProfile(fixture, 'multichain-extended-wallet', (profile) => {
     profile.operations.history = 'PARTIAL';
-    profile.implemented = ['live transaction history for eight (all but BNB Smart Chain)'];
+    profile.implemented = ['live transaction history for 26 chains'];
   });
   const { errors } = await validateAll(fixture.registry, undefined, fixture.root);
   assert.ok(

@@ -103,13 +103,23 @@ describe('stale data', () => {
     );
   });
 
-  test('plan front matter records the Astra-only rule', () => {
+  test('plan front matter records the hands-on-Muse-only rule', () => {
     const plan = read('docs/AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md');
 
-    assert.ok(plan.includes('gpt-6-astra'), 'Plan must name gpt-6-astra');
+    // Owner order 2026-12-01 superseded the 2026-11-10 Astra-only rule:
+    // Astra (gpt-6-astra) and Sol (gpt-6.1-sol) both left AgentRouter's
+    // catalogue, so no Astra run can be commissioned. The programme is
+    // hands-on Muse only — "Ignore both models, muse is best for now".
+    // The 2026-11-10 order stays in the plan as the dated record of
+    // what was superseded; the test pins the supersession, not the
+    // superseded rule.
     assert.ok(
-      plan.includes('Astra is the only authorised'),
-      'Plan must record the Astra-only rule',
+      plan.includes('SUPERSEDED (owner, 2026-12-01)'),
+      'Plan must record that the Astra-only rule was superseded 2026-12-01',
+    );
+    assert.ok(
+      plan.includes('hands-on Muse only'),
+      'Plan must name the hands-on-Muse-only rule',
     );
   });
 

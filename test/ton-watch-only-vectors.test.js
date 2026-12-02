@@ -8,20 +8,21 @@
 // Ed25519 PUBLIC KEY alone — no mnemonic, seed or private key. The fixed
 // profile is Wallet V4 R2, wallet ID 698983191, workchain 0 (the repo's
 // TON generation profile). This is a library-behaviour regression test;
-// it does NOT test a watch-only CLI tool — no such tool exists yet (T18).
+// it does NOT test a watch-only CLI tool — that tool is
+// tools/hdwallet-gen/derive-ton.js (T18).
 //
 // Evidence (T17 lane, /home/boxd/workspace/bawa-fanout/T17/evidence/):
 // - Fixture vector: published public key c8aeb00a…022d0c9 gives the repo's
 //   TON deposit address UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn
 //   (MAINNET-GUIDE §13.8; M-39 FINDINGS §0). Reproduced exactly by three
 //   independent implementations: @ton/ton 16.3.0 (8/8 checks), tonweb
-//   0.0.66 (3/3), wallet-core 4.8.4 (this file), and matched on-chain
+//   0.0.66 (3/3), wallet-core 4.9.3 (this file), and matched on-chain
 //   (toncenter getAddressInformation: active, code hash, wallet ID and
 //   public key all match, 2026-11-12).
 // - Second valid key: keyPairFromSeed over fixed test seed bytes 00..1f
 //   gives public key 03a107bf…5531b8 and address
 //   UQDTcUOcJvwtMx4R6Vbb-uYCtJELCzAAvdD439fc2Y0UNpjM, agreed by
-//   wallet-core 4.8.4 and @ton/ton 16.3.0 V4R2/698983191.
+//   wallet-core 4.9.3 and @ton/ton 16.3.0 V4R2/698983191.
 // - Invalid-point behaviour: a 32-byte string that is NOT a valid Ed25519
 //   point (bytes 01..20) makes wallet-core return an EMPTY string. A tool
 //   built on this MUST treat empty output as a hard failure, never as an

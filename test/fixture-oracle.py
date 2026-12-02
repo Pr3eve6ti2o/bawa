@@ -54,7 +54,7 @@ EXPECTED_TON = "UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn"
 
 FIXED_COMMIT = "d2f0960"
 HARDENING_COMMIT = "94f60e0"
-ORACLE = "bip_utils 2.12.2"
+ORACLE = "bip_utils 2.12.3"
 
 
 def oracle_addresses():
