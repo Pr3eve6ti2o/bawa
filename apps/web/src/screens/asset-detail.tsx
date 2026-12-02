@@ -782,7 +782,7 @@ export function AssetDetailScreen() {
       <Link
         to="/assets"
         aria-label="Back to assets"
-        className="flex h-11 w-11 items-center justify-center rounded-full text-panel-text hover:bg-panel-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-panel-accent"
+        className="flex h-11 w-11 items-center justify-center rounded-full text-panel-text hover:bg-panel-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
       >
         <BawaIcon name="arrow-left" className="size-5" aria-hidden="true" />
       </Link>
@@ -1205,7 +1205,7 @@ export function AssetDetailScreen() {
           </h2>
           <Link
             to={`/track?chain=${chain}`}
-            className="text-base text-panel-accent underline underline-offset-4"
+            className="text-base text-link underline underline-offset-4"
           >
             Track a transaction
           </Link>
@@ -1379,7 +1379,7 @@ export function AssetDetailScreen() {
             </ul>
             <Link
               to="/transactions"
-              className="inline-block text-base text-panel-accent underline underline-offset-4"
+              className="inline-block text-base text-link underline underline-offset-4"
             >
               View all transactions
             </Link>

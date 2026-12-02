@@ -514,10 +514,18 @@ export function PriceAlertsScreen() {
                 {selectedTarget !== null && selectedPrice !== undefined
                   ? direction === 'above'
                     ? selectedPrice >= Number(threshold) && threshold.trim() !== ''
-                      ? 'That price is already passed — the alert fires on the next price refresh.'
+                      // 1B-F28: the old copy promised the alert fires on
+                      // the next price refresh — false: handleSave arms
+                      // it on the current side, so it fires only on the
+                      // next fresh crossing (after the price drops back
+                      // below it and crosses it again).
+                      ? 'That price is already passed — the alert fires when the price drops back below it and crosses it again.'
                       : 'The alert fires when the price reaches this and stays quiet until it drops back.'
                     : selectedPrice < Number(threshold) && threshold.trim() !== ''
-                      ? 'That price is already passed — the alert fires on the next price refresh.'
+                      // 1B-F28: same as above, mirrored — the alert
+                      // fires on the next fresh crossing, after the
+                      // price climbs back above it and crosses it again.
+                      ? 'That price is already passed — the alert fires when the price climbs back above it and crosses it again.'
                       : 'The alert fires when the price drops to this and stays quiet until it climbs back.'
                   : 'The alert fires when the price crosses this, once per crossing.'}
               </p>

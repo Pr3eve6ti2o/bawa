@@ -3546,7 +3546,10 @@ describe('TRX post-sign verification (1A-F32)', () => {
     const tamperedAmount = JSON.parse(signed.signedTxJson) as {
       raw_data: { contract: { parameter: { value: { amount: number } } }[] };
     };
-    tamperedAmount.raw_data.contract[0].parameter.value.amount = 2000000;
+    const trxAmountContract = tamperedAmount.raw_data.contract[0] as {
+      parameter: { value: { amount: number } };
+    };
+    trxAmountContract.parameter.value.amount = 2000000;
     expect(
       verifyTrxSignedTx(JSON.stringify(tamperedAmount), {
         from,
@@ -3562,7 +3565,10 @@ describe('TRX post-sign verification (1A-F32)', () => {
     const tamperedTo = JSON.parse(signed.signedTxJson) as {
       raw_data: { contract: { parameter: { value: { to_address: string } } }[] };
     };
-    tamperedTo.raw_data.contract[0].parameter.value.to_address =
+    const trxToContract = tamperedTo.raw_data.contract[0] as {
+      parameter: { value: { to_address: string } };
+    };
+    trxToContract.parameter.value.to_address =
       '0000000000000000000000000000000000000000';
     expect(
       verifyTrxSignedTx(JSON.stringify(tamperedTo), {
@@ -3621,8 +3627,11 @@ describe('TRX post-sign verification (1A-F32)', () => {
     const tamperedAmount = JSON.parse(signed.signedTxJson) as {
       raw_data: { contract: { parameter: { value: { data: string } } }[] };
     };
-    const data = tamperedAmount.raw_data.contract[0].parameter.value.data;
-    tamperedAmount.raw_data.contract[0].parameter.value.data =
+    const trc20AmountContract = tamperedAmount.raw_data.contract[0] as {
+      parameter: { value: { data: string } };
+    };
+    const data = trc20AmountContract.parameter.value.data;
+    trc20AmountContract.parameter.value.data =
       data.slice(0, 72) + '0'.repeat(64 - '1e8480'.length) + '1e8480';
     expect(verifyTrc20SignedTx(JSON.stringify(tamperedAmount), intent)).toEqual({
       ok: false,
@@ -3632,8 +3641,11 @@ describe('TRX post-sign verification (1A-F32)', () => {
     const tamperedTo = JSON.parse(signed.signedTxJson) as {
       raw_data: { contract: { parameter: { value: { data: string } } }[] };
     };
-    const data2 = tamperedTo.raw_data.contract[0].parameter.value.data;
-    tamperedTo.raw_data.contract[0].parameter.value.data =
+    const trc20ToContract = tamperedTo.raw_data.contract[0] as {
+      parameter: { value: { data: string } };
+    };
+    const data2 = trc20ToContract.parameter.value.data;
+    trc20ToContract.parameter.value.data =
       data2.slice(0, 8) + '00'.repeat(32) + data2.slice(72);
     expect(verifyTrc20SignedTx(JSON.stringify(tamperedTo), intent)).toEqual({
       ok: false,

@@ -293,7 +293,7 @@ export function PaymentCreateScreen() {
         <h1 className="text-2xl font-semibold text-ink">Create a payment page</h1>
         <p className="text-base leading-6 text-ink">Create a wallet first.</p>
         <p>
-          <Link to="/create-wallet" className="text-base font-semibold text-coral underline">
+          <Link to="/create-wallet" className="text-base font-semibold text-link underline">
             Create a wallet
           </Link>
         </p>
@@ -309,7 +309,7 @@ export function PaymentCreateScreen() {
           Unlock your wallet to create a payment page.
         </p>
         <p>
-          <Link to="/lock" className="text-base font-semibold text-coral underline">
+          <Link to="/lock" className="text-base font-semibold text-link underline">
             Unlock
           </Link>
         </p>
@@ -354,7 +354,7 @@ export function PaymentCreateScreen() {
               href={link}
               target="_blank"
               rel="noreferrer"
-              className="text-base font-semibold text-coral underline"
+              className="text-base font-semibold text-link underline"
             >
               Open payment page
             </a>
@@ -449,7 +449,7 @@ export function PaymentCreateScreen() {
               type="button"
               aria-pressed={token === null}
               onClick={() => setToken(null)}
-              className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-flat-sm text-left text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral"
+              className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-flat-sm text-left text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
             >
               <ChainLogo chain={effectiveChain} size={24} />
               <span className="min-w-0 flex-1 truncate text-base font-semibold">
@@ -551,7 +551,7 @@ export function PaymentCreateScreen() {
               type="button"
               aria-pressed={expiryMinutes === option.minutes}
               onClick={() => setExpiryMinutes(option.minutes)}
-              className={`flex min-h-11 items-center rounded-flat-sm border border-ink px-3 text-base text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral ${
+              className={`flex min-h-11 items-center rounded-flat-sm border border-ink px-3 text-base text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink ${
                 expiryMinutes === option.minutes ? 'bg-sun font-semibold' : 'bg-paper'
               }`}
             >
@@ -568,7 +568,7 @@ export function PaymentCreateScreen() {
       {keyMasked !== null && (
         <p className="text-sm text-muted-foreground">
           Created for this phrase&apos;s API key: <code className="font-mono">{keyMasked}</code>{' '}
-          (<Link to="/security" className="font-semibold text-coral underline">
+          (<Link to="/security" className="font-semibold text-link underline">
             Manage key
           </Link>
           )
@@ -633,7 +633,7 @@ function RecentPaymentPages({ records }: { records: PaymentPageRecord[] }) {
                   href={link}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-base font-semibold text-coral underline"
+                  className="text-base font-semibold text-link underline"
                 >
                   Open
                 </a>

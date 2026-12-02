@@ -2997,7 +2997,7 @@ export function SwapScreen() {
           {/* P3-B: same amount-group treatment as Send — a coral ring
               on focus-within, a red border when the amount is
               invalid, no wavy underline anywhere. */}
-          <div className={`flex h-14 items-center gap-2 rounded-flat-lg border ${amountError !== null ? 'border-error' : 'border-ink'} bg-paper pl-4 pr-2 focus-within:outline-none focus-within:ring-2 focus-within:ring-coral`}>
+          <div className={`flex h-14 items-center gap-2 rounded-flat-lg border ${amountError !== null ? 'border-error' : 'border-ink'} bg-paper pl-4 pr-2 focus-within:outline-none focus-within:ring-2 focus-within:ring-ink`}>
             <input
               id="swap-amount"
               type="text"

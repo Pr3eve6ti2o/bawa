@@ -146,7 +146,8 @@ function hashChainHint(id: string): 'btc' | 'eth' | 'sol' | null {
 // chain (V-4): a Base or Arbitrum hash used to get one Ethereum
 // Blockscout link that 404s. The candidates come from the registry's
 // historyExplorerBase, so a chain added there gains its link here
-// with no second list to drift. In devnet mode there is only one
+// with no second list to drift. The 21 links render behind a
+// disclosure, not inline (1B-F11). In devnet mode there is only one
 // EVM test network with an explorer — Sepolia — so the hash gets
 // that one link, never a mainnet one. A Solana signature gets
 // Solscan. An unshaped hash has no explorer to link to, and Track
@@ -528,6 +529,8 @@ export function TransactionDetailScreen() {
                   Look it up on Track
                 </Link>
                 {lookup.status !== 'malformed' &&
+                  explorerUrls.length > 0 &&
+                  explorerUrls.length <= 5 &&
                   explorerUrls.map((explorer) => (
                     <a
                       key={explorer.url}
@@ -539,6 +542,30 @@ export function TransactionDetailScreen() {
                       {explorer.label}
                     </a>
                   ))}
+                {lookup.status !== 'malformed' && explorerUrls.length > 5 && (
+                  // 1B-F11: a 0x hash could belong to any of the 21 EVM
+                  // chains with an explorer, so the links collapse
+                  // behind a disclosure instead of flooding the panel
+                  // with 21 links for one hash.
+                  <details>
+                    <summary className="cursor-pointer text-base font-medium text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
+                      {`Check on an explorer (${explorerUrls.length} chains)`}
+                    </summary>
+                    <div className="mt-3 flex flex-wrap items-center gap-3">
+                      {explorerUrls.map((explorer) => (
+                        <a
+                          key={explorer.url}
+                          href={explorer.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-base font-medium text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
+                        >
+                          {explorer.label}
+                        </a>
+                      ))}
+                    </div>
+                  </details>
+                )}
                 {lookup.status !== 'malformed' &&
                   lookup.status !== 'unsupported' && (
                     <Button type="button" variant="secondary" onClick={handleRetry}>

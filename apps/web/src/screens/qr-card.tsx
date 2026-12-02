@@ -1020,7 +1020,7 @@ export function QrCard({
         <CardCopyButton
           onCopyAddress={onCopyAddress}
           variant="white"
-          ringClassName="focus-visible:ring-coral"
+          ringClassName="focus-visible:ring-ink"
         />
         <QrCardFooter className="text-center text-sm text-qr-grey" />
         <p className="text-[13px] font-semibold tracking-wide text-qr-grey">
@@ -1211,7 +1211,7 @@ export function QrCard({
               <CardCopyButton
                 onCopyAddress={onCopyAddress}
                 variant="white"
-                ringClassName="focus-visible:ring-coral"
+                ringClassName="focus-visible:ring-ink"
               />
             </div>
           </div>
@@ -1309,7 +1309,7 @@ export function QrCard({
           <CardCopyButton
             onCopyAddress={onCopyAddress}
             variant="white"
-            ringClassName="focus-visible:ring-coral"
+            ringClassName="focus-visible:ring-ink"
           />
           <QrCardFooter className="text-center text-sm text-ink" />
           <div className="flex w-full items-center justify-center border-t border-border pt-3">
@@ -1407,7 +1407,7 @@ export function QrCard({
           <CardCopyButton
             onCopyAddress={onCopyAddress}
             variant="white"
-            ringClassName="focus-visible:ring-coral"
+            ringClassName="focus-visible:ring-ink"
           />
         </div>
         <div className="mt-2 flex w-full items-start gap-2">

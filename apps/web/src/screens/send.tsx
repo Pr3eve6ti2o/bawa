@@ -2490,7 +2490,7 @@ export function SendScreen() {
                   type="button"
                   disabled={switchingAccount}
                   onClick={() => void chooseAccountForLink(account)}
-                  className="flex w-full flex-col gap-1 rounded-flat-sm border border-ink bg-paper p-3 text-left text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral disabled:opacity-60"
+                  className="flex w-full flex-col gap-1 rounded-flat-sm border border-ink bg-paper p-3 text-left text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink disabled:opacity-60"
                 >
                   <span className="text-base font-semibold">
                     {displayAccountName(account, vaultAccountNames)}
@@ -3195,7 +3195,7 @@ export function SendScreen() {
                 is gone under style B); an invalid amount turns the
                 group's border red, and the error text below it is red
                 too. */}
-            <div className={`flex h-14 items-center gap-2 rounded-flat-lg border ${amountError !== null ? 'border-error' : 'border-ink'} bg-paper pl-4 pr-2 focus-within:outline-none focus-within:ring-2 focus-within:ring-coral`}>
+            <div className={`flex h-14 items-center gap-2 rounded-flat-lg border ${amountError !== null ? 'border-error' : 'border-ink'} bg-paper pl-4 pr-2 focus-within:outline-none focus-within:ring-2 focus-within:ring-ink`}>
               <input
                 id="send-amount"
                 type="text"
@@ -3306,7 +3306,7 @@ export function SendScreen() {
                         type="button"
                         aria-pressed={active}
                         onClick={() => setFeeTierId(tier.id)}
-                        className={`flex min-h-11 flex-1 flex-col items-center justify-center rounded-flat-sm border border-ink p-1.5 text-xs text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral ${active ? 'bg-sun' : 'bg-paper hover:bg-sun'}`}
+                        className={`flex min-h-11 flex-1 flex-col items-center justify-center rounded-flat-sm border border-ink p-1.5 text-xs text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink ${active ? 'bg-sun' : 'bg-paper hover:bg-sun'}`}
                       >
                         <span className="font-semibold">{tier.label}</span>
                         <span>{tier.estimatedLabel}</span>
