@@ -482,12 +482,11 @@ export function PaymentCreateScreen() {
                     size="sm"
                     className="ml-2 whitespace-nowrap"
                     icon={<BawaIcon name="check" aria-hidden="true" />}
-                    aria-label="Verified token"
                   >
                     Verified
                   </Badge>
                 ) : (
-                  <span className="ml-2" aria-label="Unverified token">
+                  <span className="ml-2">
                     Unverified
                   </span>
                 )}

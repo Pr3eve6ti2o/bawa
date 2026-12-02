@@ -1511,7 +1511,7 @@ export function DashboardScreen() {
                           {option.label}
                         </span>
                         {option.detail !== undefined ? (
-                          <Badge size="sm" className="shrink-0 whitespace-nowrap" aria-label="Watch-only">
+                          <Badge size="sm" className="shrink-0 whitespace-nowrap">
                             Watch-only
                           </Badge>
                         ) : null}
@@ -1602,7 +1602,7 @@ export function DashboardScreen() {
               {shortenAddress(heroAddress)}
             </span>
             {heroAddressIsWatchOnly ? (
-              <Badge size="sm" className="whitespace-nowrap" aria-label="Watch-only">Watch-only</Badge>
+              <Badge size="sm" className="whitespace-nowrap">Watch-only</Badge>
             ) : null}
             <Button
               type="button"

@@ -683,7 +683,10 @@ describe('asset detail screen', () => {
     try {
       const heading = mounted.div.querySelector('h1');
       expect(heading?.textContent).toContain('USDC');
-      expect(heading?.querySelector('[aria-label="Verified token"]')).not.toBeNull();
+      // 1B-F02: the Verified badge is plain text now — assert the
+      // visible text instead of the dead aria-label.
+      expect(heading?.textContent).toContain('Verified');
+      expect(heading?.textContent).not.toContain('Unverified');
     } finally {
       await mounted.cleanup();
     }
@@ -874,7 +877,8 @@ describe('asset detail screen', () => {
       const heading = mounted.div.querySelector('h1');
       expect(heading?.textContent).toContain('UNL');
       expect(heading?.textContent).toContain('Unverified');
-      expect(heading?.querySelector('[aria-label="Verified token"]')).toBeNull();
+      // 1B-F02: no 'Verified' badge (see add-token.test.tsx).
+      expect(heading?.textContent).not.toContain('Verified');
     } finally {
       await mounted.cleanup();
     }

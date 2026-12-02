@@ -1532,7 +1532,8 @@ describe('send screen', () => {
         li.textContent?.includes('Unlisted Token'),
       );
       expect(row?.textContent).toContain('Unverified');
-      expect(row?.querySelector('[aria-label="Verified token"]')).toBeNull();
+      // 1B-F02: no 'Verified' badge (see add-token.test.tsx).
+      expect(row?.textContent).not.toContain('Verified');
       await clickContaining(mounted.div, 'Unlisted Token');
       expect(mounted.div.textContent).toContain('Unlisted Token · UNL');
       expect(mounted.div.textContent).toContain('Unverified');

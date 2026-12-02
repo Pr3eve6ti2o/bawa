@@ -896,7 +896,8 @@ describe('receive screen', () => {
         li.textContent?.includes('Unlisted Token'),
       );
       expect(row?.textContent).toContain('Unverified');
-      expect(row?.querySelector('[aria-label="Verified token"]')).toBeNull();
+      // 1B-F02: no 'Verified' badge (see add-token.test.tsx).
+      expect(row?.textContent).not.toContain('Verified');
     } finally {
       await mounted.cleanup();
     }

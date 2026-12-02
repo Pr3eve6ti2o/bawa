@@ -87,7 +87,12 @@ export function notifyPriceAlert(fired: FiredPriceAlert): void {
       typeof globalThis.Notification !== 'undefined' &&
       globalThis.Notification.permission === 'granted'
     ) {
-      new globalThis.Notification('Bawa price alert', { body: message });
+      // 1B-F16: tag per alert, so a repeat notification for the same
+      // alert replaces the previous one instead of stacking.
+      new globalThis.Notification('Bawa price alert', {
+        body: message,
+        tag: `bawa-price-alert-${fired.alert.id}`,
+      });
     }
   } catch {
     // The toast above already carried the alert.

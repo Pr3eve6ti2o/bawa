@@ -1145,11 +1145,9 @@ export function ReceiveScreen() {
                 {buyUnavailable.title}
               </p>
               <p className="text-base text-ink">{buyUnavailable.body}</p>
-              {buyUnavailable.to !== '/receive' && (
-                <Button asChild variant={buyUnavailable.variant} size={buyUnavailable.size}>
-                  <Link to={buyUnavailable.to}>{buyUnavailable.action}</Link>
-                </Button>
-              )}
+              <Button asChild variant={buyUnavailable.variant} size={buyUnavailable.size}>
+                <Link to={buyUnavailable.to}>{buyUnavailable.action}</Link>
+              </Button>
             </div>
           </Card>
         ) : (
@@ -1363,9 +1361,9 @@ export function ReceiveScreen() {
                   {/* Lane 1: the verified mark on every picker row —
                       an unverified token reads "Unverified". */}
                   {isVerifiedToken(token) ? (
-                    <Badge size="sm" className="ml-2 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />} aria-label="Verified token">Verified</Badge>
+                    <Badge size="sm" className="ml-2 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />}>Verified</Badge>
                   ) : (
-                    <span className="ml-2" aria-label="Unverified token">Unverified</span>
+                    <span className="ml-2">Unverified</span>
                   )}
                   <span className="font-normal text-ink">
                     {` · ${tokenConfig.displayName} · ${shortContract(token.contract)}`}
@@ -1392,9 +1390,9 @@ export function ReceiveScreen() {
               details step (the QR card itself is Lane 5's). */}
           {effectiveToken !== null &&
             (isVerifiedToken(effectiveToken) ? (
-              <Badge size="sm" className="ml-2 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />} aria-label="Verified token">Verified</Badge>
+              <Badge size="sm" className="ml-2 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />}>Verified</Badge>
             ) : (
-              <span className="ml-2" aria-label="Unverified token">Unverified</span>
+              <span className="ml-2">Unverified</span>
             ))}
         </span>
         <Button type="button" variant="secondary" onClick={() => setStep('token')}>
@@ -1675,7 +1673,7 @@ export function ReceiveScreen() {
                   {isScanning ? 'Checking…' : 'Check for payments to older addresses'}
                 </Button>
                 {scanMessage !== null && (
-                  <p data-testid="receive-scan-message" className="w-full text-center text-xs leading-4 text-muted-foreground">
+                  <p data-testid="receive-scan-message" role="status" className="w-full text-center text-xs leading-4 text-muted-foreground">
                     {scanMessage}
                   </p>
                 )}

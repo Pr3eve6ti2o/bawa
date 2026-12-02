@@ -1050,7 +1050,11 @@ describe('AddTokenDialog — find by ticker or name', () => {
         await new Promise((resolve) => setTimeout(resolve, 100));
       });
       expect(document.body.textContent).toContain('Sushi (SUSHI)');
-      expect(document.body.querySelector('[aria-label="Verified token"]')).not.toBeNull();
+      // 1B-F02: the Verified badge is plain text now — its aria-label
+      // was dead (a role-less Badge), so the test asserts the visible
+      // text instead of the attribute.
+      expect(document.body.textContent).toContain('Verified');
+      expect(document.body.textContent).not.toContain('Unverified');
       expect(document.body.textContent).toContain('0x6b35…0fe2');
     } finally {
       await mounted.cleanup();
@@ -1082,7 +1086,9 @@ describe('AddTokenDialog — find by ticker or name', () => {
       });
       expect(document.body.textContent).toContain('Unlisted Token (UNL)');
       expect(document.body.textContent).toContain('Unverified');
-      expect(document.body.querySelector('[aria-label="Verified token"]')).toBeNull();
+      // 1B-F02: no 'Verified' badge ('Unverified' has a lowercase v,
+      // so this does not match it).
+      expect(document.body.textContent).not.toContain('Verified');
     } finally {
       await mounted.cleanup();
     }
@@ -1446,7 +1452,8 @@ describe('AddTokenDialog — pre-add preview (Lane 4)', () => {
       expect(region?.textContent).toContain('Unverified');
       expect(region?.textContent).toContain('Not verified by any trusted list');
       expect(region?.textContent).toContain('a copycat can share');
-      expect(region?.querySelector('[aria-label="Verified token"]')).toBeNull();
+      // 1B-F02: no 'Verified' badge (see above).
+      expect(region?.textContent).not.toContain('Verified');
       // The confirm press still adds it — as Unverified, honestly.
       await submitForm(document);
       expect(mockAddCustomToken).toHaveBeenCalledTimes(1);

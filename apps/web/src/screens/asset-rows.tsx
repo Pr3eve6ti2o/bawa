@@ -852,7 +852,7 @@ function ListRow({ model, hideBalance }: { model: AssetRowModel; hideBalance?: b
                 the contract line, so the badge stays as its only
                 watch marker. */}
             {model.watchOnly === true && model.isToken ? (
-              <Badge size="sm" className="ml-2 whitespace-nowrap" aria-label="Watch-only">Watch-only</Badge>
+              <Badge size="sm" className="ml-2 whitespace-nowrap">Watch-only</Badge>
             ) : null}
             {/* Lane 4: the tick never splits from its label — "✓" on
                 one line and "Verified" on the next was the cramped
@@ -860,9 +860,9 @@ function ListRow({ model, hideBalance }: { model: AssetRowModel; hideBalance?: b
                 on a failed row too — a token that cannot load still
                 shows whether it is verified. */}
             {model.verified === true ? (
-              <Badge size="sm" className="ml-2 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />} aria-label="Verified token">Verified</Badge>
+              <Badge size="sm" className="ml-2 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />}>Verified</Badge>
             ) : model.verified === false ? (
-              <span className="ml-2 whitespace-nowrap text-sm font-normal" aria-label="Unverified token">Unverified</span>
+              <span className="ml-2 whitespace-nowrap text-sm font-normal">Unverified</span>
             ) : null}
           </span>
           {' '}
@@ -1016,16 +1016,16 @@ function TableRow({ model, hideValue, hideBalance }: { model: AssetRowModel; hid
               {/* F5 (polish, L5): the badge only when the subtitle
                   does not already say it — see the list row above. */}
               {model.watchOnly === true && model.isToken ? (
-                <Badge size="sm" className="ml-2 whitespace-nowrap" aria-label="Watch-only">Watch-only</Badge>
+                <Badge size="sm" className="ml-2 whitespace-nowrap">Watch-only</Badge>
               ) : null}
               {/* Lane 1: the wide table's failed row had no mark at
                   all — the list variant already showed it. Merge: the
                   tick never splits from its label, as on the other
                   rows. */}
               {model.verified === true ? (
-                <Badge size="sm" className="ml-2 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />} aria-label="Verified token">Verified</Badge>
+                <Badge size="sm" className="ml-2 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />}>Verified</Badge>
               ) : model.verified === false ? (
-                <span className="ml-2 whitespace-nowrap text-sm font-normal" aria-label="Unverified token">Unverified</span>
+                <span className="ml-2 whitespace-nowrap text-sm font-normal">Unverified</span>
               ) : null}
             </span>
             {/* Merge: the subtitle (symbol · chain · contract) stays
@@ -1111,15 +1111,15 @@ function TableRow({ model, hideValue, hideBalance }: { model: AssetRowModel; hid
             {/* F5 (polish, L5): the badge only when the subtitle
                 does not already say it — see the list row above. */}
             {model.watchOnly === true && model.isToken ? (
-              <Badge size="sm" className="ml-2 whitespace-nowrap" aria-label="Watch-only">Watch-only</Badge>
+              <Badge size="sm" className="ml-2 whitespace-nowrap">Watch-only</Badge>
             ) : null}
             {/* Lane 4: the tick never splits from its label (see
                 the list row above). Lane 1: an unverified token
                 reads "Unverified" instead of silence. */}
             {model.verified === true ? (
-              <Badge size="sm" className="ml-2 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />} aria-label="Verified token">Verified</Badge>
+              <Badge size="sm" className="ml-2 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />}>Verified</Badge>
             ) : model.verified === false ? (
-              <span className="ml-2 whitespace-nowrap text-sm font-normal" aria-label="Unverified token">Unverified</span>
+              <span className="ml-2 whitespace-nowrap text-sm font-normal">Unverified</span>
             ) : null}
           </span>
           <span className="block text-xs text-muted-foreground">
@@ -2114,7 +2114,6 @@ export function AssetRows({
         {loadingLine}
         {visible.length === 0 ? null : (
           <div
-            aria-hidden="true"
             className={
               allZeroValue
                 ? 'hidden gap-x-4 border-b border-border px-4 py-2 text-xs font-medium text-muted-foreground @md:grid @md:grid-cols-[minmax(0,2fr)_minmax(0,1.1fr)_minmax(0,1fr)]'

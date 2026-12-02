@@ -2743,9 +2743,9 @@ export function SendScreen() {
                       an unverified token reads "Unverified". */}
                   {token !== null &&
                     (isVerifiedToken(token) ? (
-                      <Badge size="sm" className="ml-2 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />} aria-label="Verified token">Verified</Badge>
+                      <Badge size="sm" className="ml-2 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />}>Verified</Badge>
                     ) : (
-                      <span className="ml-2" aria-label="Unverified token">Unverified</span>
+                      <span className="ml-2">Unverified</span>
                     ))}
                   {token === null && (
                     <span className="font-normal text-ink"> · Native coin</span>
@@ -2782,9 +2782,9 @@ export function SendScreen() {
                   its name in the summary. */}
               {selectedToken !== null &&
                 (isVerifiedToken(selectedToken) ? (
-                  <Badge size="sm" className="ml-2 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />} aria-label="Verified token">Verified</Badge>
+                  <Badge size="sm" className="ml-2 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />}>Verified</Badge>
                 ) : (
-                  <span className="ml-2" aria-label="Unverified token">Unverified</span>
+                  <span className="ml-2">Unverified</span>
                 ))}
             </span>
           </span>

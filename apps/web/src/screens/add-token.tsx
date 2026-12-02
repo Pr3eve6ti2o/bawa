@@ -672,7 +672,7 @@ export function AddTokenDialog({
       isVerifiedToken(shown.record) && source !== null ? (
         <>
           Token added —{' '}
-          <Badge size="sm" icon={<BawaIcon name="check" aria-hidden="true" />} aria-label="Verified token">
+          <Badge size="sm" icon={<BawaIcon name="check" aria-hidden="true" />}>
             Verified ({verifiedSourceLabel(source)})
           </Badge>
         </>
@@ -981,9 +981,9 @@ export function AddTokenDialog({
                             CoinGecko-confirmed match is verified, a
                             registry token without a listing is not. */}
                         {candidate.verified ? (
-                          <Badge size="sm" className="shrink-0 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />} aria-label="Verified token">Verified</Badge>
+                          <Badge size="sm" className="shrink-0 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />}>Verified</Badge>
                         ) : (
-                          <span className="shrink-0 text-sm font-normal" aria-label="Unverified token">Unverified</span>
+                          <span className="shrink-0 text-sm font-normal">Unverified</span>
                         )}
                         {/* Lane 4: a candidate that is already in the
                             wallet (a default, or one added earlier)
@@ -1098,12 +1098,12 @@ export function AddTokenDialog({
                     </span>
                     {previewVerified && previewSource !== null ? (
                       <span className="mt-1 inline-flex">
-                        <Badge size="sm" icon={<BawaIcon name="check" aria-hidden="true" />} aria-label="Verified token">
+                        <Badge size="sm" icon={<BawaIcon name="check" aria-hidden="true" />}>
                           Verified ({verifiedSourceLabel(previewSource)})
                         </Badge>
                       </span>
                     ) : (
-                      <span className="mt-1 block text-sm font-normal" aria-label="Unverified token">
+                      <span className="mt-1 block text-sm font-normal">
                         Unverified
                       </span>
                     )}

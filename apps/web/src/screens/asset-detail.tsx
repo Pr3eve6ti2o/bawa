@@ -811,11 +811,11 @@ export function AssetDetailScreen() {
                   token header says whether it is verified or not. */}
               {tokenRecord !== undefined &&
                 (isVerifiedToken(tokenRecord) ? (
-                  <Badge size="sm" className="ml-2 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />} aria-label="Verified token">
+                  <Badge size="sm" className="ml-2 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />}>
                     {verifiedDetailLabel}
                   </Badge>
                 ) : (
-                  <span className="ml-2 text-sm font-normal" aria-label="Unverified token">Unverified</span>
+                  <span className="ml-2 text-sm font-normal">Unverified</span>
                 ))}
             </h1>
             <p className="text-base text-ink">{displaySubtitle}</p>

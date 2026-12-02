@@ -239,7 +239,6 @@ export function SecuritySettingsScreen() {
             it has no chevron and goes nowhere, so it must not wear the
             link rows' two-ended layout. One muted line, no row mimicry. */}
         <li
-          aria-disabled="true"
           className="flex min-h-11 items-center gap-2 px-4 py-3 text-sm text-muted-foreground"
         >
           WalletConnect — Not set up
