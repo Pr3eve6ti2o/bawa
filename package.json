@@ -9,7 +9,7 @@
   },
   "scripts": {
     "check": "npm --prefix tools/hdwallet-gen run check",
-    "lint": "eslint scripts",
+    "lint": "eslint scripts tools",
     "test": "npm --prefix tools/hdwallet-gen test"
   },
   "license": "MIT",

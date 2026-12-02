@@ -199,7 +199,7 @@ process.stdin.on("error", () => process.exit(1));
       } catch (e) {
         return fail("deriveAddressFromPublicKey failed: " + (e && e.message));
       } finally {
-        try { pubkey.delete(); } catch {}
+        try { pubkey.delete(); } catch { /* Best-effort cleanup; ignore delete failures. */ }
       }
 
       if (!addr || !core.CoinTypeExt.validate(coin, addr)) return fail("derived address failed validation");

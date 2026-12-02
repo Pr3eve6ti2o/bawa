@@ -1348,7 +1348,7 @@ export function verifyBtc(signed, unsigned, approval, options = {}) {
 
 export async function signBtc(unsigned, approval, temporaryKey, isolation) {
   requireIsolationAndGuard(isolation);
-  const unsignedInfo = validateBtcUnsigned(unsigned);
+  validateBtcUnsigned(unsigned);
   const approvalInfo = validateBtcApproval(approval);
   const priv = requireTemporaryKey(temporaryKey);
   const pubkey = privateKeyToPublicKey(priv, true);
@@ -2312,7 +2312,12 @@ function parseTonInternalCell(cell) {
   return fields;
 }
 
-function parseTonSigningCell(unsigned, approval) {
+// 1E-F35: _approval is accepted for call-site symmetry (all eight
+// callers pass it) but the signing cell is not currently cross-checked
+// against the approval — the caller validates the approval separately
+// (validateTonApproval). Whether the cell should be cross-checked is a
+// security-review question, not a lint fix; behaviour unchanged.
+function parseTonSigningCell(unsigned, _approval) {
   const { parsedSigning } = validateTonUnsigned(unsigned);
   const cell = parsedSigning.cells[parsedSigning.rootIndex];
   if (cell.refs.length !== 1) throw new SigningError('TON signing cell: expected exactly one ref (internal message)');
@@ -2528,7 +2533,7 @@ export function verifyTon(signed, unsigned, approval, options = {}) {
 
 export async function signTon(unsigned, approval, temporaryKey, isolation) {
   requireIsolationAndGuard(isolation);
-  const { parsedSigning } = validateTonUnsigned(unsigned);
+  validateTonUnsigned(unsigned);
   const approvalInfo = validateTonApproval(approval);
   const signing = parseTonSigningCell(unsigned, approval);
   const priv = requireTemporaryKey(temporaryKey);
@@ -2778,7 +2783,12 @@ function checkNetwork(ctx) {
   }
 }
 
-function checkNetworkTronSigned(ctx, parsedUnsigned) {
+// 1E-F35: _parsedUnsigned is accepted for call-site symmetry (the
+// caller passes the parsed unsigned) but this check recomputes
+// everything from ctx.signed + ctx.approval and never reads it.
+// Whether it should cross-check the parsed unsigned is a
+// security-review question, not a lint fix; behaviour unchanged.
+function checkNetworkTronSigned(ctx, _parsedUnsigned) {
   // Recompute the signer's ref_block_hash derivation independently of
   // the signer: SHA-256 of the BlockHeader protobuf, bytes 8-15.
   const { signed, approval } = ctx;
