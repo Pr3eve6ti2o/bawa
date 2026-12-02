@@ -1,5 +1,5 @@
 // QR-cards programme, Lane E — the template picker switches the
-// in-app card and the shared PNG between the four templates, and every
+// in-app card and the shared PNG between the seven templates, and every
 // template's PNG decodes to the same payment URI the on-screen QR
 // encodes.
 //
