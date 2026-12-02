@@ -47,6 +47,7 @@ export function SecuritySettingsScreen() {
   } = useWallet();
   const [deleteArmed, setDeleteArmed] = useState(false);
   const [deleteSuccess, setDeleteSuccess] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -436,14 +437,26 @@ export function SecuritySettingsScreen() {
                     return;
                   }
 
-                  await deleteVault();
-                  // The deleted vault's HD receive rotation goes with it.
-                  resetReceiveRotation();
-                  await refreshVaultAccounts();
-                  setDeleteArmed(false);
-                  setDeleteSuccess(
-                    'Vault deleted from this device. Your recovery phrase can still restore it.',
-                  );
+                  // 1B-F19: a failed delete used to be an unhandled
+                  // rejection with no feedback — the button stayed
+                  // armed and nothing was shown. Catch it, show the
+                  // error and disarm.
+                  setDeleteError(null);
+                  try {
+                    await deleteVault();
+                    // The deleted vault's HD receive rotation goes with it.
+                    resetReceiveRotation();
+                    await refreshVaultAccounts();
+                    setDeleteArmed(false);
+                    setDeleteSuccess(
+                      'Vault deleted from this device. Your recovery phrase can still restore it.',
+                    );
+                  } catch {
+                    setDeleteArmed(false);
+                    setDeleteError(
+                      'The vault could not be deleted. Please try again.',
+                    );
+                  }
                 }}
               >
                 {deleteArmed ? "Tap again to confirm" : "Delete"}
@@ -454,6 +467,11 @@ export function SecuritySettingsScreen() {
         {deleteSuccess && (
           <p role="status" className="px-4 pb-3 text-base leading-6">
             {deleteSuccess}
+          </p>
+        )}
+        {deleteError && (
+          <p role="alert" className="px-4 pb-3 text-base text-destructive">
+            {deleteError}
           </p>
         )}
       </ul>

@@ -328,6 +328,40 @@ describe('security settings screen', () => {
     }
   });
 
+  it('shows an error and disarms when deleting the vault fails (1B-F19)', async () => {
+    const { deleteVault } = await import('../wallet/vault');
+    vi.mocked(deleteVault).mockClear();
+    vi.mocked(deleteVault).mockRejectedValueOnce(
+      new Error('storage unavailable'),
+    );
+    const refreshVaultAccounts = vi.fn(async () => {});
+    setWallet('locked', { refreshVaultAccounts });
+    const { div, cleanup } = await mountScreen();
+
+    try {
+      const deleteButton = Array.from(div.querySelectorAll('button')).find(
+        (button) => button.textContent === 'Delete',
+      );
+      await act(async () => {
+        deleteButton!.click();
+      });
+      expect(deleteButton?.textContent).toBe('Tap again to confirm');
+      await act(async () => {
+        deleteButton!.click();
+      });
+      expect(deleteVault).toHaveBeenCalledTimes(1);
+      expect(refreshVaultAccounts).not.toHaveBeenCalled();
+      // The failure is shown (not an unhandled rejection) and the
+      // button disarms, so the user can try again.
+      expect(div.textContent).toContain(
+        'The vault could not be deleted. Please try again.',
+      );
+      expect(deleteButton?.textContent).toBe('Delete');
+    } finally {
+      await cleanup();
+    }
+  });
+
   it('shows no Delete vault row when there is no vault', async () => {
     setWallet('no-vault');
     const mounted = await mountScreen();

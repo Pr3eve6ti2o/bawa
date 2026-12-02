@@ -536,12 +536,10 @@ export function ImportWalletScreen() {
     setNotice(null);
     setIsAdding(true);
     try {
-      const validation = await validateWatchOnlyImport(chain, publicKey);
-      if (!validation.ok) {
-        // Secret-free error: never echo the rejected input back.
-        setError(`Invalid public key or address. The input was cleared; never paste a mnemonic, seed or private key here.`);
-        return;
-      }
+      // 1B-F22: validated once above — same chain and input, nothing
+      // async in between — so the pre-check's `validation` is reused
+      // below (validation.kind). Re-validating here called the
+      // validator twice per submit.
       // Lane B: a plain address fans out to every chain in its family
       // (one 0x address covers all 59 EVM chains); an extended key
       // watches one chain, as before.
@@ -663,7 +661,7 @@ export function ImportWalletScreen() {
                     autoComplete="off"
                     autoCapitalize="none"
                     spellCheck={false}
-                    placeholder="12 to 24 words, in order"
+                    placeholder="12 to 25 words, in order"
                   />
                   {/* Lane 5: live word count (DESIGN-SYSTEM §6). The
                       old placeholder carried the whole instruction and
@@ -673,9 +671,14 @@ export function ImportWalletScreen() {
                     <p className="text-sm text-muted-foreground">
                       {(() => {
                         const count = phrase.trim().split(/\s+/).length;
-                        return [12, 15, 18, 21, 24].includes(count)
+                        // 1B-F21: 25 words is an accepted form — the 25th
+                        // word is the BIP-39 passphrase (see "About the
+                        // 25th word" below), so it reads "ready to
+                        // restore" like the phrase lengths, not as an
+                        // error.
+                        return [12, 15, 18, 21, 24, 25].includes(count)
                           ? `${count} words — ready to restore.`
-                          : `${count} ${count === 1 ? 'word' : 'words'} — a phrase has 12, 15, 18, 21 or 24 words.`;
+                          : `${count} ${count === 1 ? 'word' : 'words'} — a phrase has 12, 15, 18, 21 or 24 words (25 with a passphrase).`;
                       })()}
                     </p>
                   )}
@@ -1068,8 +1071,13 @@ export function ImportWalletScreen() {
 
           {/* Lane 5: the watch-only warnings, moved below the form
               (they used to bury it). Same words, one tap away. The
-              notice paragraph keeps its id: the address input above
-              references it with aria-describedby. */}
+              notice paragraph sits outside the closed disclosure so
+              it is always visible — and so the address input above,
+              which references it with aria-describedby, points at
+              visible help (1B-F23). */}
+          <p id="watch-only-notice" className="text-sm leading-5 text-muted-foreground">
+            Public keys or addresses only — never a private key.
+          </p>
           <details className="rounded-flat-lg border border-ink bg-paper p-4">
             <summary className="cursor-pointer text-sm font-semibold text-ink">
               What watch-only can and cannot do
@@ -1080,9 +1088,6 @@ export function ImportWalletScreen() {
                   One 0x address watches all 59 EVM chains.
                 </AlertDescription>
               </Alert>
-              <p id="watch-only-notice" className="text-sm leading-5 text-muted-foreground">
-                Public keys or addresses only — never a private key.
-              </p>
               {/* The tracking warning lives here, in this disclosure —
                   one tap away — not in the nested "Which key?" one
                   below it. Each sentence sits on one source line so

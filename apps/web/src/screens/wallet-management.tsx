@@ -191,7 +191,9 @@ export function WalletManagementScreen() {
   const [backedUp] = useState(() => readBackupDone());
 
   // Vault account selection (Fix Lane 3 p14b). Inputs track the context
-  // selection; Apply clamps invalid input to 0 and re-derives.
+  // selection; Apply refuses non-empty invalid input with a message
+  // (1B-F26) instead of silently applying 0 — an empty field still
+  // means 0 — and re-derives.
   const [accountInput, setAccountInput] = useState(() =>
     String(vaultAccount.account),
   );
@@ -287,13 +289,22 @@ export function WalletManagementScreen() {
 
   async function applyVaultAccount() {
     if (isDeriving) return;
-    const clamp = (value: string) => {
-      if (value.trim() === "") return 0;
+    const parse = (value: string): number | null => {
+      if (value.trim() === '') return 0;
       const parsed = Number(value);
-      return Number.isInteger(parsed) && parsed >= 0 ? parsed : 0;
+      return Number.isInteger(parsed) && parsed >= 0 ? parsed : null;
     };
-    const account = clamp(accountInput);
-    const index = clamp(indexInput);
+    const account = parse(accountInput);
+    const index = parse(indexInput);
+    // 1B-F26: a non-empty value that is not a whole number 0 or
+    // higher is refused with a message — the old clamp silently
+    // applied account 0 and hid the typo.
+    if (account === null || index === null) {
+      setAccountError(
+        'Account and address number must be whole numbers 0 or higher. Nothing was changed.',
+      );
+      return;
+    }
     setAccountInput(String(account));
     setIndexInput(String(index));
     setAccountError(null);
@@ -622,7 +633,15 @@ export function WalletManagementScreen() {
                     <Button
                       type="button"
                       variant="secondary"
-                      aria-label="Create 10 accounts"
+                      // 1B-F25: the accessible name must start with the
+                      // visible label ("10"), so voice control
+                      // ("Click 10") works — the old "Create 10
+                      // accounts" did not.
+                      aria-label={
+                        confirmCreateCount === 10
+                          ? 'Tap again to create 10'
+                          : '10 — create 10 accounts'
+                      }
                       onClick={() => requestCreateAccounts(10)}
                       disabled={isCreating || !createVaultAccounts}
                     >
@@ -633,7 +652,12 @@ export function WalletManagementScreen() {
                     <Button
                       type="button"
                       variant="secondary"
-                      aria-label="Create 50 accounts"
+                      // 1B-F25: see the "10" button above.
+                      aria-label={
+                        confirmCreateCount === 50
+                          ? 'Tap again to create 50'
+                          : '50 — create 50 accounts'
+                      }
                       onClick={() => requestCreateAccounts(50)}
                       disabled={isCreating || !createVaultAccounts}
                     >

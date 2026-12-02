@@ -711,6 +711,28 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
     }
   }, 30_000);
 
+  it('counts 25 words as ready to restore and names the 25-word form (1B-F21)', async () => {
+    const { div, cleanup } = await mountImportScreen();
+    try {
+      await openPhraseMode(div);
+      const input = div.querySelector<HTMLInputElement>('#recovery-phrase');
+      expect(input).not.toBeNull();
+      await act(async () => {
+        // TEST_MNEMONIC is 24 words; the extra word makes 25.
+        setInputValue(input!, `${TEST_MNEMONIC} TREZOR`);
+      });
+      expect(div.textContent).toContain('25 words — ready to restore.');
+      await act(async () => {
+        setInputValue(input!, 'abandon '.repeat(12).trim() + ' extra');
+      });
+      expect(div.textContent).toContain(
+        '13 words — a phrase has 12, 15, 18, 21 or 24 words (25 with a passphrase).',
+      );
+    } finally {
+      await cleanup();
+    }
+  });
+
   it('offers to add a new account when the same phrase is imported again', async () => {
     // Lane C, item 6: importing the SAME phrase twice used to hit the
     // "delete your vault first" wall. Now it offers a new account from
