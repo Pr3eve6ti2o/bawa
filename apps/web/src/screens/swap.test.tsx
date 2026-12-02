@@ -1499,6 +1499,50 @@ describe('SwapScreen', () => {
     }
   });
 
+  it.skipIf(!templateAllowsChain('ton') || !templateAllowsChain('base'))('reveals the settlement secret after broadcast so the settlement can be claimed (1A-F18)', async () => {
+    setWallet({
+      vaultAddresses: { ton: [TON_ADDRESS], base: [RECIPIENT] },
+      balances: {
+        ton: { status: 'available', value: '10000000000' },
+        base: { status: 'available', value: '1000000000000000000' },
+      },
+    });
+    stubFetch(LIFI_OK_FIXTURE);
+    const mounted = await mountScreen();
+    try {
+      await pickChain(mounted.div, 'swap-from-chain', 'ton', 'TON');
+      await pickToken(mounted.div, 'Token on TON', 'USD₮');
+      await pickChain(mounted.div, 'swap-to-chain', 'base', 'Base');
+      await pickToken(mounted.div, 'Token on Base', 'USDC');
+      await enterAmount(mounted.div, '1');
+      await click(mounted.div, 'Get quote');
+      await waitForText(mounted.div, 'Compare providers');
+      await click(mounted.div, 'Sign order');
+      await waitForText(mounted.div, 'Signed, not yet broadcast');
+      // No disclosure before broadcast: the secret is the claim
+      // credential and must not be shown while the order is unsigned
+      // or merely signed.
+      expect(mounted.div.textContent).not.toContain(
+        'Reveal settlement secret',
+      );
+      await click(mounted.div, 'Broadcast order');
+      await waitForText(mounted.div, 'Order broadcast');
+      await click(mounted.div, 'Reveal settlement secret');
+      await waitForText(mounted.div, `0x${'ab'.repeat(32)}`);
+      expect(mockHtlcState.loadHtlcSecret).toHaveBeenCalledWith(
+        'quote-test-1',
+      );
+      // Forgetting the secret clears the disclosure and the store.
+      await click(mounted.div, 'Forget this secret');
+      await waitForText(mounted.div, 'Reveal settlement secret');
+      expect(mockHtlcState.deleteHtlcSecret).toHaveBeenCalledWith(
+        'quote-test-1',
+      );
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it.skipIf(!templateAllowsChain('ton') || !templateAllowsChain('base'))('refuses to broadcast a signed STON.fi order whose settlement secret could not be saved (DA-013)', async () => {
     setWallet({
       vaultAddresses: { ton: [TON_ADDRESS], base: [RECIPIENT] },

@@ -321,14 +321,17 @@ export function derivePaymentStatus(
       ? '0'
       : (BigInt(expected) - BigInt(received)).toString();
   const expired = nowMs > params.expiresAtMs;
+  // 1A-F24: the overpaid branch takes the same confirmation gate as
+  // the exact branch — an unconfirmed overpayment is 'settling', not
+  // the terminal 'overpaid' state, so a success state is never shown
+  // before on-chain confirmation (the header invariant above).
+  const allConfirmed =
+    counted.length > 0 && counted.every((tx) => tx.status === 'confirmed');
   let status: PaymentStatus;
   if (compareBaseUnits(received, expected) > 0) {
-    status = 'overpaid';
+    status = allConfirmed ? 'overpaid' : 'settling';
   } else if (compareBaseUnits(received, expected) === 0) {
-    status =
-      counted.every((tx) => tx.status === 'confirmed') && counted.length > 0
-        ? 'completed'
-        : 'settling';
+    status = allConfirmed ? 'completed' : 'settling';
   } else if (received !== '0') {
     status = expired ? 'expired' : 'partial';
   } else {

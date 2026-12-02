@@ -79,6 +79,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from '
 import { Link, useSearchParams } from 'react-router';
 import { Badge } from '../ui/components/badge';
 import { Button } from '../ui/components/button';
+import { CopyButton } from '../ui/components/copy-button';
 import { BawaIcon } from '../ui/components/icons';
 import { Input } from '../ui/components/input';
 import { Label } from '../ui/components/label';
@@ -192,7 +193,9 @@ import {
   signStonfiOrderTonOffline,
 } from '../wallet/stonfi-signing';
 import {
+  deleteHtlcSecret,
   listStoredHtlcSecrets,
+  loadHtlcSecret,
   saveHtlcSecret,
   type StoredHtlcSecretMeta,
 } from '../wallet/stonfi-htlc-secrets';
@@ -545,6 +548,17 @@ type StonfiBroadcastState =
     }
   | { status: 'error'; reason: string };
 
+/** STON.fi HTLC disclosure (1A-F18): after the order is broadcast,
+    the settlement is claimed by revealing the secret. The secret is
+    loaded from the vault-backed store only when the user asks for
+    it — it is never shown before broadcast, and the revealed value
+    is copied only through the sensitive CopyButton (auto-cleared). */
+type StonfiDisclosureState =
+  | { status: 'idle' }
+  | { status: 'revealing' }
+  | { status: 'revealed'; secretHex: string }
+  | { status: 'error'; reason: string };
+
 /** STON.fi TON order signing, then broadcast (swap-execution lane):
     sign offline, then Broadcast order sends the signed BoC through
     TonCenter. */
@@ -558,11 +572,11 @@ type StonfiSignState =
       validUntil: number;
       from: string;
       /**
-       * Hex of the generated HTLC secret — never shown. DA-013: it is
-       * persisted encrypted under the vault key the moment the order is
-       * signed (see wallet/stonfi-htlc-secrets), so it survives a
-       * parameter change or unmount. Execution + disclosure are not
-       * wired yet.
+       * Hex of the generated HTLC secret — shown only by the
+       * disclosure step, after broadcast (1A-F18). DA-013: it is
+       * persisted encrypted under the vault key the moment the order
+       * is signed (see wallet/stonfi-htlc-secrets), so it survives a
+       * parameter change or unmount.
        */
       htlcSecretHex: string | null;
       /**
@@ -719,6 +733,10 @@ export function SwapScreen() {
     useState<StonfiSignState>({ status: 'idle' });
   const [stonfiBroadcastState, setStonfiBroadcastState] =
     useState<StonfiBroadcastState>({ status: 'idle' });
+  // 1A-F18: the disclosure step for a broadcast STON.fi order — the
+  // secret is revealed only after broadcast, on the user's tap.
+  const [stonfiDisclosureState, setStonfiDisclosureState] =
+    useState<StonfiDisclosureState>({ status: 'idle' });
   // DA-013: metadata of a settlement secret saved for the current quote
   // (survives a parameter change or unmount — the signed panel does not).
   const [storedHtlcSecret, setStoredHtlcSecret] =
@@ -883,6 +901,7 @@ export function SwapScreen() {
     setVeloraState(null);
     setStonfiSignState({ status: 'idle' });
     setStonfiBroadcastState({ status: 'idle' });
+    setStonfiDisclosureState({ status: 'idle' });
     setExecState({ status: 'idle' });
   }, [fromChain, toChain, fromToken, toToken, amount, recipient]);
 
@@ -1274,6 +1293,7 @@ export function SwapScreen() {
     ).toString();
     setStonfiSignState({ status: 'signing' });
     setStonfiBroadcastState({ status: 'idle' });
+    setStonfiDisclosureState({ status: 'idle' });
     const built = await buildStonfiTonOrderTx({
       fromChain,
       toChain,
@@ -2883,6 +2903,46 @@ export function SwapScreen() {
     }
   }
 
+  /**
+   * Disclosure step (1A-F18): reveal the settlement secret for a
+   * broadcast STON.fi order, loaded from the vault-backed store.
+   * The secret is the claim credential — revealing it lets the
+   * settlement be claimed, so it is shown only after broadcast, only
+   * on the user's tap, and only for the current quote. A null load
+   * means there is no saved secret (or the vault is locked): the
+   * step reports that instead of showing anything.
+   */
+  async function handleRevealStonfiSecret(): Promise<void> {
+    const quoteId =
+      stonfiState?.status === 'ok' ? stonfiState.quote.quoteId : null;
+    if (quoteId === null) return;
+    if (stonfiDisclosureState.status === 'revealing') return;
+    setStonfiDisclosureState({ status: 'revealing' });
+    const secretHex = await loadHtlcSecret(quoteId);
+    if (secretHex === null) {
+      setStonfiDisclosureState({
+        status: 'error',
+        reason:
+          'No saved settlement secret for this order. Unlock your wallet and try again — a secret saved under a locked vault cannot be revealed.',
+      });
+      return;
+    }
+    setStonfiDisclosureState({ status: 'revealed', secretHex });
+  }
+
+  /**
+   * Forget a revealed settlement secret once the settlement is
+   * claimed (or the order has expired): the single-use credential
+   * must not linger in the vault-backed store.
+   */
+  function handleForgetStonfiSecret(): void {
+    const quoteId =
+      stonfiState?.status === 'ok' ? stonfiState.quote.quoteId : null;
+    if (quoteId === null) return;
+    deleteHtlcSecret(quoteId);
+    setStonfiDisclosureState({ status: 'idle' });
+  }
+
   return (
     // S11: at desktop the screen is two columns — the form on the
     // left, the quote and provider comparison on the right — instead
@@ -3851,6 +3911,75 @@ export function SwapScreen() {
                             >
                               View on Explorer
                             </a>
+                            {/* 1A-F18: disclosure step — the settlement
+                                is claimed by revealing the secret. The
+                                secret is loaded from the vault-backed
+                                store only on this tap, never before
+                                broadcast; anyone with it can claim the
+                                settlement, so it is revealed only to
+                                complete this swap. */}
+                            <p>
+                              To claim the settlement, reveal the
+                              settlement secret to STON.fi. Only reveal it
+                              to complete this swap — anyone with the
+                              secret can claim the settlement.
+                            </p>
+                            {stonfiDisclosureState.status === 'idle' && (
+                              <Button
+                                type="button"
+                                variant="secondary"
+                                size="md"
+                                onClick={() => void handleRevealStonfiSecret()}
+                              >
+                                Reveal settlement secret
+                              </Button>
+                            )}
+                            {stonfiDisclosureState.status ===
+                              'revealing' && (
+                              <p aria-live="polite">
+                                Loading the settlement secret…
+                              </p>
+                            )}
+                            {stonfiDisclosureState.status === 'error' && (
+                              <>
+                                <p role="alert">
+                                  {stonfiDisclosureState.reason}
+                                </p>
+                                <Button
+                                  type="button"
+                                  variant="secondary"
+                                  size="md"
+                                  onClick={() =>
+                                    void handleRevealStonfiSecret()
+                                  }
+                                >
+                                  Try revealing again
+                                </Button>
+                              </>
+                            )}
+                            {stonfiDisclosureState.status ===
+                              'revealed' && (
+                              <>
+                                <p className="break-all">
+                                  Settlement secret{' '}
+                                  {stonfiDisclosureState.secretHex}
+                                </p>
+                                <CopyButton
+                                  value={stonfiDisclosureState.secretHex}
+                                  label="Copy settlement secret"
+                                  copyLabel="Copy secret"
+                                  sensitive
+                                />
+                                <Button
+                                  type="button"
+                                  variant="secondary"
+                                  size="md"
+                                  onClick={handleForgetStonfiSecret}
+                                >
+                                  Forget this secret
+                                </Button>
+                              </>
+                            )}
                           </>
                         )}
                         {stonfiBroadcastState.status === 'error' && (

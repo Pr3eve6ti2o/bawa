@@ -51,6 +51,8 @@ import {
   TRC20_ENERGY_UPPER_BOUND,
   verifyEvmTokenSignedTx,
   verifyEvmCallSignedTx,
+  verifyTrxSignedTx,
+  verifyTrc20SignedTx,
   evmFeeFields,
   estimateEvmSendGas,
 } from './send';
@@ -3515,6 +3517,141 @@ describe('signTrc20Offline (Lane 2)', () => {
   });
 });
 
+describe('TRX post-sign verification (1A-F32)', () => {
+  const USDT = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';
+  const DEST = 'TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c';
+  const HEADER = (from: string) => ({
+    timestamp: Date.now(),
+    number: 1,
+    txTrieRoot: '00'.repeat(32),
+    parentHash: '00'.repeat(32),
+    witnessAddress: from,
+  });
+
+  it('verifyTrxSignedTx accepts a signed transfer and refuses a tampered amount or recipient', async () => {
+    const mnemonic = await createWallet();
+    const from = (await deriveAddresses(mnemonic, '')).trx;
+    const signed = await signTrxOffline(mnemonic, '', DEST, '1000000', HEADER(from));
+    expect(signed.ok).toBe(true);
+    if (!signed.ok) return;
+    expect(
+      verifyTrxSignedTx(signed.signedTxJson, {
+        from,
+        to: DEST,
+        amountBaseUnits: '1000000',
+        txId: signed.txId,
+      }),
+    ).toEqual({ ok: true });
+    // A tampered amount in the signed JSON fails verification.
+    const tamperedAmount = JSON.parse(signed.signedTxJson) as {
+      raw_data: { contract: { parameter: { value: { amount: number } } }[] };
+    };
+    tamperedAmount.raw_data.contract[0].parameter.value.amount = 2000000;
+    expect(
+      verifyTrxSignedTx(JSON.stringify(tamperedAmount), {
+        from,
+        to: DEST,
+        amountBaseUnits: '1000000',
+        txId: signed.txId,
+      }),
+    ).toEqual({
+      ok: false,
+      reason: 'Signed TRX transaction amount does not match the signing intent.',
+    });
+    // A tampered recipient fails verification too.
+    const tamperedTo = JSON.parse(signed.signedTxJson) as {
+      raw_data: { contract: { parameter: { value: { to_address: string } } }[] };
+    };
+    tamperedTo.raw_data.contract[0].parameter.value.to_address =
+      '0000000000000000000000000000000000000000';
+    expect(
+      verifyTrxSignedTx(JSON.stringify(tamperedTo), {
+        from,
+        to: DEST,
+        amountBaseUnits: '1000000',
+        txId: signed.txId,
+      }),
+    ).toEqual({
+      ok: false,
+      reason: 'Signed TRX transaction destination does not match the signing intent.',
+    });
+    // A wrong transaction id fails verification.
+    expect(
+      verifyTrxSignedTx(signed.signedTxJson, {
+        from,
+        to: DEST,
+        amountBaseUnits: '1000000',
+        txId: '00'.repeat(32),
+      }),
+    ).toEqual({
+      ok: false,
+      reason: 'Signed TRX transaction id does not match its contents.',
+    });
+    // Malformed JSON fails closed.
+    expect(
+      verifyTrxSignedTx('not json', {
+        from,
+        to: DEST,
+        amountBaseUnits: '1000000',
+        txId: signed.txId,
+      }),
+    ).toEqual({
+      ok: false,
+      reason: 'Signed TRX transaction failed post-sign verification.',
+    });
+  });
+
+  it('verifyTrc20SignedTx accepts a signed transfer and refuses a tampered amount, recipient or contract', async () => {
+    const mnemonic = await createWallet();
+    const from = (await deriveAddresses(mnemonic, '')).trx;
+    const signed = await signTrc20Offline(mnemonic, '', USDT, DEST, '1000000', HEADER(from));
+    expect(signed.ok).toBe(true);
+    if (!signed.ok) return;
+    const intent = {
+      from,
+      to: DEST,
+      amountBaseUnits: '1000000',
+      tokenContract: USDT,
+      txId: signed.txId,
+    };
+    expect(verifyTrc20SignedTx(signed.signedTxJson, intent)).toEqual({
+      ok: true,
+    });
+    // A tampered amount word in the transfer calldata fails.
+    const tamperedAmount = JSON.parse(signed.signedTxJson) as {
+      raw_data: { contract: { parameter: { value: { data: string } } }[] };
+    };
+    const data = tamperedAmount.raw_data.contract[0].parameter.value.data;
+    tamperedAmount.raw_data.contract[0].parameter.value.data =
+      data.slice(0, 72) + '0'.repeat(64 - '1e8480'.length) + '1e8480';
+    expect(verifyTrc20SignedTx(JSON.stringify(tamperedAmount), intent)).toEqual({
+      ok: false,
+      reason: 'Signed TRC-20 transaction amount does not match the signing intent.',
+    });
+    // A tampered recipient word fails.
+    const tamperedTo = JSON.parse(signed.signedTxJson) as {
+      raw_data: { contract: { parameter: { value: { data: string } } }[] };
+    };
+    const data2 = tamperedTo.raw_data.contract[0].parameter.value.data;
+    tamperedTo.raw_data.contract[0].parameter.value.data =
+      data2.slice(0, 8) + '00'.repeat(32) + data2.slice(72);
+    expect(verifyTrc20SignedTx(JSON.stringify(tamperedTo), intent)).toEqual({
+      ok: false,
+      reason: 'Signed TRC-20 transaction destination does not match the signing intent.',
+    });
+    // A different token contract fails.
+    expect(
+      verifyTrc20SignedTx(signed.signedTxJson, {
+        ...intent,
+        tokenContract: 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'.replace('7', '8'),
+      }),
+    ).toEqual({
+      ok: false,
+      reason: 'Signed TRC-20 transaction token contract does not match the signing intent.',
+    });
+  });
+});
+
 describe('Solana signing with the minimal wire module (Lane C)', () => {
   // The fix for Lane 2's refusal: Wallet Core 4.9.3's Solana signer
   // returns an `encoded` transaction that does not parse as a Solana
@@ -5010,6 +5147,199 @@ describe('review-time signing intent binding (A-7)', () => {
       { intent },
     );
     expect(signed.ok).toBe(true);
+  });
+
+  // 1A-F31: TRX native and TON assert the review intent in code but
+  // had no A-7 test; TRC-20 and Jetton had neither the assertion nor
+  // a test. All four are pinned here.
+  const TRX_DEST = 'TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c';
+  const TRX_OTHER = 'TNPeeYKH3tQvJ6Y7QkRz8YqKz6YqKz6YqKz6YqKz6Yq';
+  const TRX_HEADER = (from: string) => ({
+    timestamp: Date.now(),
+    number: 1,
+    txTrieRoot: '00'.repeat(32),
+    parentHash: '00'.repeat(32),
+    witnessAddress: from,
+  });
+
+  it('TRX native: refuses when the review intent names a different recipient or amount', async () => {
+    const mnemonic = await createWallet();
+    const from = (await deriveAddresses(mnemonic, '')).trx;
+    const badRecipient = createTransactionIntent('trx', TRX_OTHER, '1000000', '');
+    await expect(
+      signTrxOffline(mnemonic, '', TRX_DEST, '1000000', TRX_HEADER(from), {
+        intent: badRecipient,
+      }),
+    ).resolves.toEqual(intentMismatch);
+    const badAmount = createTransactionIntent('trx', TRX_DEST, '1000001', '');
+    await expect(
+      signTrxOffline(mnemonic, '', TRX_DEST, '1000000', TRX_HEADER(from), {
+        intent: badAmount,
+      }),
+    ).resolves.toEqual(intentMismatch);
+  });
+
+  it('TRX native: signs when the review intent matches', async () => {
+    const mnemonic = await createWallet();
+    const from = (await deriveAddresses(mnemonic, '')).trx;
+    const intent = createTransactionIntent('trx', TRX_DEST, '1000000', '');
+    const signed = await signTrxOffline(
+      mnemonic,
+      '',
+      TRX_DEST,
+      '1000000',
+      TRX_HEADER(from),
+      { intent },
+    );
+    expect(signed.ok).toBe(true);
+  });
+
+  it('TON native: refuses when the review intent names a different recipient or amount', async () => {
+    const mnemonic = await createWallet();
+    const to = (await deriveAddresses(await createWallet(), '')).ton;
+    const other = (await deriveAddresses(await createWallet(), '')).ton;
+    const badRecipient = createTransactionIntent('ton', other, '1000000', '');
+    await expect(
+      signTonOffline(mnemonic, '', to, '1000000', 0, { intent: badRecipient }),
+    ).resolves.toEqual(intentMismatch);
+    const badAmount = createTransactionIntent('ton', to, '1000001', '');
+    await expect(
+      signTonOffline(mnemonic, '', to, '1000000', 0, { intent: badAmount }),
+    ).resolves.toEqual(intentMismatch);
+  });
+
+  it('TON native: signs when the review intent matches', async () => {
+    const mnemonic = await createWallet();
+    const to = (await deriveAddresses(await createWallet(), '')).ton;
+    const intent = createTransactionIntent('ton', to, '1000000', '');
+    const signed = await signTonOffline(mnemonic, '', to, '1000000', 0, {
+      intent,
+    });
+    expect(signed.ok).toBe(true);
+  });
+
+  it('TRC-20: refuses when the review intent names a different recipient or amount', async () => {
+    const mnemonic = await createWallet();
+    const from = (await deriveAddresses(mnemonic, '')).trx;
+    const usdt = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';
+    const badRecipient = createTransactionIntent(
+      'trx',
+      usdt,
+      '1000000',
+      '',
+      TRX_OTHER,
+    );
+    await expect(
+      signTrc20Offline(mnemonic, '', usdt, TRX_DEST, '1000000', TRX_HEADER(from), {
+        intent: badRecipient,
+      }),
+    ).resolves.toEqual(intentMismatch);
+    const badAmount = createTransactionIntent(
+      'trx',
+      usdt,
+      '1000001',
+      '',
+      TRX_DEST,
+    );
+    await expect(
+      signTrc20Offline(mnemonic, '', usdt, TRX_DEST, '1000000', TRX_HEADER(from), {
+        intent: badAmount,
+      }),
+    ).resolves.toEqual(intentMismatch);
+  });
+
+  it('TRC-20: signs when the review intent matches', async () => {
+    const mnemonic = await createWallet();
+    const from = (await deriveAddresses(mnemonic, '')).trx;
+    const usdt = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';
+    const intent = createTransactionIntent(
+      'trx',
+      usdt,
+      '1000000',
+      '',
+      TRX_DEST,
+    );
+    const signed = await signTrc20Offline(
+      mnemonic,
+      '',
+      usdt,
+      TRX_DEST,
+      '1000000',
+      TRX_HEADER(from),
+      { intent },
+    );
+    expect(signed.ok).toBe(true);
+  });
+
+  it('Jetton: refuses when the review intent names a different recipient or amount', async () => {
+    const mnemonic = await createWallet();
+    const jettonWallet =
+      '0:2626cf30b702bdded845efc883efa45029ff59defdacc4ce7b8b0a5966d75002';
+    const recipient = 'UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn';
+    const other = 'UQB7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn';
+    const master = 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs';
+    const badRecipient = createTransactionIntent(
+      'ton',
+      master,
+      '1000000',
+      '',
+      other,
+    );
+    await expect(
+      signJettonOffline(mnemonic, '', jettonWallet, recipient, '1000000', 0, {
+        intent: badRecipient,
+        jettonMaster: master,
+      }),
+    ).resolves.toEqual(intentMismatch);
+    const badAmount = createTransactionIntent(
+      'ton',
+      master,
+      '1000001',
+      '',
+      recipient,
+    );
+    await expect(
+      signJettonOffline(mnemonic, '', jettonWallet, recipient, '1000000', 0, {
+        intent: badAmount,
+        jettonMaster: master,
+      }),
+    ).resolves.toEqual(intentMismatch);
+  });
+
+  it('Jetton: signs when the review intent matches, and refuses an intent without its master contract', async () => {
+    const mnemonic = await createWallet();
+    const jettonWallet =
+      '0:2626cf30b702bdded845efc883efa45029ff59defdacc4ce7b8b0a5966d75002';
+    const recipient = 'UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn';
+    const master = 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs';
+    const intent = createTransactionIntent(
+      'ton',
+      master,
+      '1000000',
+      '',
+      recipient,
+    );
+    const signed = await signJettonOffline(
+      mnemonic,
+      '',
+      jettonWallet,
+      recipient,
+      '1000000',
+      0,
+      { intent, jettonMaster: master },
+    );
+    expect(signed.ok).toBe(true);
+    // An intent with no master to check it against cannot be verified,
+    // so the signer refuses rather than signing unchecked.
+    await expect(
+      signJettonOffline(mnemonic, '', jettonWallet, recipient, '1000000', 0, {
+        intent,
+      }),
+    ).resolves.toEqual({
+      ok: false,
+      code: 'invalid-input',
+      reason: 'Jetton master contract is required to check the reviewed intent.',
+    });
   });
 });
 
