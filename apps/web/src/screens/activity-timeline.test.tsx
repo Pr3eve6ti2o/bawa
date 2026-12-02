@@ -6,6 +6,7 @@ import {
   ActivityTimelineScreen,
   deriveMilestones,
   formatDayLong,
+  formatDayShort,
   timelineChartGeometry,
 } from "./activity-timeline";
 import {
@@ -184,16 +185,23 @@ describe("development activity timeline helpers", () => {
     expect(geometry.churnMax).toBe(0);
   });
 
-  it("keeps every x tick label inside the chart on the real 26-day data", () => {
+  it("keeps every x tick label inside the chart on the real bundled data", () => {
     // A middle-anchored label on the last bar ran past the viewBox
     // edge ("1 Dec" rendered as "1 De"); ticks are clamped to the
     // plot, so the full short date stays visible at every width.
-    const geometry = timelineChartGeometry(ACTIVITY_TIMELINE.days);
+    // The last tick is the last bundled day, derived from the data —
+    // never hardcoded: the data regenerates from git history on every
+    // build (fix-audit-2 Lane E, prebuild defect), so the last day
+    // moves whenever a commit lands on a new date.
+    const days = ACTIVITY_TIMELINE.days;
+    const geometry = timelineChartGeometry(days);
     expect(geometry.xTicks.length).toBeGreaterThan(0);
     for (const tick of geometry.xTicks) {
       expect(tick.x).toBeGreaterThanOrEqual(47);
       expect(tick.x).toBeLessThanOrEqual(307);
     }
-    expect(geometry.xTicks[geometry.xTicks.length - 1]?.label).toBe("1 Dec");
+    expect(geometry.xTicks[geometry.xTicks.length - 1]?.label).toBe(
+      formatDayShort(days[days.length - 1]?.date ?? ""),
+    );
   });
 });
