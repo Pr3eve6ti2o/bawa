@@ -1795,7 +1795,15 @@ describe('SwapScreen', () => {
       await enterAmount(mounted.div, '0.1');
       await click(mounted.div, 'Get quote');
       await waitForText(mounted.div, 'You receive');
-      expect(seen[0]).toContain(`fromAddress=${VITALIK}`);
+      // The quote request is the LI.FI fetch carrying the watched
+      // address — it is not necessarily the first fetch: the risk
+      // check's verification legs (1inch/Uniswap/Bitget) may run
+      // before it, and a failed Bitget check is re-run, not served
+      // from cache (L-09 eviction), so seen[0] is the Bitget call.
+      const quoteRequest = seen.find((url) =>
+        url.includes(`fromAddress=${VITALIK}`),
+      );
+      expect(quoteRequest).toBeDefined();
     } finally {
       await mounted.cleanup();
     }

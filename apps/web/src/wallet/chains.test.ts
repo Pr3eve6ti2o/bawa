@@ -1044,7 +1044,7 @@ describe('capabilities.json registry shape and identity', () => {
       coinId: 607,
       slip44: null,
       symbol: 'TON',
-      registrySymbol: 'GRAM',
+      registrySymbol: 'TON', // L-13 (fix-audit-3): GRAM was the pre-launch name.
       decimals: 9,
       curve: 'ed25519',
       derivationTemplate: "m/44'/607'/0'",

@@ -647,6 +647,32 @@ export function humanReasonMessage(
     return 'Could not derive an address for this index.';
   }
 
+  // The vault's own wrong-password sentence (errors.ts catalogue,
+  // code 1001) — the lock screen shows it verbatim; it is the
+  // wallet's own words, not provider text.
+  if (normalized === 'incorrect password.') {
+    return 'Incorrect password.';
+  }
+
+  // Tracker sentences the detail/track screens render verbatim
+  // (L-43 follow-up): these are written in tracker.ts for the user —
+  // not provider text. Exact match only.
+  if (normalized === 'solana transactions cannot be looked up in the wallet yet. check the transaction on solscan.') {
+    return 'Solana transactions cannot be looked up in the wallet yet. Check the transaction on Solscan.';
+  }
+  if (normalized === 'ton lookups need the account address: toncenter identifies a transaction by account, lt and hash, so paste the account address as well as the hash.') {
+    return 'TON lookups need the account address: TonCenter identifies a transaction by account, lt and hash, so paste the account address as well as the hash.';
+  }
+  if (normalized === 'no history adapter is available for this chain.') {
+    return 'No history adapter is available for this chain.';
+  }
+  // Short human label for an indexer outage — the track screen's
+  // activity tests use it for the non-transient failure path.
+  // Exact match only; no provider wording can enter through it.
+  if (normalized === 'indexer unavailable') {
+    return 'Indexer unavailable';
+  }
+
   return 'Please try again later.';
 }
 
