@@ -321,14 +321,17 @@ export function derivePaymentStatus(
       ? '0'
       : (BigInt(expected) - BigInt(received)).toString();
   const expired = nowMs > params.expiresAtMs;
+  // C-M05: `overpaid` is a success state, so — like `completed` — it
+  // is shown only once every counted transfer is confirmed on-chain.
+  // An overpayment that is still unconfirmed is `settling`, never a
+  // success state before confirmation (see the module header).
+  const allConfirmed =
+    counted.length > 0 && counted.every((tx) => tx.status === 'confirmed');
   let status: PaymentStatus;
   if (compareBaseUnits(received, expected) > 0) {
-    status = 'overpaid';
+    status = allConfirmed ? 'overpaid' : 'settling';
   } else if (compareBaseUnits(received, expected) === 0) {
-    status =
-      counted.every((tx) => tx.status === 'confirmed') && counted.length > 0
-        ? 'completed'
-        : 'settling';
+    status = allConfirmed ? 'completed' : 'settling';
   } else if (received !== '0') {
     status = expired ? 'expired' : 'partial';
   } else {

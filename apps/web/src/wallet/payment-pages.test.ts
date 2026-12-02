@@ -264,6 +264,42 @@ describe('payment status machine', () => {
     expect(result.remainingBaseUnits).toBe('0');
   });
 
+  it('is settling, not overpaid, while the overpayment is unconfirmed (C-M05)', () => {
+    const result = derivePaymentStatus(
+      btcParams(),
+      [
+        tx({
+          status: 'pending',
+          confirmations: 0,
+          blockHeight: null,
+          amountBaseUnits: '6000000000',
+        }),
+      ],
+      NOW,
+    );
+    expect(result.status).toBe('settling');
+    expect(result.receivedBaseUnits).toBe('6000000000');
+    expect(result.remainingBaseUnits).toBe('0');
+  });
+
+  it('is settling when only some of the overpaying transfers confirmed (C-M05)', () => {
+    const result = derivePaymentStatus(
+      btcParams(),
+      [
+        tx({ amountBaseUnits: '3000000000' }),
+        tx({
+          hash: '0xdef',
+          status: 'pending',
+          confirmations: 0,
+          blockHeight: null,
+          amountBaseUnits: '3000000000',
+        }),
+      ],
+      NOW,
+    );
+    expect(result.status).toBe('settling');
+  });
+
   it('expires while underpaid, and expires while unpaid', () => {
     const expiredAt = NOW + 1000;
     const partial = derivePaymentStatus(
