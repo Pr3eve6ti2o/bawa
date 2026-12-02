@@ -125,15 +125,27 @@ function fail(message) {
 // Collect the transitive closure of relative imports starting from the
 // entry files. Bare specifiers (viem, react) are left alone — they
 // resolve from apps/web/node_modules at import time.
-function collectClosure(entryFiles) {
+//
+// 1E-F24: the old matcher only saw `from '...'` — a side-effect import
+// (`import './polyfill'`) or a dynamic import (`await import('./vault')`)
+// was silently dropped from the transpile set, so the rewritten
+// `....mjs` import would fail at load/run time instead. (`export ...
+// from '...'` was already covered: it contains `from '...'`. No closure
+// file uses a side-effect or dynamic import today, so the gap is
+// latent.) Template-literal dynamic imports (import(`./${name}`))
+// cannot be resolved statically and stay out of scope by design.
+// baseDir exists for the tests (default: the real apps/web tree).
+export function collectClosure(entryFiles, baseDir = APP_DIR) {
   const seen = new Set();
-  const queue = entryFiles.map((entry) => resolve(APP_DIR, entry));
+  const queue = entryFiles.map((entry) => resolve(baseDir, entry));
   while (queue.length > 0) {
     const file = queue.pop();
     if (seen.has(file)) continue;
     seen.add(file);
     const text = readFileSync(file, 'utf8');
-    for (const match of text.matchAll(/from\s+['"](\.[^'"]+)['"]/g)) {
+    for (const match of text.matchAll(
+      /(?:from\s+|import\s+|import\s*\(\s*)['"](\.[^'"]+)['"]/g,
+    )) {
       const target = resolve(dirname(file), match[1]) + '.ts';
       if (existsSync(target)) queue.push(target);
     }
@@ -490,9 +502,14 @@ function slip44FromTemplate(template) {
   return value;
 }
 
-function slip44FromAssetId(assetId) {
+// 1E-F24: returns null (not fail()) when the assetId carries no
+// /slip44:N segment, so the caller's `=== null` branch is live and the
+// missing number is recorded in the errors list instead of aborting
+// the whole run mid-loop. Every assetId carries one today (verified
+// 2026-12-02), so the null path is latent.
+export function slip44FromAssetId(assetId) {
   const match = /\/slip44:(\d+)$/.exec(assetId);
-  if (!match) fail(`cannot read a SLIP-44 coin from assetId '${assetId}'`);
+  if (!match) return null;
   return Number(match[1]);
 }
 
@@ -522,7 +539,8 @@ function gitInfo() {
 }
 
 // ---------------------------------------------------------------------------
-// JSON Schema validation (subset: the constructs the schemas use)
+// JSON Schema validation (subset: the constructs the schemas use —
+// allOf/anyOf/oneOf are NOT evaluated; see validateAgainstSchema).
 // ---------------------------------------------------------------------------
 
 function resolveRef(root, ref) {
@@ -562,9 +580,24 @@ function typeMatches(value, type) {
 // violations (empty when valid). Supports $ref, type (incl. arrays of
 // types), required, properties, additionalProperties, enum, minLength,
 // minimum, pattern, items, minItems, format date-time/uri.
+//
+// 1E-F24: does NOT evaluate allOf/anyOf/oneOf — the bundled
+// chains/tokens schemas use none (verified 2026-12-02), so there is no
+// live gap for this script's use, but a schema node that uses one
+// reports a violation instead of silently passing: an unevaluated
+// combinator must never read as "valid". (registry/schemas/
+// profile.schema.json uses anyOf — do not pass it here without adding
+// combinator support.)
 export function validateAgainstSchema(doc, schema) {
   const errors = [];
   const check = (value, node, label) => {
+    if (node.allOf !== undefined || node.anyOf !== undefined || node.oneOf !== undefined) {
+      const combinator = node.allOf !== undefined ? 'allOf' : node.anyOf !== undefined ? 'anyOf' : 'oneOf';
+      errors.push(
+        `${label}: unsupported combinator '${combinator}' — validateAgainstSchema does not evaluate allOf/anyOf/oneOf`,
+      );
+      return;
+    }
     if (node.$ref !== undefined) {
       check(value, resolveRef(schema, node.$ref), label);
       return;
@@ -1067,7 +1100,13 @@ export async function buildRegistry(options = {}) {
       'verify-signature': (c) => c['post-sign-verify'].status === 'verified',
     };
     for (const [op, checkFn] of Object.entries(capabilityMap)) {
-      const live = supportedChains.filter((id) => checkFn(chainConfigs[id].capabilities));
+      // 1E-F24: a chain whose CHAINS entry has no capabilities field
+      // counts as not-live instead of throwing a TypeError inside
+      // checkFn (chainConfigs[id].capabilities was read unguarded).
+      const live = supportedChains.filter((id) => {
+        const capabilities = chainConfigs[id]?.capabilities;
+        return capabilities !== undefined && checkFn(capabilities);
+      });
       const registered = Object.keys(chainSupport).filter(
         (id) => chainSupport[id].operations[op] === 'IMPLEMENTED_AND_VERIFIED',
       );

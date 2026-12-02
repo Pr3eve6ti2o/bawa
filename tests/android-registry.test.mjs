@@ -20,7 +20,8 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -394,6 +395,62 @@ describe('android registry export', () => {
     const badRpc = JSON.parse(JSON.stringify(chainsDoc));
     badRpc.chains[0].rpcEndpoints = ['http://plain.example/rpc'];
     assert.ok(validateAgainstSchema(badRpc, chainsSchema).length > 0);
+  });
+
+  test('schema validator reports unsupported combinators instead of silently passing (1E-F24)', async () => {
+    const { validateAgainstSchema } = await import(generatorPath);
+    for (const combinator of ['allOf', 'anyOf', 'oneOf']) {
+      const errors = validateAgainstSchema('x', {
+        [combinator]: [{ type: 'string' }],
+      });
+      assert.equal(errors.length, 1, combinator);
+      assert.match(errors[0], new RegExp(combinator));
+    }
+    // The bundled schemas use no combinator, so the real documents
+    // still validate clean.
+    const chainsSchema = readJson(
+      path.join(registryDir, 'schemas', 'chains.schema.json'),
+    );
+    assert.deepEqual(validateAgainstSchema(chainsDoc, chainsSchema), []);
+  });
+
+  test('import closure follows static, export-from, side-effect and dynamic imports (1E-F24)', async () => {
+    const { collectClosure } = await import(generatorPath);
+    const fixtureDir = mkdtempSync(path.join(tmpdir(), 'bawa-f24-closure-'));
+    try {
+      writeFileSync(
+        path.join(fixtureDir, 'entry.ts'),
+        [
+          "import { a } from './a';",
+          "export { b } from './b';",
+          "import './c';",
+          "const d = await import('./d');",
+          "import { x } from 'viem';",
+          "import './missing';",
+          'export const entry = a + b;',
+        ].join('\n'),
+      );
+      for (const name of ['a', 'b', 'c', 'd']) {
+        writeFileSync(
+          path.join(fixtureDir, `${name}.ts`),
+          `export const ${name} = '${name}';\n`,
+        );
+      }
+      const closure = collectClosure(['entry.ts'], fixtureDir);
+      assert.deepEqual(
+        closure.map((file) => path.basename(file)),
+        ['a.ts', 'b.ts', 'c.ts', 'd.ts', 'entry.ts'],
+      );
+    } finally {
+      rmSync(fixtureDir, { recursive: true, force: true });
+    }
+  });
+
+  test('slip44FromAssetId returns null when the assetId has no slip44 segment (1E-F24)', async () => {
+    const { slip44FromAssetId } = await import(generatorPath);
+    assert.equal(slip44FromAssetId('eip155:1/slip44:60'), 60);
+    assert.equal(slip44FromAssetId('eip155:314/slip44:461'), 461);
+    assert.equal(slip44FromAssetId('no-slip44-here'), null);
   });
 
   test('generator is deterministic (same inputs, same bytes modulo generatedAt)', async () => {
