@@ -9,6 +9,8 @@ import {
   formatQuoteUsd,
   lifiChainIdFor,
   lifiTokenAddress,
+  microUnitsToUsd,
+  usdToMicroUnits,
   type SwapQuoteInput,
 } from './swap-quotes';
 
@@ -241,6 +243,41 @@ describe('fetchSwapQuote', () => {
       expect(result.reason).toContain('unavailable');
     }
   });
+
+  it('sums fee USD exactly, never as floats (L-24)', async () => {
+    // 0.1 + 0.2 is 0.3000 exactly — float addition gives
+    // 0.30000000000000004, which toFixed(4) only hides by luck.
+    const result = await fetchSwapQuote(INPUT, {
+      fetchFn: fetchJson({
+        ...LIFI_OK_FIXTURE,
+        estimate: {
+          ...LIFI_OK_FIXTURE.estimate,
+          feeCosts: [
+            { name: 'A', amountUSD: '0.1' },
+            { name: 'B', amountUSD: '0.2' },
+          ],
+          gasCosts: [],
+        },
+      }),
+    });
+    expect(result.status).toBe('ok');
+    if (result.status !== 'ok') return;
+    expect(result.quote.feeUsd).toBe('0.3000');
+    expect(result.quote.gasUsd).toBeNull();
+  });
+
+  it('treats a minimum above the quoted amount as unavailable (L-24)', async () => {
+    const result = await fetchSwapQuote(INPUT, {
+      fetchFn: fetchJson({
+        ...LIFI_OK_FIXTURE,
+        estimate: {
+          ...LIFI_OK_FIXTURE.estimate,
+          toAmountMin: '167627102',
+        },
+      }),
+    });
+    expect(result.status).toBe('unavailable');
+  });
 });
 
 describe('formatQuoteUsd', () => {
@@ -250,5 +287,23 @@ describe('formatQuoteUsd', () => {
     expect(formatQuoteUsd(null)).toBeNull();
     expect(formatQuoteUsd(undefined)).toBeNull();
     expect(formatQuoteUsd('not-a-number')).toBeNull();
+  });
+});
+
+describe('exact USD micro-units (L-24/L-26)', () => {
+  it('sums 0.1 + 0.2 to 0.3000, never a float artefact', () => {
+    const a = usdToMicroUnits('0.1');
+    const b = usdToMicroUnits('0.2');
+    expect(a).toBe(1000n);
+    expect(b).toBe(2000n);
+    expect(microUnitsToUsd((a ?? 0n) + (b ?? 0n))).toBe('0.3000');
+  });
+
+  it('rounds half-up at the fifth decimal and rejects non-decimals', () => {
+    expect(usdToMicroUnits('0.022754')).toBe(228n);
+    expect(usdToMicroUnits('1.00004')).toBe(10000n);
+    expect(usdToMicroUnits('1.00005')).toBe(10001n);
+    expect(usdToMicroUnits('abc')).toBeNull();
+    expect(microUnitsToUsd(-15000n)).toBe('-1.5000');
   });
 });

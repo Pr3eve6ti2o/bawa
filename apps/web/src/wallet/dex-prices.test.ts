@@ -500,4 +500,31 @@ describe('fetchTonJettonPrices', () => {
     );
     expect(entries[tokenKey('ton', master)]?.status).toBe('fresh');
   });
+
+  it('encodes Jetton masters before the comma join (L-27)', async () => {
+    // A master carrying reserved characters (+, /, =) must not
+    // rewrite the query — unencoded, the '+' becomes a space and
+    // the '=' starts a new parameter.
+    const calls: string[] = [];
+    const master = 'EQAvlWFDxGF2lXm67y4yzC17wYKD9A0guwPkMs1gOsM+/NOT=';
+    const fetchFn = vi.fn(async (url: string) => {
+      calls.push(url);
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ rates: { [master]: { prices: { USD: 0.0234 } } } }),
+        headers: { get: () => null },
+      };
+    });
+    const entries = await fetchTonJettonPrices(
+      fetchFn as unknown as typeof fetch,
+      [{ key: tokenKey('ton', master), contract: master }],
+      NOW_MS,
+    );
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toBe(
+      'https://tonapi.io/v2/rates?tokens=EQAvlWFDxGF2lXm67y4yzC17wYKD9A0guwPkMs1gOsM%2B%2FNOT%3D&currencies=usd',
+    );
+    expect(entries[tokenKey('ton', master)]?.status).toBe('fresh');
+  });
 });

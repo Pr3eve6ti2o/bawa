@@ -154,6 +154,14 @@ function parseVeloraQuote(raw: unknown): VeloraQuote | null {
   const destAmount = asBaseUnits(ownValue(raw, 'destAmount'));
   const proxy = ownValue(raw, 'tokenTransferProxy');
   if (destAmount === null || !isEvmAddress(proxy)) return null;
+  // L-25 (minimum): the provider returns NO minimum to read — the
+  // SDK's OptimalRate (@paraswap/core, via @velora-dex/sdk 11.0.2)
+  // carries destAmount / destAmountAfterFee / destUSD and no minimum
+  // field, and getRate returns that type. So the minimum is the
+  // quoted amount scaled down by the same slippage the built
+  // transaction enforces (buildVeloraSwapTx passes
+  // VELORA_SLIPPAGE_BPS to buildTx), floored, in exact BigInt —
+  // never a float, never a second slippage constant.
   let toAmountMin: string;
   try {
     toAmountMin = (
@@ -234,6 +242,10 @@ export async function fetchVeloraQuote(
     fetcher,
   });
   let raw: unknown;
+  // L-25: the timeout is cleared when the quote lands — without this
+  // the timer fires 15 s later and rejects a promise nobody listens
+  // to (an unhandled rejection), and keeps the event loop alive.
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
   try {
     raw = await Promise.race([
       getRate({
@@ -246,7 +258,7 @@ export async function fetchVeloraQuote(
         destDecimals: input.toToken.decimals,
       }),
       new Promise<never>((_resolve, reject) => {
-        setTimeout(
+        timeoutId = setTimeout(
           () => reject(new Error('Velora quote timed out.')),
           timeoutMs,
         );
@@ -254,6 +266,8 @@ export async function fetchVeloraQuote(
     ]);
   } catch (error: unknown) {
     return mapVeloraError(error);
+  } finally {
+    if (timeoutId !== undefined) clearTimeout(timeoutId);
   }
   const quote = parseVeloraQuote(raw);
   if (quote === null) {
@@ -368,6 +382,9 @@ export async function buildVeloraSwapTx(
     fetcher,
   });
   let raw: unknown;
+  // L-25: the timeout is cleared when the build lands (same leak as
+  // the quote race above).
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
   try {
     raw = await Promise.race([
       buildTx({
@@ -380,7 +397,7 @@ export async function buildVeloraSwapTx(
         slippage: VELORA_SLIPPAGE_BPS,
       }),
       new Promise<never>((_resolve, reject) => {
-        setTimeout(
+        timeoutId = setTimeout(
           () => reject(new Error('Velora transaction build timed out.')),
           timeoutMs,
         );
@@ -388,6 +405,8 @@ export async function buildVeloraSwapTx(
     ]);
   } catch {
     return { status: 'unavailable', reason: UNAVAILABLE_MESSAGE };
+  } finally {
+    if (timeoutId !== undefined) clearTimeout(timeoutId);
   }
   const execution = parseVeloraExecution(raw);
   if (execution === null) {

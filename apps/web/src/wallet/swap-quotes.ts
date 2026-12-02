@@ -231,19 +231,48 @@ function parseExecutionRequest(raw: unknown): SwapExecutionRequest | null {
   };
 }
 
-/** Sum the amountUSD fields of a LI.FI cost list, or null when none. */
+/** One decimal USD figure, rounded half-up to 4 decimals, as integer
+ * micro-units (1 unit = $0.0001), or null when not a decimal string.
+ * L-24/L-26: USD sums must be exact — 0.1 + 0.2 is 0.3000, never
+ * 0.30000000000000004 — so every figure is rounded once to the
+ * 4-decimal display precision and summed as BigInt below. */
+export function usdToMicroUnits(value: string): bigint | null {
+  const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(value);
+  if (match === null) return null;
+  const sign = match[1] === '-' ? -1n : 1n;
+  const whole = BigInt(match[2] ?? '0');
+  let fraction = match[3] ?? '';
+  let carry = 0n;
+  if (fraction.length > 4) {
+    if (Number(fraction[4]) >= 5) carry = 1n;
+    fraction = fraction.slice(0, 4);
+  }
+  fraction = fraction.padEnd(4, '0');
+  return sign * (whole * 10000n + BigInt(fraction) + carry);
+}
+
+/** Format integer micro-units as a 4-decimal USD string. */
+export function microUnitsToUsd(total: bigint): string {
+  const sign = total < 0n ? '-' : '';
+  const abs = total < 0n ? -total : total;
+  return `${sign}${(abs / 10000n).toString()}.${(abs % 10000n).toString().padStart(4, '0')}`;
+}
+
+/** Sum the amountUSD fields of a LI.FI cost list, or null when none. Exact (L-24): integer micro-units, never floats. */
 function sumUsdCosts(costs: unknown): string | null {
   if (!Array.isArray(costs)) return null;
-  let total = 0;
+  let total = 0n;
   let seen = false;
   for (const cost of costs) {
     if (!isRecord(cost)) continue;
     const usd = asDecimalString(ownValue(cost, 'amountUSD'));
     if (usd === null) continue;
-    total += Number(usd);
+    const micro = usdToMicroUnits(usd);
+    if (micro === null) continue;
+    total += micro;
     seen = true;
   }
-  return seen ? total.toFixed(4) : null;
+  return seen ? microUnitsToUsd(total) : null;
 }
 
 function parseQuote(raw: unknown): SwapQuote | null {
@@ -255,6 +284,9 @@ function parseQuote(raw: unknown): SwapQuote | null {
   const toAmountMin = asBaseUnits(ownValue(estimate, 'toAmountMin'));
   if (typeof tool !== 'string' || tool.length === 0) return null;
   if (toAmount === null || toAmountMin === null) return null;
+  // L-24: a minimum above the quoted amount is an inconsistent
+  // quote — the screen would show a guarantee the route cannot meet.
+  if (BigInt(toAmountMin) > BigInt(toAmount)) return null;
   const duration = ownValue(estimate, 'executionDuration');
   return {
     tool,
