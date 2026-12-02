@@ -164,7 +164,8 @@ construction keeps working): `balanceRepository`,
   the UI shows "Unavailable", never $0.00), `unpricedHoldings`
   (holdings with a real balance but no price — listed without a
   value), `lookupResult` / `lookupHash`, `scanTarget`,
-  `scannedAddress` (stored verbatim — no URI parsing),
+  `scannedAddress` (the raw scanned text, stored verbatim; a Send
+  scan also parses it as a payment URI — see `onScanned`),
   `scanError`, `sendRecipient`, `detailTxChain`.
 - `lookupTransaction(chain, txHash)` (suspend) + `requestLookup()`
   — clears the previous answer first, so a slow lookup never shows
