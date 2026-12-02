@@ -158,7 +158,7 @@ fun CreateWalletScreen(vm: WalletViewModel) {
     // Step 0 = risk check, step 1 = instructions. The phrase is
     // shown once and never stored online — stated before anything
     // else, as in Rabby's risk-check step.
-    var step by remember { mutableStateOf(0) }
+    var step by rememberSaveable { mutableStateOf(0) }
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
