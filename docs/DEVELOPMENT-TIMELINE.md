@@ -11,13 +11,16 @@ the same history as a chart and a day-by-day progress log.
 > keeps its role as the front door and quickstart.
 
 > **Update (2026-12-02, fix-audit-2 merge).** Figures refreshed to the
-> regenerated timeline data (`generatedFrom fdb4152b`, the fix-audit-2
-> merged tip): 27 active days, 1,754 commits, 635,883 lines changed
-> (+522,127 / −113,756), 5,275 file changes. The previous figures were
+> regenerated timeline data (`generatedFrom 0f6fe941`, the doc-refresh
+> commit): 27 active days, 1,755 commits, 635,934 lines changed
+> (+522,168 / −113,766), 5,276 file changes. The previous figures were
 > the `a6267666` snapshot (26 days, 1,729 commits, 623,749 lines). The
 > 1 December row also moved (117 → 124 commits) because commits authored
 > 1 December but merged 2 December — the UI/UX next-phase programme —
-> are now in the history and group by author date.
+> are now in the history and group by author date. The in-app timeline
+> may show one more commit than this file: this document's own refresh
+> commit, which the generated data cannot include without a further
+> refresh.
 
 ## At a glance
 
@@ -25,9 +28,9 @@ the same history as a chart and a day-by-day progress log.
 |---|---|
 | Period covered | 5 October – 2 December 2026 |
 | Active days (days with at least one commit) | 27 of 59 calendar days |
-| Commits | 1,754 |
-| Lines changed | 635,883 (+522,127 / −113,756) |
-| File changes counted per day | 5,275 |
+| Commits | 1,755 |
+| Lines changed | 635,934 (+522,168 / −113,766) |
+| File changes counted per day | 5,276 |
 | Chains supported at the end of the period | 87 |
 | Tokens in the curated registry at the end of the period | 22 |
 
@@ -193,7 +196,7 @@ tip, 2 December 2026; previously `a6267666`, 1 December 2026):
 
 ## 2 December 2026 — UI/UX merge and the fix-audit-2 programme
 
-*18 commits · 116 files · +2,054 / −788 lines*
+*19 commits · 117 files · +2,095 / −798 lines*
 
 - The UI/UX next-phase programme merges to main at `0a1963f2` and the live
   site is republished from it.
