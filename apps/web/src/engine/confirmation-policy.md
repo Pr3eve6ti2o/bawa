@@ -77,6 +77,6 @@ Both are confirmation policies, not finality guarantees. BTC (6) and ETH
   with `ConfirmationPolicyTest.kt`); the Android constants in
   `DerivationPolicy.kt` are untouched.
 - `ai/profiles/web-wallet.md` now states the policies as implemented-but-unwired
-  (updated 2026-11-28, docs-currency pass, HEAD 734cfef; current HEAD ceade79, docs-audit-b 2026-11-28); the CLI profiles
+  (updated 2026-11-28, docs-currency pass, HEAD 734cfef; current HEAD 4f9b33d9, docs-audit-b 2026-11-28); the CLI profiles
   retain the "not enforced in code" statement in their own scope, where it
   still holds.

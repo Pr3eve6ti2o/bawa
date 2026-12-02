@@ -257,7 +257,7 @@ export const DEFAULT_TOKENS: TokenRecord[] = [
     coingeckoId: 'usd-coin',
     addedAtMs: 0,
   },
-  // Thirteen more primaries (UI/UX fixes, item 18): primary tokens on
+  // Fourteen more primaries (UI/UX fixes, item 18): primary tokens on
   // more chains. Every contract, name, symbol and decimals below was
   // verified live 2026-11-23 — on-chain via eth_call on the chain's
   // pinned RPC (Solana RPC + TonAPI for SPL/Jetton) and against the
@@ -285,11 +285,11 @@ export const DEFAULT_TOKENS: TokenRecord[] = [
     // its Solana chain lists USDT at this address with 6 decimals,
     // and the Solana RPC getAccountInfo for the mint returns an
     // initialised SPL mint with decimals 6 (supply 3839903000254324
-    // base units). CoinGecko's contract endpoint 429'd throughout
-    // the check (shared-egress rate limit, same 429s as the S10
-    // storm) — re-check it there when the quota clears; the
-    // CoinGecko id 'tether' follows every other USDT row in this
-    // file (the id names the coin, the contract is the per-chain key).
+    // base units). CoinGecko id verified live 2026-12-02 against the
+    // CoinGecko Solana contract endpoint for this mint (id 'tether',
+    // decimals 6; the earlier 429s were a shared-egress rate limit,
+    // since cleared). The id names the coin; the contract is the
+    // per-chain key.
     chain: 'sol',
     contract: 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB',
     name: 'Tether USD',

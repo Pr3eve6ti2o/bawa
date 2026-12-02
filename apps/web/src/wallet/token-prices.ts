@@ -262,7 +262,6 @@ export async function fetchTokenPrices(
   return merged;
 }
 
-/** Fiat value of a token balance, mirroring fiatValueForBalance in prices.ts. */
 /**
  * Fiat value of a token balance, mirroring fiatValueForBalance in prices.ts.
  * Implemented by the shared fiatValueForPricedBalance — same balance,
