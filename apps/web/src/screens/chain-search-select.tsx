@@ -493,16 +493,17 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
       // Closed: Enter falls through and submits, as before.
       if (!open) return;
       event.preventDefault();
-      if (activeId !== null && navigable.includes(activeId)) {
-        if (activeId === 'all') selectAll();
-        else select(activeId);
-      } else if (navigable.length === 1) {
-        const only = navigable[0];
-        if (only !== undefined) {
-          if (only === 'all') selectAll();
-          else select(only);
-        }
-      }
+      // 1B-F39: with nothing active (or a stale active row that is
+      // no longer navigable), Enter picks the first match — the old
+      // code only auto-picked when exactly one row remained, so
+      // Enter did nothing on a multi-match list.
+      const pick =
+        activeId !== null && navigable.includes(activeId)
+          ? activeId
+          : navigable[0] ?? null;
+      if (pick === null) return;
+      if (pick === 'all') selectAll();
+      else select(pick);
       return;
     }
     if (event.key === 'Escape') {
