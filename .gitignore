@@ -28,6 +28,7 @@ seed-backup/
 *.enc.json
 *.enc.json.tmp
 *.bak.*
+*.bak
 
 # OS / editor
 .DS_Store
@@ -43,5 +44,4 @@ reports/
 audit-output/
 
 # One-prompt workflow reports (generated, never committed)
-reports/
 generated/
