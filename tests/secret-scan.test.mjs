@@ -179,6 +179,35 @@ describe('secret-scan (F-25/26)', () => {
     assert.equal(secretScan(root), false, 'WIF after a NUL byte must fail');
   });
 
+  test('1E-F15: a secret in BOM-less UTF-16 still fails (LE and BE)', () => {
+    // Without a BOM the old readText decoded the file as UTF-8, so the
+    // WIF arrived as "K\01\01..." and no pattern could match it.
+    // Fake shape-only literal (repeated '1's), never a real key.
+    const wifLine = `K${'1'.repeat(50)}\n`;
+    writeFileSync(
+      join(root, 'utf16le-wif.txt'),
+      Buffer.from(wifLine, 'utf16le'),
+    );
+    assert.equal(secretScan(root), false, 'BOM-less UTF-16LE WIF must fail');
+    writeFileSync(
+      join(root, 'utf16be-wif.txt'),
+      Buffer.from(wifLine, 'utf16le').swap16(),
+    );
+    assert.equal(secretScan(root), false, 'BOM-less UTF-16BE WIF must fail');
+  });
+
+  test('1E-F15: NULs split across both parities are not mis-decoded', () => {
+    // Ten NULs, five on each parity, and no secret: the heuristic must
+    // not fire, so the file decodes as UTF-8 and passes. (A mis-decode
+    // would not invent a pattern-shaped line here, but the scan would
+    // still be reading the wrong text.)
+    writeFileSync(
+      join(root, 'split-nul.txt'),
+      Buffer.from('ab\x00cd\x00ef\x00gh\x00ij\x00kl\x00mn\x00op\x00qr\x00st\x00', 'utf8'),
+    );
+    assert.equal(secretScan(root), true, 'parity-split NULs must pass');
+  });
+
   test('T44-F3: seedPhrase / secret_key assignment spellings fail', () => {
     write(root, 'a.txt', 'seedPhrase = "abandon abandon abandon"\n');
     assert.equal(secretScan(root), false, 'seedPhrase assignment must fail');

@@ -7,7 +7,13 @@
 // vectors and allowlisted fixtures are excluded by the allowlist.
 // Exit 0 prints `secret-scan: OK (no secrets found)`. It scans files
 // containing NUL bytes and honours WIF boundaries (both fixed in
-// Phase 4, Lane 4D).
+// Phase 4, Lane 4D). BOM-less UTF-16 is detected by its NUL-byte
+// pattern and decoded as UTF-16 (fix-audit-3, 1E-F15) — but only when
+// the pattern is dominant (mostly-ASCII text); a mostly non-ASCII
+// UTF-16 file can still evade the gate. Accepted limits of this gate,
+// by design: it is line-based and literal-based, so multiline values
+// (key on one line, value on the next) and indirect references (const
+// mnemonic = getMnemonic()) are not detected.
 
 import { spawnSync } from 'node:child_process';
 import { lstatSync, readFileSync, readdirSync, readlinkSync } from 'node:fs';
@@ -79,7 +85,48 @@ function readText(root, file) {
   if (data[0] === 0xfe && data[1] === 0xff) {
     return new TextDecoder('utf-16be', { fatal: true }).decode(data);
   }
+  // BOM-less UTF-16 (fix-audit-3, 1E-F15): without a BOM the file above
+  // decoded as UTF-8, so ASCII text arrived as "a\0b\0c\0..." and every
+  // pattern — which needs contiguous characters — missed it. A secret
+  // stored as BOM-less UTF-16 evaded the gate entirely. Detect it by
+  // the NUL-byte pattern (see detectBomlessUtf16) and decode it as
+  // UTF-16 instead. The decode is non-fatal on purpose: the heuristic
+  // is a guess about an unmarked file, and a lone surrogate in a
+  // mis-detected binary file must not fail the gate — the undecodable
+  // byte becomes U+FFFD and the scan continues.
+  const utf16 = detectBomlessUtf16(data);
+  if (utf16) return new TextDecoder(utf16, { fatal: false }).decode(data);
   return data.toString('utf8');
+}
+
+// BOM-less UTF-16 heuristic (1E-F15). UTF-16 text that is mostly ASCII
+// carries a NUL high byte per character: on odd offsets for LE, on even
+// offsets for BE. The bar is high on purpose — at least 8 NULs, at
+// least 90% of them on one parity, and NULs at least 10% of the file —
+// so ordinary binary (a .wasm, an image, a NUL-separated list) whose
+// NULs fall on both parities is not mis-decoded. Every secret shape the
+// gate looks for is ASCII and long (a 51-char WIF is 51 NULs, a 12-word
+// mnemonic more), so the 8-NUL floor cannot hide a real secret: any
+// file carrying one in UTF-16 clears it by a wide margin.
+// Residual limit, accepted: the heuristic only fires when the file is
+// predominantly ASCII-range UTF-16. A mostly non-ASCII UTF-16 file, or
+// a UTF-16 file whose secret sits in a small ASCII island inside
+// non-ASCII text, still decodes as UTF-8 and can evade the gate —
+// the gate cannot tell unmarked UTF-16 from binary without a BOM or a
+// dominant NUL pattern.
+function detectBomlessUtf16(data) {
+  let nulEven = 0;
+  let nulOdd = 0;
+  for (let i = 0; i < data.length; i += 1) {
+    if (data[i] !== 0) continue;
+    if (i % 2 === 0) nulEven += 1; else nulOdd += 1;
+  }
+  const nulTotal = nulEven + nulOdd;
+  if (nulTotal < 8) return null;
+  if (nulTotal / data.length < 0.1) return null;
+  if (nulOdd >= 0.9 * nulTotal) return 'utf-16le';
+  if (nulEven >= 0.9 * nulTotal) return 'utf-16be';
+  return null;
 }
 
 function* walk(root, directory, onReadError) {
