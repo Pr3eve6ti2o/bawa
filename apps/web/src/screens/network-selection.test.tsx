@@ -673,10 +673,60 @@ describe('NetworkSelectionScreen — RPC endpoints (UI/UX fixes, item 19)', () =
         (b) => b.textContent === 'Reset all to defaults',
       );
       expect(resetAll).toBeDefined();
+      // 1B-F38: resetting all endpoints is two-tap now — the first
+      // tap arms, the second resets.
       await clickButton(resetAll!);
+      const resetConfirm = [...mounted.div.querySelectorAll('button')].find(
+        (b) => b.textContent === 'Tap again to reset all',
+      );
+      expect(resetConfirm).toBeDefined();
+      await clickButton(resetConfirm!);
       await selectRpcChain(mounted, 'Ethereum');
       const eth = rowFor(mounted, 'Ethereum');
       expect(eth.textContent).toContain('ethereum-rpc.publicnode.com');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('reset all to defaults needs two taps (1B-F38)', async () => {
+    setWallet([...SUPPORTED_CHAINS]);
+    const mounted = await mountScreen();
+    try {
+      const switchAll = [...mounted.div.querySelectorAll('button')].find(
+        (b) => b.textContent === 'Switch all to backup',
+      );
+      await clickButton(switchAll!);
+      expect(rowFor(mounted, 'Ethereum').textContent).toContain(
+        'eth.drpc.org',
+      );
+      const resetAll = () =>
+        [...mounted.div.querySelectorAll('button')].find((b) =>
+          (b.textContent ?? '').toLowerCase().includes('reset all'),
+        );
+      // First tap only arms — nothing resets yet.
+      await clickButton(resetAll()!);
+      expect(rowFor(mounted, 'Ethereum').textContent).toContain(
+        'eth.drpc.org',
+      );
+      expect(resetAll()?.textContent).toBe('Tap again to reset all');
+      // Cancel disarms without resetting.
+      const cancel = [...mounted.div.querySelectorAll('button')].find(
+        (b) => b.textContent === 'Cancel',
+      );
+      expect(cancel).toBeDefined();
+      await clickButton(cancel!);
+      expect(resetAll()?.textContent).toBe('Reset all to defaults');
+      expect(rowFor(mounted, 'Ethereum').textContent).toContain(
+        'eth.drpc.org',
+      );
+      // Two taps execute.
+      await clickButton(resetAll()!);
+      await clickButton(resetAll()!);
+      await selectRpcChain(mounted, 'Ethereum');
+      expect(rowFor(mounted, 'Ethereum').textContent).toContain(
+        'ethereum-rpc.publicnode.com',
+      );
     } finally {
       await mounted.cleanup();
     }

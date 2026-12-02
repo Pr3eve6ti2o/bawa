@@ -335,6 +335,11 @@ function RpcEndpointManager() {
   >({});
   const [checking, setChecking] = useState<readonly ChainId[]>([]);
   const [refreshing, setRefreshing] = useState(false);
+  // 1B-F38: resetting ALL custom RPC endpoints is destructive — the
+  // button arms on the first tap and only resets on the second, like
+  // Delete vault / Forget all. (The sibling "Switch all to backup"
+  // stays one-tap: it is reversible and non-destructive.)
+  const [resetArmed, setResetArmed] = useState(false);
   // L-6: progress + cancel for the all-chains run (see checkAll).
   const [checkAllDone, setCheckAllDone] = useState(0);
   const [checkingAll, setCheckingAll] = useState(false);
@@ -541,15 +546,29 @@ function RpcEndpointManager() {
           >
             Switch all to backup
           </button>
+          {resetArmed && (
+            <button
+              type="button"
+              className="min-h-11 rounded-flat-sm border px-3 py-2 text-sm font-medium"
+              onClick={() => setResetArmed(false)}
+            >
+              Cancel
+            </button>
+          )}
           <button
             type="button"
             className="min-h-11 rounded-flat-sm border px-3 py-2 text-sm font-medium"
             onClick={() => {
+              if (!resetArmed) {
+                setResetArmed(true);
+                return;
+              }
               resetAllRpcEndpoints();
+              setResetArmed(false);
               void applyAndRefresh('All RPC endpoints reset to the defaults.');
             }}
           >
-            Reset all to defaults
+            {resetArmed ? 'Tap again to reset all' : 'Reset all to defaults'}
           </button>
           <button
             type="button"
