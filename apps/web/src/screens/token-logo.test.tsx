@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
 import { MemoryRouter } from 'react-router';
 import {
+  CHAIN_LOGOS,
   ChainLogo,
   TokenLogo,
   chainLogoFor,
@@ -11,6 +12,7 @@ import {
   tokenLogoFor,
 } from './token-logo';
 import { DEFAULT_ENABLED_CHAINS, DEFAULT_TOKENS, type TokenRecord } from '../wallet/tokens';
+import { SUPPORTED_CHAINS } from '../wallet/chains';
 
 const testGlobal = globalThis as typeof globalThis & {
   IS_REACT_ACT_ENVIRONMENT?: boolean;
@@ -265,6 +267,33 @@ describe('TokenLogo', () => {
     }
 
     expect(chainLogoFor('nope')).toBeUndefined();
+  });
+
+  it('covers every registry chain: 83 chain-keyed logos + the 4 symbol-served originals', () => {
+    // L-24: the chain list above is hand-written (47 chains) and
+    // drifts whenever the registry grows. Assert against the registry
+    // itself: every SUPPORTED_CHAINS entry resolves to a real logo,
+    // either chain-keyed (CHAIN_LOGOS) or through its native symbol
+    // (the four originals, served by the symbol map).
+    expect(SUPPORTED_CHAINS.length).toBe(87);
+    expect(Object.keys(CHAIN_LOGOS).length).toBe(83);
+    const symbolServed: Record<string, string> = {
+      btc: 'BTC',
+      eth: 'ETH',
+      trx: 'TRX',
+      ton: 'TON',
+    };
+    for (const chain of SUPPORTED_CHAINS) {
+      const logo =
+        chainLogoFor(chain) ??
+        (symbolServed[chain] ? tokenLogoFor(symbolServed[chain]) : undefined);
+      expect(logo).toBeTypeOf('string');
+      expect(logo).not.toBe('');
+    }
+    // No logo key outside the registry.
+    for (const key of Object.keys(CHAIN_LOGOS)) {
+      expect(SUPPORTED_CHAINS).toContain(key);
+    }
   });
 
   it('returns a URL for every registered symbol and undefined for an unknown symbol', () => {
