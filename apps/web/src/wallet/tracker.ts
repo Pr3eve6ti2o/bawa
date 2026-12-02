@@ -246,6 +246,12 @@ export function parseEthTx(
     hash === null || value === null ||
     (raw.status !== 'ok' && raw.status !== 'error')
   ) return null;
+  // 1A-F10: like the BTC/TRX/TON/DOGE parsers, require integer
+  // strings — a malformed Blockscout response must not pass a
+  // non-numeric amountBaseUnits into the detail screen.
+  if (!/^[0-9]+$/.test(value)) return null;
+  const feeValue = isRecord(raw.fee) ? stringOrNull(raw.fee.value) : null;
+  if (feeValue !== null && !/^[0-9]+$/.test(feeValue)) return null;
 
   const parsedTime = typeof raw.timestamp === 'string'
     ? Date.parse(raw.timestamp)
@@ -279,7 +285,7 @@ export function parseEthTx(
     from: isRecord(raw.from) ? stringOrNull(raw.from.hash) : null,
     to: isRecord(raw.to) ? stringOrNull(raw.to.hash) : null,
     amountBaseUnits: value,
-    feeBaseUnits: isRecord(raw.fee) ? stringOrNull(raw.fee.value) : null,
+    feeBaseUnits: feeValue,
     timestamp: Number.isFinite(parsedTime) ? parsedTime : null,
     explorerUrl: `${explorerBase}/tx/${hash}`,
     source: 'blockscout',
@@ -949,7 +955,14 @@ export async function lookupTransactionAnyChain(
             : 'Lookup failed.',
       };
     }
-    return { status: 'not-found' };
+    // 1A-F11: like the UTXO branch below, say so when some networks
+    // could not be reached at all instead of a bare not-found.
+    return {
+      status: 'not-found',
+      note: results.some((result) => result.status === 'error')
+        ? 'Some networks could not be reached; Retry may help.'
+        : undefined,
+    };
   }
   const candidates: ChainId[] = devnet
     ? ['btc', 'trx']

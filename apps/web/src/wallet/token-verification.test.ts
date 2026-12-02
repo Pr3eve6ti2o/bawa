@@ -9,6 +9,7 @@ import {
   BITGET_CHAIN_FOR_CHAIN,
   ONE_INCH_CHAIN_IDS,
   TRUST_WALLET_ASSETS_PIN,
+  checkBannedToken,
   evmChainIdFor,
   isBannedToken,
   resetTokenVerificationCaches,
@@ -286,6 +287,35 @@ describe('isBannedToken', () => {
     await expect(
       isBannedToken({ chain: 'sol', contract: BONK_MINT, fetchFn }),
     ).resolves.toBe(false);
+  });
+});
+
+// 1A-F17: the tri-state check keeps the failure mode — 'unknown'
+// when the list could not be fetched — so the caller can say the
+// list could not be checked instead of calling the token banned.
+describe('checkBannedToken', () => {
+  it('reports banned, not-banned and unknown distinctly', async () => {
+    const fetchFn = stubFetch([
+      { match: 'banned-tokens.csv', status: 200, body: JUPITER_BANNED_CSV },
+    ]);
+    await expect(
+      checkBannedToken({ chain: 'sol', contract: BANNED_MINT, fetchFn }),
+    ).resolves.toBe('banned');
+    await expect(
+      checkBannedToken({ chain: 'sol', contract: BONK_MINT, fetchFn }),
+    ).resolves.toBe('not-banned');
+    // The successful fetch above cached the list — reset so the
+    // failing fetch below actually runs.
+    resetTokenVerificationCaches();
+    const failing = (async () => {
+      throw new Error('fetch failed');
+    }) as unknown as typeof fetch;
+    await expect(
+      checkBannedToken({ chain: 'sol', contract: BONK_MINT, fetchFn: failing }),
+    ).resolves.toBe('unknown');
+    await expect(
+      checkBannedToken({ chain: 'eth', contract: PEPE, fetchFn: failing }),
+    ).resolves.toBe('not-banned');
   });
 });
 

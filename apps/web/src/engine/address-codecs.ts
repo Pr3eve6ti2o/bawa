@@ -15,16 +15,27 @@
 export const BASE58_ALPHABET =
   '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 
+// The XRP Ledger uses its own base58 alphabet (same 58 characters,
+// different order) — a Bitcoin-alphabet decode of an XRP address
+// silently yields the wrong bytes, so the alphabet is a parameter
+// (1A-F16), not a second copy of the decoder.
+export const RIPPLE_BASE58_ALPHABET =
+  'rpshnaf39wBUDNEGHJKLM4PQRST7VWXYZ2bcdeCg65jkm8oFqi1tuvAxyz';
+
 // Decodes a Base58 string to bytes; returns null on an invalid character
 // or on empty input (DA-116: the empty string is not a valid base58
 // encoding — it used to return an empty array, while encodeBase58 of
 // that array returned '1'; the encode half was fixed separately,
-// Phase 4 F12, to ''). Leading '1' characters are leading zero bytes.
-export function decodeBase58(input: string): Uint8Array | null {
+// Phase 4 F12, to ''). Leading characters equal to the alphabet's
+// first character are leading zero bytes.
+export function decodeBase58(
+  input: string,
+  alphabet: string = BASE58_ALPHABET,
+): Uint8Array | null {
   if (input.length === 0) return null;
   let value = 0n;
   for (const character of input) {
-    const digit = BASE58_ALPHABET.indexOf(character);
+    const digit = alphabet.indexOf(character);
     if (digit === -1) return null;
     value = value * 58n + BigInt(digit);
   }
@@ -36,7 +47,7 @@ export function decodeBase58(input: string): Uint8Array | null {
   let leadingZeroes = 0;
   while (
     leadingZeroes < input.length &&
-    input.charAt(leadingZeroes) === '1'
+    input.charAt(leadingZeroes) === alphabet.charAt(0)
   ) {
     leadingZeroes++;
   }

@@ -7,9 +7,8 @@
  * - Banned (either side; the list is Solana mints only): refuse the
  *   quote. Fail-closed like the Add Token dialog: when the banned
  *   list cannot be fetched, the token is refused rather than swapped
- *   unchecked. The message says "banned" — imprecise when the list
- *   simply could not be fetched; the screen has no dedicated error
- *   path to say so, same as the dialog.
+ *   unchecked — but the reason then says the list could not be
+ *   checked, not that the token is banned (1A-F17).
  * - Unverified (the token being received, on a chain a trusted list
  *   covers — Solana via Jupiter Strict, or an EVM chain via 1inch /
  *   Uniswap / PancakeSwap / Bitget): the quote still shows, with a
@@ -19,8 +18,8 @@
 import type { ChainId } from '../engine/boundary';
 import type { SwapTokenChoice } from './swap-quotes';
 import {
+  checkBannedToken,
   evmChainIdFor,
-  isBannedToken,
   resolveTokenListVerification,
 } from './token-verification';
 
@@ -46,10 +45,20 @@ export async function checkSwapTokenRisk(input: {
     [input.toChain, input.toToken],
   ] as const) {
     if (token.kind !== 'token') continue;
-    if (await isBannedToken({ chain, contract: token.contract })) {
+    const banned = await checkBannedToken({ chain, contract: token.contract });
+    if (banned === 'banned') {
       return {
         status: 'blocked',
         reason: `${tokenLabel(token)} is on the banned-token list, so this swap is refused.`,
+      };
+    }
+    if (banned === 'unknown') {
+      // 1A-F17: still refused (fail closed), but the list was
+      // unreachable — the token is not known-banned, so say so.
+      return {
+        status: 'blocked',
+        reason:
+          'The banned-token list could not be checked, so this swap is refused. Check your connection and try again.',
       };
     }
   }

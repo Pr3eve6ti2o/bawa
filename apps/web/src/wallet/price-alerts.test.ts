@@ -213,6 +213,13 @@ describe('formatUsdAmount', () => {
     expect(formatUsdAmount(0.005)).toBe('$0.005');
   });
 
+  // 1A-F14: a real positive threshold below 0.000000005 must not
+  // render as "$0".
+  it('never renders a real positive threshold as $0', () => {
+    expect(formatUsdAmount(0.000000001)).toBe('<$0.00000001');
+    expect(formatUsdAmount(0.00000001)).toBe('$0.00000001');
+  });
+
   it('never formats a bad value as a price', () => {
     expect(formatUsdAmount(0)).toBe('$0');
     expect(formatUsdAmount(-3)).toBe('$0');
@@ -264,8 +271,30 @@ describe('evaluatePriceAlerts', () => {
     (_target: PriceAlertTarget): number | undefined =>
       price;
 
-  it('fires once when the price crosses onto the trigger side', () => {
+  // 1A-F13: a new alert created with no live price must not fire at
+  // once for a crossing that happened before it existed — the first
+  // evaluation arms it on the current side, and only a subsequent
+  // crossing fires.
+  it('arms silently on the first evaluation instead of firing for a pre-existing crossing', () => {
     const { fired, next } = evaluatePriceAlerts([alert()], priceFor(150), NOW);
+    expect(fired).toHaveLength(0);
+    expect(next[0]?.lastNotifiedSide).toBe('above');
+    expect(next[0]?.lastFiredAtMs).toBeNull();
+    // The cycle still completes: drop back, then cross again — the
+    // fresh crossing fires.
+    const rearmed = evaluatePriceAlerts(next, priceFor(90), NOW + 60_000);
+    expect(rearmed.fired).toHaveLength(0);
+    expect(rearmed.next[0]?.lastNotifiedSide).toBe('below');
+    const third = evaluatePriceAlerts(rearmed.next, priceFor(120), NOW + 120_000);
+    expect(third.fired).toHaveLength(1);
+    expect(third.next[0]?.lastFiredAtMs).toBe(NOW + 120_000);
+  });
+
+  it('fires once when the price crosses onto the trigger side', () => {
+    // Armed on the other side at creation (the screen arms on the
+    // live price) — the crossing is fresh, so it fires.
+    const armed = alert({ lastNotifiedSide: 'below' });
+    const { fired, next } = evaluatePriceAlerts([armed], priceFor(150), NOW);
     expect(fired).toHaveLength(1);
     expect(fired[0]?.priceUsd).toBe(150);
     expect(next[0]?.lastFiredAtMs).toBe(NOW);
@@ -274,17 +303,25 @@ describe('evaluatePriceAlerts', () => {
   });
 
   it('does not fire again while the price stays on the trigger side', () => {
-    const first = evaluatePriceAlerts([alert()], priceFor(150), NOW);
+    const first = evaluatePriceAlerts(
+      [alert({ lastNotifiedSide: 'below' })],
+      priceFor(150),
+      NOW,
+    );
     const second = evaluatePriceAlerts(first.next, priceFor(160), NOW + 60_000);
     expect(second.fired).toHaveLength(0);
     expect(second.next[0]?.lastFiredAtMs).toBe(NOW);
   });
 
   it('re-arms when the price moves back, then fires on the next crossing', () => {
-    const first = evaluatePriceAlerts([alert()], priceFor(150), NOW);
+    const first = evaluatePriceAlerts(
+      [alert({ lastNotifiedSide: 'below' })],
+      priceFor(150),
+      NOW,
+    );
     const rearmed = evaluatePriceAlerts(first.next, priceFor(90), NOW + 60_000);
     expect(rearmed.fired).toHaveLength(0);
-    expect(rearmed.next[0]?.lastNotifiedSide).toBeNull();
+    expect(rearmed.next[0]?.lastNotifiedSide).toBe('below');
     expect(rearmed.next[0]?.lastFiredAtMs).toBe(NOW);
     const third = evaluatePriceAlerts(rearmed.next, priceFor(120), NOW + 120_000);
     expect(third.fired).toHaveLength(1);
@@ -293,7 +330,7 @@ describe('evaluatePriceAlerts', () => {
 
   it('fires a below alert when the price drops under the threshold', () => {
     const { fired } = evaluatePriceAlerts(
-      [alert({ direction: 'below' })],
+      [alert({ direction: 'below', lastNotifiedSide: 'above' })],
       priceFor(50),
       NOW,
     );
@@ -329,9 +366,14 @@ describe('evaluatePriceAlerts', () => {
   it('evaluates each alert on its own price', () => {
     const two = [
       alert({ id: 'a', direction: 'above', thresholdUsd: 100 }),
-      alert({ id: 'b', direction: 'below', thresholdUsd: 50 }),
+      alert({
+        id: 'b',
+        direction: 'below',
+        thresholdUsd: 50,
+        lastNotifiedSide: 'above',
+      }),
     ];
-    // Native at $40: above-$100 silent, below-$50 fires.
+    // Native at $40: above-$100 silent, below-$50 fires (armed above).
     const { fired } = evaluatePriceAlerts(
       two,
       (target) => (target.kind === 'native' ? 40 : undefined),

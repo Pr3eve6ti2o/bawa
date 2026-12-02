@@ -90,7 +90,7 @@ import {
 } from '../wallet/token-prices';
 import type { BalanceState } from '../wallet/balance-state';
 import {
-  isBannedToken,
+  checkBannedToken,
   resolveTokenIcon,
   resolveTokenListVerification,
 } from '../wallet/token-verification';
@@ -481,9 +481,23 @@ export function AddTokenDialog({
         platform === undefined
           ? null
           : await resolveTokenCoingeckoId({ platform, contract: normalized });
-      if (await isBannedToken({ chain: chainId, contract: normalized })) {
+      // 1A-F17: a list that could not be fetched still refuses the
+      // add (fail closed), but the message says the list could not
+      // be checked rather than that the token is banned.
+      const banned = await checkBannedToken({
+        chain: chainId,
+        contract: normalized,
+      });
+      if (banned === 'banned') {
         setError(
           "This token is on Jupiter's banned-token list — it can't be added.",
+        );
+        inputRef.current?.focus();
+        return null;
+      }
+      if (banned === 'unknown') {
+        setError(
+          "Jupiter's banned-token list could not be checked — the token can't be added until the list loads. Check your connection and try again.",
         );
         inputRef.current?.focus();
         return null;
