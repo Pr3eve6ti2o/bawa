@@ -626,12 +626,21 @@ export function validateEnginePin(files, repoRoot, strict) {
   const profiles = Array.isArray(files.profiles)
     ? files.profiles
     : (files.profiles?.profiles ?? []);
+  // C-M39: the recorded engine split — the android-wallet profile
+  // runs the 4.8.4 AAR by owner decision (register M-04 gated), not
+  // the 4.9.3 tools pin. Every other trust-wallet-core profile must
+  // match the tools pin; android-wallet must match the recorded
+  // Android engine. scripts/check-pinned-dependencies.js check 6
+  // enforces the same split against the code and the AAR file.
+  const ANDROID_ENGINE_VERSION = "4.8.4";
   profiles.forEach((profile, index) => {
     const label = `profiles.json.profiles[${profile?.id ?? index}]`;
     if (profile?.engine?.name !== "trust-wallet-core") return;
-    if (profile.engine.version !== pin) {
+    const isAndroid = profile.id === "android-wallet";
+    const expected = isAndroid ? ANDROID_ENGINE_VERSION : pin;
+    if (profile.engine.version !== expected) {
       errors.push(
-        `ERROR ${label}.engine.version: '${profile.engine.version}' does not match the tools/hdwallet-gen pin '${pin}'`,
+        `ERROR ${label}.engine.version: '${profile.engine.version}' does not match the ${isAndroid ? "recorded Android engine" : "tools/hdwallet-gen pin"} '${expected}'`,
       );
     }
   });

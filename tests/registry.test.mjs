@@ -93,12 +93,16 @@ test('the real registry validates with the expected counts', async () => {
   const { errors, counts } = await validateAll(registryDir);
 
   assert.deepEqual(errors, []);
-  // 7 files: two schemas + profiles, capabilities, engines, ui, chains.
-  assert.equal(counts.files, 7);
-  // 37 since the four Phase 8 wallet-template profiles (2026-12-01);
-  // 33 since the multichain-extended-wallet profile (2026-11-20); 32 since
-  // E02 (2026-11-13): the trust-wallet-core-4-9-3 engine entry.
-  assert.equal(counts.entries, 37);
+  // 8 files: two schemas + six registry files (profiles,
+  // capabilities, engines, ui, chains, tokens). The old count of 7
+  // predates tokens.json; the validator's own comment already says 8.
+  assert.equal(counts.files, 8);
+  // 146 = profiles 12 + capabilities 8 + engines 6 + ui 11 +
+  // chains 87 + tokens 22: validateAll counts every collection, not
+  // profiles alone. The old 37 predates that definition (it tracked
+  // profile additions: 32 at E02, 33 at multichain-extended-wallet,
+  // 37 at the four Phase 8 wallet-template profiles).
+  assert.equal(counts.entries, 146);
 });
 
 test('a profile missing its required status is rejected', async (t) => {
@@ -739,6 +743,32 @@ test('T46: a non-exact tool pin is rejected', async (t) => {
   assert.ok(
     errors.some((error) => /exact X\.Y\.Z/i.test(error)),
     `Expected a non-exact-pin error; received:\n${errors.join('\n') || '(none)'}`,
+  );
+});
+
+test('C-M39: the recorded Android engine split passes validation', async (t) => {
+  // The android-wallet profile runs the 4.8.4 AAR by owner decision
+  // (register M-04 gated), not the 4.9.3 tools pin — the fixture
+  // copies the real registry, so this asserts the live split.
+  const fixture = makeRepoFixture(t);
+  const { errors } = await validateAll(fixture.registry, undefined, fixture.root);
+  assert.ok(
+    !errors.some((error) => error.includes('engine.version')),
+    `Expected no engine-version error; received:\n${errors.join('\n') || '(none)'}`,
+  );
+});
+
+test('C-M39: a drifted Android engine version is rejected against the recorded engine', async (t) => {
+  const fixture = makeRepoFixture(t);
+  mutateRegistry(fixture.registry, 'profiles', (profiles) => {
+    for (const profile of profiles) {
+      if (profile.id === 'android-wallet') profile.engine.version = '4.9.1';
+    }
+  });
+  const { errors } = await validateAll(fixture.registry, undefined, fixture.root);
+  assert.ok(
+    errors.some((error) => error.includes("does not match the recorded Android engine '4.8.4'")),
+    `Expected a recorded-Android-engine error; received:\n${errors.join('\n') || '(none)'}`,
   );
 });
 
