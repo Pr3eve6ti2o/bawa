@@ -85,7 +85,14 @@ export type UiState =
   | 'error'
   | 'ready';
 
-// The 14-screen contract; Review is a state of Send and Lock is an app state.
+// The screen contract: 22 screens across 25 routes in apps/web/src/app/app.tsx
+// (23 leaf screen routes + the layout parent + the catch-all; AssetDetail
+// serves two routes, assets/:chain and assets/:chain/:token). The canonical
+// 14 are the docs/14 §5.1 list; the other 8 shipped later (pay, pay-create,
+// swap, track, address-book, alerts, activity-timeline, lock). Review is a
+// state of Send, not a screen; backup-shares is a redirect to
+// mnemonic-backup, and * is the NotFound error state, not a screen.
+// (Expanded 2026-12-02, fix-audit-3 C-M16: was the 14-screen contract.)
 export type ScreenId =
   | 'welcome'
   | 'create-wallet'
@@ -95,12 +102,20 @@ export type ScreenId =
   | 'asset-list'
   | 'asset-detail'
   | 'receive'
+  | 'pay'
+  | 'pay-create'
   | 'send'
+  | 'swap'
   | 'transaction-history'
   | 'transaction-detail'
+  | 'track'
   | 'network-selection'
   | 'wallet-management'
-  | 'security-settings';
+  | 'address-book'
+  | 'alerts'
+  | 'activity-timeline'
+  | 'security-settings'
+  | 'lock';
 
 // Every mock value in the starter must carry this marker.
 export interface MockMarker {

@@ -73,7 +73,7 @@ token-ui's package manager is pnpm 10.33.0; Bawa's tools use npm. **Phase 6 must
 - Perform the adoption from the recorded pin within the scope above.
 - Preserve the full upstream MIT licence text with vendored code and provide a `NOTICE` crediting Consenlabs.
 - Replace the demo's mock data and wire the Bawa engine boundary.
-- Build the 14 screens specified in `docs/14`, section 5.1.
+- Build the 25 routes specified in `docs/14`, section 5.1 (23 leaf screen routes + the layout parent + the catch-all).
 - Keep secrets out of UI state, logs and telemetry.
 - Use the compatible Node range and record the Web starter's chosen package manager.
 
@@ -117,7 +117,7 @@ Do not proceed on the strength of this record without reassessment if:
   build artifact, never committed (`apps/web/.gitignore`). Verified:
   `vite preview` serves `/` HTTP 200 and `/wallet-core.wasm` HTTP 200
   (10,386,536 bytes). (Note 2026-11-28, docs-audit-b: this is the web bundle's served size; the 10,422,325-byte figure in MAINNET-GUIDE §21 M-21 (R08) is the separate hdwallet-gen WASM artifact, not this file.)
-- Delivered: the 14 screens (docs/14 §5.1), the engine boundary
+- Delivered: the 25 routes (docs/14 §5.1), the engine boundary
   (apps/web/src/engine/boundary.ts — validation before WASM, R-01 point
   validation mirrored in pure BigInt), shared contracts
   (packages/contracts), 25 tests, apps/web/README.md. Verified first-hand:
