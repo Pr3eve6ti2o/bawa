@@ -859,6 +859,14 @@ export function BackupScreen() {
     );
   }
 
+  // Lane G1: the phrase tab is long (profiles disclosure, guidance),
+  // so switching tabs from mid-page used to land with the panel
+  // heading cut above the viewport. Bring the panel into view on
+  // every tab change — the payment-create idiom (Lane 6A).
+  useEffect(() => {
+    document.getElementById('backup-panel')?.scrollIntoView?.();
+  }, [activeTab]);
+
   function markBackedUp(): void {
     writeBackupDone();
     setBackedUp(true);
@@ -901,7 +909,7 @@ export function BackupScreen() {
   }
 
   return (
-    <div className="space-y-4">
+    <div id="backup-panel" className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="font-bold">Backup</h1>
         {backedUp && (

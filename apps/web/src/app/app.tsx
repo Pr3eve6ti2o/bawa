@@ -1,6 +1,13 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { BawaIcon, type BawaIconName } from '../ui/components/icons';
 import { BawaLoading } from '../ui/components/loading';
+import { Button } from '../ui/components/button';
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from '../ui/components/card';
 import { filterTemplateItems, isTemplateFeatureEnabled, type TemplateFeature } from '../wallet/template';
 import { TemplateNotIncluded } from './template-not-included';
 import { BrowserRouter, Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router';
@@ -533,13 +540,43 @@ function AppLayout() {
 }
 
 function NotFound() {
+  // Lane G1: the bare heading + small link sat in a wide empty page.
+  // The lock screen's centred card is the established treatment for
+  // a system state — same shape, same title size, same buttons.
+  // The h2 text stays exactly "Page not found" (app.test.tsx asserts it).
   return (
-    <section className="space-y-3">
-      <h2 className="font-semibold text-ink">Page not found</h2>
-      <Link to="/" className="text-ink underline underline-offset-4">
-        Back to dashboard
-      </Link>
-    </section>
+    <div
+      className="bg-paper text-ink"
+      aria-labelledby="not-found-title"
+      style={{
+        minHeight: "70vh",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "2rem 1rem",
+        boxSizing: "border-box",
+      }}
+    >
+      <Card style={{ width: "100%", maxWidth: "30rem", boxShadow: "none" }}>
+        <CardHeader style={{ textAlign: "center" }}>
+          <CardTitle
+            id="not-found-title"
+            className="font-display"
+            style={{ fontSize: "2.25rem", lineHeight: 1.15 }}
+          >
+            Page not found
+          </CardTitle>
+          <p style={{ lineHeight: 1.5 }}>
+            The page you&apos;re looking for doesn&apos;t exist.
+          </p>
+        </CardHeader>
+        <CardContent style={{ display: "grid", gap: "1.25rem" }}>
+          <Button asChild variant="primary" size="lg">
+            <Link to="/">Back to dashboard</Link>
+          </Button>
+        </CardContent>
+      </Card>
+    </div>
   );
 }
 

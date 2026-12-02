@@ -24,7 +24,10 @@ const testGlobal = globalThis as typeof globalThis & {
 
 function setWallet(
   vaultState: string,
-  unlockVault: () => Promise<void>,
+  // Promise<unknown>: unlockVault's result is read as unknown by the
+  // screen (a false resolution means "could not unlock"), so the
+  // helper must accept a false-resolving mock too (Lane G1, ER03).
+  unlockVault: () => Promise<unknown>,
   vaultHasPassword = true,
 ): void {
   vi.mocked(useWallet).mockReturnValue({
@@ -169,6 +172,46 @@ describe('lock screen', () => {
         (mounted.div.querySelector('#lock-password') as HTMLInputElement)
           .value,
       ).toBe('');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows the generic fallback and clears the field when unlock resolves false (Lane G1, ER03)', async () => {
+    // The fallback copy was reachable only when unlockVault resolved
+    // false (handleSubmit throws the false result, vaultErrorMessage
+    // maps it to the fallback) and no test covered it: the live
+    // wrong-password path maps code 1001 to "Incorrect password."
+    // instead. This pins the fallback.
+    setWallet('locked', async () => false);
+    const mounted = await mountScreen();
+    try {
+      await unlockWith(mounted.div, 'wrong');
+      expect(mounted.div.textContent).toContain(
+        'Unable to unlock your wallet. Please try again.',
+      );
+      expect(
+        (mounted.div.querySelector('#lock-password') as HTMLInputElement)
+          .value,
+      ).toBe('');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('gives the no-password set-a-password link a 44px touch target (Lane G1)', async () => {
+    // The "Set a password in Security settings" link measured 266x20
+    // live — the one sub-44px target in the lock family. Same classes
+    // as the locked-state links above.
+    setWallet('locked', vi.fn(async () => {}), false);
+    const mounted = await mountScreen();
+    try {
+      const link = mounted.div.querySelector('a[href="/security"]');
+      expect(link?.textContent).toContain(
+        'Set a password in Security settings',
+      );
+      expect(link?.className).toContain('py-3.5');
+      expect(link?.className).toContain('-my-3.5');
     } finally {
       await mounted.cleanup();
     }

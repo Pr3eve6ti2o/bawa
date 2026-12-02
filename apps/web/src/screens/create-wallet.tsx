@@ -87,6 +87,14 @@ function pickConfirmPositions(wordCount: number, count: number): number[] {
 export function CreateWalletScreen() {
   const { vaultAddresses, refreshVaultAccounts, resetReceiveRotation = () => {} } = useWallet();
   const [step, setStep] = useState<Step>(1);
+
+  // Lane G1: each step's form is tall enough that the user clicks its
+  // action from mid-page, so the next step used to land with its
+  // heading cut above the viewport. Bring the step panel into view on
+  // every step change — the payment-create idiom (Lane 6A).
+  useEffect(() => {
+    document.getElementById('create-step-panel')?.scrollIntoView?.();
+  }, [step]);
   const [vaultExists, setVaultExists] = useState(false);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -384,7 +392,7 @@ export function CreateWalletScreen() {
         </CardContent>
       </Card>
 
-      <div className="space-y-6 lg:col-span-3">
+      <div id="create-step-panel" className="space-y-6 lg:col-span-3">
       {error !== null && (
         <Alert variant="destructive" flat>
           <AlertDescription>{error}</AlertDescription>

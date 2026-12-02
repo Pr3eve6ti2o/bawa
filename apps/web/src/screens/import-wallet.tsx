@@ -1050,9 +1050,26 @@ export function ImportWalletScreen() {
                   return [...groups.entries()].map(([value, wallets]) => (
                     <li key={value} className="space-y-2 rounded-flat-lg border bg-card p-4 text-foreground">
                       <div className="flex flex-wrap items-center gap-2">
-                        {wallets.map((wallet) => (
+                        {/* Lane G1: one 0x import fanned out to 59 badges
+                            over eleven rows, dominating the row. Show the
+                            first eight; the rest sit one tap away in the
+                            disclosure. The full list stays in the DOM, so
+                            the badge assertions still hold. */}
+                        {wallets.slice(0, 8).map((wallet) => (
                           <Badge key={wallet.chain} variant="secondary">{wallet.chain.toUpperCase()}</Badge>
                         ))}
+                        {wallets.length > 8 && (
+                          <details>
+                            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-ink">
+                              Show {wallets.length - 8} more chains
+                            </summary>
+                            <div className="mt-2 flex flex-wrap gap-2">
+                              {wallets.slice(8).map((wallet) => (
+                                <Badge key={wallet.chain} variant="secondary">{wallet.chain.toUpperCase()}</Badge>
+                              ))}
+                            </div>
+                          </details>
+                        )}
                         {' '}
                         <span>{wallets[0]?.label || 'Unlabelled wallet'}</span>
                       </div>
@@ -1110,12 +1127,16 @@ export function ImportWalletScreen() {
       )}
       </TabsContent>
 
-      </div>
-      </Tabs>
-
+      {/* Lane G1: this link was a direct grid child of the section,
+          so at desktop it rendered under the short left intro card,
+          floating mid-page while the right column ran longer. It lives
+          in the right wrapper now, under the form; the mobile order
+          (after the panels) is unchanged. */}
       <Link to="/" className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">
         Back to wallet
       </Link>
+      </div>
+      </Tabs>
     </div>
   );
 }

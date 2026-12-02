@@ -1135,6 +1135,11 @@ describe.sequential('ImportWalletScreen watch-only address fan-out (Lane B)', ()
           expect(div.textContent).toContain(badge);
         }
       }
+      // Lane G1: 59 badges over eleven rows dominated the row — the
+      // first eight show and the rest sit behind a disclosure. The
+      // badges above stay in the DOM (inside the disclosure), so the
+      // assertions above still hold; this pins the disclosure itself.
+      expect(div.textContent).toContain('Show 51 more chains');
       // The full address never appears in the DOM.
       expect(div.textContent).not.toContain(EVM_ADDRESS);
     } finally {
