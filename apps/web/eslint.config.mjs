@@ -38,8 +38,10 @@ export default tseslint.config(
       // scope. The TS rule set already covers unused imports.
       'no-unused-vars': 'off',
       // A leading underscore marks an intentionally unused parameter:
-      // the adapter broadcast() implementations name their (never used,
-      // broadcast is disabled) argument `_signedTx`. That convention is
+      // the disabled-broadcast implementations name their (never used —
+      // the disabled broadcast throws without reading it) argument
+      // `_signedTx`. Non-EVM only: EVM broadcast is implemented
+      // (broadcastSigned, live since 2026-11-29). That convention is
       // enforced here, not silenced per file.
       '@typescript-eslint/no-unused-vars': [
         'error',

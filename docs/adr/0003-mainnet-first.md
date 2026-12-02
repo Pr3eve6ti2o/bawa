@@ -22,5 +22,5 @@ EVM broadcast is now implemented (CREATE-THIS-SPEC §0.1/§73) and the first liv
 
 - The gap assessment is the honest readiness record.
 - The repository stays testnet-safe in behaviour while mainnet-first in direction.
-- Mainnet sending remains unavailable; changing the framing does not close the implementation or verification gaps.
+- Mainnet sending is implemented for EVM chains (first live send 2026-11-29, OP Mainnet); changing the framing does not close the implementation or verification gaps for other chains. (Corrected 2026-12-02, fix-audit-3 C-M50; the 2026-12-01 amendment above already flagged this line as stale.)
 - Any mainnet claim needs executed evidence.
