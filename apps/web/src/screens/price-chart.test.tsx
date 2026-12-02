@@ -138,14 +138,24 @@ describe('price chart', () => {
       expect(div.textContent).toContain('$62,683.00');
       expect(div.textContent).toContain('+4.47% over 7 days');
       // F5 (polish, D3): the range parenthetical never splits across
-      // lines ("7 / days") — it rides in one nowrap span.
+      // lines ("7 / days") — it rides in one nowrap span. Lane 2B:
+      // the price pair is a nowrap span of its own, and the space
+      // before the parenthetical sits outside it, so the line can
+      // break between the pair and the parenthetical instead of
+      // after "→" (the 1Y Coinbase line ran 45 px past 390 px).
       const summary = [...div.querySelectorAll('p')].find((p) =>
         p.textContent?.includes('over 7 days'),
       );
       // S2: the parenthetical carries the direction glyph now.
-      expect(
-        summary?.querySelector('span.whitespace-nowrap')?.textContent,
-      ).toBe(' (▲ +4.47% over 7 days)');
+      const nowrapSpans = summary?.querySelectorAll(
+        'span.whitespace-nowrap',
+      );
+      expect(nowrapSpans?.[0]?.textContent).toBe(
+        '$60,000.00 → $62,683.00',
+      );
+      expect(nowrapSpans?.[1]?.textContent).toBe(
+        '(▲ +4.47% over 7 days)',
+      );
       // S2: the footer names the fetch time as well as the source.
       expect(div.textContent).toContain('Updated');
       expect(div.textContent).toContain('Prices from CoinGecko.');
@@ -514,21 +524,186 @@ describe('price chart', () => {
           y: 0,
           toJSON: () => ({}),
         }) as DOMRect;
-      await act(async () => {
+      // Lane 2B: a tap is pointerdown + pointerup with no move —
+      // selecting happens on pointerup, so a scroll drag starting
+      // on the plot inspects no point (see the drag test below).
+      const tapAt = (clientX: number) => {
         svg.dispatchEvent(
-          new MouseEvent('pointerdown', { bubbles: true, clientX: 640 }),
+          new MouseEvent('pointerdown', { bubbles: true, clientX }),
         );
+        svg.dispatchEvent(
+          new MouseEvent('pointerup', { bubbles: true, clientX }),
+        );
+      };
+      await act(async () => {
+        tapAt(640);
       });
       expect(div.textContent).toContain('$62,683.00');
       expect(div.textContent).not.toContain('Hover or tap a point to see its price.');
       expect(div.querySelector('circle[r="5"]')).not.toBeNull();
       await act(async () => {
+        tapAt(640);
+      });
+      expect(div.textContent).toContain('Hover or tap a point to see its price.');
+      expect(div.querySelector('circle[r="5"]')).toBeNull();
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('a scroll drag starting on the plot inspects no point', async () => {
+    const fetchStub = vi.fn(async (url: RequestInfo | URL) => {
+      if (String(url).includes('coins/markets')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => marketsPayload(),
+          headers: { get: (): string | null => null },
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => historyPayload(),
+        headers: { get: (): string | null => null },
+      };
+    });
+    vi.stubGlobal('fetch', fetchStub);
+    const { div, cleanup } = await mountChart('bitcoin');
+    try {
+      await flush();
+      const svg = div.querySelector('svg');
+      if (svg === null) throw new Error('no chart svg');
+      svg.getBoundingClientRect = () =>
+        ({
+          left: 0,
+          top: 0,
+          width: 640,
+          height: 180,
+          right: 640,
+          bottom: 180,
+          x: 0,
+          y: 0,
+          toJSON: () => ({}),
+        }) as DOMRect;
+      // A touch drag: down on the plot, move 90 px, release.
+      await act(async () => {
         svg.dispatchEvent(
-          new MouseEvent('pointerdown', { bubbles: true, clientX: 640 }),
+          new MouseEvent('pointerdown', {
+            bubbles: true,
+            clientX: 320,
+            clientY: 90,
+          }),
+        );
+        svg.dispatchEvent(
+          new MouseEvent('pointermove', {
+            bubbles: true,
+            clientX: 320,
+            clientY: 180,
+          }),
+        );
+        svg.dispatchEvent(
+          new MouseEvent('pointerup', {
+            bubbles: true,
+            clientX: 320,
+            clientY: 180,
+          }),
         );
       });
       expect(div.textContent).toContain('Hover or tap a point to see its price.');
       expect(div.querySelector('circle[r="5"]')).toBeNull();
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('tapping outside the plot dismisses the inspected point', async () => {
+    const fetchStub = vi.fn(async (url: RequestInfo | URL) => {
+      if (String(url).includes('coins/markets')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => marketsPayload(),
+          headers: { get: (): string | null => null },
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => historyPayload(),
+        headers: { get: (): string | null => null },
+      };
+    });
+    vi.stubGlobal('fetch', fetchStub);
+    const { div, cleanup } = await mountChart('bitcoin');
+    try {
+      await flush();
+      const svg = div.querySelector('svg');
+      if (svg === null) throw new Error('no chart svg');
+      svg.getBoundingClientRect = () =>
+        ({
+          left: 0,
+          top: 0,
+          width: 640,
+          height: 180,
+          right: 640,
+          bottom: 180,
+          x: 0,
+          y: 0,
+          toJSON: () => ({}),
+        }) as DOMRect;
+      await act(async () => {
+        svg.dispatchEvent(
+          new MouseEvent('pointerdown', { bubbles: true, clientX: 640 }),
+        );
+        svg.dispatchEvent(
+          new MouseEvent('pointerup', { bubbles: true, clientX: 640 }),
+        );
+      });
+      expect(div.textContent).toContain('$62,683.00');
+      await act(async () => {
+        document.body.dispatchEvent(
+          new MouseEvent('pointerdown', { bubbles: true }),
+        );
+      });
+      expect(div.textContent).toContain('Hover or tap a point to see its price.');
+      expect(div.querySelector('circle[r="5"]')).toBeNull();
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('says Tap on a touch-only device', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(hover: none)',
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    const fetchStub = vi.fn(async (url: RequestInfo | URL) => {
+      if (String(url).includes('coins/markets')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => marketsPayload(),
+          headers: { get: (): string | null => null },
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => historyPayload(),
+        headers: { get: (): string | null => null },
+      };
+    });
+    vi.stubGlobal('fetch', fetchStub);
+    const { div, cleanup } = await mountChart('bitcoin');
+    try {
+      await flush();
+      expect(div.textContent).toContain('Tap a point to see its price.');
+      expect(div.textContent).not.toContain(
+        'Hover or tap a point to see its price.',
+      );
     } finally {
       await cleanup();
     }
@@ -624,7 +799,13 @@ describe('price chart', () => {
       });
       await flush();
       expect(div.textContent).toContain('Price · last 299 days');
-      expect(div.textContent).toContain('over the last 299 days');
+      expect(div.textContent).toContain('over 299 days');
+      // Lane 2B: the summary is the bare span, so the svg
+      // aria-label reads "over the last 299 days" — the old
+      // summary wording doubled it ("over the last the last…").
+      expect(
+        div.querySelector('svg')?.getAttribute('aria-label'),
+      ).toContain('over the last 299 days');
       expect(div.textContent).toContain('Prices from Coinbase.');
     } finally {
       await cleanup();
@@ -864,6 +1045,9 @@ describe('price chart', () => {
       const tapAt = (clientX: number) => {
         svg.dispatchEvent(
           new MouseEvent('pointerdown', { bubbles: true, clientX }),
+        );
+        svg.dispatchEvent(
+          new MouseEvent('pointerup', { bubbles: true, clientX }),
         );
       };
       await act(async () => {

@@ -34,7 +34,11 @@ import { Skeleton } from '../ui/components/skeleton';
  * blocking the chart); when that call fails the rail falls back to
  * the plotted window's own high/low, labelled with the window, and
  * the volume / market-cap rows read "Not available" instead of
- * vanishing, so the rail keeps its shape in every state.
+ * vanishing, so the rail keeps its shape in every state. Lane 2B
+ * (mobile): a tap selects on pointerup, not pointerdown, so a scroll
+ * drag starting on the plot inspects no point; tapping anywhere
+ * outside the plot dismisses the inspected point; on a touch-only
+ * device the hint says "Tap a point…" instead of "Hover or tap…".
  * Drawing style follows the design system: a 2 px ink line on
  * paper, the last point marked in sun, every real point plotted —
  * no downsampling, no smoothing, no invented points. No new
@@ -153,7 +157,11 @@ function chartErrorText(reason: string): string {
  * 2026-12-02), so the line covers ~349 days, not a year, and the
  * title and summary say so instead of claiming a full year.
  * CoinGecko 1Y is the full year, so the rule only applies to the
- * Coinbase source.
+ * Coinbase source. Lane 2B: the summary is the bare span ("349
+ * days"), not "the last 349 days" — both call sites prepend their
+ * own "over the last" / "over", so the old wording doubled it in
+ * the svg aria-label ("over the last the last 349 days") and made
+ * the summary line 45 px too wide for a 390 px viewport.
  */
 function windowText(
   intervalId: ChartIntervalId,
@@ -176,7 +184,7 @@ function windowText(
     if (spanDays < 360) {
       return {
         title: `${spanDays} days`,
-        summary: `the last ${spanDays} days`,
+        summary: `${spanDays} days`,
       };
     }
   }
@@ -251,6 +259,13 @@ export function PriceChart({
   const requestRef = useRef(0);
   const intervalButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const svgRef = useRef<SVGSVGElement | null>(null);
+  // Lane 2B: the plot wrapper, for the tap-elsewhere dismiss below.
+  const plotWrapRef = useRef<HTMLDivElement | null>(null);
+  // Lane 2B: a tap selects on pointerup, not pointerdown — a scroll
+  // drag starting on the plot fires pointerdown too, and selecting
+  // there popped a tooltip up behind a scroll. The down position is
+  // kept so pointerup can tell a tap (moved < 10 px) from a drag.
+  const downPosRef = useRef<{ x: number; y: number } | null>(null);
 
   const interval =
     CHART_INTERVALS.find((candidate) => candidate.id === intervalId) ??
@@ -326,6 +341,37 @@ export function PriceChart({
       mounted = false;
     };
   }, [coingeckoId, statsReloadCount]);
+
+  // Lane 2B: on a touch-only device there is no hover — the hint
+  // says "Tap a point…" instead of "Hover or tap…". matchMedia is
+  // absent in jsdom, so the hook defaults to the hover copy there.
+  const [coarsePointer, setCoarsePointer] = useState<boolean>(() =>
+    typeof window.matchMedia === 'function'
+      ? window.matchMedia('(hover: none)').matches
+      : false,
+  );
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const query = window.matchMedia('(hover: none)');
+    const onChange = (): void => setCoarsePointer(query.matches);
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+  }, []);
+
+  // Lane 2B: tapping anywhere outside the plot dismisses the
+  // inspected point (tap-again already did). The listener runs on
+  // document after the plot's own pointerdown, so a tap on the plot
+  // is skipped by the containment check and keeps its point.
+  useEffect(() => {
+    function onDocumentPointerDown(event: PointerEvent): void {
+      if (plotWrapRef.current?.contains(event.target as Node)) return;
+      lastTappedIndexRef.current = null;
+      setSelectedIndex(null);
+    }
+    document.addEventListener('pointerdown', onDocumentPointerDown);
+    return () =>
+      document.removeEventListener('pointerdown', onDocumentPointerDown);
+  }, []);
 
   const plotted = useMemo(
     () =>
@@ -484,6 +530,23 @@ export function PriceChart({
       lastTappedIndexRef.current = index;
       setSelectedIndex(index);
     }
+  }
+
+  // Lane 2B: a tap is a pointerdown + pointerup that barely moved.
+  // Selecting here (on pointerup) instead of on pointerdown keeps a
+  // scroll drag from inspecting a point it only swiped past; a real
+  // tap still selects, and a desktop click — down + up with no move —
+  // behaves exactly as before.
+  function onPlotPointerUp(event: React.PointerEvent): void {
+    const down = downPosRef.current;
+    downPosRef.current = null;
+    if (down === null) return;
+    const moved = Math.hypot(
+      event.clientX - down.x,
+      event.clientY - down.y,
+    );
+    if (moved >= 10) return;
+    selectPointAt(event.clientX);
   }
 
   // Lane 2A: desktop hover inspects without a tap — moving the
@@ -689,6 +752,7 @@ export function PriceChart({
           <div className="space-y-2">
             <div className="relative">
               <div
+                ref={plotWrapRef}
                 tabIndex={0}
                 role="group"
                 aria-label="Chart plot. Use left and right arrow keys to inspect a point, Escape to clear."
@@ -700,15 +764,25 @@ export function PriceChart({
                   viewBox="0 0 640 180"
                   role="img"
                   aria-label={`Price of ${label} over the last ${windowSummary}, ${periodChange ?? 'movement unknown'}`}
-                  className="h-[120px] w-full text-ink lg:h-[160px]"
+                  className="h-[120px] w-full touch-pan-y text-ink lg:h-[160px]"
                   preserveAspectRatio="none"
-                  onPointerDown={(event) => selectPointAt(event.clientX)}
+                  onPointerDown={(event) => {
+                    downPosRef.current = {
+                      x: event.clientX,
+                      y: event.clientY,
+                    };
+                  }}
+                  onPointerUp={onPlotPointerUp}
+                  onPointerCancel={() => {
+                    downPosRef.current = null;
+                  }}
                   onPointerMove={(event) => {
                     if (event.pointerType === 'mouse') {
                       hoverPointAt(event.clientX);
                     }
                   }}
                   onPointerLeave={(event) => {
+                    downPosRef.current = null;
                     if (event.pointerType === 'mouse') {
                       lastTappedIndexRef.current = null;
                       setSelectedIndex(null);
@@ -787,29 +861,41 @@ export function PriceChart({
             <p aria-live="polite" className="text-sm tabular-nums text-ink">
               {selectedPoint !== undefined
                 ? `${formatUnitPriceUsd(String(selectedPoint.price))} · ${formatPointTime(selectedPoint.timeMs)}`
-                : 'Hover or tap a point to see its price.'}
+                : coarsePointer
+                  ? 'Tap a point to see its price.'
+                  : 'Hover or tap a point to see its price.'}
             </p>
             <p className="text-base tabular-nums text-ink">
-              {formatUnitPriceUsd(String(first.price))}
-              {' → '}
-              {formatUnitPriceUsd(String(lastPoint.price))}
-              {/* F5 (polish, D3): the range parenthetical never splits
-                  across lines — "(… over 7 / days)" wrapped after the
-                  "7" at phone widths. The nowrap span keeps the phrase
-                  whole; the line may still break before the "(" instead. */}
+              {/* Lane 2B: the price pair is one nowrap unit, and the
+                  space before the change parenthetical sits OUTSIDE
+                  its nowrap span. The old layout glued the last
+                  price to the parenthetical (its leading space was
+                  inside the span), so the line broke after "→" and
+                  the 1Y Coinbase line ran 45 px past a 390 px
+                  viewport; the pair itself dangled "→" at line end
+                  on 7D too. F5's rule stands: the parenthetical
+                  never splits — the line breaks before "(" instead. */}
+              <span className="whitespace-nowrap">
+                {formatUnitPriceUsd(String(first.price))}
+                {' → '}
+                {formatUnitPriceUsd(String(lastPoint.price))}
+              </span>
               {periodChange !== null ? (
-                <span className="whitespace-nowrap">
-                  {' ('}
-                  {/* S1: the direction glyph (▲ up, ▼ down, none
-                      flat), aria-hidden — the +/- sign already says
-                      the direction to assistive tech. */}
-                  {changeDirection !== 'flat' ? (
-                    <span aria-hidden="true">
-                      {changeDirection === 'up' ? '▲ ' : '▼ '}
-                    </span>
-                  ) : null}
-                  {`${periodChange} over ${windowSummary})`}
-                </span>
+                <>
+                  {' '}
+                  <span className="whitespace-nowrap">
+                    {'('}
+                    {/* S1: the direction glyph (▲ up, ▼ down, none
+                        flat), aria-hidden — the +/- sign already says
+                        the direction to assistive tech. */}
+                    {changeDirection !== 'flat' ? (
+                      <span aria-hidden="true">
+                        {changeDirection === 'up' ? '▲ ' : '▼ '}
+                      </span>
+                    ) : null}
+                    {`${periodChange} over ${windowSummary})`}
+                  </span>
+                </>
               ) : null}
             </p>
           </div>
