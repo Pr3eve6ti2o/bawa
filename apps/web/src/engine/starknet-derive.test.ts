@@ -24,7 +24,10 @@ describe('starknet-derive (Lane B)', () => {
         '0x0028e2e382f4e68b24154142dece87d03b6214a34834aede41e100848826c16b',
       ),
     ).toBe(
-      '0x1a78bff4c0b69619fe061f540c6fd89f8c33a0364970c77334aa558ed7fce55',
+      // L-37: padded to 64 hex chars — the SDK's own value is 63
+      // chars here (a leading zero byte), which is exactly the
+      // unpadded form this fix removes.
+      '0x01a78bff4c0b69619fe061f540c6fd89f8c33a0364970c77334aa558ed7fce55',
     );
     expect(
       starknetAddressFromPrivateKey(
@@ -55,7 +58,9 @@ describe('starknet-derive (Lane B)', () => {
         const bytes = key.data();
         try {
           expect(starknetPrivateKeyFromEthKey(bytes, 0, 0)).toBe(
-            '0x18a556cbd949d1e6d25ed391bf032559fb6055f321c3e02714f7a6268bff3d1',
+            // L-37: padded to 64 hex chars — the pinned value is 63
+            // chars unpadded (a leading zero byte).
+            '0x018a556cbd949d1e6d25ed391bf032559fb6055f321c3e02714f7a6268bff3d1',
           );
           expect(starknetAddressFromEthKey(bytes, 0, 0)).toBe(
             '0x036d5a79899430e71529a201899de2ba628fa576e7c56de933d9fda68dacfdb4',
@@ -146,5 +151,19 @@ describe('starknet-derive (Lane B)', () => {
         starknetPublicKeyFromPrivateKey(privateKey),
       ),
     ).toBe(starknetAddressFromPrivateKey(privateKey));
+  });
+
+  it('pads private and public keys to 64 hex chars (L-37)', () => {
+    // The pinned vectors are already full-length; this pins the
+    // invariant so a key with leading zero bytes can never come back
+    // short (a different string for string-keyed stores).
+    expect(starknetPrivateKeyFromEthKey(new Uint8Array(32).fill(7), 0, 0)).toMatch(
+      /^0x[0-9a-f]{64}$/,
+    );
+    expect(
+      starknetPublicKeyFromPrivateKey(
+        '0x0028e2e382f4e68b24154142dece87d03b6214a34834aede41e100848826c16b',
+      ),
+    ).toMatch(/^0x[0-9a-f]{64}$/);
   });
 });

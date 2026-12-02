@@ -1,8 +1,20 @@
 // apps/web/src/wallet/bip39-validation.ts
 /**
- * Validation / test-vector / docs use ONLY — NOT the production mnemonic engine.
- * Trust Wallet Core WASM (@trustwallet/wallet-core 4.9.3) owns production
- * mnemonic handling. Never log a mnemonic or seed.
+ * BIP-39 helpers. Read the roles before reusing an export — this file
+ * is NOT one thing (L-46: the old header claimed the whole file was
+ * validation / test-vector / docs use only, which was wrong):
+ *
+ * - PRODUCTION: splitMnemonicAndPassphrase — the import field's
+ *   splitter (screens/import-wallet.tsx). It validates candidate
+ *   prefixes with validateBip39Mnemonic, so that helper is on the
+ *   production path too, through this function only.
+ * - HELPERS (validation / test-vector / docs use): validateBip39Mnemonic,
+ *   bip39SeedHex, generateBip39Mnemonic. No production screen calls
+ *   them directly; production mnemonic handling — seed derivation,
+ *   the vault — is Trust Wallet Core WASM (@trustwallet/wallet-core
+ *   4.9.3), never this file.
+ *
+ * Never log a mnemonic or seed.
  */
 import {
   entropyToMnemonic,

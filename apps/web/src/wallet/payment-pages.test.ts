@@ -165,6 +165,39 @@ describe('payment page links', () => {
     );
   });
 
+  it('build refuses params parse would reject (L-20)', () => {
+    const origin = 'https://example.invalid';
+    expect(() =>
+      buildPaymentPageLink(origin, btcParams({ amount: 'abc' })),
+    ).toThrow('Invalid payment amount.');
+    expect(() =>
+      buildPaymentPageLink(origin, btcParams({ amount: '0' })),
+    ).toThrow('Invalid payment amount.');
+    expect(() =>
+      buildPaymentPageLink(origin, btcParams({ address: 'not-an-address' })),
+    ).toThrow('Invalid payment address.');
+    expect(() =>
+      buildPaymentPageLink(
+        origin,
+        btcParams({
+          address: 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c',
+        }),
+      ),
+    ).toThrow('Payment address is for the wrong network.');
+    expect(() =>
+      buildPaymentPageLink(origin, btcParams({ label: '' })),
+    ).toThrow('Invalid payment label.');
+    expect(() =>
+      buildPaymentPageLink(origin, btcParams({ label: 'x'.repeat(81) })),
+    ).toThrow('Invalid payment label.');
+    expect(() =>
+      buildPaymentPageLink(
+        origin,
+        ethUsdcParams({ tokenDecimals: 37 }),
+      ),
+    ).toThrow('Invalid payment token decimals.');
+  });
+
   it('defaults expiry to 30 minutes with merchant-adjustable options', () => {
     expect(DEFAULT_PAYMENT_EXPIRY_MINUTES).toBe(30);
     expect(PAYMENT_EXPIRY_OPTIONS.map((option) => option.minutes)).toEqual([15, 30, 60, 1440]);

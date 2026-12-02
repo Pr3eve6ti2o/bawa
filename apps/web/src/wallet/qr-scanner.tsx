@@ -128,11 +128,20 @@ export function QrScanner({ onScan, onCancel }: QrScannerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const scannedRef = useRef(false);
+  const streamRef = useRef<MediaStream | null>(null);
   const callbacksRef = useRef({ onScan });
   callbacksRef.current = { onScan };
   const [scanned, setScanned] = useState(false);
   const [cameraMessage, setCameraMessage] = useState<string | null>(null);
   const [uploadMessage, setUploadMessage] = useState<string | null>(null);
+
+  // Stop the camera stream (L-19): a successful scan must release
+  // the camera at once instead of leaving it on until the panel
+  // unmounts. The decode loop and the image upload both end here.
+  function stopCameraStream(): void {
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+  }
 
   useEffect(() => {
     let stream: MediaStream | null = null;
@@ -174,7 +183,13 @@ export function QrScanner({ onScan, onCancel }: QrScannerProps) {
         }
       }
       const video = videoRef.current;
-      if (!video || cancelled) return;
+      if (!video || cancelled) {
+        // No preview will ever play for this stream: stop it here
+        // instead of leaving the camera on until the panel unmounts.
+        stream?.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      streamRef.current = stream;
       video.srcObject = stream;
       try {
         await video.play();
@@ -189,7 +204,7 @@ export function QrScanner({ onScan, onCancel }: QrScannerProps) {
         // The stream is live but no preview will ever play: stop it here
         // instead of leaving the camera on until the panel unmounts
         // (Lane B L20).
-        stream?.getTracks().forEach((track) => track.stop());
+        stopCameraStream();
         return;
       }
 
@@ -214,6 +229,10 @@ export function QrScanner({ onScan, onCancel }: QrScannerProps) {
             if (cancelled || scannedRef.current || !code) return;
             scannedRef.current = true;
             setScanned(true);
+            // Scan succeeded: release the camera now (L-19) — the
+            // loop stops on its own via scannedRef, but the stream
+            // would otherwise stay live until the panel unmounts.
+            stopCameraStream();
             callbacksRef.current.onScan(code);
           },
         );
@@ -225,7 +244,7 @@ export function QrScanner({ onScan, onCancel }: QrScannerProps) {
     return () => {
       cancelled = true;
       cancelAnimationFrame(raf);
-      stream?.getTracks().forEach((track) => track.stop());
+      stopCameraStream();
     };
   }, []);
 
@@ -237,6 +256,10 @@ export function QrScanner({ onScan, onCancel }: QrScannerProps) {
     if (value) {
       scannedRef.current = true;
       setScanned(true);
+      // A scan from an uploaded image also releases the camera (L-19):
+      // the panel stays open with the result, and the stream would
+      // otherwise stay live behind it.
+      stopCameraStream();
       callbacksRef.current.onScan(value);
     } else {
       setUploadMessage('No QR code found in that image. Try another image.');

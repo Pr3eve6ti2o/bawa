@@ -9,16 +9,25 @@
 // already names the target route (P0-6).
 import { BawaLoading } from '../ui/components/loading';
 import { Skeleton } from '../ui/components/skeleton';
+import { appBasePath } from '../wallet/payment-links';
 
 // Stable per route PATTERN, not per pathname: /assets/eth → /assets/sol
 // keeps the same boundary (no remount, no fallback flash — the screen
 // itself updates), while a change of route remounts the boundary so the
-// fallback shows at once. The basename (/bawa/) is stripped when present
+// fallback shows at once. The deployment subpath is stripped via
+// appBasePath (L-33 — the old code hardcoded 'bawa', so a build under
+// any other base, or at the domain root, keyed the boundary wrong)
 // so the key is the same from the router pathname and from
 // window.location.pathname.
 export function routeKeyForPathname(pathname: string): string {
   const segments = pathname.split('/').filter(Boolean);
-  if (segments[0] === 'bawa') segments.shift();
+  const baseSegments = appBasePath().split('/').filter(Boolean);
+  if (
+    baseSegments.length > 0 &&
+    baseSegments.every((part, i) => segments[i] === part)
+  ) {
+    segments.splice(0, baseSegments.length);
+  }
   const [first, second] = segments;
   if (first === undefined) return 'home';
   if (first === 'assets' && second !== undefined) return 'asset-detail';

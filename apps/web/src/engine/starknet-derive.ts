@@ -330,7 +330,11 @@ export function starknetPrivateKeyFromEthKey(
   }
   const child = deriveBip32(ethPrivateKey, account, index);
   const ground = starkGrindKey(child);
-  return '0x' + ground.toString(16);
+  // L-37: pad to the full 64 hex chars — an unpadded key ('0x' +
+  // fewer digits, when the ground value has leading zero bytes) is a
+  // different string for string-keyed stores and for any caller that
+  // expects a fixed-width 32-byte key.
+  return '0x' + ground.toString(16).padStart(64, '0');
 }
 
 function parseHexKey(privateKey: string): bigint {
@@ -350,12 +354,12 @@ function parseHexKey(privateKey: string): bigint {
   return value % CURVE_ORDER;
 }
 
-/** Stark public key (x-coordinate), 0x-prefixed without leading zeros. */
+/** Stark public key (x-coordinate), 0x-prefixed, padded to 64 hex chars (L-37). */
 export function starknetPublicKeyFromPrivateKey(privateKey: string): string {
   const secret = parseHexKey(privateKey);
   const point = scalarMult(secret, { x: GENERATOR_X, y: GENERATOR_Y });
   if (point === null) throw new Error('Starknet public key is infinity.');
-  return '0x' + point.x.toString(16);
+  return '0x' + point.x.toString(16).padStart(64, '0');
 }
 
 /** Rebuild the 252-point table by doubling, exactly as micro-starknet. */
