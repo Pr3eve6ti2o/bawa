@@ -85,17 +85,19 @@ on the first failure. The checks are:
 
 | # | Id | What it proves |
 | --- | --- | --- |
-| 1 | NETWORK | The signed artifact, unsigned artifact and approval name the same network |
-| 2 | CHAIN-ID | Chain/network identity matches the approval (BTC mainnet bech32 `bc`, ETH chainId 1, TRON mainnet, TON mainnet) |
+| 1 | ISOLATION | The signing environment is isolated and signing is allowed (`assertIsolation` + `requireSigningAllowed`) |
+| 2 | NETWORK | The signed artifact, unsigned artifact and approval name the same network (BTC mainnet bech32 `bc`, ETH chainId 1, TRON mainnet, TON mainnet) |
 | 3 | DESTINATION | Payment/recipient addresses in the unsigned artifact and the signed artifact equal the approval |
 | 4 | AMOUNT | Payment amount equals the approval exactly |
 | 5 | FEE | Fee is within the approved maximum (`maxFeeSats` / `maxFeeWei` / `maxFeeSun`); TRON `feeLimitSun` is `"0"` |
 | 6 | CHANGE | Change address and value match the approval; change is above the 294-sat dust floor (BTC) |
-| 7 | NONCE-SEQNO | Nonce / sequence number equals the approval (ETH nonce, TRON `refBlockId`, TON seqno) |
-| 8 | EXPIRY | Expiry is within the approved window (TRON expiration, TON `validUntil`) |
+| 7 | NONCE-SEQUENCE-EXPIRY | Nonce / sequence number / expiry equals the approval (ETH nonce, TRON `refBlockId` + expiration within 24 h of timestamp, TON seqno + `validUntil`) |
+| 8 | REPLAY | Replay protection per chain (BTC SIGHASH_ALL, ETH signed envelope chainId 1, TRON signed `ref_block_bytes` match the unsigned artifact, TON walletId binding) |
 | 9 | SIGNED-MATCHES-APPROVED | The signed artifact re-decodes to the approved fields (`skipSignature` verification) |
 | 10 | SIGNATURE-VALID | The signature verifies against the independently recomputed signing hash |
 | 11 | NO-BROADCAST | The module exposes no broadcast/send/submit/publish entry point and its source contains no network imports, `fetch(`, or send-function definitions |
+
+(Corrected 2026-12-02, fix-audit-3 C-M27: this table previously omitted ISOLATION, invented CHAIN-ID, and split NONCE-SEQUENCE-EXPIRY into NONCE-SEQNO + EXPIRY. It now matches `PREFLIGHT_CHECKS` in `tools/mainnet-signing/local-signing.mjs:2704–2715`.)
 
 ## Per-chain routes
 
