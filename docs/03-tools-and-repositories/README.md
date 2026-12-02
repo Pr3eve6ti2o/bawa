@@ -38,7 +38,7 @@ Learn the standards first: [BIP-32](https://github.com/bitcoin/bips/blob/master/
 | EVM application layer | wevm/viem | RPC, ABI, accounts, clients | Not a general indexer for every chain | Open source |
 | EVM application layer | ethers-io/ethers.js | Ethereum/EVM integration | Not your indexer or node | Open source |
 | Solana application layer | anza-xyz/kit | Modern Solana JavaScript SDK | Do not follow old web3.js v1 tutorials blindly for new work | Open source |
-| TON low-level SDK | ton-org/ton / TON core ecosystem | TON primitives and contracts | Do not invent Bitcoin-like abstractions for TON | Open source |
+| TON low-level SDK | @ton/core | TON primitives and contracts | Do not invent Bitcoin-like abstractions for TON | Open source |
 | Cosmos metadata | cosmos/chain-registry | Chain, asset, IBC metadata | Not a wallet signer | Open source |
 | Cosmos JavaScript | cosmos/cosmjs | Accounts, signing, chain interaction | Not a generic multi-chain key engine | Open source |
 | Cardano standard | Cardano CIPs | Key derivation/address policy | Do not substitute BIP-44 assumptions | Free specs |
