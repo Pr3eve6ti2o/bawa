@@ -101,7 +101,7 @@ keys, the chain count is proof, and the limits are stated honestly
 MetaMask). Bawa follows the same pattern and differs in one place that
 matters: **it is safe by default in a way the others are not** — sending is live on EVM chains only, and nothing ever auto-sends. That is the honest answer to "why choose this wallet over
 those": you choose it when you want a wallet that can receive, watch and
-track balances across 66 chains (history on 27) while sending stays in your hands — live on EVM chains only since 2026-11-29, nothing auto-sends — and you can read the code that makes that true.
+track balances across 66 chains (history on 26) while sending stays in your hands — live on EVM chains only since 2026-11-29, nothing auto-sends — and you can read the code that makes that true.
 
 ## Words to use / words to avoid
 

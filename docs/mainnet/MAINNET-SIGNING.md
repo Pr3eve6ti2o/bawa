@@ -85,14 +85,14 @@ on the first failure. The checks are:
 
 | # | Id | What it proves |
 | --- | --- | --- |
-| 1 | NETWORK | The signed artifact, unsigned artifact and approval name the same network |
-| 2 | CHAIN-ID | Chain/network identity matches the approval (BTC mainnet bech32 `bc`, ETH chainId 1, TRON mainnet, TON mainnet) |
+| 1 | ISOLATION | The run is isolated and signing is allowed (`assertIsolation` + `requireSigningAllowed`) |
+| 2 | NETWORK | Chain/network identity matches the approval (BTC mainnet bech32 addresses, ETH chainId 1 in approval, unsigned and signed artifacts, TRON mainnet + refBlock match, TON sender/destination parse + walletId 698983191) |
 | 3 | DESTINATION | Payment/recipient addresses in the unsigned artifact and the signed artifact equal the approval |
-| 4 | AMOUNT | Payment amount equals the approval exactly |
-| 5 | FEE | Fee is within the approved maximum (`maxFeeSats` / `maxFeeWei` / `maxFeeSun`); TRON `feeLimitSun` is `"0"` |
-| 6 | CHANGE | Change address and value match the approval; change is above the 294-sat dust floor (BTC) |
-| 7 | NONCE-SEQNO | Nonce / sequence number equals the approval (ETH nonce, TRON `refBlockId`, TON seqno) |
-| 8 | EXPIRY | Expiry is within the approved window (TRON expiration, TON `validUntil`) |
+| 4 | AMOUNT | Payment amount equals the approval exactly (BTC payment amount has a 294-sat floor) |
+| 5 | FEE | Fee is within the approved maximum (`maxFeeSats` / `maxFeeWei` / `maxFeeSun`); TRON approved `maxFeeSun` must be 0 and `fee_limit` absent or 0; TON enforces the approved send mode (no fee is computable offline); the BTC signed change below the 294-sat dust floor fails via the verifier |
+| 6 | CHANGE | Change address and value match the approval (BTC: at most one change output, change address and pubkey match, signed output count and change script match; ETH/TRON/TON have no change output — the signed artifact must carry exactly the approved transfer) |
+| 7 | NONCE-SEQUENCE-EXPIRY | Nonce / sequence / expiry equals the approval (ETH nonce, TRON timestamp + expiration within 24h, TON seqno + `validUntil` after the review clock) |
+| 8 | REPLAY | Replay protection holds (BTC every witness sighash byte is SIGHASH_ALL `0x01`; ETH signed chainId 1; TRON signed `ref_block_bytes` equal the unsigned artifact; TON walletId + seqno binding) |
 | 9 | SIGNED-MATCHES-APPROVED | The signed artifact re-decodes to the approved fields (`skipSignature` verification) |
 | 10 | SIGNATURE-VALID | The signature verifies against the independently recomputed signing hash |
 | 11 | NO-BROADCAST | The module exposes no broadcast/send/submit/publish entry point and its source contains no network imports, `fetch(`, or send-function definitions |
