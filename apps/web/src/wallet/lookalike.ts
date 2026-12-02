@@ -567,9 +567,14 @@ export function dismissLookalike(
 /**
  * The known addresses for one chain, as the Send screen builds them:
  * the user's own wallets first, then the address book, then history
- * counterparties (deduplicated, never the user's own address), plus the
- * built-in public labels for the chain's family. A dismissed lookalike
- * is added as a 'mine' entry so the exact match wins from then on.
+ * counterparties (deduplicated, never the user's own address), then
+ * dismissed lookalikes, plus the built-in public labels for the
+ * chain's family. A dismissed lookalike is added as a 'mine' entry so
+ * the exact match wins from then on — and it is added BEFORE the
+ * public labels (L-48): a dismissed address that is also a public
+ * label (a token contract, an exchange wallet) must keep the 'mine'
+ * entry, or the dismissal would not stick and the warning would
+ * return. First entry per address wins; the later copies drop out.
  */
 export function buildKnownAddresses(
   ownAddresses: readonly string[],
@@ -597,15 +602,19 @@ export function buildKnownAddresses(
     seen.add(key(address));
     known.push({ address: address.trim(), kind: 'history' });
   }
-  for (const label of PUBLIC_LABELS) {
-    if (label.family !== family || seen.has(key(label.address))) continue;
-    seen.add(key(label.address));
-    known.push({ address: label.address, kind: 'public', label: label.name });
-  }
+  // Dismissed BEFORE the public labels (L-48): a dismissal is the
+  // user saying "this is mine", so it must beat a public label for
+  // the same address — otherwise the 'mine' entry is never created
+  // and the warning returns.
   for (const address of dismissed) {
     if (key(address) === '' || seen.has(key(address))) continue;
     seen.add(key(address));
     known.push({ address: address.trim(), kind: 'mine', label: 'My wallet' });
+  }
+  for (const label of PUBLIC_LABELS) {
+    if (label.family !== family || seen.has(key(label.address))) continue;
+    seen.add(key(label.address));
+    known.push({ address: label.address, kind: 'public', label: label.name });
   }
   return known;
 }

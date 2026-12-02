@@ -403,6 +403,29 @@ describe('dismissal ("This is mine", Bawa extension)', () => {
     expect(recogniseAddress(poisoned, knownAfter, 'evm').state).toBe('mine');
   });
 
+  // L-48: a dismissed address that is also a public label keeps the
+  // 'mine' entry — before the fix the public label claimed it first,
+  // the dismissal did not stick, and the warning returned.
+  it('a dismissed address that is also a public label is recognised as mine', () => {
+    const store = new Map<string, string>();
+    const memoryStore = {
+      getItem: (key: string): string | null => store.get(key) ?? null,
+      setItem: (key: string, value: string): void => {
+        store.set(key, value);
+      },
+    };
+    const usdt = '0xdAC17F958D2ee523a2206206994597C13D831ec7';
+    const known = buildKnownAddresses([], [], [], 'evm');
+    expect(recogniseAddress(usdt, known, 'evm').state).toBe('public');
+    dismissLookalike(usdt, 'evm', memoryStore);
+    const dismissed = new Set<string>();
+    for (const entry of JSON.parse(store.get('bawa:lookalike-dismissed:v1') as string) as string[]) {
+      dismissed.add(entry);
+    }
+    const knownAfter = buildKnownAddresses([], [], [], 'evm', dismissed);
+    expect(recogniseAddress(usdt, knownAfter, 'evm').state).toBe('mine');
+  });
+
   it('buildKnownAddresses dedupes own, book, history and labels', () => {
     const known = buildKnownAddresses(
       [COLD_WALLET],
