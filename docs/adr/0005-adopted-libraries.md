@@ -36,8 +36,8 @@ Amendment (2026-11-28, Lane A docs audit): `decimal.js` 10.6.0 and `mnemonic-wor
 
 ## Consequences
 
-- All six libraries use the exact versions listed above, not version ranges.
+- All five libraries use the exact versions listed above, not version ranges. (dinero.js was removed 2026-11-24; its entry above records the removal.)
 - Adoption is limited to the stated validation/tests/docs, seed cross-check, JSON-data and fee/fiat/display scopes; wallet-core remains the sole engine and base units remain `BigInt`.
-- Fiat utilities have no live call site yet (no price feed).
+- Fiat utilities have their live call site in the price feed (`apps/web/src/wallet/prices.ts`, ADR-0007) — the "no live call site" state ended when the feed landed.
 - `formatFeePreview` rounds sub-0.5-micro fees to 0 at 6dp on the estimate line only.
 - The tampered-checksum test pins rejection via `bip_utils` rather than isolating the Trezor path.

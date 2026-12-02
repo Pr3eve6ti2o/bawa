@@ -12,7 +12,7 @@ Use the repo as the builder's source of truth:
 - Real Web and Android starters.
 - `AGENTS.md` and `WALLET_BUILDER.md` as entry points.
 
-Recommend `token-ui` as the Web foundation. Use Tether WDK Starter as the Android foundation, for its UI layer only. Use Bawa Balanced as the default visual direction.
+Recommend `token-ui` as the Web foundation. Use Tether WDK Starter as the Android foundation, for its UI layer only. Use style B (polished financial) as the default visual direction — the owner picked style B on 2026-11-27, superseding Bawa Balanced (STYLE-04); see the 2026-11-28 amendment below.
 
 ## Status
 
