@@ -490,7 +490,7 @@ export function WalletManagementScreen() {
         </p>
       </details>
 
-      <Card radius="flat" className="lg:col-start-1 lg:row-start-3">
+      <Card className="lg:col-start-1 lg:row-start-3">
         <CardHeader>
           {/* Polish F2 (S3 W1): this was "Your accounts", identical to
               the list heading directly below it — the card is the
@@ -1139,7 +1139,7 @@ export function WalletManagementScreen() {
               const shortXpub = `${value.slice(0, 12)}…${value.slice(-8)}`;
               return (
                 <li key={value}>
-                  <Card radius="flat">
+                  <Card>
                     <CardHeader>
                       {/* Merge (Lane 5 + Lane 6): Lane 5's grouped card,
                           with Lane 6's Watch-only badge on the group, so

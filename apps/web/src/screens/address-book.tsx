@@ -200,7 +200,7 @@ export function AddressBookScreen() {
         </p>
       </header>
 
-      <Card radius="flat">
+      <Card>
         <CardHeader>
           <CardTitle>{editingId === null ? 'Add an address' : 'Edit saved address'}</CardTitle>
         </CardHeader>
@@ -284,7 +284,7 @@ export function AddressBookScreen() {
           Saved addresses {entries.length > 0 ? '(' + entries.length + ')' : ''}
         </h2>
         {entries.length === 0 ? (
-          <Card radius="flat">
+          <Card>
             {/* Polish F2 (S3 A2): the empty state was one bare line.
                 S5 R1 empty-state shape — title, one line saying what a
                 saved address unlocks, one action — in the app's own
@@ -316,7 +316,7 @@ export function AddressBookScreen() {
               />
             </div>
             {visibleEntries.length === 0 ? (
-              <Card radius="flat">
+              <Card>
                 <CardContent className="space-y-3">
                   <p className="font-semibold">No match.</p>
                   <p className="text-sm text-muted-foreground">
@@ -338,7 +338,7 @@ export function AddressBookScreen() {
               <ul className="space-y-3">
                 {visibleEntries.map((entry) => (
                   <li key={entry.id}>
-                    <Card radius="flat">
+                    <Card>
                       <CardContent className="space-y-2">
                         <span className="flex flex-wrap items-center gap-2">
                           <ChainLogo chain={entry.chain} size={32} />

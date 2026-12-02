@@ -1116,7 +1116,7 @@ export function AssetDetailScreen() {
         <h2 id="asset-details-heading" className="font-semibold">
           Details
         </h2>
-        <Card radius="flat" borderWidth="hairline">
+        <Card>
           <CardContent className="pt-6">
             <dl className="space-y-2 text-base">
               <div className="flex items-center justify-between gap-3">

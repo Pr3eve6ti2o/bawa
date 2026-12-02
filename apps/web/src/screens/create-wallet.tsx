@@ -241,7 +241,7 @@ export function CreateWalletScreen() {
   if (vaultExists) {
     return (
       <section aria-labelledby="create-wallet-title" className="space-y-6 lg:mx-auto lg:max-w-2xl">
-        <Card radius="flat">
+        <Card>
           <CardHeader>
             <CardTitle id="create-wallet-title">A wallet already exists</CardTitle>
             <CardDescription>
@@ -275,7 +275,7 @@ export function CreateWalletScreen() {
 
   return (
     <section aria-labelledby="create-wallet-title" className="space-y-6 lg:grid lg:grid-cols-5 lg:gap-6 lg:items-start lg:space-y-0">
-      <Card radius="flat" borderWidth="hairline" className="lg:col-span-2 lg:sticky lg:top-6">
+      <Card className="lg:col-span-2 lg:sticky lg:top-6">
         <CardHeader>
           <CardTitle id="create-wallet-title">Create a wallet</CardTitle>
           <CardDescription>
@@ -392,7 +392,7 @@ export function CreateWalletScreen() {
       )}
 
       {step === 1 && (
-        <Card radius="flat">
+        <Card>
           <CardHeader>
             <CardTitle>Vault password (optional)</CardTitle>
             <CardDescription>
@@ -465,7 +465,7 @@ export function CreateWalletScreen() {
 
 
       {step === 2 && mnemonic !== null && !riskAcknowledged && (
-        <Card radius="flat" borderWidth="hairline">
+        <Card>
           <CardHeader>
             <CardTitle>Check the risks first</CardTitle>
             <CardDescription>
@@ -531,7 +531,7 @@ export function CreateWalletScreen() {
       )}
 
       {step === 2 && mnemonic !== null && riskAcknowledged && (
-        <Card radius="flat" borderWidth="hairline">
+        <Card>
           <CardHeader>
             <CardTitle>Write down your recovery phrase</CardTitle>
             <CardDescription>
@@ -596,7 +596,7 @@ export function CreateWalletScreen() {
       )}
 
       {step === 3 && mnemonic !== null && (
-        <Card radius="flat">
+        <Card>
           <CardHeader>
             <CardTitle>Confirm your recovery phrase</CardTitle>
             <CardDescription>
@@ -668,7 +668,7 @@ export function CreateWalletScreen() {
       )}
 
       {step === 4 && (
-        <Card radius="flat">
+        <Card>
           <CardHeader>
             <CardTitle>Your wallet is ready</CardTitle>
             <CardDescription>

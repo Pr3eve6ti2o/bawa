@@ -363,7 +363,7 @@ export function PriceAlertsScreen() {
         </AlertDescription>
       </Alert>
 
-      <Card radius="flat">
+      <Card>
         <CardHeader>
           <CardTitle>Notifications</CardTitle>
         </CardHeader>
@@ -392,7 +392,7 @@ export function PriceAlertsScreen() {
         </CardContent>
       </Card>
 
-      <Card radius="flat">
+      <Card>
         <CardHeader>
           <CardTitle>{editingId === null ? 'Watch a price' : 'Edit alert'}</CardTitle>
         </CardHeader>
@@ -551,7 +551,7 @@ export function PriceAlertsScreen() {
           Your alerts {alerts.length > 0 ? `(${alerts.length})` : ''}
         </h2>
         {alerts.length === 0 ? (
-          <Card radius="flat">
+          <Card>
             <CardContent className="space-y-3">
               <p className="font-semibold">No price alerts yet.</p>
               <p className="text-sm text-muted-foreground">
@@ -571,7 +571,7 @@ export function PriceAlertsScreen() {
               const current = currentPriceFor(entry.target);
               return (
                 <li key={entry.id}>
-                  <Card radius="flat">
+                  <Card>
                     <CardContent className="space-y-2">
                       <span className="flex flex-wrap items-center gap-2">
                         <span className="min-w-0 flex-1">

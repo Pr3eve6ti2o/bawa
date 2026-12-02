@@ -188,7 +188,7 @@ function BuyProviderRow({
             ? 'Needs a backend'
             : null;
   return (
-    <Card radius="flat" borderWidth="hairline">
+    <Card>
       <div className="flex flex-col items-start gap-2 p-4">
         <p className="text-base font-semibold text-ink">
           {provider.rank}. {provider.name}
@@ -1139,7 +1139,7 @@ export function ReceiveScreen() {
       <div className="space-y-3">
         <h1 className="font-bold text-ink">Buy crypto</h1>
         {buyUnavailable !== null ? (
-          <Card radius="flat" borderWidth="hairline">
+          <Card>
             <div className="flex flex-col items-start gap-2 p-4">
               <p className="text-base font-semibold text-ink">
                 {buyUnavailable.title}
@@ -1404,7 +1404,7 @@ export function ReceiveScreen() {
 
       </div>
       <div className="space-y-2 lg:sticky lg:top-6">
-      <Card radius="flat" borderWidth="hairline" tone="card" borderTone="border">
+      <Card tone="card" borderTone="border">
         {address ? (
           <div className="flex flex-col items-center gap-1.5">
             {/* The QR card (UI/UX Round 2, item 1): QR, amount,

@@ -594,7 +594,7 @@ export function ImportWalletScreen() {
           "contents" makes the root generate no box — the Card and the
           panels stay direct grid children of the 5/7 layout above. */}
       <Tabs value={mode} onValueChange={(value) => setMode(value as ImportMode)} className="contents">
-      <Card radius="flat">
+      <Card>
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <CardTitle>Import a wallet</CardTitle>
@@ -631,7 +631,7 @@ export function ImportWalletScreen() {
       )}
 
       {mode === 'phrase' && phraseStep === 'enter' && (
-        <Card radius="flat">
+        <Card>
           <CardHeader>
             <CardTitle>Restore from a recovery phrase</CardTitle>
             <CardDescription>
@@ -713,7 +713,7 @@ export function ImportWalletScreen() {
       )}
 
       {mode === 'phrase' && phraseStep === 'same' && derived !== null && (
-        <Card radius="flat">
+        <Card>
           <CardHeader>
             <CardTitle>This is the same recovery phrase</CardTitle>
             <CardDescription>
@@ -782,7 +782,7 @@ export function ImportWalletScreen() {
       )}
 
       {mode === 'phrase' && phraseStep === 'different' && derived !== null && (
-        <Card radius="flat">
+        <Card>
           <CardHeader>
             <CardTitle>
               {compareUnavailable
@@ -838,7 +838,7 @@ export function ImportWalletScreen() {
       )}
 
       {mode === 'phrase' && !vaultExists && phraseStep === 'preview' && derived !== null && (
-        <Card radius="flat">
+        <Card>
           <CardHeader>
             <CardTitle>Check the restored addresses</CardTitle>
             <CardDescription>
@@ -913,7 +913,7 @@ export function ImportWalletScreen() {
       )}
 
       {mode === 'phrase' && !vaultExists && phraseStep === 'saved' && derived !== null && (
-        <Card radius="flat">
+        <Card>
           <CardHeader>
             <CardTitle>Wallet restored</CardTitle>
             <CardDescription>
