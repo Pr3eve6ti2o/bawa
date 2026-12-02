@@ -1636,7 +1636,7 @@
       "coinId": 607,
       "slip44": null,
       "symbol": "TON",
-      "registrySymbol": "GRAM",
+      "registrySymbol": "TON",
       "decimals": 9,
       "curve": "ed25519",
       "derivationTemplate": "m/44'/607'/0'",

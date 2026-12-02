@@ -213,7 +213,8 @@ function main() {
   // (npm ci, npm run build, npx vitest) — the ambient Node is the
   // toolchain. Fail fast unless it is Node 22, the pinned major
   // (the web suite has pre-existing failures on Node 24), the same
-  // guard scripts/setup.mjs applies. Android builds need no Node.
+  // guard, inlined here (there is no scripts/setup.mjs; each script
+  // carries its own guard). Android builds need no Node.
   if (platform !== 'android') {
     const nodeVersion = /^v(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/.exec(process.version);
     const nodeMajor = nodeVersion ? Number(nodeVersion[1]) : NaN;

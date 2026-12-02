@@ -19,7 +19,7 @@ deleted, so it is no longer verbatim upstream.
 ```sh
 cd captcha
 npm install
-npm run check
+npm run live-challenge
 # Env: CAPTCHA_URL, CAPTCHA_ALLOWLIST, CAPTCHA_PROXY (empty = direct egress), CAPTCHA_TIMEOUT_MS
 ```
 

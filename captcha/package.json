@@ -8,7 +8,7 @@
   "name": "bawa-captcha-check",
   "private": true,
   "scripts": {
-    "check": "tsx run-captcha-check/test-captcha.ts"
+    "live-challenge": "tsx run-captcha-check/test-captcha.ts"
   },
   "type": "module",
   "version": "1.0.0"

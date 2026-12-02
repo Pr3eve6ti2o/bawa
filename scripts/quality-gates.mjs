@@ -1,13 +1,17 @@
 #!/usr/bin/env node
-// quality-gates.mjs — the repo quality-gates runner (CI: quality-gates job).
+// quality-gates.mjs — the repo quality-gates runner (run locally; there
+// is no CI quality-gates job — CI runs the root lint, markdownlint, and
+// the web job's typecheck / lint / tests separately).
 //
 // Usage: node scripts/quality-gates.mjs [--skip-android]
 // (Node >=22 <23 is required; the web suite has pre-existing failures
-// on Node 24.) Runs each gate in turn — web typecheck / lint / tests,
-// root tests, Android unit tests, registry + generator checks,
+// on Node 24.) Runs each gate in turn — web typecheck / tests / build,
+// root tests, engine + registry + mainnet suites, Android unit tests,
 // secret-scan, lockfile pins — and prints one line per gate plus the
 // verdict from ./gate-verdict.mjs (OK / OK with skips / INCOMPLETE /
-// FAILED). Exit 0 only when nothing failed; --skip-android is the one
+// FAILED). The npm/pip audit and SAST (bandit/ruff) scans are
+// report-only: they print a count and never fail the gate. Exit 0 only
+// when nothing failed; --skip-android is the one
 // intentional skip. A gate whose evidence was never produced reports
 // INCOMPLETE, never a silent OK.
 
@@ -29,7 +33,8 @@ if (args.some(arg => arg !== '--skip-android')) {
 // Phase 4, F-11: this script shells out to bare `npm` — the ambient
 // Node is the toolchain. Fail fast unless it is Node 22, the pinned
 // major (the web suite has pre-existing failures on Node 24), the
-// same guard scripts/setup.mjs applies (same regex form).
+// same guard, inlined here (there is no scripts/setup.mjs; each script
+// carries its own guard).
 const nodeVersion = /^v(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/.exec(process.version);
 const nodeMajor = nodeVersion ? Number(nodeVersion[1]) : NaN;
 if (!(nodeMajor >= 22 && nodeMajor < 23)) {

@@ -15,7 +15,7 @@
 - extended-public-key import (validator 10/10, policy 7/7 in unit tests)
 - R-01 point validation mirrored in pure Kotlin
 - receive-QR display
-- Step 3 data layer (e20cee6, 2026-11-28): 87 chains, 169 RPCs, 4 testnets, 21 tokens in apps/android; 77 unit tests; debug APK 53,712,159 bytes
+- Step 3 data layer (e20cee6, 2026-11-28): 87 chains, 169 RPCs, 4 testnets, 21 tokens in apps/android; 77 unit tests; debug APK 53,712,159 bytes; correction 2026-12-02, fix-audit-3 Lane C: the tree now has 174 RPCs and 22 tokens (87 chains, 4 testnets unchanged), counted first-hand at the tip
 - Steps 5–6 (2026-11-28, Step 6 `f0a85aa`, merged `5d0bdc0`): live balances, prices and history over keyless sources; on-device derivation behind the fixture gate; Receive QR + scanner
 
 ## Missing

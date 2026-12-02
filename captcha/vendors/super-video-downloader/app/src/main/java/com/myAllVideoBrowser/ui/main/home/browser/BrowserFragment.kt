@@ -98,7 +98,7 @@ class BrowserFragment : BaseFragment(), BrowserServicesProvider {
         var DESKTOP_USER_AGENT =
             "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
 
-        // TODO different agents for different androids
+        // UPSTREAM (super-video-downloader vendor) TODO: different agents for different androids — vendor note, not a Bawa action item.
         var MOBILE_USER_AGENT =
             "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
     }
@@ -401,7 +401,7 @@ class BrowserFragment : BaseFragment(), BrowserServicesProvider {
         }
     }
 
-    // TODO: Show dialog with variants: "Open in New Tab", "Load in Current Tab", "Block", "Don't show again"
+    // UPSTREAM (super-video-downloader vendor) TODO: Show dialog with variants: "Open in New Tab", "Load in Current Tab", "Block", "Don't show again" — vendor note, not a Bawa action item.
     private fun handleOpenTabEvent() {
         browserViewModel.openPageEvent.observe(viewLifecycleOwner) { webTab ->
             val newList = browserViewModel.tabs.get()?.plus(webTab) ?: emptyList()

@@ -827,6 +827,20 @@ export function validateCoins(files) {
         `ERROR ${label}.registryId: must equal the coin key ${JSON.stringify(key)} (got ${JSON.stringify(coin.registryId)})`,
       );
     }
+    // C-L12 follow-up (fix-audit-3 Lane C, L7 L13): registrySymbol is
+    // the Trust Wallet Assets registry symbol for the same coin, so it
+    // must equal symbol — TON carried the pre-launch "GRAM" while
+    // symbol said "TON", and nothing caught it. It was the only
+    // mismatch among the 57 coins at the tip.
+    if (
+      typeof coin.registrySymbol === "string" &&
+      typeof coin.symbol === "string" &&
+      coin.registrySymbol !== coin.symbol
+    ) {
+      errors.push(
+        `ERROR ${label}.registrySymbol: must equal symbol ${JSON.stringify(coin.symbol)} (got ${JSON.stringify(coin.registrySymbol)})`,
+      );
+    }
     if (
       coin.bawaChainId !== null &&
       coin.bawaChainId !== undefined &&

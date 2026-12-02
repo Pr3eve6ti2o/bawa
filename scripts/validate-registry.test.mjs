@@ -12,7 +12,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validateAll, validateChainsAndTokens, validateChainsAndTokensSchemas } from './validate-registry.mjs';
+import { validateAll, validateChainsAndTokens, validateChainsAndTokensSchemas, validateCoins } from './validate-registry.mjs';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const REGISTRY_DIR = join(REPO_ROOT, 'registry');
@@ -353,4 +353,46 @@ test('validateAll fails on a temp registry with a chain missing a schema-require
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+// L7 L13: registrySymbol must equal symbol for the same coin.
+function tonCoin(overrides = {}) {
+  return {
+    registryId: 'ton',
+    bawaChainId: 'ton',
+    coinTypeName: 'ton',
+    coinId: 607,
+    slip44: null,
+    symbol: 'TON',
+    registrySymbol: 'TON',
+    decimals: 9,
+    curve: 'ed25519',
+    derivationTemplate: "m/44'/607'/0'",
+    xpubVersion: null,
+    evmChainId: null,
+    status: 'supported',
+    displayName: 'TON',
+    networkId: 'ton:-239',
+    assetId: 'ton:-239/slip44:607',
+    profileId: 'bawa-ton-v4r2-v1',
+    rpcEndpoints: ['https://toncenter.com/api/v2/jsonRPC'],
+    ...overrides,
+  };
+}
+
+test('registrySymbol matching symbol passes', () => {
+  assert.deepEqual(
+    validateCoins({ capabilities: { coins: { ton: tonCoin() }, chainSupport: { ton: {} } } }),
+    [],
+  );
+});
+
+test('registrySymbol differing from symbol fails', () => {
+  const errors = validateCoins({
+    capabilities: {
+      coins: { ton: tonCoin({ registrySymbol: 'GRAM' }) },
+      chainSupport: { ton: {} },
+    },
+  });
+  assert.ok(errors.some((e) => e.includes('registrySymbol')));
 });
