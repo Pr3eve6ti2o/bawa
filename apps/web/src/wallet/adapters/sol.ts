@@ -12,7 +12,8 @@
  * Chain identity rests on getHealth returning 'ok' plus the mainnet
  * genesis-hash pin (cached per instance). History is built on the same RPC: getSignaturesForAddress
  * plus getTransaction (jsonParsed), with direction and amount from the
- * address's pre/post balance delta. Fee-quote is the protocol
+ * address's pre/post balance delta and the counterparty from the
+ * largest opposite move (L-34). Fee-quote is the protocol
  * constant (5,000 lamports per signature); tx inputs are the live
  * recent blockhash via getLatestBlockhash. Broadcast stays disabled.
  */
@@ -32,6 +33,7 @@ import {
   type TxInput,
 } from './types';
 import { isRecord } from '../guards';
+import { decodeBase58 } from '../../engine/address-codecs';
 import { withRetry } from '../retry';
 import { DEFAULT_TOKENS, shortContract } from '../tokens';
 
@@ -179,15 +181,13 @@ interface SolanaAdapterOverrides {
 }
 
 
-const BASE58_ALPHABET =
-  '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
-
+// A Solana address is exactly 32 bytes, base58-encoded — the shared
+// decoder (L-34) is the check, not a local alphabet + length guess:
+// the old local test accepted any 32–44 base58 chars, including
+// strings that decode to 31 or 33 bytes and are not addresses.
 function isSolanaAddress(address: string): boolean {
-  return (
-    address.length >= 32 &&
-    address.length <= 44 &&
-    [...address].every((ch) => BASE58_ALPHABET.includes(ch))
-  );
+  const decoded = decodeBase58(address);
+  return decoded !== null && decoded.length === 32;
 }
 
 /**
@@ -195,7 +195,12 @@ function isSolanaAddress(address: string): boolean {
  * per-mint post-minus-pre delta across preTokenBalances /
  * postTokenBalances, for entries owned by the address. Null when no
  * token balance moved. Only the largest leg renders — a swap moves
- * two tokens, and the row shows the larger one.
+ * two tokens, and the row shows the larger one. The counterparty is
+ * the other owner whose balance for the same mint moved the other
+ * way by the most (the sender of an incoming transfer, the
+ * recipient of an outgoing one); null when no other owner moved
+ * that mint — e.g. a mint, where the counterparty is the programme,
+ * not an address.
  */
 function largestTokenLeg(
   meta: Record<string, unknown>,
@@ -204,6 +209,7 @@ function largestTokenLeg(
   direction: 'in' | 'out';
   amountBaseUnits: string;
   token: { symbol: string; decimals: number };
+  counterparty: string | null;
 } | null {
   const pre = Array.isArray(meta['preTokenBalances'])
     ? meta['preTokenBalances']
@@ -212,14 +218,16 @@ function largestTokenLeg(
     ? meta['postTokenBalances']
     : null;
   if (pre === null || post === null) return null;
+  // Per mint: each owner's net delta (post minus pre) and decimals.
   const byMint = new Map<
     string,
-    { pre: bigint; post: bigint; decimals: number }
+    { net: Map<string, bigint>; decimals: number }
   >();
   const accumulate = (entries: unknown[], side: 'pre' | 'post'): void => {
     for (const entry of entries) {
       if (!isRecord(entry)) continue;
-      if (entry['owner'] !== address) continue;
+      const owner =
+        typeof entry['owner'] === 'string' ? entry['owner'] : null;
       const mint = typeof entry['mint'] === 'string' ? entry['mint'] : null;
       const ui = isRecord(entry['uiTokenAmount'])
         ? entry['uiTokenAmount']
@@ -228,28 +236,48 @@ function largestTokenLeg(
         ui !== null && typeof ui['amount'] === 'string' ? ui['amount'] : null;
       const decimals =
         ui !== null && typeof ui['decimals'] === 'number' ? ui['decimals'] : null;
-      if (mint === null || raw === null || !/^\d+$/.test(raw) || decimals === null) {
+      if (owner === null || mint === null || raw === null || !/^\d+$/.test(raw) || decimals === null) {
         continue;
       }
-      const slot = byMint.get(mint) ?? { pre: 0n, post: 0n, decimals };
-      slot[side] += BigInt(raw);
+      const slot = byMint.get(mint) ?? { net: new Map(), decimals };
+      const signed = side === 'post' ? BigInt(raw) : -BigInt(raw);
+      slot.net.set(owner, (slot.net.get(owner) ?? 0n) + signed);
       slot.decimals = decimals;
       byMint.set(mint, slot);
     }
   };
   accumulate(pre, 'pre');
   accumulate(post, 'post');
-  let best: { mint: string; delta: bigint; decimals: number } | null = null;
+  let best: {
+    mint: string;
+    delta: bigint;
+    decimals: number;
+    counterparty: string | null;
+  } | null = null;
   for (const [mint, slot] of byMint) {
-    const delta = slot.post - slot.pre;
+    const delta = slot.net.get(address) ?? 0n;
     if (delta === 0n) continue;
     const size = delta < 0n ? -delta : delta;
+    let counterparty: string | null = null;
+    let bestOpposite = 0n;
+    for (const [owner, net] of slot.net) {
+      if (owner === address) continue;
+      if ((delta > 0n && net < 0n) || (delta < 0n && net > 0n)) {
+        const opposite = net < 0n ? -net : net;
+        if (opposite > bestOpposite) {
+          bestOpposite = opposite;
+          counterparty = owner;
+        }
+      }
+    }
     if (best === null) {
-      best = { mint, delta, decimals: slot.decimals };
+      best = { mint, delta, decimals: slot.decimals, counterparty };
       continue;
     }
     const bestSize = best.delta < 0n ? -best.delta : best.delta;
-    if (size > bestSize) best = { mint, delta, decimals: slot.decimals };
+    if (size > bestSize) {
+      best = { mint, delta, decimals: slot.decimals, counterparty };
+    }
   }
   if (best === null) return null;
   const known = DEFAULT_TOKENS.find(
@@ -262,7 +290,58 @@ function largestTokenLeg(
       symbol: known !== undefined ? known.symbol : shortContract(best.mint),
       decimals: best.decimals,
     },
+    counterparty: best.counterparty,
   };
+}
+
+/**
+ * The pubkey string for one jsonParsed accountKeys entry — a bare
+ * string, or a { pubkey } record. Null when the entry names no
+ * address (an unparsed account, never a counterparty).
+ */
+function accountKeyPubkey(key: unknown): string | null {
+  if (typeof key === 'string') return key;
+  if (isRecord(key) && typeof key['pubkey'] === 'string') return key['pubkey'];
+  return null;
+}
+
+/**
+ * Counterparty for a native SOL leg (L-34): the other account whose
+ * lamports moved the other way by the most — the sender of an
+ * incoming transfer, the recipient of an outgoing one. A fee-only
+ * move by the other account still names it (the fee payer is
+ * usually the sender); with no opposite move — a self transfer,
+ * or a transaction where only our balance moved — the row stays
+ * null rather than naming an unrelated account.
+ */
+function counterpartyForNativeDelta(
+  accountKeys: unknown[],
+  preBalances: unknown[],
+  postBalances: unknown[],
+  index: number,
+  delta: bigint,
+): string | null {
+  if (delta === 0n) return null;
+  let counterparty: string | null = null;
+  let bestOpposite = 0n;
+  for (let i = 0; i < accountKeys.length; i += 1) {
+    if (i === index) continue;
+    const pre = preBalances[i];
+    const post = postBalances[i];
+    if (typeof pre !== 'number' || typeof post !== 'number') continue;
+    const other = BigInt(Math.trunc(post)) - BigInt(Math.trunc(pre));
+    if ((delta > 0n && other < 0n) || (delta < 0n && other > 0n)) {
+      const size = other < 0n ? -other : other;
+      if (size > bestOpposite) {
+        const pubkey = accountKeyPubkey(accountKeys[i]);
+        if (pubkey !== null) {
+          bestOpposite = size;
+          counterparty = pubkey;
+        }
+      }
+    }
+  }
+  return counterparty;
 }
 
 /**
@@ -301,10 +380,9 @@ function solTx(
     ? meta['postBalances']
     : null;
   if (preBalances === null || postBalances === null) return null;
-  const index = accountKeys.findIndex((key) => {
-    if (typeof key === 'string') return key === address;
-    return isRecord(key) && key['pubkey'] === address;
-  });
+  const index = accountKeys.findIndex(
+    (key) => accountKeyPubkey(key) === address,
+  );
   if (index === -1) return null;
   const pre = preBalances[index];
   const post = postBalances[index];
@@ -327,7 +405,7 @@ function solTx(
       direction: tokenLeg.direction,
       amountBaseUnits: tokenLeg.amountBaseUnits,
       token: tokenLeg.token,
-      counterparty: null,
+      counterparty: tokenLeg.counterparty,
       timestamp: Number.isFinite(blockTime) ? blockTime * 1000 : null,
       status: failed ? 'failed' : 'confirmed',
       explorerUrl: `https://explorer.solana.com/tx/${signature}`,
@@ -339,7 +417,13 @@ function solTx(
     networkId: NETWORK_ID,
     direction: delta > 0n ? 'in' : delta < 0n ? 'out' : 'self',
     amountBaseUnits: (delta < 0n ? -delta : delta).toString(),
-    counterparty: null,
+    counterparty: counterpartyForNativeDelta(
+      accountKeys,
+      preBalances,
+      postBalances,
+      index,
+      delta,
+    ),
     timestamp: Number.isFinite(blockTime) ? blockTime * 1000 : null,
     status: failed ? 'failed' : 'confirmed',
     explorerUrl: `https://explorer.solana.com/tx/${signature}`,
@@ -472,7 +556,28 @@ export function createSolanaAdapter(
     if (rpcErr !== null) return { status: 'error', reason: rpcErr };
     const result = isRecord(raw) ? raw['result'] : undefined;
     const value = isRecord(result) ? result['value'] : undefined;
-    if (typeof value !== 'number' && typeof value !== 'string') {
+    // L-34: the old code stringified whatever the transport handed
+    // back. A lamport value is a u64, and the transport parses JSON
+    // with response.json() — above MAX_SAFE_INTEGER the double no
+    // longer holds the RPC's digits, so String(value) would report
+    // a wrong balance. A string value is exact and used verbatim;
+    // a number must be a safe non-negative integer, else the
+    // balance is an error, never a rounded guess.
+    let valueBaseUnits: string;
+    if (typeof value === 'string') {
+      if (!/^\d+$/.test(value)) {
+        return { status: 'error', reason: 'Invalid response: expected a lamport balance' };
+      }
+      valueBaseUnits = value;
+    } else if (typeof value === 'number') {
+      if (!Number.isSafeInteger(value) || value < 0) {
+        return {
+          status: 'error',
+          reason: 'Invalid response: lamport balance exceeds safe-integer precision',
+        };
+      }
+      valueBaseUnits = String(value);
+    } else {
       return { status: 'error', reason: 'Invalid response: expected a lamport balance' };
     }
     return {
@@ -481,7 +586,7 @@ export function createSolanaAdapter(
         chain: 'sol',
         address,
         networkId: NETWORK_ID,
-        valueBaseUnits: String(value),
+        valueBaseUnits,
         decimals: DECIMALS,
         source,
         fetchedAt: Date.now(),
