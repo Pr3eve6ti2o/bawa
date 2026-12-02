@@ -28,10 +28,13 @@
 // for them would be fabrication. Binary files count as changed files
 // with zero lines. The output is deterministic for a given checkout:
 // days sort ascending, labels sort by commit count then alphabetically,
-// and the only provenance recorded is the newest commit the data
-// reflects (see buildTimeline — a regeneration commit that touches
-// nothing but this data file is not history, so it is excluded and
-// the provenance stays at the newest real commit; no timestamps).
+// and the provenance recorded is the newest commit the data reflects
+// (generatedFrom) plus the last day it covers (generatedAt) — see
+// buildTimeline. A regeneration commit that touches nothing but this
+// data file is not history, so it is excluded and the provenance stays
+// at the newest real commit; generatedAt is the last covered day's
+// author date, never the wall clock, so a regeneration with no new
+// history renders byte-identical output.
 // When .git is unavailable at build time (source tarball), an existing
 // generated file is kept with a warning; a missing file fails loudly.
 //
@@ -262,17 +265,29 @@ export function buildTimeline(logOutput, headSha) {
   // data-only commit, falling back to HEAD when there is none. A commit
   // that touches the data file alongside other files still counts
   // exactly as before, so no published day figure changes.
-  const commits = parseGitLog(logOutput).filter(
-    (commit) => !isDataOnlyCommit(commit),
-  );
+  // generatedAt is the last day the data covers (the newest author date
+  // among the reflected commits) — the calendar date the timeline screen
+  // shows next to the commit sha, so a stale snapshot is obvious without
+  // comparing shas. It is never the wall clock: a regeneration with no
+  // new history renders byte-identical output, which --check depends on.
+  // When nothing is reflected (empty log, or every commit data-only),
+  // generatedAt falls back to the newest parsed commit's date, and only
+  // with no commits at all to today's UTC date.
+  const parsed = parseGitLog(logOutput);
+  const commits = parsed.filter((commit) => !isDataOnlyCommit(commit));
   const generatedFrom = commits.length > 0 ? commits[0].hash : headSha;
-  return { generatedFrom, days: aggregateDays(commits) };
+  const days = aggregateDays(commits);
+  const generatedAt =
+    days.length > 0
+      ? days[days.length - 1].date
+      : (parsed[0]?.date ?? new Date().toISOString().slice(0, 10));
+  return { generatedFrom, generatedAt, days };
 }
 
 export function renderModule(timeline) {
   return [
     "// GENERATED — do not hand-edit. Regenerate with: node scripts/generate-activity-timeline.mjs",
-    `// Source: git history at ${timeline.generatedFrom}. Days are calendar days (author date);`,
+    `// Source: git history at ${timeline.generatedFrom} (through ${timeline.generatedAt}). Days are calendar days (author date);`,
     "// merges count as commits but carry no file/line counts (git reports no diff for them).",
     "export type ActivityTimelineLabel = { label: string; commits: number };",
     "export type ActivityTimelineDay = {",
@@ -283,7 +298,7 @@ export function renderModule(timeline) {
     "  deletions: number;",
     "  labels: ActivityTimelineLabel[];",
     "};",
-    "export type ActivityTimeline = { generatedFrom: string; days: ActivityTimelineDay[] };",
+    "export type ActivityTimeline = { generatedFrom: string; generatedAt: string; days: ActivityTimelineDay[] };",
     `export const ACTIVITY_TIMELINE: ActivityTimeline = ${JSON.stringify(timeline, null, 2)};`,
     "",
   ].join("\n");

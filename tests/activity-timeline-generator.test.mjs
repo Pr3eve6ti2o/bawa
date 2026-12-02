@@ -190,10 +190,41 @@ describe("generate-activity-timeline — buildTimeline and renderModule", () => 
     const first = renderModule(buildTimeline(FIXTURE_LOG, sha));
     const second = renderModule(buildTimeline(FIXTURE_LOG, sha));
     assert.equal(first, second);
-    assert.match(first, new RegExp(`Source: git history at ${sha}`));
+    // Provenance is the newest commit the data reflects (the first log
+    // commit), not the passed HEAD sha: the head may be a data-only
+    // regeneration commit, which is not history (see buildTimeline and
+    // tests/generate-activity-timeline.test.mjs). The old expectation
+    // here (generatedFrom === the passed sha) contradicted that design
+    // and the shipped data, so it was corrected in the audit-12h-4
+    // Phase 6 lane, not the generator.
+    assert.match(first, new RegExp(`Source: git history at ${HASH_A}`));
     assert.match(first, /"date": "2026-11-17"/);
-    assert.match(first, /"generatedFrom": "e{40}"/);
+    assert.match(first, /"generatedFrom": "a{40}"/);
+    // generatedAt is the last day the data covers (2026-11-18), not
+    // the first commit's date and never the wall clock.
+    assert.match(first, /"generatedAt": "2026-11-18"/);
     assert.match(first, /export const ACTIVITY_TIMELINE/);
+  });
+
+  it("falls back to HEAD only when no commit is reflected", () => {
+    const sha = "e".repeat(40);
+    const empty = buildTimeline("", sha);
+    assert.equal(empty.generatedFrom, sha);
+    assert.deepEqual(empty.days, []);
+    // A log of only data-only commits reflects nothing: provenance is
+    // HEAD, but the date still comes from the log, never the wall clock.
+    const dataOnly = buildTimeline(
+      record(
+        HASH_A,
+        "2026-11-18",
+        "Regenerate activity timeline data",
+        "0\t0\tapps/web/src/wallet/activity-timeline-data.ts\n",
+      ),
+      sha,
+    );
+    assert.equal(dataOnly.generatedFrom, sha);
+    assert.deepEqual(dataOnly.days, []);
+    assert.equal(dataOnly.generatedAt, "2026-11-18");
   });
 
   it("rejects a bad HEAD sha", () => {

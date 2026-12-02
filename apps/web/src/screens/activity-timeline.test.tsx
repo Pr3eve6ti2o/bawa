@@ -77,7 +77,7 @@ describe("development activity timeline screen", () => {
     }
   });
 
-  it("summarises the bundled data: day range, totals, generated-from commit", async () => {
+  it("summarises the bundled data: day range, totals, generation date and commit", async () => {
     const mounted = await mountScreen();
     try {
       const text = mounted.div.textContent ?? "";
@@ -88,7 +88,7 @@ describe("development activity timeline screen", () => {
         formatDayLong(days[days.length - 1]?.date ?? ""),
       );
       expect(text).toContain(
-        `Generated from commit ${ACTIVITY_TIMELINE.generatedFrom.slice(0, 7)}.`,
+        `Generated ${formatDayLong(ACTIVITY_TIMELINE.generatedAt)} from commit ${ACTIVITY_TIMELINE.generatedFrom.slice(0, 7)}.`,
       );
     } finally {
       await mounted.cleanup();
