@@ -134,6 +134,45 @@ describe('tracker (offline)', () => {
     expect(parseBtcTx(BTC_TX, tipHeight)).toMatchObject({ ...BTC_FIELDS, confirmations });
   });
 
+  it('exposes the inclusion block hash and tip height for the confirmation policy (1C-F01)', () => {
+    const parsed = parseBtcTx(BTC_TX, 976624);
+    expect(parsed).toMatchObject({
+      blockHash: '00000000d1145790a8694403d4063f323d499e655c83426834d4ce2f8dd4a2ee',
+      tipHeight: 976624,
+    });
+  });
+
+  it('reports no block hash for a mempool-only BTC transaction (1C-F01)', () => {
+    const unconfirmed = {
+      ...BTC_TX,
+      status: { confirmed: false, block_height: 0, block_time: 0 },
+    };
+    const parsed = parseBtcTx(unconfirmed, 976624);
+    expect(parsed).toMatchObject({
+      status: 'pending',
+      blockHeight: null,
+      blockHash: null,
+      tipHeight: 976624,
+    });
+  });
+
+  it('exposes the ETH inclusion block hash, bare (1C-F01)', () => {
+    const parsed = parseEthTx({
+      ...ETH_TX,
+      block_hash: '0xbb4b3fc2b746877dce70862850602f1d19bd890ab4db47e6b7ee1da1fe578a0d',
+    });
+    expect(parsed).toMatchObject({
+      blockHash: 'bb4b3fc2b746877dce70862850602f1d19bd890ab4db47e6b7ee1da1fe578a0d',
+      tipHeight: null,
+    });
+  });
+
+  it('exposes the TRX inclusion block number for the solidification policy (1C-F01)', () => {
+    const parsed = parseTrxTx({ ...TRX_TX, blockNumber: 12345 });
+    expect(parsed).toMatchObject({ blockHeight: 12345 });
+    expect(parseTrxTx(TRX_TX)).toMatchObject({ blockHeight: null });
+  });
+
   it('excludes change from the BTC amount and takes "to" from the recipient output (A-9)', () => {
     const sender = 'bc1qsender0000000000000000000000000000000000';
     const recipient = 'bc1qrecipient0000000000000000000000000000000';

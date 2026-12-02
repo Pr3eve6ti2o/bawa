@@ -1,4 +1,4 @@
-// Confirmation-policy enforcement for BTC and ETH (M-38, T15).
+// Confirmation-policy enforcement for BTC, LTC and ETH (M-38, T15).
 //
 // Pinned policies (docs/mainnet/MAINNET-GUIDE.md section 16, resolved
 // 2026-11-10): BTC 6 confirmations, a customary recommendation, not a
@@ -13,6 +13,16 @@
 // in either starter yet, so this evaluator is the enforcement point its
 // future caller must use; until a caller supplies real observations, no
 // payment may be treated as confirmed.
+//
+// 1C-F01 (Lane D, 2026-12-02): the caller exists now —
+// state/pending-broadcast-reconcile.ts feeds real observations from the
+// public-indexer lookups (wallet/tracker.ts) into assessConfirmation
+// (BTC/LTC), evaluateTron (TRX) and transition (all chains) on every
+// history pass and on boot, and removes entries the policy confirms.
+// Still unwired: evaluateTon (no out-message-outcome source exists —
+// delivery is only visible in the destination's next transaction) and
+// the ETH finalised flag (Blockscout reports no finalised state, so
+// EVM chains reconcile on the indexer's own confirmed status instead).
 //
 // Fail-closed rules (docs/07, docs/11, docs/14 section 5.2):
 // - A stale, missing or invalid observation returns unknown, never
@@ -36,7 +46,7 @@
 // - Input contract: block hashes are 64 hex characters, no 0x prefix.
 //   A caller whose source prefixes hashes must strip the prefix first.
 
-export type ConfirmationChain = 'btc' | 'eth';
+export type ConfirmationChain = 'btc' | 'ltc' | 'eth';
 
 export type ConfirmationStatus =
   | 'seen'
@@ -128,10 +138,10 @@ export function assessConfirmation(
   if (typeof observation.txid !== 'string' || observation.txid.trim() === '') {
     return unknown('Invalid observation: transaction id is missing.');
   }
-  // DA-120(a): the chain is typed 'btc' | 'eth', but a mistyped or
+  // DA-120(a): the chain is typed 'btc' | 'ltc' | 'eth', but a mistyped or
   // untyped caller could pass anything — and any non-'btc' value used
   // to fall into the ETH branch and be confirmed under ETH rules.
-  if (observation.chain !== 'btc' && observation.chain !== 'eth') {
+  if (observation.chain !== 'btc' && observation.chain !== 'ltc' && observation.chain !== 'eth') {
     return unknown('Invalid observation: chain is not a recognised chain.');
   }
   if (!isValidHeight(observation.tipHeight)) {
@@ -198,14 +208,19 @@ export function assessConfirmation(
 
   const confirmations = tipHeight - inclusionHeight + 1;
 
-  if (observation.chain === 'btc') {
+  // BTC/LTC: 6 confirmations (bitcoin.org guidance for high-value
+  // transfers; Litecoin shares the 6-confirmation settlement
+  // convention and the mempool.space-compatible observation shape, so
+  // the same arm covers it — 1C-F01).
+  if (observation.chain === 'btc' || observation.chain === 'ltc') {
+    const label = observation.chain === 'ltc' ? 'LTC' : 'BTC';
     if (confirmations >= BTC_CONFIRMATIONS_REQUIRED) {
       return {
         status: 'confirmed',
         confirmations,
         settlementEligible: true,
         settlementLabel: 'confirmed for settlement',
-        reason: 'BTC: ' + confirmations + ' confirmations, at least the customary 6.',
+        reason: label + ': ' + confirmations + ' confirmations, at least the customary 6.',
       };
     }
     return {
@@ -213,7 +228,7 @@ export function assessConfirmation(
       confirmations,
       settlementEligible: false,
       settlementLabel: 'unconfirmed for settlement',
-      reason: 'BTC: ' + confirmations + ' of 6 confirmations; included but unconfirmed for settlement.',
+      reason: label + ': ' + confirmations + ' of 6 confirmations; included but unconfirmed for settlement.',
     };
   }
 

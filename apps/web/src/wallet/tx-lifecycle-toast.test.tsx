@@ -35,6 +35,8 @@ function trackedTx(status: TrackedTx['status']): TrackedTx {
     statusLabel: status,
     confirmations: status === 'confirmed' ? 12 : null,
     blockHeight: status === 'confirmed' ? 160110409 : null,
+    blockHash: null,
+    tipHeight: null,
     from: null,
     to: null,
     amountBaseUnits: '0',

@@ -47,14 +47,24 @@ describe('pending-broadcasts', () => {
     ]);
   });
 
+  it('reconcile persists the resolver nextState for kept entries', async () => {
+    recordPendingBroadcast({ txHash: '0xkept', chain: 'eth' });
+    const outcome = await reconcilePendingBroadcasts(async () => ({
+      resolution: 'unknown' as const,
+      nextState: 'included' as const,
+    }));
+    expect(outcome).toEqual({ confirmed: 0, stillUnknown: 1 });
+    expect(listPendingBroadcasts()[0]?.confirmationState).toBe('included');
+  });
+
   it('reconcile removes confirmed entries, keeps the rest, and never resubmits', async () => {
     recordPendingBroadcast({ txHash: '0xconfirmed', chain: 'eth' });
     recordPendingBroadcast({ txHash: '0xmissing', chain: 'btc' });
     recordPendingBroadcast({ txHash: '0xunknown', chain: 'ton' });
     const resolved = vi.fn(async (entry: { txHash: string }) => {
-      if (entry.txHash === '0xconfirmed') return 'confirmed' as const;
-      if (entry.txHash === '0xmissing') return 'not-found' as const;
-      return 'unknown' as const;
+      if (entry.txHash === '0xconfirmed') return { resolution: 'confirmed' as const };
+      if (entry.txHash === '0xmissing') return { resolution: 'not-found' as const };
+      return { resolution: 'unknown' as const };
     });
     const outcome = await reconcilePendingBroadcasts(resolved);
     expect(outcome).toEqual({ confirmed: 1, stillUnknown: 2 });
@@ -90,8 +100,8 @@ describe('pending-broadcasts devnet (temporary devnet mode)', () => {
     recordPendingBroadcastDevnet({ txHash: '0xconfirmed', chain: 'eth' });
     recordPendingBroadcastDevnet({ txHash: '0xunknown', chain: 'btc' });
     const resolved = vi.fn(async (entry: { txHash: string }) => {
-      if (entry.txHash === '0xconfirmed') return 'confirmed' as const;
-      return 'unknown' as const;
+      if (entry.txHash === '0xconfirmed') return { resolution: 'confirmed' as const };
+      return { resolution: 'unknown' as const };
     });
     const outcome = await reconcilePendingBroadcastsDevnet(resolved);
     expect(outcome).toEqual({ confirmed: 1, stillUnknown: 1 });

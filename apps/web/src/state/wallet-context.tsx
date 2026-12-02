@@ -16,6 +16,7 @@ import { isRecord } from '../wallet/guards';
 import type { ChainId, DerivedAddress, UiState, WatchOnlyWallet } from '@bawa/contracts';
 import { availableFor, canRotateReceiveAddress, CHAINS, SUPPORTED_CHAINS } from '../wallet/chains';
 import { watchOnlyFamilyChains } from '../engine/watch-only-families';
+import { reconcilePendingBroadcastsNow } from './pending-broadcast-reconcile';
 import type { AdapterBalance, AdapterResult, AdapterTx, ChainAdapter } from '../wallet/adapters/types';
 import { messageOf } from '../wallet/adapters/types';
 import {
@@ -2294,6 +2295,18 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         history: { ...previous.history, ...freshResults },
       }));
     }
+    // 1C-F01/1C-F02: the boot/pass consumer for pending broadcasts.
+    // Every history pass reconciles the recorded broadcasts against
+    // their chains (policy-gated; see pending-broadcast-reconcile.ts)
+    // and removes the settled ones — the boot effect below chains
+    // through refreshHistory, so boot is covered by this same call.
+    // Fire-and-forget: a failed pass leaves the entries pending for
+    // the next pass, and the reconcile never throws. It runs even
+    // when this pass itself threw below — the observations are
+    // independent of local history.
+    void reconcilePendingBroadcastsNow(devnetEnabledRef.current).catch(
+      () => {},
+    );
     for (const entry of settled) {
       if (entry.status === 'rejected') throw entry.reason;
     }
@@ -3866,6 +3879,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // present.
   useEffect(() => {
     if (!hydrated) return;
+    // 1C-F02: reconcile pending broadcasts on boot, even when the
+    // boot refresh below is skipped (fresh cache) or the vault is
+    // locked — the lookups are public-indexer reads and need no keys.
+    // The history-pass hook in refreshHistory covers every later pass.
+    void reconcilePendingBroadcastsNow(devnetEnabledRef.current).catch(
+      () => {},
+    );
     void (async () => {
       await vault.openVaultIfPasswordless();
       if (computeVaultState() !== 'unlocked') return;

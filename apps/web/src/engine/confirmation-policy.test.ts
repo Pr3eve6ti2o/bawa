@@ -49,6 +49,22 @@ function eth(overrides: Partial<ConfirmationObservation> = {}): ConfirmationObse
   };
 }
 
+// 1C-F01: Litecoin shares Bitcoin's 6-confirmation rule and the
+// mempool-compatible observation shape, so the BTC arm covers it.
+function ltc(overrides: Partial<ConfirmationObservation> = {}): ConfirmationObservation {
+  return {
+    chain: 'ltc',
+    txid: 'tx-ltc-1',
+    inclusionHeight: 100,
+    inclusionBlockHash: HASH_A,
+    canonicalBlockHashAtInclusionHeight: HASH_A,
+    tipHeight: 105,
+    finalized: false,
+    stale: false,
+    ...overrides,
+  };
+}
+
 describe('confirmation policy thresholds', () => {
   it('pins the documented thresholds', () => {
     expect(BTC_CONFIRMATIONS_REQUIRED).toBe(6);
@@ -75,6 +91,30 @@ describe('confirmation policy thresholds', () => {
     const result = assessConfirmation(btc({ tipHeight: 100 }));
     expect(result.status).toBe('included');
     expect(result.confirmations).toBe(1);
+    expect(result.settlementEligible).toBe(false);
+  });
+
+  it('LTC: 6 confirmations is confirmed, labelled LTC (1C-F01)', () => {
+    const result = assessConfirmation(ltc({ tipHeight: 105 }));
+    expect(result.status).toBe('confirmed');
+    expect(result.confirmations).toBe(6);
+    expect(result.settlementEligible).toBe(true);
+    expect(result.reason).toContain('LTC');
+  });
+
+  it('LTC: 5 confirmations is included, unconfirmed for settlement (1C-F01)', () => {
+    const result = assessConfirmation(ltc({ tipHeight: 104 }));
+    expect(result.status).toBe('included');
+    expect(result.confirmations).toBe(5);
+    expect(result.settlementEligible).toBe(false);
+    expect(result.reason).toContain('LTC');
+  });
+
+  it('LTC: a canonical-hash mismatch is reorged, never confirmed (1C-F01)', () => {
+    const result = assessConfirmation(
+      ltc({ canonicalBlockHashAtInclusionHeight: HASH_B }),
+    );
+    expect(result.status).toBe('reorged');
     expect(result.settlementEligible).toBe(false);
   });
 
