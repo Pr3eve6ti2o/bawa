@@ -461,6 +461,37 @@ class LiveHistoryRepositoryTest {
     }
 
     @Test
+    fun btcLookup404OnFirstEndpointSweepsToSecond() = runBlocking {
+        // A 404 on one Esplora mirror is that mirror's answer, not
+        // proof the transaction does not exist: the lookup sweeps
+        // the next endpoint instead of returning Unavailable.
+        val transport = FakeTransport()
+        transport.onGetStatus("https://mempool.space/api/tx/", 404, "not found")
+        transport.onGet(
+            "https://blockstream.info/api/tx/",
+            """{"txid":"${"00".repeat(32)}","status":{"confirmed":true}}""",
+        )
+        val repo = LiveHistoryRepository(ethRegistry(), transport, etherscanRetryDelayMs = 0)
+        val result = repo.lookup("btc", "00".repeat(32))
+        assertTrue(result is HistoryResult.Available)
+        val txs = (result as HistoryResult.Available).transactions
+        assertEquals(1, txs.size)
+        assertEquals(TransactionStatus.Confirmed, txs[0].status)
+        assertEquals("https://mempool.space/tx/${"00".repeat(32)}", txs[0].explorerUrl)
+    }
+
+    @Test
+    fun btcLookup404OnEveryEndpointIsUnavailable() = runBlocking {
+        val transport = FakeTransport()
+        transport.onGetStatus("https://mempool.space/api/tx/", 404, "not found")
+        transport.onGetStatus("https://blockstream.info/api/tx/", 404, "not found")
+        val repo = LiveHistoryRepository(ethRegistry(), transport, etherscanRetryDelayMs = 0)
+        val result = repo.lookup("btc", "00".repeat(32))
+        assertTrue(result is HistoryResult.Unavailable)
+        assertTrue((result as HistoryResult.Unavailable).reason.contains("not found"))
+    }
+
+    @Test
     fun solLookupSweepsPastNullResult() = runBlocking {
         val registry = registryWith(
             chainJson("sol", null, 9, listOf("https://solana-rpc.example", "https://solana2.example"))
@@ -537,7 +568,7 @@ class LiveHistoryRepositoryTest {
         val registry = registryWith(
             chainJson("ton", null, 9, listOf("https://toncenter1.example", "https://toncenter2.example"))
         )
-        val tonAddress = "EQ" + "A".repeat(46)
+        val tonAddress = "EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs" // Real CRC-valid address (USDT jetton master); the old "EQ"+"A"*46 fixture had no valid CRC
         val transport = FakeTransport()
         transport.failRpcOnce("https://toncenter1.example", "getTransactions")
         transport.onRpc(
@@ -557,7 +588,7 @@ class LiveHistoryRepositoryTest {
         val registry = registryWith(
             chainJson("ton", null, 9, listOf("https://toncenter.com/api/v2/jsonRPC"))
         )
-        val tonAddress = "EQ" + "A".repeat(46)
+        val tonAddress = "EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs" // Real CRC-valid address (USDT jetton master); the old "EQ"+"A"*46 fixture had no valid CRC
         val transport = FakeTransport()
         transport.failRpcOnce("https://toncenter.com", "getTransactions")
         transport.onGet(
@@ -580,7 +611,7 @@ class LiveHistoryRepositoryTest {
         val registry = registryWith(
             chainJson("ton", null, 9, listOf("https://toncenter.com/api/v2/jsonRPC"))
         )
-        val tonAddress = "EQ" + "A".repeat(46)
+        val tonAddress = "EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs" // Real CRC-valid address (USDT jetton master); the old "EQ"+"A"*46 fixture had no valid CRC
         val transport = FakeTransport()
         transport.failRpcOnce("https://toncenter.com", "getTransactions")
         transport.onGet(

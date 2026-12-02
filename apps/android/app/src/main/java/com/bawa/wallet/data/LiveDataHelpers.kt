@@ -127,18 +127,19 @@ internal fun paddedAddressWord(address: String): String {
  * which arrive as decimal coin values, not base units.
  */
 internal fun decimalToBaseUnits(decimal: String, decimals: Int): BigInteger? {
-    if (!decimal.matches(Regex("-?\\d+(\\.\\d{1,18})?"))) return null
-    val negative = decimal.startsWith("-")
-    val unsigned = decimal.removePrefix("-")
-    val parts = unsigned.split(".")
+    // No negatives: the amounts arriving here (SoChain DOGE
+    // balances) are never negative, and a negative must not silently
+    // become a negative balance. The old regex accepted "-1" and
+    // negated the result at the end.
+    if (!decimal.matches(Regex("\\d+(\\.\\d{1,18})?"))) return null
+    val parts = decimal.split(".")
     val whole = parts[0]
     val fraction = if (parts.size > 1) parts[1] else ""
     if (fraction.length > decimals) return null
     val combined = whole + fraction.padEnd(decimals, '0')
     val stripped = combined.trimStart('0').ifEmpty { "0" }
     return try {
-        val value = BigInteger(stripped)
-        if (negative) value.negate() else value
+        BigInteger(stripped)
     } catch (e: Exception) {
         null
     }

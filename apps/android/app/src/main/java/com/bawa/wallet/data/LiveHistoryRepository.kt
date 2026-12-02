@@ -102,6 +102,18 @@ class LiveHistoryRepository(
         }
     }
 
+    /**
+     * Explorer link for a transaction: the registry's per-chain
+     * pattern first (ChainRegistry.explorerTxUrl), falling back to
+     * the history source's explorer base. 65 chains carry a pattern;
+     * the rest (incl. btc/ltc/sol/trx/ton/doge and the EVM history
+     * chains) have none, so the source's base stays the link. The
+     * fully-hardcoded explorer URLs in the sol/trx/ton/doge lookups
+     * stay as-is for the same reason (no pattern in the registry).
+     */
+    private fun explorerUrlFor(chain: ChainRecord, hash: String, fallbackBase: String?): String? =
+        registry.explorerTxUrl(chain.id, hash) ?: fallbackBase?.let { "$it/tx/$hash" }
+
     // --- EVM (Etherscan-family txlist) -----------------------------------
 
     private suspend fun evmHistory(chain: ChainRecord, address: String): HistoryResult {
@@ -179,7 +191,7 @@ class LiveHistoryRepository(
                     hash = hash,
                     chainId = chain.id,
                     status = if (failed) TransactionStatus.Failed else TransactionStatus.Confirmed,
-                    explorerUrl = explorerBase?.let { "$it/tx/$hash" }
+                    explorerUrl = explorerUrlFor(chain, hash, explorerBase)
                 )
             } catch (e: Exception) {
                 null
@@ -229,7 +241,7 @@ class LiveHistoryRepository(
                     hash = hash,
                     chainId = chain.id,
                     status = if (failed) TransactionStatus.Failed else TransactionStatus.Confirmed,
-                    explorerUrl = "$explorerBase/tx/$hash"
+                    explorerUrl = explorerUrlFor(chain, hash, explorerBase)
                 )
             } catch (e: Exception) {
                 null
@@ -242,7 +254,7 @@ class LiveHistoryRepository(
             return HistoryResult.Unavailable("Invalid transaction hash.")
         }
         val explorerBase = EVM_HISTORY_SOURCES[chain.id]?.second
-        val explorerUrl = explorerBase?.let { "$it/tx/$txHash" }
+        val explorerUrl = explorerUrlFor(chain, txHash, explorerBase)
         // Receipt present -> Confirmed/Failed; transaction without a
         // receipt -> still pending in the mempool.
         var lastError: String? = null
@@ -786,7 +798,7 @@ class LiveHistoryRepository(
                             } else {
                                 TransactionStatus.Pending
                             },
-                            explorerUrl = "$explorerBase/tx/$txid"
+                            explorerUrl = explorerUrlFor(chain, txid, explorerBase)
                         )
                     } catch (e: Exception) {
                         null
@@ -832,15 +844,18 @@ class LiveHistoryRepository(
                             txHash,
                             chain.id,
                             if (confirmed) TransactionStatus.Confirmed else TransactionStatus.Pending,
-                            "$explorerBase/tx/$txHash"
+                            explorerUrlFor(chain, txHash, explorerBase)
                         )
                     )
                 )
             } catch (e: Exception) {
                 if (e is HttpStatusException && e.statusCode == 404) {
-                    return HistoryResult.Unavailable(
-                        "Transaction not found on ${chain.name}."
-                    )
+                    // A 404 on one Esplora mirror is that mirror's
+                    // answer, not proof the transaction does not
+                    // exist: sweep the next endpoint. Only when every
+                    // endpoint 404s (or fails) is it "not found".
+                    lastError = "not found on $base (404)"
+                    continue
                 }
                 lastError = "${e.message ?: e.javaClass.simpleName} ($base)"
                 continue

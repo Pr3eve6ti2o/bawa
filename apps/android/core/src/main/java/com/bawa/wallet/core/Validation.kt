@@ -196,6 +196,16 @@ object Validation {
     }
 
     /**
+     * Solana address: base58, exactly 32 bytes — the same check as
+     * the web's shared decodeBase58 32-byte check. No checksum
+     * exists in a Solana address; length + alphabet is the check.
+     */
+    fun isValidSolana(address: String): Boolean {
+        val decoded = decodeBase58(address) ?: return false
+        return decoded.size == 32
+    }
+
+    /**
      * TON friendly address: 48-char base64url, CRC16 (poly 0x1021,
      * init 0) over 34 bytes. Byte 0 is the flags/tag byte and must be
      * one of 0x11 (bounceable mainnet), 0x51 (non-bounceable mainnet),

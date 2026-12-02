@@ -97,6 +97,11 @@ class LiveBalanceRepository(
     }
 
     private suspend fun solBalance(chain: ChainRecord, address: String): BalanceResult {
+        // The address goes straight into the RPC call: a malformed
+        // one must refuse here, not be sent to the endpoint.
+        if (!Validation.isValidSolana(address)) {
+            return BalanceResult.Unavailable("Not a valid Solana address.")
+        }
         val result = sweepJsonRpc(
             chain.rpcEndpoints,
             "getBalance",
@@ -615,13 +620,11 @@ class LiveBalanceRepository(
         }
 
         fun isTonAddress(address: String): Boolean {
-            // Friendly form (48 chars, EQ/UQ) or raw form
-            // ("0:" + 64 hex chars) — both identify the same account,
-            // and TonCenter/TonAPI accept both.
-            if (address.length == 48 && (address.startsWith("EQ") || address.startsWith("UQ"))) {
-                return true
-            }
-            return Validation.isValidTonRaw(address)
+            // Friendly form (48 chars, EQ/UQ, CRC16-checked) or raw
+            // form ("0:" + 64 hex chars) — Validation.isValidTon
+            // checks both properly. The old length-48 + prefix check
+            // accepted any 48-char EQ/UQ string with no CRC check.
+            return Validation.isValidTon(address)
         }
 
         /**

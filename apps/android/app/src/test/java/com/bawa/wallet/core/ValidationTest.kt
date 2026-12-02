@@ -113,6 +113,31 @@ class ValidationTest {
         assertFalse(Validation.isValidTonFriendly("short"))
     }
 
+    // --- Solana ------------------------------------------------------------
+
+    @Test
+    fun solanaValidAddressPasses() {
+        // OWNER_B (LiveBalanceRepositoryTest fixture) and the USDC
+        // mint: real 32-byte base58 addresses.
+        assertTrue(Validation.isValidSolana("DYw8jCTfwHNRJhhmFcbXvVDTqWMEVFBX6ZKUmG5CNSKK"))
+        assertTrue(Validation.isValidSolana("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"))
+    }
+
+    @Test
+    fun solanaWrongLengthIsRejected() {
+        // Base58 "1" is a leading zero byte: 31 ones decode to 31
+        // bytes, 33 ones to 33 — both the wrong length for Solana.
+        assertFalse(Validation.isValidSolana("1".repeat(31)))
+        assertFalse(Validation.isValidSolana("1".repeat(33)))
+    }
+
+    @Test
+    fun solanaBadBase58IsRejected() {
+        assertFalse(Validation.isValidSolana("DYw8jCTfwHNRJhhmFcbXvVDTqWMEVFBX6ZKUmG5CNSK0"))
+        assertFalse(Validation.isValidSolana(""))
+        assertFalse(Validation.isValidSolana("not-an-address"))
+    }
+
     // --- Spec-side helpers (test only) -------------------------------------
 
     private companion object {
