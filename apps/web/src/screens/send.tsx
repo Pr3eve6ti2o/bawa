@@ -1642,7 +1642,9 @@ export function SendScreen() {
           previewOk.amountBaseUnits,
           header.data,
           // W-03: sign from the chosen receive address (default 0).
-          { devnet: devnetEnabled, addressIndex: signingIndex },
+          // C-M02: the review-time intent binds the contract, the
+          // payee and the amount before any key is derived.
+          { devnet: devnetEnabled, intent: reviewIntent ?? undefined, addressIndex: signingIndex },
         );
         if (!result.ok) return result;
         return signedTxResult(result.txId, result.signedTxJson, 'Signed transaction (JSON)');
@@ -1706,7 +1708,9 @@ export function SendScreen() {
           previewOk.amountBaseUnits,
           inputs.data.seqno,
           // W-03: sign from the chosen receive address (default 0).
-          { devnet: devnetEnabled, account: vaultAccount.account, addressIndex: signingIndex },
+          // C-M02: the review-time intent binds the Jetton master,
+          // the payee and the amount before any key is derived.
+          { devnet: devnetEnabled, account: vaultAccount.account, intent: reviewIntent ?? undefined, tokenContract: tokenToSend.contract, addressIndex: signingIndex },
         );
         if (!result.ok) return result;
         return signedTxResult(result.messageHash, result.signedBocBase64, 'Signed message (base64 BOC)');

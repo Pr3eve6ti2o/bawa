@@ -3538,6 +3538,57 @@ describe('signTrc20Offline (Lane 2)', () => {
     );
   });
 
+  it('asserts the review-time intent before signing (C-M02)', async () => {
+    const mnemonic = await createWallet();
+    const from = (await deriveAddresses(mnemonic, '')).trx;
+    const header = {
+      timestamp: Date.now(),
+      number: 1,
+      txTrieRoot: '00'.repeat(32),
+      parentHash: '00'.repeat(32),
+      witnessAddress: from,
+    };
+    // The review intent carries `to` = the TRC-20 contract and
+    // `recipient` = the payee (send.tsx buildReviewIntent).
+    const intent = createTransactionIntent('trx', USDT, '1000000', '', dest);
+    const signed = await signTrc20Offline(mnemonic, '', USDT, dest, '1000000', header, {
+      intent,
+    });
+    expect(signed.ok).toBe(true);
+    const wrongRecipient = createTransactionIntent(
+      'trx',
+      USDT,
+      '1000000',
+      '',
+      'TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9d',
+    );
+    expect(
+      await signTrc20Offline(mnemonic, '', USDT, dest, '1000000', header, {
+        intent: wrongRecipient,
+      }),
+    ).toEqual({
+      ok: false,
+      code: 'intent-mismatch',
+      reason: 'Transaction does not match the approved intent.',
+    });
+    const wrongContract = createTransactionIntent(
+      'trx',
+      'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6u',
+      '1000000',
+      '',
+      dest,
+    );
+    expect(
+      await signTrc20Offline(mnemonic, '', USDT, dest, '1000000', header, {
+        intent: wrongContract,
+      }),
+    ).toEqual({
+      ok: false,
+      code: 'intent-mismatch',
+      reason: 'Transaction does not match the approved intent.',
+    });
+  });
+
   it('signs from the devnet address in devnet mode', async () => {
     const mnemonic = await createWallet();
     const devnet = await deriveDevnetAddressesAt(mnemonic, '', 0, 0);
@@ -4133,6 +4184,47 @@ describe('signJettonOffline (Lane 2)', () => {
     expect(native.ok).toBe(true);
     if (!native.ok) return;
     expect(native.signedBocBase64).not.toBe(signed.signedBocBase64);
+  });
+
+  it('asserts the review-time intent before signing (C-M02)', async () => {
+    const mnemonic = await createWallet();
+    // Fixture master: the binding is a string comparison against
+    // what the caller passes, so the value only needs to agree
+    // between the intent and the option.
+    const MASTER = 'fixture-jetton-master';
+    const intent = createTransactionIntent('ton', MASTER, '1000000', '', RECIPIENT);
+    const signed = await signJettonOffline(mnemonic, '', JETTON_WALLET, RECIPIENT, '1000000', 0, {
+      intent,
+      tokenContract: MASTER,
+    });
+    expect(signed.ok).toBe(true);
+    const wrongRecipient = createTransactionIntent(
+      'ton',
+      MASTER,
+      '1000000',
+      '',
+      'UQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA_zzzz',
+    );
+    expect(
+      await signJettonOffline(mnemonic, '', JETTON_WALLET, RECIPIENT, '1000000', 0, {
+        intent: wrongRecipient,
+        tokenContract: MASTER,
+      }),
+    ).toEqual({
+      ok: false,
+      code: 'intent-mismatch',
+      reason: 'Transaction does not match the approved intent.',
+    });
+    // An intent without the master to check against refuses outright.
+    expect(
+      await signJettonOffline(mnemonic, '', JETTON_WALLET, RECIPIENT, '1000000', 0, {
+        intent,
+      }),
+    ).toEqual({
+      ok: false,
+      code: 'invalid-input',
+      reason: 'Jetton signing needs the token contract to bind the reviewed intent.',
+    });
   });
 
   it('rejects an invalid mnemonic', async () => {

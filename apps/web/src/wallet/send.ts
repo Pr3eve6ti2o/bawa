@@ -134,10 +134,11 @@ type SendDevnetOptions = {
   /**
    * A-7: the intent created at review time in the UI, from the exact
    * details the user reviewed (recipient, amount, chain, token). The
-   * EVM, EVM-token, SOL and SPL signers assert it against the
-   * transaction being signed before any key is used; a mismatch
-   * refuses with `intent-mismatch`. Absent for direct callers — the
-   * signer's self-built intent below still runs as the fallback.
+   * EVM, EVM-token, SOL, SPL, BTC, TRX native, TON native, TRC-20
+   * and Jetton signers assert it against the transaction being
+   * signed before any key is used; a mismatch refuses with
+   * `intent-mismatch`. Absent for direct callers — the signer's
+   * self-built intent below still runs as the fallback.
    */
   intent?: SigningIntent;
   /**
@@ -4036,7 +4037,10 @@ export async function signEvmCalldataOffline(
  * TriggerSmartContract call (transfer(address,uint256)) internally;
  * the fee limit is set to 100 TRX (a cap, not a charge — the network
  * burns only the energy actually used). The block header comes from
- * the live chain, as for native TRX. Nothing here broadcasts.
+ * the live chain, as for native TRX. The review-time intent, when
+ * passed, is asserted before any key is derived (C-M02): `to` is
+ * the TRC-20 contract and `recipient` the payee, the same shape the
+ * ERC-20 token signer binds. Nothing here broadcasts.
  */
 export async function signTrc20Offline(
   mnemonic: string,
@@ -4057,6 +4061,28 @@ export async function signTrc20Offline(
       code: 'invalid-input',
       reason: 'Invalid receive address index.',
     };
+  }
+  // C-M02: bind the signed transfer to the reviewed intent — a
+  // tampered contract, recipient or amount is refused here, before
+  // any key is derived. The review intent carries `to` = the TRC-20
+  // contract and `recipient` = the payee (send.tsx
+  // buildReviewIntent), the same shape as the ERC-20 token signer.
+  if (options?.intent !== undefined) {
+    try {
+      assertIntentMatchesTransaction(options.intent, {
+        chain: 'trx',
+        to: tokenContract,
+        amountBaseUnits,
+        sequence: '',
+        recipient: to,
+      });
+    } catch {
+      return {
+        ok: false,
+        code: 'intent-mismatch',
+        reason: 'Transaction does not match the approved intent.',
+      };
+    }
   }
   const amount = toSafeInt(amountBaseUnits);
   let headerBytes: {
@@ -4191,7 +4217,10 @@ type JettonSignedTx = TonSignedTx;
  * native TON. The signed BOC is verified the same way as a native TON
  * send (no-error result, 32-byte message hash, BOC magic) — its
  * contents are not re-parsed here (no BOC parser vendored), the same
- * recorded boundary as signTonOffline. Nothing here broadcasts.
+ * recorded boundary as signTonOffline. The review-time intent, when
+ * passed, is asserted before any key is derived (C-M02): `to` is the
+ * Jetton master contract and `recipient` the payee. Nothing here
+ * broadcasts.
  */
 export async function signJettonOffline(
   mnemonic: string,
@@ -4208,6 +4237,15 @@ export async function signJettonOffline(
     // address). The key path and the from address follow it, like the
     // account above.
     addressIndex?: number;
+    /**
+     * C-M02: the intent created at review time (send.tsx
+     * buildReviewIntent): `to` = the Jetton master contract,
+     * `recipient` = the payee. Asserted before any key is derived.
+     * Needs `tokenContract` to check against.
+     */
+    intent?: SigningIntent;
+    /** The Jetton master contract — required when `intent` is passed. */
+    tokenContract?: string;
   },
 ): Promise<JettonSignedTx> {
   const devnet = options?.devnet === true;
@@ -4220,6 +4258,37 @@ export async function signJettonOffline(
       code: 'invalid-input',
       reason: 'Invalid receive address index.',
     };
+  }
+  // C-M02: bind the signed transfer to the reviewed intent — a
+  // tampered master, payee, amount or seqno is refused here, before
+  // any key is derived. The review intent carries `to` = the Jetton
+  // master and `recipient` = the payee (send.tsx buildReviewIntent);
+  // the message itself goes to the sender's Jetton wallet, which is
+  // derived from the master, so the master is what the intent pins.
+  // An intent without the master to check against refuses outright.
+  if (options?.intent !== undefined) {
+    if (options.tokenContract === undefined) {
+      return {
+        ok: false,
+        code: 'invalid-input',
+        reason: 'Jetton signing needs the token contract to bind the reviewed intent.',
+      };
+    }
+    try {
+      assertIntentMatchesTransaction(options.intent, {
+        chain: 'ton',
+        to: options.tokenContract,
+        amountBaseUnits,
+        sequence: String(seqno),
+        recipient: to,
+      });
+    } catch {
+      return {
+        ok: false,
+        code: 'intent-mismatch',
+        reason: 'Transaction does not match the approved intent.',
+      };
+    }
   }
   const walletVersion = options?.walletVersion ?? 'v4r2';
   const coreWalletVersion =
