@@ -1,5 +1,6 @@
 package com.bawa.wallet.core
 
+import java.math.BigInteger
 import java.security.MessageDigest
 
 /**
@@ -55,30 +56,179 @@ object Validation {
         return sb.reverse().toString()
     }
 
-    /** True when [s] is a recognised checksummed private extended key. */
+    /**
+     * True when [s] is a recognised checksummed private extended key.
+     * A false result is NOT proof the input is public: malformed
+     * input, including a bad checksum, also returns false. Callers
+     * must use checkXpub before passing any extended key to Core.
+     */
     fun isPrivateExtendedKey(s: String): Boolean {
         val t = s.trim()
         if (t.isEmpty()) return false
-        val buf = decodeBase58(t) ?: return false
-        if (buf.size < 8) return false
-        val payload = buf.copyOfRange(0, buf.size - 4)
-        val checksum = buf.copyOfRange(buf.size - 4, buf.size)
-        if (!doubleSha256(payload).copyOfRange(0, 4).contentEquals(checksum)) return false
-        val version = buf.copyOfRange(0, 4).joinToString("") { "%02x".format(it) }
-        return version in PRIVATE_VERSIONS
+        val decoded = decodeExtendedKey82(t) ?: return false
+        if (!extendedKeyChecksumValid(decoded)) return false
+        return isPrivateDecodedKey(decoded, extendedKeyVersion(decoded))
     }
 
-    /** Typed xpub gate: length, emptiness, private-key rejection. */
+    /**
+     * Typed xpub gate: length, emptiness, private-key rejection.
+     * 1E-F07: this used to be only those three checks, so any
+     * non-empty ≤200-char string that was not a private key passed —
+     * including garbage that is not an extended key at all. It now
+     * mirrors the app-side ExtendedKeyValidator and
+     * tools/hdwallet-gen/extended-key.js: the input must decode to
+     * exactly 82 bytes with a valid Base58Check checksum, must not be
+     * private, must carry a compressed public-key point (0x02/0x03
+     * marker, x below the secp256k1 prime, x^3+7 a quadratic residue),
+     * and a depth-0 key must have zero fingerprint and child number.
+     */
     fun checkXpub(xpub: String): Result<Unit> {
         if (xpub.length > DerivationPolicy.MAX_XPUB_LENGTH) {
             return Result.failure(EngineError.XpubTooLong("xpub exceeds ${DerivationPolicy.MAX_XPUB_LENGTH} chars"))
         }
         val t = xpub.trim()
         if (t.isEmpty()) return Result.failure(EngineError.EmptyXpub("xpub is empty"))
-        if (isPrivateExtendedKey(t)) {
-            return Result.failure(EngineError.PrivateExtendedKey("private extended keys are rejected"))
+        return validateExtendedKeyStructure(t).map {}
+    }
+
+    /**
+     * Chain-aware xpub gate: [checkXpub] plus the per-chain public
+     * version allow-list, mirroring ExtendedKeyValidator (BTC accepts
+     * xpub/ypub/zpub — the engine derives version-aware addresses —
+     * ETH/TRX accept xpub only; TON has no xpub, so no extended key
+     * is valid for it).
+     */
+    fun checkXpub(xpub: String, chain: Chain): Result<Unit> {
+        val base = checkXpub(xpub)
+        if (base.isFailure) return base
+        val decoded = decodeExtendedKey82(xpub.trim())
+            ?: return Result.failure(EngineError.MalformedXpub("extended key must decode to exactly 82 bytes"))
+        val version = extendedKeyVersion(decoded)
+        val allowed = when (chain) {
+            Chain.BTC -> version == "0488b21e" || version == "049d7cb2" || version == "04b24746"
+            Chain.ETH, Chain.TRX -> version == "0488b21e"
+            Chain.TON -> false
+        }
+        if (!allowed) {
+            return Result.failure(EngineError.MalformedXpub("extended key version $version is not allowed for ${chain.name.lowercase()}"))
         }
         return Result.success(Unit)
+    }
+
+    /**
+     * Account-level gate: [checkXpub] for the chain plus the
+     * account-0 input contract (depth 3, child number 0x80000000),
+     * mirroring tools/hdwallet-gen/extended-key.js validateAccountKey
+     * (T45). Every derivation caller derives account 0 on a fixed
+     * path, so a key at any other depth or account would silently
+     * derive under the wrong path and return plausible addresses
+     * that are not the caller's wallet addresses.
+     */
+    fun validateAccountKey(xpub: String, chain: Chain): Result<Unit> {
+        val base = checkXpub(xpub, chain)
+        if (base.isFailure) return base
+        val decoded = decodeExtendedKey82(xpub.trim())
+            ?: return Result.failure(EngineError.MalformedXpub("extended key must decode to exactly 82 bytes"))
+        if (decoded[4] != 3.toByte() || readUInt32BE(decoded, 9) != 0x80000000L) {
+            return Result.failure(EngineError.MalformedXpub("extended key must be an account-level key (depth 3, account 0)"))
+        }
+        return Result.success(Unit)
+    }
+
+    // ---- Extended-key structure (shared by the gates above) ----------
+
+    private const val EXTENDED_KEY_DECODED_LENGTH = 82
+    private const val EXTENDED_KEY_PAYLOAD_LENGTH = 78
+    private const val KEY_DATA_OFFSET = 45
+
+    private val FIELD_PRIME = BigInteger.ONE.shiftLeft(256)
+        .subtract(BigInteger.ONE.shiftLeft(32))
+        .subtract(BigInteger.valueOf(977L))
+    private val LEGENDRE_EXPONENT = FIELD_PRIME.subtract(BigInteger.ONE).shiftRight(1)
+
+    /** Fixed 82-byte Base58 decode; null unless the decoded length is exactly 82. */
+    private fun decodeExtendedKey82(input: String): ByteArray? {
+        val decoded = ByteArray(EXTENDED_KEY_DECODED_LENGTH)
+        var leadingZeroes = 0
+        while (leadingZeroes < input.length && input[leadingZeroes] == '1') {
+            leadingZeroes++
+            if (leadingZeroes > EXTENDED_KEY_DECODED_LENGTH) return null
+        }
+        for (character in input) {
+            val carry0 = B58_ALPHABET.indexOf(character)
+            if (carry0 < 0) return null
+            var carry = carry0
+            for (i in decoded.lastIndex downTo 0) {
+                val value = (decoded[i].toInt() and 0xff) * 58 + carry
+                decoded[i] = value.toByte()
+                carry = value ushr 8
+            }
+            if (carry != 0) return null
+        }
+        var firstNonZero = 0
+        while (firstNonZero < decoded.size && decoded[firstNonZero] == 0.toByte()) {
+            firstNonZero++
+        }
+        val significantLength = decoded.size - firstNonZero
+        if (leadingZeroes + significantLength != EXTENDED_KEY_DECODED_LENGTH) return null
+        return decoded
+    }
+
+    private fun extendedKeyChecksumValid(decoded: ByteArray): Boolean {
+        val payload = decoded.copyOfRange(0, EXTENDED_KEY_PAYLOAD_LENGTH)
+        val checksum = decoded.copyOfRange(EXTENDED_KEY_PAYLOAD_LENGTH, EXTENDED_KEY_DECODED_LENGTH)
+        return doubleSha256(payload).copyOfRange(0, 4).contentEquals(checksum)
+    }
+
+    private fun extendedKeyVersion(decoded: ByteArray): String =
+        decoded.copyOfRange(0, 4).joinToString("") { "%02x".format(it) }
+
+    private fun readUInt32BE(decoded: ByteArray, offset: Int): Long {
+        var value = 0L
+        for (i in 0 until 4) {
+            value = (value shl 8) or (decoded[offset + i].toInt() and 0xff).toLong()
+        }
+        return value
+    }
+
+    /**
+     * Private iff the key-data marker byte is 0x00 OR the version is
+     * a private version. The marker catches a private payload hiding
+     * under a public version (1E-F07); the version catches a private
+     * version with a forged marker.
+     */
+    private fun isPrivateDecodedKey(decoded: ByteArray, version: String): Boolean =
+        decoded[KEY_DATA_OFFSET] == 0.toByte() || version in PRIVATE_VERSIONS
+
+    /** Compressed-point check: 0x02/0x03 marker, x below the prime, x^3+7 a quadratic residue. */
+    private fun isValidPoint(decoded: ByteArray): Boolean {
+        val prefix = decoded[KEY_DATA_OFFSET].toInt() and 0xff
+        if (prefix != 0x02 && prefix != 0x03) return false
+        val x = BigInteger(1, decoded.copyOfRange(KEY_DATA_OFFSET + 1, EXTENDED_KEY_PAYLOAD_LENGTH))
+        if (x >= FIELD_PRIME) return false
+        val ySquared = x.modPow(BigInteger.valueOf(3L), FIELD_PRIME)
+            .add(BigInteger.valueOf(7L))
+            .mod(FIELD_PRIME)
+        return ySquared.modPow(LEGENDRE_EXPONENT, FIELD_PRIME) == BigInteger.ONE
+    }
+
+    /** Structure checks shared by checkXpub/isPrivateExtendedKey: decode, checksum, private, point, depth-0 metadata. */
+    private fun validateExtendedKeyStructure(t: String): Result<ByteArray> {
+        val decoded = decodeExtendedKey82(t)
+            ?: return Result.failure(EngineError.MalformedXpub("extended key must decode to exactly 82 bytes"))
+        if (!extendedKeyChecksumValid(decoded)) {
+            return Result.failure(EngineError.MalformedXpub("extended key checksum verification failed"))
+        }
+        if (isPrivateDecodedKey(decoded, extendedKeyVersion(decoded))) {
+            return Result.failure(EngineError.PrivateExtendedKey("private extended keys are rejected"))
+        }
+        if (!isValidPoint(decoded)) {
+            return Result.failure(EngineError.MalformedXpub("extended key contains an invalid secp256k1 public key point"))
+        }
+        if (decoded[4] == 0.toByte() && decoded.copyOfRange(5, 13).any { it != 0.toByte() }) {
+            return Result.failure(EngineError.MalformedXpub("depth-0 extended key must have zero fingerprint and child number"))
+        }
+        return Result.success(decoded)
     }
 
     // ---- Bech32 (BIP-173) for BTC native SegWit ----
@@ -238,6 +388,29 @@ object Validation {
 
     fun isValidTon(address: String): Boolean =
         isValidTonFriendly(address) || isValidTonRaw(address)
+
+    /**
+     * TON friendly address decoded: (network, workchain), or null when
+     * the address is not a valid friendly address. Mainnet flags are
+     * 0x11/0x51, testnet flags 0x91/0xD1; workchain byte 0x00 is 0,
+     * 0xFF is -1. Used by TonConfig.validate() to cross-check the
+     * recorded network/workchain against the address Core derived.
+     */
+    fun tonFriendlyNetworkAndWorkchain(address: String): Pair<String, Int>? {
+        if (!isValidTonFriendly(address)) return null
+        val raw = java.util.Base64.getUrlDecoder().decode(address)
+        val network = when (raw[0].toInt() and 0xff) {
+            0x11, 0x51 -> "mainnet"
+            0x91, 0xD1 -> "testnet"
+            else -> return null // unreachable: isValidTonFriendly checked it
+        }
+        val workchain = when (raw[1].toInt() and 0xff) {
+            0x00 -> 0
+            0xFF -> -1
+            else -> return null // unreachable: isValidTonFriendly checked it
+        }
+        return network to workchain
+    }
 
     fun isValidAddress(chain: Chain, address: String): Boolean = when (chain) {
         Chain.BTC -> isValidBtc(address)
