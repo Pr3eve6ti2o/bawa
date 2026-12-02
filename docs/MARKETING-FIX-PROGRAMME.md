@@ -297,8 +297,8 @@ H; (7) the `/create` hub is deleted (P0, `33f1ff1`) — one "Create
 wallet" button straight to `/create-wallet`, so the "Coming soon"
 cards question is gone with it; (8) partly — Gnosis and Linea
 history are fixed (keyless gnosisscan.io `d06a224`, Linea Etherscan
-V2 with retry), leaving 4 history-blocked chains (bsc, opbnb,
-metis, fantom), and Fantom pricing now has a CoinLore leg. Items
+V2 with retry), leaving 7 history-blocked chains (bsc, base, opbnb,
+metis, fantom, mode, hemi), and Fantom pricing now has a CoinLore leg. Items
 6 (Receive QR on step 1), 9 (reference-repo link) and 10 (live
 camera scan; review/sign CDP-unverified) are still open, as is the
 keyed-indexer decision in item 8.

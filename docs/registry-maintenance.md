@@ -180,7 +180,7 @@ Gnosis joined via keyless gnosisscan.io (`d06a224`, 2026-11-28) and
 the registry entry has not caught up. That is a registry lag, not a
 docs fix.
 
-**Lag update (2026-12-01, Phase 4 Lane 4E):** the registry has since caught up to 18, but code now covers 27 — the lag is 18 vs 27 (registry `chainSupport.history` I&V 18, `chains.ts` history 27). (Correction 2026-12-01, docs-refresh Lane D: lag closed — the registry now records history I&V 27, matching `chains.ts`; `capabilities.json` v4, generated 2026-12-01.)
+**Lag update (2026-12-01, Phase 4 Lane 4E):** the registry has since caught up to 18, but code now covers 26 — the lag is 18 vs 26 (registry `chainSupport.history` I&V 18, `chains.ts` history 26). (Correction 2026-12-01, docs-refresh Lane D: lag closed — the registry now records history I&V 26, matching `chains.ts`; `capabilities.json` v4, generated 2026-12-01.)
 
 ## Licences and pins
 

@@ -16,7 +16,7 @@
 - 14 screens with honest loading/empty/stale/locked/gate-failed/error states (the 14-screen contract in docs/14 §5.1; swap, backup-shares, address-book and track-transaction are additional routes, and lock is an app state — routes counted in src/app/app.tsx at HEAD bcf180e)
 - receive-QR display
 - import of extended public keys only
-- read-only mainnet balances and transaction history via per-chain adapters (87 chains, 174 RPCs; 4 chains history-blocked — bsc, opbnb, metis, fantom — balance-only; Gnosis fixed 2026-11-28 via gnosisscan.io keyless)
+- read-only mainnet balances and transaction history via per-chain adapters (87 chains, 174 RPCs; balances verified on 66 chains, history on 26; 5 curated chains history-blocked — bsc, base, opbnb, metis, fantom — balance-only; Gnosis fixed 2026-11-28 via gnosisscan.io keyless)
 - offline send: transaction construction (plan-transfer) and local signing via wallet-core AnySigner for BTC/ETH/TRX/TON, with post-sign verification for BTC/ETH/TRX
 - mainnet broadcast for EVM chains (live Send since 2026-11-29, owner order; broadcastSigned submits through the EVM adapter and reports 'unsupported' for the other chains)
 - swap execution (§74, 2026-11-30): LI.FI + Velora quotes, exact-amount ERC-20 approval, offline signing, broadcast → submitted → confirmed with explorer link

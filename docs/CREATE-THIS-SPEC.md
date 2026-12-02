@@ -183,8 +183,8 @@ reference-only — that is stale and fixed: Solana is a wired chain in the
 **Rule for every chain.** A chain supports an operation only if
 `availableFor(capability)` in `chains.ts` returns it. Verified today for
 the curated 22: derive/restore/receive/balance verified on all 22;
-history verified for BTC, ETH, TRX, TON, SOL, MATIC, ARB, OP, Base, AVAX, LTC, DOGE, Gnosis, CELO, Linea, Mantle, Scroll, Aurora, Manta, Ronin, Fuse, Syscoin, Songbird, PulseChain, Ethereum Classic, Flare, ZetaChain (27) — the nine Phase 1A chains joined 2026-12-01 via their explorers’ Blockscout v2 API, §2.7);
-the other six — BSC, opBNB, Metis, Fantom, Mode, Hemi — have no working
+history verified for BTC, ETH, TRX, TON, SOL, MATIC, ARB, OP, AVAX, LTC, DOGE, Gnosis, CELO, Linea, Mantle, Scroll, Aurora, Manta, Ronin, Fuse, Syscoin, Songbird, PulseChain, Ethereum Classic, Flare, ZetaChain (26) — the nine Phase 1A chains joined 2026-12-01 via their explorers’ Blockscout v2 API, §2.7);
+the other seven — BSC, Base, opBNB, Metis, Fantom, Mode, Hemi — have no working
 keyless history indexer and stay blocked. Fee-quote,
 unsigned-plan, local-sign and post-sign-verify verified for BTC, ETH, TRX
 only (TON fee-quote and post-sign-verify blocked — see §5). For the 65
@@ -340,11 +340,11 @@ guide must not let an agent assume otherwise:
   out of scope"). Any Android watch-only work must resolve this with
   the owner first; do not thread devnet through watch-only silently.
 
-### §2.7 History indexers — the 27/6 split, Gnosis, and the six still blocked
+### §2.7 History indexers — the 26/7 split, Gnosis, and the seven still blocked
 
-**Status: 27 verified, 6 blocked (2026-12-01, Phase 4 Lane 4E — the nine Phase 1A chains added).** The verified set is
+**Status: 26 verified, 7 blocked (2026-12-01, Phase 4 Lane 4E — the nine Phase 1A chains added; Base blocked 2026-12-02, fix-audit-2 Lane C, M-26).** The verified set is
 pinned by test — `availableFor('history')` in
-`apps/web/src/wallet/chains.test.ts:421` lists exactly BTC, ETH, TRX, TON, SOL, MATIC, ARB, OP, Base, AVAX, LTC, DOGE, Gnosis, CELO, Linea, Mantle, Scroll, Aurora, Manta, Ronin, Fuse, Syscoin, Songbird, PulseChain, Ethereum Classic, Flare, ZetaChain (27). A chain outside that list has no working
+`apps/web/src/wallet/chains.test.ts:425` lists exactly BTC, ETH, TRX, TON, SOL, MATIC, ARB, OP, AVAX, LTC, DOGE, Gnosis, CELO, Linea, Mantle, Scroll, Aurora, Manta, Ronin, Fuse, Syscoin, Songbird, PulseChain, Ethereum Classic, Flare, ZetaChain (26). A chain outside that list has no working
 keyless history indexer and its history stays blocked, never faked.
 
 - **Gnosis — wired 2026-11-28 (`d06a224`), keyless.**
@@ -1922,7 +1922,7 @@ were re-measured from that tree (see the rows below).
 | §18 Lane H mining | Wallet-repos survey + agent-repos dirs (sandbox, read-only) + FEC skills (MIT) | Not in the guide before | Added |
 | §15 UI contract | `WALLET_BUILDER.md` "UI foundations and contract"; Doc 14 §5.1; owner style-B pick 2026-11-27 | Said "Bawa Balanced" + four-colour cap; /assets showed zero rows with no wallet | Fixed in place (docs-currency Lane 2, 2026-11-27: style B, /assets no-wallet list hidden per P0 `33f1ff1`) |
 | §16 verify/report | `AGENTS.md` §5/§6 | Correct | Verified |
-| §2 history 27/6 + Gnosis + Blockscout v2 nine | `chains.ts:306` (`HISTORY_EVIDENCE_2026_12_01_V2`, the nine Blockscout v2 chains), `:338-349` (Gnosis history evidence), `:347` (`HISTORY_EVIDENCE_2026_11_28_GNOSIS`), `:913` (Gnosis `historyBaseUrl`), `:914` (`historyExplorerBase`); `adapters/evm.ts:615-616` (gnosisscan branch); `chains.test.ts:421` (`availableFor('history')`, 27 entries) | Said 18 verified / 4 blocked | Fixed in place (Lane D audit, 2026-11-28; Gnosis wired `d06a224`; citations re-traced 2026-11-29, bughunt fix-phase Lane D (docs); 27-chain set recorded Phase 4 (2026-12-01, Blockscout v2 nine; blocked set is six: BSC, opBNB, Metis, Fantom, Mode, Hemi) — Phase 4 Lanes 4D + 4E, 2026-12-01) |
+| §2 history 26/7 + Gnosis + Blockscout v2 nine | `chains.ts:306` (`HISTORY_EVIDENCE_2026_12_01_V2`, the nine Blockscout v2 chains), `:338-349` (Gnosis history evidence), `:347` (`HISTORY_EVIDENCE_2026_11_28_GNOSIS`), `:930` (Gnosis `historyBaseUrl`), `:931` (`historyExplorerBase`); `adapters/evm.ts:615-616` (gnosisscan branch); `chains.test.ts:425` (`availableFor('history')`, 26 entries) | Said 18 verified / 4 blocked | Fixed in place (Lane D audit, 2026-11-28; Gnosis wired `d06a224`; citations re-traced 2026-11-29, bughunt fix-phase Lane D (docs); 26-chain set recorded Phase 4 (2026-12-01, Blockscout v2 nine; blocked set is seven: BSC, Base, opBNB, Metis, Fantom, Mode, Hemi) — Phase 4 Lanes 4D + 4E, 2026-12-01) |
 | §2.7 history indexers | `chains.ts:127` (`capabilitiesForAdapterChain`, history-blocked template at `:202`), `adapters/index.ts:26-48` (`EVM_HISTORY_SOURCES`) | Not in the guide before | Added (Lane D audit, 2026-11-28) |
 | §4 change password | `vault.ts:776` (`changePassword`), `:648` (`verifyVaultPassword`); `security-settings.tsx:252`, `:340` | No change-password path existed before `f77b803` | Implemented (fix programme, 2026-11-28); citations re-traced 2026-11-29, bughunt fix-phase Lane D (docs) |
 | §6.8 remove token | `tokens.ts:783` (`removeCustomTokenFromList`); `wallet-context.tsx:2988`; `asset-detail.tsx:762` | No remove control existed before `9fc01e9` | Implemented (fix programme, 2026-11-28); citations re-traced 2026-11-29, bughunt fix-phase Lane D (docs) |
@@ -2962,7 +2962,7 @@ called real.
 - Header / §3: vitest 137 files / 3,728 passed + 5 skipped → 147 / 3,919 + 5; bundle 4,687,695 → 4,745,541 (largest chunk 2,906,616 → 2,906,677); engine smoke 440 → 441 checks.
 - §0 / §5 / §17 §0.1 / §27.2: `broadcastSigned` `send.ts:1942` → `:1967`; non-EVM `unsupported` `:73-75` → `:1991-1995`; broadcast goes via `adapter.broadcast(signedTxHex)` (viem `sendRawTransaction` is the EVM adapter's implementation, `adapters/evm.ts:1315`). "Nothing here broadcasts" comments: `:1666/:2317/:3408/:3821/:3976` → `:1684` (`verifyEthSignedTx`), `:2362` (`signBtcOffline`), `:2850` (`signTonOffline`), `:3503` (`verifyEvmCallSignedTx`), `:3700` (`signEvmCallOffline`), `:3917` + `:4072` (`signTrc20Offline`); `signEvmCalldataOffline` (def `:3711`) carries no such comment. Solana signing comment `send.ts:4142` → `:4238`.
 - §2: `SUPPORTED_CHAINS` `chains.ts:1737` → `:1888`; `priceFallbackSourcesFor` `price-fallbacks.ts:371-379` → `:381-390`; `dexScreenerChainId` field lives in `chains-expanded.ts:110`; SOL paths `chains.ts:469-490` → `:519-540`.
-- §2.7: heading and blocked bullet said 27/4 — the status is 27 verified / **6 blocked** (BSC, opBNB, Metis, Fantom, Mode, Hemi). Gnosis `historyBaseUrl`/`historyExplorerBase` `chains.ts:838/:839` → `:913/:914`; `HISTORY_EVIDENCE_2026_11_28_GNOSIS` `:299-310` → `:338-349`; gnosisscan branch `adapters/evm.ts:442-451` → `:591-592`; blocked-set probes `chains.ts:231-264` → `capabilitiesForAdapterChain` at `:127`, history-blocked template at `:202`.
+- §2.7: heading and blocked bullet said 27/4 — the status is 26 verified / **7 blocked** (BSC, Base, opBNB, Metis, Fantom, Mode, Hemi). Gnosis `historyBaseUrl`/`historyExplorerBase` `chains.ts:838/:839` → `:913/:914`; `HISTORY_EVIDENCE_2026_11_28_GNOSIS` `:299-310` → `:338-349`; gnosisscan branch `adapters/evm.ts:442-451` → `:591-592`; blocked-set probes `chains.ts:231-264` → `capabilitiesForAdapterChain` at `:127`, history-blocked template at `:202`.
 - Header (3D F-07, honest recording): the `check-wallet-cycles` FAIL note said "(151 files, 739 edges)" — the re-run at `b0a93982` reports "(153 files, 745 edges)"; the FAIL itself and the two violations (asset-rows layer violation + asset-rows → route-preload → asset-list → asset-rows cycle) are unchanged.
 - §17 §2.6 row: registry `sourceCommit 56e5dfab` → `67ec8a21`.
 - §0: devnet test sends `docs/DEVNET-ISSUES.md:50-66` → `DEVNET-ISSUES.md:50-66` (the file is at the repo root, not under `docs/`).

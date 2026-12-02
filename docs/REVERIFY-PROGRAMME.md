@@ -381,7 +381,7 @@ saved `67c48e2` build. Still open: the reference-repo link, the
 jscpd consolidation candidates, and the remaining O-01–O-12 items
 not listed here (see `docs/REVERIFY-CHECKLIST.md`).
 
-**Update (2026-12-01, docs-refresh Lane D):** history I&V is now 27 chains in both the registry and `chains.ts` — Lane 3 discrepancy (1) above is closed (the registry agrees with `chains.ts` at 27). The live site now serves main `41091d58` (`index-BS8f8g4v.js`), not the token-gaps `1a85258` build named above.
+**Update (2026-12-01, docs-refresh Lane D):** history I&V is now 26 chains in both the registry and `chains.ts` — Lane 3 discrepancy (1) above is closed (the registry agrees with `chains.ts` at 26). The live site now serves main `41091d58` (`index-BS8f8g4v.js`), not the token-gaps `1a85258` build named above.
 
 - **Lane 3's three discrepancies, recorded not resolved:**
   (1) SOL/LTC/DOGE history: `chains.ts` records history verified,

@@ -13,7 +13,7 @@
 ## Implemented
 
 - in-browser HD wallet creation (BIP-39 24 words, empty passphrase) with password-protected encrypted local vault (AES-256-GCM, PBKDF2 600k) and recovery confirmation reproducing identical addresses, for all 87 chains
-- multi-chain dashboard with the progressive hero total, live prices via the CoinGecko provider (ADR-0007) with fallbacks, and transaction history where verified (27 chains; bsc, opbnb, metis and fantom are balance-only)
+- multi-chain dashboard with the progressive hero total, live prices via the CoinGecko provider (ADR-0007) with fallbacks, and transaction history where verified (26 chains; bsc, base, opbnb, metis and fantom are balance-only)
 - receive with address QR and payment-request QR (payment URI with amount) on the Template A QR card
 - offline send flow to review with transaction construction (plan-transfer) and local signing via wallet-core AnySigner
 - swap quotes on the /swap screen (LI.FI + Velora), exact-amount ERC-20 approval and offline signing

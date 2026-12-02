@@ -101,7 +101,7 @@ keys, the chain count is proof, and the limits are stated honestly
 MetaMask). Bawa follows the same pattern and differs in one place that
 matters: **it is safe by default in a way the others are not** — sending is live on EVM chains only, and nothing ever auto-sends. That is the honest answer to "why choose this wallet over
 those": you choose it when you want a wallet that can receive, watch and
-track balances across 66 chains (history on 27) while sending stays in your hands — live on EVM chains only since 2026-11-29, nothing auto-sends — and you can read the code that makes that true.
+track balances across 66 chains (history on 26) while sending stays in your hands — live on EVM chains only since 2026-11-29, nothing auto-sends — and you can read the code that makes that true.
 
 ## Words to use / words to avoid
 
@@ -185,5 +185,5 @@ wording above is the 87-chain wording.
 ## Note — 2026-12-01 (docs-refresh Lane D)
 
 - Sending is live on EVM chains only since 2026-11-29 (first live mainnet send, OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250); the 'sending stays switched off' wording above is the 2026-11-23 state. Nothing auto-sends; non-EVM chains still cannot broadcast.
-- History now covers 27 chains (was 17); the dashboard is 44 rows (22 natives + 22 default tokens).
+- History now covers 26 chains (was 17); the dashboard is 44 rows (22 natives + 22 default tokens).
 - Swap executes end to end since §74 (2026-11-30); the 2026-11-27 note's 'quotes-only' is superseded. Buy providers still say 'Not set up yet' — provider keys are owner-gated.

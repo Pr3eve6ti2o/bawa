@@ -15,7 +15,7 @@
 - in-browser HD wallet creation (BIP-39 24 words, empty passphrase) with password-protected encrypted local vault (AES-256-GCM, PBKDF2 600k) and recovery confirmation reproducing identical addresses, for receiving on the 22 curated chains
 - receive with address QR and payment-request QR (payment URI with amount) on the Template A QR card
 - payment links: a shareable link per receive request carrying chain, address, amount and token
-- multi-chain dashboard with the progressive hero total, live prices via the CoinGecko provider (ADR-0007) with fallbacks, and transaction history where verified (18 of the 22 curated chains; bsc, opbnb, metis and fantom are balance-only)
+- multi-chain dashboard with the progressive hero total, live prices via the CoinGecko provider (ADR-0007) with fallbacks, and transaction history where verified (17 of the 22 curated chains; bsc, base, opbnb, metis and fantom are balance-only)
 - watch-only add from the dashboard (watched balances shown alongside vault balances)
 - import of extended public keys only
 - screens with honest loading/empty/stale/locked/gate-failed/error states; features switched off by the template render the template notice instead of their screen
@@ -27,7 +27,7 @@
 - price alerts
 - address book
 - multi-account management (Wallets screen)
-- transaction history for bsc, opbnb, metis and fantom (no working keyless indexer; balance-only)
+- transaction history for bsc, base, opbnb, metis and fantom (no working keyless indexer; balance-only)
 - fee estimator still missing; price feed exists (apps/web/src/wallet/prices.ts, CoinGecko, all 87 chains)
 
 ## Security boundaries

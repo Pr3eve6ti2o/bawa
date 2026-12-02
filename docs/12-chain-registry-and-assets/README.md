@@ -15,8 +15,8 @@ Reference.
 >
 > **Currency note (2026-11-28, token-gaps `ceade79`, Lane A docs audit):** the 2026-11-08 verification rows below remain dated records. Re-checked at `ceade79`: `registry/capabilities.json` v4 holds 87 chains in `chainSupport` (22 curated + 65 expansion); `registry/chains.json` holds 87 chains and 169 RPC endpoints; history is `IMPLEMENTED_AND_VERIFIED` for 17 chains and `NOT_SUPPORTED` for the rest (among the 22 curated chains, only bsc, gnosis, opbnb, metis and fantom still read `NOT_SUPPORTED` in the registry — Gnosis history is verified in the app since `d06a224` (`chains.ts:913`); the registry has not been regenerated since, so it lags the app on Gnosis); balance is `IMPLEMENTED_AND_VERIFIED` for 66 chains and `NOT_SUPPORTED` for 21 derive-only chains; chain logos number 87 (see below).
 
-> **Correction 2026-12-01 (Phase 4 Lane 4E):** the currency note above is stale — `registry/chains.json` now holds 174 RPC endpoints (not 169); history is verified in the app for 27 chains (not 17/18), with six blocked (bsc, opbnb, metis, fantom, mode, hemi); Gnosis `historyBaseUrl` is `chains.ts:913`.
-> **Correction 2026-12-01 (Lane C docs refresh):** the registry has since been regenerated — `registry/capabilities.json` now records history `IMPLEMENTED_AND_VERIFIED` for the same 27 chains as the app, so the registry no longer lags it; balance is unchanged at 66 `IMPLEMENTED_AND_VERIFIED` / 21 `NOT_SUPPORTED`.
+> **Correction 2026-12-01 (Phase 4 Lane 4E):** the currency note above is stale — `registry/chains.json` now holds 174 RPC endpoints (not 169); history is verified in the app for 26 chains (not 17/18), with seven blocked (bsc, base, opbnb, metis, fantom, mode, hemi); Gnosis `historyBaseUrl` is `chains.ts:930`.
+> **Correction 2026-12-01 (Lane C docs refresh):** the registry has since been regenerated — `registry/capabilities.json` now records history `IMPLEMENTED_AND_VERIFIED` for the same 26 chains as the app, so the registry no longer lags it; balance is unchanged at 66 `IMPLEMENTED_AND_VERIFIED` / 21 `NOT_SUPPORTED`.
 > **Tool versions:** Node v24.22.2 (VM), outside the repo's declared >=22 <23 range
 > **Actually run:** Pinned-repository review; live `registry.json` checks
 > **Not run:** A complete metadata contribution and validation workflow
@@ -214,7 +214,7 @@ balance adapter in the app (none is in the 21 derive-only chains,
 ```mermaid
 flowchart TB
     accTitle: Bawa chain support overview
-    accDescr: token-gaps supports BTC, ETH and TRX with all ten operations verified, plus TON with fee-quote and verify-signature documented but untested, plus eighteen additional chains with create, derive, restore, receive and balance verified and the remaining five operations unsupported (history verified for 14 of the 18 — SOL, LTC, DOGE, MATIC, ARB, OP, Base, AVAX, CELO, Gnosis, Linea, Mantle, Scroll, Aurora — per chains.ts and docs/06). The registry grew from 13 chains (multichain-create) to 87 on token-gaps: 22 curated + 65 expansion.
+    accDescr: token-gaps supports BTC, ETH and TRX with all ten operations verified, plus TON with fee-quote and verify-signature documented but untested, plus eighteen additional chains with create, derive, restore, receive and balance verified and the remaining five operations unsupported (history verified for 13 of the 18 — SOL, LTC, DOGE, MATIC, ARB, OP, AVAX, CELO, Gnosis, Linea, Mantle, Scroll, Aurora — per chains.ts and docs/06). The registry grew from 13 chains (multichain-create) to 87 on token-gaps: 22 curated + 65 expansion.
 
     S["Sources of truth<br/>registry/capabilities.json: chainSupport<br/>apps/web/src/wallet/chains.ts:<br/>ChainId, pathFor, per-chain capabilities with evidence"]
 
@@ -224,7 +224,7 @@ flowchart TB
 
     T["Partially verified: TON<br/>DOCUMENTED_NOT_TESTED: fee-quote, verify-signature<br/>IMPLEMENTED_AND_VERIFIED: other 8 operations"]
 
-    D["Extended: 18 additional chains<br/>SOL, BSC, Polygon (matic), Arbitrum (arb),<br/>OP Mainnet (op), Base, Avalanche C-Chain (avax),<br/>Litecoin (ltc), Dogecoin (doge), Gnosis, Celo,<br/>Linea, Mantle, Scroll, opBNB, Metis, Aurora, Fantom<br/>IMPLEMENTED_AND_VERIFIED: create, derive, restore, receive, balance<br/>History verified for 14 of the 18 (SOL, LTC, DOGE,<br/>MATIC, ARB, OP, Base, AVAX, CELO, Gnosis, Linea,<br/>Mantle, Scroll, Aurora)<br/>NOT_SUPPORTED: history (other 4), fee-quote,<br/>plan-transfer, local-sign, verify-signature"]
+    D["Extended: 18 additional chains<br/>SOL, BSC, Polygon (matic), Arbitrum (arb),<br/>OP Mainnet (op), Base, Avalanche C-Chain (avax),<br/>Litecoin (ltc), Dogecoin (doge), Gnosis, Celo,<br/>Linea, Mantle, Scroll, opBNB, Metis, Aurora, Fantom<br/>IMPLEMENTED_AND_VERIFIED: create, derive, restore, receive, balance<br/>History verified for 13 of the 18 (SOL, LTC, DOGE,<br/>MATIC, ARB, OP, AVAX, CELO, Gnosis, Linea,<br/>Mantle, Scroll, Aurora)<br/>NOT_SUPPORTED: history (other 5), fee-quote,<br/>plan-transfer, local-sign, verify-signature"]
 
     S --> A
     A --> F
