@@ -230,7 +230,7 @@ pubkey covers all chains.
   expansion cross-checks. Excluded chains are listed in
   `CHAIN-DATA-REPORT.md` — do not re-add an excluded chain without fresh
   evidence meeting the same bar (two sources + live RPC tip).
-- Icons: `apps/web/src/assets/chains/` (PNG canonical + 96 px WebP q85),
+- Icons: `apps/web/src/assets/chains/` (96 px WebP q85 — the vendored canonical source; the PNG originals were removed in `e146f460`),
   wired through `CHAIN_LOGOS` in `apps/web/src/screens/token-logo.tsx`.
   All 87 chains have a real icon; load failure shows only the deliberate
   paper-and-ink link mark, never a yellow ticker square.
