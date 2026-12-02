@@ -1,7 +1,8 @@
 # UI/UX Reference — Bawa wallet-panel fix (screen-by-screen spec)
 
 - **Lane:** UI/UX research + spec, `panel-rebuild/fix-perf-ui-b`, worktree
-  `/home/boxd/workspace/bawa-panel-rebuild/fix-perf-b/`, base `f9512b4`
+  `/home/boxd/workspace/bawa-panel-rebuild/fix-perf-b/` (removed with
+  the programme; the worktree no longer exists), base `f9512b4`
   (`panel-rebuild/fix-preview`).
 - **Date:** 2026-11-19. **Model:** gpt-6.1-sol, API 1 only, max reasoning.
   **Status:** research + specification only — no `apps/web` code was edited
