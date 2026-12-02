@@ -652,6 +652,60 @@ class TestResolveNode(unittest.TestCase):
             ):
                 self.assertIsNone(bawa_cli.resolve_node())
 
+    def test_group_writable_candidate_is_skipped(self):
+        # L7 L17: a v22 candidate another local user could have
+        # replaced is skipped in favour of the next trusted one.
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            loose = Path(tmp, "node-loose")
+            loose.write_text("#!/bin/sh\n")
+            loose.chmod(0o666)
+            v22 = Path(tmp, "node22")
+            v22.write_text("#!/bin/sh\n")
+            v22.chmod(0o755)
+
+            def fake_run(argv, timeout=10):
+                return subprocess.CompletedProcess(argv, 0, "v22.23.4\n", "")
+
+            with mock.patch.object(
+                bawa_cli, "NODE_CANDIDATES", [str(loose), str(v22)]
+            ):
+                with mock.patch.object(
+                    bawa_cli, "run_captured", side_effect=fake_run
+                ) as run_mock:
+                    self.assertEqual(bawa_cli.resolve_node(), str(v22))
+            # The loose candidate was never version-checked.
+            run_mock.assert_called_once_with([str(v22), "--version"], timeout=10)
+
+    def test_candidate_in_group_writable_dir_is_skipped(self):
+        # L7 L17: a candidate in a group-writable directory without
+        # the sticky bit is skipped in favour of the next trusted one.
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            loose_dir = Path(tmp, "loose-dir")
+            loose_dir.mkdir()
+            loose = loose_dir / "node"
+            loose.write_text("#!/bin/sh\n")
+            loose.chmod(0o755)
+            loose_dir.chmod(0o777)
+            v22 = Path(tmp, "node22")
+            v22.write_text("#!/bin/sh\n")
+            v22.chmod(0o755)
+
+            def fake_run(argv, timeout=10):
+                return subprocess.CompletedProcess(argv, 0, "v22.23.4\n", "")
+
+            with mock.patch.object(
+                bawa_cli, "NODE_CANDIDATES", [str(loose), str(v22)]
+            ):
+                with mock.patch.object(
+                    bawa_cli, "run_captured", side_effect=fake_run
+                ) as run_mock:
+                    self.assertEqual(bawa_cli.resolve_node(), str(v22))
+            run_mock.assert_called_once_with([str(v22), "--version"], timeout=10)
+
     def test_run_captured_timeout_returns_124(self):
         result = bawa_cli.run_captured(
             [sys.executable, "-c", "import time; time.sleep(5)"], timeout=1

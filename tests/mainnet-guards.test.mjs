@@ -339,6 +339,19 @@ describe('CLI (T25 guard 3)', () => {
     assert.equal(verified.stdout, '');
   });
 
+  test('L7 L20: destroy --manifest-out tightens a pre-existing loose manifest file to 0o600', () => {
+    const cred = join(dir, 'cred.json');
+    writeFileSync(cred, 'temporary material', { mode: 0o600 });
+    const manifest = join(dir, 'manifest.json');
+    writeFileSync(manifest, '{}', { mode: 0o644 });
+    const destroyed = run(['destroy', '--file', cred, '--manifest-out', manifest]);
+    assert.equal(destroyed.status, 0, destroyed.stderr);
+    assert.equal(existsSync(cred), false);
+    assert.equal(lstatSync(manifest).mode & 0o777, 0o600);
+    const parsed = JSON.parse(readFileSync(manifest, 'utf8'));
+    assert.equal(parsed.file, cred);
+  });
+
   test('verify exits 1 on a planted secret-shaped copy, locations only', () => {
     writeFileSync(join(dir, 'leak.txt'), 'key ' + fakeXprv + '\n');
     const result = run(['verify', '--scope', dir]);

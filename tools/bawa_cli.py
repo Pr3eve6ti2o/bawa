@@ -435,6 +435,31 @@ def render_submenu(name: str) -> str:
     return menus[name]
 
 
+def _untrusted_reason(path: str) -> str | None:
+    """Return why a node executable is untrusted, or None if trusted.
+
+    Mirrors make_wallet.py `_assert_trusted_executable`: a node binary
+    whose directory or file is writable by anyone but its owner
+    (without the sticky bit on the directory) could have been replaced
+    by another local user, so it must not be run as the wallet's Node.
+    """
+    candidate = Path(path)
+    try:
+        dir_stat = candidate.parent.stat()
+        file_stat = candidate.stat()
+    except OSError:
+        return "cannot be inspected"
+    if dir_stat.st_uid not in (0, os.getuid()):
+        return "its directory is not owned by root or the current user"
+    if (dir_stat.st_mode & 0o022) and not (dir_stat.st_mode & 0o1000):
+        return "its directory is group/other-writable without the sticky bit"
+    if file_stat.st_uid not in (0, os.getuid()):
+        return "it is not owned by root or the current user"
+    if file_stat.st_mode & 0o022:
+        return "it is group/other-writable"
+    return None
+
+
 def resolve_node() -> str | None:
     """Require Node 22 from the first working executable candidate.
 
@@ -454,6 +479,19 @@ def resolve_node() -> str | None:
         except OSError:
             executable = False
         if not executable:
+            continue
+
+        reason = _untrusted_reason(candidate)
+        if reason is not None:
+            # L7 L17: a node binary another local user could have
+            # replaced is skipped, not fatal — the next candidate may
+            # be trusted. (make_wallet.py refuses outright; the CLI
+            # tries every candidate, so skip matches its philosophy.)
+            print(
+                f"Warning: Node candidate {candidate} skipped "
+                f"({reason}); trying the next candidate.",
+                file=sys.stderr,
+            )
             continue
 
         try:
