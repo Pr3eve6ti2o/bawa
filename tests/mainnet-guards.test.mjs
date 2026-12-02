@@ -65,6 +65,27 @@ describe('redactText (T25 guard 1)', () => {
     assert.equal(redactText(fakeZprv), '[REDACTED]');
   });
 
+  test('redacts every other extended private key prefix (1E-F49)', () => {
+    // The full private-version set: x, y, z, Y, Z, t, u, v — the
+    // repo's own PRIVATE_VERSIONS decoded (extended-key.js) and the
+    // secret scanner's policy (secret-scan.mjs). XPRV_RE used to match
+    // only [xz]prv, so a bare yprv/tprv/uprv/vprv/Yprv/Zprv literal
+    // was never redacted.
+    for (const prefix of ['yprv', 'tprv', 'uprv', 'vprv', 'Yprv', 'Zprv']) {
+      const fake = prefix + '1'.repeat(111);
+      assert.equal(redactText(fake), '[REDACTED]', prefix);
+      assert.equal(containsSecret(fake), true, prefix);
+    }
+  });
+
+  test('redacts a value under a yprv field name (1E-F49)', () => {
+    // SECRET_FIELD named only [xz]prv, so a labelled yprv value was
+    // not redacted either. The 64-hex value isolates the field-name
+    // path: it is not itself a prv literal.
+    const line = field('yprv') + ' = ' + fakeHex64;
+    assert.equal(redactText(line), 'yprv = [REDACTED]');
+  });
+
   test('redacts a WIF-shaped string', () => {
     assert.equal(redactText(`wif ${fakeWif} done`), 'wif [REDACTED] done');
   });
@@ -229,6 +250,15 @@ describe('fingerprintSecret (T25 guard 3a)', () => {
       fingerprintSecret(fakeWords).sha256,
       fingerprintSecret(fakeWords).sha256,
     );
+  });
+
+  test('classifies every extended private key prefix (1E-F49)', () => {
+    // fingerprintSecret used the same narrow [xz]prv, so a bare yprv
+    // (and t/u/v/Y/Z) was labelled 'opaque' instead of
+    // 'extended-private'.
+    for (const prefix of ['xprv', 'yprv', 'zprv', 'Yprv', 'Zprv', 'tprv', 'uprv', 'vprv']) {
+      assert.equal(fingerprintSecret(prefix + '1'.repeat(111)).format, 'extended-private', prefix);
+    }
   });
 });
 
