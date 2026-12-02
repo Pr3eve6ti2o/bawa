@@ -7,11 +7,11 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validateAll, validateChainsAndTokens } from './validate-registry.mjs';
+import { validateAll, validateCapabilityDrift, validateChainsAndTokens } from './validate-registry.mjs';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const REGISTRY_DIR = join(REPO_ROOT, 'registry');
@@ -221,6 +221,56 @@ test('validateAll fails on a temp registry with a bad chains.json RPC URL', () =
     const result = validateAll(join(dir, 'registry'));
     assert.ok(result.errors.length > 0);
     assert.ok(result.errors.some((e) => e.includes('chains.json')));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// 1E-F08: a missing generator and a missing toolchain both skip with a
+// warning; a generator that exists and throws fails the run.
+test('validateCapabilityDrift skips when the generator file is absent', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'bawa-registry-'));
+  try {
+    const result = await validateCapabilityDrift(join(dir, 'registry'), dir);
+    assert.equal(result.skipped, true);
+    assert.deepEqual(result.errors, []);
+    assert.match(result.reason, /absent/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('validateCapabilityDrift fails when the generator throws', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'bawa-registry-'));
+  try {
+    const genDir = join(dir, 'apps', 'web', 'scripts');
+    mkdirSync(genDir, { recursive: true });
+    writeFileSync(
+      join(genDir, 'generate-android-registry.mjs'),
+      `export async function buildRegistry() { throw new Error('boom: generator broke'); }\n`,
+    );
+    const result = await validateCapabilityDrift(join(dir, 'registry'), dir);
+    assert.equal(result.skipped, false);
+    assert.equal(result.errors.length, 1);
+    assert.match(result.errors[0], /generator failed: boom/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('validateCapabilityDrift skips when the generator cannot load typescript', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'bawa-registry-'));
+  try {
+    const genDir = join(dir, 'apps', 'web', 'scripts');
+    mkdirSync(genDir, { recursive: true });
+    writeFileSync(
+      join(genDir, 'generate-android-registry.mjs'),
+      `export async function buildRegistry() { const e = new Error('cannot load \`typescript\` from apps/web/node_modules'); e.code = 'MODULE_NOT_FOUND'; throw e; }\n`,
+    );
+    const result = await validateCapabilityDrift(join(dir, 'registry'), dir);
+    assert.equal(result.skipped, true);
+    assert.deepEqual(result.errors, []);
+    assert.match(result.reason, /cannot load `typescript`/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
