@@ -7,7 +7,7 @@ be diffed against it. The lanes' fixes are recorded in `docs/DECISIONS.md` §59�
 they land (see §11 below); nothing in §§1–10 describes a fix. File:line citations are at `c631f65`
 unless noted. **Broadcast stays disabled on mainnet in the pre-fix state recorded here** (§8) — the fix programme (§11.4) later added the EVM-only Send now path (`sendRawTransaction` on tap, nothing auto-sent); nothing in §§1–10 enables it.
 
-**Currency note (2026-12-02, fix-audit-2 Lane B):** line counts have moved since `c631f65` — `screens/send.tsx` is now 3,721 lines (doc: 2,850) and `wallet/qr-scanner.tsx` is now 364 lines (doc: 271), measured at main `0a1963f2`. Citations in §§1–10 stay pinned to `c631f65`; for the live flow see §11–§12.
+**Currency note (2026-12-02, fix-audit-2 Lane B):** line counts have moved since `c631f65` — `screens/send.tsx` is now 3,722 lines (doc: 2,850) and `wallet/qr-scanner.tsx` is now 364 lines (doc: 271), measured at main `4f9b33d9`. Citations in §§1–10 stay pinned to `c631f65`; for the live flow see §11–§12.
 
 ## 1. The stepped flow
 
@@ -291,7 +291,7 @@ Phase 6) are recorded in the guide §29.
   when the adapter returns no URL). Devnet test sends have run (TON testnet, app
   sends 1–3; the hashes are recorded in `DEVNET-ISSUES.md:50-66` at the repo root (correction 2026-12-01, Phase 6 Lane 6C — the Phase 4 note saying the file did not exist was wrong: the file exists at the root, only the `docs/` path was dead)); that is the only send
   history.
-- **Ambiguous outcome:** `markBroadcastUnknown` (`send.ts:2067-2078`, OneKey
+- **Ambiguous outcome:** `markBroadcastUnknown` (`send.ts:2096`, OneKey
   ServiceSend pattern) — an unknown outcome stays unresolved: never resend, never
   blindly compose a replacement; only independent reconciliation may resolve it.
 
