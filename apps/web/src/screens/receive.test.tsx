@@ -8,6 +8,7 @@ import { useWallet } from '../state/wallet-context';
 import { availableFor, chainConfig } from '../wallet/chains';
 import type { ChainId } from '../engine/boundary';
 import {
+  templateAllowsAllChains,
   templateAllowsChain,
   templateExpectedChains,
 } from '../wallet/template-test';
@@ -41,6 +42,12 @@ vi.mock('../wallet/chains', () => {
     canRotateReceiveAddress: () => true,
     SUPPORTED_CHAINS: [
       'btc', 'eth', 'trx', 'ton', 'sol', 'bsc', 'matic', 'arb', 'op', 'base', 'avax', 'ltc', 'doge',
+      'gnosis', 'celo', 'linea', 'mantle', 'scroll', 'opbnb', 'metis', 'aurora', 'fantom', 'zksync', 'cronos', 'kava', 'filecoin',
+      'zora', 'mode', 'fraxtal', 'berachain', 'sei', 'arbnova', 'worldchain', 'manta', 'unichain', 'ink', 'abstract', 'soneium', 'apechain',
+      'sonic', 'hyperevm', 'monad', 'ronin', 'immutable', 'fuse', 'velas', 'syscoin', 'theta', 'iotex', 'xlayer', 'boba', 'taiko',
+      'astar', 'telos', 'conflux', 'core', 'songbird', 'rootstock', 'pulsechain', 'xdc', 'chiliz', 'etc', 'flare', 'zetachain', 'hemi',
+      'bob', 'flowevm', 'cosmos', 'osmosis', 'xrp', 'stellar', 'polkadot', 'near', 'aptos', 'tezos', 'algorand', 'hedera', 'injective',
+      'celestia', 'dydx', 'seicosmos', 'axelar', 'noble', 'juno', 'cardano', 'kaspa', 'starknet',
     ],
     // payment-links.ts (EIP-681) reads evmChainId off CHAINS.
     CHAINS: {
@@ -55,6 +62,8 @@ vi.mock('../wallet/chains', () => {
       op: { evmChainId: 10 },
       base: { evmChainId: 8453 },
       avax: { evmChainId: 43114 },
+      ltc: { evmChainId: null },
+      doge: { evmChainId: null },
       gnosis: { evmChainId: 100 },
       celo: { evmChainId: 42220 },
       linea: { evmChainId: 59144 },
@@ -64,8 +73,71 @@ vi.mock('../wallet/chains', () => {
       metis: { evmChainId: 1088 },
       aurora: { evmChainId: 1313161554 },
       fantom: { evmChainId: 250 },
-      ltc: { evmChainId: null },
-      doge: { evmChainId: null },
+      zksync: { evmChainId: 324 },
+      cronos: { evmChainId: 25 },
+      kava: { evmChainId: 2222 },
+      filecoin: { evmChainId: 314 },
+      zora: { evmChainId: 7777777 },
+      mode: { evmChainId: 34443 },
+      fraxtal: { evmChainId: 252 },
+      berachain: { evmChainId: 80094 },
+      sei: { evmChainId: 1329 },
+      arbnova: { evmChainId: 42170 },
+      worldchain: { evmChainId: 480 },
+      manta: { evmChainId: 169 },
+      unichain: { evmChainId: 130 },
+      ink: { evmChainId: 57073 },
+      abstract: { evmChainId: 2741 },
+      soneium: { evmChainId: 1868 },
+      apechain: { evmChainId: 33139 },
+      sonic: { evmChainId: 146 },
+      hyperevm: { evmChainId: 999 },
+      monad: { evmChainId: 143 },
+      ronin: { evmChainId: 2020 },
+      immutable: { evmChainId: 13371 },
+      fuse: { evmChainId: 122 },
+      velas: { evmChainId: 106 },
+      syscoin: { evmChainId: 57 },
+      theta: { evmChainId: 361 },
+      iotex: { evmChainId: 4689 },
+      xlayer: { evmChainId: 196 },
+      boba: { evmChainId: 288 },
+      taiko: { evmChainId: 167000 },
+      astar: { evmChainId: 592 },
+      telos: { evmChainId: 40 },
+      conflux: { evmChainId: 1030 },
+      core: { evmChainId: 1116 },
+      songbird: { evmChainId: 19 },
+      rootstock: { evmChainId: 30 },
+      pulsechain: { evmChainId: 369 },
+      xdc: { evmChainId: 50 },
+      chiliz: { evmChainId: 88888 },
+      etc: { evmChainId: 61 },
+      flare: { evmChainId: 14 },
+      zetachain: { evmChainId: 7000 },
+      hemi: { evmChainId: 43111 },
+      bob: { evmChainId: 60808 },
+      flowevm: { evmChainId: 747 },
+      cosmos: { evmChainId: null },
+      osmosis: { evmChainId: null },
+      xrp: { evmChainId: null },
+      stellar: { evmChainId: null },
+      polkadot: { evmChainId: null },
+      near: { evmChainId: null },
+      aptos: { evmChainId: null },
+      tezos: { evmChainId: null },
+      algorand: { evmChainId: null },
+      hedera: { evmChainId: null },
+      injective: { evmChainId: null },
+      celestia: { evmChainId: null },
+      dydx: { evmChainId: null },
+      seicosmos: { evmChainId: null },
+      axelar: { evmChainId: null },
+      noble: { evmChainId: null },
+      juno: { evmChainId: null },
+      cardano: { evmChainId: null },
+      kaspa: { evmChainId: null },
+      starknet: { evmChainId: null },
     },
   };
 });
@@ -86,6 +158,8 @@ const CHAINS = {
   op: { displayName: 'OP Mainnet', symbol: 'ETH' },
   base: { displayName: 'Base', symbol: 'ETH' },
   avax: { displayName: 'Avalanche C-Chain', symbol: 'AVAX' },
+  ltc: { displayName: 'Litecoin', symbol: 'LTC' },
+  doge: { displayName: 'Dogecoin', symbol: 'DOGE' },
   gnosis: { displayName: 'Gnosis', symbol: 'XDAI' },
   celo: { displayName: 'Celo', symbol: 'CELO' },
   linea: { displayName: 'Linea', symbol: 'ETH' },
@@ -95,8 +169,71 @@ const CHAINS = {
   metis: { displayName: 'Metis', symbol: 'METIS' },
   aurora: { displayName: 'Aurora', symbol: 'ETH' },
   fantom: { displayName: 'Fantom', symbol: 'FTM' },
-  ltc: { displayName: 'Litecoin', symbol: 'LTC' },
-  doge: { displayName: 'Dogecoin', symbol: 'DOGE' },
+  zksync: { displayName: 'ZKsync Era', symbol: 'ETH' },
+  cronos: { displayName: 'Cronos', symbol: 'CRO' },
+  kava: { displayName: 'Kava', symbol: 'KAVA' },
+  filecoin: { displayName: 'Filecoin', symbol: 'FIL' },
+  zora: { displayName: 'Zora', symbol: 'ETH' },
+  mode: { displayName: 'Mode', symbol: 'ETH' },
+  fraxtal: { displayName: 'Fraxtal', symbol: 'frxETH' },
+  berachain: { displayName: 'Berachain', symbol: 'BERA' },
+  sei: { displayName: 'Sei', symbol: 'SEI' },
+  arbnova: { displayName: 'Arbitrum Nova', symbol: 'ETH' },
+  worldchain: { displayName: 'World Chain', symbol: 'ETH' },
+  manta: { displayName: 'Manta Pacific', symbol: 'ETH' },
+  unichain: { displayName: 'Unichain', symbol: 'ETH' },
+  ink: { displayName: 'Ink', symbol: 'ETH' },
+  abstract: { displayName: 'Abstract', symbol: 'ETH' },
+  soneium: { displayName: 'Soneium', symbol: 'ETH' },
+  apechain: { displayName: 'ApeChain', symbol: 'APE' },
+  sonic: { displayName: 'Sonic', symbol: 'S' },
+  hyperevm: { displayName: 'HyperEVM', symbol: 'HYPE' },
+  monad: { displayName: 'Monad', symbol: 'MON' },
+  ronin: { displayName: 'Ronin', symbol: 'RON' },
+  immutable: { displayName: 'Immutable zkEVM', symbol: 'IMX' },
+  fuse: { displayName: 'Fuse', symbol: 'FUSE' },
+  velas: { displayName: 'Velas', symbol: 'VLX' },
+  syscoin: { displayName: 'Syscoin', symbol: 'SYS' },
+  theta: { displayName: 'Theta', symbol: 'TFUEL' },
+  iotex: { displayName: 'IoTeX', symbol: 'IOTX' },
+  xlayer: { displayName: 'X Layer', symbol: 'OKB' },
+  boba: { displayName: 'Boba Network', symbol: 'ETH' },
+  taiko: { displayName: 'Taiko', symbol: 'ETH' },
+  astar: { displayName: 'Astar', symbol: 'ASTR' },
+  telos: { displayName: 'Telos', symbol: 'TLOS' },
+  conflux: { displayName: 'Conflux eSpace', symbol: 'CFX' },
+  core: { displayName: 'Core', symbol: 'CORE' },
+  songbird: { displayName: 'Songbird', symbol: 'SGB' },
+  rootstock: { displayName: 'Rootstock', symbol: 'RBTC' },
+  pulsechain: { displayName: 'PulseChain', symbol: 'PLS' },
+  xdc: { displayName: 'XDC Network', symbol: 'XDC' },
+  chiliz: { displayName: 'Chiliz', symbol: 'CHZ' },
+  etc: { displayName: 'Ethereum Classic', symbol: 'ETC' },
+  flare: { displayName: 'Flare', symbol: 'FLR' },
+  zetachain: { displayName: 'ZetaChain', symbol: 'ZETA' },
+  hemi: { displayName: 'Hemi', symbol: 'ETH' },
+  bob: { displayName: 'BOB', symbol: 'ETH' },
+  flowevm: { displayName: 'Flow EVM', symbol: 'FLOW' },
+  cosmos: { displayName: 'Cosmos Hub', symbol: 'ATOM' },
+  osmosis: { displayName: 'Osmosis', symbol: 'OSMO' },
+  xrp: { displayName: 'XRP Ledger', symbol: 'XRP' },
+  stellar: { displayName: 'Stellar', symbol: 'XLM' },
+  polkadot: { displayName: 'Polkadot', symbol: 'DOT' },
+  near: { displayName: 'NEAR Protocol', symbol: 'NEAR' },
+  aptos: { displayName: 'Aptos', symbol: 'APT' },
+  tezos: { displayName: 'Tezos', symbol: 'XTZ' },
+  algorand: { displayName: 'Algorand', symbol: 'ALGO' },
+  hedera: { displayName: 'Hedera', symbol: 'HBAR' },
+  injective: { displayName: 'Injective', symbol: 'INJ' },
+  celestia: { displayName: 'Celestia', symbol: 'TIA' },
+  dydx: { displayName: 'dYdX', symbol: 'DYDX' },
+  seicosmos: { displayName: 'Sei (Cosmos)', symbol: 'SEI' },
+  axelar: { displayName: 'Axelar', symbol: 'AXL' },
+  noble: { displayName: 'Noble', symbol: 'USDC' },
+  juno: { displayName: 'Juno', symbol: 'JUNO' },
+  cardano: { displayName: 'Cardano', symbol: 'ADA' },
+  kaspa: { displayName: 'Kaspa', symbol: 'KAS' },
+  starknet: { displayName: 'Starknet', symbol: 'STRK' },
 } as const;
 
 type ChainKey = keyof typeof CHAINS;
@@ -164,10 +301,21 @@ async function selectBuyProvider(div: HTMLDivElement, id: string): Promise<void>
   });
 }
 
+// L-26: the full 87-chain allowlist, in registry order — copied
+// from wallet/chains.ts (SUPPORTED_CHAINS + the chain facts), not
+// the legacy 22-chain set this fixture used to be. The mocked
+// SUPPORTED_CHAINS / CHAINS above and the display map below carry
+// the same 87; a registry growth means regenerating all four lists.
 const ALL_CHAINS: ChainKey[] = [
   'btc', 'eth', 'trx', 'ton', 'sol', 'bsc', 'matic', 'arb', 'op', 'base',
-  'avax', 'ltc', 'doge', 'gnosis', 'celo', 'linea', 'mantle', 'scroll',
-  'opbnb', 'metis', 'aurora', 'fantom',
+  'avax', 'ltc', 'doge', 'gnosis', 'celo', 'linea', 'mantle', 'scroll', 'opbnb', 'metis',
+  'aurora', 'fantom', 'zksync', 'cronos', 'kava', 'filecoin', 'zora', 'mode', 'fraxtal', 'berachain',
+  'sei', 'arbnova', 'worldchain', 'manta', 'unichain', 'ink', 'abstract', 'soneium', 'apechain', 'sonic',
+  'hyperevm', 'monad', 'ronin', 'immutable', 'fuse', 'velas', 'syscoin', 'theta', 'iotex', 'xlayer',
+  'boba', 'taiko', 'astar', 'telos', 'conflux', 'core', 'songbird', 'rootstock', 'pulsechain', 'xdc',
+  'chiliz', 'etc', 'flare', 'zetachain', 'hemi', 'bob', 'flowevm', 'cosmos', 'osmosis', 'xrp',
+  'stellar', 'polkadot', 'near', 'aptos', 'tezos', 'algorand', 'hedera', 'injective', 'celestia', 'dydx',
+  'seicosmos', 'axelar', 'noble', 'juno', 'cardano', 'kaspa', 'starknet',
 ];
 
 // P1 (Lane S4, item 11): pick a chain in the shared picker —
@@ -1621,7 +1769,7 @@ describe('receive screen — network picker (shared picker, P1 Lane S4)', () => 
         input.click();
       });
       // Phase 11, Lane F: the picker lists the template's share of
-      // the receivable chains — all 22 in-repo, only Ethereum under
+      // the receivable chains — all 87 in-repo, only Ethereum under
       // minimal. Pick the last offered chain to prove the flow
       // advances from a non-default chain where one exists.
       if (templateAllowsChain('fantom')) {
@@ -1639,7 +1787,7 @@ describe('receive screen — network picker (shared picker, P1 Lane S4)', () => 
     }
   });
 
-  it.skipIf(!templateAllowsChain('sol'))('searches all 22 networks by name, symbol or id', async () => {
+  it.skipIf(!templateAllowsChain('sol'))('searches all 87 networks by name, symbol or id', async () => {
     vi.mocked(availableFor).mockReturnValue([...ALL_CHAINS]);
     setWallet();
     const mounted = await mountScreen();
@@ -1657,6 +1805,14 @@ describe('receive screen — network picker (shared picker, P1 Lane S4)', () => 
       await fillInput(input, '');
       expect(mounted.div.textContent).toContain('Fantom');
       expect(mounted.div.textContent).toContain('Bitcoin');
+      // L-26: the picker is exercised against the full allowlist —
+      // all 87 offered chains render as options. The count is
+      // template-gated: a narrowed template offers fewer by design.
+      if (templateAllowsAllChains(ALL_CHAINS)) {
+        expect(
+          mounted.div.querySelectorAll('[id^="receive-chain-option-"]').length,
+        ).toBe(87);
+      }
     } finally {
       await mounted.cleanup();
     }
