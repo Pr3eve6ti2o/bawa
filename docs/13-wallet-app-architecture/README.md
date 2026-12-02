@@ -78,7 +78,7 @@ flowchart TB
   end
 
   subgraph STATE["State — apps/web/src/state/wallet-context.tsx"]
-    CTX["apps/web/src/state/wallet-context.tsx<br/>WalletContext provider<br/>VaultState: no-vault / unlocked<br/>Current (8a1d681): auto-lock implemented — optional /security setting, OFF by default<br/>Duration: Immediately / 1 minute / 5 minutes / 15 minutes / 1 hour / 1 day<br/>Enabled behavior: lock after the chosen period; password required to unlock<br/>selectedChain defaults to btc<br/>refreshBalances(): public balances"]
+    CTX["apps/web/src/state/wallet-context.tsx<br/>WalletContext provider<br/>VaultState: no-vault / locked / unlocked<br/>Current (8a1d681): auto-lock implemented — optional /security setting, OFF by default<br/>Duration: Immediately / 1 minute / 5 minutes / 15 minutes / 1 hour / 1 day<br/>Enabled behavior: lock after the chosen period; password required to unlock<br/>selectedChain defaults to btc<br/>refreshBalances(): public balances"]
   end
 
   subgraph WALLET["Wallet layer — apps/web/src/wallet/core.ts"]
@@ -391,7 +391,7 @@ Track confirmations and chain reorganisations (reorgs). Account for the possibil
 
 **1RPC (Automata)** — a privacy relay that strips request metadata before forwarding to an RPC provider. The wallet no longer uses it: no chain has a 1rpc.io endpoint configured (the Ethereum and Aurora backups moved to DRPC). Links: <https://1rpc.io>, <https://docs.1rpc.io>. (Correction 2026-12-01, Phase 4 Lane 4E.)
 
-- Free: Public plan 200 requests/day, keyless; Starter plan 1,000 requests/day with a free key. The wallet uses the keyless Public plan, so a heavy day can exhaust it — the primary carries the load.
+- Free: Public plan 200 requests/day, keyless; Starter plan 1,000 requests/day with a free key. The wallet uses none of these plans — no chain has a 1rpc.io endpoint configured (see the correction above) — so no 1RPC quota constrains it. These are the provider's published tiers, kept here as reference.
 - Paid: Personal $9.90/month, 40,000 requests/day, adds WebSocket and a 99.9% SLA; Developer $29.90/month, 100,000 requests/day, adds testnets. Source: 1rpc.io pricing, reviewed 2026-11-18.
 
 **Binance public dataseed** — Binance's public BSC endpoint. The wallet uses it as the BNB Smart Chain backup — second of three endpoints (primary PublicNode, then this, then DeFiBit's dataseed `https://bsc-dataseed1.defibit.io`, added 2026-11-28 after the first two 429d the shared sandbox egress and Add Token by contract failed on CAKE).
