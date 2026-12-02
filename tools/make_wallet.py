@@ -72,11 +72,13 @@ def _copy_0600(src: str, dst: str) -> None:
     At most _COPY_MAX_BYTES are read, in chunks. Bytes go to an
     exclusively created 0600 temp file in the destination directory,
     which is fsynced, re-read and SHA-256-verified against the source
-    snapshot, then published with os.replace — a symlinked dst is
-    replaced, never followed — and the directory is fsynced. The temp
-    file already carries 0600 through the replace, so there is no
-    post-replace pathname chmod to race. The islink prechecks remain
-    as a fast fail only (T43 r1b Fix 3 / r1d rework).
+    snapshot, then published with os.replace — a plain existing dst
+    is overwritten atomically — and the directory is fsynced. The
+    temp file already carries 0600 through the replace, so there is
+    no post-replace pathname chmod to race. A symlinked dst is
+    refused by the islink precheck below, never replaced and never
+    followed: without the precheck, os.replace would replace the
+    link itself (T43 r1b Fix 3 / r1d rework).
     """
     if os.path.islink(src) or os.path.islink(dst):
         raise SystemExit("refusing symlinked wallet material path")
