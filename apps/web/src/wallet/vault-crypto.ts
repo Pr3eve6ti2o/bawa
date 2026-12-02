@@ -164,6 +164,14 @@ export async function decryptWithKey(
   } catch {
     throw createWalletError(WalletErrorCodes.VAULT_CORRUPTED);
   }
+  // 1A-F07: a malformed IV length — or a ciphertext shorter than the
+  // 16-byte GCM tag — is structural corruption, not a wrong password.
+  // subtle.decrypt throws OperationError for both, and the catch below
+  // used to map every failure to VAULT_WRONG_PASSWORD, so a tampered
+  // or truncated stored secret reported "Incorrect password".
+  if (iv.length !== IV_BYTES || ciphertext.length < 16) {
+    throw createWalletError(WalletErrorCodes.VAULT_CORRUPTED);
+  }
   try {
     const plaintext = await globalThis.crypto.subtle.decrypt(
       { name: VAULT_CIPHER, iv: iv as BufferSource },

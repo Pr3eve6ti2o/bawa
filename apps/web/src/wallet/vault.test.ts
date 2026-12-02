@@ -3,6 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { accountName, displayAccountName } from './account-names';
 import { writeAutoLockEnabled } from './auto-lock';
 import {
+  decryptWithKey,
+  encryptWithKey,
+  fromBase64,
+  toBase64,
+} from './vault-crypto';
+import {
   changePassword,
   clearVaultAccountNames,
   clearVaultAccounts,
@@ -1109,5 +1115,73 @@ describe('vault account names', () => {
     deleteVault();
     expect(readVaultAccountNames()).toEqual({});
     expect(localStorage.getItem(VAULT_ACCOUNT_NAMES_KEY)).toBeNull();
+  });
+});
+
+// 1A-F07: decryptWithKey distinguishes structural corruption (bad IV
+// length, truncated ciphertext, undecodable base64) from an
+// authentication failure, so a tampered stored secret reports
+// "Vault is corrupted." instead of "Incorrect password."
+describe('decryptWithKey error mapping (1A-F07)', () => {
+  async function testKey(): Promise<CryptoKey> {
+    return globalThis.crypto.subtle.generateKey(
+      { name: 'AES-GCM', length: 256 },
+      true,
+      ['encrypt', 'decrypt'],
+    );
+  }
+
+  it('decrypts a value encrypted with encryptWithKey', async () => {
+    const key = await testKey();
+    const { ivB64, ciphertextB64 } = await encryptWithKey(
+      key,
+      new TextEncoder().encode('hello'),
+    );
+    const plain = await decryptWithKey(key, ivB64, ciphertextB64);
+    expect(new TextDecoder().decode(plain)).toBe('hello');
+  });
+
+  it('reports a short IV as corrupted, not a wrong password', async () => {
+    const key = await testKey();
+    const { ivB64, ciphertextB64 } = await encryptWithKey(
+      key,
+      new TextEncoder().encode('hello'),
+    );
+    const shortIv = toBase64(fromBase64(ivB64).slice(0, 11));
+    await expect(decryptWithKey(key, shortIv, ciphertextB64)).rejects.toThrow(
+      VAULT_CORRUPTED,
+    );
+  });
+
+  it('reports a truncated ciphertext as corrupted, not a wrong password', async () => {
+    const key = await testKey();
+    const { ivB64, ciphertextB64 } = await encryptWithKey(
+      key,
+      new TextEncoder().encode('hello'),
+    );
+    const shortCipher = toBase64(fromBase64(ciphertextB64).slice(0, 10));
+    await expect(
+      decryptWithKey(key, ivB64, shortCipher),
+    ).rejects.toThrow(VAULT_CORRUPTED);
+  });
+
+  it('reports undecodable base64 as corrupted', async () => {
+    const key = await testKey();
+    await expect(decryptWithKey(key, '!!!', '!!!')).rejects.toThrow(
+      VAULT_CORRUPTED,
+    );
+  });
+
+  it('still reports a tampered full-length ciphertext as a wrong password', async () => {
+    const key = await testKey();
+    const { ivB64, ciphertextB64 } = await encryptWithKey(
+      key,
+      new TextEncoder().encode('hello'),
+    );
+    const tampered = fromBase64(ciphertextB64);
+    tampered[0] = (tampered[0] as number) ^ 0xff;
+    await expect(
+      decryptWithKey(key, ivB64, toBase64(tampered)),
+    ).rejects.toThrow(VAULT_WRONG_PASSWORD);
   });
 });
