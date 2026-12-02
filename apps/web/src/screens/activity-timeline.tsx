@@ -32,7 +32,7 @@ const COMMITS_HEIGHT = 56;
 const CHURN_TOP = 72;
 const CHURN_HEIGHT = 56;
 const X_LABEL_Y = 152;
-const Y_AXIS_WIDTH = 34;
+const Y_AXIS_WIDTH = 40;
 
 const longDate = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
@@ -62,7 +62,8 @@ function formatCount(value: number): string {
   return value.toLocaleString("en-GB");
 }
 
-// Axis ticks only: compact, so "77,658" fits the 34 px axis margin.
+// Axis ticks only: compact, so "77,658" fits the 40 px axis margin
+// at the 12 px minimum label size (1B-F13).
 // Exact counts are in the log below.
 function formatCompact(value: number): string {
   if (value < 1000) return String(value);
@@ -125,7 +126,7 @@ export type TimelineChartGeometry = {
   churnBars: ChartBar[];
   commitMax: number;
   churnMax: number;
-  xTicks: { x: number; label: string }[];
+  xTicks: { x: number; label: string; date: string }[];
 };
 
 export function timelineChartGeometry(
@@ -158,8 +159,9 @@ export function timelineChartGeometry(
   // Up to four x ticks, evenly spaced, first and last included.
   // Tick labels are clamped inside the plot: a middle-anchored label
   // on the first or last bar would run past the viewBox edge ("1 Dec"
-  // rendered as "1 De" before this clamp).
-  const HALF_TICK_LABEL = 13;
+  // rendered as "1 De" before this clamp). Half of a 12 px "1 Dec"
+  // label is ~16 px (1B-F13; was 13 px at the old 9 px size).
+  const HALF_TICK_LABEL = 16;
   const tickIndices =
     days.length === 0
       ? []
@@ -191,6 +193,10 @@ export function timelineChartGeometry(
           ) * 10,
         ) / 10,
       label: formatDayShort(days[index]?.date ?? ""),
+      // 1B-F13: the tick carries its date, so the render keys on the
+      // date — two days a year apart share the short label ("1 Nov")
+      // and a label key would collide.
+      date: days[index]?.date ?? "",
     })),
   };
 }
@@ -244,6 +250,9 @@ export function ActivityTimelineScreen() {
             ? "No development history was bundled with this build."
             : `${formatCount(days.length)} ${days.length === 1 ? "day" : "days"} · ${formatCount(totals.commits)} commits · ${formatCount(totals.lines)} lines changed · ` +
               `${formatDayLong(days[0]?.date ?? "")} to ${formatDayLong(days[days.length - 1]?.date ?? "")} · ` +
+              // 1B-F13: the snapshot's generation date, named — the
+              // last day the data covers (see the test note).
+              `Snapshot ${formatDayLong(days[days.length - 1]?.date ?? "")} · ` +
               `Generated from commit ${ACTIVITY_TIMELINE.generatedFrom.slice(0, 7)}.`}
         </p>
       </header>
@@ -283,7 +292,7 @@ export function ActivityTimelineScreen() {
             <text
               x={Y_AXIS_WIDTH - 4}
               y={COMMITS_TOP + 10}
-              fontSize="9"
+              fontSize="12"
               textAnchor="end"
               fill="currentColor"
             >
@@ -292,7 +301,7 @@ export function ActivityTimelineScreen() {
             <text
               x={Y_AXIS_WIDTH - 4}
               y={COMMITS_TOP + COMMITS_HEIGHT}
-              fontSize="9"
+              fontSize="12"
               textAnchor="end"
               fill="currentColor"
             >
@@ -318,7 +327,7 @@ export function ActivityTimelineScreen() {
             <text
               x={Y_AXIS_WIDTH - 4}
               y={CHURN_TOP + 10}
-              fontSize="9"
+              fontSize="12"
               textAnchor="end"
               fill="currentColor"
             >
@@ -327,7 +336,7 @@ export function ActivityTimelineScreen() {
             <text
               x={Y_AXIS_WIDTH - 4}
               y={CHURN_TOP + CHURN_HEIGHT}
-              fontSize="9"
+              fontSize="12"
               textAnchor="end"
               fill="currentColor"
             >
@@ -351,10 +360,10 @@ export function ActivityTimelineScreen() {
             ))}
             {geometry.xTicks.map((tick) => (
               <text
-                key={tick.label}
+                key={tick.date}
                 x={tick.x}
                 y={X_LABEL_Y}
-                fontSize="9"
+                fontSize="12"
                 textAnchor="middle"
                 fill="currentColor"
               >

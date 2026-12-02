@@ -90,6 +90,29 @@ describe("development activity timeline screen", () => {
       expect(text).toContain(
         `Generated from commit ${ACTIVITY_TIMELINE.generatedFrom.slice(0, 7)}.`,
       );
+      // 1B-F13: the snapshot's generation date is named, so a stale
+      // bundled snapshot is not silent — it is the last day the data
+      // covers (the generator runs against live history at build
+      // time, and a wall-clock stamp would break --check).
+      expect(text).toContain(
+        `Snapshot ${formatDayLong(days[days.length - 1]?.date ?? "")} ·`,
+      );
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it("renders every chart axis label at 12px or larger (1B-F13)", async () => {
+    const mounted = await mountScreen();
+    try {
+      const texts = [...mounted.div.querySelectorAll("svg text")];
+      expect(texts.length).toBeGreaterThan(0);
+      // React renders the JSX fontSize prop as the font-size
+      // attribute in the DOM.
+      for (const text of texts) {
+        const size = Number(text.getAttribute("font-size"));
+        expect(size).toBeGreaterThanOrEqual(12);
+      }
     } finally {
       await mounted.cleanup();
     }
@@ -185,6 +208,23 @@ describe("development activity timeline helpers", () => {
     expect(geometry.churnMax).toBe(0);
   });
 
+  it("keys x ticks by date, not label (1B-F13)", () => {
+    // Two days a year apart share the short label ("1 Nov") — the
+    // old key (the label) collided, so React could not tell the ticks
+    // apart. The tick carries its date and the render keys on it.
+    const days = [
+      syntheticDay("2025-11-01", 1, 10, 0, "Wallet"),
+      syntheticDay("2026-11-01", 2, 20, 0, "Wallet"),
+    ];
+    const geometry = timelineChartGeometry(days);
+    expect(geometry.xTicks).toHaveLength(2);
+    expect(geometry.xTicks[0]?.label).toBe(
+      geometry.xTicks[1]?.label,
+    );
+    expect(geometry.xTicks[0]?.date).toBe("2025-11-01");
+    expect(geometry.xTicks[1]?.date).toBe("2026-11-01");
+  });
+
   it("keeps every x tick label inside the chart on the real bundled data", () => {
     // A middle-anchored label on the last bar ran past the viewBox
     // edge ("1 Dec" rendered as "1 De"); ticks are clamped to the
@@ -193,12 +233,15 @@ describe("development activity timeline helpers", () => {
     // never hardcoded: the data regenerates from git history on every
     // build (fix-audit-2 Lane E, prebuild defect), so the last day
     // moves whenever a commit lands on a new date.
+    // 1B-F13: the clamp is half a 12px label (~16px) in a 40px axis
+    // margin, not half a 9px one in 34px, so the bounds move from
+    // 47/307 to 56/304.
     const days = ACTIVITY_TIMELINE.days;
     const geometry = timelineChartGeometry(days);
     expect(geometry.xTicks.length).toBeGreaterThan(0);
     for (const tick of geometry.xTicks) {
-      expect(tick.x).toBeGreaterThanOrEqual(47);
-      expect(tick.x).toBeLessThanOrEqual(307);
+      expect(tick.x).toBeGreaterThanOrEqual(56);
+      expect(tick.x).toBeLessThanOrEqual(304);
     }
     expect(geometry.xTicks[geometry.xTicks.length - 1]?.label).toBe(
       formatDayShort(days[days.length - 1]?.date ?? ""),
