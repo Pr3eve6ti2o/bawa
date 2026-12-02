@@ -59,7 +59,7 @@ import {
   type ChainAdapter,
   type UtxoInput,
 } from './adapters/types';
-import { CHAIN_DECIMALS, decimalToBaseUnits } from './chain-amount-format';
+import { CHAIN_DECIMALS, decimalToBaseUnits, tryBigInt } from './chain-amount-format';
 import { isEnsName, resolveEnsName } from './ens';
 import { formatGwei, type FeeTierSelection } from './fee-tiers';
 import { isTestVault } from './vault';
@@ -927,7 +927,14 @@ export async function previewSendAmount(
   if (balance.status !== 'ok') {
     return { ok: false, code: 'adapter-unavailable', reason: balance.reason };
   }
-  if (BigInt(amount) > BigInt(balance.data.valueBaseUnits)) {
+  // C-L06: the live balance string is adapter data, not a validated
+  // amount — a malformed value returns a failure instead of throwing
+  // inside BigInt().
+  const balanceBig = tryBigInt(balance.data.valueBaseUnits);
+  if (balanceBig === null) {
+    return { ok: false, code: 'adapter-unavailable', reason: 'The balance is not loaded yet.' };
+  }
+  if (BigInt(amount) > balanceBig) {
     return { ok: false, code: 'insufficient-funds', reason: 'Amount exceeds available balance.' };
   }
 
@@ -5386,7 +5393,16 @@ export async function previewTokenSendAmount(
     };
   }
   const amount = decimalToBaseUnits(amountDecimal, token.decimals);
-  if (amount === null || BigInt(amount) <= 0n) {
+  // C-L06: decimalToBaseUnits returns digits-or-null, so tryBigInt
+  // cannot fail here — it guards the comparison if that contract
+  // ever changes. The cached token balance is screen data, so it is
+  // parsed the same way: a malformed value returns a failure instead
+  // of throwing inside BigInt().
+  if (amount === null) {
+    return { ok: false, code: 'invalid-input', reason: 'Enter a valid amount.' };
+  }
+  const amountBig = tryBigInt(amount);
+  if (amountBig === null || amountBig <= 0n) {
     return { ok: false, code: 'invalid-input', reason: 'Enter a valid amount.' };
   }
   if (tokenBalanceBaseUnits === null) {
@@ -5396,7 +5412,15 @@ export async function previewTokenSendAmount(
       reason: `The ${token.symbol} balance is not loaded yet.`,
     };
   }
-  if (BigInt(amount) > BigInt(tokenBalanceBaseUnits)) {
+  const tokenBalanceBig = tryBigInt(tokenBalanceBaseUnits);
+  if (tokenBalanceBig === null) {
+    return {
+      ok: false,
+      code: 'adapter-unavailable',
+      reason: `The ${token.symbol} balance is not loaded yet.`,
+    };
+  }
+  if (amountBig > tokenBalanceBig) {
     return {
       ok: false,
       code: 'insufficient-funds',
@@ -5582,10 +5606,27 @@ export async function simulateTokenSend(
       );
     }
   } else if (chain === 'trx') {
-    if (
-      data.kind !== 'account' ||
-      BigInt(data.balanceSun) < BigInt(preview.feeBaseUnits)
-    ) {
+    // C-L06: balanceSun is a live adapter string — a malformed value
+    // is a bad simulation input, not a throw inside BigInt(). The
+    // kind-mismatch case keeps its existing insufficient-funds result.
+    if (data.kind !== 'account') {
+      return simulationFailed(
+        chain,
+        undefined,
+        'insufficient-funds',
+        'The TRX balance no longer covers the estimated fee.',
+      );
+    }
+    const balanceSun = tryBigInt(data.balanceSun);
+    if (balanceSun === null) {
+      return simulationFailed(
+        chain,
+        undefined,
+        'bad-balance',
+        'The TRON adapter did not return a valid balance.',
+      );
+    }
+    if (balanceSun < BigInt(preview.feeBaseUnits)) {
       return simulationFailed(
         chain,
         undefined,

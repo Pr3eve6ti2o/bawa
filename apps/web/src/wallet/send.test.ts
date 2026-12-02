@@ -4720,6 +4720,68 @@ describe('previewTokenSendAmount / simulateTokenSend (Lane 2)', () => {
       feeUnknown: true,
     });
   });
+
+  // C-L06 (fix-audit-3 Lane C): a malformed base-units string must
+  // return a failure, never throw inside BigInt().
+  it('previewTokenSendAmount returns adapter-unavailable for a malformed cached token balance', async () => {
+    await expect(
+      previewTokenSendAmount('eth', usdc, ethFrom, ethTo, '25', 'not-a-number'),
+    ).resolves.toEqual({
+      ok: false,
+      code: 'adapter-unavailable',
+      reason: 'The USDC balance is not loaded yet.',
+    });
+  });
+
+  it('previewSendAmount returns adapter-unavailable for a malformed live balance', async () => {
+    registerAdapter(
+      tokenStub(
+        'eth',
+        'not-a-number',
+        18,
+        okFee('eth', '420000000000000'),
+        okInputs({ kind: 'nonce', nonce: 5 }),
+      ),
+    );
+    await expect(
+      previewSendAmount('eth', ethFrom, ethTo, '0.001'),
+    ).resolves.toEqual({
+      ok: false,
+      code: 'adapter-unavailable',
+      reason: 'The balance is not loaded yet.',
+    });
+  });
+
+  it('simulateTokenSend on TRX reports bad-balance for a malformed adapter balance', async () => {
+    registerAdapter(
+      tokenStub(
+        'trx',
+        '100000000',
+        6,
+        okFee('trx', '280'),
+        okInputs({ kind: 'account', balanceSun: 'not-a-number' }),
+      ),
+    );
+    await expect(
+      simulateTokenSend(
+        'trx',
+        usdtTrx,
+        trxAddress,
+        trxAddress,
+        '1',
+        undefined,
+        {
+          fetchTokenBalance: async () => stubTokenBalance('10000000'),
+          estimateTrc20Energy: async () => null,
+        },
+      ),
+    ).resolves.toMatchObject({
+      ok: false,
+      code: 'simulation-failed',
+      reason: 'The TRON adapter did not return a valid balance.',
+      error: { code: 'bad-balance' },
+    });
+  });
 });
 
 describe('estimateTrc20TransferEnergy (audit W-10)', () => {
