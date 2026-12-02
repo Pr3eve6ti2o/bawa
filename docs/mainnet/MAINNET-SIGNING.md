@@ -268,8 +268,10 @@ and no network imports.
 
 ## Tests
 
-`node --test tests/mainnet-signing.test.mjs` — 14 tests T1–T14 plus
-a fixture-sanity test (15 total):
+`node --test tests/mainnet-signing.test.mjs` — 15 tests T1–T14 plus
+T12b, plus a fixture-sanity test (16 in the T-series; the file also
+carries 15 further regression tests — 31 `test()` declarations in
+total at the tip):
 
 - T1 BTC happy path (fee 141, change 9,859, version deviation
   recorded, preflight 11/11)
@@ -296,9 +298,9 @@ a fixture-sanity test (15 total):
 - T14 determinism (same fixture + same key signs to identical bytes
   twice; a different key fails the sender check)
 
-The T25 guard suite (`tests/mainnet-guards.test.mjs`, 28 tests) and
+The T25 guard suite (`tests/mainnet-guards.test.mjs`, 31 tests) and
 the T33 unsigned-transaction suite (`tests/mainnet-unsigned-tx.test.mjs`,
-25 tests) must still pass unchanged. The suite is wired into
+24 tests) must still pass unchanged. The suite is wired into
 `scripts/quality-gates.mjs` (`phase9-tests`).
 
 ## Limitations
