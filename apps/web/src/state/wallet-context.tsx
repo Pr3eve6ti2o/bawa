@@ -3534,20 +3534,23 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       const devnet = devnetEnabledRef.current;
       let address: string | undefined;
       await vault.withMnemonicAsync(async (mnemonic) => {
-        const all = devnet
-          ? await core.deriveDevnetAddressesAt(
+        // L-42: derive only the scanned chain's address — the old code
+        // derived all 87 chains per scanned index and used one.
+        address = devnet
+          ? await core.deriveDevnetAddressAt(
               mnemonic,
               vault.getSessionPassphrase(),
+              chain,
               selection.account,
               index,
             )
-          : await core.deriveAddressesAt(
+          : await core.deriveAddressAt(
               mnemonic,
               vault.getSessionPassphrase(),
+              chain,
               selection.account,
               index,
             );
-        address = all[chain];
       });
       if (address === undefined || address === '') {
         throw new Error('Could not derive an address for this index.');

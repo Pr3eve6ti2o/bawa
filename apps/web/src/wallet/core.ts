@@ -556,6 +556,37 @@ export async function deriveAddressesAt(
   }
 }
 
+/**
+ * Derive ONE chain's address at a non-default account/index (L-42).
+ * The result equals deriveAddressesAt(...)[chain] exactly — same path,
+ * same key, same encoding — but without deriving the other 86 chains.
+ * The receive-discovery scan probes one chain per index (up to 20
+ * probes per scan); deriving all chains per probe wasted 86
+ * derivations per probe for an address it never used.
+ */
+export async function deriveAddressAt(
+  mnemonic: string,
+  passphrase: string,
+  chain: ChainId,
+  account: number,
+  index: number,
+): Promise<string> {
+  assertAccountIndex(account, index);
+
+  const core = await loadCore();
+  assertValidMnemonic(core, mnemonic);
+  const wallet = core.HDWallet.createWithMnemonic(mnemonic, passphrase);
+  if (!wallet) {
+    throw new Error('Unable to restore wallet.');
+  }
+
+  try {
+    return await deriveOneAddress(core, wallet, chain, account, index);
+  } finally {
+    wallet.delete();
+  }
+}
+
 
 /**
  * TEMPORARY devnet derivation (owner order 2026-11-22). Same wallet,
@@ -582,6 +613,33 @@ export async function deriveDevnetAddressesAt(
   const base = await deriveAddressesAt(mnemonic, passphrase, account, index);
   const btc = await deriveDevnetBtcAddress(mnemonic, passphrase, account, index);
   return { ...base, btc, ton: toTonTestnetUqAddress(base.ton) };
+}
+
+/**
+ * Devnet form of deriveAddressAt (L-42): only BTC and TON differ from
+ * mainnet on devnet — BTC at the m/84'/1'/... testnet path re-encoded
+ * with the tb HRP, TON re-encoded with the testnet flag — every other
+ * chain derives exactly as on mainnet.
+ */
+export async function deriveDevnetAddressAt(
+  mnemonic: string,
+  passphrase: string,
+  chain: ChainId,
+  account: number,
+  index: number,
+): Promise<string> {
+  if (chain === 'btc') {
+    assertAccountIndex(account, index);
+    return await deriveDevnetBtcAddress(mnemonic, passphrase, account, index);
+  }
+  const address = await deriveAddressAt(
+    mnemonic,
+    passphrase,
+    chain,
+    account,
+    index,
+  );
+  return chain === 'ton' ? toTonTestnetUqAddress(address) : address;
 }
 
 async function deriveDevnetBtcAddress(
