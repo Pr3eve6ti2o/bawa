@@ -207,6 +207,10 @@ describe('AutoLockSetting', () => {
       const link = div.querySelector<HTMLAnchorElement>('a[href="/lock"]');
       expect(link).not.toBeNull();
       expect(link!.getAttribute('href')).toBe('/lock');
+      // Lane 5B: the locked-state unlock path is a 44px touch target
+      // on mobile (hit-area expansion, no visual change).
+      expect(link!.className).toContain('py-3.5');
+      expect(link!.className).toContain('-my-3.5');
     } finally {
       cleanup();
     }
