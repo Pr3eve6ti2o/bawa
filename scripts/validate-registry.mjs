@@ -151,9 +151,9 @@ export const V2_OPERATIONS = [
 // documented subset of the profile's chains (or inputs) — the
 // implemented[] entry must name the subset, and missing[] must name
 // the gap. It exists because the multichain-extended-wallet
-// profile's history is live for eight of its nine chains (all but
-// BNB Smart Chain): neither NOT_SUPPORTED (false — it is live) nor
-// IMPLEMENTED_AND_VERIFIED (false — BSC is balance-only) is honest.
+// profile's history is live for seven of its nine chains (all but
+// BNB Smart Chain and Base): neither NOT_SUPPORTED (false — it is live) nor
+// IMPLEMENTED_AND_VERIFIED (false — BSC and Base are balance-only) is honest.
 export const V2_STATUSES = [
   "IMPLEMENTED_AND_VERIFIED",
   "STARTER_IMPLEMENTED_AND_VERIFIED",
@@ -292,6 +292,14 @@ export function validateReferences(files) {
 // web-wallet fee-quote is DOCUMENTED_NOT_TESTED at profile level (TON is
 // blocked) while chainSupport btc/eth/trx fee-quote is
 // IMPLEMENTED_AND_VERIFIED.
+// C-M44: the minimum rule is ENFORCED for history (see the check at the
+// end of validateOperationsV2). It stays unenforced for the other
+// operations on purpose: for them the profile claim and the per-chain
+// record mean different things (e.g. plan-transfer/local-sign are claimed
+// at profile level for the shared EVM adapter while chainSupport records
+// per-chain demonstration), so a blanket minimum rule would
+// false-positive. History is the operation where the per-chain record IS
+// the demonstration: 26 chains verified, the rest NOT_SUPPORTED.
 // Registry v4: chainSupport keys are the full 87-chain vocabulary from
 // the registry schema's chainSupport.propertyNames.enum (the contract for
 // chainSupport keys), not the 13-chain profile vocabulary (CHAINS). A
@@ -427,6 +435,32 @@ export function validateOperationsV2(files) {
       );
     }
   }
+
+  // C-M44: enforce the minimum rule for history. A profile may claim
+  // history IMPLEMENTED_AND_VERIFIED (or STARTER_IMPLEMENTED_AND_VERIFIED)
+  // only when EVERY chain it lists has history IMPLEMENTED_AND_VERIFIED in
+  // chainSupport; a profile with some chains verified and some not must
+  // claim PARTIAL (or lower). This is what caught the three template
+  // profiles claiming history I&V while bsc, base, opbnb, metis and
+  // fantom are balance-only.
+  const FULL_HISTORY = new Set([
+    "IMPLEMENTED_AND_VERIFIED",
+    "STARTER_IMPLEMENTED_AND_VERIFIED",
+  ]);
+  for (const profile of profiles) {
+    const historyStatus = profile?.operations?.history;
+    if (!FULL_HISTORY.has(historyStatus)) continue;
+    const lacking = (Array.isArray(profile?.chains) ? profile.chains : []).filter(
+      (chain) =>
+        chainSupport[chain]?.operations?.history !== "IMPLEMENTED_AND_VERIFIED",
+    );
+    if (lacking.length > 0) {
+      errors.push(
+        `ERROR profiles.json.profiles[${profile?.id}].operations.history: must be PARTIAL (or lower), not ${historyStatus}, because history is not verified for: ${lacking.join(", ")}`,
+      );
+    }
+  }
+
   return errors;
 }
 
@@ -573,7 +607,7 @@ export function validateProfileClaims(files) {
     // partially-live operation is PARTIAL, not NOT_SUPPORTED — the
     // multichain-extended-wallet profile once marked history
     // NOT_SUPPORTED while implemented[] claimed "live transaction
-    // history for eight" chains.
+    // history for seven" chains.
     const notSupportedOps = Object.entries(operations ?? {})
       .filter(([, status]) => status === "NOT_SUPPORTED")
       .map(([op]) => op);

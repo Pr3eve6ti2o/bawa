@@ -216,6 +216,40 @@ test('C-M43: a profile claiming send as implemented is permitted once demonstrat
   );
 });
 
+test('C-M44: the template profiles claim history PARTIAL, not IMPLEMENTED_AND_VERIFIED', () => {
+  const profiles = readJson(path.join(registryDir, 'profiles.json'));
+  for (const id of ['web-multichain-portfolio', 'web-merchant-receive', 'web-power-user']) {
+    const profile = profiles.find((entry) => entry.id === id);
+    assert.ok(profile, `Expected a ${id} profile`);
+    assert.equal(
+      profile.operations.history,
+      'PARTIAL',
+      `${id}.operations.history must be PARTIAL — bsc, base, opbnb, metis and fantom are balance-only`,
+    );
+  }
+  // Control: multichain-extended-wallet was already PARTIAL (7 of 9).
+  const extended = profiles.find((entry) => entry.id === 'multichain-extended-wallet');
+  assert.equal(extended.operations.history, 'PARTIAL');
+});
+
+test('C-M44: a profile claiming history IMPLEMENTED_AND_VERIFIED without full coverage is rejected', async (t) => {
+  const fixture = makeRepoFixture(t);
+  mutateFixtureProfile(fixture, 'multichain-extended-wallet', (profile) => {
+    profile.operations.history = 'IMPLEMENTED_AND_VERIFIED';
+  });
+  const { errors } = await validateAll(fixture.registry, undefined, fixture.root);
+  assert.ok(
+    errors.some((error) =>
+      error.includes('multichain-extended-wallet') && error.includes('PARTIAL'),
+    ),
+    `Expected a history minimum-rule error; received:\n${errors.join('\n') || '(none)'}`,
+  );
+  assert.ok(
+    errors.some((error) => error.includes('bsc') && error.includes('base')),
+    `Expected the error to name the lacking chains; received:\n${errors.join('\n') || '(none)'}`,
+  );
+});
+
 test('C-M43: the op-mainnet entry records the live send as IMPLEMENTED_AND_VERIFIED', () => {
   const { entries } = readRegistry(registryDir, 'capabilities');
   const op = entries.find((entry) => entry.id === 'op-mainnet');
