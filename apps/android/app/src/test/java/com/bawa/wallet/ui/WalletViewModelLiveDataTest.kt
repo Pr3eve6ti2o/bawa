@@ -21,6 +21,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.util.Collections
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -49,7 +50,13 @@ class WalletViewModelLiveDataTest {
         private data class PostRule(val prefix: String, val method: String, val answer: () -> HttpResult)
         private val getRules = mutableListOf<GetRule>()
         private val postRules = mutableListOf<PostRule>()
-        val requestedUrls = mutableListOf<String>()
+        // Synchronized: the four refresh legs append concurrently (the
+        // balance and token legs both post eth_chainId at ~the same
+        // instant), and a plain ArrayList loses an append under
+        // concurrent add — the count then reads 3 instead of 4 and the
+        // single-flight assertion fails intermittently (fix-audit-2
+        // merge: pre-existing flake, test file byte-identical to main).
+        val requestedUrls = Collections.synchronizedList(mutableListOf<String>())
 
         /** Uniform delay (ms) applied to every answer; tests pass 0. */
         var responseDelayMs = 0L
