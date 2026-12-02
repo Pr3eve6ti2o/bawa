@@ -395,6 +395,18 @@ describe('wallet context — refresh concurrency cap (marketing fix, Lane 1)', (
     await expect(limiter.run(async () => 'ok')).resolves.toBe('ok');
   });
 
+  it('releases the slot when a task throws synchronously (1C-F07)', async () => {
+    const limiter = createRefreshLimiter(1);
+    await expect(
+      limiter.run<string>(() => {
+        throw new Error('sync boom');
+      }),
+    ).rejects.toThrow('sync boom');
+    // The slot must be free again: with limit 1, a leaked slot would
+    // queue this task forever and the await would time out.
+    await expect(limiter.run(async () => 'ok')).resolves.toBe('ok');
+  });
+
   it('never runs more than the limit of balance reads at once', async () => {
     let inFlight = 0;
     let maxInFlight = 0;

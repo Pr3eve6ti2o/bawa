@@ -282,8 +282,17 @@ function bip32Child(
   }
   new DataView(data.buffer).setUint32(33, childIndex);
   const digest = hmac(sha512, parent.chainCode, data);
+  // 1C-F08: mirror @scure/bip32 deriveChild — IL must be a valid
+  // private key (1 ≤ IL < n). The reference throws 'Tweak bigger
+  // than curve order' there; reducing silently would derive a
+  // different key than the reference for the same seed. Probability
+  // ~2^-256 per step, but the divergence is silent when it happens.
+  const tweak = bytesToBigInt(digest.slice(0, 32));
+  if (tweak === 0n || tweak >= secp256k1.CURVE.n) {
+    throw new Error('Tweak bigger than curve order');
+  }
   const childPrivate = mod(
-    bytesToBigInt(digest.slice(0, 32)) + bytesToBigInt(parent.privateKey),
+    tweak + bytesToBigInt(parent.privateKey),
     secp256k1.CURVE.n,
   );
   if (childPrivate === 0n) {

@@ -427,8 +427,8 @@ beforeEach(() => {
 
 describe('send screen', () => {
   it('debounces the fee estimate while typing (1B-F46)', async () => {
-    const estimateFee = vi.fn(async () => ({
-      status: 'ok' as const,
+    const estimateFeeImpl: typeof ethAdapter.estimateFee = async () => ({
+      status: 'ok',
       data: {
         chain: 'eth',
         networkId: 'eip155:1',
@@ -440,7 +440,8 @@ describe('send screen', () => {
       },
       source: 'stub',
       fetchedAt: 0,
-    }));
+    });
+    const estimateFee = vi.fn(estimateFeeImpl);
     const previousEstimateFee = ethAdapter.estimateFee;
     ethAdapter.estimateFee = estimateFee;
     setWallet();

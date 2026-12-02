@@ -752,7 +752,20 @@ export function createRefreshLimiter(limit: number): RefreshLimiter {
       return new Promise<T>((resolve, reject) => {
         const start = (): void => {
           active += 1;
-          task().then(
+          // 1C-F07: a task that throws synchronously used to propagate
+          // out of start() before .then attached, so release() never
+          // ran and the slot leaked permanently. All current call
+          // sites pass async functions, but the limiter must not
+          // depend on that — a sync throw releases and rejects.
+          let result: Promise<T>;
+          try {
+            result = task();
+          } catch (error) {
+            release();
+            reject(error);
+            return;
+          }
+          result.then(
             (value) => {
               release();
               resolve(value);

@@ -2,8 +2,9 @@
  * Kaspa address encoding (CashAddr-style bech32, `kaspa:` prefix).
  *
  * Moved wallet/ -> engine/ 2026-11-29 (Fix Lane C, L-3): the engine
- * layer imports this module, and it is self-contained (no imports),
- * so it belongs in engine/ (the layer rule is engine -> engine).
+ * layer imports this module, and it imports only @noble packages
+ * (no wallet-layer dependency), so it belongs in engine/
+ * (the layer rule is engine -> engine).
  *
  * A Kaspa P2PK address is version byte 0x00 followed by the 32-byte
  * X-only secp256k1 public key, encoded CashAddr-style (8-to-5-bit
@@ -16,6 +17,13 @@
  * is imported — @okxweb3/crypto-lib must never enter the bundle); the
  * vectors in kaspa-address.test.ts pin it against the SDK's own tests.
  */
+
+// 1C-F09: the shared strict convertBits from address-codecs
+// (DA-117 fixed it there), so a future fix to the shared function
+// applies to Kaspa too. Its contract differs from the deleted
+// private copy: it returns null instead of throwing, so the call
+// sites below handle null.
+import { convertBits } from './address-codecs';
 
 /** Bech32 charset (CashAddr order). */
 const CHARSET = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l';
@@ -54,52 +62,6 @@ const CHARSET_INVERSE_INDEX: Record<string, number> = {
   '7': 30,
   l: 31,
 };
-
-/** Convert between bit widths (Pieter Wuille's bech32 reference). */
-function convertBits(
-  data: Uint8Array,
-  from: number,
-  to: number,
-  strictMode: boolean,
-): Uint8Array {
-  const length = strictMode
-    ? Math.floor((data.length * from) / to)
-    : Math.ceil((data.length * from) / to);
-  const mask = (1 << to) - 1;
-  const result = new Uint8Array(length);
-  let index = 0;
-  let accumulator = 0;
-  let bits = 0;
-  for (let i = 0; i < data.length; ++i) {
-    const value = data[i]!;
-    if (!(value >= 0 && (value >> from) === 0)) {
-      throw new Error('Invalid value: ' + value + '.');
-    }
-    accumulator = (accumulator << from) | value;
-    bits += from;
-    while (bits >= to) {
-      bits -= to;
-      result[index] = (accumulator >> bits) & mask;
-      ++index;
-    }
-  }
-  if (!strictMode) {
-    if (bits > 0) {
-      result[index] = (accumulator << (to - bits)) & mask;
-      ++index;
-    }
-  } else if (
-    !(
-      bits < from &&
-      ((accumulator << (to - bits)) & mask) === 0
-    )
-  ) {
-    throw new Error(
-      'Input cannot be converted to ' + to + ' bits without padding.',
-    );
-  }
-  return result;
-}
 
 function prefixToArray(prefix: string): number[] {
   const result: number[] = [];
@@ -186,11 +148,15 @@ export function kaspaAddressFromXOnlyPubkey(xOnly: Uint8Array): string {
   const prefixData = prefixToArray('kaspa').concat([0]);
   const versionByte = 0;
   const payloadData = convertBits(
-    new Uint8Array([versionByte, ...xOnly]),
+    [versionByte, ...xOnly],
     8,
     5,
-    false,
+    true,
   );
+  if (payloadData === null) {
+    // Unreachable: the input is 33 valid bytes by construction.
+    throw new Error('Kaspa address encoding failed.');
+  }
   const checksumData = new Uint8Array(
     prefixData.length + payloadData.length + eight0.length,
   );
@@ -238,7 +204,8 @@ export function isValidKaspaAddress(address: string): boolean {
     data.set([0], prefixData.length);
     data.set(decoded, prefixData.length + 1);
     if (polymod(data) !== 0) return false;
-    const converted = convertBits(decoded.slice(0, -8), 5, 8, true);
+    const converted = convertBits([...decoded.slice(0, -8)], 5, 8);
+    if (converted === null) return false;
     const version = converted[0];
     const payload = converted.slice(1);
     return version === 0x00 && payload.length === 32;

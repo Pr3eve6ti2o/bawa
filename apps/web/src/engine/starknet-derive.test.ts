@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { loadCore } from './boundary';
 import {
   isValidStarknetAddress,
@@ -146,5 +146,26 @@ describe('starknet-derive (Lane B)', () => {
         starknetPublicKeyFromPrivateKey(privateKey),
       ),
     ).toBe(starknetAddressFromPrivateKey(privateKey));
+  });
+
+  it('rejects a BIP32 tweak at or above the curve order (1C-F08)', async () => {
+    // IL ≥ n is unhittable through real inputs (a preimage search),
+    // so the HMAC is stubbed to return an all-0xff digest — its
+    // first 32 bytes are 2^256 - 1, above the secp256k1 order — and
+    // the public derivation path is driven through it. The stubbed
+    // module is imported fresh so the other tests keep the real HMAC.
+    vi.resetModules();
+    vi.doMock('@noble/hashes/hmac', () => ({
+      hmac: () => new Uint8Array(64).fill(0xff),
+    }));
+    try {
+      const mocked = await import('./starknet-derive');
+      expect(() =>
+        mocked.starknetPrivateKeyFromEthKey(new Uint8Array(32).fill(1), 0, 0),
+      ).toThrow('Tweak bigger than curve order');
+    } finally {
+      vi.doUnmock('@noble/hashes/hmac');
+      vi.resetModules();
+    }
   });
 });
