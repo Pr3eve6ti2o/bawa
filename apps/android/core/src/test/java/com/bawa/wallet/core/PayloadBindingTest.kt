@@ -72,12 +72,16 @@ class PayloadBindingTest {
         useMaxAmount: Boolean = false,
         extraOutputs: Boolean = false,
         opReturn: Boolean = false,
+        privateKey: Boolean = false,
     ): ByteArray {
         val builder = Bitcoin.SigningInput.newBuilder()
             .setToAddress(toAddress)
             .setAmount(amount)
             .setByteFee(byteFee)
             .setUseMaxAmount(useMaxAmount)
+        if (privateKey) {
+            builder.addPrivateKey(ByteString.copyFrom(byteArrayOf(0x01, 0x02, 0x03)))
+        }
         if (plan) {
             builder.plan = Bitcoin.TransactionPlan.newBuilder()
                 .setAmount(amount)
@@ -108,12 +112,19 @@ class PayloadBindingTest {
         toAddress: String = Fixtures.ETH_ADDRESS_0,
         amountWei: Long = 1_000_000_000_000_000_000L,
         transfer: Boolean = true,
+        data: ByteArray? = null,
+        accessList: Boolean = false,
+        userOperation: Boolean = false,
+        userOperationV07: Boolean = false,
+        eip7702: Boolean = false,
+        privateKey: Boolean = false,
     ): ByteArray {
         val tx = Ethereum.Transaction.newBuilder()
         if (transfer) {
-            tx.transfer = Ethereum.Transaction.Transfer.newBuilder()
+            val transferBuilder = Ethereum.Transaction.Transfer.newBuilder()
                 .setAmount(ByteString.copyFrom(BigInteger.valueOf(amountWei).toByteArray()))
-                .build()
+            if (data != null) transferBuilder.data = ByteString.copyFrom(data)
+            tx.transfer = transferBuilder.build()
         } else {
             tx.erc20Transfer = Ethereum.Transaction.ERC20Transfer.newBuilder()
                 .setTo(toAddress)
@@ -136,6 +147,23 @@ class PayloadBindingTest {
                 ByteString.copyFrom(BigInteger.valueOf(maxFeePerGas).toByteArray())
             builder.maxInclusionFeePerGas =
                 ByteString.copyFrom(BigInteger.valueOf(2_000_000_000L).toByteArray())
+        }
+        if (accessList) {
+            builder.addAccessList(
+                Ethereum.Access.newBuilder().setAddress(Fixtures.ETH_ADDRESS_0).build(),
+            )
+        }
+        if (userOperation) {
+            builder.userOperation = Ethereum.UserOperation.newBuilder().build()
+        }
+        if (userOperationV07) {
+            builder.userOperationV07 = Ethereum.UserOperationV0_7.newBuilder().build()
+        }
+        if (eip7702) {
+            builder.eip7702Authorization = Ethereum.Authorization.newBuilder().build()
+        }
+        if (privateKey) {
+            builder.privateKey = ByteString.copyFrom(byteArrayOf(0x01, 0x02, 0x03))
         }
         return builder.build().toByteArray()
     }
@@ -326,6 +354,58 @@ class PayloadBindingTest {
             ethBytes(legacy = false),
         ).getOrThrow() as PayloadBinding.ParsedSigningInput.Eth
         assertEquals(BigInteger.valueOf(630_000_000_000_000L), enveloped.maxGasSpend)
+    }
+
+    @Test
+    fun `bitcoin input carrying a private key refuses (C-M37)`() {
+        // The engine appends its own key, so without this refusal a
+        // smuggled key would survive alongside it.
+        assertTrue(
+            PayloadBinding.parseSigningInput(Chain.BTC, btcBytes(privateKey = true)).isFailure,
+        )
+    }
+
+    @Test
+    fun `ethereum inputs with unbound fields refuse (C-M38)`() {
+        // Each of these changes what the signed transaction
+        // authorises without changing the bound recipient, amount,
+        // chain id or gas ceiling.
+        for (bytes in listOf(
+            ethBytes(data = byteArrayOf(0x01, 0x02)),
+            ethBytes(accessList = true),
+            ethBytes(userOperation = true),
+            ethBytes(userOperationV07 = true),
+            ethBytes(eip7702 = true),
+            ethBytes(privateKey = true),
+        )) {
+            assertTrue(PayloadBinding.parseSigningInput(Chain.ETH, bytes).isFailure)
+        }
+    }
+
+    @Test
+    fun `ethereum signing input rebuilds from the verified projection (C-M38)`() {
+        for (legacy in listOf(true, false)) {
+            val parsed = PayloadBinding.parseSigningInput(
+                Chain.ETH,
+                ethBytes(legacy = legacy),
+            ).getOrThrow() as PayloadBinding.ParsedSigningInput.Eth
+            val key = ByteString.copyFrom(ByteArray(32) { 0x2a })
+            val rebuilt = PayloadBinding.buildEthSigningInput(parsed, key)
+            assertEquals(key, rebuilt.privateKey)
+            assertTrue(rebuilt.transaction.transfer.data.isEmpty)
+            assertEquals(0, rebuilt.accessListCount)
+            assertFalse(rebuilt.hasUserOperation())
+            assertFalse(rebuilt.hasUserOperationV07())
+            assertFalse(rebuilt.hasEip7702Authorization())
+            // The rebuilt input, with the engine key cleared,
+            // re-parses to the projection it was built from — the
+            // signed bytes carry exactly the verified fields.
+            val reparsed = PayloadBinding.parseSigningInput(
+                Chain.ETH,
+                rebuilt.toBuilder().clearPrivateKey().build().toByteArray(),
+            ).getOrThrow() as PayloadBinding.ParsedSigningInput.Eth
+            assertEquals(parsed, reparsed)
+        }
     }
 
     @Test

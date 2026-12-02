@@ -1,5 +1,6 @@
 package com.bawa.wallet.core
 
+import com.google.protobuf.ByteString
 import java.math.BigInteger
 import wallet.core.jni.proto.Bitcoin
 import wallet.core.jni.proto.Ethereum
@@ -61,6 +62,16 @@ import wallet.core.jni.proto.Tron
  * - recipientAddress: must equal the recipient in the protobuf bytes
  *   (exact for BTC, case-insensitive for ETH, normalised 21-byte hex
  *   for TRX).
+ * - C-M37 (fix-audit-3): a BTC input carrying a private key refuses
+ *   — the engine appends its own key, so a smuggled key would
+ *   survive alongside it. The engine also clears the field before
+ *   adding its key.
+ * - C-M38 (fix-audit-3): an ETH input carrying transfer calldata,
+ *   an access list, a user operation, an EIP-7702 authorisation, or
+ *   a private key refuses. The engine then signs a signing input
+ *   rebuilt from the verified projection (buildEthSigningInput),
+ *   never the caller bytes — so no unbound field can reach the
+ *   signer.
  *
  * Everything fails closed with EngineError.SigningRefused and a
  * value-free message (no addresses, amounts, or paths in errors).
@@ -108,12 +119,27 @@ object PayloadBinding {
             val planFee: Long?,
         ) : ParsedSigningInput()
 
-        /** Native ETH transfer: recipient, wei, chain id, most the bytes can spend on gas. */
+        /**
+         * Native ETH transfer: recipient, wei, chain id, most the
+         * bytes can spend on gas — plus, C-M38, the exact gas /
+         * nonce / mode fields, so the engine can sign a signing
+         * input rebuilt from this verified projection instead of
+         * the caller bytes. The gas fields are raw bytes, preserved
+         * exactly; the nonce is carried verbatim (the payload
+         * promises no nonce, and it cannot change the recipient,
+         * the amount, or the fee ceiling).
+         */
         data class Eth(
             val toAddress: String,
             val amount: BigInteger,
             val chainId: BigInteger,
             val maxGasSpend: BigInteger,
+            val txMode: Ethereum.TransactionMode,
+            val gasLimit: ByteString,
+            val gasPrice: ByteString,
+            val maxFeePerGas: ByteString,
+            val maxInclusionFeePerGas: ByteString,
+            val nonce: ByteString,
         ) : ParsedSigningInput()
 
         /** Native TRX TransferContract: owner + recipient as 21-byte hex, SUN amount, SUN fee limit. */
@@ -320,6 +346,20 @@ object PayloadBinding {
                             ),
                         )
                     }
+                    // C-M37: a private key smuggled in the caller
+                    // bytes must never reach the signer. The engine
+                    // appends its own key (addPrivateKey), so without
+                    // this check a smuggled key survives alongside it
+                    // — and the signer would use the caller's key.
+                    // The engine also clears the field before adding
+                    // its key (defence in depth).
+                    if (input.privateKeyCount > 0) {
+                        return Result.failure(
+                            EngineError.SigningRefused(
+                                "Bitcoin input carries a private key",
+                            ),
+                        )
+                    }
                     val plan = if (input.hasPlan()) input.plan else null
                     Result.success(
                         ParsedSigningInput.Btc(
@@ -337,6 +377,56 @@ object PayloadBinding {
                         return Result.failure(
                             EngineError.SigningRefused(
                                 "Only a native ETH transfer can be bound",
+                            ),
+                        )
+                    }
+                    // C-M38: fields the binding never read, each of
+                    // which changes what the signed transaction
+                    // authorises. A native transfer with calldata is
+                    // a contract call with value, not a plain
+                    // transfer; an access list, a user operation and
+                    // an EIP-7702 authorisation all widen the
+                    // transaction beyond the reviewed transfer. All
+                    // refuse, before any key is used.
+                    if (!input.transaction.transfer.data.isEmpty) {
+                        return Result.failure(
+                            EngineError.SigningRefused(
+                                "Ethereum transfer carries calldata",
+                            ),
+                        )
+                    }
+                    if (input.accessListCount > 0) {
+                        return Result.failure(
+                            EngineError.SigningRefused(
+                                "Ethereum input carries an access list",
+                            ),
+                        )
+                    }
+                    if (input.hasUserOperation() || input.hasUserOperationV07()) {
+                        return Result.failure(
+                            EngineError.SigningRefused(
+                                "Ethereum input carries a user operation",
+                            ),
+                        )
+                    }
+                    if (input.hasEip7702Authorization()) {
+                        return Result.failure(
+                            EngineError.SigningRefused(
+                                "Ethereum input carries an EIP-7702 authorisation",
+                            ),
+                        )
+                    }
+                    // Same class, same treatment: a smuggled private
+                    // key — the engine replaces it, but it must never
+                    // be present in the first place. (There is no
+                    // second recipient spelling to refuse:
+                    // toAddressBytes is the same string field as
+                    // toAddress viewed as bytes, not a separate
+                    // field — the binding already compares toAddress.)
+                    if (!input.privateKey.isEmpty) {
+                        return Result.failure(
+                            EngineError.SigningRefused(
+                                "Ethereum input carries a private key",
                             ),
                         )
                     }
@@ -386,6 +476,12 @@ object PayloadBinding {
                             amount = unsigned(input.transaction.transfer.amount),
                             chainId = unsigned(input.chainId),
                             maxGasSpend = maxGasSpend,
+                            txMode = input.txMode,
+                            gasLimit = input.gasLimit,
+                            gasPrice = input.gasPrice,
+                            maxFeePerGas = input.maxFeePerGas,
+                            maxInclusionFeePerGas = input.maxInclusionFeePerGas,
+                            nonce = input.nonce,
                         ),
                     )
                 }
@@ -435,6 +531,58 @@ object PayloadBinding {
                 EngineError.SigningRefused("Signing input bytes do not decode"),
             )
         }
+    }
+
+    // ---- Rebuilding --------------------------------------------------------
+
+    /** Minimal big-endian bytes for a non-negative BigInteger (no sign byte). */
+    private fun unsignedBytes(value: BigInteger): ByteString {
+        val bytes = value.toByteArray()
+        val stripped =
+            if (bytes.size > 1 && bytes[0] == 0.toByte()) bytes.copyOfRange(1, bytes.size)
+            else bytes
+        return ByteString.copyFrom(stripped)
+    }
+
+    /**
+     * C-M38: rebuilds an Ethereum signing input from the verified
+     * projection — the engine signs THIS, never the caller bytes.
+     * Every field the signer can see comes from the projection:
+     * recipient, amount, chain id, gas fields, mode, nonce. The
+     * refused fields (calldata, access list, user operations,
+     * EIP-7702 authorisation, smuggled private key) cannot be
+     * present in a rebuilt input because the projection never
+     * carried them.
+     */
+    fun buildEthSigningInput(
+        parsed: ParsedSigningInput.Eth,
+        privateKey: ByteString,
+    ): Ethereum.SigningInput {
+        val transfer = Ethereum.Transaction.Transfer.newBuilder()
+            .setAmount(unsignedBytes(parsed.amount))
+            .build()
+        val transaction = Ethereum.Transaction.newBuilder()
+            .setTransfer(transfer)
+            .build()
+        val builder = Ethereum.SigningInput.newBuilder()
+            .setChainId(unsignedBytes(parsed.chainId))
+            .setNonce(parsed.nonce)
+            .setTxMode(parsed.txMode)
+            .setGasLimit(parsed.gasLimit)
+            .setToAddress(parsed.toAddress)
+            .setTransaction(transaction)
+            .setPrivateKey(privateKey)
+        when (parsed.txMode) {
+            Ethereum.TransactionMode.Legacy -> builder.gasPrice = parsed.gasPrice
+            Ethereum.TransactionMode.Enveloped -> {
+                builder.maxFeePerGas = parsed.maxFeePerGas
+                builder.maxInclusionFeePerGas = parsed.maxInclusionFeePerGas
+            }
+            else -> throw IllegalStateException(
+                "Ethereum transaction mode was refused at parse time",
+            )
+        }
+        return builder.build()
     }
 
     // ---- Verification ------------------------------------------------------
