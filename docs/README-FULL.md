@@ -58,9 +58,9 @@ The engine is `@trustwallet/wallet-core` 4.9.3. The derivation policy is:
 | BTC | `m/84'/0'/0'/0/i` |
 | ETH | `m/44'/60'/0'/0/i` |
 | TRX | `m/44'/195'/0'/0/i` |
-| TON | `m/44'/607'/0'` — generation-only |
+| TON | `m/44'/607'/0'` — single deposit address, no xpub |
 
-`i` is the address index. TON generation support does not imply a TON watch-only starter workflow.
+`i` is the address index. TON's single-address generation does not imply a TON watch-only starter workflow. (The web app has TON balance/history adapters and offline signing; mainnet broadcast is disabled for non-EVM chains.)
 
 ### Terminology
 
@@ -1102,7 +1102,7 @@ Read [`docs/FAQ.md`](FAQ.md) for the FAQ.
 
 - **Scoped numerical note.** A 24-word mnemonic encodes 256 random bits plus 8 checksum bits. The checksum adds no independent randomness. The empty passphrase contributes no additional secret. Seed-guessing resistance is separate from randomness quality, implementation security and device compromise.
 
-- **Per-asset recovery checklist.** For each asset, record: BIP-39 support; empty passphrase; exact derivation path; account 0; receiving branch 0; address format; network. Label each item **tested** or **theoretical**. TON is generation-only. The documented policy version is `bawa-derivation-policy-v1`. Record this identifier so you can detect a future policy change; it labels the policy without changing any seed or path.
+- **Per-asset recovery checklist.** For each asset, record: BIP-39 support; empty passphrase; exact derivation path; account 0; receiving branch 0; address format; network. Label each item **tested** or **theoretical**. TON is single-address (one deposit address, no xpub); the web app has TON balance/history adapters and offline signing. The documented policy version is `bawa-derivation-policy-v1`. Record this identifier so you can detect a future policy change; it labels the policy without changing any seed or path.
 
 For the other FAQ topics, see [`docs/FAQ.md`](FAQ.md): why Bawa is not a wallet to hold money; why you should generate only on a trusted offline interactive machine; first-word plus `SAVED` confirmations; why an xpub cannot recover a wallet; why a differential pass is not production readiness; and why a quiet terminal or a refused run is normal.
 

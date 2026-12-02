@@ -357,7 +357,7 @@ export async function validateRecipient(
           })();
     if (coin === undefined) {
       // Kaspa and Starknet have no Wallet Core coin (their derivation
-      // lives in wallet/kaspa-address.ts and wallet/starknet-derive.ts),
+      // lives in engine/kaspa-address.ts and engine/starknet-derive.ts),
       // so Wallet Core cannot validate them — the in-app validators
       // decide instead. A valid address passes here and the send flow
       // then says plainly that sending on the chain isn't available

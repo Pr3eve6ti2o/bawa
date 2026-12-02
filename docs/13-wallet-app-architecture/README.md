@@ -337,7 +337,7 @@ Keep address derivation, transaction preparation, signing and chain access as se
 
 ### Watch-only boundary
 
-Restrict the watch-only runtime to public material only (xpubs, zpubs and addresses). Use it to derive and watch addresses; it cannot spend. Use watch-only derivation in Bawa’s `tools/hdwallet-gen` for its 20 supported chains (`btc`, `eth`, `trx`, `ltc`, `doge` and 15 EVM chains: `bsc`, `matic`, `arb`, `op`, `base`, `avax`, `gnosis`, `celo`, `linea`, `mantle`, `scroll`, `opbnb`, `metis`, `aurora`, `fantom`; `derive-daemon.js:60-64`). Treat TON as generation-only.
+Restrict the watch-only runtime to public material only (xpubs, zpubs and addresses). Use it to derive and watch addresses; it cannot spend. Use watch-only derivation in Bawa’s `tools/hdwallet-gen` for its 20 supported chains (`btc`, `eth`, `trx`, `ltc`, `doge` and 15 EVM chains: `bsc`, `matic`, `arb`, `op`, `base`, `avax`, `gnosis`, `celo`, `linea`, `mantle`, `scroll`, `opbnb`, `metis`, `aurora`, `fantom`; `derive-daemon.js:60-64`). Treat TON as generation-only in the CLI tools (one deposit address, no xpub); the web app also has TON balance and history adapters and offline signing — see the scoping note in the derivation section above.
 
 Treat xpubs and zpubs as **sensitive public material**: an xpub cannot sign, but exposing it discloses an ongoing address catalogue, balances, payment history and relationships. Never upload an extended public key to a remote service. Treat fallback providers and multi-provider comparisons as additional disclosures.
 

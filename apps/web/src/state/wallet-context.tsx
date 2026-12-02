@@ -274,7 +274,7 @@ interface WalletState {
   watchBalances: PerChain<BalanceState>;
   history: PerChain<HistoryState>;
   // Token discovery: balances keyed by tokenKey (`${chain}:${contract}`),
-  // the chains the user has enabled (default: all 13), and the
+  // the chains the user has enabled (default: all 22), and the
   // user-added token records (defaults live in wallet/tokens.ts, not
   // here). Public data only; the vault is untouched.
   tokenBalances: Record<string, BalanceState>;

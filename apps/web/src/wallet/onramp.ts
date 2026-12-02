@@ -8,7 +8,9 @@
 // NOT bundled, deliberately, and this is why:
 //
 // - The full SDK (initOnRamp/CBPayInstance + pixel/iframe code) is
-//   7,282 B in the build, against 4,815 B of bundle headroom.
+//   7,282 B in the build — small against the bundle's ~1.1 MB of
+//   headroom (4,872,965 of 6,000,000 bytes used at bffd7f8e,
+//   2026-12-02), so headroom is not the reason it is excluded.
 // - It ships no "sideEffects": false, so the bundler keeps all of
 //   it even when only generateOnRampURL is used — proven with three
 //   builds: a treeshake.moduleSideEffects rule and a resolveId
@@ -28,10 +30,10 @@
 // experience is deliberately NOT used — two-factor auth does not
 // work in an iframe, and the app CSP allows no third-party frame
 // origin). There is deliberately NO message listener for the
-// widget's success/exit events: the listener plus its outcome
-// states cost ~1 KB against ~5 KB of headroom, and the purchase is
-// completed and confirmed inside the Coinbase pop-up itself —
-// Bawa reports opened / load-failed (a blocked pop-up cannot be
+// widget's success/exit events: the purchase is completed and
+// confirmed inside the Coinbase pop-up itself, so the listener plus
+// its outcome states would cost ~1 KB for states the wallet never
+// reads — Bawa reports opened / load-failed (a blocked pop-up cannot be
 // told apart from an opened one once noopener is set — see
 // openCoinbaseOnramp), and the delivery shows up as a normal
 // incoming transaction. The SDK's protocol

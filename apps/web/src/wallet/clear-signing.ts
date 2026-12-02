@@ -18,7 +18,8 @@
  *   contract per the registry's own ercs/ files) and the vendored
  *   per-contract functions (1inch AggregationRouterV6). The full
  *   registry is 6.1 MB (814 calldata entries; the index alone is
- *   88 KB) and cannot ship in a bundle with ~4.8 KB of headroom,
+ *   88 KB) and cannot ship in a bundle with ~1.1 MB of headroom
+ *   (4,872,965 of 6,000,000 bytes used at bffd7f8e, 2026-12-02),
  *   so the snapshot is a curated subset — see the generator.
  * - The decoder handles address and uint parameters only — the
  *   only display types in the snapshot. Anything else (tuples,
