@@ -36,6 +36,16 @@
 //      apps/android/core/libs/, and the android-wallet engine in
 //      registry/profiles.json. A mismatch fails until the split is
 //      re-decided and all three are updated together.
+//   7. The WASM integrity version cross-check (C-H06): the
+//      wallet-core version in BOTH package.json files must equal the
+//      version the WASM hash in wasm-integrity.mjs belongs to
+//      (EXPECTED_WALLET_CORE_VERSION). Check 1 already pins 4.9.3,
+//      but nothing tied the package version to the hash — a bump
+//      that updates the pin without the hash (Dependabot PR #9:
+//      4.9.3 -> 4.10.0, package.json only) would pass the pin check
+//      and then hard-fail the build in copy-wasm.mjs. A real bump
+//      updates the version constant AND the hash together, from the
+//      new published tarball.
 //
 // Usage: node scripts/check-pinned-dependencies.js [repo-root]
 // Exit 0 = all pins agree; exit 1 = at least one mismatch (names the
@@ -203,6 +213,24 @@ function main() {
   const profileEngineVersion = androidProfile?.engine?.version;
   if (profileEngineVersion !== ANDROID_ENGINE_VERSION) {
     fail(`registry/profiles.json: android-wallet engine version must be the recorded Android engine ${ANDROID_ENGINE_VERSION} (got ${profileEngineVersion ?? 'missing'})`);
+  }
+
+  // 7. WASM integrity version cross-check (C-H06): the wallet-core
+  // version in both package.json files must equal the version the
+  // WASM hash belongs to. A version bump without the hash updated
+  // (Dependabot PR #9) would otherwise reach copy-wasm.mjs and fail
+  // the build there; this fails it here, naming the remedy.
+  const integrityVersionMatch = wasmIntegrity.match(/EXPECTED_WALLET_CORE_VERSION\s*=\s*'([0-9]+\.[0-9]+\.[0-9]+)'/);
+  if (!integrityVersionMatch) {
+    fail('apps/web/scripts/wasm-integrity.mjs: EXPECTED_WALLET_CORE_VERSION not found');
+  } else {
+    for (const file of packageJsons) {
+      const pkg = readJson(file);
+      const spec = pkg?.dependencies?.['@trustwallet/wallet-core'];
+      if (spec !== integrityVersionMatch[1]) {
+        fail(`${file}: @trustwallet/wallet-core spec ${spec ?? 'missing'} does not match the WASM integrity version ${integrityVersionMatch[1]} in wasm-integrity.mjs — update the version constant and the hash together, from the new published tarball`);
+      }
+    }
   }
 
   if (failures.length > 0) {
