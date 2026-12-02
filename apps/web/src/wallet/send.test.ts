@@ -51,6 +51,9 @@ import {
   TRC20_ENERGY_UPPER_BOUND,
   verifyEvmTokenSignedTx,
   verifyEvmCallSignedTx,
+  verifyTrxSignedTx,
+  verifyTrc20SignedTx,
+  verifyBtcSignedOutputs,
   evmFeeFields,
   estimateEvmSendGas,
 } from './send';
@@ -5063,6 +5066,468 @@ describe('review-time signing intent binding (A-7)', () => {
       { intent },
     );
     expect(signed.ok).toBe(true);
+  });
+
+  // 1A-F31: TRC-20 and Jetton had no intent binding — the signers
+  // never checked options.intent and the screen never passed one.
+  it('TRC-20: refuses when the review intent names a different recipient', async () => {
+    const mnemonic = await createWallet();
+    const from = (await deriveAddresses(mnemonic, '')).trx;
+    const usdt = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';
+    const dest = 'TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c';
+    const other = (await deriveAddresses(await createWallet(), '')).trx;
+    const header = {
+      timestamp: Date.now(),
+      number: 1,
+      txTrieRoot: '00'.repeat(32),
+      parentHash: '00'.repeat(32),
+      witnessAddress: from,
+    };
+    const intent = createTransactionIntent('trx', usdt, '1000000', '', other);
+    await expect(
+      signTrc20Offline(mnemonic, '', usdt, dest, '1000000', header, {
+        intent,
+      }),
+    ).resolves.toEqual(intentMismatch);
+  });
+
+  it('TRC-20: refuses when the review intent names a different amount', async () => {
+    const mnemonic = await createWallet();
+    const from = (await deriveAddresses(mnemonic, '')).trx;
+    const usdt = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';
+    const dest = 'TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c';
+    const header = {
+      timestamp: Date.now(),
+      number: 1,
+      txTrieRoot: '00'.repeat(32),
+      parentHash: '00'.repeat(32),
+      witnessAddress: from,
+    };
+    const intent = createTransactionIntent('trx', usdt, '1000001', '', dest);
+    await expect(
+      signTrc20Offline(mnemonic, '', usdt, dest, '1000000', header, {
+        intent,
+      }),
+    ).resolves.toEqual(intentMismatch);
+  });
+
+  it('TRC-20: signs when the review intent matches', async () => {
+    const mnemonic = await createWallet();
+    const from = (await deriveAddresses(mnemonic, '')).trx;
+    const usdt = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';
+    const dest = 'TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c';
+    const header = {
+      timestamp: Date.now(),
+      number: 1,
+      txTrieRoot: '00'.repeat(32),
+      parentHash: '00'.repeat(32),
+      witnessAddress: from,
+    };
+    const intent = createTransactionIntent('trx', usdt, '1000000', '', dest);
+    const signed = await signTrc20Offline(
+      mnemonic,
+      '',
+      usdt,
+      dest,
+      '1000000',
+      header,
+      { intent },
+    );
+    expect(signed.ok).toBe(true);
+  });
+
+  it('Jetton: refuses when the review intent names a different recipient', async () => {
+    const mnemonic = await createWallet();
+    const master = 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs';
+    const jettonWallet =
+      '0:2626cf30b702bdded845efc883efa45029ff59defdacc4ce7b8b0a5966d75002';
+    const recipient = 'UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn';
+    const other = (await deriveAddresses(await createWallet(), '')).ton;
+    const intent = createTransactionIntent(
+      'ton',
+      master,
+      '1000000',
+      '',
+      other,
+    );
+    await expect(
+      signJettonOffline(mnemonic, '', jettonWallet, recipient, '1000000', 0, {
+        intent,
+        jettonMaster: master,
+      }),
+    ).resolves.toEqual(intentMismatch);
+  });
+
+  it('Jetton: refuses when the review intent names a different amount', async () => {
+    const mnemonic = await createWallet();
+    const master = 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs';
+    const jettonWallet =
+      '0:2626cf30b702bdded845efc883efa45029ff59defdacc4ce7b8b0a5966d75002';
+    const recipient = 'UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn';
+    const intent = createTransactionIntent(
+      'ton',
+      master,
+      '1000001',
+      '',
+      recipient,
+    );
+    await expect(
+      signJettonOffline(mnemonic, '', jettonWallet, recipient, '1000000', 0, {
+        intent,
+        jettonMaster: master,
+      }),
+    ).resolves.toEqual(intentMismatch);
+  });
+
+  it('Jetton: refuses an intent without the master contract', async () => {
+    const mnemonic = await createWallet();
+    const jettonWallet =
+      '0:2626cf30b702bdded845efc883efa45029ff59defdacc4ce7b8b0a5966d75002';
+    const recipient = 'UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn';
+    const intent = createTransactionIntent(
+      'ton',
+      'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs',
+      '1000000',
+      '',
+      recipient,
+    );
+    await expect(
+      signJettonOffline(mnemonic, '', jettonWallet, recipient, '1000000', 0, {
+        intent,
+      }),
+    ).resolves.toEqual({
+      ok: false,
+      code: 'invalid-input',
+      reason: 'Invalid Jetton signing inputs.',
+    });
+  });
+
+  it('Jetton: signs when the review intent matches', async () => {
+    const mnemonic = await createWallet();
+    const master = 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs';
+    const jettonWallet =
+      '0:2626cf30b702bdded845efc883efa45029ff59defdacc4ce7b8b0a5966d75002';
+    const recipient = 'UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn';
+    const intent = createTransactionIntent(
+      'ton',
+      master,
+      '1000000',
+      '',
+      recipient,
+    );
+    const signed = await signJettonOffline(
+      mnemonic,
+      '',
+      jettonWallet,
+      recipient,
+      '1000000',
+      0,
+      { intent, jettonMaster: master },
+    );
+    expect(signed.ok).toBe(true);
+  });
+});
+
+describe('post-sign verification for the TRX signers (1A-F32)', () => {
+  const FROM = 'TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c';
+  const TO = 'TWuKAx5ibV2fa65UL4Rg4W4hke3LdE2G8B';
+  const USDT = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';
+  const TXID = 'ab'.repeat(32);
+  const fromHex = tronAddressToHex(FROM)!;
+  const toHex = tronAddressToHex(TO)!;
+  const usdtHex = tronAddressToHex(USDT)!;
+
+  function nativeJson(
+    value: Record<string, unknown>,
+    extra: Record<string, unknown> = {},
+  ): string {
+    return JSON.stringify({
+      txID: TXID,
+      raw_data: {
+        contract: [{ type: 'TransferContract', parameter: { value } }],
+        timestamp: 1700000000000,
+      },
+      signature: ['00'.repeat(65)],
+      ...extra,
+    });
+  }
+
+  function trc20Json(
+    value: Record<string, unknown>,
+    extra: Record<string, unknown> = {},
+  ): string {
+    return JSON.stringify({
+      txID: TXID,
+      raw_data: {
+        contract: [{ type: 'TriggerSmartContract', parameter: { value } }],
+        timestamp: 1700000000000,
+      },
+      signature: ['00'.repeat(65)],
+      ...extra,
+    });
+  }
+
+  function trc20Data(to: string, amount: number): string {
+    const recipientWord =
+      '0000000000000000000000' + tronAddressToHex(to)!;
+    const amountWord = amount.toString(16).padStart(64, '0');
+    return `a9059cbb${recipientWord}${amountWord}`;
+  }
+
+  const nativeValue = {
+    owner_address: fromHex,
+    to_address: toHex,
+    amount: 1000000,
+  };
+  const nativeExpected = {
+    from: FROM,
+    to: TO,
+    amountBaseUnits: '1000000',
+    txId: TXID,
+  };
+
+  it('accepts an honest native TRX signed JSON', () => {
+    expect(
+      verifyTrxSignedTx(nativeJson(nativeValue), nativeExpected),
+    ).toEqual({ ok: true });
+  });
+
+  it('accepts a string amount in the native JSON', () => {
+    expect(
+      verifyTrxSignedTx(
+        nativeJson({ ...nativeValue, amount: '1000000' }),
+        nativeExpected,
+      ),
+    ).toEqual({ ok: true });
+  });
+
+  it.each([
+    ['a different recipient', { ...nativeValue, to_address: fromHex }],
+    ['a different owner', { ...nativeValue, owner_address: toHex }],
+    ['a different amount', { ...nativeValue, amount: 999999 }],
+    ['a non-numeric amount', { ...nativeValue, amount: 'abc' }],
+  ])('refuses a native JSON with %s', (_label, value) => {
+    expect(verifyTrxSignedTx(nativeJson(value), nativeExpected).ok).toBe(
+      false,
+    );
+  });
+
+  it('refuses a native JSON with a mismatched txID', () => {
+    expect(
+      verifyTrxSignedTx(nativeJson(nativeValue), {
+        ...nativeExpected,
+        txId: 'cd'.repeat(32),
+      }).ok,
+    ).toBe(false);
+  });
+
+  it('refuses a native JSON with two contracts', () => {
+    const json = JSON.stringify({
+      txID: TXID,
+      raw_data: {
+        contract: [
+          { type: 'TransferContract', parameter: { value: nativeValue } },
+          { type: 'TransferContract', parameter: { value: nativeValue } },
+        ],
+      },
+    });
+    expect(verifyTrxSignedTx(json, nativeExpected).ok).toBe(false);
+  });
+
+  it('refuses malformed JSON and a non-TransferContract', () => {
+    expect(verifyTrxSignedTx('not-json', nativeExpected).ok).toBe(false);
+    expect(
+      verifyTrxSignedTx(
+        nativeJson(nativeValue, {
+          raw_data: {
+            contract: [
+              {
+                type: 'TriggerSmartContract',
+                parameter: { value: nativeValue },
+              },
+            ],
+          },
+        }),
+        nativeExpected,
+      ).ok,
+    ).toBe(false);
+  });
+
+  const trc20Value = {
+    contract_address: usdtHex,
+    owner_address: fromHex,
+    data: trc20Data(TO, 1000000),
+  };
+  const trc20Expected = {
+    from: FROM,
+    contract: USDT,
+    to: TO,
+    amountBaseUnits: '1000000',
+    txId: TXID,
+  };
+
+  it('accepts an honest TRC-20 signed JSON', () => {
+    expect(verifyTrc20SignedTx(trc20Json(trc20Value), trc20Expected)).toEqual(
+      { ok: true },
+    );
+  });
+
+  it('accepts the calldata in the parameter field (1A-F32 fallback)', () => {
+    const value = {
+      contract_address: usdtHex,
+      owner_address: fromHex,
+      parameter: trc20Data(TO, 1000000),
+    };
+    expect(verifyTrc20SignedTx(trc20Json(value), trc20Expected)).toEqual({
+      ok: true,
+    });
+  });
+
+  it.each([
+    ['a different calldata recipient', trc20Data(FROM, 1000000)],
+    ['a different calldata amount', trc20Data(TO, 999999)],
+    ['calldata without the transfer selector', '00'.repeat(68)],
+  ])('refuses a TRC-20 JSON with %s', (_label, data) => {
+    expect(
+      verifyTrc20SignedTx(
+        trc20Json({ ...trc20Value, data }),
+        trc20Expected,
+      ).ok,
+    ).toBe(false);
+  });
+
+  it.each([
+    ['a different contract', { ...trc20Value, contract_address: fromHex }],
+    ['a different owner', { ...trc20Value, owner_address: toHex }],
+  ])('refuses a TRC-20 JSON with %s', (_label, value) => {
+    expect(verifyTrc20SignedTx(trc20Json(value), trc20Expected).ok).toBe(
+      false,
+    );
+  });
+
+  it('refuses a TRC-20 JSON with a mismatched txID', () => {
+    expect(
+      verifyTrc20SignedTx(trc20Json(trc20Value), {
+        ...trc20Expected,
+        txId: 'cd'.repeat(32),
+      }).ok,
+    ).toBe(false);
+  });
+});
+
+describe('verifyBtcSignedOutputs (1A-F34)', () => {
+  const DEST = 'aa'.repeat(20);
+  const CHANGE = 'bb'.repeat(20);
+  const OTHER = 'cc'.repeat(20);
+  const DUST = 546;
+
+  function check(
+    outputs: Array<{ scriptHex: string; valueBaseUnits: number }>,
+    plannedChange: number,
+  ) {
+    return verifyBtcSignedOutputs(outputs, {
+      destScriptHex: DEST,
+      amountBaseUnits: 1000,
+      changeScriptHex: CHANGE,
+      plannedChangeBaseUnits: plannedChange,
+      dustBaseUnits: DUST,
+    });
+  }
+
+  it('accepts the exact destination-only set when change is dust', () => {
+    expect(
+      check([{ scriptHex: DEST, valueBaseUnits: 1000 }], 100),
+    ).toEqual({ ok: true });
+  });
+
+  it('accepts destination plus change above dust', () => {
+    expect(
+      check(
+        [
+          { scriptHex: DEST, valueBaseUnits: 1000 },
+          { scriptHex: CHANGE, valueBaseUnits: 5000 },
+        ],
+        5000,
+      ),
+    ).toEqual({ ok: true });
+  });
+
+  it('refuses an extra output', () => {
+    expect(
+      check(
+        [
+          { scriptHex: DEST, valueBaseUnits: 1000 },
+          { scriptHex: OTHER, valueBaseUnits: 100 },
+        ],
+        100,
+      ),
+    ).toEqual({
+      ok: false,
+      reason: 'Signed outputs do not match the plan.',
+    });
+  });
+
+  it('refuses a stray change output at or below dust', () => {
+    expect(
+      check(
+        [
+          { scriptHex: DEST, valueBaseUnits: 1000 },
+          { scriptHex: CHANGE, valueBaseUnits: 100 },
+        ],
+        100,
+      ),
+    ).toEqual({
+      ok: false,
+      reason: 'Signed outputs do not match the plan.',
+    });
+  });
+
+  it('refuses a missing change output above dust', () => {
+    expect(check([{ scriptHex: DEST, valueBaseUnits: 1000 }], 5000)).toEqual({
+      ok: false,
+      reason: 'Signed outputs do not match the plan.',
+    });
+  });
+
+  it('refuses a missing destination output', () => {
+    expect(
+      check([{ scriptHex: CHANGE, valueBaseUnits: 5000 }], 5000),
+    ).toEqual({
+      ok: false,
+      reason: 'Signed outputs do not match the plan.',
+    });
+  });
+
+  it('refuses a wrong destination amount', () => {
+    expect(
+      check(
+        [
+          { scriptHex: DEST, valueBaseUnits: 999 },
+          { scriptHex: CHANGE, valueBaseUnits: 5000 },
+        ],
+        5000,
+      ),
+    ).toEqual({
+      ok: false,
+      reason: 'Signed outputs do not match the plan.',
+    });
+  });
+
+  it('accepts a self-send (destination equals change) with change above dust', () => {
+    const self = verifyBtcSignedOutputs(
+      [
+        { scriptHex: DEST, valueBaseUnits: 1000 },
+        { scriptHex: DEST, valueBaseUnits: 5000 },
+      ],
+      {
+        destScriptHex: DEST,
+        amountBaseUnits: 1000,
+        changeScriptHex: DEST,
+        plannedChangeBaseUnits: 5000,
+        dustBaseUnits: DUST,
+      },
+    );
+    expect(self).toEqual({ ok: true });
   });
 });
 

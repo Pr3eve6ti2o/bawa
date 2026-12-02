@@ -2534,7 +2534,7 @@ export function SwapScreen() {
       // A signer bug (or a tampered router / calldata between the
       // fresh re-quote and signing) is refused here, not broadcast.
       const evmChainId = chainConfig(fromChain).evmChainId;
-      if (evmChainId === undefined) {
+      if (evmChainId === null) {
         toastHandle.failed();
         setExecState({
           status: 'error',
@@ -2833,7 +2833,7 @@ export function SwapScreen() {
     // signer bug (or a tampered router / calldata / value between
     // the fresh re-quote and signing) is refused here, not broadcast.
     const evmChainId = chainConfig(fromChain).evmChainId;
-    if (evmChainId === undefined) {
+    if (evmChainId === null) {
       toastHandle.failed();
       setExecState({
         status: 'error',

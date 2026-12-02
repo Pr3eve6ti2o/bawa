@@ -75,6 +75,7 @@ import {
   SOL_TOKEN_ACCOUNT_SIZE,
 } from './adapters/sol';
 import { tokenStandardFor, tronAddressToHex, type TokenRecord } from './tokens';
+import { decodeTrc20TransferData } from './tracker';
 import { isRecord, ownValue } from './guards';
 import {
   BURN_ADDRESS_REASON,
@@ -1105,6 +1106,12 @@ type SimulateSendResult =
       gasLimitBaseUnits?: string;
       maxFeePerGasWei?: string;
       maxPriorityFeePerGasWei?: string;
+      /**
+       * 1A-F29: the total (amount + fee). The BTC branch recomputes
+       * it from the re-planned fee instead of carrying the preview's
+       * total, which was computed from the preview fee.
+       */
+      totalBaseUnits?: string;
     }
   | {
       ok: false;
@@ -1683,6 +1690,212 @@ export async function verifyEthSignedTx(
 }
 
 /**
+ * 1A-F32: post-sign verification for the TRX signers, mirroring
+ * verifyEthSignedTx — the signed JSON is re-parsed (an independent
+ * JSON path from Wallet Core's signer) and owner/to/amount are
+ * asserted against the signing intent before the payload can reach
+ * any broadcast. The signed JSON carries no `ret` field, so
+ * parseTrxTx (which requires one) cannot be reused here. A txID
+ * field, when present, must match the signer's id; the field is
+ * optional because Wallet Core's JSON shape is not pinned to it.
+ */
+export function verifyTrxSignedTx(
+  signedTxJson: string,
+  expected: {
+    from: string;
+    to: string;
+    amountBaseUnits: string;
+    txId: string;
+  },
+): { ok: true } | { ok: false; reason: string } {
+  const fail = (reason: string): { ok: false; reason: string } => ({
+    ok: false,
+    reason,
+  });
+  try {
+    const parsed: unknown = JSON.parse(signedTxJson);
+    if (!isRecord(parsed)) {
+      return fail('Signed TRX transaction failed post-sign verification.');
+    }
+    const txIdField =
+      typeof parsed['txID'] === 'string' ? parsed['txID'] : null;
+    if (
+      txIdField !== null &&
+      txIdField.toLowerCase() !== expected.txId.toLowerCase()
+    ) {
+      return fail(
+        'Signed TRX transaction id does not match the signing intent.',
+      );
+    }
+    const rawData = isRecord(parsed['raw_data'])
+      ? parsed['raw_data']
+      : null;
+    const contracts =
+      rawData !== null && Array.isArray(rawData['contract'])
+        ? rawData['contract']
+        : null;
+    // These signers build exactly one contract; a second contract
+    // could move funds unchecked, so it refuses outright.
+    if (contracts === null || contracts.length !== 1) {
+      return fail('Signed TRX transaction failed post-sign verification.');
+    }
+    const contract = contracts[0];
+    if (!isRecord(contract) || contract['type'] !== 'TransferContract') {
+      return fail('Signed TRX transaction failed post-sign verification.');
+    }
+    const value =
+      isRecord(contract['parameter']) &&
+      isRecord(contract['parameter']['value'])
+        ? contract['parameter']['value']
+        : null;
+    if (value === null) {
+      return fail('Signed TRX transaction failed post-sign verification.');
+    }
+    const fromHex = tronAddressToHex(expected.from);
+    const toHex = tronAddressToHex(expected.to);
+    if (fromHex === null || toHex === null) {
+      return fail('Signed TRX transaction failed post-sign verification.');
+    }
+    const owner =
+      typeof value['owner_address'] === 'string'
+        ? value['owner_address']
+        : '';
+    const to =
+      typeof value['to_address'] === 'string' ? value['to_address'] : '';
+    const amount = value['amount'];
+    const amountStr =
+      (typeof amount === 'number' &&
+        Number.isSafeInteger(amount) &&
+        amount >= 0) ||
+      (typeof amount === 'string' && /^[0-9]+$/.test(amount))
+        ? String(amount)
+        : null;
+    if (
+      owner.toLowerCase() !== fromHex.toLowerCase() ||
+      to.toLowerCase() !== toHex.toLowerCase() ||
+      amountStr !== expected.amountBaseUnits
+    ) {
+      return fail(
+        'Signed TRX transaction owner, recipient or amount does not match the signing intent.',
+      );
+    }
+    return { ok: true };
+  } catch {
+    return fail('Signed TRX transaction failed post-sign verification.');
+  }
+}
+
+/**
+ * 1A-F32: the TRC-20 half of verifyTrxSignedTx — the TriggerSmartContract's
+ * contract and owner are asserted, and the recipient/amount are read back
+ * from the transfer calldata (decodeTrc20TransferData, the same decode
+ * the tracker uses) instead of trusting the signer's inputs. The
+ * calldata lives in `data`; `parameter` is accepted as a fallback
+ * because both carry the same hex when present, and either must decode
+ * to the expected transfer or the send refuses.
+ */
+export function verifyTrc20SignedTx(
+  signedTxJson: string,
+  expected: {
+    from: string;
+    contract: string;
+    to: string;
+    amountBaseUnits: string;
+    txId: string;
+  },
+): { ok: true } | { ok: false; reason: string } {
+  const fail = (reason: string): { ok: false; reason: string } => ({
+    ok: false,
+    reason,
+  });
+  try {
+    const parsed: unknown = JSON.parse(signedTxJson);
+    if (!isRecord(parsed)) {
+      return fail('Signed TRC-20 transaction failed post-sign verification.');
+    }
+    const txIdField =
+      typeof parsed['txID'] === 'string' ? parsed['txID'] : null;
+    if (
+      txIdField !== null &&
+      txIdField.toLowerCase() !== expected.txId.toLowerCase()
+    ) {
+      return fail(
+        'Signed TRC-20 transaction id does not match the signing intent.',
+      );
+    }
+    const rawData = isRecord(parsed['raw_data'])
+      ? parsed['raw_data']
+      : null;
+    const contracts =
+      rawData !== null && Array.isArray(rawData['contract'])
+        ? rawData['contract']
+        : null;
+    if (contracts === null || contracts.length !== 1) {
+      return fail('Signed TRC-20 transaction failed post-sign verification.');
+    }
+    const contract = contracts[0];
+    if (
+      !isRecord(contract) ||
+      contract['type'] !== 'TriggerSmartContract'
+    ) {
+      return fail('Signed TRC-20 transaction failed post-sign verification.');
+    }
+    const value =
+      isRecord(contract['parameter']) &&
+      isRecord(contract['parameter']['value'])
+        ? contract['parameter']['value']
+        : null;
+    if (value === null) {
+      return fail('Signed TRC-20 transaction failed post-sign verification.');
+    }
+    const contractHex = tronAddressToHex(expected.contract);
+    const fromHex = tronAddressToHex(expected.from);
+    if (contractHex === null || fromHex === null) {
+      return fail('Signed TRC-20 transaction failed post-sign verification.');
+    }
+    const contractAddress =
+      typeof value['contract_address'] === 'string'
+        ? value['contract_address']
+        : '';
+    const owner =
+      typeof value['owner_address'] === 'string'
+        ? value['owner_address']
+        : '';
+    if (
+      contractAddress.toLowerCase() !== contractHex.toLowerCase() ||
+      owner.toLowerCase() !== fromHex.toLowerCase()
+    ) {
+      return fail(
+        'Signed TRC-20 transaction contract or owner does not match the signing intent.',
+      );
+    }
+    const data =
+      typeof value['data'] === 'string'
+        ? value['data']
+        : typeof value['parameter'] === 'string'
+          ? value['parameter']
+          : '';
+    const decoded = data === '' ? null : decodeTrc20TransferData(data);
+    if (decoded === null) {
+      return fail(
+        'Signed TRC-20 transaction calldata does not match the signing intent.',
+      );
+    }
+    if (
+      decoded.to !== expected.to ||
+      decoded.amount !== expected.amountBaseUnits
+    ) {
+      return fail(
+        'Signed TRC-20 transaction recipient or amount does not match the signing intent.',
+      );
+    }
+    return { ok: true };
+  } catch {
+    return fail('Signed TRC-20 transaction failed post-sign verification.');
+  }
+}
+
+/**
  * Offline EVM native-transfer signing (generalised from signEthOffline,
  * BSC send 2026-11-24). The same code signs any EVM chain: the chain id
  * comes from the registry (chains.ts evmChainId), the from address from
@@ -2138,6 +2351,54 @@ type BtcSignedTx =
  */
 const BTC_DUST_SATS = 546;
 
+/**
+ * 1A-F34: the signed BTC outputs must be exactly the planned set —
+ * the destination output plus a change output only when the plan has
+ * change above dust. Pure, so the send tests can pin the edge cases
+ * directly (an extra output, a stray change output at or below dust,
+ * a missing change output above dust). A null script or value in the
+ * signer's output never matches a planned entry, so it refuses.
+ */
+export function verifyBtcSignedOutputs(
+  outputs: ReadonlyArray<{ scriptHex: string; valueBaseUnits: number }>,
+  expected: {
+    destScriptHex: string;
+    amountBaseUnits: number;
+    changeScriptHex: string;
+    plannedChangeBaseUnits: number;
+    dustBaseUnits: number;
+  },
+): { ok: true } | { ok: false; reason: string } {
+  const expectedOutputs = [
+    {
+      scriptHex: expected.destScriptHex,
+      valueBaseUnits: expected.amountBaseUnits,
+    },
+  ];
+  if (expected.plannedChangeBaseUnits > expected.dustBaseUnits) {
+    expectedOutputs.push({
+      scriptHex: expected.changeScriptHex,
+      valueBaseUnits: expected.plannedChangeBaseUnits,
+    });
+  }
+  const remaining = [...outputs];
+  for (const expectedOutput of expectedOutputs) {
+    const index = remaining.findIndex(
+      (actual) =>
+        actual.scriptHex === expectedOutput.scriptHex &&
+        actual.valueBaseUnits === expectedOutput.valueBaseUnits,
+    );
+    if (index === -1) {
+      return { ok: false, reason: 'Signed outputs do not match the plan.' };
+    }
+    remaining.splice(index, 1);
+  }
+  if (remaining.length > 0) {
+    return { ok: false, reason: 'Signed outputs do not match the plan.' };
+  }
+  return { ok: true };
+}
+
 export async function signBtcOffline(
   mnemonic: string,
   passphrase: string,
@@ -2312,15 +2573,6 @@ export async function signBtcOffline(
               const destHex = hexOf(new Uint8Array(destScript.data()));
               const changeHex = hexOf(new Uint8Array(changeScript.data()));
               const outs = output.transaction?.outputs ?? [];
-              const destOut = outs.find(
-                (o) =>
-                  o.script !== null &&
-                  o.script !== undefined &&
-                  o.value !== null &&
-                  o.value !== undefined &&
-                  hexOf(o.script) === destHex &&
-                  Number(o.value) === amount,
-              );
               const plannedChange = Number(plan.change);
               if (
                 !Number.isSafeInteger(plannedChange) ||
@@ -2332,27 +2584,38 @@ export async function signBtcOffline(
                   reason: 'Signed outputs do not match the plan.',
                 };
               }
-              const changeOut = outs.find(
-                (o) =>
-                  o.script !== null &&
-                  o.script !== undefined &&
-                  o.value !== null &&
-                  o.value !== undefined &&
-                  hexOf(o.script) === changeHex &&
-                  Number(o.value) === plannedChange,
+              // 1A-F34: assert the output set is exactly the planned
+              // one — the destination plus a change output only when
+              // the plan has change above dust (Trust Wallet Core
+              // drops the change output when the change is zero or
+              // dust — it is folded into the fee). The old check found
+              // the two outputs but never refused an extra one, and
+              // let any change output pass when the plan folded the
+              // change into the fee.
+              const verified = verifyBtcSignedOutputs(
+                outs.map((o) => ({
+                  scriptHex:
+                    o.script !== null && o.script !== undefined
+                      ? hexOf(o.script)
+                      : '',
+                  valueBaseUnits:
+                    o.value !== null && o.value !== undefined
+                      ? Number(o.value)
+                      : NaN,
+                })),
+                {
+                  destScriptHex: destHex,
+                  amountBaseUnits: amount,
+                  changeScriptHex: changeHex,
+                  plannedChangeBaseUnits: plannedChange,
+                  dustBaseUnits: BTC_DUST_SATS,
+                },
               );
-              // Trust Wallet Core drops the change output when the
-              // change is zero or dust (it is folded into the fee),
-              // so a missing change output is a mismatch only when
-              // the plan expected a real change output above dust.
-              if (
-                !destOut ||
-                (changeOut === undefined && plannedChange > BTC_DUST_SATS)
-              ) {
+              if (!verified.ok) {
                 return {
                   ok: false as const,
                   code: 'signing-failed',
-                  reason: 'Signed outputs do not match the plan.',
+                  reason: verified.reason,
                 };
               }
             } finally {
@@ -2540,6 +2803,23 @@ export async function signTrxOffline(
               ok: false as const,
               code: 'signing-failed',
               reason: 'Signer returned an empty transaction.',
+            };
+          }
+          // 1A-F32: post-sign verification, mirroring the EVM signers
+          // — the signed JSON is re-parsed and owner/to/amount are
+          // asserted against the intent before the payload can reach
+          // any broadcast.
+          const verified = verifyTrxSignedTx(output.json, {
+            from,
+            to,
+            amountBaseUnits: amountSun,
+            txId: bytesToHex(output.id).slice(2),
+          });
+          if (!verified.ok) {
+            return {
+              ok: false as const,
+              code: 'verification-failed',
+              reason: verified.reason,
             };
           }
           return {
@@ -4002,6 +4282,28 @@ export async function signTrc20Offline(
     };
   }
   const amount = toSafeInt(amountBaseUnits);
+  // 1A-F31: bind the signed transaction to the reviewed intent — a
+  // tampered recipient or amount is refused here, before any key is
+  // derived. The on-chain `to` is the token contract; the real payee
+  // rides in `recipient`, matching buildReviewIntent and the
+  // EVM-token signer.
+  if (options?.intent !== undefined) {
+    try {
+      assertIntentMatchesTransaction(options.intent, {
+        chain: 'trx',
+        to: tokenContract,
+        amountBaseUnits,
+        sequence: '',
+        recipient: to,
+      });
+    } catch {
+      return {
+        ok: false,
+        code: 'intent-mismatch',
+        reason: 'Transaction does not match the approved intent.',
+      };
+    }
+  }
   let headerBytes: {
     txTrieRoot: Uint8Array;
     parentHash: Uint8Array;
@@ -4106,6 +4408,24 @@ export async function signTrc20Offline(
               reason: 'Signer returned an empty transaction.',
             };
           }
+          // 1A-F32: post-sign verification, mirroring the EVM signers
+          // — the signed JSON is re-parsed and contract/owner/
+          // recipient/amount are asserted against the intent before
+          // the payload can reach any broadcast.
+          const verified = verifyTrc20SignedTx(output.json, {
+            from,
+            contract: tokenContract,
+            to,
+            amountBaseUnits,
+            txId: bytesToHex(output.id).slice(2),
+          });
+          if (!verified.ok) {
+            return {
+              ok: false as const,
+              code: 'verification-failed',
+              reason: verified.reason,
+            };
+          }
           return {
             ok: true as const,
             signedTxJson: output.json,
@@ -4151,6 +4471,15 @@ export async function signJettonOffline(
     // address). The key path and the from address follow it, like the
     // account above.
     addressIndex?: number;
+    /**
+     * A-7: the review-time intent (see SendDevnetOptions.intent).
+     * The intent's `to` is the Jetton master contract, so it rides
+     * here — the message itself goes to the sender's Jetton wallet
+     * (jettonWalletAddress), which the intent does not name.
+     */
+    intent?: SigningIntent;
+    /** The Jetton master contract the review intent names as `to`. */
+    jettonMaster?: string;
   },
 ): Promise<JettonSignedTx> {
   const devnet = options?.devnet === true;
@@ -4163,6 +4492,35 @@ export async function signJettonOffline(
       code: 'invalid-input',
       reason: 'Invalid receive address index.',
     };
+  }
+  // 1A-F31: bind the signed message to the reviewed intent — a
+  // tampered recipient or amount is refused here, before any key is
+  // derived. The intent's `to` is the Jetton master contract (see
+  // jettonMaster above); the real payee rides in `recipient`,
+  // matching buildReviewIntent and the SPL signer.
+  if (options?.intent !== undefined) {
+    if (options.jettonMaster === undefined) {
+      return {
+        ok: false,
+        code: 'invalid-input',
+        reason: 'Invalid Jetton signing inputs.',
+      };
+    }
+    try {
+      assertIntentMatchesTransaction(options.intent, {
+        chain: 'ton',
+        to: options.jettonMaster,
+        amountBaseUnits,
+        sequence: '',
+        recipient: to,
+      });
+    } catch {
+      return {
+        ok: false,
+        code: 'intent-mismatch',
+        reason: 'Transaction does not match the approved intent.',
+      };
+    }
   }
   const walletVersion = options?.walletVersion ?? 'v4r2';
   const coreWalletVersion =

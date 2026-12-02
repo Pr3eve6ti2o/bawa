@@ -40,7 +40,11 @@ const {
     txHash: `0x${'ab'.repeat(32)}`,
     from: '0x27Ef5cDBe01777D62438AfFeb695e33fC2335979',
   })),
-  mockVerifyEvmCallSignedTx: vi.fn(async () => ({ ok: true as const })),
+  mockVerifyEvmCallSignedTx: vi.fn(
+    async (_signedTxHex: string, _expected: Record<string, unknown>) => ({
+      ok: true as const,
+    }),
+  ),
   mockBroadcastSigned: vi.fn(async () => ({
     status: 'submitted' as const,
     txHash: `0x${'ab'.repeat(32)}`,

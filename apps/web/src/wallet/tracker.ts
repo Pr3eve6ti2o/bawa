@@ -299,9 +299,11 @@ export function parseEthTx(
  * left-padded with zeros; the amount word is the base-unit amount.
  * The recipient is returned in TRON base58 form (0x41 + 20 bytes +
  * double-SHA-256 checksum, as in tokens.ts tronAddressToHex).
- * Null unless the data is exactly a transfer call.
+ * Null unless the data is exactly a transfer call. Shared with the
+ * send-side post-sign verifier (send.ts verifyTrc20SignedTx, 1A-F32),
+ * which re-parses the signed JSON the same way.
  */
-function decodeTrc20TransferData(data: string): { to: string; amount: string } | null {
+export function decodeTrc20TransferData(data: string): { to: string; amount: string } | null {
   const clean = data.startsWith('0x') ? data.slice(2) : data;
   if (!clean.startsWith('a9059cbb') || clean.length < 8 + 64 + 64) return null;
   const toWord = clean.slice(8, 72);
