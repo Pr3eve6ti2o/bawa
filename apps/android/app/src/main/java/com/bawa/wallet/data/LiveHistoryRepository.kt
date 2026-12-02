@@ -861,9 +861,13 @@ class LiveHistoryRepository(
                 )
             } catch (e: Exception) {
                 if (e is HttpStatusException && e.statusCode == 404) {
-                    return HistoryResult.Unavailable(
-                        "Transaction not found on ${chain.name}."
-                    )
+                    // 1D-F09: a 404 is this endpoint's miss, not a
+                    // verdict — a lagging or pruned Esplora instance
+                    // can 404 a transaction another configured
+                    // endpoint holds. Sweep on; "not found" is only
+                    // reported after every endpoint 404s or fails.
+                    lastError = "not found on $base"
+                    continue
                 }
                 lastError = "${e.message ?: e.javaClass.simpleName} ($base)"
                 continue

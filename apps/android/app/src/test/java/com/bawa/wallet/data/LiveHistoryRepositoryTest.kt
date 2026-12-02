@@ -565,6 +565,37 @@ class LiveHistoryRepositoryTest {
         assertEquals("https://mempool.space/tx/" + "00".repeat(32), txs[0].explorerUrl)
     }
 
+    // 1D-F09: a 404 is one endpoint's miss, not a verdict — the
+    // first Esplora 404s a transaction the second holds, and the
+    // lookup must sweep on and report it, not "not found".
+    @Test
+    fun esploraLookup404SweepsToSecondEndpoint() = runBlocking {
+        val transport = FakeTransport()
+        transport.onGetStatus("https://mempool.space/api/tx/", 404, "not found")
+        transport.onGet(
+            "https://blockstream.info/api/tx/",
+            """{"txid":"abc","status":{"confirmed":true,"block_height":800000}}"""
+        )
+        val repo = LiveHistoryRepository(ethRegistry(), transport, etherscanRetryDelayMs = 0)
+        val result = repo.lookup("btc", "00".repeat(32))
+        assertTrue(result is HistoryResult.Available)
+        val txs = (result as HistoryResult.Available).transactions
+        assertEquals(1, txs.size)
+        assertEquals(TransactionStatus.Confirmed, txs[0].status)
+        assertEquals("https://mempool.space/tx/" + "00".repeat(32), txs[0].explorerUrl)
+    }
+
+    // 1D-F09: every endpoint 404s — only then is "not found" the answer.
+    @Test
+    fun esploraLookupAll404IsUnavailable() = runBlocking {
+        val transport = FakeTransport()
+        transport.onGetStatus("https://mempool.space/api/tx/", 404, "not found")
+        transport.onGetStatus("https://blockstream.info/api/tx/", 404, "not found")
+        val repo = LiveHistoryRepository(ethRegistry(), transport, etherscanRetryDelayMs = 0)
+        val result = repo.lookup("btc", "00".repeat(32))
+        assertTrue(result is HistoryResult.Unavailable)
+    }
+
     // --- DOGE (SoChain) ------------------------------------------------------
 
     @Test
