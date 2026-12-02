@@ -155,7 +155,11 @@ function capabilitiesForAdapterChain(
     // wired into the send flow itself — signEvmOffline calls
     // verifyEthSignedTx and signEvmTokenOffline calls
     // verifyEvmTokenSignedTx before returning a signed payload, so no
-    // unverified EVM payload can reach broadcast.
+    // unverified EVM payload can reach broadcast. The general-call
+    // signers (signEvmCallOffline / signEvmCalldataOffline) do not
+    // verify inside; their call sites do — the refuel deposit, the
+    // swap approval and the swap execution in screens/swap.tsx all
+    // call verifyEvmCallSignedTx before broadcast (1A-F30).
     'post-sign-verify':
       chain === 'ton'
         ? {

@@ -1728,6 +1728,50 @@ describe('simulateSend BTC', () => {
     });
   });
 
+  // 1A-F29: the preview plans the fee at the rate it sees (10
+  // sat/vB → 1410, total 51410); the simulation re-plans at the
+  // live rate. When the rate moves between the two calls, the
+  // returned total must be amount + re-planned fee, not the stale
+  // preview total. (The type does not expose totalBaseUnits, but
+  // the runtime object carries it.)
+  it('recomputes the total from the re-planned fee, not the preview fee', async () => {
+    let estimateCalls = 0;
+    const changingFee: ChainAdapter = {
+      ...simStub('btc', '100000', fee, inputs),
+      estimateFee: async () => {
+        estimateCalls += 1;
+        // First call (preview) sees 10 sat/vB; the simulation's
+        // re-plan sees 20 sat/vB, doubling the planned fee.
+        const rate = estimateCalls === 1 ? '10' : '20';
+        return {
+          status: 'ok',
+          data: {
+            chain: 'btc',
+            networkId: 'test',
+            feeBaseUnits: rate,
+            unit: 'sat/vB',
+            note: 'stub fee rate',
+            source: 'stub',
+            fetchedAt: 0,
+          },
+          source: 'stub',
+          fetchedAt: 0,
+        };
+      },
+    };
+    registerAdapter(changingFee);
+
+    const result = await simulateSend('btc', from, to, '0.0005');
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.feeBaseUnits).toBe('2820');
+    }
+    const totalBaseUnits = (
+      result as unknown as { totalBaseUnits?: string }
+    ).totalBaseUnits;
+    expect(totalBaseUnits).toBe('52820');
+  });
+
   it('returns fee-unavailable when getTxInputs is unavailable', async () => {
     registerAdapter(
       simStub('btc', '100000', fee, {

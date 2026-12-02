@@ -1288,7 +1288,17 @@ export async function simulateSend(
           );
         }
 
-        return { ...preview, feeBaseUnits: plan.feeBaseUnits };
+        return {
+          ...preview,
+          feeBaseUnits: plan.feeBaseUnits,
+          // 1A-F29: the total is amount + fee — recompute it from
+          // the re-planned fee instead of carrying the preview's
+          // total, which was computed from the preview fee and
+          // disagrees whenever the live re-plan differs.
+          totalBaseUnits: (
+            BigInt(preview.amountBaseUnits) + BigInt(plan.feeBaseUnits)
+          ).toString(),
+        };
       }
 
       if (chain === 'trx') {

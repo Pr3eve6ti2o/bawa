@@ -316,6 +316,41 @@ describe('checkBannedToken', () => {
     await expect(
       checkBannedToken({ chain: 'eth', contract: PEPE, fetchFn: failing }),
     ).resolves.toBe('not-banned');
+    // 1A-F26: no fetch at all is the list-unreachable case for a
+    // Solana mint (fail closed), while a non-Solana contract is
+    // still never banned — the list is mints only.
+    await expect(
+      checkBannedToken({
+        chain: 'sol',
+        contract: BONK_MINT,
+        fetchFn: null as unknown as typeof fetch,
+      }),
+    ).resolves.toBe('unknown');
+    await expect(
+      isBannedToken({
+        chain: 'sol',
+        contract: BONK_MINT,
+        fetchFn: null as unknown as typeof fetch,
+      }),
+    ).resolves.toBe(true);
+    await expect(
+      checkBannedToken({
+        chain: 'eth',
+        contract: PEPE,
+        fetchFn: null as unknown as typeof fetch,
+      }),
+    ).resolves.toBe('not-banned');
+    // …and with no fetch function anywhere (no global fetch either),
+    // a Solana mint is still unknown rather than not-banned.
+    resetTokenVerificationCaches();
+    vi.stubGlobal('fetch', undefined);
+    try {
+      await expect(
+        checkBannedToken({ chain: 'sol', contract: BONK_MINT }),
+      ).resolves.toBe('unknown');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

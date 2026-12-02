@@ -401,8 +401,14 @@ export async function checkBannedToken(input: {
   fetchFn?: FetchFn;
 }): Promise<BannedTokenCheck> {
   if (input.chain !== 'sol') return 'not-banned';
-  const fetchFn = input.fetchFn ?? globalThis.fetch;
-  if (typeof fetchFn !== 'function') return 'not-banned';
+  // An explicitly passed fetchFn (even a non-function one) wins over
+  // the global — `??` would treat null as "not passed" and fall
+  // through to a global fetch that may exist.
+  const fetchFn =
+    input.fetchFn !== undefined ? input.fetchFn : globalThis.fetch;
+  // 1A-F26: no fetch to check with IS the list-unreachable case —
+  // fail closed like a failed fetch, not open like a clean list.
+  if (typeof fetchFn !== 'function') return 'unknown';
   const banned = await jupiterBannedTokens(fetchFn);
   if (banned === null) return 'unknown';
   return banned.has(input.contract) ? 'banned' : 'not-banned';

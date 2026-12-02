@@ -561,6 +561,21 @@ describe('createPartialSigner facade', () => {
 
     expect(second).toEqual(first);
   });
+
+  // 1A-F28: the signer keeps only this chain's key bytes, derived at
+  // creation — two signers from the same phrase and path sign
+  // identically, proving the bytes path reproduces the key without
+  // re-opening the mnemonic on every sign.
+  it('reproduces the same key across signer creations', async () => {
+    const mnemonic = await createWallet();
+    const digest = new Uint8Array(32).fill(0x42);
+    const first = await createPartialSigner(mnemonic, '', 'eth');
+    const second = await createPartialSigner(mnemonic, '', 'eth');
+
+    expect(await second.signDigest(digest)).toEqual(
+      await first.signDigest(digest),
+    );
+  });
 });
 
 describe('wallet core message signing, signer guards, and intents', () => {

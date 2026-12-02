@@ -795,6 +795,60 @@ describe('SwapScreen', () => {
     }
   });
 
+  // 1A-F30: the swap execution verifies the signed transaction
+  // before broadcast — the verifier must be called with the fresh
+  // execution's router / value / calldata / nonce / chain / gas,
+  // and broadcast must follow it. Native from-token, so no approval
+  // step intervenes: quote → review → Swap → submitted.
+  it.skipIf(!templateAllowsChain('matic'))('verifies the signed swap before broadcast (1A-F30)', async () => {
+    // Fake ETH adapter: nonce 7 for the prepare step. The fixture
+    // execution carries its own gas price, so no fee tiers are read.
+    (
+      globalThis as unknown as Record<string, unknown>
+    ).__bawaTestEthAdapter = {
+      getTxInputs: async () => ({
+        status: 'ok' as const,
+        data: { kind: 'nonce' as const, nonce: 7 },
+      }),
+    };
+    setWallet();
+    stubFetch(LIFI_OK_FIXTURE);
+    const mounted = await mountScreen();
+    try {
+      await pickChain(mounted.div, 'swap-to-chain', 'matic', 'Polygon');
+      await pickToken(mounted.div, 'Token on Polygon', 'USDC');
+      await enterAmount(mounted.div, '0.1');
+      await click(mounted.div, 'Get quote');
+      await waitForText(mounted.div, 'Review swap');
+      await click(mounted.div, 'Review swap');
+      await waitForText(mounted.div, 'You receive at least');
+      await click(mounted.div, 'Swap');
+      await waitForText(
+        mounted.div,
+        'Swap submitted — waiting for confirmation…',
+      );
+      expect(mockVerifyEvmCallSignedTx).toHaveBeenCalled();
+      const verifyCall = mockVerifyEvmCallSignedTx.mock.calls[0];
+      // `from` is the mocked vault mnemonic's real derived address
+      // (the abandon-phrase index-0 address), not the screen's FROM
+      // fixture — the verifier asserts the recovered sender against
+      // the actual signer.
+      expect(verifyCall?.[1]).toMatchObject({
+        from: '0x9858EfFD232B4033E47d90003D41EC34EcaEda94',
+        to: '0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE',
+        valueBaseUnits: '100000000000000000',
+        data: '0x736eac0b0000000000000000000000000000000000000000000000000000000000000001',
+        nonce: '7',
+        chainId: 1,
+        gasLimitBaseUnits: '200000',
+      });
+      expect(mockBroadcastSigned).toHaveBeenCalled();
+      expect(mounted.div.textContent).toContain(`0x${'ab'.repeat(32)}`);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('caps a long native balance to six decimals (S3)', async () => {
     // The watch-only probe showed "Balance: 5.801590281237777884
     // ETH" — an 18-decimal balance spilling across the row. Six

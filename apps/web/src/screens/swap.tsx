@@ -2527,6 +2527,36 @@ export function SwapScreen() {
         });
         return null;
       }
+      // 1A-F30: post-sign verification, mirroring the refuel deposit
+      // path — the signed approval is re-decoded and target / value /
+      // calldata / nonce / chain id / gas limit / sender are asserted
+      // against the signing intent before it can reach broadcast.
+      // A signer bug (or a tampered router / calldata between the
+      // fresh re-quote and signing) is refused here, not broadcast.
+      const evmChainId = chainConfig(fromChain).evmChainId;
+      if (evmChainId === undefined) {
+        toastHandle.failed();
+        setExecState({
+          status: 'error',
+          reason:
+            'The swap chain has no EVM chain id, so the approval cannot be verified.',
+        });
+        return null;
+      }
+      const verified = await verifyEvmCallSignedTx(signed.signedTxHex, {
+        from: signed.from,
+        to: fromToken.contract,
+        valueBaseUnits: '0',
+        data: approveData,
+        nonce,
+        chainId: evmChainId,
+        gasLimitBaseUnits: ERC20_GAS_LIMIT.toString(),
+      });
+      if (!verified.ok) {
+        toastHandle.failed();
+        setExecState({ status: 'error', reason: verified.reason });
+        return null;
+      }
       let broadcast;
       try {
         broadcast = await broadcastSigned(fromChain, signed.signedTxHex);
@@ -2794,6 +2824,36 @@ export function SwapScreen() {
     if (!signed.ok) {
       toastHandle.failed();
       setExecState({ status: 'error', reason: signed.reason });
+      return;
+    }
+    // 1A-F30: post-sign verification, mirroring the refuel deposit
+    // path — the signed swap is re-decoded and target / value /
+    // calldata / nonce / chain id / gas limit / sender are asserted
+    // against the fresh execution before it can reach broadcast. A
+    // signer bug (or a tampered router / calldata / value between
+    // the fresh re-quote and signing) is refused here, not broadcast.
+    const evmChainId = chainConfig(fromChain).evmChainId;
+    if (evmChainId === undefined) {
+      toastHandle.failed();
+      setExecState({
+        status: 'error',
+        reason:
+          'The swap chain has no EVM chain id, so the swap cannot be verified.',
+      });
+      return;
+    }
+    const verified = await verifyEvmCallSignedTx(signed.signedTxHex, {
+      from: signed.from,
+      to: freshExec.to,
+      valueBaseUnits: freshExec.valueBaseUnits,
+      data: freshExec.data,
+      nonce: inputs.nonce,
+      chainId: evmChainId,
+      gasLimitBaseUnits: freshExec.gasLimitBaseUnits,
+    });
+    if (!verified.ok) {
+      toastHandle.failed();
+      setExecState({ status: 'error', reason: verified.reason });
       return;
     }
     let broadcast;

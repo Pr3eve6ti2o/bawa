@@ -734,6 +734,14 @@ export async function getAccountExtendedPublicKey(
 // holds the object holds no signing capability past the vault session.
 // The counter lives here (not in the vault) so the check cannot be
 // bypassed by a caller-supplied callback; the vault only ever bumps it.
+//
+// 1A-F28: the signer keeps only this chain's private key bytes, derived
+// once at creation — never the mnemonic. signDigest rebuilds the WASM
+// key from those bytes, so a signer retained past a lock holds no
+// phrase: the generation check still refuses signing, and the most a
+// retained signer can leak is the one chain's key, not the phrase
+// that derives every chain. (Strings are immutable and cannot be
+// wiped; dropping the reference is what retires them.)
 let partialSignerGeneration = 0;
 
 /** DA-011: revoke every outstanding PartialSigner. Called by the vault. */
@@ -797,6 +805,30 @@ export async function createPartialSigner(
     }
   }
 
+  // 1A-F28: derive this chain's private key once, now — the closures
+  // below close over these bytes only. The mnemonic and passphrase
+  // are used for the last time here and are not referenced by
+  // signDigest, so a retained signer holds no phrase.
+  const keyWallet = core.HDWallet.createWithMnemonic(mnemonic, passphrase);
+  if (!keyWallet) {
+    throw new Error('Unable to restore wallet.');
+  }
+  let privateKeyBytes: Uint8Array;
+  try {
+    const key = keyWallet.getKey(coin, derivationPath);
+    try {
+      const bytes = key.data();
+      if (bytes.length === 0) {
+        throw new Error('Wallet Core returned an empty signing key.');
+      }
+      privateKeyBytes = Uint8Array.from(bytes);
+    } finally {
+      key.delete();
+    }
+  } finally {
+    keyWallet.delete();
+  }
+
   async function signDigest(digest: Uint8Array): Promise<Uint8Array> {
     // DA-011: the vault session this signer was created under has ended
     // (lock, delete, password change or restore) — refuse to sign.
@@ -809,33 +841,22 @@ export async function createPartialSigner(
     // Snapshot caller-owned input before asynchronous key access.
     const digestCopy = Uint8Array.from(digest);
     const signingCore = await loadCore();
-    assertValidMnemonic(signingCore, mnemonic);
-    const signingCoin = coinForChain(signingCore, chain);
     const curve = ED25519_CHAINS.has(chain)
       ? signingCore.Curve.ed25519
       : signingCore.Curve.secp256k1;
-    const wallet = signingCore.HDWallet.createWithMnemonic(
-      mnemonic,
-      passphrase,
-    );
-    if (!wallet) {
-      throw new Error('Unable to restore wallet.');
-    }
+    // 1A-F28: the key is rebuilt from the per-signer bytes — the
+    // mnemonic is never re-opened here.
+    const key = signingCore.PrivateKey.createWithData(privateKeyBytes);
     try {
-      const key = wallet.getKey(signingCoin, derivationPath);
-      try {
-        const signature = key.sign(digestCopy, curve);
-        if (signature.byteLength !== signatureLength) {
-          throw new Error('Unexpected Wallet Core signature length');
-        }
-
-        // Preserve raw recovery 0/1; copy before disposing the WASM key.
-        return Uint8Array.from(signature);
-      } finally {
-        key.delete();
+      const signature = key.sign(digestCopy, curve);
+      if (signature.byteLength !== signatureLength) {
+        throw new Error('Unexpected Wallet Core signature length');
       }
+
+      // Preserve raw recovery 0/1; copy before disposing the WASM key.
+      return Uint8Array.from(signature);
     } finally {
-      wallet.delete();
+      key.delete();
     }
   }
 

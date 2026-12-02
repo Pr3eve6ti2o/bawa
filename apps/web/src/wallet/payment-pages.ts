@@ -88,8 +88,18 @@ function isSupportedChain(value: string): value is ChainId {
 
 /** Decimals this payment is denominated in: the token's, else the native coin's. */
 export function paymentDecimals(params: PaymentPageParams): number {
+  if (params.tokenContract !== undefined && params.tokenDecimals === undefined) {
+    // 1A-F25: a token payment without its decimals must fail loudly
+    // here, not silently price at the chain's native decimals — the
+    // interface requires tokenDecimals for a token payment, and
+    // parsePaymentPageLink enforces it; any other constructor that
+    // omits it is a programming error, not a fallback.
+    throw new Error(
+      'A token payment requires tokenDecimals — refusing to price it at the native decimals.',
+    );
+  }
   return params.tokenContract !== undefined
-    ? (params.tokenDecimals ?? CHAIN_DECIMALS[params.chain])
+    ? (params.tokenDecimals as number)
     : CHAIN_DECIMALS[params.chain];
 }
 
