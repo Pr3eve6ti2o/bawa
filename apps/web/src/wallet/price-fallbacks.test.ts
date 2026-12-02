@@ -10,7 +10,6 @@ import {
   applyPriceFallbacks,
   fetchCoinLorePrices,
   fetchCoinbaseChartHistory,
-  fetchCoinbaseLtcPrice,
   fetchCoinbasePrice,
   fetchDexScreenerNativePrices,
   parseCoinLoreResponse,
@@ -616,18 +615,6 @@ describe('fetchDexScreenerNativePrices', () => {
     if (entries.fantom?.status === 'fresh') {
       expect(Number(entries.fantom.quote.usdPrice)).toBeCloseTo(0.02973, 4);
     }
-  });
-});
-
-describe('fetchCoinbaseLtcPrice', () => {
-  it('fetches the LTC-USD ticker', async () => {
-    const { fetchFn, calls } = stubFetch([
-      { match: 'api.exchange.coinbase.com', body: coinbaseLtcTicker() },
-    ]);
-    const entry = await fetchCoinbaseLtcPrice(fetchFn, NOW_MS);
-    expect(calls).toHaveLength(1);
-    expect(calls[0]).toBe('https://api.exchange.coinbase.com/products/LTC-USD/ticker');
-    expect(entry.status).toBe('fresh');
   });
 });
 
