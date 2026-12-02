@@ -2,6 +2,8 @@
 
 _Last verified: 2026-11-29, from `panel-rebuild/token-gaps` at `75429bb9` (Node v22.23.4; `npm run build` exit 0, total JS 4,578,155, entry `index-Ba_-F3Kb.js` at that tip — the live site serves this build, gh-pages `4282736b`; vitest 130 files, 3,591 passed + 5 skipped). The Welcome screen render in headless Chromium (Create, Import and Watch-a-wallet options) and the preview-root / `wallet-core.wasm` 200s were verified 2026-11-27 at `33f1ff1` (not re-run in this lane — no live browser for a subagent)._
 
+> **Update (2026-12-02, fix-audit-2 Lane A):** the live site now serves main `0a1963f2` (`index-4DSoDyeg.js`, gh-pages `4fd2a9ed`); gates at main (verified first-hand on mild-elm, Node v22.23.4): vitest 163 files, 4,141 passed + 5 skipped, 0 failed; bundle total JS 4,863,330 / 6,000,000; root 455/455 (427 smoke + 28 register-links); Gradle 318/318 ×2; check-links OK (255 files). The 2026-12-01 line below is the dated record.
+>
 > **Update (2026-12-01, docs-refresh Lane D):** the live site now serves main `41091d58` (`index-BS8f8g4v.js`); gates at main: vitest 149 files, 3,960 passed + 5 skipped, 0 failed; bundle total JS 4,752,338 / 6,000,000. The 2026-11-29 line above is the dated record.
 
 ## What you will have

@@ -6,7 +6,7 @@ last-updated: 2026-12-01
 
 # Signing, Descriptors, PSBT & Hardware
 
-Verified against main `41091d58` (2026-12-01, Lane C docs refresh; was `754721cd`).
+Verified against main `41091d58` (2026-12-01, Lane C docs refresh; was `754721cd`) — not re-checked line-by-line at main `0a1963f2` (2026-12-02, fix-audit-2 Lane A).
 
 How-to guide.
 

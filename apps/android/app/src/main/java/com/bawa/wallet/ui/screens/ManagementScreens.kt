@@ -663,7 +663,7 @@ fun SecuritySettingsScreen(vm: WalletViewModel) {
                 Text(
                     text = "• No mnemonic generation or storage\n" +
                         "• No private keys\n" +
-                        "• No signing\n" +
+                        "• No signing flow (the engine can sign a frozen payload, but no send flow calls it)\n" +
                         "• No vault\n" +
                         "• No PIN"
                 )

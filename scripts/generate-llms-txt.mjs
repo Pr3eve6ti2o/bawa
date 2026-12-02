@@ -11,7 +11,8 @@
 //
 // Output is deterministic: no timestamps, no commit hashes. Links are
 // absolute GitHub blob URLs on the canonical branch
-// `panel-rebuild/token-gaps` (the line the guide is written against).
+// `main` (the line the guide is written against; `panel-rebuild/token-gaps`
+// is fully merged into `main` — re-pointed 2026-12-02, fix-audit-2 Lane A).
 // llms-full.txt is the concatenation of the four highest-signal docs,
 // each under a file marker, in read order.
 
@@ -20,7 +21,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const BRANCH = "panel-rebuild/token-gaps";
+const BRANCH = "main";
 const GH = `https://github.com/Pr3eve6ti2o/bawa/blob/${BRANCH}`;
 
 const read = (rel) => readFileSync(join(root, rel), "utf8");
@@ -33,14 +34,14 @@ const llmsTxt = `# Bawa
 
 - [AGENTS.md](${GH}/AGENTS.md): Repository instructions — read first. Honesty state, routing table, fixed policy, evidence vocabulary, definition of done.
 - [Documentation index](${GH}/docs/index.md): The single entry point for Bawa documentation; Diátaxis map (tutorials, how-to, reference, explanation).
-- [Create-this spec](${GH}/docs/CREATE-THIS-SPEC.md): The canonical guide (§0–§25) — every capability as explicit, ordered, machine-readable instructions, each section traced to repo evidence.
+- [Create-this spec](${GH}/docs/CREATE-THIS-SPEC.md): The canonical guide (§0–§32) — every capability as explicit, ordered, machine-readable instructions, each section traced to repo evidence.
 - [Documentation system](${GH}/docs/DOCUMENTATION.md): How the docs are organised, written and checked (Diátaxis spine, context engineering, docs-as-code, the checks).
 
 ## Reference
 
 - [WALLET_BUILDER.md](${GH}/WALLET_BUILDER.md): Route a request through the builder.
 - [CONSTRAINTS.md](${GH}/CONSTRAINTS.md): The written quality bar. Do not weaken it to make a change pass.
-- [Decisions](${GH}/docs/DECISIONS.md): Dated decision log (§1–§70 and later dated notes).
+- [Decisions](${GH}/docs/DECISIONS.md): Dated decision log (§1–§81 and later dated notes).
 - [Capability map](${GH}/docs/CAPABILITY-MAP.md): What the wallet can and cannot do, by capability.
 - [Testing guide](${GH}/docs/TESTING.md): Test commands, scope and dated verification records.
 - [Style guide](${GH}/docs/STYLE-GUIDE.md): Bawa writing style (Google developer docs style guide, adapted to en-GB).
