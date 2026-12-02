@@ -40,7 +40,6 @@ import com.bawa.wallet.ui.BawaTheme
 import com.bawa.wallet.ui.Screen
 import com.bawa.wallet.ui.WalletViewModel
 import com.bawa.wallet.ui.screens.AssetDetailScreen
-import com.bawa.wallet.ui.screens.AssetListScreen
 import com.bawa.wallet.ui.screens.CreateWalletScreen
 import com.bawa.wallet.ui.screens.ImportWalletScreen
 import com.bawa.wallet.ui.screens.MnemonicBackupScreen
@@ -218,7 +217,6 @@ fun BawaApp(vm: WalletViewModel) {
             Screen.ImportWallet -> ImportWalletScreen(vm)
             Screen.MnemonicBackup -> MnemonicBackupScreen(vm)
             Screen.Portfolio -> PortfolioScreen(vm)
-            Screen.AssetList -> AssetListScreen(vm)
             Screen.AssetDetail -> AssetDetailScreen(vm)
             Screen.Receive -> ReceiveScreen(vm)
             Screen.Send -> SendScreen(vm)

@@ -423,47 +423,6 @@ private fun PopularChainCard(chain: Chain, stateLine: String, valueLine: String,
     }
 }
 
-@Composable
-fun AssetListScreen(vm: WalletViewModel) {
-    val wallets by vm.wallets.collectAsState()
-    val balances by vm.balances.collectAsState()
-    val prices by vm.prices.collectAsState()
-    val refreshing by vm.refreshing.collectAsState()
-
-    LaunchedEffect(wallets) { vm.refreshLiveData() }
-
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        ScreenHeader(title = "Assets", onBack = { vm.goBack() })
-        portfolioChains.forEach { chain ->
-            val values = assetRowValues(
-                wallet = wallets[chain],
-                symbol = vm.chainRecord(chain)?.symbol ?: chain.name,
-                balance = balances[chain],
-                price = prices[chain.id],
-                refreshing = chain in refreshing
-            )
-            Box(
-                modifier = Modifier.fillMaxWidth()
-                    .clickable(role = Role.Button) { vm.openAssetDetail(chain) }
-            ) {
-                AssetRow(
-                    iconText = chain.name.take(1),
-                    iconColor = ChainTint(chain),
-                    name = vm.chainRecord(chain)?.name ?: chainName(chain),
-                    network = vm.chainNetworkLabel(chain) ?: "Mainnet",
-                    amount = values.amount,
-                    usd = values.usd,
-                    logoAsset = ChainIconResolver.assetPathFor(chain.name.lowercase())
-                )
-            }
-        }
-        Text("TON is not supported by this starter (generation-only in the repo).")
-    }
-}
-
 /**
  * The index-0 path to display for a chain (F1): the imported key's
  * version-aware path when a BTC wallet exists (xpub -> m/44', ypub ->

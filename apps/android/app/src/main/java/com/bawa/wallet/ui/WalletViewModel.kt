@@ -56,7 +56,6 @@ enum class Screen {
     ImportWallet,
     MnemonicBackup,
     Portfolio,
-    AssetList,
     AssetDetail,
     Receive,
     Send,
@@ -616,8 +615,7 @@ class WalletViewModel(
         Screen.ImportWallet -> Screen.Welcome
         Screen.MnemonicBackup -> Screen.SecuritySettings
         Screen.Portfolio -> Screen.Portfolio
-        Screen.AssetList -> Screen.Portfolio
-        Screen.AssetDetail -> Screen.AssetList
+        Screen.AssetDetail -> Screen.Portfolio
         Screen.Receive -> Screen.Portfolio
         Screen.Send -> Screen.Portfolio
         Screen.TransactionHistory -> Screen.Portfolio

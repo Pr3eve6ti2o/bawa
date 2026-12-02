@@ -15,7 +15,7 @@ earlier TCG-emulation tap problem does not reproduce there).
 Rabby Mobile + WDK, per the layout study (`FINDINGS.md` §4.5/§8): **no bottom tab bar** — a single home
 screen with a **fixed bottom action row** (Send / Receive / Activity, pinned above the navigation bar),
 stack navigation for everything else, and a single-screen state machine for Welcome → Create → Import.
-The 14-screen contract is unchanged; only the navigation container differs from web.
+The 13-screen contract is unchanged; only the navigation container differs from web. (AssetList was removed in fix-audit-3, 1D-F07: it was unreachable — no navigation path ever produced it — and Portfolio already renders the asset list inline, so AssetDetail's parent is Portfolio.)
 
 - **Home (Portfolio):** header (Portfolio + Mainnet badge + lock) → portfolio hero (total, hide-balance
   toggle, freshness note) → **Popular chains strip** (BTC, ETH, TRX, TON in canonical order, each a
@@ -133,7 +133,7 @@ code was not adopted either.
 Paths below are relative to `app/src/main/java/com/bawa/wallet/` unless noted.
 
 - `ui/` — vendored WDK UI components, plus `BawaTheme.kt` (Bawa Balanced tokens + theme — direction-04 tokens still in code; style B picked 2026-11-27, §34, not yet applied to the Android theme).
-- `ui/screens/` — 14 screens in `WelcomeScreens.kt`, `PortfolioScreens.kt` and `ManagementScreens.kt`.
+- `ui/screens/` — 13 screens in `WelcomeScreens.kt`, `PortfolioScreens.kt` and `ManagementScreens.kt`.
 - `ui/WalletViewModel.kt` — in-memory xpub state, UI-only locking, navigation back stack, hide-balance toggle, live-data refresh (balances, prices, history, totals).
 - `ui/LiveDataFormatting.kt` — pure display formatting for live data (amounts, USD values, totals).
 - `ui/scanner/QrCodeScanner.kt` — camera scanner with permission handling.
