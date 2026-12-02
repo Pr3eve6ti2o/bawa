@@ -1324,7 +1324,7 @@ export function ReceiveScreen() {
                       // V-5: 44 px target, like every TokenPickerRow
                       // below (min-h-14) — the native row used to be
                       // 36 px, the smallest tap target on the screen.
-                      className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-flat-sm text-left text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral"
+                      className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-flat-sm text-left text-ink"
                     >
                       {/* Lane G: the real chain mark (see above). */}
                       <ChainLogo chain={chain} size={24} />
@@ -1384,7 +1384,14 @@ export function ReceiveScreen() {
 
       {step === 'details' && (
         <>
-        <div className="space-y-2">
+        {/* Lane 4A (Section 4): on the details step the summary line
+            spans both columns and the card column below centres at
+            448px — the left column used to hold this one line while
+            the QR card sat right, leaving ~470px of dead paper on
+            every desktop Share screen (Section 0 inventory). The
+            pickers on steps 1–2 stay left by design (the right
+            column is the preview area the QR lands in). */}
+        <div className="space-y-2 lg:col-span-2">
       <p className="flex items-center justify-between gap-3 text-base text-ink">
         <span>
           {`${config.displayName} · ${assetSymbol}`}
@@ -1403,7 +1410,7 @@ export function ReceiveScreen() {
       </p>
 
       </div>
-      <div className="space-y-2 lg:sticky lg:top-6">
+      <div className="space-y-2 lg:col-span-2 lg:mx-auto lg:w-full lg:max-w-md lg:sticky lg:top-6">
       <Card radius="flat" borderWidth="hairline" tone="card" borderTone="border">
         {address ? (
           <div className="flex flex-col items-center gap-1.5">
@@ -1565,7 +1572,7 @@ export function ReceiveScreen() {
                     aria-label={`Show ${candidate.label} card style`}
                     title={candidate.hint}
                     onClick={() => setCardTemplate(candidate.id)}
-                    className={`flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-flat-sm p-1.5 text-xs text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral ${active ? 'bg-sun' : 'hover:bg-sun'}`}
+                    className={`flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-flat-sm p-1.5 text-xs text-ink ${active ? 'bg-sun' : 'hover:bg-sun'}`}
                   >
                     <span className="font-semibold">{candidate.label}</span>
                   </button>
@@ -1606,7 +1613,7 @@ export function ReceiveScreen() {
                     aria-pressed={active}
                     aria-label={`Show ${candidate.label.toLowerCase()} QR`}
                     onClick={() => setTemplate(candidate.id)}
-                    className={`flex min-h-11 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-flat-sm p-1.5 text-xs text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral disabled:cursor-not-allowed disabled:opacity-50 ${active ? 'bg-sun' : 'hover:bg-sun'}`}
+                    className={`flex min-h-11 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-flat-sm p-1.5 text-xs text-ink disabled:cursor-not-allowed disabled:opacity-50 ${active ? 'bg-sun' : 'hover:bg-sun'}`}
                   >
                     {/* Q1 (S2-16, 2026-11-29): the label must not wrap
                         to two lines at 390/412 — the segment is only

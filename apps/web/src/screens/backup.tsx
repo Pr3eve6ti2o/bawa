@@ -926,7 +926,7 @@ export function BackupScreen() {
             tabIndex={activeTab === tab.id ? 0 : -1}
             onClick={() => setTab(tab.id)}
             onKeyDown={(event) => handleTabKeyDown(event, tab.id)}
-            className={`min-h-11 rounded-flat-sm px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-panel-accent ${
+            className={`min-h-11 rounded-flat-sm px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
               activeTab === tab.id
                 ? 'bg-sun text-ink'
                 : 'text-ink hover:bg-sun'

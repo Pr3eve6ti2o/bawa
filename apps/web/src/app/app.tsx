@@ -316,11 +316,14 @@ function AppLayout() {
       {/* UX-major Lane 2: skip link (WCAG 2.4.1) — first focusable
           element, visible on focus, jumps to #main-content below. The
           focus classes are minimal on purpose: the global :focus-visible
-          rule supplies the 2 px ink outline + wavy coral underline, and
-          the text inherits ink on paper. */}
+          rule supplies the 2 px ink outline, and the text inherits ink
+          on paper. Lane 4A: the link carries its own paper background
+          + horizontal padding on focus — without them it rendered as
+          bare text over the sidebar brand (verified live at 1280px),
+          unreadable where it overlapped the wordmark. */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:py-3"
+        className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-paper focus:px-3 focus:py-3"
       >
         Skip to content
       </a>
@@ -379,9 +382,14 @@ function AppLayout() {
                 to="/wallets"
                 onMouseEnter={() => preloadRoute('/wallets')}
                 onFocus={() => preloadRoute('/wallets')}
-                className="truncate text-sm font-semibold text-ink hover:underline hover:underline-offset-4"
+                // Lane 4A (Section 4): 44 px hit area — the bare text
+                // link measured 76x20, under the touch rule (Section 1
+                // left this for the shell lane). inline-flex + min-h-11
+                // keeps the 72 px header's alignment; the inner span
+                // keeps truncation for long account names.
+                className="inline-flex min-h-11 min-w-0 items-center text-sm font-semibold text-ink hover:underline hover:underline-offset-4"
               >
-                {accountLabel} &#8250;
+                <span className="min-w-0 truncate">{accountLabel} &#8250;</span>
               </Link>
             )}
             <NetworkModePill />

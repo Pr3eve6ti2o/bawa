@@ -449,7 +449,7 @@ export function PaymentCreateScreen() {
               type="button"
               aria-pressed={token === null}
               onClick={() => setToken(null)}
-              className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-flat-sm text-left text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral"
+              className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-flat-sm text-left text-ink"
             >
               <ChainLogo chain={effectiveChain} size={24} />
               <span className="min-w-0 flex-1 truncate text-base font-semibold">
@@ -551,7 +551,7 @@ export function PaymentCreateScreen() {
               type="button"
               aria-pressed={expiryMinutes === option.minutes}
               onClick={() => setExpiryMinutes(option.minutes)}
-              className={`flex min-h-11 items-center rounded-flat-sm border border-ink px-3 text-base text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral ${
+              className={`flex min-h-11 items-center rounded-flat-sm border border-ink px-3 text-base text-ink ${
                 expiryMinutes === option.minutes ? 'bg-sun font-semibold' : 'bg-paper'
               }`}
             >

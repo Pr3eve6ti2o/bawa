@@ -193,6 +193,25 @@ describe('dashboard screen', () => {
     }
   });
 
+  it('does not stretch the hero card to the tiles column height (Lane 4A, Section 4)', async () => {
+    // The hero grid used to stretch both columns to the taller one,
+    // leaving ~100px of dead space below "Refresh prices" on the
+    // 1280px home screen. lg:items-start lets each column hug its
+    // own content. (The assets grid below reuses the same 7fr/5fr
+    // columns without items-start — find returns the hero grid, the
+    // first match in the DOM.)
+    const mounted = await mountScreen();
+    try {
+      const heroGrid = [...mounted.div.querySelectorAll('div')].find((el) =>
+        el.className.includes('lg:grid-cols-[7fr_5fr]'),
+      );
+      expect(heroGrid).not.toBeUndefined();
+      expect(heroGrid?.className).toContain('lg:items-start');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('shows an exact zero and hides it behind the toggle', async () => {
     setWallet(
       balancesFor({

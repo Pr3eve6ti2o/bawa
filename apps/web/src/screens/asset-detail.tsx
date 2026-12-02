@@ -782,7 +782,7 @@ export function AssetDetailScreen() {
       <Link
         to="/assets"
         aria-label="Back to assets"
-        className="flex h-11 w-11 items-center justify-center rounded-full text-panel-text hover:bg-panel-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-panel-accent"
+        className="flex h-11 w-11 items-center justify-center rounded-full text-panel-text hover:bg-panel-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
       >
         <BawaIcon name="arrow-left" className="size-5" aria-hidden="true" />
       </Link>
