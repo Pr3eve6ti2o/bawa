@@ -3475,7 +3475,11 @@ export async function verifyEvmCallSignedTx(
         reason: 'Signed contract-call destination does not match the signing intent.',
       };
     }
-    if (parsed.value !== BigInt(intent.valueBaseUnits)) {
+    // C-M01: viem parses a zero-value transaction's `value` as
+    // undefined — and zero native value is the common swap case (an
+    // ERC-20 from-token swap carries value '0'). An undefined value
+    // is 0, not a mismatch.
+    if ((parsed.value ?? 0n) !== BigInt(intent.valueBaseUnits)) {
       return {
         ok: false,
         reason: 'Signed contract-call value does not match the signing intent.',
@@ -3749,6 +3753,28 @@ export async function signEvmCallOffline(
       reason: `Invalid ${chainConfig(chain).displayName} contract-call transaction input.`,
     };
   }
+  // C-M01: post-sign verification in the signer — the calldata and
+  // gas limit are bound by verifyEvmCallSignedTx after signing,
+  // before anything is returned for broadcast. Previously only the
+  // refuel caller verified (swap.tsx:1877); the signer itself did
+  // not, so a signer bug producing a wrong to/value/data/gas would
+  // have reached broadcast unchecked.
+  const verified = await verifyEvmCallSignedTx(signed.signedTxHex, {
+    from,
+    to: toAddress,
+    valueBaseUnits,
+    data,
+    nonce,
+    chainId,
+    gasLimitBaseUnits,
+  });
+  if (!verified.ok) {
+    return {
+      ok: false,
+      code: 'verification-failed',
+      reason: verified.reason,
+    };
+  }
   return {
     ok: true,
     signedTxHex: signed.signedTxHex,
@@ -3771,7 +3797,10 @@ export async function signEvmCallOffline(
  * the native value and the nonce, plus the recipient the user
  * reviewed (passed through `options.recipient`); a review-time
  * intent, when passed, must match the same fields before any key
- * is used. `options.addressIndex` (W-03 follow-up, 2026-11-30): the
+ * is used. After signing, verifyEvmCallSignedTx re-decodes the
+ * signed transaction and asserts target / value / calldata / nonce
+ * / chain id / gas limit plus the recovered sender (C-M01), before
+ * anything is returned for broadcast. `options.addressIndex` (W-03 follow-up, 2026-11-30): the
  * HD receive index to sign from (default 0, the main address) — a
  * swap call from a discovered address signs with that address's key,
  * as the Send signers already do. Invalid indices refuse before any
@@ -3967,6 +3996,30 @@ export async function signEvmCalldataOffline(
       ok: false,
       code: 'invalid-input',
       reason: `Invalid ${chainConfig(chain).displayName} transaction input.`,
+    };
+  }
+  // C-M01: post-sign verification in the signer, same as the native
+  // and ERC-20 signers — the approval and swap-execution callers
+  // used to go sign -> broadcast with no verifyEvmCallSignedTx
+  // between, so a signer bug producing a wrong to/value/data/gas
+  // would have reached broadcast unchecked. The signed transaction
+  // is re-decoded and asserted against the reviewed call (target,
+  // value, calldata, nonce, chain id, gas limit, recovered sender)
+  // before anything is returned for broadcast.
+  const verified = await verifyEvmCallSignedTx(signed.signedTxHex, {
+    from,
+    to: normalizeEvmAddress(to),
+    valueBaseUnits,
+    data,
+    nonce,
+    chainId,
+    gasLimitBaseUnits,
+  });
+  if (!verified.ok) {
+    return {
+      ok: false,
+      code: 'verification-failed',
+      reason: verified.reason,
     };
   }
   return {

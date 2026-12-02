@@ -3267,6 +3267,53 @@ describe('signEvmCalldataOffline (swap-execution lane)', () => {
     expect(parsed.maxPriorityFeePerGas ?? 0n).toBe(0n); // viem parses a zero tip as undefined
   });
 
+  it('returns a transaction that passes post-sign verification against the reviewed call (C-M01)', async () => {
+    // C-M01: the approval + swap paths used to go sign -> broadcast
+    // with no verifyEvmCallSignedTx between. The signer now verifies
+    // in-signer; the returned transaction must pass the same check
+    // against the reviewed call, and the check must refuse a wrong
+    // router — the failure it exists to catch.
+    const mnemonic = await createWallet();
+    const addresses = await deriveAddresses(mnemonic, '');
+    const signed = await signEvmCalldataOffline(
+      'eth',
+      mnemonic,
+      '',
+      ROUTER,
+      '100000000000000000',
+      DATA,
+      '0',
+      '215013',
+      '100579361',
+      { recipient: RECIPIENT },
+    );
+    expect(signed.ok).toBe(true);
+    if (!signed.ok) return;
+    const verified = await verifyEvmCallSignedTx(signed.signedTxHex, {
+      from: addresses.eth,
+      to: ROUTER,
+      valueBaseUnits: '100000000000000000',
+      data: DATA,
+      nonce: '0',
+      chainId: 1,
+      gasLimitBaseUnits: '215013',
+    });
+    expect(verified).toEqual({ ok: true });
+    const wrongRouter = await verifyEvmCallSignedTx(signed.signedTxHex, {
+      from: addresses.eth,
+      to: RECIPIENT,
+      valueBaseUnits: '100000000000000000',
+      data: DATA,
+      nonce: '0',
+      chainId: 1,
+      gasLimitBaseUnits: '215013',
+    });
+    expect(wrongRouter).toEqual({
+      ok: false,
+      reason: 'Signed contract-call destination does not match the signing intent.',
+    });
+  });
+
   it('signs a zero-value token swap on Base (chain id 8453)', async () => {
     const mnemonic = await createWallet();
     const signed = await signEvmCalldataOffline(
