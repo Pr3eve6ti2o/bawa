@@ -12,8 +12,8 @@ The full how-to is `docs/android-wallet/ANDROID-GUIDE.md`.
 - The build needs `ANDROID_HOME=/home/boxd/Android/Sdk` in the shell
   (or `sdk.dir` in `local.properties`) — without it Gradle fails with
   "SDK location not found".
-- `./gradlew testDebugUnitTest` — unit tests (318 `@Test` annotations
-  at `0a1963f2`, re-counted and re-executed 2026-12-02, fix-audit-2 Lane A — 303 app + 15 core, testDebugUnitTest 318/318 + testReleaseUnitTest 318/318, 0 failures; 295 at `41091d58`; 175 at `75429bb9`; 148 pass, 0 fail at the Step 6 gates).
+- `./gradlew testDebugUnitTest` — unit tests (321 `@Test` annotations
+  at the tip, counted first-hand 2026-12-02, fix-audit-3 Lane C — 306 app + 15 core across 28 files; was 318 at `0a1963f2`, re-counted and re-executed 2026-12-02, fix-audit-2 Lane A — 303 app + 15 core, testDebugUnitTest 318/318 + testReleaseUnitTest 318/318, 0 failures; 295 at `41091d58`; 175 at `75429bb9`; 148 pass, 0 fail at the Step 6 gates).
   `./gradlew assembleDebug` — debug APK.
 
 ## State (2026-11-29, at `75429bb9`)
