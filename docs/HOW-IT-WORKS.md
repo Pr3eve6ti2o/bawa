@@ -171,7 +171,7 @@ What each part means, in the wallet's own terms:
   [ADR-0007](adr/0007-price-feed-provider.md).
 - **Receive and Send** — Receive shows the address and QR code for any
   chain. Send builds the transaction offline and signs it
-  (`createTransactionIntent`), then broadcasts on EVM chains via the single Send tap (`broadcastSigned`, `send.ts:1980`) — the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`). Non-EVM chains still cannot broadcast.
+  (`createTransactionIntent`), then broadcasts on EVM chains via the single Send tap (`broadcastSigned`, `send.ts:2099`) — the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`). Non-EVM chains still cannot broadcast.
   (Test-only sending lives in devnet mode, above.)
 - **Track transactions** — look up a transaction by hash on Bitcoin,
   Ethereum, TRON, and TON (and other chains through their adapters) and
@@ -277,13 +277,13 @@ locally; balances come from public read-only endpoints.
 | Registry | `registry/capabilities.json`, `registry/engines.json`, `registry/profiles.json`, `registry/ui.json` | Machine-readable registries the builder reads |
 | Builder | `scripts/build-wallet.mjs`, `tools/bawa_cli.py` | One prompt in, a real project out |
 | Example web wallet | `apps/web/`, `apps/web/package.json` | The working proof of the guide |
-| Wallet Core 4.9.3 | `apps/web/package.json:39` (`@trustwallet/wallet-core: 4.9.3`), `apps/web/src/engine/boundary.ts:275` (`loadCore`) | WASM core: mnemonic, derivation, address checks |
-| Dashboard — 22 chains enabled by default, 44 rows | `apps/web/src/screens/dashboard.tsx`, `apps/web/src/wallet/chains.ts:1888` (`SUPPORTED_CHAINS`, 87 entries), `apps/web/src/wallet/tokens.ts:182` (`DEFAULT_TOKENS`, 22 entries) | 22 native assets + 22 default tokens |
+| Wallet Core 4.9.3 | `apps/web/package.json:39` (`@trustwallet/wallet-core: 4.9.3`), `apps/web/src/engine/boundary.ts:283` (`loadCore`) | WASM core: mnemonic, derivation, address checks |
+| Dashboard — 22 chains enabled by default, 44 rows | `apps/web/src/screens/dashboard.tsx`, `apps/web/src/wallet/chains.ts:1910` (`SUPPORTED_CHAINS`, 87 entries), `apps/web/src/wallet/tokens.ts:184` (`DEFAULT_TOKENS`, 22 entries) | 22 native assets + 22 default tokens |
 | 24-word phrase | `apps/web/src/wallet/core.ts:227` (`createWallet`), `core.ts:243` (`HDWallet.createWithEntropy`, 32 bytes) | 24-word BIP-39 phrase from secure entropy |
 | HDWallet.createWithMnemonic | `apps/web/src/wallet/core.ts:314` (`deriveAddresses`), `apps/web/src/engine/boundary.ts:960` (`deriveAddresses`) | Opens the one HD wallet from the phrase |
 | 87 addresses | `apps/web/src/wallet/core.ts:314` (`deriveAddresses`), `core.ts:330` (the `getAddressForCoin`-path comment, pinned by the wiring test), `core.ts:51-139` (`DEFAULT_PATHS`, 87 entries), `core.ts:534` (`deriveAddressesAt`, per-account SOL/TON), `apps/web/src/wallet/chains.ts:653` (`CHAINS`), `chains.ts:60` (`pathFor` field) | One address per chain from one phrase; SOL/TON rotate per account |
-| Vault — bawa-vault | `apps/web/src/wallet/vault.ts:89` (`VAULT_STORAGE_KEY`), `vault.ts:90` (`VAULT_BACKUP_STORAGE_KEY`), `vault.ts:97` (`LEGACY_VAULT_KEY_STORAGE_KEY`, delete-only), `vault.ts:857` (`VAULT_ACCOUNTS_KEY`) | Encrypted on-device vault; localStorage keys |
-| PBKDF2 600,000 → AES-GCM-256 | `apps/web/src/wallet/vault.ts:99` (`PBKDF2_ITERATIONS = 600_000`), `vault.ts:111` (`SHA-256`), `vault.ts:114` (`AES-GCM`), `vault.ts:123` (`VaultEnvelope`) | Key derivation and envelope fields |
+| Vault — bawa-vault | `apps/web/src/wallet/vault.ts:117` (`VAULT_STORAGE_KEY`), `vault.ts:118` (`VAULT_BACKUP_STORAGE_KEY`), `vault.ts:125` (`LEGACY_VAULT_KEY_STORAGE_KEY`, delete-only), `vault.ts:880` (`VAULT_ACCOUNTS_KEY`) | Encrypted on-device vault; localStorage keys |
+| PBKDF2 600,000 → AES-GCM-256 | `apps/web/src/wallet/vault.ts:127` (`PBKDF2_ITERATIONS = 600_000`), `vault.ts:144` (`SHA-256`), `vault.ts:13` (`AES-GCM`), `vault.ts:155` (`VaultEnvelope`) | Key derivation and envelope fields |
 | 57 chains — one shared key | `apps/web/src/wallet/core.ts:51-139` (`DEFAULT_PATHS`: 57 chains at `m/44'/60'/0'/0/0` — 56 EVM chains plus Injective, which uses the same path but is Cosmos, not EVM) | One key across the 57 chains; the 56 EVM chains render it as the same 0x address (Ronin shares the key with a `ronin:` prefix); Injective renders it bech32 |
 | BTC · TRX · TON · SOL · LTC · DOGE | `apps/web/src/wallet/core.ts:51-139` (`DEFAULT_PATHS`), `apps/web/src/wallet/chains.ts:60` (`pathFor` field; TON V4 R2, workchain 0 — `chains.ts:696`) | Per-chain derivation paths |
 | Watch-only — xpubs only, no secret | `apps/web/src/engine/boundary.ts:799` (`validateWatchOnlyImport`), `apps/web/src/state/wallet-context.tsx:108` (`bawa-watch-only-xpubs`) | Public extended keys only; mainnet-only |
@@ -295,8 +295,8 @@ locally; balances come from public read-only endpoints.
 | Track — by transaction hash | `apps/web/src/screens/track-transaction.tsx`, `apps/web/src/wallet/tracker.ts:130` (`parseBtcTx`), `tracker.ts:227` (`parseEthTx`), `tracker.ts:314` (`parseTrxTx`), `tracker.ts:392` (`parseTonTxEntry`) | Transaction lookup and confirmation status per chain |
 | Add Token — by contract address | `apps/web/src/screens/add-token.tsx`, `apps/web/src/wallet/tokens.ts:803` (`CUSTOM_TOKENS_KEY`) | Any token by contract address; real name, symbol, balance |
 | Send — build + sign offline | `apps/web/src/screens/send.tsx`, `apps/web/src/wallet/send.ts`, `apps/web/src/wallet/signing-intent.ts` (`createTransactionIntent`) | Offline signing; nothing leaves the device unsigned |
-| Broadcast allowed? | `apps/web/src/wallet/send.ts:1980` (`broadcastSigned`) | The guard: EVM chains broadcast on the Send tap; non-EVM chains report `unsupported` |
-| Blocked — broadcast unsupported | `apps/web/src/wallet/send.ts:1980` (status `unsupported`) + `BROADCAST_DISABLED_MESSAGE` in `apps/web/src/wallet/adapters/types.ts:181` | Non-EVM chains stop here; their adapters throw |
+| Broadcast allowed? | `apps/web/src/wallet/send.ts:2099` (`broadcastSigned`) | The guard: EVM chains broadcast on the Send tap; non-EVM chains report `unsupported` |
+| Blocked — broadcast unsupported | `apps/web/src/wallet/send.ts:2099` (status `unsupported`) + `BROADCAST_DISABLED_MESSAGE` in `apps/web/src/wallet/adapters/types.ts:205` | Non-EVM chains stop here; their adapters throw |
 | Devnet mode (prose) | `apps/web/src/wallet/devnet.ts:30` (`DEVNET_ENABLED_KEY`), `apps/web/src/wallet/devnet-endpoints.ts`, `apps/web/src/screens/devnet-setting.tsx` | Temporary test-only switch to test networks; devnet-only broadcast |
 
 Supporting pieces named above: shared types in

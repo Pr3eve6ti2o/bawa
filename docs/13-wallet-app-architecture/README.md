@@ -266,7 +266,7 @@ The 24-word mnemonic and independently generated data key are disclosed once thr
 
 Before writing the encrypted seed file, the operator must:
 
-1. Record the complete phrase offline, then re-enter the full mnemonic when challenged (full re-entry confirmation, `generate.js:707`).
+1. Record the complete phrase offline, then re-enter the full mnemonic when challenged (full re-entry confirmation, `generate.js:727`).
 2. Store the displayed hexadecimal data key separately from the encrypted seed, then re-enter the data key (`generate.js:730` — the old ‘Type SAVED’ step is gone).
 
 A mismatch or interrupted input must abort without publishing the seed file, and diagnostics must remain redacted. These checks acknowledge the operator’s actions; they do not establish that either backup is complete or readable.
@@ -541,9 +541,9 @@ contract; SOL native `11111111111111111111111111111111`; BTC native
 ${proxyUrl}/chains` must return `{ chains: [...] }` of `{ id, name,
 vmType, tokenSupport, disabled }`. CSP: the proxy's origin must be
 added to `connect-src` in `security-headers.ts` at deploy time — the
-CSP cannot learn a host at runtime (`security-headers.ts:68` and `:153`); no
+CSP cannot learn a host at runtime (`security-headers.ts:198`, the `connect-src` directive, and `:47`, the comment summarising the 209 pinned origins); no
 Relay/proxy origin is in `connect-src` today. How the app calls it:
-`swap.tsx:970` — `fetchRelayQuote({ fromChain, toChain, fromToken,
+`swap.tsx:1152` — `fetchRelayQuote({ fromChain, toChain, fromToken,
 toToken, fromAmountBaseUnits, fromAddress, toAddress })` on a quote
 attempt, alongside LI.FI and STON.fi; only live quotes compete, the
 cheapest wins (Relay, then STON.fi, then LI.FI on ties). With no
@@ -569,7 +569,7 @@ One flag on the Blockscout and Scrollscan hosts: Blockscout moved all API traffi
 
 The providers above are all free tiers with unpublished or tight limits, so the app throttles itself — this is why the wallet behaves the way it does under load.
 
-**Refresh limiter — 4 concurrent network calls.** One shared limiter caps balances + history + token balances together at 4 concurrent calls (`REFRESH_CONCURRENCY_LIMIT`, `apps/web/src/state/wallet-context.tsx:758`). Before it, unlocking fired the whole 43-row dashboard at once — about 50 requests in the first second, most of them JSON-RPC against the same free-tier hosts — the free tiers 429'd and the hero read "$0.00 (Partial)". Pure promise queueing, no timers; raise the cap only with a live 429 measurement behind the change.
+**Refresh limiter — 4 concurrent network calls.** One shared limiter caps balances + history + token balances together at 4 concurrent calls (`REFRESH_CONCURRENCY_LIMIT`, `apps/web/src/state/wallet-context.tsx:796`). Before it, unlocking fired the whole 43-row dashboard at once — about 50 requests in the first second, most of them JSON-RPC against the same free-tier hosts — the free tiers 429'd and the hero read "$0.00 (Partial)". Pure promise queueing, no timers; raise the cap only with a live 429 measurement behind the change.
 
 **Read retries — 3 attempts, then stop.** `fetchWithRetry` (wallet-context) retries a failed read-only fetch 3 times with 1s then 2s delays, honouring the provider's `Retry-After` capped at 30s. `withRetry` (`apps/web/src/wallet/retry.ts`) retries 3 attempts inside a 30-second total budget, base delay 200 ms, max 5 s, full jitter, `Retry-After` honoured for rate-limit errors. Only transient failures retry: 429, 5xx, timeouts and network errors. A failed refresh never blanks data — the last good value stays and the failure is reported.
 

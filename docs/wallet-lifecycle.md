@@ -18,7 +18,7 @@ create / restore vault → unlock → derive addresses → refresh balances/hist
    state only until it is validated and derived, then the input is cleared
    immediately and on unmount. It is never stored, logged, or passed to the
    watch-only path.
-2. **Unlock.** `unlock(password, passphrase = '')` (`vault.ts:677`) decrypts the vault
+2. **Unlock.** `unlock(password, passphrase = '')` (`vault.ts:675`) decrypts the vault
    envelope (PBKDF2 600,000 / AES-GCM-256, `apps/web/src/wallet/vault.ts`)
    and derives the vault addresses for the selected account and index.
    Unlocking never re-derives with a stale selection: the caller passes the
