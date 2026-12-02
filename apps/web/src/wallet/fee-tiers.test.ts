@@ -1,6 +1,11 @@
 // P2-A, M2: fee-tier derivation from live base fees + Gwei formatting.
 import { describe, expect, it } from 'vitest';
-import { deriveFeeTiers, formatGwei, maxSendReserveWei } from './fee-tiers';
+import {
+  deriveFeeTiers,
+  deriveUtxoFeeTiers,
+  formatGwei,
+  maxSendReserveWei,
+} from './fee-tiers';
 
 describe('deriveFeeTiers', () => {
   // Live-shape base: 58.575359 Gwei max fee, 0.000004709 Gwei priority
@@ -153,6 +158,56 @@ describe('deriveFeeTiers', () => {
       '0.0015',
       '0.0021',
     ]);
+  });
+});
+
+describe('deriveUtxoFeeTiers', () => {
+  // L-35: the mempool rates ARE the tiers — no multipliers, no
+  // derivation. Fast is the next-block rate, standard the half-hour
+  // rate, slow the hour rate.
+  it('passes the mempool rates through as the tiers, with the mempool time targets', () => {
+    const tiers = deriveUtxoFeeTiers({
+      satPerVByte: { fast: '12', standard: '8', slow: '4' },
+    });
+    expect(tiers.map((tier) => tier.id)).toEqual([
+      'slow',
+      'standard',
+      'fast',
+    ]);
+    expect(tiers[0]).toEqual({
+      id: 'slow',
+      label: 'Slow',
+      estimatedSeconds: 3600,
+      estimatedLabel: '~60 min',
+      satPerVByte: '4',
+    });
+    expect(tiers[1]).toEqual({
+      id: 'standard',
+      label: 'Standard',
+      estimatedSeconds: 1800,
+      estimatedLabel: '~30 min',
+      satPerVByte: '8',
+    });
+    expect(tiers[2]).toEqual({
+      id: 'fast',
+      label: 'Fast',
+      estimatedSeconds: 600,
+      estimatedLabel: '~10 min',
+      satPerVByte: '12',
+    });
+  });
+
+  it('rejects a zero, fractional or non-numeric rate', () => {
+    for (const satPerVByte of [
+      { fast: '0', standard: '8', slow: '4' },
+      { fast: '12.5', standard: '8', slow: '4' },
+      { fast: '12', standard: '', slow: '4' },
+      { fast: '12', standard: '8', slow: '-1' },
+    ]) {
+      expect(() => deriveUtxoFeeTiers({ satPerVByte })).toThrow(
+        /positive whole/,
+      );
+    }
   });
 });
 

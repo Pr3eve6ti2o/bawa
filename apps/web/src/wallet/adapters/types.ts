@@ -95,6 +95,30 @@ export interface FeeTierData {
   l1FeeUnavailable?: boolean;
 }
 
+/**
+ * Live UTXO fee data for the Slow / Standard / Fast tiers (L-35):
+ * the mempool's own fee targets in sat/vB — fastest (next block),
+ * half-hour and hour — as the explorer reports them right now.
+ * A separate shape from FeeTierData, which is wei-per-gas: a sat/vB
+ * rate is not a gas price, and stuffing one into maxFeePerGasWei
+ * would be a fake number. Tiers are derived from this in
+ * wallet/fee-tiers.ts (deriveUtxoFeeTiers). Only BTC/LTC implement
+ * it; the flat estimateFee keeps returning the fastest rate.
+ */
+export interface UtxoFeeTierData {
+  chain: ChainId;
+  networkId: string;
+  /** Live rates in sat/vB (decimal strings, whole satoshis). */
+  satPerVByte: {
+    /** Next block (mempool fastestFee / target 1). */
+    fast: string;
+    /** ~30 min (mempool halfHourFee / target 3). */
+    standard: string;
+    /** ~60 min (mempool hourFee / target 6). */
+    slow: string;
+  };
+}
+
 export interface UtxoInput {
   txid: string;
   vout: number;
@@ -284,6 +308,15 @@ export interface ChainAdapter {
    * never derived from a guessed number.
    */
   estimateFeeTiers?: () => Promise<AdapterResult<FeeTierData>>;
+  /**
+   * Live UTXO fee tiers (L-35): the mempool's fast / standard /
+   * slow sat/vB rates. Optional: only the BTC and LTC adapters
+   * implement it. Absent, the send screen shows the single flat fee
+   * exactly as before — tiers are never derived from a guessed
+   * number. LTC exposes the same data, but has no send path yet, so
+   * the screen offers the choice on BTC only.
+   */
+  estimateUtxoFeeTiers?: () => Promise<AdapterResult<UtxoFeeTierData>>;
   getTxInputs(address: string): Promise<AdapterResult<TxInput>>;
   /**
    * Non-EVM mainnet adapters: built but DISABLED, always throws

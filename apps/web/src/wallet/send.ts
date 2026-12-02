@@ -108,6 +108,16 @@ type SendDevnetOptions = {
    */
   feeTier?: FeeTierSelection;
   /**
+   * L-35: the UTXO fee rate the user picked on the Send screen
+   * (Slow / Standard / Fast), in sat/vB — the picked tier's rate
+   * from the adapter's estimateUtxoFeeTiers. Only BTC uses it: the
+   * preview plans the fee at this rate instead of the flat fastest
+   * rate, so the reviewed fee is the fee that signs. Absent, or not
+   * a positive whole sat/vB value, the flat adapter quote applies
+   * exactly as before.
+   */
+  feeRateSatPerVB?: string;
+  /**
    * W-01: the priority fee (maxPriorityFeePerGas, wei, decimal
    * string) for an EIP-1559 transaction — the tier's priority fee
    * on the send/swap screens. The positional gas-price argument is
@@ -983,11 +993,21 @@ export async function previewSendAmount(
     if (inputs.data.kind !== 'utxo') {
       return { ok: false, code: 'adapter-unavailable', reason: 'BTC adapter did not return UTXOs.' };
     }
+    // L-35: the picked tier's rate plans the fee; an absent or
+    // malformed override falls back to the flat fastest rate, never
+    // to a guessed one. The flat quote above stays the liveness
+    // check either way.
+    const rate =
+      options?.feeRateSatPerVB !== undefined &&
+      /^[0-9]+$/.test(options.feeRateSatPerVB) &&
+      BigInt(options.feeRateSatPerVB) > 0n
+        ? options.feeRateSatPerVB
+        : fee.data.feeBaseUnits;
     const planned = await planBtcFee(
       fromAddress,
       toAddress,
       amount,
-      fee.data.feeBaseUnits,
+      rate,
       inputs.data.utxos,
       devnet,
     );
@@ -998,7 +1018,7 @@ export async function previewSendAmount(
       planned.feeBaseUnits,
     );
     if (shortfall !== null) return shortfall;
-    return sendPreviewOk(amount, planned.feeBaseUnits, `Planned fee at ${fee.data.feeBaseUnits} sat/vB from the live UTXO set.`);
+    return sendPreviewOk(amount, planned.feeBaseUnits, `Planned fee at ${rate} sat/vB from the live UTXO set.`);
   }
 
   // P2-A, M2: the picked fee tier replaces the flat gas-price quote

@@ -23,6 +23,7 @@ import {
   type FeeEstimate,
   type FetchTransport,
   type TxInput,
+  type UtxoFeeTierData,
 } from './types';
 import { isRecord } from '../guards';
 import { withRetry } from '../retry';
@@ -239,6 +240,48 @@ export function createBtcAdapter(
     throw new Error('Invalid response: expected a fee rate');
   };
 
+  /**
+   * Fee tiers for one endpoint (L-35): mempool's /v1/fees/recommended
+   * first (fastestFee / halfHourFee / hourFee), Esplora's
+   * /fee-estimates map second (targets 1 / 3 / 6). A rate is rounded
+   * up to a whole satoshi, minimum 1 — a 0 sat/vB rate would never
+   * confirm. A response missing any tier is a shape miss, not a
+   * partial tier set: the endpoint is skipped like a 404. Kept
+   * separate from readFeeFor, whose fixtures pin fastestFee-only
+   * responses.
+   */
+  const readFeeTiersFor = async (
+    base: string,
+  ): Promise<{ fast: number; standard: number; slow: number }> => {
+    const rate = (value: unknown): number | null =>
+      typeof value === 'number' && Number.isFinite(value)
+        ? Math.max(1, Math.ceil(value))
+        : null;
+    try {
+      const raw = await transport.request(`${base}/v1/fees/recommended`);
+      if (isRecord(raw)) {
+        const fast = rate(raw['fastestFee']);
+        const standard = rate(raw['halfHourFee']);
+        const slow = rate(raw['hourFee']);
+        if (fast !== null && standard !== null && slow !== null) {
+          return { fast, standard, slow };
+        }
+      }
+    } catch (error: unknown) {
+      if (messageOf(error) !== 'HTTP 404') throw error;
+    }
+    const raw = await transport.request(`${base}/fee-estimates`);
+    if (isRecord(raw)) {
+      const fast = rate(raw['1']);
+      const standard = rate(raw['3']);
+      const slow = rate(raw['6']);
+      if (fast !== null && standard !== null && slow !== null) {
+        return { fast, standard, slow };
+      }
+    }
+    throw new Error('Invalid response: expected fee tiers');
+  };
+
   const estimateFee = async (): Promise<AdapterResult<FeeEstimate>> => {
     const identity = await requireNetwork();
     if (identity) return identity;
@@ -260,6 +303,44 @@ export function createBtcAdapter(
       'Rate per virtual byte; multiply by tx vsize in Phase 4',
       endpoint,
     );
+  };
+
+  /**
+   * Live fee tiers (L-35): the mempool's fast / standard / slow
+   * sat/vB rates, so a BTC send can be planned at the tier the user
+   * picks instead of always at the fastest fee. The flat estimateFee
+   * above keeps returning the fastest rate for callers without a
+   * tier choice.
+   */
+  const estimateUtxoFeeTiers = async (): Promise<
+    AdapterResult<UtxoFeeTierData>
+  > => {
+    const identity = await requireNetwork();
+    if (identity) return identity;
+    let tiers: { fast: number; standard: number; slow: number };
+    let endpoint = BASE_URL;
+    try {
+      ({ result: tiers, endpoint } = await withRetry(
+        () => tryEndpoints(resolveBaseUrls(), readFeeTiersFor),
+        { operation: 'btc.estimateUtxoFeeTiers' },
+      ));
+    } catch (error: unknown) {
+      return toAdapterError(error);
+    }
+    return {
+      status: 'ok',
+      data: {
+        chain: 'btc',
+        networkId,
+        satPerVByte: {
+          fast: String(tiers.fast),
+          standard: String(tiers.standard),
+          slow: String(tiers.slow),
+        },
+      },
+      source: endpointHost(endpoint),
+      fetchedAt: Date.now(),
+    };
   };
 
   const getTxInputs = async (
@@ -288,6 +369,7 @@ export function createBtcAdapter(
     getBalance,
     getHistory,
     estimateFee,
+    estimateUtxoFeeTiers,
     getTxInputs,
     broadcast,
   };

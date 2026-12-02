@@ -236,6 +236,43 @@ describe('btc adapter — fee, UTXOs, broadcast', () => {
     }
   });
 
+  // L-35: the mempool's three rates, so a send can be planned at
+  // the tier the user picks instead of always at the fastest fee.
+  it('returns the fast / standard / slow fee tiers in sat/vB', async () => {
+    mockFetchSequence([
+      [GENESIS],
+      { fastestFee: 12, halfHourFee: 8, hourFee: 4 },
+    ]);
+    const adapter = createBtcAdapter();
+    const result = await adapter.estimateUtxoFeeTiers?.();
+    expect(result?.status).toBe('ok');
+    if (result?.status === 'ok') {
+      expect(result.data.chain).toBe('btc');
+      expect(result.data.satPerVByte).toEqual({
+        fast: '12',
+        standard: '8',
+        slow: '4',
+      });
+    }
+  });
+
+  it('rounds fractional tier rates up to whole satoshis, minimum 1', async () => {
+    mockFetchSequence([
+      [GENESIS],
+      { fastestFee: 5.2, halfHourFee: 0.4, hourFee: 1 },
+    ]);
+    const adapter = createBtcAdapter();
+    const result = await adapter.estimateUtxoFeeTiers?.();
+    expect(result?.status).toBe('ok');
+    if (result?.status === 'ok') {
+      expect(result.data.satPerVByte).toEqual({
+        fast: '6',
+        standard: '1',
+        slow: '1',
+      });
+    }
+  });
+
   it('returns UTXOs as tx inputs', async () => {
     mockFetchSequence([
       [GENESIS],
@@ -288,7 +325,7 @@ describe('btc adapter — RPC failover (UI/UX fixes, item 19)', () => {
           return { ok: false, status: 404, json: async () => ({}) };
         }
         if (url.endsWith('/fee-estimates')) {
-          return ok({ '1': 5.2, '6': 2.1 });
+          return ok({ '1': 5.2, '3': 3.5, '6': 2.1 });
         }
         throw new Error(`unexpected url ${url}`);
       }),
@@ -323,6 +360,45 @@ describe('btc adapter — RPC failover (UI/UX fixes, item 19)', () => {
       expect(result.data.feeBaseUnits).toBe('6');
       expect(result.data.source).toBe('fallback.invalid');
     }
+  });
+
+  // L-35: the fallback map carries tiers too (targets 1 / 3 / 6),
+  // each rounded up the same way.
+  it('reads the fee tiers from the fallback fee-estimates map', async () => {
+    mockBtcFailover();
+    const adapter = createBtcAdapter({ baseUrls: [PRIMARY, FALLBACK] });
+    const result = await adapter.estimateUtxoFeeTiers?.();
+    expect(result?.status).toBe('ok');
+    if (result?.status === 'ok') {
+      expect(result.data.satPerVByte).toEqual({
+        fast: '6',
+        standard: '4',
+        slow: '3',
+      });
+      expect(result.source).toBe('fallback.invalid');
+    }
+  });
+
+  it('errors on tiers when the fallback map is missing a target', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.startsWith(PRIMARY)) {
+          throw new Error('Network error: primary down');
+        }
+        if (url.endsWith('/blocks/0')) return ok([GENESIS]);
+        if (url.endsWith('/v1/fees/recommended')) {
+          return { ok: false, status: 404, json: async () => ({}) };
+        }
+        if (url.endsWith('/fee-estimates')) {
+          return ok({ '1': 5.2, '6': 2.1 });
+        }
+        throw new Error(`unexpected url ${url}`);
+      }),
+    );
+    const adapter = createBtcAdapter({ baseUrls: [PRIMARY, FALLBACK] });
+    const result = await adapter.estimateUtxoFeeTiers?.();
+    expect(result?.status).toBe('error');
   });
 
   it('errors when every endpoint is down', async () => {

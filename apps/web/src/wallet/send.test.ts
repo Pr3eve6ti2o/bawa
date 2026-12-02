@@ -451,6 +451,49 @@ describe('previewSendAmount (Sol p2, corrected hands-on)', () => {
     });
   });
 
+  // L-35: the picked tier's rate plans the fee — the Slow tier's
+  // 4 sat/vB on the same 141-vbyte transaction costs 564 sats,
+  // not the 1,410 the flat fastest rate plans. An absent or
+  // malformed override falls back to the flat rate, never to a
+  // guessed one.
+  it('previews 0.0005 BTC at the picked tier rate, not the fastest rate', async () => {
+    expect(
+      await previewSendAmount(
+        'btc',
+        'bc1qpsp72plnsqe6e2dvtsetxtww2cz36ztmfxghpd',
+        'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq',
+        '0.0005',
+        { feeRateSatPerVB: '4' },
+      ),
+    ).toEqual({
+      ok: true,
+      amountBaseUnits: '50000',
+      feeBaseUnits: '564',
+      totalBaseUnits: '50564',
+      feeNote: 'Planned fee at 4 sat/vB from the live UTXO set.',
+    });
+  });
+
+  it('falls back to the flat fastest rate for a malformed tier rate', async () => {
+    for (const feeRateSatPerVB of ['0', 'abc', '4.5']) {
+      expect(
+        await previewSendAmount(
+          'btc',
+          'bc1qpsp72plnsqe6e2dvtsetxtww2cz36ztmfxghpd',
+          'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq',
+          '0.0005',
+          { feeRateSatPerVB },
+        ),
+      ).toEqual({
+        ok: true,
+        amountBaseUnits: '50000',
+        feeBaseUnits: '1410',
+        totalBaseUnits: '51410',
+        feeNote: 'Planned fee at 10 sat/vB from the live UTXO set.',
+      });
+    }
+  });
+
   it('rejects an amount above the balance', async () => {
     expect(
       await previewSendAmount(

@@ -48,13 +48,16 @@ import { describeFeeEstimate, buildFeeBreakdown } from '../wallet/fee-display';
 import { isEnsName, resolveEnsName } from '../wallet/ens';
 import {
   deriveFeeTiers,
+  deriveUtxoFeeTiers,
   formatGwei,
   maxSendReserveWei,
   type FeeTier,
   type FeeTierBase,
   type FeeTierId,
   type FeeTierSelection,
+  type UtxoFeeTier,
 } from '../wallet/fee-tiers';
+import type { UtxoFeeTierData } from '../wallet/adapters/types';
 import {
   isFreshQuote,
   usdPriceToMinorUnitsPerWhole,
@@ -506,6 +509,23 @@ export function SendScreen() {
     feeTiers?.find((tier) => tier.id === feeTierId) ?? feeTiers?.[1] ?? null;
   const feeTierSelection: FeeTierSelection | undefined =
     selectedFeeTier ?? undefined;
+  // L-35: UTXO fee tiers (BTC only — LTC has no send path). The
+  // adapter's live sat/vB rates; the picked tier's rate plans the
+  // fee, like the EVM tiers plan the gas fee. The same feeTierId
+  // state: the user's speed preference carries across chains.
+  const [utxoFeeTierBase, setUtxoFeeTierBase] =
+    useState<UtxoFeeTierData | null>(null);
+  const utxoFeeTiers = useMemo<UtxoFeeTier[] | null>(
+    () =>
+      utxoFeeTierBase === null || chain !== 'btc'
+        ? null
+        : deriveUtxoFeeTiers(utxoFeeTierBase),
+    [utxoFeeTierBase, chain],
+  );
+  const selectedUtxoFeeTier: UtxoFeeTier | null =
+    utxoFeeTiers?.find((tier) => tier.id === feeTierId) ??
+    utxoFeeTiers?.[1] ??
+    null;
   // Lane 3 (UX-major): smart detection for the recipient field — what
   // the pasted value looks like, and whether it belongs to this
   // network. Pure and synchronous, so it updates as the user types;
@@ -1392,10 +1412,13 @@ export function SendScreen() {
     // resolved address when the user typed an ENS name (P2-A, M1).
     // P2-A, M2: the picked fee tier rides in the preview options, so
     // the reviewed fee is the tier's fee, not the flat quote.
+    // L-35: a picked UTXO tier rides the same way, as its sat/vB rate.
     const previewOptions =
       feeTierSelection !== undefined
         ? { devnet: devnetEnabled, feeTier: feeTierSelection }
-        : { devnet: devnetEnabled };
+        : selectedUtxoFeeTier !== null
+          ? { devnet: devnetEnabled, feeRateSatPerVB: selectedUtxoFeeTier.satPerVByte }
+          : { devnet: devnetEnabled };
     if (selectedToken !== null) {
       setPreviewBusy(true);
       try {
@@ -2063,25 +2086,28 @@ export function SendScreen() {
     | null
   >(null);
 
-  // P2-A, M2: live fee data for the tier selector. The adapter reads
-  // estimateFeesPerGas on the chain's RPC; a chain without tiers (or
-  // a failed read) leaves the selector off and the flat fee stands —
-  // tiers are never derived from a guessed number.
+  // P2-A, M2: live fee data for the tier selector. The EVM adapter
+  // reads estimateFeesPerGas on the chain's RPC; the BTC adapter
+  // reads the mempool's fee targets (L-35). A chain without tiers
+  // (or a failed read) leaves the selector off and the flat fee
+  // stands — tiers are never derived from a guessed number.
   useEffect(() => {
     // P2-A, M2/M3: tiers are fetched on the details step, but the last
     // fetched tiers are KEPT when the flow moves to review — the
     // review fee was quoted from that tier, so the breakdown's Max /
     // Priority rows must read the same tier instead of falling back
     // to a gas price recovered by division (which has no priority
-    // component). A non-EVM chain clears them; picking a chain or
-    // returning to details re-fetches.
-    if (!isEvmTxChain(chain)) {
+    // component). A chain with neither tier shape clears both;
+    // picking a chain or returning to details re-fetches.
+    if (!isEvmTxChain(chain) && chain !== 'btc') {
       setFeeTierBase(null);
+      setUtxoFeeTierBase(null);
       return;
     }
     if (step !== 'details') return;
     let cancelled = false;
     setFeeTierBase(null);
+    setUtxoFeeTierBase(null);
     void (async () => {
       // Send-fix gas (Lane C): the adapter registry loads lazily
       // (dynamic import + registerAllAdapters), and this effect reads
@@ -2091,6 +2117,18 @@ export function SendScreen() {
       await (devnetEnabled ? ensureDevnetAdapters() : ensureAdapters());
       if (cancelled) return;
       const adapter = getAdapterForMode(chain, devnetEnabled);
+      // L-35: BTC loads its UTXO tiers (live sat/vB rates) the same
+      // way EVM loads its gas tiers.
+      if (chain === 'btc') {
+        if (adapter?.estimateUtxoFeeTiers === undefined) {
+          if (!cancelled) setUtxoFeeTierBase(null);
+          return;
+        }
+        const result = await adapter.estimateUtxoFeeTiers();
+        if (cancelled) return;
+        setUtxoFeeTierBase(result.status === 'ok' ? result.data : null);
+        return;
+      }
       if (adapter?.estimateFeeTiers === undefined) {
         if (!cancelled) setFeeTierBase(null);
         return;
@@ -2129,6 +2167,19 @@ export function SendScreen() {
         feeBaseUnits: selectedFeeTier.feeBaseUnits,
         note: `${selectedFeeTier.label} tier at ${formatGwei(selectedFeeTier.maxFeePerGasWei)} Gwei max fee; it may change before signing.`,
         unit: 'wei',
+      });
+      return;
+    }
+    // L-35: when UTXO tiers are loaded for BTC, the selected tier's
+    // rate IS the fee estimate — the preview plans the fee from it,
+    // so the line, Max and the review all read this one rate.
+    // (A total needs the vsize, which the preview computes.)
+    if (utxoFeeTiers !== null && selectedUtxoFeeTier !== null) {
+      setFeeEstimate({
+        ok: true,
+        feeBaseUnits: selectedUtxoFeeTier.satPerVByte,
+        note: `${selectedUtxoFeeTier.label} tier at ${selectedUtxoFeeTier.satPerVByte} sat/vB; the final fee depends on the transaction size, and it may change before signing.`,
+        unit: 'sat/vB',
       });
       return;
     }
@@ -2203,7 +2254,7 @@ export function SendScreen() {
     return () => {
       cancelled = true;
     };
-  }, [step, chain, selectedToken, devnetEnabled, recipient, feeTiers, feeTierId, selectedFeeTier, from, amountBaseUnits]);
+  }, [step, chain, selectedToken, devnetEnabled, recipient, feeTiers, feeTierId, selectedFeeTier, utxoFeeTiers, selectedUtxoFeeTier, from, amountBaseUnits]);
 
   // Max preserves the fee reserve. The EVM path uses a flat native fee estimate
   // (the selected fee tier's fee, plus the maxSendReserveWei safety reserve;
@@ -3314,19 +3365,52 @@ export function SendScreen() {
                 </div>
               </div>
             )}
+            {/* L-35: the same speed choice for Bitcoin — the mempool's
+                own fast / standard / slow sat/vB rates, not invented
+                multipliers. The selected tier's rate is the fee the
+                line above shows, the fee the review shows, and the
+                fee that signs. Hidden when the chain has no tier
+                data: the flat fee above stands instead. */}
+            {utxoFeeTiers !== null && selectedUtxoFeeTier !== null && feeEstimate?.ok && (
+              <div className="space-y-2">
+                <p id="send-utxo-fee-tier-label" className="text-sm text-muted-foreground">
+                  Fee speed
+                </p>
+                <div role="group" aria-labelledby="send-utxo-fee-tier-label" className="flex gap-2">
+                  {utxoFeeTiers.map((tier) => {
+                    const active = tier.id === selectedUtxoFeeTier.id;
+                    return (
+                      <button
+                        key={tier.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setFeeTierId(tier.id)}
+                        className={`flex min-h-11 flex-1 flex-col items-center justify-center rounded-flat-sm border border-ink p-1.5 text-xs text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral ${active ? 'bg-sun' : 'bg-paper hover:bg-sun'}`}
+                      >
+                        <span className="font-semibold">{tier.label}</span>
+                        <span>{tier.estimatedLabel}</span>
+                        <span>{tier.satPerVByte} sat/vB</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             {/* Lane 6: what the fee does NOT offer, stated once in a
                 disclosure instead of cluttering the line. Fee-token
                 payment is not supported on any network here — the fee
-                is always paid in the native coin. On EVM networks the
-                speed choice above is live (Slow / Standard / Fast);
-                other networks quote one live fee, and a speed menu
-                there would need invented multipliers. */}
+                is always paid in the native coin. On EVM networks and
+                Bitcoin the speed choice above is live (Slow / Standard
+                / Fast); other networks quote one live fee, and a speed
+                menu there would need invented multipliers — the
+                mempool's targets are real rates, which is why Bitcoin
+                has the choice and the others do not. */}
             <details className="text-sm text-muted-foreground">
               <summary className="cursor-pointer py-2 font-medium text-ink">
                 About this fee
               </summary>
               <p className="leading-relaxed">
-                {feeTiers !== null
+                {feeTiers !== null || utxoFeeTiers !== null
                   ? `The fee speed above is live for this network: Slow, Standard and Fast are derived from the network's current fee data. The fee is paid in ${config.symbol}; paying it in another token is not supported on any network here. TON has no fee estimate in advance: the network charges the fee when the transaction is broadcast.`
                   : `The wallet quotes one live gas price per network — there is no slow/standard/fast choice yet. The fee is paid in ${config.symbol}; paying it in another token is not supported on any network here. TON has no fee estimate in advance: the network charges the fee when the transaction is broadcast.`}
               </p>
