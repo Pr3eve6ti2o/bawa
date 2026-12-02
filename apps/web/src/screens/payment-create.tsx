@@ -201,16 +201,15 @@ export function PaymentCreateScreen() {
     if (amountBaseUnits === null || devnetEnabled) return null;
     if (priceEntry === undefined || priceEntry.status !== 'fresh') return null;
     if (!isFreshQuote(priceEntry.quote, Date.now())) return null;
-    try {
-      const minorUnits = fiatMinorUnits(
-        amountBaseUnits,
-        decimals,
-        usdPriceToMinorUnitsPerWhole(priceEntry.quote.usdPrice),
-      );
-      return `≈ ${formatFiatUSD(minorUnits)}`;
-    } catch {
-      return null;
-    }
+    // L-28: fiatMinorUnits returns null for an unpriceable (too large)
+    // value instead of throwing — no try/catch needed here any more.
+    const minorUnits = fiatMinorUnits(
+      amountBaseUnits,
+      decimals,
+      usdPriceToMinorUnitsPerWhole(priceEntry.quote.usdPrice),
+    );
+    if (minorUnits === null) return null;
+    return `≈ ${formatFiatUSD(minorUnits)}`;
   }, [amountBaseUnits, decimals, priceEntry, devnetEnabled]);
 
   const amountError =

@@ -114,4 +114,42 @@ describe('checkSwapTokenRisk', () => {
     });
     expect(risk).toEqual({ status: 'ok' });
   });
+
+  // L-30: the old gate was "any EVM chain", so a token received on
+  // one of the 43 EVM chains no trusted list covers warned as
+  // unverified even though no list could ever have verified it.
+  // PulseChain (369) is in no list: 1inch, Uniswap, PancakeSwap
+  // and Bitget all skip it — the quote must pass without a warning.
+  it('passes a swap receiving a token on a chain no list covers', async () => {
+    const risk = await checkSwapTokenRisk({
+      fromChain: 'eth',
+      toChain: 'pulsechain',
+      fromToken: { kind: 'native', symbol: 'ETH', decimals: 18 },
+      toToken: {
+        kind: 'token',
+        contract: `0x${'1234'.repeat(10)}`,
+        symbol: 'PLS',
+        decimals: 18,
+      },
+    });
+    expect(risk).toEqual({ status: 'ok' });
+  });
+
+  it('warns on a swap receiving an unverified token on a covered EVM chain', async () => {
+    const risk = await checkSwapTokenRisk({
+      fromChain: 'eth',
+      toChain: 'eth',
+      fromToken: { kind: 'native', symbol: 'ETH', decimals: 18 },
+      toToken: {
+        kind: 'token',
+        contract: `0x${'1234'.repeat(10)}`,
+        symbol: 'NEW',
+        decimals: 18,
+      },
+    });
+    expect(risk.status).toBe('unverified');
+    if (risk.status === 'unverified') {
+      expect(risk.reason).toContain('not on any verified token list');
+    }
+  });
 });

@@ -802,16 +802,15 @@ export function SendScreen() {
     if (devnetEnabled) return null;
     if (entry === undefined || entry.status !== 'fresh') return null;
     if (!isFreshQuote(entry.quote, Date.now())) return null;
-    try {
-      const minorUnits = fiatMinorUnits(
-        amountBaseUnits,
-        decimals,
-        usdPriceToMinorUnitsPerWhole(entry.quote.usdPrice),
-      );
-      return `≈ ${formatFiatUSD(minorUnits)}`;
-    } catch {
-      return null;
-    }
+    // L-28: fiatMinorUnits returns null for an unpriceable (too large)
+    // value instead of throwing — no try/catch needed here any more.
+    const minorUnits = fiatMinorUnits(
+      amountBaseUnits,
+      decimals,
+      usdPriceToMinorUnitsPerWhole(entry.quote.usdPrice),
+    );
+    if (minorUnits === null) return null;
+    return `≈ ${formatFiatUSD(minorUnits)}`;
   }
 
   // The typed amount, parsed to base units (null while empty or

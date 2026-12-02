@@ -9,8 +9,10 @@ import {
   BITGET_CHAIN_FOR_CHAIN,
   ONE_INCH_CHAIN_IDS,
   TRUST_WALLET_ASSETS_PIN,
+  UNISWAP_DEFAULT_CHAIN_IDS,
   evmChainIdFor,
   isBannedToken,
+  isCoveredByTrustedList,
   resetTokenVerificationCaches,
   resolveTokenIcon,
   resolveTokenListVerification,
@@ -763,6 +765,59 @@ describe('ONE_INCH_CHAIN_IDS', () => {
     for (const id of [250, 5000, 534352, 204, 1088, 1313161554, 42220]) {
       expect(ONE_INCH_CHAIN_IDS.has(id)).toBe(false);
     }
+  });
+});
+
+describe('UNISWAP_DEFAULT_CHAIN_IDS', () => {
+  it('matches the live v23.0.0 list (2,178 tokens, 2026-12-02)', () => {
+    for (const id of [
+      1, 10, 56, 130, 137, 143, 196, 324, 480, 1868, 4217, 4663, 5042,
+      8453, 42161, 42220, 43114, 57073, 81457, 7777777, 501000101,
+    ]) {
+      expect(UNISWAP_DEFAULT_CHAIN_IDS.has(id)).toBe(true);
+    }
+    // Chains Bawa carries that the list does not: scroll, pulsechain,
+    // fantom, cronos, mantle, mode, berachain, taiko.
+    for (const id of [534352, 369, 250, 25, 5000, 34443, 80094, 167000]) {
+      expect(UNISWAP_DEFAULT_CHAIN_IDS.has(id)).toBe(false);
+    }
+    // Testnets are excluded from the pin (Bawa is mainnet-only).
+    for (const id of [3, 4, 5, 42, 80001, 11155111]) {
+      expect(UNISWAP_DEFAULT_CHAIN_IDS.has(id)).toBe(false);
+    }
+  });
+});
+
+describe('isCoveredByTrustedList', () => {
+  it('covers Solana and the 18 EVM chains a list can verify', () => {
+    expect(isCoveredByTrustedList('sol')).toBe(true);
+    for (const chain of [
+      'eth', 'bsc', 'matic', 'arb', 'op', 'base', 'avax', 'gnosis',
+      'celo', 'linea', 'zksync', 'zora', 'unichain', 'monad', 'xlayer',
+      'worldchain', 'soneium', 'ink',
+    ] as const) {
+      expect(isCoveredByTrustedList(chain)).toBe(true);
+    }
+  });
+
+  it('does not cover the 43 EVM chains no list reaches, or non-EVM chains', () => {
+    // The full uncovered set (61 EVM chains minus the 18 covered
+    // above): if a list adds one of these, this test fails and
+    // forces a re-pin of the coverage sets.
+    for (const chain of [
+      'abstract', 'apechain', 'arbnova', 'astar', 'aurora', 'berachain',
+      'bob', 'boba', 'chiliz', 'conflux', 'core', 'cronos', 'etc',
+      'fantom', 'filecoin', 'flare', 'flowevm', 'fraxtal', 'fuse',
+      'hemi', 'hyperevm', 'immutable', 'iotex', 'kava', 'manta',
+      'mantle', 'metis', 'mode', 'opbnb', 'pulsechain', 'ronin',
+      'rootstock', 'scroll', 'sei', 'songbird', 'sonic', 'syscoin',
+      'taiko', 'telos', 'theta', 'velas', 'xdc', 'zetachain',
+    ] as const) {
+      expect(isCoveredByTrustedList(chain)).toBe(false);
+    }
+    expect(isCoveredByTrustedList('btc')).toBe(false);
+    expect(isCoveredByTrustedList('ton')).toBe(false);
+    expect(isCoveredByTrustedList('trx')).toBe(false);
   });
 });
 

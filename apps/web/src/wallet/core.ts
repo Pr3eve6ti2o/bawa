@@ -4,10 +4,11 @@
 // deriveAddresses / deriveAddressesAt derive one address per chain
 // (WalletAddresses: Record<ChainId, string>) from the wallet's paths
 // (pathFor / SUPPORTED_CHAINS in ./chains); getAccountExtendedPublicKey
-// exposes the account xpub for watch-only import; createPartialSigner /
-// withSigningKey scope a signing key to a single operation and wipe it
-// after use. Signing itself lives in ./send.ts; this module never signs
-// or broadcasts.
+// exposes the account xpub for watch-only import; createPartialSigner
+// derives its chain's key once and keeps the 32 wipeable bytes (never
+// the mnemonic — L-29), and withSigningKey scopes a signing key to a
+// single operation and wipes it after use. Signing itself lives in
+// ./send.ts; this module never signs or broadcasts.
 
 import { bytesToBase64Url, crc16Xmodem } from '../engine/address-codecs';
 import { COIN_TYPE_KEY_FOR_CHAIN } from '../engine/coin-type-keys';
@@ -797,10 +798,29 @@ export async function createPartialSigner(
     }
   }
 
+  // The signing key, derived once here and kept as wipeable bytes
+  // (L-29): the mnemonic string is never closed over — the old
+  // signDigest re-derived the wallet from the mnemonic on every call,
+  // so the phrase (which derives every chain) sat in the closure
+  // until GC. The signer now holds only this chain's 32-byte key,
+  // and wipes it the first time a revoked sign is attempted below.
+  // withSigningKey opens the wallet, hands over a copy of the key
+  // bytes, and wipes its own copy when fn settles.
+  const keyBytes = await withSigningKey(
+    mnemonic,
+    passphrase,
+    coin,
+    derivationPath,
+    (bytes) => Uint8Array.from(bytes),
+  );
+
   async function signDigest(digest: Uint8Array): Promise<Uint8Array> {
     // DA-011: the vault session this signer was created under has ended
     // (lock, delete, password change or restore) — refuse to sign.
     if (signerGeneration !== partialSignerGeneration) {
+      // Revoked: the key can never sign again, so wipe it now rather
+      // than holding it until GC (L-29).
+      keyBytes.fill(0);
       throw new Error(
         'Signer revoked: the vault was locked or deleted after this signer was created.',
       );
@@ -809,33 +829,22 @@ export async function createPartialSigner(
     // Snapshot caller-owned input before asynchronous key access.
     const digestCopy = Uint8Array.from(digest);
     const signingCore = await loadCore();
-    assertValidMnemonic(signingCore, mnemonic);
-    const signingCoin = coinForChain(signingCore, chain);
     const curve = ED25519_CHAINS.has(chain)
       ? signingCore.Curve.ed25519
       : signingCore.Curve.secp256k1;
-    const wallet = signingCore.HDWallet.createWithMnemonic(
-      mnemonic,
-      passphrase,
-    );
-    if (!wallet) {
-      throw new Error('Unable to restore wallet.');
-    }
+    // Rebuild the WASM key from the stored bytes: the mnemonic is
+    // never re-derived from here.
+    const key = signingCore.PrivateKey.createWithData(keyBytes);
     try {
-      const key = wallet.getKey(signingCoin, derivationPath);
-      try {
-        const signature = key.sign(digestCopy, curve);
-        if (signature.byteLength !== signatureLength) {
-          throw new Error('Unexpected Wallet Core signature length');
-        }
-
-        // Preserve raw recovery 0/1; copy before disposing the WASM key.
-        return Uint8Array.from(signature);
-      } finally {
-        key.delete();
+      const signature = key.sign(digestCopy, curve);
+      if (signature.byteLength !== signatureLength) {
+        throw new Error('Unexpected Wallet Core signature length');
       }
+
+      // Preserve raw recovery 0/1; copy before disposing the WASM key.
+      return Uint8Array.from(signature);
     } finally {
-      wallet.delete();
+      key.delete();
     }
   }
 
@@ -849,6 +858,9 @@ export async function createPartialSigner(
 /**
  * @internal Vault-only raw-key primitive; new code must prefer createPartialSigner.
  * Borrowed bytes are wiped after fn settles; fn must not retain or export them.
+ * The one sanctioned exception is a copy: fn may return a fresh buffer it
+ * owns (createPartialSigner does this for the single-chain key) — never
+ * the borrowed buffer itself, which is wiped on settle.
  */
 export async function withSigningKey<T>(
   mnemonic: string,

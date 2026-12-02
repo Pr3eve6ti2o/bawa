@@ -179,16 +179,15 @@ function PayerPage({ params }: { params: PaymentPageParams }) {
   const fiatText = useMemo(() => {
     if (priceEntry === undefined || priceEntry.status !== 'fresh') return null;
     if (!isFreshQuote(priceEntry.quote, Date.now())) return null;
-    try {
-      const minorUnits = fiatMinorUnits(
-        expectedBaseUnits,
-        decimals,
-        usdPriceToMinorUnitsPerWhole(priceEntry.quote.usdPrice),
-      );
-      return `≈ ${formatFiatUSD(minorUnits)}`;
-    } catch {
-      return null;
-    }
+    // L-28: fiatMinorUnits returns null for an unpriceable (too large)
+    // value instead of throwing — no try/catch needed here any more.
+    const minorUnits = fiatMinorUnits(
+      expectedBaseUnits,
+      decimals,
+      usdPriceToMinorUnitsPerWhole(priceEntry.quote.usdPrice),
+    );
+    if (minorUnits === null) return null;
+    return `≈ ${formatFiatUSD(minorUnits)}`;
   }, [priceEntry, expectedBaseUnits, decimals]);
 
   // --- Payment URI for the QR (the payment itself, not just the address) ---

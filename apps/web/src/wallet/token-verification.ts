@@ -126,6 +126,22 @@ export const ONE_INCH_CHAIN_IDS: ReadonlySet<number> = new Set([
   1, 10, 56, 100, 137, 324, 42161, 43114, 8453, 59144,
 ]);
 
+/**
+ * Uniswap Default list chain ids (mainnet only; the list's testnets
+ * 3, 4, 5, 42, 80001, 11155111 are excluded — Bawa is mainnet-only).
+ * From the live list (tokens.uniswap.org, v23.0.0, 2,178 tokens,
+ * verified 2026-12-02 — the same version the module header pins).
+ * The Uniswap leg searches the fetched list by chainId, so this set
+ * is a pin of the list's coverage at that version: re-pin it when
+ * the list version moves. A chain Uniswap adds later stays
+ * uncovered here until then — the swap-risk warning then does not
+ * fire for it (fail-open on the advisory warning, never a block).
+ */
+export const UNISWAP_DEFAULT_CHAIN_IDS: ReadonlySet<number> = new Set([
+  1, 10, 56, 130, 137, 143, 196, 324, 480, 1868, 4217, 4663, 5042,
+  8453, 42161, 42220, 43114, 57073, 81457, 7777777, 501000101,
+]);
+
 /** Bitget Agent API base (bitget-wallet-skill, MIT, no key). */
 const BITGET_AGENT_API_BASE = 'https://copenapi.bgwapi.io';
 
@@ -148,6 +164,27 @@ export const BITGET_CHAIN_FOR_CHAIN: Partial<Record<ChainId, string>> = {
   base: 'base',
   avax: 'avax',
 };
+
+/**
+ * Whether any trusted token list can verify a token on this chain
+ * (L-30): Jupiter Strict covers Solana; on EVM, 1inch (the chain
+ * ids it serves), Uniswap Default (the chain ids in its list), and
+ * Bitget (the chains it indexes). PancakeSwap Extended adds no
+ * chain: it covers BSC only, and 56 is already in both the 1inch
+ * and Uniswap sets. The other 43 EVM chains have no list leg that
+ * could ever verify them — resolveTokenListVerification would always
+ * answer false there, so judging a token "unverified" on one of
+ * them is a false warning, not a signal. The swap-risk gate uses
+ * this, not "is it an EVM chain".
+ */
+export function isCoveredByTrustedList(chain: ChainId): boolean {
+  if (chain === 'sol') return true;
+  const evmChainId = evmChainIdFor(chain);
+  if (evmChainId === null) return false;
+  if (ONE_INCH_CHAIN_IDS.has(evmChainId)) return true;
+  if (UNISWAP_DEFAULT_CHAIN_IDS.has(evmChainId)) return true;
+  return BITGET_CHAIN_FOR_CHAIN[chain] !== undefined;
+}
 
 /**
  * Trust Wallet Assets blockchains/<dir> for token icons

@@ -839,16 +839,15 @@ export function SwapScreen() {
     if (devnetEnabled) return null;
     if (entry === undefined || entry.status !== 'fresh') return null;
     if (!isFreshQuote(entry.quote, Date.now())) return null;
-    try {
-      const minorUnits = fiatMinorUnits(
-        valueBaseUnits,
-        decimals,
-        usdPriceToMinorUnitsPerWhole(entry.quote.usdPrice),
-      );
-      return `≈ ${formatFiatUSD(minorUnits)}`;
-    } catch {
-      return null;
-    }
+    // L-28: fiatMinorUnits returns null for an unpriceable (too large)
+    // value instead of throwing — no try/catch needed here any more.
+    const minorUnits = fiatMinorUnits(
+      valueBaseUnits,
+      decimals,
+      usdPriceToMinorUnitsPerWhole(entry.quote.usdPrice),
+    );
+    if (minorUnits === null) return null;
+    return `≈ ${formatFiatUSD(minorUnits)}`;
   }
 
   // The recipient defaults to the wallet's own address on the
