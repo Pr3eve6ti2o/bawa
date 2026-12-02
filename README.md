@@ -79,7 +79,7 @@ Then open <http://localhost:4173>. No account, no API key, no funds needed — e
 
 Dated record of the build served by the live site (GitHub Pages). The live site always serves the latest published build of this branch; the bullets below record what was live, when.
 
-- **Live build (2026-12-02)** — main `4f9b33d9`, `index-BNPSPtru.js` (gh-pages `ba312f8f`); the branch build at the fix-audit-3-b tip is `index-Ch3DDkhk.js`, unpublished until the fix-audit-3 merge is republished.
+- **Live build (2026-12-02)** — main `4f9b33d9`, `index-BNPSPtru.js` (gh-pages `ba312f8f`); the branch build at the fix-audit-3-b tip is `index-M2AvLWiE.js`, unpublished until the fix-audit-3 merge is republished.
 - **Live build (2026-12-02)** — main `0a1963f2`, `index-4DSoDyeg.js` (gh-pages `4fd2a9ed`); UI/UX next-phase build, live earlier the same day.
 - **Live build (2026-12-01)** — main `41091d58`, `index-BS8f8g4v.js`; the Showcase screenshots above were shot from this build.
 
