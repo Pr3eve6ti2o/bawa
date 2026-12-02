@@ -234,9 +234,7 @@ Amendment (2026-11-28, Lane A docs audit): the seven CoinGecko-only chains from 
 - The dashboard hero and asset rows show real prices with source
   ("CoinGecko") and freshness ("Updated just now / N min ago / HH:MM"). No
   polling loop exists anywhere in the feed.
-- The asset-list screen shares `AssetRows` but passes no prices, so its rows
-  show native balances only (honest, no fabricated fiat). Wiring prices there
-  is open follow-up, not a silent gap: see the lane report.
+- The asset-list screen shares `AssetRows` and now passes live prices, so its rows show balances with price, source and freshness — the wiring follow-up has landed (the screen uses `useLivePrices`; `AssetRows` renders price cells), closing the open follow-up recorded here.
 - Known limitation: fiat display rounds to whole cents (the `money.ts`
   semantics). A sub-cent dust balance can round to $0.00; that is exact
   rounding of a true sub-cent value, not a missing price shown as zero — the

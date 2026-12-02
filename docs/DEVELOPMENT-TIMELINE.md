@@ -152,7 +152,7 @@ tip, 2 December 2026; previously `a6267666`, 1 December 2026):
   API as an extra token-verification leg.
 - The redesign programme lands section by section (assets list and detail,
   history, onboarding, watch-only, Add Token, Track, Networks,
-  Settings/Security), and WalletConnect dApp connectivity is added.
+  Settings/Security), and WalletConnect dApp connectivity is added (removed 2026-11-26, Providers Phase 2 `7fb1c4a5` — the shipped wallet has no WalletConnect).
 - A full docs sweep fixes stale figures and programme records, and the
   single create-this spec replaces the scattered guide claims.
 

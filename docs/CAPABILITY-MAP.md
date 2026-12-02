@@ -91,15 +91,15 @@ Evidence labels follow AGENTS.md §5; this file does not define a separate statu
   Launcher relevance: Direct module reuse for unsigned native-asset construction only; validation/integration remain AI-guided work.
 
 - **Local signing — UNVERIFIED.** `tools/mainnet-signing/local-signing.mjs`: local signing inside T25 isolation with temporary unfunded credentials; independent signature-verification code and an 11-check, fail-closed pre-broadcast checklist. No network import/call or broadcast path.  
-  **Tests/CI:** `mainnet-signing` suite in `tests/*.mjs`—24 declarations, run by CI (`root-tests`); no supplied executed result.  
+  **Tests/CI:** `mainnet-signing` suite in `tests/*.mjs`—31 declarations, run by CI (`root-tests`); no supplied executed result.  
   Launcher relevance: AI-guided, T25-isolated, temporary-unfunded work only. Stop before broadcasting; M-35 execution is not authorised.
 
 - **Mainnet guards — UNVERIFIED.** `tools/mainnet-guards/mainnet-guards.mjs`: output secret redaction; no-broadcast gate allowing read-only operations and restricted local signing; three-pass credential wipe plus `verifyNoCopies` sweep.  
-  **Tests/CI:** `mainnet-guards` suite in `tests/*.mjs`—28 declarations, run by CI (`root-tests`); no supplied executed result.  
+  **Tests/CI:** `mainnet-guards` suite in `tests/*.mjs`—31 declarations, run by CI (`root-tests`); no supplied executed result.  
   Launcher relevance: Direct guard-module reuse is possible; behavioral validation is still AI-guided work, not a proven safety guarantee.
 
 - **Read-only fee quotes — UNVERIFIED.** `tools/mainnet-fees/fees.mjs`: BTC/ETH/TRON/TON quotes using BigInt atomic units and built-in fetch only. BTC requires both mempool.space and blockstream.info; disagreement fails closed.  
-  **Tests/CI:** `mainnet-fees` suite in `tests/*.mjs`—28 declarations, run by CI (`root-tests`); no supplied executed result.  
+  **Tests/CI:** `mainnet-fees` suite in `tests/*.mjs`—30 declarations, run by CI (`root-tests`); no supplied executed result.  
   Launcher relevance: Direct read-only module reuse; external endpoint availability and live quote behaviour remain unverified.
 
 - **M-35 rehearsal procedure — DOCUMENTED_NOT_TESTED.** `docs/mainnet/M35-REHEARSAL-PROCEDURE.md` is a **DRAFT for review only**, not an implemented or authorised rehearsal.  
@@ -156,7 +156,7 @@ Evidence labels follow AGENTS.md §5; this file does not define a separate statu
 |---|---|---|
 | One-prompt workflow | **UNVERIFIED** | `scripts/build-wallet.mjs`: classify → generate through `scripts/generate-project.mjs` into gitignored `generated/<profile-id>` → verify → write JSON report. Never waits for input; ambiguous, unclassifiable or refused requests write a report and exit **2**. No end-to-end run result is supplied here. |
 | Differentiated project generation | **UNVERIFIED** | `scripts/generate-project.mjs` generates per registry profile and copies `scripts/generate-templates/derive.mjs` and `scripts/generate-templates/verify.mjs`. `generated/` contains **seven profile directories from prior runs**; their presence does not prove complete or verified wallet products. |
-| Pure request classifier | **IMPLEMENTED_AND_VERIFIED — reported unit-test scope** | `scripts/classify-request.mjs`; `tests/classifier.test.mjs` has **32 `test()` occurrences**. The supplied evidence calls it unit-tested but gives no execution result or confirmed passing count. Execution result now recorded (2026-11-29, Node v22.23.4, first-hand): `node --test tests/classifier.test.mjs` — 41 pass, 0 fail (8 suites). This does not verify the full builder or every routing refusal. |
+| Pure request classifier | **IMPLEMENTED_AND_VERIFIED — reported unit-test scope** | `scripts/classify-request.mjs`; `tests/classifier.test.mjs` has **49 `test()` occurrences**. The supplied evidence calls it unit-tested but gives no execution result or confirmed passing count. Execution result now recorded (2026-11-29, Node v22.23.4, first-hand): `node --test tests/classifier.test.mjs` — 41 pass, 0 fail (8 suites). This does not verify the full builder or every routing refusal. |
 | Quality gates and test runner | **UNVERIFIED** | `scripts/quality-gates.mjs`: lockfile pin check first, secret scan, verdict; supports `--skip-android`. `scripts/run-test-suites.mjs` (the former web-Vitest + Android-Gradle runner) was removed 2026-12-02 (Lane I); CI runs the web and Android suites as separate jobs. No gate verdict or runner result is supplied. |
 | Supporting scripts | **UNVERIFIED** | `scripts/build-platforms.mjs`, `scripts/validate-registry.mjs`, `scripts/secret-scan.mjs`, `scripts/check-lockfiles.mjs`, `scripts/gate-verdict.mjs` exist. (`scripts/setup.mjs` was removed 2026-12-02, Lane I.) No execution evidence is supplied for these scripts. |
 | Offline capability detection | **UNVERIFIED** | `ai/detect-capabilities.mjs`: read-only, offline toolchain capability check, exit **0/1**. No invocation result is supplied. |
@@ -227,13 +227,13 @@ All documents remain guides. Implementation labels below apply only to the named
 | `docs/15-threat-model-and-theft-prevention` | 366 | Phishing, SIM swap, poisoning, malware, supply chain and incidents | DOCUMENTED_NOT_TESTED | Threat guidance, not security certification. |
 | `docs/16-security-decision-guide` | 188 | Free/paid help, spending thresholds and checklist | DOCUMENTED_NOT_TESTED | Human decision support, not runtime enforcement. |
 | `gui-watch-only-workflow.md`, `ton-watch-only-testing.md` | — | Watch-only import workflows; Web import validation and unit tests are present | DOCUMENTED_NOT_TESTED; Web import UNVERIFIED at live-browser scope | External GUI import remains untested; M-39 withdrawal remains OPEN. |
-| `docs/web-wallet/WEB-GUIDE.md` | 1,289 | Bitcoin testnet4, Ethereum Sepolia, TRON Nile, TON testnet | DOCUMENTED_NOT_TESTED; web starter implements UI/boundaries only | Testnet-framed guide; no live-browser run established. |
+| `docs/web-wallet/WEB-GUIDE.md` | 1,291 | Bitcoin testnet4, Ethereum Sepolia, TRON Nile, TON testnet | DOCUMENTED_NOT_TESTED; web starter implements UI/boundaries only | Testnet-framed guide; no live-browser run established. |
 | `docs/android-wallet/ANDROID-GUIDE.md` | 5,557 | Testnet-only Android guide; prose source-build pin 4.9.2 | DOCUMENTED_NOT_TESTED; Android starter implements UI/boundaries only | No on-device derivation; reconcile prose pin with repo tool pin 4.9.3. |
 | `docs/RECOVERY.md` | 751 | Recovery instructions accompanying decryption | DOCUMENTED_NOT_TESTED; tool: `tools/decrypt_seed.py` | Recovery exists as a tool/procedure, but rehearsal was not run. |
 | `docs/SECURITY.md`, `docs/TESTING.md` and other listed support/plan/review docs | — | Companion documentation; inventory alone establishes no runtime capability | DOCUMENTED_NOT_TESTED | Reference and AI implementation inputs, not execution evidence. |
 | `research/ui-candidates.md` | — | token-ui selected as WEB-01; shadcn/ui alternative not selected | DOCUMENTED_NOT_TESTED | UI selection is not wallet functionality. |
 
-**Line-count note:** this table's line counts are as of **2026-12-02** (`0a1963f2`), re-counted by fix-audit-2 Lane A; the 2026-12-01 figures they replace are in the git history. `docs/08-security-recovery/README.md` was re-counted on **2026-11-20** at **1,297 lines** (1,313 on 2026-12-01, now 1,315).
+**Line-count note:** this table's line counts are as of **2026-12-02** (`0a1963f2`), re-counted by fix-audit-2 Lane A; the 2026-12-01 figures they replace are in the git history. `docs/08-security-recovery/README.md` was re-counted on **2026-11-20** at **1,297 lines** (1,313 on 2026-12-01, now 1,315). WEB-GUIDE was re-counted 2026-12-02 (fix-audit-3 Lane C) at **1,291** — the 1,289 figure re-drifted by 2 lines when fix-audit-2 Lane B added lines to WEB-GUIDE in the same merge.
 
 ## 8. Mainnet readiness gap (mainnet-first intent vs actual state)
 
