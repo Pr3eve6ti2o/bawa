@@ -108,3 +108,11 @@ Build warnings (both panel branches, pre-existing, not fixed here):
   - Call 1 — dead-code deletion review, prompt 357 words, landed in 122,847 ms, output 2,651 chars: DELETE all 36 components + ThemeToggle + 20 deps; KEEP `confirmation-policy.ts`/`long`/`typescript`/`@types/*`.
   - Call 2 — ecdsa finding analysis, prompt 309 words, landed in 88,127 ms, output 2,205 chars: (a) accept-and-document after a reachability check; no fixed release exists. The reachability check was then done first-hand (§3) and confirms the acceptance.
   - Total: 2 Sol calls, 0 failed, 0 retried, no 402/403.
+
+## Amendment (2026-12-02, fix-audit-3 C-H05)
+
+§2's "no M-31 test exists in the tree" is stale and is not corrected
+in place above — this archive records the programme as it ran. The
+M-31 stale-data gate is covered: `tests/stale-data.test.mjs:146-147`
+asserts M-31 CLOSED at `9f06e414`, and `docs/index.md:101` already
+records stale-data 7/7 with M-31 CLOSED.
