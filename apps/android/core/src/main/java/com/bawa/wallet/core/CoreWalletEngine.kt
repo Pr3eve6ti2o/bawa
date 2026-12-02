@@ -71,9 +71,11 @@ enum class BtcKeyVersion {
  * (jni/java GenericPhantomReference: a WCFinalizingDaemon thread
  * invokes the native onDelete callback when the Java object is
  * collected). Whether the 4.8.4 generated HDWallet class ALSO
- * exposes an explicit delete() is UNVERIFIED — the builder with
- * the AAR must confirm before relying on prompt disposal
- * (see core/README.md). No mnemonic, seed, or private-key bytes
+ * exposes an explicit delete() was VERIFIED 2026-12-02 (fix-audit-2
+ * L-20, javap on the in-tree 4.8.4 AAR): it does NOT — the class
+ * exposes only a static native `nativeDelete(long)` on a private
+ * handle with no accessor, so no prompt-disposal call is possible
+ * through the public binding. No mnemonic, seed, or private-key bytes
  * are ever logged; key byte arrays are zeroed after signing.
  *
  * ENGINE SURFACE NOTE (Phase 4, F19): createWallet / previewImport /
@@ -274,10 +276,11 @@ class CoreWalletEngine : WalletEngine {
                 ),
             )
         }
-        if (mnemonicWords.size != 24) {
-            return Result.failure(
-                EngineError.InvalidMnemonic("Import requires exactly 24 words"),
-            )
+        // Word count is gated here (12/15/18/21/24, as on the web);
+        // wordlist membership and the checksum are validated by Core
+        // itself when the HDWallet is constructed below.
+        DerivationPolicy.checkMnemonicWordCount(mnemonicWords).onFailure {
+            return Result.failure(it)
         }
         return try {
             val wallet = HDWallet(mnemonicWords.joinToString(" "), "")
@@ -347,8 +350,8 @@ class CoreWalletEngine : WalletEngine {
     // ---- Unlock / lock -------------------------------------------------
 
     override fun unlockWallet(walletId: String, mnemonicWords: List<String>): Result<Unit> {
-        if (mnemonicWords.size != 24) {
-            return Result.failure(EngineError.InvalidMnemonic("Unlock requires exactly 24 words"))
+        DerivationPolicy.checkMnemonicWordCount(mnemonicWords).onFailure {
+            return Result.failure(it)
         }
         return try {
             val wallet = HDWallet(mnemonicWords.joinToString(" "), "")
@@ -377,8 +380,9 @@ class CoreWalletEngine : WalletEngine {
 
     /**
      * Drop a Core object reference. Native cleanup is via Core's
-     * phantom-reference mechanism; see the class header note about
-     * the unverified explicit delete().
+     * phantom-reference mechanism; see the class header note — the
+     * 4.8.4 binding exposes no public delete(), so no explicit
+     * native call is possible here.
      */
     private fun dropReference(@Suppress("UNUSED_PARAMETER") wallet: HDWallet) {
         // Reference dropped by the caller (try/finally scopes above).

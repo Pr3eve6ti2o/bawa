@@ -71,6 +71,28 @@ function layerOf(file) {
   return rel.includes(sep) ? first : '(root)';
 }
 
+// True when an import/export match carries only types (erased at
+// compile time, so no runtime cycle edge): `import type ...`,
+// `export type ...`, or a braced named list whose every specifier is
+// `type`-prefixed (`import { type A, type B } from ...`). A default
+// import, a namespace import, or any unprefixed specifier is a value.
+function isTypeOnlyImport(matchText) {
+  if (/^(?:import|export)\s+type\b/.test(matchText)) return true;
+  const fromAt = matchText.search(/\sfrom\s+['"]/);
+  const clause = (fromAt >= 0 ? matchText.slice(0, fromAt) : matchText)
+    .replace(/^(?:import|export)\s+/, "")
+    .trim();
+  const braced = /^\{\s*([^}]*)\}$/.exec(clause);
+  if (!braced) return false;
+  const specifiers = braced[1]
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return (
+    specifiers.length > 0 && specifiers.every((s) => /^type\s+\w/.test(s))
+  );
+}
+
 function resolveImport(fromFile, spec) {
   // Only code modules are edges. Asset imports (.png/.css/.svg/...) resolve
   // to a file but carry no code dependency, so they are not layer edges.
@@ -107,7 +129,12 @@ for (const file of files) {
     const target = resolveImport(file, match[1]);
     if (target === null) continue; // asset/css/json import: not a module edge
     // Type-only imports are erased at compile time: no runtime edge.
-    const typeOnly = /^(?:import|export)\s+type\b/.test(match[0]);
+    // Besides `import type ...` / `export type ...`, an inline
+    // `import { type X, type Y }` — every named binding type-prefixed —
+    // is type-only too. The old check missed that form and treated it
+    // as a value edge (fix-audit-2 L-25). A default import, a namespace
+    // import, or any unprefixed specifier is still a value edge.
+    const typeOnly = isTypeOnlyImport(match[0]);
     fileEdges.push({ to: target, line, typeOnly });
     const fromLayer = layerOf(file);
     const toLayer = layerOf(target);

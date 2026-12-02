@@ -37,8 +37,16 @@ EXCLUDED = {
 # would never be tried. Nested parens are still truncated.
 # (Phase 4, F-28.)
 LINK_RE = re.compile(r"!?\[[^\]]*\]\(((?:[^)\s()]|\([^)]*\))+)(?:\s+\"[^\"]*\")?\)")
-REF_LINK_RE = re.compile(r"!?\[[^\]]*\]\[([^\]]+)\]")
+# Reference links [text][ref] — including collapsed references [text][],
+# where the label is the link text itself (fix-audit-2 L-25: the old
+# pattern required a non-empty ref, so collapsed references were never
+# checked). Groups are (text, ref); an empty ref means collapsed.
+REF_LINK_RE = re.compile(r"!?\[(?P<text>[^\]]*)\]\[(?P<ref>[^\]]*)\]")
 REF_DEF_RE = re.compile(r"^\s*\[([^\]]+)\]:\s*(\S+)")
+# Relative autolinks <./foo.md> / <../foo.md> (fix-audit-2 L-25: these
+# were unchecked). Only ./- and ../-prefixed targets match, so <a ...>
+# tags, absolute URLs and email autolinks are untouched.
+AUTOLINK_RE = re.compile(r"<((?:\./|\../)[^<>\s]*)>")
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.+)$")
 FENCE_RE = re.compile(r"^\s*(```|~~~)")
 # Explicit anchors: <a id="..."> / <a name="..."> (GitHub renders them
@@ -133,9 +141,14 @@ def check_file(path, cache):
         if in_fence:
             continue
         targets = LINK_RE.findall(line)
-        for ref in REF_LINK_RE.findall(line):
-            if ref.lower() in defs:
-                targets.append(defs[ref.lower()])
+        for m in REF_LINK_RE.finditer(line):
+            # Collapsed reference [text][]: the label is the link text.
+            key = (m.group('ref') or m.group('text')).lower()
+            if key in defs:
+                targets.append(defs[key])
+        # Relative autolinks resolve like any other relative target
+        # (including a #anchor, handled by the shared loop below).
+        targets.extend(AUTOLINK_RE.findall(line))
         for target in targets:
             target = target.strip()
             if not target:

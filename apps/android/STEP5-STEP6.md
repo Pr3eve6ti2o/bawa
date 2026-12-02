@@ -36,6 +36,11 @@ Step 6 branch: `android-step6-ui` (commit `f0a85aa`, merged `5d0bdc0`).
   chain with no keyless source answers `Unavailable` with the
   reason, never $0.00. SPL (Solana) and Jetton (TON) token balances
   answer `Unavailable` — not implemented, said so honestly.
+  DOGE limit (fix-audit-2 L-19): SoChain allows 2,500 lookups/day per
+  IP without a key — a quota shared by every user behind the same
+  egress/NAT IP — and BlockCypher answers HTTP 429 under burst load,
+  so DOGE can read `Unavailable` while other chains load. No API-key
+  slot exists for either source; adding one is an owner decision.
 - `data/LiveHistoryRepository.kt` (808 lines) — history + hash
   lookup: EVM Blockscout txlist (8 chains), Etherscan V2 keyless
   (Linea, 1 request / 5 s, one retry), gnosisscan.io (Gnosis),

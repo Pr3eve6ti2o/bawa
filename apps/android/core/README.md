@@ -110,6 +110,13 @@ re-implemented in Kotlin.
    `WCFinalizingDaemon` thread runs native onDelete callbacks on
    collection) — safe, but promptness of collection-driven cleanup
    is unverified, hence the open question about an explicit call.
+   (Update 2026-12-02, fix-audit-2 L-20: RESOLVED — `javap` on the
+   in-tree 4.8.4 AAR shows NO public `delete()` on `HDWallet`: only
+   a static native `nativeDelete(long)` on a private handle with no
+   accessor, so no prompt-disposal call is possible through the
+   public binding. `dropReference` stays a reference drop; the
+   `WalletEngine` doc now says so instead of claiming disposal on
+   every exit path. Auto-lock remains a separate owner decision.)
 2. `HDWallet.create(strength, passphrase)` static name and
    `CoinType.validate(address)` instance method (both follow
    standard codegen naming from the verified C API, but have not

@@ -48,6 +48,8 @@ import java.util.Locale
  * Only the final index varies (0..2147483647, the non-hardened range).
  * BIP-39: 256-bit entropy -> 24 words, EMPTY passphrase. Import must
  * reject a non-empty passphrase, never silently substitute "".
+ * Creation always yields 24 words; import/unlock accept 12, 15, 18,
+ * 21 or 24 words (see MNEMONIC_WORD_COUNTS) — the same set as the web.
  */
 enum class Chain(
     val id: String,
@@ -121,6 +123,30 @@ object DerivationPolicy {
     const val MNEMONIC_WORDS = 24
     const val PASSPHRASE = "" // empty-passphrase policy; import rejects anything else
     const val MAX_XPUB_LENGTH = 200
+
+    /**
+     * BIP-39 word counts an import/unlock phrase may carry. Creation
+     * always generates 24 words ([MNEMONIC_WORDS], 256-bit entropy),
+     * but import and unlock accept every valid BIP-39 count — the same
+     * set the web accepts (`MNEMONIC_WORD_COUNTS` in
+     * `apps/web/src/wallet/bip39-validation.ts`). A 12-word phrase is
+     * the most common in the wild; rejecting it on Android while the
+     * web accepts it meant a web-created wallet could not be opened
+     * on Android (fix-audit-2 M-08). Wordlist membership and the
+     * checksum are validated by Core itself (`HDWallet(mnemonic, ...)`
+     * throws `InvalidParameterException` on an invalid phrase); this
+     * check only gates the count, before Core is touched.
+     */
+    val MNEMONIC_WORD_COUNTS = setOf(12, 15, 18, 21, 24)
+
+    fun checkMnemonicWordCount(words: List<String>): Result<Unit> =
+        if (words.size in MNEMONIC_WORD_COUNTS) Result.success(Unit)
+        else Result.failure(
+            EngineError.InvalidMnemonic(
+                "Recovery phrase must have 12, 15, 18, 21 or 24 words " +
+                    "(got ${words.size} words)",
+            ),
+        )
 
     fun checkIndex(index: Int): Result<Unit> = when {
         index < 0 -> Result.failure(EngineError.InvalidIndex("index must be >= 0"))
