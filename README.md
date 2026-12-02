@@ -13,6 +13,8 @@
 
 **[Try the example wallet live](https://pr3eve6ti2o.github.io/bawa)** — no install, no clone. It serves the latest build of this branch.
 
+**Known limitation (GitHub Pages hosting):** deep links (e.g. `/send`, `/swap`, `/activity-timeline`) return HTTP 404 — Pages has no server-side SPA rewrites — but the app still boots via the `404.html` fallback and renders the correct screen (verified in a real browser, 2026-12-02). Anything that judges by status (link unfurlers, crawlers, uptime monitors) sees the page as missing; each deep-link load also logs one console error for the document's own 404. Serving from hosting that rewrites all paths to `index.html` with a 200 would fix the status. (Recorded 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1I-F01.)
+
 **87 chains** in the example wallet (22 enabled by default) · **168 chains** in the guide · **22 default tokens** · **455 checks** passing in a clean clone · **first live mainnet send succeeded 2026-11-29** — EVM broadcast via the single Send tap, never auto-send.
 
 <details>
@@ -116,7 +118,7 @@ Bawa is an open-source reference for HD-wallet workflows and an AI Wallet Builde
 
 The example wallet can send on EVM chains via the single Send tap — the first live mainnet send succeeded 2026-11-29; non-EVM chains cannot broadcast, and nothing auto-sends. It is written for two readers: a developer — or an AI agent — building a wallet from scratch, and anyone who wants to understand how a self-custodial wallet actually works. If you want a wallet to hold funds, this is not it — see [If you want a wallet to use](#if-you-want-a-wallet-to-use).
 
-Unlike a generated wallet tutorial, every step resolves to something real — a file in this repo, an entry in the registry, or a public endpoint. Nothing in the guide is a placeholder. What it cannot do is stated as plainly as what it can: the [mainnet gap assessment](docs/archive/mainnet-gap-assessment.md) and [Security and honest limits](#security-and-honest-limits) list the gaps instead of hiding them.
+Unlike a generated wallet tutorial, every step resolves to something real — a file in this repo, an entry in the registry, or a public endpoint. Nothing in the guide is a placeholder. What it cannot do is stated as plainly as what it can: the [mainnet gap assessment](docs/archive/mainnet-gap-assessment.md) (2026-11-14 record, superseded in part 2026-11-29 — EVM broadcast is live) and [Security and honest limits](#security-and-honest-limits) list the gaps instead of hiding them.
 
 **Ask yourself:**
 
@@ -220,7 +222,7 @@ Design direction (owner decision, 2026-11-27): style B — polished financial st
 
 Use Bawa as a reference for [HD-wallet workflows](docs/README-FULL.md) and as a [builder](WALLET_BUILDER.md) that turns one plain request into a real, buildable project. It is **not** a hosted wallet, custody service, or exchange.
 
-- Mainnet send/broadcast is implemented for EVM chains only (single Send tap, never auto-send); the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250). Non-EVM chains cannot broadcast. The repository is mainnet-first in direction but testnet-safe in behaviour; read the [mainnet gap assessment](docs/archive/mainnet-gap-assessment.md).
+- Mainnet send/broadcast is implemented for EVM chains only (single Send tap, never auto-send); the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250). Non-EVM chains cannot broadcast. The repository is mainnet-first in direction but testnet-safe in behaviour; read the [mainnet gap assessment](docs/archive/mainnet-gap-assessment.md) (2026-11-14 record, superseded in part 2026-11-29).
 - The example wallet has sent one transaction on OP Mainnet (2026-11-29); it has no backup store for the vault, and recovery rehearsal has never been executed. If you want a ready-made wallet to hold funds, use a production wallet instead.
 
 ### Passphrase policy
