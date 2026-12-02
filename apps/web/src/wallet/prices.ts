@@ -823,12 +823,14 @@ async function fetchCoinGeckoHistory(
  *    back. An id with no Coinbase product retries CoinGecko once
  *    after min(Retry-After, 5 s) on a 429 — a chart is not worth a
  *    longer skeleton.
- * 3. The fallback is Coinbase Exchange daily candles (keyless,
+ * 3. The fallback is Coinbase Exchange candles (keyless,
  *    CORS `*`, already in CSP connect-src, verified live
  *    2026-11-28) — see fetchCoinbaseChartHistory in
- *    price-fallbacks.ts for the verified product map. Daily closes,
- *    not intraday points: the chart is a 7-day shape, and the
- *    component labels the source Coinbase when it serves.
+ *    price-fallbacks.ts for the verified product map. Lane 2A: the
+ *    granularity follows the window (hourly for 7D, six-hourly for
+ *    30D, daily beyond), so the fallback line is real sampling,
+ *    not a handful of daily closes — and the component labels the
+ *    source Coinbase when it serves.
  * 4. When the fallback also fails, the CoinGecko failure is what
  *    the chart reports — the primary source's reason, never a
  *    blended one. No invented points anywhere: fewer than two
@@ -906,8 +908,8 @@ export async function fetchPriceHistory(
  * one call, no retry: the stats ride beside the chart and must never
  * block it. High/low/volume/market-cap are returned only when the
  * provider sent finite positive numbers; a field the provider did
- * not send is absent, so the UI omits that row instead of showing a
- * fabricated 0. No stats at all is `unavailable`, never zeroes.
+ * not send is absent, so the UI shows "Not available" for that row
+ * instead of a fabricated 0. No stats at all is `unavailable`, never zeroes.
  * Measured live 2026-12-02: the endpoint answers keyless (200) with
  * high_24h, low_24h, total_volume and market_cap present.
  */

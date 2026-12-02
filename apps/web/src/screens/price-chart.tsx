@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  MAX_QUOTE_AGE_MS,
   fetchCoinMarketStats,
   fetchPriceHistory,
   formatChangePct,
@@ -23,21 +24,39 @@ import { Skeleton } from '../ui/components/skeleton';
  * at best, so polling would burn the shared budget for numbers that
  * barely move. The footer says when the data was fetched instead.
  * The data is real history only (see fetchPriceHistory): CoinGecko
- * first, Coinbase daily candles as fallback — except for 24H, where
- * daily closes cannot fill an intraday window, so a CoinGecko
- * failure stays a failure. The chart footer names whichever source
- * served, never a hardcoded provider. The desktop rail shows 24 h
+ * first, Coinbase candles as fallback — hourly for 7D, six-hourly
+ * for 30D, daily beyond — except for 24H, where daily closes cannot
+ * fill an intraday window, so a CoinGecko failure stays a failure.
+ * The chart footer names whichever source served, never a hardcoded
+ * provider, and reads "· stale" once the snapshot is older than the
+ * codebase's 10-minute quote-age bar. The desktop rail shows 24 h
  * market stats from /coins/markets (one call per asset, never
  * blocking the chart); when that call fails the rail falls back to
- * the plotted window's own high/low, labelled with the window.
+ * the plotted window's own high/low, labelled with the window, and
+ * the volume / market-cap rows read "Not available" instead of
+ * vanishing, so the rail keeps its shape in every state.
  * Drawing style follows the design system: a 2 px ink line on
- * paper, the last point marked in sun. No new colours, no new
- * dependency. A missing id, an empty chart, a rate limit or any
- * fetch failure renders the honest state below — never invented
- * points, never a flat line through one price.
+ * paper, the last point marked in sun, every real point plotted —
+ * no downsampling, no smoothing, no invented points. No new
+ * colours, no new dependency. A missing id, an empty chart, a rate
+ * limit or any fetch failure renders the honest state below —
+ * never invented points, never a flat line through one price.
  */
 
-const MAX_PLOTTED_POINTS = 48;
+// Lane 2A: the plotted line keeps every real point the provider
+// sent. CoinGecko answers at most 721 for these windows (30D
+// hourly), Coinbase at most ~350 — and SVG handles under 1,000
+// points without downsampling (ui-ux-pro-max chart rule). The old
+// cap of 48 stride-sampled 169 hourly 7D points down to ~43, which
+// is what made the 7D line sparse and angular; the 1Y Coinbase
+// fallback fared worse (350 daily closes down to 45). The cap
+// survives only as a safety valve for a runaway payload.
+const MAX_PLOTTED_POINTS = 1000;
+
+/** A snapshot older than the quote-age bar is stale, never fresh. */
+export function isChartStale(fetchedAtMs: number, nowMs: number): boolean {
+  return nowMs - fetchedAtMs > MAX_QUOTE_AGE_MS;
+}
 
 /** One interval the chart offers: the CoinGecko days value it fetches. */
 const CHART_INTERVALS = [
@@ -130,10 +149,11 @@ function chartErrorText(reason: string): string {
 /**
  * S2: the window the plotted data actually covers. Normally the
  * interval's own name — except 1Y served by Coinbase: its candles
- * endpoint returns at most 300 daily closes, so the line covers
- * ~300 days, not a year, and the title and summary say so instead
- * of claiming a full year. CoinGecko 1Y is the full year, so the
- * rule only applies to the Coinbase source.
+ * endpoint returns about 350 daily closes (measured live
+ * 2026-12-02), so the line covers ~349 days, not a year, and the
+ * title and summary say so instead of claiming a full year.
+ * CoinGecko 1Y is the full year, so the rule only applies to the
+ * Coinbase source.
  */
 function windowText(
   intervalId: ChartIntervalId,
@@ -153,7 +173,7 @@ function windowText(
     const spanDays = Math.round(
       (lastPoint.timeMs - first.timeMs) / 86_400_000,
     );
-    if (spanDays < 330) {
+    if (spanDays < 360) {
       return {
         title: `${spanDays} days`,
         summary: `the last ${spanDays} days`,
@@ -208,6 +228,21 @@ export function PriceChart({
   const [reloadCount, setReloadCount] = useState(0);
   const [statsReloadCount, setStatsReloadCount] = useState(0);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  // Lane 2A: the last point a TAP selected. The tap toggles
+  // against this, not against the current selection — a desktop
+  // click is always preceded by a mouse move, and that move
+  // already hover-selected this very point; toggling against the
+  // selection would clear the point the click just landed on.
+  const lastTappedIndexRef = useRef<number | null>(null);
+  // Lane 2A: the footer ages. A snapshot older than the 10-minute
+  // quote-age bar reads "· stale" — the clock time alone never said
+  // so. The 60 s tick only re-renders; it fetches nothing, so the
+  // price budget is untouched.
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
   // S2: one fetched window is cached per mount, keyed by asset and
   // interval — toggling 7D to 30D and back costs one call per
   // interval, not one per toggle. Refresh deletes the current
@@ -229,6 +264,10 @@ export function PriceChart({
     const cacheKey = `${coingeckoId}:${interval.id}`;
     const cached = cacheRef.current.get(cacheKey);
     if (cached !== undefined) {
+      // Lane 2A: a cached window is still a different window — the
+      // inspected point from the last interval does not exist here.
+      setSelectedIndex(null);
+      lastTappedIndexRef.current = null;
       setState(cached);
       return;
     }
@@ -237,6 +276,7 @@ export function PriceChart({
     const requestId = ++requestRef.current;
     setState({ status: 'loading' });
     setSelectedIndex(null);
+    lastTappedIndexRef.current = null;
     void fetchPriceHistory(
       globalThis.fetch,
       coingeckoId,
@@ -304,23 +344,50 @@ export function PriceChart({
     const width = 640;
     const height = 180;
     const pad = 6;
+    // Lane 2A: 5% of the price span as headroom, so the extremes
+    // never touch the plot edge (chart-creation-foundations: a line
+    // chart may start at min − 5%). The chips below still show the
+    // true min/max — only the drawing scale is padded.
+    const paddedMin = min - span * 0.05;
+    const paddedMax = max + span * 0.05;
+    const paddedSpan = paddedMax - paddedMin;
+    const firstTime = plotted[0]?.timeMs ?? 0;
+    const lastTime = plotted[plotted.length - 1]?.timeMs ?? 0;
+    const timeSpan = lastTime - firstTime;
     const coords = plotted.map((point, index) => {
+      // Lane 2A: x follows the point's time, not its index — the
+      // Coinbase fallback can have uneven gaps, and index spacing
+      // would stretch them into even steps. (CoinGecko points are
+      // near-even, so nothing moves there.)
       const x =
-        pad + (index / (plotted.length - 1)) * (width - pad * 2);
+        timeSpan > 0
+          ? pad + ((point.timeMs - firstTime) / timeSpan) * (width - pad * 2)
+          : pad + (index / (plotted.length - 1)) * (width - pad * 2);
       const y =
-        span === 0
+        paddedSpan === 0
           ? height / 2
           : height -
             pad -
-            ((point.price - min) / span) * (height - pad * 2);
+            ((point.price - paddedMin) / paddedSpan) * (height - pad * 2);
       return { x, y };
     });
     const last = coords[coords.length - 1];
-    if (last === undefined) return null;
+    const firstCoord = coords[0];
+    if (last === undefined || firstCoord === undefined) return null;
     return {
       points: coords
         .map((coord) => `${coord.x.toFixed(1)},${coord.y.toFixed(1)}`)
         .join(' '),
+      // Lane 2A: a faint ink wash under the line (currentColor at
+      // 6% — no new colour), the filled-area read top-tier wallets
+      // use; it also makes a sparse fallback line look deliberate
+      // rather than thin. The baseline sits on the bottom pad.
+      area:
+        `M ${firstCoord.x.toFixed(1)},${(height - pad).toFixed(1)} ` +
+        coords
+          .map((coord) => `L ${coord.x.toFixed(1)},${coord.y.toFixed(1)}`)
+          .join(' ') +
+        ` L ${last.x.toFixed(1)},${(height - pad).toFixed(1)} Z`,
       coords,
       last,
       min,
@@ -338,6 +405,7 @@ export function PriceChart({
 
   const first = plotted[0];
   const lastPoint = plotted[plotted.length - 1];
+  const midPoint = plotted[Math.floor(plotted.length / 2)];
   const periodChange =
     first !== undefined &&
     lastPoint !== undefined &&
@@ -375,27 +443,63 @@ export function PriceChart({
     setStatsReloadCount((count) => count + 1);
   }
 
-  function selectPointAt(clientX: number): void {
+  // Lane 2A: x is time-based, so the nearest point is the nearest
+  // in time — index math would mis-pick where the provider's
+  // spacing is uneven. A linear scan is cheap: at most 1,000
+  // points, one per pointer event.
+  function nearestIndexAt(clientX: number): number | null {
     const svg = svgRef.current;
-    if (svg === null || plotted.length === 0) return;
+    if (svg === null || plotted.length === 0) return null;
     const rect = svg.getBoundingClientRect();
-    if (rect.width <= 0) return;
+    if (rect.width <= 0) return null;
     const ratio = Math.min(
       1,
       Math.max(0, (clientX - rect.left) / rect.width),
     );
-    const index = Math.min(
-      plotted.length - 1,
-      Math.round(ratio * (plotted.length - 1)),
-    );
-    // Tapping the selected point again clears the tooltip.
-    setSelectedIndex((previous) => (previous === index ? null : index));
+    const firstTime = plotted[0]?.timeMs ?? 0;
+    const lastTime = plotted[plotted.length - 1]?.timeMs ?? 0;
+    const targetTime = firstTime + ratio * (lastTime - firstTime);
+    let best = 0;
+    let bestGap = Number.POSITIVE_INFINITY;
+    for (let index = 0; index < plotted.length; index += 1) {
+      const gap = Math.abs((plotted[index]?.timeMs ?? 0) - targetTime);
+      if (gap < bestGap) {
+        bestGap = gap;
+        best = index;
+      }
+    }
+    return best;
+  }
+
+  function selectPointAt(clientX: number): void {
+    const index = nearestIndexAt(clientX);
+    if (index === null) return;
+    // Tapping the selected point again clears the tooltip — judged
+    // against the last tap, so a hover-selected point survives the
+    // click that lands on it (see lastTappedIndexRef above).
+    if (lastTappedIndexRef.current === index) {
+      lastTappedIndexRef.current = null;
+      setSelectedIndex(null);
+    } else {
+      lastTappedIndexRef.current = index;
+      setSelectedIndex(index);
+    }
+  }
+
+  // Lane 2A: desktop hover inspects without a tap — moving the
+  // mouse over the plot follows the nearest point, leaving the plot
+  // clears it. Touch keeps the tap toggle above (pointerType guard).
+  function hoverPointAt(clientX: number): void {
+    const index = nearestIndexAt(clientX);
+    if (index === null) return;
+    setSelectedIndex(index);
   }
 
   function onChartKeyDown(event: React.KeyboardEvent): void {
     if (plotted.length === 0) return;
     if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
       event.preventDefault();
+      lastTappedIndexRef.current = null;
       const direction = event.key === 'ArrowRight' ? 1 : -1;
       setSelectedIndex((previous) => {
         const base =
@@ -406,6 +510,7 @@ export function PriceChart({
         );
       });
     } else if (event.key === 'Escape') {
+      lastTappedIndexRef.current = null;
       setSelectedIndex(null);
     }
   }
@@ -435,51 +540,44 @@ export function PriceChart({
 
   // The rail rows: true 24 h figures when the markets call served
   // them; otherwise the plotted window's own high/low, labelled
-  // with the window so the two are never confused.
+  // with the window so the two are never confused. Lane 2A: the
+  // rail always renders the same four rows once the chart is ready
+  // — a figure the provider did not send reads "Not available"
+  // (still loading reads "Loading…") instead of vanishing, so the
+  // rail keeps its shape between fresh, loading and degraded
+  // states. Nothing here is a fabricated zero.
   const statRows: Array<{ label: string; value: string }> =
     state.status === 'ready'
       ? statsState.status === 'ok'
         ? [
-            ...(statsState.stats.high24h !== undefined
-              ? [
-                  {
-                    label: '24h High',
-                    value: formatUnitPriceUsd(
-                      String(statsState.stats.high24h),
-                    ),
-                  },
-                ]
-              : []),
-            ...(statsState.stats.low24h !== undefined
-              ? [
-                  {
-                    label: '24h Low',
-                    value: formatUnitPriceUsd(
-                      String(statsState.stats.low24h),
-                    ),
-                  },
-                ]
-              : []),
-            ...(statsState.stats.volume24hUsd !== undefined
-              ? [
-                  {
-                    label: '24h Volume',
-                    value: formatCompactUsd(
-                      statsState.stats.volume24hUsd,
-                    ),
-                  },
-                ]
-              : []),
-            ...(statsState.stats.marketCapUsd !== undefined
-              ? [
-                  {
-                    label: 'Market cap',
-                    value: formatCompactUsd(
-                      statsState.stats.marketCapUsd,
-                    ),
-                  },
-                ]
-              : []),
+            {
+              label: '24h High',
+              value:
+                statsState.stats.high24h !== undefined
+                  ? formatUnitPriceUsd(String(statsState.stats.high24h))
+                  : 'Not available',
+            },
+            {
+              label: '24h Low',
+              value:
+                statsState.stats.low24h !== undefined
+                  ? formatUnitPriceUsd(String(statsState.stats.low24h))
+                  : 'Not available',
+            },
+            {
+              label: '24h Volume',
+              value:
+                statsState.stats.volume24hUsd !== undefined
+                  ? formatCompactUsd(statsState.stats.volume24hUsd)
+                  : 'Not available',
+            },
+            {
+              label: 'Market cap',
+              value:
+                statsState.stats.marketCapUsd !== undefined
+                  ? formatCompactUsd(statsState.stats.marketCapUsd)
+                  : 'Not available',
+            },
           ]
         : windowStats !== null
           ? [
@@ -490,6 +588,20 @@ export function PriceChart({
               {
                 label: `Low (${windowTitle})`,
                 value: formatUnitPriceUsd(String(windowStats.low)),
+              },
+              {
+                label: '24h Volume',
+                value:
+                  statsState.status === 'loading'
+                    ? 'Loading…'
+                    : 'Not available',
+              },
+              {
+                label: 'Market cap',
+                value:
+                  statsState.status === 'loading'
+                    ? 'Loading…'
+                    : 'Not available',
               },
             ]
           : []
@@ -573,7 +685,7 @@ export function PriceChart({
           No chart data for this asset yet.
         </p>
       ) : (
-        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_12rem] lg:gap-4">
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_13rem] lg:gap-4">
           <div className="space-y-2">
             <div className="relative">
               <div
@@ -591,7 +703,23 @@ export function PriceChart({
                   className="h-[120px] w-full text-ink lg:h-[160px]"
                   preserveAspectRatio="none"
                   onPointerDown={(event) => selectPointAt(event.clientX)}
+                  onPointerMove={(event) => {
+                    if (event.pointerType === 'mouse') {
+                      hoverPointAt(event.clientX);
+                    }
+                  }}
+                  onPointerLeave={(event) => {
+                    if (event.pointerType === 'mouse') {
+                      lastTappedIndexRef.current = null;
+                      setSelectedIndex(null);
+                    }
+                  }}
                 >
+                  <path
+                    d={geometry.area}
+                    fill="currentColor"
+                    fillOpacity="0.06"
+                  />
                   <polyline
                     points={geometry.points}
                     fill="none"
@@ -599,6 +727,7 @@ export function PriceChart({
                     strokeWidth="2"
                     strokeLinejoin="round"
                     strokeLinecap="round"
+                    vectorEffect="non-scaling-stroke"
                   />
                   {selectedCoord !== undefined ? (
                     <line
@@ -648,16 +777,19 @@ export function PriceChart({
                 {formatCompactUsd(geometry.min)}
               </span>
             </div>
-            <div className="flex justify-between text-xs text-panel-text-muted">
+            <div className="flex justify-between text-xs tabular-nums text-panel-text-muted">
               <span>{formatAxisLabel(first.timeMs, intervalId)}</span>
+              {midPoint !== undefined ? (
+                <span>{formatAxisLabel(midPoint.timeMs, intervalId)}</span>
+              ) : null}
               <span>{formatAxisLabel(lastPoint.timeMs, intervalId)}</span>
             </div>
-            <p aria-live="polite" className="text-sm text-ink">
+            <p aria-live="polite" className="text-sm tabular-nums text-ink">
               {selectedPoint !== undefined
                 ? `${formatUnitPriceUsd(String(selectedPoint.price))} · ${formatPointTime(selectedPoint.timeMs)}`
-                : 'Tap a point to see its price.'}
+                : 'Hover or tap a point to see its price.'}
             </p>
-            <p className="text-base text-ink">
+            <p className="text-base tabular-nums text-ink">
               {formatUnitPriceUsd(String(first.price))}
               {' → '}
               {formatUnitPriceUsd(String(lastPoint.price))}
@@ -692,10 +824,10 @@ export function PriceChart({
                     key={row.label}
                     className="space-y-0.5 lg:flex lg:items-baseline lg:justify-between lg:gap-2 lg:space-y-0"
                   >
-                    <dt className="text-xs text-panel-text-muted lg:text-sm">
+                    <dt className="text-xs whitespace-nowrap text-panel-text-muted lg:text-sm">
                       {row.label}
                     </dt>
-                    <dd className="text-sm font-semibold text-ink">
+                    <dd className="text-sm font-semibold tabular-nums text-ink">
                       {row.value}
                     </dd>
                   </div>
@@ -715,10 +847,13 @@ export function PriceChart({
           served — it used to assert "Prices from CoinGecko" on the
           unavailable/error states too, where there is no price at all.
           S2: the line also carries the fetch time, so "live" is an
-          honest staleness label, not a pulsing dot. */}
+          honest staleness label, not a pulsing dot. Lane 2A: once
+          the snapshot passes the 10-minute quote-age bar the line
+          says "· stale" too — the 60 s tick above keeps it honest
+          without fetching anything. */}
       {state.status === 'ready' ? (
         <p className="text-xs leading-4 text-panel-text-muted">
-          {`Updated ${formatUpdatedTime(state.fetchedAtMs)} · Prices from ${state.source}.`}
+          {`Updated ${formatUpdatedTime(state.fetchedAtMs)} · Prices from ${state.source}${isChartStale(state.fetchedAtMs, nowMs) ? ' · stale' : ''}.`}
         </p>
       ) : null}
     </section>

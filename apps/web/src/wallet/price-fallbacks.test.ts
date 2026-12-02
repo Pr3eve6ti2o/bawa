@@ -8,6 +8,7 @@ import {
   COINLORE_NATIVE_IDS,
   NATIVE_WRAPPED_TOKENS,
   applyPriceFallbacks,
+  coinbaseCandlesGranularity,
   fetchCoinLorePrices,
   fetchCoinbaseChartHistory,
   fetchCoinbaseLtcPrice,
@@ -852,10 +853,12 @@ describe('applyPriceFallbacks', () => {
   });
 });
 
-// Chart reliability fix (2026-11-28): Coinbase daily candles as the
+// Chart reliability fix (2026-11-28): Coinbase candles as the
 // chart fallback when CoinGecko rate-limits. Live shape, Coinbase
-// /products/BTC-USD/candles?granularity=86400, 2026-11-28: newest
-// first, [time (seconds), low, high, open, close, volume].
+// /products/BTC-USD/candles, 2026-11-28: newest
+// first, [time (seconds), low, high, open, close, volume]. Lane 2A:
+// the granularity follows the window (hourly for 7D, six-hourly
+// for 30D, daily beyond) — see coinbaseCandlesGranularity.
 describe('parseCoinbaseCandles', () => {
   const DAY_S = 86_400;
 
@@ -924,31 +927,56 @@ describe('parseCoinbaseCandles', () => {
   });
 });
 
+describe('coinbaseCandlesGranularity', () => {
+  it('is hourly for a week, six-hourly for a month, daily beyond', () => {
+    expect(coinbaseCandlesGranularity(1)).toBe(3600);
+    expect(coinbaseCandlesGranularity(7)).toBe(3600);
+    expect(coinbaseCandlesGranularity(8)).toBe(21600);
+    expect(coinbaseCandlesGranularity(30)).toBe(21600);
+    expect(coinbaseCandlesGranularity(31)).toBe(86400);
+    expect(coinbaseCandlesGranularity(365)).toBe(86400);
+  });
+});
+
 describe('fetchCoinbaseChartHistory', () => {
-  it('fetches BTC-USD daily candles for the bitcoin id', async () => {
+  it('fetches BTC-USD hourly candles for the bitcoin id over 7 days', async () => {
     const nowSec = Math.floor(NOW_MS / 1000);
     const { fetchFn, calls } = stubFetch([
       {
         match: 'api.exchange.coinbase.com',
         body: [
           [nowSec, 59000, 60000, 59500, 59800, 10],
-          [nowSec - 86_400, 58000, 59500, 59000, 59200, 10],
+          [nowSec - 3600, 58000, 59500, 59000, 59200, 10],
         ],
       },
     ]);
     const result = await fetchCoinbaseChartHistory(fetchFn, 'bitcoin', 7, NOW_MS);
     expect(calls).toHaveLength(1);
     expect(calls[0]).toBe(
-      'https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400',
+      'https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=3600',
     );
     expect(result).toEqual({
       status: 'ok',
       source: 'Coinbase',
       points: [
-        { timeMs: (nowSec - 86_400) * 1000, price: 59200 },
+        { timeMs: (nowSec - 3600) * 1000, price: 59200 },
         { timeMs: nowSec * 1000, price: 59800 },
       ],
     });
+  });
+
+  it('fetches six-hourly candles for 30 days and daily candles for a year', async () => {
+    const { fetchFn, calls } = stubFetch([
+      { match: 'api.exchange.coinbase.com', body: [] },
+    ]);
+    await fetchCoinbaseChartHistory(fetchFn, 'bitcoin', 30, NOW_MS);
+    expect(calls[0]).toBe(
+      'https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=21600',
+    );
+    await fetchCoinbaseChartHistory(fetchFn, 'bitcoin', 365, NOW_MS);
+    expect(calls[1]).toBe(
+      'https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400',
+    );
   });
 
   it('does not fetch for an id with no mapped product', async () => {
