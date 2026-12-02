@@ -538,7 +538,9 @@ function decodeTonBase64(value: string): Uint8Array | null {
 // hex has no checksum by design. Inputs containing whitespace or a
 // private-key prefix are secret-like and rejected without echoing the
 // input. TEMPORARY devnet mode: pass `{ devnet: true }` to require the
-// testnet flag instead (mainnet tags are rejected); the watch-only call
+// testnet flag instead (mainnet tags are rejected); the raw form
+// carries no flag byte, so in devnet mode it requires the -1:
+// workchain and rejects 0: (1C-F04). The watch-only call
 // sites stay mainnet-only and pass no option.
 export function validateTonAddress(
   address: string,
@@ -562,6 +564,19 @@ export function validateTonAddress(
   const rawMatch = /^(0|-1):[0-9a-fA-F]{64}$/.exec(value);
   if (rawMatch !== null) {
     const workchain: 0 | -1 = rawMatch[1] === '0' ? 0 : -1;
+    // 1C-F04: the raw form carries no testnet flag byte, so the
+    // workchain IS the network signal in devnet mode — 0: is a
+    // mainnet address and is rejected, the same way a mainnet-tagged
+    // friendly address is below. -1: stays accepted in both modes:
+    // the masterchain exists on mainnet too, so the raw form never
+    // rejects -1: the way the friendly form rejects a testnet flag.
+    if (devnet && workchain === 0) {
+      return {
+        ok: false,
+        reason: 'wrong-network',
+        message: 'Mainnet TON addresses are not supported in devnet mode.',
+      };
+    }
     return { ok: true, form: 'raw', workchain };
   }
 
