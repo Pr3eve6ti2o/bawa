@@ -118,9 +118,8 @@ import type { ChainId } from '../engine/boundary';
 // same Trust Wallet images, resized to 96px and re-encoded at quality
 // 85 — 177,228 bytes total (95 files) vs 2,187,191 bytes for the PNGs
 // (-92%, measured 2026-12-01; the 39,670 / 303,787 figures were the
-// 22-logo totals). The original PNGs stay in src/assets/chains and
-// src/assets/tokens as the canonical sources — 95/95 present since
-// DA-184 added weth.png. The PNGs are raw upstream drops in 16 sizes;
+// 22-logo totals). The original PNGs are no longer in src/assets/ (0 PNGs; 95 WebPs
+// only) — the WebPs ship as the sole logo files. The PNGs are raw upstream drops in 16 sizes;
 // the three non-square ones (flare, fraxtal, velas) were padded to
 // square with transparency (DA-185, 2026-12-01) so a future re-encode
 // cannot crop them differently per tool. Only the uniform 96x96 WebPs

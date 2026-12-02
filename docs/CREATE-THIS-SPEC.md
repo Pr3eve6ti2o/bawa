@@ -1769,7 +1769,7 @@ The survey's verified facts, which Lane F implemented from:
   button with nothing to retry. On /assets, with no wallet the list is
   hidden entirely (P0, token-gaps `33f1ff1`): the empty state says why
   and offers Create / Import, with live prices one tap away on the
-  asset page — 43 rows of $0.00 are gone, not bannered over. Keep the
+  asset page — 44 rows of $0.00 are gone, not bannered over. Keep the
   Assets screen's search filter bar in a restyle; restructure around
   it (it is the wallet's filter rail).
 - Owner-approved foundations are not proof of integration — the adoption

@@ -112,7 +112,7 @@
      2026-11-25; design/DESIGN.md in bawa-qr-cards). The 4-colour
      cap above still governs the whole app — these eight values are
      the one confined exception, used ONLY by the Receive QR card's
-     four templates (screens/qr-card.tsx) and the PNG exporter that
+     seven templates (screens/qr-card.tsx) and the PNG exporter that
      draws the same card (wallet/payment-links.ts). Template A
      (Dark Teal) is a single flat field; Template C (Minimal)
      needs its greys; Template D's subtitle is white at 85% over
@@ -811,7 +811,7 @@
 
 /* Lane T2 (F1/F4, 2026-11-28): link text renders in the deep-coral
    link colour, not the CTA coral. text-primary is used ONLY for link
-   text in this app (17 sites, all Link/a with an underline; the
+   text in this app (34 usages, all Link/a with an underline; the
    primary button uses bg-coral, never text-primary), so overriding
    the text utility here fixes every site, including the ones in
    files this lane does not own, without touching those files.

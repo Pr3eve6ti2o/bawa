@@ -64,8 +64,7 @@ export function useLivePrices() {
   usePriceFeedAutoRefresh(pricesState.status, refreshPrices);
 
   // Token prices (token discovery): the same CoinGecko feed, one batched
-  // call for the default 7 tokens (six unique ids) plus user-added
-  // tokens.
+  // call for the default 22 tokens plus user-added tokens.
   const tokenList: readonly TokenRecord[] = useMemo(
     () => [...DEFAULT_TOKENS, ...(customTokens ?? [])],
     [customTokens],

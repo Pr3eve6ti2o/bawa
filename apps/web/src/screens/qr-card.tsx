@@ -113,7 +113,7 @@ export { QR_CARD_FOOTER };
  * 42-char EVM address reads as two 21-char lines, exactly like the
  * Bitget bar (0x4e2C…A5Cd / 02c27B71bb092); a 44-char address as
  * 22 + 22; a 66-char Starknet address as 22 + 22 + 22. The lines are
- * balanced, never greedy: a 45-char address reads 23 + 22, never
+ * balanced, never greedy: a 45-char address reads 15 + 15 + 15, never
  * 22 + 22 + 1, so no line is ever a 1–2 char orphan (Phase 4, 3B F2).
  * Pure, so tests can check it without rendering.
  */
@@ -552,7 +552,7 @@ interface QrCardProps {
   onCopyAddress?: () => void;
   /** Network name in the subtitle; defaults to the chain display name. */
   networkDisplayName?: string;
-  /** Which of the four card templates to render; default 'b' (Paper). */
+  /** Which of the seven card templates to render; default 'b' (Paper). */
   template?: QrCardTemplate;
 }
 

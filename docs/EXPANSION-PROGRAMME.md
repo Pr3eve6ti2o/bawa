@@ -26,9 +26,9 @@ gray-pinee via the API 2 runner (cap 32,000), except the two merge lanes
 ## Counts — merged tree (final, `6c93e66`)
 
 - Chains: **84** (22 enabled by default; 60 EVM chains, 59 of them 0x). Dashboard
-  stays at **43 rows** (22 natives + 21 tokens), per the owner's 2026-11-23 decision.
+  stays at **44 rows** (22 natives + 22 tokens), per the owner's 2026-11-23 decision.
 
-  **Correction (2026-12-02, fix-audit-2 Lane B):** the figures above are the
+  **Correction (2026-12-02, fix-audit-2 Lane B):** the chains figure above is the
   2026-11-24 merge record — chains are now **87** (22 enabled by default; 22
   curated + 65 expansion) and the dashboard is **44 rows** (22 natives + 22
   default tokens, DECISIONS §S15).

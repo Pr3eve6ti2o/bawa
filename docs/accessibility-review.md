@@ -8,7 +8,7 @@ Phase 9 uses WCAG 2.2 as the reference standard, with AA as the target.
 
 The intended scope is the two starters as committed in Phases 6–7:
 
-- **Web:** the 14 screens in `apps/web/src/screens/`, their React/react-router composition, the 33 files under `apps/web/src/ui/` (36 dead components deleted in `82970d20`; correction 2026-12-01, Phase 4 Lane 4E), and `src/ui/styles/globals.css`.
+- **Web:** the 14 screens in `apps/web/src/screens/`, their React/react-router composition, the 39 files under `apps/web/src/ui/` (recursive; 33 in `ui/components/` only; 36 dead components deleted in `82970d20`; correction 2026-12-01, Phase 4 Lane 4E), and `src/ui/styles/globals.css`.
 - **Android:** the 14 Jetpack Compose screens in `apps/android/app/src/main/java/com/bawa/wallet/ui/screens/` and `ui/Components.kt`: `ScreenHeader`, `PrimaryButton`, `OutlineActionButton`, `AssetRow` and `QrCodeImage`.
 
 **Evidence limit:** this document assesses the supplied descriptions of the code. The checkout was not inspected. Component-level observations can be recorded, but an independently verified screen-by-screen review and state mapping cannot be claimed.

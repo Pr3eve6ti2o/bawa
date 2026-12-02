@@ -13,7 +13,7 @@
 
 - in-browser HD wallet creation (BIP-39 24 words, empty passphrase) with password-protected encrypted local vault (AES-256-GCM, PBKDF2 600k) and recovery confirmation reproducing identical addresses
 - watch-only address derivation in the browser for BTC/ETH/TRX via wallet-core WASM with pre-WASM validation (Base58Check, checksum, private rejection, per-chain versions, R-01 point validation)
-- 14 screens with honest loading/empty/stale/locked/gate-failed/error states (the 14-screen contract in docs/14 §5.1; swap, backup-shares, address-book and track-transaction are additional routes, and lock is an app state — routes counted in src/app/app.tsx at HEAD bcf180e)
+- 23 screens with honest loading/empty/stale/locked/gate-failed/error states (the 14-screen contract in docs/14 §5.1; swap, backup-shares, address-book and track-transaction are additional routes, and lock is an app state — 28 routes counted in src/app/app.tsx at HEAD 4f9b33d9)
 - receive-QR display
 - import of extended public keys only
 - read-only mainnet balances and transaction history via per-chain adapters (87 chains, 174 RPCs; balances verified on 66 chains, history on 26; 5 curated chains history-blocked — bsc, base, opbnb, metis, fantom — balance-only; Gnosis fixed 2026-11-28 via gnosisscan.io keyless)

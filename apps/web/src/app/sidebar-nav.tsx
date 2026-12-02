@@ -138,7 +138,7 @@ export function SidebarNav({
             tile and the header only the account link. The wordmark
             renders only when expanded; collapsed stays icon-only, and
             it is a plain label, not a nav item (no route or order
-            change — the 11 links below are untouched). */}
+            change — the 14 links below are untouched). */}
         {!collapsed && (
           <span className="ml-3 truncate font-display text-xl font-bold tracking-tight text-ink">
             Bawa

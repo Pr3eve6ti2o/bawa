@@ -147,7 +147,7 @@ Fantom), with one directory correction: Gnosis is `blockchains/xdai`
 (not `blockchains/gnosis`, which does not exist). Each logo's upstream
 `info.json` name was verified at fetch time. Lane 80-APP (2026-11-24)
 adds the thirty-four expanded-chain logos from the same source and
-pinned commit (56 chain logos, 112 files in total), with directory
+pinned commit (87 chain logos now), with directory
 corrections where the Bawa key differs from the Trust Wallet directory
 (Kava `kavaevm`, Sei EVM `seievm` vs Sei Cosmos `sei`, IoTeX
 `iotexevm`, Conflux `cfxevm`, Ethereum Classic `classic`, ZetaChain
