@@ -206,7 +206,11 @@ tip, 2 December 2026; previously `a6267666`, 1 December 2026):
   cycle broken with a leaf crypto module so the wallet-cycle gate passes,
   the prebuild hook defect fixed with the timeline generator wired into
   the build, and the Android registry validator extended to chains and
-  tokens.
+  tokens. Merged to main at `4f9b33d9` (from `0a1963f2`); counted outcome
+  across the 70 items (69 findings + the prebuild defect): 56 FIXED and
+  verified including all 6 Highs, 2 PARTLY FIXED, 5 OWNER-GATED, 3 NOT
+  FIXED with reason, 4 NOT REPRODUCIBLE / STALE. (Added 2026-12-02,
+  fix-audit-3 C-H01.)
 - The activity-timeline data is regenerated at the merged tip and this
   document's figures are refreshed to it (see the update note at the top).
 

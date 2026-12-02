@@ -111,7 +111,9 @@ Do not proceed on the strength of this record without reassessment if:
   verified first-hand: both abort, no-args `initWasm()` works in Node).
   The loader resolves `wallet-core.wasm` relative to the page URL in the
   browser, so the binary is served from `public/` via
-  `scripts/copy-wasm.mjs` (runs on `predev`/`prebuild`). The wasm is a
+  `scripts/copy-wasm.mjs` (invoked explicitly by the `build` script — the
+  `predev`/`prebuild` hooks do not run: `apps/web/.npmrc` sets
+  `ignore-scripts=true`). The wasm is a
   build artifact, never committed (`apps/web/.gitignore`). Verified:
   `vite preview` serves `/` HTTP 200 and `/wallet-core.wasm` HTTP 200
   (10,386,536 bytes). (Note 2026-11-28, docs-audit-b: this is the web bundle's served size; the 10,422,325-byte figure in MAINNET-GUIDE §21 M-21 (R08) is the separate hdwallet-gen WASM artifact, not this file.)
