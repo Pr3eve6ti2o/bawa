@@ -223,11 +223,14 @@ export default defineConfig({
         }
         // The shell files are not in the bundle object at
         // generateBundle time (index.html is emitted by the HTML
-        // plugin after this hook; offline.html and favicon.svg are
-        // public/ files copied to dist/ in writeBundle), so they are
-        // listed unconditionally — the closeBundle hook below fails
-        // the build if any of them is missing from dist/.
-        for (const extra of ['favicon.svg', 'index.html', 'offline.html']) {
+        // plugin after this hook; offline.html, offline.js and
+        // favicon.svg are public/ files copied to dist/ in
+        // writeBundle), so they are listed unconditionally — the
+        // closeBundle hook below fails the build if any of them is
+        // missing from dist/. offline.js is precached with the
+        // offline page (1E-F29): the retry button's script must be
+        // available while offline, or the button does nothing.
+        for (const extra of ['favicon.svg', 'index.html', 'offline.html', 'offline.js']) {
           manifest.push(`${resolvedBase}${extra}`)
         }
         const template = readFileSync(
@@ -276,6 +279,7 @@ export default defineConfig({
           'favicon.svg',
           'index.html',
           'offline.html',
+          'offline.js',
           'sw.js',
         ]) {
           if (!existsSync(join(resolvedOutDir, file))) {
