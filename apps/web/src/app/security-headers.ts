@@ -187,7 +187,7 @@
 // security-headers test recomputes it from index.html and fails on
 // drift, and a stale hash blocks the frame-buster under a header CSP.
 export const FRAME_BUSTER_SCRIPT_SHA256 =
-  "'sha256-4yifB0CNoR8vVhhMk2wnDdrUny6tSxDBYYdmv2SrbrU='";
+  "'sha256-Ki2KDTKzUrMRwVUr1+NToNc2kvk3aQpbVWONtBIDzps='";
 
 const CSP_DIRECTIVES = [
   "default-src 'self'",

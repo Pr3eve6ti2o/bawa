@@ -24,7 +24,7 @@ describe('T47 security headers', () => {
     // Exact match: no 'unsafe-inline', no bare 'unsafe-eval' in script-src.
     // ('unsafe-inline' appears ONLY in style-src — see the next test.)
     // The frame-buster hash is the ONLY inline-script allowance (Lane W,
-    // §75 still-open (11)): it whitelists exactly the index.html
+    // §75 still-open (9)): it whitelists exactly the index.html
     // frame-buster text, so a header CSP lets it run with no console
     // error while any other inline script stays blocked.
     expect(scriptSrc).toBe(
@@ -39,7 +39,7 @@ describe('T47 security headers', () => {
     expect(CONTENT_SECURITY_POLICY).not.toContain('*');
   });
 
-  it('frame-buster hash matches the index.html script text (Lane W, §75 still-open (11))', () => {
+  it('frame-buster hash matches the index.html script text (Lane W, §75 still-open (9))', () => {
     // The CSP hash must be recomputed whenever the frame-buster text
     // changes: a stale hash blocks the frame-buster under a header CSP
     // (and the meta-only Pages delivery is unaffected, so nothing else
