@@ -231,11 +231,15 @@ object PayloadBinding {
         else -> null
     }
 
-    /** "mainnet" for bc1/1/3 addresses, "testnet4" for tb1, null otherwise. */
+    /** "mainnet" for bc1/1/3 addresses, "testnet4" for tb1/m/n/2, null otherwise. */
     fun btcAddressNetwork(address: String): String? {
         val lower = address.lowercase()
         return when {
-            lower.startsWith("tb1") -> "testnet4"
+            // 1E-F51: testnet base58 (m/n P2PKH, 2 P2SH) maps to
+            // testnet4 too — before this only tb1 did, so a testnet
+            // payload with a base58 address was refused as a network
+            // mismatch and testnet BTC signing was bech32-only.
+            lower.startsWith("tb1") || lower.startsWith("m") || lower.startsWith("n") || lower.startsWith("2") -> "testnet4"
             lower.startsWith("bc1") || lower.startsWith("1") || lower.startsWith("3") -> "mainnet"
             else -> null
         }

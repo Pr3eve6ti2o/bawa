@@ -394,6 +394,23 @@ class PayloadBindingTest {
     // ---- Verification: Bitcoin --------------------------------------------
 
     @Test
+    fun `bitcoin address network recognises testnet base58 addresses`() {
+        // 1E-F51: btcAddressNetwork returned null for testnet base58
+        // addresses, so testnet BTC signing was bech32-only — a
+        // testnet payload with an m/n/2 address was refused as a
+        // network mismatch. Fixtures are base58check-valid (version
+        // 0x6f P2PKH for m/n, 0xc4 P2SH for 2), computed for this test.
+        assertEquals("testnet4", PayloadBinding.btcAddressNetwork("mfaUpqDcw1FvDttGAtxQDBqfzjnNXTQ3Fj"))
+        assertEquals("testnet4", PayloadBinding.btcAddressNetwork("n12qRZwagfho36qqWLZBZ65sJWWWjCQoEw"))
+        assertEquals("testnet4", PayloadBinding.btcAddressNetwork("2MsJkX4Z7HLePjjjdFZGVRqyYVcgZ3GwREy"))
+        assertEquals("testnet4", PayloadBinding.btcAddressNetwork(BTC_TESTNET))
+        assertEquals("mainnet", PayloadBinding.btcAddressNetwork(BTC_RECIPIENT))
+        assertEquals("mainnet", PayloadBinding.btcAddressNetwork(BTC_GENESIS))
+        assertEquals("mainnet", PayloadBinding.btcAddressNetwork(Fixtures.BTC_ADDRESS_0))
+        assertEquals(null, PayloadBinding.btcAddressNetwork("not an address"))
+    }
+
+    @Test
     fun `bitcoin payload verifies when it matches the bytes`() {
         val parsed = PayloadBinding.parseSigningInput(
             Chain.BTC,
