@@ -6,14 +6,19 @@
 //   node scripts/generate-activity-timeline.mjs           rewrite the data file
 //   node scripts/generate-activity-timeline.mjs --check   exit 1 when the file drifts
 //
-// The generator runs as part of `npm run build` (see the `prebuild`
-// script): the bundled data is always regenerated from the history being
-// built, never hand-edited. There is no runtime dependency on .git — the
-// app imports the generated module only. The data lives in wallet/ (not
-// a src/data/ directory) because the import-layer gate
-// (scripts/check-wallet-cycles.mjs) lets screens import wallet, state,
-// engine, screens and ui only — the same home as the other generated
-// data module, the chain facts in wallet/chains.ts.
+// The generator runs as an explicit step of `npm run build` (and
+// `build:e2e`) — see the `build` script, which invokes it directly
+// after `copy-wasm.mjs`. It is NOT run via the `prebuild` hook: the
+// repo's `.npmrc` sets `ignore-scripts=true`, which suppresses npm
+// pre/post hooks, so the `prebuild` script below is inert under a
+// normal `npm run build` and is kept only for explicit
+// `npm run prebuild` runs. The bundled data is always regenerated
+// from the history being built, never hand-edited. There is no
+// runtime dependency on .git — the app imports the generated module
+// only. The data lives in wallet/ (not a src/data/ directory) because
+// the import-layer gate (scripts/check-wallet-cycles.mjs) lets screens
+// import wallet, state, engine, screens and ui only — the same home as
+// the other generated data module, the chain facts in wallet/chains.ts.
 //
 // What the data holds, per calendar day (author date, ascending):
 // date, commit count, distinct files changed, insertions, deletions,
