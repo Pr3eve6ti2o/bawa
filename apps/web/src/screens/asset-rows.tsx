@@ -2113,8 +2113,12 @@ export function AssetRows({
         {hideZero && visible.length === 0 && normalizedQuery === '' ? hideZeroEmpty : null}
         {loadingLine}
         {visible.length === 0 ? null : (
+          // L-04: no aria-hidden here — this row is the list's only
+          // column context for screen-reader users (the rows below
+          // are a plain list, so the headers read as text at the top
+          // of the list). It stays display:none below the md
+          // breakpoint, where the columns do not exist visually either.
           <div
-            aria-hidden="true"
             className={
               allZeroValue
                 ? 'hidden gap-x-4 border-b border-border px-4 py-2 text-xs font-medium text-muted-foreground @md:grid @md:grid-cols-[minmax(0,2fr)_minmax(0,1.1fr)_minmax(0,1fr)]'
