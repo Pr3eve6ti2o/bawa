@@ -519,13 +519,10 @@ export function parseDogeTx(raw: unknown, requestedHash: string): TrackedTx | nu
 
 /**
  * Lane P2-B: parse one BlockCypher single-transaction object
- * (GET /v1/doge/main/txs/<hash>). The field names are the ones the
- * Dogecoin adapter already parses for /full history entries
- * (adapters/doge.ts blockcypherTxs): hash, inputs with addresses +
- * output_value, outputs with addresses + value, confirmed (ISO
- * string); the single-transaction object additionally carries
- * block_height, confirmations and fees. Strictly validated; null on
- * a wrong shape.
+ * (GET /v1/doge/main/txs/<hash>). The object carries: hash, inputs
+ * with addresses + output_value, outputs with addresses + value,
+ * confirmed (ISO string), block_height, confirmations and fees.
+ * Strictly validated; null on a wrong shape.
  */
 export function parseBlockcypherDogeTx(raw: unknown, requestedHash: string): TrackedTx | null {
   try {

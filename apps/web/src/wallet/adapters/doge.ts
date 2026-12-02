@@ -31,14 +31,16 @@
  * in history entries stay: they are navigation links, not fetches,
  * and need no CORS. Dogechain is BALANCE ONLY anyway: its
  * /transactions entries carry block/hash/time/value with no direction
- * (no inputs/outputs, no balance_change), so history stays SoChain
- * -> BlockCypher and never guesses a direction.
+ * (no inputs/outputs, no balance_change), so history stays SoChain-only
+ * and never guesses a direction.
  * Chain identity rests on SoChain's network_info reporting a live
  * block count, falling back to BlockCypher's chain endpoint reporting
  * name 'DOGE' (cached per instance); when both are down the identity
  * error is reported — no third source can prove the network.
  * History is built the same way: SoChain v3 /transactions
- * (in + out, merged newest-first) with BlockCypher /full as fallback.
+ * (in + out, merged newest-first); a failed SoChain read returns
+ * the error (L-36: the BlockCypher /full fallback is gone — its
+ * host sends no CORS headers, so a browser can never read it).
  * Fee-quote and tx inputs are not built — they report unavailable,
  * never faked. Broadcast stays disabled.
  */
