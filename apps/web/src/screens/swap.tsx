@@ -2300,6 +2300,17 @@ export function SwapScreen() {
    * and, for an ERC-20 from-token, read the router's allowance for
    * the exact amount. LI.FI's transaction comes from its quote;
    * Velora's is built from the live price route at this moment.
+   * 1A-F21: the first quote's `to` is pinned, not provider-trusted.
+   * Velora's built transaction must target the price route's own
+   * AugustusSwapper (`tokenTransferProxy`) — a buildTx answer that
+   * points anywhere else is refused here. LI.FI has no such second
+   * source in the quote, and no single-address pin is possible: its
+   * docs publish per-chain diamond deployments (most chains
+   * 0x1231DEB6…, Flare and Telos differ), so a hard pin would refuse
+   * honest quotes on the exception chains. The review screen instead
+   * shows the router address (`Router` row) before anything is
+   * signed, and the execution-time re-quote pins `to` to the
+   * reviewed value.
    */
   async function handleReviewSwap(): Promise<void> {
     if (executableProvider === null || executableMinBaseUnits === null) return;
@@ -2339,6 +2350,9 @@ export function SwapScreen() {
         fromAddress,
         valueBaseUnits:
           fromToken.kind === 'native' ? amountBaseUnits : '0',
+        // 1A-F21: the built transaction must call the AugustusSwapper
+        // the price route itself named.
+        to: veloraState.quote.tokenTransferProxy,
       });
     }
     if (exec === null) {

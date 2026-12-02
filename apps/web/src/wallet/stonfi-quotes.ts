@@ -738,6 +738,8 @@ export async function buildStonfiTonOrderTx(
       const secret = globalThis.crypto.getRandomValues(new Uint8Array(32));
       const hash = await hashHtlcSecret(secret, input.htlcHashingFunction);
       if (hash === null) {
+        // 1A-F20: wipe the secret even on this early exit.
+        secret.fill(0);
         return {
           ok: false,
           reason:
@@ -754,7 +756,12 @@ export async function buildStonfiTonOrderTx(
         transferSrcAddress: fromAddress,
         htlcSecrets,
       });
-      return { ok: true, orderTx, htlcSecretHex: bytesToHex(secret) };
+      const htlcSecretHex = bytesToHex(secret);
+      // 1A-F20: wipe the source bytes now that the hex is taken —
+      // secret material must not linger in memory until GC. (The
+      // caller persists the hex via the vault-backed store.)
+      secret.fill(0);
+      return { ok: true, orderTx, htlcSecretHex };
     }
     const orderTx = await client.tonBuildSwap({
       quoteId: input.quoteId,
