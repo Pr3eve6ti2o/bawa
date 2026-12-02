@@ -618,6 +618,22 @@ export function humanReasonMessage(
     return 'The network is busy or unreachable. Please try again in a moment.';
   }
 
+  // The broadcast-availability sentence is the wallet's own template
+  // (send.ts: the chain display name is the only variable part, from
+  // the app's chain config) — it passes through unchanged. The prefix
+  // match is closed: no provider text can enter this template.
+  if (normalized.startsWith('broadcast is not available for ')) {
+    return reason;
+  }
+
+  // A known refusal class, translated rather than quoted (L-43): the
+  // provider's 'insufficient funds for gas * price + value' wording
+  // never reaches the screen, but the user still learns it is a funds
+  // problem, not a network one.
+  if (normalized.includes('insufficient funds')) {
+    return 'Not enough funds to cover the amount plus the network fee.';
+  }
+
   // App-written sentences the map passes through unchanged (L-43):
   // these are the wallet's own words, written here for the user — not
   // provider text. Exact match only: anything else with spaces in it

@@ -195,6 +195,19 @@ describe('wallet context — reason messages (Lane G)', () => {
     expect(
       humanReasonMessage('Could not derive an address for this index.', 'general'),
     ).toBe('Could not derive an address for this index.');
+    // The broadcast-availability sentence is the wallet's own template
+    // (send.ts); a known refusal class is translated, not quoted.
+    expect(
+      humanReasonMessage(
+        'Broadcast is not available for Ethereum yet — this wallet can sign for it, but cannot send it. The signed transaction below stays valid.',
+        'general',
+      ),
+    ).toBe(
+      'Broadcast is not available for Ethereum yet — this wallet can sign for it, but cannot send it. The signed transaction below stays valid.',
+    );
+    expect(
+      humanReasonMessage('insufficient funds for gas * price + value', 'general'),
+    ).toBe('Not enough funds to cover the amount plus the network fee.');
   });
 
   it('classifies only transient failures as retryable', () => {
