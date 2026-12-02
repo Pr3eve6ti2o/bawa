@@ -1704,14 +1704,14 @@ function findProgramAddress(
   const program = decodeBase58(programId);
   if (program === null || program.length !== 32) return null;
   let seedBytes = 0;
-  for (const seed of seeds) seedBytes += seed.length;
+  for (const pdaSeed of seeds) seedBytes += pdaSeed.length;
   const suffix = new TextEncoder().encode('ProgramDerivedAddress');
   for (let bump = 255; bump >= 0; bump -= 1) {
     const input = new Uint8Array(seedBytes + 1 + 32 + suffix.length);
     let at = 0;
-    for (const seed of seeds) {
-      input.set(seed, at);
-      at += seed.length;
+    for (const pdaSeed of seeds) {
+      input.set(pdaSeed, at);
+      at += pdaSeed.length;
     }
     input[at] = bump;
     at += 1;
