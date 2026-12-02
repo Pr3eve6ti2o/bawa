@@ -682,6 +682,52 @@ describe('asset list screen', () => {
     }
   });
 
+  it('sorts failed rows last, after zero rows (Lane 1A)', async () => {
+    // Lane 1A: a failed row outranking everything reads as a bug —
+    // the Litecoin "Could not load balance" row sat above Bitcoin on
+    // a $0.00 wallet, because the old sort put failed rows in the
+    // funded tier. Now the order is value-desc, then zero rows, then
+    // still-loading rows, then failed rows last. The failed row keeps
+    // its honest state and the list-level Retry; it just stops
+    // leading the list.
+    stubPriceFetch({
+      ok: true,
+      status: 200,
+      json: async () => freshPayload(),
+    });
+    // The shared beforeEach only enables btc/eth/trx/ton — the failed
+    // Litecoin row needs ltc in the enabled set to render at all.
+    vi.mocked(availableFor).mockReturnValue(['btc', 'eth', 'trx', 'ltc']);
+    vi.mocked(useWallet).mockReturnValue({
+      balances: balancesFor({
+        btc: { status: 'available', value: '50000000' },
+        eth: { status: 'available', value: '20000000000000000000' },
+        trx: { status: 'zero', value: '0' },
+        ltc: { status: 'error', reason: 'rpc-error' },
+      }),
+      refreshBalances: vi.fn().mockResolvedValue(undefined),
+      vaultState: 'unlocked',
+    } as unknown as ReturnType<typeof useWallet>);
+    const mounted = await mountScreen();
+    try {
+      await waitForText(mounted, '$35,498.60');
+      const rows = [...mounted.div.querySelectorAll('li')];
+      const indexOf = (name: string) =>
+        rows.findIndex((row) => row.textContent?.includes(name));
+      expect(indexOf('Ethereum')).toBeGreaterThan(-1);
+      expect(indexOf('Bitcoin')).toBeGreaterThan(-1);
+      expect(indexOf('Ethereum')).toBeLessThan(indexOf('Bitcoin'));
+      // The zero row still follows the funded rows, and the failed
+      // row follows the zero row — last, not first.
+      expect(indexOf('TRON')).toBeGreaterThan(indexOf('Bitcoin'));
+      expect(indexOf('Litecoin')).toBeGreaterThan(indexOf('TRON'));
+      const ltc = rows[indexOf('Litecoin')];
+      expect(ltc?.textContent).toContain('Could not load balance');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('says what is loading while rows fetch (S1)', async () => {
     // S1 (RESEARCH.md pattern 5): loading names what is loading — a
     // visible "Loading balances…" line above the list while any row is

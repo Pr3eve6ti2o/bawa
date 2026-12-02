@@ -1,7 +1,7 @@
 // dashboard.tsx — DashboardScreen: the Home screen.
 //
-// The hero total (with the wallet switcher), the four action tiles
-// (Send, Receive, Swap, Copy), the assets summary and recent
+// The hero total (with the wallet switcher), the six action tiles
+// (Send, Receive, Swap, Buy, Scan, Copy), the assets summary and recent
 // activity. Balances come from useWallet with honest failure states —
 // "Some balances couldn't be checked" and a per-row Retry, never a
 // fabricated zero. Home settles slowly on the live site (tens of
@@ -10,7 +10,7 @@
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router';
-import { BawaIcon } from '../ui/components/icons';
+import { BawaIcon, ScanIcon } from '../ui/components/icons';
 import { humanReasonMessage, useWallet, type BalanceState } from '../state/wallet-context';
 import { isTemplateActionEnabled } from '../wallet/template';
 import { availableFor, chainConfig } from '../wallet/chains';
@@ -116,15 +116,22 @@ function tokenContributionFor(
   return { minorUnits, partial, loadedZero, unpricedNonzero };
 }
 
-// P1 item 6 (F1/F3): the four money actions — Send, Receive, Swap,
-// Copy (the hero's own address, one tap). Buy and Scan left this row:
-// Buy lives on Receive (?buy=1) and Scan on Send (?scan=1), and
-// Activity left it too — the one Activity destination is now the
-// link to /transactions in the Assets header below, not a tile.
+// P1 item 6 (F1/F3): the six money actions — Send, Receive, Swap,
+// Buy, Scan, Copy (the hero's own address, one tap). Buy opens the
+// Receive Buy panel (/receive?buy=1: the seven-provider picker) and
+// Scan opens Send with the scanner up (/send?scan=1) — both deep
+// links existed with no tile pointing at them, so Buy was reachable
+// only by typing the URL (Lane 1A, Q1). The row is three columns by
+// two rows: six tiles do not fit one row of the 5fr column at 1280,
+// and three across stays roomy at 980 and below. Activity left the
+// row — the one Activity destination is now the link to
+// /transactions in the Assets header below, not a tile.
 const ACTION_LINKS = [
   { to: '/send', icon: <BawaIcon name="send" className="size-6" />, label: 'Send' },
   { to: '/receive', icon: <BawaIcon name="receive" className="size-6" />, label: 'Receive' },
   { to: '/swap', icon: <BawaIcon name="swap" className="size-6" />, label: 'Swap' },
+  { to: '/receive?buy=1', icon: <BawaIcon name="arrow-down-left" className="size-6" />, label: 'Buy' },
+  { to: '/send?scan=1', icon: <ScanIcon className="size-6" />, label: 'Scan' },
 ] as const;
 
 /**
@@ -1740,21 +1747,23 @@ export function DashboardScreen() {
           vertically centred they floated mid-air in the 5fr column next
           to the wide hero. Mobile is unchanged: the row follows the hero
           in the single column, balance first, actions second. */}
-      <div className="grid grid-cols-4 gap-2 lg:self-end">
+      <div className="grid grid-cols-3 gap-2 lg:self-end">
         {/* P3-B (style B): the action tiles are flat — one icon + one
             word each, 1px hairline border, uniform 8px radius, flat
             sun disc (no 2px ink border, no wobble). P0 made them
             functional; this is the polished shape. */}
         {ACTION_LINKS.filter(({ label }) => isTemplateActionEnabled(label)).map(({ to, icon, label }) => {
-          // Watch-only display programme (Trust Wallet's rule): Send
-          // and Swap are never offered as if spendable from a watched
-          // wallet — they render disabled, with the reason on hover,
-          // instead of landing on an honest-but-dead empty state.
+          // Watch-only display programme (Trust Wallet's rule): Send,
+          // Swap and Scan are never offered as if spendable from a
+          // watched wallet — they render disabled, with the reason on
+          // hover, instead of landing on an honest-but-dead empty
+          // state. Scan opens Send, so it follows Send's rule. Buy
+          // stays: a purchase delivers to the watched address.
           // Receive and Copy stay: the only actions that make sense.
           // Phase 8: a template-switched-off action is filtered out
           // above instead — the feature does not exist in this build.
           const unavailable =
-            viewingWatchOnly && (label === 'Send' || label === 'Swap');
+            viewingWatchOnly && (label === 'Send' || label === 'Swap' || label === 'Scan');
           const inner = (
             <>
               {/* UX-major Lane 2 (break-ui, measured first-hand): the 56 px
@@ -1787,7 +1796,7 @@ export function DashboardScreen() {
             </Link>
           );
         })}
-        {/* P1 item 6: the fourth money action copies the same primary
+        {/* P1 item 6: the sixth money action copies the same primary
             address as the hero Copy button above (same label flip to
             "Copied!" — one shared state, one address). Disabled with
             no address to copy (locked vault): 40% opacity, never
