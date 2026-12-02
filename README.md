@@ -77,7 +77,7 @@ Then open <http://localhost:4173>. No account, no API key, no funds needed — e
 
 ## Quickstart
 
-Install Node **22** (`22.23.4` verified) and Python **3.12+**. For the Android starter, also install **JDK 17** and **Android SDK 35**.
+Install Node **22** (`22.23.4` verified) and Python **3.13** (`3.13.18` verified). For the Android starter, also install **JDK 17** and **Android SDK 35**.
 
 ```sh
 git clone --branch main https://github.com/Pr3eve6ti2o/bawa.git
