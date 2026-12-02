@@ -713,7 +713,7 @@ such and never bundle it.**
   market/token data (price by contract, batch prices, K-lines, index
   price, token search/metadata/risk, holders, smart-money signals,
   wallet PnL) is the strongest CoinGecko-alternative candidate of the
-  survey. Live keyless run RECORDED — M9 NOT-BUILT (2026-11-28,
+  survey on paper. Live keyless run RECORDED — M9 NOT-BUILT (2026-11-28,
   `docs/M9-NOT-BUILT.md`): 9 live probes from loud-stone, 0 successes
   — market endpoints demand x402 payment up front (HTTP 402),
   index/security/config endpoints demand an API key (HTTP 401). No
@@ -820,12 +820,12 @@ Implementation: `apps/web/src/screens/qr-card.tsx`,
 - **Template A restructure (deep re-fix, 2026-11-29, DECISIONS §61):** header, title, subtitle and footer live on the Receive page, not in the card (Q1, DECISIONS §69: the link line is gone — "Open the Bawa link ›" was plain text, not a link, and the share link is already shown below the card with a working Copy link button) — the card is QR + amount + hairline + single-row address band + 53 px brand row with a 1 px `#2A4A52` divider. Card 324×428 @390, 346×442 @412, 434×472 @1280 (was 324×921 / 346×921 / 434×899); address and brand row visible at scroll-top at all three widths. QR is `w-[63%] max-w-[218px]` in-app (174 px @390, 188 px @412, 218 px @1280); the PNG exporter stays 218 design px. Exactly ONE coral accent on A in-app (the copy pill, dark `#011F29` glyph 6.06:1); the PNG has no coral accent. Centre disc and brand mark are white with dark marks, in-app and PNG alike. The identicon is gone from A only (kept on B–G).
 - **QR re-check (Q1, 2026-11-29, DECISIONS §69):** a native coin's header mark IS its chain's mark, so the header shows ONE logo — no chain badge when the two images are the same — in-app (`showChainBadge`, `qr-card.tsx:471`) and in the PNG exporter (the chain image is dropped when both srcs match, `payment-links.ts:2508`); a token keeps its badge. The header alt names the network for a native coin. Copy is ONE labelled pill in every template in-app (shared `CardCopyButton`, `qr-card.tsx:488` — coral on A, white elsewhere); the D/E/F address strips are two rows (address row, then the pill right-aligned, `qr-card.tsx:1102/1151/1211`) because the pill beside the address clipped it at 390. NO Copy is drawn in any PNG — A/C/G cards are shorter (A −34, C −42, G −34 design px). "Open the Bawa link ›" is gone in-app and in the PNG (reversing §61). QR-type labels are one line at 11 px, never wrapped (`receive.tsx:1605`), and the segments are real `<button>`s (the S2 survey's "aren't `<button>`s" was wrong). The address line reads "Receiving address N." (`receive.tsx:1632`). QR-type payloads verified by jsQR decode of the exported PNGs: address = bare address, payment = EIP-681, link = send URL.
 - **Palette:** the eight `--qr-*` tokens (§0.3) are used ONLY by the QR
-  card and its PNG exporter. E2E: `e2e/qr-card-templates.spec.ts`
+  card and its PNG exporter. E2E: `apps/web/e2e/qr-card-templates.spec.ts`
   (every template shares a PNG decoding to the payment URI; viewports
-  390/820/1440/1919) and `e2e/png-decode.ts`.
+  390/820/1440/1919) and `apps/web/e2e/png-decode.ts`.
 - **Template A unproven on phone cameras; live-camera scan unverified
   (open, 2026-11-26):** every template's PNG decodes to the payment
-  URI through the repo's own jsQR decoder (`e2e/qr-card-templates.spec.ts`,
+  URI through the repo's own jsQR decoder (`apps/web/e2e/qr-card-templates.spec.ts`,
   7/7), but no template has been scanned with a real phone camera —
   Template A least of all (dark teal field, white-silhouette centre
   mark, deliberately no white ring by the bottom-right alignment
@@ -860,8 +860,8 @@ Implementation: `apps/web/src/screens/qr-card.tsx`,
   labelled Watch-only (`screens/dashboard.tsx:1268`,
   `heroAddressIsWatchOnly`), the fresh-zero "Nothing here yet" note
   stays off while watched balances sit below it, and the /assets
-  list shows a "Watch-only — showing balances for addresses you
-  watch. They can’t send." banner with a link to /wallets
+  list shows a "Watch-only balances. They can't send." banner with a
+  "Manage watched wallets" link to /wallets
   (`screens/asset-list.tsx:196`). A watched address is never a send
   source — the Send screen never offers one. **Home routing for
   watch-only-only (`4adbd30`):** with no vault but watched
@@ -1063,7 +1063,7 @@ Implementation: `apps/web/src/screens/qr-card.tsx`,
   failures (no global IPv6 route; DNS returns AAAA records first).
   **Not changed by this programme:**
   the hero count-up still animates from $0 at first paint; amounts
-  still render at full precision (changed by Lane H1, 2026-11-29 —
+  still render at full precision on the asset-detail screen (changed by Lane H1, 2026-11-29 —
   see the H1 bullet below: list amounts cap at 6 decimals, the
   asset-detail screen keeps full precision); "Hide zero balances" is
   still a manual toggle, off by default.
@@ -1164,14 +1164,21 @@ and `https://verify.walletconnect.com` in
 `@walletconnect/sign-client` and `@walletconnect/utils` 2.21.0
 dependencies from `apps/web/package.json` (+ `package-lock.json`).
 The `VITE_WALLETCONNECT_PROJECT_ID` prompt went with the screen; the
-name now appears only in the restoration note below and its test. The
+name now appears in five files (see below) — the live mention is the
+Security-settings status row; the rest are comments, a test and a
+generated timeline label.
 ~348 KB lazy SDK chunk went away with the dependency (it measured
 348,194 B in the Lane C tree; see §0.2 — the merged-tree total there
 predates the removal). The screen list in `apps/web/README.md` was
-updated the same way. Four files still mention WalletConnect in
-comments only — `apps/web/src/wallet/caip.ts` (function names mirror
-`@walletconnect/utils`), `apps/web/src/wallet/send.ts`, `apps/web/src/app/security-headers.ts:175` (comment: the screen, client and `@walletconnect/*` dependencies were deleted) and `apps/web/src/ui/components/address-identicon.tsx:5` (comment citing `walletconnect-test-wallet`) — none
-imports the package.
+updated the same way. Five files still mention WalletConnect —
+`apps/web/src/screens/security-settings.tsx` (the live status row
+"WalletConnect — Not set up", plus comments),
+`apps/web/src/screens/security-settings.test.tsx` (the status-row test),
+`apps/web/src/wallet/activity-timeline-data.ts` (a generated timeline
+label), `apps/web/src/wallet/send.ts` (comment) and
+`apps/web/src/app/security-headers.ts:172` (comment: the screen, client
+and `@walletconnect/*` dependencies were deleted) — none imports the
+package. `caip.ts` and `address-identicon.tsx` no longer mention it.
 
 Why — proven from WalletConnect's own docs and a live test, not
 assumed (research: WalletConnect’s own docs and the live test below — the provider research directory cited here is not in this tree): the relay authenticates the Cloud
@@ -1188,12 +1195,14 @@ repo is frozen at the pre-2.21.6 protocol, and the v2 pairing URI
 carries no relay address (`relay-protocol=irn` only), so both peers
 must share one relay and every public dApp uses the official one.
 
-What replaces it — a short honest note where the screen was, in
-Security settings (`apps/web/src/screens/security-settings.tsx`):
-"WalletConnect — connecting Bawa to dApps — is not available in this
-build. It needs a free Reown Cloud project ID, which has not been set
-up. No keys or funds are affected." Restoration, if the owner ever
-wants it: create a free account at <https://cloud.reown.com>, create a
+What replaces it — a short honest status row where the screen was, in
+Security settings (`apps/web/src/screens/security-settings.tsx:245`):
+"WalletConnect — Not set up". (The longer restoration note quoted here
+in earlier versions of this section — "connecting Bawa to dApps — is
+not available in this build. It needs a free Reown Cloud project ID,
+which has not been set up. No keys or funds are affected." — does not
+exist in the UI; the screen shows only the status row.)
+Restoration, if the owner ever wants it: create a free account at <https://cloud.reown.com>, create a
 project, copy the projectId into `VITE_WALLETCONNECT_PROJECT_ID`,
 and restore the deleted files from git history.
 
@@ -1892,7 +1901,7 @@ were re-measured from that tree (see the rows below).
 | §0.2 bundle 6,000,000 | `CONSTRAINTS.md:40` (re-baselined by owner order 2026-11-26, commit `f5a5f19`); CI `.github/workflows/ci.yml:298-301` | Was 4,185,000 at Lane G writing; re-baselined with the redesign to 4,215,000, then to 4,650,000 by owner order at `7a170f4`, then to 6,000,000 by owner order at `f5a5f19` | Fixed in place (guide-update pass, 2026-11-26; budget updated in the Phase 7 merge) |
 | §0.3 style B + `--qr-*` | Owner pick 2026-11-27 (style B, polished financial style; tiny paper/comic fraction kept); `docs/DECISIONS.md` §24 (`:2034-2037`, the ten `--qr-*` tokens) | Was the 4-colour cap (2026-11-20 drawing-illustration order) | Fixed in place (docs-currency Lane 2, 2026-11-27; the cap is superseded as the governing rule, the `--qr-*` exception stands, the current tree still carries the `--bawa-*` tokens while P1 migrates screens) |
 | §0.4 no fake data | `apps/web/src/wallet/price-fallbacks.ts` header; `chains.ts` `availableFor` | Correct | Verified |
-| §1 profiles (8) | `registry/profiles.json`; `WALLET_BUILDER.md` | `multichain-extended-wallet` 13-chain registry scope vs 87-chain app — noted as OPEN, not silently widened | Fixed (note updated 84 → 87) |
+| §1 profiles (12) | `registry/profiles.json`; `WALLET_BUILDER.md` | `multichain-extended-wallet` 13-chain registry scope vs 87-chain app — noted as OPEN, not silently widened | Fixed (note updated 84 → 87) |
 | §2 87 chains | `apps/web/src/wallet/chains.ts` (`SUPPORTED_CHAINS`, 87 entries); `chains-expanded.ts:156`, `:1914` (`EXPANDED_CHAIN_COUNT = 65` — 45 EVM + 17 non-EVM (9 Cosmos + 8 other) + 3 OKX-reference in the same file); §2.5 (Cardano `:1832`, Kaspa `:1859`, Starknet `:1886`) | `WALLET_BUILDER.md` said "Chains: 13" and its generated table covered only 22; `docs/02-chains/README.md` §2 said SOL reference-only | Fixed in place (84 → 87; 62 → 65, guide-update pass) |
 | §2.1 derivation paths | `chains.ts:492` (`EVM_PATH`), `:519-540` (SOL paths); `WALLET_BUILDER.md` policy table | Correct; SOL indexed form added from code | Verified |
 | §2.2 icons / assets pin | `chains-expanded.ts` header; `TRUST_WALLET_ASSETS_PIN` | Correct | Verified |
@@ -2081,7 +2090,7 @@ counted among the 47: `viewport-zoom` (never `user-scalable=no`;
 
 ### §18.6 Main-only reference material — `captcha/` (Lane B, 2026-11-26)
 
-`captcha/` exists ONLY on `main` (82 files) and stays main-only — do
+`captcha/` exists ONLY on `main` (84 files) and stays main-only — do
 NOT port anything from it into token-gaps or this spec's build. It is
 reference material, not part of the wallet: the FuckCaptcha CC0-1.0
 field guides plus a read-only captcha runner. The runner requires
@@ -2165,7 +2174,7 @@ changed; nothing pushed.
 
 **Docs currency, Lane B (2026-11-29, hands-on, 0 Sol calls, token-gaps `bcf180e`).** The 2026-11-28 merge record above claims the `1a85258` figures were updated in place (vitest 3,437; bundle 4,509,960; headroom 1,490,040) — verified first-hand 2026-11-29, those updates had NOT landed in the body: the header gates still said 3,416 at `7f24ef1`, the Bundle note and §0.2 still said 4,509,097, §3 still said 3,416, and §12 still said headroom 1,517,378. Corrected in place now at `bcf180e` (vitest 130 files / 3,479 passed + 5 skipped; bundle 4,536,948 / 6,000,000, headroom 1,463,052; entry `index-G8M1DjxZ.js`; engine smoke 440 re-run at `bcf180e`). Citations re-traced: `SUPPORTED_CHAINS` `chains.ts:1687` → `:1737` (§2); Gnosis history record `chains.ts:812-815` → `:826` / `:839` (§2.7); `send.ts:987` "Nothing here broadcasts" → the per-signer occurrences (EVM `:1165`, TRX `:1715`, TRC-20 `:2487`, TON `:2629`) (§5). Still open, re-verified first-hand 2026-11-29 (data/code, not docs — not fixed here): registry regeneration owed (`registry/chains.json` sourceCommit `7efba14`, no DeFiBit BSC RPC; `registry/capabilities.json` `chainSupport.history` I&V is 17 while `chains.ts` history covers 18 — Gnosis still `NOT_SUPPORTED` in the registry); `registry/profiles.json` android-wallet engine still status OPEN with 'No Android AAR exists' (pre-Step-4 wording, despite Step 4 `f9f312b`); the CLI still refuses every swap request (`scripts/classify-request.mjs:368-369`, `findRefusal` before classification, exit 2 in `scripts/build-wallet.mjs:102-103`) and still routes on the stale `profiles.json` (web-wallet profile lists only btc/eth/trx/ton, so 'Build a web wallet for Solana' is unclassifiable while the app wires 87 chains); `apps/web/src/app/security-headers.test.ts` prose counts are stale (test name 'two hundred and two pinned + six devnet' vs 208 https + 1 wss in connect-src; 'two hundred and twelve https: origins in the whole policy' vs 213 actual; 'one hundred and seventy-nine mainnet origins' on devnet removal vs 207) — the exact-match assertions still pass, only the word counts drifted.
 
-**Closure 2026-11-30 (still-open lane, hands-on, 0 Sol calls, token-gaps `177d4b0b`).** The "Still open" list in the Lane B record above is now closed except for the last item: registry regeneration is DONE (`registry/chains.json` sourceCommit `4bee1a5c`, sourceDirty false; `capabilities.json` `chainSupport.history` I&V is 18, matching `chains.ts` — verified first-hand); the android-wallet engine wording is fixed (the 'No Android AAR exists' wording was corrected by the fix programme's B-3 lane, `6774269f`; no such wording remains in `profiles.json` — verified first-hand; `engine.status` stays OPEN honestly, because no 4.9.3 Android AAR exists and the shipped binding is the 4.8.4 AAR, and the validator pins `engine.version` to the tools pin `4.9.3`); the CLI swap refusal is closed (B-5, `6774269f` — verified first-hand here: `findRefusal('Add swaps to the wallet')` returns null and `tests/classifier.test.mjs` passes 43/43); the CSP prose counts are fixed here (two hundred and five pinned provider origins — 204 https + 1 wss — plus six devnet origins, 211 connect-src origins, 215 https origins in the whole policy; `security-headers.test.ts` + `security-headers.ts:39`). Still open: 'Build a web wallet for Solana' is still unclassifiable (verified first-hand — the web-wallet profile lists only btc/eth/trx/ton while the app wires 87 chains); widening the profile or routing to `multichain-extended-wallet` is a registry decision, not a docs fix. The Lane B record itself is a dated record and is left unchanged.
+**Closure 2026-11-30 (still-open lane, hands-on, 0 Sol calls, token-gaps `177d4b0b`).** The "Still open" list in the Lane B record above is now closed except for the last item: registry regeneration is DONE (`registry/chains.json` sourceCommit `4bee1a5c`, sourceDirty false; `capabilities.json` `chainSupport.history` I&V is 18, matching `chains.ts` — verified first-hand); the android-wallet engine wording is fixed (the 'No Android AAR exists' wording was corrected by the fix programme's B-3 lane, `6774269f`; no such wording remains in `profiles.json` — verified first-hand; `engine.status` stays OPEN honestly, because no 4.9.3 Android AAR exists and the shipped binding is the 4.8.4 AAR, and the validator pins `engine.version` to the tools pin `4.9.3`); the CLI swap refusal is closed (B-5, `6774269f` — verified first-hand here: `findRefusal('Add swaps to the wallet')` returns null and `tests/classifier.test.mjs` passes 43/43); the CSP prose counts are fixed here (two hundred and nine pinned provider origins — 208 https + 1 wss — plus six devnet origins, 215 connect-src origins, 214 https origins in the whole policy — the five img-src token-icon hosts are a subset of the pinned set, not additional origins; `security-headers.test.ts` + `security-headers.ts:47`). Still open: 'Build a web wallet for Solana' is still unclassifiable (verified first-hand — the web-wallet profile lists only btc/eth/trx/ton while the app wires 87 chains); widening the profile or routing to `multichain-extended-wallet` is a registry decision, not a docs fix. The Lane B record itself is a dated record and is left unchanged.
 
 ## §20. Owner-configured API keys and the Relay proxy — "I have a key, what do I do?" (2026-11-28, docs-audit Lane A)
 
