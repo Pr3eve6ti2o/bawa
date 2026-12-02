@@ -1473,7 +1473,7 @@ export function DashboardScreen() {
                 id="hero-wallet-menu"
                 role="menu"
                 aria-label="Wallets"
-                className="fixed inset-x-0 bottom-0 z-50 max-h-[70vh] overflow-y-auto rounded-t-2xl border border-ink bg-paper p-2 shadow-lg sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-0 sm:top-full sm:mt-2 sm:w-[26rem] sm:max-w-[calc(100vw-2rem)] sm:rounded-flat-lg"
+                className="fixed inset-x-0 bottom-0 z-50 max-h-[70vh] overflow-y-auto rounded-t-flat-lg border border-ink bg-paper p-2 shadow-lg sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-0 sm:top-full sm:mt-2 sm:w-[26rem] sm:max-w-[calc(100vw-2rem)] sm:rounded-flat-lg"
               >
                 <div className="flex items-center justify-between px-3 pb-1 pt-2">
                   <p className="text-sm font-semibold text-ink">Wallets</p>

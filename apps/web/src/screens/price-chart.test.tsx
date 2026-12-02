@@ -534,6 +534,65 @@ describe('price chart', () => {
     }
   });
 
+  it('maps taps against the letterboxed content when the svg is wider than the viewBox (1B-F31)', async () => {
+    const fetchStub = vi.fn(async (url: RequestInfo | URL) => {
+      if (String(url).includes('coins/markets')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => marketsPayload(),
+          headers: { get: (): string | null => null },
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => historyPayload(),
+        headers: { get: (): string | null => null },
+      };
+    });
+    vi.stubGlobal('fetch', fetchStub);
+    const { div, cleanup } = await mountChart('bitcoin');
+    try {
+      await flush();
+      const svg = div.querySelector('svg');
+      if (svg === null) throw new Error('no chart svg');
+      // A 1280x180 element against the 640x180 viewBox: meet scales
+      // by 1 and centres the content, so the plotted line spans
+      // x 320–960 and the 320 px bands on either side are empty.
+      svg.getBoundingClientRect = () =>
+        ({
+          left: 0,
+          top: 0,
+          width: 1280,
+          height: 180,
+          right: 1280,
+          bottom: 180,
+          x: 0,
+          y: 0,
+          toJSON: () => ({}),
+        }) as DOMRect;
+      // The content's left edge is the first point ($60,000). Against
+      // the element width it would read as ratio 0.25 — the middle
+      // point ($61,000).
+      await act(async () => {
+        svg.dispatchEvent(
+          new MouseEvent('pointerdown', { bubbles: true, clientX: 320 }),
+        );
+      });
+      expect(div.textContent).toContain('$60,000.00');
+      // The content's right edge is the last point.
+      await act(async () => {
+        svg.dispatchEvent(
+          new MouseEvent('pointerdown', { bubbles: true, clientX: 960 }),
+        );
+      });
+      expect(div.textContent).toContain('$62,683.00');
+    } finally {
+      await cleanup();
+    }
+  });
+
   it('moves the inspected point with arrow keys and clears it with Escape', async () => {
     const fetchStub = vi.fn(async (url: RequestInfo | URL) => {
       if (String(url).includes('coins/markets')) {

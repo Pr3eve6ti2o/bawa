@@ -43,7 +43,7 @@
 // brand row, in their own colours.
 //
 // The three-template behaviour
-// (Address / Payment request / Share link) is untouched — the card
+// (Address / Payment / Share link) is untouched — the card
 // shows whichever template is selected, and Share/Download send this
 // same card.
 //

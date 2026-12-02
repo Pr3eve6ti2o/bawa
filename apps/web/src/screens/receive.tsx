@@ -903,7 +903,7 @@ export function ReceiveScreen() {
   // payment request when one exists, else the plain address.
   const qrTemplates: Array<{ id: QrTemplate; label: string; value: string | null }> = [
     { id: 'address', label: 'Address', value: address ?? null },
-    { id: 'payment', label: 'Payment request', value: paymentUri },
+    { id: 'payment', label: 'Payment', value: paymentUri },
     { id: 'link', label: 'Share link', value: shareLink === '' ? null : shareLink },
   ];
   // Lane 7: a selected template that has no value (a token payment
@@ -1609,9 +1609,11 @@ export function ReceiveScreen() {
                     {/* Q1 (S2-16, 2026-11-29): the label must not wrap
                         to two lines at 390/412 — the segment is only
                         ~102 px wide there, and "Payment request"
-                        wrapped at 13 px (32 px tall). One line at
-                        11 px, never wrapped. */}
-                    <span className="whitespace-nowrap text-[11px] font-semibold">{candidate.label}</span>
+                        wrapped at 13 px (32 px tall). 1B-F32: the
+                        12 px floor, so the label is shortened to
+                        "Payment" to fit one line at 12 px, never
+                        wrapped. */}
+                    <span className="whitespace-nowrap text-xs font-semibold">{candidate.label}</span>
                     {reason !== null && (
                       <span className="text-xs leading-tight">{reason}</span>
                     )}
