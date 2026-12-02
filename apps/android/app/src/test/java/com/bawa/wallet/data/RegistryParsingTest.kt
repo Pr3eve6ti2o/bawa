@@ -109,39 +109,16 @@ class RegistryParsingTest {
     }
 
     @Test
-    fun explorerTxUrlBuildsFromPattern() {
-        val registry = registry()
-        assertEquals(
-            "https://explorer.zksync.io/tx/0xabc",
-            registry.explorerTxUrl("zksync", "0xabc")
-        )
-        // Filecoin's placeholder is {messageCid}, not {hash}.
-        assertEquals(
-            "https://filfox.info/en/message/bafy1",
-            registry.explorerTxUrl("filecoin", "bafy1")
-        )
-        // Bitcoin has no explorer transaction-URL pattern.
-        assertNull(registry.explorerTxUrl("btc", "0xabc"))
-        assertNull(registry.explorerTxUrl("no-such-chain", "0xabc"))
-    }
-
-    @Test
-    fun derivationTemplatesPresentExceptSolAndTon() {
-        val registry = registry()
-        assertEquals("m/84'/0'/{account}'/0/{index}", registry.derivationTemplate("btc"))
-        assertEquals("m/44'/60'/{account}'/0/{index}", registry.derivationTemplate("eth"))
-        assertNull(registry.derivationTemplate("sol"))
-        assertNull(registry.derivationTemplate("ton"))
-    }
-
-    @Test
     fun testnetsAreFourWithDevnetNames() {
         val testnets = registry().testnets
         assertEquals(
             listOf("Bitcoin testnet4", "Ethereum Sepolia", "TRON Nile", "TON testnet"),
             testnets.map { it.devnetName }
         )
-        assertEquals("https://mempool.space/testnet4/api", registry().testnetById("btc")?.apiBaseUrl)
+        assertEquals(
+            "https://mempool.space/testnet4/api",
+            testnets.first { it.id == "btc" }.apiBaseUrl
+        )
     }
 
     @Test

@@ -436,7 +436,7 @@ fun TransactionDetailScreen(vm: WalletViewModel) {
                                         tx.hash,
                                         style = MaterialTheme.typography.titleSmall
                                     )
-                                    // The five statuses stay distinct.
+                                    // The four statuses stay distinct.
                                     Text("Status: ${tx.status.name}")
                                     tx.explorerUrl?.let { url ->
                                         Text(

@@ -29,9 +29,6 @@ class TokenRepository private constructor(private val file: TokensFile) {
     fun tokensForChain(chainId: String): List<TokenRecord> =
         byChain[chainId].orEmpty()
 
-    /** CoinGecko id for a token's price, e.g. "usd-coin" for USDC. */
-    fun coingeckoId(tokenKey: String): String? = byKey[tokenKey]?.coingeckoId
-
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
 
