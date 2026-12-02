@@ -387,8 +387,7 @@
       "broadcast for the BTC/TRX/TON adapters (EVM broadcast is implemented; the other adapters still throw)",
       "TON fee-quote (send preview reports unavailable; signing still works with a seqno)",
       "TON post-sign verification (partial only: no-error + 32-byte hash + BOC magic, no BOC re-parse)",
-      "fee estimator still missing; price feed exists (apps/web/src/wallet/prices.ts, CoinGecko, all 87 chains)",
-      "live-browser balance/history run (adapters verified in Node; the app's own CSP blocks the fetches in a served browser preview)",
+      "live-browser balance/history run (adapters verified in Node; the served-browser run itself is still unrecorded: the shipped CSP allows the adapter RPC/explorer origins, so nothing in the policy blocks it)",
       "on-device derivation (web has no on-device concept - derivation is in-browser WASM)"
     ],
     "operations": {
@@ -725,8 +724,7 @@
       "price alerts",
       "address book",
       "multi-account management (Wallets screen)",
-      "chains other than Ethereum (no second chain in this template)",
-      "fee estimator still missing; price feed exists (apps/web/src/wallet/prices.ts, CoinGecko, all 87 chains)"
+      "chains other than Ethereum (no second chain in this template)"
     ],
     "operations": {
       "create": "IMPLEMENTED_AND_VERIFIED",
@@ -855,8 +853,7 @@
       "multi-account management (Wallets screen)",
       "transaction history for bsc, opbnb, metis and fantom (no working keyless indexer; balance-only)",
       "TON fee-quote (send preview reports unavailable; signing still works with a seqno)",
-      "TON post-sign verification (partial only: no-error + 32-byte hash + BOC magic, no BOC re-parse)",
-      "fee estimator still missing; price feed exists (apps/web/src/wallet/prices.ts, CoinGecko, all 87 chains)"
+      "TON post-sign verification (partial only: no-error + 32-byte hash + BOC magic, no BOC re-parse)"
     ],
     "operations": {
       "create": "IMPLEMENTED_AND_VERIFIED",
@@ -979,8 +976,7 @@
       "price alerts",
       "address book",
       "multi-account management (Wallets screen)",
-      "transaction history for bsc, opbnb, metis and fantom (no working keyless indexer; balance-only)",
-      "fee estimator still missing; price feed exists (apps/web/src/wallet/prices.ts, CoinGecko, all 87 chains)"
+      "transaction history for bsc, opbnb, metis and fantom (no working keyless indexer; balance-only)"
     ],
     "operations": {
       "create": "IMPLEMENTED_AND_VERIFIED",
@@ -992,7 +988,7 @@
       "fee-quote": "DOCUMENTED_NOT_TESTED",
       "plan-transfer": "NOT_SUPPORTED",
       "local-sign": "NOT_SUPPORTED",
-      "verify-signature": "DOCUMENTED_NOT_TESTED"
+      "verify-signature": "NOT_SUPPORTED"
     },
     "template": {
       "id": "web-merchant-receive",
@@ -1173,8 +1169,7 @@
       "broadcast for the BTC/TRX/TON adapters (EVM broadcast is implemented; the other adapters still throw)",
       "TON fee-quote (send preview reports unavailable; signing still works with a seqno)",
       "TON post-sign verification (partial only: no-error + 32-byte hash + BOC magic, no BOC re-parse)",
-      "fee estimator still missing; price feed exists (apps/web/src/wallet/prices.ts, CoinGecko, all 87 chains)",
-      "live-browser balance/history run (adapters verified in Node; the app's own CSP blocks the fetches in a served browser preview)",
+      "live-browser balance/history run (adapters verified in Node; the served-browser run itself is still unrecorded: the shipped CSP allows the adapter RPC/explorer origins, so nothing in the policy blocks it)",
       "on-device derivation (web has no on-device concept - derivation is in-browser WASM)"
     ],
     "operations": {

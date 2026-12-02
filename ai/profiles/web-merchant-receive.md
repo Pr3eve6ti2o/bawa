@@ -28,7 +28,6 @@
 - address book
 - multi-account management (Wallets screen)
 - transaction history for bsc, opbnb, metis and fantom (no working keyless indexer; balance-only)
-- fee estimator still missing; price feed exists (apps/web/src/wallet/prices.ts, CoinGecko, all 87 chains)
 
 ## Security boundaries
 

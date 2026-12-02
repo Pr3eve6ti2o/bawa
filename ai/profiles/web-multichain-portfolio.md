@@ -30,7 +30,6 @@
 - transaction history for bsc, opbnb, metis and fantom (no working keyless indexer; balance-only)
 - TON fee-quote (send preview reports unavailable; signing still works with a seqno)
 - TON post-sign verification (partial only: no-error + 32-byte hash + BOC magic, no BOC re-parse)
-- fee estimator still missing; price feed exists (apps/web/src/wallet/prices.ts, CoinGecko, all 87 chains)
 
 ## Security boundaries
 

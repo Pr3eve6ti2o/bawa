@@ -27,7 +27,6 @@
 - address book
 - multi-account management (Wallets screen)
 - chains other than Ethereum (no second chain in this template)
-- fee estimator still missing; price feed exists (apps/web/src/wallet/prices.ts, CoinGecko, all 87 chains)
 
 ## Security boundaries
 

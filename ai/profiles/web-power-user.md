@@ -32,8 +32,7 @@
 - broadcast for the BTC/TRX/TON adapters (EVM broadcast is implemented; the other adapters still throw)
 - TON fee-quote (send preview reports unavailable; signing still works with a seqno)
 - TON post-sign verification (partial only: no-error + 32-byte hash + BOC magic, no BOC re-parse)
-- fee estimator still missing; price feed exists (apps/web/src/wallet/prices.ts, CoinGecko, all 87 chains)
-- live-browser balance/history run (adapters verified in Node; the app's own CSP blocks the fetches in a served browser preview)
+- live-browser balance/history run (adapters verified in Node; the served-browser run itself is still unrecorded: the shipped CSP allows the adapter RPC/explorer origins, so nothing in the policy blocks it)
 - on-device derivation (web has no on-device concept - derivation is in-browser WASM)
 
 ## Security boundaries
