@@ -24,7 +24,19 @@ class BurnSubsPP(FFmpegPostProcessor):
         self.to_screen(f'Found subtitles [{lang}]: {os.path.basename(sub_path)}')
         self.to_screen(f'Burning subtitles into {os.path.basename(path)}...')
 
-        temp_out = f'{path}.burn.mp4'
+        # 1H-F14: the temp output must use the input's own container.
+        # The old hardcoded `{path}.burn.mp4` temp was os.replace'd
+        # over the original on success, so a non-MP4 input (e.g. .mkv)
+        # was destroyed and replaced with MP4 data. Never replace the
+        # original with data in a different container. When the
+        # container cannot be derived from the input, skip the burn-in
+        # and leave the original intact.
+        _, ext = os.path.splitext(path)
+        if not ext:
+            self.to_screen('Cannot determine container for subtitle burn-in; skipping burn-in')
+            return [], info
+
+        temp_out = f'{path}.burn{ext.lower()}'
 
         # FIX: Create a clean temp subtitle copy to avoid single-quote & special char path issues
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -43,7 +55,7 @@ class BurnSubsPP(FFmpegPostProcessor):
 
             opts.extend(['-crf', '20', '-c:a', 'copy'])
 
-            # DA-178: if ffmpeg fails, the {path}.burn.mp4 temp output
+            # DA-178: if ffmpeg fails, the {path}.burn<ext> temp output
             # used to be left behind — remove it on the failure path
             # (os.replace below only runs on success).
             try:
