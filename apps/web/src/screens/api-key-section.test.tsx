@@ -14,6 +14,7 @@ import { useWallet } from '../state/wallet-context';
 import {
   deriveApiKeyForVault,
   regenerateApiKeyForVault,
+  verifyApiKeyForVault,
 } from '../wallet/api-key';
 
 vi.mock('../state/wallet-context', () => ({
@@ -27,6 +28,7 @@ vi.mock('../wallet/api-key', async (importOriginal) => {
     ...actual,
     deriveApiKeyForVault: vi.fn(),
     regenerateApiKeyForVault: vi.fn(),
+    verifyApiKeyForVault: vi.fn(),
   };
 });
 
@@ -59,6 +61,23 @@ function setIssued(key: string): void {
     createdAt: '2026-12-02T05:00:00.000Z',
     fingerprint: 'test-fingerprint',
   });
+}
+
+function setVerify(matches: boolean): void {
+  vi.mocked(verifyApiKeyForVault).mockResolvedValue(matches);
+}
+
+// React tracks the input value through its own setter: assigning
+// .value directly does not fire onChange. Use the native setter and
+// dispatch the input event, the way a real paste does.
+function fillInput(input: HTMLInputElement, value: string): void {
+  const setter = Object.getOwnPropertyDescriptor(
+    window.HTMLInputElement.prototype,
+    'value',
+  )?.set;
+  if (setter !== undefined) setter.call(input, value);
+  else input.value = value;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
 async function mountSection() {
@@ -105,6 +124,9 @@ function keyCode(div: HTMLDivElement): HTMLElement | null {
 describe('ApiKeySection', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // Explicit per-test implementation (a hoisted vi.fn keeps its
+    // implementation across clearAllMocks — see the Section 3 trap).
+    vi.mocked(verifyApiKeyForVault).mockResolvedValue(true);
     Object.defineProperty(navigator, 'clipboard', {
       value: { writeText: vi.fn(async () => {}) },
       configurable: true,
@@ -125,6 +147,20 @@ describe('ApiKeySection', () => {
       expect(text).toContain('Phrase 1');
       expect(text).toContain('Created 2 Dec 2026');
       expect(text).toContain('Account xpub · Ethereum');
+      // Lane 5A: the per-phrase scope, the xpub's job, and the honest
+      // revoke line (regenerate IS the revoke — no separate button).
+      expect(text).toContain(
+        'One key per recovery phrase: every wallet from this phrase shares this key.',
+      );
+      expect(text).toContain('A wallet created with a new phrase gets a new key.');
+      expect(text).toContain(
+        'Your payment addresses are derived from this.',
+      );
+      expect(text).toContain('It can show your addresses, never spend from them.');
+      expect(text).toContain(
+        'To revoke this key, regenerate it — the old key stops working immediately and cannot be restored.',
+      );
+      expect(text).toContain('Verify a key');
       expect(text).toContain('xpub6TestWal…90abcdef');
       expect(text).toContain('Regenerate');
       const code = keyCode(mounted.div);
@@ -233,8 +269,9 @@ describe('ApiKeySection', () => {
       // The dialog portals to document.body, outside the mounted div.
       expect(document.body.textContent).toContain('Regenerate API key');
       expect(document.body.textContent).toContain(
-        'The current key stops working immediately.',
+        'Regenerating revokes the current key permanently',
       );
+      expect(document.body.textContent).toContain('cannot be restored');
       expect(regenerateApiKeyForVault).not.toHaveBeenCalled();
 
       // Cancel: nothing rotates.
@@ -266,6 +303,84 @@ describe('ApiKeySection', () => {
       );
       expect(keyCode(mounted.div)?.textContent).toContain('0002');
       expect(keyCode(mounted.div)?.textContent).not.toContain('0001');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('keeps Check key disabled until a key is pasted', async () => {
+    setWallet('unlocked');
+    setIssued(KEY_A);
+    const mounted = await mountSection();
+    try {
+      const check = Array.from(mounted.div.querySelectorAll('button')).find(
+        (button) => button.textContent === 'Check key',
+      ) as HTMLButtonElement;
+      expect(check).not.toBeUndefined();
+      expect(check.disabled).toBe(true);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('verifies the current key, then clears the pasted value', async () => {
+    setWallet('unlocked');
+    setIssued(KEY_A);
+    setVerify(true);
+    const mounted = await mountSection();
+    try {
+      const input = mounted.div.querySelector(
+        '#verify-api-key',
+      ) as HTMLInputElement;
+      expect(input).not.toBeNull();
+      await act(async () => {
+        fillInput(input, KEY_A);
+      });
+      const check = Array.from(mounted.div.querySelectorAll('button')).find(
+        (button) => button.textContent === 'Check key',
+      ) as HTMLButtonElement;
+      expect(check.disabled).toBe(false);
+      await act(async () => {
+        check.click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(verifyApiKeyForVault).toHaveBeenCalledWith(KEY_A);
+      expect(mounted.div.textContent).toContain(
+        'This matches your current API key.',
+      );
+      // The pasted key lives in memory only for the check itself.
+      expect(input.value).toBe('');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('says a rotated or foreign key does not match', async () => {
+    setWallet('unlocked');
+    setIssued(KEY_A);
+    setVerify(false);
+    const mounted = await mountSection();
+    try {
+      const input = mounted.div.querySelector(
+        '#verify-api-key',
+      ) as HTMLInputElement;
+      await act(async () => {
+        fillInput(input, KEY_B);
+      });
+      const check = Array.from(mounted.div.querySelectorAll('button')).find(
+        (button) => button.textContent === 'Check key',
+      ) as HTMLButtonElement;
+      await act(async () => {
+        check.click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(verifyApiKeyForVault).toHaveBeenCalledWith(KEY_B);
+      expect(mounted.div.textContent).toContain(
+        'This does not match your current API key.',
+      );
+      expect(mounted.div.textContent).toContain(
+        'It may be an old key from before a regeneration, or from a different phrase.',
+      );
     } finally {
       await mounted.cleanup();
     }

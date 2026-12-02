@@ -14,6 +14,20 @@
 // with copy". Copy is sensitive (60 s clipboard auto-clear, same as
 // the recovery phrase). No scopes, no rate limit: there is no server
 // API to enforce either, so neither is invented.
+//
+// REVOKE (Lane 5A): there is no separate Revoke button, deliberately.
+// A derived key cannot be revoked without rotating — re-deriving the
+// phrase would resurrect the same key, so a revoke-only action would
+// be fiction. Regenerate IS the revoke: the old key stops working
+// immediately and can never be restored, and the dialog and the line
+// under Regenerate say exactly that.
+//
+// VERIFY (Lane 5A): verifyApiKeyForVault had no product caller — the
+// "Verify a key" disclosure below is its first one. A merchant who
+// pasted the key into a server or integration can check whether that
+// copy is still the current key for this phrase. The pasted candidate
+// lives in component state only, is cleared after every check, and is
+// never logged or persisted.
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { useWallet } from '../state/wallet-context';
@@ -28,10 +42,13 @@ import {
   DialogTitle,
 } from '../ui/components/dialog';
 import { BawaIcon } from '../ui/components/icons';
+import { Input } from '../ui/components/input';
+import { Label } from '../ui/components/label';
 import {
   deriveApiKeyForVault,
   maskApiKey,
   regenerateApiKeyForVault,
+  verifyApiKeyForVault,
   type ApiKeyIssue,
 } from '../wallet/api-key';
 
@@ -68,6 +85,11 @@ export function ApiKeySection() {
   const [regenError, setRegenError] = useState<string | null>(null);
   const [isRegenerating, setIsRegenerating] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [verifyInput, setVerifyInput] = useState('');
+  const [verifyResult, setVerifyResult] = useState<
+    'match' | 'nomatch' | 'error' | null
+  >(null);
+  const [isVerifying, setIsVerifying] = useState(false);
 
   useEffect(() => {
     if (vaultState !== 'unlocked') {
@@ -77,11 +99,14 @@ export function ApiKeySection() {
       setXpubFailed(false);
       setRevealed(false);
       setNotice(null);
+      setVerifyInput('');
+      setVerifyResult(null);
       return;
     }
     let cancelled = false;
     setStatus('loading');
     setNotice(null);
+    setVerifyResult(null);
     void (async () => {
       try {
         const [keyIssue, accountXpub] = await Promise.all([
@@ -120,6 +145,24 @@ export function ApiKeySection() {
     }
   }
 
+  async function handleVerify() {
+    const candidate = verifyInput.trim();
+    if (candidate === '' || isVerifying) return;
+    setIsVerifying(true);
+    setVerifyResult(null);
+    try {
+      const matches = await verifyApiKeyForVault(candidate);
+      setVerifyResult(matches ? 'match' : 'nomatch');
+    } catch {
+      setVerifyResult('error');
+    } finally {
+      // The pasted key is cleared after every check — it lives in
+      // memory only, for the check itself.
+      setVerifyInput('');
+      setIsVerifying(false);
+    }
+  }
+
   return (
     <li className="px-4 py-3">
       <div className="space-y-4">
@@ -128,6 +171,11 @@ export function ApiKeySection() {
           <p className="mt-1 text-sm text-muted-foreground">
             Create payment pages without sharing your recovery phrase. This
             key cannot move funds or recover a wallet.
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            One key per recovery phrase: every wallet from this phrase
+            shares this key. A wallet created with a new phrase gets a new
+            key.
           </p>
         </div>
 
@@ -194,6 +242,10 @@ export function ApiKeySection() {
                 <p className="text-sm text-muted-foreground">
                   Account xpub · Ethereum
                 </p>
+                <p className="text-sm text-muted-foreground">
+                  Your payment addresses are derived from this. It can show
+                  your addresses, never spend from them.
+                </p>
                 <div className="flex items-center gap-2">
                   <code className="min-w-0 flex-1 break-all font-mono text-sm text-ink">
                     {truncateXpub(xpub)}
@@ -208,6 +260,80 @@ export function ApiKeySection() {
               </p>
             )}
 
+            {/* Lane 5A: the first product caller of
+                verifyApiKeyForVault — check whether a key pasted into
+                a server or integration is still the current key for
+                this phrase. Disclosure, so the section stays short
+                until the merchant needs it. */}
+            <details>
+              {/* Lane 3B pattern: min-h-11 + py-3.5 makes the summary
+                  a 44px target. No display:flex: that would drop the
+                  disclosure marker. */}
+              <summary className="min-h-11 cursor-pointer py-3.5 text-sm font-medium text-foreground">
+                Verify a key
+              </summary>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Check whether a key copied into a server or integration is
+                still the current one for this phrase.
+              </p>
+              <div className="mt-2 space-y-2">
+                <Label htmlFor="verify-api-key">
+                  Paste an API key to check it
+                </Label>
+                <Input
+                  id="verify-api-key"
+                  type="text"
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="bwk_…"
+                  value={verifyInput}
+                  onChange={(event) => setVerifyInput(event.target.value)}
+                  disabled={isVerifying}
+                  aria-describedby={
+                    verifyResult !== null ? 'verify-api-key-result' : undefined
+                  }
+                />
+              </div>
+              <div className="mt-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={verifyInput.trim() === '' || isVerifying}
+                  onClick={() => void handleVerify()}
+                >
+                  {isVerifying ? 'Checking…' : 'Check key'}
+                </Button>
+              </div>
+              {verifyResult === 'match' && (
+                <p
+                  id="verify-api-key-result"
+                  role="status"
+                  className="mt-2 text-base leading-6"
+                >
+                  This matches your current API key.
+                </p>
+              )}
+              {verifyResult === 'nomatch' && (
+                <p
+                  id="verify-api-key-result"
+                  role="status"
+                  className="mt-2 text-base leading-6"
+                >
+                  This does not match your current API key. It may be an old
+                  key from before a regeneration, or from a different phrase.
+                </p>
+              )}
+              {verifyResult === 'error' && (
+                <p
+                  id="verify-api-key-result"
+                  role="alert"
+                  className="mt-2 text-base text-destructive"
+                >
+                  Could not check the key.
+                </p>
+              )}
+            </details>
+
             <div>
               <Button
                 type="button"
@@ -219,6 +345,10 @@ export function ApiKeySection() {
               >
                 Regenerate
               </Button>
+              <p className="mt-2 text-sm text-muted-foreground">
+                To revoke this key, regenerate it — the old key stops
+                working immediately and cannot be restored.
+              </p>
             </div>
 
             {/* S6 (UI/UX next-phase): the key's one job is payment
@@ -243,8 +373,9 @@ export function ApiKeySection() {
           <DialogHeader>
             <DialogTitle>Regenerate API key</DialogTitle>
             <DialogDescription>
-              The current key stops working immediately. Payment pages you
-              already shared keep working — a link carries only that
+              Regenerating revokes the current key permanently — it stops
+              working immediately and cannot be restored. Payment pages
+              you already shared keep working — a link carries only that
               payment&apos;s details, never the key.
             </DialogDescription>
           </DialogHeader>
