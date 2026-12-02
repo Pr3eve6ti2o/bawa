@@ -1508,7 +1508,7 @@ export function ReceiveScreen() {
             <p className="w-full text-center">
               <Link
                 to={`/pay/create?chain=${chain}${effectiveToken === null ? '' : `&token=${effectiveToken.contract}`}`}
-                className="text-base font-semibold text-coral underline"
+                className="text-base font-semibold text-link underline"
               >
                 Create a payment page
               </Link>

@@ -520,8 +520,9 @@ export function parseDogeTx(raw: unknown, requestedHash: string): TrackedTx | nu
 /**
  * Lane P2-B: parse one BlockCypher single-transaction object
  * (GET /v1/doge/main/txs/<hash>). The field names are the ones the
- * Dogecoin adapter already parses for /full history entries
- * (adapters/doge.ts blockcypherTxs): hash, inputs with addresses +
+ * Dogecoin adapter used to parse for /full history entries before
+ * the L-36 fix (blockcypherTxs deleted; doge.ts getHistory is
+ * SoChain-only now): hash, inputs with addresses +
  * output_value, outputs with addresses + value, confirmed (ISO
  * string); the single-transaction object additionally carries
  * block_height, confirmations and fees. Strictly validated; null on

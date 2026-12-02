@@ -152,10 +152,15 @@ function capabilitiesForAdapterChain(
     'unsigned-plan': verifiedBySendTests('unsigned-plan'),
     'local-sign': verifiedBySendTests('local-sign'),
     // DA-012 (2026-12-01): for non-TON chains the verifiers are now
-    // wired into the send flow itself — signEvmOffline calls
+    // wired into the Send flow itself — signEvmOffline calls
     // verifyEthSignedTx and signEvmTokenOffline calls
     // verifyEvmTokenSignedTx before returning a signed payload, so no
-    // unverified EVM payload can reach broadcast.
+    // unverified EVM payload from the Send signers can reach broadcast.
+    // Exception (2026-12-02, fix-audit-3 Lane G): the swap
+    // approve/execute path — signEvmCalldataOffline (send.ts:3780) —
+    // has NO post-sign verification (F30, Lane A); the guarantee above
+    // does not cover it until F30 is fixed. (signEvmCallOffline for
+    // refuel verifies at its call site, swap.tsx:1877.)
     'post-sign-verify':
       chain === 'ton'
         ? {

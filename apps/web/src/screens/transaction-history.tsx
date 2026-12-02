@@ -528,7 +528,7 @@ export function TransactionHistoryScreen() {
     <div className="space-y-6">
       <h1 className="font-bold tracking-tight text-panel-text">Activity</h1>
       <p className="text-sm text-panel-text-muted">
-        <Link to="/track" className="text-panel-accent underline underline-offset-4">
+        <Link to="/track" className="text-link underline underline-offset-4">
           Look up a hash or an address.
         </Link>
       </p>

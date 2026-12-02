@@ -224,7 +224,7 @@ export function ApiKeySection() {
             {/* S6 (UI/UX next-phase): the key's one job is payment
                 pages — the create form, from this phrase. */}
             <p>
-              <Link to="/pay/create" className="text-base font-semibold text-coral underline">
+              <Link to="/pay/create" className="text-base font-semibold text-link underline">
                 Create a payment page
               </Link>
             </p>
