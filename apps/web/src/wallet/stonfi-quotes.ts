@@ -83,7 +83,8 @@
 // Quotes need no signature; signing returns a signed BoC only and
 // sends nothing. Execution (registering/sending the signed order)
 // needs the RFQ flow + the owner's separate broadcast authorisation.
-// Broadcast stays DISABLED on mainnet until then.
+// Broadcast is wired (the Swap screen broadcasts via
+// handleBroadcastStonfiOrder); disclosure is not wired yet.
 import type { ChainId } from '../engine/boundary';
 import type { SwapTokenChoice } from './swap-quotes';
 import type {

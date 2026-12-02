@@ -561,8 +561,8 @@ type StonfiSignState =
        * Hex of the generated HTLC secret — never shown. DA-013: it is
        * persisted encrypted under the vault key the moment the order is
        * signed (see wallet/stonfi-htlc-secrets), so it survives a
-       * parameter change or unmount. Execution + disclosure are not
-       * wired yet.
+       * parameter change or unmount. Execution (broadcast) is wired;
+       * disclosure is not wired yet.
        */
       htlcSecretHex: string | null;
       /**

@@ -2320,9 +2320,11 @@ export function makePrimaryEndpoint(
 
 /**
  * Well-known public RPCs the owner can add in one tap (Lane F,
- * FIX-ALL, 2026-11-24). Both are keyless, no-registration ETH
- * gateways, verified live from gray-pinee 2026-11-24 (eth_chainId
- * returns 0x1, eth_blockNumber returns the live tip):
+ * FIX-ALL, 2026-11-24). One suggestion only: the Flashbots Protect
+ * RPC, a keyless, no-registration ETH gateway, verified live from
+ * gray-pinee 2026-11-24 (eth_chainId returns 0x1, eth_blockNumber
+ * returns the live tip). dRPC (https://eth.drpc.org) is already an
+ * ETH registry endpoint, so it cannot be suggested as an addition:
  * - Flashbots Protect RPC (https://rpc.flashbots.net)
  * - dRPC public (https://eth.drpc.org)
  *

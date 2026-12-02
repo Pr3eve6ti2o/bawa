@@ -637,8 +637,8 @@ async function lookupTon(hash: string, address: string | undefined, devnet = fal
 }
 
 /**
- * Extension point for future chains (Solana is not a ChainId yet).
- * No chain registers today, so the map stays empty and
+ * Extension point for future chains not covered by the built-in
+ * lookup below. No chain registers today, so the map stays empty and
  * lookupTransaction falls through to the built-in chains below.
  */
 type LookupHandler = (

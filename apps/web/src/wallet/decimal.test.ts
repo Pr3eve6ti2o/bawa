@@ -195,6 +195,31 @@ describe('parseDecimalString', () => {
       expect(new Decimal(value).isFinite()).toBe(false);
     },
   );
+
+  // 1A-F02: an exponent literal with 309+ digits overflows Number to
+  // Infinity, giving scale -Infinity and a malformed "e+Infinity"
+  // string out of divideToString instead of a throw.
+  it('throws when the exponent literal overflows Number (scale would be non-finite)', () => {
+    expect(() => parseDecimalString(`1e${'9'.repeat(400)}`)).toThrow();
+    expect(() =>
+      parseDecimalString(`1e-${'9'.repeat(400)}`),
+    ).toThrow();
+  });
+
+  // 1A-F02: input length is bounded like money.ts (1000 chars); a
+  // crafted 100k-digit provider price string must fail fast.
+  it('throws for inputs longer than the 1000-character bound', () => {
+    expect(() => parseDecimalString('1' + '0'.repeat(1000))).toThrow();
+    expect(() => parseDecimalString('0.' + '0'.repeat(1000) + '1')).toThrow();
+  });
+
+  // 1A-F02: exponent magnitude is bounded (100_000, the same limit
+  // toFixedHalfUp uses for materialised digits).
+  it('throws for exponents beyond the supported magnitude', () => {
+    expect(() => parseDecimalString('1e100001')).toThrow();
+    expect(() => parseDecimalString('1e-100001')).toThrow();
+    expect(parseDecimalString('1e100000').scale).toBe(-100000);
+  });
 });
 
 describe('toFixedHalfUp', () => {
@@ -240,6 +265,21 @@ describe('toFixedHalfUp', () => {
 });
 
 describe('divideToString', () => {
+  // 1A-F02: a non-finite scale (only reachable from hand-built parts
+  // now that parseDecimalString bounds the exponent) must throw
+  // instead of rendering a malformed "e+Infinity" string.
+  it('throws for non-finite scales', () => {
+    const one = parseDecimalString('1');
+    const infiniteScale = {
+      neg: false,
+      digits: '1',
+      scale: -Infinity,
+      exp: 0,
+      isZero: false,
+    } as const;
+    expect(() => divideToString(infiniteScale, one)).toThrow();
+    expect(() => divideToString(one, infiniteScale)).toThrow();
+  });
   it.each(DIVIDE_PAIRS)('div(%s, %s) matches Decimal toString', (a, b) => {
     const ratio = new Decimal(a).div(new Decimal(b));
     const expected =

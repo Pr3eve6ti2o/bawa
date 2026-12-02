@@ -1,8 +1,11 @@
 // apps/web/src/wallet/bip39-validation.ts
 /**
- * Validation / test-vector / docs use ONLY — NOT the production mnemonic engine.
- * Trust Wallet Core WASM (@trustwallet/wallet-core 4.9.3) owns production
- * mnemonic handling. Never log a mnemonic or seed.
+ * Mnemonic validation and import splitting. Trust Wallet Core WASM
+ * (@trustwallet/wallet-core 4.9.3) owns production mnemonic handling
+ * and derivation; this module's `splitMnemonicAndPassphrase` is the
+ * production import splitter (import-wallet.tsx), and the other
+ * helpers here are validation / test-vector / docs use only.
+ * Never log a mnemonic or seed.
  */
 import {
   entropyToMnemonic,
