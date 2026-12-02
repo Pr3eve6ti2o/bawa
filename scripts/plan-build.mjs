@@ -18,7 +18,10 @@ export const SCHEMA_VERSION = 1;
 export const PLATFORMS = ['cli', 'web', 'android'];
 export const MODES = ['offline', 'opt-in-read-only'];
 
-// The 10 operations of wallet-build.schema.json `require`.
+// The 10 operations a request may `require`. Enforced by the
+// hand-rolled validator below — there is no JSON Schema file for
+// requests (registry/schemas/ holds only chains, profile,
+// registry, tokens).
 export const OPERATIONS = [
   'create',
   'derive',
@@ -194,7 +197,7 @@ function supportedStatusList() {
   return SUPPORTED_STATUSES.join(', ');
 }
 
-// --- Schema validation (hand-rolled, per wallet-build.schema.json) ---
+// --- Schema validation (hand-rolled; no JSON Schema file exists) ---
 
 function validateSchema(request) {
   const errors = [];
