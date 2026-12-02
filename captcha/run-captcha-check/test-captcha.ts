@@ -30,6 +30,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { fileURLToPath } from "url";
 import { checkTargetAllowed, parseAllowlist } from "./allowlist";
+import { parseTimeoutMs } from "./timeout";
 
 // Results go next to this script, wherever the command is run from.
 const OUT_DIR = fileURLToPath(new URL(".", import.meta.url));
@@ -54,7 +55,19 @@ if (!allowed.ok) {
   process.exit(1);
 }
 const PROXY = process.env.CAPTCHA_PROXY ?? "http://127.0.0.1:3129";
-const TIMEOUT_MS = Number(process.env.CAPTCHA_TIMEOUT_MS ?? 90000);
+// C-M45: the timeout budget is validated, not merely Number()'d —
+// a non-numeric CAPTCHA_TIMEOUT_MS used to become NaN and reach
+// waitForChallengeResolution as a meaningless budget.
+let TIMEOUT_MS: number;
+try {
+  TIMEOUT_MS = parseTimeoutMs(process.env.CAPTCHA_TIMEOUT_MS);
+} catch (e) {
+  console.error(
+    "CAPTCHA_TIMEOUT_MS invalid:",
+    e instanceof Error ? e.message : String(e),
+  );
+  process.exit(1);
+}
 const START = new Date().toISOString();
 const log = (...a: unknown[]) => console.log(`[${new Date().toISOString()}]`, ...a);
 
@@ -109,13 +122,19 @@ const log = (...a: unknown[]) => console.log(`[${new Date().toISOString()}]`, ..
     const outcome = await waitForChallengeResolution(page, TIMEOUT_MS, TARGET);
     log("waitForChallengeResolution ->", outcome);
     const cookies = await context.cookies().catch(() => []);
-    const clearance = cookies.find((c) => c.name === "cf_clearance");
+    let clearance = cookies.find((c) => c.name === "cf_clearance");
     log("cf_clearance present:", !!clearance, clearance ? `domain=${clearance.domain}` : "");
     log("now: title=", JSON.stringify(await page.title().catch(() => "?")), "url=", page.url());
     if (outcome !== "ok") {
       const solved = await solveTurnstile(page, 30000).catch(() => false);
       log("solveTurnstile ->", solved);
       log("after turnstile: title=", JSON.stringify(await page.title().catch(() => "?")), "url=", page.url());
+      // C-M45: the fallback can obtain the clearance cookie, so
+      // re-read it — the first read above predates the fallback, and
+      // the final report must reflect what the fallback achieved.
+      const afterCookies = await context.cookies().catch(() => []);
+      clearance = afterCookies.find((c) => c.name === "cf_clearance");
+      log("cf_clearance present after turnstile:", !!clearance, clearance ? `domain=${clearance.domain}` : "");
     }
     await page
       .screenshot({ path: path.join(OUT_DIR, "captcha-result.png"), fullPage: false })
