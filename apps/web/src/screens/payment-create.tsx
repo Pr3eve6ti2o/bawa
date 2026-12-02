@@ -213,6 +213,16 @@ export function PaymentCreateScreen() {
     }
   }, [amountBaseUnits, decimals, priceEntry, devnetEnabled]);
 
+  // After creating, the form sits scrolled (the Create button is
+  // below the fold at 860px height) — bring the new heading into
+  // view, the track-transaction idiom, so the merchant lands on
+  // "Payment page ready" instead of mid-page.
+  useEffect(() => {
+    if (created !== null) {
+      document.getElementById('payment-ready-heading')?.scrollIntoView?.();
+    }
+  }, [created]);
+
   const amountError =
     amount.trim() === ''
       ? null
@@ -309,7 +319,7 @@ export function PaymentCreateScreen() {
           Unlock your wallet to create a payment page.
         </p>
         <p>
-          <Link to="/lock" className="text-base font-semibold text-coral underline">
+          <Link to="/lock" className="py-3.5 -my-3.5 text-base font-semibold text-coral underline">
             Unlock
           </Link>
         </p>
@@ -321,7 +331,7 @@ export function PaymentCreateScreen() {
     const { params, link } = created;
     return (
       <div className="space-y-6">
-        <h1 className="text-2xl font-semibold text-ink">Payment page ready</h1>
+        <h1 id="payment-ready-heading" className="text-2xl font-semibold text-ink">Payment page ready</h1>
         <p className="text-base leading-6 text-ink">
           Share this link with the payer. The payment goes straight to your wallet —
           Bawa never holds funds.
@@ -354,7 +364,7 @@ export function PaymentCreateScreen() {
               href={link}
               target="_blank"
               rel="noreferrer"
-              className="text-base font-semibold text-coral underline"
+              className="inline-flex min-h-11 items-center text-base font-semibold text-coral underline"
             >
               Open payment page
             </a>
@@ -633,7 +643,7 @@ function RecentPaymentPages({ records }: { records: PaymentPageRecord[] }) {
                   href={link}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-base font-semibold text-coral underline"
+                  className="inline-flex min-h-11 items-center text-base font-semibold text-coral underline"
                 >
                   Open
                 </a>

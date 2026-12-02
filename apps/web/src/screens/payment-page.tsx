@@ -393,36 +393,47 @@ function PayerPage({ params }: { params: PaymentPageParams }) {
           </p>
         </section>
 
-        <section
-          aria-label="Payment QR code"
-          className="space-y-3 rounded-flat-lg border border-ink bg-paper p-4"
-        >
-          <div className="flex justify-center bg-[#FFFDF7] py-4">
-            <QRCodeSVG
-              value={paymentUri}
-              size={200}
-              marginSize={2}
-              level="M"
-              fgColor="#2B2B2B"
-              bgColor="#FFFDF7"
-              title={`Pay ${params.amount} ${symbol} to ${params.address}`}
-            />
-          </div>
-          <p className="text-center text-sm text-muted-foreground">
-            {params.chain === 'trx'
-              ? 'Scan to open this payment in Bawa'
-              : 'Scan with your wallet to pay'}
-          </p>
-          <div className="space-y-2">
-            <p className="text-sm text-muted-foreground">Pay to this address</p>
-            <div className="flex items-center gap-2">
-              <code className="min-w-0 flex-1 break-all font-mono text-sm text-ink">
-                {params.address}
-              </code>
-              <CopyButton value={params.address} label="Copy address" />
+        {/* The QR + address are shown only while a payment is still
+            wanted (pending / partial). Once the page is final — a
+            payment seen (settling), confirmed (completed), overpaid,
+            or expired — the code and address come down: Cryptomus
+            finalises a paid or expired invoice the same way, and
+            leaving a scannable QR above "do not send more" invites
+            exactly the payment the status forbids. The watcher keeps
+            running, so if a settling payment drops out of history the
+            page returns to pending and the QR comes back. */}
+        {(status.status === 'pending' || status.status === 'partial') && (
+          <section
+            aria-label="Payment QR code"
+            className="space-y-3 rounded-flat-lg border border-ink bg-paper p-4"
+          >
+            <div className="flex justify-center bg-[#FFFDF7] py-4">
+              <QRCodeSVG
+                value={paymentUri}
+                size={200}
+                marginSize={2}
+                level="M"
+                fgColor="#2B2B2B"
+                bgColor="#FFFDF7"
+                title={`Pay ${params.amount} ${symbol} to ${params.address}`}
+              />
             </div>
-          </div>
-        </section>
+            <p className="text-center text-sm text-muted-foreground">
+              {params.chain === 'trx'
+                ? 'Scan to open this payment in Bawa'
+                : 'Scan with your wallet to pay'}
+            </p>
+            <div className="space-y-2">
+              <p className="text-sm text-muted-foreground">Pay to this address</p>
+              <div className="flex items-center gap-2">
+                <code className="min-w-0 flex-1 break-all font-mono text-sm text-ink">
+                  {params.address}
+                </code>
+                <CopyButton value={params.address} label="Copy address" />
+              </div>
+            </div>
+          </section>
+        )}
 
         <Alert>
           <AlertDescription>
@@ -465,7 +476,8 @@ function PayerPage({ params }: { params: PaymentPageParams }) {
           )}
           {status.status === 'completed' && (
             <p className="text-base leading-6 text-ink">
-              Confirmed on-chain.
+              Confirmed on-chain. Do not send more to this address — this payment is
+              complete.
               {isTokenBalanceWatch &&
                 ' Transaction details aren’t shown for this token — check the address on the explorer.'}
             </p>
@@ -483,6 +495,7 @@ function PayerPage({ params }: { params: PaymentPageParams }) {
             <p className="text-base leading-6 text-ink">
               {formatNativeAmount(status.receivedBaseUnits, decimals)} {symbol} arrived
               — more than the {params.amount} {symbol} requested. Contact the merchant.
+              Do not send more to this address.
             </p>
           )}
 
@@ -496,7 +509,7 @@ function PayerPage({ params }: { params: PaymentPageParams }) {
                       href={explorerUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="underline"
+                      className="inline-flex min-h-11 items-center underline"
                     >
                       {truncateHash(completingTx.hash)}
                     </a>

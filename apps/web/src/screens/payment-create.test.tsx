@@ -177,6 +177,10 @@ describe('payment create screen', () => {
     const second = await mount();
     try {
       expect(document.body.textContent).toContain('Unlock your wallet to create a payment page.');
+      const unlockLink = document.querySelector('a[href="/lock"]');
+      expect(unlockLink).not.toBeNull();
+      expect(unlockLink?.classList.contains('py-3.5')).toBe(true);
+      expect(unlockLink?.classList.contains('-my-3.5')).toBe(true);
     } finally {
       await second.cleanup();
     }
@@ -239,6 +243,15 @@ describe('payment create screen', () => {
       expect(linkInput?.value).toContain(`to=${addressFor(String(calledChain))}`);
       expect(document.body.textContent).toContain('Recent payment pages');
       expect(document.body.textContent).toContain('S6 test payment');
+      // Both "Open" links are 44px targets (Lane 6A: prose-link pattern).
+      const openPageLink = Array.from(document.querySelectorAll('a')).find(
+        (link) => link.textContent === 'Open payment page',
+      );
+      expect(openPageLink?.classList.contains('min-h-11')).toBe(true);
+      const recentOpenLink = Array.from(document.querySelectorAll('a')).find(
+        (link) => link.textContent === 'Open',
+      );
+      expect(recentOpenLink?.classList.contains('min-h-11')).toBe(true);
     } finally {
       await cleanup();
     }

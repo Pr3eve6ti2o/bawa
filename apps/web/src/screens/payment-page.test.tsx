@@ -209,6 +209,8 @@ describe('payer page', () => {
       ).not.toBeNull();
       expect(document.body.textContent).toContain('Check again');
       expect(document.querySelector('svg')).not.toBeNull();
+      // While the payment is still wanted, the QR + address are shown.
+      expect(document.querySelector('[aria-label="Payment QR code"]')).not.toBeNull();
       expect(vi.mocked(getRecentActivity)).toHaveBeenCalledWith('btc', BTC_GENESIS, 10);
     } finally {
       await cleanup();
@@ -222,6 +224,12 @@ describe('payer page', () => {
       expect(document.body.textContent).toContain('Payment received');
       expect(document.body.textContent).toContain('6 confirmations');
       expect(document.body.textContent).toContain('Block');
+      // Final state: the QR + address come down, with "do not send more".
+      expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
+      expect(document.body.textContent).toContain('Do not send more to this address');
+      // The explorer link for the completing transaction is a 44px target.
+      const explorerLink = document.querySelector('a[href="https://example.invalid/tx/abc"]');
+      expect(explorerLink?.classList.contains('min-h-11')).toBe(true);
       expect(vi.mocked(lookupTransaction)).toHaveBeenCalled();
     } finally {
       await cleanup();
@@ -237,6 +245,8 @@ describe('payer page', () => {
       expect(document.body.textContent).toContain('Partial payment received');
       expect(document.body.textContent).toContain('Send the remaining');
       expect(document.body.textContent).toContain('0.006 BTC (600000)');
+      // Partial still wants the rest: the QR + address stay up.
+      expect(document.querySelector('[aria-label="Payment QR code"]')).not.toBeNull();
     } finally {
       await cleanup();
     }
@@ -250,6 +260,9 @@ describe('payer page', () => {
     try {
       expect(document.body.textContent).toContain('Payment detected');
       expect(document.body.textContent).toContain('do not send it again');
+      // Seen but unconfirmed: the QR + address come down so the payer
+      // cannot pay twice while the first payment settles.
+      expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
     } finally {
       await cleanup();
     }
@@ -260,6 +273,23 @@ describe('payer page', () => {
     try {
       expect(document.body.textContent).toContain('This link has expired');
       expect(document.body.textContent).toContain('Ask the merchant for a new link');
+      // Expired: no scannable QR above "do not send more".
+      expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('shows overpaid with no QR when more than the amount arrives', async () => {
+    vi.mocked(getRecentActivity).mockResolvedValue(
+      okHistory([historyTx({ amountBaseUnits: '2000000' })]) as never,
+    );
+    const { cleanup } = await mount(btcLink());
+    try {
+      expect(document.body.textContent).toContain('Overpaid');
+      expect(document.body.textContent).toContain('Contact the merchant');
+      expect(document.body.textContent).toContain('Do not send more to this address');
+      expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
     } finally {
       await cleanup();
     }
@@ -333,6 +363,8 @@ describe('payer page', () => {
     const { cleanup } = await mount(link);
     try {
       expect(document.body.textContent).toContain('Payment received');
+      // Balance-watched completion is final too: no QR, no second payment.
+      expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
       expect(vi.mocked(fetchTokenBalance)).toHaveBeenCalledWith({
         chain: 'sol',
         contract: USDC_SOL,
