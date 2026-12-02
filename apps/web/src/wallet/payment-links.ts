@@ -1282,7 +1282,7 @@ function drawRichLine(
 
 /**
  * One subtitle block: every wrapped line, centred or left-aligned,
- * network name bolded. Shared by all four templates — the only
+ * network name bolded. Shared by all seven templates — the only
  * differences are the size, the colours and the alignment.
  */
 function drawSubtitleBlock(

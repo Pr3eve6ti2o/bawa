@@ -553,7 +553,7 @@ interface QrCardProps {
   onCopyAddress?: () => void;
   /** Network name in the subtitle; defaults to the chain display name. */
   networkDisplayName?: string;
-  /** Which of the four card templates to render; default 'b' (Paper). */
+  /** Which of the seven card templates to render; default 'b' (Paper). */
   template?: QrCardTemplate;
 }
 

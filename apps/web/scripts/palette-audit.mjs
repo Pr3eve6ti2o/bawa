@@ -51,7 +51,7 @@ const allowed = new Set([
   // 2026-11-25; design/DESIGN.md in bawa-qr-cards). The one
   // confined exception to the 4-colour cap: named --qr-* tokens in
   // src/ui/styles/globals.css, used only by the Receive QR card's
-  // four templates and its PNG exporter. No other screen may use
+  // seven templates and its PNG exporter. No other screen may use
   // them, and no further literal may be added without a recorded
   // decision in docs/DECISIONS.md.
   '#023139', // QR Dark Teal page (PNG exporter's outer backdrop;
@@ -141,9 +141,10 @@ async function main() {
 
     for (const literal of colourLiterals(source)) {
       colourCount++;
-      // DA-148: the allow-set is the 17 approved hex literals below
-      // (four Bawa colours + deep coral + four P3-B semantic colours
-      // + eight QR-card template colours), not "only the four" — that
+      // DA-148: the allow-set is the 22 approved literals below
+      // (four Bawa colours + deep coral + coral-dark + four P3-B
+      // semantic colours + nine QR-card template colours + three
+      // Tailwind framework internals), not "only the four" — that
       // comment predates the semantic, deep-coral and QR additions.
       // Functional forms fail unless in the one allowed functional form.
       if (!allowed.has(literal) && !allowedFunctional.has(literal.toLowerCase())) {

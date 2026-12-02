@@ -393,7 +393,7 @@ export function ReceiveScreen() {
     }
   }, [entryStep, entryChain, selectedChain, setSelectedChain]);
   const [template, setTemplate] = useState<QrTemplate | null>(null);
-  // QR-cards programme, Lane E: which of the four card templates
+  // QR-cards programme, Lane E: which of the seven card templates
   // the card renders in — and which one Share/Download draw to PNG.
   // Default B (Paper), Bawa's own system.
   const [cardTemplate, setCardTemplate] = useState<QrCardTemplate>(DEFAULT_QR_CARD_TEMPLATE);

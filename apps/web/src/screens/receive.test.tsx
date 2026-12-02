@@ -2348,7 +2348,7 @@ describe('receive screen — card style picker (QR-cards programme, Lane E; Lane
       expect(group).not.toBeNull();
       const buttons = [...group!.querySelectorAll('button')];
       // Lane 4: seven label-only buttons (the old per-segment hints
-      // wrapped to 3 lines at four templates); the active template's
+      // wrapped to 3 lines at seven templates); the active template's
       // hint shows as one line under the grid instead.
       expect(buttons.map((button) => button.textContent)).toEqual([
         'Paper',
