@@ -20,14 +20,26 @@
 //  3. README.md must still contain the unpinned live claim
 //     ("latest published build of this branch") — the claim must exist,
 //     just unpinned.
-//  4. apps/web/README.md: no bundle hash at all.
+//  4. apps/web/README.md: no bundle hash at all, and no tip / gh-pages pin
+//     on an undated line (it pins the tip at HEAD — the same staleness as
+//     the root README's claim, so the same dated-record rule applies).
 //  5. ARCHITECTURE.md: a bundle hash may appear ONLY in a dated bullet
 //     (a line starting "- " carrying a YYYY-MM-DD date).
-//  6. docs/TESTING.md, docs/CREATE-EXAMPLE-WALLET.md, docs/CAPABILITY-MAP.md:
-//     a bundle hash, a branch-tip pin or a gh-pages pin may appear ONLY on
-//     a line carrying a date — their dated verification records legitimately
-//     name the entry that was live at that tip, but a present-tense pin with
-//     no date goes stale the same way the README one did.
+//  6. docs/TESTING.md, docs/CREATE-EXAMPLE-WALLET.md, docs/CAPABILITY-MAP.md
+//     and AGENTS.md: a bundle hash, a branch-tip pin or a gh-pages pin may
+//     appear ONLY on a line carrying a date — their dated verification
+//     records legitimately name the entry that was live at that tip, but a
+//     present-tense pin with no date goes stale the same way the README one
+//     did. (AGENTS.md §1 pins the tip — it was outside this check's scope
+//     until the 2026-12-02 fix-audit-3 Lane E pass caught it stale.)
+//
+// A tip pin is any backticked 7–40 hex hash named as the live tip by one of
+// "tip", "branch", "main", "serves/serving" or "at HEAD" within 40 characters
+// before it — the phrasings the docs actually use ("tip `…`", "at main `…`",
+// "the live site now serves main `…`", "at HEAD `…`"). Deliberately NOT
+// matched: "commit `…`" / "merge `…`" / "worktree HEAD `…`" — those are
+// historical build records, not live-tip claims, and flagging them would
+// force dates onto evidence lines that are not live claims.
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
@@ -36,8 +48,8 @@ const BUNDLE_RE = /index-[A-Za-z0-9_-]+\.js/;
 const DATED_BULLET_RE = /^- \*\*.*\(\d{4}-\d\d-\d\d\)/;
 const DATED_LINE_RE = /^- .*\d{4}-\d\d-\d\d/;
 const DATED_ANY_RE = /\d{4}-\d\d-\d\d/;
-const TIP_RE = /(branch )?tip (is )?`[0-9a-f]{7,40}`/;
-const GHPAGES_RE = /gh-pages `[0-9a-f]{7,40}`/;
+const TIP_RE = /(tip|branch|main|serv\w*)\b[^`\n]{0,40}`[0-9a-f]{7,40}`|at HEAD `[0-9a-f]{7,40}`/;
+const GHPAGES_RE = /gh-pages (commit )?`[0-9a-f]{7,40}`/;
 const UNPINNED_PHRASE = 'latest published build of this branch';
 
 const failures = [];
@@ -77,11 +89,20 @@ if (!readme.text.includes(UNPINNED_PHRASE)) {
   fail('README.md: missing the unpinned live claim "' + UNPINNED_PHRASE + '"');
 }
 
-// Rule 4: apps/web/README.md — no bundle hash at all.
+// Rule 4: apps/web/README.md — no bundle hash at all, and no tip /
+// gh-pages pin on an undated line.
 const webReadme = checkFile('apps/web/README.md');
 webReadme.lines.forEach((line, i) => {
+  const n = i + 1;
   if (BUNDLE_RE.test(line)) {
-    fail('apps/web/README.md:' + (i + 1) + ': pinned bundle hash: ' + line.trim().slice(0, 120));
+    fail('apps/web/README.md:' + n + ': pinned bundle hash: ' + line.trim().slice(0, 120));
+  }
+  if (DATED_ANY_RE.test(line)) return;
+  if (TIP_RE.test(line)) {
+    fail('apps/web/README.md:' + n + ': pinned branch-tip claim on an undated line: ' + line.trim().slice(0, 120));
+  }
+  if (GHPAGES_RE.test(line)) {
+    fail('apps/web/README.md:' + n + ': pinned gh-pages commit on an undated line: ' + line.trim().slice(0, 120));
   }
 });
 
@@ -93,8 +114,8 @@ arch.lines.forEach((line, i) => {
   }
 });
 
-// Rule 6: the three dated verification docs — pins only on dated lines.
-for (const relPath of ['docs/TESTING.md', 'docs/CREATE-EXAMPLE-WALLET.md', 'docs/CAPABILITY-MAP.md']) {
+// Rule 6: the three dated verification docs + AGENTS.md — pins only on dated lines.
+for (const relPath of ['docs/TESTING.md', 'docs/CREATE-EXAMPLE-WALLET.md', 'docs/CAPABILITY-MAP.md', 'AGENTS.md']) {
   const doc = checkFile(relPath);
   doc.lines.forEach((line, i) => {
     const n = i + 1;
@@ -116,4 +137,4 @@ if (failures.length > 0) {
   failures.forEach((f) => console.log('  - ' + f));
   process.exit(1);
 }
-console.log('live-claim check: OK — no pinned live-build claim in README.md, apps/web/README.md, ARCHITECTURE.md, docs/TESTING.md, docs/CREATE-EXAMPLE-WALLET.md, docs/CAPABILITY-MAP.md');
+console.log('live-claim check: OK — no pinned live-build claim in README.md, apps/web/README.md, ARCHITECTURE.md, docs/TESTING.md, docs/CREATE-EXAMPLE-WALLET.md, docs/CAPABILITY-MAP.md, AGENTS.md');

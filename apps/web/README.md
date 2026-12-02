@@ -43,7 +43,7 @@ The screens are `dashboard`, `welcome`, `create-wallet`, `import-wallet`, `mnemo
 `backup-shares`, `asset-list`, `asset-detail`, `receive`, `send`, `swap`, `transaction-history`,
 `transaction-detail`, `track-transaction`, `network-selection`, `wallet-management`,
 `address-book`, `price-alerts`, `security-settings`, `lock`, `activity-timeline`, `payment-page`
-and `payment-create` (routes counted first-hand in `src/app/app.tsx` at HEAD `0a1963f2` — 28 `<Route`
+and `payment-create` (routes counted first-hand in `src/app/app.tsx` at HEAD `4f9b33d9` (2026-12-02) — 28 `<Route`
 elements including layout/index routes; the `/alerts` screen arrived with the survey follow-through, `docs/DECISIONS.md` §75; the `/pay` and `/pay/create` screens and the activity timeline arrived with the UI/UX next-phase programme, `docs/CREATE-THIS-SPEC.md` §32; the 14-screen contract in `docs/14` §5.1 is the
 starting point, and the app has since grown past it). A screen's presence does
 not mean its underlying wallet operation is implemented.
