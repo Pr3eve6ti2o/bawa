@@ -22,7 +22,6 @@ import com.bawa.wallet.data.ChainRegistry
 import com.bawa.wallet.data.DerivedAddressResult
 import com.bawa.wallet.data.HistoryRepository
 import com.bawa.wallet.data.HistoryResult
-import com.bawa.wallet.data.LiveBalanceRepository
 import com.bawa.wallet.data.TestnetRecord
 import com.bawa.wallet.data.TokenRepository
 import com.bawa.wallet.data.network.PriceRepository
@@ -414,10 +413,12 @@ class WalletViewModel(
             ) { balanceRepository.balance(chainId, address) }
         }
         val tokenBalancesAsync = async {
-            val live = balanceRepository as? LiveBalanceRepository
-            if (live == null || address == null) emptyMap()
+            // 1D-F18: tokenBalances is on the BalanceRepository
+            // interface now (empty by default), so this leg runs for
+            // any implementation — no cast, no silent skip.
+            if (balanceRepository == null || address == null) emptyMap()
             else safeLiveFetch({ emptyMap<String, BalanceResult>() }) {
-                live.tokenBalances(chainId, address)
+                balanceRepository.tokenBalances(chainId, address)
                     .associate { (token, result) -> token.tokenKey to result }
             }
         }
