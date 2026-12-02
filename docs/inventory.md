@@ -5,7 +5,7 @@ files before Lane P5, 78 with Lane P5's 10 new files (ADR-0009 and
 the 9 process docs below) plus Lane P2's 2 new files (vault-design, custody), 106 after the repo-study merge into adopt-proper (2026-11-22) adds 36 adopt-proper-side docs: ADRs 0007–0008, DECISIONS.md, RENAME-MAP.md, SECURITY-RELEASE-GATES.md and 31 archive files — and drops 8 rows whose files moved into `docs/archive/` (7) or were renamed (lowercase `security-release-gates.md` → uppercase), 107 after the layout-rebuild merge (2026-11-22) adds ADR-0010 (renumbered from 0009), 110 after the reverify-pro Lane 3 pass (2026-11-23) adds the 3 programme/how-to docs below (CREATE-EXAMPLE-WALLET, UI-UX-FIXES-PROGRAMME, UI-UX-ROUND2-PROGRAMME), 112 after the reverify-pro merge-lane pass (2026-11-23) adds the 2 reverify docs below (REVERIFY-PROGRAMME, REVERIFY-CHECKLIST). 129 after the guide-update pass (2026-11-26) adds the 17 rows below (the 16 files the drift check was failing on, plus the new docs/DESIGN-SYSTEM.md). 130 after the M9 note (2026-11-28) adds docs/M9-NOT-BUILT.md below. 131 after the Lane D fix (2026-11-29) adds docs/TOOLS.md below. 133 after the held-items Lane 1 fix (2026-11-29) adds docs/SEND-FLOW.md and docs/SENDFIX-REPO-RESEARCH.md below. 139 after the bughunt fix-phase Lane D (docs) (2026-11-29) adds the 6 rows below (DOCUMENTATION.md, STYLE-GUIDE.md, the 4 templates). 146 after the Phase 4 Lane 4E docs fix (2026-12-01) adds the 7 rows below (BUNDLE-SONDA.md, SECURITY-RESEARCH.md, CACHING-PATTERN.md, VELORADEX-QUOTE.md, SURVEY-L1-REGISTRY-REPORT.md, evidence/05-watch-only-pin-history.md, evidence/agents-table-history.md) and moves 27 live docs out of the Archive section. 148 after the fix-audit-2 Lane B fix (2026-12-02) adds the 2 rows below (CREDITS.md, DEVELOPMENT-TIMELINE.md). Who owns each doc and how fresh it is. A doc without an owner here defaults to the repository owner
 (**Pr3eve6ti2o**); a doc that needs a different owner must name one in
 the table. "Last changed" is the last commit touching the file on this
-branch (`git log -1 --format=%cs`), re-measured 2026-12-02 on `main` `0a1963f2` (fix-audit-2 Lane A). A recent date
+branch (`git log -1 --format=%cs`), re-measured 2026-12-02 at the fix-audit-3-b tip (fix-audit-3 Lane B). A recent date
 is not proof the doc is accurate — it is proof the doc was touched.
 Staleness is decided by the drift check (below), not by this table.
 
@@ -90,7 +90,7 @@ Staleness is decided by the drift check (below), not by this table.
 | --- | --- | --- | --- |
 | `docs/index.md` | Pr3eve6ti2o | 2026-12-01 | The docs sidebar/index. No second docs root. |
 | `docs/README.md` | Pr3eve6ti2o | 2026-12-01 | Documentation map. |
-| `docs/README-FULL.md` | Pr3eve6ti2o | 2026-12-01 | Preserved README, 1,318 lines (was 1,308 at the 2026-11-14 preservation; the currency note at the top is updated as the tree moves). |
+| `docs/README-FULL.md` | Pr3eve6ti2o | 2026-12-01 | Preserved README, 1,325 lines (was 1,308 at the 2026-11-14 preservation; the currency note at the top is updated as the tree moves). |
 | `docs/CAPABILITY-MAP.md` | Pr3eve6ti2o | 2026-12-01 | |
 | `docs/GLOSSARY.md` | Pr3eve6ti2o | 2026-12-01 | |
 | `docs/FAQ.md` | Pr3eve6ti2o | 2026-11-30 | |

@@ -14,7 +14,7 @@ This index maps Bawa's wallet reference and AI Wallet Builder: where to start, w
 - [Implementation plan](AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md) — `DOCUMENTED_NOT_TESTED`: Phases 0–10, evidence vocabulary and outstanding milestones.
 - [Workflow command](../scripts/build-wallet.mjs) — `IMPLEMENTED_AND_VERIFIED` for sample request 1 (Create a Web wallet: 3/3 steps VERIFIED) and sample request 3 (Create a multi-chain wallet: 6/6 steps VERIFIED). Sample request 2 (Create an Android wallet) is rejected by the planner (`create: NOT_SUPPORTED` \u2014 the Android starter cannot create a wallet on-device); the starter is scaffolded explicitly with `node scripts/generate-project.mjs android-wallet`. Exercise dates are not stated in this index.
 - [README](../README.md) — `DOCUMENTED_NOT_TESTED`: the front door — what Bawa is, quickstart, and where to go next.
-- [Full manual (preserved README)](README-FULL.md) — `DOCUMENTED_NOT_TESTED`: the previous README (1,256 lines / 74,107 bytes at b438d3a7), an expanded manual verified 2026-11-10 — preserved as README-FULL.md, now 1,324 lines / 82,437 bytes — substantially reworked from the e3b65fb8 root README, not a verbatim copy.
+- [Full manual (preserved README)](README-FULL.md) — `DOCUMENTED_NOT_TESTED`: the previous README (1,256 lines / 74,107 bytes at b438d3a7), an expanded manual verified 2026-11-10 — preserved as README-FULL.md, now 1,325 lines / 84,552 bytes — substantially reworked from the e3b65fb8 root README, not a verbatim copy.
 
 ## Tutorials — learn by doing
 
@@ -90,7 +90,7 @@ Numbered labels (Doc 01, Doc 02, and so on) follow the guide sequence in docs/01
 - [UI candidates](../research/ui-candidates.md) — `PROPOSED`: candidate research, not implementation evidence.
 - [Web template upstream](../templates/web/UPSTREAM.md) — `DOCUMENTED_NOT_TESTED`: upstream provenance.
 - [Android template upstream](../templates/android/UPSTREAM.md) — `DOCUMENTED_NOT_TESTED`: upstream provenance.
-- [Web starter](../apps/web/README.md) — `IMPLEMENTED_AND_VERIFIED`: `apps/web/` — build passes and engine smoke is 455/455 (427 smoke + 28 register-links, re-run 2026-12-02 at `0a1963f2`), and web vitest at `2675504a` (2026-11-30, internal VM, Node v22.23.4): 137 files, 3,728 passed + 5 skipped, with 32 timeout failures that are proven sandbox environment artefacts (the same files fail 42 tests on the pristine reference tip `9ff381eb` in the same sandbox; zero AssertionErrors — see `docs/DECISIONS.md` §74). The earlier loud-stone pass was 130 files, 3,591 passed + 5 skipped, 0 failed, gates at `75429bb9`, 2026-11-29. Phase 11 (2026-12-01, merged main `41091d58`, `docs/DECISIONS.md` §81): 149 files, 3,960 passed + 5 skipped, 0 failed. UI/UX next-phase (2026-12-02, merged main `0a1963f2`, re-verified first-hand by fix-audit-2 Lane A on mild-elm): 163 files, 4,141 passed + 5 skipped, 0 failed (101.81 s); bundle 4,863,330 / 6,000,000 (`index-4DSoDyeg.js`).
+- [Web starter](../apps/web/README.md) — `IMPLEMENTED_AND_VERIFIED`: `apps/web/` — build passes and engine smoke is 455/455 (427 smoke + 28 register-links, re-run 2026-12-02 at the fix-audit-3-b tip, fix-audit-3 Lane B; was re-run 2026-12-02 at `0a1963f2`), and web vitest at `2675504a` (2026-11-30, internal VM, Node v22.23.4): 137 files, 3,728 passed + 5 skipped, with 32 timeout failures that are proven sandbox environment artefacts (the same files fail 42 tests on the pristine reference tip `9ff381eb` in the same sandbox; zero AssertionErrors — see `docs/DECISIONS.md` §74). The earlier loud-stone pass was 130 files, 3,591 passed + 5 skipped, 0 failed, gates at `75429bb9`, 2026-11-29. Phase 11 (2026-12-01, merged main `41091d58`, `docs/DECISIONS.md` §81): 149 files, 3,960 passed + 5 skipped, 0 failed. UI/UX next-phase (2026-12-02, merged main `0a1963f2`, re-verified first-hand by fix-audit-2 Lane A on mild-elm): 163 files, 4,141 passed + 5 skipped, 0 failed (101.81 s); bundle 4,863,330 / 6,000,000 (`index-4DSoDyeg.js`). Fix-audit-3 (2026-12-02, fix-audit-3-b tip, fix-audit-3 Lane B): 164 files, 4,182 passed + 5 skipped, 0 failed (86.89 s); bundle 4,871,797 / 6,000,000 (`index-Ch3DDkhk.js`; the live site serves `index-BNPSPtru.js`, gh-pages `ba312f8f`, main `4f9b33d9`, until the fix-audit-3 merge is republished).
 - [Android starter](../apps/android/README.md) — `IMPLEMENTED_AND_VERIFIED` for the starter build scope only: `apps/android/`, 335 `@Test` annotations counted across the Android tree (re-counted and re-executed 2026-12-02 at the fix-audit-3-b tip, fix-audit-3 Lane B — 317 app + 18 core; was 318 at main `0a1963f2`, fix-audit-2 Lane A; was 295, verified 2026-12-01, main `4ad09ebf` — was 226 at survey follow-through Lane 4, 2026-11-29, `docs/DECISIONS.md` §75; 175 at `75429bb9`, bug-hunt fix-phase Lane D (docs); 148 at Step 6, `f0a85aa`, merged `5d0bdc0`, 2026-11-28 — was 77 at Step 4, 126 at Step 5); Steps 5–6 are done: live prices / balances / history + QR scanner (Step 5 lanes `5934887` / `66f1708` / `78d5475`) wired into the UI (Step 6), `ENGINE_BINDING_AVAILABLE` is `true`. The executed passing count IS established: 335 pass, 0 fail on `./gradlew testDebugUnitTest` (re-executed 2026-12-02 at the fix-audit-3-b tip, fix-audit-3 Lane B — testDebugUnitTest 317/317 + testReleaseUnitTest 317/317 + core testDebugUnitTest 18/18; was 318 pass, 0 fail, verified 2026-12-02 at main `0a1963f2`, fix-audit-2 Lane A, on mild-elm; was 295 pass, 0 fail, verified 2026-12-01, main `4ad09ebf`, on mild-elm; was 226 pass, 0 fail on survey Lane 4 gates, 2026-11-29, on loud-stone — now stopped). The earlier "57/57 pass by a clean Gradle run" note is unsourced in `docs/android-evidence.md`. APK build and emulator install/launch; Add remains `UNVERIFIED`; on-device derivation execution is verified (bound in `:core`; the on-device fixture gate ran and PASSED, Phase 1C, emulator AVD p1c — see `docs/14`, DECISIONS §80, `docs/android-evidence.md`). (Corrected 2026-12-02, fix-audit-3 C-H04.)
 - [Contracts](../packages/contracts/src/index.ts) — `IMPLEMENTED_AND_VERIFIED` for compilation: imported by `apps/web` and checked by the web typecheck and build. One consumer today (`apps/web`); see `ARCHITECTURE.md`.
 - Scripts — `IMPLEMENTED_AND_VERIFIED` for the exercised workflow: [build](../scripts/build-platforms.mjs) and [wallet build](../scripts/build-wallet.mjs) (web 3/3, multi-chain 6/6 steps VERIFIED). The former `setup` and `run-test-suites` convenience wrappers were removed 2026-12-02 (Lane I); CI runs the web and Android suites as separate jobs.
@@ -130,8 +130,7 @@ The registry covers 87 chains: btc, eth, trx, ton, sol, bsc, matic, arb, op, bas
 
 ## Project structure
 
-Verified against `main` at `92f92909`
-(2026-12-01, round-4 pass). Counts are tracked files (`git ls-files`).
+Verified against the fix-audit-3-b tip (2026-12-02, fix-audit-3 Lane B; was `main` at `92f92909`, 2026-12-01, round-4 pass). Counts are tracked files (`git ls-files`).
 
 ```text
 bawa/
@@ -146,11 +145,11 @@ bawa/
     devnet issues log, performance and security-findings records, and
     the dated 2026-11-18 research reports.
   apps/
-    web/            (476 files) The wallet web app: React 19 + TypeScript
+    web/            (479 files) The wallet web app: React 19 + TypeScript
                     + Vite + vitest. Entry `src/main.tsx`; `src/app`
                     (routing, shell), `src/screens` (87 files: 45 screens
                     + tests), `src/state` (wallet context; the refresh lives
-                    in wallet-context), `src/wallet` (154 files: chains, vault,
+                    in wallet-context), `src/wallet` (157 files: chains, vault,
                     adapters, send, prices, tokens), `src/engine`
                     (address codecs, boundary,
                     confirmation policy), `src/ui` (components, styles),
@@ -158,11 +157,11 @@ bawa/
                     files: 18 Playwright specs, plus helpers, manifest and png-decode),
                     `scripts/` (wasm copy,
                     palette audit, chains generation).
-    android/        (188 files) The Android starter (Kotlin): app, core
+    android/        (191 files) The Android starter (Kotlin): app, core
                     (derivation/confirmation policy, key validation, the
                     Trust Wallet Core 4.8.4 AAR binding), data layer
                     over the Step 1 JSON export, ui screens and ViewModel.
-  docs/             (277 files) The guide and programme records, in
+  docs/             (278 files) The guide and programme records, in
                     Diátaxis order (see the sections above): numbered
                     docs 01-16, platform guides, reference, evidence,
                     archive. The single entry point is this index.
@@ -172,7 +171,7 @@ bawa/
                     `registry`, `tokens`) + `AGENTS.md`.
   packages/
     contracts/      The `@bawa/contracts` package (package + index).
-  scripts/          (23 files) Builder and gate scripts (`.mjs`):
+  scripts/          (24 files) Builder and gate scripts (`.mjs`):
                     `build-wallet`, `generate-project`, `plan-build`,
                     `classify-request`, `quality-gates`, `gate-verdict`,
                     `secret-scan`, `check-wallet-cycles`,

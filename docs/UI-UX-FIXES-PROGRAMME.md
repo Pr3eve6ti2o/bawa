@@ -96,7 +96,7 @@ serve nothing.
 in P0 (2026-11-27, `33f1ff1`); bulk account creation lives in
 `wallet-management.tsx`. The GitHub Pages preview now serves the
 token-gaps build (`1a85258`, `index-B9gxTjOm.js`), not the saved
-adopt-proper build named in "Preview / Pages pointers" below. (Update 2026-12-01, docs-refresh Lane D: the live site now serves main `41091d58`, `index-BS8f8g4v.js`.)
+adopt-proper build named in "Preview / Pages pointers" below. (Update 2026-12-01, docs-refresh Lane D: the live site now serves main `41091d58`, `index-BS8f8g4v.js`.) (Update 2026-12-02, fix-audit-3 Lane B: the live site now serves main `4f9b33d9`, `index-BNPSPtru.js`, gh-pages `ba312f8f`.)
 The remaining items below are as recorded 2026-11-23 unless noted.
 
 - E2E-03/06 need a stable-network run; non-zero DOGE watch-row render

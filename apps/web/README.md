@@ -37,14 +37,14 @@ Keep the repository checkout intact: `@bawa/contracts` is a local `file:` depend
   `CoinTypeExt.deriveAddressFromPublicKey`.
 - Display a derived address on the Receive screen with a QR code using `qrcode.react`.
 - Receive rotation with discovery (W-03, 2026-11-30): "New address" on Receive derives the next HD receive index; the dashboard total, history and token totals aggregate the main address and every discovered receive address, and Send offers a From-address picker so a send can spend from any of them (one address funds one send). "Check for payments to older addresses" scans past the highest known index up to the BIP-44 gap limit of 20 unused addresses. Discovery is mainnet-only.
-- Navigate all 23 screens, with mock data and unavailable actions labelled as such.
+- Navigate all 22 screens, with mock data and unavailable actions labelled as such.
 
 The screens are `dashboard`, `welcome`, `create-wallet`, `import-wallet`, `mnemonic-backup`,
-`backup-shares`, `asset-list`, `asset-detail`, `receive`, `send`, `swap`, `transaction-history`,
+`asset-list`, `asset-detail`, `receive`, `send`, `swap`, `transaction-history`,
 `transaction-detail`, `track-transaction`, `network-selection`, `wallet-management`,
 `address-book`, `price-alerts`, `security-settings`, `lock`, `activity-timeline`, `payment-page`
-and `payment-create` (routes counted first-hand in `src/app/app.tsx` at HEAD `0a1963f2` — 28 `<Route`
-elements including layout/index routes; the `/alerts` screen arrived with the survey follow-through, `docs/DECISIONS.md` §75; the `/pay` and `/pay/create` screens and the activity timeline arrived with the UI/UX next-phase programme, `docs/CREATE-THIS-SPEC.md` §32; the 14-screen contract in `docs/14` §5.1 is the
+and `payment-create` (routes counted first-hand in `src/app/app.tsx` at the fix-audit-3-b tip — 26 `<Route>`
+elements: the layout parent, 24 leaf routes and the top-level `/pay` route; the 28 figure at HEAD `0a1963f2` counted the `<Routes>` container and `<RouteSkeleton>` as well. `backup-shares` is a redirect to `mnemonic-backup`, not a separate screen — the 23-screen count at `0a1963f2` counted it. The `/alerts` screen arrived with the survey follow-through, `docs/DECISIONS.md` §75; the `/pay` and `/pay/create` screens and the activity timeline arrived with the UI/UX next-phase programme, `docs/CREATE-THIS-SPEC.md` §32; the 14-screen contract in `docs/14` §5.1 is the
 starting point, and the app has since grown past it). A screen's presence does
 not mean its underlying wallet operation is implemented.
 
@@ -116,7 +116,7 @@ Paths are relative to `apps/web/` unless marked otherwise.
 - `src/assets/chains/` — native chain logos; see [Chain logos](#chain-logos).
 - `src/engine/` — public-key validation boundary and browser wallet-core WASM address derivation.
 - `src/state/` — wallet context, xpub persistence, in-memory addresses and UI lock state.
-- `src/screens/` — 45 non-test files holding the 23 screens and their available, mock or unavailable states (counted first-hand 2026-12-02, HEAD 0a1963f2; was 41 files at 41091d58).
+- `src/screens/` — 45 non-test files holding the 22 screens and their available, mock or unavailable states (counted first-hand 2026-12-02 at the fix-audit-3-b tip; was 41 files at 41091d58). `backup-shares` is a redirect to `mnemonic-backup`, not a separate screen.
 - `src/app/` — application shell and routing.
 - [`packages/contracts/`](../../packages/contracts/) (repository root) — shared types, imported as `@bawa/contracts` via a `file:` dependency.
 
@@ -301,9 +301,14 @@ The boundary tests derive the published fixture addresses exactly for BTC, ETH a
 indices 0 and 1. They also reject private extended keys and keys with bad checksums, wrong
 versions or invalid secp256k1 points. Run `npm test` to see them pass.
 
+Verified on this tree on 2026-12-02 (fix-audit-3-b tip, Node v22.23.4, first-hand on mild-elm, fix-audit-3 Lane B): Vitest 164 files,
+4,182 passed + 5 skipped (4,187 total, exit 0, 86.89 s); `tsc --noEmit` 0 errors;
+`eslint` 0 errors; `vite build` passes; JS bundle 4,871,797 / 6,000,000
+budget (1,128,203 B headroom). The branch build at the fix-audit-3-b tip is unpublished; the live site
+(<https://pr3eve6ti2o.github.io/bawa/>) serves the published main `4f9b33d9` build until the fix-audit-3 merge is republished.
+
 Verified on this tree on 2026-12-02 (HEAD `0a1963f2`, Node v22.23.4, first-hand on mild-elm, fix-audit-2 Lane A): Vitest 163 files,
 4,141 passed + 5 skipped (4,146 total, exit 0, 101.81 s); `tsc --noEmit` 0 errors;
 `eslint` 0 errors; `vite build` passes; JS bundle 4,863,330 / 6,000,000
 budget (1,136,670 B headroom). The live site
-(<https://pr3eve6ti2o.github.io/bawa/>) serves the published build
-`index-4DSoDyeg.js`.
+(<https://pr3eve6ti2o.github.io/bawa/>) served the published main `0a1963f2` build at that tip.
