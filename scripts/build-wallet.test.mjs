@@ -63,7 +63,7 @@ function assertNoGeneratedOutput() {
   );
 }
 
-test('Solana web-wallet request exits 2 with a rejection naming solana + web-wallet, and generates nothing', (t) => {
+test('Solana web-wallet request exits 2 with a rejection naming sol + web-wallet, and generates nothing', (t) => {
   assert.equal(
     existsSync(GENERATED_WEB),
     false,
@@ -79,11 +79,13 @@ test('Solana web-wallet request exits 2 with a rejection naming solana + web-wal
   const report = readReport(reportPath);
   // Either layer may fire: the classifier's unclassifiable reason, or
   // the planner's CHAIN_NOT_SUPPORTED error. Both name the chain and
-  // the profile.
+  // the profile. The classifier names the chain by its normalised
+  // registry id ('sol', not 'solana' — pinned in
+  // tests/classifier.test.mjs:471,532), so match the quoted id.
   const rejectionText = JSON.stringify(
     report.classificationFailure ?? report.planRejection ?? {},
   );
-  assert.match(rejectionText, /solana/);
+  assert.match(rejectionText, /'sol'/);
   assert.match(rejectionText, /web-wallet/);
   assert.equal(report.generatedPath, null);
   assert.deepEqual(report.generatedFiles, []);
