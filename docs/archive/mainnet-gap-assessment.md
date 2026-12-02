@@ -1,5 +1,7 @@
 # Mainnet capability and readiness gap assessment
 
+> **Superseded in part 2026-11-29 (note added 2026-12-02, fix-audit-3 Lane G).** The first live mainnet send ran on OP Mainnet 2026-11-29 (tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250), so this assessment's "no broadcast code exists anywhere" and "M-35 remains OPEN: no live send/sign/broadcast" lines are stale. The file is the cited 2026-11-14 evidence, left as written; the current state is in `docs/CAPABILITY-MAP.md` §8–§9.
+
 - **Branch / tip assessed:** `feature/ai-wallet-builder` at `85b8d47` (merge commit, tree clean),
   working copy `/home/boxd/workspace/bawa-builder/bawa` on `muse-vm`.
 - **Date:** 2026-11-14 (evidence dated 2026-11-09 – 2026-11-13, as cited per item).

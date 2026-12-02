@@ -104,7 +104,7 @@ tip, 2 December 2026; previously `a6267666`, 1 December 2026):
 - The one-prompt workflow starts working end to end: it generates and verifies
   wallet projects, installs engine dependencies from a clean checkout, and
   runs the quality gates from a clean checkout.
-- Wallet-core is upgraded 4.9.1 → 4.9.3 across the repo, CVE-2023-31290 is
+- Wallet-core is upgraded 4.9.1 → 4.9.3 across the repo (exception: the Android AAR is still 4.8.4; 1D-F04, owner-gated, L4-05), CVE-2023-31290 is
   re-verified absent on 4.9.3, and the M-31/M-15 re-audit evidence is recorded.
 - The security-audit workflow and the docs link checker with its CI job are
   added; the web wallet panel is ported into `apps/web`.
@@ -155,6 +155,7 @@ tip, 2 December 2026; previously `a6267666`, 1 December 2026):
   Settings/Security), and WalletConnect dApp connectivity is added.
 - A full docs sweep fixes stale figures and programme records, and the
   single create-this spec replaces the scattered guide claims.
+- dinero.js is removed 2026-11-24 (money display is decimal.js only) — the 18–22 Nov bullet's "decimal.js and dinero.js" is the pre-removal state.
 
 ## 27–30 November 2026 — UX programme, bug hunt and providers
 
@@ -170,6 +171,7 @@ tip, 2 December 2026; previously `a6267666`, 1 December 2026):
 - A full-repo bug hunt (69 findings) is fixed and pushed; the providers
   programme lands (Buy picker, swaps, STON.fi as the TON corridor, LI.FI as
   the broadest aggregator, with a live quote on screen).
+- WalletConnect dApp connectivity is removed 2026-11-26 (providers programme, no projectId) — the 23–26 Nov bullet's "WalletConnect dApp connectivity is added" is the pre-removal state.
 - The token count is corrected (21 → 22), audit fixes land across Android,
   tools and the main branch, and the okx-dex-market keyless operation is
   recorded as not verifying live — no code wired on an unverified claim.
