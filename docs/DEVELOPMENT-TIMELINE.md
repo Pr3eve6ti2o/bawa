@@ -10,15 +10,24 @@ the same history as a chart and a day-by-day progress log.
 > This file is where the project's progress is presented in full; the README
 > keeps its role as the front door and quickstart.
 
+> **Update (2026-12-02, fix-audit-2 merge).** Figures refreshed to the
+> regenerated timeline data (`generatedFrom fdb4152b`, the fix-audit-2
+> merged tip): 27 active days, 1,754 commits, 635,883 lines changed
+> (+522,127 / −113,756), 5,275 file changes. The previous figures were
+> the `a6267666` snapshot (26 days, 1,729 commits, 623,749 lines). The
+> 1 December row also moved (117 → 124 commits) because commits authored
+> 1 December but merged 2 December — the UI/UX next-phase programme —
+> are now in the history and group by author date.
+
 ## At a glance
 
 | Measure | Value |
 |---|---|
-| Period covered | 5 October – 1 December 2026 |
-| Active days (days with at least one commit) | 26 of 58 calendar days |
-| Commits | 1,729 |
-| Lines changed | 623,749 (+511,827 / −111,922) |
-| File changes counted per day | 5,034 |
+| Period covered | 5 October – 2 December 2026 |
+| Active days (days with at least one commit) | 27 of 59 calendar days |
+| Commits | 1,754 |
+| Lines changed | 635,883 (+522,127 / −113,756) |
+| File changes counted per day | 5,275 |
 | Chains supported at the end of the period | 87 |
 | Tokens in the curated registry at the end of the period | 22 |
 
@@ -34,12 +43,14 @@ file/line counts (git reports no diff for them).
 | 5 October 2026 | First day — Trust Wallet Core reference implementation and the HD wallet guide |
 | 17 November 2026 | Busiest day — 528 commits, the deep-audit fix landing |
 | 19 November 2026 | Biggest single-day change — 77,694 lines changed |
-| 1 December 2026 | Latest day — DA audit fixes, docs refresh, README Showcase round 5, Phase 11 merges |
+| 1 December 2026 | DA audit fixes, docs refresh, README Showcase round 5, Phase 11 merges |
+| 2 December 2026 | Latest day — UI/UX next-phase programme merged; fix-audit-2 programme lands (second-audit findings + prebuild defect) |
 
 ## Method
 
 Every figure in this file comes from the git history itself, not from
-recollection. The source is the history at `a6267666` (main, 1 December 2026):
+recollection. The source is the history at `fdb4152b` (fix-audit-2 merged
+tip, 2 December 2026; previously `a6267666`, 1 December 2026):
 
 - **Per-day counts** are taken from
   `apps/web/src/wallet/activity-timeline-data.ts`, the generated data module
@@ -53,8 +64,8 @@ recollection. The source is the history at `a6267666` (main, 1 December 2026):
   QR cards, Send, Token verification, Chain support, Android app, Security,
   Documentation, Tests, and the rest). Subjects are summarised, not quoted at
   length; nothing is listed here that has no commit behind it.
-- Days with no commits are not listed. The history is sparse — 26 active days
-  in 58 calendar days — because work landed in concentrated programme bursts
+- Days with no commits are not listed. The history is sparse — 27 active days
+  in 59 calendar days — because work landed in concentrated programme bursts
   rather than a daily trickle, and several of those bursts were authored on one
   day and merged on another.
 
@@ -162,7 +173,7 @@ recollection. The source is the history at `a6267666` (main, 1 December 2026):
 
 ## 1 December 2026 — DA fixes, docs refresh and Phase 11
 
-*117 commits · 444 files · +16,574 / −4,225 lines*
+*124 commits · 569 files · +24,820 / −5,271 lines*
 
 - The DA audit-fix programme lands: post-sign verification wired into the
   EVM send flow, outstanding signers revoked on vault lock/delete, the
@@ -170,11 +181,31 @@ recollection. The source is the history at `a6267666` (main, 1 December 2026):
   frozen-payload binding verified before signing, the TRC-20 base58check
   checksum verified and stripped before `balanceOf`, the seed clipboard
   auto-cleared after 60 seconds, and stale capability claims fixed in docs.
+- The UI/UX next-phase programme lands (authored this day, merged
+  2 December at `0a1963f2`): token and price rows, live price chart,
+  swap panel, desktop shell and design system, per-phrase API key,
+  payment pages.
 - Phase 11 merges (templates, Android, cycles, docs, SEND-FLOW re-trace) and
   the Android registry export is regenerated with its stamp pin moved.
 - The docs refresh programme completes (all lanes, including the llms.txt
   freshness fix and the check-links count correction), and the README
   Showcase reaches round 5.
+
+## 2 December 2026 — UI/UX merge and the fix-audit-2 programme
+
+*18 commits · 116 files · +2,054 / −788 lines*
+
+- The UI/UX next-phase programme merges to main at `0a1963f2` and the live
+  site is republished from it.
+- The fix-audit-2 programme lands: the second deep-audit's 69 findings are
+  worked one by one across five lanes — stale documentation figures
+  re-pinned, the Base history source honestly marked blocked, the vault
+  cycle broken with a leaf crypto module so the wallet-cycle gate passes,
+  the prebuild hook defect fixed with the timeline generator wired into
+  the build, and the Android registry validator extended to chains and
+  tokens.
+- The activity-timeline data is regenerated at the merged tip and this
+  document's figures are refreshed to it (see the update note at the top).
 
 ## Where to look next
 
