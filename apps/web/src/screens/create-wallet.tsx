@@ -455,7 +455,7 @@ export function CreateWalletScreen() {
               No phrase?{' '}
               {/* V-9: a user with no phrase needs the watch-only tab,
                   not the phrase tab this link used to open. */}
-              <Link to="/import-wallet?mode=watch-only" className="underline">
+              <Link to="/import-wallet?mode=watch-only" className="py-3.5 -my-3.5 underline">
                 Import a public key.
               </Link>
             </p>

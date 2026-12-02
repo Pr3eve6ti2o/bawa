@@ -1296,6 +1296,8 @@ describe('send screen', () => {
         '#send-from-address',
       ) as HTMLSelectElement | null;
       expect(picker).not.toBeNull();
+      // Lane 4B (mobile shell): the picker is a 44px touch target.
+      expect(picker?.className).toContain('min-h-11');
       const options = [...(picker?.querySelectorAll('option') ?? [])].map(
         (option) => option.textContent ?? '',
       );

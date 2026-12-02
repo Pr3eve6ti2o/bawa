@@ -155,6 +155,18 @@ beforeEach(() => {
 });
 
 describe('create wallet screen', () => {
+  it('gives the watch-only link a 44px touch target', async () => {
+    const { div, cleanup } = await mountScreen();
+    try {
+      const link = div.querySelector('a[href="/import-wallet?mode=watch-only"]');
+      expect(link).not.toBeNull();
+      expect(link?.classList.contains('py-3.5')).toBe(true);
+      expect(link?.classList.contains('-my-3.5')).toBe(true);
+    } finally {
+      await cleanup();
+    }
+  });
+
   it('labels the extra field BIP-39 passphrase and warns it changes the wallet', async () => {
     // W-07 (audit fix): the label was "Recovery passphrase", which is
     // misleading — it is a BIP-39 passphrase, not a recovery aid — and

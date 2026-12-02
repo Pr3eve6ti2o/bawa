@@ -166,6 +166,10 @@ describe('payment create screen', () => {
     const first = await mount();
     try {
       expect(document.body.textContent).toContain('Create a wallet first.');
+      const walletLink = document.querySelector('a[href="/create-wallet"]');
+      expect(walletLink).not.toBeNull();
+      expect(walletLink?.classList.contains('py-3.5')).toBe(true);
+      expect(walletLink?.classList.contains('-my-3.5')).toBe(true);
     } finally {
       await first.cleanup();
     }

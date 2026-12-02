@@ -220,7 +220,7 @@ function RecoveryPhrasePanel({
               fresh browser profile, from{' '}
               <Link
                 to="/import-wallet"
-                className="font-medium underline underline-offset-4"
+                className="font-medium underline underline-offset-4 py-3.5 -my-3.5"
               >
                 Import wallet
               </Link>
@@ -256,7 +256,7 @@ function RecoveryPhrasePanel({
               into a disclosure; the heading and the list stay in the
               DOM, unchanged. */}
           <details className="rounded-flat-lg border border-border bg-paper p-4">
-            <summary className="cursor-pointer text-sm font-semibold text-ink">
+            <summary className="cursor-pointer text-sm font-semibold text-ink min-h-11 py-3.5">
               Show the derivation profiles
             </summary>
             <p className="mt-2 text-base leading-6 text-ink">
@@ -955,7 +955,7 @@ export function BackupScreen() {
         </div>
       )}
 
-      <Link to="/" className="inline-block text-sm underline underline-offset-4">
+      <Link to="/" className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">
         Back to wallet
       </Link>
     </div>

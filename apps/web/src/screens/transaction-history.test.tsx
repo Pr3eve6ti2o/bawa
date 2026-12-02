@@ -569,6 +569,14 @@ describe('transaction history screen', () => {
     try {
       const select = mounted.div.querySelector<HTMLSelectElement>('#history-wallet');
       expect(select).not.toBeNull();
+      // Lane 4B (mobile shell): the wallet switcher is a 44px touch
+      // target, and so is the track link above it. jsdom does no
+      // layout, so the tests assert the classes that set the height.
+      expect(select?.className).toContain('min-h-11');
+      const trackLink = mounted.div.querySelector('a[href="/track"]');
+      expect(trackLink?.textContent).toContain('Look up a hash');
+      expect(trackLink?.className).toContain('py-3.5');
+      expect(trackLink?.className).toContain('-my-3.5');
       // Vault + ONE watch-only option (not one per fanned-out chain).
       expect(select?.querySelectorAll('option').length).toBe(2);
       expect(select?.textContent).toContain('Ethereum Foundation');

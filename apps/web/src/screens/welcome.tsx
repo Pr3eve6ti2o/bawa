@@ -73,7 +73,7 @@ export function WelcomeScreen() {
           Just want to look?{' '}
           <Link
             to="/import-wallet?mode=watch-only"
-            className="font-medium underline underline-offset-4"
+            className="font-medium underline underline-offset-4 py-3.5 -my-3.5"
           >
             Watch a wallet
           </Link>{' '}

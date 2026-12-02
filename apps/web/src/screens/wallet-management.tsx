@@ -478,7 +478,7 @@ export function WalletManagementScreen() {
           "How accounts work" details/summary shape below — so the
           actions come first and the essay is one tap away. */}
       <details className="lg:col-span-2">
-        <summary className="cursor-pointer text-sm font-semibold">
+        <summary className="cursor-pointer text-sm font-semibold min-h-11 py-3.5">
           About Wallets
         </summary>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -508,7 +508,7 @@ export function WalletManagementScreen() {
               ) : (
                 <Link
                   to="/mnemonic-backup"
-                  className="font-medium text-primary underline underline-offset-4"
+                  className="font-medium text-primary underline underline-offset-4 py-3.5 -my-3.5"
                 >
                   Back up your recovery phrase
                 </Link>
@@ -556,7 +556,7 @@ export function WalletManagementScreen() {
           // one-tap disclosure, so the words are unchanged and the
           // controls still come first.
           <details>
-            <summary className="cursor-pointer text-sm font-semibold">
+            <summary className="cursor-pointer text-sm font-semibold min-h-11 py-3.5">
               How accounts work
             </summary>
             <p className="mt-2 text-sm text-muted-foreground">
@@ -573,7 +573,7 @@ export function WalletManagementScreen() {
               use one, delete this vault first in{" "}
               <Link
                 to="/security"
-                className="font-medium text-primary underline underline-offset-4"
+                className="font-medium text-primary underline underline-offset-4 py-3.5 -my-3.5"
               >
                 security settings
               </Link>
@@ -588,7 +588,7 @@ export function WalletManagementScreen() {
               unlock it with your passphrase first —{" "}
               <Link
                 to="/lock"
-                className="font-medium text-primary underline underline-offset-4"
+                className="font-medium text-primary underline underline-offset-4 py-3.5 -my-3.5"
               >
                 Unlock
               </Link>
@@ -796,7 +796,7 @@ export function WalletManagementScreen() {
                     vault in{" "}
                     <Link
                       to="/security"
-                      className="font-medium text-primary underline underline-offset-4"
+                      className="font-medium text-primary underline underline-offset-4 py-3.5 -my-3.5"
                     >
                       Security settings
                     </Link>
@@ -918,7 +918,7 @@ export function WalletManagementScreen() {
                 that chain&apos;s asset page — see{' '}
                 <Link
                   to="/assets"
-                  className="font-medium text-primary underline underline-offset-4"
+                  className="font-medium text-primary underline underline-offset-4 py-3.5 -my-3.5"
                 >
                   all assets
                 </Link>
@@ -932,7 +932,7 @@ export function WalletManagementScreen() {
                 Saved recipient addresses live in your{' '}
                 <Link
                   to="/address-book"
-                  className="font-medium text-primary underline underline-offset-4"
+                  className="font-medium text-primary underline underline-offset-4 py-3.5 -my-3.5"
                 >
                   address book
                 </Link>
@@ -953,7 +953,7 @@ export function WalletManagementScreen() {
                     are a bot power feature; they collapse into a
                     disclosure. Everything inside is unchanged. */}
                 <details className="rounded-flat-lg border border-ink bg-paper p-4">
-                  <summary className="cursor-pointer text-sm font-semibold text-ink">
+                  <summary className="cursor-pointer text-sm font-semibold text-ink min-h-11 py-3.5">
                     Show the extended public keys
                   </summary>
                   {/* Polish F2 (S4 I-26): the explainer lived on the
@@ -1181,7 +1181,7 @@ export function WalletManagementScreen() {
                           gone. Forgetting is one two-tap control per
                           card, below. */}
                       <details>
-                        <summary className="cursor-pointer text-sm font-semibold">
+                        <summary className="cursor-pointer text-sm font-semibold min-h-11 py-3.5">
                           {`${entries.length} chain${entries.length === 1 ? '' : 's'} — show balances`}
                         </summary>
                         <ul className="mt-2 divide-y rounded-flat-sm border border-ink bg-paper">

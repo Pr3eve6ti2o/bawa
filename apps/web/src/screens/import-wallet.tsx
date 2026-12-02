@@ -683,7 +683,7 @@ export function ImportWalletScreen() {
                     Type words in order. Tab completes a word.
                   </p>
                   <details>
-                    <summary className="cursor-pointer text-sm font-medium text-ink">
+                    <summary className="cursor-pointer text-sm font-medium text-ink min-h-11 py-3.5">
                       About the 25th word
                     </summary>
                     <p className="mt-2 text-sm text-muted-foreground">
@@ -1113,7 +1113,7 @@ export function ImportWalletScreen() {
       </div>
       </Tabs>
 
-      <Link to="/" className="inline-block text-sm underline underline-offset-4">
+      <Link to="/" className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">
         Back to wallet
       </Link>
     </div>

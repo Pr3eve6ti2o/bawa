@@ -142,7 +142,7 @@ export function PaymentPageScreen() {
             Ask the merchant for a new link.
           </p>
           <p>
-            <Link to="/" className="text-base font-semibold text-coral underline">
+            <Link to="/" className="inline-flex min-h-11 items-center text-base font-semibold text-coral underline">
               Open Bawa
             </Link>
           </p>
@@ -567,7 +567,7 @@ function PayerPage({ params }: { params: PaymentPageParams }) {
             before paying.
           </p>
           <p>
-            <Link to="/" className="text-base font-semibold text-coral underline">
+            <Link to="/" className="inline-flex min-h-11 items-center text-base font-semibold text-coral underline">
               Open Bawa
             </Link>
           </p>

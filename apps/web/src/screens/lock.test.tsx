@@ -124,6 +124,28 @@ describe('lock screen', () => {
     }
   });
 
+  it('gives the lock links 44px touch targets (Lane 4B, mobile shell)', async () => {
+    // jsdom does no layout, so the test asserts the classes that set
+    // the height: py-3.5 with -my-3.5 expands the inline links' hit
+    // area without changing the line height.
+    setWallet('locked', vi.fn(async () => {}));
+    const mounted = await mountScreen();
+    try {
+      const forgotten = mounted.div.querySelector(
+        'a[href="/import-wallet"]',
+      );
+      expect(forgotten?.textContent).toContain('Forgotten password?');
+      expect(forgotten?.className).toContain('py-3.5');
+      expect(forgotten?.className).toContain('-my-3.5');
+      const security = mounted.div.querySelector('a[href="/security"]');
+      expect(security?.textContent).toContain('Security settings');
+      expect(security?.className).toContain('py-3.5');
+      expect(security?.className).toContain('-my-3.5');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('shows the vault error and clears the field on a wrong password', async () => {
     setWallet('locked', async () => {
       throw new Error('Wrong password.');

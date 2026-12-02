@@ -462,6 +462,45 @@ describe('wallet management — vault account selection', () => {
         'details[class~="lg:col-span-2"]',
       );
       expect(about?.textContent).toContain('About Wallets');
+      // Lane 4B (mobile shell): the disclosure summary is a 44px touch
+      // target (min-h-11 + py-3.5; jsdom does no layout, so the test
+      // asserts the classes that set the height). Same for the inline
+      // links in the vault card and the rail below.
+      const aboutSummary = about?.querySelector('summary');
+      expect(aboutSummary?.className).toContain('min-h-11');
+      expect(aboutSummary?.className).toContain('py-3.5');
+      const securityLink = [...mounted.div.querySelectorAll('a[href="/security"]')].find(
+        (a) => a.textContent?.includes('Security settings'),
+      );
+      expect(securityLink?.textContent).toContain('Security settings');
+      expect(securityLink?.className).toContain('py-3.5');
+      expect(securityLink?.className).toContain('-my-3.5');
+      // The second security-settings link lives inside the (closed)
+      // "How accounts work" disclosure — same 44px treatment, so it
+      // is a full target when the disclosure is opened.
+      const securityLinkLower = [...mounted.div.querySelectorAll('a[href="/security"]')].find(
+        (a) => a.textContent?.includes('security settings'),
+      );
+      expect(securityLinkLower?.className).toContain('py-3.5');
+      expect(securityLinkLower?.className).toContain('-my-3.5');
+      const assetsLink = mounted.div.querySelector('a[href="/assets"]');
+      expect(assetsLink?.textContent).toContain('all assets');
+      expect(assetsLink?.className).toContain('py-3.5');
+      expect(assetsLink?.className).toContain('-my-3.5');
+      const addressBookLink = mounted.div.querySelector(
+        'a[href="/address-book"]',
+      );
+      expect(addressBookLink?.textContent).toContain('address book');
+      expect(addressBookLink?.className).toContain('py-3.5');
+      expect(addressBookLink?.className).toContain('-my-3.5');
+      // The backup prompt renders when the vault is not backed up
+      // (this setup reads no backup-done flag, so the link shows).
+      const backupLink = mounted.div.querySelector(
+        'a[href="/mnemonic-backup"]',
+      );
+      expect(backupLink?.textContent).toContain('Back up your recovery phrase');
+      expect(backupLink?.className).toContain('py-3.5');
+      expect(backupLink?.className).toContain('-my-3.5');
       const vaultCard = mounted.div.querySelector(
         '[class~="lg:col-start-1"][class~="lg:row-start-3"]',
       );
@@ -960,6 +999,11 @@ describe('wallet management — address identicons (Lane P2-C, M6)', () => {
           details.textContent?.includes('Show the extended public keys'),
       );
       expect(disclosure).not.toBeUndefined();
+      // Lane 4B (mobile shell): the disclosure summary is a 44px touch
+      // target (min-h-11 + py-3.5; jsdom does no layout).
+      const xpubSummary = disclosure?.querySelector('summary');
+      expect(xpubSummary?.className).toContain('min-h-11');
+      expect(xpubSummary?.className).toContain('py-3.5');
       expect(disclosure?.textContent).toContain('UQTestTonAddress');
       // TON has a vault address here; SOL has none (TEST_ADDRESSES
       // has no sol entry), so exactly one identicon in the list.

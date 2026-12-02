@@ -308,6 +308,10 @@ describe('welcome screen — one headline, one line, two cards (P0-4)', () => {
       );
       expect(link).not.toBeNull();
       expect(link?.textContent).toContain('Watch a wallet');
+      // Lane 4B (mobile shell): the inline link is a 44px touch target
+      // (py-3.5 with -my-3.5 so the line height does not change).
+      expect(link?.className).toContain('py-3.5');
+      expect(link?.className).toContain('-my-3.5');
     } finally {
       await mounted.cleanup();
     }

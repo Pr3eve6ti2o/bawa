@@ -447,7 +447,7 @@ export function LockScreen() {
               <p style={{ margin: 0, textAlign: "center", lineHeight: 1.5 }}>
                 <Link
                   to="/import-wallet"
-                  className="text-ink"
+                  className="text-ink py-3.5 -my-3.5"
                   style={{
                     textDecoration: "underline",
                     textUnderlineOffset: "0.2em",
@@ -474,7 +474,7 @@ export function LockScreen() {
             }}
           >
             Auto-lock hides derived addresses and pauses signing.{' '}
-            <Link to="/security" className="text-ink underline underline-offset-4">
+            <Link to="/security" className="text-ink underline underline-offset-4 py-3.5 -my-3.5">
               Security settings
             </Link>
           </p>

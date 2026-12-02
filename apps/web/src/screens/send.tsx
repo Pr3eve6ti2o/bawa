@@ -2865,7 +2865,7 @@ export function SendScreen() {
                   id="send-from-address"
                   value={signingIndex}
                   onChange={(event) => setFromIndex(Number(event.target.value))}
-                  className="w-full rounded-flat-lg border border-ink bg-paper px-3 py-2 text-base text-ink"
+                  className="w-full rounded-flat-lg border border-ink bg-paper px-3 py-2 text-base text-ink min-h-11"
                 >
                   {fromOptions.map((entry) => (
                     <option key={entry.index} value={entry.index}>
