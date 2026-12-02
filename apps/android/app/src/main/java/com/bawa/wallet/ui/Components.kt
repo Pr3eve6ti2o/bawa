@@ -166,15 +166,19 @@ private fun rememberAssetBitmap(assetPath: String?): Bitmap? {
     return bitmap
 }
 
+// One image-or-fallback-disc renderer for the three logo sites
+// (TokenLogo, ChainLogo, AssetLogoImage): the bundled logo when it
+// decodes, else a tinted letter disc. The callers differ only in how
+// they resolve the asset path, the size, and the fallback text — the
+// rendering was three copies of the same Image/Box/Text.
 @Composable
-fun TokenLogo(
-    symbol: String,
+private fun LogoImageOrDisc(
+    bitmap: Bitmap?,
+    sizeDp: Int,
+    fallbackText: String,
     fallbackColor: Color,
-    sizeDp: Int = 36,
-    fallbackTextColor: Color = Color.White
+    fallbackTextColor: Color,
 ) {
-    val assetPath = com.bawa.wallet.data.TokenIconResolver.assetPathFor(symbol)
-    val bitmap = rememberAssetBitmap(assetPath)
     val currentBitmap = bitmap
     if (currentBitmap != null) {
         Image(
@@ -194,13 +198,30 @@ fun TokenLogo(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                symbol.take(1),
+                fallbackText,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = fallbackTextColor
             )
         }
     }
+}
+
+@Composable
+fun TokenLogo(
+    symbol: String,
+    fallbackColor: Color,
+    sizeDp: Int = 36,
+    fallbackTextColor: Color = Color.White
+) {
+    val assetPath = com.bawa.wallet.data.TokenIconResolver.assetPathFor(symbol)
+    LogoImageOrDisc(
+        bitmap = rememberAssetBitmap(assetPath),
+        sizeDp = sizeDp,
+        fallbackText = symbol.take(1),
+        fallbackColor = fallbackColor,
+        fallbackTextColor = fallbackTextColor,
+    )
 }
 
 @Composable
@@ -316,33 +337,13 @@ fun ChainLogo(
     fallbackTextColor: Color = Color.White
 ) {
     val assetPath = com.bawa.wallet.data.ChainIconResolver.assetPathFor(chainId)
-    val bitmap = rememberAssetBitmap(assetPath)
-    val currentBitmap = bitmap
-    if (currentBitmap != null) {
-        Image(
-            bitmap = currentBitmap.asImageBitmap(),
-            contentDescription = null,
-            contentScale = ContentScale.Fit,
-            modifier = Modifier
-                .size(sizeDp.dp)
-                .clip(CircleShape)
-        )
-    } else {
-        Box(
-            modifier = Modifier
-                .size(sizeDp.dp)
-                .clip(CircleShape)
-                .background(fallbackColor),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                fallbackText,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
-                color = fallbackTextColor
-            )
-        }
-    }
+    LogoImageOrDisc(
+        bitmap = rememberAssetBitmap(assetPath),
+        sizeDp = sizeDp,
+        fallbackText = fallbackText,
+        fallbackColor = fallbackColor,
+        fallbackTextColor = fallbackTextColor,
+    )
 }
 
 // Logo image for an asset row: the bundled logo for an asset path,
@@ -350,33 +351,13 @@ fun ChainLogo(
 // or undecodable.
 @Composable
 private fun AssetLogoImage(assetPath: String, iconText: String?, iconColor: Color, name: String) {
-    val bitmap = rememberAssetBitmap(assetPath)
-    val currentBitmap = bitmap
-    if (currentBitmap != null) {
-        Image(
-            bitmap = currentBitmap.asImageBitmap(),
-            contentDescription = null,
-            contentScale = ContentScale.Fit,
-            modifier = Modifier
-                .size(42.dp)
-                .clip(CircleShape)
-        )
-    } else {
-        Box(
-            modifier = Modifier
-                .size(42.dp)
-                .clip(CircleShape)
-                .background(iconColor),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                iconText ?: name.first().toString(),
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
-        }
-    }
+    LogoImageOrDisc(
+        bitmap = rememberAssetBitmap(assetPath),
+        sizeDp = 42,
+        fallbackText = iconText ?: name.first().toString(),
+        fallbackColor = iconColor,
+        fallbackTextColor = Color.White,
+    )
 }
 
 // Fixed bottom action row (Rabby Mobile bottomContainer pattern):

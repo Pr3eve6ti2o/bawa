@@ -387,6 +387,10 @@ fun parsePaymentUri(
         val target = targetPart.removePrefix("pay-")
         if (target.isEmpty()) return fail("Missing EIP-681 target.")
         val functionName = if (afterParts.size > 1) afterParts[1] else null
+        // EIP-681 has at most one path segment after the chain id
+        // (the function name). Extra segments are not part of the
+        // standard and were silently ignored; refuse them.
+        if (afterParts.size > 2) return fail("Invalid EIP-681 link.")
         if (functionName != null && functionName.isNotEmpty()) {
             // Only the transfer function is accepted (erc681.org
             // audit pattern, as on the web).

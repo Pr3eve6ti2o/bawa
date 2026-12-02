@@ -40,7 +40,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.AlertDialog
@@ -396,6 +398,7 @@ fun TransactionDetailScreen(vm: WalletViewModel) {
     val requestedId by vm.detailTxId.collectAsState()
     val requestedChain by vm.detailTxChain.collectAsState()
     val lookupResult by vm.detailLookupResult.collectAsState()
+    val uriHandler = LocalUriHandler.current
 
     LaunchedEffect(requestedId, requestedChain) {
         val id = requestedId
@@ -442,7 +445,9 @@ fun TransactionDetailScreen(vm: WalletViewModel) {
                                         Text(
                                             "Explorer: $url",
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            color = MaterialTheme.colorScheme.primary,
+                                            textDecoration = TextDecoration.Underline,
+                                            modifier = Modifier.clickable { uriHandler.openUri(url) }
                                         )
                                     }
                                 }
@@ -563,6 +568,15 @@ fun NetworkSelectionScreen(vm: WalletViewModel) {
     }
 }
 
+/**
+ * The xpub as shown on the Wallets screen: first 12 + "…" + last 8.
+ * The full xpub is never displayed — it derives every address in the
+ * wallet. Short inputs (not a real xpub) show the first 4 + "…" only,
+ * so no short string is ever shown in full either.
+ */
+fun truncateXpubForDisplay(xpub: String): String =
+    if (xpub.length <= 20) xpub.take(4) + "…" else "${xpub.take(12)}…${xpub.takeLast(8)}"
+
 @Composable
 fun WalletManagementScreen(vm: WalletViewModel) {
     val locked by vm.locked.collectAsState()
@@ -602,7 +616,7 @@ fun WalletManagementScreen(vm: WalletViewModel) {
                             Text(text = "Label: ${wallet.label}")
                             Text(
                                 text = "Extended public key: " +
-                                    "${wallet.xpub.take(12)}…${wallet.xpub.takeLast(8)}"
+                                    truncateXpubForDisplay(wallet.xpub)
                             )
                             OutlinedButton(onClick = { pendingRemove = chain }) {
                                 Text("Remove")
