@@ -11,7 +11,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -344,4 +344,55 @@ test('a SKIPPED step or an empty step list is UNVERIFIED (W-14)', () => {
     computeVerification([], 'STARTER_IMPLEMENTED_AND_VERIFIED'),
     'UNVERIFIED',
   );
+});
+
+test('1E-F20: a generate failure before mkdirSync still writes the FAILED report', (t) => {
+  // The generate step spawns scripts/generate-project.mjs; if it fails
+  // before creating the output directory, the report writer used to
+  // throw ENOENT out of listFiles and no JSON report was written at
+  // all. The scratch tree below is a copy of this repo with the
+  // generator replaced by a stub that exits 1 immediately (a pre-mkdir
+  // failure), so the generated directory never exists — the run must
+  // still write its report, with an empty file listing and the
+  // generate step FAILED. (A scripts/+registry-only copy is not
+  // enough: the registry validation also reads tools/ and ai/.)
+  const scratch = mkdtempSync(join(tmpdir(), 'bawa-f20-scratch-'));
+  t.after(() => rmSync(scratch, { recursive: true, force: true }));
+  cpSync(REPO_ROOT, scratch, {
+    recursive: true,
+    filter: (src) => {
+      const rel = src.slice(REPO_ROOT.length + 1);
+      if (rel === '') return true;
+      // Any segment, not just the top one: apps/web/node_modules
+      // and tools/hdwallet-gen/node_modules must both stay out (the
+      // scratch tree lives on a small tmpfs).
+      const parts = rel.split('/');
+      return !parts.some((part) =>
+        ['.git', 'node_modules', 'generated', 'reports'].includes(part),
+      );
+    },
+  });
+  writeFileSync(
+    join(scratch, 'scripts', 'generate-project.mjs'),
+    'process.exit(1);\n',
+    'utf8',
+  );
+  const dir = makeTempDir(t);
+  const reportPath = join(dir, 'report.json');
+  const result = spawnSync(
+    process.execPath,
+    [join(scratch, 'scripts', 'build-wallet.mjs'), 'Build a Bitcoin wallet', '--out', reportPath],
+    { cwd: scratch, encoding: 'utf8', timeout: 60_000 },
+  );
+  assert.equal(
+    result.status,
+    1,
+    `stdout:\n${result.stdout}\nstderr:\n${result.stderr}`,
+  );
+  assert.doesNotMatch(result.stderr, /ENOENT/);
+  const report = readReport(reportPath);
+  assert.deepEqual(report.generatedFiles, []);
+  assert.equal(report.steps[0].step, 'generate');
+  assert.equal(report.steps[0].status, 'FAILED');
+  assert.equal(report.verification, 'UNVERIFIED');
 });

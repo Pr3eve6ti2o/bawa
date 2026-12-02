@@ -52,7 +52,21 @@ function usageError(message) {
 
 function listFiles(dir, base) {
   const out = [];
-  for (const entry of readdirSync(dir)) {
+  let entries;
+  try {
+    entries = readdirSync(dir);
+  } catch (error) {
+    // 1E-F20: the generated directory may not exist — generation can
+    // fail before generate-project.mjs creates it — and this listing
+    // feeds the report that records the failure. A missing directory
+    // is an empty listing, not a throw: throwing here would crash the
+    // run with a traceback and no JSON FAILED report at all. Other
+    // read errors (a path blocked by a file, an unreadable directory)
+    // still throw — they are real failures, not a missing directory.
+    if (error?.code === 'ENOENT') return [];
+    throw error;
+  }
+  for (const entry of entries) {
     const path = join(dir, entry);
     if (statSync(path).isDirectory()) out.push(...listFiles(path, base));
     else out.push(relative(base, path));
