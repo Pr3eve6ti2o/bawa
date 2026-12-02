@@ -1,9 +1,16 @@
 package com.bawa.wallet.data
 
 import java.io.File
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 
 /** The bundled token export parses and matches the Step 1 counts. */
@@ -19,6 +26,26 @@ class TokenRepositoryTest {
         assertEquals(22, repo.allTokens.size)
         assertEquals(10, repo.allTokens.map { it.chain }.toSet().size)
         assertEquals(false, repo.sourceDirty)
+    }
+
+    // 1D-F21: a duplicate token key used to be silently dropped by
+    // associateBy; load() must fail loudly instead.
+    @Test
+    fun duplicateTokenKeyFailsLoad() {
+        val parsed = Json.parseToJsonElement(
+            File("src/main/assets/registry/tokens.json").readText()
+        ).jsonObject
+        val tokens = parsed["tokens"]!!.jsonArray
+        val duplicated = JsonObject(
+            parsed + ("tokens" to JsonArray(tokens + tokens[0]))
+        )
+        try {
+            TokenRepository.load(duplicated.toString())
+            fail("expected load to reject a duplicate token key")
+        } catch (e: IllegalArgumentException) {
+            assertTrue(e.message!!.contains("Duplicate token keys"))
+            assertTrue(e.message!!.contains(tokens[0].jsonObject["tokenKey"]!!.jsonPrimitive.content))
+        }
     }
 
     @Test

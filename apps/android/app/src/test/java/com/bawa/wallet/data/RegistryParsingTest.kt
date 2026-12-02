@@ -1,10 +1,17 @@
 package com.bawa.wallet.data
 
 import java.io.File
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 
 /**
@@ -39,6 +46,26 @@ class RegistryParsingTest {
         assertEquals(4, registry.testnets.size)
         assertEquals(174, registry.allChains.sumOf { it.rpcEndpoints.size })
         assertEquals(87, registry.allChains.map { it.id }.toSet().size)
+    }
+
+    // 1D-F21: a duplicate chain id used to be silently dropped by
+    // associateBy; load() must fail loudly instead.
+    @Test
+    fun duplicateChainIdFailsLoad() {
+        val parsed = Json.parseToJsonElement(
+            File("src/main/assets/registry/chains.json").readText()
+        ).jsonObject
+        val chains = parsed["chains"]!!.jsonArray
+        val duplicated = JsonObject(
+            parsed + ("chains" to JsonArray(chains + chains[0]))
+        )
+        try {
+            ChainRegistry.load(duplicated.toString())
+            fail("expected load to reject a duplicate chain id")
+        } catch (e: IllegalArgumentException) {
+            assertTrue(e.message!!.contains("Duplicate chain ids"))
+            assertTrue(e.message!!.contains(chains[0].jsonObject["id"]!!.jsonPrimitive.content))
+        }
     }
 
     @Test

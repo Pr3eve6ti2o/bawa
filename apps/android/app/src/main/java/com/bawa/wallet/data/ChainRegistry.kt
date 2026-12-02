@@ -14,6 +14,17 @@ import kotlinx.serialization.json.Json
 // HistoryRepository); nothing here invents a balance or a price.
 class ChainRegistry private constructor(private val file: RegistryFile) {
 
+    init {
+        // 1D-F21: associateBy silently drops duplicate ids; fail
+        // loudly at load time instead — a duplicate in the export is
+        // a generator bug, never a record to drop.
+        val duplicateIds = file.chains.groupingBy { it.id }.eachCount()
+            .filterValues { it > 1 }.keys
+        require(duplicateIds.isEmpty()) {
+            "Duplicate chain ids in registry: ${duplicateIds.sorted()}"
+        }
+    }
+
     val version: Int get() = file.version
     val sourceCommit: String get() = file.sourceCommit
     val sourceDirty: Boolean get() = file.sourceDirty
