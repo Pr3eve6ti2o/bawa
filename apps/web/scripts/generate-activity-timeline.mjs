@@ -28,7 +28,10 @@
 // for them would be fabrication. Binary files count as changed files
 // with zero lines. The output is deterministic for a given checkout:
 // days sort ascending, labels sort by commit count then alphabetically,
-// and the only provenance recorded is the HEAD sha (no timestamps).
+// and the only provenance recorded is the newest commit the data
+// reflects (see buildTimeline — a regeneration commit that touches
+// nothing but this data file is not history, so it is excluded and
+// the provenance stays at the newest real commit; no timestamps).
 // When .git is unavailable at build time (source tarball), an existing
 // generated file is kept with a warning; a missing file fails loudly.
 //
@@ -228,13 +231,42 @@ export function aggregateDays(commits) {
     }));
 }
 
+// Repo-relative path of the generated data file (git log paths are
+// relative to the repo root). A commit touching only this file is a
+// regeneration commit, not history — see buildTimeline.
+const DATA_FILE_PATH = "apps/web/src/wallet/activity-timeline-data.ts";
+
+/** True when a parsed commit touches nothing but the generated data file. */
+export function isDataOnlyCommit(commit) {
+  return (
+    Array.isArray(commit.files) &&
+    commit.files.length > 0 &&
+    commit.files.every((file) => file.path === DATA_FILE_PATH)
+  );
+}
+
 export function buildTimeline(logOutput, headSha) {
   if (!/^[0-9a-f]{40}$/.test(headSha ?? "")) {
     throw new Error(
       "generate-activity-timeline: HEAD sha: expected a 40-character commit hash",
     );
   }
-  return { generatedFrom: headSha, days: aggregateDays(parseGitLog(logOutput)) };
+  // The generated data file itself is not history: a commit that touches
+  // nothing but it (a regeneration commit) is excluded from the days and
+  // from the provenance sha, or the file could never be fresh at its own
+  // tip — committing it creates a new HEAD and a new day row, so --check
+  // would always fail at the tip that carries fresh data (that is why
+  // --check exited 1 at e146f460 in the second deep audit). The
+  // provenance is the newest commit the data actually reflects: the
+  // first commit in log order (newest first) that is not a
+  // data-only commit, falling back to HEAD when there is none. A commit
+  // that touches the data file alongside other files still counts
+  // exactly as before, so no published day figure changes.
+  const commits = parseGitLog(logOutput).filter(
+    (commit) => !isDataOnlyCommit(commit),
+  );
+  const generatedFrom = commits.length > 0 ? commits[0].hash : headSha;
+  return { generatedFrom, days: aggregateDays(commits) };
 }
 
 export function renderModule(timeline) {
