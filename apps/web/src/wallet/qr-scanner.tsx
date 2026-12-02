@@ -3,13 +3,34 @@ import { Button } from '../ui/components/button';
 
 type JsQR = typeof import('jsqr').default;
 
+/** Thrown when the jsQR chunk itself fails to load — distinct from "no QR code found" (1A-F49). */
+export class QrDecoderLoadError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'QrDecoderLoadError';
+  }
+}
+
+const DECODER_LOAD_CAMERA_MESSAGE =
+  'The QR decoder could not load. Check your connection and try again, or upload a QR image instead.';
+
 // Lane C (bundle-size gate): jsQR (130 KB) loads on demand — on
 // the first decode, not at boot. The scanner chunk is separate
 // from the send chunk; the camera loop and the image upload both
 // go through decodeQrImageData, so one cached import covers both.
+// 1A-F49: a failed chunk load used to be cached forever — the
+// guarded promise resets the cache on rejection, so the next
+// frame/upload retries the load.
 let jsQRPromise: Promise<JsQR> | null = null;
 function loadJsQR(): Promise<JsQR> {
-  jsQRPromise ??= import('jsqr').then((module) => module.default);
+  if (jsQRPromise === null) {
+    jsQRPromise = import('jsqr')
+      .then((module) => module.default)
+      .catch(() => {
+        jsQRPromise = null;
+        throw new QrDecoderLoadError('The QR decoder could not be loaded.');
+      });
+  }
   return jsQRPromise;
 }
 
@@ -38,6 +59,11 @@ export async function decodeQrImageData(
  * cannot be read, is not an image, or holds no QR code.
  */
 export async function decodeQrImageFile(file: File): Promise<string | null> {
+  // 1A-F49: load the decoder first, outside the image-read try/catch,
+  // so a chunk-load failure throws QrDecoderLoadError instead of being
+  // misread as "no QR code found in that image" (the image may hold a
+  // valid code — the decoder never loaded).
+  await loadJsQR();
   try {
     if (typeof createImageBitmap === 'function') {
       const bitmap = await createImageBitmap(file);
@@ -211,10 +237,23 @@ export function QrScanner({ onScan, onCancel }: QrScannerProps) {
         // same flags.
         void decodeQrImageData(image.data, image.width, image.height).then(
           (code) => {
+            // 1A-F49: a decode that resolves clears the decoder-load
+            // message — the chunk loaded after all.
+            setCameraMessage((current) =>
+              current === DECODER_LOAD_CAMERA_MESSAGE ? null : current,
+            );
             if (cancelled || scannedRef.current || !code) return;
             scannedRef.current = true;
             setScanned(true);
             callbacksRef.current.onScan(code);
+          },
+          (error) => {
+            // 1A-F49: a decoder-load failure is surfaced distinctly
+            // (and the next frame retries the load — see loadJsQR),
+            // instead of an unhandled rejection that silently never scans.
+            if (error instanceof QrDecoderLoadError) {
+              setCameraMessage(DECODER_LOAD_CAMERA_MESSAGE);
+            }
           },
         );
       };
@@ -232,7 +271,21 @@ export function QrScanner({ onScan, onCancel }: QrScannerProps) {
   async function handleUpload(file: File | undefined): Promise<void> {
     if (!file || scannedRef.current) return;
     setUploadMessage(null);
-    const value = await decodeQrImageFile(file);
+    let value: string | null;
+    try {
+      value = await decodeQrImageFile(file);
+    } catch (error) {
+      // 1A-F49: a decoder-load failure is not "no QR code found" —
+      // say so distinctly. decodeQrImageFile only throws the load
+      // error; anything else is rethrown, never mislabelled.
+      if (error instanceof QrDecoderLoadError) {
+        setUploadMessage(
+          'The QR decoder could not load. Check your connection and try again.',
+        );
+        return;
+      }
+      throw error;
+    }
     if (scannedRef.current) return;
     if (value) {
       scannedRef.current = true;
