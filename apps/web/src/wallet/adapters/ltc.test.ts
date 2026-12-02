@@ -149,6 +149,23 @@ describe('litecoin adapter — history, fee, inputs', () => {
     });
   });
 
+  it('clamps a zero/negative mempool fee rate to 1 sat/vB (1A-F46)', async () => {
+    const zero = createLtcAdapter({
+      transport: ltcTransport({ ...okHandlers, fees: { fastestFee: 0 } }),
+    });
+    expect(await zero.estimateFee()).toMatchObject({
+      status: 'ok',
+      data: { feeBaseUnits: '1', unit: 'sat/vB' },
+    });
+    const negative = createLtcAdapter({
+      transport: ltcTransport({ ...okHandlers, fees: { fastestFee: -2 } }),
+    });
+    expect(await negative.estimateFee()).toMatchObject({
+      status: 'ok',
+      data: { feeBaseUnits: '1', unit: 'sat/vB' },
+    });
+  });
+
   it('returns UTXOs for tx inputs', async () => {
     const adapter = createLtcAdapter({
       transport: ltcTransport({
@@ -244,6 +261,16 @@ describe('litecoin adapter — RPC failover (UI/UX fixes, item 19)', () => {
       expect(result.data.valueBaseUnits).toBe('424242');
       expect(result.data.source).toBe('blockcypher');
     }
+  });
+
+  it('errors when the BlockCypher fallback balance is negative (1A-F48)', async () => {
+    const adapter = createLtcAdapter({
+      transport: failoverTransport({ mempoolDown: true, blockcypherBalance: -5 }),
+      baseUrls: [PRIMARY, SECONDARY],
+      blockcypherBaseUrl: BLOCKCYPHER,
+    });
+    const result = await adapter.getBalance(ADDRESS);
+    expect(result.status).toBe('error');
   });
 
   it('fails closed on a wrong genesis instead of falling back', async () => {

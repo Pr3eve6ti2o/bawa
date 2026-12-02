@@ -227,7 +227,11 @@ export function createBtcAdapter(
     try {
       const raw = await transport.request(`${base}/v1/fees/recommended`);
       const fastest = isRecord(raw) ? raw['fastestFee'] : undefined;
-      if (typeof fastest === 'number') return Math.trunc(fastest);
+      // 1A-F46: clamp to at least 1 sat/vB like the Esplora fallback
+      // below — a zero/negative rate would show a zero fee.
+      if (typeof fastest === 'number' && Number.isFinite(fastest)) {
+        return Math.max(1, Math.trunc(fastest));
+      }
     } catch (error: unknown) {
       if (messageOf(error) !== 'HTTP 404') throw error;
     }

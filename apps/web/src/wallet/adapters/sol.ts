@@ -472,7 +472,16 @@ export function createSolanaAdapter(
     if (rpcErr !== null) return { status: 'error', reason: rpcErr };
     const result = isRecord(raw) ? raw['result'] : undefined;
     const value = isRecord(result) ? result['value'] : undefined;
-    if (typeof value !== 'number' && typeof value !== 'string') {
+    // 1A-F44: a non-numeric string balance would flow into the display
+    // as-is — require a finite non-negative integer number or a
+    // digits-only string, matching parseTonBalance / largestTokenLeg.
+    const valid =
+      (typeof value === 'number' &&
+        Number.isFinite(value) &&
+        Number.isInteger(value) &&
+        value >= 0) ||
+      (typeof value === 'string' && /^\d+$/.test(value));
+    if (!valid) {
       return { status: 'error', reason: 'Invalid response: expected a lamport balance' };
     }
     return {

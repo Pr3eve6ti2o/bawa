@@ -255,13 +255,15 @@ export function createLtcAdapter(
       return toAdapterError(error);
     }
     const fastest = isRecord(raw) ? raw['fastestFee'] : undefined;
-    if (typeof fastest !== 'number') {
+    if (typeof fastest !== 'number' || !Number.isFinite(fastest)) {
       return { status: 'error', reason: 'Invalid response: expected a fee rate' };
     }
+    // 1A-F46: clamp to at least 1 sat/vB like btc.ts's Esplora
+    // fallback — a zero/negative rate would show a zero fee.
     return feeEstimateResult(
       'ltc',
       NETWORK_ID,
-      String(Math.trunc(fastest)),
+      String(Math.max(1, Math.trunc(fastest))),
       'sat/vB',
       'Rate per virtual byte; multiply by tx vsize in Phase 4',
       endpoint,

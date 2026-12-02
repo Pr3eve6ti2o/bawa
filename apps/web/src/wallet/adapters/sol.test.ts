@@ -122,6 +122,37 @@ describe('solana adapter — balance', () => {
     if (result.status === 'ok') expect(result.data.valueBaseUnits).toBe('0');
   });
 
+  it('errors on a non-numeric string balance (1A-F44)', async () => {
+    const transport = solTransport({
+      getHealth: { jsonrpc: '2.0', id: 2, result: 'ok' },
+      getBalance: { jsonrpc: '2.0', id: 1, result: { context: { slot: 1 }, value: 'not-a-number' } },
+    });
+    const adapter = createSolanaAdapter({ transport });
+    const result = await adapter.getBalance(ADDRESS);
+    expect(result.status).toBe('error');
+  });
+
+  it('errors on a negative balance (1A-F44)', async () => {
+    const transport = solTransport({
+      getHealth: { jsonrpc: '2.0', id: 2, result: 'ok' },
+      getBalance: { jsonrpc: '2.0', id: 1, result: { context: { slot: 1 }, value: -5 } },
+    });
+    const adapter = createSolanaAdapter({ transport });
+    const result = await adapter.getBalance(ADDRESS);
+    expect(result.status).toBe('error');
+  });
+
+  it('accepts a digits-only string balance (1A-F44)', async () => {
+    const transport = solTransport({
+      getHealth: { jsonrpc: '2.0', id: 2, result: 'ok' },
+      getBalance: { jsonrpc: '2.0', id: 1, result: { context: { slot: 1 }, value: '123' } },
+    });
+    const adapter = createSolanaAdapter({ transport });
+    const result = await adapter.getBalance(ADDRESS);
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') expect(result.data.valueBaseUnits).toBe('123');
+  });
+
   it('rejects an invalid address', async () => {
     const adapter = createSolanaAdapter({ transport: solTransport({}) });
     const result = await adapter.getBalance('not-an-address!!');
