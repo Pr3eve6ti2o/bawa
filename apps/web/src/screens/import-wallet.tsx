@@ -1088,7 +1088,12 @@ export function ImportWalletScreen() {
               notice paragraph keeps its id: the address input above
               references it with aria-describedby. */}
           <details className="rounded-flat-lg border border-ink bg-paper p-4">
-            <summary className="cursor-pointer text-sm font-semibold text-ink">
+            {/* Lane G2: this summary was a 324x20 tap target at
+                390px. py-3.5 with -my-3.5 expands the hit area to
+                44px+ without changing the layout — the Lane 4B
+                pattern. The details' own p-4 absorbs the negative
+                margins. */}
+            <summary className="cursor-pointer text-sm font-semibold text-ink py-3.5 -my-3.5">
               What watch-only can and cannot do
             </summary>
             <div className="mt-3 space-y-3">
@@ -1111,7 +1116,10 @@ export function ImportWalletScreen() {
                 Locking the wallet does not delete them — imported keys stay stored until you forget them.
               </p>
               <details>
-                <summary className="cursor-pointer text-sm font-semibold text-ink">
+                {/* Lane G2: the nested summary was also a 20px tap
+                    target once its parent is open. Same Lane 4B
+                    expansion as its parent. */}
+                <summary className="cursor-pointer text-sm font-semibold text-ink py-3.5 -my-3.5">
                   Which key?
                 </summary>
                 <p className="mt-2 text-sm leading-5 text-muted-foreground">

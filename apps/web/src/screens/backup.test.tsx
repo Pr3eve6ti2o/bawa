@@ -716,6 +716,26 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
     }
   });
 
+  it('shares tab: check-share paste boxes are 16px text so iOS does not zoom on focus (Lane G2)', async () => {
+    // The editable check-share textareas were text-xs (12px) — below
+    // 16px iOS Safari zooms on focus. The read-only backup-share-*
+    // display boxes stay text-xs: they never summon the keyboard.
+    await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_VAULT_PROFILE_IDS);
+    const { div, cleanup } = await mountApp('/mnemonic-backup?tab=shares');
+    try {
+      const checkBoxes = [...div.querySelectorAll('textarea')].filter(
+        (area) => area.id.startsWith('check-share-'),
+      );
+      expect(checkBoxes.length).toBeGreaterThan(0);
+      for (const box of checkBoxes) {
+        expect(box.className).toContain('text-base');
+        expect(box.className).not.toContain('text-xs');
+      }
+    } finally {
+      await cleanup();
+    }
+  });
+
   it('shares tab: creates shares, shows each with a QR and a copy button, and defaults the check to the created scheme', async () => {
     await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_VAULT_PROFILE_IDS);
     vi.mocked(createBackupShares).mockResolvedValue([...FAKE_SHARES]);

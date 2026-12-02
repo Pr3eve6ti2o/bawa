@@ -348,7 +348,12 @@ export function CreateWalletScreen() {
               mobile and the full list on desktop. The list stays
               mounted either way — only its visibility changes. */}
           <details className="mb-5 lg:hidden">
-            <summary className="cursor-pointer text-sm font-medium text-foreground">
+            {/* Lane G2: this mobile-only summary was a 292x20 tap
+                target at 390px. py-3.5 with -my-3.5 expands the hit
+                area to 44px+ without changing the layout — the Lane
+                4B pattern. The -14px top margin lands in the 20px
+                gap under the "Step X of 4" line above. */}
+            <summary className="cursor-pointer text-sm font-medium text-foreground py-3.5 -my-3.5">
               What happens next
             </summary>
             <p className="mt-2 text-base leading-6 text-ink">

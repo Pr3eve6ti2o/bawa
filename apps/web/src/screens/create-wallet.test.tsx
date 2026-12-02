@@ -167,6 +167,23 @@ describe('create wallet screen', () => {
     }
   });
 
+  it('gives the mobile "What happens next" disclosure a 44px touch target (Lane G2)', async () => {
+    // The step intro is a disclosure on phones (lg:hidden) and its
+    // summary was a 292x20 tap target at 390px. jsdom does no layout,
+    // so the test asserts the Lane 4B expansion classes.
+    const { div, cleanup } = await mountScreen();
+    try {
+      const summary = [...div.querySelectorAll('summary')].find((s) =>
+        s.textContent?.includes('What happens next'),
+      );
+      expect(summary).not.toBeUndefined();
+      expect(summary?.classList.contains('py-3.5')).toBe(true);
+      expect(summary?.classList.contains('-my-3.5')).toBe(true);
+    } finally {
+      await cleanup();
+    }
+  });
+
   it('labels the extra field BIP-39 passphrase and warns it changes the wallet', async () => {
     // W-07 (audit fix): the label was "Recovery passphrase", which is
     // misleading — it is a BIP-39 passphrase, not a recovery aid — and

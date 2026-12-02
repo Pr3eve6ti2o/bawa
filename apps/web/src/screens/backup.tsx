@@ -803,7 +803,12 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
                   }
                   disabled={isChecking}
                   placeholder="Paste a share here"
-                  className="w-full rounded-flat-sm border border-ink bg-paper px-3 py-2 font-mono text-xs break-all"
+                  // Lane G2: this editable textarea was text-xs (12px)
+                  // — below 16px iOS Safari zooms on focus. text-base
+                  // keeps the paste box at 16px. The read-only
+                  // backup-share-* display boxes stay text-xs: they
+                  // never summon the keyboard, so they cannot trap zoom.
+                  className="w-full rounded-flat-sm border border-ink bg-paper px-3 py-2 font-mono text-base break-all"
                 />
               </div>
             ))}
