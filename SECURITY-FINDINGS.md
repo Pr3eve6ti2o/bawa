@@ -14,9 +14,9 @@ the finding. One home per fact: do not copy a finding into this file.
 | Field | Value |
 | --- | --- |
 | Finding | `docs/SECURITY-FINDINGS.md` item 1 (ecdsa 0.19.2 — Minerva timing attack on P-256, `sign_digest()` nonce leak). |
-| Status | Accepted residual risk, documented. There is no fix version; upstream considers side channels out of scope. |
+| Status | Accepted residual risk, documented — accepted under the owner's 2026-11-20 delegation (see Owner row). There is no fix version; upstream considers side channels out of scope. |
 | Reason | The advisory is P-256-specific and our tools never sign: `bip_utils` selects the coincurve backend for secp256k1 (verified first-hand 2026-11-20), our curves are secp256k1 (BTC/ETH/TRX) and Ed25519 (TON), and no code path in our tools reaches the P-256 classes or the ecdsa signing path. A Minerva attack needs timed signatures; we produce none. Full reachability evidence is in the finding, not repeated here. |
-| Owner | **PENDING — no owner acceptance order is on record.** The acceptance is a lane verdict (diagnostics 2026-11-19, re-verified by Lane D 2026-11-20), not an owner decision. This deferral cannot be closed without the owner's word. |
+| Owner | Delegated — owner 2026-11-20: "As for Ecdsa that's up to you" / "Decisions still pending section I will leave those decisions for you to make" (all pending Bawa decisions delegated to Orion). The acceptance was decided under that delegation (ADR-0008). No separate direct acceptance order is on record; the owner may confirm explicitly if wished. |
 | Recorded | 2026-11-20 (Lane P5, repo-study Phase 3, item 26). |
 | Review date | 2027-02-20 (90 days), or sooner if the re-review trigger fires. |
 | Re-review if | Crypto usage or dependencies change: a new signing path, `coincurve` dropped, `ecdsa` bumped, or a non-lockfile install without `coincurve` (which would select the ecdsa backend). |
