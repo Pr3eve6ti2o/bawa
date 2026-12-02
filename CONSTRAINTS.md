@@ -14,7 +14,7 @@ pass.** Tightening the bar is silent; loosening it is loud (see
 
 ## Floor (always enforced, no setup required)
 
-- No new suppression comments: `@ts-ignore`, `@ts-nocheck`,
+- No new suppression comments: `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`,
   `eslint-disable`, `biome-ignore`, `# noqa`, `# type: ignore`,
   `istanbul ignore`, `nosemgrep`, `gitleaks:allow`, `Stryker disable`.
 - No unimplemented stubs: `throw new Error("Not implemented")`, empty

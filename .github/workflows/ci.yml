@@ -432,10 +432,26 @@ jobs:
           $(git diff --no-index --unified=0 /dev/null "$f" || true)"
           done
           violations=0
-          echo "$diff" | grep '^+' | grep -v '^+++' | grep -E '@ts-ignore|@ts-nocheck|eslint-disable|istanbul ignore|nosemgrep|gitleaks:allow' && { echo "floor-guard: new suppression comment (silenced checker)"; violations=1; } || true
+          echo "$diff" | grep '^+' | grep -v '^+++' | grep -E '@ts-ignore|@ts-expect-error|@ts-nocheck|eslint-disable|istanbul ignore|nosemgrep|gitleaks:allow' && { echo "floor-guard: new suppression comment (silenced checker)"; violations=1; } || true
           echo "$diff" | grep '^+' | grep -v '^+++' | grep -E '\.(skip|todo)\b|\bxit\(|\bxdescribe\(' && { echo "floor-guard: test made easier (skip added)"; violations=1; } || true
           echo "$diff" | grep '^+' | grep -v '^+++' | grep -E 'throw new (Error|NotImplemented).*[Nn]ot implemented|catch\s*\(\w*\)\s*\{\s*\}|catch\s*\{\s*\}|\bTODO\b' && { echo "floor-guard: unfinished work (stub / empty catch / TODO)"; violations=1; } || true
-          deleted_tests=$(git diff --name-status "$base"...HEAD -- . | awk '$1 == "D" && $2 ~ /test/ {print $2}')
+          # Multi-line empty catch: grep is line-based, so the
+          # single-line pattern above cannot see a `catch (...) {`
+          # whose closing `}` lands on the next added line. Scan the
+          # added lines with awk, resetting at hunk boundaries, and
+          # flag a catch line followed (same hunk) by a bare `}`.
+          if echo "$diff" | awk '
+            /^@@/ { pending = 0; next }
+            /^\+/ && substr($0, 1, 3) != "+++" {
+              line = substr($0, 2)
+              if (pending && line ~ /^[[:space:]]*}[[:space:]]*$/) found = 1
+              pending = (line ~ /catch[[:space:]]*(\([[:space:]]*[[:alnum:]_]*[[:space:]]*\))?[[:space:]]*\{[[:space:]]*$/) ? 1 : 0
+              next
+            }
+            { pending = 0 }
+            END { exit !found }
+          '; then echo "floor-guard: unfinished work (multi-line empty catch)"; violations=1; fi
+          deleted_tests=$(git diff --name-status "$base"...HEAD -- . | awk '$1 == "D" && $2 ~ /(^|\/)(test|tests|__tests__)\/|\.test\.|Test\.|(^|\/)test_|_test\./ {print $2}')
           if [ -n "$deleted_tests" ]; then echo "floor-guard: test file deleted:"; printf '%s\n' "$deleted_tests"; violations=1; fi
           # Rule-removed check, scoped to CONSTRAINTS.md: a removed floor
           # bullet or table row (other than an exception row) is a
