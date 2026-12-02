@@ -89,10 +89,12 @@ minimum, TRX 19 of 27, TON 1).
 ## Update 2026-11-28 (docs-currency Lane B, corrected 2026-11-28 by Lane A docs audit)
 
 - Android Step 3 is done (`e20cee6`, 2026-11-28): data layer from the
-  versioned JSON export — 87 chains, 169 RPCs, 4 testnets, 21 tokens,
+  versioned JSON export — 87 chains, 174 RPCs, 4 testnets, 22 tokens,
   77 unit tests, APK 53,712,159 bytes. The 'no data layer / no chain
   registry' lines above are the Phase 7 record, superseded for the data
-  layer.
+  layer. (Counts corrected 2026-12-02, fix-audit-2 Lane B: was 169 RPCs /
+  21 tokens; 174 RPCs / 22 tokens since the Lane B regen `ccad793e` — see
+  CREATE-THIS-SPEC §2.)
 - Step 4 is DONE (`f9f312b`, 2026-11-28): the Trust Wallet Core 4.8.4
   AAR is built from source and in-tree
   (`apps/android/core/libs/wallet-core-4.8.4.aar`; see

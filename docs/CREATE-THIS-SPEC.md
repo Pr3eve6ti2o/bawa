@@ -222,7 +222,7 @@ pubkey covers all chains.
 
 ### §2.2 Chain data sources (only these)
 
-- Trust Wallet Core registry (168 coins) for derivation paths; Trust
+- Trust Wallet Core registry (168 coins — 168 entries re-counted at the 4.9.3 tag, 2026-12-02, fix-audit-2 Lane B) for derivation paths; Trust
   Wallet Assets pinned at commit
   `e8f61783ac6451fa8b7b1b4f72bf4a9607f6872e`
   (`chains-expanded.ts: TRUST_WALLET_ASSETS_PIN`).

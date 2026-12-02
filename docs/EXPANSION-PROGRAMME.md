@@ -27,6 +27,11 @@ gray-pinee via the API 2 runner (cap 32,000), except the two merge lanes
 
 - Chains: **84** (22 enabled by default; 60 EVM chains, 59 of them 0x). Dashboard
   stays at **43 rows** (22 natives + 21 tokens), per the owner's 2026-11-23 decision.
+
+  **Correction (2026-12-02, fix-audit-2 Lane B):** the figures above are the
+  2026-11-24 merge record — chains are now **87** (22 enabled by default; 22
+  curated + 65 expansion) and the dashboard is **44 rows** (22 natives + 22
+  default tokens, DECISIONS §S15).
 - vitest: **2,154 passed / 5 skipped, 96 files** (base 8806e4a: 1,952 / 94;
   after SOL: 1,967 / 94).
 - tsc 0, build 0 (`dist/assets/index-a5CVylQ2.js`), eslint 0.

@@ -1656,6 +1656,13 @@ Lane A (Etherscan V2 keyless, real tx `0x75dfb5f5c555ec25c87e3c7d0ff5401ec84fd71
 rendered in CDP) — five stay unwired, not six; `evm.ts` and this item
 corrected, `history-sources.test.ts` and `chains.ts` already said five.
 
+Clarification (2026-12-02, fix-audit-2 Lane B): the six were bsc, gnosis,
+opbnb, metis, fantom and linea — the "12" in the brief is stale (15
+non-ETH EVM chains, 9 wired by finish-product Lane B), and the "accept 6"
+verdict was corrected to five when FIX-ALL Lane A wired Linea (correction
+commit `b534c4fc`, 2026-11-23, "Linea out of the balance-only list"). Five
+stay balance-only: bsc, gnosis, opbnb, metis, fantom.
+
 ### 7. Rotation funds invisible in the dashboard — DECIDED-AND-DONE (stated-not-shown)
 
 Evidence: `refreshBalances` reads only `vaultAddresses[chain][0]`

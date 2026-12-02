@@ -44,7 +44,7 @@ Reference.
 
 Bawa ships a local chain registry: `registry/capabilities.json` (v4, with 87 chains in `chainSupport`), `registry/engines.json`, `registry/profiles.json`, and `registry/ui.json`. This section interprets Bawa’s local registry alongside the upstream Trust Wallet Core registry (`registry.json`) and Trust Wallet Assets, and explains what each can and cannot answer for Bawa.
 
-The Trust Wallet Core registry is mainnet metadata: it holds 168 entries and zero testnet entries. It describes coin, derivation and address parameters for Trust Wallet Core; it does not define Bawa's supported networks. Trust Wallet Assets supplies asset metadata for identification and display; an entry there does not establish Bawa's engine compatibility or payment support.
+The Trust Wallet Core registry is mainnet metadata: it holds 168 entries and zero testnet entries. Re-count (2026-12-02, fix-audit-2 Lane B): the 4.9.3 registry still holds 168 entries (`registry.json` at tag 4.9.3, fetched and counted first-hand); the 4.9.2 measurements below stay as 4.9.2 measurements. It describes coin, derivation and address parameters for Trust Wallet Core; it does not define Bawa's supported networks. Trust Wallet Assets supplies asset metadata for identification and display; an entry there does not establish Bawa's engine compatibility or payment support.
 
 For payment tracking, use the [canonical payment-request record and reconciliation guidance](../07-payment-tracking/README.md). Upstream metadata does not replace that record or its reconciliation rules.
 
