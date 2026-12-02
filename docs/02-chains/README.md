@@ -8,15 +8,15 @@ The common pattern is: secure a secret, then derive deterministic key material f
 
 ## 2. Bawa scope: support is more than a coin type
 
-Bawa supports watch-only address derivation for BTC, ETH, and TRX, and single-address generation plus a public-key-only watch-only route via derive-ton.js for TON (32-byte Ed25519 public key; one V4 R2 address; no index; not xpub-based derivation). Solana (SOL) is a wired chain in the 87-chain set (22 curated + 65 expansion, including the 3 OKX-reference chains; see docs/CREATE-THIS-SPEC.md §2) — the earlier "reference-only" label for SOL is stale and corrected here. Cardano (ADA) is in the app as a derive-only chain since 2026-11-26: CIP-1852 derivation via Wallet Core 4.9.3, receive works, balance/history/send have no adapter. Kaspa and Starknet are likewise derive-only (see docs/CREATE-THIS-SPEC.md §2.5). Listing a chain in the comparison table does not mean Bawa implements it.
+Bawa is a self-custodial wallet, not a watch-only tracker: it sends — live EVM send since 2026-11-29 (first mainnet send on OP Mainnet, block 160,185,250) — and derives watch-only addresses for BTC, ETH, and TRX, plus single-address generation and a public-key-only watch-only route via derive-ton.js for TON (32-byte Ed25519 public key; one V4 R2 address; no index; not xpub-based derivation). (Framing corrected 2026-12-02, fix-audit-3 C-M17: this section previously framed Bawa as watch-only.) Solana (SOL) is a wired chain in the 87-chain set (22 curated + 65 expansion, including the 3 OKX-reference chains; see docs/CREATE-THIS-SPEC.md §2) — the earlier "reference-only" label for SOL is stale and corrected here. Cardano (ADA) is in the app as a derive-only chain since 2026-11-26: CIP-1852 derivation via Wallet Core 4.9.3, receive works, balance/history/send have no adapter. Kaspa and Starknet are likewise derive-only (see docs/CREATE-THIS-SPEC.md §2.5). Listing a chain in the comparison table does not mean Bawa implements it.
 
 Reference comparison table:
 
 | Chain | Bawa scope | Coin type (SLIP-0044) | Path |
 | --- | --- | --- | --- |
-| Bitcoin (BTC) | Native SegWit P2WPKH (BIP-84); `zpub` (SLIP-0132); watch-only | 0 | Account: `m/84'/0'/0'`; receiving: `m/84'/0'/0'/0/i` |
-| EVM (Ethereum) | Supported, watch-only | 60 | `m/44'/60'/0'/0/x` |
-| TRON | Supported, watch-only | 195 | `m/44'/195'/0'/0/x` |
+| Bitcoin (BTC) | Native SegWit P2WPKH (BIP-84); `zpub` (SLIP-0132); send constructed + signed offline, broadcast disabled (non-EVM) | 0 | Account: `m/84'/0'/0'`; receiving: `m/84'/0'/0'/0/i` |
+| EVM (Ethereum) | Supported — send live (signed + broadcast since 2026-11-29) | 60 | `m/44'/60'/0'/0/x` |
+| TRON | Supported — send constructed + signed offline, broadcast disabled (non-EVM) | 195 | `m/44'/195'/0'/0/x` |
 | TON | Single-address generation plus a public-key-only watch-only route via derive-ton.js (32-byte Ed25519 public key; one V4 R2 address; no index). This is not xpub-based derivation. | 607 | `ton_path` from `CoinTypeExt.derivationPath(CoinType.ton)` |
 | Solana | Supported — wired in the 87-chain set | 501 | Wallet Core 4.9.3: legacy `m/44'/501'/0'`; indexed `m/44'/501'/<account>'/0'` and `m/44'/501'/<account>'/0'/<index>'` (`apps/web/src/wallet/chains.ts`). SOL signs offline via `@solana/web3.js`; broadcast stays disabled. |
 | Cardano | Derive-only (since 2026-11-26): address derivation via Wallet Core 4.9.3 (`getPublicKeyEd25519Cardano`); receive works; no balance/history/send adapter | 1815 | CIP-1852 payment `m/1852'/1815'/0'/0/0`; staking `m/1852'/1815'/0'/2/0` |
@@ -292,7 +292,7 @@ For a dedicated TRON app, prefer a maintained TRON SDK or Wallet Core’s TRON f
 **Why this, and what breaks if you change it:** TRON and Ethereum share the key but not the address encoding. If you paste one chain’s address text into the other’s field, validation fails and no transfer can be constructed. If you “convert” by editing the prefix, you produce an address that belongs to nobody.
 ## 6. TON
 
-Single-address generation plus a public-key-only watch-only route via derive-ton.js (32-byte Ed25519 public key; one V4 R2 address; no index). This is not xpub-based derivation. The single-address output is Bawa’s behaviour, not a TON protocol rule. `derive.js` and `derive-daemon.js` support twenty chains (`btc`, `eth`, `trx`, `ltc`, `doge` and the fifteen EVM chains); TON and SOL have no xpub and stay out.
+Single-address generation plus a public-key-only watch-only route via derive-ton.js (32-byte Ed25519 public key; one V4 R2 address; no index). This is not xpub-based derivation. The single-address output is Bawa’s behaviour, not a TON protocol rule. `derive-daemon.js` supports twenty chains (`btc`, `eth`, `trx`, `ltc`, `doge` and the fifteen EVM chains); one-shot `derive.js` accepts 21 chain arguments, adding `btc-change` for the BTC change branch (`m/84'/0'/0'/1/<i>`); TON and SOL have no xpub and stay out.
 
 [TEP-3](https://github.com/ton-blockchain/TEPs/blob/master/text/0003-wallets.md) is the authority for wallet mnemonic schemes, Ed25519 keys, wallet smart contracts and subwallet/wallet-ID behaviour. Use the full compatibility model:
 
@@ -426,9 +426,9 @@ Use the actual network's documentation and test vectors before assuming a Bitcoi
 
 | Chain | Bawa scope | Coin type (SLIP-0044) | Curve | Model | Derivation reference and authority | Address format and prefix | Actual tool behaviour |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| BTC | Supported, watch-only | 0 | secp256k1 | UTXO | `m/84'/0'/0'/0/i`, BIP-84 | Native SegWit P2WPKH, Bech32 `bc1q…` mainnet | Watch-only derivation on exactly the shown route |
-| ETH/EVM | Supported, watch-only (ETH) | 60 | secp256k1 | Account | `m/44'/60'/0'/0/i`, BIP-44 | 20-byte hex with `0x` | Watch-only ETH derivation on exactly the shown route |
-| TRX | Supported, watch-only | 195 | secp256k1 | Account | `m/44'/195'/0'/0/i`, BIP-44 | Base58Check `T…` (hex begins `41`) | Watch-only derivation on exactly the shown route |
+| BTC | Supported — send constructed + signed offline, broadcast disabled (non-EVM) | 0 | secp256k1 | UTXO | `m/84'/0'/0'/0/i`, BIP-84 | Native SegWit P2WPKH, Bech32 `bc1q…` mainnet | Watch-only derivation on exactly the shown route |
+| ETH/EVM | Supported — send live (signed + broadcast since 2026-11-29) | 60 | secp256k1 | Account | `m/44'/60'/0'/0/i`, BIP-44 | 20-byte hex with `0x` | Watch-only ETH derivation on exactly the shown route |
+| TRX | Supported — send constructed + signed offline, broadcast disabled (non-EVM) | 195 | secp256k1 | Account | `m/44'/195'/0'/0/i`, BIP-44 | Base58Check `T…` (hex begins `41`) | Watch-only derivation on exactly the shown route |
 | TON | Generation-only | 607 | Ed25519 | Smart-contract wallet account | `ton_path` via `CoinTypeExt.derivationPath(CoinType.ton)` | Raw `<workchain>:<account-id-hex>`, or friendly Base64/Base64url (workchain 0 without the test-only flag: `EQ…` bounceable, `UQ…` non-bounceable) | Generates one deposit address per wallet; no xpub; no watch-only child derivation |
 | SOL | Wired (adapter + balance + offline signing) | 501 | Ed25519 | Account | Wallet Core 4.9.3 registry path: m/44'/501'/0'. | Base58-encoded public key (no fixed textual prefix) | Derivation, balance, history and offline signing (native SOL + SPL); broadcast disabled |
 | ADA | Derive-only | 1815 | Ed25519 with Cardano's extended-key scheme | Extended-UTXO | Payment `m/1852'/1815'/0'/0/0`; staking `m/1852'/1815'/0'/2/0` (CIP-1852) | Shelley Bech32 `addr1…` mainnet / `addr_test1…` testnet; reward `stake1…` / `stake_test1…` (CIP-19) | CIP-1852 derivation via Wallet Core 4.9.3; receive works; no balance/history/send adapter |

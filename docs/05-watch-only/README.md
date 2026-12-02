@@ -142,7 +142,7 @@ Receiving addresses follow `/0/i` after the account node: `/0/0`, `/0/1`, `/0/2`
 
 For recovery scans of external wallets, scan both receiving and change branches where they are used. Under BIP-44, `/1/i` is change where a change branch exists. See the [Trust Wallet developer documentation](https://developer.trustwallet.com/) for platform details.
 
-Bawa’s tools derive receiving branch `0` only; they do not derive change addresses. A tracker restricted to `/0/i` misses change outputs sent to `/1/i` by a wallet using that branch.
+The daemon (`derive-daemon.js`) derives receiving branch `0` only; it does not derive change addresses. The one-shot tool (`derive.js`) also derives the BTC change branch: `btc-change` derives `m/84'/0'/0'/1/<i>` (`tools/hdwallet-gen/derive.js:87`). A tracker restricted to `/0/i` misses change outputs sent to `/1/i` by a wallet using that branch. (Corrected 2026-12-02, fix-audit-3 C-M18: this paragraph previously claimed no Bawa tool derives change addresses.)
 
 Do not infer from this general change-scanning guidance that `/1/i` is a change path for the ETH policy. The watch-both-branches rule in `docs/09` is for **external hardware signers**. Bawa’s own policy is account `0`, receiving branch `0` only. Keep those policies separate.
 
@@ -324,6 +324,8 @@ Keep your requests within these limits:
 - `chain`: exactly one of the 20 supported chains (`btc`, `eth`, `trx`, `ltc`, `doge` + 15 EVM chains).
 - `xpub`: at most 200 characters.
 - `index`: `0` to `2147483647`, inclusive.
+
+These limits are the daemon's: the one-shot `derive.js` accepts 21 chain arguments — the same 20 plus `btc-change`, which derives the BTC change branch `m/84'/0'/0'/1/<i>`. (Clarified 2026-12-02, fix-audit-3 C-M18.)
 
 ### Private-key rejection
 
