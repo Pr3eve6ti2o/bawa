@@ -618,10 +618,17 @@ export function humanReasonMessage(
     return 'The network is busy or unreachable. Please try again in a moment.';
   }
 
-  // A reason that already reads as a human sentence is shown as-is; the
-  // map translates machine codes, it must not mangle informative messages.
-  if (reason.includes(' ')) {
-    return reason;
+  // App-written sentences the map passes through unchanged (L-43):
+  // these are the wallet's own words, written here for the user — not
+  // provider text. Exact match only: anything else with spaces in it
+  // is an unknown provider reason and falls back to the generic
+  // sentence below, per the header above. There used to be a blanket
+  // "any reason with a space is shown as-is" branch here; it let raw
+  // provider wording ('account not found', TonCenter/Viem error text)
+  // reach the screen, contradicting the header and the lock screen's
+  // own comment that an unmapped message falls back to generic.
+  if (normalized === 'could not derive an address for this index.') {
+    return 'Could not derive an address for this index.';
   }
 
   return 'Please try again later.';
