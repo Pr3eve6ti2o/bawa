@@ -32,6 +32,10 @@ import sys
 import tempfile
 import warnings
 
+# Seed-bundle AAD, FROZEN (fix-audit-3 Lane C, L7 L10): every bundle was
+# encrypted with this literal as its AES-256-GCM AAD (see generate.js
+# SEED_BUNDLE_AAD). Changing it breaks decryption of every existing
+# bundle. The legacy name is load-bearing and has no expiry by design.
 AAD = b"nova-shop-seed-v1"
 
 # The tools live one level below the repository root.

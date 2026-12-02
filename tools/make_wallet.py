@@ -659,6 +659,9 @@ def assert_bundle_decrypts(bundle_path, data_key) -> str:
 
     nonce, ciphertext, _mode = _parse_seed_bundle(bundle_path)
     try:
+        # Seed-bundle AAD, FROZEN (fix-audit-3 Lane C, L7 L10): the
+        # "nova-shop-seed-v1" literal must match generate.js
+        # SEED_BUNDLE_AAD — changing it breaks every existing bundle.
         plain = bytearray(
             AESGCM(bytes(data_key)).decrypt(nonce, ciphertext, b"nova-shop-seed-v1")
         )

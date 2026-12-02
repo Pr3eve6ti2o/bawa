@@ -8,6 +8,14 @@ const os = require("os");
 const path = require("path");
 const { redact } = require("./extended-key");
 
+// Seed-bundle AAD, FROZEN (fix-audit-3 Lane C, L7 L10): every bundle
+// written since the Nova Shop era was encrypted with this literal as its
+// AES-256-GCM additional authenticated data (generate.js encrypts with
+// it; decrypt_seed.py and make_wallet.py decrypt with it). Changing this
+// string breaks decryption of every existing bundle. The legacy name is
+// load-bearing and has no expiry by design — do not "clean it up".
+const SEED_BUNDLE_AAD = "nova-shop-seed-v1";
+
 const VEC_MNEMONIC = "ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal";
 const VEC = {
   btc: "bc1qpsp72plnsqe6e2dvtsetxtww2cz36ztmfxghpd",
@@ -18,6 +26,9 @@ const VEC = {
 function addrFromExtended(core, xpub, coin, derivationPath) {
   const pubkey = core.HDWallet.getPublicKeyFromExtended(xpub, coin, derivationPath);
   try {
+    // No trx65 normalisation here: pubkey comes from
+    // getPublicKeyFromExtended, already 65 bytes for TRON (docs/02;
+    // see the F-006 comment in derive.js).
     return core.CoinTypeExt.deriveAddressFromPublicKey(coin, pubkey);
   } finally {
     pubkey.delete();
@@ -36,7 +47,7 @@ function verifySeedBundle(bundlePath, dataKey, expectedMnemonic) {
     const ciphertext = Buffer.from(bundle.ciphertext_b64, "base64");
     if (nonce.length !== 12 || ciphertext.length < 16) return false;
     const decipher = crypto.createDecipheriv("aes-256-gcm", dataKey, nonce);
-    decipher.setAAD(Buffer.from("nova-shop-seed-v1", "utf8"));
+    decipher.setAAD(Buffer.from(SEED_BUNDLE_AAD, "utf8"));
     const tag = ciphertext.subarray(ciphertext.length - 16);
     const body = ciphertext.subarray(0, ciphertext.length - 16);
     decipher.setAuthTag(tag);
@@ -665,7 +676,7 @@ async function main() {
   try {
     const nonce = crypto.randomBytes(12);
     const cipher = crypto.createCipheriv("aes-256-gcm", dataKey, nonce);
-    cipher.setAAD(Buffer.from("nova-shop-seed-v1", "utf8"));
+    cipher.setAAD(Buffer.from(SEED_BUNDLE_AAD, "utf8"));
     const encBody = Buffer.concat([cipher.update(mnemonic, "utf8"), cipher.final()]);
 
     const ttyIn = fs.openSync("/dev/tty", "r");
@@ -758,7 +769,7 @@ async function main() {
         nonce_b64: nonce.toString("base64"),
         ciphertext_b64: Buffer.concat([encBody, cipher.getAuthTag()]).toString("base64"),
         created: "bawa/tools/hdwallet-gen/generate.js",
-        aad: "nova-shop-seed-v1",
+        aad: SEED_BUNDLE_AAD,
         note: "Decrypt with tools/decrypt_seed.py and the data key.",
       }, null, 2) + "\n");
 
@@ -828,7 +839,7 @@ async function main() {
     trx_xpub: trxXpub,
     ton_address: tonAddress,
     ton_path: CoinTypeExt.derivationPath(CoinType.ton),
-    ton_note: "single address per wallet; no xpub exported; TON address not independently cross-checked",
+    ton_note: "single address per wallet; no xpub exported; TON address cross-checked independently (bip_utils TON derivation in test/fixture-oracle.py, plus @ton/ton, tonweb and wallet-core 4.9.3 in test/ton-watch-only-vectors.test.js; MAINNET-GUIDE section 13.8)",
     samples,
     checks,
     seed_encrypted_to: encPath,

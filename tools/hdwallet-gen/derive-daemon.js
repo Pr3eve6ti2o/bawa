@@ -195,6 +195,9 @@ process.stdin.on("error", () => process.exit(1));
 
       let addr;
       try {
+        // No trx65 normalisation here: pubkey comes from
+        // getPublicKeyFromExtended, already 65 bytes for TRON (docs/02;
+        // see the F-006 comment in derive.js).
         addr = core.CoinTypeExt.deriveAddressFromPublicKey(coin, pubkey);
       } catch (e) {
         return fail("deriveAddressFromPublicKey failed: " + (e && e.message));
