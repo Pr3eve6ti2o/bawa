@@ -6,7 +6,21 @@
 // Run standalone: node --test tests/generate-activity-timeline.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { buildTimeline } from '../apps/web/scripts/generate-activity-timeline.mjs';
+
+const repoRoot = fileURLToPath(new URL('../', import.meta.url));
+const GENERATOR = join(
+  repoRoot,
+  'apps',
+  'web',
+  'scripts',
+  'generate-activity-timeline.mjs',
+);
 
 const RS = String.fromCharCode(30);
 const US = String.fromCharCode(31);
@@ -44,4 +58,41 @@ test('a real commit still moves the timeline', () => {
   const withReal = buildTimeline(RS + commitC + RS + commitB + RS + commitA, hashC);
   assert.equal(withReal.generatedFrom, hashC);
   assert.notDeepEqual(withReal, base);
+});
+
+// 1E-F22: --check verifies the file against git history. With git
+// unavailable there is nothing to compare against, so a pass would be
+// a vacuous pass — it must fail with a clear "cannot verify" message.
+// The tests run the real generator with a failing `git` shim first in
+// PATH; the generated file exists in this repo, so the old code's
+// warn-and-keep path would have returned 0.
+function runGeneratorWithFailingGit(args) {
+  const bin = mkdtempSync(join(tmpdir(), 'bawa-f22-bin-'));
+  try {
+    const shim = join(bin, 'git');
+    writeFileSync(shim, '#!/bin/sh\nexit 1\n', 'utf8');
+    chmodSync(shim, 0o755);
+    return spawnSync(process.execPath, [GENERATOR, ...args], {
+      cwd: repoRoot,
+      env: { ...process.env, PATH: bin + ':' + process.env.PATH },
+      encoding: 'utf8',
+    });
+  } finally {
+    rmSync(bin, { recursive: true, force: true });
+  }
+}
+
+test('--check fails when git is unavailable', () => {
+  const result = runGeneratorWithFailingGit(['--check']);
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stderr, /cannot verify/);
+  assert.match(result.stderr, /git history unavailable/);
+});
+
+test('regenerate still keeps the existing file with a warning when git is unavailable', () => {
+  // The source-tarball behaviour is unchanged: without --check the
+  // generator keeps the existing file and exits 0.
+  const result = runGeneratorWithFailingGit([]);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stderr, /keeping the existing generated file/);
 });

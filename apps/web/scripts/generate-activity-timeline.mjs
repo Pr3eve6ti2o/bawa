@@ -34,6 +34,9 @@
 // the provenance stays at the newest real commit; no timestamps).
 // When .git is unavailable at build time (source tarball), an existing
 // generated file is kept with a warning; a missing file fails loudly.
+// --check is the exception: it exists to verify the file against git
+// history, and with no git there is nothing to compare against —
+// passing would be a vacuous pass, so --check fails instead (1E-F22).
 //
 // No network access, no new dependency: node:fs + node:child_process only.
 
@@ -320,6 +323,18 @@ function main() {
   try {
     history = readGitHistory();
   } catch (error) {
+    if (check) {
+      // 1E-F22: --check verifies the file against git history. With no
+      // git there is nothing to compare against, so a pass would be a
+      // vacuous pass — fail loudly instead of warning and returning 0.
+      // (The regenerate path below still keeps the existing file with
+      // a warning: a source tarball has no .git by design.)
+      console.error(
+        `generate-activity-timeline: cannot verify ${OUTPUT_PATH} — git history unavailable: ${error.message}`,
+      );
+      process.exitCode = 1;
+      return;
+    }
     if (existsSync(OUTPUT_PATH)) {
       console.warn(
         `generate-activity-timeline: git history unavailable (${error.message}); keeping the existing generated file.`,
