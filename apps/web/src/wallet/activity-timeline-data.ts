@@ -1,5 +1,5 @@
 // GENERATED — do not hand-edit. Regenerate with: node scripts/generate-activity-timeline.mjs
-// Source: git history at a626766663e9518995bab3a0a15a9d071319c942. Days are calendar days (author date);
+// Source: git history at b966e5444007cca16ad61b3de042faebb3ba505d. Days are calendar days (author date);
 // merges count as commits but carry no file/line counts (git reports no diff for them).
 export type ActivityTimelineLabel = { label: string; commits: number };
 export type ActivityTimelineDay = {
@@ -12,7 +12,7 @@ export type ActivityTimelineDay = {
 };
 export type ActivityTimeline = { generatedFrom: string; days: ActivityTimelineDay[] };
 export const ACTIVITY_TIMELINE: ActivityTimeline = {
-  "generatedFrom": "a626766663e9518995bab3a0a15a9d071319c942",
+  "generatedFrom": "b966e5444007cca16ad61b3de042faebb3ba505d",
   "days": [
     {
       "date": "2026-10-05",
@@ -569,14 +569,14 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
     },
     {
       "date": "2026-12-01",
-      "commits": 117,
-      "filesChanged": 444,
-      "insertions": 16574,
-      "deletions": 4225,
+      "commits": 124,
+      "filesChanged": 569,
+      "insertions": 24820,
+      "deletions": 5271,
       "labels": [
         {
           "label": "Documentation",
-          "commits": 29
+          "commits": 30
         },
         {
           "label": "Audit fixes",
@@ -589,6 +589,31 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
         {
           "label": "Tests",
           "commits": 6
+        }
+      ]
+    },
+    {
+      "date": "2026-12-02",
+      "commits": 7,
+      "filesChanged": 14,
+      "insertions": 431,
+      "deletions": 171,
+      "labels": [
+        {
+          "label": "History",
+          "commits": 1
+        },
+        {
+          "label": "Interface polish",
+          "commits": 1
+        },
+        {
+          "label": "M-05: re-point live /home/boxd refs at…",
+          "commits": 1
+        },
+        {
+          "label": "Prebuild: invoke activity-timeline generator…",
+          "commits": 1
         }
       ]
     }

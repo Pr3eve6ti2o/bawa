@@ -1,7 +1,7 @@
 # Constraints
 
 Last reviewed: 2026-11-30 by the docs update (hands-on, 0 Sol calls).
-Base: `panel-rebuild/token-gaps` at `2675504a` (swap programme §74, live).
+Base: `main` at `0a1963f2` (updated 2026-12-02 by fix-audit-2 Lane E; was `panel-rebuild/token-gaps` at `2675504a` — that line is fully merged into `main`, tip `f386105f`, zero unique commits, and is kept only as a remote branch by owner order).
 
 This is Bawa's written quality contract. It outlives any single session:
 a number here is a decision, not an aspiration. Every enforced row names

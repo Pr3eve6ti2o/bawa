@@ -61,9 +61,9 @@
  * component refs, localStorage or logs. JavaScript strings are immutable,
  * so "zeroing" means dropping every reference to the value (and to the
  * CryptoKey) as soon as it is no longer needed; no copy is retained
- * anywhere after lock() or deleteVault(). The in-memory key
- * (unlockedKey) is what isLocked() reads: it is set by createVault,
- * unlock, changePassword and restoreVaultFromBackup, and
+ * anywhere after lock() or deleteVault(). The in-memory key lives in
+ * `vault-crypto.ts` and is what isLocked() reads: it is set by
+ * createVault, unlock, changePassword and restoreVaultFromBackup, and
  * cleared by lock() and deleteVault().
  *
  * Vault failures use the shared BawaError catalogue (wallet/errors.ts);
@@ -86,12 +86,31 @@ import {
 import { clearBackupDone } from './backup-state';
 // DA-013: the HTLC secret store encrypts under this module's key, and
 // this module rotates/wipes the store on password change / delete.
-// The import cycle (vault <-> stonfi-htlc-secrets) is call-time only:
-// neither module calls the other during module evaluation.
+// The vault-key crypto helpers both sides need live in the
+// `vault-crypto` leaf (fix-audit-2 Lane E, M-07): the store imports them
+// from there, not from this module, so there is no import cycle.
 import {
   clearHtlcSecrets,
   reencryptHtlcSecrets,
 } from './stonfi-htlc-secrets';
+import {
+  IV_BYTES,
+  VAULT_CIPHER,
+  VAULT_KEY_BITS,
+  fromBase64,
+  getUnlockedKey,
+  setUnlockedKey,
+  toBase64,
+} from './vault-crypto';
+// Re-exported so existing import sites keep working: the helpers moved
+// to `./vault-crypto` (M-07), their public home stays this module.
+export {
+  decryptWithKey,
+  decryptWithUnlockedKey,
+  encryptWithKey,
+  encryptWithUnlockedKey,
+  exportUnlockedKeyBytes,
+} from './vault-crypto';
 import { invalidatePartialSigners } from './core';
 import { accountName } from './account-names';
 
@@ -124,9 +143,8 @@ const PBKDF2_ITERATIONS_MIN = 100_000;
 const PBKDF2_ITERATIONS_MAX = 2_000_000;
 const PBKDF2_HASH = 'SHA-256';
 const SALT_BYTES = 16;
-const IV_BYTES = 12;
-const VAULT_CIPHER = 'AES-GCM';
-const VAULT_KEY_BITS = 256;
+// IV_BYTES, VAULT_CIPHER and VAULT_KEY_BITS live in `./vault-crypto`
+// (imported above) — the leaf owns the cipher parameters.
 
 /** 'Vault is corrupted.' — the catalogue message for VAULT_CORRUPTED. */
 export const VAULT_CORRUPTED: string =
@@ -202,35 +220,19 @@ function provenanceFromEnvelope(envelope: VaultEnvelope): KeyProvenance {
 }
 
 /**
- * The derived key for the open vault, held in memory only. This is what
- * isLocked() reads. It is NEVER written to storage: the removed auto-unlock
- * mechanism used to persist it, and that is gone (owner order 2026-11-28).
- * Set by createVault, unlock, changePassword and restoreVaultFromBackup;
- * cleared by lock() and deleteVault().
+ * The derived key for the open vault lives in `./vault-crypto`
+ * (getUnlockedKey / setUnlockedKey); only the mnemonic and passphrase
+ * remain in this module's closure. The key is NEVER written to storage:
+ * the removed auto-unlock mechanism used to persist it, and that is
+ * gone (owner order 2026-11-28). Set by createVault, unlock,
+ * changePassword and restoreVaultFromBackup; cleared by lock() and
+ * deleteVault().
  */
-let unlockedKey: CryptoKey | null = null;
 let unlockedMnemonic: string | null = null;
 let unlockedPassphrase: string | null = null;
 
 function getStorage(): Storage {
   return globalThis.localStorage;
-}
-
-function toBase64(bytes: Uint8Array): string {
-  let binary = '';
-  for (const byte of bytes) {
-    binary += String.fromCharCode(byte);
-  }
-  return btoa(binary);
-}
-
-function fromBase64(value: string): Uint8Array {
-  const binary = atob(value);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i += 1) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  return bytes;
 }
 
 async function deriveKey(
@@ -489,104 +491,10 @@ async function decryptEnvelopeWithKey(
   return new TextDecoder().decode(plaintext);
 }
 
-/**
- * Exports the raw bytes of the open vault's key (32 bytes), or null when
- * the vault is locked or there is no vault. Only the backup-shares flow
- * calls this, while the vault is unlocked and only after the user asks
- * to create shares. The bytes are held in screen state only until the
- * shares are made, then dropped; they are never written to storage or
- * logs. (Export works because the key this module holds is extractable
- * in memory: deriveKey() creates extractable keys — see above. Page
- * JavaScript can already read the mnemonic while the vault is unlocked,
- * so extractability grants no new power.)
- */
-export async function exportUnlockedKeyBytes(): Promise<Uint8Array | null> {
-  if (unlockedKey === null) {
-    return null;
-  }
-  try {
-    const raw = await globalThis.crypto.subtle.exportKey('raw', unlockedKey);
-    return new Uint8Array(raw);
-  } catch {
-    return null;
-  }
-}
-
-/**
- * DA-013: encrypt small secrets under the open vault's key (AES-GCM-256,
- * the same cipher as the vault envelope, fresh random IV per value).
- * The ciphertext may sit in localStorage — it is opaque without the key,
- * which lives in memory only while the vault is open. lock() drops the
- * key, so a stored secret is undecryptable while locked and readable
- * again on the next unlock. Throws the plain Error 'Vault is not
- * unlocked.' when locked (same throw as withMnemonic); a tampered
- * ciphertext throws VAULT_WRONG_PASSWORD, undecodable base64 throws
- * VAULT_CORRUPTED — the same mapping as the envelope paths.
- */
-export async function encryptWithUnlockedKey(
-  plaintext: Uint8Array,
-): Promise<{ ivB64: string; ciphertextB64: string }> {
-  if (unlockedKey === null) {
-    throw new Error('Vault is not unlocked.');
-  }
-  return encryptWithKey(unlockedKey, plaintext);
-}
-
-export async function decryptWithUnlockedKey(
-  ivB64: string,
-  ciphertextB64: string,
-): Promise<Uint8Array> {
-  if (unlockedKey === null) {
-    throw new Error('Vault is not unlocked.');
-  }
-  return decryptWithKey(unlockedKey, ivB64, ciphertextB64);
-}
-
-/**
- * DA-013: the explicit-key forms, for the HTLC store's password-change
- * rotation (changePassword holds both the old and the new key). They
- * take a key the caller already holds, so they grant no new power.
- */
-export async function encryptWithKey(
-  key: CryptoKey,
-  plaintext: Uint8Array,
-): Promise<{ ivB64: string; ciphertextB64: string }> {
-  const iv = globalThis.crypto.getRandomValues(new Uint8Array(IV_BYTES));
-  const ciphertext = await globalThis.crypto.subtle.encrypt(
-    { name: VAULT_CIPHER, iv: iv as BufferSource },
-    key,
-    plaintext as BufferSource,
-  );
-  return {
-    ivB64: toBase64(iv),
-    ciphertextB64: toBase64(new Uint8Array(ciphertext)),
-  };
-}
-
-export async function decryptWithKey(
-  key: CryptoKey,
-  ivB64: string,
-  ciphertextB64: string,
-): Promise<Uint8Array> {
-  let iv: Uint8Array;
-  let ciphertext: Uint8Array;
-  try {
-    iv = fromBase64(ivB64);
-    ciphertext = fromBase64(ciphertextB64);
-  } catch {
-    throw createWalletError(WalletErrorCodes.VAULT_CORRUPTED);
-  }
-  try {
-    const plaintext = await globalThis.crypto.subtle.decrypt(
-      { name: VAULT_CIPHER, iv: iv as BufferSource },
-      key,
-      ciphertext as BufferSource,
-    );
-    return new Uint8Array(plaintext);
-  } catch {
-    throw createWalletError(WalletErrorCodes.VAULT_WRONG_PASSWORD);
-  }
-}
+// The vault-key crypto helpers (exportUnlockedKeyBytes,
+// encryptWithUnlockedKey, decryptWithUnlockedKey, encryptWithKey,
+// decryptWithKey) live in ./vault-crypto.ts (M-07 leaf) and are
+// re-exported from the import block above.
 
 /**
  * Trial-decrypts the stored vault envelope with candidate key bytes —
@@ -657,7 +565,7 @@ export async function createVault(
   // Lane C, items 6/7/17: a fresh phrase starts with one account,
   // Account 1. Further accounts are recorded by the wallet context.
   writeVaultAccounts([0]);
-  unlockedKey = key;
+  setUnlockedKey(key);
   unlockedMnemonic = mnemonic;
   unlockedPassphrase = passphrase;
 }
@@ -751,7 +659,7 @@ export async function verifyVaultPassword(password: string): Promise<boolean> {
 
 
 export function isLocked(): boolean {
-  return unlockedKey === null;
+  return getUnlockedKey() === null;
 }
 
 /**
@@ -770,7 +678,7 @@ export async function unlock(password: string, passphrase = ''): Promise<void> {
     throw createWalletError(WalletErrorCodes.VAULT_NOT_FOUND);
   }
   const { text, key } = await decryptEnvelopeText(envelope, password);
-  unlockedKey = key;
+  setUnlockedKey(key);
   unlockedMnemonic = text;
   unlockedPassphrase = passphrase;
 }
@@ -806,7 +714,7 @@ export async function openVaultIfPasswordless(): Promise<boolean> {
 }
 
 export function lock(): void {
-  unlockedKey = null;
+  setUnlockedKey(null);
   unlockedMnemonic = null;
   unlockedPassphrase = null;
   // DA-011: a signer created before the lock must not sign after it.
@@ -871,7 +779,7 @@ export async function changePassword(newPassword: string): Promise<void> {
     throw createWalletError(WalletErrorCodes.VAULT_NOT_FOUND);
   }
   const mnemonic = withMnemonic((m) => m);
-  const oldKey = unlockedKey;
+  const oldKey = getUnlockedKey();
   const preservedProvenance = provenanceFromEnvelope(envelope);
   const { envelope: next, key } = await encryptEnvelope(
     mnemonic,
@@ -881,7 +789,7 @@ export async function changePassword(newPassword: string): Promise<void> {
   );
   writeEnvelope(next);
   writeVaultBackup();
-  unlockedKey = key;
+  setUnlockedKey(key);
   // DA-013: the vault key changed — stored STON.fi HTLC secrets are
   // encrypted under the old key; re-encrypt them under the new one so a
   // broadcast settlement stays claimable after a password change. A
@@ -926,7 +834,7 @@ export async function restoreVaultFromBackup(password: string): Promise<void> {
   // Verify before changing either the primary envelope or unlocked state.
   const { text, key } = await decryptEnvelopeText(envelope, password);
   writeEnvelope(envelope);
-  unlockedKey = key;
+  setUnlockedKey(key);
   unlockedMnemonic = text;
   unlockedPassphrase = '';
   // DA-011: the vault was restored from backup — old signers are revoked.
@@ -956,7 +864,7 @@ export function deleteVault(): void {
   // S3-A: a deleted vault voids its backup-completion record, so a
   // fresh vault never inherits a previous wallet's "Backed up".
   clearBackupDone();
-  unlockedKey = null;
+  setUnlockedKey(null);
   unlockedMnemonic = null;
   unlockedPassphrase = null;
   // DA-011: a deleted vault must not leave a working signer behind.

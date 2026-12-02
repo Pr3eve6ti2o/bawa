@@ -5,7 +5,10 @@ No substitute version, library, or route was used.
 
 ## Source
 
-- Clone: `/home/boxd/workspace/wallet-core` (outside the Bawa repo, read-only)
+- Clone: the official Trust Wallet Core source, built 2026-11-28 from a
+  read-only clone outside the Bawa repo (that build directory no longer
+  exists; the artefacts below, with their SHA-256 hashes, are the
+  in-repo record of what was built).
 - Commit: `d40d24a63d92619167903369308bf0e2f7eb3a59` (tag 4.8.4, verified)
 - Tree clean before and after the build; no patches, no edits to the clone.
   Two build-environment files were added OUTSIDE the clone, not in it:
@@ -18,7 +21,9 @@ No substitute version, library, or route was used.
   SHA-256 `0a231bfe938c63d79cefe9e65e82819f5f04e785c7ecec7c9044d2f307ee055b`
 - `core/libs/wallet-core-proto-4.8.4.jar` — 3,408,348 bytes
   SHA-256 `0c3c00d142885cfeae216d5b6b7002e1c564c982c73093e3b083c8095e0c7df3`
-- Copies staged at `/home/boxd/workspace/twc-4.8.4-out/` (build logs there too).
+- Copies were staged at a build-output directory outside the repo
+  (build logs there too); that directory no longer exists — the AAR
+  and JAR in `core/libs/` are the artefacts.
 
 ## ABIs (all four, each with libTrustWalletCore.so)
 

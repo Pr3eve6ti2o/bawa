@@ -1,10 +1,13 @@
 // Buy provider picker — fiat on-ramps (providers programme, Phase 2,
 // Lane B, 2026-11-26, hands-on Muse, 0 Sol calls).
 //
-// Source of truth: /home/boxd/workspace/bawa-providers/RESEARCH.md
-// section 2 (+ research/onramps.md). Every key fact below comes from
-// there unless marked "live-checked", in which case it was verified
-// first-hand on 2026-11-26 against the provider's own live list:
+// Source of truth: this file. The providers research it was written
+// from lived outside the repo
+// (`/home/boxd/workspace/bawa-providers/RESEARCH.md`, section 2,
+// + research/onramps.md) and that directory no longer exists, so the
+// facts below are the vendored record — every key fact was verified
+// first-hand on 2026-11-26 against the provider's own live list
+// unless marked otherwise:
 //
 // - Ramp: GET https://api.ramp.network/api/host-api/v2/assets
 //   (129 assets). Native asset ids below are the live `symbol` values
