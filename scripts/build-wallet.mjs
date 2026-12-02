@@ -212,8 +212,11 @@ function main() {
   // Phase 4, F-11: the cli and web builds shell out to bare `npm`
   // (npm ci, npm run build, npx vitest) — the ambient Node is the
   // toolchain. Fail fast unless it is Node 22, the pinned major
-  // (the web suite has pre-existing failures on Node 24), the same
-  // guard scripts/setup.mjs applies. Android builds need no Node.
+  // (the web suite has pre-existing failures on Node 24). The same
+  // guard is duplicated inline in scripts/quality-gates.mjs and
+  // scripts/build-platforms.mjs — same regex form, keep all three in
+  // sync (scripts/setup.mjs, which used to carry it, was removed
+  // 2026-12-02 as dead code — 1E-F19). Android builds need no Node.
   if (platform !== 'android') {
     const nodeVersion = /^v(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/.exec(process.version);
     const nodeMajor = nodeVersion ? Number(nodeVersion[1]) : NaN;

@@ -28,8 +28,12 @@ if (args.some(arg => arg !== '--skip-android')) {
 
 // Phase 4, F-11: this script shells out to bare `npm` — the ambient
 // Node is the toolchain. Fail fast unless it is Node 22, the pinned
-// major (the web suite has pre-existing failures on Node 24), the
-// same guard scripts/setup.mjs applies (same regex form).
+// major (the web suite has pre-existing failures on Node 24). The
+// same guard is duplicated inline in scripts/build-wallet.mjs and
+// scripts/build-platforms.mjs — same regex form, keep all three in
+// sync. (scripts/setup.mjs used to carry it; that script was removed
+// 2026-12-02 as dead code, and the guard now lives only in these
+// three callers — 1E-F19.)
 const nodeVersion = /^v(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/.exec(process.version);
 const nodeMajor = nodeVersion ? Number(nodeVersion[1]) : NaN;
 if (!(nodeMajor >= 22 && nodeMajor < 23)) {

@@ -58,8 +58,11 @@ if (platform !== 'android') {
   // Phase 4, F-11: this block shells out to bare `npm` (npm ci +
   // npm run build) — the ambient Node is the toolchain. Fail fast
   // unless it is Node 22, the pinned major (the web suite has
-  // pre-existing failures on Node 24), the same guard
-  // scripts/setup.mjs applies. Android-only runs never reach here.
+  // pre-existing failures on Node 24). The same guard is duplicated
+  // inline in scripts/quality-gates.mjs and scripts/build-wallet.mjs
+  // — same regex form, keep all three in sync (scripts/setup.mjs,
+  // which used to carry it, was removed 2026-12-02 as dead code —
+  // 1E-F19). Android-only runs never reach here.
   const nodeVersion = /^v(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/.exec(process.version);
   const nodeMajor = nodeVersion ? Number(nodeVersion[1]) : NaN;
   if (!(nodeMajor >= 22 && nodeMajor < 23)) {
