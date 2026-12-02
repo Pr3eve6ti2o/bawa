@@ -205,6 +205,48 @@ describe('buildVeloraSwapTx', () => {
     expect(result.execution.data.startsWith('0x876a02f6')).toBe(true);
     expect(result.execution.gasLimitBaseUnits).toBe('215013');
     expect(result.execution.gasPriceBaseUnits).toBe('100579361');
+    // C-M03: chain id and sender are read from the provider
+    // response, not stamped from the request.
+    expect(result.execution.chainId).toBe(1);
+    expect(result.execution.from).toBe(FROM);
+  });
+
+  it('refuses a built transaction for another chain (C-M03)', async () => {
+    const result = await buildVeloraSwapTx(input, {
+      fetcher: fetcherReturning({ ...TX_FIXTURE, chainId: 137 }),
+    });
+    expect(result.status).toBe('unavailable');
+  });
+
+  it('refuses a built transaction for another sender (C-M03)', async () => {
+    const result = await buildVeloraSwapTx(input, {
+      fetcher: fetcherReturning({
+        ...TX_FIXTURE,
+        from: '0x1111111111111111111111111111111111111111',
+      }),
+    });
+    expect(result.status).toBe('unavailable');
+  });
+
+  it('refuses a built transaction pointing at a different contract than the quote proxy (C-M03)', async () => {
+    const result = await buildVeloraSwapTx(input, {
+      fetcher: fetcherReturning({
+        ...TX_FIXTURE,
+        to: '0x2222222222222222222222222222222222222222',
+      }),
+    });
+    expect(result.status).toBe('unavailable');
+  });
+
+  it('refuses a built transaction that omits the chain id or sender (C-M03)', async () => {
+    const { chainId: _chainId, ...noChain } = TX_FIXTURE;
+    expect(
+      (await buildVeloraSwapTx(input, { fetcher: fetcherReturning(noChain) })).status,
+    ).toBe('unavailable');
+    const { from: _from, ...noFrom } = TX_FIXTURE;
+    expect(
+      (await buildVeloraSwapTx(input, { fetcher: fetcherReturning(noFrom) })).status,
+    ).toBe('unavailable');
   });
 
   it('uses the module slippage of 1%', () => {
