@@ -426,6 +426,60 @@ beforeEach(() => {
 });
 
 describe('send screen', () => {
+  it('debounces the fee estimate while typing (1B-F46)', async () => {
+    const estimateFee = vi.fn(async () => ({
+      status: 'ok' as const,
+      data: {
+        chain: 'eth',
+        networkId: 'eip155:1',
+        feeBaseUnits: '420000000000000',
+        unit: 'wei',
+        note: 'stub fee',
+        source: 'stub',
+        fetchedAt: 0,
+      },
+      source: 'stub',
+      fetchedAt: 0,
+    }));
+    const previousEstimateFee = ethAdapter.estimateFee;
+    ethAdapter.estimateFee = estimateFee;
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      // Let the mount estimate land first, so the delta below is
+      // only the keystrokes.
+      const start = Date.now();
+      while (estimateFee.mock.calls.length < 1 && Date.now() - start < 5000) {
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        });
+      }
+      expect(estimateFee.mock.calls.length).toBeGreaterThanOrEqual(1);
+      const callsAfterMount = estimateFee.mock.calls.length;
+      // Three rapid keystrokes in the amount field.
+      const amount = await waitForInput(mounted.div, '#send-amount');
+      for (const value of ['0.1', '0.12', '0.123']) {
+        await act(async () => {
+          setInputValue(amount, value);
+        });
+      }
+      // Before the 600 ms debounce elapses, no new estimate fires.
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 300));
+      });
+      expect(estimateFee.mock.calls.length).toBe(callsAfterMount);
+      // After the quiet period, exactly one estimate fires for the
+      // settled value — not one per keystroke.
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      });
+      expect(estimateFee.mock.calls.length).toBe(callsAfterMount + 1);
+    } finally {
+      ethAdapter.estimateFee = previousEstimateFee;
+      await mounted.cleanup();
+    }
+  });
+
   it('shows the no-wallet state when no vault address exists', async () => {
     setWallet({
       vaultAddresses: { btc: [], eth: [], trx: [], ton: [] },

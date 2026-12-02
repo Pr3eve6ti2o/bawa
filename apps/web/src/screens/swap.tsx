@@ -1700,7 +1700,13 @@ export function SwapScreen() {
     const fee = await adapter.estimateFee();
     if (refuelExecuteId.current !== execId) return;
     if (fee.status !== 'ok') {
-      setRefuelExecuteState({ status: 'error', reason: fee.reason });
+      // 1B-F47: the adapter's machine reason never reaches the user
+      // — the file maps every other refuel error through
+      // humanReasonMessage, and this one is no exception.
+      setRefuelExecuteState({
+        status: 'error',
+        reason: humanReasonMessage(fee.reason, 'general'),
+      });
       return;
     }
     // The flat fee is gas price x 21000 for a native transfer —

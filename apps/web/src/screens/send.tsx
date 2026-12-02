@@ -2138,76 +2138,79 @@ export function SendScreen() {
       });
       return;
     }
-    if (selectedToken !== null) {
-      // Token sends: the fee is native (gas / energy / SOL signatures
-      // / unknown for TON) — estimateTokenSendFee quotes it per
-      // standard. The amount itself is tokens; the fee never comes
-      // out of it.
+    // 1B-F46: the estimate below is a network call, debounced 600 ms
+    // like the Swap auto-quote and the ENS resolver on this screen —
+    // every keystroke in the amount or recipient field used to re-run
+    // it at once. The timer is cleared when the inputs change again,
+    // so only the settled values fetch. The tier branch above stays
+    // immediate: it needs no network call.
+    const timer = setTimeout(() => {
       void (async () => {
         // Send-fix gas (Lane C): same lazy-registry race as the tier
         // effect above — ensure the adapters before reading them.
         await (devnetEnabled ? ensureDevnetAdapters() : ensureAdapters());
         if (cancelled) return;
-        // Solana only: pass the recipient so the rent is exact (the
-        // recipient token account is checked live); other chains
-        // ignore the extra argument. TRON only: pass the sender and
-        // the amount as well, so the energy is estimated live per
-        // transfer (audit W-10) instead of the upper bound.
-        const result = await estimateTokenSendFee(chain, selectedToken, {
-          devnet: devnetEnabled,
-        }, recipient, undefined, from === '' ? undefined : from, amountBaseUnits ?? undefined);
+        if (selectedToken !== null) {
+          // Token sends: the fee is native (gas / energy / SOL signatures
+          // / unknown for TON) — estimateTokenSendFee quotes it per
+          // standard. The amount itself is tokens; the fee never comes
+          // out of it.
+          // Solana only: pass the recipient so the rent is exact (the
+          // recipient token account is checked live); other chains
+          // ignore the extra argument. TRON only: pass the sender and
+          // the amount as well, so the energy is estimated live per
+          // transfer (audit W-10) instead of the upper bound.
+          const result = await estimateTokenSendFee(chain, selectedToken, {
+            devnet: devnetEnabled,
+          }, recipient, undefined, from === '' ? undefined : from, amountBaseUnits ?? undefined);
+          if (cancelled) return;
+          setFeeEstimate(
+            result.ok
+              ? {
+                  ok: true,
+                  feeBaseUnits: result.feeBaseUnits,
+                  note: result.feeNote,
+                  // Token fees are native amounts in the chain's unit
+                  // (EVM wei, SOL lamports, TRON SUN); TON reports an
+                  // unknown fee, so the unit never renders as an amount.
+                  unit:
+                    chain === 'sol'
+                      ? 'lamports'
+                      : chain === 'trx'
+                        ? 'sun'
+                        : 'wei',
+                  feeUnknown: result.feeUnknown ?? false,
+                }
+              : { ok: false, reason: humanReasonMessage(result.reason, 'general') },
+          );
+          return;
+        }
+        const adapter = getAdapterForMode(chain, devnetEnabled);
+        if (!adapter) {
+          if (!cancelled) setFeeEstimate({ ok: false, reason: "A fee estimate isn't available for this network." });
+          return;
+        }
+        const result = await adapter.estimateFee();
         if (cancelled) return;
         setFeeEstimate(
-          result.ok
+          result.status === 'ok'
             ? {
                 ok: true,
-                feeBaseUnits: result.feeBaseUnits,
-                note: result.feeNote,
-                // Token fees are native amounts in the chain's unit
-                // (EVM wei, SOL lamports, TRON SUN); TON reports an
-                // unknown fee, so the unit never renders as an amount.
-                unit:
-                  chain === 'sol'
-                    ? 'lamports'
-                    : chain === 'trx'
-                      ? 'sun'
-                      : 'wei',
-                feeUnknown: result.feeUnknown ?? false,
+                feeBaseUnits: result.data.feeBaseUnits,
+                note: result.data.note,
+                unit: result.data.unit,
               }
+            // Lane D: the adapter reason is a machine code (a TRON
+            // getchainparameters 429 surfaced here as a bare 'HTTP 429').
+            // No screen renders a raw reason (wallet-context rule) —
+            // map it to the human sentence first.
             : { ok: false, reason: humanReasonMessage(result.reason, 'general') },
         );
       })();
-      return;
-    }
-    void (async () => {
-      // Send-fix gas (Lane C): same lazy-registry race as the tier
-      // effect above — ensure the adapters before reading them.
-      await (devnetEnabled ? ensureDevnetAdapters() : ensureAdapters());
-      if (cancelled) return;
-      const adapter = getAdapterForMode(chain, devnetEnabled);
-      if (!adapter) {
-        if (!cancelled) setFeeEstimate({ ok: false, reason: "A fee estimate isn't available for this network." });
-        return;
-      }
-      const result = await adapter.estimateFee();
-      if (cancelled) return;
-      setFeeEstimate(
-        result.status === 'ok'
-          ? {
-              ok: true,
-              feeBaseUnits: result.data.feeBaseUnits,
-              note: result.data.note,
-              unit: result.data.unit,
-            }
-          // Lane D: the adapter reason is a machine code (a TRON
-          // getchainparameters 429 surfaced here as a bare 'HTTP 429').
-          // No screen renders a raw reason (wallet-context rule) —
-          // map it to the human sentence first.
-          : { ok: false, reason: humanReasonMessage(result.reason, 'general') },
-      );
-    })();
+    }, 600);
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
   }, [step, chain, selectedToken, devnetEnabled, recipient, feeTiers, feeTierId, selectedFeeTier, from, amountBaseUnits]);
 

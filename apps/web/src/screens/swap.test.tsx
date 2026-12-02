@@ -2091,4 +2091,40 @@ describe('SwapScreen', () => {
       await mounted.cleanup();
     }
   });
+
+  it('maps a raw refuel fee error through the human reason message (1B-F47)', async () => {
+    (
+      globalThis as unknown as Record<string, unknown>
+    ).__bawaTestEthAdapter = {
+      estimateFee: async () => ({
+        status: 'error' as const,
+        reason: 'HTTP 429',
+      }),
+    };
+    setRefuelWallet();
+    stubGasZipFetchFresh();
+    const mounted = await mountScreen();
+    try {
+      await openRefuel(mounted.div);
+      await waitForText(mounted.div, 'Balance: 1 ETH');
+      const input = mounted.div.querySelector(
+        '#refuel-amount',
+      ) as HTMLInputElement | null;
+      expect(input).not.toBeNull();
+      await act(async () => {
+        setInputValue(input as HTMLInputElement, '0.005');
+      });
+      await waitForText(mounted.div, 'About $8.53');
+      await click(mounted.div, 'Get refuel quote');
+      await waitForText(mounted.div, 'Refuel quote');
+      await click(mounted.div, 'Refuel');
+      await waitForText(
+        mounted.div,
+        'The network is busy or unreachable. Please try again in a moment.',
+      );
+      expect(mounted.div.textContent).not.toContain('HTTP 429');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
 });
