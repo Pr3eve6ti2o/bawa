@@ -814,6 +814,53 @@ describe('signEvmOffline BSC (native BNB, chain id 56)', () => {
     });
   });
 
+  it('verifyEthSignedTx refuses a gas-limit or fee tamper (L-01)', async () => {
+    // Signs 0.01 BNB at 20 Gwei max fee, zero tip, 21,000 gas (type 2).
+    const mnemonic = await createWallet();
+    const signed = await signEvmOffline(
+      'bsc',
+      mnemonic,
+      '',
+      TO,
+      '10000000000000000',
+      '0',
+      '20000000000',
+    );
+    expect(signed.ok).toBe(true);
+    if (!signed.ok) return;
+    const intent = {
+      from: signed.from,
+      to: TO,
+      amountBaseUnits: '10000000000000000',
+      nonce: '0',
+      chainId: 56,
+      gasLimitBaseUnits: '21000',
+      maxFeePerGasWei: '20000000000',
+      maxPriorityFeePerGasWei: '0',
+    };
+    await expect(
+      verifyEthSignedTx(signed.signedTxHex, intent),
+    ).resolves.toEqual({ ok: true });
+    await expect(
+      verifyEthSignedTx(signed.signedTxHex, { ...intent, gasLimitBaseUnits: '22000' }),
+    ).resolves.toEqual({
+      ok: false,
+      reason: 'Signed ETH transaction gas limit does not match the signing intent.',
+    });
+    await expect(
+      verifyEthSignedTx(signed.signedTxHex, { ...intent, maxFeePerGasWei: '21000000000' }),
+    ).resolves.toEqual({
+      ok: false,
+      reason: 'Signed ETH transaction fee does not match the signing intent.',
+    });
+    await expect(
+      verifyEthSignedTx(signed.signedTxHex, { ...intent, maxPriorityFeePerGasWei: '1000000000' }),
+    ).resolves.toEqual({
+      ok: false,
+      reason: 'Signed ETH transaction fee does not match the signing intent.',
+    });
+  });
+
   it('refuses a non-EVM chain', async () => {
     const mnemonic = await createWallet();
     expect(
@@ -1614,6 +1661,15 @@ describe('tronAddressToBytes', () => {
       tronAddressToBytes('0x27Ef5cDBe01777D62438AfFeb695e33fC2335979'),
     ).toThrow('Invalid TRON address.');
   });
+
+  it('rejects a TRON address with a bad checksum', () => {
+    // One character changed from the valid address above: same length
+    // and prefix, but the base58check checksum no longer matches, so
+    // the address must fail instead of decoding.
+    expect(() =>
+      tronAddressToBytes('TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9d'),
+    ).toThrow('Invalid TRON address.');
+  });
 });
 
 
@@ -2320,7 +2376,10 @@ describe('offline signing — determinism and TON external signer', () => {
 
   it('TON rejects v3r2 without a signer with unsupported-version', async () => {
     const result = await signTonOffline(...tonArgs, {
-      walletVersion: 'v3r2',
+      // The narrowed TonWalletVersion type carries v4r2 only; the cast
+      // exercises the runtime guard for a version the type no longer
+      // promises (L-04).
+      walletVersion: 'v3r2' as unknown as 'v4r2',
     });
 
     expect(result).toMatchObject({ ok: false, code: 'unsupported-version' });

@@ -649,8 +649,13 @@ async function bitgetTokenVerified(
     if (!info) return false;
     return bitgetSecurityClean(bitgetChain, contract, fetchFn);
   })();
+  // The in-flight check is cached for dedup, but a false result is
+  // evicted once known: a transient failure (or a token unverified
+  // at this moment) must not stay cached for the page load.
   bitgetCache.set(key, pending);
-  return pending;
+  const result = await pending;
+  if (!result) bitgetCache.delete(key);
+  return result;
 }
 
 /**

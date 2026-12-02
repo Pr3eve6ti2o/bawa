@@ -40,7 +40,6 @@ import {
   readPendingSendLinkSearch,
   savePendingSendLink,
   splitAddressLines,
-  wrapCardText,
   QR_CARD_TEMPLATE_QR,
   STARKNET_RECEIVE_ONLY_WARNING,
   type QrCardPngDetails,
@@ -50,14 +49,14 @@ import {
 describe('buildPaymentUri — BIP-21 (BTC, LTC, DOGE)', () => {
   it('builds a bitcoin: URI with a decimal amount', () => {
     expect(
-      buildPaymentUri({ chain: 'btc', address: 'bc1qexample', amount: '0.5' }),
-    ).toEqual({ ok: true, uri: 'bitcoin:bc1qexample?amount=0.5' });
+      buildPaymentUri({ chain: 'btc', address: 'bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el', amount: '0.5' }),
+    ).toEqual({ ok: true, uri: 'bitcoin:bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el?amount=0.5' });
   });
 
   it('builds litecoin: and dogecoin: URIs', () => {
     expect(
-      buildPaymentUri({ chain: 'ltc', address: 'ltc1qexample', amount: '2' }),
-    ).toEqual({ ok: true, uri: 'litecoin:ltc1qexample?amount=2' });
+      buildPaymentUri({ chain: 'ltc', address: 'ltc1qjmxnz78nmc8nq77wuxh25n2es7rzm5c2rkk4wh', amount: '2' }),
+    ).toEqual({ ok: true, uri: 'litecoin:ltc1qjmxnz78nmc8nq77wuxh25n2es7rzm5c2rkk4wh?amount=2' });
     expect(
       buildPaymentUri({ chain: 'doge', address: 'DU5VEHzdNfQWUnonpHkXVchYqi1mqC3S8K', amount: '100' }),
     ).toEqual({
@@ -67,16 +66,16 @@ describe('buildPaymentUri — BIP-21 (BTC, LTC, DOGE)', () => {
   });
 
   it('omits the amount parameter when no amount is given', () => {
-    expect(buildPaymentUri({ chain: 'btc', address: 'bc1qexample' })).toEqual({
+    expect(buildPaymentUri({ chain: 'btc', address: 'bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el' })).toEqual({
       ok: true,
-      uri: 'bitcoin:bc1qexample',
+      uri: 'bitcoin:bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el',
     });
   });
 
   it('encodes a label and message', () => {
     const result = buildPaymentUri({
       chain: 'btc',
-      address: 'bc1qexample',
+      address: 'bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el',
       amount: '0.01',
       label: 'Bawa wallet',
       message: 'Payment for order 1',
@@ -84,7 +83,7 @@ describe('buildPaymentUri — BIP-21 (BTC, LTC, DOGE)', () => {
     expect(result).toEqual({
       ok: true,
       // URLSearchParams encodes spaces as + in a query string.
-      uri: 'bitcoin:bc1qexample?amount=0.01&label=Bawa+wallet&message=Payment+for+order+1',
+      uri: 'bitcoin:bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el?amount=0.01&label=Bawa+wallet&message=Payment+for+order+1',
     });
   });
 });
@@ -158,12 +157,12 @@ describe('buildPaymentUri — Solana Pay and TON', () => {
     expect(
       buildPaymentUri({
         chain: 'ton',
-        address: 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+        address: 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c',
         amount: '2.5',
       }),
     ).toEqual({
       ok: true,
-      uri: 'ton://transfer/EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA?amount=2500000000',
+      uri: 'ton://transfer/EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c?amount=2500000000',
     });
   });
 
@@ -229,14 +228,14 @@ describe('buildPaymentUri — Solana Pay and TON', () => {
     expect(
       buildPaymentUri({
         chain: 'ton',
-        address: 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+        address: 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c',
         amount: '25',
         tokenContract: 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs',
         tokenDecimals: 6,
       }),
     ).toEqual({
       ok: true,
-      uri: 'ton://transfer/EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA?jetton=EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs&amount=25000000',
+      uri: 'ton://transfer/EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c?jetton=EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs&amount=25000000',
     });
   });
 
@@ -244,20 +243,20 @@ describe('buildPaymentUri — Solana Pay and TON', () => {
     expect(
       buildPaymentUri({
         chain: 'ton',
-        address: 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+        address: 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c',
         tokenContract: 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs',
         tokenDecimals: 6,
       }),
     ).toEqual({
       ok: true,
-      uri: 'ton://transfer/EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA?jetton=EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs',
+      uri: 'ton://transfer/EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c?jetton=EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs',
     });
   });
 
   it('refuses a Jetton payment without decimals', () => {
     const result = buildPaymentUri({
       chain: 'ton',
-      address: 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+      address: 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c',
       amount: '25',
       tokenContract: 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs',
     });
@@ -292,7 +291,7 @@ describe('buildPaymentUri — Solana Pay and TON', () => {
         token.chain === 'sol'
           ? '4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM'
           : token.chain === 'ton'
-            ? 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'
+            ? 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c'
             : '0x27Ef5cDBe01777D62438AfFeb695e33fC2335979';
       const built = buildPaymentUri({
         chain: token.chain,
@@ -322,7 +321,7 @@ describe('buildPaymentUri — TRON and invalid input', () => {
   it('refuses TRON rather than inventing a tron: URI', () => {
     const result = buildPaymentUri({
       chain: 'trx',
-      address: 'TXYZ',
+      address: 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t',
       amount: '10',
     });
     expect(result.ok).toBe(false);
@@ -333,29 +332,62 @@ describe('buildPaymentUri — TRON and invalid input', () => {
 
   it('refuses a malformed amount', () => {
     expect(
-      buildPaymentUri({ chain: 'btc', address: 'bc1qexample', amount: 'abc' }).ok,
+      buildPaymentUri({ chain: 'btc', address: 'bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el', amount: 'abc' }).ok,
     ).toBe(false);
     expect(
-      buildPaymentUri({ chain: 'btc', address: 'bc1qexample', amount: '-1' }).ok,
+      buildPaymentUri({ chain: 'btc', address: 'bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el', amount: '-1' }).ok,
     ).toBe(false);
     expect(
-      buildPaymentUri({ chain: 'btc', address: 'bc1qexample', amount: '0.000000001' }).ok,
+      buildPaymentUri({ chain: 'btc', address: 'bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el', amount: '0.000000001' }).ok,
     ).toBe(false);
   });
 
   it('refuses an empty address', () => {
     expect(buildPaymentUri({ chain: 'btc', address: '' }).ok).toBe(false);
   });
+
+  it('refuses a malformed recipient address (L-15)', () => {
+    // EVM: wrong length / non-hex. BTC: bad bech32 checksum (one
+    // character changed from the valid fixture). TON: bad CRC (last
+    // character changed from the valid fixture). TRON: bad checksum.
+    expect(
+      buildPaymentUri({ chain: 'eth', address: '0x1234', amount: '1' }).ok,
+    ).toBe(false);
+    expect(
+      buildPaymentUri({ chain: 'eth', address: '0xZZ00000000000000000000000000000000000001', amount: '1' }).ok,
+    ).toBe(false);
+    expect(
+      buildPaymentUri({ chain: 'btc', address: 'bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6em', amount: '0.5' }).ok,
+    ).toBe(false);
+    expect(
+      buildPaymentUri({ chain: 'ton', address: 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9d', amount: '1' }).ok,
+    ).toBe(false);
+    expect(
+      buildPaymentUri({ chain: 'trx', address: 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6u', amount: '10' }).ok,
+    ).toBe(false);
+  });
+
+  it('refuses a malformed token contract (L-15)', () => {
+    expect(
+      buildPaymentUri({
+        chain: 'eth',
+        address: '0x0000000000000000000000000000000000000001',
+        amount: '25',
+        tokenContract: 'not-a-contract',
+        tokenDecimals: 6,
+      }).ok,
+    ).toBe(false);
+  });
 });
 
 describe('parsePaymentUri — round-trips and rejection', () => {
   it('round-trips a BIP-21 URI', () => {
-    const built = buildPaymentUri({ chain: 'btc', address: 'bc1qexample', amount: '0.5' });
+    const built = buildPaymentUri({ chain: 'btc', address: 'bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el', amount: '0.5' });
     expect(built.ok).toBe(true);
     if (!built.ok) throw new Error('build failed');
     expect(parsePaymentUri(built.uri)).toEqual({
       ok: true,
-      request: { chain: 'btc', address: 'bc1qexample', amount: '0.5' },
+      request: { chain: 'btc', address: 'bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el', amount: '0.5' },
     });
   });
 
@@ -418,7 +450,7 @@ describe('parsePaymentUri — round-trips and rejection', () => {
     });
     const ton = buildPaymentUri({
       chain: 'ton',
-      address: 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+      address: 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c',
       amount: '2.5',
     });
     expect(ton.ok).toBe(true);
@@ -427,7 +459,7 @@ describe('parsePaymentUri — round-trips and rejection', () => {
       ok: true,
       request: {
         chain: 'ton',
-        address: 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+        address: 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c',
         amount: '2.5',
       },
     });
@@ -550,13 +582,13 @@ describe('parsePaymentUri — round-trips and rejection', () => {
   // Jetton's decimals, not as nanotons.
   it('parses a ton://transfer URI for a Jetton', () => {
     const parsed = parsePaymentUri(
-      'ton://transfer/EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA?jetton=EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs&amount=25000000',
+      'ton://transfer/EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c?jetton=EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs&amount=25000000',
     );
     expect(parsed).toEqual({
       ok: true,
       request: {
         chain: 'ton',
-        address: 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+        address: 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c',
         amount: '25',
         tokenContract: 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs',
         tokenDecimals: 6,
@@ -566,7 +598,7 @@ describe('parsePaymentUri — round-trips and rejection', () => {
 
   it('parses a ton://transfer Jetton URI without an amount', () => {
     const parsed = parsePaymentUri(
-      'ton://transfer/EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA?jetton=EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs',
+      'ton://transfer/EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c?jetton=EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs',
     );
     expect(parsed.ok).toBe(true);
     if (parsed.ok) {
@@ -580,13 +612,13 @@ describe('parsePaymentUri — round-trips and rejection', () => {
   it('rejects a ton://transfer URI with an unknown Jetton master', () => {
     expect(
       parsePaymentUri(
-        'ton://transfer/EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA?jetton=EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&amount=1000',
+        'ton://transfer/EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c?jetton=EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c&amount=1000',
       ).ok,
     ).toBe(false);
   });
 
   it('rejects a bad amount in the URI', () => {
-    expect(parsePaymentUri('bitcoin:bc1qexample?amount=abc').ok).toBe(false);
+    expect(parsePaymentUri('bitcoin:bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el?amount=abc').ok).toBe(false);
   });
 });
 
@@ -637,14 +669,50 @@ describe('Bawa web send link', () => {
   it('parses a /send link back into its parameters', () => {
     expect(
       parseBawaSendLink(
-        '?chain=trx&to=TXYZ&amount=10',
+        '?chain=trx&to=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t&amount=10',
       ),
-    ).toEqual({ chain: 'trx', to: 'TXYZ', amount: '10' });
+    ).toEqual({ chain: 'trx', to: 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t', amount: '10' });
   });
 
   it('returns null for a link without a recipient', () => {
     expect(parseBawaSendLink('?chain=eth&amount=1')).toBeNull();
     expect(parseBawaSendLink('')).toBeNull();
+  });
+
+  it('returns null for a malformed recipient, amount or token (L-15)', () => {
+    expect(parseBawaSendLink('?chain=eth&to=0x1234&amount=1')).toBeNull();
+    expect(
+      parseBawaSendLink('?chain=btc&to=bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6em&amount=0.5'),
+    ).toBeNull();
+    expect(
+      parseBawaSendLink('?chain=eth&to=0x0000000000000000000000000000000000000001&amount=abc'),
+    ).toBeNull();
+    expect(
+      parseBawaSendLink('?chain=eth&to=0x0000000000000000000000000000000000000001&amount=0'),
+    ).toBeNull();
+    expect(
+      parseBawaSendLink(
+        '?chain=eth&to=0x0000000000000000000000000000000000000001&amount=1&token=not-a-contract',
+      ),
+    ).toBeNull();
+    expect(
+      parseBawaSendLink(
+        '?chain=eth&to=0x0000000000000000000000000000000000000001&amount=1&token=0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+      ),
+    ).toEqual({
+      chain: 'eth',
+      to: '0x0000000000000000000000000000000000000001',
+      amount: '1',
+      token: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+    });
+  });
+
+  it('accepts an ENS name as the recipient on EVM chains (L-15)', () => {
+    expect(parseBawaSendLink('?chain=eth&to=vitalik.eth&amount=1')).toEqual({
+      chain: 'eth',
+      to: 'vitalik.eth',
+      amount: '1',
+    });
   });
 });
 
@@ -1552,27 +1620,6 @@ describe('qrCardToPngFile — sharing the QR card (UI/UX Round 2, item 1; QR-car
       }
       expect(texts.indexOf('25 USDC')).toBeGreaterThan(cursor);
     }
-  });
-});
-
-describe('wrapCardText — the card address wrap', () => {
-  const measure = (text: string): number => text.length * 10;
-
-  it('keeps a short address on one line', () => {
-    expect(wrapCardText('0xabc', 568, measure)).toEqual(['0xabc']);
-  });
-
-  it('breaks a long address where the line fills', () => {
-    expect(wrapCardText('abcdefghij', 30, measure)).toEqual([
-      'abc',
-      'def',
-      'ghi',
-      'j',
-    ]);
-  });
-
-  it('returns no lines for an empty string', () => {
-    expect(wrapCardText('', 568, measure)).toEqual([]);
   });
 });
 

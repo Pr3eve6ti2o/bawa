@@ -23,7 +23,7 @@ import {
   solSystemTransferInstruction,
   type SolInstruction,
 } from './solana-tx';
-import { bytesToHex, keccak256, parseTransaction, recoverAddress, serializeTransaction } from 'viem';
+import { bytesToHex, keccak256, parseTransaction, recoverAddress, serializeTransaction, sha256 } from 'viem';
 import { loadCore } from '../engine/boundary';
 import type { ChainId } from '../engine/boundary';
 import { decodeBase58, encodeBase58 } from '../engine/address-codecs';
@@ -1476,8 +1476,9 @@ function validAddressIndex(
 /**
  * TRON base58 address to its 21 address bytes (0x41 version + 20-byte
  * hash). A TRON base58 address decodes to 25 bytes (version + hash +
- * 4-byte checksum); the checksum is verified by length/prefix only here —
- * the address itself is validated by validateRecipient before signing.
+ * 4-byte checksum); the checksum is the first 4 bytes of the
+ * double-SHA-256 of the 21 version+hash bytes and is verified here, so
+ * a mistyped address fails instead of producing a wrong address.
  */
 export function tronAddressToBytes(address: string): Uint8Array {
   const alphabet =
@@ -1504,6 +1505,14 @@ export function tronAddressToBytes(address: string): Uint8Array {
   if (full.length !== 25 || full[0] !== 0x41) {
     throw new Error('Invalid TRON address.');
   }
+  // Base58Check: the last 4 bytes are the first 4 bytes of the
+  // double-SHA-256 of the 21 version+hash bytes.
+  const checksum = sha256(sha256(full.slice(0, 21), 'bytes'), 'bytes');
+  for (let i = 0; i < 4; i++) {
+    if (checksum[i] !== full[21 + i]) {
+      throw new Error('Invalid TRON address.');
+    }
+  }
   return full.slice(0, 21);
 }
 
@@ -1513,6 +1522,16 @@ type EthSignIntent = {
   amountBaseUnits: string;
   nonce: string;
   chainId: number;
+  // W-02: the gas limit and fee fields the signer used. The gas limit
+  // defaults to the fixed native limit (21,000) when the intent does
+  // not carry one, mirroring verifyEvmTokenSignedTx; the fee fields
+  // are asserted only when the intent carries them — a type-2 intent
+  // carries maxFeePerGasWei (+ maxPriorityFeePerGasWei), a legacy
+  // intent carries gasPriceWei.
+  gasLimitBaseUnits?: string;
+  maxFeePerGasWei?: string;
+  maxPriorityFeePerGasWei?: string;
+  gasPriceWei?: string;
 };
 
 /**
@@ -1638,6 +1657,42 @@ export async function verifyEthSignedTx(
         ok: false,
         reason: 'Signed ETH transaction chain id does not match the signing intent.',
       };
+    }
+    // W-02: the gas limit is the one the signer used — the intent's
+    // limit, else the fixed native limit (21,000), mirroring the
+    // token verifier. A signer bug that inflates the limit fails here
+    // instead of returning an overpriced transaction.
+    if (
+      parsed.gas === undefined ||
+      parsed.gas !== BigInt(intent.gasLimitBaseUnits ?? EVM_NATIVE_GAS_LIMIT.toString())
+    ) {
+      return {
+        ok: false,
+        reason: 'Signed ETH transaction gas limit does not match the signing intent.',
+      };
+    }
+    // W-02: the fee fields are the ones the signer used. viem parses
+    // a zero-valued RLP fee field as undefined, so an absent field
+    // reads as 0n here (the same rule recoverEvmTxSender uses).
+    if (intent.maxFeePerGasWei !== undefined) {
+      if (
+        (parsed.maxFeePerGas ?? 0n) !== BigInt(intent.maxFeePerGasWei) ||
+        (parsed.maxPriorityFeePerGas ?? 0n) !==
+          BigInt(intent.maxPriorityFeePerGasWei ?? '0')
+      ) {
+        return {
+          ok: false,
+          reason: 'Signed ETH transaction fee does not match the signing intent.',
+        };
+      }
+    }
+    if (intent.gasPriceWei !== undefined) {
+      if ((parsed.gasPrice ?? 0n) !== BigInt(intent.gasPriceWei)) {
+        return {
+          ok: false,
+          reason: 'Signed ETH transaction fee does not match the signing intent.',
+        };
+      }
     }
     // W-01: either the legacy fee fields (gasPrice + v) or the
     // type-2 signature field (yParity) must be present. The type-2
@@ -1912,14 +1967,22 @@ export async function signEvmOffline(
   // DA-012: post-sign verification runs here, inside the signer, before
   // the signed payload can reach any broadcast. The signed transaction
   // is re-decoded with viem (an independent RLP/ecrecover path from
-  // Wallet Core's signer) and from/to/value/nonce/chainId are asserted
-  // against the signing intent; a mismatch refuses the send outright.
+  // Wallet Core's signer) and from/to/value/nonce/chainId, the gas
+  // limit and the fee fields are asserted against the signing intent;
+  // a mismatch refuses the send outright.
   const verified = await verifyEthSignedTx(signed.signedTxHex, {
     from: normalizeEvmAddress(from),
     to: toAddress,
     amountBaseUnits,
     nonce,
     chainId,
+    gasLimitBaseUnits: gasLimit.toString(),
+    ...(fee.kind === 'eip1559'
+      ? {
+          maxFeePerGasWei: fee.maxFeePerGas.toString(),
+          maxPriorityFeePerGasWei: fee.maxPriorityFeePerGas.toString(),
+        }
+      : { gasPriceWei: fee.gasPrice.toString() }),
   });
   if (!verified.ok) {
     return {
@@ -2566,7 +2629,12 @@ type TonSignedTx =
   | { ok: true; signedBocBase64: string; messageHash: string; from: string }
   | SendFailure;
 
-export type TonWalletVersion = 'v4r2' | 'v3r2' | 'v4' | 'v5r1';
+// Only v4r2 is a supported TON wallet version here: address derivation
+// is V4R2-only, so signTonOffline / signJettonOffline refuse any other
+// value with 'unsupported-version' before signing. The type carries
+// just v4r2 so a caller cannot be promised a version that fails loudly;
+// the runtime guard stays for cast or plain-JS callers.
+export type TonWalletVersion = 'v4r2';
 
 /** Domain-binding context handed to the external signer. */
 type SignatureDomain = {

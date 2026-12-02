@@ -577,6 +577,30 @@ describe('resolveTokenListVerification', () => {
     expect(infoCalls).toHaveLength(1);
   });
 
+  it('re-fetches a Bitget check that failed instead of caching the false (L-09)', async () => {
+    // A transient failure must not stay cached for the page load: the
+    // second call re-fetches the check (the fake's token-info is a
+    // zeroed stub, so the check is false on both calls).
+    const fetchFn = vi.fn(async (url: unknown) => {
+      const href = String(url);
+      if (href.includes('batchGetBaseInfo')) {
+        return { ok: true, status: 200, json: async () => BITGET_TOKEN_INFO_STUB };
+      }
+      if (href.includes('security/audits')) {
+        return { ok: true, status: 200, json: async () => BITGET_SECURITY_CLEAN_FAKE };
+      }
+      return { ok: true, status: 200, json: async () => ({ tokens: [] }) };
+    }) as unknown as typeof fetch;
+    const first = await resolveTokenListVerification({ chain: 'eth', contract: FAKE_ETH, fetchFn });
+    expect(first).toEqual({ verified: false, source: null, logoUri: null });
+    const second = await resolveTokenListVerification({ chain: 'eth', contract: FAKE_ETH, fetchFn });
+    expect(second).toEqual({ verified: false, source: null, logoUri: null });
+    const infoCalls = vi
+      .mocked(fetchFn)
+      .mock.calls.filter((call) => String(call[0]).includes('batchGetBaseInfo'));
+    expect(infoCalls).toHaveLength(2);
+  });
+
   it('never verifies an unknown contract on any leg', async () => {
     const fetchFn = stubFetch([
       { match: 'tokens.1inch.io/v1.2/1', status: 200, body: ONE_INCH_CHAIN_1 },

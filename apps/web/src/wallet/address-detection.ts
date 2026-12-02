@@ -372,22 +372,30 @@ export function describeRecipientDetection(input: {
  * contract. Identity is chain + contract, never name/symbol — this
  * function only reports that a namesake exists, so the screen can
  * tell the user to check the contract address. Returns the verified
- * namesake's name/symbol, or null.
+ * namesake's name/symbol, or null. Verified follows isVerifiedToken:
+ * a verifiedSource, or a CoinGecko id — a pre-Lane-A record carries
+ * the id and no source, and is still a verified namesake.
  */
 export function findVerifiedNamesake(
-  token: Pick<TokenRecord, 'chain' | 'contract' | 'name' | 'symbol' | 'verifiedSource'>,
+  token: Pick<TokenRecord, 'chain' | 'contract' | 'name' | 'symbol' | 'verifiedSource' | 'coingeckoId'>,
   registry: ReadonlyArray<
-    Pick<TokenRecord, 'chain' | 'contract' | 'name' | 'symbol' | 'verifiedSource'>
+    Pick<TokenRecord, 'chain' | 'contract' | 'name' | 'symbol' | 'verifiedSource' | 'coingeckoId'>
   >,
 ): { name: string; symbol: string } | null {
-  if (token.verifiedSource !== undefined && token.verifiedSource !== null) {
+  if (
+    (token.verifiedSource !== undefined && token.verifiedSource !== null) ||
+    token.coingeckoId !== null
+  ) {
     return null;
   }
   const symbol = token.symbol.toLowerCase();
   const name = token.name.toLowerCase();
   for (const entry of registry) {
     if (entry.chain !== token.chain) continue;
-    if (entry.verifiedSource === undefined || entry.verifiedSource === null) {
+    const entryVerified =
+      (entry.verifiedSource !== undefined && entry.verifiedSource !== null) ||
+      entry.coingeckoId !== null;
+    if (!entryVerified) {
       continue;
     }
     if (entry.contract.toLowerCase() === token.contract.toLowerCase()) {

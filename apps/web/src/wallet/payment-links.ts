@@ -49,7 +49,25 @@
 // screen's chain picker is the wallet chooser.
 import { CHAINS, SUPPORTED_CHAINS, type ChainId } from './chains';
 import { decimalToBaseUnits } from './chain-amount-format';
-import { DEFAULT_TOKENS, validateSolMintAddress } from './tokens';
+import {
+  DEFAULT_TOKENS,
+  isValidTronAddress,
+  validateEvmContractAddress,
+  validateSolMintAddress,
+  validateTonJettonAddress,
+} from './tokens';
+import { decodeBase58Check, decodeBtcBech32 } from './devnet';
+import {
+  BECH32_CHARSET,
+  BECH32_CONSTANT,
+  BECH32M_CONSTANT,
+  bech32Polymod,
+  convertBits,
+  crc16Xmodem,
+  hrpExpand,
+} from '../engine/address-codecs';
+import { isValidKaspaAddress } from '../engine/kaspa-address';
+import { isValidStarknetAddress } from '../engine/starknet-derive';
 
 interface PaymentRequest {
   chain: ChainId;
@@ -93,6 +111,117 @@ function isSupportedChain(value: string): value is ChainId {
   return (SUPPORTED_CHAINS as readonly string[]).includes(value);
 }
 
+// Payment-link address validation (L-15): a link or URI that carries
+// a malformed recipient must be refused here, not prefilled into Send
+// or shared as a QR. The checks are the same shapes validateRecipient
+// enforces before signing, minus the live Wallet Core step: full
+// checksums where a cheap pure validator exists (EVM checksum, TRON /
+// SOL base58, TON CRC, BTC / LTC bech32 + base58check, DOGE
+// base58check). Chains with no lightweight in-repo validator (the
+// non-EVM, non-listed chains) accept any non-empty address here — the
+// Send flow's validateRecipient is the enforcement there.
+function isValidBech32Address(address: string, hrp: string): boolean {
+  // Generic bech32 / bech32m verify, mirroring decodeBtcBech32 in
+  // devnet.ts (which is bc/tb-only, so LTC needs its own hrp).
+  if (address.length > 90) return false;
+  if (/[a-z]/.test(address) && /[A-Z]/.test(address)) return false;
+  const lower = address.toLowerCase();
+  const separator = lower.lastIndexOf('1');
+  if (separator < 1 || lower.length - separator - 1 < 6) return false;
+  if (lower.slice(0, separator) !== hrp) return false;
+  const dataPart = lower.slice(separator + 1);
+  const data: number[] = [];
+  for (const character of dataPart) {
+    const value = BECH32_CHARSET.indexOf(character);
+    if (value === -1) return false;
+    data.push(value);
+  }
+  const polymod = bech32Polymod([...hrpExpand(hrp), ...data]);
+  const witnessVersion = data[0]!;
+  if (witnessVersion === 0 && polymod !== BECH32_CONSTANT) return false;
+  if (witnessVersion === 1 && polymod !== BECH32M_CONSTANT) return false;
+  if (witnessVersion !== 0 && witnessVersion !== 1) return false;
+  const program = convertBits(data.slice(1, data.length - 6), 5, 8);
+  if (program === null) return false;
+  if (witnessVersion === 0 && program.length !== 20 && program.length !== 32) {
+    return false;
+  }
+  if (witnessVersion === 1 && program.length !== 32) return false;
+  return true;
+}
+
+function isValidTonFriendlyAddress(address: string): boolean {
+  // TON user-friendly form (TEP-0002): 48 base64url chars decoding to
+  // 36 bytes — flags 0x11 bounceable / 0x51 non-bounceable, workchain
+  // 0x00 / 0xff, 32-byte hash, 2-byte CRC16-XMODEM. The raw form (0: +
+  // 64 hex) is accepted as-is. Mirrors isValidTestnetTonAddress in
+  // devnet.ts (testnet tags) for the mainnet tags, including the CRC.
+  if (/^0:[0-9a-fA-F]{64}$/.test(address)) return true;
+  if (!/^[A-Za-z0-9+/=_-]{48}$/.test(address)) return false;
+  const standard = address.replace(/-/g, '+').replace(/_/g, '/');
+  let binary: string;
+  try {
+    binary = globalThis.atob(standard);
+  } catch {
+    return false;
+  }
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  if (bytes.length !== 36) return false;
+  if (bytes[0] !== 0x11 && bytes[0] !== 0x51) return false;
+  if (bytes[1] !== 0x00 && bytes[1] !== 0xff) return false;
+  const storedCrc = (bytes[34]! << 8) | bytes[35]!;
+  return crc16Xmodem(bytes.subarray(0, 34)) === storedCrc;
+}
+
+function isValidPaymentAddress(chain: ChainId, address: string): boolean {
+  const value = address.trim();
+  if (value === '') return false;
+  if (chain === 'btc') {
+    if (decodeBtcBech32(value)?.hrp === 'bc') return true;
+    const decoded = decodeBase58Check(value);
+    return decoded !== null && (decoded.version === 0x00 || decoded.version === 0x05);
+  }
+  if (chain === 'ltc') {
+    if (isValidBech32Address(value, 'ltc')) return true;
+    const decoded = decodeBase58Check(value);
+    return decoded !== null && (decoded.version === 0x30 || decoded.version === 0x32);
+  }
+  if (chain === 'doge') {
+    const decoded = decodeBase58Check(value);
+    return decoded !== null && decoded.version === 0x1e;
+  }
+  if (chain === 'sol') return validateSolMintAddress(value).ok;
+  if (chain === 'ton') return isValidTonFriendlyAddress(value);
+  if (chain === 'trx') return isValidTronAddress(value);
+  if (chain === 'kaspa') return isValidKaspaAddress(value);
+  if (chain === 'starknet') return isValidStarknetAddress(value);
+  if (CHAINS[chain].evmChainId !== null) {
+    return validateEvmContractAddress(value).ok;
+  }
+  return true;
+}
+
+function isValidPaymentToken(chain: ChainId, token: string): boolean {
+  const value = token.trim();
+  if (value === '') return false;
+  if (CHAINS[chain].evmChainId !== null) {
+    return validateEvmContractAddress(value).ok;
+  }
+  if (chain === 'sol') return validateSolMintAddress(value).ok;
+  if (chain === 'ton') return validateTonJettonAddress(value).ok;
+  if (chain === 'trx') return isValidTronAddress(value);
+  return true;
+}
+
+function isValidLinkAmount(amount: string): boolean {
+  // A positive decimal in user units: no exponent, no sign, no zero.
+  if (!/^\d+(\.\d+)?$/.test(amount)) return false;
+  return Number(amount) > 0;
+}
+
 function evmChainForId(chainId: number): ChainId | null {
   for (const chain of SUPPORTED_CHAINS) {
     if (CHAINS[chain].evmChainId === chainId) return chain;
@@ -107,6 +236,12 @@ function validAmount(amount: string, decimals: number): boolean {
 export function buildPaymentUri(request: PaymentRequest): PaymentUriResult {
   const { chain, address, amount, tokenContract, tokenDecimals, label, message } = request;
   if (address.trim() === '') return { ok: false, reason: 'Missing recipient address.' };
+  if (!isValidPaymentAddress(chain, address)) {
+    return { ok: false, reason: `Invalid ${chain} address: ${address}` };
+  }
+  if (tokenContract !== undefined && !isValidPaymentToken(chain, tokenContract)) {
+    return { ok: false, reason: `Invalid token contract for ${chain}: ${tokenContract}` };
+  }
 
   // BIP-21 (BTC, LTC, DOGE): amount stays a decimal string in the URI.
   if (chain === 'btc' || chain === 'ltc' || chain === 'doge') {
@@ -457,8 +592,23 @@ export function parseBawaSendLink(
   if (chain === null || !isSupportedChain(chain) || to === null || to === '') {
     return null;
   }
+  // The recipient, amount and token are validated here, not just
+  // passed through: a hand-edited or stale link with a malformed
+  // address, a non-decimal amount or a bad token contract parses to
+  // null, so Send never prefills garbage. An ENS name is accepted as
+  // the recipient on EVM chains, like validateRecipient accepts it —
+  // the shape mirrors isEnsName in wallet/ens.ts (no import: ens.ts
+  // is a network module); the Send flow resolves it before any send.
+  // (L-15.)
+  const toOk =
+    isValidPaymentAddress(chain, to) ||
+    (CHAINS[chain].evmChainId !== null &&
+      /^[a-z0-9-]+(\.[a-z0-9-]+)*\.eth$/i.test(to));
+  if (!toOk) return null;
   const amount = params.get('amount') ?? undefined;
+  if (amount !== undefined && !isValidLinkAmount(amount)) return null;
   const token = params.get('token') ?? undefined;
+  if (token !== undefined && !isValidPaymentToken(chain, token)) return null;
   return { chain, to, amount, token };
 }
 
@@ -474,8 +624,9 @@ export function parseBawaSendLink(
 //
 // sessionStorage, not localStorage, so the intent dies with the tab
 // (the lock-return-to precedent in app.tsx). The stored value is the
-// raw query string, re-validated through parseBawaSendLink on read,
-// so a hand-edited or stale value can never inject an invalid link.
+// raw query string, re-validated through parseBawaSendLink on read
+// (chain, recipient format, amount, token contract), so a hand-edited
+// or stale value can never inject an invalid link.
 // All access is guarded: private-mode storage must never break Send.
 const PENDING_SEND_LINK_KEY = 'bawa-pending-send-link';
 
@@ -2395,30 +2546,6 @@ function drawQrCard(
   fillRoundRect(ctx, groupX, g.brandY, markPx, markPx, px(6), QR_CARD_CORAL);
   drawText(ctx, 'B', groupX + markPx / 2, g.brandY + markPx / 2 - px(8), DISPLAY_FONT(px(18), 700), '#FFFFFF');
   drawText(ctx, QR_CARD_BRAND, groupX + markPx + px(8), g.brandY + markPx / 2 - px(8), brandFont, QR_CARD_INK, 'left');
-}
-
-/**
- * Greedy character wrap: addresses have no spaces to break on, so
- * the break falls wherever the line fills. Pure, so tests can check
- * it without a canvas.
- */
-export function wrapCardText(
-  text: string,
-  maxWidth: number,
-  measureWidth: (text: string) => number,
-): string[] {
-  const lines: string[] = [];
-  let line = '';
-  for (const ch of text) {
-    if (line === '' || measureWidth(line + ch) <= maxWidth) {
-      line += ch;
-    } else {
-      lines.push(line);
-      line = ch;
-    }
-  }
-  if (line !== '') lines.push(line);
-  return lines;
 }
 
 /**
