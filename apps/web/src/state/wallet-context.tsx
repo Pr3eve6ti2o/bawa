@@ -1962,11 +1962,43 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         // the vault's instead of a refresh behind. W-03: the vault
         // fetch sums every owned address (main + discovered); the
         // watch fetch stays a single address.
+        // 1C-F06: each side catches its own throw and stores it as a
+        // failed result (reason 'fetch-failed') before re-throwing —
+        // a throwing fetch used to skip storeResult entirely, leaving
+        // the chain in its start state (loading, or refreshing with
+        // last-good data) and the pass stamped clean, so the mount
+        // guard suppressed the next retry. storeResult sets
+        // hadFailure on the error, so the pass is never fresh; the
+        // re-throw preserves the rejection contract below.
+        const storeThrow = (
+          into: Partial<Record<ChainId, BalanceState>>,
+          seen: Partial<Record<ChainId, boolean>>,
+          prev: BalanceState,
+          cache: boolean,
+          address: string,
+        ): void => {
+          storeResult(
+            { status: 'error', reason: 'fetch-failed' },
+            prev,
+            request,
+            chain,
+            into,
+            seen,
+            cache,
+            address,
+          );
+        };
         await Promise.all([
-          fetchAggregatedInto(adapter, ownerAddressesFor(chain), previous, request, chain, results, true, address),
+          fetchAggregatedInto(adapter, ownerAddressesFor(chain), previous, request, chain, results, true, address).catch((error: unknown) => {
+            storeThrow(results, merged, previous, true, address);
+            throw error;
+          }),
           watchTarget === undefined
             ? Promise.resolve()
-            : fetchInto(adapter, watchTarget, watchPrevious, request, chain, watchResults, false),
+            : fetchInto(adapter, watchTarget, watchPrevious, request, chain, watchResults, false).catch((error: unknown) => {
+                storeThrow(watchResults, mergedWatch, watchPrevious, false, watchTarget);
+                throw error;
+              }),
         ]);
       })();
     });
@@ -2301,7 +2333,27 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           ...previousState,
           history: { ...previousState.history, [chain]: next },
         }));
-      })();
+      })().catch((error: unknown) => {
+        // 1C-F06: a throwing fetch used to skip the store above
+        // entirely, leaving the chain in its start state (loading,
+        // or refreshing with last-good data). A throw is a failed
+        // result: store it as an error with the house reason, and
+        // start the M-26 cooldown the error branch above starts —
+        // the next automatic pass must not re-fire a failing
+        // indexer. A stale pass stores nothing. The re-throw
+        // preserves the rejection contract below.
+        if (request !== historyRequests.current[chain]) throw error;
+        const thrown: HistoryState = hasLastGood
+          ? { ...previous, refreshing: false, stale: true, reason: 'fetch-failed' }
+          : { status: 'error', reason: 'fetch-failed', txs: [] };
+        historyFailedAtMs.current[chain] = Date.now();
+        results[chain] = thrown;
+        update((previousState) => ({
+          ...previousState,
+          history: { ...previousState.history, [chain]: thrown },
+        }));
+        throw error;
+      });
     });
     if (Object.keys(startMerge).length > 0) {
       update(previous => ({
@@ -2550,9 +2602,21 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       };
       // (1C-F05: the race wraps fetchAll directly now — the limiter
       // slots live inside it, per address, not around it.)
-      const result = await fetchFirstPass(fetchAll, (late) => {
-        mergeResult(late);
-      });
+      let result: AdapterResult<AdapterBalance> | null;
+      try {
+        result = await fetchFirstPass(fetchAll, (late) => {
+          mergeResult(late);
+        });
+      } catch (error) {
+        // 1C-F06: a throwing fetch used to skip mergeResult
+        // entirely, leaving the token in its start state (loading,
+        // or refreshing with last-good data) and the pass stamped
+        // clean. A throw is a failed result: merge it as an error
+        // with the house reason (hadFailure counts it), then
+        // re-throw to preserve the rejection contract below.
+        mergeResult({ status: 'error', reason: 'fetch-failed' });
+        throw error;
+      }
       if (result === null) {
         mergeResult({ status: 'error', reason: 'timeout' });
         return;
@@ -2700,9 +2764,23 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         };
         // (1C-F05: the race wraps fetchAll directly now — the limiter
         // slots live inside it, per address, not around it.)
-        const batches = await fetchFirstPass(fetchAll, (late) => {
-          mergeBatches(late);
-        });
+        let batches: Array<AdapterResult<AdapterBalance>[]> | null;
+        try {
+          batches = await fetchFirstPass(fetchAll, (late) => {
+            mergeBatches(late);
+          });
+        } catch (error) {
+          // 1C-F06: a throwing batch used to skip the merge entirely,
+          // leaving the group's tokens in their start state and the
+          // pass stamped clean. A throw is a failed result: merge
+          // each entry as an error with the house reason (hadFailure
+          // counts it, via mergeOne), then re-throw to preserve the
+          // rejection contract below.
+          group.forEach((entry) => {
+            mergeOne(entry, { status: 'error', reason: 'fetch-failed' }, into, previousOf(entry));
+          });
+          throw error;
+        }
         if (batches === null) {
           group.forEach((entry) => {
             mergeOne(entry, { status: 'error', reason: 'timeout' }, into, previousOf(entry));
