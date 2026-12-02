@@ -224,7 +224,10 @@
   --ai-emphasis: var(--bawa-coral);
   --chart-2: var(--bawa-coral);
   --danger-border: var(--bawa-coral);
-  --ring: var(--bawa-coral);
+  /* L-07: the default ring is ink, not coral — the coral ring was
+     2.77:1, below the 3:1 bar. Focus is the solid 2px ink outline
+     in :focus-visible below; no local ring class may re-add coral. */
+  --ring: var(--bawa-ink);
 
   --primary-foreground: var(--bawa-ink);
   --destructive-foreground: var(--bawa-ink);

@@ -44,7 +44,7 @@ export function TokenPickerRow({
         type="button"
         aria-pressed={selected}
         onClick={onSelect}
-        className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-flat-sm px-3 py-2 text-left text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral"
+        className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-flat-sm px-3 py-2 text-left text-ink"
       >
         {logo}
         <span className="block min-w-0 flex-1">
