@@ -1,4 +1,5 @@
 import { execSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -46,6 +47,55 @@ function buildStamp(): { commit: string; time: string } {
 }
 const { commit: buildCommit, time: buildTime } = buildStamp()
 
+// 1E-F27: a String.replace that matches nothing returns its input
+// unchanged, so a drifted <base>, favicon href or <html> tag used to
+// ship a build with the wrong base (wallet creation 404s under dev)
+// or no build stamp — silently. Fail the build instead: the same
+// fail-loud rule the bawa-sw plugin already applies to its
+// placeholders.
+function replaceOrThrow(html: string, search: string, replacement: string, what: string): string {
+  if (!html.includes(search)) {
+    throw new Error(
+      `bawa-csp-meta: ${what} not found in index.html — index.html drifted from vite.config.ts`,
+    )
+  }
+  return html.replace(search, replacement)
+}
+
+// 1E-F27: Vite rewrites <link href> asset URLs to the served base
+// BEFORE user transformIndexHtml hooks run, so at hook time the favicon
+// is already href="/bawa/favicon.svg" (verified first-hand in a real
+// build) and the source form never matches — the old replace was a
+// silent no-op in the real pipeline, accidentally correct because Vite
+// had already done the rebase. Accept either form: rebase the source
+// form, leave the already-rebased form, throw if neither is present.
+// (The <base> tag is NOT rewritten by Vite — verified first-hand — so
+// its rebase genuinely runs here; the already-rebased form is accepted
+// for the same robustness.)
+function rebaseBase(html: string): string {
+  if (html.includes('<base href="/" />')) {
+    return html.replace('<base href="/" />', `<base href="${resolvedBase}" />`)
+  }
+  if (html.includes(`<base href="${resolvedBase}" />`)) {
+    return html
+  }
+  throw new Error(
+    'bawa-csp-meta: <base href="/" /> not found in index.html — index.html drifted from vite.config.ts',
+  )
+}
+
+function rebaseFavicon(html: string): string {
+  if (html.includes('href="/favicon.svg"')) {
+    return html.replace('href="/favicon.svg"', `href="${resolvedBase}favicon.svg"`)
+  }
+  if (html.includes(`href="${resolvedBase}favicon.svg"`)) {
+    return html
+  }
+  throw new Error(
+    'bawa-csp-meta: href="/favicon.svg" not found in index.html — index.html drifted from vite.config.ts',
+  )
+}
+
 export default defineConfig({
   // GitHub Pages (panel-rebuild/pages-base): served under /bawa/ —
   // Vite rewrites asset URLs to this prefix (the plugin below rewrites <base>).
@@ -85,9 +135,7 @@ export default defineConfig({
         // This hook used to early-return when ctx.server was set, so the
         // rebase only ever ran at build time. The favicon href is rebased
         // the same way as <base>, so dev serves /bawa/favicon.svg too.
-        const withBase = html
-          .replace('<base href="/" />', `<base href="${resolvedBase}" />`)
-          .replace('href="/favicon.svg"', `href="${resolvedBase}favicon.svg"`)
+        const withBase = rebaseFavicon(rebaseBase(html))
         // Build only from here: the CSP meta stays out of dev (Vite dev
         // injects an inline react-refresh preamble that a script-src
         // 'self' policy would block, breaking `npm run dev` / HMR), and
@@ -98,17 +146,25 @@ export default defineConfig({
         // G-9 build stamp (Lane T2): source commit + build time, as an
         // HTML comment and a data attribute on <html> (readable in the
         // DOM as document.documentElement.dataset.bawaBuild).
-        const withStamp = withBase.replace(
+        const withStamp = replaceOrThrow(
+          withBase,
           '<html lang="en">',
           `<html lang="en" data-bawa-build="${buildCommit} ${buildTime}">`,
+          '<html lang="en">',
         )
         const stampComment = `<!-- Bawa build: ${buildCommit} ${buildTime} -->`
         // Insert before the LAST </head>: a first-occurrence replace breaks
         // if any earlier literal (e.g. a comment) contains the string.
+        // A missing </head> used to return the page without the CSP meta
+        // at all — same silent failure as the replaces above, so it
+        // throws too.
         const headClose = withStamp.lastIndexOf('</head>')
-        return headClose === -1
-          ? withStamp
-          : withStamp.slice(0, headClose) + meta + '\n  ' + stampComment + '\n  ' + withStamp.slice(headClose)
+        if (headClose === -1) {
+          throw new Error(
+            'bawa-csp-meta: </head> not found in index.html — index.html drifted from vite.config.ts',
+          )
+        }
+        return withStamp.slice(0, headClose) + meta + '\n  ' + stampComment + '\n  ' + withStamp.slice(headClose)
       },
     },
     {
@@ -180,10 +236,24 @@ export default defineConfig({
           ),
           'utf-8',
         )
+        // 1E-F27: SW_VERSION was the constant 'bawa-sw-v1', so the shell
+        // and WASM cache names never changed across builds and activate
+        // never cleaned an old cache — a file dropped from the precache
+        // manifest lingered in the same-named cache forever. The version
+        // is now a content hash of the precache manifest plus the worker
+        // template: it changes exactly when the shell content or the
+        // worker logic changes, and stays put when a rebuild changes
+        // nothing. (The manifest is hashed sorted, so chunk iteration
+        // order cannot churn the version.)
+        const swVersion = `bawa-sw-${createHash('sha256')
+          .update(JSON.stringify([...manifest].sort()))
+          .update(template)
+          .digest('hex')
+          .slice(0, 12)}`
         const source = template
           .replace(
             "// __BAWA_SW_VERSION__: replaced at build time\nconst SW_VERSION = 'dev';",
-            `const SW_VERSION = ${JSON.stringify('bawa-sw-v1')};`,
+            `const SW_VERSION = ${JSON.stringify(swVersion)};`,
           )
           .replace(
             '// __BAWA_PRECACHE_URLS__: replaced at build time\nconst PRECACHE_URLS = [];',

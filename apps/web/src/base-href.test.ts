@@ -108,4 +108,140 @@ describe('vite config base rewrite (dev WASM regression)', () => {
     expect(out).toContain('<base href="/" />');
     expect(out).toContain('href="/favicon.svg"');
   });
+
+  // 1E-F27: the <base> / favicon / <html lang> replaces used to fail
+  // silently when index.html drifted — the build shipped with the
+  // wrong base or no stamp. Each now throws instead.
+  it('throws when <base href="/" /> is absent (drifted index.html)', () => {
+    plugin.configResolved({ base: '/bawa/' });
+    const drifted = indexHtml.replace(
+      '<base href="/" />',
+      '<base href="/other/" />',
+    );
+    expect(() => plugin.transformIndexHtml(drifted, { server: {} })).toThrow(
+      /<base href="\/" \/> not found/,
+    );
+  });
+
+  it('throws when <html lang="en"> is absent at build', () => {
+    plugin.configResolved({ base: '/bawa/' });
+    const drifted = indexHtml.replace('<html lang="en">', '<html lang="fr">');
+    expect(() => plugin.transformIndexHtml(drifted, {})).toThrow(
+      /<html lang="en"> not found/,
+    );
+  });
+
+  it('throws when </head> is absent at build (CSP meta has nowhere to go)', () => {
+    plugin.configResolved({ base: '/bawa/' });
+    const drifted = indexHtml.replace('</head>', '');
+    expect(() => plugin.transformIndexHtml(drifted, {})).toThrow(
+      /<\/head> not found/,
+    );
+  });
+
+  // 1E-F27: Vite rewrites <link href> asset URLs to the served base
+  // BEFORE user transformIndexHtml hooks run, so in a real build the
+  // hook receives the favicon already rebased to /bawa/favicon.svg —
+  // the source form never matches there. That form must be accepted
+  // (left alone), not thrown on.
+  it('accepts the favicon already rebased by Vite (real-pipeline form)', () => {
+    plugin.configResolved({ base: '/bawa/' });
+    const preprocessed = indexHtml.replace(
+      'href="/favicon.svg"',
+      'href="/bawa/favicon.svg"',
+    );
+    const out = plugin.transformIndexHtml(preprocessed, { server: {} });
+    expect(out).toContain('href="/bawa/favicon.svg"');
+    expect(out).toContain('<base href="/bawa/" />');
+  });
+
+  it('throws when the favicon href is absent in both forms', () => {
+    plugin.configResolved({ base: '/bawa/' });
+    const drifted = indexHtml.replace('href="/favicon.svg"', 'href="/other.svg"');
+    expect(() => plugin.transformIndexHtml(drifted, { server: {} })).toThrow(
+      /href="\/favicon\.svg" not found/,
+    );
+  });
+});
+
+// 1E-F27: SW_VERSION was the constant 'bawa-sw-v1', so the shell/WASM
+// cache names never changed and activate never cleaned an old cache.
+// The version is now a content hash of the precache manifest + worker
+// template: same content, same version; different shell, different
+// version.
+describe('vite config service worker version', () => {
+  const plugin = (
+    viteConfig.plugins as Array<{ name?: string } | Array<{ name?: string }>>
+  )
+    .flat()
+    .find((p) => p?.name === 'bawa-sw') as unknown as {
+    configResolved: (config: unknown) => void;
+    generateBundle: (
+      this: { emitFile: (file: unknown) => void },
+      options: unknown,
+      bundle: Record<string, unknown>,
+    ) => void;
+  };
+
+  function entryChunk(fileName: string, imports: string[] = []) {
+    return { type: 'chunk', isEntry: true, imports, fileName };
+  }
+
+  function emitSw(bundle: Record<string, unknown>): string {
+    const emitted: Array<{ fileName?: string; source?: string }> = [];
+    plugin.configResolved({
+      base: '/bawa/',
+      root: '/tmp/bawa-sw-test',
+      build: { outDir: 'dist' },
+    });
+    plugin.generateBundle.call(
+      { emitFile: (file) => emitted.push(file as never) },
+      {},
+      bundle,
+    );
+    expect(emitted).toHaveLength(1);
+    expect(emitted[0]!.fileName).toBe('sw.js');
+    return emitted[0]!.source as string;
+  }
+
+  function swVersion(source: string): string {
+    const match = /const SW_VERSION = ["']([^"']+)["'];/.exec(source);
+    if (match === null) throw new Error('SW_VERSION not found in emitted sw.js');
+    return match[1]!;
+  }
+
+  it('finds the bawa-sw plugin in vite.config', () => {
+    expect(plugin).toBeDefined();
+    expect(typeof plugin.generateBundle).toBe('function');
+  });
+
+  it('derives a content-hashed version, not the constant bawa-sw-v1', () => {
+    const source = emitSw({ 'assets/index-abc.js': entryChunk('assets/index-abc.js') });
+    const version = swVersion(source);
+    expect(version).not.toBe('bawa-sw-v1');
+    expect(version).toMatch(/^bawa-sw-[0-9a-f]{12}$/);
+    expect(source).not.toContain('__BAWA_SW_VERSION__');
+    expect(source).not.toContain('__BAWA_PRECACHE_URLS__');
+  });
+
+  it('is stable for the same shell and changes when the shell changes', () => {
+    const bundle = { 'assets/index-abc.js': entryChunk('assets/index-abc.js') };
+    const first = swVersion(emitSw(bundle));
+    const second = swVersion(emitSw(bundle));
+    expect(second).toBe(first);
+    const changed = swVersion(
+      emitSw({
+        'assets/index-abc.js': entryChunk('assets/index-abc.js', [
+          'assets/shared-def.js',
+        ]),
+        'assets/shared-def.js': {
+          type: 'chunk',
+          isEntry: false,
+          imports: [],
+          fileName: 'assets/shared-def.js',
+        },
+      }),
+    );
+    expect(changed).not.toBe(first);
+  });
 });
