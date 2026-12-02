@@ -606,7 +606,7 @@ Adopt the Android guide's 14 numbered screens, H.1 to H.14, as the wallet app's 
 
 Use docs/14 section 5.1 as the wallet app's sole canonical fourteen-screen list and permitted-data reference. Review is a required state of the Send flow; Lock is a required app state. Both platform guides must link to this contract instead of restating the full screen list. Platform-specific guidance must refer to the relevant canonical screen or state without defining an alternative inventory.
 
-> **Currency note (2026-11-28, Lane A docs audit):** the app now also ships Swap, Track and Address book as screens beyond the 14 (`/swap`, `/track`, `/address-book` in `apps/web/src/app/app.tsx`), and Lock as a screen as well as a state (`/lock`). See the docs/14 §5.1 update.
+> **Currency note (updated 2026-12-02, fix-audit-3 C-M16/C-M21; re-verified against `apps/web/src/app/app.tsx`):** the app now also ships Swap, Track and Address book as screens beyond the 14 (`/swap`, `/track`, `/address-book`), Pay and Pay create (`/pay` — the public payer page, outside the AppLayout shell — and `/pay/create`, the merchant create form; S6 payment pages, merged 2026-12-02), Price alerts (`/alerts`) and Activity timeline (`/activity-timeline`), and Lock as a screen as well as a state (`/lock`), plus a catch-all NotFound (`*`) route and a `backup-shares` redirect. In total the app has 25 routes (23 leaf screen routes + the layout parent + the catch-all). See the docs/14 §5.1 update.
 
 ### Backup gate and mnemonic handling
 

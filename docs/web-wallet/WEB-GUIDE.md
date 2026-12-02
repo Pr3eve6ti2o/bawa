@@ -624,6 +624,8 @@ Choose the look, framework and components yourself. This section defines a contr
 
 The canonical screen list and permitted-data contract are defined in docs/14 section 5.1. This guide provides platform-specific implementation guidance, not a separate screen inventory. Review is a required state of Send; Lock is a required app state.
 
+> **Currency note (2026-12-02, fix-audit-3 C-M21):** the live app has 25 routes (docs/14 §5.1), not just the 14 of the validation draft — including the S6 payment pages, merged 2026-12-02: `/pay` (the public payer page, outside the AppLayout shell — a payer opens a payment link, reviews the amount and asset, and pays from the wallet) and `/pay/create` (the merchant create form, inside the shell). Both are 480 px narrow task screens (DESIGN-SYSTEM.md §4.1). Payment status is derived by `derivePaymentStatus` (`apps/web/src/wallet/payment-pages.ts`); the payer-side confirmation view is wired in `apps/web/src/wallet/payment-confirmation.ts`.
+
 **Validation evidence:** the screen list and expected states come from the Web validation draft’s build log. The draft is local-only, in no repository: its fourteen screens were written and its 31 unit tests pass, and the integrated browser flow was run on 2026-11-08 (V2: 14 PASS / 0 FAIL / 3 INFO across 17 steps, real headless browser; Section D). Live spend was not exercised. Treat this as evidence for the screen list and expected states, not for a completed live-spend flow.
 
 Define both states — empty and locked — on each screen.

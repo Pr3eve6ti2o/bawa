@@ -302,7 +302,7 @@ decision.
 | Mobile | 390 px (design width), 820 px (large phone / small tablet check) | Phone frame: centred 430 px max-width column (`max-w-[430px]`), bottom tab nav, single column. All E2E viewports include 390 and 820. |
 | Shell | **980 px** (`--breakpoint-desktop: 61.25rem`, Tailwind `desktop:` variant) | **Shell only.** Below 980: mobile layout. At/above 980: sidebar + desktop header, bottom nav hidden. This exists because Chrome/Brave force a 980 px viewport in "Desktop site" mode on phones — keying the shell off `lg:` (1024 px) rendered mobile layout on a phone in desktop mode. In-page `lg:` grids stay at 1024 px. |
 | Desktop content | 1024 → 1152 (`xl`) → 1440 (`2xl`) | Content column steps `max-w-[1024px]` → `xl:max-w-[1152px]` → `2xl:max-w-[1440px]`. At 1919 px the column caps at 1440 px; the shell itself is full-bleed. |
-| Narrow task screens | 480 px cap | `/send`, `/receive`, `/import-wallet`, `/mnemonic-backup`, `/assets/:chain` — one focused column, centred, at every width. `/create-wallet`, `/security`, `/lock` are 480 px below desktop and full content width at desktop (two-column layout). |
+| Narrow task screens | 480 px cap | `/send`, `/receive`, `/import-wallet`, `/mnemonic-backup`, `/assets/:chain`, `/pay`, `/pay/create` — one focused column, centred, at every width. `/pay` is the public payer page (outside the AppLayout shell; `screens/payment-page.tsx` renders `max-w-[480px]`); `/pay/create` is the merchant create form (S6 payment pages, merged 2026-12-02; `app.tsx` lists it in the 480 px group). `/create-wallet`, `/security`, `/lock` are 480 px below desktop and full content width at desktop (two-column layout). |
 
 ### 4.2 Mobile shell (below 980 px)
 
