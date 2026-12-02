@@ -89,6 +89,13 @@ function requestedPhrase(phrase, request) {
 // when a value/recipient word appears within ~30 characters, so "file
 // transfer" or "pay attention" do not trigger the signing refusal,
 // while "transfer BTC", "pay friends in BTC" and "withdraw BTC" do.
+// "address" is deliberately NOT a value word: it appears in non-send
+// contexts ("pay attention to the address", "check the address") and
+// put the false positive back — the ±30-character window cannot tell
+// "pay attention to the address" from "pay to this address" (1E-F17).
+// A send that names what is sent still triggers via its value word
+// ("transfer BTC to this address"); a bare "pay to this address" with
+// no coin named does not, and routes instead of refusing.
 const SEND_SYNONYMS = [
   'transfer', 'transfers', 'transferring', 'transferred',
   'pay', 'pays', 'paying', 'paid',
@@ -97,7 +104,7 @@ const SEND_SYNONYMS = [
 const SEND_VALUE_WORDS = [
   'btc', 'bitcoin', 'eth', 'ethereum', 'trx', 'tron', 'ton',
   'funds', 'coins', 'tokens', 'money', 'crypto',
-  'friends', 'someone', 'address',
+  'friends', 'someone',
 ];
 
 function sendSynonymRequested(request) {
@@ -535,7 +542,7 @@ export function findRefusal(request) {
   }
 
   // 6. Unlisted profile: names a wallet/profile AND a type that is not
-  // one of the eight listed profiles.
+  // one of the twelve listed profiles.
   if (
     (word('wallet', lower) || word('profile', lower)) &&
     UNLISTED_TYPES.some((type) => word(type, lower))
