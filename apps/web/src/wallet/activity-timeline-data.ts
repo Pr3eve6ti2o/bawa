@@ -1,5 +1,5 @@
 // GENERATED — do not hand-edit. Regenerate with: node scripts/generate-activity-timeline.mjs
-// Source: git history at c901a55152eb370a8f2cc749e1469aacb92e7f52. Days are calendar days (author date);
+// Source: git history at d32aebff7ce3e0d823cd179e4f37cef8a65500b4. Days are calendar days (author date);
 // merges count as commits but carry no file/line counts (git reports no diff for them).
 export type ActivityTimelineLabel = { label: string; commits: number };
 export type ActivityTimelineDay = {
@@ -12,7 +12,7 @@ export type ActivityTimelineDay = {
 };
 export type ActivityTimeline = { generatedFrom: string; days: ActivityTimelineDay[] };
 export const ACTIVITY_TIMELINE: ActivityTimeline = {
-  "generatedFrom": "c901a55152eb370a8f2cc749e1469aacb92e7f52",
+  "generatedFrom": "d32aebff7ce3e0d823cd179e4f37cef8a65500b4",
   "days": [
     {
       "date": "2026-10-05",
@@ -594,10 +594,10 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
     },
     {
       "date": "2026-12-02",
-      "commits": 21,
-      "filesChanged": 117,
-      "insertions": 2107,
-      "deletions": 807,
+      "commits": 22,
+      "filesChanged": 118,
+      "insertions": 2115,
+      "deletions": 808,
       "labels": [
         {
           "label": "Android app",
@@ -612,7 +612,7 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
           "commits": 1
         },
         {
-          "label": "H-01..H-06, M-10..M-18",
+          "label": "Fix pre-existing flake in…",
           "commits": 1
         }
       ]
