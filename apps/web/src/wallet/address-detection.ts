@@ -79,6 +79,9 @@ const CHAIN_PATTERNS: ReadonlyArray<readonly [RegExp, ChainId, string]> = [
   [/^1[1-9A-HJ-NP-Za-km-z]{25,34}$/, 'btc', 'Bitcoin'],
   [/^ltc1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{11,}$/, 'ltc', 'Litecoin'],
   [/^L[1-9A-HJ-NP-Za-km-z]{25,34}$/, 'ltc', 'Litecoin'],
+  // LTC P2SH (1A-F15): without this an M... address is not even
+  // detected as Litecoin.
+  [/^M[1-9A-HJ-NP-Za-km-z]{25,34}$/, 'ltc', 'Litecoin'],
   [/^D[1-9A-HJ-NP-Za-km-z]{25,34}$/, 'doge', 'Dogecoin'],
   [/^T[1-9A-HJ-NP-Za-km-z]{33}$/, 'trx', 'TRON'],
   [/^(UQ|EQ)[0-9A-Za-z_-]{46}$/, 'ton', 'TON'],

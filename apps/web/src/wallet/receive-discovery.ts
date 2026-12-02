@@ -58,60 +58,116 @@ function isStoredAddress(value: unknown): value is string {
 }
 
 /**
- * Read the persisted discovered addresses for one vault account.
- * Anything malformed is dropped (an empty record), never thrown.
+ * Validate one account's `chains` record into a DiscoveredReceiveState.
+ * Anything malformed is dropped, never thrown. Shared by the v1
+ * (single-record) and v2 (per-account map) readers.
  */
-export function readDiscoveredReceive(
-  account: number,
-  index: number,
-): DiscoveredReceiveState {
+function parseChainsRecord(value: unknown): DiscoveredReceiveState {
+  const out: DiscoveredReceiveState = {};
+  if (!isRecord(value)) return out;
+  // The record's own keys are iterated (not a registry list — the
+  // screen tests mock the chains module partially, and a registry
+  // import here would break them at load time; see ALL_CHAIN_IDS in
+  // state/wallet-context.tsx). Keys are written only by the context
+  // from real ChainIds; an unknown key in storage is inert — no
+  // chain lookup ever matches it — and is dropped on the next write.
+  for (const chain of Object.keys(value) as ChainId[]) {
+    const entries: unknown = value[chain];
+    if (!Array.isArray(entries)) continue;
+    const kept: DiscoveredReceiveAddress[] = [];
+    for (const entry of entries) {
+      if (!isRecord(entry)) continue;
+      if (
+        typeof entry.index !== 'number' ||
+        !Number.isSafeInteger(entry.index) ||
+        entry.index < 1
+      ) {
+        continue;
+      }
+      if (!isStoredAddress(entry.address)) continue;
+      if (kept.some((keptEntry) => keptEntry.index === entry.index)) continue;
+      kept.push({ index: entry.index, address: entry.address });
+    }
+    if (kept.length > 0) {
+      kept.sort((a, b) => a.index - b.index);
+      out[chain] = kept;
+    }
+  }
+  return out;
+}
+
+function accountKey(account: number, index: number): string {
+  return `${account}:${index}`;
+}
+
+function isAccountKey(value: string): boolean {
+  const parts = value.split(':');
+  return (
+    parts.length === 2 &&
+    parts.every(
+      (part) =>
+        part !== '' && Number.isSafeInteger(Number(part)) && Number(part) >= 0,
+    )
+  );
+}
+
+/**
+ * Read every stored account's record as a map keyed by "account:index".
+ * Understands both shapes: v2 `{version: 2, accounts: {key: {chains}}}`
+ * and the legacy v1 single record `{version: 1, account, index, chains}`
+ * (migrated into the map on the next write). Anything malformed is
+ * dropped, never thrown.
+ */
+function readAllStoredAccounts(): Record<string, DiscoveredReceiveState> {
   try {
     if (typeof window === 'undefined') return {};
     const raw = window.localStorage.getItem(RECEIVE_DISCOVERY_KEY);
     if (raw === null) return {};
     const parsed: unknown = JSON.parse(raw);
+    if (!isRecord(parsed)) return {};
+    if (parsed.version === 2 && isRecord(parsed.accounts)) {
+      const out: Record<string, DiscoveredReceiveState> = {};
+      for (const key of Object.keys(parsed.accounts)) {
+        if (!isAccountKey(key)) continue;
+        const entry: unknown = parsed.accounts[key];
+        // Each account entry is `{chains: {...}}`; a bare chains
+        // record is tolerated too.
+        const chains = isRecord(entry) ? (entry.chains ?? entry) : undefined;
+        const state = parseChainsRecord(chains);
+        if (Object.keys(state).length > 0) out[key] = state;
+      }
+      return out;
+    }
     if (
-      !isRecord(parsed) ||
-      parsed.version !== 1 ||
-      parsed.account !== account ||
-      parsed.index !== index ||
-      !isRecord(parsed.chains)
+      parsed.version === 1 &&
+      typeof parsed.account === 'number' &&
+      Number.isSafeInteger(parsed.account) &&
+      parsed.account >= 0 &&
+      typeof parsed.index === 'number' &&
+      Number.isSafeInteger(parsed.index) &&
+      parsed.index >= 0
     ) {
-      return {};
+      const state = parseChainsRecord(parsed.chains);
+      if (Object.keys(state).length === 0) return {};
+      return { [accountKey(parsed.account, parsed.index)]: state };
     }
-    const out: DiscoveredReceiveState = {};
-    // The record's own keys are iterated (not a registry list — the
-    // screen tests mock the chains module partially, and a registry
-    // import here would break them at load time; see ALL_CHAIN_IDS in
-    // state/wallet-context.tsx). Keys are written only by the context
-    // from real ChainIds; an unknown key in storage is inert — no
-    // chain lookup ever matches it — and is dropped on the next write.
-    for (const chain of Object.keys(parsed.chains) as ChainId[]) {
-      const entries: unknown = parsed.chains[chain];
-      if (!Array.isArray(entries)) continue;
-      const kept: DiscoveredReceiveAddress[] = [];
-      for (const entry of entries) {
-        if (!isRecord(entry)) continue;
-        if (
-          typeof entry.index !== 'number' ||
-          !Number.isSafeInteger(entry.index) ||
-          entry.index < 1
-        ) {
-          continue;
-        }
-        if (!isStoredAddress(entry.address)) continue;
-        if (kept.some((keptEntry) => keptEntry.index === entry.index)) continue;
-        kept.push({ index: entry.index, address: entry.address });
-      }
-      if (kept.length > 0) {
-        kept.sort((a, b) => a.index - b.index);
-        out[chain] = kept;
-      }
-    }
-    return out;
+    return {};
   } catch {
     return {};
   }
+}
+
+/**
+ * Read the persisted discovered addresses for one vault account.
+ * Anything malformed is dropped (an empty record), never thrown.
+ * The stored record is a map keyed per (account, index), so one
+ * account's addresses are never overwritten by another's (1A-F09).
+ */
+export function readDiscoveredReceive(
+  account: number,
+  index: number,
+): DiscoveredReceiveState {
+  return readAllStoredAccounts()[accountKey(account, index)] ?? {};
 }
 
 export function writeDiscoveredReceive(
@@ -121,6 +177,12 @@ export function writeDiscoveredReceive(
 ): void {
   try {
     if (typeof window === 'undefined') return;
+    // Preserve every other account's record: the stored value is a
+    // map keyed per (account, index), and only this account's entry
+    // is replaced (1A-F09 — the old single-record write destroyed
+    // account A's addresses when account B rotated or scanned).
+    const accounts = readAllStoredAccounts();
+    const key = accountKey(account, index);
     const chains: Partial<Record<ChainId, DiscoveredReceiveAddress[]>> = {};
     for (const chain of Object.keys(state) as ChainId[]) {
       const entries = state[chain];
@@ -128,9 +190,14 @@ export function writeDiscoveredReceive(
         chains[chain] = [...entries].sort((a, b) => a.index - b.index);
       }
     }
+    if (Object.keys(chains).length === 0) {
+      delete accounts[key];
+    } else {
+      accounts[key] = chains;
+    }
     window.localStorage.setItem(
       RECEIVE_DISCOVERY_KEY,
-      JSON.stringify({ version: 1, account, index, chains }),
+      JSON.stringify({ version: 2, accounts }),
     );
   } catch {
     // Persistence is best-effort; the in-memory record still works.

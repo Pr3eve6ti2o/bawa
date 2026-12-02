@@ -244,7 +244,10 @@ export function looksLikeAddress(value: string, family: LookalikeFamily): boolea
     case 'bitcoin':
       return (
         /^(bc1|tb1|ltc1)[qp][a-z0-9]{38,58}$/.test(v) ||
-        /^[13D][1-9A-HJ-NP-Za-km-z]{25,34}$/.test(v)
+        // Base58 P2PKH/P2SH: 1/3 Bitcoin, D Dogecoin, L Litecoin
+        // P2PKH, M Litecoin P2SH (1A-F15 — the L/M omission left
+        // LTC legacy addresses with no lookalike warning at all).
+        /^[13DLM][1-9A-HJ-NP-Za-km-z]{25,34}$/.test(v)
       );
     case 'tron':
       return /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(v);

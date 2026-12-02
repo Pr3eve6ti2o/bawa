@@ -303,6 +303,11 @@ describe('looksLikeAddress', () => {
     expect(looksLikeAddress('TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t', 'tron')).toBe(true);
     expect(looksLikeAddress('bc1q85xw6lu0q98jxuql5deskkcy49jjafnp2sdtp8', 'bitcoin')).toBe(true);
     expect(looksLikeAddress('D39VS5jcptHL8vMjEXrzGaRcCVYto7HUn4', 'bitcoin')).toBe(true);
+    // LTC legacy P2PKH (L...) and P2SH (M...) — 1A-F15: both were
+    // rejected, so a pasted LTC legacy address got no lookalike
+    // warning at all.
+    expect(looksLikeAddress('LVg2kJoFNg45Nbpy53h7Fe1wKyeXVRhZq', 'bitcoin')).toBe(true);
+    expect(looksLikeAddress(`M${'A'.repeat(33)}`, 'bitcoin')).toBe(true);
     expect(looksLikeAddress('89jP93FuB5Ca11gMYDh63Fba1bbFNo4hTnKYA22iMXWS', 'solana')).toBe(true);
   });
 });

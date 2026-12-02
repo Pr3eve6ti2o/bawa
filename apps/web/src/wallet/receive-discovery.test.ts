@@ -88,6 +88,54 @@ describe('discovery persistence', () => {
     expect(readDiscoveredReceive(0, 0)).toEqual({});
   });
 
+  it('keeps account A intact when account B rotates or scans (1A-F09)', () => {
+    // Write A's discovered addresses, switch to B and write B's, then
+    // read A back: B's write must not destroy A's record.
+    writeDiscoveredReceive(0, 0, {
+      eth: [{ index: 1, address: '0xaccount-a-1' }],
+      btc: [{ index: 2, address: 'bc1account-a-2' }],
+    });
+    writeDiscoveredReceive(1, 0, {
+      eth: [{ index: 1, address: '0xaccount-b-1' }],
+    });
+    expect(readDiscoveredReceive(0, 0)).toEqual({
+      eth: [{ index: 1, address: '0xaccount-a-1' }],
+      btc: [{ index: 2, address: 'bc1account-a-2' }],
+    });
+    expect(readDiscoveredReceive(1, 0)).toEqual({
+      eth: [{ index: 1, address: '0xaccount-b-1' }],
+    });
+    // Clearing B's record (empty write) leaves A untouched.
+    writeDiscoveredReceive(1, 0, {});
+    expect(readDiscoveredReceive(1, 0)).toEqual({});
+    expect(readDiscoveredReceive(0, 0)).toEqual({
+      eth: [{ index: 1, address: '0xaccount-a-1' }],
+      btc: [{ index: 2, address: 'bc1account-a-2' }],
+    });
+  });
+
+  it('migrates a legacy v1 single record into the per-account map', () => {
+    localStorage.setItem(
+      'bawa-discovered-receive:v1',
+      JSON.stringify({
+        version: 1,
+        account: 0,
+        index: 0,
+        chains: { eth: [{ index: 1, address: '0xlegacy' }] },
+      }),
+    );
+    // A write for another account preserves the legacy record.
+    writeDiscoveredReceive(1, 0, {
+      eth: [{ index: 1, address: '0xother' }],
+    });
+    expect(readDiscoveredReceive(0, 0)).toEqual({
+      eth: [{ index: 1, address: '0xlegacy' }],
+    });
+    expect(readDiscoveredReceive(1, 0)).toEqual({
+      eth: [{ index: 1, address: '0xother' }],
+    });
+  });
+
   it('ignores a record for a different account or a bad version', () => {
     localStorage.setItem(
       'bawa-discovered-receive:v1',
