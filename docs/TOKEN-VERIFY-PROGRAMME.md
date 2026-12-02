@@ -20,6 +20,12 @@ content in en-GB; no mainnet broadcast (stays disabled); test-only fresh
 seed phrases/keys, never funded with real mainnet funds; verify in a real
 browser (CDP) at 390/820/1440 before claiming anything done.
 
+Correction (2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F14):
+"no mainnet broadcast (stays disabled)" no longer holds — EVM broadcast
+is implemented via the single Send tap (DECISIONS.md §73); the first live
+mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b…682a05`).
+Non-EVM chains still cannot broadcast.
+
 ## Lanes (all based on 6c93e66, all committed, none pushed — merged, not pushed separately)
 
 | Lane | Branch | Commit | Change |

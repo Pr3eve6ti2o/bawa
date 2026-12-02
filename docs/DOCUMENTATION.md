@@ -23,7 +23,7 @@ into one of them. Files are NOT moved into quadrant directories — the map
 labels the quadrants without a cosmetic re-organisation (see DECISIONS
 note for why).
 
-The canonical spec is `docs/CREATE-THIS-SPEC.md` (§0–§31): every
+The canonical spec is `docs/CREATE-THIS-SPEC.md` (§0–§32): every
 capability as explicit, ordered, machine-readable instructions, each
 section traced to repo evidence. Decisions are `docs/DECISIONS.md`
 (dated sections; a new note never claims a section number — the

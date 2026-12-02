@@ -91,22 +91,27 @@ camera scan unverified — needs the owner's phone) are still open.
 
 1. Bundle budget: the merged tree is 297,073 bytes over the 4,177,711 budget.
    Re-baseline or accept — not decided here.
+   ✓ RESOLVED 2026-11-26 (see the currency note above): budget re-baselined to 6,000,000 by owner order; merged tree inside it. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
 2. npm audit: 9 vulnerabilities from the Solana dependency tree. Accept, or
    authorise a dependency upgrade + re-verification of SOL/SPL signing.
+   ✓ RESOLVED 2026-11-28 (see the currency note above): `npm audit` 0 vulnerabilities at token-gaps `734cfef`, re-verified first-hand on loud-stone. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
 3. GitHub Pages republish from `6c93e66` so the durable link serves the new
    build.
+   ✓ RESOLVED 2026-11-28 (see the currency note above): the live site serves the `ceade79` build. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
 4. The marketing programme record's Lane B rows still say "BLOCKED, no
    commit" — B landed on expansion/token-gaps, not main; update by whoever
    owns that doc.
 5. `docs/sample-requests.md:18`'s send list ("offline signing for BTC, ETH,
    TRX, and TON") is stale re SOL + 60 EVM chains (only the count was fixed
    in the merge).
+   ✓ CORRECTED (see the currency notes above): `docs/sample-requests.md` §1 now describes offline signing — 64 chains (60 EVM-transaction chains + BTC/TRX/TON/SOL) per the 2026-12-02 update. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
 6. E2E Playwright suite not run on the merged tree.
 7. Live camera scan still unverified — needs the owner's phone.
 8. PNG share/download still draws the old QR card layout; SOL SPL sending
    works in the app but the PNG port is separate. Token balances still load
    only via the dashboard (a direct deep-link or fresh reload on /send shows
    "balance not loaded yet" until the dashboard is visited).
+   ✓ RESOLVED 2026-11-28 (see the currency note above): the PNG share path now draws the full QR card (QR-card programme, 7 templates A–G, 1080 px export). (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
 
 ## Reports
 

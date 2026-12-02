@@ -33,10 +33,18 @@ Never copy OneKey code without clearing the O-SSL licence gate (below).
 - Existing WASM init: `apps/web/src/engine/boundary.ts` `initWasm()` (singleton,
   rejection does not poison the cache). The rebuild extends the same WASM object
   for creation/signing; it does not add a second engine.
-- Audit status: one published review only —
-  `audit/2023-09-15_TrustWallet_SecureCodeReviewReport_Public_v2.00.pdf`
-  (2023 code review, **not** an audit of the 4.9.3 WASM artifact). Check 4.9.3
-  security advisories before production.
+- Audit status: one published review only — TrustWallet's 2023 code
+  review by Kudelski Security (`2023-09-15_TrustWallet_SecureCodeReviewReport_Public_v2.00.pdf`,
+  v2.0, 15 September 2023; upstream wallet-core `audit/` directory).
+  The PDF is **not vendored in this repo** — no `audit/` directory
+  exists in the tree and no `*SecureCodeReview*` file is present; the
+  `audit/…` path this line previously cited does not resolve.
+  (2023 code review, **not** an audit of the 4.9.3 WASM artifact).
+  Check 4.9.3 security advisories before production. (Citation
+  corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F58;
+  the PDF was not restored into the repo — vendoring a third-party
+  PDF is a separate decision. Audit evidence belongs in the
+  `docs/audits/README.md` index.)
 
 ## API sequence (Wallet Core WASM)
 

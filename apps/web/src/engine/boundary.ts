@@ -6,7 +6,7 @@
 // No new raw-core consumers.
 import { initWasm } from '@trustwallet/wallet-core';
 import { getAddress, isAddress } from 'viem';
-import type { TonAddressValidation } from '@bawa/contracts';
+import type { ChainId, TonAddressValidation } from '@bawa/contracts';
 import {
   isEvmChain,
   watchOnlyValueKind,
@@ -20,7 +20,11 @@ import {
 } from './address-codecs';
 import { COIN_TYPE_KEY_FOR_CHAIN } from './coin-type-keys';
 
-export type ChainId = 'btc' | 'eth' | 'trx' | 'ton' | 'sol' | 'bsc' | 'matic' | 'arb' | 'op' | 'base' | 'avax' | 'ltc' | 'doge' | 'gnosis' | 'celo' | 'linea' | 'mantle' | 'scroll' | 'opbnb' | 'metis' | 'aurora' | 'fantom' | 'zksync' | 'cronos' | 'kava' | 'filecoin' | 'zora' | 'mode' | 'fraxtal' | 'berachain' | 'sei' | 'arbnova' | 'worldchain' | 'manta' | 'unichain' | 'ink' | 'abstract' | 'soneium' | 'apechain' | 'sonic' | 'hyperevm' | 'monad' | 'ronin' | 'immutable' | 'fuse' | 'velas' | 'syscoin' | 'theta' | 'iotex' | 'xlayer' | 'boba' | 'taiko' | 'astar' | 'telos' | 'conflux' | 'core' | 'songbird' | 'rootstock' | 'pulsechain' | 'xdc' | 'chiliz' | 'etc' | 'flare' | 'zetachain' | 'hemi' | 'bob' | 'flowevm' | 'cosmos' | 'osmosis' | 'xrp' | 'stellar' | 'polkadot' | 'near' | 'aptos' | 'tezos' | 'algorand' | 'hedera' | 'injective' | 'celestia' | 'dydx' | 'seicosmos' | 'axelar' | 'noble' | 'juno' | 'cardano' | 'kaspa' | 'starknet';
+// Single definition: ChainId lives in @bawa/contracts. This re-export keeps the
+// engine's existing import path working with no second copy to drift.
+// (Fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F12: the two
+// 87-chain unions were verified identical before the duplicate was removed.)
+export type { ChainId };
 
 const PRIVATE_VERSIONS = new Set([
   '0488ade4',

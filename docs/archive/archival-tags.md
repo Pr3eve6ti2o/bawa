@@ -85,7 +85,9 @@ that exact text.
 
 On `main` in split, audit-corrected form. Note the trap: `main` **does**
 still have a `docs/README-FULL.md`, but it is a *different* blob
-(`2725fcc188335eed6bec77d1fa83fb9b5c98e114`, 1,285 lines, 81,316 bytes).
+(`e78afdca…`, 1,326 lines, 83,940 bytes at main `4f9b33d9`; was
+`2725fcc188335eed6bec77d1fa83fb9b5c98e114`, 1,285 lines, 81,316 bytes —
+updated by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F15).
 The preserved pre-audit blob `0495a44` exists **only** via this tag.
 Do not assume `main`'s file is the preserved text.
 
@@ -289,12 +291,14 @@ to GitHub Pages", 2026-11-22), and `git merge-base main gh-pages`
 exits 1. That is expected for a GitHub Pages branch, not a divergence
 to fix — the branch permanently carries a second copy of every
 published asset, and merge-base / `main..gh-pages` tooling cannot
-relate the two lines. Publish history is clean: 47 commits at the
-`0a1963f2` tip (`4fd2a9ed`, "Publish UI next-phase … (main
-`0a1963f2`)"), each recent one naming its source commit and bundle
-hash. Do not "fix" the orphan status by merging `main` into it; the
-branch is published to, never merged. (Recorded here by fix-audit-2
-Lane E, 2026-12-02, second deep-audit finding L-09.)
+relate the two lines. Publish history is clean: 48 commits at the
+`4f9b33d9` tip (`ba312f8f`, "Publish fix-audit-2: second-audit fixes +
+prebuild defect (main `4f9b33d9`)"), each recent one naming its source
+commit and bundle hash. (Was 47 commits at the `0a1963f2` tip
+(`4fd2a9ed`); updated by fix-audit-3 Lane F, 2026-12-02, audit-redo
+finding 1F-F01.) Do not "fix" the orphan status by merging `main`
+into it; the branch is published to, never merged. (Recorded here by
+fix-audit-2 Lane E, 2026-12-02, second deep-audit finding L-09.)
 
 ---
 

@@ -86,6 +86,14 @@ lane's `/home/boxd/workspace/bawa-org/diagrams` worktree and is now derived
 from the script's location. Run in-tree after the merge: all four embedded
 blocks match their `.mmd` and render via mmdc, with rendered sizes identical
 to the committed SVGs (16557 / 23843 / 12802 / 15450 bytes).
+
+> Note (2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F07): the
+> committed SVGs were missing from the tree at main `4f9b33d9` (0 `.svg`
+> files under `docs/archive/`) and have been re-rendered from the `.mmd`
+> sources with mmdc 12.2.0 (`-b transparent`): 206,457 / 221,669 /
+> 204,784 / 206,578 bytes for diagrams 1–4. The 2026-11-20 sizes above
+> were the original renders; the current files are the 2026-12-02
+> re-renders of the same sources.
 Conflict: ARCHITECTURE.md intro — kept the adopt-proper line wording and
 reworded the branch-state paragraph to adopt-proper (the lane text named
 `org-diagrams`); the Change notes entry was reworded the same way.

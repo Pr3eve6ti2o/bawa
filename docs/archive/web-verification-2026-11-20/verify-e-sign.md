@@ -4,6 +4,14 @@
 - **Branch:** `panel-rebuild/verify-sign` (new worktree `/home/boxd/workspace/bawa-panel-rebuild/verify-sign`, off `panel-rebuild/fix-adapters` at `fe6fd76` — Fix Lane 2, verified with `git log --oneline -1` before starting).
 - **Date:** 2026-11-19 (IST). **Node:** v22.23.4 via nvm (the repo enforces Node >=22 <23; the VM default v24.22.2 was not used).
 - **Runner:** `tools/verify-sign/run-verify-sign.mjs` (committed with this report; re-runnable, offline-only, no broadcast path).
+
+> Note (2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F11):
+> `tools/verify-sign/` does **not** exist in the tree at main
+> `4f9b33d9`, so the verify-e evidence is not re-runnable from the
+> tree as written — the runner was on the `panel-rebuild/verify-sign`
+> branch (or removed) and never landed on main. The results below
+> stand as the 2026-11-19 lane record; do not cite the runner as
+> committed and re-runnable.
 - **Sol calls:** 0. This lane is hands-on verification throughout; no model call was needed.
 
 ## Verdicts

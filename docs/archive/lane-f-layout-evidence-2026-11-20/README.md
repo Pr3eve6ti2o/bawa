@@ -27,7 +27,7 @@ assembled hands-on from the spec plus the exact current file.
   before/after screenshots and probe results at 390 px and 1440 px.
 - `*.log` — run artefacts, not repo content: numbered build logs
   (`build-2.log` … `build-6.log`), `chrome2.log`, `pinggy.log`,
-  `baseline-npm-ci.log`, `baseline-home-390.log`, plus `baseline-build.log`,
+  `baseline-npm-ci.log`, plus `baseline-build.log`,
   `serve-baseline.log`, `typecheck-*.log`, `vitest-*.log`, `sol-p*.log`.
   Kept on the coordinator decision to archive, not delete.
 - `cdp-check.mjs`, `probe-create.mjs`, `serve.mjs` — probe/serve scripts.

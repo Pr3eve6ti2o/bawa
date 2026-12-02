@@ -13,7 +13,13 @@ the same history as a chart and a day-by-day progress log.
 > **Update (2026-12-02, fix-audit-2 merge).** Figures refreshed to the
 > regenerated timeline data (`generatedFrom 0f6fe941`, the doc-refresh
 > commit): 27 active days, 1,755 commits, 635,934 lines changed
-> (+522,168 / −113,766), 5,276 file changes. The previous figures were
+> (+522,168 / −113,766), 5,276 file changes.
+> (Correction 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F52:
+> `git rev-list --count HEAD` at main `4f9b33d9` is **1,766** commits —
+> the 1,755 above is the `0f6fe941` regenerated-data figure, and the
+> +1 anticipated for this document's own refresh commit does not cover
+> the further 10 commits landed since. The lines-changed and
+> file-changes figures above remain the `0f6fe941` figures.) The previous figures were
 > the `a6267666` snapshot (26 days, 1,729 commits, 623,749 lines). The
 > 1 December row also moved (117 → 124 commits) because commits authored
 > 1 December but merged 2 December — the UI/UX next-phase programme —
@@ -28,7 +34,7 @@ the same history as a chart and a day-by-day progress log.
 |---|---|
 | Period covered | 5 October – 2 December 2026 |
 | Active days (days with at least one commit) | 27 of 59 calendar days |
-| Commits | 1,755 |
+| Commits | 1,766 (at main `4f9b33d9`; was 1,755 at `0f6fe941` — corrected 2026-12-02, fix-audit-3 Lane F, 1F-F52) |
 | Lines changed | 635,934 (+522,168 / −113,766) |
 | File changes counted per day | 5,276 |
 | Chains supported at the end of the period | 87 |
@@ -152,7 +158,7 @@ tip, 2 December 2026; previously `a6267666`, 1 December 2026):
   API as an extra token-verification leg.
 - The redesign programme lands section by section (assets list and detail,
   history, onboarding, watch-only, Add Token, Track, Networks,
-  Settings/Security), and WalletConnect dApp connectivity is added.
+  Settings/Security), and WalletConnect dApp connectivity is added — then REMOVED again 2026-11-26 in the providers programme (not implemented; see `docs/index.md`: "WalletConnect was REMOVED… not implemented"). (Noted 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F52.)
 - A full docs sweep fixes stale figures and programme records, and the
   single create-this spec replaces the scattered guide claims.
 

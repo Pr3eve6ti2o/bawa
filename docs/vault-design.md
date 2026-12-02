@@ -50,9 +50,7 @@ The vault is one JSON envelope in `localStorage` under the key
   script or extension with page access can read the mnemonic while the
   vault is unlocked), against a compromised device, or against the user
   giving the password or the words away.
-- The password is the only secret that unlocks the vault. There is no
-  password recovery: a forgotten password means the vault can only be
-  replaced by restoring from the 24 words.
+- The password, when one was set, is the only secret that unlocks the vault — the password is optional (owner order 2026-11-28); a passwordless vault has no password to require or forget. There is no password recovery: a forgotten password means the vault can only be replaced by restoring from the 24 words. (Corrected by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F17.)
 - The backup (below) is a second copy of the same encrypted envelope
   in the same browser's `localStorage`. It protects against a damaged
   primary envelope, not against whole-profile loss, device loss, or

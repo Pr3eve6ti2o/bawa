@@ -344,7 +344,7 @@ decision.
   `space-y-1 px-3`; active item = sun fill + semibold (the flat coral
   square marker this section used to list was removed — polish lane
   F1, S13: the sun highlight alone marks the active item); hover =
-  sun; collapse button in the footer. 13 nav links in three groups (Money: Home, Assets, Receive, Send, Swap, Activity, Track, Price alerts; Wallets: Wallets, Address book; Settings: Security, Networks, Mnemonic backup), plus the account link in the header. Collapsed = icons only, labels `sr-only`, `title` tooltips. (Corrected 2026-11-29, Lane 3: this section used to say 11 links with no Track in Money — Track joined Money under the watch-only display programme, and Price alerts joined under the repo-survey follow-through, Lane 3.)
+  sun; collapse button in the footer. 14 nav links in four groups (Money: Home, Assets, Receive, Send, Swap, Activity, Track, Price alerts; Wallets: Wallets, Address book; Settings: Security, Networks, Mnemonic backup; Project: Development activity), plus the account link in the header — 15 destinations in the sidebar area. (Corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F47: was 13 links in three groups — the Project group with "Development activity" was added by the second deep-audit programme's Lane H.) Collapsed = icons only, labels `sr-only`, `title` tooltips. (Corrected 2026-11-29, Lane 3: this section used to say 11 links with no Track in Money — Track joined Money under the watch-only display programme, and Price alerts joined under the repo-survey follow-through, Lane 3.)
 - **Desktop header:** 72 px, `border-b ink` (1 px, P3-B), `px-6` (`xl:px-8`):
   account name link left ("No wallet" or account ›), NetworkModePill
   right.
@@ -394,7 +394,7 @@ copying without a licence check.
 | Header: logo \| nav \| network \| wallet status | Bitget developer skill `dapp-common-skill/references/layout.md` (modelled on Uniswap/Aave/OpenSea) | Bawa already matches: logo + account left, network pill right, nav below/side. Keep. Multi-chain: chain selector sits directly under the header, never inside settings. |
 | Feature card first, secondary content second | Same layout reference | Send/Receive forms are the feature card; history/activity is the secondary card below, never above. |
 | Skeleton, never blank | Bitget `ux-patterns.md` (BalanceSkeleton) | Every balance/price/list has a skeleton state. Blank = bug. |
-| Toast follows the transaction lifecycle | Bitget `ux-patterns.md` (`sendWithToast`: waiting → submitted → confirmed / failed, hash linked) | Bawa's Sonner toasts already do this; each toast carries the tx hash + explorer link and survives navigation. Pending toasts never auto-close. |
+| Toast follows the transaction lifecycle | Bitget `ux-patterns.md` (`sendWithToast`: waiting → submitted → confirmed / failed, hash linked) | Bawa's toasts already do this (the app's own ~1 KB store, not the sonner library — see §3); each toast carries the tx hash + explorer link and survives navigation. Pending toasts never auto-close. |
 | Empty state = icon + title + description + ONE action | Bitget `ux-patterns.md` | No wallet → "Create wallet" action. No history → no action, just the honest line. No balance → "Receive" action. Never an empty card. |
 | Human-readable names in address fields | Bitget `ux-patterns.md` (ENS resolution) | Send's recipient field accepts a pasted address first; name resolution is a future lane, not this programme. |
 | Onramp = one button, preset amount, destination address fixed | Coinbase `cbpay-js` README (`PayWithCoinbaseButton`, `presetFiatAmount`) | If a Buy flow ever lands: one "Buy" button beside Send/Receive, amount preset, address pre-filled from the wallet — never a form that re-asks for the address. Owner decision required (needs Coinbase onboarding + keys); not in this programme. |
@@ -464,8 +464,8 @@ the current placement is already right — restyle it, don't move it.
   Warning banners are flat + hairline; errors are red text
   (`text-error`, `role="alert"`), never a squiggle underline.
 - Review step: recipient, amount (tabular Inter, never Baloo 2),
-  network, fee — each on its own labelled row, then ONE coral "Sign &
-  send" button. Broadcast is implemented for EVM only (first live mainnet send 2026-11-29); other chains stay disabled
+  network, fee — each on its own labelled row, then ONE coral "Send"
+  button. (Corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F47: was "Sign & send" — no such label exists in `send.tsx`/`send-review.tsx`; the review's only action is "Send" — `send-review.tsx:6`.) Broadcast is implemented for EVM only (first live mainnet send 2026-11-29); other chains stay disabled
   (safety rule — absolute for non-EVM).
 - Result step: success/failure in place, hash shown + copy + explorer
   link, "Done" returns home. Errors preserve the entered values
@@ -474,7 +474,7 @@ the current placement is already right — restyle it, don't move it.
 
 ### Receive / QR (`screens/receive.tsx`, `qr-card.tsx`, `/receive`)
 - Narrow 480 px screen. Order (Bitget pattern, §4.4): chain picker
-  first (sleek search picker — Popular chains first, search replaces
+  first (sleek search picker — search replaces
   sections with a flat filtered list; NOT a grid of every chain), then
   token picker, then the QR card. All chrome around the card is flat
   + hairline (P3-B): the Buy select, token row, template picker,
@@ -509,8 +509,8 @@ the current placement is already right — restyle it, don't move it.
 - Exactly ONE "Create wallet" button in the whole app (owner order).
   It opens the create flow and carries a small message saying what it
   is and that creating it gives access to 87 chains (finish-product
-  Lane I; app is at 87 chains as of the 2026-11-26 guide-update pass). No duplicate create entry anywhere (sidebar, More sheet,
-  welcome — one each, same target).
+  Lane I; app is at 87 chains as of the 2026-11-26 guide-update pass). No duplicate create entry anywhere (sidebar,
+  welcome — one each, same target). (Corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F47: was "sidebar, More sheet, welcome" — the More button and its sheet are gone, §4.2.)
 - Create flow: one choice visible at a time; the multichain/HD choice
   is explicit (one 24-word phrase, one account, each chain's address
   derived from it; EVM chains share one address — the honest copy,
@@ -533,6 +533,7 @@ the current placement is already right — restyle it, don't move it.
   time (mainnet only — devnet is never threaded through watch-only,
   owner decision 2026-11-23). Add-watch flow: address input → chain
   auto-detection shown explicitly ("Detected: Ethereum") → confirm.
+  (Detection UI lives in `import-wallet.tsx:975` — "Detected: {chainConfig(detectedChain).displayName}" — and `wallet/address-detection.ts`, not in `wallet-management.tsx`; corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F47.)
   Watch-only rows are visually distinct (labelled "Watch-only", no
   Send action on them — sending from a watch-only address is
   impossible and must not be offered).
@@ -548,8 +549,7 @@ the current placement is already right — restyle it, don't move it.
   same button, same target, both places.
 
 ### Networks (`screens/network-selection.tsx`, `/networks`)
-- List of 87 chains, searchable, grouped (Popular first, then
-  alphabetical). Each row: logo, name, chain ID, current RPC status.
+- List of 87 chains, searchable, grouped alphabetically. Each row: logo, name, chain ID, current RPC status. (Corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F47: was "grouped (Popular first, then alphabetical)" — there is no Popular grouping in the code; "Popular" has zero hits in `apps/web/src/` outside tests about the removed strip.)
   Devnet toggle lives here AND on the header pill — same flag, both
   places, same failure copy. Selecting a network never navigates away
   silently; it confirms in place.

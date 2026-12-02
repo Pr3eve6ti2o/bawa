@@ -11,6 +11,16 @@
 - **Verdict: mainnet / production readiness is NOT PASS.** Nothing in this document
   authorises funding, sending, broadcasting, or real-funds use.
 
+> Supersession banner (2026-12-02, fix-audit-3 Lane F, audit-redo finding
+> 1F-F05): superseded in part 2026-11-29 — EVM broadcast is live (first
+> live mainnet send 2026-11-29, OP Mainnet, tx
+> `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`,
+> block 160,185,250; see DECISIONS.md §73), so "no broadcast code exists
+> anywhere" and "M-35 OPEN: no live send/sign/broadcast" no longer hold.
+> The rest of this 2026-11-14 assessment stands as the dated evidence for
+> the gap state at that tip. Do not remove this file — it is the cited
+> evidence for the 2026-11-14 gap state.
+
 ## How to read this document
 
 - **Verified** means D5 read the code, vector, or test on the VM, or the cited lane

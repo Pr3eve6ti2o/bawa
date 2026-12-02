@@ -213,12 +213,14 @@ remaining items below are as recorded 2026-11-23 unless noted.
 3. Watch-only in devnet mode: thread devnet through validation +
    derivation + balance adapters, or keep mainnet-only and accept
    the devnet watch row untestable.
+   ✓ CLOSED 2026-11-23 (see "Resolved since" above): the owner decided watch-only stays mainnet-only; devnet is not threaded through watch-only. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
 4. DOGE second CORS-friendly source (Blockchair with a key, or
    accept the outage when SoChain is rate-limited).
 5. Fantom price: widen the freshness window, switch source or id,
    or reword "Price expired".
 6. Receive details full no-scroll: smaller buttons (tap-target
    trade-off) or top-stack rework.
+   ✓ DECIDED 2026-11-23 ~14:17 (see the 2026-12-01 update above): the owner tapped 'Keep the 40 px fix' (smaller buttons; restored in `receive.tsx`, see `docs/REVERIFY-CHECKLIST.md` item R-14). (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
 7. ETH history dual state: pick which state wins.
 8. Networks "Mainnet only" copy above the devnet switch.
 9. The four Lane C derivation decisions to confirm as final
@@ -230,6 +232,7 @@ remaining items below are as recorded 2026-11-23 unless noted.
     live-camera scan unverified (needs the owner's phone);
     non-zero DOGE watch-row render unproven; 1919
     settled-dashboard widths not captured.
+    ✓ PARTLY RESOLVED (see the 2026-12-01 update above): the review/sign part is closed — the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b…682a05`); the live-camera scan, non-zero DOGE watch-row and 1919-widths parts remain open. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
 
 ## Programme record
 

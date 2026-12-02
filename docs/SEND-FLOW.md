@@ -291,7 +291,7 @@ Phase 6) are recorded in the guide §29.
   when the adapter returns no URL). Devnet test sends have run (TON testnet, app
   sends 1–3; the hashes are recorded in `DEVNET-ISSUES.md:50-66` at the repo root (correction 2026-12-01, Phase 6 Lane 6C — the Phase 4 note saying the file did not exist was wrong: the file exists at the root, only the `docs/` path was dead)); that is the only send
   history.
-- **Ambiguous outcome:** `markBroadcastUnknown` (`send.ts:2067-2078`, OneKey
+- **Ambiguous outcome:** `markBroadcastUnknown` (`send.ts:2096-2107`, OneKey
   ServiceSend pattern) — an unknown outcome stays unresolved: never resend, never
   blindly compose a replacement; only independent reconciliation may resolve it.
 
@@ -363,12 +363,12 @@ The pre-fix state above (§1–§10) is the record at `c631f65`. The fix program
 
 ### 11.5 §10 baseline observations — status after the fix
 
-- §10 item 1 (tiers fetched once per details-step entry) — unchanged.
+- §10 item 4 (tiers fetched once per details-step entry) — unchanged.
 - §10 item 2 (scanner: bare 16:9 preview, no overlay/torch/zoom) — FIXED by §11.1 (overlay + frame; torch/zoom still absent).
-- §10 item 3 (fee source per chain) — UPDATED by §11.3 (OP L1 fee, adaptive precision, zero rejected, ensure-adapters fix).
-- §10 item 4 (preview/simulation gating) — unchanged.
+- §10 item 3 (tier fee shown is the maximum, not the expected fee) — UPDATED by §11.3 (OP L1 fee, adaptive precision, zero rejected, ensure-adapters fix).
 - §10 item 5 (BTC one rate, not three) — unchanged.
 - §10 item 6 (TON fee unknown until broadcast) — unchanged.
+(Correction 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F43: this list was renumbered to §10's list — "tiers fetched once" is §10 item 4, not item 1; "fee source per chain" does not describe §10 item 3, which is "tier fee shown is the maximum"; the former "item 4 (preview/simulation gating)" had no §10 counterpart and was removed.)
 
 ### 11.6 Merge-time fix: the L1 fee broke signing on OP-stack chains (§59 follow-up, 2026-11-29)
 
@@ -414,6 +414,6 @@ The owner ordered a live send of the OP ETH wallet's full 0.00005 ETH. The OP no
 - §11.2 (amount + fee display) — unchanged; the fee line still shows the tier total (which includes the L1 fee).
 - §11.3 (fee estimation) — unchanged; the L1 fee source is the same GasPriceOracle read. Note: the fee breakdown shows an "L1 data fee" row only when the L1 fee could NOT be estimated (as a warning); when it is available it is folded into the total and the reserve is visible only via the Max amount and the Max button title.
 - §11.4 (broadcast) — **superseded**: the Result screen no longer reads "Signed — ready to send" and there is no "Send now" button; the Send tap on Review is the single confirmation, and the Result screen reads "Sent" (or the broadcast-failed state).
-- §11.5 (§10 baseline observations) — item 1 (tiers fetched once per details-step entry) unchanged; items 2–6 unchanged.
+- §11.5 (§10 baseline observations) — item 4 (tiers fetched once per details-step entry) unchanged; items 2, 3, 5, 6 unchanged (the former "item 4 (preview/simulation gating)" had no §10 counterpart and was removed — see the 1F-F43 correction in §11.5).
 - §11.6 (merge-time L1/signing fix) — unchanged; signing still uses the tier's `maxFeePerGasWei` directly.
 - §11.7 (live-send attempts) — the Max buffer it calls for is now done (see §12.2); the `broadcastSigned` reference stands (the primitive still exists at `send.ts:1980`, now called by the merged `handleSend`); only the separate 'Send now' step is gone.

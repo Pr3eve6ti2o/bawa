@@ -1,24 +1,28 @@
 schema_version: 1
 catalogue_name: Bawa UI/UX template and design registry
-reviewed_at: 2026-11-10
+reviewed_at: 2026-12-02
 bawa_reviewed_snapshot:
   repository: https://github.com/Pr3eve6ti2o/bawa
   branch: main
-  commit: b3814e0b69becf74247577915ab62da19dfaa2d6
-  tree_sha: 42eab796c521e5f9ab273cb7e728160dfd6ad41f
-  tree_entries: 74
-  local_template_directories_found: false
-  local_web_or_android_app_found: false
+  commit: 4f9b33d9b130817d64da35f897a4533235b285bd
+  tree_sha: ae7c8ec3c0a13cabb6f64aeee7a13f6ace2d2f27
+  tree_entries: 1212
+  local_template_directories_found: true
+  local_web_or_android_app_found: true
   note: >-
-    The catalogue and this registry are ready to add to Bawa, but the external
-    template repositories listed below are not vendored in the reviewed Bawa
-    snapshot. Do not tell users that they are already present locally.
+    Snapshot re-run 2026-12-02 (fix-audit-3 Lane F, audit-redo finding
+    1F-F50) against main `4f9b33d9` (`git ls-files`: 1212 tracked files).
+    `local_web_or_android_app_found` is true — apps/web and apps/android
+    exist in this tree. `local_template_directories_found` is true — a
+    root `templates/` directory exists, but it holds only `UPSTREAM.md`
+    docs (`templates/web/UPSTREAM.md`, `templates/android/UPSTREAM.md`),
+    not vendored template code. WEB-01 (token-ui) is vendored at
+    `apps/web/src/ui/` (39 files), not under `templates/`. The 2026-11-10
+    snapshot (commit `b3814e0b`, 74 entries) is superseded.
   snapshot_stale_note: >-
-    Guide-update pass, 2026-11-26: this snapshot review was NOT re-run
-    against the token-gaps tree; the 2026-11-10 main snapshot above stands
-    as the last review. `local_web_or_android_app_found: false` is stale —
-    apps/web and apps/android exist in this tree. Re-run the snapshot
-    review before citing this registry as current.
+    Snapshot re-run 2026-12-02 (fix-audit-3 Lane F, 1F-F50): the
+    2026-11-26 stale note above is spent — the review now stands
+    against main `4f9b33d9`.
 
 selection_policy:
   source_of_truth: docs/UI-TEMPLATE-REGISTRY.yaml
@@ -33,7 +37,7 @@ selection_policy:
     - If the user already chose a platform, do not ask for it again.
     - If the user says choose for me, use the recommended option and state the choice briefly.
   availability_states:
-    vendored: Source code exists inside the current Bawa checkout under templates/.
+    vendored: "Source code exists inside the current Bawa checkout (for WEB-01: `apps/web/src/ui/`; not under `templates/`, which holds only `UPSTREAM.md` docs)."
     fetch_required: The catalogue identifies an upstream source and exact commit, but code must be fetched before use.
     unavailable: Source cannot be fetched or verified; do not offer it as a current choice.
     custom_path: A Bawa-specification implementation path, not a vendored third-party starter. This may be offered without external fetch.
@@ -71,7 +75,9 @@ template_choices:
     pinned_commit: 6380d5d4dfeebf89704c0527e3c552be6ee2d231
     licence: MIT
     last_push_observed: 2026-09-10
-    availability_state: fetch_required
+    availability_state: vendored
+    vendored_path: apps/web/src/ui/
+    vendored_files: 39
     recommended: true
     framework: React + Vite + pnpm workspace
     provides: [wallet-style-dashboard, reusable-ui-components, design-tokens, light-and-dark-theme, DESIGN-md, AGENTS-md, mock-wallet-data]
@@ -241,8 +247,9 @@ design_profiles:
     name: Bawa Balanced
     reference_brand: Original combination of Phantom + Exodus + Rabby interaction patterns
     reference_url: null
-    status: recommended_original_direction
-    recommended: true
+    status: superseded
+    superseded_by: style-B (owner pick 2026-11-27 — polished financial style everywhere, illustration only for brand moments; ADR-0002 amendment 2026-11-28; updated by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F16)
+    recommended: false
     traits: [simple-navigation, useful-portfolio-summary, legible-asset-list, transaction-review-first, explicit-testnet-status, original-brand-tokens]
     avoid: [direct-brand-imitation, decorative-effects-that-obscure-state, unsupported-claims]
     preview_asset: ui-ux-assets/direction-04-bawa-balanced.png
