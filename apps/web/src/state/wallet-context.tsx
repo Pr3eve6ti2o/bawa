@@ -1838,9 +1838,17 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       // one flag covers both stores.
       let aggregatePartial = false;
       const fetchAll = async (): Promise<AdapterResult<AdapterBalance>> => {
+        // 1C-F05: each address fetch takes its own limiter slot —
+        // the old bare Promise.all burst one RPC per owned address
+        // (~21 at the gap limit) out of a single slot, past the
+        // limiter's stated cap of 4. The aggregate itself holds no
+        // slot while it waits, so no slot is ever held while waiting
+        // for another slot.
         const settled = await Promise.all(
           ownerAddresses.map((entry) =>
-            fetchWithRetry(() => adapter.getBalance(entry.address)),
+            refreshLimiter.current.run(() =>
+              fetchWithRetry(() => adapter.getBalance(entry.address)),
+            ),
           ),
         );
         const primary = settled[0];
@@ -1886,12 +1894,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       // otherwise take the unraced path, where one hung chain holds
       // its slot for the whole bounded retry (~30 s+). The aggregate
       // fetch races exactly like fetchInto's single-address fetch.
-      const result = await refreshLimiter.current.run(() =>
-        fetchFirstPass(fetchAll, (late) => {
-          if (request !== balanceRequests.current[chain]) return;
-          storeAggregate(late);
-        }),
-      );
+      // (1C-F05: the race wraps fetchAll directly now — the limiter
+      // slots live inside it, per address, not around it.)
+      const result = await fetchFirstPass(fetchAll, (late) => {
+        if (request !== balanceRequests.current[chain]) return;
+        storeAggregate(late);
+      });
       if (request !== balanceRequests.current[chain]) return;
       if (result === null) {
         storeAggregate({ status: 'error', reason: 'timeout' });
@@ -2179,44 +2187,54 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         // W-03 (receive discovery): history is the MERGE over every
         // owned address (main + discovered), deduped by hash and newest
         // first — a payment to a rotated address now appears in
-        // Activity. One limiter slot serves the whole chain's
-        // addresses; the main address's result is the primary — when
+        // Activity. Each address fetch takes its own limiter slot
+        // (1C-F05); the main address's result is the primary — when
         // it fails, the stored state is exactly what a single-address
         // fetch would have stored. A discovered address that fails to
         // read leaves its rows out and marks the stored state stale
         // with reason 'partial-discovery', so the next poll retries it.
-        const outcome = await historyLimiter.current.run(async () => {
-          // W-03: capture the owned set once — the fetch and the cache
-          // row below must cover the same addresses, even if a rotation
-          // lands mid-fetch.
-          const owned = ownerAddressesFor(chain);
-          const settled = await Promise.all(
-            owned.map((entry) =>
+        // 1C-F05: each address fetch takes its own history-limiter
+        // slot — the old shape ran the whole chain's addresses out
+        // of one of the 2 slots with a bare Promise.all, bursting
+        // ~21 indexer reads past the cap. The merge itself holds no
+        // slot. The owned set is still captured once, so the fetch
+        // and the cache row below cover the same addresses even if a
+        // rotation lands mid-fetch.
+        const owned = ownerAddressesFor(chain);
+        const settled = await Promise.all(
+          owned.map((entry) =>
+            historyLimiter.current.run(() =>
               fetchWithRetry(() =>
                 adapter.getHistory(entry.address, historyLimitRef.current),
               ),
             ),
-          );
-          const primary = settled[0];
-          if (primary === undefined || primary.status !== 'ok') {
-            return {
-              kind: 'primary' as const,
-              result: primary ?? { status: 'error' as const, reason: 'no-result' },
-            };
-          }
-          const lists: AdapterTx[][] = [primary.data];
-          let partial = false;
+          ),
+        );
+        const primary = settled[0];
+        const lists: AdapterTx[][] = [];
+        let partial = false;
+        if (primary !== undefined && primary.status === 'ok') {
+          lists.push(primary.data);
           for (const extra of settled.slice(1)) {
             if (extra.status === 'ok') lists.push(extra.data);
             else partial = true;
           }
-          return {
-            kind: 'merged' as const,
-            txs: mergeHistories(lists, historyLimitRef.current),
-            partial,
-            addresses: owned.map((entry) => entry.address),
-          };
-        });        if (request !== historyRequests.current[chain]) return;
+        }
+        const outcome =
+          primary === undefined || primary.status !== 'ok'
+            ? {
+                kind: 'primary' as const,
+                result: primary ?? {
+                  status: 'error' as const,
+                  reason: 'no-result',
+                },
+              }
+            : {
+                kind: 'merged' as const,
+                txs: mergeHistories(lists, historyLimitRef.current),
+                partial,
+                addresses: owned.map((entry) => entry.address),
+              };        if (request !== historyRequests.current[chain]) return;
         // F4 (I-16) + F5 (D8): stream — merge this chain the moment it
         // settles, instead of holding every result for the slowest chain.
         let next: HistoryState;
@@ -2465,15 +2483,22 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       // so one flag covers both stores.
       let aggregatePartial = false;
       const fetchAll = async (): Promise<AdapterResult<AdapterBalance>> => {
+        // 1C-F05: each address fetch takes its own limiter slot —
+        // the old bare Promise.all burst one token read per owned
+        // address out of a single slot, past the limiter's stated
+        // cap of 4. The aggregate itself holds no slot while it
+        // waits, so no slot is ever held while waiting for another.
         const settled = await Promise.all(
           ownerAddresses.map((ownerAddress) =>
-            fetchWithRetry(() =>
-              fetchTokenBalance({
-                chain: token.chain,
-                contract: token.contract,
-                ownerAddress,
-                decimals: token.decimals,
-              }),
+            refreshLimiter.current.run(() =>
+              fetchWithRetry(() =>
+                fetchTokenBalance({
+                  chain: token.chain,
+                  contract: token.contract,
+                  ownerAddress,
+                  decimals: token.decimals,
+                }),
+              ),
             ),
           ),
         );
@@ -2523,11 +2548,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           into[key] = { ...stored, stale: true, reason: 'partial-discovery' };
         }
       };
-      const result = await refreshLimiter.current.run(() =>
-        fetchFirstPass(fetchAll, (late) => {
-          mergeResult(late);
-        }),
-      );
+      // (1C-F05: the race wraps fetchAll directly now — the limiter
+      // slots live inside it, per address, not around it.)
+      const result = await fetchFirstPass(fetchAll, (late) => {
+        mergeResult(late);
+      });
       if (result === null) {
         mergeResult({ status: 'error', reason: 'timeout' });
         return;
@@ -2541,7 +2566,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     // client (withRetry); it is deliberately NOT wrapped in
     // fetchWithRetry — a failed batch falls back to per-token reads
     // inside fetchTokenBalances, and the 45 s poll re-runs the
-    // refresh. One limiter slot serves the whole chain's tokens.
+    // refresh. Each address batch takes its own limiter slot (1C-F05).
     const fetchTokenGroupInto = async (
       chain: ChainId,
       group: TokenGroupEntry[],
@@ -2653,24 +2678,31 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           });
         };
         const fetchAll = async (): Promise<Array<AdapterResult<AdapterBalance>[]>> => {
+          // 1C-F05: each address batch takes its own limiter slot —
+          // the old bare Promise.all ran one Multicall3 batch per
+          // owned address out of a single slot, past the limiter's
+          // stated cap of 4. The batch assembly holds no slot while
+          // it waits.
           return Promise.all(
             ownerAddresses.map((ownerAddress) =>
-              fetchTokenBalances({
-                chain,
-                tokens: group.map((entry) => ({
-                  contract: entry.token.contract,
-                  decimals: entry.token.decimals,
-                })),
-                ownerAddress,
-              }),
+              refreshLimiter.current.run(() =>
+                fetchTokenBalances({
+                  chain,
+                  tokens: group.map((entry) => ({
+                    contract: entry.token.contract,
+                    decimals: entry.token.decimals,
+                  })),
+                  ownerAddress,
+                }),
+              ),
             ),
           );
         };
-        const batches = await refreshLimiter.current.run(() =>
-          fetchFirstPass(fetchAll, (late) => {
-            mergeBatches(late);
-          }),
-        );
+        // (1C-F05: the race wraps fetchAll directly now — the limiter
+        // slots live inside it, per address, not around it.)
+        const batches = await fetchFirstPass(fetchAll, (late) => {
+          mergeBatches(late);
+        });
         if (batches === null) {
           group.forEach((entry) => {
             mergeOne(entry, { status: 'error', reason: 'timeout' }, into, previousOf(entry));
