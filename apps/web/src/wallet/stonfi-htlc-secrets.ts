@@ -44,7 +44,7 @@ import {
   decryptWithUnlockedKey,
   encryptWithKey,
   encryptWithUnlockedKey,
-} from './vault';
+} from './vault-crypto';
 
 /** localStorage key for the ciphertext file (one JSON object, keyed by quoteId). */
 export const STONFI_HTLC_SECRETS_STORAGE_KEY = 'bawa-stonfi-htlc-secrets:v1';
