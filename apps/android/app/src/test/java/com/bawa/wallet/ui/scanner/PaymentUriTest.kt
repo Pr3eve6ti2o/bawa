@@ -84,6 +84,10 @@ class PaymentUriTest {
         assertNull(decimalToBaseUnits("1.5e3", 18))
         assertNull(decimalToBaseUnits("abc", 18))
         assertNull(decimalToBaseUnits("", 18))
+        // 1D-F19: the shared helper accepts a leading '-', but
+        // user-entered amounts here must be non-negative.
+        assertNull(decimalToBaseUnits("-1", 18))
+        assertNull(decimalToBaseUnits(" -1 ", 18))
     }
 
     @Test
