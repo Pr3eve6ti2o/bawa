@@ -117,7 +117,7 @@ flowchart TB
   style PUBLIC fill:#eff6ff,stroke:#1d4ed8,stroke-width:2px
 ```
 
-The read-only `BalanceProvider` registry is in `apps/web/src/wallet/balance-providers.ts`. The original four adapters are BTC (mempool.space REST), ETH (viem), TRX (TronGrid), and TON (TonCenter); the full 22-chain endpoint table is below, and the remaining 65 expansion chains share the generic EVM adapter (`apps/web/src/wallet/adapters/evm.ts`) or their family adapter.
+The read-only balance adapters live in `apps/web/src/wallet/adapters/`. The original four adapters are BTC (mempool.space REST), ETH (viem), TRX (TronGrid), and TON (TonCenter); the full 22-chain endpoint table is below, and the remaining 65 expansion chains share the generic EVM adapter (`apps/web/src/wallet/adapters/evm.ts`) or their family adapter. (Correction 2026-12-02, fix-audit-3 Lane C: there is no `BalanceProvider` registry file — apps/web/src/wallet/balance-providers.ts never existed in the tree; the adapters are the registry.)
 
 | Network | Adapter | Endpoint URL | Source |
 | --- | --- | --- | --- |
@@ -476,7 +476,7 @@ Per-chain endpoint table (registry order is primary first; the adapter tries the
 | Aurora (aurora) | 1313161554 | `https://mainnet.aurora.dev`, `https://aurora.drpc.org` |
 | Fantom (fantom) | 250 | `https://rpc.fantom.network`, `https://rpc2.fantom.network`, `https://fantom-mainnet.gateway.tatum.io` |
 
-Two cross-checks against the code: the adapters hardcode the same defaults as the registry (ETH adapter pins `ethereum-rpc.publicnode.com`, the BTC adapter pins mempool.space then Blockstream, the Solana adapter pins PublicNode for both endpoints (solana-rpc.publicnode.com primary, solana.publicnode.com backup)) — registry and adapter agree. And `https://ethereum.publicnode.com` does not appear anywhere in `apps/web/src/` — it is **not** a configured endpoint, so it is not listed above. (The `destination.ts:548` comment cited before is gone with that file.) The owner can add a custom endpoint per chain in the RPC manager; `validateRpcEndpoint` (`chains.ts`) requires https only, no embedded credentials, no query or fragment, at most 3 endpoints per chain (`MAX_RPC_ENDPOINTS_PER_CHAIN`), and registry endpoints can never be removed — only demoted.
+Two cross-checks against the code: the adapters hardcode the same defaults as the registry (ETH adapter pins `ethereum-rpc.publicnode.com`, the BTC adapter pins mempool.space then Blockstream, the Solana adapter pins PublicNode for both endpoints (solana-rpc.publicnode.com primary, solana.publicnode.com backup)) — registry and adapter agree. And `https://ethereum.publicnode.com` does not appear anywhere in `apps/web/src/` — it is **not** a configured endpoint, so it is not listed above. (The destination.ts:548 comment cited before is gone with that file.) The owner can add a custom endpoint per chain in the RPC manager; `validateRpcEndpoint` (`chains.ts`) requires https only, no embedded credentials, no query or fragment, at most 3 endpoints per chain (`MAX_RPC_ENDPOINTS_PER_CHAIN`), and registry endpoints can never be removed — only demoted.
 
 #### Buy-provider keys and the Relay proxy (owner-configured, 2026-11-28, docs-audit Lane A)
 

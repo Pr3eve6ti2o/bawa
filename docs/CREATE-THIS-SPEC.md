@@ -279,12 +279,12 @@ derive/receive only).
   Pinned by a test so a future core upgrade fails loudly; recorded
   in `docs/DECISIONS.md`.
 - **Kaspa.** Address via the in-app CashAddr encoder (lazy-loaded
-  `apps/web/src/wallet/kaspa-address.ts`); derivation verified
+  `apps/web/src/engine/kaspa-address.ts`); derivation verified
   against the SDK's test vectors. Coin type 111111
   (`m/44'/111111'/0'`). CAIP-2 `kaspa:mainnet`. Icon from CoinGecko.
 - **Starknet.** Address via hand-rolled Stark-curve Pedersen +
   hand-rolled BIP32 (lazy-loaded
-  `apps/web/src/wallet/starknet-derive.ts`); derivation verified
+  `apps/web/src/engine/starknet-derive.ts`); derivation verified
   against the SDK's test vectors. Coin type 9004
   (`m/44'/9004'/0'`). CAIP-2 `starknet:SN_MAIN`. Receive-only
   (counterfactual Argent proxy account). Icon from CoinGecko.
@@ -1152,9 +1152,9 @@ Implementation: `apps/web/src/screens/qr-card.tsx`,
 in the providers programme (commit `7fb1c4a`, 2026-11-26, hands-on,
 0 Sol calls). The `/walletconnect` screen no longer exists. What was
 deleted, verified against that commit:
-`apps/web/src/screens/walletconnect.tsx` + its test;
-`apps/web/src/wallet/walletconnect.ts`,
-`walletconnect-client.ts`, `walletconnect-signing.ts` + their tests;
+apps/web/src/screens/walletconnect.tsx + its test;
+apps/web/src/wallet/walletconnect.ts,
+walletconnect-client.ts, walletconnect-signing.ts + their tests;
 the lazy `/walletconnect` route, the `loadWalletConnect` loader and
 the preload-map entry in `apps/web/src/app/app.tsx`; the nav entry in
 `apps/web/src/app/sidebar-nav.tsx`; the CSP entries for
@@ -1919,7 +1919,7 @@ were re-measured from that tree (see the rows below).
 | §7 prices + fallbacks | `apps/web/src/wallet/price-fallbacks.ts` header; `dex-prices.ts` trap note | Correct | Verified |
 | §7.1 okx-cex-market skill | `custom-skills/okx-cex-market/SKILL.md` (MIT v1.5.2; `okx` CLI binary required) | Not in the guide before | Added (agent skill only) |
 | §8 QR cards | `apps/web/src/screens/qr-card.tsx`; `payment-links.ts:753-790` (`QR_CARD_TEMPLATES`, 7 entries; `QR_CARD_TEMPLATE_QR`); `docs/DECISIONS.md` §24 + §25 (redesign E/F/G) | Said four templates (A–D); the redesign added E/F/G on token-gaps | Fixed in place (four → seven); citations re-traced 2026-11-29, bughunt fix-phase Lane D (docs) |
-| §9 watch-only mainnet-only | Owner decision 2026-11-23 (standing record); `apps/web/src/wallet/watch-only-families.ts`; `state/wallet-context.tsx` `ALL_CHAIN_IDS` hydration fix | `docs/05-watch-only/README.md` predates the 87-chain hydration fix | Verified; §9 states the fix |
+| §9 watch-only mainnet-only | Owner decision 2026-11-23 (standing record); `apps/web/src/engine/watch-only-families.ts`; `state/wallet-context.tsx` `ALL_CHAIN_IDS` hydration fix | `docs/05-watch-only/README.md` predates the 87-chain hydration fix | Verified; §9 states the fix |
 | §10 devnet / E1 | `apps/web/src/wallet/devnet.ts:30`; `docs/DECISIONS.md:399-410`; `CONSTRAINTS.md` E1 | Correct; E1 expiry 2027-02-20 stated | Verified |
 | §11 WalletConnect | Commit `7fb1c4a` (providers programme): screen + 3 modules + tests deleted; route/nav/CSP/deps removed; `security-settings.tsx` restoration note; `docs/DECISIONS.md` §26 (Lane C record, not updated by that commit — see report) | Was IMPLEMENTED (Lane C) | Removed in place (providers programme, 2026-11-26; Android Kotlin route kept as an unimplemented record). Branch `usable-lane-c-walletconnect` deleted 2026-11-29 (DECISIONS.md §55); the commit survives via `usable-lane-h-mining`, so restoration from git history still works |
 | §12 Coinbase Onramp | `apps/web/src/wallet/onramp.ts` (URL builder, no SDK); `receive.tsx` `?buy=1` panel; `package.json` has NO `cbpay-js` | Not in the guide before | Implemented (Lane D; live purchase NOT verified — needs onboarding/keys) |
@@ -2270,7 +2270,7 @@ Base: `panel-rebuild/token-gaps` at `bcf180e` (fix-all merge, DECISIONS.md §55)
 - **Stale-figure discrepancy found, not hidden:** §19 records that the docs-audit merge updated this guide's figures to the `1a85258` gates (vitest 3,437, total JS 4,509,960, headroom 1,490,040) — but the text at `bcf180e` still carried the older `7f24ef1` figures (3,416 / 4,509,097 / 1,517,378) in Part A, §0.2, §3 and §12. That claimed update never landed in the text. The §19 record itself is a dated record and is left as written; the figures are now correct at `bcf180e`, with the intermediate gates (3,429 @ `1253bf6`, 3,437 @ `1a85258`, 3,459 @ `65daa64`, 3,477 @ `658937d`) added to the history chains.
 - **Line citations re-traced and fixed:** §2 `SUPPORTED_CHAINS` (`chains.ts:1687` → `:1737`); §9 (body and §17 rows: dashboard hero `:410-421` → `:855`, asset-list banner `:177` → `:195`, HomeScreen `:136` → `:134`, Activity switcher `:398` → `:446`, counted progress `:485` → `:529`, /track retry `:262` → `:331`, token history `evm.ts:392-402` → `:719-729`, asset-detail errors `:640-644` → `:635-644`, `:934` → `:946`, `:1005` → `:1017`, import-wallet `:899-904` → `:920`, `:938` → `:957`, balance stamps `:1133, :1414` → `:1169, :1450`, `FailedBalancesRetry` `:675` → `:1188`, asset-rows errors `:401, :536` → `:421, :570`, `change24hForEntry` `:58` → `:73`, `noWalletBalance` `:222` → `:226`); §17 vault rows (`verifyVaultPassword` `:592` → `:620`, `changePassword` `:771` → `:748`, extractable-key note `:431-433` → `:40`, `auto-lock.ts:13-15` → `:17-19`); Gnosis history (`chains.ts:812-815` → `:839`, `evm.ts:172-181` → `:350-359`); remove-token (`wallet-context.tsx:1411` → `:1599`, `asset-detail.tsx:950` → `:1118`); shares-cancelled (`vault.ts:771` → `:748`, `backup.tsx:504` → `:550`); /wallets manage (`wallet-management.tsx:312` → `:339`, `vault.ts:1066, :969` → `:1031, :934`); overflow pattern (`dialog.tsx` → `ui/components/dialog.tsx`); QR sizes (`payment-links.ts:756` → `:757`, canvas twin `:2439` → `:2457`, `qr-card.tsx:704` → `:707`); /wallets disclosure (`wallet-management.tsx:1080` → `:481`); backup-shares redirect (`app.tsx:496` → `:514`).
 - **Fix-all content recorded:** §9 notes import is purely local (`358675b`); §11 notes both deleted branches (`usable-lane-b-okx-chains`, `usable-lane-c-walletconnect` — DECISIONS.md §55; the WalletConnect commit survives via `usable-lane-h-mining`). Guide §4 (password-only vault) re-verified against `vault.ts` at `bcf180e` — all cited lines hold (`:97`, `:138`, `:353`, `:620`, `:649`, `:672`, `:748`); no change needed. DECISIONS.md §53–§55 re-verified against the code — accurate, no corrections needed.
-- **Docs gates at this pass:** `python tools/check-links.py` OK (183 files); `node tests/diagram-references.test.mjs` 4 pass / 1 fail — the single failure is pre-existing at the base commit (the validation-draft test flags `apps/android/core/src/main/java/com/bawa/wallet/core/EthSendComposer.kt`, tracked since `f9f312b`, untouched by this lane).
+- **Docs gates at this pass:** `python tools/check-links.py` OK (183 files); `node tests/diagram-references.test.mjs` 4 pass / 1 fail — the single failure is pre-existing at the base commit (the validation-draft test flags apps/android/core/src/main/java/com/bawa/wallet/core/EthSendComposer.kt, tracked since `f9f312b`, untouched by this lane).
 
 ## §22. Send-flow fix programme — research + pre-fix reference (2026-11-29, Lane E, hands-on, 0 Sol calls)
 
@@ -2357,7 +2357,7 @@ Source (study clone, outside the Bawa repo): `horizontalsystems/unstoppable-wall
 
 ### §26.2 Kenning — address-poisoning defence, ported into Send
 
-Source: `getkenning/kenning` (MIT, 47★) — "Stop sending crypto to the wrong address." A local-first clipboard/address guard (Tauri desktop app + CLI). Ported: `docs/detection-rules.md` (the specification), `crates/kenning-core/src/lookalike.rs` (`compare` / `is_lookalike`), `src/diff.rs` (character spans), `src/classify.rs` (precedence), `crates/kenning-labels/data/*.toml` (the 28 built-in public labels, each with its checkable source URL). Implementation: `apps/web/src/wallet/lookalike.ts`.
+Source: `getkenning/kenning` (MIT, 47★) — "Stop sending crypto to the wrong address." A local-first clipboard/address guard (Tauri desktop app + CLI). Ported: the specification in §26.2 below (no separate docs/detection-rules.md file was ever written), `crates/kenning-core/src/lookalike.rs` (`compare` / `is_lookalike`), `src/diff.rs` (character spans), `src/classify.rs` (precedence), `crates/kenning-labels/data/*.toml` (the 28 built-in public labels, each with its checkable source URL). Implementation: `apps/web/src/wallet/lookalike.ts`.
 
 **The rule (Kenning's, verbatim in effect).** Two different addresses on the same chain are lookalikes when their *bodies* share at least 3 leading characters AND at least 3 trailing characters, and the two together reach a minimum total: 7 against your own book/history, 8 against a public label (public labels need one more, because there are tens of thousands of them and false alarms teach people to ignore the warning). The body is the address without its fixed prefix, which an attacker gets for free: `0x` (EVM), `T` (Tron), `1`/`3` (legacy Bitcoin), `bc1q`/`bc1p`/`tb1q`/`ltc1q`… (segwit). Solana has no fixed prefix. Comparison ignores letter case on every chain — a person comparing `7xKX` with `7xkx` at a glance will not see the difference either. Suffix matching never overlaps the prefix match. The false-alarm maths Kenning cites: for hex, two unrelated addresses match a given 7 characters with probability 16⁻⁷ ≈ 3.7 × 10⁻⁹.
 
@@ -2369,7 +2369,7 @@ Source: `getkenning/kenning` (MIT, 47★) — "Stop sending crypto to the wrong 
 
 **TON (Bawa extension).** Kenning has no TON rule; TON addresses (EQ/UQ base64) are treated like Solana: no fixed prefix, case-insensitive comparison.
 
-**Tests.** `apps/web/src/wallet/lookalike.test.ts`: all 17 Kenning corpus cases (`tests/lookalikes/corpus.toml`) ported verbatim — EVM 6+6 / 4+4 / 3+4 personal, 3+4-not-enough vs public USDT, 4+4 vs public USDT, end-only, lowercase-own, marked-as-mine, team book, Bitcoin bech32 5+4, Solana 5+5 / case-flipped 4+4 / 5+4 vs USDC mint / 3+3 coincidence / the USDC mint itself, Tron USDT itself / own-label-wins — plus Kenning's five `lookalike.rs` unit tests, span/grouping tests, the dust tests and the dismissal tests (34 tests). `apps/web/src/screens/send.test.tsx` gains three component tests: the warning blocks Review, "Use My wallet instead" restores the known address, and acknowledging lets Review through with the warning shown again. `apps/web/e2e/lookalike-warning.spec.ts` verifies it live (see §26.4).
+**Tests.** `apps/web/src/wallet/lookalike.test.ts`: all 17 Kenning corpus cases (Kenning's upstream corpus, ported into `apps/web/src/wallet/lookalike.test.ts`) ported verbatim — EVM 6+6 / 4+4 / 3+4 personal, 3+4-not-enough vs public USDT, 4+4 vs public USDT, end-only, lowercase-own, marked-as-mine, team book, Bitcoin bech32 5+4, Solana 5+5 / case-flipped 4+4 / 5+4 vs USDC mint / 3+3 coincidence / the USDC mint itself, Tron USDT itself / own-label-wins — plus Kenning's five `lookalike.rs` unit tests, span/grouping tests, the dust tests and the dismissal tests (34 tests). `apps/web/src/screens/send.test.tsx` gains three component tests: the warning blocks Review, "Use My wallet instead" restores the known address, and acknowledging lets Review through with the warning shown again. `apps/web/e2e/lookalike-warning.spec.ts` verifies it live (see §26.4).
 
 ### §26.3 VeloraDEX — live quote verified (for the swap programme)
 
@@ -2974,8 +2974,8 @@ called real.
 - §2.7: heading and blocked bullet said 27/4 — the status is 27 verified / **6 blocked** (BSC, opBNB, Metis, Fantom, Mode, Hemi). Gnosis `historyBaseUrl`/`historyExplorerBase` `chains.ts:838/:839` → `:913/:914`; `HISTORY_EVIDENCE_2026_11_28_GNOSIS` `:299-310` → `:338-349`; gnosisscan branch `adapters/evm.ts:442-451` → `:591-592`; blocked-set probes `chains.ts:231-264` → `capabilitiesForAdapterChain` at `:127`, history-blocked template at `:202`.
 - Header (3D F-07, honest recording): the `check-wallet-cycles` FAIL note said "(151 files, 739 edges)" — the re-run at `b0a93982` reports "(153 files, 745 edges)"; the FAIL itself and the two violations (asset-rows layer violation + asset-rows → route-preload → asset-list → asset-rows cycle) are unchanged.
 - §17 §2.6 row: registry `sourceCommit 56e5dfab` → `67ec8a21`.
-- §0: devnet test sends `docs/DEVNET-ISSUES.md:50-66` → `DEVNET-ISSUES.md:50-66` (the file is at the repo root, not under `docs/`).
-- §18.6: the M-12 audit file `bawa-audit-findings.md:95`, `:252` → `/home/boxd/workspace/bawa-audit-findings.md:95`, `:252` (the audit file lives outside this repo, in the programme workspace).
+- §0: devnet test sends docs/DEVNET-ISSUES.md:50-66 → `DEVNET-ISSUES.md:50-66` (the file is at the repo root, not under `docs/`).
+- §18.6: the M-12 audit file bawa-audit-findings.md:95, :252 → `/home/boxd/workspace/bawa-audit-findings.md:95`, `:252` (the audit file lives outside this repo, in the programme workspace).
 - §2.6: registry export stamp `56e5dfab` → `67ec8a21` (Phase 4 regeneration `a7ad513e`); counts re-verified: 87 chains, 174 RPC endpoints, 22 tokens.
 - §4: `verifyVaultPassword` `vault.ts:647` → `:648`; `changePassword` `:775` → `:776`; `unlock()` `:676` → `:677`; `openVaultIfPasswordless()` `:672` → `:700`; `hasPassword` `:138` → `:140`.
 - §6.3: 1inch served-chains `token-verification.ts:101` → `:122`.
@@ -3025,7 +3025,7 @@ the dated programme docs. The citation checker re-run on the merged
 tree reports 614 citations, 582 OK, 32 problems — the same 32 known
 non-OK as Phase 5 (dated §21/§24/§25 records, §27.1 scanner
 misattribution, §28's own old→new pairs, the outside-repo audit file,
-and the §28 `docs/DEVNET-ISSUES.md` pair); the total rose by 33 because
+and the §28 docs/DEVNET-ISSUES.md pair); the total rose by 33 because
 shifted live citations now exist alongside their old numbers, which
 survive in the dated sections. Spot-check: `broadcastSigned` is now
 `send.ts:1980` (was `:1967`).

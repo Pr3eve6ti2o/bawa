@@ -134,7 +134,7 @@ merged — documented, still open.**
 - Deletion (diagnostics branch, verified by that lane):
   42 files changed, +166/−5,047. 37 files deleted: 36 of 62
   `apps/web/src/ui/components/*.tsx` with zero imports repo-wide, plus
-  `apps/web/src/app/theme-toggle.tsx` (ThemeToggle — its `.dark` theme
+  apps/web/src/app/theme-toggle.tsx (ThemeToggle — its `.dark` theme
   never applies). Deleted components: accordion, action-bar,
   alert-dialog, aspect-ratio, bottom-sheet-modal, breadcrumb, calendar,
   carousel, chart, chat-bubble, chip, collapsible, command,

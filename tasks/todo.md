@@ -43,7 +43,7 @@ but when the §4 checks pass on them.
   behaviour of `refreshBalances` / `refreshHistory` / background
   refresh before the split.
 - [x] T14 Wallet-context split (done hands-on; wallet-refresh.ts + pending-broadcasts.ts; suite 44 files / 480 passed) (item 28): extract refresh into
-  `apps/web/src/state/wallet-refresh.ts`; add pending-broadcast
+  apps/web/src/state/wallet-refresh.ts (deleted later in the fix-all programme, Lane H item 13; refresh now lives inline in `apps/web/src/state/wallet-context.tsx`); add pending-broadcast
   bookkeeping (`apps/web/src/state/pending-broadcasts.ts`); expose
   `lastOkAt` + stale/error state; Retry in `transaction-history.tsx`.
 - [x] T15 Retry wiring (done as far as this lane can: P1's retry.ts

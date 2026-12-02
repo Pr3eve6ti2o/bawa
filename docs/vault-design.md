@@ -67,7 +67,7 @@ reference to the key and the mnemonic. JavaScript strings are
 immutable, so "zeroing" means dropping every reference, not overwriting
 bytes; no copy is retained anywhere after `lock()`. (An earlier draft
 of this document cited a single-use secret-handoff module at
-`apps/web/src/wallet/secret-handoff.ts`; no such file exists at
+apps/web/src/wallet/secret-handoff.ts; no such file exists at
 token-gaps `ceade79` — the module is gone, so the sentence about it
 was removed 2026-11-28.)
 

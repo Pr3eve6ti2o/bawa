@@ -284,7 +284,7 @@ transition gates, normalisation, loading/empty presentation, focus
 movement and success exit destination: NOT SPECIFIED in the Sol
 section — keep the existing flow's behaviour (buttons are full-width
 Button h-10; busy state disables the fieldset). Backup access opens
-`apps/web/src/screens/mnemonic-backup.tsx`. Keep the mnemonic in local
+`apps/web/src/screens/backup.tsx`. Keep the mnemonic in local
 state only; clear on unmount and error. No fake data, testnet or
 broadcast.
 
