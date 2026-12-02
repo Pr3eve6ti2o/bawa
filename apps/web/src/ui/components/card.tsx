@@ -10,6 +10,12 @@ import { cn } from "../lib/utils"
 // Lane T (P1, item 3): the old
 // size="sm" and padding="sm" props are deleted — one card padding
 // (16px mobile / 24px desktop, all round) and one inner gap (12px).
+// 1B-F05: that padding lives ONLY on the Card. CardHeader and
+// CardContent used to add px-4 desktop:px-6 on top, giving a 32px
+// mobile / 48px desktop inset; they add no horizontal padding now.
+// (The old CardHeader padding="none" prop went with it — no call
+// site used it, and a header inside a Card never needs its own
+// padding.)
 // P3-A (style B): radius="flat" + borderWidth="hairline" is the flat
 // card the recovery-phrase screens use (uniform 12px radius, 1px
 // hairline border). P3-B: flat + hairline is now the DEFAULT for
@@ -60,12 +66,9 @@ function Card({
 
 function CardHeader({
   className,
-  padding = "md",
   gap = "sm",
   ...props
 }: React.ComponentProps<"div"> & {
-  /** Horizontal padding: "md" is px-4 mobile / px-6 desktop; "none" is p-0 (full-bleed header). */
-  padding?: "md" | "none"
   /** Row gap: "sm" is gap-2; "md" is gap-3. */
   gap?: "sm" | "md"
 }) {
@@ -74,7 +77,6 @@ function CardHeader({
       data-slot="card-header"
       className={cn(
         "@container/card-header grid auto-rows-min grid-rows-[auto_auto] items-start [.border-b]:pb-6",
-        padding === "none" ? "p-0" : "px-4 desktop:px-6",
         gap === "md" ? "gap-3" : "gap-2",
         className
       )}
@@ -117,16 +119,8 @@ function CardDescription({
 }
 
 function CardContent({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="card-content"
-      className={cn(
-        "px-4 desktop:px-6",
-        className
-      )}
-      {...props}
-    />
-  )
+  // 1B-F05: no padding of its own — the Card is the one layer.
+  return <div data-slot="card-content" className={className} {...props} />
 }
 
 export {
