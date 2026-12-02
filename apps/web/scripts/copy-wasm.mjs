@@ -8,8 +8,7 @@
 // DA-182: that hash pins the published tarball's bytes — it is not an
 // audit of the WASM binary itself, which is never committed and cannot
 // be verified from this tree.
-import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
-import { readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {

@@ -90,8 +90,10 @@ repo; anything less is not a verification of the engine.
 WASM is 10,422,325 bytes, SHA-256
 `13a18a380202879c6877bccd38621e1af58f65b923dbe4d438dbffdd32c77217`.
 Verify the hash on every upgrade; never use a version range. The
-prebuild step (`apps/web/scripts/copy-wasm.mjs`, run by `prebuild` /
-`predev` / `build`) copies the pinned WASM into the app — a stale WASM
+prebuild step (`apps/web/scripts/copy-wasm.mjs`, run as an explicit step
+by `build` / `build:e2e` / `dev` — the `prebuild` / `predev` hooks are
+inert under `ignore-scripts=true`, so they were removed 2026-12-02)
+copies the pinned WASM into the app — a stale WASM
 with new glue is how the 4.8.4/4.9.3 incident happened, and the
 dependency-version check (`scripts/check-pinned-dependencies.js`) now
 guards the pin.
