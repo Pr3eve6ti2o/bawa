@@ -105,8 +105,17 @@ class CookieViewModel(private val application: Application) : AndroidViewModel(a
         // the incognito webview runs in its own process with its own data dir (App.kt setDataDirectorySuffix), read that store and not the normal one
         val incognito = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
             Application.getProcessName().endsWith(":incognito_process")
-        val dbPath = File(application.applicationInfo.dataDir).walkTopDown()
-            .find { it.name == "Cookies" && it.path.contains("incognito_store") == incognito }
+        // 1H-F28 (fix-audit-3 Lane F, 2026-12-02): resolve the Cookies
+        // database deterministically. The old walk took the first file
+        // named "Cookies" under the data dir, which may be the wrong
+        // database. Prefer the WebView store (app_webview/...) and sort
+        // the candidates so the choice is stable across runs.
+        val cookieCandidates = File(application.applicationInfo.dataDir).walkTopDown()
+            .filter { it.name == "Cookies" && it.path.contains("incognito_store") == incognito }
+            .sortedBy { it.absolutePath }
+            .toList()
+        val dbPath = cookieCandidates.firstOrNull { "app_webview" in it.path }
+            ?: cookieCandidates.firstOrNull()
             ?: throw Exception("Cookies File not found!")
 
         val db = SQLiteDatabase.openDatabase(
@@ -115,10 +124,17 @@ class CookieViewModel(private val application: Application) : AndroidViewModel(a
 
         val cookieList = mutableListOf<WebViewActivity.CookieItem>()
 
-        val selection = "${CookieObject.HOST} LIKE ? OR ${CookieObject.HOST} LIKE ?"
+        // 1H-F27 (fix-audit-3 Lane F, 2026-12-02): escape LIKE wildcards
+        // in the host — '%'/'_' in a host would act as wildcards and
+        // over-match rows. ESCAPE '\' makes backslash the escape char.
+        val escapedHost = targetHost
+            .replace("\\", "\\\\")
+            .replace("%", "\\%")
+            .replace("_", "\\_")
+        val selection = "${CookieObject.HOST} LIKE ? ESCAPE '\\' OR ${CookieObject.HOST} LIKE ? ESCAPE '\\'"
         val selectionArgs = arrayOf(
-            "%$targetHost",          // Matches 'example.com' or '.example.com'
-            "%${targetHost.removePrefix("www.")}" // Matches root domain if 'www.example.com' passed
+            "%$escapedHost",          // Matches 'example.com' or '.example.com'
+            "%${escapedHost.removePrefix("www.")}" // Matches root domain if 'www.example.com' passed
         )
 
         db.query(
@@ -188,6 +204,11 @@ class CookieViewModel(private val application: Application) : AndroidViewModel(a
         }
     }
 
+    // 1H-F29 (fix-audit-3 Lane F, 2026-12-02, risk note): this copies
+    // the WHOLE cookie file — including live session credentials — to
+    // the clipboard, where it persists beyond the app. User-initiated
+    // export; prefer exporting a single selected cookie where that
+    // suffices, and warn the user the clipboard holds session credentials.
     fun exportToClipboard() = viewModelScope.launch {
         try{
             val clipboard: ClipboardManager =

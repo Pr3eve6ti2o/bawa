@@ -88,7 +88,9 @@ class CustomWebChromeClient(
     }
 
     override fun onReceivedIcon(view: WebView?, icon: Bitmap?) {
-        val pageTab = pageTabProvider.getPageTab(tabViewModel.thisTabIndex.get())
+        // 1H-F44 (fix-audit-3 Lane F, 2026-12-02): getPageTab returns null
+        // out of range now; an error tab must not flow through tab handling.
+        val pageTab = pageTabProvider.getPageTab(tabViewModel.thisTabIndex.get()) ?: return
 
         val headers = pageTab.getHeaders() ?: emptyMap()
         val updateTab = WebTab(
