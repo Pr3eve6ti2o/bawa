@@ -49,6 +49,7 @@ class PayloadBindingTest {
         assetId: String = "btc",
         sender: String = Fixtures.BTC_ADDRESS_0,
         bytes: ByteArray = btcBytes(),
+        utxoOutpoints: List<String> = emptyList(),
     ) = FrozenPayload(
         walletId = "wallet-1",
         chain = Chain.BTC,
@@ -60,6 +61,7 @@ class PayloadBindingTest {
         amount = amount,
         feeEstimate = feeEstimate,
         maxFee = maxFee,
+        utxoOutpoints = utxoOutpoints,
         signingInputBytes = bytes,
         decodedSummary = "send 100000 sats",
     )
@@ -72,12 +74,30 @@ class PayloadBindingTest {
         useMaxAmount: Boolean = false,
         extraOutputs: Boolean = false,
         opReturn: Boolean = false,
+        utxos: List<String> = emptyList(),
     ): ByteArray {
         val builder = Bitcoin.SigningInput.newBuilder()
             .setToAddress(toAddress)
             .setAmount(amount)
             .setByteFee(byteFee)
             .setUseMaxAmount(useMaxAmount)
+        for (outpoint in utxos) {
+            // "txid:vout", txid in display form — reversed back to
+            // the internal byte order the proto stores.
+            val parts = outpoint.split(":")
+            val txidBytes = parts[0].chunked(2).map { it.toInt(16).toByte() }.toByteArray().reversedArray()
+            builder.addUtxo(
+                Bitcoin.UnspentTransaction.newBuilder()
+                    .setOutPoint(
+                        Bitcoin.OutPoint.newBuilder()
+                            .setHash(ByteString.copyFrom(txidBytes))
+                            .setIndex(parts[1].toInt())
+                            .build()
+                    )
+                    .setAmount(amount)
+                    .build()
+            )
+        }
         if (plan) {
             builder.plan = Bitcoin.TransactionPlan.newBuilder()
                 .setAmount(amount)
@@ -451,6 +471,59 @@ class PayloadBindingTest {
         // Wrong sender passed from the key.
         assertTrue(
             PayloadBinding.verify(btcPayload(), parsed, BTC_RECIPIENT).isFailure,
+        )
+    }
+
+    @Test
+    fun `bitcoin input parses its spent outpoints`() {
+        val outpoints = listOf("${"00".repeat(32)}:0", "${"11".repeat(32)}:1")
+        val parsed = PayloadBinding.parseSigningInput(
+            Chain.BTC,
+            btcBytes(utxos = outpoints),
+        ).getOrThrow() as PayloadBinding.ParsedSigningInput.Btc
+        assertEquals(outpoints, parsed.utxoOutpoints)
+    }
+
+    @Test
+    fun `bitcoin payload verifies when the spent outpoints match`() {
+        val outpoints = listOf("${"00".repeat(32)}:0")
+        val parsed = PayloadBinding.parseSigningInput(
+            Chain.BTC,
+            btcBytes(utxos = outpoints),
+        ).getOrThrow()
+        assertTrue(
+            PayloadBinding.verify(
+                btcPayload(utxoOutpoints = outpoints, bytes = btcBytes(utxos = outpoints)),
+                parsed,
+                Fixtures.BTC_ADDRESS_0,
+            ).isSuccess,
+        )
+    }
+
+    @Test
+    fun `bitcoin payload refuses a substituted outpoint`() {
+        val reviewed = listOf("${"00".repeat(32)}:0")
+        val spent = listOf("${"11".repeat(32)}:1")
+        val parsed = PayloadBinding.parseSigningInput(
+            Chain.BTC,
+            btcBytes(utxos = spent),
+        ).getOrThrow()
+        // The payload reviewed one coin; the bytes spend another.
+        assertTrue(
+            PayloadBinding.verify(
+                btcPayload(utxoOutpoints = reviewed, bytes = btcBytes(utxos = spent)),
+                parsed,
+                Fixtures.BTC_ADDRESS_0,
+            ).isFailure,
+        )
+        // And a payload declaring no outpoints cannot bind an input
+        // that spends one.
+        assertTrue(
+            PayloadBinding.verify(
+                btcPayload(bytes = btcBytes(utxos = spent)),
+                parsed,
+                Fixtures.BTC_ADDRESS_0,
+            ).isFailure,
         )
     }
 

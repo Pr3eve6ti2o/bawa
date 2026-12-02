@@ -29,6 +29,15 @@ data class TonConfig(
      */
     fun validateBasics(): Result<Unit> {
         if (contractVersion.isBlank()) return Result.failure(EngineError.InvalidTonConfig("contractVersion is blank"))
+        // The version is a wallet contract version, not free text:
+        // v3r1, v3r2, v4r1, v4r2, v5r1 … — the web narrowed its own
+        // TonWalletVersion to "v4r2" alone. Anything else (including
+        // the old import-preview sentinel "unknown-import") refuses.
+        if (!Regex("^v[0-9]+r[0-9]+$").matches(contractVersion)) return Result.failure(EngineError.InvalidTonConfig("contractVersion must be a wallet version like v4r2"))
+        // The contract stores wallet_id as a signed 32-bit integer;
+        // a Long outside that range cannot be represented on chain.
+        // (The mainnet default is 698983191.)
+        if (walletId < Int.MIN_VALUE || walletId > Int.MAX_VALUE) return Result.failure(EngineError.InvalidTonConfig("walletId must fit in a signed 32-bit integer"))
         if (workchain != 0 && workchain != -1) return Result.failure(EngineError.InvalidTonConfig("workchain must be 0 or -1"))
         if (network != "testnet" && network != "mainnet") return Result.failure(EngineError.InvalidTonConfig("network must be mainnet or testnet"))
         if (tonPath.isBlank()) return Result.failure(EngineError.InvalidTonConfig("tonPath is blank"))

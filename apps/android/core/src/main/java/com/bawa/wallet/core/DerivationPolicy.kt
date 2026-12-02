@@ -193,7 +193,13 @@ object DerivationPolicy {
     // https://ethereum.org/en/developers/docs/consensus-mechanisms/pos/#finality
     const val ETH_REQUIRES_FINALISED = true
 
-    // Unsourced extra minimum, required alongside finality; never a standalone threshold.
+    // Unsourced legacy extra minimum, required alongside finality;
+    // never a standalone threshold. The 12 is not a sourced value:
+    // the web's confirmation policy records it the same way
+    // (apps/web/src/engine/confirmation-policy.ts: "12 alone is
+    // insufficient, and the 12 is an unsourced legacy extra
+    // minimum, never a sourced threshold", MAINNET-GUIDE §16).
+    // Kept as the policy's extra minimum, not asserted as a source.
     const val ETH_EXTRA_MINIMUM = 12
 
     // Sources: TRON transaction confirmation (19 SRs) and DPoS consensus (27 SRs).

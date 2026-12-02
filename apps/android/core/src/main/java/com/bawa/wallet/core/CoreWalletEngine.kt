@@ -330,11 +330,19 @@ class CoreWalletEngine : WalletEngine {
         ) {
             return null
         }
+        // No config was supplied at import, so the preview records
+        // Core's own defaults for the address it just derived:
+        // Wallet V4 R2, wallet ID 698983191, mainnet — the
+        // combination the web pins (README-FULL §11, chains.ts) and
+        // the only one whose address matches Core's derivation.
+        // "unknown-import" / walletId 0 / testnet was wrong: the
+        // preview is a mainnet import and Core derived the address
+        // with its defaults.
         val config = tonConfig ?: TonConfig(
-            contractVersion = "unknown-import",
-            walletId = 0L,
+            contractVersion = "v4r2",
+            walletId = 698983191L,
             workchain = 0,
-            network = "testnet",
+            network = "mainnet",
             tonPath = "m/44'/607'/0'",
             depositAddress = wallet.getAddressForCoin(CoinType.TON),
         )
@@ -386,8 +394,13 @@ class CoreWalletEngine : WalletEngine {
      */
     private fun dropReference(@Suppress("UNUSED_PARAMETER") wallet: HDWallet) {
         // Reference dropped by the caller (try/finally scopes above).
-        // No explicit native call here: the 4.8.4 generated binding's
-        // disposal API is unverified (see header + core/README.md).
+        // No explicit native call here: the 4.8.4 generated binding
+        // exposes no public delete() — only a static native
+        // nativeDelete(long) on a private handle with no accessor
+        // (verified 2026-12-02, fix-audit-2 L-20; see header +
+        // core/README.md) — so no prompt-disposal call is possible
+        // through the public binding. Collection-driven cleanup via
+        // the phantom-reference daemon remains the only path.
     }
 
     // ---- Watch-only derivation -----------------------------------------
