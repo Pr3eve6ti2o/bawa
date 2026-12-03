@@ -295,7 +295,7 @@ export function ApiKeySection() {
                       aria-current={isCurrent ? 'step' : undefined}
                       aria-label={`Step ${entry.number}: ${entry.name}`}
                       onClick={() => goToStep(entry.id)}
-                      className="flex w-full flex-col items-center gap-1.5 rounded-flat-sm px-1 py-1"
+                      className="flex w-full flex-col items-center gap-1.5 rounded-flat-sm px-1 py-1 hover:bg-sun/50"
                     >
                       <span
                         aria-hidden="true"

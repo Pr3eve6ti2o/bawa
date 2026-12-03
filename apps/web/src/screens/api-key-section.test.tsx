@@ -587,4 +587,182 @@ describe('ApiKeySection', () => {
       await mounted.cleanup();
     }
   });
+
+  it('shows Checking… while the verification is in flight', async () => {
+    setWallet('unlocked');
+    setIssued(KEY_A);
+    let resolveVerify: (value: boolean) => void = () => {};
+    vi.mocked(verifyApiKeyForVault).mockImplementation(
+      () =>
+        new Promise<boolean>((resolve) => {
+          resolveVerify = resolve;
+        }),
+    );
+    const mounted = await mountSection();
+    try {
+      await clickStep(mounted.div, 2);
+      const input = mounted.div.querySelector(
+        '#verify-api-key',
+      ) as HTMLInputElement;
+      await act(async () => {
+        fillInput(input, KEY_A);
+      });
+      const check = Array.from(mounted.div.querySelectorAll('button')).find(
+        (button) => button.textContent === 'Check key',
+      ) as HTMLButtonElement;
+      let checkClicked: Promise<void>;
+      await act(async () => {
+        checkClicked = (async () => {
+          check.click();
+        })();
+      });
+      // Still pending: the button says Checking… and stays disabled.
+      expect(check.textContent).toBe('Checking…');
+      expect(check.disabled).toBe(true);
+      await act(async () => {
+        resolveVerify(true);
+        await checkClicked;
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(mounted.div.textContent).toContain(
+        'This matches your current API key.',
+      );
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows Regenerating… while the rotation is in flight', async () => {
+    setWallet('unlocked');
+    setIssued(KEY_A);
+    let resolveRegen: (value: {
+      key: string;
+      generation: number;
+      createdAt: string;
+      fingerprint: string;
+    }) => void = () => {};
+    vi.mocked(regenerateApiKeyForVault).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveRegen = resolve;
+        }),
+    );
+    const mounted = await mountSection();
+    try {
+      await clickStep(mounted.div, 3);
+      const regen = Array.from(mounted.div.querySelectorAll('button')).find(
+        (button) => button.textContent === 'Regenerate',
+      ) as HTMLButtonElement;
+      await act(async () => {
+        regen.click();
+      });
+      const confirm = Array.from(
+        document.querySelectorAll('button'),
+      ).find(
+        (button) => button.textContent === 'Regenerate key',
+      ) as HTMLButtonElement;
+      await act(async () => {
+        confirm.click();
+      });
+      expect(confirm.textContent).toBe('Regenerating…');
+      expect(confirm.disabled).toBe(true);
+      await act(async () => {
+        resolveRegen({
+          key: KEY_B,
+          generation: 1,
+          createdAt: '2026-12-02T05:00:00.000Z',
+          fingerprint: 'test-fingerprint',
+        });
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(mounted.div.textContent).toContain(
+        'New API key created. The old key no longer works.',
+      );
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows a loading state while the key derives, with no stepper yet', async () => {
+    setWallet('unlocked');
+    // Never-resolving derive: the section must stay in its loading
+    // state instead of flashing an empty form.
+    vi.mocked(deriveApiKeyForVault).mockImplementation(
+      () => new Promise(() => {}),
+    );
+    const mounted = await mountSection();
+    try {
+      const text = mounted.div.textContent ?? '';
+      expect(text).toContain('Loading API key…');
+      expect(text).not.toContain('Step 1 of 3');
+      expect(keyCode(mounted.div)).toBeNull();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('says the check failed when verification throws', async () => {
+    setWallet('unlocked');
+    setIssued(KEY_A);
+    vi.mocked(verifyApiKeyForVault).mockRejectedValueOnce(
+      new Error('boom'),
+    );
+    const mounted = await mountSection();
+    try {
+      await clickStep(mounted.div, 2);
+      const input = mounted.div.querySelector(
+        '#verify-api-key',
+      ) as HTMLInputElement;
+      await act(async () => {
+        fillInput(input, KEY_A);
+      });
+      const check = Array.from(mounted.div.querySelectorAll('button')).find(
+        (button) => button.textContent === 'Check key',
+      ) as HTMLButtonElement;
+      await act(async () => {
+        check.click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(mounted.div.textContent).toContain('Could not check the key.');
+      expect(input.value).toBe('');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows the regeneration error in the dialog and keeps it open', async () => {
+    setWallet('unlocked');
+    setIssued(KEY_A);
+    vi.mocked(regenerateApiKeyForVault).mockRejectedValueOnce(
+      new Error('rotation failed'),
+    );
+    const mounted = await mountSection();
+    try {
+      await clickStep(mounted.div, 3);
+      const regen = Array.from(mounted.div.querySelectorAll('button')).find(
+        (button) => button.textContent === 'Regenerate',
+      ) as HTMLButtonElement;
+      await act(async () => {
+        regen.click();
+      });
+      const confirm = Array.from(
+        document.querySelectorAll('button'),
+      ).find(
+        (button) => button.textContent === 'Regenerate key',
+      ) as HTMLButtonElement;
+      await act(async () => {
+        confirm.click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(regenerateApiKeyForVault).toHaveBeenCalledTimes(1);
+      // The dialog stays open with the error; nothing rotates.
+      expect(document.body.textContent).toContain('Regenerate API key');
+      expect(document.body.textContent).toContain('rotation failed');
+      expect(mounted.div.textContent).not.toContain(
+        'New API key created. The old key no longer works.',
+      );
+    } finally {
+      await mounted.cleanup();
+    }
+  });
 });
