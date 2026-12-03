@@ -137,6 +137,34 @@ describe('wallet management — vault account selection', () => {
     }
   });
 
+  it('shows an em dash with no copy button when an address is missing (S3-05 state matrix)', async () => {
+    // A chain with no derived address yet renders "—" in its row,
+    // and there is nothing to copy.
+    vi.mocked(useWallet).mockReturnValue({
+      xpubs: { btc: null, eth: null, trx: null, ton: null },
+      removeXpub: vi.fn(),
+      vaultAccount: { account: 0, index: 0 },
+      setVaultAccount: vi.fn(async () => {}),
+      vaultAddresses: {},
+      vaultAccounts: [0],
+      vaultPassphraseNeeded: false,
+      createVaultAccounts: vi.fn(async () => []),
+      selectVaultAccount: vi.fn(async () => {}),
+    } as unknown as ReturnType<typeof useWallet>);
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).toContain('Addresses for this account');
+      for (const name of ['Bitcoin', 'Ethereum', 'TRON', 'TON']) {
+        expect(
+          mounted.div.querySelector(`[aria-label="Copy ${name} address"]`),
+        ).toBeNull();
+      }
+      expect(mounted.div.textContent).toContain('—');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('creates a single account at once, with no confirm step', async () => {
     // Polish F2 (S3 W5): only bulk creates ask first.
     const createVaultAccounts = vi.fn(async () => [1]);
@@ -731,6 +759,24 @@ describe('wallet management — accounts list and bulk creation', () => {
     }
   });
 
+  it('lists fifty accounts from one recovery phrase (S3-05 state matrix)', async () => {
+    // Long content: the list renders every account, not just the
+    // first few, and the count line says so.
+    const accounts = Array.from({ length: 50 }, (_, i) => i);
+    setWallet(vi.fn(async () => {}), { account: 0, index: 0 }, {
+      vaultAccounts: accounts,
+    });
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).toContain(
+        '50 accounts from one recovery phrase.',
+      );
+      expect(mounted.div.textContent).toContain('Account 50');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('rejects a count outside 1–50 without calling create', async () => {
     const createVaultAccounts = vi.fn(async () => []);
     setWallet(vi.fn(async () => {}), { account: 0, index: 0 }, {
@@ -750,6 +796,30 @@ describe('wallet management — accounts list and bulk creation', () => {
       });
       expect(createVaultAccounts).not.toHaveBeenCalled();
       expect(mounted.div.textContent).toContain('between 1 and 50');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows the error when creating accounts throws (S3-05 state matrix)', async () => {
+    // A failed create keeps the count and says what happened, as a
+    // role=alert — the input is not lost.
+    const createVaultAccounts = vi.fn(async () => {
+      throw new Error('cannot create accounts while locked');
+    });
+    setWallet(vi.fn(async () => {}), { account: 0, index: 0 }, {
+      vaultAccounts: [0],
+      createVaultAccounts,
+    });
+    const mounted = await mountScreen();
+    try {
+      await act(async () => {
+        findButton(mounted.div, 'Create accounts').click();
+      });
+      expect(createVaultAccounts).toHaveBeenCalledWith(1);
+      expect(mounted.div.textContent).toContain(
+        'cannot create accounts while locked',
+      );
     } finally {
       await mounted.cleanup();
     }
@@ -905,6 +975,41 @@ describe('wallet management — watch-only balances (Lane B)', () => {
       await openBalances(mounted.div);
       await flush();
       expect(getBalance).toHaveBeenCalledWith(VITALIK);
+      expect(mounted.div.textContent).toContain('5.799564 ETH');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows Loading balance… while the balance is being fetched (S3-05 state matrix)', async () => {
+    // The row mounts in its loading state before the adapter
+    // resolves, then shows the balance.
+    let resolveBalance:
+      | ((value: { status: 'ok'; data: { valueBaseUnits: string } }) => void)
+      | null = null;
+    const getBalance = vi.fn(
+      () =>
+        new Promise<{ status: 'ok'; data: { valueBaseUnits: string } }>(
+          (resolve) => {
+            resolveBalance = resolve;
+          },
+        ),
+    );
+    setWatchOnlyEth(getBalance);
+    const mounted = await mountScreen();
+    try {
+      await openBalances(mounted.div);
+      expect(mounted.div.textContent).toContain('Loading balance…');
+      await act(async () => {
+        if (resolveBalance === null) {
+          throw new Error('balance fetch never started');
+        }
+        resolveBalance({
+          status: 'ok',
+          data: { valueBaseUnits: VITALIK_WEI },
+        });
+      });
+      await flush();
       expect(mounted.div.textContent).toContain('5.799564 ETH');
     } finally {
       await mounted.cleanup();
