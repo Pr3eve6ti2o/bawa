@@ -627,8 +627,9 @@ fun WalletManagementScreen(vm: WalletViewModel) {
             }
         }
         Text(
-            text = "Only extended public keys are stored in memory. " +
-                "No secrets are stored anywhere in this starter."
+            text = "Imported watch-only wallets are saved on this device. " +
+                "Only extended public keys are stored — never secrets, " +
+                "anywhere in this starter."
         )
         pendingRemove?.let { chain ->
             AlertDialog(
