@@ -1217,6 +1217,9 @@ describe('asset detail screen', () => {
       // The selector offers both wallets, with the watch selected.
       const select = mounted.div.querySelector('#detail-wallet') as HTMLSelectElement | null;
       expect(select).not.toBeNull();
+      // Lane G4: the wallet selector is a 44px tap target at mobile
+      // widths (it measured 40px before the min-h-11 fix).
+      expect(select?.classList.contains('min-h-11')).toBe(true);
       expect(select?.value).toBe(`watch:${watchAddress.toLowerCase()}`);
       // The Details Address row is the watched address.
       expect(text).toContain('0xA3Dcd899…6A4EB2A7');

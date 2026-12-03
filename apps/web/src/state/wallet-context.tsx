@@ -3952,6 +3952,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     const saved = readStored();
+    // Lane G7: the putWallet calls below are awaited, not void —
+    // refreshChain derives the watched addresses into state, and
+    // hydrating only clears once every derivation has landed.
+    // Fire-and-forget let the home route render Welcome for ~130ms
+    // on a watch-only-only boot before the addresses arrived.
     void Promise.all(ALL_CHAIN_IDS.map(async chain => {
       const entry = saved[chain];
       if (changed.current[chain] || !isRecord(entry) || typeof entry.xpub !== 'string') return;
@@ -3970,7 +3975,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
             // For TON, xpub holds the validated TON public address (see
             // contracts). TON has one address because its path is fully hardened.
             const wallet = { chain, xpub: publicKey, label, derivedCount: chain === 'ton' ? 1 : 5 };
-            void putWallet(chain, wallet);
+            await putWallet(chain, wallet);
           }
           // Keep well-formed non-account keys and labels visible and stored for
           // investigation. putWallet triggers refreshChain; deriveAddresses ->
@@ -3979,7 +3984,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           // and sets the chain to the error state with that message.
           else if (validation.reason === 'not-account-key') {
             const wallet = { chain, xpub: publicKey, label, derivedCount: chain === 'ton' ? 1 : 5 };
-            void putWallet(chain, wallet);
+            await putWallet(chain, wallet);
           }
         }
       } catch {

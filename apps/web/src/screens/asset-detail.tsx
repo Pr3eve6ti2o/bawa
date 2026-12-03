@@ -842,7 +842,7 @@ export function AssetDetailScreen() {
                   { replace: true },
                 );
               }}
-              className="min-w-0 flex-1 rounded-flat-sm border border-ink bg-paper px-2 py-2 text-base text-ink"
+              className="min-w-0 flex-1 rounded-flat-sm border border-ink bg-paper px-2 py-2 text-base text-ink min-h-11"
             >
               <option value="vault">{`My wallet — Account ${(vaultAccount?.account ?? 0) + 1}`}</option>
               {firstWatchAddress !== undefined ? (
@@ -1205,7 +1205,7 @@ export function AssetDetailScreen() {
           </h2>
           <Link
             to={`/track?chain=${chain}`}
-            className="text-base text-link underline underline-offset-4"
+            className="inline-flex min-h-11 items-center text-base text-link underline underline-offset-4"
           >
             Track a transaction
           </Link>

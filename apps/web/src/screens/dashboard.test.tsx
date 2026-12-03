@@ -193,6 +193,25 @@ describe('dashboard screen', () => {
     }
   });
 
+  it('does not stretch the hero card to the tiles column height (Lane 4A, Section 4)', async () => {
+    // The hero grid used to stretch both columns to the taller one,
+    // leaving ~100px of dead space below "Refresh prices" on the
+    // 1280px home screen. lg:items-start lets each column hug its
+    // own content. (The assets grid below reuses the same 7fr/5fr
+    // columns without items-start — find returns the hero grid, the
+    // first match in the DOM.)
+    const mounted = await mountScreen();
+    try {
+      const heroGrid = [...mounted.div.querySelectorAll('div')].find((el) =>
+        el.className.includes('lg:grid-cols-[7fr_5fr]'),
+      );
+      expect(heroGrid).not.toBeUndefined();
+      expect(heroGrid?.className).toContain('lg:items-start');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('shows an exact zero and hides it behind the toggle', async () => {
     setWallet(
       balancesFor({
@@ -1489,8 +1508,11 @@ describe('dashboard screen', () => {
       // Real balances from the context, formatted from base units.
       expect(text).toContain('1.5 ETH');
       expect(text).toContain('0 BTC');
-      // Real actions exist: Send / Receive / Swap / Copy (P1 item 6).
-      // No Buy tile — no on-ramp provider is configured.
+      // Real actions exist: Send / Receive / Swap / Buy / Scan / Copy
+      // (P1 item 6). The Buy tile is real now (Lane 1A, Q1): the Buy
+      // provider picker exists at /receive?buy=1 with seven providers,
+      // so the old "no on-ramp provider is configured" reason no
+      // longer holds. Scan opens Send with the scanner up.
       // Phase 11, Lane F: Send and Swap render only where the template
       // keeps their feature on; Receive is never gated.
       if (templateAllowsFeature('send')) {
@@ -1505,7 +1527,8 @@ describe('dashboard screen', () => {
       } else {
         expect(mounted.div.querySelector('a[href="/swap"]')).toBeNull();
       }
-      expect(text).not.toContain('Buy');
+      expect(mounted.div.querySelector('a[href="/receive?buy=1"]')).not.toBeNull();
+      expect(mounted.div.querySelector('a[href="/send?scan=1"]')).not.toBeNull();
       // No fixture or demo content anywhere on the page.
       expect(text).not.toContain('$12,480');
       expect(text).not.toContain('Testnet');
@@ -1609,13 +1632,14 @@ describe('dashboard screen', () => {
     }
   });
 
-  it('shows four money actions on the homepage: Send, Receive, Swap, Copy', async () => {
-    // P1 item 6 (F1/F3): the dashboard action row is the four money
-    // actions only. Buy left the row (no on-ramp provider is
-    // configured; the Buy panel still lives at /receive?buy=1), Scan
-    // left it (the scanner still opens from Send), and Activity left
-    // it (the one Activity destination is the /transactions link).
-    // Copy copies the hero's primary address in one tap.
+  it('shows six money actions on the homepage: Send, Receive, Swap, Buy, Scan, Copy', async () => {
+    // P1 item 6 (F1/F3): the dashboard action row is the six money
+    // actions. Buy is a tile now (Lane 1A, Q1): the Buy provider
+    // picker lives at /receive?buy=1, so the tile points there instead
+    // of leaving Buy reachable only by typing the URL. Scan is a tile
+    // too: it opens Send with the scanner up (/send?scan=1). Activity
+    // left the row (the one Activity destination is the /transactions
+    // link). Copy copies the hero's primary address in one tap.
     setWallet(
       balancesFor({
         btc: { status: 'available', value: '100000000' },
@@ -1628,8 +1652,9 @@ describe('dashboard screen', () => {
     try {
       // Phase 11, Lane F: the action row is the template's money
       // actions — Send and Swap only where their feature is on,
-      // Receive always, Copy always (a button, not a link). The grid
-      // itself stays four columns whatever the count.
+      // Receive always, Buy and Scan always (their routes are never
+      // gated), Copy always (a button, not a link). The grid is
+      // three columns by two rows whatever the count.
       const expectedLinks = [
         ...(templateAllowsFeature('send')
           ? [{ to: '/send', label: 'Send' }]
@@ -1638,6 +1663,8 @@ describe('dashboard screen', () => {
         ...(templateAllowsFeature('swap')
           ? [{ to: '/swap', label: 'Swap' }]
           : []),
+        { to: '/receive?buy=1', label: 'Buy' },
+        { to: '/send?scan=1', label: 'Scan' },
       ];
       for (const { to, label } of expectedLinks) {
         const link = mounted.div.querySelector(
@@ -1652,23 +1679,23 @@ describe('dashboard screen', () => {
       if (!templateAllowsFeature('swap')) {
         expect(mounted.div.querySelector('a[href="/swap"]')).toBeNull();
       }
-      expect(mounted.div.querySelector('a[href="/send?scan=1"]')).toBeNull();
-      expect(mounted.div.querySelector('a[href="/receive?buy=1"]')).toBeNull();
       const actions = [...mounted.div.querySelectorAll('a')].filter(
         (candidate) =>
           candidate.textContent === 'Send' ||
           candidate.textContent === 'Receive' ||
-          candidate.textContent === 'Swap',
+          candidate.textContent === 'Swap' ||
+          candidate.textContent === 'Buy' ||
+          candidate.textContent === 'Scan',
       );
       expect(actions).toHaveLength(expectedLinks.length);
-      // The fourth action is a Copy button, not a link — it copies
+      // The sixth action is a Copy button, not a link — it copies
       // the hero's primary address. Scoped to the actions grid: the
       // hero carries its own Copy button above. Anchor on the Receive
       // link, which is never gated off.
       const actionsGrid = mounted.div.querySelector(
         'a[href="/receive"]',
       )?.parentElement;
-      expect(actionsGrid?.className).toContain('grid-cols-4');
+      expect(actionsGrid?.className).toContain('grid-cols-3');
       const copyTiles = [...(actionsGrid?.querySelectorAll('button') ?? [])].filter(
         (candidate) => candidate.textContent === 'Copy',
       );
@@ -2009,7 +2036,7 @@ describe('dashboard screen', () => {
   });
 
   it('copies the receiving address from the Copy action tile in one tap', async () => {
-    // P1 item 6: the fourth money action is a Copy tile — same
+    // P1 item 6: the sixth money action is a Copy tile — same
     // address, same one-tap copy as the hero button, same "Copied!"
     // flip. The tile is disabled with no address to copy.
     const address = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e';
@@ -2173,11 +2200,12 @@ describe('dashboard screen', () => {
     // layout". HEAD already arranges the hero and the quick actions
     // side by side at lg in a 7fr/5fr grid — the actions are the
     // grid's second column, aligned to the hero's baseline — with
-    // four money actions (Send / Receive / Swap / Copy) in one
-    // row in that column, not the tag's three-link vertical rail
-    // (grid-cols-3 / lg:grid-cols-1 / lg:flex-row). This pins HEAD's
-    // two-column arrangement, which no HEAD test covers. Below lg the
-    // grid collapses to one column, so the mobile layout is untouched.
+    // six money actions (Send / Receive / Swap / Buy / Scan / Copy)
+    // in two rows of three in that column, not the tag's three-link
+    // vertical rail (grid-cols-3 / lg:grid-cols-1 / lg:flex-row).
+    // This pins HEAD's two-column arrangement, which no HEAD test
+    // covers. Below lg the grid collapses to one column, so the
+    // mobile layout is untouched.
     setWallet(balancesFor({}));
     const mounted = await mountScreen();
     try {
@@ -2188,16 +2216,18 @@ describe('dashboard screen', () => {
       const firstAction = mounted.div.querySelector('a[href="/receive"]');
       expect(firstAction).not.toBeNull();
       const actions = firstAction?.parentElement;
-      expect(actions?.className).toContain('grid-cols-4');
+      expect(actions?.className).toContain('grid-cols-3');
       expect(actions?.className).toContain('lg:self-end');
       const heroGrid = actions?.parentElement;
       expect(heroGrid?.className).toContain('lg:grid-cols-[7fr_5fr]');
       // The whole actions column is the template's money actions: the
-      // gated links plus the Copy button, nothing added or removed.
+      // gated links plus Buy, Scan and the Copy button, nothing added
+      // or removed.
       const expectedLinks =
         (templateAllowsFeature('send') ? 1 : 0) +
         1 +
-        (templateAllowsFeature('swap') ? 1 : 0);
+        (templateAllowsFeature('swap') ? 1 : 0) +
+        2;
       expect(actions?.querySelectorAll(':scope > a')).toHaveLength(expectedLinks);
       expect(actions?.querySelectorAll(':scope > button')).toHaveLength(1);
       expect(actions?.children).toHaveLength(expectedLinks + 1);

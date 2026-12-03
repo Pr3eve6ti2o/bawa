@@ -1,5 +1,11 @@
 import { Component, type ReactNode } from "react";
 import { Button } from "../ui/components/button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "../ui/components/card";
 import { appBasePath } from "../wallet/payment-links";
 
 interface ErrorBoundaryProps {
@@ -47,19 +53,44 @@ export class ErrorBoundary extends Component<
     // always has an exit. The link is a plain anchor, not a router
     // Link: the fallback must not depend on the router tree that just
     // crashed. The base path keeps it inside the app on GitHub Pages.
+    // Lane G1: the fallback is a centred card now — the lock screen's
+    // treatment for a system state. The message stays a plain <p>
+    // (the test asserts it) and the title stays an h2 (CardTitle).
     const base = appBasePath();
     return (
-      <div role="alert" className="mx-auto w-full max-w-2xl space-y-4 px-4 py-8">
-        <h2>{this.props.fallbackTitle ?? "Something went wrong"}</h2>
-        <p className="text-base text-muted-foreground">{SAFE_ERROR_MESSAGE}</p>
-        <div className="flex flex-wrap gap-3">
-          <Button type="button" onClick={this.resetError}>
-            Try again
-          </Button>
-          <Button type="button" variant="secondary" asChild>
-            <a href={base === "" ? "/" : `${base}/`}>Back to dashboard</a>
-          </Button>
-        </div>
+      <div
+        role="alert"
+        className="bg-paper text-ink"
+        aria-labelledby="error-boundary-title"
+        style={{
+          minHeight: "70vh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: "2rem 1rem",
+          boxSizing: "border-box",
+        }}
+      >
+        <Card style={{ width: "100%", maxWidth: "30rem", boxShadow: "none" }}>
+          <CardHeader style={{ textAlign: "center" }}>
+            <CardTitle
+              id="error-boundary-title"
+              className="font-display"
+              style={{ fontSize: "2.25rem", lineHeight: 1.15 }}
+            >
+              {this.props.fallbackTitle ?? "Something went wrong"}
+            </CardTitle>
+            <p style={{ lineHeight: 1.5 }}>{SAFE_ERROR_MESSAGE}</p>
+          </CardHeader>
+          <CardContent style={{ display: "grid", gap: "1.25rem" }}>
+            <Button type="button" onClick={this.resetError}>
+              Try again
+            </Button>
+            <Button type="button" variant="secondary" asChild>
+              <a href={base === "" ? "/" : `${base}/`}>Back to dashboard</a>
+            </Button>
+          </CardContent>
+        </Card>
       </div>
     );
   }

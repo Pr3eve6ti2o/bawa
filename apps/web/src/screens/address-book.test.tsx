@@ -199,6 +199,13 @@ describe('AddressBookScreen', () => {
       expect(mounted.div.textContent).toContain('Maya saved to your address book.');
       expect(mounted.div.textContent).toContain('Maya');
       expect(mounted.div.textContent).toContain(MAYA.address);
+      // Lane G6 (F2): the status note wraps whole words — the sibling
+      // alerts note split "told" mid-word at 390px under break-all.
+      const note = mounted.div.querySelector(
+        '[role="status"]',
+      ) as HTMLElement;
+      expect(note.className).toContain('break-words');
+      expect(note.className).not.toContain('break-all');
       expect(readAddressBook()).toEqual([
         expect.objectContaining({ label: 'Maya', address: MAYA.address, chain: 'eth' }),
       ]);

@@ -212,6 +212,16 @@ export function PaymentCreateScreen() {
     return `≈ ${formatFiatUSD(minorUnits)}`;
   }, [amountBaseUnits, decimals, priceEntry, devnetEnabled]);
 
+  // After creating, the form sits scrolled (the Create button is
+  // below the fold at 860px height) — bring the new heading into
+  // view, the track-transaction idiom, so the merchant lands on
+  // "Payment page ready" instead of mid-page.
+  useEffect(() => {
+    if (created !== null) {
+      document.getElementById('payment-ready-heading')?.scrollIntoView?.();
+    }
+  }, [created]);
+
   const amountError =
     amount.trim() === ''
       ? null
@@ -292,7 +302,7 @@ export function PaymentCreateScreen() {
         <h1 className="text-2xl font-semibold text-ink">Create a payment page</h1>
         <p className="text-base leading-6 text-ink">Create a wallet first.</p>
         <p>
-          <Link to="/create-wallet" className="text-base font-semibold text-link underline">
+          <Link to="/create-wallet" className="py-3.5 -my-3.5 text-base font-semibold text-link underline">
             Create a wallet
           </Link>
         </p>
@@ -308,7 +318,7 @@ export function PaymentCreateScreen() {
           Unlock your wallet to create a payment page.
         </p>
         <p>
-          <Link to="/lock" className="text-base font-semibold text-link underline">
+          <Link to="/lock" className="py-3.5 -my-3.5 text-base font-semibold text-link underline">
             Unlock
           </Link>
         </p>
@@ -320,7 +330,7 @@ export function PaymentCreateScreen() {
     const { params, link } = created;
     return (
       <div className="space-y-6">
-        <h1 className="text-2xl font-semibold text-ink">Payment page ready</h1>
+        <h1 id="payment-ready-heading" className="text-2xl font-semibold text-ink">Payment page ready</h1>
         <p className="text-base leading-6 text-ink">
           Share this link with the payer. The payment goes straight to your wallet —
           Bawa never holds funds.
@@ -353,7 +363,7 @@ export function PaymentCreateScreen() {
               href={link}
               target="_blank"
               rel="noreferrer"
-              className="text-base font-semibold text-link underline"
+              className="inline-flex min-h-11 items-center text-base font-semibold text-link underline"
             >
               Open payment page
             </a>
@@ -427,7 +437,7 @@ export function PaymentCreateScreen() {
             type="text"
             value={tokenFilter}
             onChange={(event) => setTokenFilter(event.target.value)}
-            placeholder="Find a token by ticker or name — e.g. USDC"
+            placeholder="Find a token — e.g. USDC"
             height="md"
           />
         </div>
@@ -566,7 +576,7 @@ export function PaymentCreateScreen() {
       {keyMasked !== null && (
         <p className="text-sm text-muted-foreground">
           Created for this phrase&apos;s API key: <code className="font-mono">{keyMasked}</code>{' '}
-          (<Link to="/security" className="font-semibold text-link underline">
+          (<Link to="/security" className="font-semibold text-link underline py-3.5 -my-3.5">
             Manage key
           </Link>
           )
@@ -640,7 +650,7 @@ function RecentPaymentPages({ records }: { records: PaymentPageRecord[] }) {
                   href={link}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-base font-semibold text-link underline"
+                  className="inline-flex min-h-11 items-center text-base font-semibold text-link underline"
                 >
                   Open
                 </a>

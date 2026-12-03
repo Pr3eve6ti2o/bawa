@@ -2071,14 +2071,16 @@ describe('price history (Lane 4, UX-major data)', () => {
 
   // Chart reliability fix (2026-11-28): a 429 goes straight to the
   // Coinbase candles fallback — no re-hit of a rate-limited endpoint.
+  // Lane 2A: the 7D fallback is hourly candles now, so the fixture
+  // spaces its closes an hour apart.
   function coinbaseCandles(): unknown[][] {
     const nowSec = Math.floor(Date.now() / 1000);
     const closes = [59000, 59500, 60000, 60500, 61000, 61500, 62000];
     return closes
       .map((close, index) => {
-        const daysAgo = closes.length - 1 - index;
+        const hoursAgo = closes.length - 1 - index;
         return [
-          nowSec - daysAgo * 86_400,
+          nowSec - hoursAgo * 3600,
           close - 100,
           close + 100,
           close - 50,
@@ -2129,7 +2131,7 @@ describe('price history (Lane 4, UX-major data)', () => {
     expect(calls).toHaveLength(2);
     expect(calls[0]).toContain('api.coingecko.com');
     expect(calls[1]).toBe(
-      'https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400',
+      'https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=3600',
     );
     // No backoff sleep: a 429 with a live fallback is not retried.
     expect(sleep).not.toHaveBeenCalled();

@@ -1,6 +1,13 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { BawaIcon, type BawaIconName } from '../ui/components/icons';
 import { BawaLoading } from '../ui/components/loading';
+import { Button } from '../ui/components/button';
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from '../ui/components/card';
 import { filterTemplateItems, isTemplateFeatureEnabled, type TemplateFeature } from '../wallet/template';
 import { TemplateNotIncluded } from './template-not-included';
 import { BrowserRouter, Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router';
@@ -317,11 +324,14 @@ function AppLayout() {
           element, visible on focus, jumps to #main-content below. The
           focus classes are minimal on purpose: the global :focus-visible
           rule supplies the 2px ink outline (the wavy coral underline
-          was removed in P3-B), and
-          the text inherits ink on paper. */}
+          was removed in P3-B), and the text inherits ink on paper.
+          Lane 4A: the link carries its own paper background +
+          horizontal padding on focus — without them it rendered as
+          bare text over the sidebar brand (verified live at 1280px),
+          unreadable where it overlapped the wordmark. */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:py-3"
+        className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-paper focus:px-3 focus:py-3"
       >
         Skip to content
       </a>
@@ -380,9 +390,14 @@ function AppLayout() {
                 to="/wallets"
                 onMouseEnter={() => preloadRoute('/wallets')}
                 onFocus={() => preloadRoute('/wallets')}
-                className="truncate text-sm font-semibold text-ink hover:underline hover:underline-offset-4"
+                // Lane 4A (Section 4): 44 px hit area — the bare text
+                // link measured 76x20, under the touch rule (Section 1
+                // left this for the shell lane). inline-flex + min-h-11
+                // keeps the 72 px header's alignment; the inner span
+                // keeps truncation for long account names.
+                className="inline-flex min-h-11 min-w-0 items-center text-sm font-semibold text-ink hover:underline hover:underline-offset-4"
               >
-                {accountLabel} &#8250;
+                <span className="min-w-0 truncate">{accountLabel} &#8250;</span>
               </Link>
             )}
             <NetworkModePill />
@@ -411,7 +426,7 @@ function AppLayout() {
                     to="/wallets"
                     onMouseEnter={() => preloadRoute('/wallets')}
                     onFocus={() => preloadRoute('/wallets')}
-                    className="block truncate text-xs leading-4 text-ink hover:underline hover:underline-offset-4"
+                    className="block truncate py-3.5 -my-3.5 text-xs leading-4 text-ink hover:underline hover:underline-offset-4"
                   >
                     {accountLabel} &#8250;
                   </Link>
@@ -526,13 +541,43 @@ function AppLayout() {
 }
 
 function NotFound() {
+  // Lane G1: the bare heading + small link sat in a wide empty page.
+  // The lock screen's centred card is the established treatment for
+  // a system state — same shape, same title size, same buttons.
+  // The h2 text stays exactly "Page not found" (app.test.tsx asserts it).
   return (
-    <section className="space-y-3">
-      <h2 className="font-semibold text-ink">Page not found</h2>
-      <Link to="/" className="text-ink underline underline-offset-4">
-        Back to dashboard
-      </Link>
-    </section>
+    <div
+      className="bg-paper text-ink"
+      aria-labelledby="not-found-title"
+      style={{
+        minHeight: "70vh",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "2rem 1rem",
+        boxSizing: "border-box",
+      }}
+    >
+      <Card style={{ width: "100%", maxWidth: "30rem", boxShadow: "none" }}>
+        <CardHeader style={{ textAlign: "center" }}>
+          <CardTitle
+            id="not-found-title"
+            className="font-display"
+            style={{ fontSize: "2.25rem", lineHeight: 1.15 }}
+          >
+            Page not found
+          </CardTitle>
+          <p style={{ lineHeight: 1.5 }}>
+            The page you&apos;re looking for doesn&apos;t exist.
+          </p>
+        </CardHeader>
+        <CardContent style={{ display: "grid", gap: "1.25rem" }}>
+          <Button asChild variant="primary" size="lg">
+            <Link to="/">Back to dashboard</Link>
+          </Button>
+        </CardContent>
+      </Card>
+    </div>
   );
 }
 

@@ -142,7 +142,11 @@ export function AutoLockSetting() {
             Vault locked.{' '}
             <Link
               to="/lock"
-              className="text-ink underline underline-offset-4"
+              // Lane 5B: prose-link hit-area expansion (Lane 1B/4B
+              // pattern) — the bare link measured 53x20 on mobile;
+              // py-3.5 -my-3.5 makes it a 44px target with no
+              // visual change.
+              className="py-3.5 -my-3.5 text-ink underline underline-offset-4"
               aria-disabled={isToggling}
               tabIndex={isToggling ? -1 : undefined}
               onClick={(event) => {

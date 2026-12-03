@@ -220,7 +220,7 @@ function RecoveryPhrasePanel({
               fresh browser profile, from{' '}
               <Link
                 to="/import-wallet"
-                className="font-medium underline underline-offset-4"
+                className="font-medium underline underline-offset-4 py-3.5 -my-3.5"
               >
                 Import wallet
               </Link>
@@ -256,7 +256,7 @@ function RecoveryPhrasePanel({
               into a disclosure; the heading and the list stay in the
               DOM, unchanged. */}
           <details className="rounded-flat-lg border border-border bg-paper p-4">
-            <summary className="cursor-pointer text-sm font-semibold text-ink">
+            <summary className="cursor-pointer text-sm font-semibold text-ink min-h-11 py-3.5">
               Show the derivation profiles
             </summary>
             <p className="mt-2 text-base leading-6 text-ink">
@@ -803,7 +803,12 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
                   }
                   disabled={isChecking}
                   placeholder="Paste a share here"
-                  className="w-full rounded-flat-sm border border-ink bg-paper px-3 py-2 font-mono text-xs break-all"
+                  // Lane G2: this editable textarea was text-xs (12px)
+                  // — below 16px iOS Safari zooms on focus. text-base
+                  // keeps the paste box at 16px. The read-only
+                  // backup-share-* display boxes stay text-xs: they
+                  // never summon the keyboard, so they cannot trap zoom.
+                  className="w-full rounded-flat-sm border border-ink bg-paper px-3 py-2 font-mono text-base break-all"
                 />
               </div>
             ))}
@@ -859,6 +864,14 @@ export function BackupScreen() {
     );
   }
 
+  // Lane G1: the phrase tab is long (profiles disclosure, guidance),
+  // so switching tabs from mid-page used to land with the panel
+  // heading cut above the viewport. Bring the panel into view on
+  // every tab change — the payment-create idiom (Lane 6A).
+  useEffect(() => {
+    document.getElementById('backup-panel')?.scrollIntoView?.();
+  }, [activeTab]);
+
   function markBackedUp(): void {
     writeBackupDone();
     setBackedUp(true);
@@ -901,7 +914,7 @@ export function BackupScreen() {
   }
 
   return (
-    <div className="space-y-4">
+    <div id="backup-panel" className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="font-bold">Backup</h1>
         {backedUp && (
@@ -955,7 +968,7 @@ export function BackupScreen() {
         </div>
       )}
 
-      <Link to="/" className="inline-block text-sm underline underline-offset-4">
+      <Link to="/" className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">
         Back to wallet
       </Link>
     </div>

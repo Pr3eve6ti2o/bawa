@@ -528,7 +528,7 @@ export function TransactionHistoryScreen() {
     <div className="space-y-6">
       <h1 className="font-bold tracking-tight text-panel-text">Activity</h1>
       <p className="text-sm text-panel-text-muted">
-        <Link to="/track" className="text-link underline underline-offset-4">
+        <Link to="/track" className="text-link underline underline-offset-4 py-3.5 -my-3.5">
           Look up a hash or an address.
         </Link>
       </p>
@@ -551,7 +551,7 @@ export function TransactionHistoryScreen() {
             id="history-wallet"
             value={selectedId}
             onChange={(event) => changeWallet(event.target.value)}
-            className="w-full rounded-flat-lg border border-ink bg-paper px-3 py-2 text-base text-panel-text"
+            className="w-full rounded-flat-lg border border-ink bg-paper px-3 py-2 text-base text-panel-text min-h-11"
           >
             {walletOptions.map((wallet) => (
               <option key={wallet.id} value={wallet.id}>

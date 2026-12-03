@@ -161,6 +161,41 @@ describe.sequential('App', () => {
     }
   });
 
+  it('gives the desktop header account link a 44px hit area (Lane 4A, Section 4)', async () => {
+    // Section 1 left this for the shell lane: the bare text link
+    // measured 76x20 at 1280px, under the touch rule. inline-flex +
+    // min-h-11 keeps the 72px header's alignment; the inner span
+    // keeps truncation for long account names.
+    window.localStorage.setItem(
+      'bawa-vault',
+      JSON.stringify({
+        version: 1,
+        kdf: {
+          name: 'PBKDF2',
+          hash: 'SHA-256',
+          iterations: 600000,
+          saltB64: 'AAAAAAAAAAAAAAAAAAAAAA==',
+        },
+        ivB64: 'AAAAAAAAAAAAAAAA',
+        ciphertextB64: 'AAAAAAAAAAAAAAAAAAAAAA==',
+        profileIds: [],
+      }),
+    );
+
+    try {
+      await withRenderedApp('/', (div) => {
+        const link = div.querySelector('header a[href="/wallets"]');
+        expect(link).not.toBeNull();
+        expect(link?.className).toContain('min-h-11');
+        expect(link?.className).toContain('inline-flex');
+        // The label still truncates inside the link, not the link itself.
+        expect(link?.querySelector('span')?.className).toContain('truncate');
+      });
+    } finally {
+      window.localStorage.removeItem('bawa-vault');
+    }
+  });
+
   it('renders the watch-only wallet import page', async () => {
     await withRenderedApp('/import-wallet', (div) => {
       expect(div.textContent).toContain('Import a wallet');

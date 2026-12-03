@@ -396,6 +396,20 @@ describe('receive screen', () => {
       expect(mounted.div.querySelector('svg')).not.toBeNull();
       expect(mounted.div.textContent).not.toContain('Watch-only account');
       expect(mounted.div.textContent).toContain('Mainnet only');
+      // Lane 4A (Section 4): on the details step the summary line
+      // spans both columns and the QR card column centres at 448px
+      // — the left column used to hold one line while the card sat
+      // right, leaving ~470px of dead paper on desktop.
+      const summaryP = [...mounted.div.querySelectorAll('p')].find((el) =>
+        (el.textContent ?? '').includes('Ethereum · ETH'),
+      );
+      expect(summaryP?.parentElement?.className).toContain('lg:col-span-2');
+      const cardCol = [...mounted.div.querySelectorAll('div')].find((el) =>
+        el.className.includes('lg:max-w-md'),
+      );
+      expect(cardCol).not.toBeUndefined();
+      expect(cardCol?.className).toContain('lg:col-span-2');
+      expect(cardCol?.className).toContain('lg:mx-auto');
     } finally {
       await mounted.cleanup();
     }
@@ -1088,6 +1102,10 @@ describe('receive screen', () => {
       await pickChain(mounted.div, 'eth');
       const input = mounted.div.querySelector('#receive-token-filter') as HTMLInputElement;
       expect(input).not.toBeNull();
+      // Lane 6B (mobile): the token-filter placeholder must fit a
+      // 390px input — the old "Find a token by ticker or name —
+      // e.g. USDC" clipped at the input edge.
+      expect(input.placeholder).toBe('Find a token — e.g. USDC');
       await act(async () => {
         const setter = Object.getOwnPropertyDescriptor(
           window.HTMLInputElement.prototype,

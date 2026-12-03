@@ -99,11 +99,14 @@ function directionLabel(direction: string): string {
   return 'Self transfer';
 }
 
-// The first Bitcoin transaction ever made — Satoshi to Hal Finney,
-// 10 BTC, 12 Jan 2009, block 170 — a real, public, verifiable transaction (not
-// the genesis block's coinbase, whose txid is different). Used only as the
-// worked example in the guidance section below; nothing about it is
-// presented as a result until the live indexer returns one.
+// The first Bitcoin transfer — Satoshi to Hal Finney, block 170,
+// 12 January 2009 (the first transaction ever sent between two
+// people). Used only as the worked example in the guidance section
+// below; nothing about it is presented as a result until the live
+// indexer returns one. (An earlier comment called it the genesis
+// block's coinbase — it is not: the genesis coinbase is 4a5e1e4b in
+// block 0. The 50 BTC the lookup shows is this transaction's total
+// outputs: 10 BTC to Hal Finney plus 40 BTC change.)
 const GENESIS_BTC_HASH =
   'f4184fc596403b9d638783cf57adfe4c75c605f6356fbc91338530e9831e9e16';
 
@@ -112,7 +115,7 @@ const GENESIS_BTC_HASH =
 // help sits behind one tap — a native details/summary, so it stays
 // keyboard-accessible with no extra state. Lane X (Lane D #98/#99):
 // the step cards and "what a result shows" list are gone — the form
-// labels already say it. Only the genesis-coinbase example stays,
+// labels already say it. Only the first-transfer example stays,
 // with its live lookup button.
 function TrackGuide({ onUseExample }: { onUseExample: () => void }) {
   return (
@@ -121,21 +124,25 @@ function TrackGuide({ onUseExample }: { onUseExample: () => void }) {
         How tracking works
       </h2>
 
-
-      <div className="mt-6 rounded-flat-lg border border-ink bg-paper p-4">
-        <h3 className="font-semibold text-ink">
+      {/* Lane G3 (TR02): the worked example sits behind one tap —
+          collapsed by default, so the lookup form stays the job of
+          this screen. The summary is the 44px tap target. */}
+      <details className="rounded-flat-lg border border-ink bg-paper">
+        <summary className="min-h-11 cursor-pointer px-4 py-3 font-semibold text-ink">
           Try the first Bitcoin transaction
-        </h3>
-        <p className="mt-2 text-base text-ink">
-          The first Bitcoin transaction. Try it.
-        </p>
-        <code className="mt-3 block break-all font-mono text-sm text-panel-text">
-          {GENESIS_BTC_HASH}
-        </code>
-        <Button type="button" variant="secondary" className="mt-4" onClick={onUseExample}>
-          Look up this example
-        </Button>
-      </div>
+        </summary>
+        <div className="space-y-3 px-4 pb-4">
+          <p className="text-base text-ink">
+            The first Bitcoin transaction. Try it.
+          </p>
+          <code className="block break-all font-mono text-sm text-panel-text">
+            {GENESIS_BTC_HASH}
+          </code>
+          <Button type="button" variant="secondary" onClick={onUseExample}>
+            Look up this example
+          </Button>
+        </div>
+      </details>
     </section>
   );
 }
@@ -186,7 +193,7 @@ export function TransactionDetails({ data, chain, checkedAt }: {
           href={data.explorerUrl}
           target='_blank'
           rel='noopener noreferrer'
-          className='text-base underline underline-offset-4'
+          className='inline-flex min-h-11 items-center text-base underline underline-offset-4'
         >
           View on explorer
         </a>

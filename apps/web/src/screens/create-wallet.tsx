@@ -87,6 +87,14 @@ function pickConfirmPositions(wordCount: number, count: number): number[] {
 export function CreateWalletScreen() {
   const { vaultAddresses, refreshVaultAccounts, resetReceiveRotation = () => {} } = useWallet();
   const [step, setStep] = useState<Step>(1);
+
+  // Lane G1: each step's form is tall enough that the user clicks its
+  // action from mid-page, so the next step used to land with its
+  // heading cut above the viewport. Bring the step panel into view on
+  // every step change — the payment-create idiom (Lane 6A).
+  useEffect(() => {
+    document.getElementById('create-step-panel')?.scrollIntoView?.();
+  }, [step]);
   const [vaultExists, setVaultExists] = useState(false);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -340,7 +348,12 @@ export function CreateWalletScreen() {
               mobile and the full list on desktop. The list stays
               mounted either way — only its visibility changes. */}
           <details className="mb-5 lg:hidden">
-            <summary className="cursor-pointer text-sm font-medium text-foreground">
+            {/* Lane G2: this mobile-only summary was a 292x20 tap
+                target at 390px. py-3.5 with -my-3.5 expands the hit
+                area to 44px+ without changing the layout — the Lane
+                4B pattern. The -14px top margin lands in the 20px
+                gap under the "Step X of 4" line above. */}
+            <summary className="cursor-pointer text-sm font-medium text-foreground py-3.5 -my-3.5">
               What happens next
             </summary>
             <p className="mt-2 text-base leading-6 text-ink">
@@ -384,7 +397,7 @@ export function CreateWalletScreen() {
         </CardContent>
       </Card>
 
-      <div className="space-y-6 lg:col-span-3">
+      <div id="create-step-panel" className="space-y-6 lg:col-span-3">
       {error !== null && (
         <Alert variant="destructive" flat>
           <AlertDescription>{error}</AlertDescription>
@@ -455,7 +468,7 @@ export function CreateWalletScreen() {
               No phrase?{' '}
               {/* V-9: a user with no phrase needs the watch-only tab,
                   not the phrase tab this link used to open. */}
-              <Link to="/import-wallet?mode=watch-only" className="underline">
+              <Link to="/import-wallet?mode=watch-only" className="py-3.5 -my-3.5 underline">
                 Import a public key.
               </Link>
             </p>

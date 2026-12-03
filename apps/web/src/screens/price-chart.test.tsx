@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
-import { PriceChart } from './price-chart';
+import { PriceChart, isChartStale } from './price-chart';
 
 const testGlobal = globalThis as typeof globalThis & {
   IS_REACT_ACT_ENVIRONMENT?: boolean;
@@ -138,14 +138,24 @@ describe('price chart', () => {
       expect(div.textContent).toContain('$62,683.00');
       expect(div.textContent).toContain('+4.47% over 7 days');
       // F5 (polish, D3): the range parenthetical never splits across
-      // lines ("7 / days") — it rides in one nowrap span.
+      // lines ("7 / days") — it rides in one nowrap span. Lane 2B:
+      // the price pair is a nowrap span of its own, and the space
+      // before the parenthetical sits outside it, so the line can
+      // break between the pair and the parenthetical instead of
+      // after "→" (the 1Y Coinbase line ran 45 px past 390 px).
       const summary = [...div.querySelectorAll('p')].find((p) =>
         p.textContent?.includes('over 7 days'),
       );
       // S2: the parenthetical carries the direction glyph now.
-      expect(
-        summary?.querySelector('span.whitespace-nowrap')?.textContent,
-      ).toBe(' (▲ +4.47% over 7 days)');
+      const nowrapSpans = summary?.querySelectorAll(
+        'span.whitespace-nowrap',
+      );
+      expect(nowrapSpans?.[0]?.textContent).toBe(
+        '$60,000.00 → $62,683.00',
+      );
+      expect(nowrapSpans?.[1]?.textContent).toBe(
+        '(▲ +4.47% over 7 days)',
+      );
       // S2: the footer names the fetch time as well as the source.
       expect(div.textContent).toContain('Updated');
       expect(div.textContent).toContain('Prices from CoinGecko.');
@@ -194,7 +204,7 @@ describe('price chart', () => {
       await flush();
       expect(div.textContent).toContain('rate-limiting charts');
       expect(calls).toContain(
-        'https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400',
+        'https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=3600',
       );
       const retry = Array.from(div.querySelectorAll('button')).find(
         (button) => button.textContent === 'Retry',
@@ -497,7 +507,7 @@ describe('price chart', () => {
     const { div, cleanup } = await mountChart('bitcoin');
     try {
       await flush();
-      expect(div.textContent).toContain('Tap a point to see its price.');
+      expect(div.textContent).toContain('Hover or tap a point to see its price.');
       const svg = div.querySelector('svg');
       if (svg === null) throw new Error('no chart svg');
       // jsdom lays the svg out at zero size; stub the rect so a tap
@@ -514,27 +524,34 @@ describe('price chart', () => {
           y: 0,
           toJSON: () => ({}),
         }) as DOMRect;
-      await act(async () => {
+      // Lane 2B: a tap is pointerdown + pointerup with no move —
+      // selecting happens on pointerup, so a scroll drag starting
+      // on the plot inspects no point (see the drag test below).
+      const tapAt = (clientX: number) => {
         svg.dispatchEvent(
-          new MouseEvent('pointerdown', { bubbles: true, clientX: 640 }),
+          new MouseEvent('pointerdown', { bubbles: true, clientX }),
         );
+        svg.dispatchEvent(
+          new MouseEvent('pointerup', { bubbles: true, clientX }),
+        );
+      };
+      await act(async () => {
+        tapAt(640);
       });
       expect(div.textContent).toContain('$62,683.00');
-      expect(div.textContent).not.toContain('Tap a point to see its price.');
+      expect(div.textContent).not.toContain('Hover or tap a point to see its price.');
       expect(div.querySelector('circle[r="5"]')).not.toBeNull();
       await act(async () => {
-        svg.dispatchEvent(
-          new MouseEvent('pointerdown', { bubbles: true, clientX: 640 }),
-        );
+        tapAt(640);
       });
-      expect(div.textContent).toContain('Tap a point to see its price.');
+      expect(div.textContent).toContain('Hover or tap a point to see its price.');
       expect(div.querySelector('circle[r="5"]')).toBeNull();
     } finally {
       await cleanup();
     }
   });
 
-  it('maps taps against the letterboxed content when the svg is wider than the viewBox (1B-F31)', async () => {
+  it('a scroll drag starting on the plot inspects no point', async () => {
     const fetchStub = vi.fn(async (url: RequestInfo | URL) => {
       if (String(url).includes('coins/markets')) {
         return {
@@ -557,9 +574,174 @@ describe('price chart', () => {
       await flush();
       const svg = div.querySelector('svg');
       if (svg === null) throw new Error('no chart svg');
-      // A 1280x180 element against the 640x180 viewBox: meet scales
-      // by 1 and centres the content, so the plotted line spans
-      // x 320–960 and the 320 px bands on either side are empty.
+      svg.getBoundingClientRect = () =>
+        ({
+          left: 0,
+          top: 0,
+          width: 640,
+          height: 180,
+          right: 640,
+          bottom: 180,
+          x: 0,
+          y: 0,
+          toJSON: () => ({}),
+        }) as DOMRect;
+      // A touch drag: down on the plot, move 90 px, release.
+      await act(async () => {
+        svg.dispatchEvent(
+          new MouseEvent('pointerdown', {
+            bubbles: true,
+            clientX: 320,
+            clientY: 90,
+          }),
+        );
+        svg.dispatchEvent(
+          new MouseEvent('pointermove', {
+            bubbles: true,
+            clientX: 320,
+            clientY: 180,
+          }),
+        );
+        svg.dispatchEvent(
+          new MouseEvent('pointerup', {
+            bubbles: true,
+            clientX: 320,
+            clientY: 180,
+          }),
+        );
+      });
+      expect(div.textContent).toContain('Hover or tap a point to see its price.');
+      expect(div.querySelector('circle[r="5"]')).toBeNull();
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('tapping outside the plot dismisses the inspected point', async () => {
+    const fetchStub = vi.fn(async (url: RequestInfo | URL) => {
+      if (String(url).includes('coins/markets')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => marketsPayload(),
+          headers: { get: (): string | null => null },
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => historyPayload(),
+        headers: { get: (): string | null => null },
+      };
+    });
+    vi.stubGlobal('fetch', fetchStub);
+    const { div, cleanup } = await mountChart('bitcoin');
+    try {
+      await flush();
+      const svg = div.querySelector('svg');
+      if (svg === null) throw new Error('no chart svg');
+      svg.getBoundingClientRect = () =>
+        ({
+          left: 0,
+          top: 0,
+          width: 640,
+          height: 180,
+          right: 640,
+          bottom: 180,
+          x: 0,
+          y: 0,
+          toJSON: () => ({}),
+        }) as DOMRect;
+      await act(async () => {
+        svg.dispatchEvent(
+          new MouseEvent('pointerdown', { bubbles: true, clientX: 640 }),
+        );
+        svg.dispatchEvent(
+          new MouseEvent('pointerup', { bubbles: true, clientX: 640 }),
+        );
+      });
+      expect(div.textContent).toContain('$62,683.00');
+      await act(async () => {
+        document.body.dispatchEvent(
+          new MouseEvent('pointerdown', { bubbles: true }),
+        );
+      });
+      expect(div.textContent).toContain('Hover or tap a point to see its price.');
+      expect(div.querySelector('circle[r="5"]')).toBeNull();
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('says Tap on a touch-only device', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(hover: none)',
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    const fetchStub = vi.fn(async (url: RequestInfo | URL) => {
+      if (String(url).includes('coins/markets')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => marketsPayload(),
+          headers: { get: (): string | null => null },
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => historyPayload(),
+        headers: { get: (): string | null => null },
+      };
+    });
+    vi.stubGlobal('fetch', fetchStub);
+    const { div, cleanup } = await mountChart('bitcoin');
+    try {
+      await flush();
+      expect(div.textContent).toContain('Tap a point to see its price.');
+      expect(div.textContent).not.toContain(
+        'Hover or tap a point to see its price.',
+      );
+    } finally {
+      await cleanup();
+    }
+  });
+
+  // 1B-F31: taps map to the correct point on a stretched plot. The
+  // svg stretches its viewBox to the element
+  // (preserveAspectRatio="none"), so the plotted line spans the full
+  // element width and the tap maps straight off the element rect —
+  // the old meet/letterbox mapping retired with the stretch (see
+  // nearestIndexAt in price-chart.tsx). A tap is pointerdown +
+  // pointerup: selection happens on pointerup, not pointerdown.
+  it('maps taps against the stretched plot when the svg is wider than the viewBox (1B-F31)', async () => {
+    const fetchStub = vi.fn(async (url: RequestInfo | URL) => {
+      if (String(url).includes('coins/markets')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => marketsPayload(),
+          headers: { get: (): string | null => null },
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => historyPayload(),
+        headers: { get: (): string | null => null },
+      };
+    });
+    vi.stubGlobal('fetch', fetchStub);
+    const { div, cleanup } = await mountChart('bitcoin');
+    try {
+      await flush();
+      const svg = div.querySelector('svg');
+      if (svg === null) throw new Error('no chart svg');
+      // A 1280x180 element against the 640x180 viewBox: the stretch
+      // fills the element, so the plotted line spans x 0–1280 — the
+      // first point sits at the left edge, the last at the right.
       svg.getBoundingClientRect = () =>
         ({
           left: 0,
@@ -572,20 +754,27 @@ describe('price chart', () => {
           y: 0,
           toJSON: () => ({}),
         }) as DOMRect;
-      // The content's left edge is the first point ($60,000). Against
-      // the element width it would read as ratio 0.25 — the middle
-      // point ($61,000).
-      await act(async () => {
+      const tapAt = (clientX: number) => {
         svg.dispatchEvent(
-          new MouseEvent('pointerdown', { bubbles: true, clientX: 320 }),
+          new MouseEvent('pointerdown', { bubbles: true, clientX }),
         );
+        svg.dispatchEvent(
+          new MouseEvent('pointerup', { bubbles: true, clientX }),
+        );
+      };
+      // The left edge is the first point ($60,000); the middle of the
+      // element is the middle point ($61,000); the right edge is the
+      // last point ($62,683.00).
+      await act(async () => {
+        tapAt(0);
       });
       expect(div.textContent).toContain('$60,000.00');
-      // The content's right edge is the last point.
       await act(async () => {
-        svg.dispatchEvent(
-          new MouseEvent('pointerdown', { bubbles: true, clientX: 960 }),
-        );
+        tapAt(640);
+      });
+      expect(div.textContent).toContain('$61,000.00');
+      await act(async () => {
+        tapAt(1280);
       });
       expect(div.textContent).toContain('$62,683.00');
     } finally {
@@ -635,15 +824,15 @@ describe('price chart', () => {
           new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
         );
       });
-      expect(div.textContent).toContain('Tap a point to see its price.');
+      expect(div.textContent).toContain('Hover or tap a point to see its price.');
     } finally {
       await cleanup();
     }
   });
 
   it('labels a 1Y Coinbase chart with the days it actually covers', async () => {
-    // S2: Coinbase returns at most 300 daily closes, so a 1Y chart
-    // served by the fallback covers ~300 days — the title says so.
+    // S2: Coinbase returns about 350 daily closes, so a 1Y chart
+    // served by the fallback covers ~349 days — the title says so.
     const nowSec = Math.floor(Date.now() / 1000);
     const candles = Array.from({ length: 300 }, (_, k) => {
       const close = 60000 + (299 - k);
@@ -683,10 +872,319 @@ describe('price chart', () => {
       });
       await flush();
       expect(div.textContent).toContain('Price · last 299 days');
-      expect(div.textContent).toContain('over the last 299 days');
+      expect(div.textContent).toContain('over 299 days');
+      // Lane 2B: the summary is the bare span, so the svg
+      // aria-label reads "over the last 299 days" — the old
+      // summary wording doubled it ("over the last the last…").
+      expect(
+        div.querySelector('svg')?.getAttribute('aria-label'),
+      ).toContain('over the last 299 days');
       expect(div.textContent).toContain('Prices from Coinbase.');
     } finally {
       await cleanup();
+    }
+  });
+
+  // Lane 2A: the 7D line was sparse and angular because the plot
+  // stride-sampled 169 hourly points down to ~43. The line now
+  // keeps every real point the provider sent — no downsampling, no
+  // smoothing, no invented points.
+  it('plots every real point instead of downsampling to 48', async () => {
+    const points = Array.from({ length: 200 }, (_, index) => [
+      1000 + index * 3_600_000,
+      60000 + index,
+    ]);
+    const fetchStub = vi.fn(async (url: RequestInfo | URL) => {
+      if (String(url).includes('coins/markets')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => marketsPayload(),
+          headers: { get: (): string | null => null },
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ prices: points }),
+        headers: { get: (): string | null => null },
+      };
+    });
+    vi.stubGlobal('fetch', fetchStub);
+    const { div, cleanup } = await mountChart('bitcoin');
+    try {
+      await flush();
+      const polyline = div.querySelector('polyline');
+      expect(polyline).not.toBeNull();
+      expect(polyline?.getAttribute('points')?.split(' ').length).toBe(200);
+      expect(div.textContent).toContain('$60,000.00');
+      expect(div.textContent).toContain('$60,199.00');
+      // Lane 2A: a mid axis label joins first/last, so the window
+      // reads at a glance instead of from its two ends.
+      const axisRow = div.querySelector(
+        'div.flex.justify-between.text-xs',
+      );
+      expect(axisRow?.querySelectorAll('span').length).toBe(3);
+    } finally {
+      await cleanup();
+    }
+  });
+
+  // Lane 2A: when the markets call fails the rail used to shrink to
+  // two rows (window High/Low) with Volume and Market cap gone.
+  // The rail now keeps all four rows: window range labelled with
+  // the window, the other two honestly "Not available".
+  it('keeps all four rail rows when the markets call fails', async () => {
+    const fetchStub = vi.fn(async (url: RequestInfo | URL) => {
+      if (String(url).includes('coins/markets')) {
+        return {
+          ok: false,
+          status: 429,
+          headers: { get: (): string | null => null },
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => historyPayload(),
+        headers: { get: (): string | null => null },
+      };
+    });
+    vi.stubGlobal('fetch', fetchStub);
+    const { div, cleanup } = await mountChart('bitcoin');
+    try {
+      await flush();
+      expect(div.textContent).toContain('High (7 days)');
+      expect(div.textContent).toContain('Low (7 days)');
+      expect(div.textContent).toContain('24h Volume');
+      expect(div.textContent).toContain('Market cap');
+      expect(div.textContent).toContain('Not available');
+      expect(div.textContent).toContain('24h figures unavailable.');
+      expect(div.querySelectorAll('dl dd')).toHaveLength(4);
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('shows Not available for a stat field the provider did not send', async () => {
+    const fetchStub = vi.fn(async (url: RequestInfo | URL) => {
+      if (String(url).includes('coins/markets')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => [
+            { current_price: 62683, high_24h: 63000, low_24h: 59000 },
+          ],
+          headers: { get: (): string | null => null },
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => historyPayload(),
+        headers: { get: (): string | null => null },
+      };
+    });
+    vi.stubGlobal('fetch', fetchStub);
+    const { div, cleanup } = await mountChart('bitcoin');
+    try {
+      await flush();
+      expect(div.textContent).toContain('24h High');
+      expect(div.textContent).toContain('$63,000.00');
+      expect(div.textContent).toContain('24h Volume');
+      expect(div.textContent).toContain('Not available');
+      expect(div.querySelectorAll('dl dd')).toHaveLength(4);
+    } finally {
+      await cleanup();
+    }
+  });
+
+  // Lane 2A: desktop hover inspects without a tap — moving the
+  // mouse follows the nearest point, leaving the plot clears it.
+  it('follows the mouse on hover and clears when it leaves', async () => {
+    const fetchStub = vi.fn(async (url: RequestInfo | URL) => {
+      if (String(url).includes('coins/markets')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => marketsPayload(),
+          headers: { get: (): string | null => null },
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => historyPayload(),
+        headers: { get: (): string | null => null },
+      };
+    });
+    vi.stubGlobal('fetch', fetchStub);
+    const { div, cleanup } = await mountChart('bitcoin');
+    try {
+      await flush();
+      const svg = div.querySelector('svg');
+      if (svg === null) throw new Error('no chart svg');
+      svg.getBoundingClientRect = () =>
+        ({
+          left: 0,
+          top: 0,
+          width: 640,
+          height: 180,
+          right: 640,
+          bottom: 180,
+          x: 0,
+          y: 0,
+          toJSON: () => ({}),
+        }) as DOMRect;
+      const hoverAt = (clientX: number) => {
+        const event = new MouseEvent('pointermove', {
+          bubbles: true,
+          clientX,
+        });
+        Object.defineProperty(event, 'pointerType', { value: 'mouse' });
+        svg.dispatchEvent(event);
+      };
+      await act(async () => {
+        hoverAt(640);
+      });
+      expect(div.textContent).toContain('$62,683.00');
+      await act(async () => {
+        hoverAt(0);
+      });
+      expect(div.textContent).toContain('$60,000.00');
+      const leave = new MouseEvent('pointerout', {
+        bubbles: true,
+        relatedTarget: document.body,
+      });
+      Object.defineProperty(leave, 'pointerType', { value: 'mouse' });
+      await act(async () => {
+        svg.dispatchEvent(leave);
+      });
+      expect(div.textContent).toContain(
+        'Hover or tap a point to see its price.',
+      );
+    } finally {
+      await cleanup();
+    }
+  });
+
+  // Lane 2A regression: a desktop click is always preceded by a
+  // mouse move, and that move already hover-selected the point —
+  // the click must keep it, not toggle it off. Only a second tap
+  // on the same point clears it.
+  it('keeps a hover-selected point when the click lands on it', async () => {
+    const fetchStub = vi.fn(async (url: RequestInfo | URL) => {
+      if (String(url).includes('coins/markets')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => marketsPayload(),
+          headers: { get: (): string | null => null },
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => historyPayload(),
+        headers: { get: (): string | null => null },
+      };
+    });
+    vi.stubGlobal('fetch', fetchStub);
+    const { div, cleanup } = await mountChart('bitcoin');
+    try {
+      await flush();
+      const svg = div.querySelector('svg');
+      if (svg === null) throw new Error('no chart svg');
+      svg.getBoundingClientRect = () =>
+        ({
+          left: 0,
+          top: 0,
+          width: 640,
+          height: 180,
+          right: 640,
+          bottom: 180,
+          x: 0,
+          y: 0,
+          toJSON: () => ({}),
+        }) as DOMRect;
+      const hoverAt = (clientX: number) => {
+        const event = new MouseEvent('pointermove', {
+          bubbles: true,
+          clientX,
+        });
+        Object.defineProperty(event, 'pointerType', { value: 'mouse' });
+        svg.dispatchEvent(event);
+      };
+      const tapAt = (clientX: number) => {
+        svg.dispatchEvent(
+          new MouseEvent('pointerdown', { bubbles: true, clientX }),
+        );
+        svg.dispatchEvent(
+          new MouseEvent('pointerup', { bubbles: true, clientX }),
+        );
+      };
+      await act(async () => {
+        hoverAt(640);
+      });
+      expect(div.textContent).toContain('$62,683.00');
+      await act(async () => {
+        tapAt(640);
+      });
+      expect(div.textContent).toContain('$62,683.00');
+      await act(async () => {
+        tapAt(640);
+      });
+      expect(div.textContent).toContain(
+        'Hover or tap a point to see its price.',
+      );
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('isChartStale uses the 10-minute quote-age bar', () => {
+    expect(isChartStale(0, 10 * 60 * 1000)).toBe(false);
+    expect(isChartStale(0, 10 * 60 * 1000 + 1)).toBe(true);
+    expect(isChartStale(1000, 1000)).toBe(false);
+  });
+
+  // Lane 2A: the footer says "· stale" once the snapshot passes
+  // the 10-minute bar — the 60 s re-render tick keeps it honest
+  // without fetching anything.
+  it('marks the footer stale once the snapshot passes the 10-minute bar', async () => {
+    vi.useFakeTimers();
+    try {
+      const fetchStub = vi.fn(async (url: RequestInfo | URL) => {
+        if (String(url).includes('coins/markets')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => marketsPayload(),
+            headers: { get: (): string | null => null },
+          };
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => historyPayload(),
+          headers: { get: (): string | null => null },
+        };
+      });
+      vi.stubGlobal('fetch', fetchStub);
+      const { div, cleanup } = await mountChart('bitcoin');
+      try {
+        await flush();
+        expect(div.textContent).toContain('Prices from CoinGecko.');
+        expect(div.textContent).not.toContain('stale');
+        await act(async () => {
+          vi.advanceTimersByTime(11 * 60 * 1000);
+        });
+        expect(div.textContent).toContain('· stale');
+      } finally {
+        await cleanup();
+      }
+    } finally {
+      vi.useRealTimers();
     }
   });
 });

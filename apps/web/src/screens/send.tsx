@@ -26,6 +26,7 @@ import {
 } from '../state/wallet-context';
 import { chainConfig, SUPPORTED_CHAINS } from '../wallet/chains';
 import { filterAllowedChains } from '../wallet/template';
+import { useBeforeUnloadGuard } from './use-beforeunload-guard';
 import { readAddressBook, shortAddress } from '../wallet/address-book';
 import {
   buildKnownAddresses,
@@ -438,6 +439,24 @@ export function SendScreen() {
   const [previewBusy, setPreviewBusy] = useState(false);
   const [signState, setSignState] = useState<SignState>({ status: 'idle' });
   const [approvalStage, setApprovalStage] = useState<SendApprovalStage>('review');
+  // Lane G3 (SE07): leaving mid-send warns — the browser asks before
+  // a reload or tab close while the send holds unsent work: a details
+  // step with a recipient or amount typed, the review step, or the
+  // signing/broadcast in flight. Terminal result states (sent,
+  // broadcast-failed) and the untouched chain/token steps do not arm
+  // it: nothing would be lost there, and a prompt would only annoy.
+  // In-app route changes never trigger it (the hook only listens for
+  // beforeunload, which those do not fire).
+  useBeforeUnloadGuard(
+    (step === 'details' &&
+      (recipient.trim() !== '' || amount.trim() !== '')) ||
+      step === 'review' ||
+      (step === 'result' &&
+        (approvalStage === 'simulating' ||
+          approvalStage === 'signing' ||
+          approvalStage === 'broadcasting' ||
+          approvalStage === 'broadcast-devnet')),
+  );
   const [devnetBroadcast, setDevnetBroadcast] = useState<DevnetBroadcastState>({ status: 'idle' });
   const [mainnetBroadcast, setMainnetBroadcast] = useState<MainnetBroadcastState>({ status: 'idle' });
   // Lane P2-B (M4): the transaction's lifecycle toast. The handle lives
@@ -2486,7 +2505,7 @@ export function SendScreen() {
           <div className="flex flex-wrap gap-3">
             <Link
               to="/lock"
-              className="text-base font-medium text-primary underline underline-offset-4"
+              className="inline-flex min-h-11 items-center text-base font-medium text-primary underline underline-offset-4"
             >
               Unlock your wallet
             </Link>
@@ -2880,7 +2899,7 @@ export function SendScreen() {
                   <li>
                     <a
                       href="#send-recipient"
-                      className="underline underline-offset-4"
+                      className="inline-block min-h-11 py-2.5 underline underline-offset-4"
                       onClick={(event) => {
                         event.preventDefault();
                         focusField('send-recipient');
@@ -2894,7 +2913,7 @@ export function SendScreen() {
                   <li>
                     <a
                       href="#send-amount"
-                      className="underline underline-offset-4"
+                      className="inline-block min-h-11 py-2.5 underline underline-offset-4"
                       onClick={(event) => {
                         event.preventDefault();
                         focusField('send-amount');
@@ -2927,7 +2946,7 @@ export function SendScreen() {
                   id="send-from-address"
                   value={signingIndex}
                   onChange={(event) => setFromIndex(Number(event.target.value))}
-                  className="w-full rounded-flat-lg border border-ink bg-paper px-3 py-2 text-base text-ink"
+                  className="w-full rounded-flat-lg border border-ink bg-paper px-3 py-2 text-base text-ink min-h-11"
                 >
                   {fromOptions.map((entry) => (
                     <option key={entry.index} value={entry.index}>
@@ -3216,7 +3235,7 @@ export function SendScreen() {
                     handleRecipientChange(event.target.value);
                   }
                 }}
-                className="w-full rounded-flat-lg border border-ink bg-paper px-3 py-2 text-base text-ink"
+                className="w-full rounded-flat-lg border border-ink bg-paper px-3 py-2 text-base text-ink min-h-11"
               >
                 <option value="">Choose a saved address…</option>
                 {bookForChain.map((entry) => (
@@ -3230,7 +3249,7 @@ export function SendScreen() {
           <p className="text-sm text-muted-foreground">
             <Link
               to="/address-book"
-              className="font-medium underline underline-offset-4"
+              className="inline-flex min-h-11 items-center font-medium underline underline-offset-4"
             >
               Manage saved addresses
             </Link>
@@ -3255,7 +3274,7 @@ export function SendScreen() {
                 is gone under style B); an invalid amount turns the
                 group's border red, and the error text below it is red
                 too. */}
-            <div className={`flex h-14 items-center gap-2 rounded-flat-lg border ${amountError !== null ? 'border-error' : 'border-ink'} bg-paper pl-4 pr-2`}>
+            <div className={`flex h-14 items-center gap-2 rounded-flat-lg border ${amountError !== null ? 'border-error' : 'border-ink'} bg-paper pl-4 pr-2 focus-within:outline-none focus-within:ring-2 focus-within:ring-ink`}>
               <input
                 id="send-amount"
                 type="text"
@@ -3266,7 +3285,7 @@ export function SendScreen() {
                 autoComplete="off"
                 aria-invalid={amountError !== null}
                 aria-describedby={amountError !== null ? 'send-amount-error' : undefined}
-                className="min-w-0 flex-1 bg-transparent text-xl font-semibold tabular-nums outline-none placeholder:font-normal placeholder:text-muted-foreground selection:bg-sun selection:text-ink"
+                className="h-full min-w-0 flex-1 bg-transparent text-xl font-semibold tabular-nums outline-none placeholder:font-normal placeholder:text-muted-foreground selection:bg-sun selection:text-ink"
               />
               <Button
                 type="button"
@@ -3418,7 +3437,7 @@ export function SendScreen() {
                 mempool's targets are real rates, which is why Bitcoin
                 has the choice and the others do not. */}
             <details className="text-sm text-muted-foreground">
-              <summary className="cursor-pointer py-2 font-medium text-ink">
+              <summary className="min-h-11 cursor-pointer py-3 font-medium text-ink">
                 About this fee
               </summary>
               <p className="leading-relaxed">
@@ -3510,7 +3529,7 @@ export function SendScreen() {
               {vaultState !== 'unlocked' && (
                 <Link
                   to="/lock"
-                  className="inline-block font-medium text-primary underline underline-offset-4"
+                  className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
                 >
                   Go to the lock screen to unlock
                 </Link>
@@ -3612,7 +3631,7 @@ export function SendScreen() {
                 href={devnetBroadcast.explorerUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-block break-all font-medium text-primary underline underline-offset-4"
+                className="inline-block min-h-11 break-all py-2.5 font-medium text-primary underline underline-offset-4"
               >
                 {devnetBroadcast.explorerUrl}
               </a>
@@ -3638,7 +3657,7 @@ export function SendScreen() {
                   href={mainnetBroadcast.explorerUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-block break-all font-medium text-primary underline underline-offset-4"
+                  className="inline-block min-h-11 break-all py-2.5 font-medium text-primary underline underline-offset-4"
                 >
                   {mainnetBroadcast.explorerUrl}
                 </a>
@@ -3678,7 +3697,7 @@ export function SendScreen() {
                   href={`${config.historyExplorerBase}/tx/${signState.txHash}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-block break-all font-medium text-primary underline underline-offset-4"
+                  className="inline-flex min-h-11 items-center break-all font-medium text-primary underline underline-offset-4"
                 >
                   Check this transaction on the explorer
                 </a>
@@ -3700,7 +3719,7 @@ export function SendScreen() {
                     href={`${config.historyExplorerBase}/tx/${signState.txHash}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-block break-all font-medium text-primary underline underline-offset-4"
+                    className="inline-flex min-h-11 items-center break-all font-medium text-primary underline underline-offset-4"
                   >
                     Check this transaction on the explorer
                   </a>
@@ -3791,7 +3810,7 @@ export function SendScreen() {
             )}
           <Link
             to="/"
-            className="inline-block text-base font-medium text-primary underline underline-offset-4"
+            className="inline-flex min-h-11 items-center text-base font-medium text-primary underline underline-offset-4"
           >
             Back to dashboard
           </Link>
@@ -3806,7 +3825,7 @@ export function SendScreen() {
       {(step === 'chain' || step === 'result') && (
         <Link
           to="/receive"
-          className="inline-block text-base font-medium underline underline-offset-4"
+          className="inline-flex min-h-11 items-center text-base font-medium underline underline-offset-4"
         >
           Receive
         </Link>

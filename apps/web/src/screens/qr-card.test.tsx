@@ -506,6 +506,36 @@ describe('QrCard templates (QR-cards programme, Lane E)', () => {
     }
   });
 
+  it('focuses the Copy button with an ink ring on light surfaces and a white ring on dark ones (Lane 4A, Section 4)', async () => {
+    // Bright coral on paper is 2.77:1, below the 3:1 UI bar — no
+    // template may carry a coral ring any more. The light surfaces
+    // (C white card, F paper strip, G paper card, default white
+    // card) take the ink ring, the dark ones (A dark teal, D/E ink
+    // strips) keep the white ring, which is the high-contrast one
+    // there. The global :focus-visible ink outline is the signal
+    // behind either ring.
+    const cases = [
+      { template: 'a', ring: 'focus-visible:ring-white' },
+      { template: 'b', ring: 'focus-visible:ring-ink' },
+      { template: 'c', ring: 'focus-visible:ring-ink' },
+      { template: 'd', ring: 'focus-visible:ring-white' },
+      { template: 'e', ring: 'focus-visible:ring-white' },
+      { template: 'f', ring: 'focus-visible:ring-ink' },
+      { template: 'g', ring: 'focus-visible:ring-ink' },
+    ] as const;
+    for (const { template, ring } of cases) {
+      const mounted = await mountCard({ ...baseProps, template });
+      try {
+        const copy = mounted.div.querySelector('[aria-label="Copy receiving address"]');
+        expect(copy).not.toBeNull();
+        expect(copy?.className).toContain(ring);
+        expect(copy?.className).not.toContain('ring-coral');
+      } finally {
+        await mounted.cleanup();
+      }
+    }
+  });
+
   it('renders Dark Teal as the compact card: responsive code, single-row band, no identicon, one coral accent', async () => {
     const mounted = await mountCard({ ...baseProps, template: 'a' });
     try {

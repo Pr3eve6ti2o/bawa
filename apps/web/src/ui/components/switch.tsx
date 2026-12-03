@@ -12,15 +12,17 @@ import { cn } from "../lib/utils"
 // "20px + 2px border = 24px" assumed content-box; under border-box
 // the old thumb measured 20px outer with 2px top/bottom gaps and a
 // 4px shortfall on the right when checked.)
-// 1B-F06 (recorded exception, not a resize): the track is 28px
-// tall, below the owner's 44px touch-target bar — a 44px-tall
-// switch would distort the control, and the track already clears
-// the WCAG 2.2 AA 24px minimum. The EFFECTIVE target clears 44px
-// at every call site instead: devnet-setting and auto-lock-setting
-// pair the switch with a real <label htmlFor> carrying min-h-11
-// (44px), and network-selection's whole row is the target (~48px:
-// 32px logo + py-2) with an onClick that toggles. A new call site
-// must do the same — a bare 28px switch on its own is below the bar.
+//
+// Lane 4A (Section 4, desktop shell): the hit area is 44px tall —
+// the 48x28 track was under the 44px touch rule on all 88
+// /networks toggles + Devnet + Auto-lock (Section 0 inventory).
+// The root is the hit area (h-11) and the inner span is the visual
+// track (still 48x28, same thumb travel); -my-2 keeps the layout
+// height at 28px, so the 87-row Networks list does not grow a row.
+// The checked fill lives on the track span via group-data (the
+// Radix data-state is on the root, which carries `group`); the
+// thumb keeps its own data-state translate, as before. `peer` is
+// kept: Label's peer-disabled rule keys off it.
 function Switch({
   className,
   ...props
@@ -29,24 +31,32 @@ function Switch({
     <SwitchPrimitive.Root
       data-slot="switch"
       className={cn(
-        "peer inline-flex h-7 w-12 shrink-0 items-center rounded-flat-sm border border-ink bg-paper",
-        // S4: the checked track is the deep coral, not bright coral —
-        // bright coral on paper is 2.77:1, below the 3:1 UI bar for a
-        // state indicator; deep coral #C23A1D is 5.27:1. The thumb
-        // position still marks the state as well.
-        "transition-colors data-[state=checked]:bg-coral-deep data-[state=unchecked]:bg-paper",
+        "group peer inline-flex h-11 w-12 shrink-0 -my-2 items-center justify-center",
         "disabled:cursor-not-allowed disabled:opacity-40",
         className
       )}
       {...props}
     >
-      <SwitchPrimitive.Thumb
-        data-slot="switch-thumb"
+      <span
+        data-slot="switch-track"
+        aria-hidden="true"
         className={cn(
-          "pointer-events-none block size-[26px] shrink-0 rounded-flat-sm border border-ink bg-paper",
-          "transition-transform data-[state=checked]:translate-x-5 data-[state=unchecked]:translate-x-0"
+          "pointer-events-none flex h-7 w-12 items-center rounded-flat-sm border border-ink bg-paper",
+          // S4: the checked track is the deep coral, not bright coral —
+          // bright coral on paper is 2.77:1, below the 3:1 UI bar for a
+          // state indicator; deep coral #C23A1D is 5.27:1. The thumb
+          // position still marks the state as well.
+          "transition-colors group-data-[state=checked]:bg-coral-deep"
         )}
-      />
+      >
+        <SwitchPrimitive.Thumb
+          data-slot="switch-thumb"
+          className={cn(
+            "pointer-events-none block size-[26px] shrink-0 rounded-flat-sm border border-ink bg-paper",
+            "transition-transform data-[state=checked]:translate-x-5 data-[state=unchecked]:translate-x-0"
+          )}
+        />
+      </span>
     </SwitchPrimitive.Root>
   )
 }

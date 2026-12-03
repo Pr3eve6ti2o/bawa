@@ -1221,7 +1221,7 @@ export function ReceiveScreen() {
         <p className="text-base text-ink">
           <Link
             to="/receive"
-            className="font-medium text-primary underline underline-offset-4"
+            className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
           >
             Back to Receive
           </Link>
@@ -1294,7 +1294,7 @@ export function ReceiveScreen() {
             type="text"
             value={tokenFilter}
             onChange={(event) => setTokenFilter(event.target.value)}
-            placeholder="Find a token by ticker or name — e.g. USDC"
+            placeholder="Find a token — e.g. USDC"
             height="md"
           />
         </div>
@@ -1382,7 +1382,14 @@ export function ReceiveScreen() {
 
       {step === 'details' && (
         <>
-        <div className="space-y-2">
+        {/* Lane 4A (Section 4): on the details step the summary line
+            spans both columns and the card column below centres at
+            448px — the left column used to hold this one line while
+            the QR card sat right, leaving ~470px of dead paper on
+            every desktop Share screen (Section 0 inventory). The
+            pickers on steps 1–2 stay left by design (the right
+            column is the preview area the QR lands in). */}
+        <div className="space-y-2 lg:col-span-2">
       <p className="flex items-center justify-between gap-3 text-base text-ink">
         <span>
           {`${config.displayName} · ${assetSymbol}`}
@@ -1401,7 +1408,7 @@ export function ReceiveScreen() {
       </p>
 
       </div>
-      <div className="space-y-2 lg:sticky lg:top-6">
+      <div className="space-y-2 lg:col-span-2 lg:mx-auto lg:w-full lg:max-w-md lg:sticky lg:top-6">
       <Card tone="card" borderTone="border">
         {address ? (
           <div className="flex flex-col items-center gap-1.5">
@@ -1506,7 +1513,7 @@ export function ReceiveScreen() {
             <p className="w-full text-center">
               <Link
                 to={`/pay/create?chain=${chain}${effectiveToken === null ? '' : `&token=${effectiveToken.contract}`}`}
-                className="text-base font-semibold text-link underline"
+                className="inline-flex min-h-11 items-center text-base font-semibold text-link underline"
               >
                 Create a payment page
               </Link>
@@ -1535,7 +1542,7 @@ export function ReceiveScreen() {
                 templates themselves are untouched (QR-cards
                 programme). */}
             <details className="w-full">
-              <summary className="cursor-pointer text-center text-base font-semibold text-ink">
+              <summary className="min-h-11 cursor-pointer py-2.5 text-center text-base font-semibold text-ink">
                 Customise card
               </summary>
                         {/* Lane 4 (redesign): the card-style picker is a 2-row grid

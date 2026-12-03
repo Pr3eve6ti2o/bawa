@@ -238,3 +238,61 @@ describe('NumberTicker (Magic UI Number Ticker pattern, RESEARCH.md §12)', () =
     }
   });
 });
+
+  // Lane G3 (D08): a frame timestamp earlier than the
+  // performance.now() the effect captured must not drive the easing
+  // negative. In a real browser the frame's timestamp can predate
+  // the effect's clock read (same-frame scheduling), and the
+  // unclamped progress made the hero count DOWN through negative
+  // dollars on the watch-only dashboard while balances landed —
+  // -$85 growing to -$2,036,531, compounding on every restart from
+  // the displayed value. A stale frame shows `from`, never below it.
+  it('never counts below the starting value when a frame timestamp predates the animation start', async () => {
+    vi.useFakeTimers();
+    try {
+      stubMatchMedia(false);
+      const frames: Array<(now: number) => void> = [];
+      const originalRaf = window.requestAnimationFrame;
+      const originalCancel = window.cancelAnimationFrame;
+      window.requestAnimationFrame = ((cb: (now: number) => void) => {
+        frames.push(cb);
+        return frames.length;
+      }) as typeof window.requestAnimationFrame;
+      window.cancelAnimationFrame = (() => {}) as typeof window.cancelAnimationFrame;
+      try {
+        const mounted = await mount(<NumberTicker text="$0.00" />);
+        try {
+          await mounted.rerender(<NumberTicker text="$100.00" />);
+          expect(frames.length).toBeGreaterThan(0);
+          const start = performance.now();
+          // A stale frame: timestamp 100ms before the animation
+          // start. Without the clamp this counted to -$49.30.
+          await act(async () => {
+            frames[0]?.(start - 100);
+          });
+          expect(mounted.div.textContent).toBe('$0.00');
+          // Then a normal frame part-way through: still between
+          // the start and the target.
+          await act(async () => {
+            frames[1]?.(start + 350);
+          });
+          const mid = Number(
+            (mounted.div.textContent ?? '').replace(/[$,]/g, ''),
+          );
+          expect(mid).toBeGreaterThan(0);
+          expect(mid).toBeLessThan(100);
+          await act(async () => {
+            frames[frames.length - 1]?.(start + 700);
+          });
+          expect(mounted.div.textContent).toBe('$100.00');
+        } finally {
+          await mounted.cleanup();
+        }
+      } finally {
+        window.requestAnimationFrame = originalRaf;
+        window.cancelAnimationFrame = originalCancel;
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });

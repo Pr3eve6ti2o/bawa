@@ -172,6 +172,30 @@ describe.sequential('ImportWalletScreen TON (R01)', () => {
     }
   });
 
+  it('gives the watch-only warning disclosures 44px touch targets (Lane G2)', async () => {
+    // Both summaries were 20px tall at 390px — the outer one
+    // (324x20) and the nested "Which key?" one once its parent is
+    // open. jsdom does no layout, so the test asserts the Lane 4B
+    // expansion classes on both.
+    const { div, cleanup } = await mountImportScreen();
+    try {
+      await clickTabTrigger(div, 'Watch-only');
+      for (const text of [
+        'What watch-only can and cannot do',
+        'Which key?',
+      ]) {
+        const summary = [...div.querySelectorAll('summary')].find((s) =>
+          s.textContent?.includes(text),
+        );
+        expect(summary).not.toBeUndefined();
+        expect(summary?.classList.contains('py-3.5')).toBe(true);
+        expect(summary?.classList.contains('-my-3.5')).toBe(true);
+      }
+    } finally {
+      await cleanup();
+    }
+  });
+
   it.skipIf(!templateAllowsChain('ton'))('switches the label to TON public address when TON is clicked', async () => {
     const { div, cleanup } = await mountImportScreen();
     try {
@@ -1157,6 +1181,11 @@ describe.sequential('ImportWalletScreen watch-only address fan-out (Lane B)', ()
           expect(div.textContent).toContain(badge);
         }
       }
+      // Lane G1: 59 badges over eleven rows dominated the row — the
+      // first eight show and the rest sit behind a disclosure. The
+      // badges above stay in the DOM (inside the disclosure), so the
+      // assertions above still hold; this pins the disclosure itself.
+      expect(div.textContent).toContain('Show 51 more chains');
       // The full address never appears in the DOM.
       expect(div.textContent).not.toContain(EVM_ADDRESS);
     } finally {

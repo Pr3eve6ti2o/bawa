@@ -870,7 +870,10 @@ function ListRow({ model, hideBalance }: { model: AssetRowModel; hideBalance?: b
           {' '}
           <span className="block text-xs text-muted-foreground">{model.subtitle}</span>
           {' '}
-          <span className="block text-xs text-muted-foreground">{model.statusText}</span>
+          {/* Lane 1A: the failed state reads as a state, not a subtitle
+              — ink + medium, so "Could not load balance" is not
+              mistaken for a second subtitle line. */}
+          <span className="block text-xs font-medium text-ink">{model.statusText}</span>
         </span>
         {model.price.kind === 'fresh' ? (
           <span className="text-right">
@@ -1037,7 +1040,9 @@ function TableRow({ model, hideValue, hideBalance }: { model: AssetRowModel; hid
             <span className="block text-xs text-muted-foreground">
               {model.subtitle}
             </span>
-            <span className="block text-xs text-muted-foreground">
+            {/* Lane 1A: the failed state reads as a state, not a
+                subtitle — ink + medium (see the list variant). */}
+            <span className="block text-xs font-medium text-ink">
               {model.statusText}
             </span>
           </span>
@@ -1197,10 +1202,12 @@ function priceProvenanceLine(
 /**
  * S1: value order — the list reads largest holding first (RESEARCH.md
  * S1 pattern 1). Priced funded rows sort by fiat value descending;
- * funded rows the feed could not price, and failed rows, keep list
- * order next; zero rows follow; rows still loading settle last, so
- * the first paint does not shuffle as fetches land. Stable: the
- * original index breaks every tie.
+ * funded rows the feed could not price keep list order next; zero
+ * rows follow; rows still loading settle next-to-last, so the first
+ * paint does not shuffle as fetches land. Failed rows sort LAST
+ * (Lane 1A): a failed row outranking a zero row reads as a bug — the
+ * Litecoin "Could not load balance" row sat above Bitcoin on a $0.00
+ * wallet. Stable: the original index breaks every tie.
  */
 function sortByValueDesc(models: AssetRowModel[]): AssetRowModel[] {
   const tier = (model: AssetRowModel): number => {
@@ -1209,7 +1216,7 @@ function sortByValueDesc(models: AssetRowModel[]): AssetRowModel[] {
       if (model.balanceStatus === 'available') return 1;
       return 2;
     }
-    if (model.kind === 'unavailable') return 1;
+    if (model.kind === 'unavailable') return 4;
     return 3;
   };
   const valueOf = (model: AssetRowModel): number =>
@@ -1915,7 +1922,7 @@ export function AssetRows({
         </div>
         <p className="px-4 pt-1 text-sm text-muted-foreground">
           Watch-only balances. They can’t send. Manage them in{' '}
-          <Link to="/wallets" className="font-semibold underline underline-offset-4">
+          <Link to="/wallets" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
             Wallets
           </Link>
           .
@@ -2109,7 +2116,7 @@ export function AssetRows({
           <div className="px-4 pt-3 pb-1 text-right">
             <p className="text-xs text-muted-foreground">{provenance.label}</p>
             <details className="text-xs text-muted-foreground">
-              <summary className="cursor-pointer">Price sources</summary>
+              <summary className="min-h-11 cursor-pointer py-3.5">Price sources</summary>
               <p>{provenance.sources}</p>
             </details>
           </div>
@@ -2159,7 +2166,7 @@ export function AssetRows({
         <div className="px-4 pt-3 pb-1 text-right">
           <p className="text-xs text-muted-foreground">{provenance.label}</p>
           <details className="text-xs text-muted-foreground">
-            <summary className="cursor-pointer">Price sources</summary>
+            <summary className="min-h-11 cursor-pointer py-3.5">Price sources</summary>
             <p>{provenance.sources}</p>
           </details>
         </div>

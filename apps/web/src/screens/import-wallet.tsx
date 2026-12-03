@@ -686,7 +686,7 @@ export function ImportWalletScreen() {
                     Type words in order. Tab completes a word.
                   </p>
                   <details>
-                    <summary className="cursor-pointer text-sm font-medium text-ink">
+                    <summary className="cursor-pointer text-sm font-medium text-ink min-h-11 py-3.5">
                       About the 25th word
                     </summary>
                     <p className="mt-2 text-sm text-muted-foreground">
@@ -1053,9 +1053,26 @@ export function ImportWalletScreen() {
                   return [...groups.entries()].map(([value, wallets]) => (
                     <li key={value} className="space-y-2 rounded-flat-lg border bg-card p-4 text-foreground">
                       <div className="flex flex-wrap items-center gap-2">
-                        {wallets.map((wallet) => (
+                        {/* Lane G1: one 0x import fanned out to 59 badges
+                            over eleven rows, dominating the row. Show the
+                            first eight; the rest sit one tap away in the
+                            disclosure. The full list stays in the DOM, so
+                            the badge assertions still hold. */}
+                        {wallets.slice(0, 8).map((wallet) => (
                           <Badge key={wallet.chain} variant="secondary">{wallet.chain.toUpperCase()}</Badge>
                         ))}
+                        {wallets.length > 8 && (
+                          <details>
+                            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-ink">
+                              Show {wallets.length - 8} more chains
+                            </summary>
+                            <div className="mt-2 flex flex-wrap gap-2">
+                              {wallets.slice(8).map((wallet) => (
+                                <Badge key={wallet.chain} variant="secondary">{wallet.chain.toUpperCase()}</Badge>
+                              ))}
+                            </div>
+                          </details>
+                        )}
                         {' '}
                         <span>{wallets[0]?.label || 'Unlabelled wallet'}</span>
                       </div>
@@ -1079,7 +1096,12 @@ export function ImportWalletScreen() {
             Public keys or addresses only — never a private key.
           </p>
           <details className="rounded-flat-lg border border-ink bg-paper p-4">
-            <summary className="cursor-pointer text-sm font-semibold text-ink">
+            {/* Lane G2: this summary was a 324x20 tap target at
+                390px. py-3.5 with -my-3.5 expands the hit area to
+                44px+ without changing the layout — the Lane 4B
+                pattern. The details' own p-4 absorbs the negative
+                margins. */}
+            <summary className="cursor-pointer text-sm font-semibold text-ink py-3.5 -my-3.5">
               What watch-only can and cannot do
             </summary>
             <div className="mt-3 space-y-3">
@@ -1099,7 +1121,10 @@ export function ImportWalletScreen() {
                 Locking the wallet does not delete them — imported keys stay stored until you forget them.
               </p>
               <details>
-                <summary className="cursor-pointer text-sm font-semibold text-ink">
+                {/* Lane G2: the nested summary was also a 20px tap
+                    target once its parent is open. Same Lane 4B
+                    expansion as its parent. */}
+                <summary className="cursor-pointer text-sm font-semibold text-ink py-3.5 -my-3.5">
                   Which key?
                 </summary>
                 <p className="mt-2 text-sm leading-5 text-muted-foreground">
@@ -1115,12 +1140,16 @@ export function ImportWalletScreen() {
       )}
       </TabsContent>
 
-      </div>
-      </Tabs>
-
-      <Link to="/" className="inline-block text-sm underline underline-offset-4">
+      {/* Lane G1: this link was a direct grid child of the section,
+          so at desktop it rendered under the short left intro card,
+          floating mid-page while the right column ran longer. It lives
+          in the right wrapper now, under the form; the mobile order
+          (after the panels) is unchanged. */}
+      <Link to="/" className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">
         Back to wallet
       </Link>
+      </div>
+      </Tabs>
     </div>
   );
 }

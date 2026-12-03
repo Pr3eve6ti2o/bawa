@@ -77,7 +77,7 @@
 // No hashing happens anywhere on this screen (no selectors,
 // signatures or address derivation), so the keccak-vs-sha3 trap
 // does not apply here; derivation stays with Wallet Core.
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Badge } from '../ui/components/badge';
 import { Button } from '../ui/components/button';
@@ -96,7 +96,7 @@ import {
   formatNativeAmount,
   formatNativeWithSymbolCapped,
 } from '../wallet/chain-amount-format';
-import { DEFAULT_TOKENS, tokenKey, tokenKeyOf } from '../wallet/tokens';
+import { DEFAULT_TOKENS, isVerifiedToken, tokenKey, tokenKeyOf } from '../wallet/tokens';
 import {
   isFreshQuote,
   usdPriceToMinorUnitsPerWhole,
@@ -118,6 +118,7 @@ import {
   LIFI_SLIPPAGE,
   fetchSwapQuote,
   formatQuoteUsd,
+  isSwapQuoteStale,
   lifiChainIdFor,
   type SwapQuote,
   type SwapQuoteResult,
@@ -258,18 +259,49 @@ function TokenChips({
   disabledKeys?: ReadonlySet<string>;
 }) {
   const config = chainConfig(chain);
+  // Lane 3A: a search over the chips — Ethereum offers eight, and the
+  // list only grows. The parent keys this component by chain, so the
+  // query clears when the chain changes.
+  const [query, setQuery] = useState('');
+  const needle = query.trim().toLowerCase();
+  const visible = choices.filter((choice) =>
+    choice.symbol.toLowerCase().includes(needle),
+  );
   return (
+    <div className="space-y-2">
+      <Input
+        type="search"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        placeholder="Search tokens"
+        aria-label={`Search tokens on ${config.displayName}`}
+        height="md"
+      />
     <div
       role="group"
       aria-label={`Token on ${config.displayName}`}
       className="flex flex-wrap gap-2"
     >
-      {choices.map((choice) => {
+      {visible.map((choice) => {
         const isSelected = choiceKey(choice) === choiceKey(selected);
         // T1-11: the From token, offered on the To side too when both
         // sides are on one chain, is marked, not silently quotable —
         // the same-pair guard above blocks it, and the chip says so.
         const isFromToken = disabledKeys?.has(choiceKey(choice)) ?? false;
+        // Lane 3A: the verified mark is the real contract-address
+        // rule (isVerifiedToken — a curated default is verified), never
+        // the name or symbol alone. The native coin is the chain's own
+        // coin, not a token, so it carries no mark.
+        const record =
+          choice.kind === 'token'
+            ? (DEFAULT_TOKENS.find(
+                (token) =>
+                  token.chain === chain &&
+                  token.contract.toLowerCase() ===
+                    choice.contract.toLowerCase(),
+              ) ?? null)
+            : null;
+        const verified = record !== null && isVerifiedToken(record);
         return (
           <button
             key={choiceKey(choice)}
@@ -279,7 +311,9 @@ function TokenChips({
             title={
               isFromToken
                 ? 'Same token as From — pick a different token or network'
-                : undefined
+                : verified
+                  ? 'Verified by contract address — curated list'
+                  : undefined
             }
             onClick={() => onSelect(choice)}
             className={`flex min-h-11 items-center gap-2 rounded-flat-sm border border-ink px-3 py-2 text-sm font-medium ${
@@ -292,9 +326,24 @@ function TokenChips({
               <TokenLogo symbol={choice.symbol} size={24} />
             )}
             {choice.symbol}
+            {verified && (
+              <span
+                title="Verified by contract address — curated list"
+                className="inline-flex items-center"
+              >
+                <BawaIcon name="check" className="size-4" aria-hidden="true" />
+                <span className="sr-only">Verified</span>
+              </span>
+            )}
           </button>
         );
       })}
+    </div>
+      {visible.length === 0 && (
+        <p className="text-sm text-muted-foreground">
+          No token matches that search.
+        </p>
+      )}
     </div>
   );
 }
@@ -310,7 +359,7 @@ function QuoteRow({
   return (
     <div className="flex justify-between gap-3">
       <span className="shrink-0 text-ink">{label}</span>
-      <span className="min-w-0 text-right">{children}</span>
+      <span className="min-w-0 text-right tabular-nums">{children}</span>
     </div>
   );
 }
@@ -639,7 +688,7 @@ type RefuelExecuteState =
     errors never offer a retry: only an independent network check
     resolves them. Any other rejection is a clear refusal before
     landing, so the retry re-runs the whole refuel. */
-function isUnknownRefuelBroadcastOutcome(reason: string): boolean {
+function isUnknownBroadcastOutcome(reason: string): boolean {
   return /timed? ?out|took too long|network error|failed to fetch|fetch failed|abort|econnreset|socket hang up/i.test(
     reason,
   );
@@ -707,6 +756,44 @@ export function SwapScreen() {
     nativeChoice(initialToChain),
   );
   const [amount, setAmount] = useState('');
+  // Lane 3A: slippage tolerance for LI.FI + Velora quotes, in
+  // percent. Default 1% — the old hardcoded value for both
+  // providers. STON.fi orders keep their own 1% limit (see the
+  // control's note); the tolerance never reaches them.
+  const [slippagePct, setSlippagePct] = useState(LIFI_SLIPPAGE * 100);
+  const [customSlippage, setCustomSlippage] = useState('');
+  const slippageDecimal = slippagePct / 100;
+  const slippageBps = Math.round(slippagePct * 100);
+  // The custom slippage field: valid only between 0.1% and 5%. An
+  // invalid value changes nothing — the last valid setting stays in
+  // effect and the error says so.
+  const customSlippageError =
+    customSlippage.trim() === ''
+      ? null
+      : (() => {
+          const parsed = Number(customSlippage);
+          return Number.isFinite(parsed) && parsed >= 0.1 && parsed <= 5
+            ? null
+            : 'Slippage must be between 0.1% and 5%. Your last valid setting still applies.';
+        })();
+
+  function handleSlippagePreset(pct: number): void {
+    setSlippagePct(pct);
+    setCustomSlippage('');
+  }
+
+  function handleCustomSlippage(value: string): void {
+    setCustomSlippage(value);
+    const parsed = Number(value);
+    if (
+      value.trim() !== '' &&
+      Number.isFinite(parsed) &&
+      parsed >= 0.1 &&
+      parsed <= 5
+    ) {
+      setSlippagePct(parsed);
+    }
+  }
   const [recipient, setRecipient] = useState('');
   // S3: whether the user has typed in the recipient field. The
   // "Recipient address is required." error reads as a fault on a
@@ -717,6 +804,15 @@ export function SwapScreen() {
   // quoteDisabledReason itself is untouched.
   const [recipientTouched, setRecipientTouched] = useState(false);
   const [quoteState, setQuoteState] = useState<QuoteState>({ status: 'idle' });
+  // Lane 3A: the quote card shows a live stale state — a LI.FI quote
+  // is stale 60 s after it was fetched (same bar as gas.zip). The
+  // tick only re-renders; it fetches nothing (keyless budget).
+  const [quoteNowMs, setQuoteNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    if (quoteState.status !== 'ok') return;
+    const interval = setInterval(() => setQuoteNowMs(Date.now()), 15_000);
+    return () => clearInterval(interval);
+  }, [quoteState.status]);
   // Phase 4 (3B F15): non-blocking warning when the token being
   // received is on no verified token list.
   const [swapRiskWarning, setSwapRiskWarning] = useState<string | null>(null);
@@ -882,7 +978,8 @@ export function SwapScreen() {
   }, [toChain, toAddressDefault, recipient]);
 
   // A quote belongs to one exact request: changing either side, the
-  // amount or the recipient clears it, so nobody acts on a stale one.
+  // amount, the recipient or the slippage clears it, so nobody acts
+  // on a stale one.
   // LI.FI quotes stale in about a minute in any case (see the card).
   // Bump requestId too: the check in handleGetQuote only guards
   // against a NEWER fetch, not against the request changing
@@ -904,7 +1001,7 @@ export function SwapScreen() {
     setStonfiBroadcastState({ status: 'idle' });
     setStonfiDisclosureState({ status: 'idle' });
     setExecState({ status: 'idle' });
-  }, [fromChain, toChain, fromToken, toToken, amount, recipient]);
+  }, [fromChain, toChain, fromToken, toToken, amount, recipient, slippagePct]);
 
   // DA-013: when the current quote already has a settlement secret saved
   // (signed before a parameter change or unmount wiped the panel), say
@@ -1134,6 +1231,7 @@ export function SwapScreen() {
       choiceKey(toToken),
       amount,
       recipient,
+      String(slippagePct),
     ].join('|');
     const id = ++requestId.current;
     setQuoteState({ status: 'loading' });
@@ -1163,6 +1261,7 @@ export function SwapScreen() {
       fromAmountBaseUnits: amountBaseUnits,
       fromAddress,
       toAddress: recipient.trim(),
+      slippage: slippageDecimal,
     });
     if (requestId.current !== id) return;
     // Relay quotes run through the configured proxy when one exists;
@@ -1203,6 +1302,7 @@ export function SwapScreen() {
       toToken,
       fromAmountBaseUnits: amountBaseUnits,
       fromAddress,
+      slippageBps,
     });
     if (requestId.current !== id) return;
     setVeloraState(veloraResult);
@@ -1232,6 +1332,7 @@ export function SwapScreen() {
       choiceKey(toToken),
       amount,
       recipient,
+      String(slippagePct),
     ].join('|');
     if (lastAutoQuoteKey.current === key) return;
     const timer = setTimeout(() => {
@@ -1245,6 +1346,7 @@ export function SwapScreen() {
     toToken,
     amount,
     recipient,
+    slippagePct,
     quoteDisabledReason,
     quoteBusy,
   ]);
@@ -1950,7 +2052,7 @@ export function SwapScreen() {
       if (refuelExecuteId.current !== execId) return;
       const reason =
         error instanceof Error ? error.message : 'Broadcast failed.';
-      if (isUnknownRefuelBroadcastOutcome(reason)) {
+      if (isUnknownBroadcastOutcome(reason)) {
         // The deposit may have landed: record it pending so the
         // ambiguous broadcast is not forgotten, and never offer a
         // blind retry — only a network check resolves it.
@@ -2130,21 +2232,19 @@ export function SwapScreen() {
         )
       : null;
 
-  // Network-fee parts for the quote card (S7): each part renders in
-  // its own no-wrap span, so "$0.06 bridge fees" never orphans its
-  // last word at 390/412 — the row may still break at the " + ", never
-  // inside a part. The joined text is unchanged.
-  const networkFeeParts: string[] =
+  // The rate the other way round, from the same quote — "1 USDC ≈
+  // 0.000597 ETH". Display only, same exact helper.
+  const quoteInverseRate =
     quoteState.status === 'ok'
-      ? [
-          quoteState.quote.gasUsd !== null
-            ? `${formatQuoteUsd(quoteState.quote.gasUsd)} gas`
-            : null,
-          quoteState.quote.feeUsd !== null
-            ? `${formatQuoteUsd(quoteState.quote.feeUsd)} bridge fees`
-            : null,
-        ].filter((part): part is string => part !== null)
-      : [];
+      ? rateText(
+          quoteState.quote.toAmountBaseUnits,
+          toToken.decimals,
+          toToken.symbol,
+          quoteState.fromAmountBaseUnits,
+          fromToken.decimals,
+          fromToken.symbol,
+        )
+      : null;
 
   // Provider comparison for the attempted pair: only live quotes
   // compete, and the cheapest wins (Relay, then STON.fi, then LI.FI
@@ -2390,6 +2490,7 @@ export function SwapScreen() {
         fromAmountBaseUnits: amountBaseUnits,
         fromAddress,
         toAddress: recipient.trim(),
+        slippageBps,
       });
       if (requestId.current !== id) return;
       if (built.status !== 'ok') {
@@ -2757,6 +2858,7 @@ export function SwapScreen() {
         fromAmountBaseUnits: amountBaseUnits,
         fromAddress,
         toAddress: recipient.trim(),
+        slippage: slippageDecimal,
       });
       if (fresh.status === 'ok' && fresh.quote.execution !== null) {
         freshExec = normalizeSwapExecution(fresh.quote.execution, {
@@ -2776,6 +2878,7 @@ export function SwapScreen() {
         toToken,
         fromAmountBaseUnits: amountBaseUnits,
         fromAddress,
+        slippageBps,
       });
       if (fresh.status === 'ok') {
         const built = await buildVeloraSwapTx({
@@ -2786,6 +2889,7 @@ export function SwapScreen() {
           fromAmountBaseUnits: amountBaseUnits,
           fromAddress,
           toAddress: recipient.trim(),
+          slippageBps,
         });
         if (built.status === 'ok') {
           freshExec = normalizeSwapExecution(built.execution, {
@@ -2912,20 +3016,48 @@ export function SwapScreen() {
       broadcast = await broadcastSigned(fromChain, signed.signedTxHex);
     } catch (error: unknown) {
       toastHandle.failed();
+      const reason =
+        error instanceof Error ? error.message : 'Broadcast failed.';
+      if (isUnknownBroadcastOutcome(reason)) {
+        // The broadcast may have landed — the acknowledgement was
+        // lost, not the transaction refused. Record it pending so it
+        // is not forgotten, and never blind-resend: only a network
+        // check resolves it (Send's rule, same as refuel above).
+        recordPendingBroadcast({
+          txHash: signed.txHash,
+          chain: fromChain,
+          nonce: Number(inputs.nonce),
+        });
+        setExecState({
+          status: 'error',
+          reason: markBroadcastUnknown(signed.txHash).message,
+          txHash: signed.txHash,
+          explorerUrl:
+            fromConfig.historyExplorerBase !== undefined
+              ? `${fromConfig.historyExplorerBase}/tx/${signed.txHash}`
+              : null,
+        });
+        return;
+      }
+      // A clear refusal before landing: no transaction exists on the
+      // network. The swap is rebuilt from a fresh quote when the user
+      // starts over — nothing here re-sends the refused payload.
       setExecState({
         status: 'error',
         reason:
-          error instanceof Error
-            ? humanReasonMessage(error.message, 'general')
-            : 'The swap could not be broadcast.',
+          'Not sent — no transaction exists on the network. Try the swap again — it is rebuilt from a fresh quote, then signed and broadcast.',
       });
       return;
     }
     if (broadcast.status !== 'submitted') {
       toastHandle.failed();
+      // The only non-submitted status is 'unsupported': broadcast is
+      // not available for this chain yet. The module's reason points
+      // at a signed hex "below" that this screen never shows, so the
+      // swap states it plainly instead of quoting it.
       setExecState({
         status: 'error',
-        reason: humanReasonMessage(broadcast.reason, 'general'),
+        reason: `Broadcast is not available for ${fromConfig.displayName} yet — this wallet can sign for it, but cannot send it.`,
       });
       return;
     }
@@ -3069,7 +3201,10 @@ export function SwapScreen() {
             gone — the count already lives in the disclosure summary
             below it ("Which N chains"), so the line only repeated it. */}
         <details>
-          <summary className="cursor-pointer text-sm font-medium text-foreground">
+          {/* Lane 3B: the summary is a 20px tap target on mobile —
+              min-h-11 + py-3.5 makes it 44px (Lane 1B pattern). No
+              display:flex: that would drop the disclosure marker. */}
+          <summary className="min-h-11 cursor-pointer py-3.5 text-sm font-medium text-foreground">
             Which {UNCOVERED_CHAINS.length} chains
           </summary>
           <p className="mt-2 text-sm leading-5 text-muted-foreground">
@@ -3092,6 +3227,7 @@ export function SwapScreen() {
           recentKey={SWAP_RECENT_CHAINS_KEY}
         />
         <TokenChips
+          key={fromChain}
           chain={fromChain}
           choices={fromChoices}
           selected={fromToken}
@@ -3102,7 +3238,7 @@ export function SwapScreen() {
           {/* P3-B: same amount-group treatment as Send — a coral ring
               on focus-within, a red border when the amount is
               invalid, no wavy underline anywhere. */}
-          <div className={`flex h-14 items-center gap-2 rounded-flat-lg border ${amountError !== null ? 'border-error' : 'border-ink'} bg-paper pl-4 pr-2`}>
+          <div className={`flex h-14 items-center gap-2 rounded-flat-lg border ${amountError !== null ? 'border-error' : 'border-ink'} bg-paper pl-4 pr-2 focus-within:outline-none focus-within:ring-2 focus-within:ring-ink`}>
             <input
               id="swap-amount"
               type="text"
@@ -3113,7 +3249,10 @@ export function SwapScreen() {
               autoComplete="off"
               aria-invalid={amountError !== null}
               aria-describedby={amountError !== null ? 'swap-amount-error' : undefined}
-              className="min-w-0 flex-1 bg-transparent text-xl font-semibold tabular-nums outline-none placeholder:font-normal placeholder:text-muted-foreground selection:bg-sun selection:text-ink"
+              // Lane 3B: h-full — the input's own box was 28px tall
+              // inside the h-14 group; it now fills the group, so
+              // the whole field is the tap target (Lane 1B, Send).
+              className="h-full min-w-0 flex-1 bg-transparent text-xl font-semibold tabular-nums outline-none placeholder:font-normal placeholder:text-muted-foreground selection:bg-sun selection:text-ink"
             />
             {/* S3: Max, Send's shape (secondary sm, inside the
                 amount group). Token-only — a native swap keeps some
@@ -3150,7 +3289,10 @@ export function SwapScreen() {
                       ? refreshTokenBalances({ force: true })
                       : refreshBalances({ force: true }))
                   }
-                  className="font-medium text-primary underline underline-offset-4"
+                  // Lane 3B: 44px tap target on mobile (inline-flex
+                  // min-h-11, Lane 1B inline-link pattern) — this
+                  // Retry only renders when a balance fetch fails.
+                  className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
                 >
                   Retry
                 </button>
@@ -3183,6 +3325,7 @@ export function SwapScreen() {
           recentKey={SWAP_RECENT_CHAINS_KEY}
         />
         <TokenChips
+          key={toChain}
           chain={toChain}
           choices={toChoices}
           selected={toToken}
@@ -3218,6 +3361,85 @@ export function SwapScreen() {
             Sends to your {toConfig.displayName} address.
           </p>
         </div>
+      </section>
+
+      {/* Lane 3A: slippage tolerance — presets + custom, 0.1–5%.
+          It prices the quote, so it sits with the form, above Get
+          quote. LI.FI + Velora honour it; STON.fi orders keep their
+          own 1% limit. */}
+      <section aria-labelledby="swap-slippage-heading" className="space-y-2">
+        <h2 id="swap-slippage-heading" className="font-semibold">
+          Slippage tolerance
+        </h2>
+        <div
+          className="flex flex-wrap items-center gap-2"
+          role="group"
+          aria-label="Slippage tolerance"
+        >
+          {[0.1, 0.5, 1].map((pct) => (
+            <button
+              key={pct}
+              type="button"
+              aria-pressed={slippagePct === pct && customSlippage === ''}
+              onClick={() => handleSlippagePreset(pct)}
+              className={`flex min-h-11 items-center rounded-flat-sm border border-ink px-3 py-2 text-sm font-medium ${
+                slippagePct === pct && customSlippage === '' ? 'bg-sun' : 'bg-paper'
+              }`}
+            >
+              {pct}%
+            </button>
+          ))}
+          {/* Lane 3B: the label, input and % wrap as one unit — the
+              "Custom" label used to strand on the preset row while
+              its input wrapped below it. */}
+          <span className="inline-flex items-center gap-2">
+            <Label htmlFor="swap-slippage-custom">Custom</Label>
+            <Input
+              id="swap-slippage-custom"
+              type="text"
+              inputMode="decimal"
+              value={customSlippage}
+              onChange={(event) => handleCustomSlippage(event.target.value)}
+              placeholder="e.g. 2.5"
+              autoComplete="off"
+              aria-invalid={customSlippageError !== null}
+              aria-describedby={
+                customSlippageError !== null
+                  ? 'swap-slippage-custom-error'
+                  : undefined
+              }
+              width="sm"
+              height="md"
+            />
+            <span className="text-sm text-muted-foreground">%</span>
+          </span>
+        </div>
+        {customSlippageError && (
+          <p
+            id="swap-slippage-custom-error"
+            role="alert"
+            className="text-base text-error"
+          >
+            {customSlippageError}
+          </p>
+        )}
+        <p className="text-sm text-muted-foreground">
+          Slippage is how much less you&apos;ll accept if the price moves
+          before your swap goes through. A higher tolerance means the
+          swap is more likely to succeed, but you could receive less.
+        </p>
+        <details>
+          {/* Lane 3B: 44px tap target on mobile (min-h-11 + py-3.5);
+              no display:flex, so the disclosure marker stays. */}
+          <summary className="min-h-11 cursor-pointer py-3.5 text-sm font-medium text-foreground">
+            Which quotes use this
+          </summary>
+          <p className="mt-2 text-sm leading-5 text-muted-foreground">
+            LI.FI and Velora quotes use this tolerance, and the minimum
+            you receive is worked out from it. STON.fi orders use their
+            own 1% limit instead.
+          </p>
+        </details>
       </section>
 
       <div className="space-y-2">
@@ -3275,7 +3497,7 @@ export function SwapScreen() {
       )}
       {quoteState.status === 'no-route' && (
         <p role="alert" className="text-base text-ink">
-          No route for this pair.
+          No route for this pair. Try a different token or network.
         </p>
       )}
       {quoteState.status === 'unavailable' && (
@@ -3313,7 +3535,7 @@ export function SwapScreen() {
           )}
           <div className="flex justify-between gap-3">
             <span className="shrink-0 text-ink">You receive</span>
-            <span className="min-w-0 text-right text-xl font-semibold">
+            <span className="min-w-0 text-right text-xl font-semibold tabular-nums">
               {formatDisplayAmount(
                 quoteState.quote.toAmountBaseUnits,
                 toToken.decimals,
@@ -3323,8 +3545,20 @@ export function SwapScreen() {
                 ` (${formatQuoteUsd(quoteState.quote.toAmountUsd)})`}
             </span>
           </div>
+          <QuoteRow label="You pay">
+            {formatDisplayAmount(
+              quoteState.fromAmountBaseUnits,
+              fromToken.decimals,
+              fromToken.symbol,
+            )}
+            {formatQuoteUsd(quoteState.quote.fromAmountUsd) !== null &&
+              ` (${formatQuoteUsd(quoteState.quote.fromAmountUsd)})`}
+          </QuoteRow>
           {quoteRate !== null && (
             <QuoteRow label="Rate">{quoteRate}</QuoteRow>
+          )}
+          {quoteInverseRate !== null && (
+            <QuoteRow label="Inverse rate">{quoteInverseRate}</QuoteRow>
           )}
           <QuoteRow label="Minimum received">
             {formatDisplayAmount(
@@ -3332,6 +3566,14 @@ export function SwapScreen() {
               toToken.decimals,
               toToken.symbol,
             )}
+          </QuoteRow>
+          {/* Lane 3A: neither LI.FI nor Velora reports a price-impact
+              figure (verified against the live LI.FI response — its
+              estimate carries no impact field — and Velora's rate,
+              which has only a max-impact flag). The row says so
+              instead of inventing one. */}
+          <QuoteRow label="Price impact">
+            Not reported by LI.FI
           </QuoteRow>
           {/* S6: the raw LI.FI tool slug ("near", "layerswap") is
               route jargon with no meaning for the user — the row names
@@ -3341,33 +3583,56 @@ export function SwapScreen() {
           <QuoteRow label="Route">
             {bestProvider === 'lifi' ? 'Best route via LI.FI' : 'Route via LI.FI'}
           </QuoteRow>
+          {/* Lane 3A: the gas and the provider fee are separate rows
+              now — one combined "$0.02 gas + $0.44 bridge fees" row
+              hid which half was which, and the provider half is the
+              fee the review must also show. */}
           <QuoteRow label="Network fee">
-            {networkFeeParts.length > 0 ? (
-              <>
-                {networkFeeParts.map((part, index) => (
-                  <Fragment key={part}>
-                    {index > 0 ? ' + ' : null}
-                    <span className="whitespace-nowrap">{part}</span>
-                  </Fragment>
-                ))}
-              </>
-            ) : (
-              'Not reported by LI.FI'
-            )}
+            {quoteState.quote.gasUsd !== null
+              ? `${formatQuoteUsd(quoteState.quote.gasUsd)} gas`
+              : 'Not reported by LI.FI'}
+          </QuoteRow>
+          <QuoteRow label="Provider fee">
+            {quoteState.quote.feeUsd !== null
+              ? formatQuoteUsd(quoteState.quote.feeUsd)
+              : 'Not reported by LI.FI'}
           </QuoteRow>
           <QuoteRow label="Arrives in">
-            {quoteState.quote.executionDurationSeconds !== null
+            {quoteState.quote.executionDurationSeconds !== null &&
+            quoteState.quote.executionDurationSeconds > 0
               ? formatDurationSeconds(quoteState.quote.executionDurationSeconds)
               : 'Not reported by LI.FI'}
           </QuoteRow>
           <QuoteRow label="Slippage tolerance">
-            {(LIFI_SLIPPAGE * 100).toFixed(0)}%
+            {slippagePct}%
           </QuoteRow>
+          {/* Lane 3A: this card is LI.FI's quote — when Velora quotes
+              more, the swap below uses Velora's numbers, not these.
+              Say so here, or the card reads as the price of the swap. */}
+          {executableProvider === 'velora' &&
+            executableExpectedBaseUnits !== null && (
+              <p className="text-sm text-muted-foreground">
+                Best quote: Velora —{' '}
+                {formatDisplayAmount(
+                  executableExpectedBaseUnits,
+                  toToken.decimals,
+                  toToken.symbol,
+                )}
+                {formatQuoteUsd(executableExpectedUsd) !== null &&
+                  ` (${formatQuoteUsd(executableExpectedUsd)})`}
+                . The swap below uses that quote, not this LI.FI one.
+              </p>
+            )}
           <p className="text-sm text-muted-foreground">
             Quote from LI.FI · fetched{' '}
             {new Date(quoteState.quote.fetchedAtMs).toLocaleTimeString('en-GB')}
             {' · '}stale in about a minute.
           </p>
+          {isSwapQuoteStale(quoteState.quote, quoteNowMs) && (
+            <p role="alert" className="text-base text-ink">
+              Quote stale — prices move fast. Refresh for a current price.
+            </p>
+          )}
           <Button
             type="button"
             variant="secondary"
@@ -3458,11 +3723,30 @@ export function SwapScreen() {
                   toToken.symbol,
                 )}
               </QuoteRow>
+              <QuoteRow label="From network">
+                {fromConfig.displayName}
+              </QuoteRow>
+              <QuoteRow label="To network">
+                {toConfig.displayName}
+              </QuoteRow>
               <QuoteRow label="Router">
                 <span className="break-all">{execState.exec.to}</span>
               </QuoteRow>
               <QuoteRow label="Sends to">
                 <span className="break-all">{recipient}</span>
+              </QuoteRow>
+              {/* Lane 3A: the review shows the provider fee, not just
+                  the network gas cap — nothing about cost stays hidden
+                  until after signing. Velora folds its fees into the
+                  quoted output, so the review says that instead of a
+                  number it never had. */}
+              <QuoteRow label="Provider fee">
+                {executableProvider === 'lifi'
+                  ? quoteState.status === 'ok' &&
+                    quoteState.quote.feeUsd !== null
+                    ? formatQuoteUsd(quoteState.quote.feeUsd)
+                    : 'Not reported by LI.FI'
+                  : 'Fees reflected in the quoted output'}
               </QuoteRow>
               <QuoteRow label="Maximum network fee">
                 {execState.exec.gasPriceBaseUnits !== null
@@ -3477,9 +3761,7 @@ export function SwapScreen() {
                   : 'Filled from live network fees when you swap.'}
               </QuoteRow>
               <QuoteRow label="Slippage tolerance">
-                {executableProvider === 'lifi'
-                  ? `${(LIFI_SLIPPAGE * 100).toFixed(0)}%`
-                  : '1%'}
+                {slippagePct}%
               </QuoteRow>
               {execState.allowance.kind === 'checking' && (
                 <p aria-live="polite">Checking the allowance…</p>
@@ -3574,7 +3856,9 @@ export function SwapScreen() {
                         href={execState.approvalExplorerUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="font-medium text-primary underline underline-offset-4"
+                        // Lane 3B: 44px tap target on mobile
+                        // (inline-flex min-h-11, Lane 1B pattern).
+                        className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
                       >
                         View on Explorer
                       </a>
@@ -3625,12 +3909,14 @@ export function SwapScreen() {
               <p className="break-all">
                 Transaction {execState.txHash}
               </p>
+              {/* Lane 3B: 44px tap target on mobile (inline-flex
+                  min-h-11, Lane 1B inline-link pattern). */}
               {execState.explorerUrl !== null && (
                 <a
                   href={execState.explorerUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="font-medium text-primary underline underline-offset-4"
+                  className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
                 >
                   View on Explorer
                 </a>
@@ -3643,12 +3929,14 @@ export function SwapScreen() {
               <p className="break-all">
                 Transaction {execState.txHash}
               </p>
+              {/* Lane 3B: 44px tap target on mobile (inline-flex
+                  min-h-11, Lane 1B inline-link pattern). */}
               {execState.explorerUrl !== null && (
                 <a
                   href={execState.explorerUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="font-medium text-primary underline underline-offset-4"
+                  className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
                 >
                   View on Explorer
                 </a>
@@ -3673,12 +3961,14 @@ export function SwapScreen() {
               <p className="break-all">
                 Transaction {execState.txHash}
               </p>
+              {/* Lane 3B: 44px tap target on mobile (inline-flex
+                  min-h-11, Lane 1B inline-link pattern). */}
               {execState.explorerUrl !== null && (
                 <a
                   href={execState.explorerUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="font-medium text-primary underline underline-offset-4"
+                  className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
                 >
                   View on Explorer
                 </a>
@@ -3699,7 +3989,9 @@ export function SwapScreen() {
                     href={execState.explorerUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="font-medium text-primary underline underline-offset-4"
+                    // Lane 3B: 44px tap target on mobile
+                    // (inline-flex min-h-11, Lane 1B pattern).
+                    className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
                   >
                     View on Explorer
                   </a>
@@ -4012,7 +4304,9 @@ export function SwapScreen() {
                               href={stonfiBroadcastState.explorerUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="font-medium text-primary underline underline-offset-4"
+                              // Lane 3B: 44px tap target on mobile
+                              // (inline-flex min-h-11, Lane 1B pattern).
+                              className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
                             >
                               View on Explorer
                             </a>
@@ -4153,7 +4447,9 @@ export function SwapScreen() {
         {/* P1 (Lane S4, item 10): the Refuel essay is a one-line
             disclosure now — the limits and fee note live behind it. */}
         <details>
-          <summary className="cursor-pointer text-sm font-medium text-foreground">
+          {/* Lane 3B: 44px tap target on mobile (min-h-11 + py-3.5);
+              no display:flex, so the disclosure marker stays. */}
+          <summary className="min-h-11 cursor-pointer py-3.5 text-sm font-medium text-foreground">
             How refuel works
           </summary>
           <p className="mt-2 leading-relaxed text-muted-foreground">
@@ -4277,7 +4573,10 @@ export function SwapScreen() {
                     <button
                       type="button"
                       onClick={() => void refreshBalances({ force: true })}
-                      className="font-medium text-primary underline underline-offset-4"
+                      // Lane 3B: 44px tap target on mobile (inline-flex
+                      // min-h-11, Lane 1B inline-link pattern) — this
+                      // Retry only renders when a balance fetch fails.
+                      className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
                     >
                       Retry
                     </button>
@@ -4521,7 +4820,9 @@ export function SwapScreen() {
                         href={refuelExecuteState.explorerUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-block text-base font-medium text-primary underline underline-offset-4"
+                        // Lane 3B: 44px tap target on mobile
+                        // (inline-flex min-h-11, Lane 1B pattern).
+                        className="inline-flex min-h-11 items-center text-base font-medium text-primary underline underline-offset-4"
                       >
                         View on explorer
                       </a>
@@ -4579,7 +4880,9 @@ export function SwapScreen() {
             one-line disclosure now — the provider setup and
             data-sharing notes live behind it. */}
         <details>
-          <summary className="cursor-pointer text-sm font-medium text-foreground">
+          {/* Lane 3B: 44px tap target on mobile (min-h-11 + py-3.5);
+              no display:flex, so the disclosure marker stays. */}
+          <summary className="min-h-11 cursor-pointer py-3.5 text-sm font-medium text-foreground">
             What a quote shares
           </summary>
           {/* S12: the old ~250-word disclosure was build notes shown
@@ -4593,7 +4896,9 @@ export function SwapScreen() {
           </p>
           <Link
             to="/send"
-            className="mt-2 inline-block text-base font-medium text-primary underline underline-offset-4"
+            // Lane 3B: 44px tap target on mobile (inline-flex min-h-11,
+            // Lane 1B inline-link pattern).
+            className="mt-2 inline-flex min-h-11 items-center text-base font-medium text-primary underline underline-offset-4"
           >
             Send on the same network instead
           </Link>

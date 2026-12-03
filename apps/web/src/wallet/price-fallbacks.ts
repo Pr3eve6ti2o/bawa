@@ -686,7 +686,7 @@ export async function fetchCoinbasePrices(
 
 /**
  * Chart fallback: CoinGecko id -> Coinbase Exchange USD product for
- * the daily-candles endpoint (chart reliability fix, 2026-11-28).
+ * the candles endpoint (chart reliability fix, 2026-11-28).
  * Each product below was verified live the same day from the
  * /products list plus a candles probe: the newest daily candle was
  * under a day old. Only ids whose candles are current are mapped —
@@ -755,9 +755,9 @@ const COINBASE_CHART_PRODUCTS: Record<string, string> = {
  * Parse a Coinbase Exchange /candles payload into chart points. The
  * endpoint returns newest-first `[time, low, high, open, close,
  * volume]` arrays with time in epoch SECONDS; the chart plots the
- * daily CLOSE, one point per day inside the window, oldest first.
- * Only finite [time, close] pairs with a positive close survive;
- * fewer than two points in the window is not a chart —
+ * candle CLOSE, one point per candle inside the window, oldest
+ * first. Only finite [time, close] pairs with a positive close
+ * survive; fewer than two points in the window is not a chart —
  * `unavailable`, never a line through one point or a flat line
  * invented from a single price. A non-array payload (the endpoint
  * answers `{"message":"NotFound"}` for pairs without candles) is
@@ -794,8 +794,26 @@ export function parseCoinbaseCandles(
 }
 
 /**
- * 7-day chart history from Coinbase Exchange daily candles, for a
- * CoinGecko id with a mapped product. Keyless, CORS
+ * S2 (UI/UX next-phase, Lane 2A): the Coinbase candles granularity
+ * follows the window, so the fallback line is no longer a handful
+ * of daily closes — hourly closes for a week, six-hourly for a
+ * month, daily beyond that. Verified live 2026-12-02: the endpoint
+ * answers ~350 candles newest-first at every granularity (hourly
+ * newest 13:00 UTC, six-hourly newest 12:00 UTC, both current),
+ * so each band below is the finest grain whose candle count still
+ * covers the whole window (7D hourly is 168 candles, 30D
+ * six-hourly is 120). One call either way — the same budget, real
+ * sampling, never invented points.
+ */
+export function coinbaseCandlesGranularity(days: number): number {
+  if (days <= 7) return 3600;
+  if (days <= 30) return 21600;
+  return 86400;
+}
+
+/**
+ * Chart history from Coinbase Exchange candles, for a CoinGecko id
+ * with a mapped product. Keyless, CORS
  * `access-control-allow-origin: *`, and the origin is already in
  * CSP connect-src (the ticker leg uses it). An unmapped id is
  * `unavailable` without a fetch — there is no product to ask for.
@@ -814,7 +832,7 @@ export async function fetchCoinbaseChartHistory(
   const resolvedNowMs = nowMs ?? Date.now();
   const result = await fetchJson(
     fetchFn,
-    `${COINBASE_BASE_URL}/products/${product}/candles?granularity=86400`,
+    `${COINBASE_BASE_URL}/products/${product}/candles?granularity=${coinbaseCandlesGranularity(days)}`,
   );
   if (result.status === 'error') {
     return { status: 'error', reason: result.entries.reason };

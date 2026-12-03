@@ -87,7 +87,18 @@ export function NumberTicker({ text }: { text: string }) {
     const start = performance.now();
     let frame = 0;
     const tick = (now: number) => {
-      const progress = Math.min((now - start) / DURATION_MS, 1);
+      // Lane G3 (D08): the frame timestamp can predate the
+      // performance.now() this effect captured — a frame that started
+      // before the effect ran — so an unclamped progress went
+      // negative, the easing went negative with it, and the hero
+      // counted DOWN through negative dollars (-$85 growing to
+      // -$2,036,531 on the watch-only dashboard while balances
+      // landed), compounding on every restart from the displayed
+      // value. Clamp to [0, 1]: a stale frame shows `from`.
+      const progress = Math.min(
+        Math.max((now - start) / DURATION_MS, 0),
+        1,
+      );
       // easeOutCubic: fast start, gentle landing.
       const eased = 1 - Math.pow(1 - progress, 3);
       const delta = target - from;

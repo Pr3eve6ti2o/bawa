@@ -44,6 +44,8 @@ const LIFI_QUOTE_BASE_URL = 'https://li.quest/v1';
 const LIFI_QUOTE_URL = `${LIFI_QUOTE_BASE_URL}/quote`;
 /** Slippage tolerance sent with every quote, as a decimal (0.01 = 1%). */
 export const LIFI_SLIPPAGE = 0.01;
+/** A LI.FI quote is stale 60 s after it was fetched — same bar as gas.zip. */
+export const SWAP_QUOTE_STALE_MS = 60_000;
 /** LI.FI chain id for Solana (its non-EVM chain ids are not EVM ids). */
 export const LIFI_SOLANA_CHAIN_ID = 1151111081099710;
 /** Native-token placeholder LI.FI expects on EVM chains. */
@@ -143,6 +145,8 @@ export interface SwapQuoteInput {
   fromAddress: string;
   /** Recipient address on the destination chain. */
   toAddress: string;
+  /** Slippage tolerance as a decimal (0.01 = 1%). Defaults to LIFI_SLIPPAGE. */
+  slippage?: number;
 }
 
 interface SwapQuoteDeps {
@@ -311,6 +315,17 @@ const UNAVAILABLE_MESSAGE =
   'Swap quotes are unavailable right now. Check your connection and try again.';
 
 /**
+ * True when a LI.FI quote is older than the staleness bar — the screen
+ * says so instead of showing a minute-old price as live.
+ */
+export function isSwapQuoteStale(
+  quote: SwapQuote,
+  nowMs = Date.now(),
+): boolean {
+  return nowMs - quote.fetchedAtMs > SWAP_QUOTE_STALE_MS;
+}
+
+/**
  * Fetch one LI.FI quote. The caller passes real addresses and a real
  * amount; the result is the provider's own numbers or an honest
  * no-route/unavailable — never a fallback or invented figure.
@@ -331,7 +346,7 @@ export async function fetchSwapQuote(
     fromAmount: input.fromAmountBaseUnits,
     fromAddress: input.fromAddress,
     toAddress: input.toAddress,
-    slippage: String(LIFI_SLIPPAGE),
+    slippage: String(input.slippage ?? LIFI_SLIPPAGE),
   });
   let response: Response;
   try {

@@ -142,6 +142,12 @@ describe('payment create screen', () => {
     try {
       expect(document.body.textContent).toContain('Create a payment page');
       expect(document.body.textContent).toContain('Expires after');
+      // Lane 6B (mobile): the token-filter placeholder must fit a
+      // 390px input — the old "Find a token by ticker or name —
+      // e.g. USDC" clipped at the input edge. The sr-only label
+      // keeps the full wording; the placeholder stays short.
+      const tokenFilter = document.querySelector<HTMLInputElement>('#payment-token-filter');
+      expect(tokenFilter?.placeholder).toBe('Find a token — e.g. USDC');
       const createButton = Array.from(document.querySelectorAll('button')).find(
         (button) => button.textContent === 'Create payment page',
       );
@@ -166,6 +172,10 @@ describe('payment create screen', () => {
     const first = await mount();
     try {
       expect(document.body.textContent).toContain('Create a wallet first.');
+      const walletLink = document.querySelector('a[href="/create-wallet"]');
+      expect(walletLink).not.toBeNull();
+      expect(walletLink?.classList.contains('py-3.5')).toBe(true);
+      expect(walletLink?.classList.contains('-my-3.5')).toBe(true);
     } finally {
       await first.cleanup();
     }
@@ -173,6 +183,10 @@ describe('payment create screen', () => {
     const second = await mount();
     try {
       expect(document.body.textContent).toContain('Unlock your wallet to create a payment page.');
+      const unlockLink = document.querySelector('a[href="/lock"]');
+      expect(unlockLink).not.toBeNull();
+      expect(unlockLink?.classList.contains('py-3.5')).toBe(true);
+      expect(unlockLink?.classList.contains('-my-3.5')).toBe(true);
     } finally {
       await second.cleanup();
     }
@@ -235,6 +249,15 @@ describe('payment create screen', () => {
       expect(linkInput?.value).toContain(`to=${addressFor(String(calledChain))}`);
       expect(document.body.textContent).toContain('Recent payment pages');
       expect(document.body.textContent).toContain('S6 test payment');
+      // Both "Open" links are 44px targets (Lane 6A: prose-link pattern).
+      const openPageLink = Array.from(document.querySelectorAll('a')).find(
+        (link) => link.textContent === 'Open payment page',
+      );
+      expect(openPageLink?.classList.contains('min-h-11')).toBe(true);
+      const recentOpenLink = Array.from(document.querySelectorAll('a')).find(
+        (link) => link.textContent === 'Open',
+      );
+      expect(recentOpenLink?.classList.contains('min-h-11')).toBe(true);
     } finally {
       await cleanup();
     }

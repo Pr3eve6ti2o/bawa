@@ -479,20 +479,40 @@ describe('TrackTransactionScreen', () => {
     expect(div.textContent).toContain('Indexers may lag');
     expect(div.textContent).toContain(btcHash);
 
+    // Lane G3 (TR02): the worked example sits behind one tap — the
+    // guidance is collapsed by default, so open it first.
+    const summary = div.querySelector('summary');
+    expect(summary).not.toBeNull();
+    await act(async () => {
+      summary?.click();
+    });
+
     await clickButton(div, 'Look up this example');
 
     expect(lookupTransaction).toHaveBeenCalledTimes(1);
     expect(lookupTransaction).toHaveBeenCalledWith('btc', btcHash, { address: undefined, devnet: false });
     expect(div.textContent).toContain('50 BTC');
+    // Lane G3 (F6): the result's explorer link is a 44px hit area.
+    const explorer = [...div.querySelectorAll('a')].find(
+      (candidate) => candidate.textContent === 'View on explorer',
+    );
+    expect(explorer?.className).toContain('min-h-11');
   });
 
   it('shows the guide with the example only, no step cards', () => {
     // Lane X (Lane D #98/#99): the step cards and "what a result
     // shows" list are gone — the form labels already say it. Only the
-    // genesis example stays.
+    // first-transfer example stays.
     mounted = mount();
     const { div } = mounted;
-    expect(div.querySelector('details')).toBeNull();
+    // Lane G3 (TR02): the guidance is collapsed by default — one
+    // details, closed, holding the worked example only. (Lane X pinned
+    // "no details" when the step cards were removed; the collapse is
+    // the standing Phase 2 Lane D design and the brief's TR02, so the
+    // pin moves with it.)
+    const details = div.querySelector('details');
+    expect(details).not.toBeNull();
+    expect(details?.open).toBe(false);
     const guide = div.querySelector('[aria-labelledby="track-guide-heading"]');
     expect(guide).not.toBeNull();
     expect(guide?.textContent).toContain('Try the first Bitcoin transaction');

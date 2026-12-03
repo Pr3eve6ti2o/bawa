@@ -549,7 +549,11 @@ export function PriceAlertsScreen() {
               </p>
             )}
             {note !== null && (
-              <p role="status" className="break-all text-sm text-muted-foreground">
+              // Lane G6 (F2): break-words, not break-all — the note is
+              // prose ("Watching ETH … you will be told here …") and
+              // break-all split "told" mid-word at 390px. break-words
+              // still breaks an overlong token if one ever appears.
+              <p role="status" className="break-words text-sm text-muted-foreground">
                 {note}
               </p>
             )}
