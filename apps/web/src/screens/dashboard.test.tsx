@@ -193,20 +193,16 @@ describe('dashboard screen', () => {
     }
   });
 
-  it('does not stretch the hero card to the tiles column height (Lane 4A, Section 4)', async () => {
-    // The hero grid used to stretch both columns to the taller one,
-    // leaving ~100px of dead space below "Refresh prices" on the
-    // 1280px home screen. lg:items-start lets each column hug its
-    // own content. (The assets grid below reuses the same 7fr/5fr
-    // columns without items-start — find returns the hero grid, the
-    // first match in the DOM.)
+  it('stacks the hero and actions in one column with no stretch (S1)', async () => {
+    // S1 (single-column stacked): the hero grid is gone - hero and
+    // actions stack in one column, so there is no taller column to
+    // stretch against and no dead space below "Refresh prices".
     const mounted = await mountScreen();
     try {
-      const heroGrid = [...mounted.div.querySelectorAll('div')].find((el) =>
-        el.className.includes('lg:grid-cols-[7fr_5fr]'),
-      );
-      expect(heroGrid).not.toBeUndefined();
-      expect(heroGrid?.className).toContain('lg:items-start');
+      const root = mounted.div.firstElementChild as Element | null;
+      expect(root?.className).toContain('space-y-8');
+      expect(root?.className).not.toContain('lg:grid');
+      expect(root?.className).not.toContain('lg:grid-cols-[7fr_5fr]');
     } finally {
       await mounted.cleanup();
     }
@@ -2193,19 +2189,12 @@ describe('dashboard screen', () => {
     }
   });
 
-  it('lays the hero and quick actions out in two columns on desktop widths', async () => {
-    // Desktop layout (desktop-layout-v2), adapted from the tag's rail
-    // test: the dashboard was md5-identical to the saved build on
-    // desktop, which is what the owner reported as "still mobile
-    // layout". HEAD already arranges the hero and the quick actions
-    // side by side at lg in a 7fr/5fr grid — the actions are the
-    // grid's second column, aligned to the hero's baseline — with
-    // six money actions (Send / Receive / Swap / Buy / Scan / Copy)
-    // in two rows of three in that column, not the tag's three-link
-    // vertical rail (grid-cols-3 / lg:grid-cols-1 / lg:flex-row).
-    // This pins HEAD's two-column arrangement, which no HEAD test
-    // covers. Below lg the grid collapses to one column, so the
-    // mobile layout is untouched.
+  it('stacks the hero and quick actions in one column (S1)', async () => {
+    // S1 (single-column stacked): the hero and the quick actions stack
+    // in one column at every width - no 7fr/5fr grid, no baseline
+    // alignment. Six money actions (Send / Receive / Swap / Buy / Scan /
+    // Copy) in two rows of three in the tile row below the hero.
+    // This pins S1's single-column arrangement.
     setWallet(balancesFor({}));
     const mounted = await mountScreen();
     try {
@@ -2217,9 +2206,10 @@ describe('dashboard screen', () => {
       expect(firstAction).not.toBeNull();
       const actions = firstAction?.parentElement;
       expect(actions?.className).toContain('grid-cols-3');
-      expect(actions?.className).toContain('lg:self-end');
+      expect(actions?.className).not.toContain('lg:self-end');
       const heroGrid = actions?.parentElement;
-      expect(heroGrid?.className).toContain('lg:grid-cols-[7fr_5fr]');
+      expect(heroGrid?.className).toContain('space-y-8');
+      expect(heroGrid?.className).not.toContain('lg:grid-cols-[7fr_5fr]');
       // The whole actions column is the template's money actions: the
       // gated links plus Buy, Scan and the Copy button, nothing added
       // or removed.

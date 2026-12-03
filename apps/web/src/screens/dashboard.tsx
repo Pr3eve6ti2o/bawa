@@ -1391,7 +1391,7 @@ export function DashboardScreen() {
   };
 
   return (
-    <div className="space-y-6 lg:grid lg:grid-cols-[7fr_5fr] lg:gap-6 lg:items-start lg:space-y-0 xl:grid-cols-[2fr_1fr]">
+    <div className="space-y-8">
       <h1 className="sr-only">Portfolio</h1>
 
       {/* P3-B (style B): the hero is a flat card — uniform 12px radius,
@@ -1743,11 +1743,10 @@ export function DashboardScreen() {
           <Button type="button" variant="secondary" disabled={pricesLoading} onClick={() => refreshPrices()}>{pricesLoading ? 'Refreshing prices…' : 'Refresh prices'}</Button>
         </div>
       </div>
-      {/* Actions sit at the hero's baseline on desktop (lg:self-end):
-          vertically centred they floated mid-air in the 5fr column next
-          to the wide hero. Mobile is unchanged: the row follows the hero
-          in the single column, balance first, actions second. */}
-      <div className="grid grid-cols-3 gap-2 lg:self-end">
+      {/* S1 (single-column stacked): the actions row follows the hero
+          in the single column, balance first, actions second, at every
+          width - no right column beside the hero. */}
+      <div className="grid grid-cols-3 gap-2">
         {/* P3-B (style B): the action tiles are flat — one icon + one
             word each, 1px hairline border, uniform 8px radius, flat
             sun disc (no 2px ink border, no wobble). P0 made them
@@ -1821,8 +1820,8 @@ export function DashboardScreen() {
           gone — it is now a link to /transactions in the Assets header
           below, and the inline activity feed with it. No NFTs tab: no
           NFT support exists, and unimplemented features stay absent. */}
-      <div className="lg:col-span-2">
-          <div className="lg:grid lg:grid-cols-[7fr_5fr] lg:gap-6 xl:grid-cols-[2fr_1fr]">
+      <div>
+          <div className="space-y-8">
           <section aria-label="Assets">
             {/* UX-major Lane 2: the row wraps below 360 px — at 320 px
                 "Assets" + the three controls are ~300 px against 280 px of
@@ -1965,12 +1964,11 @@ export function DashboardScreen() {
             <AddTokenDialog open={addTokenOpen} onOpenChange={setAddTokenOpen} />
           </section>
             {/* H1 (S1 H7): the activity preview renders at every
-                width now. It used to be `hidden lg:block` — the
-                phone, the owner's device, got no preview at all
-                while desktop did. On mobile it stacks below the
-                Assets section; on desktop it keeps its right-column
+                width now. It used to be hidden on phones while desktop
+                showed it. S1: it stacks below the Assets section in
+                the single column at every width now - no right-column
                 place beside the list. One instance, one feed. */}
-            <div className="mt-6 lg:mt-0">
+            <div>
               <RecentActivity />
             </div>
           </div>
