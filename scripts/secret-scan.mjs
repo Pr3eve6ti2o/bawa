@@ -676,6 +676,14 @@ export const knownTestVectors = [
   'xprv9s21ZrQH143K3h3fDYiay8mocZ3afhfULfb5GX8kCBdno77K4HiA15Tg23wpbeF1pLfs1c5SPmYHrEpTuuRhxMwvKDwqdKiGJS9XFKzUsAF',
   'xprv9yxpr2jZR35N6RHqgKAv2HCg1FnBvnSEgTi6ywrQSXkpVdUC2PmDLUMyK8GcEK2ca6i9ujqmnh5coVg9Mu9in194c5KYsG1KJzspxBYTmds',
   'xprv9s21ZrQH143K3Z5LVjLkoHSa1bsnRiMAGwPBwcL45YuU98ku7wcsaq72fC15FHnZRuZm1QY6r3azFttpb2CZxwJZqS3fZz5TerqqT7DvnBv',
+  // Fix-audit-3 merge (2026-12-03): 1E-F07 spec-side extended-key vector
+  // from ValidationTest.kt — a synthetic construction (82-byte payload;
+  // the public key data is the secp256k1 generator point), verified
+  // first-hand against the JS reference validator
+  // (tools/hdwallet-gen/extended-key.js). Never a real key, never for
+  // funds. Scrubbed like the synthetic fixtures above; any other
+  // private extended key literal still fails the gate.
+  'xprv9xfR9CxUydbGmeXqqWWWix6tpFtazy1WhQknPbJhotiwSdrfMJnxZMaZPAxwKHyqWEMP5aw3tDEjYcCBuScjYFcirSaA9nXxPHWbvLbNJrY',
 ];
 
 // Exceptions apply only to these exact trimmed statements, not entire files.
@@ -1324,6 +1332,65 @@ export const secretAllowlist = [
     file: 'tests/mainnet-derivation-vectors.test.mjs',
     pattern: 2,
     line: 'privateKey = wallet.getKey(core.CoinType.bitcoin, "m/44\'/0\'/0\'/0/0");',
+  },
+  // Fix-audit-3 merge (2026-12-03): PayloadBinding signing-input
+  // projection parameter (pattern 2 branch B flags any privateKey:
+  // line). A type declaration, never a literal secret; a different
+  // line text in these files still fails the gate.
+  {
+    file: 'apps/android/core/src/main/java/com/bawa/wallet/core/PayloadBinding.kt',
+    pattern: 2,
+    line: 'privateKey: ByteString,',
+  },
+  {
+    file: 'apps/android/core/src/test/java/com/bawa/wallet/core/PayloadBindingTest.kt',
+    pattern: 2,
+    line: 'privateKey: Boolean = false,',
+  },
+  // Fix-audit-3 merge (2026-12-03): the four archived lane-D diagrams
+  // embed the Recursive Variable woff2 font as a single-line (~90 KB)
+  // base64 data URI; a 51/52-char Base58 run inside the font bytes
+  // matches the WIF pattern (pattern 1) — font data, not key material.
+  // The exact line is too long to pin, so the entries match the
+  // font-face prefix, which stops before the base64 data itself; any
+  // other line in these files still fails the gate.
+  {
+    file: 'docs/archive/lane-d-diagrams-2026-11-20/chain-support-overview-diagram-3.svg',
+    pattern: 1,
+    linePrefix: '@font-face { font-family: "Recursive Variable"; font-style: normal; font-display: swap; font-weight: 300 1000; src: url("data:font/woff2;base64,',
+  },
+  {
+    file: 'docs/archive/lane-d-diagrams-2026-11-20/one-prompt-wallet-build-workflow-diagram-4.svg',
+    pattern: 1,
+    linePrefix: '@font-face { font-family: "Recursive Variable"; font-style: normal; font-display: swap; font-weight: 300 1000; src: url("data:font/woff2;base64,',
+  },
+  {
+    file: 'docs/archive/lane-d-diagrams-2026-11-20/repository-architecture-diagram-1.svg',
+    pattern: 1,
+    linePrefix: '@font-face { font-family: "Recursive Variable"; font-style: normal; font-display: swap; font-weight: 300 1000; src: url("data:font/woff2;base64,',
+  },
+  {
+    file: 'docs/archive/lane-d-diagrams-2026-11-20/web-wallet-components-diagram-2.svg',
+    pattern: 1,
+    linePrefix: '@font-face { font-family: "Recursive Variable"; font-style: normal; font-display: swap; font-weight: 300 1000; src: url("data:font/woff2;base64,',
+  },
+  // Fix-audit-3 merge (2026-12-03): build-wallet canary strings use
+  // the first 12 words of the BIP-39 wordlist in order as a canary — a
+  // published test string, never a real phrase (the canary test asserts
+  // the wallet refuses it). The entries are split across fragments so
+  // no source line of this file holds a 12-word run itself.
+  {
+    file: 'tests/build-wallet-canary.test.mjs',
+    pattern: 5,
+    line: '`Create a web wallet ${CANARY}, my seed phrase is abandon ' +
+      'ability able about above absent absorb ' +
+      'abstract absurd abuse access accident`,',
+  },
+  {
+    file: 'tests/build-wallet-canary.test.mjs',
+    pattern: 5,
+    line: '\'my seed phrase is abandon ability able about above ' +
+      'absent absorb abstract absurd abuse access accident\',',
   },
 ];
 

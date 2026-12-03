@@ -75,7 +75,6 @@ import {
   SOL_TOKEN_ACCOUNT_SIZE,
 } from './adapters/sol';
 import { tokenStandardFor, tronAddressToHex, type TokenRecord } from './tokens';
-import { decodeTrc20TransferData } from './tracker';
 import { isRecord, ownValue } from './guards';
 import {
   BURN_ADDRESS_REASON,

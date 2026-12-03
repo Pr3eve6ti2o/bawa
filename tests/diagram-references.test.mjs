@@ -365,14 +365,25 @@ test("Web Send signs offline and broadcasts in one tap, and ChainId includes TON
     path.join(ROOT, "apps/web/src/engine/boundary.ts"),
     "utf8",
   );
-  const chainIdMatch = boundary.match(
+  // ChainId has a single definition in @bawa/contracts; boundary.ts
+  // re-exports it (see the comment at the top of boundary.ts). Resolve
+  // the re-export and check the canonical definition.
+  assert.ok(
+    /export\s+type\s*\{\s*ChainId\s*\}/.test(boundary),
+    "boundary.ts must re-export the ChainId type",
+  );
+  const contracts = fs.readFileSync(
+    path.join(ROOT, "packages/contracts/src/index.ts"),
+    "utf8",
+  );
+  const chainIdMatch = contracts.match(
     /export\s+type\s+ChainId\s*=\s*([^;]+);/,
   );
-  assert.ok(chainIdMatch, "boundary.ts must export a ChainId type");
+  assert.ok(chainIdMatch, "@bawa/contracts must export a ChainId type");
   for (const chain of ["'btc'", "'eth'", "'trx'", "'ton'"]) {
     assert.ok(
       chainIdMatch[1].includes(chain),
-      `boundary.ts ChainId must not omit ${chain} (the 87-chain registry keeps the four core chains)`,
+      `ChainId must not omit ${chain} (the 87-chain registry keeps the four core chains)`,
     );
   }
   const android = fs.readFileSync(

@@ -240,10 +240,12 @@ describe('buildVeloraSwapTx', () => {
 
   it('refuses a built transaction that omits the chain id or sender (C-M03)', async () => {
     const { chainId: _chainId, ...noChain } = TX_FIXTURE;
+    void _chainId;
     expect(
       (await buildVeloraSwapTx(input, { fetcher: fetcherReturning(noChain) })).status,
     ).toBe('unavailable');
     const { from: _from, ...noFrom } = TX_FIXTURE;
+    void _from;
     expect(
       (await buildVeloraSwapTx(input, { fetcher: fetcherReturning(noFrom) })).status,
     ).toBe('unavailable');

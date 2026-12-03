@@ -133,7 +133,7 @@ This register is the 2026-11-20 lane record; the item statuses below are as reco
   42 files changed, +166/−5,047. 37 files deleted: 36 of 62
   `apps/web/src/ui/components/*.tsx` with zero imports repo-wide, plus
   [Note 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F36: 62−36=26 was the count immediately after this deletion; the tree holds 33 files under `apps/web/src/ui/components/` at main `4f9b33d9` (verified by listing) — 7 components were added by later lanes. Neither the currency note's 28 nor the 26 arithmetic matches the current tree.]
-  `apps/web/src/app/theme-toggle.tsx` (ThemeToggle — its `.dark` theme
+  apps/web/src/app/theme-toggle.tsx (ThemeToggle — its `.dark` theme
   never applies). Deleted components: accordion, action-bar,
   alert-dialog, aspect-ratio, bottom-sheet-modal, breadcrumb, calendar,
   carousel, chart, chat-bubble, chip, collapsible, command,

@@ -56,7 +56,7 @@
 // Usage: node scripts/check-pinned-dependencies.js [repo-root]
 // Exit 0 = all pins agree; exit 1 = at least one mismatch (names the
 // file and the values). No network access; reads local files only.
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WALLET_CORE_INTEGRITY } from './check-lockfiles.mjs';

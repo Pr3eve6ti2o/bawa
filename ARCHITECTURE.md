@@ -85,7 +85,7 @@ Build, test and validation entry points live here:
 
 `scripts/build-wallet.mjs`, `scripts/build-platforms.mjs`, `scripts/generate-project.mjs`, `scripts/validate-registry.mjs` and `scripts/quality-gates.mjs`.
 
-`scripts/setup.mjs` no longer exists (removed 2026-12-02 as dead code; the Node-22 guard it once held now lives inline in `build-wallet.mjs`, `build-platforms.mjs` and `quality-gates.mjs` — keep all three in sync). `scripts/run-test-suites.mjs` is likewise gone.
+scripts/setup.mjs no longer exists (removed 2026-12-02 as dead code; the Node-22 guard it once held now lives inline in `build-wallet.mjs`, `build-platforms.mjs` and `quality-gates.mjs` — keep all three in sync). scripts/run-test-suites.mjs is likewise gone.
 
 ### `packages/contracts`
 
