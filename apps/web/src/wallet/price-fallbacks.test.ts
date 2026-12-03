@@ -8,11 +8,15 @@ import {
   COINLORE_NATIVE_IDS,
   NATIVE_WRAPPED_TOKENS,
   applyPriceFallbacks,
+  bitstampCandlesLimit,
+  bitstampCandlesStep,
   coinbaseCandlesGranularity,
+  fetchBitstampChartHistory,
   fetchCoinLorePrices,
   fetchCoinbaseChartHistory,
   fetchCoinbasePrice,
   fetchDexScreenerNativePrices,
+  parseBitstampCandles,
   parseCoinLoreResponse,
   parseCoinbaseCandles,
   parseCoinbaseResponse,
@@ -978,6 +982,222 @@ describe('fetchCoinbaseChartHistory', () => {
       { match: 'api.exchange.coinbase.com', body: null, status: 429 },
     ]);
     const result = await fetchCoinbaseChartHistory(fetchFn, 'bitcoin', 7, NOW_MS);
+    expect(result).toEqual({ status: 'error', reason: 'rate-limited' });
+  });
+});
+
+// S4-02 (UI/UX REDO 2): Bitstamp OHLC as the second chart fallback,
+// for the ids Coinbase has no candles for (usd-coin, tether).
+// Live shape, Bitstamp /v2/ohlc/usdcusd/?step=300&limit=288,
+// 2026-12-04: { data: { pair: 'USDC/USD', ohlc: [{ timestamp
+// (string seconds), open, high, low, close, volume (strings) }] } },
+// oldest first, 288 five-minute closes, CORS *. USDC-USD and
+// USDC-USDT candles on Coinbase both 404; DAI/USD 404s on Bitstamp
+// too, so dai stays unmapped. These tests FAIL until the Bitstamp
+// leg exists.
+describe('parseBitstampCandles', () => {
+  function payload(): Record<string, unknown> {
+    const nowSec = Math.floor(NOW_MS / 1000);
+    const closes = ['0.99980', '0.99979', '0.99978'];
+    const ohlc = closes.map((close, index) => ({
+      timestamp: String(nowSec - (closes.length - 1 - index) * 300),
+      open: close,
+      high: close,
+      low: close,
+      close,
+      volume: '100.00000',
+    }));
+    return { data: { pair: 'USDC/USD', ohlc } };
+  }
+
+  it('plots five-minute closes oldest first from the live shape', () => {
+    const nowSec = Math.floor(NOW_MS / 1000);
+    const result = parseBitstampCandles(payload(), NOW_MS, 1);
+    expect(result).toEqual({
+      status: 'ok',
+      source: 'Bitstamp',
+      points: ['0.99980', '0.99979', '0.99978'].map((price, index) => ({
+        timeMs: (nowSec - (2 - index) * 300) * 1000,
+        price: Number(price),
+      })),
+    });
+  });
+
+  it('drops bad rows and candles outside the 24-hour window', () => {
+    const nowSec = Math.floor(NOW_MS / 1000);
+    const base = payload().data as { ohlc: Record<string, unknown>[] };
+    const ohlc = [
+      ...base.ohlc,
+      {
+        timestamp: String(nowSec - 30 * 86_400),
+        open: '0.5',
+        high: '0.5',
+        low: '0.5',
+        close: '0.5',
+        volume: '1',
+      },
+      {
+        timestamp: 'bad',
+        open: '1',
+        high: '1',
+        low: '1',
+        close: '1',
+        volume: '1',
+      },
+      {
+        timestamp: String(nowSec),
+        open: '1',
+        high: '1',
+        low: '1',
+        close: 'NaN',
+        volume: '1',
+      },
+      {
+        timestamp: String(nowSec),
+        open: '1',
+        high: '1',
+        low: '1',
+        close: '0',
+        volume: '1',
+      },
+    ];
+    const result = parseBitstampCandles(
+      { data: { pair: 'USDC/USD', ohlc } },
+      NOW_MS,
+      1,
+    );
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.points).toHaveLength(3);
+      expect(result.points.map((point) => point.price)).not.toContain(0.5);
+    }
+  });
+
+  it('reports unavailable for a non-object payload or fewer than two points', () => {
+    expect(parseBitstampCandles(null, NOW_MS, 1)).toEqual({
+      status: 'unavailable',
+    });
+    expect(parseBitstampCandles({ data: { pair: 'USDC/USD', ohlc: [] } }, NOW_MS, 1)).toEqual({
+      status: 'unavailable',
+    });
+    const nowSec = Math.floor(NOW_MS / 1000);
+    expect(
+      parseBitstampCandles(
+        {
+          data: {
+            pair: 'USDC/USD',
+            ohlc: [
+              {
+                timestamp: String(nowSec),
+                open: '0.99980',
+                high: '0.99980',
+                low: '0.99980',
+                close: '0.99980',
+                volume: '1',
+              },
+            ],
+          },
+        },
+        NOW_MS,
+        1,
+      ),
+    ).toEqual({ status: 'unavailable' });
+  });
+});
+
+describe('bitstampCandlesStep', () => {
+  it('is five-minute for a day, hourly for a week, six-hourly for a month, daily beyond', () => {
+    expect(bitstampCandlesStep(1)).toBe(300);
+    expect(bitstampCandlesStep(7)).toBe(3600);
+    expect(bitstampCandlesStep(8)).toBe(21600);
+    expect(bitstampCandlesStep(30)).toBe(21600);
+    expect(bitstampCandlesStep(31)).toBe(86400);
+    expect(bitstampCandlesStep(365)).toBe(86400);
+  });
+});
+
+describe('bitstampCandlesLimit', () => {
+  it('covers the window at the step without over-fetching', () => {
+    expect(bitstampCandlesLimit(1)).toBe(288);
+    expect(bitstampCandlesLimit(7)).toBe(168);
+    expect(bitstampCandlesLimit(30)).toBe(120);
+    expect(bitstampCandlesLimit(365)).toBe(365);
+  });
+});
+
+describe('fetchBitstampChartHistory', () => {
+  function ohlcPayload(): Record<string, unknown> {
+    const nowSec = Math.floor(NOW_MS / 1000);
+    return {
+      data: {
+        pair: 'USDC/USD',
+        ohlc: [
+          {
+            timestamp: String(nowSec),
+            open: '0.99980',
+            high: '0.99980',
+            low: '0.99980',
+            close: '0.99980',
+            volume: '10.00000',
+          },
+          {
+            timestamp: String(nowSec - 300),
+            open: '0.99979',
+            high: '0.99979',
+            low: '0.99979',
+            close: '0.99979',
+            volume: '10.00000',
+          },
+        ],
+      },
+    };
+  }
+
+  it('fetches USDC/USD five-minute candles for the usd-coin id over 1 day', async () => {
+    const { fetchFn, calls } = stubFetch([
+      { match: 'www.bitstamp.net', body: ohlcPayload() },
+    ]);
+    const result = await fetchBitstampChartHistory(fetchFn, 'usd-coin', 1, NOW_MS);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toBe(
+      'https://www.bitstamp.net/api/v2/ohlc/usdcusd/?step=300&limit=288',
+    );
+    expect(result).toEqual({
+      status: 'ok',
+      source: 'Bitstamp',
+      points: [
+        {
+          timeMs: (Math.floor(NOW_MS / 1000) - 300) * 1000,
+          price: 0.99979,
+        },
+        { timeMs: Math.floor(NOW_MS / 1000) * 1000, price: 0.9998 },
+      ],
+    });
+  });
+
+  it('fetches hourly candles for 7 days for the tether id', async () => {
+    const { fetchFn, calls } = stubFetch([
+      { match: 'www.bitstamp.net', body: ohlcPayload() },
+    ]);
+    const result = await fetchBitstampChartHistory(fetchFn, 'tether', 7, NOW_MS);
+    expect(calls[0]).toBe(
+      'https://www.bitstamp.net/api/v2/ohlc/usdtusd/?step=3600&limit=168',
+    );
+    expect(result.status).toBe('ok');
+  });
+
+  it('does not fetch for an id with no mapped pair', async () => {
+    const { fetchFn, calls } = stubFetch([]);
+    const result = await fetchBitstampChartHistory(fetchFn, 'bitcoin', 1, NOW_MS);
+    expect(calls).toHaveLength(0);
+    expect(result).toEqual({ status: 'unavailable' });
+  });
+
+  it('maps a 429 to a rate-limited chart error', async () => {
+    const { fetchFn } = stubFetch([
+      { match: 'www.bitstamp.net', body: null, status: 429 },
+    ]);
+    const result = await fetchBitstampChartHistory(fetchFn, 'usd-coin', 1, NOW_MS);
     expect(result).toEqual({ status: 'error', reason: 'rate-limited' });
   });
 });

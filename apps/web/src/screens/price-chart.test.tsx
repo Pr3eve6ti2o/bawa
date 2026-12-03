@@ -56,14 +56,6 @@ describe('price chart', () => {
     });
   }
 
-  async function waitReal(ms: number) {
-    // A real-timer wait inside act, for the fetchPriceHistory retry
-    // backoff (a setTimeout sleep no microtask flush can advance).
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, ms));
-    });
-  }
-
   function historyPayload() {
     return {
       prices: [
@@ -378,22 +370,30 @@ describe('price chart', () => {
     }
   });
 
-  it('shows the 24h rate-limit state instead of a two-point Coinbase line', async () => {
-    // S2: daily closes cannot fill an intraday window, so the 24H
-    // interval never falls back to Coinbase — a CoinGecko 429 stays
-    // an honest rate-limit state, and no Coinbase URL is called.
+  it('falls back to hourly Coinbase candles for 24H instead of a two-point line', async () => {
+    // S4-02: the S2 no-fallback-for-24H rule is retired — its
+    // "daily closes" premise died when Lane 2A made the Coinbase
+    // granularity follow the window. A 24H CoinGecko 429 now serves
+    // hourly candles (7 in this fixture, 24 live) and plots them,
+    // naming the source — the same recovery every other window has.
     const nowSec = Math.floor(Date.now() / 1000);
     const calls: string[] = [];
     const fetchStub = vi.fn(async (url: RequestInfo | URL) => {
       const urlString = String(url);
       calls.push(urlString);
       if (urlString.includes('api.exchange.coinbase.com')) {
+        // Hourly closes, newest first — the 24H fallback grain.
         return {
           ok: true,
           status: 200,
           json: async () => [
             [nowSec, 61000, 63000, 62000, 62683, 1234],
-            [nowSec - 86_400, 60000, 61500, 61000, 61000, 1234],
+            [nowSec - 3600, 60000, 61500, 61000, 62000, 1234],
+            [nowSec - 2 * 3600, 59000, 60500, 60000, 61000, 1234],
+            [nowSec - 3 * 3600, 58500, 60000, 59500, 60000, 1234],
+            [nowSec - 4 * 3600, 58000, 59500, 59000, 59500, 1234],
+            [nowSec - 5 * 3600, 57500, 59000, 58500, 59000, 1234],
+            [nowSec - 6 * 3600, 57000, 58500, 58000, 58500, 1234],
           ],
           headers: { get: (): string | null => null },
         };
@@ -410,9 +410,7 @@ describe('price chart', () => {
         ok: false,
         status: 429,
         headers: {
-          // Retry-After 0: the 24H retry backoff is a real timer,
-          // and a zero wait keeps the test fast.
-          get: (name: string) => (name === 'Retry-After' ? '0' : null),
+          get: (): string | null => null,
         },
       };
     });
@@ -421,7 +419,8 @@ describe('price chart', () => {
     try {
       await flush();
       // The 7D mount plots from Coinbase (CoinGecko 429'd): one
-      // Coinbase call so far, and the 24H switch must not add one.
+      // Coinbase call so far, and the 24H switch adds exactly one
+      // more — the hourly fallback for the day.
       const coinbaseCallsAtMount = calls.filter((url) =>
         url.includes('api.exchange.coinbase.com'),
       ).length;
@@ -430,22 +429,99 @@ describe('price chart', () => {
       await act(async () => {
         clickInterval(div, 'Last 24 hours');
       });
-      // The 24H retry backoff is a real setTimeout(0): let it fire.
-      await waitReal(50);
       await flush();
-      expect(div.querySelector('polyline')).toBeNull();
-      expect(div.textContent).toContain('rate-limiting charts');
+      expect(div.querySelector('polyline')).not.toBeNull();
+      expect(div.textContent).toContain('Prices from Coinbase.');
+      expect(div.textContent).not.toContain('rate-limiting charts');
       expect(
         calls.filter((url) =>
           url.includes('api.exchange.coinbase.com'),
         ).length,
-      ).toBe(coinbaseCallsAtMount);
+      ).toBe(coinbaseCallsAtMount + 1);
+      expect(
+        calls.filter((url) =>
+          url.includes(
+            'api.exchange.coinbase.com/products/BTC-USD/candles?granularity=3600',
+          ),
+        ).length,
+      ).toBe(2);
       expect(
         calls.filter((url) => url.includes('market_chart?')).length,
       ).toBeGreaterThan(0);
       expect(
         calls.filter((url) => url.includes('days=1')).length,
-      ).toBe(2);
+      ).toBe(1);
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('S4-02: plots Bitstamp candles for USDC 24H when CoinGecko rate-limits and Coinbase has no product', async () => {
+    // The hunt's S9-F02, at the component: USDC 24H failed while
+    // 7D worked, because the 24H interval had no fallback and
+    // Coinbase has no USDC candles at any window. Bitstamp serves
+    // both windows here.
+    const nowSec = Math.floor(Date.now() / 1000);
+    const calls: string[] = [];
+    const fetchStub = vi.fn(async (url: RequestInfo | URL) => {
+      const urlString = String(url);
+      calls.push(urlString);
+      if (urlString.includes('www.bitstamp.net')) {
+        const step = urlString.includes('step=300') ? 300 : 3600;
+        const count = step === 300 ? 288 : 24;
+        const ohlc = Array.from({ length: count }, (_, index) => {
+          const timestamp = nowSec - (count - 1 - index) * step;
+          const close = (0.9995 + index * 0.000001).toFixed(5);
+          return {
+            timestamp: String(timestamp),
+            open: close,
+            high: close,
+            low: close,
+            close,
+            volume: '100.00000',
+          };
+        }).reverse();
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ data: { pair: 'USDC/USD', ohlc } }),
+          headers: { get: (): string | null => null },
+        };
+      }
+      if (urlString.includes('coins/markets')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => marketsPayload(),
+          headers: { get: (): string | null => null },
+        };
+      }
+      return {
+        ok: false,
+        status: 429,
+        headers: { get: (): string | null => null },
+      };
+    });
+    vi.stubGlobal('fetch', fetchStub);
+    const { div, cleanup } = await mountChart('usd-coin');
+    try {
+      await flush();
+      // 7D served by Bitstamp (Coinbase has no USDC product).
+      expect(div.querySelector('polyline')).not.toBeNull();
+      expect(div.textContent).toContain('Prices from Bitstamp.');
+      await act(async () => {
+        clickInterval(div, 'Last 24 hours');
+      });
+      await flush();
+      expect(div.querySelector('polyline')).not.toBeNull();
+      expect(div.textContent).toContain('Prices from Bitstamp.');
+      expect(div.textContent).not.toContain('rate-limiting charts');
+      expect(
+        calls.some((url) => url.includes('api.exchange.coinbase.com')),
+      ).toBe(false);
+      expect(
+        calls.filter((url) => url.includes('www.bitstamp.net')),
+      ).toHaveLength(2);
     } finally {
       await cleanup();
     }

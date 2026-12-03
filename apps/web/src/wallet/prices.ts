@@ -54,6 +54,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { isPlainObject, ownValue } from './guards';
 import {
   applyPriceFallbacks,
+  fetchBitstampChartHistory,
   fetchCoinbaseChartHistory,
 } from './price-fallbacks';
 import {
@@ -737,7 +738,7 @@ export type PriceHistoryPoint = { timeMs: number; price: number };
 export type PriceHistoryResult =
   | {
       status: 'ok';
-      source: 'CoinGecko' | 'Coinbase';
+      source: 'CoinGecko' | 'Coinbase' | 'Bitstamp';
       points: PriceHistoryPoint[];
     }
   | { status: 'unavailable' }
@@ -836,15 +837,21 @@ async function fetchCoinGeckoHistory(
  *    blended one. No invented points anywhere: fewer than two
  *    points from either source is `unavailable`, and the chart says
  *    so honestly. The sleep is injectable so tests never wait.
- * 5. S2: the fallback is skipped for days <= 1 (the 24H interval).
- *    Daily closes cannot fill an intraday window — at most two
- *    closes would plot as a straight line pretending to be a day
- *    of movement. The CoinGecko result stands instead, and a 429
- *    retries CoinGecko once as in (2). The windows the chart
- *    offers (24H/7D/30D/1Y) are the ones CoinGecko fills honestly,
+ * 5. S4-02 (UI/UX REDO 2): the fallback covers days <= 1 too — the
+ *    S2 skip is retired. Its premise was that the fallback was
+ *    daily closes, which cannot fill an intraday window; Lane 2A
+ *    made the Coinbase granularity follow the window (hourly for
+ *    days <= 7), so a 24H fallback is 24 honest hourly candles,
+ *    not a two-point line. The chain is Coinbase first, then
+ *    Bitstamp for the ids Coinbase has no candles for (usd-coin,
+ *    tether — USDC-USD/USDT both 404; see fetchBitstampChartHistory
+ *    in price-fallbacks.ts). A leg with no mapped product answers
+ *    unavailable without a fetch. The windows the chart offers
+ *    (24H/7D/30D/1Y) are the ones CoinGecko fills honestly,
  *    measured live 2026-12-02: days=1 gives 288 five-minute
  *    points, days=7 gives 169 hourly, days=30 gives 721 hourly,
- *    days=365 gives 366 daily.
+ *    days=365 gives 366 daily — and the fallbacks match that grain
+ *    (24H Coinbase hourly, Bitstamp five-minute).
  */
 export async function fetchPriceHistory(
   fetchFn: typeof fetch,
@@ -852,14 +859,29 @@ export async function fetchPriceHistory(
   days = 7,
   sleep: (ms: number) => Promise<void> = resolvePriceWait(),
 ): Promise<PriceHistoryResult> {
-  // S2: the Coinbase fallback is daily closes — it cannot fill an
-  // intraday window (see (5) above). For days <= 1 there is no
-  // honest fallback, so fetchFallback is a no-op and the CoinGecko
-  // result (or its one retry) stands.
-  const fetchFallback = async (): Promise<PriceHistoryResult> =>
-    days > 1
-      ? fetchCoinbaseChartHistory(fetchFn, coingeckoId, days)
-      : { status: 'unavailable' };
+  // S4-02: the fallback chain — Coinbase first, then Bitstamp for
+  // the ids Coinbase cannot serve. Either leg serving ends the
+  // chain; a leg with no mapped product is unavailable without a
+  // fetch. When both legs miss, the result is unavailable (so the
+  // caller retries CoinGecko once); when a leg errors, its error
+  // is what the chain reports, and the caller reports the primary
+  // CoinGecko failure instead — never a blended reason.
+  const fetchFallback = async (): Promise<PriceHistoryResult> => {
+    const coinbase = await fetchCoinbaseChartHistory(
+      fetchFn,
+      coingeckoId,
+      days,
+    );
+    if (coinbase.status === 'ok') return coinbase;
+    const bitstamp = await fetchBitstampChartHistory(
+      fetchFn,
+      coingeckoId,
+      days,
+    );
+    if (bitstamp.status === 'ok') return bitstamp;
+    if (coinbase.status === 'error') return coinbase;
+    return bitstamp;
+  };
   const first = await fetchCoinGeckoHistory(fetchFn, coingeckoId, days);
   if (first.result.status === 'ok') return first.result;
   if (first.result.status === 'unavailable') {

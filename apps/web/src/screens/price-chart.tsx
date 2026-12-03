@@ -25,8 +25,11 @@ import { Skeleton } from '../ui/components/skeleton';
  * barely move. The footer says when the data was fetched instead.
  * The data is real history only (see fetchPriceHistory): CoinGecko
  * first, Coinbase candles as fallback — hourly for 7D, six-hourly
- * for 30D, daily beyond — except for 24H, where daily closes cannot
- * fill an intraday window, so a CoinGecko failure stays a failure.
+ * for 30D, daily beyond — and for 24H hourly Coinbase candles, or
+ * Bitstamp five-minute candles for the ids Coinbase has no candles
+ * for (USDC, USDT). S4-02 retired the old no-fallback-for-24H rule:
+ * its "daily closes" premise died when the Coinbase granularity
+ * started following the window.
  * The chart footer names whichever source served, never a hardcoded
  * provider, and reads "· stale" once the snapshot is older than the
  * codebase's 10-minute quote-age bar. The desktop rail shows 24 h
@@ -111,7 +114,7 @@ type ChartIntervalId = (typeof CHART_INTERVALS)[number]['id'];
 
 type ChartReady = {
   status: 'ready';
-  source: 'CoinGecko' | 'Coinbase';
+  source: 'CoinGecko' | 'Coinbase' | 'Bitstamp';
   points: PriceHistoryPoint[];
   fetchedAtMs: number;
 };
@@ -154,7 +157,15 @@ function chartErrorText(reason: string): string {
     return 'Chart unavailable — the price-history request timed out.';
   }
   if (reason === 'network') {
-    return 'Chart unavailable — check your connection and try again.';
+    // S4-02: this only surfaces when every provider failed at the
+    // transport layer — CoinGecko twice plus each fallback leg —
+    // so no price provider could be reached from this device. A
+    // CoinGecko 429 on its own never lands here: its response
+    // carries no CORS headers, so the browser reports it as a
+    // transport failure, and the fallback legs serve the chart
+    // instead (see fetchPriceHistory). Say what happened; the
+    // connection check is the action, not the diagnosis.
+    return 'Chart unavailable — no price provider could be reached. Check your connection and try again.';
   }
   return 'Chart unavailable — the price-history feed could not be read.';
 }
@@ -174,7 +185,7 @@ function chartErrorText(reason: string): string {
  */
 function windowText(
   intervalId: ChartIntervalId,
-  source: 'CoinGecko' | 'Coinbase' | undefined,
+  source: 'CoinGecko' | 'Coinbase' | 'Bitstamp' | undefined,
   first: PriceHistoryPoint | undefined,
   lastPoint: PriceHistoryPoint | undefined,
 ): { title: string; summary: string } {

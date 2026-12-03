@@ -2235,15 +2235,18 @@ describe('price history (Lane 4, UX-major data)', () => {
     expect(result).toEqual({ status: 'error', reason: 'network' });
   });
 
-  it('never falls back to daily closes for the 24H window', async () => {
-    // S2: the Coinbase fallback is daily closes, which cannot fill
-    // an intraday window — a 24H CoinGecko 429 stays a rate-limit
-    // error, and no Coinbase URL is called at all.
-    const sleep = vi.fn(async () => {});
+  it('falls back to hourly Coinbase candles for the 24H window instead of a two-point line', async () => {
+    // S4-02: the S2 skip is retired — its "daily closes" premise
+    // died when Lane 2A made the Coinbase granularity follow the
+    // window. A 24H fallback is hourly candles (7 in this fixture,
+    // 24 live), real intraday sampling — not a line through two
+    // daily closes, which is what the old skip was guarding.
     const calls: string[] = [];
+    const sleep = vi.fn(async () => {});
     const fetchFn = vi.fn(async (url: RequestInfo | URL) => {
-      calls.push(String(url));
-      if (String(url).includes('api.exchange.coinbase.com')) {
+      const urlString = String(url);
+      calls.push(urlString);
+      if (urlString.includes('api.exchange.coinbase.com')) {
         return okJson(coinbaseCandles());
       }
       return rateLimited('60');
@@ -2254,19 +2257,23 @@ describe('price history (Lane 4, UX-major data)', () => {
       1,
       sleep,
     );
-    expect(result).toEqual({ status: 'error', reason: 'rate-limited' });
+    expect(result.status).toBe('ok');
+    if (result.status !== 'ok') return;
+    expect(result.source).toBe('Coinbase');
+    expect(result.points).toHaveLength(7);
     expect(
-      calls.some((url) => url.includes('api.exchange.coinbase.com')),
-    ).toBe(false);
-    expect(calls).toHaveLength(2);
-    expect(calls.every((url) => url.includes('api.coingecko.com'))).toBe(
-      true,
+      calls.filter((url) => url.includes('api.exchange.coinbase.com')),
+    ).toHaveLength(1);
+    expect(calls[1]).toBe(
+      'https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=3600',
     );
-    // The 60 s Retry-After is capped at 5 s, as for days=7.
-    expect(sleep).toHaveBeenCalledWith(5_000);
+    // No CoinGecko retry: a 429 with a live fallback is not retried.
+    expect(sleep).not.toHaveBeenCalled();
   });
 
-  it('does not fall back on an empty 24H CoinGecko payload either', async () => {
+  it('falls back to Coinbase candles on an empty 24H CoinGecko payload', async () => {
+    // S4-02: same retirement as the 429 case above — an empty 24H
+    // payload falls back to the hourly candles, like every window.
     const fetchFn = vi.fn(async (url: RequestInfo | URL) => {
       if (String(url).includes('api.exchange.coinbase.com')) {
         return okJson(coinbaseCandles());
@@ -2279,8 +2286,185 @@ describe('price history (Lane 4, UX-major data)', () => {
       1,
       vi.fn(async () => {}),
     );
-    expect(result).toEqual({ status: 'unavailable' });
-    expect(fetchFn).toHaveBeenCalledTimes(1);
+    expect(result.status).toBe('ok');
+    if (result.status !== 'ok') return;
+    expect(result.source).toBe('Coinbase');
+    expect(result.points).toHaveLength(7);
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+  });
+
+  // S4-02 (UI/UX REDO 2): the 24H window MUST fall back like the
+  // others. Reproduction of the hunt's S9-F02 (USDC 24H fails while
+  // 7D works): the S2 skip assumed the Coinbase fallback was daily
+  // closes, but Lane 2A made it hourly for days <= 7 — 24 honest
+  // hourly candles, not a two-point line. And USDC has no Coinbase
+  // candles at all (USDC-USD/USDT both 404), so it needs the
+  // Bitstamp leg. These tests FAIL until the fallback is enabled
+  // for days <= 1.
+  it('S4-02: falls back to Coinbase hourly candles for the 24H window when CoinGecko rate-limits', async () => {
+    const nowSec = Math.floor(Date.now() / 1000);
+    const calls: string[] = [];
+    const sleep = vi.fn(async () => {});
+    const fetchFn = vi.fn(async (url: RequestInfo | URL) => {
+      const urlString = String(url);
+      calls.push(urlString);
+      if (urlString.includes('api.exchange.coinbase.com')) {
+        // 24 hourly candles, newest first, closes 59000..61300.
+        const candles = Array.from({ length: 24 }, (_, index) => {
+          const close = 59000 + index * 100;
+          return [
+            nowSec - (23 - index) * 3600,
+            close - 100,
+            close + 100,
+            close - 50,
+            close,
+            1234,
+          ];
+        }).reverse();
+        return okJson(candles);
+      }
+      return rateLimited('60');
+    });
+    const result = await fetchPriceHistory(
+      fetchFn as unknown as typeof fetch,
+      'bitcoin',
+      1,
+      sleep,
+    );
+    expect(calls).toHaveLength(2);
+    expect(calls[1]).toBe(
+      'https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=3600',
+    );
+    expect(sleep).not.toHaveBeenCalled();
+    expect(result.status).toBe('ok');
+    if (result.status !== 'ok') return;
+    expect(result.source).toBe('Coinbase');
+    expect(result.points).toHaveLength(24);
+  });
+
+  it('S4-02: falls back to Bitstamp 5-minute candles for the 24H window when CoinGecko rate-limits and Coinbase has no product', async () => {
+    const nowSec = Math.floor(Date.now() / 1000);
+    const calls: string[] = [];
+    const sleep = vi.fn(async () => {});
+    const fetchFn = vi.fn(async (url: RequestInfo | URL) => {
+      const urlString = String(url);
+      calls.push(urlString);
+      if (urlString.includes('www.bitstamp.net')) {
+        // 288 five-minute candles, newest first — the live
+        // /v2/ohlc/usdcusd/ shape (2026-12-04): string fields.
+        const ohlc = Array.from({ length: 288 }, (_, index) => {
+          const timestamp = nowSec - (287 - index) * 300;
+          const close = (0.9995 + index * 0.000001).toFixed(5);
+          return {
+            timestamp: String(timestamp),
+            open: close,
+            high: close,
+            low: close,
+            close,
+            volume: '100.00000',
+          };
+        }).reverse();
+        return okJson({ data: { pair: 'USDC/USD', ohlc } });
+      }
+      return rateLimited('60');
+    });
+    const result = await fetchPriceHistory(
+      fetchFn as unknown as typeof fetch,
+      'usd-coin',
+      1,
+      sleep,
+    );
+    // CoinGecko once, then Bitstamp — no Coinbase call (usd-coin
+    // is unmapped there) and no CoinGecko retry.
+    expect(calls).toHaveLength(2);
+    expect(calls[0]).toContain('api.coingecko.com');
+    expect(calls[1]).toBe(
+      'https://www.bitstamp.net/api/v2/ohlc/usdcusd/?step=300&limit=288',
+    );
+    expect(sleep).not.toHaveBeenCalled();
+    expect(result.status).toBe('ok');
+    if (result.status !== 'ok') return;
+    expect(result.source).toBe('Bitstamp');
+    expect(result.points).toHaveLength(288);
+  });
+
+  it('S4-02: serves the 24H chart from the fallback when the CoinGecko call fails at the transport layer (the CORS-masked 429)', async () => {
+    // The hunt's exact failure shape: a CoinGecko 429 carries no
+    // CORS headers, so the browser fetch rejects with a TypeError
+    // and the app sees 'network', not 'rate-limited' — the
+    // rate-limited branch never runs. The fallback must still
+    // serve the chart after the one transient retry.
+    const nowSec = Math.floor(Date.now() / 1000);
+    const calls: string[] = [];
+    const sleeps: number[] = [];
+    const sleep = vi.fn(async (ms: number) => {
+      sleeps.push(ms);
+    });
+    const fetchFn = vi.fn(async (url: RequestInfo | URL) => {
+      const urlString = String(url);
+      calls.push(urlString);
+      if (urlString.includes('www.bitstamp.net')) {
+        const ohlc = [
+          {
+            timestamp: String(nowSec),
+            open: '0.99980',
+            high: '0.99980',
+            low: '0.99980',
+            close: '0.99980',
+            volume: '10.00000',
+          },
+          {
+            timestamp: String(nowSec - 300),
+            open: '0.99979',
+            high: '0.99979',
+            low: '0.99979',
+            close: '0.99979',
+            volume: '10.00000',
+          },
+        ];
+        return okJson({ data: { pair: 'USDC/USD', ohlc } });
+      }
+      throw new TypeError('Failed to fetch');
+    });
+    const result = await fetchPriceHistory(
+      fetchFn as unknown as typeof fetch,
+      'usd-coin',
+      1,
+      sleep,
+    );
+    expect(result.status).toBe('ok');
+    if (result.status !== 'ok') return;
+    expect(result.source).toBe('Bitstamp');
+    expect(result.points).toHaveLength(2);
+    // One transient retry of CoinGecko, then the fallback.
+    expect(
+      calls.filter((url) => url.includes('api.coingecko.com')),
+    ).toHaveLength(2);
+    expect(sleeps).toEqual([1_000]);
+  });
+
+  it('S4-02: retries CoinGecko once after a 429 for 24H when no fallback product exists', async () => {
+    const calls: string[] = [];
+    const sleeps: number[] = [];
+    const sleep = vi.fn(async (ms: number) => {
+      sleeps.push(ms);
+    });
+    const fetchFn = vi.fn(async (url: RequestInfo | URL) => {
+      calls.push(String(url));
+      return rateLimited('60');
+    });
+    const result = await fetchPriceHistory(
+      fetchFn as unknown as typeof fetch,
+      'fantom',
+      1,
+      sleep,
+    );
+    expect(calls).toHaveLength(2);
+    expect(calls.every((url) => url.includes('api.coingecko.com'))).toBe(
+      true,
+    );
+    expect(sleeps).toEqual([5_000]);
+    expect(result).toEqual({ status: 'error', reason: 'rate-limited' });
   });
 });
 

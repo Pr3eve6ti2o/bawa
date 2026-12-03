@@ -135,6 +135,7 @@ import type {
 
 const COINLORE_BASE_URL = 'https://api.coinlore.net';
 const COINBASE_BASE_URL = 'https://api.exchange.coinbase.com';
+const BITSTAMP_BASE_URL = 'https://www.bitstamp.net';
 
 /**
  * Native asset -> CoinLore coin id. ETH-native chains (Arbitrum,
@@ -838,6 +839,122 @@ export async function fetchCoinbaseChartHistory(
     return { status: 'error', reason: result.entries.reason };
   }
   return parseCoinbaseCandles(result.payload, resolvedNowMs, days);
+}
+
+/**
+ * Second chart fallback: CoinGecko id -> Bitstamp USD pair for the
+ * OHLC endpoint (S4-02, UI/UX REDO 2, 2026-12-04). Coinbase has no
+ * candles for the stablecoins — USDC-USD and USDC-USDT both answer
+ * NotFound — so a CoinGecko 429 left USDC with no recovery path at
+ * any window (the hunt's S9-F02). Bitstamp fills exactly that gap.
+ * Each pair below was verified live the same day from the endpoint
+ * itself: usdcusd answers 288 five-minute closes for 24H, 168
+ * hourly for 7D and 365 daily for 1Y, CORS
+ * `access-control-allow-origin: *`, closes 0.99976-0.99981
+ * cross-checked against CoinGecko USDC 0.999263 live; usdtusd the
+ * same shape. Excluded live (do not re-add without a fresh probe):
+ * - dai (DAI/USD 404s — no pair).
+ * - ftmusd returns BTC data, not FTM (Lane B) — the map is
+ *   allowlist-only, never derived from a symbol, so a wrong pair
+ *   can never slip in. A pair that stops answering degrades to
+ *   `unavailable` through the shared fetch shape, never to a
+ *   guessed price.
+ */
+const BITSTAMP_CHART_PRODUCTS: Record<string, string> = {
+  'usd-coin': 'usdcusd',
+  tether: 'usdtusd',
+};
+
+/**
+ * Parse a Bitstamp /v2/ohlc payload into chart points. The endpoint
+ * returns `{ data: { pair, ohlc: [{ timestamp, open, high, low,
+ * close, volume }] } }` with timestamp in epoch SECONDS and every
+ * figure a string; the chart plots the candle CLOSE, one point per
+ * candle inside the window, oldest first. Only finite [time, close]
+ * pairs with a positive close survive; fewer than two points in the
+ * window is not a chart — `unavailable`, never a line through one
+ * point or a flat line invented from a single price. A non-object
+ * payload is `unavailable` too.
+ */
+export function parseBitstampCandles(
+  payload: unknown,
+  nowMs: number,
+  days = 7,
+): PriceHistoryResult {
+  if (!isRecord(payload)) return { status: 'unavailable' };
+  const data = ownValue(payload, 'data');
+  if (!isRecord(data)) return { status: 'unavailable' };
+  const ohlc = ownValue(data, 'ohlc');
+  if (!Array.isArray(ohlc)) return { status: 'unavailable' };
+  const windowStartMs = nowMs - days * 86_400_000;
+  const points: PriceHistoryPoint[] = [];
+  for (const candle of ohlc) {
+    if (!isRecord(candle)) continue;
+    const timeSeconds = Number(ownValue(candle, 'timestamp'));
+    const close = Number(ownValue(candle, 'close'));
+    if (
+      !Number.isFinite(timeSeconds) ||
+      !Number.isFinite(close) ||
+      close <= 0
+    ) {
+      continue;
+    }
+    const timeMs = timeSeconds * 1000;
+    if (timeMs < windowStartMs || timeMs > nowMs) continue;
+    points.push({ timeMs, price: close });
+  }
+  points.sort((a, b) => a.timeMs - b.timeMs);
+  if (points.length < 2) return { status: 'unavailable' };
+  return { status: 'ok', source: 'Bitstamp', points };
+}
+
+/**
+ * S4-02: the Bitstamp OHLC step follows the window, the same ladder
+ * as the Coinbase granularity — five-minute closes for a day (288
+ * points, matching CoinGecko's 288 five-minute 24H points), hourly
+ * for a week, six-hourly for a month, daily beyond. Each band is
+ * the finest step whose candle count still covers the whole window.
+ */
+export function bitstampCandlesStep(days: number): number {
+  if (days <= 1) return 300;
+  if (days <= 7) return 3600;
+  if (days <= 30) return 21600;
+  return 86400;
+}
+
+/** S4-02: how many Bitstamp candles the step above needs per window. */
+export function bitstampCandlesLimit(days: number): number {
+  if (days <= 1) return 288;
+  if (days <= 7) return 168;
+  if (days <= 30) return 120;
+  return 365;
+}
+
+/**
+ * Chart history from Bitstamp OHLC, for a CoinGecko id with a mapped
+ * USD pair. Keyless, CORS `access-control-allow-origin: *`. An
+ * unmapped id is `unavailable` without a fetch — there is no pair to
+ * ask for. A failed fetch maps through the shared fetchJson shape: a
+ * 429 is `rate-limited`, other failures keep their reason, so the
+ * caller can report the primary source's failure honestly.
+ */
+export async function fetchBitstampChartHistory(
+  fetchFn: FetchFn,
+  coingeckoId: string,
+  days = 7,
+  nowMs?: number,
+): Promise<PriceHistoryResult> {
+  const pair = BITSTAMP_CHART_PRODUCTS[coingeckoId];
+  if (pair === undefined) return { status: 'unavailable' };
+  const resolvedNowMs = nowMs ?? Date.now();
+  const result = await fetchJson(
+    fetchFn,
+    `${BITSTAMP_BASE_URL}/api/v2/ohlc/${pair}/?step=${bitstampCandlesStep(days)}&limit=${bitstampCandlesLimit(days)}`,
+  );
+  if (result.status === 'error') {
+    return { status: 'error', reason: result.entries.reason };
+  }
+  return parseBitstampCandles(result.payload, resolvedNowMs, days);
 }
 
 /**
