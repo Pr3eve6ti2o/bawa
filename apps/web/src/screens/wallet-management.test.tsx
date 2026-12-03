@@ -527,11 +527,28 @@ describe('wallet management — vault account selection', () => {
       );
       const rail = railHeading?.parentElement;
       expect(rail?.textContent).toContain('Watch-only wallets');
-      const dl = mounted.div.querySelector('dl');
-      expect(dl?.className).not.toContain('lg:grid');
-      expect(dl?.className).not.toContain('lg:grid-cols-2');
-      expect(dl?.className).toContain('space-y-3');
-      expect(dl?.className).not.toMatch(/(^|\s)grid-cols-2(\s|$)/);
+      // S3-03: the vault address list is a <ul> of full-width Rows
+      // now (one bordered row per chain), still a single column —
+      // no grid class, no two-column layout at any width.
+      expect(mounted.div.querySelector('dl')).toBeNull();
+      const addressesHeading = [...mounted.div.querySelectorAll('h2')].find(
+        (el) => el.textContent === 'Addresses for this account',
+      );
+      let addressesList: Element | null =
+        addressesHeading?.nextElementSibling ?? null;
+      while (addressesList && addressesList.tagName !== 'UL') {
+        addressesList = addressesList.nextElementSibling;
+      }
+      expect(addressesList?.className).toContain('space-y-2');
+      expect(addressesList?.className).not.toContain('lg:grid');
+      expect(addressesList?.className).not.toMatch(
+        /(^|\s)grid-cols-2(\s|$)/,
+      );
+      const addressRows = addressesList?.querySelectorAll('li') ?? [];
+      expect(addressRows.length).toBe(4);
+      for (const row of addressRows) {
+        expect(row.className).toContain('rounded-flat border');
+      }
       // Watch-only display programme (audit F11): the 59 per-chain
       // "Forget stored key" buttons are gone — forgetting is one
       // two-tap "Forget this wallet" per card now — so the cards list

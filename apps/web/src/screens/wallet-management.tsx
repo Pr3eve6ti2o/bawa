@@ -990,35 +990,42 @@ export function WalletManagementScreen() {
                 </p>
               )}
               <h2 className="font-semibold">Addresses for this account</h2>
-              {/* S1: the four chain address blocks stack in a single
-                  column at every width (space-y-3, no grid class). */}
-              <dl className="space-y-3">
+              {/* S3-03: one address per chain, for the account above —
+                  stated here so the list never reads as four loose
+                  addresses. */}
+              <p className="text-sm text-muted-foreground">
+                One address per chain, for the account you are using.
+              </p>
+              {/* S3-03: each chain is one full-width Row — logo +
+                  name, mono address, copy button — grouped in a
+                  bordered row instead of a bare definition list, so
+                  the four chains scan as four equal rows and the
+                  copy target is always beside its address. */}
+              <ul className="space-y-2">
                 {chains.map(({ id, name }) => {
                   const address = vaultAddresses[id]?.[0];
                   return (
-                    <div key={id} className="space-y-1">
-                      <dt className="flex items-center justify-between gap-2 text-sm font-semibold">
-                        <span>{name}</span>
-                        {address !== undefined && (
-                          <CopyButton
-                            value={address}
-                            label={`Copy ${name} address`}
-                          />
-                        )}
-                      </dt>
-                      <dd>
-                        {/* Polish F2 (S3 W2, S4 I-24): a copy button
-                            beside every address, and text-balance so a
-                            wrap splits evenly instead of leaving a lone
-                            character on the last line. */}
-                        <code className="block break-all rounded-flat bg-muted p-3 text-sm text-balance">
-                          {address ?? "—"}
-                        </code>
-                      </dd>
-                    </div>
+                    <li
+                      key={id}
+                      className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-flat border px-3 py-3"
+                    >
+                      <span className="flex items-center gap-2 text-base font-semibold">
+                        <ChainLogo chain={id} />
+                        {name}
+                      </span>
+                      <code className="min-w-0 flex-1 basis-48 break-all text-sm">
+                        {address ?? "—"}
+                      </code>
+                      {address !== undefined && (
+                        <CopyButton
+                          value={address}
+                          label={`Copy ${name} address`}
+                        />
+                      )}
+                    </li>
                   );
                 })}
-              </dl>
+              </ul>
               <p className="text-sm text-muted-foreground">
                 Solana and TON addresses change with the account as well;
                 account 0 keeps its original address. These are the four
