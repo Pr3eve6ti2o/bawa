@@ -1,5 +1,5 @@
 // GENERATED — do not hand-edit. Regenerate with: node scripts/generate-activity-timeline.mjs
-// Source: git history at 14cf6c5e5b0235110804c2a8d71f5808ad5764d1 (through 2026-12-03). Days are calendar days (author date);
+// Source: git history at d82cfec43911c72100c0aa94168b87031d2e738d (through 2026-12-03). Days are calendar days (author date);
 // merges count as commits but carry no file/line counts (git reports no diff for them).
 export type ActivityTimelineLabel = { label: string; commits: number };
 export type ActivityTimelineDay = {
@@ -12,7 +12,7 @@ export type ActivityTimelineDay = {
 };
 export type ActivityTimeline = { generatedFrom: string; generatedAt: string; days: ActivityTimelineDay[] };
 export const ACTIVITY_TIMELINE: ActivityTimeline = {
-  "generatedFrom": "14cf6c5e5b0235110804c2a8d71f5808ad5764d1",
+  "generatedFrom": "d82cfec43911c72100c0aa94168b87031d2e738d",
   "generatedAt": "2026-12-03",
   "days": [
     {
@@ -595,10 +595,10 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
     },
     {
       "date": "2026-12-02",
-      "commits": 247,
-      "filesChanged": 612,
-      "insertions": 24513,
-      "deletions": 5449,
+      "commits": 262,
+      "filesChanged": 621,
+      "insertions": 27673,
+      "deletions": 5895,
       "labels": [
         {
           "label": "Documentation",
@@ -606,39 +606,39 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
         },
         {
           "label": "Tests",
-          "commits": 16
+          "commits": 17
         },
         {
           "label": "Android app",
           "commits": 14
         },
         {
-          "label": "History",
-          "commits": 7
+          "label": "Interface polish",
+          "commits": 10
         }
       ]
     },
     {
       "date": "2026-12-03",
-      "commits": 12,
-      "filesChanged": 59,
-      "insertions": 358,
-      "deletions": 163,
+      "commits": 19,
+      "filesChanged": 84,
+      "insertions": 888,
+      "deletions": 224,
       "labels": [
         {
-          "label": "1E-F51 follow-up: btcAddressNetwork validates…",
-          "commits": 1
-        },
-        {
           "label": "Android app",
-          "commits": 1
+          "commits": 2
         },
         {
-          "label": "Final re-pin pass at merged fix-audit-3 tip…",
-          "commits": 1
+          "label": "Interface polish",
+          "commits": 2
         },
         {
-          "label": "green the gates at the merged tip",
+          "label": "Tests",
+          "commits": 2
+        },
+        {
+          "label": "1E-F51 follow-up: btcAddressNetwork validates…",
           "commits": 1
         }
       ]
