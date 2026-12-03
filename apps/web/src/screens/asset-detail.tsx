@@ -1095,15 +1095,13 @@ export function AssetDetailScreen() {
       </Suspense>
 
       {/*
-        Desktop layout (desktop-layout-v2): below the sticky actions,
-        Details + Recent transactions sit in the left column and
-        Derived addresses + the import source in the right one. The
-        wrapper is still a single-column stack below lg (space-y-6, no
-        bare grid class), so the mobile layout is untouched. The sticky
-        bar stays outside the grid, full-width above it, so its pinning
-        behaviour is unchanged.
+        S1 (single-column stacked): Details, Recent transactions,
+        Derived addresses and the import source stack full-width, one
+        below another, at every width - no right column. The sticky
+        bar stays outside the stack, full-width above it, so its
+        pinning behaviour is unchanged.
       */}
-      <div className="space-y-6 lg:grid lg:grid-cols-2 lg:gap-6 lg:space-y-0 lg:items-start">
+      <div className="space-y-8">
         <div className="space-y-6">
       {/*
         Details block, in MetaMask's market position (after the actions,

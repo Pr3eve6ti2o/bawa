@@ -763,7 +763,7 @@ export function PriceChart({
           No chart data for this asset yet.
         </p>
       ) : (
-        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_13rem] lg:gap-4">
+        <div>
           <div className="space-y-2">
             <div className="relative">
               <div
@@ -915,7 +915,7 @@ export function PriceChart({
             </p>
           </div>
           {statRows.length > 0 ? (
-            <div className="mt-3 lg:mt-0">
+            <div className="mt-3">
               <h3 className="text-sm font-semibold text-ink">
                 Market stats
               </h3>
