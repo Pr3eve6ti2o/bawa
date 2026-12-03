@@ -48,6 +48,9 @@ import { Skeleton } from '../ui/components/skeleton';
  * colours, no new dependency. A missing id, an empty chart, a rate
  * limit or any fetch failure renders the honest state below —
  * never invented points, never a flat line through one price.
+ * S4-01: the plot is 280 px tall (research digest: one main chart,
+ * 280–360 tall) and the range switcher is a segmented control —
+ * one joined strip, not four separate buttons.
  */
 
 // Lane 2A: the plotted line keeps every real point the provider
@@ -719,7 +722,7 @@ export function PriceChart({
         role="group"
         aria-label="Chart interval"
         onKeyDown={onIntervalKeyDown}
-        className="flex flex-wrap gap-2"
+        className="inline-flex max-w-full overflow-x-auto rounded-flat border border-ink"
       >
         {CHART_INTERVALS.map((candidate, index) => {
           const active = candidate.id === intervalId;
@@ -736,8 +739,8 @@ export function PriceChart({
               onClick={() => setIntervalId(candidate.id)}
               className={
                 active
-                  ? 'h-11 min-w-11 rounded-flat border-2 border-ink bg-sun px-3 text-sm font-semibold text-ink'
-                  : 'h-11 min-w-11 rounded-flat border border-ink bg-paper px-3 text-sm font-semibold text-ink'
+                  ? 'h-11 min-w-11 shrink-0 border-r border-ink bg-sun px-3 text-sm font-semibold text-ink last:border-r-0'
+                  : 'h-11 min-w-11 shrink-0 border-r border-ink bg-paper px-3 text-sm font-semibold text-ink last:border-r-0'
               }
             >
               {candidate.label}
@@ -747,7 +750,7 @@ export function PriceChart({
       </div>
       {state.status === 'loading' ? (
         <Skeleton
-          className="h-[120px] w-full lg:h-[160px]"
+          className="h-[280px] w-full"
           label="Loading price chart…"
         />
       ) : state.status === 'unavailable' ? (
@@ -790,7 +793,7 @@ export function PriceChart({
                   viewBox="0 0 640 180"
                   role="img"
                   aria-label={`Price of ${label} over the last ${windowSummary}, ${periodChange ?? 'movement unknown'}`}
-                  className="h-[120px] w-full touch-pan-y text-ink lg:h-[160px]"
+                  className="h-[280px] w-full touch-pan-y text-ink"
                   preserveAspectRatio="none"
                   onPointerDown={(event) => {
                     downPosRef.current = {

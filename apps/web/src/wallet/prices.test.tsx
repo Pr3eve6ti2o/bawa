@@ -2478,11 +2478,21 @@ describe('coin market stats (S2)', () => {
         low_24h: 59000,
         total_volume: 12345678901,
         market_cap: 750000000000,
+        // S4-01: the same call also carries the range changes, the
+        // all-time extremes and the supplies — no extra call.
+        ath: 69000,
+        atl: 67.81,
+        circulating_supply: 19800000,
+        total_supply: 21000000,
+        price_change_percentage_24h: 1.23,
+        price_change_percentage_7d_in_currency: -2.5,
+        price_change_percentage_30d_in_currency: 12.75,
+        price_change_percentage_1y_in_currency: 150.4,
       },
     ];
   }
 
-  it('parses high/low/volume/market-cap from a markets entry', () => {
+  it('parses high/low/volume/market-cap plus changes, ATH/ATL and supplies from a markets entry', () => {
     expect(parseCoinMarketStats(marketsEntry())).toEqual({
       status: 'ok',
       stats: {
@@ -2490,8 +2500,46 @@ describe('coin market stats (S2)', () => {
         low24h: 59000,
         volume24hUsd: 12345678901,
         marketCapUsd: 750000000000,
+        athUsd: 69000,
+        atlUsd: 67.81,
+        circulatingSupply: 19800000,
+        totalSupply: 21000000,
+        change24hPct: 1.23,
+        change7dPct: -2.5,
+        change30dPct: 12.75,
+        change1yPct: 150.4,
       },
     });
+  });
+
+  it('keeps a zero or negative range change instead of dropping it', () => {
+    // A 0% change and a fall are real values — the > 0 reader used
+    // for prices would silently drop them, so changes read signed.
+    const entry = marketsEntry();
+    (entry[0] as Record<string, unknown>).price_change_percentage_24h = 0;
+    (entry[0] as Record<string, unknown>).price_change_percentage_7d_in_currency =
+      -0.5;
+    const result = parseCoinMarketStats(entry);
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.stats.change24hPct).toBe(0);
+      expect(result.stats.change7dPct).toBe(-0.5);
+    }
+  });
+
+  it('drops a non-finite range change instead of inventing one', () => {
+    const entry = marketsEntry();
+    (entry[0] as Record<string, unknown>).price_change_percentage_24h =
+      Number.NaN;
+    (entry[0] as Record<string, unknown>).price_change_percentage_7d_in_currency =
+      'up';
+    const result = parseCoinMarketStats(entry);
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.stats.change24hPct).toBeUndefined();
+      expect(result.stats.change7dPct).toBeUndefined();
+      expect(result.stats.change30dPct).toBe(12.75);
+    }
   });
 
   it('omits a field the provider did not send instead of inventing a zero', () => {
@@ -2500,7 +2548,18 @@ describe('coin market stats (S2)', () => {
     delete (entry[0] as Record<string, unknown>).market_cap;
     expect(parseCoinMarketStats(entry)).toEqual({
       status: 'ok',
-      stats: { high24h: 63000, low24h: 59000 },
+      stats: {
+        high24h: 63000,
+        low24h: 59000,
+        athUsd: 69000,
+        atlUsd: 67.81,
+        circulatingSupply: 19800000,
+        totalSupply: 21000000,
+        change24hPct: 1.23,
+        change7dPct: -2.5,
+        change30dPct: 12.75,
+        change1yPct: 150.4,
+      },
     });
   });
 
@@ -2534,7 +2593,7 @@ describe('coin market stats (S2)', () => {
     );
     expect(calls).toHaveLength(1);
     expect(calls[0]).toBe(
-      'https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bitcoin',
+      'https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bitcoin&price_change_percentage=24h,7d,30d,1y',
     );
     expect(result.status).toBe('ok');
     if (result.status === 'ok') {

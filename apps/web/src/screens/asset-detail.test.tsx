@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
 import { MemoryRouter, Route, Routes } from 'react-router';
@@ -83,7 +83,15 @@ const CHAINS = {
   eth: { displayName: 'Ethereum', symbol: 'ETH' },
   trx: { displayName: 'TRON', symbol: 'TRX' },
   ton: { displayName: 'TON', symbol: 'TON' },
-  sol: { displayName: 'Solana', symbol: 'SOL' },
+  sol: {
+    displayName: 'Solana',
+    symbol: 'SOL',
+    // S4-01: the derivation section falls back to the registry
+    // pathFor for chains outside DERIVATION_PATHS (sol) — the stub
+    // carries Solana's standard path shape so a sol detail mounts.
+    pathFor: (account: number, index: number) =>
+      `m/44'/501'/${account}'/0/${index}`,
+  },
   bsc: { displayName: 'BNB Smart Chain', symbol: 'BNB' },
   matic: { displayName: 'Polygon', symbol: 'POL' },
   arb: { displayName: 'Arbitrum One', symbol: 'ETH' },
@@ -206,7 +214,57 @@ beforeEach(() => {
     (chain: ChainId) => CHAINS[chain as ChainKey] as unknown as ReturnType<typeof chainConfig>,
   );
   setPrices(unavailablePrices);
+  // S4-01: the Market data section fetches /coins/markets on mount
+  // — the default answers it, so no test fires a live CoinGecko
+  // call and the section renders fixture figures. Tests that need
+  // another answer re-stub fetch themselves.
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => marketsFixture(),
+      headers: { get: () => null },
+    })),
+  );
 });
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+// S4-01: the /coins/markets entry the default fetch stub answers
+// with — USDC-shaped figures, so the Market data rows are
+// distinguishable from the chart's BTC-shaped fixtures elsewhere.
+function marketsFixture() {
+  return [
+    {
+      id: 'usd-coin',
+      current_price: 0.9993,
+      high_24h: 1.0,
+      low_24h: 0.9989,
+      total_volume: 1234567890,
+      market_cap: 50000000000,
+      ath: 1.17,
+      atl: 0.8774,
+      circulating_supply: 50000000000,
+      total_supply: 50000000000,
+      price_change_percentage_24h: -0.02,
+      price_change_percentage_7d_in_currency: 0.01,
+      price_change_percentage_30d_in_currency: -0.15,
+      price_change_percentage_1y_in_currency: 0.05,
+    },
+  ];
+}
+
+async function flush() {
+  // Microtask ticks for the market-stats fetch chain.
+  await act(async () => {
+    for (let index = 0; index < 8; index += 1) {
+      await Promise.resolve();
+    }
+  });
+}
 
 const emptyHistory: HistoryState = { status: 'empty', txs: [] };
 
@@ -970,8 +1028,15 @@ describe('asset detail screen', () => {
     });
     const mountedWithout = await mountScreen('/assets/eth');
     try {
-      expect(mountedWithout.div.textContent).not.toContain('24h');
-      expect(mountedWithout.div.textContent).not.toContain('0.00%');
+      // S4-01: the Market data section now carries its own '24h
+      // change' row from /coins/markets, so the no-change assertion
+      // scopes to the hero card — the hero's 24h line itself must
+      // still be omitted, never a fabricated 0.00%.
+      const heroCard = mountedWithout.div
+        .querySelector('h1')
+        ?.closest('div.rounded-flat-lg');
+      expect(heroCard?.textContent).not.toContain('24h');
+      expect(mountedWithout.div.textContent).not.toContain('24h 0.00%');
     } finally {
       await mountedWithout.cleanup();
     }
@@ -1385,4 +1450,373 @@ describe('asset detail screen', () => {
     // The fetch + its 6 s delayed retry need more than the 5 s
     // default test timeout.
   }, 15000);
+
+  it('S4-01: shows market data across ranges, ATH/ATL and supplies on a token detail', async () => {
+    // The section renders the fields the chart's own rail does not
+    // show — range changes, all-time extremes, supplies — from the
+    // same /coins/markets call, with the source named.
+    vi.mocked(useWallet).mockReturnValue({
+      xpubs: { eth: { xpub: 'xpub6TestWallet1234567890abcdef' } },
+      addresses: perChain([{ index: 0, address: '0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7' }]),
+      vaultAddresses: perChain([] as string[]),
+      hydrating: false,
+      uiState: perChain('loaded'),
+      errors: perChain(null),
+      balances: perChain({ status: 'unavailable', reason: 'no-adapter' }),
+      history: perChain(emptyHistory),
+      vaultState: 'unlocked',
+      customTokens: [],
+      tokenBalances: {
+        'eth:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48': {
+          status: 'zero',
+          value: '0',
+        },
+      },
+      refreshTokenBalances: vi.fn(async () => {}),
+      refreshChain: vi.fn(async () => {}),
+      refreshBalances: vi.fn(async () => {}),
+      refreshHistory: vi.fn(async () => {}),
+      setSelectedChain: vi.fn(),
+    } as unknown as ReturnType<typeof useWallet>);
+    const mounted = await mountScreen('/assets/eth/usdc');
+    try {
+      await flush();
+      const section = mounted.div.querySelector(
+        'section[aria-labelledby="market-data-heading"]',
+      );
+      expect(section).not.toBeNull();
+      const text = section?.textContent ?? '';
+      expect(text).toContain('24h change');
+      expect(text).toContain('-0.02%');
+      expect(text).toContain('7d change');
+      expect(text).toContain('+0.01%');
+      expect(text).toContain('30d change');
+      expect(text).toContain('-0.15%');
+      expect(text).toContain('1y change');
+      expect(text).toContain('+0.05%');
+      expect(text).toContain('All-time high');
+      expect(text).toContain('$1.17');
+      expect(text).toContain('All-time low');
+      expect(text).toContain('$0.8774');
+      expect(text).toContain('Circulating supply');
+      expect(text).toContain('50,000,000,000 USDC');
+      expect(text).toContain('Total supply');
+      expect(text).toContain('Source: CoinGecko');
+      // One markets call for the section — the chart's own call is
+      // stubbed out with it here, so the detail owns this one.
+      const fetchMock = vi.mocked(globalThis.fetch);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(String(fetchMock.mock.calls[0]?.[0])).toContain(
+        'coins/markets?vs_currency=usd&ids=usd-coin',
+      );
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('S4-01: shows an honest market-data error with Retry, and Retry recovers', async () => {
+    vi.mocked(useWallet).mockReturnValue({
+      xpubs: { eth: { xpub: 'xpub6TestWallet1234567890abcdef' } },
+      addresses: perChain([{ index: 0, address: '0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7' }]),
+      vaultAddresses: perChain([] as string[]),
+      hydrating: false,
+      uiState: perChain('loaded'),
+      errors: perChain(null),
+      balances: perChain({ status: 'unavailable', reason: 'no-adapter' }),
+      history: perChain(emptyHistory),
+      vaultState: 'unlocked',
+      customTokens: [],
+      tokenBalances: {
+        'eth:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48': {
+          status: 'zero',
+          value: '0',
+        },
+      },
+      refreshTokenBalances: vi.fn(async () => {}),
+      refreshChain: vi.fn(async () => {}),
+      refreshBalances: vi.fn(async () => {}),
+      refreshHistory: vi.fn(async () => {}),
+      setSelectedChain: vi.fn(),
+    } as unknown as ReturnType<typeof useWallet>);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: false,
+        status: 429,
+        headers: { get: () => null },
+      })),
+    );
+    const mounted = await mountScreen('/assets/eth/usdc');
+    try {
+      await flush();
+      const section = mounted.div.querySelector(
+        'section[aria-labelledby="market-data-heading"]',
+      );
+      expect(section?.textContent).toContain('Market data unavailable');
+      expect(section?.textContent).toContain('rate-limiting market data');
+      const retry = [...(section?.querySelectorAll('button') ?? [])].find(
+        (candidate) => candidate.textContent === 'Retry',
+      );
+      expect(retry).not.toBeUndefined();
+      // Retry with a live answer recovers the rows.
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => ({
+          ok: true,
+          status: 200,
+          json: async () => marketsFixture(),
+          headers: { get: () => null },
+        })),
+      );
+      await act(async () => {
+        retry?.click();
+      });
+      await flush();
+      expect(section?.textContent).toContain('All-time high');
+      expect(section?.textContent).toContain('$1.17');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('S4-01: shows no market data for a token with no CoinGecko listing', async () => {
+    // A token with no listing has no market data to show — the
+    // section says so instead of borrowing another token's figures.
+    const customToken = {
+      chain: 'eth',
+      contract: '0x1111111111111111111111111111111111111111',
+      name: 'Unlisted Token',
+      symbol: 'UNL',
+      decimals: 18,
+      coingeckoId: null,
+      addedAtMs: 1,
+    };
+    vi.mocked(useWallet).mockReturnValue({
+      xpubs: { eth: { xpub: 'xpub6TestWallet1234567890abcdef' } },
+      addresses: perChain([{ index: 0, address: '0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7' }]),
+      vaultAddresses: perChain([] as string[]),
+      hydrating: false,
+      uiState: perChain('loaded'),
+      errors: perChain(null),
+      balances: perChain({ status: 'unavailable', reason: 'no-adapter' }),
+      history: perChain(emptyHistory),
+      vaultState: 'unlocked',
+      customTokens: [customToken],
+      tokenBalances: {
+        'eth:0x1111111111111111111111111111111111111111': {
+          status: 'zero',
+          value: '0',
+        },
+      },
+      refreshTokenBalances: vi.fn(async () => {}),
+      refreshChain: vi.fn(async () => {}),
+      refreshBalances: vi.fn(async () => {}),
+      refreshHistory: vi.fn(async () => {}),
+      setSelectedChain: vi.fn(),
+    } as unknown as ReturnType<typeof useWallet>);
+    const mounted = await mountScreen(
+      '/assets/eth/0x1111111111111111111111111111111111111111',
+    );
+    try {
+      await flush();
+      const section = mounted.div.querySelector(
+        'section[aria-labelledby="market-data-heading"]',
+      );
+      expect(section?.textContent).toContain(
+        'No market data for this asset yet.',
+      );
+      expect(globalThis.fetch).not.toHaveBeenCalled();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('S4-01: shows no market data when the provider sends no usable fields', async () => {
+    // An empty markets entry is 'unavailable', not an error — the
+    // section says so and offers no Retry (there is nothing to
+    // refetch into existence).
+    vi.mocked(useWallet).mockReturnValue({
+      xpubs: { eth: { xpub: 'xpub6TestWallet1234567890abcdef' } },
+      addresses: perChain([{ index: 0, address: '0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7' }]),
+      vaultAddresses: perChain([] as string[]),
+      hydrating: false,
+      uiState: perChain('loaded'),
+      errors: perChain(null),
+      balances: perChain({ status: 'unavailable', reason: 'no-adapter' }),
+      history: perChain(emptyHistory),
+      vaultState: 'unlocked',
+      customTokens: [],
+      tokenBalances: {
+        'eth:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48': {
+          status: 'zero',
+          value: '0',
+        },
+      },
+      refreshTokenBalances: vi.fn(async () => {}),
+      refreshChain: vi.fn(async () => {}),
+      refreshBalances: vi.fn(async () => {}),
+      refreshHistory: vi.fn(async () => {}),
+      setSelectedChain: vi.fn(),
+    } as unknown as ReturnType<typeof useWallet>);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => [{ id: 'usd-coin' }],
+        headers: { get: () => null },
+      })),
+    );
+    const mounted = await mountScreen('/assets/eth/usdc');
+    try {
+      await flush();
+      const section = mounted.div.querySelector(
+        'section[aria-labelledby="market-data-heading"]',
+      );
+      expect(section?.textContent).toContain(
+        'No market data for this asset yet.',
+      );
+      expect(section?.textContent).not.toContain('Market data unavailable');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('S4-01: offers a contract Copy button and an explorer link on a token detail', async () => {
+    vi.mocked(chainConfig).mockImplementation(
+      (chain: ChainId) =>
+        ({
+          ...CHAINS[chain as ChainKey],
+          historyExplorerBase: 'https://eth.blockscout.com',
+        }) as unknown as ReturnType<typeof chainConfig>,
+    );
+    vi.mocked(useWallet).mockReturnValue({
+      xpubs: { eth: { xpub: 'xpub6TestWallet1234567890abcdef' } },
+      addresses: perChain([{ index: 0, address: '0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7' }]),
+      vaultAddresses: perChain([] as string[]),
+      hydrating: false,
+      uiState: perChain('loaded'),
+      errors: perChain(null),
+      balances: perChain({ status: 'unavailable', reason: 'no-adapter' }),
+      history: perChain(emptyHistory),
+      vaultState: 'unlocked',
+      customTokens: [],
+      tokenBalances: {
+        'eth:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48': {
+          status: 'zero',
+          value: '0',
+        },
+      },
+      refreshTokenBalances: vi.fn(async () => {}),
+      refreshChain: vi.fn(async () => {}),
+      refreshBalances: vi.fn(async () => {}),
+      refreshHistory: vi.fn(async () => {}),
+      setSelectedChain: vi.fn(),
+    } as unknown as ReturnType<typeof useWallet>);
+    const mounted = await mountScreen('/assets/eth/usdc');
+    try {
+      const copy = mounted.div.querySelector(
+        'button[aria-label="Copy contract address"]',
+      );
+      expect(copy).not.toBeNull();
+      const link = mounted.div.querySelector(
+        'a[href="https://eth.blockscout.com/token/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"]',
+      );
+      expect(link).not.toBeNull();
+      expect(link?.textContent).toContain('View token on Ethereum explorer');
+      expect(link?.getAttribute('target')).toBe('_blank');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('S4-01: links a Solana token to Solscan and a TRON token to Tronscan, and no explorer link on TON', async () => {
+    const baseWallet = {
+      xpubs: { eth: { xpub: 'xpub6TestWallet1234567890abcdef' } },
+      addresses: perChain([{ index: 0, address: '0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7' }]),
+      vaultAddresses: perChain([] as string[]),
+      hydrating: false,
+      uiState: perChain('loaded'),
+      errors: perChain(null),
+      balances: perChain({ status: 'unavailable', reason: 'no-adapter' }),
+      history: perChain(emptyHistory),
+      vaultState: 'unlocked',
+      refreshTokenBalances: vi.fn(async () => {}),
+      refreshChain: vi.fn(async () => {}),
+      refreshBalances: vi.fn(async () => {}),
+      refreshHistory: vi.fn(async () => {}),
+      setSelectedChain: vi.fn(),
+    };
+    // Solana USDC → Solscan.
+    vi.mocked(useWallet).mockReturnValue({
+      ...baseWallet,
+      customTokens: [],
+      tokenBalances: {
+        'sol:epjfwdd5aufqssqem2qn1xzybapc8g4weggkzwytdt1v': {
+          status: 'zero',
+          value: '0',
+        },
+      },
+    } as unknown as ReturnType<typeof useWallet>);
+    const solMounted = await mountScreen('/assets/sol/usdc');
+    try {
+      const link = solMounted.div.querySelector(
+        'a[href="https://solscan.io/token/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"]',
+      );
+      expect(link).not.toBeNull();
+      expect(link?.textContent).toContain('View token on Solscan');
+    } finally {
+      await solMounted.cleanup();
+    }
+    // TRON USDT → Tronscan.
+    vi.mocked(useWallet).mockReturnValue({
+      ...baseWallet,
+      customTokens: [],
+      tokenBalances: {
+        'trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t': {
+          status: 'zero',
+          value: '0',
+        },
+      },
+    } as unknown as ReturnType<typeof useWallet>);
+    const trxMounted = await mountScreen('/assets/trx/usdt');
+    try {
+      const link = trxMounted.div.querySelector(
+        'a[href="https://tronscan.org/#/token/TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"]',
+      );
+      expect(link).not.toBeNull();
+      expect(link?.textContent).toContain('View token on Tronscan');
+    } finally {
+      await trxMounted.cleanup();
+    }
+    // TON has no verified token-page pattern, so no explorer link.
+    const tonToken = {
+      chain: 'ton',
+      contract: 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs',
+      name: 'Tether USD',
+      symbol: 'USDT',
+      decimals: 6,
+      coingeckoId: 'tether',
+      addedAtMs: 1,
+    };
+    vi.mocked(useWallet).mockReturnValue({
+      ...baseWallet,
+      customTokens: [tonToken],
+      tokenBalances: {
+        'ton:eqcxe6mutqjkfngfarotkot1lzbdiix1kcixrv7nw2id_sds': {
+          status: 'zero',
+          value: '0',
+        },
+      },
+    } as unknown as ReturnType<typeof useWallet>);
+    const tonMounted = await mountScreen(
+      '/assets/ton/eqcxe6mutqjkfngfarotkot1lzbdiix1kcixrv7nw2id_sds',
+    );
+    try {
+      const link = tonMounted.div.querySelector('a[href*="token/"]');
+      expect(link).toBeNull();
+    } finally {
+      await tonMounted.cleanup();
+    }
+  });
 });

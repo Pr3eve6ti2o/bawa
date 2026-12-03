@@ -20,10 +20,13 @@ import { AddressIdenticon } from '../ui/components/address-identicon';
 import { TxRow } from './tx-row';
 import {
   PRICE_IDS,
+  fetchCoinMarketStats,
   fiatValueForBalance,
   formatChangePct,
+  formatUnitPriceUsd,
   unitPriceForChain,
   usePrices,
+  type CoinMarketStatsResult,
 } from '../wallet/prices';
 import { fiatValueForTokenBalance, useTokenPrices } from '../wallet/token-prices';
 import {
@@ -76,6 +79,61 @@ function SplitAddress({ address }: { address: string }) {
       <span className="block break-all">{address.slice(21)}</span>
     </code>
   );
+}
+
+/**
+ * S4-01: one row of the Market data section — a range change with
+ * the same sign + number + colour + glyph rule the hero's 24h line
+ * uses. A change the provider did not send reads "Not available",
+ * never a fabricated 0.00%.
+ */
+function MarketChangeRow({
+  label,
+  pct,
+}: {
+  label: string;
+  pct: number | undefined;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="font-semibold">
+        {pct === undefined ? (
+          'Not available'
+        ) : (
+          <span
+            className={
+              pct > 0 ? 'text-success' : pct < 0 ? 'text-error' : undefined
+            }
+          >
+            {pct > 0 ? (
+              <span aria-hidden="true">▲ </span>
+            ) : pct < 0 ? (
+              <span aria-hidden="true">▼ </span>
+            ) : null}
+            {formatChangePct(pct)}
+          </span>
+        )}
+      </dd>
+    </div>
+  );
+}
+
+/**
+ * S4-01: the market-stats error in words. The rate limit is the
+ * provider's, not the connection's — the network line says so.
+ */
+function marketStatsErrorText(reason: string): string {
+  if (reason === 'rate-limited') {
+    return 'CoinGecko is rate-limiting market data right now.';
+  }
+  if (reason === 'timeout') {
+    return 'the market-data request timed out.';
+  }
+  if (reason === 'network') {
+    return 'no price provider could be reached. Check your connection and try again.';
+  }
+  return 'the market-data feed could not be read.';
 }
 
 /**
@@ -632,6 +690,63 @@ export function AssetDetailScreen() {
     tokenRecord !== undefined
       ? (tokenRecord.coingeckoId ?? null)
       : (PRICE_IDS[chainId] ?? null);
+
+  // S4-01: market data for the Market data section — the same
+  // /coins/markets call the chart makes, fetched here so the section
+  // owns its own loading/error states. One call per mount, plus a
+  // manual retry; a failure degrades to the honest note, never a
+  // fabricated row. (The chart fetches the same endpoint for its own
+  // rail, so a detail mount makes two identical markets calls — one
+  // per section, not one per interval; the rate-limit budget is per
+  // burst, and a mount is a single pair of calls.)
+  const [marketStats, setMarketStats] = useState<
+    CoinMarketStatsResult | 'loading' | null
+  >(null);
+  const [marketStatsAttempt, setMarketStatsAttempt] = useState(0);
+  useEffect(() => {
+    if (chartCoingeckoId === null) {
+      setMarketStats(null);
+      return;
+    }
+    let cancelled = false;
+    setMarketStats('loading');
+    void fetchCoinMarketStats(globalThis.fetch, chartCoingeckoId).then(
+      (result) => {
+        if (!cancelled) setMarketStats(result);
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [chartCoingeckoId, marketStatsAttempt]);
+
+  // S4-01: the public explorer page for this token's contract. EVM
+  // chains use the registry's historyExplorerBase with /token/
+  // (verified 200 on eth.blockscout.com and explorer.optimism.io);
+  // Solana uses Solscan and TRON uses Tronscan, the same hosts the
+  // transaction detail already links to. TON has no verified
+  // token-page pattern, so it gets no link. Devnet contracts are
+  // testnet contracts — a mainnet explorer would 404 — so devnet
+  // gets no link either.
+  const tokenExplorer =
+    tokenRecord !== undefined && !devnetEnabled
+      ? chainId === 'sol'
+        ? {
+            label: 'Solscan',
+            url: `https://solscan.io/token/${tokenRecord.contract}`,
+          }
+        : chainId === 'trx'
+          ? {
+              label: 'Tronscan',
+              url: `https://tronscan.org/#/token/${tokenRecord.contract}`,
+            }
+          : config.historyExplorerBase !== undefined
+            ? {
+                label: `${config.displayName} explorer`,
+                url: `${config.historyExplorerBase}/token/${tokenRecord.contract}`,
+              }
+            : null
+      : null;
   const detailsBalance =
     effectiveBalance.status === 'loading'
       ? 'Loading…'
@@ -742,6 +857,7 @@ export function AssetDetailScreen() {
   }
 
   function refreshAll() {
+    setMarketStatsAttempt((attempt) => attempt + 1);
     void refreshChain(chainId);
     void Promise.resolve(refreshBalances({ force: true })).finally(() => {
       // F5 (polish, D1): the viewed wallet's history refreshes — the
@@ -1088,7 +1204,7 @@ export function AssetDetailScreen() {
           its chunk. */}
       <Suspense
         fallback={
-          <Skeleton className="h-[120px] w-full" label="Loading price chart…" />
+          <Skeleton className="h-[280px] w-full" label="Loading price chart…" />
         }
       >
         <PriceChart coingeckoId={chartCoingeckoId} label={displayTitle} />
@@ -1167,10 +1283,31 @@ export function AssetDetailScreen() {
                 <>
                   <div className="flex items-center justify-between gap-3">
                     <dt className="text-muted-foreground">Contract</dt>
-                    <dd className="min-w-0 break-all font-mono text-xs font-semibold">
-                      {tokenRecord.contract}
+                    <dd className="flex min-w-0 items-center justify-end gap-2">
+                      <span className="min-w-0 break-all font-mono text-xs font-semibold">
+                        {tokenRecord.contract}
+                      </span>
+                      <CopyButton
+                        value={tokenRecord.contract}
+                        label="Copy contract address"
+                      />
                     </dd>
                   </div>
+                  {tokenExplorer !== null && (
+                    <div className="flex items-center justify-between gap-3">
+                      <dt className="text-muted-foreground">Explorer</dt>
+                      <dd className="font-semibold">
+                        <a
+                          href={tokenExplorer.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
+                        >
+                          {`View token on ${tokenExplorer.label}`}
+                        </a>
+                      </dd>
+                    </div>
+                  )}
                   <div className="flex items-center justify-between gap-3">
                     <dt className="text-muted-foreground">Decimals</dt>
                     <dd className="font-semibold">{tokenRecord.decimals}</dd>
@@ -1194,6 +1331,107 @@ export function AssetDetailScreen() {
             </dl>
           </CardContent>
         </Card>
+      </section>
+
+      {/*
+        S4-01: market data across ranges — the fields the chart's own
+        rail does not show (it carries 24h high/low/volume/market-cap).
+        Every row comes from the same /coins/markets call the chart
+        uses; a field the provider did not send reads "Not available",
+        never a zero. A token with no CoinGecko listing has no market
+        data to show, and says so instead of borrowing another
+        token's figures.
+      */}
+      <section aria-labelledby="market-data-heading" className="space-y-3">
+        <h2 id="market-data-heading" className="font-semibold">
+          Market data
+        </h2>
+        {marketStats === null ? (
+          <p className="rounded-flat-lg border border-ink bg-paper p-4 text-sm text-muted-foreground">
+            No market data for this asset yet.
+          </p>
+        ) : marketStats === 'loading' ? (
+          <Skeleton className="h-20 w-full" label="Loading market data…" />
+        ) : marketStats.status === 'ok' ? (
+          <Card>
+            <CardContent className="pt-6">
+              <dl className="space-y-2 text-base">
+                <MarketChangeRow
+                  label="24h change"
+                  pct={marketStats.stats.change24hPct}
+                />
+                <MarketChangeRow
+                  label="7d change"
+                  pct={marketStats.stats.change7dPct}
+                />
+                <MarketChangeRow
+                  label="30d change"
+                  pct={marketStats.stats.change30dPct}
+                />
+                <MarketChangeRow
+                  label="1y change"
+                  pct={marketStats.stats.change1yPct}
+                />
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="text-muted-foreground">All-time high</dt>
+                  <dd className="font-semibold">
+                    {marketStats.stats.athUsd !== undefined
+                      ? formatUnitPriceUsd(String(marketStats.stats.athUsd))
+                      : 'Not available'}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="text-muted-foreground">All-time low</dt>
+                  <dd className="font-semibold">
+                    {marketStats.stats.atlUsd !== undefined
+                      ? formatUnitPriceUsd(String(marketStats.stats.atlUsd))
+                      : 'Not available'}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="text-muted-foreground">
+                    Circulating supply
+                  </dt>
+                  <dd className="font-semibold">
+                    {marketStats.stats.circulatingSupply !== undefined
+                      ? `${marketStats.stats.circulatingSupply.toLocaleString('en-GB')} ${displaySymbol}`
+                      : 'Not available'}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="text-muted-foreground">Total supply</dt>
+                  <dd className="font-semibold">
+                    {marketStats.stats.totalSupply !== undefined
+                      ? `${marketStats.stats.totalSupply.toLocaleString('en-GB')} ${displaySymbol}`
+                      : 'Not available'}
+                  </dd>
+                </div>
+              </dl>
+              <p className="mt-3 text-sm text-muted-foreground">
+                Source: CoinGecko
+              </p>
+            </CardContent>
+          </Card>
+        ) : marketStats.status === 'unavailable' ? (
+          <p className="rounded-flat-lg border border-ink bg-paper p-4 text-sm text-muted-foreground">
+            No market data for this asset yet.
+          </p>
+        ) : (
+          <div className="space-y-2 rounded-flat-lg border border-ink bg-paper p-4">
+            <p className="text-base">
+              {`Market data unavailable — ${marketStatsErrorText(marketStats.reason)}`}
+            </p>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() =>
+                setMarketStatsAttempt((attempt) => attempt + 1)
+              }
+            >
+              Retry
+            </Button>
+          </div>
+        )}
       </section>
 
       <section aria-labelledby="recent-transactions-heading" className="space-y-3">

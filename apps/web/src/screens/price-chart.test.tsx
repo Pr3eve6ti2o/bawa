@@ -112,6 +112,41 @@ describe('price chart', () => {
     }
   });
 
+  it('S4-01: renders the range switcher as one segmented control with a 280 px plot', async () => {
+    // Research digest: one main chart, 280–360 tall, and the range
+    // switcher as a segmented control — one joined strip, not four
+    // separate buttons.
+    const fetchStub = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => historyPayload(),
+      headers: { get: (): string | null => null },
+    }));
+    vi.stubGlobal('fetch', fetchStub);
+    const { div, cleanup } = await mountChart('bitcoin');
+    try {
+      await flush();
+      const group = div.querySelector(
+        '[role="group"][aria-label="Chart interval"]',
+      );
+      expect(group).not.toBeNull();
+      expect(group?.querySelectorAll('button').length).toBe(4);
+      expect(group?.className).toContain('rounded-flat');
+      expect(group?.className).toContain('border');
+      const buttons = [...(group?.querySelectorAll('button') ?? [])];
+      for (const button of buttons) {
+        // Joined strip: the buttons carry no rounded box of their
+        // own — the group's single border is the control's edge.
+        expect(button.className).not.toContain('rounded-flat');
+      }
+      const svg = div.querySelector('svg');
+      expect(svg).not.toBeNull();
+      expect(svg?.getAttribute('class')).toContain('h-[280px]');
+    } finally {
+      await cleanup();
+    }
+  });
+
   it('plots real history points with the 7-day movement', async () => {
     const fetchStub = vi.fn(async () => ({
       ok: true,

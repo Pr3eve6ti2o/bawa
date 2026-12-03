@@ -934,12 +934,26 @@ export async function fetchPriceHistory(
  * instead of a fabricated 0. No stats at all is `unavailable`, never zeroes.
  * Measured live 2026-12-02: the endpoint answers keyless (200) with
  * high_24h, low_24h, total_volume and market_cap present.
+ * S4-01: the same call also carries the range changes
+ * (price_change_percentage=24h,7d,30d,1y), the all-time high/low
+ * and the circulating/total supplies — verified live 2026-12-04 on
+ * usd-coin — so the token detail's Market data section costs zero
+ * extra calls. Changes read signed: a 0% move and a fall are real
+ * values, and the > 0 reader used for prices would drop them.
  */
 export type CoinMarketStats = {
   high24h?: number;
   low24h?: number;
   volume24hUsd?: number;
   marketCapUsd?: number;
+  athUsd?: number;
+  atlUsd?: number;
+  circulatingSupply?: number;
+  totalSupply?: number;
+  change24hPct?: number;
+  change7dPct?: number;
+  change30dPct?: number;
+  change1yPct?: number;
 };
 
 export type CoinMarketStatsResult =
@@ -964,15 +978,43 @@ export function parseCoinMarketStats(
       ? value
       : undefined;
   };
+  const readSignedNumber = (key: string): number | undefined => {
+    const value = ownValue(entry, key);
+    return typeof value === 'number' && Number.isFinite(value)
+      ? value
+      : undefined;
+  };
   const high24h = readNumber('high_24h');
   const low24h = readNumber('low_24h');
   const volume24hUsd = readNumber('total_volume');
   const marketCapUsd = readNumber('market_cap');
+  const athUsd = readNumber('ath');
+  const atlUsd = readNumber('atl');
+  const circulatingSupply = readNumber('circulating_supply');
+  const totalSupply = readNumber('total_supply');
+  const change24hPct = readSignedNumber('price_change_percentage_24h');
+  const change7dPct = readSignedNumber(
+    'price_change_percentage_7d_in_currency',
+  );
+  const change30dPct = readSignedNumber(
+    'price_change_percentage_30d_in_currency',
+  );
+  const change1yPct = readSignedNumber(
+    'price_change_percentage_1y_in_currency',
+  );
   if (
     high24h === undefined &&
     low24h === undefined &&
     volume24hUsd === undefined &&
-    marketCapUsd === undefined
+    marketCapUsd === undefined &&
+    athUsd === undefined &&
+    atlUsd === undefined &&
+    circulatingSupply === undefined &&
+    totalSupply === undefined &&
+    change24hPct === undefined &&
+    change7dPct === undefined &&
+    change30dPct === undefined &&
+    change1yPct === undefined
   ) {
     return { status: 'unavailable' };
   }
@@ -983,6 +1025,14 @@ export function parseCoinMarketStats(
       ...(low24h !== undefined ? { low24h } : {}),
       ...(volume24hUsd !== undefined ? { volume24hUsd } : {}),
       ...(marketCapUsd !== undefined ? { marketCapUsd } : {}),
+      ...(athUsd !== undefined ? { athUsd } : {}),
+      ...(atlUsd !== undefined ? { atlUsd } : {}),
+      ...(circulatingSupply !== undefined ? { circulatingSupply } : {}),
+      ...(totalSupply !== undefined ? { totalSupply } : {}),
+      ...(change24hPct !== undefined ? { change24hPct } : {}),
+      ...(change7dPct !== undefined ? { change7dPct } : {}),
+      ...(change30dPct !== undefined ? { change30dPct } : {}),
+      ...(change1yPct !== undefined ? { change1yPct } : {}),
     },
   };
 }
@@ -992,7 +1042,7 @@ export async function fetchCoinMarketStats(
   coingeckoId: string,
 ): Promise<CoinMarketStatsResult> {
   const url =
-    `${PRICE_PROVIDER_BASE_URL}/coins/markets?vs_currency=usd&ids=${encodeURIComponent(coingeckoId)}`;
+    `${PRICE_PROVIDER_BASE_URL}/coins/markets?vs_currency=usd&ids=${encodeURIComponent(coingeckoId)}&price_change_percentage=24h,7d,30d,1y`;
   const result = await fetchJsonWithTimeout(fetchFn, url, coingeckoHeaders());
   if (result.status === 'error') {
     return { status: 'error', reason: result.error.reason };
