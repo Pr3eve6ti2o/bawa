@@ -13,6 +13,10 @@ import { registerAdapter } from '../wallet/adapters';
 import type { ChainAdapter } from '../wallet/adapters/types';
 import { tokenKey } from '../wallet/tokens';
 import type { AdapterBalance, AdapterResult } from '../wallet/adapters/types';
+import {
+  fetchTokenBalance,
+  fetchTokenBalances,
+} from '../wallet/adapters/token-balances';
 
 // Lane W (§75 still-open (4)): token balances are cached like chain
 // balances (last-good `bawa:token-balances-cache:v1`, 10-minute TTL),
@@ -391,6 +395,119 @@ describe('wallet context — token-balances cache (Lane W, §75 still-open (4))'
     try {
       expect(firstTokenRenders[0]?.value).not.toBe('1000000');
       expect(firstTokenRenders[0]?.status).not.toBe('available');
+    } finally {
+      await mounted.cleanup();
+    }
+  }, 60_000);
+
+  it('a throwing batch read stores an error, not a stuck loading state, and the pass re-runs (1C-F06)', async () => {
+    const mounted = await mountProvider();
+    try {
+      await createVaultAndFetchTokens();
+      expect(latest?.tokenBalances[USDC_KEY]?.status).toBe('available');
+      // ETH carries several default tokens, so it takes the
+      // Multicall3 batch path. Make the batch throw from here on.
+      // (Six chains batch — eth, base, matic, arb, op, avax — so the
+      // count below is the ETH batch only, one call per pass.)
+      let ethBatchCalls = 0;
+      vi.mocked(fetchTokenBalances).mockImplementation(async (input: {
+        chain: string;
+        tokens: { contract: string }[];
+        ownerAddress: string;
+      }) => {
+        if (input.chain === 'eth') ethBatchCalls += 1;
+        throw new Error('boom');
+      });
+      try {
+        // The rejection contract is preserved: the refresh rejects
+        // with the batch's error, after the other tokens land.
+        await act(async () => {
+          await expect(
+            latest?.refreshTokenBalances({ force: true }),
+          ).rejects.toThrow('boom');
+        });
+        expect(ethBatchCalls).toBe(1);
+        // …but the tokens are not left in their start state
+        // (refreshing with last-good data): the throw is stored like
+        // a failed result — stale-available with the house reason,
+        // the same shape an error result stores.
+        expect(latest?.tokenBalances[USDC_KEY]).toMatchObject({
+          status: 'available',
+          stale: true,
+          refreshing: false,
+          reason: 'fetch-failed',
+        });
+        // …and the pass is stamped failed, so the immediate
+        // non-forced refresh re-runs the batch instead of the
+        // freshness guard suppressing it. The re-run throws again.
+        await act(async () => {
+          await latest?.refreshTokenBalances().catch(() => {});
+        });
+        expect(ethBatchCalls).toBe(2);
+      } finally {
+        // Restore the counting ok implementation for the next test
+        // in this file (beforeEach clears the counts, not the mocks).
+        vi.mocked(fetchTokenBalances).mockImplementation(async (input: {
+          chain: string;
+          tokens: { contract: string }[];
+        }) => {
+          for (const token of input.tokens) {
+            tokenCalls[`${input.chain}:${token.contract.toLowerCase()}`] =
+              (tokenCalls[`${input.chain}:${token.contract.toLowerCase()}`] ?? 0) + 1;
+          }
+          return input.tokens.map(() => okTokenBalance());
+        });
+      }
+    } finally {
+      await mounted.cleanup();
+    }
+  }, 60_000);
+
+  it('a throwing per-token read stores an error, not a stuck loading state, and the pass re-runs (1C-F06)', async () => {
+    const TRX_USDT_KEY = tokenKey('trx', 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t');
+    const mounted = await mountProvider();
+    try {
+      await createVaultAndFetchTokens();
+      expect(latest?.tokenBalances[TRX_USDT_KEY]?.status).toBe('available');
+      // TRX carries one default token, so it takes the per-token
+      // path. Make the per-token read throw from here on. (TRX, TON
+      // and BSC take this path, so the count below is the TRX read
+      // only, one call per pass.)
+      let trxTokenCalls = 0;
+      vi.mocked(fetchTokenBalance).mockImplementation(async (input: {
+        chain: string;
+        contract: string;
+      }) => {
+        if (input.chain === 'trx') trxTokenCalls += 1;
+        throw new Error('boom');
+      });
+      try {
+        await act(async () => {
+          await expect(
+            latest?.refreshTokenBalances({ force: true }),
+          ).rejects.toThrow('boom');
+        });
+        expect(trxTokenCalls).toBe(1);
+        expect(latest?.tokenBalances[TRX_USDT_KEY]).toMatchObject({
+          status: 'available',
+          stale: true,
+          refreshing: false,
+          reason: 'fetch-failed',
+        });
+        await act(async () => {
+          await latest?.refreshTokenBalances().catch(() => {});
+        });
+        expect(trxTokenCalls).toBe(2);
+      } finally {
+        vi.mocked(fetchTokenBalance).mockImplementation(async (input: {
+          chain: string;
+          contract: string;
+        }) => {
+          tokenCalls[`${input.chain}:${input.contract.toLowerCase()}`] =
+            (tokenCalls[`${input.chain}:${input.contract.toLowerCase()}`] ?? 0) + 1;
+          return okTokenBalance();
+        });
+      }
     } finally {
       await mounted.cleanup();
     }

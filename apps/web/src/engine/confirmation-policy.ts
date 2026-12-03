@@ -536,6 +536,20 @@ export function transition(
     };
   }
 
+  // 1C-F03: unknown → included is the natural progression too — a
+  // first observation that finds the transaction on-chain must move
+  // the record out of 'unknown', the same way DA-113's seen →
+  // included arm does. Without it an unknown record could only
+  // escape via a confirmed evaluation (which itself cannot skip
+  // inclusion, so it lands in 'included' anyway).
+  if (current === 'unknown' && evaluation.state === 'included') {
+    return {
+      state: 'included',
+      manualReview: false,
+      reason: evaluation.reason,
+    };
+  }
+
   // DA-113: seen → included is the natural progression (mempool to
   // block); it was previously unhandled and preserved 'seen'.
   if (current === 'seen' && evaluation.state === 'included') {

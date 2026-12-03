@@ -426,6 +426,32 @@ describe('ChainSearchSelect', () => {
     expect(onChange).toHaveBeenCalledTimes(1);
   });
 
+  it('Enter picks the first match when nothing is active (1B-F39)', () => {
+    const onChange = vi.fn();
+    act(() => {
+      root.render(
+        <ChainSearchSelect
+          chains={['eth', 'arb'] as ChainId[]}
+          value={'btc' as ChainId}
+          onChange={onChange}
+          id="test-chain-search"
+        />,
+      );
+    });
+    openList();
+    expect(container.querySelector('[role="listbox"]')).not.toBeNull();
+    // No arrow navigation: the active row is the current value
+    // ('btc'), which is not among the offered chains, so nothing is
+    // active — Enter must pick the first match, not nothing.
+    act(() => {
+      input().dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+      );
+    });
+    expect(onChange).toHaveBeenCalledWith('eth');
+    expect(container.querySelector('[role="listbox"]')).toBeNull();
+  });
+
   it.skipIf(!templateAllowsChain('sol'))('groups the list by chain family, Recent first', () => {
     window.localStorage.setItem(RECENT_CHAINS_KEY, JSON.stringify(['sol', 'eth']));
     renderSelect('btc');

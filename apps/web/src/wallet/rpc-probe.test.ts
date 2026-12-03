@@ -215,4 +215,19 @@ describe('probeRpcEndpoint (Lane F, FIX-ALL)', () => {
       expect(result.reason).toBe('HTTP 525');
     }
   });
+
+  // 1A-F05: an unknown chain fails with a plain reason, not the
+  // internal "Cannot read properties of undefined" TypeError text.
+  it('reports an unknown chain as failed with a plain reason', async () => {
+    const fetchFn = stubFetch([]);
+    const result = await probeRpcEndpoint(
+      'not-a-chain' as never,
+      'https://example.invalid',
+      fetchFn,
+    );
+    expect(result.status).toBe('failed');
+    if (result.status === 'failed') {
+      expect(result.reason).toBe('Unknown chain');
+    }
+  });
 });

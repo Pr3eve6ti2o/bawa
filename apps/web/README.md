@@ -44,7 +44,7 @@ The screens are `dashboard`, `welcome`, `create-wallet`, `import-wallet`, `mnemo
 `transaction-detail`, `track-transaction`, `network-selection`, `wallet-management`,
 `address-book`, `price-alerts`, `security-settings`, `lock`, `activity-timeline`, `payment-page`
 and `payment-create` (routes counted first-hand in `src/app/app.tsx` at the fix-audit-3-b tip — 26 `<Route>`
-elements: the layout parent, 24 leaf routes and the top-level `/pay` route; the 28 figure at HEAD `0a1963f2` counted the `<Routes>` container and `<RouteSkeleton>` as well. `backup-shares` is a redirect to `mnemonic-backup`, not a separate screen — the 23-screen count at `0a1963f2` counted it. The `/alerts` screen arrived with the survey follow-through, `docs/DECISIONS.md` §75; the `/pay` and `/pay/create` screens and the activity timeline arrived with the UI/UX next-phase programme, `docs/CREATE-THIS-SPEC.md` §32; the 14-screen contract in `docs/14` §5.1 is the
+elements: the layout parent, 24 leaf routes and the top-level `/pay` route; the 28 figure counted the `<Routes>` container and `<RouteSkeleton>` as well. `backup-shares` is a redirect to `mnemonic-backup`, not a separate screen — the earlier 23-screen count counted it. The `/alerts` screen arrived with the survey follow-through, `docs/DECISIONS.md` §75; the `/pay` and `/pay/create` screens and the activity timeline arrived with the UI/UX next-phase programme, `docs/CREATE-THIS-SPEC.md` §32; the 14-screen contract in `docs/14` §5.1 is the
 starting point, and the app has since grown past it). A screen's presence does
 not mean its underlying wallet operation is implemented.
 
@@ -305,10 +305,10 @@ Verified on this tree on 2026-12-02 (fix-audit-3-b tip, Node v22.23.4, first-han
 4,182 passed + 5 skipped (4,187 total, exit 0, 86.89 s); `tsc --noEmit` 0 errors;
 `eslint` 0 errors; `vite build` passes; JS bundle 4,871,797 / 6,000,000
 budget (1,128,203 B headroom). The branch build at the fix-audit-3-b tip is unpublished; the live site
-(<https://pr3eve6ti2o.github.io/bawa/>) serves the published main `4f9b33d9` build until the fix-audit-3 merge is republished.
+(<https://pr3eve6ti2o.github.io/bawa/>) serves the latest published build of this branch until the fix-audit-3 merge is republished.
 
 Verified on this tree on 2026-12-02 (HEAD `0a1963f2`, Node v22.23.4, first-hand on mild-elm, fix-audit-2 Lane A): Vitest 163 files,
 4,141 passed + 5 skipped (4,146 total, exit 0, 101.81 s); `tsc --noEmit` 0 errors;
 `eslint` 0 errors; `vite build` passes; JS bundle 4,863,330 / 6,000,000
 budget (1,136,670 B headroom). The live site
-(<https://pr3eve6ti2o.github.io/bawa/>) served the published main `0a1963f2` build at that tip.
+(<https://pr3eve6ti2o.github.io/bawa/>) served the published main build at that tip.

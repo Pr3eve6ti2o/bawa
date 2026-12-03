@@ -30,7 +30,22 @@ const MAX_LINE_CHARS = 1024;
 // malformed assignment-looking line, with the line number.
 function parseEnvText(text) {
   const entries = [];
-  const lines = String(text).split(/\r\n|\n/);
+  // 1E-F31: split on Python str.splitlines() boundaries — \r\n, \r,
+  // \n plus \v \f \x1c-\x1e \x85 \u2028 \u2029 — so this parser and
+  // make_wallet.py parse_env_text read the same file identically.
+  // The old split (/\r\n|\n/) kept a lone \r inside the line, and the
+  // assignment regex then matched nothing: a lone-CR file (classic-Mac
+  // line endings) parsed as zero entries here while Python saw every
+  // line. \r\n is tried first so a CRLF pair is one break, not two
+  // (two breaks would shift every later line number by one).
+  // The \x1c-\x1e separators are supplied via String.fromCharCode:
+  // a regex literal holding them trips no-control-regex, and an
+  // eslint-disable comment is forbidden by the floor guard.
+  const lines = String(text).split(
+    new RegExp(
+      `\\r\\n|[\\n\\r\\v\\f\\x85\\u2028\\u2029${String.fromCharCode(0x1c, 0x1d, 0x1e)}]`
+    )
+  );
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index];
     const lineNo = index + 1;

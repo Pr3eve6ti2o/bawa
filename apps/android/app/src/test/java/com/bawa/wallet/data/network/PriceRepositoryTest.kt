@@ -175,6 +175,67 @@ class PriceRepositoryTest {
         assertEquals("DexScreener", usdc.source)
     }
 
+    // 1D-F22: a quote dated an hour in the future can only mean the
+    // device clock is behind the provider's. The rejection must say
+    // the clock looks wrong — not the generic "no price source" line
+    // the fall-throughs would otherwise produce.
+    @Test
+    fun futureDatedCoingeckoQuoteNamesTheDeviceClock() = runBlocking {
+        val transport = FakeTransport()
+        transport.stubJson(
+            "api.coingecko.com",
+            "{\"usd-coin\": ${coingeckoEntry(1.0, nowSec() + 3600, 0.5)}}"
+        )
+        // DexScreener answers cleanly with no price, so the only
+        // signal in the result is CoinGecko's rejection.
+        transport.stubJson("api.dexscreener.com", "[]")
+        val results = repository(transport).prices(listOf(USDC_ETH))
+        val result = results[USDC_ETH]
+        assertTrue(result is PriceResult.Unavailable)
+        assertEquals(
+            PriceRepository.CLOCK_SKEW_REASON,
+            (result as PriceResult.Unavailable).reason
+        )
+    }
+
+    // 1D-F22: the 60 s future tolerance still holds — a quote 30 s
+    // ahead prices from CoinGecko as before.
+    @Test
+    fun slightlyFutureCoingeckoQuoteStillPrices() = runBlocking {
+        val transport = FakeTransport()
+        transport.stubJson(
+            "api.coingecko.com",
+            "{\"usd-coin\": ${coingeckoEntry(1.0, nowSec() + 30, 0.5)}}"
+        )
+        val results = repository(transport).prices(listOf(USDC_ETH))
+        val usdc = results[USDC_ETH] as PriceResult.Available
+        assertEquals(1.0, usdc.priceUsd, 0.0)
+        assertEquals("CoinGecko", usdc.source)
+    }
+
+    // 1D-F22: the stale direction does NOT name the clock — an old
+    // quote cannot be told apart from a device clock running fast,
+    // so it keeps the generic reason.
+    @Test
+    fun staleCoingeckoQuoteKeepsTheGenericReason() = runBlocking {
+        val transport = FakeTransport()
+        transport.stubJson(
+            "api.coingecko.com",
+            "{\"usd-coin\": ${coingeckoEntry(1.0, nowSec() - 3600, 0.5)}}"
+        )
+        // DexScreener answers cleanly with no price, so the only
+        // signal in the result is CoinGecko's rejection — and the
+        // generic reason is the one that must appear.
+        transport.stubJson("api.dexscreener.com", "[]")
+        val results = repository(transport).prices(listOf(USDC_ETH))
+        val result = results[USDC_ETH]
+        assertTrue(result is PriceResult.Unavailable)
+        assertEquals(
+            "no price source returned a price for this token",
+            (result as PriceResult.Unavailable).reason
+        )
+    }
+
     @Test
     fun coingeckoMissingTimestampFallsThrough() = runBlocking {
         val transport = FakeTransport()

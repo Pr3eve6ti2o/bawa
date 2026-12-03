@@ -12,7 +12,8 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validateAll, validateCapabilityDrift, validateChainsAndTokens, validateChainsAndTokensSchemas, validateCoins } from './validate-registry.mjs';
+import { validateAll, validateCapabilityDrift, validateChainsAndTokens, validateChainsAndTokensSchemas, validateCoins, COINS_REQUIRED_FIELDS } from './validate-registry.mjs';
+import { REQUIRED_FIELDS as GENERATE_CHAINS_REQUIRED_FIELDS } from '../apps/web/scripts/generate-chains.mjs';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const REGISTRY_DIR = join(REPO_ROOT, 'registry');
@@ -433,6 +434,36 @@ function tonCoin(overrides = {}) {
   };
 }
 
+// 1E-F25: the coins required-field set is one set, enforced in both
+// scripts/validate-registry.mjs (validateCoins) and
+// apps/web/scripts/generate-chains.mjs (validateCoins). The fixture is
+// the real bitcoin coin entry (all 18 fields; slip44 is null there,
+// which is the recorded no-value shape — presence, not a value, is
+// what is required).
+function coinFixture(overrides = {}) {
+  return {
+    registryId: 'bitcoin',
+    bawaChainId: 'btc',
+    coinTypeName: 'bitcoin',
+    coinId: 0,
+    slip44: null,
+    symbol: 'BTC',
+    registrySymbol: 'BTC',
+    decimals: 8,
+    curve: 'secp256k1',
+    derivationTemplate: "m/84'/0'/{account}'/0/{index}",
+    xpubVersion: '0x04b24746',
+    evmChainId: null,
+    status: 'supported',
+    displayName: 'Bitcoin',
+    networkId: 'bip122:000000000019d6689c085ae165831e93',
+    assetId: 'bip122:000000000019d6689c085ae165831e93/slip44:0',
+    profileId: 'bawa-btc-bip84-v1',
+    rpcEndpoints: ['https://mempool.space/api'],
+    ...overrides,
+  };
+}
+
 test('registrySymbol matching symbol passes', () => {
   assert.deepEqual(
     validateCoins({ capabilities: { coins: { ton: tonCoin() }, chainSupport: { ton: {} } } }),
@@ -448,4 +479,47 @@ test('registrySymbol differing from symbol fails', () => {
     },
   });
   assert.ok(errors.some((e) => e.includes('registrySymbol')));
+});
+
+function coinsFiles(coin) {
+  return {
+    capabilities: {
+      coins: { bitcoin: coin },
+      chainSupport: { btc: {} },
+    },
+  };
+}
+
+test('1E-F25: validator and generator enforce the same 18-field coins set', () => {
+  assert.deepEqual(COINS_REQUIRED_FIELDS, GENERATE_CHAINS_REQUIRED_FIELDS);
+  assert.equal(COINS_REQUIRED_FIELDS.length, 18);
+});
+
+test('1E-F25: a coin missing slip44, registrySymbol or xpubVersion fails validateCoins', () => {
+  for (const field of ['slip44', 'registrySymbol', 'xpubVersion']) {
+    const coin = coinFixture();
+    delete coin[field];
+    const errors = validateCoins(coinsFiles(coin));
+    assert.ok(
+      errors.some((e) => e.includes(`missing required field "${field}"`)),
+      `expected a missing-${field} error, got: ${errors.join('; ')}`,
+    );
+  }
+});
+
+test('1E-F25: null slip44 / xpubVersion pass validateCoins (null is the no-value shape)', () => {
+  const coin = coinFixture({ slip44: null, xpubVersion: null });
+  assert.deepEqual(validateCoins(coinsFiles(coin)), []);
+});
+
+test('1E-F25: a coin missing slip44 fails the generator side too', async () => {
+  const { validateCoins: generateChainsValidateCoins } = await import(
+    '../apps/web/scripts/generate-chains.mjs'
+  );
+  const coin = coinFixture();
+  delete coin.slip44;
+  assert.throws(
+    () => generateChainsValidateCoins({ coins: { bitcoin: coin } }),
+    /coins\.bitcoin\.slip44: missing required field/,
+  );
 });

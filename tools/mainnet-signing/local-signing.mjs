@@ -1359,10 +1359,23 @@ export function verifyBtc(signed, unsigned, approval, options = {}) {
 }
 
 export async function signBtc(unsigned, approval, temporaryKey, isolation) {
-  requireIsolationAndGuard(isolation);
-  const unsignedInfo = validateBtcUnsigned(unsigned);
-  const approvalInfo = validateBtcApproval(approval);
+  // 1E-F50: requireTemporaryKey returns a fresh copy of the key bytes.
+  // Zero that copy when signing ends — success or failure — so the
+  // transient bytes do not linger until GC (CoreWalletEngine pattern:
+  // fill(0) in a finally). The stored handle bytes are untouched; the
+  // caller destroys the handle with destroyTemporaryKey when done.
   const priv = requireTemporaryKey(temporaryKey);
+  try {
+    return await signBtcWithKey(unsigned, approval, priv, isolation);
+  } finally {
+    priv.fill(0);
+  }
+}
+
+async function signBtcWithKey(unsigned, approval, priv, isolation) {
+  requireIsolationAndGuard(isolation);
+  validateBtcUnsigned(unsigned);
+  const approvalInfo = validateBtcApproval(approval);
   const pubkey = privateKeyToPublicKey(priv, true);
   // Pre-sign policy: the signing key must own every prevout.
   unsigned.signingInputs.forEach((input, i) => {
@@ -1629,10 +1642,19 @@ export function verifyEth(signed, unsigned, approval, options = {}) {
 }
 
 export async function signEth(unsigned, approval, temporaryKey, isolation) {
+  // 1E-F50: zero the temporary-key copy in a finally (see signBtc).
+  const priv = requireTemporaryKey(temporaryKey);
+  try {
+    return await signEthWithKey(unsigned, approval, priv, isolation);
+  } finally {
+    priv.fill(0);
+  }
+}
+
+async function signEthWithKey(unsigned, approval, priv, isolation) {
   requireIsolationAndGuard(isolation);
   const unsignedFields = validateEthUnsigned(unsigned);
   const approvalInfo = validateEthApproval(approval);
-  const priv = requireTemporaryKey(temporaryKey);
   const pubkey = privateKeyToPublicKey(priv, false);
   const sender = publicKeyToEthAddress(pubkey);
   if (sender.toLowerCase() !== approval.expectedSender.toLowerCase()) {
@@ -1924,10 +1946,19 @@ export function verifyTron(signed, unsigned, approval, options = {}) {
 }
 
 export async function signTron(unsigned, approval, temporaryKey, isolation) {
+  // 1E-F50: zero the temporary-key copy in a finally (see signBtc).
+  const priv = requireTemporaryKey(temporaryKey);
+  try {
+    return await signTronWithKey(unsigned, approval, priv, isolation);
+  } finally {
+    priv.fill(0);
+  }
+}
+
+async function signTronWithKey(unsigned, approval, priv, isolation) {
   requireIsolationAndGuard(isolation);
   const parsedUnsigned = validateTronUnsigned(unsigned);
   const approvalInfo = validateTronApproval(approval);
-  const priv = requireTemporaryKey(temporaryKey);
   const pubkey = privateKeyToPublicKey(priv, false);
   const ownerFromKey = publicKeyToTronAddress(pubkey);
   if (ownerFromKey !== approval.ownerAddress) {
@@ -2330,7 +2361,12 @@ function parseTonInternalCell(cell) {
   return fields;
 }
 
-function parseTonSigningCell(unsigned, approval) {
+// 1E-F35: _approval is accepted for call-site symmetry (all eight
+// callers pass it) but the signing cell is not currently cross-checked
+// against the approval — the caller validates the approval separately
+// (validateTonApproval). Whether the cell should be cross-checked is a
+// security-review question, not a lint fix; behaviour unchanged.
+function parseTonSigningCell(unsigned, _approval) {
   const { parsedSigning } = validateTonUnsigned(unsigned);
   const cell = parsedSigning.cells[parsedSigning.rootIndex];
   if (cell.refs.length !== 1) throw new SigningError('TON signing cell: expected exactly one ref (internal message)');
@@ -2545,11 +2581,20 @@ export function verifyTon(signed, unsigned, approval, options = {}) {
 }
 
 export async function signTon(unsigned, approval, temporaryKey, isolation) {
+  // 1E-F50: zero the temporary-key copy in a finally (see signBtc).
+  const priv = requireTemporaryKey(temporaryKey);
+  try {
+    return await signTonWithKey(unsigned, approval, priv, isolation);
+  } finally {
+    priv.fill(0);
+  }
+}
+
+async function signTonWithKey(unsigned, approval, priv, isolation) {
   requireIsolationAndGuard(isolation);
-  const { parsedSigning } = validateTonUnsigned(unsigned);
+  validateTonUnsigned(unsigned);
   const approvalInfo = validateTonApproval(approval);
   const signing = parseTonSigningCell(unsigned, approval);
-  const priv = requireTemporaryKey(temporaryKey);
   if (signing.walletId !== TON_WALLET_ID) throw new PreflightError(2, 'NETWORK', 'unsigned walletId is not 698983191');
   if (signing.validUntil !== approval.validUntil) throw new PreflightError(7, 'NONCE-SEQUENCE-EXPIRY', 'unsigned validUntil differs from approval');
   if (signing.seqno !== approval.seqno) throw new PreflightError(7, 'NONCE-SEQUENCE-EXPIRY', 'unsigned seqno differs from approval');
@@ -2616,8 +2661,16 @@ export async function signTon(unsigned, approval, temporaryKey, isolation) {
 // check 11 fails and no signed artifact is returned.
  // ---------------------------------------------------------------------------
 
-export const NETWORK_IMPORT_RE = /^\s*import\s+[^;]*from\s+['"](?:node:)?(?:https?|http2|tls|net|dgram)['"]/m;
+// 1E-F50: the old import/require patterns only matched node:-prefixed
+// static imports — and even those were dead: stripNonCode blanks every
+// string literal, so the specifier text was gone before the patterns
+// ran. The patterns now also cover bare specifiers ('https' with no
+// node: prefix), node:http2, side-effect imports, and dynamic import().
+// The stripper preserves module specifiers (see stripNonCode), so these
+// patterns are live.
+export const NETWORK_IMPORT_RE = /^\s*import\s+(?:[^;]*?from\s+)?['"](?:node:)?(?:https?|http2|tls|net|dgram)['"]/m;
 export const NETWORK_REQUIRE_RE = /require\(\s*['"](?:node:)?(?:https?|http2|tls|net|dgram)['"]\s*\)/;
+export const NETWORK_DYNAMIC_IMPORT_RE = /import\(\s*['"](?:node:)?(?:https?|http2|tls|net|dgram)['"]\s*\)/;
 const FETCH_CALL_RE = /\bfetch\s*\(/;
 // The socket word is built from fragments that never spell it
 // contiguously, so this file's own self-scan does not trip on the
@@ -2636,6 +2689,14 @@ export const SEND_EXPORT_RE = /export\s+(?:const|let|var|function)\s+(?:broadcas
 // scanner tracks them and only strips the literal parts. Exported for
 // testing (the scan itself reads this file's own source, so its
 // comment/string behaviour cannot be planted from a test).
+// 1E-F50: EXCEPTION — module specifiers are preserved. The check-11
+// import patterns must see which module an import/require loads, but
+// the stripper used to blank every string literal, so the specifier
+// text was gone before the patterns ran and the import/require
+// patterns could never match anything. A quoted string in specifier
+// position (after `import`/`from`, or inside require(/import() ) is
+// now copied verbatim; every other string is still blanked, so the
+// F-21 protection is unchanged.
 export function stripNonCode(source) {
   let out = '';
   let i = 0;
@@ -2673,25 +2734,82 @@ export function stripNonCode(source) {
   }
   function scanCode(untilBrace) {
     let depth = 0;
+    // 1E-F50: word tracking for specifier preservation (see above).
+    // `word` accumulates the identifier being copied; `prevNonWord`
+    // is the non-word character before it (so `x.import` does not
+    // count as an import keyword). State is per scanCode frame: an
+    // import statement never spans a template interpolation boundary.
+    let word = '';
+    let prevNonWord = '';
+    let pendingImport = false;
+    let pendingRequire = false;
+    let preserveNextString = false;
+    const isWordChar = (c) => /[A-Za-z0-9_$]/.test(c);
+    function endWord() {
+      if (word === 'import' && prevNonWord !== '.') pendingImport = true;
+      else if (word === 'require' && prevNonWord !== '.') pendingRequire = true;
+      else if (word === 'from' && pendingImport) { preserveNextString = true; pendingImport = false; }
+      word = '';
+    }
+    function scanQuotedVerbatim(quote) {
+      // The opening quote is already in `out` (written by the caller).
+      while (i < n) {
+        const ch = source[i];
+        if (ch === '\\') { out += source.slice(i, i + 2); i += 2; continue; }
+        out += ch; i += 1;
+        if (ch === quote) return;
+      }
+    }
     while (i < n) {
       const ch = source[i];
       const next = source[i + 1];
-      if (untilBrace && ch === '{') { out += ch; depth += 1; i += 1; continue; }
+      if (untilBrace && ch === '{') { endWord(); out += ch; depth += 1; i += 1; continue; }
       if (untilBrace && ch === '}') {
-        out += ch; i += 1;
+        endWord(); out += ch; i += 1;
         if (depth === 0) return;
         depth -= 1; continue;
       }
-      if (ch === '/' && next === '/') { out += '  '; i += 2; scanLineComment(); continue; }
-      if (ch === '/' && next === '*') { out += '  '; i += 2; scanBlockComment(); continue; }
-      if (ch === "'") { out += ' '; i += 1; scanQuoted("'"); continue; }
-      if (ch === '"') { out += ' '; i += 1; scanQuoted('"'); continue; }
-      if (ch === '`') { out += ' '; i += 1; scanTemplate(); continue; }
+      if (ch === '/' && next === '/') { endWord(); out += '  '; i += 2; scanLineComment(); continue; }
+      if (ch === '/' && next === '*') { endWord(); out += '  '; i += 2; scanBlockComment(); continue; }
+      if (ch === "'" || ch === '"') {
+        endWord();
+        if (preserveNextString || pendingImport) {
+          out += ch; i += 1; scanQuotedVerbatim(ch);
+        } else {
+          out += ' '; i += 1; scanQuoted(ch);
+        }
+        preserveNextString = false; pendingImport = false; prevNonWord = '';
+        continue;
+      }
+      if (ch === '`') { endWord(); preserveNextString = false; pendingImport = false; out += ' '; i += 1; scanTemplate(); continue; }
+      if (isWordChar(ch)) { word += ch; out += ch; i += 1; continue; }
+      endWord();
+      if (ch === '(' && (pendingImport || pendingRequire)) { preserveNextString = true; pendingImport = false; pendingRequire = false; }
+      else if (ch === '.') { pendingImport = false; pendingRequire = false; }
+      else if (ch === ';') { pendingImport = false; pendingRequire = false; preserveNextString = false; }
+      prevNonWord = ch;
       out += ch; i += 1;
     }
   }
   scanCode(false);
   return out;
+}
+
+// 1E-F50: the scan is a function of the source text, exported so tests
+// can plant sources (assertNoNetworkCapability reads this file's own
+// source, so its behaviour cannot be planted from a test — that is why
+// stripNonCode is exported too).
+export function scanSourceForNetworkCapability(source) {
+  const code = stripNonCode(source);
+  const hits = [];
+  if (NETWORK_IMPORT_RE.test(code)) hits.push('network import');
+  if (NETWORK_REQUIRE_RE.test(code)) hits.push('network require');
+  if (NETWORK_DYNAMIC_IMPORT_RE.test(code)) hits.push('network dynamic import');
+  if (FETCH_CALL_RE.test(code)) hits.push('fetch call');
+  if (SOCKET_RE.test(code)) hits.push('socket reference');
+  if (SEND_FUNCTION_RE.test(code)) hits.push('send function definition');
+  if (SEND_EXPORT_RE.test(code)) hits.push('send export');
+  return hits;
 }
 
 export function assertNoNetworkCapability() {
@@ -2703,15 +2821,9 @@ export function assertNoNetworkCapability() {
   }
   // Phase 4, F-21: scan the code only — comments and strings are
   // stripped first (see stripNonCode), so a mention of fetch( in a
-  // comment cannot fail the gate.
-  const code = stripNonCode(source);
-  const hits = [];
-  if (NETWORK_IMPORT_RE.test(code)) hits.push('network import');
-  if (NETWORK_REQUIRE_RE.test(code)) hits.push('network require');
-  if (FETCH_CALL_RE.test(code)) hits.push('fetch call');
-  if (SOCKET_RE.test(code)) hits.push('socket reference');
-  if (SEND_FUNCTION_RE.test(code)) hits.push('send function definition');
-  if (SEND_EXPORT_RE.test(code)) hits.push('send export');
+  // comment cannot fail the gate. Import specifiers are preserved, so
+  // the import patterns see which module was imported.
+  const hits = scanSourceForNetworkCapability(source);
   if (hits.length > 0) {
     throw new PreflightError(11, 'NO-BROADCAST', `network capability found in module source: ${hits.join(', ')}`);
   }
@@ -2799,7 +2911,12 @@ function checkNetwork(ctx) {
   }
 }
 
-function checkNetworkTronSigned(ctx, parsedUnsigned) {
+// 1E-F35: _parsedUnsigned is accepted for call-site symmetry (the
+// caller passes the parsed unsigned) but this check recomputes
+// everything from ctx.signed + ctx.approval and never reads it.
+// Whether it should cross-check the parsed unsigned is a
+// security-review question, not a lint fix; behaviour unchanged.
+function checkNetworkTronSigned(ctx, _parsedUnsigned) {
   // Recompute the signer's ref_block_hash derivation independently of
   // the signer: SHA-256 of the BlockHeader protobuf, bytes 8-15.
   const { signed, approval } = ctx;

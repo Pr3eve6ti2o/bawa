@@ -103,9 +103,16 @@ export function parseChainStatsBalance(raw: unknown): ChainStatsBalance {
   if (typeof funded !== 'number' || typeof spent !== 'number') {
     return { ok: false, reason: 'Invalid response: expected txo sums' };
   }
+  const balance = BigInt(Math.trunc(funded)) - BigInt(Math.trunc(spent));
+  // 1A-F47: a malformed response with spent > funded yields a negative
+  // balance — return an error, never a negative balance. Both callers
+  // (btc.ts, ltc.ts) inherit the guard.
+  if (balance < 0n) {
+    return { ok: false, reason: 'Invalid response: negative balance' };
+  }
   return {
     ok: true,
-    balance: BigInt(Math.trunc(funded)) - BigInt(Math.trunc(spent)),
+    balance,
   };
 }
 
@@ -116,7 +123,14 @@ export function parseChainStatsBalance(raw: unknown): ChainStatsBalance {
  */
 export function parseBlockcypherBalance(raw: unknown): number | undefined {
   const finalBalance = isRecord(raw) ? raw['final_balance'] : undefined;
-  return typeof finalBalance === 'number' ? finalBalance : undefined;
+  // 1A-F48: a negative or non-finite final_balance is malformed —
+  // return undefined (error) so no negative balance displays. Both
+  // callers (doge.ts, ltc.ts) inherit the guard.
+  return typeof finalBalance === 'number' &&
+    Number.isFinite(finalBalance) &&
+    finalBalance >= 0
+    ? finalBalance
+    : undefined;
 }
 
 /** ok balance result for a UTXO-family chain. */
@@ -170,6 +184,9 @@ function parseMempoolHistory(
   for (const entry of raw.slice(0, limit)) {
     if (!isRecord(entry)) continue;
     const txid = typeof entry['txid'] === 'string' ? entry['txid'] : '';
+    // 1A-F45: skip entries with an empty txid instead of rendering a
+    // row with an empty hash — matching parseUtxoEntries in this file.
+    if (txid === '') continue;
     const vin = Array.isArray(entry['vin']) ? entry['vin'] : [];
     const vout = Array.isArray(entry['vout']) ? entry['vout'] : [];
     const status = isRecord(entry['status']) ? entry['status'] : undefined;

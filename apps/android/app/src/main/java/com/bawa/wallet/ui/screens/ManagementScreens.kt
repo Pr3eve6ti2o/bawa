@@ -581,7 +581,7 @@ fun truncateXpubForDisplay(xpub: String): String =
 fun WalletManagementScreen(vm: WalletViewModel) {
     val locked by vm.locked.collectAsState()
     val wallets by vm.wallets.collectAsState()
-    var pendingRemove by remember { mutableStateOf<Chain?>(null) }
+    var pendingRemove by rememberSaveable { mutableStateOf<Chain?>(null) }
     Column(
         modifier = Modifier
             .fillMaxSize()

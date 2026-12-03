@@ -22,7 +22,6 @@ import com.bawa.wallet.data.ChainRegistry
 import com.bawa.wallet.data.DerivedAddressResult
 import com.bawa.wallet.data.HistoryRepository
 import com.bawa.wallet.data.HistoryResult
-import com.bawa.wallet.data.LiveBalanceRepository
 import com.bawa.wallet.data.StoredWallet
 import com.bawa.wallet.data.WalletStore
 import com.bawa.wallet.data.TestnetRecord
@@ -58,7 +57,6 @@ enum class Screen {
     ImportWallet,
     MnemonicBackup,
     Portfolio,
-    AssetList,
     AssetDetail,
     Receive,
     Send,
@@ -476,10 +474,12 @@ class WalletViewModel(
             ) { balanceRepository.balance(chainId, address) }
         }
         val tokenBalancesAsync = async {
-            val live = balanceRepository as? LiveBalanceRepository
-            if (live == null || address == null) emptyMap()
+            // 1D-F18: tokenBalances is on the BalanceRepository
+            // interface now (empty by default), so this leg runs for
+            // any implementation — no cast, no silent skip.
+            if (balanceRepository == null || address == null) emptyMap()
             else safeLiveFetch({ emptyMap<String, BalanceResult>() }) {
-                live.tokenBalances(chainId, address)
+                balanceRepository.tokenBalances(chainId, address)
                     .associate { (token, result) -> token.tokenKey to result }
             }
         }
@@ -677,8 +677,7 @@ class WalletViewModel(
         Screen.ImportWallet -> Screen.Welcome
         Screen.MnemonicBackup -> Screen.SecuritySettings
         Screen.Portfolio -> Screen.Portfolio
-        Screen.AssetList -> Screen.Portfolio
-        Screen.AssetDetail -> Screen.AssetList
+        Screen.AssetDetail -> Screen.Portfolio
         Screen.Receive -> Screen.Portfolio
         Screen.Send -> Screen.Portfolio
         Screen.TransactionHistory -> Screen.Portfolio

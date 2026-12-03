@@ -410,6 +410,13 @@ describe('T46 spelling and synonyms', () => {
       findRefusal('Build a web wallet supporting file transfer of backups'),
       null,
     );
+    // 1E-F17: "address" used to be a value word, so "pay attention to
+    // the address" triggered the signing refusal — the ±30-character
+    // window cannot tell it from a send. It must not refuse.
+    assert.equal(
+      findRefusal('Build a web wallet, pay attention to the address'),
+      null,
+    );
   });
 });
 

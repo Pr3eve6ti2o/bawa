@@ -38,8 +38,11 @@
 //   closed. The legacy-mode gas price is cross-checked the same way
 //   (both RPCs, 1% tolerance — Phase 4, F-26): the base-fee check
 //   alone does not cover it, since the legacy fee uses eth_gasPrice,
-//   not the feeHistory base fee. Two RPCs returning identical values
-//   from one upstream are not independent confirmations.
+//   not the feeHistory base fee. The EIP-1559 priority fee is
+//   cross-checked the same way (both RPCs' feeHistory reward entries,
+//   1% tolerance — 1E-F48): it used to come from the primary RPC
+//   only. Two RPCs returning identical values from one upstream are
+//   not independent confirmations.
 // - M-44 (TRON): energy costs 100 SUN per unit. The ten-times
 //   shorthand must never be quoted; the constant below is the only
 //   energy rate in this module.
@@ -408,11 +411,32 @@ export async function getEthFee(gasLimit, mode, fetchFn, nowMs) {
     });
     fee = gasPriceWei * gasLimit;
   } else {
+    // 1E-F48: the priority fee used to come from the primary RPC's
+    // feeHistory reward only, while the M-09 dual-source cross-check
+    // covered only the base fees — the second RPC's reward was fetched
+    // but never read. Validate both rewards and apply the same 1%
+    // divergence check; a single bad primary would otherwise set the
+    // quoted tip alone. The quoted fee still uses the primary reward.
     if (!Array.isArray(primaryHistory.reward) || primaryHistory.reward.length === 0
       || !Array.isArray(primaryHistory.reward.at(-1)) || primaryHistory.reward.at(-1).length === 0) {
       throw new FetchFailureError('primary eth_feeHistory response has no reward entry for the newest block');
     }
+    if (!Array.isArray(secondHistory.reward) || secondHistory.reward.length === 0
+      || !Array.isArray(secondHistory.reward.at(-1)) || secondHistory.reward.at(-1).length === 0) {
+      throw new FetchFailureError('second eth_feeHistory response has no reward entry for the newest block');
+    }
     const priorityFee = assertHex(primaryHistory.reward.at(-1)[0], 'eth_feeHistory reward priority fee');
+    const secondPriorityFee = assertHex(secondHistory.reward.at(-1)[0], 'second eth_feeHistory reward priority fee');
+    const largerPriorityFee = priorityFee > secondPriorityFee ? priorityFee : secondPriorityFee;
+    const priorityFeeGap = priorityFee > secondPriorityFee
+      ? priorityFee - secondPriorityFee
+      : secondPriorityFee - priorityFee;
+    if (priorityFeeGap * 100n > largerPriorityFee * ETH_TOLERANCE_PERCENT) {
+      throw new SourceDisagreementError(
+        `ETH priority-fee sources disagree at block ${primaryHistory.oldestBlock}: `
+        + `primary ${priorityFee} wei vs second ${secondPriorityFee} wei (gap exceeds 1%)`,
+      );
+    }
     const maxFeePerGas = 2n * primaryBaseFee + priorityFee;
     fee = maxFeePerGas * gasLimit;
   }

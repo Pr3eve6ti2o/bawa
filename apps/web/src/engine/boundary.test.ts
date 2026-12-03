@@ -613,4 +613,30 @@ describe('validateTonAddress devnet (temporary devnet mode)', () => {
       validateTonAddress('kQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD5qo'),
     ).toMatchObject({ ok: false, reason: 'wrong-network' });
   });
+
+  it('rejects mainnet raw 0: addresses in devnet mode (1C-F04)', () => {
+    expect(
+      validateTonAddress(
+        '0:2626cf30b702bdded845efc883efa45029ff59defdacc4ce7b8b0a5966d75002',
+        { devnet: true },
+      ),
+    ).toMatchObject({ ok: false, reason: 'wrong-network' });
+  });
+
+  it('accepts testnet raw -1: addresses in devnet mode (1C-F04)', () => {
+    expect(
+      validateTonAddress(
+        '-1:2626cf30b702bdded845efc883efa45029ff59defdacc4ce7b8b0a5966d75002',
+        { devnet: true },
+      ),
+    ).toMatchObject({ ok: true, form: 'raw', workchain: -1 });
+  });
+
+  it('still accepts raw -1: addresses without the devnet flag (1C-F04)', () => {
+    expect(
+      validateTonAddress(
+        '-1:2626cf30b702bdded845efc883efa45029ff59defdacc4ce7b8b0a5966d75002',
+      ),
+    ).toMatchObject({ ok: true, form: 'raw', workchain: -1 });
+  });
 });

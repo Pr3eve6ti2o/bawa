@@ -1044,7 +1044,8 @@ describe('receive screen', () => {
         li.textContent?.includes('Unlisted Token'),
       );
       expect(row?.textContent).toContain('Unverified');
-      expect(row?.querySelector('[aria-label="Verified token"]')).toBeNull();
+      // 1B-F02: no 'Verified' badge (see add-token.test.tsx).
+      expect(row?.textContent).not.toContain('Verified');
     } finally {
       await mounted.cleanup();
     }
@@ -1405,14 +1406,15 @@ describe('receive screen', () => {
       // control stays one row tall.
       const paymentSegment = [...mounted.div.querySelectorAll('button')].find(
         (button) =>
-          button.getAttribute('aria-label') === 'Show payment request QR',
+          button.getAttribute('aria-label') === 'Show payment QR',
       );
-      expect(paymentSegment?.textContent).toContain('Payment request');
+      expect(paymentSegment?.textContent).toContain('Payment');
       // Lane 4: labels are semibold (the old 10 px labels sat
       // below the readability floor); Q1 (S2-16): 11 px, never
       // wrapped — "Payment request" wrapped to two lines at
-      // 390/412. The reason line under a disabled segment is
-      // 12 px too.
+      // 390/412. 1B-F32: the 12 px floor — the label is shortened
+      // to "Payment" to fit one line at 12 px. The reason line
+      // under a disabled segment is 12 px too.
       expect(paymentSegment?.querySelector('span:first-child')?.className).toContain(
         'font-semibold',
       );
@@ -1420,7 +1422,7 @@ describe('receive screen', () => {
         'whitespace-nowrap',
       );
       expect(paymentSegment?.querySelector('span:first-child')?.className).toContain(
-        'text-[11px]',
+        'text-xs',
       );
       expect(paymentSegment?.querySelector('span:last-child')?.className).toContain(
         'text-xs',
@@ -1435,7 +1437,7 @@ describe('receive screen', () => {
       expect(linkQr?.textContent).toContain('Share link');
       const paymentQr = [...mounted.div.querySelectorAll('button')].find(
         (button) =>
-          button.getAttribute('aria-label') === 'Show payment request QR',
+          button.getAttribute('aria-label') === 'Show payment QR',
       );
       expect(paymentQr).not.toBeUndefined();
       expect((paymentQr as HTMLButtonElement).disabled).toBe(true);
@@ -1478,7 +1480,7 @@ describe('receive screen', () => {
         [...mounted.div.querySelectorAll('button')].find(
           (button) => button.getAttribute('aria-label') === label,
         );
-      const paymentQr = findSmall('Show payment request QR');
+      const paymentQr = findSmall('Show payment QR');
       expect(paymentQr).not.toBeUndefined();
       expect((paymentQr as HTMLButtonElement).disabled).toBe(true);
       const amountInput = mounted.div.querySelector(
@@ -1497,7 +1499,7 @@ describe('receive screen', () => {
       // is now the marked one in the switcher (Lane H — the active
       // template stays in the control, marked, instead of leaving
       // the row), and the hint goes away with it.
-      const paymentSegment = findSmall('Show payment request QR');
+      const paymentSegment = findSmall('Show payment QR');
       expect(paymentSegment).not.toBeUndefined();
       expect(paymentSegment?.getAttribute('aria-pressed')).toBe('true');
       expect(paymentSegment?.className).toContain('bg-sun');
@@ -1509,7 +1511,7 @@ describe('receive screen', () => {
       expect(paymentTitle?.textContent).toBe(
         'ethereum:0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48@1/transfer?address=0x27Ef5cDBe01777D62438AfFeb695e33fC2335979&uint256=25000000',
       );
-      // Tap away to Address, then back to Payment request.
+      // Tap away to Address, then back to Payment.
       const addressQr = findSmall('Show address QR');
       expect(addressQr).not.toBeUndefined();
       await act(async () => {
@@ -1517,7 +1519,7 @@ describe('receive screen', () => {
       });
       // Lane X (Lane D #69): the active template is the marked segment.
       expect(addressQr?.getAttribute('aria-pressed')).toBe('true');
-      const paymentQrAgain = findSmall('Show payment request QR');
+      const paymentQrAgain = findSmall('Show payment QR');
       expect(paymentQrAgain).not.toBeUndefined();
       expect((paymentQrAgain as HTMLButtonElement).disabled).toBe(false);
       await act(async () => {
@@ -2312,7 +2314,7 @@ describe('receive screen — the QR card (UI/UX Round 2, item 1)', () => {
       });
       // An amount makes the payment request the main QR.
       // Lane X (Lane D #69): the active template is the marked segment.
-      expect(findSmall('Show payment request QR')?.getAttribute('aria-pressed')).toBe('true');
+      expect(findSmall('Show payment QR')?.getAttribute('aria-pressed')).toBe('true');
       expect(mainTitle()).toBe(
         'ethereum:0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48@1/transfer?address=0x27Ef5cDBe01777D62438AfFeb695e33fC2335979&uint256=25000000',
       );

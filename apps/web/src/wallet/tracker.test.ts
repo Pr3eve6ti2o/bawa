@@ -248,6 +248,20 @@ describe('tracker (offline)', () => {
     expect(parseEthTx({ ...ETH_TX, status: 'error' })).toMatchObject({ status: 'failed' });
   });
 
+  // 1A-F10: a malformed Blockscout response must not pass a
+  // non-numeric amount or fee into the detail screen.
+  it('rejects a non-numeric ETH value or fee', () => {
+    expect(parseEthTx({ ...ETH_TX, value: 'abc' })).toBeNull();
+    expect(parseEthTx({ ...ETH_TX, value: '1.5' })).toBeNull();
+    expect(parseEthTx({ ...ETH_TX, value: '-5' })).toBeNull();
+    expect(
+      parseEthTx({ ...ETH_TX, fee: { type: 'actual', value: 'xyz' } }),
+    ).toBeNull();
+    expect(
+      parseEthTx({ ...ETH_TX, fee: { type: 'actual', value: '12.5' } }),
+    ).toBeNull();
+  });
+
   it('parses recorded TRX', () => {
     expect(parseTrxTx(TRX_TX)).toMatchObject({
       status: 'confirmed',
@@ -1072,5 +1086,25 @@ describe('tracker — any-chain lookup (Lane P2-B)', () => {
     })));
     const result = await lookupTransactionAnyChain('0'.repeat(64));
     expect(result).toMatchObject({ status: 'not-found' });
+  });
+
+  // 1A-F11: like the UTXO branch, an EVM not-found names the
+  // networks that could not be reached instead of a bare not-found.
+  it('names unreachable networks on an EVM not-found', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: unknown) => {
+        const target = String(url);
+        if (target.includes('eth.blockscout.com')) {
+          throw new Error('HTTP 429');
+        }
+        return { ok: false, status: 404, json: async () => ({}) };
+      }),
+    );
+    const result = await lookupTransactionAnyChain(`0x${'0'.repeat(64)}`);
+    expect(result).toMatchObject({
+      status: 'not-found',
+      note: 'Some networks could not be reached; Retry may help.',
+    });
   });
 });

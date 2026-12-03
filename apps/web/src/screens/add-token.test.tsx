@@ -13,7 +13,7 @@ import {
   verifyTronToken,
 } from '../wallet/adapters/token-balances';
 import {
-  isBannedToken,
+  checkBannedToken,
   resolveTokenIcon,
   resolveTokenListVerification,
 } from '../wallet/token-verification';
@@ -46,7 +46,7 @@ vi.mock('../wallet/adapters/token-balances', () => ({
 }));
 
 vi.mock('../wallet/token-verification', () => ({
-  isBannedToken: vi.fn(),
+  checkBannedToken: vi.fn(),
   resolveTokenListVerification: vi.fn(),
   resolveTokenIcon: vi.fn(),
 }));
@@ -224,7 +224,7 @@ beforeEach(() => {
   localStorage.clear();
   mockAddCustomToken.mockReturnValue({ ok: true });
   vi.mocked(resolveTokenCoingeckoId).mockResolvedValue({ id: 'usd-coin', image: null });
-  vi.mocked(isBannedToken).mockResolvedValue(false);
+  vi.mocked(checkBannedToken).mockResolvedValue('not-banned');
   vi.mocked(resolveTokenListVerification).mockResolvedValue({ verified: false, source: null, logoUri: null });
   vi.mocked(resolveTokenIcon).mockResolvedValue({ iconUrl: null, iconSource: null });
   vi.mocked(verifyEvmToken).mockResolvedValue({
@@ -600,7 +600,7 @@ describe('AddTokenDialog — add token mode', () => {
         doge: [],
       },
     });
-    vi.mocked(isBannedToken).mockResolvedValue(true);
+    vi.mocked(checkBannedToken).mockResolvedValue('banned');
     const mounted = await mountDialog();
     try {
       pickChain(document, 'Solana');
@@ -608,12 +608,49 @@ describe('AddTokenDialog — add token mode', () => {
       setInputValue(input!, BANNED_MINT);
       await submitForm(document);
       expect(verifySplToken).toHaveBeenCalledTimes(1);
-      expect(isBannedToken).toHaveBeenCalledWith({
+      expect(checkBannedToken).toHaveBeenCalledWith({
         chain: 'sol',
         contract: BANNED_MINT,
       });
       expect(mockAddCustomToken).not.toHaveBeenCalled();
       expect(document.body.textContent).toContain("banned-token list");
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  // 1A-F17: a list that could not be fetched still refuses the add
+  // (fail closed), but the dialog says the list could not be checked
+  // instead of calling the token banned.
+  it.skipIf(!templateAllowsChain('sol'))('refuses to add when the banned list cannot be checked', async () => {
+    const BANNED_MINT = '3mXx1bNiB5bhgwznk4eeqM9eoy6DU3CeCkm1LPabeoEh';
+    setWallet({
+      vaultAddresses: {
+        eth: [ETH_ADDRESS],
+        trx: [TRON_ADDRESS],
+        sol: [SOL_ADDRESS],
+        ton: [TON_ADDRESS],
+        btc: [],
+        bsc: [],
+        matic: [],
+        arb: [],
+        op: [],
+        base: [],
+        avax: [],
+        ltc: [],
+        doge: [],
+      },
+    });
+    vi.mocked(checkBannedToken).mockResolvedValue('unknown');
+    const mounted = await mountDialog();
+    try {
+      pickChain(document, 'Solana');
+      const input = document.querySelector<HTMLInputElement>('#add-token-contract');
+      setInputValue(input!, BANNED_MINT);
+      await submitForm(document);
+      expect(mockAddCustomToken).not.toHaveBeenCalled();
+      expect(document.body.textContent).toContain('could not be checked');
+      expect(document.body.textContent).not.toContain("on Jupiter's banned-token list");
     } finally {
       await mounted.cleanup();
     }
@@ -1013,7 +1050,11 @@ describe('AddTokenDialog — find by ticker or name', () => {
         await new Promise((resolve) => setTimeout(resolve, 100));
       });
       expect(document.body.textContent).toContain('Sushi (SUSHI)');
-      expect(document.body.querySelector('[aria-label="Verified token"]')).not.toBeNull();
+      // 1B-F02: the Verified badge is plain text now — its aria-label
+      // was dead (a role-less Badge), so the test asserts the visible
+      // text instead of the attribute.
+      expect(document.body.textContent).toContain('Verified');
+      expect(document.body.textContent).not.toContain('Unverified');
       expect(document.body.textContent).toContain('0x6b35…0fe2');
     } finally {
       await mounted.cleanup();
@@ -1045,7 +1086,9 @@ describe('AddTokenDialog — find by ticker or name', () => {
       });
       expect(document.body.textContent).toContain('Unlisted Token (UNL)');
       expect(document.body.textContent).toContain('Unverified');
-      expect(document.body.querySelector('[aria-label="Verified token"]')).toBeNull();
+      // 1B-F02: no 'Verified' badge ('Unverified' has a lowercase v,
+      // so this does not match it).
+      expect(document.body.textContent).not.toContain('Verified');
     } finally {
       await mounted.cleanup();
     }
@@ -1409,7 +1452,8 @@ describe('AddTokenDialog — pre-add preview (Lane 4)', () => {
       expect(region?.textContent).toContain('Unverified');
       expect(region?.textContent).toContain('Not verified by any trusted list');
       expect(region?.textContent).toContain('a copycat can share');
-      expect(region?.querySelector('[aria-label="Verified token"]')).toBeNull();
+      // 1B-F02: no 'Verified' badge (see above).
+      expect(region?.textContent).not.toContain('Verified');
       // The confirm press still adds it — as Unverified, honestly.
       await submitForm(document);
       expect(mockAddCustomToken).toHaveBeenCalledTimes(1);

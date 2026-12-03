@@ -978,9 +978,14 @@ export function createTonAdapter(
             uniqueDestinations.length === 1 ? (uniqueDestinations[0] ?? null) : null,
         };
       } else if (inMsg) {
+        // 1A-F41: the out-message path only sums digit-string values;
+        // the in-message value gets the same check — a non-numeric
+        // value falls back to '0' instead of passing a non-numeric
+        // amountBaseUnits into the row.
+        const inValue = typeof inMsg['value'] === 'string' ? inMsg['value'] : '';
         ton = {
           direction: 'in',
-          amount: typeof inMsg['value'] === 'string' ? inMsg['value'] : '0',
+          amount: /^\d+$/.test(inValue) ? inValue : '0',
           counterparty:
             typeof inMsg['source'] === 'string' && inMsg['source'] !== ''
               ? inMsg['source']

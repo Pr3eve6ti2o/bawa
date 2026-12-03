@@ -79,6 +79,17 @@ class HttpTransportTest {
         assertEquals(OkHttpHttpTransport.USER_AGENT, seen.single().header("User-Agent"))
     }
 
+    // 1D-F20: the User-Agent carries the app version from
+    // BuildConfig.VERSION_NAME (the versionName in
+    // build.gradle.kts), not a hardcoded literal.
+    @Test
+    fun userAgentDerivesFromBuildConfigVersion() {
+        assertEquals(
+            "BawaWallet/${com.bawa.wallet.BuildConfig.VERSION_NAME} (Android)",
+            OkHttpHttpTransport.USER_AGENT
+        )
+    }
+
     @Test
     fun getRejectsOversizeBody() = runBlocking {
         val (client, _) = clientAnswering("x".repeat(2 * 1024 * 1024))

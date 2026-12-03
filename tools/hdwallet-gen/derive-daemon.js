@@ -193,6 +193,23 @@ process.stdin.on("error", () => process.exit(1));
         return fail("getPublicKeyFromExtended failed: " + (e && e.message));
       }
 
+      // F-006 (see derive.js): TRON's deriveAddressFromPublicKey aborts
+      // the WASM runtime on a 33-byte compressed secp256k1 key (keyType
+      // 0), so derive.js decompresses and validates the point in plain
+      // JS first (trx65) and derives from a fresh 65-byte uncompressed
+      // key. This daemon does NOT normalise, and does not need to: the
+      // key here comes from getPublicKeyFromExtended, which already
+      // returns a 65-byte 0x04 key for TRON — verified first-hand on
+      // wallet-core 4.9.3, Node v22.23.4, indices 0 and 1 — i.e. the
+      // form trx65 would produce, so the 33-byte boundary cannot arise
+      // on this path. (BTC returns a 33-byte key from the same call,
+      // and BTC's derive accepts it.) Do not rely on the try/catch
+      // below for the F-006 abort: a WASM assertion failure is not a
+      // JS exception. The guard is the smoke test, which pins the
+      // daemon's TRX derivation (test/smoke.test.js, "daemon derives
+      // TRX index 0 after bad requests", index 0 =
+      // TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c) — if a future wallet-core
+      // changed the returned key form, that test fails loudly.
       let addr;
       try {
         // No trx65 normalisation here: pubkey comes from
@@ -202,7 +219,7 @@ process.stdin.on("error", () => process.exit(1));
       } catch (e) {
         return fail("deriveAddressFromPublicKey failed: " + (e && e.message));
       } finally {
-        try { pubkey.delete(); } catch {}
+        try { pubkey.delete(); } catch { /* Best-effort cleanup; ignore delete failures. */ }
       }
 
       if (!addr || !core.CoinTypeExt.validate(coin, addr)) return fail("derived address failed validation");

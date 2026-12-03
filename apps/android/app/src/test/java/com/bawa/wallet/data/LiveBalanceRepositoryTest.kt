@@ -838,7 +838,7 @@ class LiveBalanceRepositoryTest {
         // Corroborated, not just pinned: the web derives the same ATA
         // for OWNER_B from an independent @solana/spl-token 0.4.9
         // oracle (apps/web/src/wallet/adapters/token-balances.test.ts
-        // :1176-1186, "matches @solana/spl-token
+        // :1201-1209, "matches @solana/spl-token
         // getAssociatedTokenAddressSync"), so the pinned ATA is not
         // the Android code's own word. The parsed-owner value is the
         // 2026-12-01 live probe itself.

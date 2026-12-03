@@ -44,6 +44,10 @@ android {
     }
     buildFeatures {
         compose = true
+        // 1D-F20: explicit — HttpTransport derives its User-Agent
+        // from BuildConfig.VERSION_NAME, so the generated class must
+        // exist even if a future AGP changes the app default.
+        buildConfig = true
     }
     composeOptions {
         kotlinCompilerExtensionVersion = "1.5.8"

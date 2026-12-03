@@ -96,10 +96,14 @@ describe('detectAddressFormat', () => {
   it('detects Cosmos-family, XRP, Stellar, Filecoin, Tezos, Hedera, Polkadot and Ronin', () => {
     const cases: Array<[string, string, string]> = [
       [`cosmos1${'a'.repeat(38)}`, 'cosmos', 'Cosmos Hub'],
-      [`r${'A'.repeat(28)}`, 'xrp', 'XRP Ledger'],
+      // 1A-F16: these are real checksummed addresses (XRP from the
+      // BIP-39 vectors; Tezos/Filecoin generated from their specs
+      // and cross-checked with Python stdlib) — shape-only fixtures
+      // no longer match, because the checksum now gates the match.
+      ['rfBUajJsZotvNwZz5yUk7GNqcWehxc2YAs', 'xrp', 'XRP Ledger'],
       [`G${'A'.repeat(55)}`, 'stellar', 'Stellar'],
-      [`f1${'a'.repeat(39)}`, 'filecoin', 'Filecoin'],
-      [`tz1${'A'.repeat(33)}`, 'tezos', 'Tezos'],
+      ['f12vqqujqilbkxy7gwjjdm465qwhvubhufcfqrkey', 'filecoin', 'Filecoin'],
+      ['tz1a1LabdBDScDmjSomDXX6iagpAzHkf6kWq', 'tezos', 'Tezos'],
       ['0.0.12345', 'hedera', 'Hedera'],
       [`1${'A'.repeat(47)}`, 'polkadot', 'Polkadot'],
       [`ronin:${'a'.repeat(40)}`, 'ronin', 'Ronin'],
@@ -107,6 +111,27 @@ describe('detectAddressFormat', () => {
     for (const [value, chain, label] of cases) {
       expect(detectAddressFormat(value)).toEqual({ kind: 'chain', chain, label });
     }
+  });
+
+  // 1A-F16: a Solana-shaped value that merely looks like XRP, Tezos
+  // or Filecoin (right prefix and length, wrong checksum) must fall
+  // through to Solana instead of warning about the wrong chain.
+  it('falls through to Solana when an XRP/Tezos/Filecoin-shaped value fails its checksum', () => {
+    expect(detectAddressFormat(`r${'A'.repeat(31)}`)).toEqual({
+      kind: 'chain',
+      chain: 'sol',
+      label: 'Solana',
+    });
+    expect(detectAddressFormat(`tz1${'A'.repeat(33)}`)).toEqual({
+      kind: 'chain',
+      chain: 'sol',
+      label: 'Solana',
+    });
+    expect(detectAddressFormat(`f1${'a'.repeat(39)}`)).toEqual({
+      kind: 'chain',
+      chain: 'sol',
+      label: 'Solana',
+    });
   });
 
   it('detects a 12-word recovery phrase, never as an address', () => {

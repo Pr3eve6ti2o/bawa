@@ -1,5 +1,6 @@
 package com.bawa.wallet.data.network
 
+import com.bawa.wallet.BuildConfig
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
@@ -140,6 +141,12 @@ class OkHttpHttpTransport(
         /** Largest response body accepted; anything bigger fails closed. */
         const val MAX_BODY_BYTES: Long = 1024 * 1024
 
-        const val USER_AGENT = "BawaWallet/0.1.0 (Android)"
+        /**
+         * 1D-F20: derived from BuildConfig.VERSION_NAME (the
+         * versionName in build.gradle.kts), not a literal — the two
+         * can no longer drift when the app version changes. Not a
+         * const: VERSION_NAME is not a compile-time constant.
+         */
+        val USER_AGENT = "BawaWallet/${BuildConfig.VERSION_NAME} (Android)"
     }
 }

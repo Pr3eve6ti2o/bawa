@@ -39,7 +39,9 @@ export function DevnetSetting() {
 
       <CardContent className="space-y-4">
         <div className="flex items-center justify-between gap-4">
-          <Label htmlFor="devnet-enabled">Devnet</Label>
+          <Label htmlFor="devnet-enabled" className="min-h-11">
+            Devnet
+          </Label>
           <Switch
             id="devnet-enabled"
             checked={devnetEnabled}
@@ -74,10 +76,10 @@ export function DevnetSetting() {
               {DEVNET_CHAINS.map((chain) => (
                 <li
                   key={chain}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-[15px] border border-border bg-card p-3"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-flat-lg border border-border bg-card p-3"
                 >
                   <span>{DEVNET_CHAIN_CONFIGS[chain].devnetName}</span>
-                  <span className="flex h-6 items-center rounded-[12px] bg-panel-success-pill-bg px-3 text-xs font-bold text-panel-success-pill-text">
+                  <span className="flex h-6 items-center rounded-flat-lg bg-panel-success-pill-bg px-3 text-xs font-bold text-panel-success-pill-text">
                     ACTIVE
                   </span>
                 </li>

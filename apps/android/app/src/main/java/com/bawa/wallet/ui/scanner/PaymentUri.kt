@@ -1,6 +1,7 @@
 package com.bawa.wallet.ui.scanner
 
 import com.bawa.wallet.core.decodeBase58
+import com.bawa.wallet.data.decimalToBaseUnits as decimalToBaseUnitsValue
 
 import java.net.URLDecoder
 
@@ -88,18 +89,19 @@ sealed interface ParsePaymentUriResult {
  * Exact decimal math (port of chain-amount-format.ts
  * decimalToBaseUnits): a decimal user amount to base units, no
  * floats. Returns null for a malformed amount or one finer than
- * [decimals] places.
+ * [decimals] places. 1D-F19: delegates to the shared implementation
+ * in LiveDataHelpers — the only copy — and only adapts the
+ * contract: amounts here are user-entered and must be non-negative
+ * (the shared helper accepts a leading '-'), and the result is the
+ * digit string rather than a BigInteger. All call sites use
+ * decimals <= 18 (8, 9, 18, token decimals max 18), so the shared
+ * helper's 18-digit fraction cap cannot diverge from the old
+ * regex here.
  */
 fun decimalToBaseUnits(amount: String, decimals: Int): String? {
     val trimmed = amount.trim()
-    if (!Regex("^\\d+(\\.\\d+)?$").matches(trimmed)) return null
-    val parts = trimmed.split(".")
-    val whole = parts[0]
-    val fraction = if (parts.size > 1) parts[1] else ""
-    if (fraction.length > decimals) return null
-    val combined = whole + fraction.padEnd(decimals, '0')
-    val stripped = combined.replaceFirst(Regex("^0+(?=\\d)"), "")
-    return if (stripped.isEmpty()) "0" else stripped
+    if (trimmed.startsWith("-")) return null
+    return decimalToBaseUnitsValue(trimmed, decimals)?.toString()
 }
 
 /**

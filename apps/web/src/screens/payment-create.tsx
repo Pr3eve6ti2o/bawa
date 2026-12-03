@@ -481,12 +481,11 @@ export function PaymentCreateScreen() {
                     size="sm"
                     className="ml-2 whitespace-nowrap"
                     icon={<BawaIcon name="check" aria-hidden="true" />}
-                    aria-label="Verified token"
                   >
                     Verified
                   </Badge>
                 ) : (
-                  <span className="ml-2" aria-label="Unverified token">
+                  <span className="ml-2">
                     Unverified
                   </span>
                 )}
@@ -609,6 +608,15 @@ function RecentPaymentPages({ records }: { records: PaymentPageRecord[] }) {
       <h2 id="pay-recent-heading" className="font-semibold text-ink">
         Recent payment pages
       </h2>
+      {records.length > recent.length && (
+        <p className="text-sm text-muted-foreground">
+          {/* 1B-F37: the list caps at five — state the cap and the
+              total instead of cutting older pages off silently.
+              There is no all-pages screen to link to, so the note
+              names the cap rather than promising one. */}
+          Showing the {recent.length} most recent of {records.length} payment pages.
+        </p>
+      )}
       <ul className="space-y-2">
         {recent.map((record) => {
           const link = buildPaymentPageLink(window.location.origin, record);

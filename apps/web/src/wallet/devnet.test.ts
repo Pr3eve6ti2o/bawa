@@ -83,6 +83,15 @@ describe('bech32 (BIP-173 / BIP-350)', () => {
       program: taprootProgram,
     });
   });
+
+  // 1A-F04: out-of-range program bytes are refused with a plain
+  // error, not a TypeError from spreading convertBits' null.
+  it('rejects out-of-range program bytes with a plain error', () => {
+    const badProgram = [...PROGRAM.slice(0, 19), 256];
+    expect(() => encodeBtcBech32('tb', 0, badProgram)).toThrow(
+      'Invalid witness program bytes.',
+    );
+  });
 });
 
 describe('BTC mainnet re-encode', () => {

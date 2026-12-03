@@ -53,6 +53,7 @@ import {
   verifyEvmCallSignedTx,
   verifyTrxSignedTx,
   verifyTrc20SignedTx,
+  verifyBtcSignedOutputs,
   evmFeeFields,
   estimateEvmSendGas,
 } from './send';
@@ -1707,10 +1708,10 @@ describe('tronAddressToBytes', () => {
     ).toThrow('Invalid TRON address.');
   });
 
-  it('rejects a TRON address with a bad checksum', () => {
-    // One character changed from the valid address above: same length
-    // and prefix, but the base58check checksum no longer matches, so
-    // the address must fail instead of decoding.
+  it('rejects an address whose base58check checksum fails (1A-F33)', () => {
+    // Last character changed: same length and 0x41 prefix, but the
+    // checksum no longer matches — the old length/prefix-only check
+    // accepted this and produced wrong witness bytes.
     expect(() =>
       tronAddressToBytes('TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9d'),
     ).toThrow('Invalid TRON address.');
@@ -1827,6 +1828,50 @@ describe('simulateSend BTC', () => {
       amountBaseUnits: '50000',
       feeBaseUnits: '1410',
     });
+  });
+
+  // 1A-F29: the preview plans the fee at the rate it sees (10
+  // sat/vB → 1410, total 51410); the simulation re-plans at the
+  // live rate. When the rate moves between the two calls, the
+  // returned total must be amount + re-planned fee, not the stale
+  // preview total. (The type does not expose totalBaseUnits, but
+  // the runtime object carries it.)
+  it('recomputes the total from the re-planned fee, not the preview fee', async () => {
+    let estimateCalls = 0;
+    const changingFee: ChainAdapter = {
+      ...simStub('btc', '100000', fee, inputs),
+      estimateFee: async () => {
+        estimateCalls += 1;
+        // First call (preview) sees 10 sat/vB; the simulation's
+        // re-plan sees 20 sat/vB, doubling the planned fee.
+        const rate = estimateCalls === 1 ? '10' : '20';
+        return {
+          status: 'ok',
+          data: {
+            chain: 'btc',
+            networkId: 'test',
+            feeBaseUnits: rate,
+            unit: 'sat/vB',
+            note: 'stub fee rate',
+            source: 'stub',
+            fetchedAt: 0,
+          },
+          source: 'stub',
+          fetchedAt: 0,
+        };
+      },
+    };
+    registerAdapter(changingFee);
+
+    const result = await simulateSend('btc', from, to, '0.0005');
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.feeBaseUnits).toBe('2820');
+    }
+    const totalBaseUnits = (
+      result as unknown as { totalBaseUnits?: string }
+    ).totalBaseUnits;
+    expect(totalBaseUnits).toBe('52820');
   });
 
   it('returns fee-unavailable when getTxInputs is unavailable', async () => {
@@ -5662,6 +5707,318 @@ describe('review-time signing intent binding (A-7)', () => {
   });
 });
 
+describe('post-sign verification for the TRX signers (1A-F32)', () => {
+  const FROM = 'TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c';
+  const TO = 'TWuKAx5ibV2fa65UL4Rg4W4hke3LdE2G8B';
+  const USDT = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';
+  // The verifier recomputes the transaction id from raw_data_hex
+  // (1A-F32, Copy B), so the fixtures carry a fixed raw_data_hex and
+  // TXID is its sha256, computed the same way the TRX describe above
+  // does.
+  const RAW_DATA_HEX = '0123456789abcdef'.repeat(8);
+  const TXID = createHash('sha256')
+    .update(Buffer.from(RAW_DATA_HEX, 'hex'))
+    .digest('hex');
+  const fromHex = tronAddressToHex(FROM)!;
+  const toHex = tronAddressToHex(TO)!;
+  const usdtHex = tronAddressToHex(USDT)!;
+
+  function nativeJson(
+    value: Record<string, unknown>,
+    extra: Record<string, unknown> = {},
+  ): string {
+    return JSON.stringify({
+      txID: TXID,
+      raw_data_hex: RAW_DATA_HEX,
+      raw_data: {
+        contract: [{ type: 'TransferContract', parameter: { value } }],
+        timestamp: 1700000000000,
+      },
+      signature: ['00'.repeat(65)],
+      ...extra,
+    });
+  }
+
+  function trc20Json(
+    value: Record<string, unknown>,
+    extra: Record<string, unknown> = {},
+  ): string {
+    return JSON.stringify({
+      txID: TXID,
+      raw_data_hex: RAW_DATA_HEX,
+      raw_data: {
+        contract: [{ type: 'TriggerSmartContract', parameter: { value } }],
+        timestamp: 1700000000000,
+      },
+      signature: ['00'.repeat(65)],
+      ...extra,
+    });
+  }
+
+  function trc20Data(to: string, amount: number): string {
+    const recipientWord =
+      '0000000000000000000000' + tronAddressToHex(to)!;
+    const amountWord = amount.toString(16).padStart(64, '0');
+    return `a9059cbb${recipientWord}${amountWord}`;
+  }
+
+  const nativeValue = {
+    owner_address: fromHex,
+    to_address: toHex,
+    amount: 1000000,
+  };
+  const nativeExpected = {
+    from: FROM,
+    to: TO,
+    amountBaseUnits: '1000000',
+    txId: TXID,
+  };
+
+  it('accepts an honest native TRX signed JSON', () => {
+    expect(
+      verifyTrxSignedTx(nativeJson(nativeValue), nativeExpected),
+    ).toEqual({ ok: true });
+  });
+
+  it('accepts a string amount in the native JSON', () => {
+    expect(
+      verifyTrxSignedTx(
+        nativeJson({ ...nativeValue, amount: '1000000' }),
+        nativeExpected,
+      ),
+    ).toEqual({ ok: true });
+  });
+
+  it.each([
+    ['a different recipient', { ...nativeValue, to_address: fromHex }],
+    ['a different owner', { ...nativeValue, owner_address: toHex }],
+    ['a different amount', { ...nativeValue, amount: 999999 }],
+    ['a non-numeric amount', { ...nativeValue, amount: 'abc' }],
+  ])('refuses a native JSON with %s', (_label, value) => {
+    expect(verifyTrxSignedTx(nativeJson(value), nativeExpected).ok).toBe(
+      false,
+    );
+  });
+
+  it('refuses a native JSON with a mismatched txID', () => {
+    expect(
+      verifyTrxSignedTx(nativeJson(nativeValue), {
+        ...nativeExpected,
+        txId: 'cd'.repeat(32),
+      }).ok,
+    ).toBe(false);
+  });
+
+  it('refuses a native JSON with two contracts', () => {
+    const json = JSON.stringify({
+      txID: TXID,
+      raw_data: {
+        contract: [
+          { type: 'TransferContract', parameter: { value: nativeValue } },
+          { type: 'TransferContract', parameter: { value: nativeValue } },
+        ],
+      },
+    });
+    expect(verifyTrxSignedTx(json, nativeExpected).ok).toBe(false);
+  });
+
+  it('refuses malformed JSON and a non-TransferContract', () => {
+    expect(verifyTrxSignedTx('not-json', nativeExpected).ok).toBe(false);
+    expect(
+      verifyTrxSignedTx(
+        nativeJson(nativeValue, {
+          raw_data: {
+            contract: [
+              {
+                type: 'TriggerSmartContract',
+                parameter: { value: nativeValue },
+              },
+            ],
+          },
+        }),
+        nativeExpected,
+      ).ok,
+    ).toBe(false);
+  });
+
+  const trc20Value = {
+    contract_address: usdtHex,
+    owner_address: fromHex,
+    data: trc20Data(TO, 1000000),
+  };
+  const trc20Expected = {
+    from: FROM,
+    tokenContract: USDT,
+    to: TO,
+    amountBaseUnits: '1000000',
+    txId: TXID,
+  };
+
+  it('accepts an honest TRC-20 signed JSON', () => {
+    expect(verifyTrc20SignedTx(trc20Json(trc20Value), trc20Expected)).toEqual(
+      { ok: true },
+    );
+  });
+
+  it('accepts the calldata in the parameter field (1A-F32 fallback)', () => {
+    const value = {
+      contract_address: usdtHex,
+      owner_address: fromHex,
+      parameter: trc20Data(TO, 1000000),
+    };
+    expect(verifyTrc20SignedTx(trc20Json(value), trc20Expected)).toEqual({
+      ok: true,
+    });
+  });
+
+  it.each([
+    ['a different calldata recipient', trc20Data(FROM, 1000000)],
+    ['a different calldata amount', trc20Data(TO, 999999)],
+    ['calldata without the transfer selector', '00'.repeat(68)],
+  ])('refuses a TRC-20 JSON with %s', (_label, data) => {
+    expect(
+      verifyTrc20SignedTx(
+        trc20Json({ ...trc20Value, data }),
+        trc20Expected,
+      ).ok,
+    ).toBe(false);
+  });
+
+  it.each([
+    ['a different contract', { ...trc20Value, contract_address: fromHex }],
+    ['a different owner', { ...trc20Value, owner_address: toHex }],
+  ])('refuses a TRC-20 JSON with %s', (_label, value) => {
+    expect(verifyTrc20SignedTx(trc20Json(value), trc20Expected).ok).toBe(
+      false,
+    );
+  });
+
+  it('refuses a TRC-20 JSON with a mismatched txID', () => {
+    expect(
+      verifyTrc20SignedTx(trc20Json(trc20Value), {
+        ...trc20Expected,
+        txId: 'cd'.repeat(32),
+      }).ok,
+    ).toBe(false);
+  });
+});
+
+describe('verifyBtcSignedOutputs (1A-F34)', () => {
+  const DEST = 'aa'.repeat(20);
+  const CHANGE = 'bb'.repeat(20);
+  const OTHER = 'cc'.repeat(20);
+  const DUST = 546;
+
+  function check(
+    outputs: Array<{ scriptHex: string; valueBaseUnits: number }>,
+    plannedChange: number,
+  ) {
+    return verifyBtcSignedOutputs(outputs, {
+      destScriptHex: DEST,
+      amountBaseUnits: 1000,
+      changeScriptHex: CHANGE,
+      plannedChangeBaseUnits: plannedChange,
+      dustBaseUnits: DUST,
+    });
+  }
+
+  it('accepts the exact destination-only set when change is dust', () => {
+    expect(
+      check([{ scriptHex: DEST, valueBaseUnits: 1000 }], 100),
+    ).toEqual({ ok: true });
+  });
+
+  it('accepts destination plus change above dust', () => {
+    expect(
+      check(
+        [
+          { scriptHex: DEST, valueBaseUnits: 1000 },
+          { scriptHex: CHANGE, valueBaseUnits: 5000 },
+        ],
+        5000,
+      ),
+    ).toEqual({ ok: true });
+  });
+
+  it('refuses an extra output', () => {
+    expect(
+      check(
+        [
+          { scriptHex: DEST, valueBaseUnits: 1000 },
+          { scriptHex: OTHER, valueBaseUnits: 100 },
+        ],
+        100,
+      ),
+    ).toEqual({
+      ok: false,
+      reason: 'Signed outputs do not match the plan.',
+    });
+  });
+
+  it('refuses a stray change output at or below dust', () => {
+    expect(
+      check(
+        [
+          { scriptHex: DEST, valueBaseUnits: 1000 },
+          { scriptHex: CHANGE, valueBaseUnits: 100 },
+        ],
+        100,
+      ),
+    ).toEqual({
+      ok: false,
+      reason: 'Signed outputs do not match the plan.',
+    });
+  });
+
+  it('refuses a missing change output above dust', () => {
+    expect(check([{ scriptHex: DEST, valueBaseUnits: 1000 }], 5000)).toEqual({
+      ok: false,
+      reason: 'Signed outputs do not match the plan.',
+    });
+  });
+
+  it('refuses a missing destination output', () => {
+    expect(
+      check([{ scriptHex: CHANGE, valueBaseUnits: 5000 }], 5000),
+    ).toEqual({
+      ok: false,
+      reason: 'Signed outputs do not match the plan.',
+    });
+  });
+
+  it('refuses a wrong destination amount', () => {
+    expect(
+      check(
+        [
+          { scriptHex: DEST, valueBaseUnits: 999 },
+          { scriptHex: CHANGE, valueBaseUnits: 5000 },
+        ],
+        5000,
+      ),
+    ).toEqual({
+      ok: false,
+      reason: 'Signed outputs do not match the plan.',
+    });
+  });
+
+  it('accepts a self-send (destination equals change) with change above dust', () => {
+    const self = verifyBtcSignedOutputs(
+      [
+        { scriptHex: DEST, valueBaseUnits: 1000 },
+        { scriptHex: DEST, valueBaseUnits: 5000 },
+      ],
+      {
+        destScriptHex: DEST,
+        amountBaseUnits: 1000,
+        changeScriptHex: DEST,
+        plannedChangeBaseUnits: 5000,
+        dustBaseUnits: DUST,
+      },
+    );
+    expect(self).toEqual({ ok: true });
+  });
+});
+
 describe('signEvmCallOffline (Lane 3, refuel deposit)', () => {
   // The live gas.zip deposit for 0.005 ETH -> Base (2026-11-26):
   // the quote's own deposit address, calldata and value.
@@ -6489,6 +6846,14 @@ describe('W-03 receive discovery: signers spend from a chosen receive index', ()
     });
     expect(
       await signEthOffline(mnemonic, '', TO_ETH, '1000', '0', '1', { addressIndex: 1.5 }),
+    ).toEqual({
+      ok: false,
+      code: 'invalid-input',
+      reason: 'Invalid receive address index.',
+    });
+    // 1A-F37: 2^31 is outside the valid BIP-32 range.
+    expect(
+      await signEthOffline(mnemonic, '', TO_ETH, '1000', '0', '1', { addressIndex: 0x80000000 }),
     ).toEqual({
       ok: false,
       code: 'invalid-input',

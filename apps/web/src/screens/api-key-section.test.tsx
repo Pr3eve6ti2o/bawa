@@ -218,6 +218,36 @@ describe('ApiKeySection', () => {
     }
   });
 
+  it('retries the load after a failure (1B-F17)', async () => {
+    setWallet('unlocked');
+    vi.mocked(deriveApiKeyForVault)
+      .mockRejectedValueOnce(new Error('boom'))
+      .mockResolvedValue({
+        key: KEY_A,
+        generation: 0,
+        createdAt: '2026-12-02T04:00:00.000Z',
+        fingerprint: 'test-fingerprint',
+      });
+    const mounted = await mountSection();
+    try {
+      expect(mounted.div.textContent).toContain(
+        'Could not load the API key.',
+      );
+      const retry = [...mounted.div.querySelectorAll('button')].find(
+        (button) => button.textContent === 'Retry',
+      );
+      expect(retry).not.toBeUndefined();
+      await act(async () => {
+        retry?.click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(deriveApiKeyForVault).toHaveBeenCalledTimes(2);
+      expect(keyCode(mounted.div)).not.toBeNull();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('regenerates only after confirm, then shows the new key', async () => {
     setWallet('unlocked');
     setIssued(KEY_A);

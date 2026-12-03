@@ -16,4 +16,17 @@ sealed interface BalanceResult {
 
 interface BalanceRepository {
     suspend fun balance(chainId: String, address: String): BalanceResult
+
+    /**
+     * Token balances for a chain, as (token, balance) pairs.
+     * 1D-F18: the default is empty, so an implementation without a
+     * token source answers no token balances through the contract —
+     * the ViewModel used to reach this only via a cast to
+     * LiveBalanceRepository, which silently skipped the leg for any
+     * other implementation. Live balances override this.
+     */
+    suspend fun tokenBalances(
+        chainId: String,
+        address: String
+    ): List<Pair<TokenRecord, BalanceResult>> = emptyList()
 }

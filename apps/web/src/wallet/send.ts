@@ -75,6 +75,7 @@ import {
   SOL_TOKEN_ACCOUNT_SIZE,
 } from './adapters/sol';
 import { tokenStandardFor, tronAddressToHex, type TokenRecord } from './tokens';
+import { decodeTrc20TransferData } from './tracker';
 import { isRecord, ownValue } from './guards';
 import {
   BURN_ADDRESS_REASON,
@@ -1133,6 +1134,12 @@ type SimulateSendResult =
       gasLimitBaseUnits?: string;
       maxFeePerGasWei?: string;
       maxPriorityFeePerGasWei?: string;
+      /**
+       * 1A-F29: the total (amount + fee). The BTC branch recomputes
+       * it from the re-planned fee instead of carrying the preview's
+       * total, which was computed from the preview fee.
+       */
+      totalBaseUnits?: string;
     }
   | {
       ok: false;
@@ -1316,7 +1323,17 @@ export async function simulateSend(
           );
         }
 
-        return { ...preview, feeBaseUnits: plan.feeBaseUnits };
+        return {
+          ...preview,
+          feeBaseUnits: plan.feeBaseUnits,
+          // 1A-F29: the total is amount + fee — recompute it from
+          // the re-planned fee instead of carrying the preview's
+          // total, which was computed from the preview fee and
+          // disagrees whenever the live re-plan differs.
+          totalBaseUnits: (
+            BigInt(preview.amountBaseUnits) + BigInt(plan.feeBaseUnits)
+          ).toString(),
+        };
       }
 
       if (chain === 'trx') {
@@ -1491,57 +1508,34 @@ function toSafeInt(decimal: string): number | null {
 /**
  * W-03 (receive discovery): the HD receive index a signer must sign
  * from — `options.addressIndex`, default 0 (the main address). Null
- * when the option is not a non-negative safe integer, so the caller
- * refuses with `invalid-input` instead of deriving from a bad index.
+ * when the option is not a non-negative safe integer below 2^31, so
+ * the caller refuses with `invalid-input` instead of deriving from a
+ * bad index. The 2^31 cap matches core.ts assertAccountIndex (1A-F37):
+ * an index at or above it is outside the valid BIP-32 range — a
+ * non-hardened index outside 0..2^31-1 for EVM/BTC paths, a hardened
+ * overflow for Ed25519 paths — and Wallet Core would throw or
+ * mis-derive at signing time.
  */
 function validAddressIndex(
   options: { addressIndex?: number } | undefined,
 ): number | null {
   const index = options?.addressIndex ?? 0;
-  return Number.isSafeInteger(index) && index >= 0 ? index : null;
+  return Number.isSafeInteger(index) && index >= 0 && index < 0x80000000
+    ? index
+    : null;
 }
 
 /**
  * TRON base58 address to its 21 address bytes (0x41 version + 20-byte
- * hash). A TRON base58 address decodes to 25 bytes (version + hash +
- * 4-byte checksum); the checksum is the first 4 bytes of the
- * double-SHA-256 of the 21 version+hash bytes and is verified here, so
- * a mistyped address fails instead of producing a wrong address.
+ * hash). The 4-byte double-SHA-256 base58check checksum is verified
+ * via tronAddressToHex (1A-F33) — length/prefix alone let a mistyped
+ * witness address produce wrong header bytes and an invalid
+ * transaction instead of a clean refusal.
  */
 export function tronAddressToBytes(address: string): Uint8Array {
-  const alphabet =
-    '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
-  const trimmed = address.trim();
-  let value = 0n;
-  for (const ch of trimmed) {
-    const digit = alphabet.indexOf(ch);
-    if (digit < 0) throw new Error('Invalid TRON address.');
-    value = value * 58n + BigInt(digit);
-  }
-  let hex = value.toString(16);
-  if (hex.length % 2 !== 0) hex = '0' + hex;
-  const decoded = hexToBytes(hex);
-  // Leading '1's in base58 are zero bytes; TRON addresses have none, but
-  // keep the count honest for a general decoder.
-  let leading = 0;
-  for (const ch of trimmed) {
-    if (ch !== '1') break;
-    leading += 1;
-  }
-  const full = new Uint8Array(leading + decoded.length);
-  full.set(decoded, leading);
-  if (full.length !== 25 || full[0] !== 0x41) {
-    throw new Error('Invalid TRON address.');
-  }
-  // Base58Check: the last 4 bytes are the first 4 bytes of the
-  // double-SHA-256 of the 21 version+hash bytes.
-  const checksum = sha256(sha256(full.slice(0, 21), 'bytes'), 'bytes');
-  for (let i = 0; i < 4; i++) {
-    if (checksum[i] !== full[21 + i]) {
-      throw new Error('Invalid TRON address.');
-    }
-  }
-  return full.slice(0, 21);
+  const hex = tronAddressToHex(address.trim());
+  if (hex === null) throw new Error('Invalid TRON address.');
+  return hexToBytes(hex);
 }
 
 type EthSignIntent = {
@@ -2233,6 +2227,54 @@ type BtcSignedTx =
  */
 const BTC_DUST_SATS = 546;
 
+/**
+ * 1A-F34: the signed BTC outputs must be exactly the planned set —
+ * the destination output plus a change output only when the plan has
+ * change above dust. Pure, so the send tests can pin the edge cases
+ * directly (an extra output, a stray change output at or below dust,
+ * a missing change output above dust). A null script or value in the
+ * signer's output never matches a planned entry, so it refuses.
+ */
+export function verifyBtcSignedOutputs(
+  outputs: ReadonlyArray<{ scriptHex: string; valueBaseUnits: number }>,
+  expected: {
+    destScriptHex: string;
+    amountBaseUnits: number;
+    changeScriptHex: string;
+    plannedChangeBaseUnits: number;
+    dustBaseUnits: number;
+  },
+): { ok: true } | { ok: false; reason: string } {
+  const expectedOutputs = [
+    {
+      scriptHex: expected.destScriptHex,
+      valueBaseUnits: expected.amountBaseUnits,
+    },
+  ];
+  if (expected.plannedChangeBaseUnits > expected.dustBaseUnits) {
+    expectedOutputs.push({
+      scriptHex: expected.changeScriptHex,
+      valueBaseUnits: expected.plannedChangeBaseUnits,
+    });
+  }
+  const remaining = [...outputs];
+  for (const expectedOutput of expectedOutputs) {
+    const index = remaining.findIndex(
+      (actual) =>
+        actual.scriptHex === expectedOutput.scriptHex &&
+        actual.valueBaseUnits === expectedOutput.valueBaseUnits,
+    );
+    if (index === -1) {
+      return { ok: false, reason: 'Signed outputs do not match the plan.' };
+    }
+    remaining.splice(index, 1);
+  }
+  if (remaining.length > 0) {
+    return { ok: false, reason: 'Signed outputs do not match the plan.' };
+  }
+  return { ok: true };
+}
+
 export async function signBtcOffline(
   mnemonic: string,
   passphrase: string,
@@ -2407,15 +2449,6 @@ export async function signBtcOffline(
               const destHex = hexOf(new Uint8Array(destScript.data()));
               const changeHex = hexOf(new Uint8Array(changeScript.data()));
               const outs = output.transaction?.outputs ?? [];
-              const destOut = outs.find(
-                (o) =>
-                  o.script !== null &&
-                  o.script !== undefined &&
-                  o.value !== null &&
-                  o.value !== undefined &&
-                  hexOf(o.script) === destHex &&
-                  Number(o.value) === amount,
-              );
               const plannedChange = Number(plan.change);
               if (
                 !Number.isSafeInteger(plannedChange) ||
@@ -2427,27 +2460,38 @@ export async function signBtcOffline(
                   reason: 'Signed outputs do not match the plan.',
                 };
               }
-              const changeOut = outs.find(
-                (o) =>
-                  o.script !== null &&
-                  o.script !== undefined &&
-                  o.value !== null &&
-                  o.value !== undefined &&
-                  hexOf(o.script) === changeHex &&
-                  Number(o.value) === plannedChange,
+              // 1A-F34: assert the output set is exactly the planned
+              // one — the destination plus a change output only when
+              // the plan has change above dust (Trust Wallet Core
+              // drops the change output when the change is zero or
+              // dust — it is folded into the fee). The old check found
+              // the two outputs but never refused an extra one, and
+              // let any change output pass when the plan folded the
+              // change into the fee.
+              const verified = verifyBtcSignedOutputs(
+                outs.map((o) => ({
+                  scriptHex:
+                    o.script !== null && o.script !== undefined
+                      ? hexOf(o.script)
+                      : '',
+                  valueBaseUnits:
+                    o.value !== null && o.value !== undefined
+                      ? Number(o.value)
+                      : NaN,
+                })),
+                {
+                  destScriptHex: destHex,
+                  amountBaseUnits: amount,
+                  changeScriptHex: changeHex,
+                  plannedChangeBaseUnits: plannedChange,
+                  dustBaseUnits: BTC_DUST_SATS,
+                },
               );
-              // Trust Wallet Core drops the change output when the
-              // change is zero or dust (it is folded into the fee),
-              // so a missing change output is a mismatch only when
-              // the plan expected a real change output above dust.
-              if (
-                !destOut ||
-                (changeOut === undefined && plannedChange > BTC_DUST_SATS)
-              ) {
+              if (!verified.ok) {
                 return {
                   ok: false as const,
                   code: 'signing-failed',
-                  reason: 'Signed outputs do not match the plan.',
+                  reason: verified.reason,
                 };
               }
             } finally {
@@ -2584,10 +2628,18 @@ export function verifyTrc20SignedTx(
     if (value.owner_address !== expectedOwner) {
       return { ok: false, reason: 'Signed TRC-20 transaction sender does not match the signing intent.' };
     }
-    if (typeof value.data !== 'string') {
+    // The calldata lives in `data`; `parameter` is accepted as a
+    // fallback because both carry the same hex when present (1A-F32).
+    const dataRaw =
+      typeof value.data === 'string'
+        ? value.data
+        : typeof value.parameter === 'string'
+          ? value.parameter
+          : null;
+    if (dataRaw === null) {
       return { ok: false, reason: 'Signed TRC-20 transaction failed post-sign verification.' };
     }
-    const data = value.data.toLowerCase();
+    const data = dataRaw.toLowerCase();
     if (!data.startsWith('a9059cbb') || data.length !== 8 + 64 + 64) {
       return { ok: false, reason: 'Signed TRC-20 transaction calldata does not match the signing intent.' };
     }
@@ -4326,6 +4378,28 @@ export async function signTrc20Offline(
     }
   }
   const amount = toSafeInt(amountBaseUnits);
+  // 1A-F31: bind the signed transaction to the reviewed intent — a
+  // tampered recipient or amount is refused here, before any key is
+  // derived. The on-chain `to` is the token contract; the real payee
+  // rides in `recipient`, matching buildReviewIntent and the
+  // EVM-token signer.
+  if (options?.intent !== undefined) {
+    try {
+      assertIntentMatchesTransaction(options.intent, {
+        chain: 'trx',
+        to: tokenContract,
+        amountBaseUnits,
+        sequence: '',
+        recipient: to,
+      });
+    } catch {
+      return {
+        ok: false,
+        code: 'intent-mismatch',
+        reason: 'Transaction does not match the approved intent.',
+      };
+    }
+  }
   let headerBytes: {
     txTrieRoot: Uint8Array;
     parentHash: Uint8Array;

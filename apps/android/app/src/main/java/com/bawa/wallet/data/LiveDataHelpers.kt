@@ -125,7 +125,10 @@ internal fun paddedAddressWord(address: String): String {
 /**
  * Decimal string ("12.345") to base units at [decimals] places, or null
  * when the shape is not a plain decimal. Used for SoChain DOGE amounts,
- * which arrive as decimal coin values, not base units.
+ * which arrive as decimal coin values, not base units. 1D-F19: this is
+ * the one copy — the scanner's decimalToBaseUnits (PaymentUri.kt)
+ * delegates here and only adapts the contract (non-negative, digit
+ * string out), instead of carrying a second regex/shape check.
  */
 internal fun decimalToBaseUnits(decimal: String, decimals: Int): BigInteger? {
     // No negatives: the amounts arriving here (SoChain DOGE

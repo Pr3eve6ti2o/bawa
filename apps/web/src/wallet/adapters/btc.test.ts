@@ -73,6 +73,17 @@ describe('btc adapter — balance', () => {
     if (result.status === 'ok') expect(result.data.valueBaseUnits).toBe('376544');
   });
 
+  it('errors when spent exceeds funded (1A-F47)', async () => {
+    mockFetchSequence([
+      [GENESIS],
+      { chain_stats: { funded_txo_sum: 100, spent_txo_sum: 200 } },
+    ]);
+    const adapter = createBtcAdapter();
+    const result = await adapter.getBalance(ADDRESS);
+    expect(result.status).toBe('error');
+    if (result.status === 'error') expect(result.reason).toContain('negative balance');
+  });
+
   it('rejects an invalid address', async () => {
     const adapter = createBtcAdapter();
     const result = await adapter.getBalance('not-a-bitcoin-address');
@@ -216,6 +227,32 @@ describe('btc adapter — history', () => {
     }
   });
 
+  it('skips history entries with an empty txid (1A-F45)', async () => {
+    mockFetchSequence([
+      [GENESIS],
+      [
+        {
+          txid: 'tx-in',
+          status: { confirmed: true, block_time: 1700000000 },
+          vin: [{ prevout: { scriptpubkey_address: OTHER, value: 10000 } }],
+          vout: [{ scriptpubkey_address: ADDRESS, value: 9000 }],
+        },
+        {
+          status: { confirmed: true, block_time: 1700000001 },
+          vin: [{ prevout: { scriptpubkey_address: OTHER, value: 7000 } }],
+          vout: [{ scriptpubkey_address: ADDRESS, value: 7000 }],
+        },
+      ],
+    ]);
+    const adapter = createBtcAdapter();
+    const result = await adapter.getHistory(ADDRESS);
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.data).toHaveLength(1);
+      expect(result.data[0]?.hash).toBe('tx-in');
+    }
+  });
+
   it('returns an empty list when there are no transactions', async () => {
     mockFetchSequence([[GENESIS], []]);
     const adapter = createBtcAdapter();
@@ -271,6 +308,26 @@ describe('btc adapter — fee, UTXOs, broadcast', () => {
         slow: '1',
       });
     }
+  });
+
+  it('clamps a zero mempool fee rate to 1 sat/vB (1A-F46)', async () => {
+    mockFetchSequence([[GENESIS], { fastestFee: 0, halfHourFee: 1 }]);
+    const adapter = createBtcAdapter();
+    const result = await adapter.estimateFee();
+    expect(result).toMatchObject({
+      status: 'ok',
+      data: { feeBaseUnits: '1', unit: 'sat/vB' },
+    });
+  });
+
+  it('clamps a negative mempool fee rate to 1 sat/vB (1A-F46)', async () => {
+    mockFetchSequence([[GENESIS], { fastestFee: -3, halfHourFee: 1 }]);
+    const adapter = createBtcAdapter();
+    const result = await adapter.estimateFee();
+    expect(result).toMatchObject({
+      status: 'ok',
+      data: { feeBaseUnits: '1', unit: 'sat/vB' },
+    });
   });
 
   it('returns UTXOs as tx inputs', async () => {

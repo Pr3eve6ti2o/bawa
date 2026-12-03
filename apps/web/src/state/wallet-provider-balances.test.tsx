@@ -219,6 +219,46 @@ describe('wallet context — adapter-backed balances and history', () => {
     }
   });
 
+  it('a throwing history adapter stores an error, not a stuck loading state (1C-F06)', async () => {
+    const mounted = await mountProvider();
+    try {
+      let ethHistoryCalls = 0;
+      const throwing = stubAdapter('eth', okBalance('0'), okTxs([]));
+      throwing.getHistory = async () => {
+        ethHistoryCalls += 1;
+        throw new Error('boom');
+      };
+      registerAdapter(throwing);
+      registerAdapter(stubAdapter('btc', okBalance('0'), okTxs([])));
+      registerAdapter(stubAdapter('trx', okBalance('0'), okTxs([])));
+      registerAdapter(stubAdapter('ton', okBalance('0'), okTxs([])));
+      await act(async () => {
+        await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_VAULT_PROFILE_IDS);
+        await latest?.refreshVaultAccounts();
+      });
+      // The rejection contract is preserved: the refresh rejects
+      // with the adapter's error, after the other chains land.
+      await act(async () => {
+        await expect(
+          latest?.refreshHistory({ force: true }),
+        ).rejects.toThrow('boom');
+      });
+      // …but the chain is not left in its start state: the throw is
+      // stored like a failed result, with the house reason.
+      expect(latest?.history.eth.status).toBe('error');
+      expect(latest?.history.eth.reason).toBe('fetch-failed');
+      // M-26: the failed chain is on cooldown — the next automatic
+      // pass does not re-fire it.
+      const callsAfterThrow = ethHistoryCalls;
+      await act(async () => {
+        await latest?.refreshHistory();
+      });
+      expect(ethHistoryCalls).toBe(callsAfterThrow);
+    } finally {
+      await mounted.cleanup();
+    }
+  }, 20000);
+
   // DA-150: the 'clears balances and history on vault lock' test was
   // deleted with the 2026-11-20 lock removal — but the lock has since
   // returned under the password-only order (2026-11-28), and lockVault
@@ -789,6 +829,48 @@ describe('wallet context — Lane 3A streaming balances', () => {
       });
       expect(ethCalls).toBe(baseEth + 4);
       expect(btcCalls).toBe(baseBtc + 4);
+    } finally {
+      await mounted.cleanup();
+    }
+  }, 20000);
+
+  it('a throwing adapter stores an error, not a stuck loading state, and the pass re-runs (1C-F06)', async () => {
+    const mounted = await mountProvider();
+    try {
+      let ethCalls = 0;
+      const throwing = stubAdapter('eth', okBalance('0'), okTxs([]));
+      throwing.getBalance = async () => {
+        ethCalls += 1;
+        throw new Error('boom');
+      };
+      registerAdapter(throwing);
+      registerAdapter(stubAdapter('btc', okBalance('0'), okTxs([])));
+      registerAdapter(stubAdapter('trx', okBalance('0'), okTxs([])));
+      registerAdapter(stubAdapter('ton', okBalance('0'), okTxs([])));
+      await act(async () => {
+        await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_VAULT_PROFILE_IDS);
+        await latest?.refreshVaultAccounts();
+      });
+      // The rejection contract is preserved: the refresh rejects
+      // with the adapter's error, after the other chains land.
+      await act(async () => {
+        await expect(
+          latest?.refreshBalances({ force: true }),
+        ).rejects.toThrow('boom');
+      });
+      // …but the chain is not left in its start state: the throw is
+      // stored like a failed result, with the house reason.
+      expect(latest?.balances.eth.status).toBe('error');
+      expect(latest?.balances.eth.reason).toBe('fetch-failed');
+      // …and the pass is stamped failed, so the immediate non-forced
+      // refresh re-runs the fetch instead of the 15 s guard
+      // suppressing it. The re-run throws again — swallowed here.
+      const callsAfterThrow = ethCalls;
+      expect(callsAfterThrow).toBeGreaterThan(0);
+      await act(async () => {
+        await latest?.refreshBalances().catch(() => {});
+      });
+      expect(ethCalls).toBeGreaterThan(callsAfterThrow);
     } finally {
       await mounted.cleanup();
     }

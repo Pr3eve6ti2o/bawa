@@ -68,6 +68,9 @@ export function ApiKeySection() {
   const [regenError, setRegenError] = useState<string | null>(null);
   const [isRegenerating, setIsRegenerating] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  // 1B-F17: the load effect re-runs when this changes, so the error
+  // state can offer a Retry instead of only a page reload.
+  const [retryNonce, setRetryNonce] = useState(0);
 
   useEffect(() => {
     if (vaultState !== 'unlocked') {
@@ -101,7 +104,7 @@ export function ApiKeySection() {
     return () => {
       cancelled = true;
     };
-  }, [vaultState, exportAccountExtendedPublicKey]);
+  }, [vaultState, exportAccountExtendedPublicKey, retryNonce]);
 
   async function handleRegenerate() {
     if (isRegenerating) return;
@@ -142,9 +145,17 @@ export function ApiKeySection() {
         )}
 
         {status === 'error' && (
-          <p role="alert" className="text-base text-destructive">
-            Could not load the API key.
-          </p>
+          <div className="space-y-2">
+            <p role="alert" className="text-base text-destructive">
+              Could not load the API key.
+            </p>
+            <Button
+              variant="secondary"
+              onClick={() => setRetryNonce((nonce) => nonce + 1)}
+            >
+              Retry
+            </Button>
+          </div>
         )}
 
         {status === 'ready' && issued !== null && (

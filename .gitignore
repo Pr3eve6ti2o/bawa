@@ -28,6 +28,7 @@ seed-backup/
 *.enc.json
 *.enc.json.tmp
 *.bak.*
+*.bak
 
 # OS / editor
 .DS_Store

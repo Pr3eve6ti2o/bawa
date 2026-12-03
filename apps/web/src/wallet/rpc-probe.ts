@@ -267,6 +267,16 @@ export async function probeRpcEndpoint(
 ): Promise<RpcProbeResult> {
   const startedMs = Date.now();
   try {
+    // 1A-F05: an unknown chain used to throw a TypeError reading
+    // evmChainId off undefined, surfacing the internal message as
+    // the probe reason. Fail with a plain reason instead.
+    if (CHAINS[chain] === undefined) {
+      return {
+        status: 'failed',
+        latencyMs: Date.now() - startedMs,
+        reason: 'Unknown chain',
+      };
+    }
     if (chain === 'sol') return await probeSolana(url, fetchFn, startedMs);
     if (chain === 'btc' || chain === 'ltc') {
       return await probeTipHeight(url, fetchFn, startedMs);

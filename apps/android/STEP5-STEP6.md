@@ -164,7 +164,8 @@ construction keeps working): `balanceRepository`,
   the UI shows "Unavailable", never $0.00), `unpricedHoldings`
   (holdings with a real balance but no price — listed without a
   value), `lookupResult` / `lookupHash`, `scanTarget`,
-  `scannedAddress` (stored verbatim — no URI parsing),
+  `scannedAddress` (the raw scanned text, stored verbatim; a Send
+  scan also parses it as a payment URI — see `onScanned`),
   `scanError`, `sendRecipient`, `detailTxChain`.
 - `lookupTransaction(chain, txHash)` (suspend) + `requestLookup()`
   — clears the previous answer first, so a slow lookup never shows
@@ -267,11 +268,6 @@ but has no call sites; broadcast does not exist.
 
 ## Honest gaps (still open)
 
-- **On-device fixture gate + on-device camera check** — still need
-  a device or emulator; none was available. The gate is wired to
-  run lazily on first derivation (`CoreAddressDeriver`) and the
-  camera path is covered by JVM decode tests + a successful build,
-  but neither has run on hardware. Do NOT claim them.
 - **TON watch-only import** — no xpub exists for TON and the
   engine refuses it; TON stays import-unsupported.
 - **Fee estimation** — not implemented; Send shows that honestly.
@@ -279,10 +275,6 @@ but has no call sites; broadcast does not exist.
   no send flow calls it; no broadcast; no transaction-construction
   code remains — `EthSendComposer` was deleted as dead code in the
   bug-hunt fix phase, L-15).
-- **Scanned text is stored verbatim** — no EIP-681 / BIP-21 URI
-  parsing; a scanned payment URI fills the recipient as-is.
-- **SPL / Jetton token balances** — `Unavailable` by design (Step
-  5, Lane B); the UI shows the reason.
 - **History coverage** — only the chains with a keyless indexer
   (Step 5, Lane B); every other chain answers `Unavailable` with
   the reason, and the UI shows it.
@@ -291,3 +283,22 @@ but has no call sites; broadcast does not exist.
 - **Refresh is screen-driven** — `addWallet` does not auto-fetch;
   Portfolio / AssetList / AssetDetail / Receive / History refresh
   on appearance, plus the manual Refresh button.
+
+## Closed gaps (were open in this record)
+
+- **On-device fixture gate + on-device camera check** — CLOSED
+  2026-12-01 (Lane 1C, emulator AVD `p1c`): the fixture gate ran
+  on-device and PASSED (ETH index-0 derived = published fixture
+  `0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7); the camera check
+  ran (CameraX OPEN, Preview + ImageAnalysis attached). Still
+  never run on physical hardware.
+- **SPL / Jetton token balances** — CLOSED 2026-12-01 (Lane 1C):
+  live via the Solana ATA PDA + TonAPI; no longer `Unavailable`.
+- **Scanned text is stored verbatim** — CLOSED: scanned text is
+  parsed as a payment URI (BIP-21 / EIP-681 / Solana Pay / TON)
+  by `ui.scanner.parsePaymentUri` (`PaymentUri.kt`, a port of the
+  web wallet's parser), wired in `WalletViewModel.onScanned` — a
+  parsed scan prefills the recipient from the parsed request and
+  keeps the amount, chain and token in `scannedPayment` for the
+  Send screen. Only text that does not parse keeps the verbatim
+  fallback.

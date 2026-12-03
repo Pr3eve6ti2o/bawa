@@ -6,7 +6,7 @@
  * arb=ethereum (Arbitrum native asset is ETH — NOT 'arbitrum', the ARB
  * governance token); op=ethereum (OP native asset is ETH — NOT
  * 'optimism', the OP governance token); base=ethereum (Base native
- * base, avalanche; ltc=litecoin; doge=dogecoin.
+ * asset is ETH); avax=avalanche-2; ltc=litecoin; doge=dogecoin.
  * gnosis=xdai; celo=celo; linea=ethereum (Linea native asset is ETH);
  * mantle=mantle; scroll=ethereum (Scroll native asset is ETH);
  * opbnb=binancecoin (opBNB native asset is BNB); metis=metis-token;

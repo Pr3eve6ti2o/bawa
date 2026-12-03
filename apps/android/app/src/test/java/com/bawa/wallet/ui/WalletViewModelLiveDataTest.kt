@@ -3,12 +3,14 @@ package com.bawa.wallet.ui
 import com.bawa.wallet.core.Chain
 import com.bawa.wallet.core.ValidationResult
 import com.bawa.wallet.data.AddressDeriver
+import com.bawa.wallet.data.BalanceRepository
 import com.bawa.wallet.data.BalanceResult
 import com.bawa.wallet.data.ChainRegistry
 import com.bawa.wallet.data.DerivedAddressResult
 import com.bawa.wallet.data.HistoryResult
 import com.bawa.wallet.data.LiveBalanceRepository
 import com.bawa.wallet.data.LiveHistoryRepository
+import com.bawa.wallet.data.TokenRecord
 import com.bawa.wallet.data.TokenRepository
 import com.bawa.wallet.data.TransactionStatus
 import com.bawa.wallet.data.network.HttpResult
@@ -468,10 +470,11 @@ class WalletViewModelLiveDataTest {
         val vm = viewModel(transport)
         addEth(vm)
         vm.refreshLiveData()
-        // A warm sequential refresh is the baseline: the cold first
-        // refresh makes one extra call (the price cache is cold), and
-        // single-flight means the concurrent pair must match one warm
-        // refresh exactly (F23).
+        // A warm sequential refresh is the baseline: every refresh
+        // fetches the same four legs (balance, token balances,
+        // history, prices) — PriceRepository has no cache and nothing
+        // is skipped when warm — so single-flight means the
+        // concurrent pair must match one warm refresh exactly (F23).
         transport.requestedUrls.clear()
         vm.refreshLiveData()
         val warmCount = transport.requestedUrls.size
@@ -483,6 +486,46 @@ class WalletViewModelLiveDataTest {
         second.join()
 
         assertEquals(warmCount, transport.requestedUrls.size)
+    }
+
+    // 1D-F18: token balances come through the BalanceRepository
+    // interface, not a cast to LiveBalanceRepository. A non-live
+    // implementation's tokens used to be silently skipped (the cast
+    // failed and the leg returned empty); now they surface.
+    @Test
+    fun tokenBalancesComeThroughTheInterfaceNotACast() = runBlocking {
+        val stub = object : BalanceRepository {
+            override suspend fun balance(chainId: String, address: String) =
+                BalanceResult.Available("1000000000000000000", 18)
+
+            override suspend fun tokenBalances(chainId: String, address: String) =
+                listOf(
+                    TokenRecord(
+                        chain = "eth",
+                        contract = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                        tokenKey = usdcKey,
+                        name = "USD Coin",
+                        symbol = "USDC",
+                        decimals = 6,
+                        coingeckoId = "usd-coin",
+                        coingeckoPlatform = "ethereum",
+                        verifiedSource = "test",
+                        priceSource = "test",
+                        priceFallback = "test"
+                    ) to BalanceResult.Available("2500000", 6)
+                )
+        }
+        val vm = WalletViewModel(
+            chainRegistry = registry(),
+            tokenRepository = tokens(),
+            balanceRepository = stub,
+            addressDeriver = FakeDeriver(address)
+        )
+        addEth(vm)
+        vm.refreshLiveData()
+        val usdc = vm.tokenBalances.value[usdcKey] as BalanceResult.Available
+        assertEquals("2500000", usdc.rawAmount)
+        assertEquals(6, usdc.decimals)
     }
 
     @Test

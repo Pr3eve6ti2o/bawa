@@ -793,6 +793,14 @@ export async function getAccountExtendedPublicKey(
 // holds the object holds no signing capability past the vault session.
 // The counter lives here (not in the vault) so the check cannot be
 // bypassed by a caller-supplied callback; the vault only ever bumps it.
+//
+// 1A-F28: the signer keeps only this chain's private key bytes, derived
+// once at creation — never the mnemonic. signDigest rebuilds the WASM
+// key from those bytes, so a signer retained past a lock holds no
+// phrase: the generation check still refuses signing, and the most a
+// retained signer can leak is the one chain's key, not the phrase
+// that derives every chain. (Strings are immutable and cannot be
+// wiped; dropping the reference is what retires them.)
 let partialSignerGeneration = 0;
 
 /** DA-011: revoke every outstanding PartialSigner. Called by the vault. */

@@ -40,7 +40,11 @@ const {
     txHash: `0x${'ab'.repeat(32)}`,
     from: '0x27Ef5cDBe01777D62438AfFeb695e33fC2335979',
   })),
-  mockVerifyEvmCallSignedTx: vi.fn(async () => ({ ok: true as const })),
+  mockVerifyEvmCallSignedTx: vi.fn(
+    async (_signedTxHex: string, _expected: Record<string, unknown>) => ({
+      ok: true as const,
+    }),
+  ),
   mockBroadcastSigned: vi.fn(async () => ({
     status: 'submitted' as const,
     txHash: `0x${'ab'.repeat(32)}`,
@@ -801,6 +805,60 @@ describe('SwapScreen', () => {
       expect(mounted.div.textContent).toContain('Maximum network fee');
       expect(findButton(mounted.div, 'Swap')).not.toBeUndefined();
       expect(mounted.div.textContent).not.toContain('Transaction ');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  // 1A-F30: the swap execution verifies the signed transaction
+  // before broadcast — the verifier must be called with the fresh
+  // execution's router / value / calldata / nonce / chain / gas,
+  // and broadcast must follow it. Native from-token, so no approval
+  // step intervenes: quote → review → Swap → submitted.
+  it.skipIf(!templateAllowsChain('matic'))('verifies the signed swap before broadcast (1A-F30)', async () => {
+    // Fake ETH adapter: nonce 7 for the prepare step. The fixture
+    // execution carries its own gas price, so no fee tiers are read.
+    (
+      globalThis as unknown as Record<string, unknown>
+    ).__bawaTestEthAdapter = {
+      getTxInputs: async () => ({
+        status: 'ok' as const,
+        data: { kind: 'nonce' as const, nonce: 7 },
+      }),
+    };
+    setWallet();
+    stubFetch(LIFI_OK_FIXTURE);
+    const mounted = await mountScreen();
+    try {
+      await pickChain(mounted.div, 'swap-to-chain', 'matic', 'Polygon');
+      await pickToken(mounted.div, 'Token on Polygon', 'USDC');
+      await enterAmount(mounted.div, '0.1');
+      await click(mounted.div, 'Get quote');
+      await waitForText(mounted.div, 'Review swap');
+      await click(mounted.div, 'Review swap');
+      await waitForText(mounted.div, 'You receive at least');
+      await click(mounted.div, 'Swap');
+      await waitForText(
+        mounted.div,
+        'Swap submitted — waiting for confirmation…',
+      );
+      expect(mockVerifyEvmCallSignedTx).toHaveBeenCalled();
+      const verifyCall = mockVerifyEvmCallSignedTx.mock.calls[0];
+      // `from` is the mocked vault mnemonic's real derived address
+      // (the abandon-phrase index-0 address), not the screen's FROM
+      // fixture — the verifier asserts the recovered sender against
+      // the actual signer.
+      expect(verifyCall?.[1]).toMatchObject({
+        from: '0x9858EfFD232B4033E47d90003D41EC34EcaEda94',
+        to: '0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE',
+        valueBaseUnits: '100000000000000000',
+        data: '0x736eac0b0000000000000000000000000000000000000000000000000000000000000001',
+        nonce: '7',
+        chainId: 1,
+        gasLimitBaseUnits: '200000',
+      });
+      expect(mockBroadcastSigned).toHaveBeenCalled();
+      expect(mounted.div.textContent).toContain(`0x${'ab'.repeat(32)}`);
     } finally {
       await mounted.cleanup();
     }
@@ -2103,6 +2161,42 @@ describe('SwapScreen', () => {
       expect(mounted.div.textContent).toContain(
         'Waiting for confirmation…',
       );
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('maps a raw refuel fee error through the human reason message (1B-F47)', async () => {
+    (
+      globalThis as unknown as Record<string, unknown>
+    ).__bawaTestEthAdapter = {
+      estimateFee: async () => ({
+        status: 'error' as const,
+        reason: 'HTTP 429',
+      }),
+    };
+    setRefuelWallet();
+    stubGasZipFetchFresh();
+    const mounted = await mountScreen();
+    try {
+      await openRefuel(mounted.div);
+      await waitForText(mounted.div, 'Balance: 1 ETH');
+      const input = mounted.div.querySelector(
+        '#refuel-amount',
+      ) as HTMLInputElement | null;
+      expect(input).not.toBeNull();
+      await act(async () => {
+        setInputValue(input as HTMLInputElement, '0.005');
+      });
+      await waitForText(mounted.div, 'About $8.53');
+      await click(mounted.div, 'Get refuel quote');
+      await waitForText(mounted.div, 'Refuel quote');
+      await click(mounted.div, 'Refuel');
+      await waitForText(
+        mounted.div,
+        'The network is busy or unreachable. Please try again in a moment.',
+      );
+      expect(mounted.div.textContent).not.toContain('HTTP 429');
     } finally {
       await mounted.cleanup();
     }

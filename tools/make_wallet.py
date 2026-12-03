@@ -72,11 +72,13 @@ def _copy_0600(src: str, dst: str) -> None:
     At most _COPY_MAX_BYTES are read, in chunks. Bytes go to an
     exclusively created 0600 temp file in the destination directory,
     which is fsynced, re-read and SHA-256-verified against the source
-    snapshot, then published with os.replace — a symlinked dst is
-    replaced, never followed — and the directory is fsynced. The temp
-    file already carries 0600 through the replace, so there is no
-    post-replace pathname chmod to race. The islink prechecks remain
-    as a fast fail only (T43 r1b Fix 3 / r1d rework).
+    snapshot, then published with os.replace — a plain existing dst
+    is overwritten atomically — and the directory is fsynced. The
+    temp file already carries 0600 through the replace, so there is
+    no post-replace pathname chmod to race. A symlinked dst is
+    refused by the islink precheck below, never replaced and never
+    followed: without the precheck, os.replace would replace the
+    link itself (T43 r1b Fix 3 / r1d rework).
     """
     if os.path.islink(src) or os.path.islink(dst):
         raise SystemExit("refusing symlinked wallet material path")
@@ -538,7 +540,9 @@ def parse_env_text(text):
     writes reads back identically in compare.js: ``KEY=value`` with an
     optional ``export `` prefix; a value may be wrapped in matching
     single or double quotes (stripped, not kept); blank lines and ``#``
-    comments are skipped. Assignment-looking lines that are indented or
+    comments are skipped. Line separators are Python str.splitlines()
+    boundaries (LF, CRLF, lone CR, and the rarer VT/FF/FS/GS/RS/NEL/LS/
+    PS breaks — 1E-F31: env-file.js splits on the same set). Assignment-looking lines that are indented or
     have whitespace before ``=`` raise ValueError naming the line, and
     over-long lines raise too — a silently skipped replacement would
     leave a stale key in force while the operator believes the rotation

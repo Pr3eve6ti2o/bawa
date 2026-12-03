@@ -76,7 +76,10 @@ describe('resolvePendingBroadcast', () => {
       lookup: lookupOk(trackedTx({ tipHeight: 100, confirmations: 1 })),
     });
     expect(outcome.resolution).toBe('unknown');
-    expect(outcome.nextState).toBeUndefined();
+    // 1C-F03: the first on-chain sighting persists 'included' — the
+    // two-pass design needs it, or the 6-confirmation sighting would
+    // land on 'unknown' and only reach 'included', never settle.
+    expect(outcome.nextState).toBe('included');
   });
 
   it('BTC at 6 confirmations with a matching canonical hash settles on the second sighting (1C-F01)', async () => {
@@ -155,7 +158,9 @@ describe('resolvePendingBroadcast', () => {
       lookup: lookupOk(trx),
     });
     expect(below.resolution).toBe('unknown');
-    expect(below.nextState).toBeUndefined();
+    // 1C-F03: as for BTC above — the below-solidified sighting is an
+    // on-chain observation, so it persists 'included'.
+    expect(below.nextState).toBe('included');
     // The solidified block catches up: the next pass observes the
     // confirmed evaluation and advances unknown -> included.
     vi.stubGlobal(

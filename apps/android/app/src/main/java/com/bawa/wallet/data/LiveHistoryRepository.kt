@@ -4,6 +4,7 @@ import com.bawa.wallet.data.network.HttpStatusException
 import com.bawa.wallet.data.network.HttpTransport
 import com.bawa.wallet.data.network.OkHttpHttpTransport
 import com.bawa.wallet.data.network.getText
+import java.math.BigInteger
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -260,6 +261,18 @@ class LiveHistoryRepository(
         var lastError: String? = null
         for (base in chain.rpcEndpoints) {
             try {
+                // 1D-F08: the balance sweep disqualifies a wrong-chain
+                // endpoint via eth_chainId before trusting its answer
+                // (LiveBalanceRepository.sweepJsonRpc); the lookup
+                // must do the same, or a misconfigured endpoint
+                // serving another chain could return that chain's
+                // receipt for the same hash — a replayed transaction
+                // exists on two chains with one hash. A mismatch (or
+                // a failed check) disqualifies the endpoint and the
+                // sweep moves on.
+                if (chain.evmChainId != null && !chainIdMatches(base, chain.evmChainId)) {
+                    continue
+                }
                 val tx = jsonRpcCall(transport, base, "eth_getTransactionByHash", buildJsonArray {
                     add(JsonPrimitive(txHash))
                 })
@@ -300,6 +313,16 @@ class LiveHistoryRepository(
             "Transaction not found on ${chain.name}." +
                 (lastError?.let { " Last error: $it" } ?: "")
         )
+    }
+
+    /** True when [base] answers eth_chainId with [expected] (1D-F08; mirrors LiveBalanceRepository). */
+    private suspend fun chainIdMatches(base: String, expected: Int): Boolean {
+        return try {
+            val result = jsonRpcCall(transport, base, "eth_chainId", buildJsonArray { })
+            hexToBigInteger(result.jsonPrimitive.content) == BigInteger.valueOf(expected.toLong())
+        } catch (e: Exception) {
+            false
+        }
     }
 
     // --- Solana ------------------------------------------------------------
@@ -856,10 +879,11 @@ class LiveHistoryRepository(
                 )
             } catch (e: Exception) {
                 if (e is HttpStatusException && e.statusCode == 404) {
-                    // A 404 on one Esplora mirror is that mirror's
-                    // answer, not proof the transaction does not
-                    // exist: sweep the next endpoint. Only when every
-                    // endpoint 404s (or fails) is it "not found".
+                    // 1D-F09: a 404 is this endpoint's miss, not a
+                    // verdict — a lagging or pruned Esplora instance
+                    // can 404 a transaction another configured
+                    // endpoint holds. Sweep on; "not found" is only
+                    // reported after every endpoint 404s or fails.
                     lastError = "not found on $base (404)"
                     continue
                 }

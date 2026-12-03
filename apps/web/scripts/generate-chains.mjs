@@ -27,20 +27,29 @@ const CHAINS_PATH = join(APP_DIR, 'src', 'wallet', 'chains.ts');
 
 const REGENERATE_COMMAND = 'node scripts/generate-chains.mjs';
 
-// Fields every coins entry must carry. slip44, registrySymbol and
-// xpubVersion are deliberately not required: the registry omits slip44
-// where it carries no value, and xpubVersion is null for TON and for
-// prospective entries. The S5b lesson: a registry shape is only trusted
-// when diffed against this file, never from memory.
-const REQUIRED_FIELDS = [
+// Fields every coins entry must carry — the same 18-field set
+// scripts/validate-registry.mjs validateCoins enforces; the two lists
+// must stay identical (see the agreement test in
+// scripts/validate-registry.test.mjs). A field that carries no value
+// is present as null, never omitted: slip44 is null on 53 of 57 coins
+// and xpubVersion is null on 54 (TON and the prospective entries
+// included). 1E-F25: this list used to omit slip44, registrySymbol and
+// xpubVersion on the claim that the registry omits slip44 where it
+// carries no value — it does not; all 57 coins carry all 18 keys
+// (verified 2026-12-02). The S5b lesson: a registry shape is only
+// trusted when diffed against this file, never from memory.
+export const REQUIRED_FIELDS = [
   'registryId',
   'bawaChainId',
   'coinTypeName',
   'coinId',
+  'slip44',
   'symbol',
+  'registrySymbol',
   'decimals',
   'curve',
   'derivationTemplate',
+  'xpubVersion',
   'evmChainId',
   'status',
   'displayName',
@@ -89,7 +98,7 @@ function label(key, field) {
 // supported entries (status supported, bawaChainId non-null) in registry
 // order. Collects every violation and throws one error naming each entry
 // and field, instead of stopping at the first.
-function validateCoins(registry) {
+export function validateCoins(registry) {
   const errors = [];
   const coins = registry?.coins;
   if (!isPlainObject(coins)) {

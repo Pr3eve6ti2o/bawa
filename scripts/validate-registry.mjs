@@ -884,6 +884,24 @@ export async function validateCapabilityDrift(
 // with a set bawaChainId, is a shape the validator accepts but the
 // table no longer uses — null rpcEndpoints is the table's shape for
 // unmapped coins only, not an error.
+// First-hand counts at the fix (2026-12-01): 57 coins,
+// 4 supported / 53 prospective, 53 with a null bawaChainId, every
+// coin carrying all 18 fields. rpcEndpoints is an array of http(s)
+// URLs for the 4 supported coins and null for the 53 prospective
+// coins (no endpoint recorded yet) — null is the table's shape,
+// not an error.
+// 1E-F25: the coins required-field set is shared with
+// apps/web/scripts/generate-chains.mjs REQUIRED_FIELDS — the two lists
+// must stay identical (agreement test in validate-registry.test.mjs).
+// Presence is required; a field that carries no value is present as
+// null, never omitted (slip44 is null on 53 of 57 coins, xpubVersion
+// null on 54).
+export const COINS_REQUIRED_FIELDS = [
+  "registryId", "bawaChainId", "coinTypeName", "coinId", "slip44",
+  "symbol", "registrySymbol", "decimals", "curve",
+  "derivationTemplate", "xpubVersion", "evmChainId", "status",
+  "displayName", "networkId", "assetId", "profileId", "rpcEndpoints",
+];
 export function validateCoins(files) {
   const errors = [];
   const coins = files.capabilities?.coins;
@@ -896,12 +914,7 @@ export function validateCoins(files) {
   const chainSupportKeys = new Set(
     Object.keys(files.capabilities?.chainSupport ?? {}),
   );
-  const required = [
-    "registryId", "bawaChainId", "coinTypeName", "coinId", "slip44",
-    "symbol", "registrySymbol", "decimals", "curve",
-    "derivationTemplate", "xpubVersion", "evmChainId", "status",
-    "displayName", "networkId", "assetId", "profileId", "rpcEndpoints",
-  ];
+  const required = COINS_REQUIRED_FIELDS;
   for (const [key, coin] of Object.entries(coins)) {
     const label = `capabilities.json.coins.${key}`;
     if (coin === null || typeof coin !== "object" || Array.isArray(coin)) {

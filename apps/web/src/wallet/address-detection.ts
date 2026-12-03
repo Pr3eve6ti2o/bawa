@@ -50,6 +50,13 @@
 // legacy watch-only readings exactly (0x -> eth, bare base58 -> null,
 // 0x + 64 hex -> aptos); see the differential test.
 import type { ChainId } from '../engine/boundary';
+import {
+  BASE58_ALPHABET,
+  RIPPLE_BASE58_ALPHABET,
+  decodeBase58,
+} from '../engine/address-codecs';
+import { blake2b } from '@noble/hashes/blake2b';
+import { sha256 } from '@noble/hashes/sha256';
 import { isEvmTxChain } from '../engine/watch-only-families';
 import type { TokenRecord } from './tokens';
 
@@ -70,11 +77,98 @@ type AddressFormat =
 
 const BASE58 = '1-9A-HJ-NP-Za-km-z';
 
+// 1A-F16: three prefixed patterns overlap the bare-base58 Solana
+// fallback (an 'r' address of 32–35 chars, a 'tz1' address, an 'f1'
+// address are all valid Solana shapes), and the old shape-only match
+// warned "Looks like a XRP Ledger address" on a real Solana address.
+// The prefixed forms are checksummed, so the match is now gated on
+// the checksum — a Solana address fails it and falls through to the
+// Solana row below, while a real XRP/Tezos/Filecoin address still
+// matches. (Filecoin's tail is also tightened to the real base32
+// alphabet — a real f1 address never contains 1, 8 or 9.)
+function isBase58Check(
+  value: string,
+  expectedLength: number,
+  prefix: readonly number[],
+  alphabet: string = BASE58_ALPHABET,
+): boolean {
+  const decoded = decodeBase58(value, alphabet);
+  if (decoded === null || decoded.length !== expectedLength) return false;
+  for (let i = 0; i < prefix.length; i++) {
+    if (decoded[i] !== prefix[i]) return false;
+  }
+  const payload = decoded.subarray(0, decoded.length - 4);
+  const checksum = decoded.subarray(decoded.length - 4);
+  const expected = sha256(sha256(payload)).subarray(0, 4);
+  return checksum.every((byte, index) => byte === expected[index]);
+}
+
+// XRP: 25 bytes — version 0x00 + 20-byte account id + 4-byte
+// double-SHA256 checksum, in the Ripple base58 alphabet.
+const isXrpAddress = (value: string): boolean =>
+  isBase58Check(value, 25, [0x00], RIPPLE_BASE58_ALPHABET);
+
+// Tezos tz1: 27 bytes — prefix 06 A1 9F + 20-byte hash + 4-byte
+// double-SHA256 checksum, in the Bitcoin base58 alphabet.
+const isTezosAddress = (value: string): boolean =>
+  isBase58Check(value, 27, [0x06, 0xa1, 0x9f]);
+
+const BASE32_ALPHABET = 'abcdefghijklmnopqrstuvwxyz234567';
+
+function decodeBase32(input: string): Uint8Array | null {
+  let buffer = 0;
+  let bits = 0;
+  const bytes: number[] = [];
+  for (const character of input) {
+    const digit = BASE32_ALPHABET.indexOf(character);
+    if (digit === -1) return null;
+    buffer = (buffer << 5) | digit;
+    bits += 5;
+    if (bits >= 8) {
+      bits -= 8;
+      bytes.push((buffer >> bits) & 0xff);
+      // Keep only the leftover bits — without this the accumulator
+      // grows past 32 bits and the shift discards pending bits.
+      buffer &= (1 << bits) - 1;
+    }
+  }
+  // Leftover bits are the pad bits of the final character — they
+  // must be zero in a canonical encoding.
+  if (bits > 0 && (buffer & ((1 << bits) - 1)) !== 0) return null;
+  return new Uint8Array(bytes);
+}
+
+// Filecoin f1: 'f' + '1' + 39 base32 chars = 20-byte payload +
+// 4-byte checksum, where the checksum is the first 4 bytes of
+// blake2b(protocol byte 0x01 + payload).
+function isFilecoinAddress(value: string): boolean {
+  const decoded = decodeBase32(value.slice(2));
+  if (decoded === null || decoded.length !== 24) return false;
+  const payload = decoded.subarray(0, 20);
+  const checksum = decoded.subarray(20);
+  // Filecoin checksums with blake2b-256 — @noble/hashes defaults
+  // blake2b to a 64-byte digest, whose first bytes differ, so the
+  // output length must be pinned.
+  const expected = blake2b(new Uint8Array([1, ...payload]), {
+    dkLen: 32,
+  }).subarray(0, 4);
+  return checksum.every((byte, index) => byte === expected[index]);
+}
+
 // One-chain formats, most specific first. A bare 0x address is NOT in
 // this table — it belongs to all 59 EVM chains at once (see above) —
 // and bare base58 32–44 chars is last: it is Solana only once every
-// prefixed form above it has failed to match.
-const CHAIN_PATTERNS: ReadonlyArray<readonly [RegExp, ChainId, string]> = [
+// prefixed form above it has failed to match. A `validate` entry
+// checksum-gates a shape whose prefix overlaps the Solana fallback
+// (see 1A-F16 above): a failed checksum does not stop the scan, it
+// lets the value fall through to the Solana row.
+type ChainPattern = readonly [
+  pattern: RegExp,
+  chain: ChainId,
+  label: string,
+  validate?: (value: string) => boolean,
+];
+const CHAIN_PATTERNS: ReadonlyArray<ChainPattern> = [
   [/^bc1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{11,}$/, 'btc', 'Bitcoin'],
   [/^1[1-9A-HJ-NP-Za-km-z]{25,34}$/, 'btc', 'Bitcoin'],
   [/^ltc1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{11,}$/, 'ltc', 'Litecoin'],
@@ -95,11 +189,11 @@ const CHAIN_PATTERNS: ReadonlyArray<readonly [RegExp, ChainId, string]> = [
   [/^axelar1[0-9a-z]{38}$/, 'axelar', 'Axelar'],
   [/^noble1[0-9a-z]{38}$/, 'noble', 'Noble'],
   [/^juno1[0-9a-z]{38}$/, 'juno', 'Juno'],
-  [/^r[0-9A-HJ-NP-Za-km-z]{24,34}$/, 'xrp', 'XRP Ledger'],
-  [/^f1[1-9a-z]{39}$/, 'filecoin', 'Filecoin'],
+  [/^r[0-9A-HJ-NP-Za-km-z]{24,34}$/, 'xrp', 'XRP Ledger', isXrpAddress],
+  [/^f1[a-z2-7]{39}$/, 'filecoin', 'Filecoin', isFilecoinAddress],
   [/^ronin:[0-9a-fA-F]{40}$/, 'ronin', 'Ronin'],
   [/^G[A-Z0-9]{55}$/, 'stellar', 'Stellar'],
-  [/^tz1[1-9A-HJ-NP-Za-km-z]{33}$/, 'tezos', 'Tezos'],
+  [/^tz1[1-9A-HJ-NP-Za-km-z]{33}$/, 'tezos', 'Tezos', isTezosAddress],
   [/^0\.0\.\d+$/, 'hedera', 'Hedera'],
   // Polkadot SS58 starts with '1' like Bitcoin P2PKH, but is 48
   // chars — Bitcoin tops out at 35. Length disambiguates.
@@ -132,8 +226,10 @@ export function detectAddressFormat(value: string): AddressFormat | null {
     return { kind: 'secret', secret: 'private-key' };
   }
   if (/^0x[0-9a-fA-F]{40}$/.test(input)) return { kind: 'evm' };
-  for (const [pattern, chain, label] of CHAIN_PATTERNS) {
-    if (pattern.test(input)) return { kind: 'chain', chain, label };
+  for (const [pattern, chain, label, validate] of CHAIN_PATTERNS) {
+    if (!pattern.test(input)) continue;
+    if (validate !== undefined && !validate(input)) continue;
+    return { kind: 'chain', chain, label };
   }
   return null;
 }

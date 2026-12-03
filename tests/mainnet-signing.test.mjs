@@ -9,7 +9,8 @@
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, test } from 'node:test';
 import { buildBtcP2wpkhUnsignedTx, buildEth1559UnsignedTx, buildTonV4R2UnsignedTransfer, buildTronMainnetUnsignedTransfer } from '../tools/mainnet-tx/unsigned-tx.mjs';
 import { containsSecret, guardedLog, redactText } from '../tools/mainnet-guards/mainnet-guards.mjs';
@@ -493,6 +494,66 @@ describe('T35 mainnet local signing', () => {
     assert.ok(!NETWORK_IMPORT_RE.test(`import x from 'node:fs';`));
     assert.ok(!SOCKET_RE.test('const socketless = 1;'));
     assert.ok(!SEND_FUNCTION_RE.test('function sender(tx) {}'));
+  });
+
+  test('T10c (1E-F50): the self-scan runs over the module source and finds no network capability', () => {
+    // 1E-F50: the scan itself runs here, not copies of its patterns, so the
+    // patterns cannot drift from the gate again; import specifiers are
+    // preserved by the stripper, so the import patterns are live, not
+    // vacuous (the old copies asserted nothing — every string literal
+    // was blanked before the patterns ran).
+    const modulePath = new URL('../tools/mainnet-signing/local-signing.mjs', import.meta.url);
+    const source = readFileSync(modulePath, 'utf8');
+    assert.deepEqual(localSigning.scanSourceForNetworkCapability(source), []);
+  });
+
+  test('1E-F50: each sign function zeroes its temporary-key copy in a finally', () => {
+    // requireTemporaryKey returns a fresh copy of the key bytes; the
+    // copy must not linger until GC. Each exported sign function
+    // delegates to an inner signer and zeroes the copy in a finally —
+    // success or failure. The stored handle bytes are untouched; the
+    // caller destroys the handle with destroyTemporaryKey when done.
+    const modulePath = join(dirname(fileURLToPath(import.meta.url)), '..', 'tools', 'mainnet-signing', 'local-signing.mjs');
+    const source = readFileSync(modulePath, 'utf8');
+    for (const fn of ['signBtc', 'signEth', 'signTron', 'signTon']) {
+      assert.ok(source.includes(`${fn}WithKey`), `${fn} delegates to an inner signer`);
+    }
+    const fills = source.match(/finally\s*\{\s*priv\.fill\(0\);\s*\}/g) || [];
+    assert.equal(fills.length, 4);
+  });
+
+  test('check 11 (1E-F50): the self-scan sees network imports — bare specifier, http2, dynamic import', () => {
+    const { scanSourceForNetworkCapability } = localSigning;
+    // Each of these must trip the scan. The old patterns only matched
+    // node:-prefixed static imports — and even those were dead, because
+    // stripNonCode blanks every string literal before the patterns run.
+    const bad = [
+      [`import { get } from 'node:https';`, 'network import'],
+      [`import { get } from 'https';`, 'network import'],
+      [`import 'node:http2';`, 'network import'],
+      [`import 'https';`, 'network import'],
+      [`const h2 = require('node:http2');`, 'network require'],
+      [`const h2 = require('http2');`, 'network require'],
+      [`const m = await import('node:https');`, 'network dynamic import'],
+      [`const m = await import('https');`, 'network dynamic import'],
+      [`const m = await import('node:http2');`, 'network dynamic import'],
+    ];
+    for (const [src, hit] of bad) {
+      assert.ok(scanSourceForNetworkCapability(src).includes(hit), src);
+    }
+    const good = [
+      `import { readFileSync } from 'node:fs';`,
+      `import { createHash } from 'node:crypto';`,
+      `const fs = require('node:fs');`,
+      `// import { get } from 'node:https';\nconst a = 1;`,
+      `/* import { get } from 'node:https'; */\nconst a = 1;`,
+      `const s = "import { get } from 'node:https';";`,
+      `const s = 'call fetch( now';`,
+      `const a = 1; // fetch( here`,
+    ];
+    for (const src of good) {
+      assert.deepEqual(scanSourceForNetworkCapability(src), [], src);
+    }
   });
 
   test('T11 secret redaction: a log line with a planted key and mnemonic is redacted by T25 patterns', async () => {

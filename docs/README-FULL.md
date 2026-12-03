@@ -36,7 +36,7 @@ Bawa keeps the wallet reference and the project builder together. Sections 2–1
 
 1. Read [`AGENTS.md`](../AGENTS.md) first.
 2. Follow [`WALLET_BUILDER.md`](../WALLET_BUILDER.md) for request classification and routing.
-3. Run `node scripts/build-wallet.mjs "<request>"`. The supporting scripts are `scripts/setup.mjs`, `scripts/build.mjs` and `scripts/test.mjs`.
+3. Run `node scripts/build-wallet.mjs "<request>"`. The supporting scripts are `scripts/classify-request.mjs`, `scripts/plan-build.mjs` and `scripts/generate-project.mjs`. (`scripts/setup.mjs`, `scripts/build.mjs` and `scripts/test.mjs` were removed as dead code; the Node-22 guard they used to carry now lives inline in `scripts/quality-gates.mjs`, `scripts/build-wallet.mjs` and `scripts/build-platforms.mjs` — 1E-F19.)
 
 Sample requests are in [`docs/sample-requests.md`](sample-requests.md). The implementation plan is [`docs/AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md`](AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md).
 

@@ -102,7 +102,10 @@ describe('checkPriceAlerts', () => {
   });
 
   it('fires a native alert on a fresh crossing and persists the firing', () => {
-    seedAlert(ethAlert());
+    // 1A-F13: the alert starts armed on the off side ('below') — a
+    // never-armed alert arms silently on its first evaluation and a
+    // crossing that predates the alert never fires.
+    seedAlert(ethAlert({ lastNotifiedSide: 'below' }));
     const notify = vi.fn();
     const fired = checkPriceAlerts(
       pricesState({ eth: freshEntry('150') } as PriceMap),
@@ -120,7 +123,7 @@ describe('checkPriceAlerts', () => {
   });
 
   it('does not fire twice for the same crossing (StrictMode-safe)', () => {
-    seedAlert(ethAlert());
+    seedAlert(ethAlert({ lastNotifiedSide: 'below' }));
     const notify = vi.fn();
     const state = pricesState({ eth: freshEntry('150') } as PriceMap);
     checkPriceAlerts(state, EMPTY_TOKENS, NOW, notify);
@@ -130,7 +133,7 @@ describe('checkPriceAlerts', () => {
   });
 
   it('re-arms and fires again on the next crossing', () => {
-    seedAlert(ethAlert());
+    seedAlert(ethAlert({ lastNotifiedSide: 'below' }));
     const notify = vi.fn();
     const state = (price: string) =>
       pricesState({ eth: freshEntry(price) } as PriceMap);
@@ -154,6 +157,10 @@ describe('checkPriceAlerts', () => {
         },
         direction: 'below',
         thresholdUsd: 0.99,
+        // 1A-F13: armed on the off side ('above') — the price is
+        // already below the threshold, so it fires only as a crossing
+        // from the armed side.
+        lastNotifiedSide: 'above',
       }),
     );
     const notify = vi.fn();
@@ -218,7 +225,10 @@ describe('checkPriceAlerts', () => {
   });
 
   it('does not write storage when nothing changed', () => {
-    seedAlert(ethAlert());
+    // 1A-F13: the alert starts armed on the side the price is on, so
+    // this evaluation changes nothing — a fresh (never-armed) alert
+    // would write the arming itself. See the arming test below.
+    seedAlert(ethAlert({ lastNotifiedSide: 'below' }));
     const before = globalThis.localStorage.getItem(PRICE_ALERTS_KEY);
     checkPriceAlerts(
       pricesState({ eth: freshEntry('50') } as PriceMap),
@@ -227,6 +237,22 @@ describe('checkPriceAlerts', () => {
       vi.fn(),
     );
     expect(globalThis.localStorage.getItem(PRICE_ALERTS_KEY)).toBe(before);
+  });
+
+  it('arms a fresh alert silently on the first evaluation (1A-F13)', () => {
+    seedAlert(ethAlert());
+    const notify = vi.fn();
+    const fired = checkPriceAlerts(
+      pricesState({ eth: freshEntry('150') } as PriceMap),
+      EMPTY_TOKENS,
+      NOW,
+      notify,
+    );
+    // The price is already past the threshold, but the alert never
+    // saw the other side — it arms, it does not fire.
+    expect(fired).toHaveLength(0);
+    expect(notify).not.toHaveBeenCalled();
+    expect(readPriceAlerts()[0]?.lastNotifiedSide).toBe('above');
   });
 });
 
@@ -249,11 +275,19 @@ describe('notifyPriceAlert', () => {
   });
 
   it('also raises a system notification when permission is granted', () => {
-    const constructed: Array<{ title: string; body?: string }> = [];
+    const constructed: Array<{ title: string; body?: string; tag?: string }> =
+      [];
     const NotificationStub = class {
       static permission: NotificationPermission = 'granted';
-      constructor(title: string, options?: { body?: string }) {
-        constructed.push({ title, body: options?.body });
+      constructor(
+        title: string,
+        options?: { body?: string; tag?: string },
+      ) {
+        constructed.push({
+          title,
+          body: options?.body,
+          tag: options?.tag,
+        });
       }
       static requestPermission = async (): Promise<NotificationPermission> =>
         'granted';
@@ -268,6 +302,9 @@ describe('notifyPriceAlert', () => {
       expect(constructed).toHaveLength(1);
       expect(constructed[0]?.title).toBe('Bawa price alert');
       expect(constructed[0]?.body).toContain('ETH (Ethereum)');
+      // 1B-F16: tagged per alert, so a repeat replaces the previous
+      // notification for the same alert instead of stacking.
+      expect(constructed[0]?.tag).toBe('bawa-price-alert-alert-1');
     } finally {
       if (previous === undefined) {
         delete globalRecord().Notification;

@@ -728,6 +728,15 @@ describe('DA-113 transition gaps', () => {
       state: 'included',
     });
   });
+
+  it('unknown moves to included on an included evaluation (1C-F03)', () => {
+    const evaluation = evaluateTron(tronObs({ solidifiedBlockNumber: 99 }));
+    expect(evaluation).toMatchObject({ state: 'included', confirmed: false });
+
+    expect(transition('unknown', evaluation, false)).toMatchObject({
+      state: 'included',
+    });
+  });
 });
 
 describe('DA-120(a) chain validation', () => {

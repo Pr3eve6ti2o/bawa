@@ -30,7 +30,9 @@ The full how-to is `docs/android-wallet/ANDROID-GUIDE.md`.
   (CameraX OPEN, Preview + ImageAnalysis attached), Step 6 APK
   installed + launched. Still never run: recovery rehearsal.
 - Sending is not implemented. SPL/Jetton balances are live since
-  2026-12-01 (Lane 1C: ATA PDA + TonAPI; 267 tests pass). History
+  2026-12-01 (Lane 1C: ATA PDA + TonAPI; 267 tests passed at that
+  snapshot — 318 re-counted 2026-12-02 at `0a1963f2`, see Toolchain
+  above, which is the current count). History
   covers only the keyless-indexer chains; TON lookup by hash is live
   via TonAPI.
 

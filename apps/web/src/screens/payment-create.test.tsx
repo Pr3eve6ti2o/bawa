@@ -240,6 +240,40 @@ describe('payment create screen', () => {
     }
   });
 
+  it('states the cap when more than five pages exist (1B-F37)', async () => {
+    const now = Date.now();
+    const records = Array.from({ length: 7 }, (_, index) => ({
+      id: `test-page-${index}`,
+      chain: 'eth',
+      address: '0x742d35Cc6634C0532925a3b844Bc454e4438f44e',
+      amount: '0.01',
+      label: `Test page ${index}`,
+      expiresAtMs: now + 3_600_000,
+      createdAtMs: now - index * 60_000,
+    }));
+    globalThis.localStorage?.setItem(
+      PAYMENT_PAGE_RECORDS_KEY,
+      JSON.stringify(records),
+    );
+    const { cleanup } = await mount();
+    try {
+      // Only the five most recent render — and the cap is stated,
+      // with the total, instead of failing silently.
+      const section = document.querySelector(
+        'section[aria-labelledby="pay-recent-heading"]',
+      );
+      expect(section).not.toBeNull();
+      expect(section?.querySelectorAll('li')).toHaveLength(5);
+      expect(document.body.textContent).toContain(
+        'Showing the 5 most recent of 7 payment pages.',
+      );
+      expect(document.body.textContent).not.toContain('Test page 5');
+      expect(document.body.textContent).not.toContain('Test page 6');
+    } finally {
+      await cleanup();
+    }
+  });
+
   it('reports a fresh-address failure instead of a broken page', async () => {
     setWallet({
       createFreshReceiveAddress: vi.fn(async () => null),

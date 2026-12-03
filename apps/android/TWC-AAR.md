@@ -34,7 +34,9 @@ No substitute version, library, or route was used.
 | x86 | 20,410,828 |
 | x86_64 | 19,160,672 |
 
-JNI surface verified: `classes.jar` carries 88 `wallet/core/*` classes
+JNI surface verified: `classes.jar` carries 85 `wallet/core/*` classes
+(82 in `wallet/core/jni`, 3 in `wallet/core/java` — re-counted
+first-hand 2026-12-02, 1E-F53; the earlier figure of 88 was wrong)
 (`wallet.core.jni.HDWallet`, `CoinType`, `Purpose`, `HDVersion`,
 `wallet.core.java.AnySigner`); the arm64 `.so` exports 439
 `Java_wallet_core_*` symbols, including `AnySigner_nativeSign` and

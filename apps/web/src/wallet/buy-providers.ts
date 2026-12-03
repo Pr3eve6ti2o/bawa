@@ -64,6 +64,7 @@
 
 import type { ChainId } from '../engine/boundary';
 import type { DerivedAddress } from '@bawa/contracts';
+import { coinbaseOnrampAppId } from './onramp';
 
 // ---------------------------------------------------------------------------
 // Configuration: every value empty by default, from the build-time env.
@@ -724,14 +725,11 @@ export function buyProviderReadiness(id: BuyProviderId): BuyProviderReadiness {
       return mercuryoWidgetId() !== null
         ? 'ready-no-prefill'
         : 'not-configured';
-    case 'coinbase': {
-      const raw: unknown = (import.meta.env as Record<string, unknown>)[
-        'VITE_COINBASE_ONRAMP_APP_ID'
-      ];
-      return typeof raw === 'string' && raw.trim() !== ''
-        ? 'ready'
-        : 'not-configured';
-    }
+    case 'coinbase':
+      // 1A-F23: the env name lives in onramp.ts — read it through the
+      // shared coinbaseOnrampAppId() so a rename cannot drift the
+      // "configured" verdict between the two modules.
+      return coinbaseOnrampAppId() !== null ? 'ready' : 'not-configured';
   }
 }
 

@@ -17,6 +17,10 @@
 // user's to fix (edit/delete on the screen).
 
 import type { ChainId } from '../engine/boundary';
+import { isValidKaspaAddress } from '../engine/kaspa-address';
+import { isValidStarknetAddress } from '../engine/starknet-derive';
+import { isEvmChain } from '../engine/watch-only-families';
+import { detectAddressFormat } from './address-detection';
 import { SUPPORTED_CHAINS } from './chains';
 
 export const ADDRESS_BOOK_KEY = 'bawa:address-book:v1';
@@ -51,16 +55,75 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isEntry(value: unknown): value is AddressBookEntry {
   if (!isRecord(value)) return false;
-  return (
-    typeof value.id === 'string' &&
-    value.id.length > 0 &&
-    typeof value.label === 'string' &&
-    value.label.trim().length > 0 &&
-    typeof value.address === 'string' &&
-    value.address.trim().length > 0 &&
-    typeof value.chain === 'string' &&
-    (SUPPORTED_CHAINS as readonly string[]).includes(value.chain)
+  if (
+    typeof value.id !== 'string' ||
+    value.id.length === 0 ||
+    typeof value.label !== 'string' ||
+    value.label.trim().length === 0 ||
+    typeof value.address !== 'string' ||
+    value.address.trim().length === 0 ||
+    typeof value.chain !== 'string' ||
+    !(SUPPORTED_CHAINS as readonly string[]).includes(value.chain)
+  ) {
+    return false;
+  }
+  // 1A-F06: a hand-edited or corrupt entry used to pass with any
+  // non-empty string and be offered as a recipient; send-time
+  // validation was the only backstop. Re-validate the address format
+  // against its chain here and drop what cannot be that chain.
+  return isAddressFormatValidForChain(
+    value.chain as ChainId,
+    value.address.trim(),
   );
+}
+
+/**
+ * Sync format check for one (chain, address) pair. `detectAddressFormat`
+ * covers the 59 0x chains plus the 22 patterned non-EVM chains; the six
+ * chains it has no pattern for get a dedicated validator or a minimal
+ * shape below. Anything that positively matches another chain's form —
+ * or no known form for a covered chain — is not that chain's address.
+ */
+function isAddressFormatValidForChain(
+  chain: ChainId,
+  address: string,
+): boolean {
+  if (address.length === 0 || /\s/.test(address)) return false;
+  // Chains detectAddressFormat has no pattern for (87 - 59 - 22 = 6).
+  if (chain === 'kaspa') return isValidKaspaAddress(address);
+  if (chain === 'starknet') return isValidStarknetAddress(address);
+  if (chain === 'cardano') {
+    // Shelley addr1… (bech32) or a legacy Byron base58 address.
+    return (
+      /^addr1[0-9a-z]+$/.test(address) ||
+      /^[1-9A-HJ-NP-Za-km-z]{50,}$/.test(address)
+    );
+  }
+  if (chain === 'algorand') return /^[A-Z2-7]{58}$/.test(address);
+  if (chain === 'aptos') return /^0x[0-9a-fA-F]{1,64}$/.test(address);
+  if (chain === 'near') {
+    // A named account (alice.near) or a 64-hex implicit account.
+    return (
+      /^[a-z0-9_.-]{2,64}$/.test(address) ||
+      /^[0-9a-fA-F]{64}$/.test(address)
+    );
+  }
+  const format = detectAddressFormat(address);
+  if (format === null) return false;
+  if (format.kind === 'secret') return false;
+  if (format.kind === 'evm') return isEvmChain(chain);
+  // 1A-F16 overlap: a Solana address can match the XRP / Tezos /
+  // Filecoin prefixed patterns first, so for SOL those detections are
+  // ambiguous and the entry is kept; every other mismatch drops.
+  if (format.chain !== chain) {
+    return (
+      chain === 'sol' &&
+      (format.chain === 'xrp' ||
+        format.chain === 'tezos' ||
+        format.chain === 'filecoin')
+    );
+  }
+  return true;
 }
 
 export function readAddressBook(store?: AddressBookStore): AddressBookEntry[] {

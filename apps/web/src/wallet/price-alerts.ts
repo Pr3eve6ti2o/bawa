@@ -70,8 +70,13 @@ export interface PriceAlert {
   createdAtMs: number;
   lastFiredAtMs: number | null;
   lastFiredPriceUsd: number | null;
-  /** Side last notified for — null until the first fire; reset when
-      the price moves back to the other side (re-arm). */
+  /** Side last seen — null until the first evaluation, thereafter the
+      side the price was on at the last evaluation. A firing happens
+      only on a move onto the trigger side from a known other side, so
+      a crossing that predates the alert never fires (1A-F13); reset
+      to the off side when the price moves back, so the next crossing
+      back fires. (Before 1A-F13 this was reset to null on re-arm and
+      a never-armed alert fired on its first quote.) */
   lastNotifiedSide: PriceAlertDirection | null;
 }
 
@@ -318,6 +323,14 @@ export function evaluatePriceAlerts(
     const priceUsd = priceUsdFor(alert.target);
     if (priceUsd === undefined) return alert;
     const side = priceSide(priceUsd, alert.thresholdUsd);
+    if (alert.lastNotifiedSide === null) {
+      // 1A-F13: first evaluation with no prior side — arm on the
+      // current side without firing, so a crossing that happened
+      // before the alert existed never fires at once. (The screen
+      // arms at creation when a live price is known; this covers
+      // creation with no live price.)
+      return { ...alert, lastNotifiedSide: side };
+    }
     if (side === alert.direction && alert.lastNotifiedSide !== side) {
       const firedAlert: PriceAlert = {
         ...alert,
@@ -328,10 +341,10 @@ export function evaluatePriceAlerts(
       fired.push({ alert: firedAlert, priceUsd });
       return firedAlert;
     }
-    if (side !== alert.direction && alert.lastNotifiedSide !== null) {
-      // Moved back off the trigger side — re-arm, keep the last
-      // fired time/price as history.
-      return { ...alert, lastNotifiedSide: null };
+    if (side !== alert.direction && alert.lastNotifiedSide !== side) {
+      // Moved back off the trigger side — re-arm by recording the
+      // side, so the next crossing back onto the trigger side fires.
+      return { ...alert, lastNotifiedSide: side };
     }
     return alert;
   });
@@ -355,7 +368,10 @@ export function formatUsdAmount(value: number): string {
   }
   // Sub-cent: show up to 8 decimals, trimming trailing zeros so
   // $0.0001 does not read $0.00 and $0.005 does not read $0.00500000.
+  // 1A-F14: a real positive threshold below 0.000000005 would
+  // otherwise round to "$0" — show it as under one hundred-millionth.
   const text = value.toFixed(8).replace(/0+$/, '').replace(/\.$/, '');
+  if (text === '0') return '<$0.00000001';
   return '$' + text;
 }
 

@@ -14,6 +14,17 @@ import kotlinx.serialization.json.Json
 // HistoryRepository); nothing here invents a balance or a price.
 class ChainRegistry private constructor(private val file: RegistryFile) {
 
+    init {
+        // 1D-F21: associateBy silently drops duplicate ids; fail
+        // loudly at load time instead — a duplicate in the export is
+        // a generator bug, never a record to drop.
+        val duplicateIds = file.chains.groupingBy { it.id }.eachCount()
+            .filterValues { it > 1 }.keys
+        require(duplicateIds.isEmpty()) {
+            "Duplicate chain ids in registry: ${duplicateIds.sorted()}"
+        }
+    }
+
     val version: Int get() = file.version
     val sourceCommit: String get() = file.sourceCommit
     val sourceDirty: Boolean get() = file.sourceDirty
@@ -29,18 +40,18 @@ class ChainRegistry private constructor(private val file: RegistryFile) {
 
     fun chainById(chainId: String): ChainRecord? = byId[chainId]
 
-    fun testnetById(chainId: String): TestnetRecord? =
-        file.testnets.firstOrNull { it.id == chainId }
-
-    /** Live-verified RPC endpoints for a chain, in export order. */
-    fun rpcEndpoints(chainId: String): List<String> =
-        byId[chainId]?.rpcEndpoints.orEmpty()
-
     /**
      * Explorer URL for a transaction hash, or null when the chain has
      * no explorer transaction-URL pattern (22 chains). Patterns use a
      * single placeholder — {hash} on most chains, {messageCid} on
      * Filecoin — which is replaced with the hash.
+     *
+     * Restored in the fix-audit-3 merge: Lane C L6 F-12 wired this
+     * (LiveHistoryRepository.explorerUrlFor, five call sites) and 65
+     * of 87 chains carry a pattern, so Lane E 1D-F06's "no production
+     * caller" verdict — true only on the E branch, where the caller
+     * had already been inlined away — does not hold in the merged
+     * tree. The other five 1D-F06 deletions stand (no callers).
      */
     fun explorerTxUrl(chainId: String, txHash: String): String? {
         val pattern = byId[chainId]?.explorerTxUrlPattern ?: return null
@@ -48,16 +59,8 @@ class ChainRegistry private constructor(private val file: RegistryFile) {
         return pattern.replace(placeholder.value, txHash)
     }
 
-    /** Derivation template, e.g. m/84'/0'/{account}'/0/{index}; null for sol and ton. */
-    fun derivationTemplate(chainId: String): String? =
-        byId[chainId]?.derivationTemplate
-
     /** CoinGecko id for the chain's native asset. */
     fun coingeckoId(chainId: String): String? = byId[chainId]?.coingeckoId
-
-    /** Price sources in priority order (CoinGecko first, then fallbacks). */
-    fun priceSources(chainId: String): List<String> =
-        byId[chainId]?.priceSources.orEmpty()
 
     companion object {
         private val json = Json { ignoreUnknownKeys = true }

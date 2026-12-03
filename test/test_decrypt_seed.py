@@ -304,6 +304,41 @@ class TestMainOutput(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(stat.S_IMODE(os.stat(out_path).st_mode), 0o600)
 
+    def test_directory_fsync_failure_warns_and_keeps_installed_file(self):
+        # 1E-F45: the directory fsync is durability only — the file is
+        # already installed when it runs. A failure warns naming the
+        # installed file instead of failing as if the write was rolled
+        # back. The file fsync (first call) succeeds; only the
+        # directory fsync (second call) is made to fail.
+        key = os.urandom(32)
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle_path = _write_bundle(_MNEMONIC_24.encode("utf-8"), key, tmp)
+            output_dir = os.path.join(tmp, "output")
+            os.mkdir(output_dir, 0o700)
+            out_path = os.path.join(output_dir, "recovered.txt")
+            argv = ["decrypt_seed.py", "--output", out_path, bundle_path]
+            calls = []
+            real_fsync = os.fsync
+
+            def fake_fsync(fd):
+                calls.append(fd)
+                if len(calls) == 2:
+                    raise OSError("simulated directory fsync failure")
+                return real_fsync(fd)
+
+            err = io.StringIO()
+            with mock.patch.object(sys, "argv", argv):
+                with mock.patch.dict(os.environ, {"BAWA_DATA_KEY": key.hex()}):
+                    with mock.patch("os.fsync", side_effect=fake_fsync):
+                        with contextlib.redirect_stderr(err):
+                            self.assertEqual(main(), 0)
+            self.assertEqual(len(calls), 2)
+            self.assertIn("directory fsync failed", err.getvalue())
+            self.assertIn(out_path, err.getvalue())
+            self.assertIn("is installed", err.getvalue())
+            with open(out_path, encoding="utf-8") as f:
+                self.assertEqual(f.read().strip(), _MNEMONIC_24)
+
     def test_trusted_output_dir_rejects_other_owned_writable_directory(self):
         other_uid = os.getuid() + 1
         self.assertNotIn(other_uid, (os.getuid(), 0))
@@ -476,6 +511,32 @@ class TestStaleTemporaryCleanup(unittest.TestCase):
             stderr = self._run_output(tmp, out_path)
             self.assertFalse(os.path.exists(stale))
             self.assertIn("removed stale plaintext temporary", stderr)
+
+    def test_refused_run_leaves_stale_temporary_alone(self):
+        # 1E-F45: the trust assertion runs before the stale cleanup,
+        # so a run refused for an untrusted output directory deletes
+        # nothing on its way out.
+        key = os.urandom(32)
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle_path = _write_bundle(_MNEMONIC_24.encode("utf-8"), key, tmp)
+            output_dir = os.path.join(tmp, "output")
+            os.mkdir(output_dir, 0o777)
+            stale = os.path.join(output_dir, "bawa-seed-ABCDEFGH.tmp")
+            with open(stale, "w") as f:
+                f.write("stale plaintext from an interrupted run\n")
+            out_path = os.path.join(output_dir, "recovered.txt")
+            argv = ["decrypt_seed.py", "--output", out_path, bundle_path]
+            with mock.patch.object(sys, "argv", argv):
+                with mock.patch.dict(os.environ, {"BAWA_DATA_KEY": key.hex()}):
+                    with self.assertRaises(SystemExit) as caught:
+                        main()
+            self.assertEqual(
+                str(caught.exception),
+                "refusing non-sticky group/other-writable output directory",
+            )
+            self.assertTrue(os.path.exists(stale))
+            with open(stale) as f:
+                self.assertEqual(f.read(), "stale plaintext from an interrupted run\n")
 
     def test_symlinked_own_pattern_name_is_not_unlinked(self):
         with tempfile.TemporaryDirectory() as tmp:

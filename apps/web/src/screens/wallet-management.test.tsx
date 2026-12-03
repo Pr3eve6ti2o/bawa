@@ -175,7 +175,7 @@ describe('wallet management — vault account selection', () => {
     }
   });
 
-  it('applies the entered account/index and clamps invalid input to 0', async () => {
+  it('applies the entered account/index and refuses invalid input instead of silently applying 0', async () => {
     const setVaultAccount = vi.fn(async () => {});
     setWallet(setVaultAccount);
     const mounted = await mountScreen();
@@ -204,7 +204,12 @@ describe('wallet management — vault account selection', () => {
       await act(async () => {
         apply.click();
       });
-      expect(setVaultAccount).toHaveBeenCalledWith(0, 0);
+      // 1B-F26: invalid input is refused with a message — the old
+      // clamp silently applied (0, 0) and hid the typo.
+      expect(setVaultAccount).toHaveBeenCalledTimes(1);
+      expect(mounted.div.textContent).toContain(
+        'Account and address number must be whole numbers 0 or higher. Nothing was changed.',
+      );
     } finally {
       await mounted.cleanup();
     }
@@ -591,7 +596,7 @@ describe('wallet management — accounts list and bulk creation', () => {
     const mounted = await mountScreen();
     try {
       const pick = mounted.div.querySelector(
-        '[aria-label="Create 50 accounts"]',
+        '[aria-label="50 — create 50 accounts"]',
       ) as HTMLButtonElement;
       // Polish F2 (S3 W5): a bulk create asks first — the first click
       // arms, the second creates.

@@ -65,9 +65,17 @@ export class MainnetGuardError extends Error {
 // Guard 1: redaction
 // ---------------------------------------------------------------------------
 
-const XPRV_RE = /[xz]prv[1-9A-HJ-NP-Za-km-z]{100,}/g;
+// 1E-F49: the full private-version set — x, y, z, Y, Z, t, u, v.
+// The repo's own PRIVATE_VERSIONS (extended-key.js) decode to exactly
+// these eight prefixes (xprv 0488ade4, yprv 049d7878, zprv 04b2430c,
+// Yprv 0295b005, Zprv 02aa7a99, tprv 04358394, uprv 044a4e28,
+// vprv 045f18bc), matching the secret scanner's policy
+// (secret-scan.mjs) and extended-key.js's redact class [xyzYZtuv].
+// The old [xz]prv left a bare yprv/tprv/uprv/vprv/Yprv/Zprv literal
+// unredacted and un-fingerprinted.
+const XPRV_RE = /[xyzYZtuv]prv[1-9A-HJ-NP-Za-km-z]{100,}/g;
 const WIF_RE = /\b[5KL][1-9A-HJ-NP-Za-km-z]{50,51}\b/g;
-const SECRET_FIELD = '(?:mnemonic|private[_-]?key|seed(?:[_-]?phrase)?|wif|[xz]prv)';
+const SECRET_FIELD = '(?:mnemonic|private[_-]?key|seed(?:[_-]?phrase)?|wif|[xyzYZtuv]prv)';
 const MNEMONIC_FIELD = '(?:mnemonic|seed(?:[_-]?phrase)?)';
 const QUOTED_VALUE_RE = new RegExp(
   `(${SECRET_FIELD}\\s*[:=]\\s*["'])` + `[^"']*` + `(["'])`,
@@ -273,7 +281,7 @@ export function fingerprintSecret(secret) {
     format = 'mnemonic';
   } else if (/^[0-9a-fA-F]{64}$/.test(value.trim())) {
     format = 'hex64';
-  } else if (/^[xz]prv[1-9A-HJ-NP-Za-km-z]{100,}$/.test(value.trim())) {
+  } else if (/^[xyzYZtuv]prv[1-9A-HJ-NP-Za-km-z]{100,}$/.test(value.trim())) {
     format = 'extended-private';
   } else if (/^[5KL][1-9A-HJ-NP-Za-km-z]{50,51}$/.test(value.trim())) {
     format = 'wif';

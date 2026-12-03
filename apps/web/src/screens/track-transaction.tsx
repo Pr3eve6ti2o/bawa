@@ -99,8 +99,9 @@ function directionLabel(direction: string): string {
   return 'Self transfer';
 }
 
-// The Bitcoin genesis block's coinbase transaction — a real, public,
-// verifiable transaction (the first one ever mined). Used only as the
+// The first Bitcoin transaction ever made — Satoshi to Hal Finney,
+// 10 BTC, 12 Jan 2009 — a real, public, verifiable transaction (not
+// the genesis block's coinbase, whose txid is different). Used only as the
 // worked example in the guidance section below; nothing about it is
 // presented as a result until the live indexer returns one.
 const GENESIS_BTC_HASH =

@@ -35,7 +35,7 @@
 //   the failed transaction — so the entry is removed.
 //
 // Settlement is a two-pass observation, by design: transition()
-// cannot skip inclusion, so a first sighting of a confirmed
+// cannot skip inclusion, so a first sighting of an on-chain
 // evaluation moves an entry from 'unknown' to 'included' (persisted
 // on the record), and only a second confirmed evaluation settles it
 // to 'confirmed' (removed). A reorged or unknown evaluation preserves

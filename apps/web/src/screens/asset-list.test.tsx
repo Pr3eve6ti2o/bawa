@@ -764,7 +764,13 @@ describe('asset list screen', () => {
     try {
       await waitForText(mounted, 'USDC');
       expect(mounted.div.textContent).toContain('USDC');
-      expect(mounted.div.querySelector('[aria-label="Verified token"]')).not.toBeNull();
+      // 1B-F02: the Verified badge is plain text now — assert the
+      // visible text on the USDC row instead of the dead aria-label.
+      const usdcRow = [...mounted.div.querySelectorAll('li')].find((li) =>
+        li.textContent?.includes('USDC'),
+      );
+      expect(usdcRow?.textContent).toContain('Verified');
+      expect(usdcRow?.textContent).not.toContain('Unverified');
       expect(mounted.div.textContent).toContain('0xA0b8…eB48');
     } finally {
       await mounted.cleanup();
@@ -863,11 +869,13 @@ describe('asset list screen', () => {
         li.textContent?.includes('UNL'),
       );
       expect(row?.textContent).toContain('Unverified');
-      expect(row?.querySelector('[aria-label="Verified token"]')).toBeNull();
+      // 1B-F02: no 'Verified' badge (see add-token.test.tsx).
+      expect(row?.textContent).not.toContain('Verified');
       const usdcRow = [...mounted.div.querySelectorAll('li')].find((li) =>
         li.textContent?.includes('USDC'),
       );
-      expect(usdcRow?.querySelector('[aria-label="Verified token"]')).not.toBeNull();
+      expect(usdcRow?.textContent).toContain('Verified');
+      expect(usdcRow?.textContent).not.toContain('Unverified');
     } finally {
       await mounted.cleanup();
     }
@@ -901,7 +909,9 @@ describe('asset list screen', () => {
         li.textContent?.includes('USDC'),
       );
       expect(row?.textContent).toContain('USDC');
-      expect(row?.querySelector('[aria-label="Verified token"]')).not.toBeNull();
+      // 1B-F02: the Verified badge is plain text now (see above).
+      expect(row?.textContent).toContain('Verified');
+      expect(row?.textContent).not.toContain('Unverified');
     } finally {
       await mounted.cleanup();
     }
@@ -1250,12 +1260,14 @@ describe('asset list screen', () => {
       expect(watchEth?.textContent).toContain('4,774.551794 ETH');
       expect(watchEth?.textContent).not.toContain('4,774.551794456062094343');
       expect((watchEth?.textContent?.match(/Watch-only/g) ?? []).length).toBe(1);
-      expect(watchEth?.querySelectorAll('[aria-label="Watch-only"]').length).toBe(0);
       const watchUsdc = rows.find((row) =>
         row.textContent?.includes('USDC · Ethereum · 0xA0b8…eB48'),
       );
       expect(watchUsdc).not.toBeUndefined();
-      expect(watchUsdc?.querySelectorAll('[aria-label="Watch-only"]').length).toBe(1);
+      // 1B-F02: the Watch-only badge is plain text now — its
+      // aria-label was dead (a role-less Badge), so the test asserts
+      // the visible text instead of the attribute.
+      expect(watchUsdc?.textContent).toContain('Watch-only');
       expect(
         watchEth?.querySelector(
           'a[href="/assets/eth?wallet=watch:0xde0b295669a9fd93d5f28d9ec85e40f4cb697bae"]',

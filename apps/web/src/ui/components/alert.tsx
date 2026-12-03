@@ -32,7 +32,7 @@ const alertVariants = cva(
 // screens use — a 1px hairline border + uniform 12px radius via the
 // .alert-flat utility (globals.css). It changes width + radius only,
 // never the border colour, so the destructive variant keeps its
-// error-red border. P3-B: flat defaults to true — every Alert in the app
+// red (border-error) border. P3-B: flat defaults to true — every Alert in the app
 // is flat unless a call site opts out with flat={false}.
 function Alert({
   className,

@@ -10,6 +10,7 @@ import {
   chainConfigForNetwork,
   GENERATED_CHAIN_FACTS,
   accountPathFor,
+  hasExtendedPublicKeyAccount,
   pathFor,
   profileFor,
   promoteBackupEndpoint,
@@ -25,6 +26,8 @@ import {
   validateRpcEndpoint,
 } from './chains';
 import { DEVNET_NETWORK_IDS } from './devnet-endpoints';
+import type { ChainId } from '../engine/boundary';
+import { isEvmTxChain } from '../engine/watch-only-families';
 
 describe('chains registry', () => {
   it('supports exactly eighty-seven mainnet chains', () => {
@@ -305,6 +308,25 @@ describe('chains registry', () => {
     expect(accountPathFor('sol', 0)).toBe("m/44'/501'/0'");
     expect(accountPathFor('ton', 1)).toBe("m/44'/607'/1'");
     expect(accountPathFor('sol', 1)).toBe("m/44'/501'/1'/0'");
+    // 1A-F36: chains without an extended-public-key account path
+    // throw instead of silently returning the full address path.
+    for (const chain of ['polkadot', 'tezos', 'hedera', 'stellar'] as const) {
+      expect(() => accountPathFor(chain, 0)).toThrow(
+        'has no extended-public-key account path',
+      );
+    }
+    expect(hasExtendedPublicKeyAccount('eth')).toBe(true);
+    expect(hasExtendedPublicKeyAccount('trx')).toBe(true);
+    expect(hasExtendedPublicKeyAccount('polkadot')).toBe(false);
+    expect(hasExtendedPublicKeyAccount('ton')).toBe(false);
+  });
+
+  it('caps account and index below 2^31 (1A-F37)', () => {
+    expect(() => pathFor('eth', 0x80000000, 0)).toThrow('below 0x80000000');
+    expect(() => pathFor('eth', 0, 0x80000000)).toThrow('below 0x80000000');
+    expect(pathFor('eth', 0, 0x80000000 - 1)).toBe(
+      "m/44'/60'/0'/0/2147483647",
+    );
   });
 
   it('derives SOL addresses per account and index on hardened paths (Lane A)', () => {
@@ -1609,7 +1631,12 @@ describe('capabilities.json registry shape and identity', () => {
       expect(capabilitiesFor(chain).derive.status).toBe('verified');
       expect(capabilitiesFor(chain).balance.status).toBe('verified');
       expect(capabilitiesFor(chain).balance.evidence).toContain('live mainnet cross-check 2026-11-22');
-      expect(capabilitiesFor(chain).simulate.status).toBe('candidate');
+      // 1A-F35: simulate is verified for base (an EVM_TX chain with a
+      // working preview) but still a candidate for doge, whose preview
+      // refuses.
+      expect(capabilitiesFor(chain).simulate.status).toBe(
+        chain === 'doge' ? 'candidate' : 'verified',
+      );
     },
   );
 });
@@ -1767,7 +1794,7 @@ describe('generated chain facts and ed25519 paths (S6b, item 22)', () => {
   );
 
   it('passes the fully hardened TON path, the live Solana path and the Phantom profile path', () => {
-    expect.assertions(7);
+    expect.assertions(9);
     // The Wallet Core default Solana profile is live as CHAINS.sol
     // (profileId bawa-sol-bip44-v1, hardened path m/44'/501'/0'); it is NOT
     // in SOLANA_PROFILES any more — only the Phantom bip44Change profile
@@ -1778,6 +1805,10 @@ describe('generated chain facts and ed25519 paths (S6b, item 22)', () => {
     expect(phantom).toBeDefined();
     expect(() => assertHardenedEd25519Path(pathFor('ton', 0, 0))).not.toThrow();
     expect(() => assertHardenedEd25519Path(pathFor('sol', 0, 0))).not.toThrow();
+    // 1A-F38: stellar and near are fully hardened too, and module
+    // load now asserts them — these pin that explicitly.
+    expect(() => assertHardenedEd25519Path(pathFor('stellar', 0, 0))).not.toThrow();
+    expect(() => assertHardenedEd25519Path(pathFor('near', 0, 0))).not.toThrow();
     expect(() =>
       assertHardenedEd25519Path(phantom?.path.replace('{i}', '0') ?? ''),
     ).not.toThrow();
@@ -1798,20 +1829,39 @@ describe('generated chain facts and ed25519 paths (S6b, item 22)', () => {
 });
 
 describe('simulation and evidence levels (S7, items 9+23 chains halves)', () => {
+  // 1A-F35: simulate is verified where simulateSend covers the chain
+  // (an adapter-backed chain with a working preview), and a candidate
+  // elsewhere — doge's preview refuses, and chains without an adapter
+  // fail simulation closed.
+  const simulateVerified = (chain: ChainId): boolean =>
+    chain !== 'doge' &&
+    (isEvmTxChain(chain) ||
+      chain === 'btc' ||
+      chain === 'trx' ||
+      chain === 'ton' ||
+      chain === 'sol' ||
+      chain === 'ltc');
+
   it.each(SUPPORTED_CHAINS)(
-    'declares simulate as a candidate on %s, owned by the send lane',
+    'declares simulate verified where simulateSend covers %s, candidate elsewhere (1A-F35)',
     (chain) => {
-      expect.assertions(4);
+      expect.assertions(3);
       const entry = capabilitiesFor(chain).simulate;
-      expect(entry.status).toBe('candidate');
-      expect(entry.evidence).toContain('item 9');
-      expect(entry.evidence).toContain('send.ts');
+      if (simulateVerified(chain)) {
+        expect(entry.status).toBe('verified');
+        expect(entry.evidence).toContain('simulateSend');
+      } else {
+        expect(entry.status).toBe('candidate');
+        expect(entry.evidence).toContain('item 9');
+      }
       expect(entry.evidence).toContain('never confirmation');
     },
   );
 
-  it('lists no chain for simulate', () => {
-    expect(availableFor('simulate')).toEqual([]);
+  it('lists the simulate-covered chains for simulate (1A-F35)', () => {
+    const covered = SUPPORTED_CHAINS.filter(simulateVerified);
+    expect(availableFor('simulate').sort()).toEqual([...covered].sort());
+    expect(covered).toHaveLength(65);
   });
 
   it.each(SUPPORTED_CHAINS)(

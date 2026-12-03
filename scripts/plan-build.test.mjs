@@ -124,7 +124,7 @@ test('valid request passes (web-wallet, btc, create+derive+receive)', () => {
 });
 
 test('valid request passes through the natural-language entry point', () => {
-  // Registry v2: hd-wallet-cli supports create/derive/restore; receive is
+  // Registry v4: hd-wallet-cli supports create/derive/restore; receive is
   // DOCUMENTED_NOT_TESTED for a CLI (no receive UI), so it is not requested.
   const result = planFromNaturalLanguage(
     'hd-wallet-cli',
@@ -183,7 +183,7 @@ test('offline mode + balance is rejected with MODE_OPERATION_CONFLICT', () => {
   );
 });
 
-test('an operation the profile does not support is rejected (fee-quote: DOCUMENTED_NOT_TESTED for web-wallet, registry v2)', () => {
+test('an operation the profile does not support is rejected (fee-quote: DOCUMENTED_NOT_TESTED for web-wallet, registry v4)', () => {
   const result = planFromRequest(
     request({ require: ['create', 'fee-quote'] }),
     REGISTRY_DIR,
@@ -196,7 +196,13 @@ test('an operation the profile does not support is rejected (fee-quote: DOCUMENT
   assert.ok(!codes(result).includes('MODE_OPERATION_CONFLICT'));
 });
 
-test('an operation the profile does not support is rejected (local-sign: sign is DOCUMENTED_NOT_TESTED)', () => {
+// A require list mixing supported and unsupported operations is
+// rejected for the unsupported one: for web-wallet, local-sign and
+// plan-transfer are IMPLEMENTED_AND_VERIFIED — only
+// verify-signature is still DOCUMENTED_NOT_TESTED, so it is the
+// operation this rejection comes from (this test was previously
+// misnamed as a local-sign rejection).
+test('a require list mixing supported and unsupported operations is rejected for the unsupported one (verify-signature: DOCUMENTED_NOT_TESTED for web-wallet, registry v4)', () => {
   const result = planFromRequest(
     request({
       require: ['create', 'plan-transfer', 'local-sign', 'verify-signature'],
@@ -211,7 +217,7 @@ test('an operation the profile does not support is rejected (local-sign: sign is
   assert.ok(!codes(result).includes('MODE_OPERATION_CONFLICT'));
 });
 
-test('an operation the profile does not support is rejected (verify-signature: DOCUMENTED_NOT_TESTED for web-wallet, registry v2)', () => {
+test('an operation the profile does not support is rejected (verify-signature: DOCUMENTED_NOT_TESTED for web-wallet, registry v4)', () => {
   const result = planFromRequest(
     request({ require: ['verify-signature'] }),
     REGISTRY_DIR,
@@ -297,8 +303,8 @@ test('all errors are collected, not just the first', () => {
   assert.ok(result.errors.length >= 2);
 });
 
-test('TON derive passes under registry v2 (verified by the rebuilt app)', () => {
-  // Registry v2 records TON derive as IMPLEMENTED_AND_VERIFIED (the rebuilt
+test('TON derive passes under registry v4 (verified by the rebuilt app)', () => {
+  // Registry v4 records TON derive as IMPLEMENTED_AND_VERIFIED (the rebuilt
   // app verified it), flipping the v1 fail-closed behaviour Lane B pinned.
   // TON fee-quote is still DOCUMENTED_NOT_TESTED and must fail closed.
   const derived = planFromRequest(
@@ -331,7 +337,7 @@ test('TON derive passes under registry v2 (verified by the rebuilt app)', () => 
 // the planner must keep rejecting Android create requests. These tests
 // pin that decision: flipping create to supported needs the product
 // change (a wired create flow), not a registry edit.
-test('android-wallet derive/balance/history pass under registry v2 (Steps 5-6)', () => {
+test('android-wallet derive/balance/history pass under registry v4 (Steps 5-6)', () => {
   for (const operation of ['derive', 'balance', 'history']) {
     const result = planFromRequest(
       request({

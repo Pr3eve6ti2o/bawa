@@ -339,7 +339,7 @@ class LiveBalanceRepository(
     }
 
     /** Balances of every curated token on [chainId] for [address]. */
-    suspend fun tokenBalances(
+    override suspend fun tokenBalances(
         chainId: String,
         address: String
     ): List<Pair<TokenRecord, BalanceResult>> {

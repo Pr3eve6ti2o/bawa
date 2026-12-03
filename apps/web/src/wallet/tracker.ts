@@ -270,6 +270,12 @@ export function parseEthTx(
     hash === null || value === null ||
     (raw.status !== 'ok' && raw.status !== 'error')
   ) return null;
+  // 1A-F10: like the BTC/TRX/TON/DOGE parsers, require integer
+  // strings — a malformed Blockscout response must not pass a
+  // non-numeric amountBaseUnits into the detail screen.
+  if (!/^[0-9]+$/.test(value)) return null;
+  const feeValue = isRecord(raw.fee) ? stringOrNull(raw.fee.value) : null;
+  if (feeValue !== null && !/^[0-9]+$/.test(feeValue)) return null;
 
   const parsedTime = typeof raw.timestamp === 'string'
     ? Date.parse(raw.timestamp)
@@ -317,7 +323,7 @@ export function parseEthTx(
     from: isRecord(raw.from) ? stringOrNull(raw.from.hash) : null,
     to: isRecord(raw.to) ? stringOrNull(raw.to.hash) : null,
     amountBaseUnits: value,
-    feeBaseUnits: isRecord(raw.fee) ? stringOrNull(raw.fee.value) : null,
+    feeBaseUnits: feeValue,
     timestamp: Number.isFinite(parsedTime) ? parsedTime : null,
     explorerUrl: `${explorerBase}/tx/${hash}`,
     source: 'blockscout',
@@ -331,9 +337,11 @@ export function parseEthTx(
  * left-padded with zeros; the amount word is the base-unit amount.
  * The recipient is returned in TRON base58 form (0x41 + 20 bytes +
  * double-SHA-256 checksum, as in tokens.ts tronAddressToHex).
- * Null unless the data is exactly a transfer call.
+ * Null unless the data is exactly a transfer call. Shared with the
+ * send-side post-sign verifier (send.ts verifyTrc20SignedTx, 1A-F32),
+ * which re-parses the signed JSON the same way.
  */
-function decodeTrc20TransferData(data: string): { to: string; amount: string } | null {
+export function decodeTrc20TransferData(data: string): { to: string; amount: string } | null {
   const clean = data.startsWith('0x') ? data.slice(2) : data;
   if (!clean.startsWith('a9059cbb') || clean.length < 8 + 64 + 64) return null;
   const toWord = clean.slice(8, 72);
@@ -699,8 +707,8 @@ async function lookupTon(hash: string, address: string | undefined, devnet = fal
 }
 
 /**
- * Extension point for future chains.
- * No chain registers today, so the map stays empty and
+ * Extension point for future chains not covered by the built-in
+ * lookup below. No chain registers today, so the map stays empty and
  * lookupTransaction falls through to the built-in chains below.
  */
 type LookupHandler = (
@@ -1011,7 +1019,14 @@ export async function lookupTransactionAnyChain(
             : 'Lookup failed.',
       };
     }
-    return { status: 'not-found' };
+    // 1A-F11: like the UTXO branch below, say so when some networks
+    // could not be reached at all instead of a bare not-found.
+    return {
+      status: 'not-found',
+      note: results.some((result) => result.status === 'error')
+        ? 'Some networks could not be reached; Retry may help.'
+        : undefined,
+    };
   }
   const candidates: ChainId[] = devnet
     ? ['btc', 'trx']

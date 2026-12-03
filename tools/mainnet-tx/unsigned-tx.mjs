@@ -17,7 +17,6 @@ import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
 
 const MAX_SUPPLY_SATS = 2100000000000000n;
-const U256 = (1n << 256n) - 1n;
 
 // ---------------------------------------------------------------------------
 // Shared validation helpers

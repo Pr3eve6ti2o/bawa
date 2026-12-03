@@ -1743,7 +1743,13 @@ export function SwapScreen() {
     const fee = await adapter.estimateFee();
     if (refuelExecuteId.current !== execId) return;
     if (fee.status !== 'ok') {
-      setRefuelExecuteState({ status: 'error', reason: fee.reason });
+      // 1B-F47: the adapter's machine reason never reaches the user
+      // — the file maps every other refuel error through
+      // humanReasonMessage, and this one is no exception.
+      setRefuelExecuteState({
+        status: 'error',
+        reason: humanReasonMessage(fee.reason, 'general'),
+      });
       return;
     }
     // The flat fee is gas price x 21000 for a native transfer —
@@ -2343,6 +2349,17 @@ export function SwapScreen() {
    * and, for an ERC-20 from-token, read the router's allowance for
    * the exact amount. LI.FI's transaction comes from its quote;
    * Velora's is built from the live price route at this moment.
+   * 1A-F21: the first quote's `to` is pinned, not provider-trusted.
+   * Velora's built transaction must target the price route's own
+   * AugustusSwapper (`tokenTransferProxy`) — a buildTx answer that
+   * points anywhere else is refused here. LI.FI has no such second
+   * source in the quote, and no single-address pin is possible: its
+   * docs publish per-chain diamond deployments (most chains
+   * 0x1231DEB6…, Flare and Telos differ), so a hard pin would refuse
+   * honest quotes on the exception chains. The review screen instead
+   * shows the router address (`Router` row) before anything is
+   * signed, and the execution-time re-quote pins `to` to the
+   * reviewed value.
    */
   async function handleReviewSwap(): Promise<void> {
     if (executableProvider === null || executableMinBaseUnits === null) return;
@@ -2382,6 +2399,9 @@ export function SwapScreen() {
         fromAddress,
         valueBaseUnits:
           fromToken.kind === 'native' ? amountBaseUnits : '0',
+        // 1A-F21: the built transaction must call the AugustusSwapper
+        // the price route itself named.
+        to: veloraState.quote.tokenTransferProxy,
       });
     }
     if (exec === null) {
@@ -2554,6 +2574,36 @@ export function SwapScreen() {
           status: 'error',
           reason: humanReasonMessage(signed.reason, 'general'),
         });
+        return null;
+      }
+      // 1A-F30: post-sign verification, mirroring the refuel deposit
+      // path — the signed approval is re-decoded and target / value /
+      // calldata / nonce / chain id / gas limit / sender are asserted
+      // against the signing intent before it can reach broadcast.
+      // A signer bug (or a tampered router / calldata between the
+      // fresh re-quote and signing) is refused here, not broadcast.
+      const evmChainId = chainConfig(fromChain).evmChainId;
+      if (evmChainId === null) {
+        toastHandle.failed();
+        setExecState({
+          status: 'error',
+          reason:
+            'The swap chain has no EVM chain id, so the approval cannot be verified.',
+        });
+        return null;
+      }
+      const verified = await verifyEvmCallSignedTx(signed.signedTxHex, {
+        from: signed.from,
+        to: fromToken.contract,
+        valueBaseUnits: '0',
+        data: approveData,
+        nonce,
+        chainId: evmChainId,
+        gasLimitBaseUnits: ERC20_GAS_LIMIT.toString(),
+      });
+      if (!verified.ok) {
+        toastHandle.failed();
+        setExecState({ status: 'error', reason: verified.reason });
         return null;
       }
       let broadcast;
@@ -2823,6 +2873,36 @@ export function SwapScreen() {
     if (!signed.ok) {
       toastHandle.failed();
       setExecState({ status: 'error', reason: signed.reason });
+      return;
+    }
+    // 1A-F30: post-sign verification, mirroring the refuel deposit
+    // path — the signed swap is re-decoded and target / value /
+    // calldata / nonce / chain id / gas limit / sender are asserted
+    // against the fresh execution before it can reach broadcast. A
+    // signer bug (or a tampered router / calldata / value between
+    // the fresh re-quote and signing) is refused here, not broadcast.
+    const evmChainId = chainConfig(fromChain).evmChainId;
+    if (evmChainId === null) {
+      toastHandle.failed();
+      setExecState({
+        status: 'error',
+        reason:
+          'The swap chain has no EVM chain id, so the swap cannot be verified.',
+      });
+      return;
+    }
+    const verified = await verifyEvmCallSignedTx(signed.signedTxHex, {
+      from: signed.from,
+      to: freshExec.to,
+      valueBaseUnits: freshExec.valueBaseUnits,
+      data: freshExec.data,
+      nonce: inputs.nonce,
+      chainId: evmChainId,
+      gasLimitBaseUnits: freshExec.gasLimitBaseUnits,
+    });
+    if (!verified.ok) {
+      toastHandle.failed();
+      setExecState({ status: 'error', reason: verified.reason });
       return;
     }
     let broadcast;

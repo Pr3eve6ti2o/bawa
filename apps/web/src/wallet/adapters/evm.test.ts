@@ -227,7 +227,35 @@ describe('evm adapter — history', () => {
     }
   });
 
-  // Lane B L3: history reads come from the indexer, not the RPC — a
+  it.each([
+    ['missing hash', { from: ADDRESS, to: '0x000000000000000000000000000000000000dEaD', value: '500', timeStamp: '1700000001', txreceipt_status: '1', isError: '0' }],
+    ['missing from', { hash: '0xdef', to: '0x000000000000000000000000000000000000dEaD', value: '500', timeStamp: '1700000001', txreceipt_status: '1', isError: '0' }],
+    ['missing value', { hash: '0xdef', from: ADDRESS, to: '0x000000000000000000000000000000000000dEaD', timeStamp: '1700000001', txreceipt_status: '1', isError: '0' }],
+    ['non-numeric value', { hash: '0xdef', from: ADDRESS, to: '0x000000000000000000000000000000000000dEaD', value: 'abc', timeStamp: '1700000001', txreceipt_status: '1', isError: '0' }],
+  ])('fails the whole page on a v1 entry with %s (1A-F40)', async (_label, bad) => {
+    mockFetchJson([
+      { hash: '0xabc', from: ADDRESS, to: '0x000000000000000000000000000000000000dEaD', value: '1000', timeStamp: '1700000000', txreceipt_status: '1', isError: '0' },
+      bad,
+    ]);
+    const adapter = createEvmAdapter(
+      { ...BSC, historyBaseUrl: 'https://eth.blockscout.com/api', historyExplorerBase: 'https://eth.blockscout.com' },
+      { client: mockClient() },
+    );
+    const result = await adapter.getHistory(ADDRESS);
+    expect(result.status).toBe('error');
+    if (result.status === 'error') expect(result.reason).toContain('malformed');
+  });
+
+  it('fails the whole page on a non-record v1 entry (1A-F40)', async () => {
+    mockFetchJson(['junk']);
+    const adapter = createEvmAdapter(
+      { ...BSC, historyBaseUrl: 'https://eth.blockscout.com/api', historyExplorerBase: 'https://eth.blockscout.com' },
+      { client: mockClient() },
+    );
+    const result = await adapter.getHistory(ADDRESS);
+    expect(result.status).toBe('error');
+    if (result.status === 'error') expect(result.reason).toContain('malformed');
+  });
   // dead RPC must not hide history the indexer can still serve.
   it('reads history even when the RPC health check fails', async () => {
     mockFetchJson([

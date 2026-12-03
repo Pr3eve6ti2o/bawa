@@ -82,6 +82,34 @@ describe('checkSwapTokenRisk', () => {
     expect(risk.status).toBe('blocked');
   });
 
+  // 1A-F17: when the banned list cannot be fetched the swap is
+  // still refused (fail closed), but the reason must say the list
+  // could not be checked — the token is not known-banned.
+  it('blocks a swap when the banned list cannot be checked, without calling the token banned', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new Error('fetch failed');
+      }),
+    );
+    const risk = await checkSwapTokenRisk({
+      fromChain: 'eth',
+      toChain: 'sol',
+      fromToken: { kind: 'native', symbol: 'ETH', decimals: 18 },
+      toToken: {
+        kind: 'token',
+        contract: VERIFIED_MINT,
+        symbol: 'VT',
+        decimals: 6,
+      },
+    });
+    expect(risk.status).toBe('blocked');
+    if (risk.status === 'blocked') {
+      expect(risk.reason).toContain('could not be checked');
+      expect(risk.reason).not.toContain('is on the banned-token list');
+    }
+  });
+
   it('warns on a swap receiving an unverified token', async () => {
     const risk = await checkSwapTokenRisk({
       fromChain: 'eth',

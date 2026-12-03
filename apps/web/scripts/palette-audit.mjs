@@ -11,7 +11,7 @@
 // apps/web/scripts/palette-audit.mjs
 import { readdir, readFile } from 'node:fs/promises';
 import { dirname, extname, relative, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 // W-04 (2026-11-30): resolve dist relative to the project that owns
@@ -24,7 +24,7 @@ const projectRoot = resolve(scriptDir, '..');
 const distDir = resolve(projectRoot, 'dist');
 
 const extensions = new Set(['.css', '.svg', '.html']);
-const allowed = new Set([
+export const allowed = new Set([
   '#FFFDF7', // Paper
   '#2B2B2B', // Ink
   '#FF6B4A', // Coral
@@ -74,7 +74,7 @@ const allowed = new Set([
 
 // `rgb(from red r g b)` is a feature-detection placeholder inside a
 // `@supports not (color: ...)` block, never a rendered colour.
-const allowedFunctional = new Set(['rgb(from red r g b)']);
+export const allowedFunctional = new Set(['rgb(from red r g b)']);
 
 function decodePercentEscapes(source) {
   // Decode URI escapes, including %23, without choking on bare CSS percentages.
@@ -107,9 +107,36 @@ async function* filesUnder(directory) {
   }
 }
 
-function* colourLiterals(source) {
+// 1E-F28: a color-mix() over only var(--...) / currentcolor /
+// transparent — Tailwind opacity modifiers — or the @supports
+// feature-detection placeholder `color-mix(in lab, red, red)` carries
+// no literal colour of its own, so it is allowed. Any hex literal
+// anywhere inside, or any other named colour, fails: it must be added
+// to the allow-set with a recorded decision first. (Other modern
+// functions — oklch(), lab(), ... — have no such blanket allowance: a
+// literal in one must be allow-listed explicitly.)
+export function isAllowedColorMix(literal) {
+  if (!/^color-mix\(/i.test(literal)) return false;
+  if (/#[a-f\d]{3,8}\b/i.test(literal)) return false;
+  const inner = literal.slice(literal.indexOf('(') + 1, -1);
+  const stripped = inner
+    .replace(/\bin\s+(oklab|oklch|lab|lch|srgb|srgb-linear|hsl|hwb|display-p3|a98-rgb|prophoto-rgb|rec2020|xyz|xyz-d50|xyz-d65)\b/gi, '')
+    .replace(/var\((?:[^()]|\([^()]*\))*\)/gi, '')
+    .replace(/\b(currentcolor|transparent)\b/gi, '')
+    .replace(/[\d.]+%?/g, '')
+    .replace(/[,()\s]/g, '');
+  return stripped === '' || stripped.toLowerCase() === 'redred';
+}
+
+export function* colourLiterals(source) {
   // Keywords such as transparent, currentColor and inherit do not match.
-  const starts = /#(?:[a-f\d]{8}|[a-f\d]{6}|[a-f\d]{4}|[a-f\d]{3})(?![\w-])|\b(?:rgba?|hsla?)\s*\(/gi;
+  // 1E-F28: modern CSS colour functions are matched too — oklch(),
+  // oklab(), lab(), lch(), hwb(), color() and color-mix() used to be
+  // invisible to the audit, so a literal colour inside one passed
+  // unaudited. (Tailwind v4 emits color-mix() for its opacity
+  // modifiers and @supports feature detection; see
+  // isAllowedColorMix for which of those carry no literal colour.)
+  const starts = /#(?:[a-f\d]{8}|[a-f\d]{6}|[a-f\d]{4}|[a-f\d]{3})(?![\w-])|\b(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb|color-mix|color)\s*\(/gi;
 
   for (const match of source.matchAll(starts)) {
     if (match[0].startsWith('#')) {
@@ -141,13 +168,17 @@ async function main() {
 
     for (const literal of colourLiterals(source)) {
       colourCount++;
-      // DA-148: the allow-set is the 22 approved literals below
-      // (four Bawa colours + deep coral + coral-dark + four P3-B
+      // DA-148: the allow-set is the 22 approved hex literals below
+      // (four Bawa colours + coral-dark + deep coral + four P3-B
       // semantic colours + nine QR-card template colours + three
       // Tailwind framework internals), not "only the four" — that
       // comment predates the semantic, deep-coral and QR additions.
-      // Functional forms fail unless in the one allowed functional form.
-      if (!allowed.has(literal) && !allowedFunctional.has(literal.toLowerCase())) {
+      // 1E-F28: the count was 17 here (eight QR colours, no
+      // coral-dark, no Tailwind internals) — the set has 22 entries
+      // (verified 2026-12-02) plus the one allowed functional form.
+      // Functional forms fail unless in the one allowed functional
+      // form or allowed by isAllowedColorMix.
+      if (!allowed.has(literal) && !allowedFunctional.has(literal.toLowerCase()) && !isAllowedColorMix(literal)) {
         offendingCount++;
         console.error(`${displayPath}: ${JSON.stringify(literal)}`);
       }
@@ -180,9 +211,19 @@ async function main() {
   process.exitCode = 0;
 }
 
-try {
-  await main();
-} catch (error) {
-  console.error(`Palette audit failed: ${error.message}`);
-  process.exitCode = 1;
+// 1E-F28: the audit used to run at import time (top-level await
+// main()), so the matcher could not be unit-tested without auditing
+// the real dist. The CLI runs only behind the import.meta.url guard
+// (the timeline generator's pattern); importing the module is
+// side-effect-free.
+const isMain =
+  process.argv[1] !== undefined &&
+  import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
+if (isMain) {
+  try {
+    await main();
+  } catch (error) {
+    console.error(`Palette audit failed: ${error.message}`);
+    process.exitCode = 1;
+  }
 }

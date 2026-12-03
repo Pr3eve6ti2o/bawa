@@ -67,7 +67,7 @@ function btcStub({ mempool = { fastestFee: 3, halfHourFee: 2, hourFee: 1 }, bloc
   ]);
 }
 
-function ethStub({ primaryBaseFee = '0x10', secondBaseFee = '0x10', gasPrice = '0x20', secondGasPrice = gasPrice, reward = '0x5', oldestBlock = '0x100' } = {}) {
+function ethStub({ primaryBaseFee = '0x10', secondBaseFee = '0x10', gasPrice = '0x20', secondGasPrice = gasPrice, reward = '0x5', secondReward = reward, oldestBlock = '0x100' } = {}) {
   return stubFetch([
     {
       match: (url, init) => url.includes('publicnode') && JSON.parse(init.body).method === 'eth_feeHistory',
@@ -79,7 +79,7 @@ function ethStub({ primaryBaseFee = '0x10', secondBaseFee = '0x10', gasPrice = '
     },
     {
       match: (url, init) => url.includes('cloudflare-eth') && JSON.parse(init.body).method === 'eth_feeHistory',
-      respond: () => jsonResponse({ result: { baseFeePerGas: [secondBaseFee, secondBaseFee], oldestBlock, reward: [[reward]] } }),
+      respond: () => jsonResponse({ result: { baseFeePerGas: [secondBaseFee, secondBaseFee], oldestBlock, reward: [[secondReward]] } }),
     },
     {
       match: (url, init) => url.includes('cloudflare-eth') && JSON.parse(init.body).method === 'eth_gasPrice',
@@ -255,6 +255,45 @@ describe('ETH fee retrieval (M-09)', () => {
       () => getEthFee(21_000n, 'legacy', ethStub({ secondGasPrice: '0x22' }), clock.nowMs),
       SourceDisagreementError,
     );
+  });
+
+  test('second-RPC priority fee diverging beyond 1% fails closed (1E-F48)', async () => {
+    // 1E-F48: the EIP-1559 priority fee used to come from the primary
+    // RPC's feeHistory reward only; the second RPC's reward was fetched
+    // but never read. Primary 0x5 vs second 0x7: gap 2 on larger 7.
+    const clock = makeClock();
+    await assert.rejects(
+      () => getEthFee(21_000n, 'eip1559', ethStub({ secondReward: '0x7' }), clock.nowMs),
+      SourceDisagreementError,
+    );
+  });
+
+  test('second-RPC priority fee within 1% quotes the primary fee (1E-F48)', async () => {
+    // 100 vs 101 wei: gap 1 on larger 101, inside the 1% tolerance.
+    // The quoted fee still uses the primary reward (0x64).
+    const clock = makeClock();
+    const quote = await getEthFee(
+      21_000n,
+      'eip1559',
+      ethStub({ reward: '0x64', secondReward: '0x65' }),
+      clock.nowMs,
+    );
+    assert.equal(quote.quote, (2n * 0x10n + 0x64n) * 21_000n);
+  });
+
+  test('second-RPC feeHistory without a reward entry fails closed (1E-F48)', async () => {
+    const clock = makeClock();
+    const fetchFn = stubFetch([
+      {
+        match: (url, init) => url.includes('publicnode') && JSON.parse(init.body).method === 'eth_feeHistory',
+        respond: () => jsonResponse({ result: { baseFeePerGas: ['0x10', '0x10'], oldestBlock: '0x100', reward: [['0x5']] } }),
+      },
+      {
+        match: (url, init) => url.includes('cloudflare-eth') && JSON.parse(init.body).method === 'eth_feeHistory',
+        respond: () => jsonResponse({ result: { baseFeePerGas: ['0x10', '0x10'], oldestBlock: '0x100' } }),
+      },
+    ]);
+    await assert.rejects(() => getEthFee(21_000n, 'eip1559', fetchFn, clock.nowMs), FetchFailureError);
   });
 
   test('cross-check blocks diverging fails closed', async () => {

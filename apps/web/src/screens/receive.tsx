@@ -903,7 +903,7 @@ export function ReceiveScreen() {
   // payment request when one exists, else the plain address.
   const qrTemplates: Array<{ id: QrTemplate; label: string; value: string | null }> = [
     { id: 'address', label: 'Address', value: address ?? null },
-    { id: 'payment', label: 'Payment request', value: paymentUri },
+    { id: 'payment', label: 'Payment', value: paymentUri },
     { id: 'link', label: 'Share link', value: shareLink === '' ? null : shareLink },
   ];
   // Lane 7: a selected template that has no value (a token payment
@@ -1145,11 +1145,9 @@ export function ReceiveScreen() {
                 {buyUnavailable.title}
               </p>
               <p className="text-base text-ink">{buyUnavailable.body}</p>
-              {buyUnavailable.to !== '/receive' && (
-                <Button asChild variant={buyUnavailable.variant} size={buyUnavailable.size}>
-                  <Link to={buyUnavailable.to}>{buyUnavailable.action}</Link>
-                </Button>
-              )}
+              <Button asChild variant={buyUnavailable.variant} size={buyUnavailable.size}>
+                <Link to={buyUnavailable.to}>{buyUnavailable.action}</Link>
+              </Button>
             </div>
           </Card>
         ) : (
@@ -1363,9 +1361,9 @@ export function ReceiveScreen() {
                   {/* Lane 1: the verified mark on every picker row —
                       an unverified token reads "Unverified". */}
                   {isVerifiedToken(token) ? (
-                    <Badge size="sm" className="ml-2 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />} aria-label="Verified token">Verified</Badge>
+                    <Badge size="sm" className="ml-2 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />}>Verified</Badge>
                   ) : (
-                    <span className="ml-2" aria-label="Unverified token">Unverified</span>
+                    <span className="ml-2">Unverified</span>
                   )}
                   <span className="font-normal text-ink">
                     {` · ${tokenConfig.displayName} · ${shortContract(token.contract)}`}
@@ -1392,9 +1390,9 @@ export function ReceiveScreen() {
               details step (the QR card itself is Lane 5's). */}
           {effectiveToken !== null &&
             (isVerifiedToken(effectiveToken) ? (
-              <Badge size="sm" className="ml-2 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />} aria-label="Verified token">Verified</Badge>
+              <Badge size="sm" className="ml-2 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />}>Verified</Badge>
             ) : (
-              <span className="ml-2" aria-label="Unverified token">Unverified</span>
+              <span className="ml-2">Unverified</span>
             ))}
         </span>
         <Button type="button" variant="secondary" onClick={() => setStep('token')}>
@@ -1611,9 +1609,11 @@ export function ReceiveScreen() {
                     {/* Q1 (S2-16, 2026-11-29): the label must not wrap
                         to two lines at 390/412 — the segment is only
                         ~102 px wide there, and "Payment request"
-                        wrapped at 13 px (32 px tall). One line at
-                        11 px, never wrapped. */}
-                    <span className="whitespace-nowrap text-[11px] font-semibold">{candidate.label}</span>
+                        wrapped at 13 px (32 px tall). 1B-F32: the
+                        12 px floor, so the label is shortened to
+                        "Payment" to fit one line at 12 px, never
+                        wrapped. */}
+                    <span className="whitespace-nowrap text-xs font-semibold">{candidate.label}</span>
                     {reason !== null && (
                       <span className="text-xs leading-tight">{reason}</span>
                     )}
@@ -1675,7 +1675,7 @@ export function ReceiveScreen() {
                   {isScanning ? 'Checking…' : 'Check for payments to older addresses'}
                 </Button>
                 {scanMessage !== null && (
-                  <p data-testid="receive-scan-message" className="w-full text-center text-xs leading-4 text-muted-foreground">
+                  <p data-testid="receive-scan-message" role="status" className="w-full text-center text-xs leading-4 text-muted-foreground">
                     {scanMessage}
                   </p>
                 )}

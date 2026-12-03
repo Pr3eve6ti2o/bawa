@@ -12,6 +12,7 @@ import {
   formatPaymentAmount,
   newPaymentId,
   parsePaymentPageLink,
+  paymentDecimals,
   paymentExpectedBaseUnits,
   paymentPageExpiryState,
   readPaymentPageRecords,
@@ -207,6 +208,17 @@ describe('payment page links', () => {
   it('formats human + atomic amounts', () => {
     expect(formatPaymentAmount(btcParams(), '5000000000')).toBe('50 BTC (5000000000)');
     expect(formatPaymentAmount(ethUsdcParams(), '25000000')).toBe('25 USDC (25000000)');
+  });
+
+  // 1A-F25: a token payment without its decimals must throw rather
+  // than silently price at the chain's native decimals.
+  it('refuses to price a token payment that lacks tokenDecimals', () => {
+    const params = ethUsdcParams({ tokenDecimals: undefined });
+    expect(() => paymentDecimals(params)).toThrow(/tokenDecimals/);
+    expect(() => paymentExpectedBaseUnits(params)).toThrow(/tokenDecimals/);
+    expect(() => formatPaymentAmount(params, '25000000')).toThrow(
+      /tokenDecimals/,
+    );
   });
 });
 

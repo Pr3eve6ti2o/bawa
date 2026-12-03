@@ -101,13 +101,35 @@ function resolveLayer(fromFile, spec) {
 }
 
 test('adapters never receive secrets', () => {
-  // A chain adapter that took a mnemonic, seed phrase or private key
-  // would leak vault material to third-party provider code. The only
-  // mention in adapters/ is a comment stating this rule (stripped here).
+  // A chain adapter that took vault material would leak it to
+  // third-party provider code. The only mention in adapters/ is a
+  // comment stating this rule (stripped here). The identifier list
+  // covers every secret shape the repo's own redaction lists use —
+  // not just the three the old list checked (1E-F21):
+  //   - secret-scan's seedKeyAlternatives (scripts/secret-scan.mjs):
+  //     mnemonic, seed, seed phrase/words, private key (+ hex),
+  //     secret key, passphrase, recovery phrase;
+  //   - mainnet-guards' SECRET_FIELD (tools/mainnet-guards/):
+  //     mnemonic, private key, seed, wif, xprv/zprv;
+  //   - extended-key's PRIVATE_VERSIONS (tools/hdwallet-gen/):
+  //     xprv, yprv, zprv, tprv, uprv, vprv (plus entropy, the BIP-39
+  //     seed material itself).
+  // Bare `seed` is in the list only because the Solana PDA-seed loop
+  // variable in token-balances.ts is named `pdaSeed`, not `seed` —
+  // a PDA seed is program input, not wallet material, and the rename
+  // keeps the two meanings apart. `seeds` (plural) and `seedBytes`
+  // do not match the word-boundary `seed` check.
+  const SECRET_WORDS = [
+    'mnemonic', 'mnemonicWords', 'seed', 'seedPhrase', 'seedWords',
+    'seedHex', 'masterSeed', 'walletSeed', 'recoveryPhrase',
+    'privateKey', 'privateKeyHex', 'privKey', 'secretKey',
+    'passphrase', 'entropy', 'wif',
+    'xprv', 'yprv', 'zprv', 'tprv', 'uprv', 'vprv',
+  ];
   const bad = [];
   for (const file of ALL_FILES.filter((f) => rel(f).startsWith(`wallet${sep}adapters${sep}`))) {
     const code = stripCommentsAndStrings(readFileSync(file, 'utf8'));
-    for (const word of ['mnemonic', 'seedPhrase', 'privateKey']) {
+    for (const word of SECRET_WORDS) {
       if (new RegExp(`\\b${word}\\b`).test(code)) bad.push(`${rel(file)}: ${word}`);
     }
   }

@@ -811,11 +811,11 @@ export function AssetDetailScreen() {
                   token header says whether it is verified or not. */}
               {tokenRecord !== undefined &&
                 (isVerifiedToken(tokenRecord) ? (
-                  <Badge size="sm" className="ml-2 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />} aria-label="Verified token">
+                  <Badge size="sm" className="ml-2 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />}>
                     {verifiedDetailLabel}
                   </Badge>
                 ) : (
-                  <span className="ml-2 text-sm font-normal" aria-label="Unverified token">Unverified</span>
+                  <span className="ml-2 text-sm font-normal">Unverified</span>
                 ))}
             </h1>
             <p className="text-base text-ink">{displaySubtitle}</p>
@@ -1384,14 +1384,14 @@ export function AssetDetailScreen() {
               View all transactions
             </Link>
           </>
-        ) : chainHistory.status === 'empty' ||
-          (vaultState !== 'locked' && recentTxs.length === 0) ? (
-          // No known transactions for this chain (and the vault open):
-          // a failed history fetch is not an error the user can act on,
-          // so this reads as the empty state, never as "history
-          // unavailable" + a dead Retry. Only while locked does the
-          // failure surface — with an Unlock prompt, not a Retry — and
-          // only a chain with known transactions keeps its Retry.
+        ) : chainHistory.status === 'empty' ? (
+          // Genuinely empty: the fetch succeeded and the chain has no
+          // known transactions. 1B-F27: a failed fetch (error /
+          // unavailable) with no cached txs must NOT read as this —
+          // it falls through to the error box below, with its Retry
+          // (or the Unlock prompt while locked). The old comment
+          // claimed a failed fetch "is not an error the user can act
+          // on" — but Retry re-runs the fetch, so it is.
           <p className="rounded-flat-lg border border-ink bg-paper p-4 text-sm text-muted-foreground">
             No transactions yet for this chain.
           </p>

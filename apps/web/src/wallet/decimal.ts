@@ -54,10 +54,26 @@ export type DecimalParts = {
 
 const DECIMAL_GRAMMAR = /^(\d+(\.\d*)?|\.\d+)(e[+-]?\d+)?$/i;
 
+// 1A-F02: parseDecimalString bounds its input, like money.ts bounds
+// integer strings (MAX_INTEGER_STRING_LENGTH = 1000, ~7 s / 100k-digit
+// CPU cost). A crafted provider price string must fail fast instead
+// of building an unbounded BigInt downstream.
+const MAX_DECIMAL_STRING_LENGTH = 1_000;
+// Largest |exponent| accepted: the same 100_000 limit toFixedHalfUp
+// uses for materialised digits. An exponent literal with 309+ digits
+// overflows Number to Infinity, which used to give scale -Infinity
+// and a malformed "e+Infinity" string out of divideToString.
+const MAX_DECIMAL_EXPONENT = 100_000;
+
 /** Parse a decimal string the way `new Decimal(value)` does. Throws on anything Decimal would reject. */
 export function parseDecimalString(value: string): DecimalParts {
   if (typeof value !== 'string') {
     throw new Error(`Invalid decimal string: ${String(value)}`);
+  }
+  if (value.length > MAX_DECIMAL_STRING_LENGTH) {
+    throw new Error(
+      `Invalid decimal string: exceeds ${MAX_DECIMAL_STRING_LENGTH} characters`,
+    );
   }
   let s = value;
   let neg = false;
@@ -81,6 +97,9 @@ export function parseDecimalString(value: string): DecimalParts {
 
   const eIndex = s.search(/e/i);
   const exp10 = eIndex >= 0 ? Number(s.slice(eIndex + 1)) : 0;
+  if (!Number.isFinite(exp10) || Math.abs(exp10) > MAX_DECIMAL_EXPONENT) {
+    throw new Error(`Invalid decimal string: ${value}`);
+  }
   const mantissa = eIndex >= 0 ? s.slice(0, eIndex) : s;
   const dotIndex = mantissa.indexOf('.');
   const intPart = dotIndex >= 0 ? mantissa.slice(0, dotIndex) : mantissa;
@@ -197,6 +216,12 @@ export function toFixedHalfUp(parts: DecimalParts, places: number): string {
  */
 export function divideToString(a: DecimalParts, b: DecimalParts): string | null {
   if (a.isZero || b.isZero || a.neg || b.neg) return null;
+  // 1A-F02: a non-finite scale (unreachable from parseDecimalString
+  // now, but constructible by hand) must throw, never render a
+  // malformed "e+Infinity" string.
+  if (!Number.isFinite(a.scale) || !Number.isFinite(b.scale)) {
+    throw new Error('Decimal division with a non-finite scale');
+  }
   const aDigits = BigInt(a.digits);
   const bDigits = BigInt(b.digits);
   const aLen = a.digits.length;

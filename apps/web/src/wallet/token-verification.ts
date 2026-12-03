@@ -423,26 +423,49 @@ async function jupiterBannedTokens(fetchFn: FetchFn): Promise<Set<string> | null
 }
 
 /**
+ * The banned check with its failure mode kept: 'banned' when the mint
+ * is on Jupiter's list, 'not-banned' when the list loaded and does
+ * not hold it, 'unknown' when the list could not be fetched at all.
+ * The caller still refuses on 'unknown' (fail closed, Lane B L2) but
+ * must say the list could not be checked rather than that the token
+ * is banned (1A-F17).
+ */
+export type BannedTokenCheck = 'banned' | 'not-banned' | 'unknown';
+
+export async function checkBannedToken(input: {
+  chain: ChainId;
+  contract: string;
+  fetchFn?: FetchFn;
+}): Promise<BannedTokenCheck> {
+  if (input.chain !== 'sol') return 'not-banned';
+  // An explicitly passed fetchFn (even a non-function one) wins over
+  // the global — `??` would treat null as "not passed" and fall
+  // through to a global fetch that may exist.
+  const fetchFn =
+    input.fetchFn !== undefined ? input.fetchFn : globalThis.fetch;
+  // 1A-F26: no fetch to check with IS the list-unreachable case —
+  // fail closed like a failed fetch, not open like a clean list.
+  if (typeof fetchFn !== 'function') return 'unknown';
+  const banned = await jupiterBannedTokens(fetchFn);
+  if (banned === null) return 'unknown';
+  return banned.has(input.contract) ? 'banned' : 'not-banned';
+}
+
+/**
  * True when this Solana mint is on Jupiter's banned list. A banned
  * token is refused by the Add Token dialog, never verified. Non-
  * Solana chains are never banned (the list is mints only). Fail
  * closed (Lane B L2): when the banned list could not be fetched,
- * the token is refused rather than added unchecked — the dialog
- * shows the banned-token message, which is imprecise here
- * (unchecked, not proven banned); the screen has no dedicated
- * error path to say so.
+ * the token is refused rather than added unchecked — use
+ * checkBannedToken when the message must say the list could not be
+ * checked (1A-F17).
  */
 export async function isBannedToken(input: {
   chain: ChainId;
   contract: string;
   fetchFn?: FetchFn;
 }): Promise<boolean> {
-  if (input.chain !== 'sol') return false;
-  const fetchFn = input.fetchFn ?? globalThis.fetch;
-  if (typeof fetchFn !== 'function') return false;
-  const banned = await jupiterBannedTokens(fetchFn);
-  if (banned === null) return true;
-  return banned.has(input.contract);
+  return (await checkBannedToken(input)) !== 'not-banned';
 }
 
 /** 1inch token map for one EVM chain id (address-keyed, lowercase). */

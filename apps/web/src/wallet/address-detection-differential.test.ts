@@ -37,11 +37,20 @@ const LEGACY_CASES: Array<[string, string]> = [
   [`axelar1${'a'.repeat(38)}`, 'axelar'],
   [`noble1${'a'.repeat(38)}`, 'noble'],
   [`juno1${'a'.repeat(38)}`, 'juno'],
-  [`r${'A'.repeat(28)}`, 'xrp'],
-  [`f1${'a'.repeat(39)}`, 'filecoin'],
+  // 1A-F16 follow-up: the XRP/Tezos/Filecoin fixtures here were
+  // synthetic shape-only strings (r + 'A'×28, tz1 + 'A'×33,
+  // f1 + 'a'×39). 1A-F16 gated those matches on their checksums, so
+  // the synthetic strings are no longer valid addresses for either
+  // detector (detectWatchOnlyChain delegates to detectAddressFormat)
+  // and the agreement test failed on them. They are replaced below
+  // by the real checksummed addresses 1A-F16 itself pinned in
+  // address-detection.test.ts — the test now proves agreement on
+  // genuine addresses, which is stronger than the shape-only check.
+  ['rfBUajJsZotvNwZz5yUk7GNqcWehxc2YAs', 'xrp'],
+  ['f12vqqujqilbkxy7gwjjdm465qwhvubhufcfqrkey', 'filecoin'],
   [`ronin:${'a'.repeat(40)}`, 'ronin'],
   [`G${'A'.repeat(55)}`, 'stellar'],
-  [`tz1${'A'.repeat(33)}`, 'tezos'],
+  ['tz1a1LabdBDScDmjSomDXX6iagpAzHkf6kWq', 'tezos'],
   ['0.0.12345', 'hedera'],
   [`1${'A'.repeat(47)}`, 'polkadot'],
 ];

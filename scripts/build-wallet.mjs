@@ -36,8 +36,8 @@ const notes = [
 // not require implemented/missing, so a future profile may still omit them.
 const fallbackImplemented = {
   cli: ['Derivation primitives via the repository tools (see security notes)'],
-  web: ['In-browser HD wallet creation (BIP-39 24 words, empty passphrase) with password-protected encrypted local vault (AES-256-GCM, PBKDF2 600k) and recovery confirmation reproducing identical addresses', 'Watch-only address derivation in the browser for BTC/ETH/TRX via wallet-core WASM', '14 screens with honest loading/empty/stale/locked/gate-failed/error states', 'Receive-QR display', 'Import of extended public keys only', 'Read-only mainnet balances and transaction history via per-chain adapters', 'Live prices via the CoinGecko provider (ADR-0007)', 'Offline send: transaction construction (plan-transfer) and local signing via wallet-core AnySigner for all four chains, with post-sign verification for BTC/ETH/TRX and inside the EVM signer (DA-012, apps/web/src/wallet/send.ts:1994)', 'Mainnet broadcast for EVM chains (live Send since 2026-11-29, owner order; broadcastSigned submits through the EVM adapter and reports \'unsupported\' for the other chains)'],
-  android: ['Extended-public-key validation (no secrets)', 'On-device address derivation bound to the Trust Wallet Core 4.8.4 AAR (Step 4)', '14-screen UI navigation with live balances, prices and transaction history via public providers', 'Receive with a derived address and QR display, plus a QR scanner'],
+  web: ['In-browser HD wallet creation (BIP-39 24 words, empty passphrase) with password-protected encrypted local vault (AES-256-GCM, PBKDF2 600k) and recovery confirmation reproducing identical addresses', 'Watch-only address derivation in the browser for BTC/ETH/TRX via wallet-core WASM', '23 screens with honest loading/empty/stale/locked/gate-failed/error states', 'Receive-QR display', 'Import of extended public keys only', 'Read-only mainnet balances and transaction history via per-chain adapters', 'Live prices via the CoinGecko provider (ADR-0007)', 'Offline send: transaction construction (plan-transfer) and local signing via wallet-core AnySigner for all four chains, with post-sign verification for BTC/ETH/TRX and inside the EVM signer (DA-012)', 'Mainnet broadcast for EVM chains (live Send since 2026-11-29, owner order; broadcastSigned submits through the EVM adapter and reports \'unsupported\' for the other chains)'],
+  android: ['Extended-public-key validation (no secrets)', 'On-device address derivation bound to the Trust Wallet Core 4.8.4 AAR (Step 4)', '13-screen UI navigation with live balances, prices and transaction history via public providers', 'Receive with a derived address and QR display, plus a QR scanner'],
 };
 const fallbackMissing = {
   cli: ['send', 'sign', 'broadcast', 'balances', 'prices', 'history'],
@@ -53,7 +53,21 @@ function usageError(message) {
 
 function listFiles(dir, base) {
   const out = [];
-  for (const entry of readdirSync(dir)) {
+  let entries;
+  try {
+    entries = readdirSync(dir);
+  } catch (error) {
+    // 1E-F20: the generated directory may not exist — generation can
+    // fail before generate-project.mjs creates it — and this listing
+    // feeds the report that records the failure. A missing directory
+    // is an empty listing, not a throw: throwing here would crash the
+    // run with a traceback and no JSON FAILED report at all. Other
+    // read errors (a path blocked by a file, an unreadable directory)
+    // still throw — they are real failures, not a missing directory.
+    if (error?.code === 'ENOENT') return [];
+    throw error;
+  }
+  for (const entry of entries) {
     const path = join(dir, entry);
     if (statSync(path).isDirectory()) out.push(...listFiles(path, base));
     else out.push(relative(base, path));
@@ -236,9 +250,11 @@ function main() {
   // Phase 4, F-11: the cli and web builds shell out to bare `npm`
   // (npm ci, npm run build, npx vitest) — the ambient Node is the
   // toolchain. Fail fast unless it is Node 22, the pinned major
-  // (the web suite has pre-existing failures on Node 24), the same
-  // guard, inlined here (there is no scripts/setup.mjs; each script
-  // carries its own guard). Android builds need no Node.
+// major (the web suite has pre-existing failures on Node 24). The
+// same guard is duplicated inline in scripts/quality-gates.mjs and
+// scripts/build-platforms.mjs — same regex form, keep all three in
+// sync (scripts/setup.mjs, which used to carry it, was removed
+// 2026-12-02 as dead code — 1E-F19). Android builds need no Node.
   if (platform !== 'android') {
     const nodeVersion = /^v(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/.exec(process.version);
     const nodeMajor = nodeVersion ? Number(nodeVersion[1]) : NaN;

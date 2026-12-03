@@ -107,10 +107,36 @@ function readFile(): StoredHtlcSecretsFile {
     if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
       return {};
     }
-    return parsed as StoredHtlcSecretsFile;
+    const file = parsed as StoredHtlcSecretsFile;
+    // 1A-F03: entries past their order's validUntil can never settle,
+    // so they are pruned on read instead of lingering in localStorage
+    // and surfacing in listStoredHtlcSecrets(). The pruned file is
+    // written back best-effort; a failed write still returns the
+    // pruned view.
+    const expired = Object.keys(file).filter((key) =>
+      isExpired(file[key]!),
+    );
+    if (expired.length > 0) {
+      for (const key of expired) delete file[key];
+      try {
+        writeFile(file);
+      } catch {
+        // Best-effort only.
+      }
+    }
+    return file;
   } catch {
     return {};
   }
+}
+
+/** True when the entry's order can no longer settle (deadline passed). */
+function isExpired(entry: StoredHtlcSecretEntry): boolean {
+  return (
+    typeof entry.validUntil === 'number' &&
+    Number.isFinite(entry.validUntil) &&
+    entry.validUntil * 1000 < Date.now()
+  );
 }
 
 /**

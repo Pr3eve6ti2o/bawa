@@ -123,6 +123,94 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
+// 1A-F49: decoder-load failure. This describe runs before any decode
+// in this file: the decoder cache is cold, so the failing mock is
+// actually consulted. (If it moves after a decode test, the warm cache
+// makes the upload test fail loudly instead of passing vacuously.)
+describe('decoder load failure (1A-F49)', () => {
+  afterEach(() => {
+    // The throwing mock must not leak into the tests after this
+    // describe: doUnmock it (the non-hoisted unmock — vi.unmock in
+    // a hook is hoisted to module top and never runs here) and clear
+    // the module cache so the next dynamic import of jsqr loads the
+    // real module again. (Re-registering a doMock alone does not
+    // invalidate the cached mocked module.)
+    vi.doUnmock('jsqr');
+    vi.resetModules();
+  });
+
+  it('rejects with a decoder-load error and retries the load on the next call', async () => {
+    vi.resetModules();
+    let attempts = 0;
+    vi.doMock('jsqr', async () => {
+      attempts += 1;
+      if (attempts === 1) throw new Error('chunk failed');
+      return vi.importActual('jsqr');
+    });
+    const fresh = await import('./qr-scanner');
+    const blank = new Uint8ClampedArray(200 * 200 * 4).fill(255);
+    await expect(
+      fresh.decodeQrImageData(blank, 200, 200),
+    ).rejects.toThrow('could not be loaded');
+    expect(attempts).toBe(1);
+    // The failed load is not cached: the next call re-imports jsqr.
+    await expect(
+      fresh.decodeQrImageData(blank, 200, 200),
+    ).resolves.toBeNull();
+    expect(attempts).toBe(2);
+  });
+
+  it('decodeQrImageFile throws the decoder-load error instead of returning null', async () => {
+    vi.resetModules();
+    vi.doMock('jsqr', () => {
+      throw new Error('chunk failed');
+    });
+    const fresh = await import('./qr-scanner');
+    const file = new File(['x'], 'qr.png', { type: 'image/png' });
+    await expect(fresh.decodeQrImageFile(file)).rejects.toThrow(
+      'could not be loaded',
+    );
+  });
+
+  it('shows a decoder-load failure distinctly on upload, not "no QR code found"', async () => {
+    vi.doMock('jsqr', () => {
+      throw new Error('chunk failed');
+    });
+    const onScan = vi.fn();
+    const container = await mount(
+      <QrScanner onScan={onScan} onCancel={() => undefined} />,
+    );
+    const input = container.querySelector(
+      'input[type="file"]',
+    ) as HTMLInputElement;
+    const file = new File(['not-an-image'], 'qr.png', {
+      type: 'image/png',
+    });
+    Object.defineProperty(input, 'files', {
+      value: [file],
+      configurable: true,
+    });
+    await act(async () => {
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      // The decoder load goes through a dynamic import, which can
+      // take more than one tick to fail — poll for the message.
+      for (
+        let i = 0;
+        i < 50 &&
+        !container.textContent?.includes('The QR decoder could not load.');
+        i += 1
+      ) {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+    });
+    expect(container.textContent).toContain(
+      'The QR decoder could not load.',
+    );
+    expect(container.textContent).not.toContain('No QR code found');
+    expect(onScan).not.toHaveBeenCalled();
+  });
+});
+
 describe('decodeQrImageData', () => {
   it('decodes a painted QR code to the bare address', async () => {
     const { data, width, height } = paintQrPixels();

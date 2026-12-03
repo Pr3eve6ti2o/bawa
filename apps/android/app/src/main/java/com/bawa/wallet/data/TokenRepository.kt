@@ -9,6 +9,17 @@ import kotlinx.serialization.json.Json
 // name or symbol alone. Pure Kotlin, unit-testable on the JVM.
 class TokenRepository private constructor(private val file: TokensFile) {
 
+    init {
+        // 1D-F21: associateBy silently drops duplicate keys; fail
+        // loudly at load time instead — a duplicate in the export is
+        // a generator bug, never a record to drop.
+        val duplicateKeys = file.tokens.groupingBy { it.tokenKey }.eachCount()
+            .filterValues { it > 1 }.keys
+        require(duplicateKeys.isEmpty()) {
+            "Duplicate token keys in registry: ${duplicateKeys.sorted()}"
+        }
+    }
+
     val version: Int get() = file.version
     val sourceCommit: String get() = file.sourceCommit
     val sourceDirty: Boolean get() = file.sourceDirty
@@ -28,9 +39,6 @@ class TokenRepository private constructor(private val file: TokensFile) {
     /** Tokens on one chain, e.g. 7 on eth; empty when the chain has none listed. */
     fun tokensForChain(chainId: String): List<TokenRecord> =
         byChain[chainId].orEmpty()
-
-    /** CoinGecko id for a token's price, e.g. "usd-coin" for USDC. */
-    fun coingeckoId(tokenKey: String): String? = byKey[tokenKey]?.coingeckoId
 
     companion object {
         private val json = Json { ignoreUnknownKeys = true }

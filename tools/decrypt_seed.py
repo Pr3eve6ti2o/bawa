@@ -97,7 +97,8 @@ def _publish_no_clobber(tmp: str, dest: str) -> None:
     directory, so the link cannot fail with EXDEV. tmp is unlinked
     after a successful link; if that unlink raises, the caller's
     finally still removes it and the error propagates while dest stays
-    published (the same shape as a directory-fsync failure below).
+    published (the directory-fsync failure below leaves dest published
+    the same way, reporting it as a warning instead of propagating).
     """
     try:
         os.link(tmp, dest)
@@ -361,9 +362,11 @@ def main() -> int:
         # (any seed-*.tmp) deleted unrelated files — a seed-notes.tmp
         # in the output directory was removed by a recovery run that
         # never created it. Stale files from older versions, or from
-        # any other tool, are left alone.
-        _remove_stale_own_temporaries(output_dir)
+        # any other tool, are left alone. 1E-F45: the trust assertion
+        # runs FIRST — a refused run must not delete anything before
+        # the refusal fires.
         _assert_trusted_output_dir(output_dir)
+        _remove_stale_own_temporaries(output_dir)
 
         fd, tmp = tempfile.mkstemp(
             prefix="bawa-seed-", suffix=".tmp", dir=output_dir
@@ -384,11 +387,20 @@ def main() -> int:
             # Durability (T43 r2a Fix 3): the link must be fsynced
             # into the output directory; a file fsync alone does not
             # commit the directory entry. If this fsync fails the file
-            # is already installed — the error reports that, it does
-            # not pretend the write was rolled back.
+            # is already installed — a warning reports that and the run
+            # still succeeds; it does not pretend the write was rolled
+            # back (a failed run would invite a re-run that the
+            # no-clobber publish then refuses).
             dir_fd = os.open(output_dir, os.O_RDONLY)
             try:
                 os.fsync(dir_fd)
+            except OSError as exc:
+                print(
+                    "warning: directory fsync failed "
+                    f"({exc}); {args.output} is installed but the "
+                    "directory entry may not survive power loss",
+                    file=sys.stderr,
+                )
             finally:
                 os.close(dir_fd)
         finally:

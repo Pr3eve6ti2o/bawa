@@ -548,6 +548,40 @@ describe('asset detail screen', () => {
     }
   });
 
+  it('names a failed history fetch with Retry instead of the empty state (1B-F27)', async () => {
+    const refreshHistory = vi.fn(async () => {});
+    setWallet(
+      {
+        ...perChain({ status: 'unavailable', reason: 'no-adapter' }),
+        eth: { status: 'available', value: '1500000000000000000' },
+      },
+      {
+        ...perChain(emptyHistory),
+        eth: { status: 'error', reason: 'rpc-error', txs: [] },
+      },
+      { refreshHistory },
+    );
+    const mounted = await mountScreen('/assets/eth');
+    try {
+      // A failed fetch with no cached txs is not a genuinely empty
+      // chain — the user must be able to tell the two apart.
+      expect(mounted.div.textContent).toContain('Could not load transactions.');
+      expect(mounted.div.textContent).not.toContain(
+        'No transactions yet for this chain.',
+      );
+      const retryButtons = [...mounted.div.querySelectorAll('button')].filter(
+        (candidate) => candidate.textContent === 'Retry',
+      );
+      expect(retryButtons).toHaveLength(1);
+      await act(async () => {
+        retryButtons[0]?.click();
+      });
+      expect(refreshHistory).toHaveBeenCalledWith({ force: true });
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('while locked, the sticky Refresh is replaced by Unlock', async () => {
     // Same class as the dead Retry: while the vault is locked there is no
     // derived address in state, so refreshAll can only fail again with
@@ -683,7 +717,10 @@ describe('asset detail screen', () => {
     try {
       const heading = mounted.div.querySelector('h1');
       expect(heading?.textContent).toContain('USDC');
-      expect(heading?.querySelector('[aria-label="Verified token"]')).not.toBeNull();
+      // 1B-F02: the Verified badge is plain text now — assert the
+      // visible text instead of the dead aria-label.
+      expect(heading?.textContent).toContain('Verified');
+      expect(heading?.textContent).not.toContain('Unverified');
     } finally {
       await mounted.cleanup();
     }
@@ -874,7 +911,8 @@ describe('asset detail screen', () => {
       const heading = mounted.div.querySelector('h1');
       expect(heading?.textContent).toContain('UNL');
       expect(heading?.textContent).toContain('Unverified');
-      expect(heading?.querySelector('[aria-label="Verified token"]')).toBeNull();
+      // 1B-F02: no 'Verified' badge (see add-token.test.tsx).
+      expect(heading?.textContent).not.toContain('Verified');
     } finally {
       await mounted.cleanup();
     }

@@ -10,6 +10,7 @@ import {
   ONE_INCH_CHAIN_IDS,
   TRUST_WALLET_ASSETS_PIN,
   UNISWAP_DEFAULT_CHAIN_IDS,
+  checkBannedToken,
   evmChainIdFor,
   isBannedToken,
   isCoveredByTrustedList,
@@ -288,6 +289,70 @@ describe('isBannedToken', () => {
     await expect(
       isBannedToken({ chain: 'sol', contract: BONK_MINT, fetchFn }),
     ).resolves.toBe(false);
+  });
+});
+
+// 1A-F17: the tri-state check keeps the failure mode — 'unknown'
+// when the list could not be fetched — so the caller can say the
+// list could not be checked instead of calling the token banned.
+describe('checkBannedToken', () => {
+  it('reports banned, not-banned and unknown distinctly', async () => {
+    const fetchFn = stubFetch([
+      { match: 'banned-tokens.csv', status: 200, body: JUPITER_BANNED_CSV },
+    ]);
+    await expect(
+      checkBannedToken({ chain: 'sol', contract: BANNED_MINT, fetchFn }),
+    ).resolves.toBe('banned');
+    await expect(
+      checkBannedToken({ chain: 'sol', contract: BONK_MINT, fetchFn }),
+    ).resolves.toBe('not-banned');
+    // The successful fetch above cached the list — reset so the
+    // failing fetch below actually runs.
+    resetTokenVerificationCaches();
+    const failing = (async () => {
+      throw new Error('fetch failed');
+    }) as unknown as typeof fetch;
+    await expect(
+      checkBannedToken({ chain: 'sol', contract: BONK_MINT, fetchFn: failing }),
+    ).resolves.toBe('unknown');
+    await expect(
+      checkBannedToken({ chain: 'eth', contract: PEPE, fetchFn: failing }),
+    ).resolves.toBe('not-banned');
+    // 1A-F26: no fetch at all is the list-unreachable case for a
+    // Solana mint (fail closed), while a non-Solana contract is
+    // still never banned — the list is mints only.
+    await expect(
+      checkBannedToken({
+        chain: 'sol',
+        contract: BONK_MINT,
+        fetchFn: null as unknown as typeof fetch,
+      }),
+    ).resolves.toBe('unknown');
+    await expect(
+      isBannedToken({
+        chain: 'sol',
+        contract: BONK_MINT,
+        fetchFn: null as unknown as typeof fetch,
+      }),
+    ).resolves.toBe(true);
+    await expect(
+      checkBannedToken({
+        chain: 'eth',
+        contract: PEPE,
+        fetchFn: null as unknown as typeof fetch,
+      }),
+    ).resolves.toBe('not-banned');
+    // …and with no fetch function anywhere (no global fetch either),
+    // a Solana mint is still unknown rather than not-banned.
+    resetTokenVerificationCaches();
+    vi.stubGlobal('fetch', undefined);
+    try {
+      await expect(
+        checkBannedToken({ chain: 'sol', contract: BONK_MINT }),
+      ).resolves.toBe('unknown');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

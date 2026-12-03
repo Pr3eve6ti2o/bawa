@@ -39,6 +39,13 @@ import { Skeleton } from '../ui/components/skeleton';
 
 const MAX_PLOTTED_POINTS = 48;
 
+// 1B-F31: the chart's aspect ratio is preserved (the svg has no
+// preserveAspectRatio="none" — it letterboxes with meet), so the
+// viewBox size is the single source of truth for the geometry and
+// the tap mapping.
+const CHART_VIEWBOX_WIDTH = 640;
+const CHART_VIEWBOX_HEIGHT = 180;
+
 /** One interval the chart offers: the CoinGecko days value it fetches. */
 const CHART_INTERVALS = [
   {
@@ -301,8 +308,8 @@ export function PriceChart({
     const min = Math.min(...prices);
     const max = Math.max(...prices);
     const span = max - min;
-    const width = 640;
-    const height = 180;
+    const width = CHART_VIEWBOX_WIDTH;
+    const height = CHART_VIEWBOX_HEIGHT;
     const pad = 6;
     const coords = plotted.map((point, index) => {
       const x =
@@ -379,10 +386,20 @@ export function PriceChart({
     const svg = svgRef.current;
     if (svg === null || plotted.length === 0) return;
     const rect = svg.getBoundingClientRect();
-    if (rect.width <= 0) return;
+    if (rect.width <= 0 || rect.height <= 0) return;
+    // 1B-F31: the svg letterboxes (meet), so when the element's
+    // aspect differs from the viewBox the plotted line does not span
+    // the full element width — map the tap against the content rect
+    // (the scaled viewBox, centred), not the element rect.
+    const scale = Math.min(
+      rect.width / CHART_VIEWBOX_WIDTH,
+      rect.height / CHART_VIEWBOX_HEIGHT,
+    );
+    const contentWidth = CHART_VIEWBOX_WIDTH * scale;
+    const offsetX = (rect.width - contentWidth) / 2;
     const ratio = Math.min(
       1,
-      Math.max(0, (clientX - rect.left) / rect.width),
+      Math.max(0, (clientX - rect.left - offsetX) / contentWidth),
     );
     const index = Math.min(
       plotted.length - 1,
@@ -589,7 +606,6 @@ export function PriceChart({
                   role="img"
                   aria-label={`Price of ${label} over the last ${windowSummary}, ${periodChange ?? 'movement unknown'}`}
                   className="h-[120px] w-full text-ink lg:h-[160px]"
-                  preserveAspectRatio="none"
                   onPointerDown={(event) => selectPointAt(event.clientX)}
                 >
                   <polyline

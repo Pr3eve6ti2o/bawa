@@ -354,7 +354,7 @@ private fun AssetLogoImage(assetPath: String, iconText: String?, iconColor: Colo
     LogoImageOrDisc(
         bitmap = rememberAssetBitmap(assetPath),
         sizeDp = 42,
-        fallbackText = iconText ?: name.first().toString(),
+        fallbackText = iconText ?: name.firstOrNull()?.toString() ?: "?",
         fallbackColor = iconColor,
         fallbackTextColor = Color.White,
     )
@@ -502,7 +502,7 @@ fun AssetRow(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        iconText ?: name.first().toString(),
+                        iconText ?: name.firstOrNull()?.toString() ?: "?",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White

@@ -105,7 +105,13 @@ export function encodeBtcBech32(
   if (witnessVersion === 1 && program.length !== 32) {
     throw new Error('Invalid witness program length for version 1.');
   }
-  const data = [witnessVersion, ...convertBits(program, 8, 5, true)!];
+  const converted = convertBits(program, 8, 5, true);
+  if (converted === null) {
+    // 1A-F04: out-of-range program bytes make convertBits return
+    // null; the old `!` spread that null into a TypeError.
+    throw new Error('Invalid witness program bytes.');
+  }
+  const data = [witnessVersion, ...converted];
   const checksumConstant =
     witnessVersion === 0 ? BECH32_CONSTANT : BECH32M_CONSTANT;
   const polymod =
