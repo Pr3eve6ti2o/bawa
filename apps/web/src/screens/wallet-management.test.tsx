@@ -416,18 +416,13 @@ describe('wallet management — vault account selection', () => {
     }
   });
 
-  it('lays the vault card beside the imported wallets on desktop widths', async () => {
-    // Follow-up: the vault card sat left and the imported list
-    // underneath it in a full-width two-column grid, which left the
-    // "No wallets imported" card mostly empty and the vault card with
-    // dead space bottom-right. The screen is now two columns at lg —
-    // vault card left, imported list (or the empty card), note and
-    // Forget-all button in a right rail. The vault address list keeps
-    // its own two columns inside the vault card. Below lg the same
-    // blocks stack in one column in the same order (space-y-6, no bare
-    // grid class), so the mobile layout is untouched. Adapted from the
-    // tag's test: HEAD's setWallet takes no xpubs, so the imported
-    // wallet is mocked directly, as HEAD's watch-only tests do.
+  it('stacks the vault card above the imported wallets in one column (S1)', async () => {
+    // S1 (single-column stacked): the vault card sits above the imported
+    // list (or the empty card), the note and the Forget-all button in
+    // one column at every width - no right rail. The vault address list
+    // is a single column too. Adapted from the tag's test: HEAD's
+    // setWallet takes no xpubs, so the imported wallet is mocked
+    // directly, as HEAD's watch-only tests do.
     vi.mocked(useWallet).mockReturnValue({
       xpubs: {
         btc: {
@@ -452,19 +447,18 @@ describe('wallet management — vault account selection', () => {
     const mounted = await mountScreen();
     try {
       const section = mounted.div.querySelector('section');
-      expect(section?.className).toContain('space-y-6');
-      expect(section?.className).toContain('lg:grid');
-      expect(section?.className).toContain('lg:grid-cols-[7fr_5fr]');
+      expect(section?.className).toContain('space-y-8');
+      expect(section?.className).not.toContain('lg:grid');
+      expect(section?.className).not.toContain('lg:grid-cols-[7fr_5fr]');
       expect(section?.className).not.toMatch(
         /(^|\s)grid-cols-\[7fr_5fr\](\s|$)/,
       );
-      // P0 (plan P0-7, Lane B B-3): explicit placement — the About
-      // Wallets disclosure spans both columns, the vault card is row 3
-      // column 1 (the wide column) and the rail is row 3 column 2.
-      // Without this, grid auto-placement put the disclosure in column
-      // 1 and the vault card flowed into the narrow rail.
-      const about = mounted.div.querySelector(
-        'details[class~="lg:col-span-2"]',
+      // S1: no grid placement any more - the About Wallets disclosure,
+      // the vault card and the watch-only section stack in reading
+      // order, so no auto-placement can push the vault card anywhere
+      // but below the disclosure.
+      const about = [...mounted.div.querySelectorAll('details')].find((el) =>
+        el.textContent?.includes('About Wallets'),
       );
       expect(about?.textContent).toContain('About Wallets');
       // Lane 4B (mobile shell): the disclosure summary is a 44px touch
@@ -506,17 +500,18 @@ describe('wallet management — vault account selection', () => {
       expect(backupLink?.textContent).toContain('Back up your recovery phrase');
       expect(backupLink?.className).toContain('py-3.5');
       expect(backupLink?.className).toContain('-my-3.5');
-      const vaultCard = mounted.div.querySelector(
-        '[class~="lg:col-start-1"][class~="lg:row-start-3"]',
+      const vaultCard = [...mounted.div.querySelectorAll('div[data-slot="card"]')].find(
+        (el) => el.textContent?.includes('Your accounts'),
       );
       expect(vaultCard?.textContent).toContain('Your accounts');
-      const rail = mounted.div.querySelector(
-        '[class~="lg:col-start-2"][class~="lg:row-start-3"]',
+      const railHeading = [...mounted.div.querySelectorAll('h2')].find(
+        (el) => el.textContent === 'Watch-only wallets',
       );
+      const rail = railHeading?.parentElement;
       expect(rail?.textContent).toContain('Watch-only wallets');
       const dl = mounted.div.querySelector('dl');
-      expect(dl?.className).toContain('lg:grid');
-      expect(dl?.className).toContain('lg:grid-cols-2');
+      expect(dl?.className).not.toContain('lg:grid');
+      expect(dl?.className).not.toContain('lg:grid-cols-2');
       expect(dl?.className).toContain('space-y-3');
       expect(dl?.className).not.toMatch(/(^|\s)grid-cols-2(\s|$)/);
       // Watch-only display programme (audit F11): the 59 per-chain
@@ -528,8 +523,8 @@ describe('wallet management — vault account selection', () => {
           (button) => button.textContent === 'Forget this wallet',
         ),
       );
-      expect(list?.className).toContain('lg:grid');
-      expect(list?.className).toContain('lg:grid-cols-1');
+      expect(list?.className).not.toContain('lg:grid');
+      expect(list?.className).not.toContain('lg:grid-cols-1');
       expect(list?.className).not.toContain('lg:grid-cols-2');
       expect(list?.className).toContain('space-y-4');
       expect(list?.className).not.toMatch(/(^|\s)grid-cols-2(\s|$)/);
@@ -989,12 +984,14 @@ describe('wallet management — address identicons (Lane P2-C, M6)', () => {
     } as unknown as ReturnType<typeof useWallet>);
   }
 
-  // The watch-only rail, scoped so the vault card's own identicons
+  // The watch-only section, scoped so the vault card's own identicons
   // (the TON/SOL export rows below) never leak into the count.
+  // S1: the rail classes are gone - the section is found by its heading.
   function watchOnlyRail(div: HTMLDivElement): Element | null {
-    return div.querySelector(
-      '[class~="lg:col-start-2"][class~="lg:row-start-3"]',
+    const heading = [...div.querySelectorAll('h2')].find(
+      (el) => el.textContent === 'Watch-only wallets',
     );
+    return heading?.parentElement ?? null;
   }
 
   it('pairs a watch-only address import with its identicon', async () => {

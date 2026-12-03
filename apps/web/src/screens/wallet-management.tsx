@@ -473,21 +473,12 @@ export function WalletManagementScreen() {
   }
 
   return (
-    // Follow-up (P9): the vault card sat full-width above the imported
-    // list, which left the "No wallets imported" card mostly empty and
-    // the vault card with dead space bottom-right. The screen is now
-    // two columns at lg — vault card left, imported list (or the empty
-    // card), note and Forget-all button in a right rail. Below lg the
-    // same blocks stack in one column in the same order (space-y-6,
-    // no bare grid class), so the mobile layout is untouched.
-    // P0 (plan P0-7, Lane B B-3): the disclosure and the two columns
-    // carry explicit placement — the disclosure spans both columns, the
-    // vault card is row 3 column 1 and the rail is row 3 column 2 — so
-    // grid auto-placement can no longer push the vault card into the
-    // narrow rail (the "About Wallets" disclosure used to take column 1
-    // and the vault card flowed into column 2).
-    <section className="space-y-6 lg:grid lg:grid-cols-[7fr_5fr] lg:gap-6 lg:items-start lg:space-y-0" aria-labelledby="wallets-heading">
-      <h1 id="wallets-heading" className="font-bold lg:col-span-2">
+    // S1 (single-column stacked): the vault card, the imported list
+    // (or the empty card), the note and the Forget-all button stack
+    // full-width, one below another, at every width - no right rail.
+    // The disclosure stays first, in reading order.
+    <section className="space-y-8" aria-labelledby="wallets-heading">
+      <h1 id="wallets-heading" className="font-bold">
         Wallets
       </h1>
       {/* Lane B (Finish the Product, G10): the opening essay used to
@@ -495,7 +486,7 @@ export function WalletManagementScreen() {
           It collapses into a disclosure now — same words, same
           "How accounts work" details/summary shape below — so the
           actions come first and the essay is one tap away. */}
-      <details className="lg:col-span-2">
+      <details>
         <summary className="cursor-pointer text-sm font-semibold min-h-11 py-3.5">
           About Wallets
         </summary>
@@ -508,7 +499,7 @@ export function WalletManagementScreen() {
         </p>
       </details>
 
-      <Card className="lg:col-start-1 lg:row-start-3">
+      <Card>
         <CardHeader>
           {/* Polish F2 (S3 W1): this was "Your accounts", identical to
               the list heading directly below it — the card is the
@@ -917,11 +908,9 @@ export function WalletManagementScreen() {
                 </p>
               )}
               <h2 className="font-semibold">Addresses for this account</h2>
-              {/* Desktop layout (desktop-layout-v2): the four chain
-                  address blocks lay out in two columns at lg. Below lg
-                  they stay a single-column stack (space-y-3, no bare
-                  grid class). */}
-              <dl className="space-y-3 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0">
+              {/* S1: the four chain address blocks stack in a single
+                  column at every width (space-y-3, no grid class). */}
+              <dl className="space-y-3">
                 {chains.map(({ id, name }) => {
                   const address = vaultAddresses[id]?.[0];
                   return (
@@ -1137,12 +1126,9 @@ export function WalletManagementScreen() {
         </CardContent>
       </Card>
 
-      {/* Right rail at lg: imported list (or the empty card), the note
-          and the Forget-all button. A plain div below lg, so the
-          mobile order and spacing are unchanged. Explicit placement
-          (P0-7): row 3, column 2 — beside the vault card, never below
-          it or in the wide column. */}
-      <div className="space-y-6 lg:col-start-2 lg:row-start-3">
+      {/* S1: watch-only wallets stack below the vault card in the
+          single column at every width - no right rail. */}
+      <div className="space-y-6">
       {hasWallets ? (
         <div className="space-y-4">
           <h2 className="font-semibold">Watch-only wallets</h2>
@@ -1152,11 +1138,9 @@ export function WalletManagementScreen() {
             from them. To stop watching one, use “Forget this wallet” on
             its card.
           </p>
-          {/* Follow-up: the imported-wallet cards stack in one column
-              inside the right rail at lg — two columns there would be
-              ~260px each and crush the card headers. Below lg they stay
-              a single-column stack (space-y-4, no bare grid class). */}
-          <ul className="space-y-4 lg:grid lg:grid-cols-1 lg:gap-4 lg:space-y-0">
+          {/* S1: the imported-wallet cards stack in one column at
+              every width (space-y-4, no grid class). */}
+          <ul className="space-y-4">
           {(() => {
             // Lane 5: one import is one card. A plain 0x address fans
             // out to 59 chains, and the old code rendered a full Card
