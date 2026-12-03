@@ -152,6 +152,15 @@ the next edit:
 - TRX index-1 HDWallet-path address does not match the published xpub
   fixture (`TWuKAx5ibV2fa65UL4Rg4W4hke3LdE2G8B` via xpub); the
   discrepancy is unresolved and recorded, not claimed.
+  RESOLVED 2026-12-03, fix-remainders R2 (P2-173): re-derived first-hand
+  from the published test-vector mnemonic (ripple scissors ...): the xpub
+  route and the HDWallet route (getKey at m/44'/195'/0'/0/1, compressed
+  key, .uncompressed(), deriveAddressFromPublicKey) BOTH give
+  TWuKAx5ibV2fa65UL4Rg4W4hke3LdE2G8B, and both agree at index 0
+  (TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c). The fixture was correct; the
+  discrepancy was never a defect. Probe run under Node 22 against
+  wallet-core 4.9.3 in apps/web; probe script kept at
+  ~/workspace/bawa-fix-remainders-r2/probe-trx173.cjs.
 - Balances/history are verified in Node (Lane D, two-source cross-checks);
   the app's own CSP (`connect-src 'self'`) blocks the adapter fetches in
   a served browser preview, so no lane verified balances inside a real
