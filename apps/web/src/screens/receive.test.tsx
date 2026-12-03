@@ -396,19 +396,17 @@ describe('receive screen', () => {
       expect(mounted.div.querySelector('svg')).not.toBeNull();
       expect(mounted.div.textContent).not.toContain('Watch-only account');
       expect(mounted.div.textContent).toContain('Mainnet only');
-      // Lane 4A (Section 4): on the details step the summary line
-      // spans both columns and the QR card column centres at 448px
-      // — the left column used to hold one line while the card sat
-      // right, leaving ~470px of dead paper on desktop.
+      // S1: on the details step the summary line sits above the QR card
+      // in the single column - the card keeps its centred 448px width.
       const summaryP = [...mounted.div.querySelectorAll('p')].find((el) =>
         (el.textContent ?? '').includes('Ethereum · ETH'),
       );
-      expect(summaryP?.parentElement?.className).toContain('lg:col-span-2');
+      expect(summaryP?.parentElement?.className).not.toContain('lg:col-span-2');
       const cardCol = [...mounted.div.querySelectorAll('div')].find((el) =>
         el.className.includes('lg:max-w-md'),
       );
       expect(cardCol).not.toBeUndefined();
-      expect(cardCol?.className).toContain('lg:col-span-2');
+      expect(cardCol?.className).not.toContain('lg:col-span-2');
       expect(cardCol?.className).toContain('lg:mx-auto');
     } finally {
       await mounted.cleanup();
@@ -1065,28 +1063,25 @@ describe('receive screen', () => {
     }
   });
 
-  it('lays the address list beside the QR card on desktop widths', async () => {
-    // Desktop layout (desktop-layout-v2): the heading spans both
-    // columns, the pickers sit left and, on the details step, the
-    // amount + QR card sit right, sticky while the left column
-    // scrolls. Below lg the same blocks stack in one column in the
-    // same order (space-y-3, no bare grid-cols-2), so the mobile
-    // layout is untouched. Adapted from the tag's test: HEAD's
-    // stepped flow only renders the QR card on the details step,
-    // so the test drives there with reachDetails first.
+  it('stacks the address list above the QR card in one column (S1)', async () => {
+    // S1 (single-column stacked): the heading, the pickers and, on the
+    // details step, the amount + QR card stack in one column at every
+    // width - no right column, no sticky QR column. Adapted from the
+    // tag's test: HEAD's stepped flow only renders the QR card on the
+    // details step, so the test drives there with reachDetails first.
     setWallet();
     const mounted = await mountScreen();
     try {
       await reachDetails(mounted.div);
       const root = mounted.div.firstElementChild as Element | null;
-      expect(root?.className).toContain('lg:grid');
-      expect(root?.className).toContain('lg:grid-cols-2');
       expect(root?.className).toContain('space-y-3');
+      expect(root?.className).not.toContain('lg:grid');
+      expect(root?.className).not.toContain('lg:grid-cols-2');
       expect(root?.className).not.toMatch(/(^|\s)grid-cols-2(\s|$)/);
       const heading = mounted.div.querySelector('h1');
-      expect(heading?.className).toContain('lg:col-span-2');
+      expect(heading?.className).not.toContain('lg:col-span-2');
       const qrColumn = [...mounted.div.querySelectorAll('div')].find((el) =>
-        el.className.includes('lg:sticky'),
+        el.className.includes('lg:max-w-md'),
       );
       expect(qrColumn).not.toBeUndefined();
       expect(qrColumn?.querySelector('#receive-amount')).not.toBeNull();

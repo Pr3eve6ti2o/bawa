@@ -1230,19 +1230,17 @@ export function ReceiveScreen() {
     );
   }
 
-  // Desktop layout (desktop-layout-v2): the heading spans both
-  // columns; the chain/token pickers sit left and, on the details
-  // step, the amount + QR card sit right, sticky while the left
-  // column scrolls. Below lg the same blocks stack in one column
-  // in the same order (space-y-3, no bare grid class), so the
-  // mobile layout is untouched.
+  // S1 (single-column stacked): the heading, the chain/token pickers
+  // and, on the details step, the summary line + QR card stack
+  // full-width, one below another, at every width - no right column,
+  // no sticky preview column.
   return (
-    <div className="space-y-3 lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start lg:space-y-0">
-      <h1 className="font-bold text-ink lg:col-span-2">Receive</h1>
+    <div className="space-y-3">
+      <h1 className="font-bold text-ink">Receive</h1>
       {/* C-8: every step is labelled, including the details (QR)
           step — the screen used to never say where the user was in
           the flow. */}
-      <p className="text-sm font-medium text-panel-text-muted lg:col-span-2">
+      <p className="text-sm font-medium text-panel-text-muted">
         {step === 'chain'
           ? 'Step 1 of 3: Network'
           : step === 'token'
@@ -1382,14 +1380,10 @@ export function ReceiveScreen() {
 
       {step === 'details' && (
         <>
-        {/* Lane 4A (Section 4): on the details step the summary line
-            spans both columns and the card column below centres at
-            448px — the left column used to hold this one line while
-            the QR card sat right, leaving ~470px of dead paper on
-            every desktop Share screen (Section 0 inventory). The
-            pickers on steps 1–2 stay left by design (the right
-            column is the preview area the QR lands in). */}
-        <div className="space-y-2 lg:col-span-2">
+        {/* S1: on the details step the summary line sits above the QR
+            card in the single column - the card keeps its centred
+            448px width. */}
+        <div className="space-y-2">
       <p className="flex items-center justify-between gap-3 text-base text-ink">
         <span>
           {`${config.displayName} · ${assetSymbol}`}
@@ -1408,7 +1402,7 @@ export function ReceiveScreen() {
       </p>
 
       </div>
-      <div className="space-y-2 lg:col-span-2 lg:mx-auto lg:w-full lg:max-w-md lg:sticky lg:top-6">
+      <div className="space-y-2 lg:mx-auto lg:w-full lg:max-w-md">
       <Card tone="card" borderTone="border">
         {address ? (
           <div className="flex flex-col items-center gap-1.5">
