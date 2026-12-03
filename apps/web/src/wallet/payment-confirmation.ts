@@ -454,7 +454,7 @@ function normalizeTonTxid(hash: string): string | null {
 }
 
 /** TonAPI shard-block id: "(workchain,shard,seqno)". */
-const TON_BLOCK_PATTERN = /^\(\-?\d+,-?\d+,\d+\)$/;
+const TON_BLOCK_PATTERN = /^\(-?\d+,-?\d+,\d+\)$/;
 
 /**
  * TON chain view from TonAPI (keyless): the transaction by hash plus
