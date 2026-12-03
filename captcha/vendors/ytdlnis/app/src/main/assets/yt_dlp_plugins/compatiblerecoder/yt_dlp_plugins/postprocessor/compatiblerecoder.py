@@ -390,13 +390,16 @@ class CompatibleRecoderPP(FFmpegPostProcessor):
 
             return [], info
 
-        # Replace the original file.
-        try:
-            filepath.unlink()
-        except OSError as error:
-            self.report_error(
-                f'Unable to remove original file {filepath}: {error}'
-            )
+        # 1H-F15: check the final destination BEFORE removing the
+        # original. The old order unlinked the original first and only
+        # then found the collision, deleting both files (the original
+        # was already gone and the new output was removed as cleanup).
+        # When the input already is .mp4, the final path IS the
+        # original path, so that is not a collision.
+        final_filepath = filepath.with_suffix('.mp4')
+
+        if final_filepath != filepath and final_filepath.exists():
+            self.report_error(f'{final_filepath} already exists')
 
             try:
                 if new_filepath.exists():
@@ -406,10 +409,13 @@ class CompatibleRecoderPP(FFmpegPostProcessor):
 
             return [], info
 
-        final_filepath = filepath.with_suffix('.mp4')
-
-        if final_filepath.exists():
-            self.report_error(f'{final_filepath} already exists')
+        # Replace the original file.
+        try:
+            filepath.unlink()
+        except OSError as error:
+            self.report_error(
+                f'Unable to remove original file {filepath}: {error}'
+            )
 
             try:
                 if new_filepath.exists():

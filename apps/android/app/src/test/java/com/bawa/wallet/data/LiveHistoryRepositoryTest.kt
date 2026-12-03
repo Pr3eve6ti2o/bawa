@@ -461,6 +461,31 @@ class LiveHistoryRepositoryTest {
     }
 
     @Test
+    fun solLookupRequestsVersion1AndFindsVersionedTransaction() = runBlocking {
+        // 1D-F02: maxSupportedTransactionVersion 0 made the RPC fail
+        // (-32015) on every versioned transaction, so the lookup
+        // misreported existing transactions as not found. The request
+        // must ask for 1 (legacy, v0, v1), and a v1 answer must parse.
+        val registry = registryWith(
+            chainJson("sol", null, 9, listOf("https://solana-rpc.example"))
+        )
+        val transport = FakeTransport()
+        transport.onRpc(
+            "https://solana-rpc.example", "getTransaction",
+            rpcResult("""{"meta":{"err":null},"transaction":{"message":{},"version":1}}""")
+        )
+        val repo = LiveHistoryRepository(registry, transport, etherscanRetryDelayMs = 0)
+        val hash = "a".repeat(88)
+        val result = repo.lookup("sol", hash)
+        assertTrue(result is HistoryResult.Available)
+        val txs = (result as HistoryResult.Available).transactions
+        assertEquals(1, txs.size)
+        assertEquals(TransactionStatus.Confirmed, txs[0].status)
+        val requestBody = transport.calls.first { it.first == "POST" }.third!!
+        assertTrue(requestBody.contains("\"maxSupportedTransactionVersion\":1"))
+    }
+
+    @Test
     fun solLookupSweepsPastNullResult() = runBlocking {
         val registry = registryWith(
             chainJson("sol", null, 9, listOf("https://solana-rpc.example", "https://solana2.example"))

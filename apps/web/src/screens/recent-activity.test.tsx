@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
 import { MemoryRouter } from 'react-router';
-import { RecentActivity } from './recent-activity';
+import { RecentActivity, RECENT_ACTIVITY_ROW_LIMIT } from './recent-activity';
 import { useWallet } from '../state/wallet-context';
 import { availableFor, chainConfig } from '../wallet/chains';
 import type { HistoryState } from '../state/wallet-context';
@@ -121,7 +121,10 @@ describe('recent activity', () => {
     }
   });
 
-  it('shows one Retry per retryable chain and none for no-address chains', async () => {
+  it('shows one Retry per retryable chain and no row at all for no-address chains', async () => {
+    // 1B-F09: a no-address chain is not a failure — it renders no
+    // "X history unavailable" line at all (the old code named it,
+    // with no Retry).
     setWallet(
       historyFor({
         btc: { status: 'error', reason: 'down', txs: [] },
@@ -131,8 +134,39 @@ describe('recent activity', () => {
     const mounted = await mountComponent();
     try {
       expect(mounted.div.textContent).toContain('Bitcoin history unavailable');
-      expect(mounted.div.textContent).toContain('Ethereum history unavailable');
+      expect(mounted.div.textContent).not.toContain('Ethereum history unavailable');
       expect(retryButtons(mounted.div)).toHaveLength(1);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('caps the rows at the preview limit and points at the full list (1B-F08)', async () => {
+    const txs = Array.from({ length: RECENT_ACTIVITY_ROW_LIMIT + 3 }, (_, i) => ({
+      hash: `0x${i.toString(16).padStart(3, '0')}`,
+      chain: 'eth' as const,
+      networkId: 'eip155:1',
+      direction: 'out' as const,
+      amountBaseUnits: '100000000000000000',
+      counterparty: '0xRecipient',
+      timestamp: 1700000000000 - i * 1000,
+      status: 'confirmed' as const,
+      explorerUrl: 'https://eth.blockscout.com/tx/0xabc',
+    }));
+    setWallet(
+      historyFor({
+        eth: { status: 'loaded', txs },
+      }),
+    );
+    const mounted = await mountComponent();
+    try {
+      expect(mounted.div.textContent).toContain(
+        `Showing the latest ${RECENT_ACTIVITY_ROW_LIMIT} of ${RECENT_ACTIVITY_ROW_LIMIT + 3}`,
+      );
+      // Only the capped rows render: the oldest tx's hash is absent.
+      expect(mounted.div.innerHTML).not.toContain(
+        `0x${(RECENT_ACTIVITY_ROW_LIMIT + 2).toString(16).padStart(3, '0')}`,
+      );
     } finally {
       await mounted.cleanup();
     }

@@ -183,8 +183,8 @@ reference-only — that is stale and fixed: Solana is a wired chain in the
 **Rule for every chain.** A chain supports an operation only if
 `availableFor(capability)` in `chains.ts` returns it. Verified today for
 the curated 22: derive/restore/receive/balance verified on all 22;
-history verified for BTC, ETH, TRX, TON, SOL, MATIC, ARB, OP, Base, AVAX, LTC, DOGE, Gnosis, CELO, Linea, Mantle, Scroll, Aurora, Manta, Ronin, Fuse, Syscoin, Songbird, PulseChain, Ethereum Classic, Flare, ZetaChain (27) — the nine Phase 1A chains joined 2026-12-01 via their explorers’ Blockscout v2 API, §2.7);
-the other six — BSC, opBNB, Metis, Fantom, Mode, Hemi — have no working
+history verified for BTC, ETH, TRX, TON, SOL, MATIC, ARB, OP, AVAX, LTC, DOGE, Gnosis, CELO, Linea, Mantle, Scroll, Aurora, Manta, Ronin, Fuse, Syscoin, Songbird, PulseChain, Ethereum Classic, Flare, ZetaChain (26) — the nine Phase 1A chains joined 2026-12-01 via their explorers’ Blockscout v2 API, §2.7);
+the other seven — BSC, opBNB, Metis, Fantom, Mode, Hemi, Base — have no working
 keyless history indexer and stay blocked. Fee-quote,
 unsigned-plan, local-sign and post-sign-verify verified for BTC, ETH, TRX
 only (TON fee-quote and post-sign-verify blocked — see §5). For the 65
@@ -340,11 +340,11 @@ guide must not let an agent assume otherwise:
   out of scope"). Any Android watch-only work must resolve this with
   the owner first; do not thread devnet through watch-only silently.
 
-### §2.7 History indexers — the 27/6 split, Gnosis, and the six still blocked
+### §2.7 History indexers — the 26/7 split, Gnosis, and the seven still blocked
 
-**Status: 27 verified, 6 blocked (2026-12-01, Phase 4 Lane 4E — the nine Phase 1A chains added).** The verified set is
+**Status: 26 verified, 7 blocked (2026-12-01, Phase 4 Lane 4E — the nine Phase 1A chains added; Base corrected to blocked 2026-12-02, fix-audit-3 Lane D).** The verified set is
 pinned by test — `availableFor('history')` in
-`apps/web/src/wallet/chains.test.ts:421` lists exactly BTC, ETH, TRX, TON, SOL, MATIC, ARB, OP, Base, AVAX, LTC, DOGE, Gnosis, CELO, Linea, Mantle, Scroll, Aurora, Manta, Ronin, Fuse, Syscoin, Songbird, PulseChain, Ethereum Classic, Flare, ZetaChain (27). A chain outside that list has no working
+`apps/web/src/wallet/chains.test.ts:421` lists exactly BTC, ETH, TRX, TON, SOL, MATIC, ARB, OP, AVAX, LTC, DOGE, Gnosis, CELO, Linea, Mantle, Scroll, Aurora, Manta, Ronin, Fuse, Syscoin, Songbird, PulseChain, Ethereum Classic, Flare, ZetaChain (26). A chain outside that list has no working
 keyless history indexer and its history stays blocked, never faked.
 
 - **Gnosis — wired 2026-11-28 (`d06a224`), keyless.**
@@ -371,7 +371,7 @@ keyless history indexer and its history stays blocked, never faked.
   `:1185–1588`). Mode and Hemi stay blocked (Mode's explorer API
   answered 503 twice that day; Hemi's Blockscout 404s every
   `/api/v2/addresses/*` route).
-- **The six still blocked — BSC, opBNB, Metis, Fantom, Mode, Hemi.** Probed live
+- **The seven still blocked — BSC, opBNB, Metis, Fantom, Mode, Hemi, Base.** Probed live
   2026-11-24 and again 2026-11-28 (Mode and Hemi probed again 2026-12-01 — see the nine-chains bullet above); no keyless source exists for any
   of them (`chains.ts:127`, `capabilitiesForAdapterChain`, history-blocked template at `:202`): Routescan does not index any of them;
   the Etherscan V2 free tier refuses BSC and does not list the
@@ -383,8 +383,11 @@ keyless history indexer and its history stays blocked, never faked.
   Blockscout 503s, ftmscout 522s; Metis — Andromeda returns real
   transactions to curl but sends NO CORS header, so the browser
   blocks every fetch (the wiring was built, then correctly REVERTED
-  after CDP caught the CORS block). **Owner decision needed:** the
-  six need a KEYED source (free Etherscan/BscScan key, NodeReal
+  after CDP caught the CORS block); Base — base.blockscout.com v1/v2
+  browser fetch fails, Etherscan V2 free tier refuses chain 8453,
+  Routescan does not support 8453 (probed live 2026-12-02, fix-audit-2
+  Lane C, M-26; `chains.ts` base entry). **Owner decision needed:** the
+  seven need a KEYED source (free Etherscan/BscScan key, NodeReal
   free-tier for BSC, or Blockscout PRO) — no key invented, nothing
   faked.
 - **Probe lesson, recorded so it is not re-learned:** curl probes
@@ -2175,25 +2178,25 @@ app show without it? No key value is given anywhere here; no key value
 has been invented. All config paths were verified first-hand in the
 code at token-gaps `1a85258`.
 
-### §20.1. History keys — the 6 blocked chains (BSC, opBNB, Fantom, Metis, Mode, Hemi)
+### §20.1. History keys — the 7 blocked chains (BSC, opBNB, Fantom, Metis, Mode, Hemi, Base)
 
 **No key slot exists today.** No `apiKey` appears anywhere in
 `apps/web/src/wallet/adapters/` (verified 2026-11-28 at token-gaps
-`1a85258`). The six chains are balance-only; their history stays
+`1a85258`). The seven chains are balance-only; their history stays
 blocked, never faked (Doc 06 §3). Per-chain probe reasons
 (DECISIONS §46): BSC — Etherscan V2 refuses keyless, no Blockscout,
 BscScan V1 needs a key; opBNB — Etherscan V2 502s, opbnbscan is
 HTML-only with no JSON API, no Blockscout; Fantom — Etherscan V2
 dropped the chain id, Blockscout 503, ftmscout 522; Metis — Andromeda
 returns real transactions to curl but sends no CORS header, so the
-browser blocks every fetch (wiring was built, then reverted); Mode — explorer API 503 twice (probed 2026-12-01, §2.7); Hemi — Blockscout 404s every `/api/v2/addresses/*` route (probed 2026-12-01, §2.7).
+browser blocks every fetch (wiring was built, then reverted); Mode — explorer API 503 twice (probed 2026-12-01, §2.7); Hemi — Blockscout 404s every `/api/v2/addresses/*` route (probed 2026-12-01, §2.7); Base — base.blockscout.com v1/v2 browser fetch fails, Etherscan V2 free tier refuses chain 8453, Routescan does not support 8453 (probed 2026-12-02, §2.7).
 
 **Options for a user who has a key:** (a) a free Etherscan/BscScan API
 key, (b) a NodeReal free-tier key, or (c) Blockscout PRO. Which one,
 and where it goes, is an owner decision and code work — there is no
 env var or config file to drop a key into today, and no key value
 should be invented. **What the app shows without a key:** balances
-load; history for these six chains stays blocked with the honest
+load; history for these seven chains stays blocked with the honest
 blocked state.
 
 ### §20.2. Buy-provider keys

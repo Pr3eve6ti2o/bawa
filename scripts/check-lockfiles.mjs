@@ -14,7 +14,8 @@
 // hostile registry or an `integrity` hash the attacker chose. Require
 // the npm registry URL and a sha512 integrity hash.
 import { existsSync, lstatSync, readFileSync } from 'node:fs';
-import { isAbsolute, join } from 'node:path';
+import { dirname, isAbsolute, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const REGISTRY_URL = 'https://registry.npmjs.org/';
 
@@ -97,4 +98,17 @@ export function lockfiles(root, files = FILES) {
     }
   }
   return passed;
+}
+
+// CLI entry (1E-F10): `node scripts/check-lockfiles.mjs` exits 0 when
+// every lockfile pins wallet-core 4.9.3 from the npm registry with a
+// sha512 integrity hash, 1 otherwise. quality-gates.mjs imports
+// lockfiles() instead; the CI web job runs this file directly, before
+// any `npm ci`.
+const invokedAsScript =
+  process.argv[1] !== undefined &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (invokedAsScript) {
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+  process.exitCode = lockfiles(root) ? 0 : 1;
 }

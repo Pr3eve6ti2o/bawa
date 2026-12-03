@@ -74,6 +74,18 @@ describe('detectAddressFormat', () => {
       chain: 'ltc',
       label: 'Litecoin',
     });
+    // LTC legacy P2PKH (L...) and P2SH (M...) — 1A-F15: M... had no
+    // entry at all, so it detected as nothing.
+    expect(detectAddressFormat(`L${'A'.repeat(33)}`)).toEqual({
+      kind: 'chain',
+      chain: 'ltc',
+      label: 'Litecoin',
+    });
+    expect(detectAddressFormat(`M${'A'.repeat(33)}`)).toEqual({
+      kind: 'chain',
+      chain: 'ltc',
+      label: 'Litecoin',
+    });
     expect(detectAddressFormat(`D${'A'.repeat(33)}`)).toEqual({
       kind: 'chain',
       chain: 'doge',

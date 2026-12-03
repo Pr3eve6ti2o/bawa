@@ -305,5 +305,4 @@ Verified on this tree on 2026-12-02 (HEAD `0a1963f2`, Node v22.23.4, first-hand 
 4,141 passed + 5 skipped (4,146 total, exit 0, 101.81 s); `tsc --noEmit` 0 errors;
 `eslint` 0 errors; `vite build` passes; JS bundle 4,863,330 / 6,000,000
 budget (1,136,670 B headroom). The live site
-(<https://pr3eve6ti2o.github.io/bawa/>) serves the published build
-`index-4DSoDyeg.js`.
+(<https://pr3eve6ti2o.github.io/bawa/>) serves the latest published build of this branch.

@@ -18,6 +18,7 @@ import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'n
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { classifyRequest, extractChains, findRefusal } from './classify-request.mjs';
+import { classificationFailureCode, containsSecretInput, SECRET_INPUT_REFUSAL } from './request-safety.mjs';
 import { computeVerification } from './build-verdict.mjs';
 import { planFromNaturalLanguage } from './plan-build.mjs';
 import { validateAll } from './validate-registry.mjs';
@@ -98,6 +99,32 @@ function main() {
   }
   const outArg = args.length === 2 ? args[1] : null;
 
+  // 1E-F03: secret-input guard, before the F-31 refusal screen. A
+  // request carrying secret material is refused with the fixed
+  // sentence — the report never echoes any part of the request (the
+  // raw `request` field was removed from all reports below), so a
+  // pasted private key or seed phrase is never persisted to disk.
+  if (containsSecretInput(request)) {
+    const reportPath = writeReport(
+      {
+        profile: null,
+        platforms: [],
+        steps: [],
+        generatedPath: null,
+        generatedFiles: [],
+        capabilities: { implemented: [], missing: [], chains: [] },
+        verification: null,
+        ambiguous: null,
+        refusal: SECRET_INPUT_REFUSAL,
+        notes,
+      },
+      outArg,
+    );
+    console.log(reportPath);
+    console.log('build-wallet: REFUSED');
+    return 2;
+  }
+
   // F-31: refusal screen, before classification. A refusal is a JSON
   // report with the exact sentence from ai/request-routing.md, profile
   // null, exit 2.
@@ -105,7 +132,6 @@ function main() {
   if (refusal) {
     const reportPath = writeReport(
       {
-        request,
         profile: null,
         platforms: [],
         steps: [],
@@ -162,7 +188,6 @@ function main() {
     // failure reason (not bare stderr), exit 2.
     const reportPath = writeReport(
       {
-        request,
         profile: null,
         platforms: [],
         steps: [],
@@ -171,7 +196,7 @@ function main() {
         capabilities: { implemented: [], missing: [], chains: [] },
         verification: null,
         ambiguous: null,
-        classificationFailure: result.reason,
+        classificationFailure: classificationFailureCode(result.reason),
         notes,
       },
       outArg,
@@ -184,7 +209,6 @@ function main() {
   if (ambiguous) {
     const reportPath = writeReport(
       {
-        request,
         profile: null,
         platforms: [],
         steps: [],
@@ -254,7 +278,6 @@ function main() {
   if (!planResult.ok) {
     const reportPath = writeReport(
       {
-        request,
         profile: profileId,
         platforms: [],
         steps: [],
@@ -360,7 +383,6 @@ function main() {
   const verification = computeVerification(steps, profile.status);
   const reportPath = writeReport(
     {
-      request,
       profile: profile.id,
       platforms: [platform],
       steps,

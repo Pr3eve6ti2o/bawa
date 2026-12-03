@@ -435,6 +435,41 @@ def render_submenu(name: str) -> str:
     return menus[name]
 
 
+def _is_trusted_executable(path: str) -> bool:
+    """True when the node executable at path is trusted to run.
+
+    Mirrors tools/make_wallet.py `_assert_trusted_executable`
+    (same four checks — directory owned by you or root, directory
+    not group/other-writable unless sticky, executable owned by you
+    or root, executable not group/other-writable), as a predicate
+    instead of a fatal raise: resolve_node() skips an untrusted
+    candidate and tries the next one. A candidate that cannot be
+    inspected fails closed. The CLI path is not exempt: the launcher
+    runs the wallet tools with secrets in scope, so a node in a
+    foreign-owned or writable directory would run with the wallet's
+    secrets in scope.
+    """
+    try:
+        real = os.path.realpath(path)
+        directory = os.path.dirname(real)
+        directory_stat = os.stat(directory)
+    except OSError:
+        return False
+    if directory_stat.st_uid not in (0, os.getuid()):
+        return False
+    if (directory_stat.st_mode & 0o022) and (directory_stat.st_mode & 0o1000) == 0:
+        return False
+    try:
+        executable_stat = os.stat(real)
+    except OSError:
+        return False
+    if executable_stat.st_uid not in (0, os.getuid()):
+        return False
+    if executable_stat.st_mode & 0o022:
+        return False
+    return True
+
+
 def resolve_node() -> str | None:
     """Require Node 22 from the first working executable candidate.
 
@@ -454,6 +489,17 @@ def resolve_node() -> str | None:
         except OSError:
             executable = False
         if not executable:
+            continue
+
+        # 1E-F11: an untrusted candidate is skipped like a
+        # wrong-version one — the next candidate may work.
+        if not _is_trusted_executable(candidate):
+            print(
+                f"Warning: Node candidate {candidate} is not a trusted "
+                "executable (directory or file not owned by you or root, "
+                "or group/other-writable); trying the next candidate.",
+                file=sys.stderr,
+            )
             continue
 
         try:

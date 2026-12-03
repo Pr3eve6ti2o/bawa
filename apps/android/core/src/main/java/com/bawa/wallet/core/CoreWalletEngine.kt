@@ -291,6 +291,10 @@ class CoreWalletEngine : WalletEngine {
                 // Until the caller supplies it, preview uses the
                 // recorded-address path only; tonConfig here is a
                 // placeholder the caller MUST replace from its record.
+                // It fails TonConfig.validate() by design (the
+                // "unknown-import" sentinel, and "testnet" against
+                // Core's mainnet address), so it can never be stored
+                // as a real config.
                 val preview = publicMaterial(wallet, null)
                     ?: return Result.failure(
                         EngineError.PublicDerivationFailed("Public material derivation failed"),
@@ -324,9 +328,9 @@ class CoreWalletEngine : WalletEngine {
             Purpose.BIP44, CoinType.TRON, HDVersion.XPUB,
         )
         if (btcZpub.isBlank() || ethXpub.isBlank() || trxXpub.isBlank()) return null
-        if (Validation.checkXpub(btcZpub).isFailure ||
-            Validation.checkXpub(ethXpub).isFailure ||
-            Validation.checkXpub(trxXpub).isFailure
+        if (Validation.checkXpub(btcZpub, Chain.BTC).isFailure ||
+            Validation.checkXpub(ethXpub, Chain.ETH).isFailure ||
+            Validation.checkXpub(trxXpub, Chain.TRX).isFailure
         ) {
             return null
         }
@@ -404,7 +408,10 @@ class CoreWalletEngine : WalletEngine {
                 EngineError.InvalidIndex("Index out of range 0..2147483647"),
             )
         }
-        val xpubCheck = Validation.checkXpub(xpub)
+        // 1E-F07: the enrolled key must be an account-level key for
+        // this chain (depth 3, account 0) — deriving from any other
+        // key would silently return addresses under the wrong path.
+        val xpubCheck = Validation.validateAccountKey(xpub, chain)
         if (xpubCheck.isFailure) {
             return Result.failure(
                 EngineError.MalformedXpub(xpubCheck.exceptionOrNull()?.message ?: "bad xpub"),

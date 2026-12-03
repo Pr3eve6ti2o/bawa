@@ -234,7 +234,7 @@ export function NetworkSelectionScreen() {
                 }}
                 // 44 px options, sun = selected — the same segmented
                 // pattern as the dashboard tabs were (Lane D §2).
-                className={`min-h-11 shrink-0 rounded-flat-sm px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-panel-accent ${
+                className={`min-h-11 shrink-0 rounded-flat-sm px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
                   family === tab.id
                     ? 'bg-sun text-ink'
                     : 'text-ink hover:bg-sun'

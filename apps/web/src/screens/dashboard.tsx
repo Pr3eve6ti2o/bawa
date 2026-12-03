@@ -39,7 +39,7 @@ import { Skeleton } from '../ui/components/skeleton';
 import { useLivePrices } from './use-live-prices';
 import { useLiveBalances } from './use-live-balances';
 import { useHideZero } from './use-hide-zero';
-import { parseDollarAmount, useAnimatedHeroValue } from './use-hero-ticker';
+import { parseDollarAmount } from './use-hero-ticker';
 import {
   heldHeroFromCachedTotal,
   heroTotalFingerprint,
@@ -1238,17 +1238,16 @@ export function DashboardScreen() {
     setHasSettledHero(true);
   }, [cachedHero, hasSettledHero, nextHero]);
 
-  // Magic UI Number Ticker pattern, honest variant (Lane J): the hero
-  // counts between settled dollar values; first load, Unavailable,
-  // Locked and masked totals render at once (see use-hero-ticker.ts
-  // — it never counts from a fabricated $0.00). A partial total is a
-  // plain dollar amount now (the Partial state is a badge, not a
-  // suffix), so it counts like any other total.
-  const animatedHeroText = useAnimatedHeroValue(hero.text);
-
+  // 1B-F01: the hero animates once — <NumberTicker> owns the count
+  // (strict bigint parse, Partial suffix, reduced-motion, restart
+  // from the displayed value). The old useAnimatedHeroValue hook
+  // counted the same value first (600 ms) and the ticker counted it
+  // again (700 ms), so the hero settled at twice the intended time
+  // and the two tweens could fight mid-flight. The hook is deleted;
+  // the settled text goes straight to the ticker.
   // The toggle masks a real total only; "Unavailable" stays visible so
   // a missing total is never disguised as a hidden one.
-  const heroText = isLocked ? 'Locked' : hideBalance && hero.text !== 'Unavailable' ? '••••••' : animatedHeroText;
+  const heroText = isLocked ? 'Locked' : hideBalance && hero.text !== 'Unavailable' ? '••••••' : hero.text;
 
   // Watch-only display programme: the hero address follows the
   // switcher — the vault's address, the selected watched address, or

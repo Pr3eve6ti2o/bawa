@@ -336,7 +336,13 @@ class LiveHistoryRepository(
                         add(JsonPrimitive(txHash))
                         add(buildJsonObject {
                             put("encoding", "jsonParsed")
-                            put("maxSupportedTransactionVersion", 0)
+                            // 1D-F02: 0 fails on every versioned
+                            // transaction (v0 and v1; RPC error -32015)
+                            // — transaction v1 is live on mainnet
+                            // since 2026-09-15, so 0 made the lookup
+                            // misreport existing transactions as not
+                            // found. 1 captures legacy, v0 and v1.
+                            put("maxSupportedTransactionVersion", 1)
                         })
                     }
                 )

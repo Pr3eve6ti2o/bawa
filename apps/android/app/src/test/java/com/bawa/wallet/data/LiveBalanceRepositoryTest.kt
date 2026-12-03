@@ -484,6 +484,42 @@ class LiveBalanceRepositoryTest {
     }
 
     @Test
+    fun isTonAddressRejectsBadCrc() {
+        // 1D-F01: the friendly form is CRC16-checked now — a single
+        // mistyped character no longer passes the gate (the DA-017
+        // TRON lesson, same file).
+        assertTrue(
+            LiveBalanceRepository.isTonAddress(
+                "EQCD39VS5jcptHL8vMjEXrzGaRcCVYto7HUn4bpAOg8xqB2N",
+            ),
+        )
+        assertTrue(
+            LiveBalanceRepository.isTonAddress(
+                "EQB6GAOYDXeH-mbkLsP7OoXF1a8RUCPIajHI1QDF9TGg-68I",
+            ),
+        )
+        // Same shape, flipped last character: the CRC fails.
+        assertTrue(
+            !LiveBalanceRepository.isTonAddress(
+                "EQCD39VS5jcptHL8vMjEXrzGaRcCVYto7HUn4bpAOg8xqB2M",
+            ),
+        )
+        // 48 chars with the right prefix but no valid CRC at all.
+        assertTrue(
+            !LiveBalanceRepository.isTonAddress("EQ" + "A".repeat(46)),
+        )
+        // The raw form still validates.
+        assertTrue(
+            LiveBalanceRepository.isTonAddress(
+                "0:" + "ab".repeat(32),
+            ),
+        )
+        assertTrue(
+            !LiveBalanceRepository.isTonAddress("not an address"),
+        )
+    }
+
+    @Test
     fun isTronAddressRejectsBadChecksum() {
         assertTrue(
             LiveBalanceRepository.isTronAddress(
@@ -597,7 +633,10 @@ class LiveBalanceRepositoryTest {
         val registry = registryWith(
             chainJson("ton", null, 9, listOf("https://toncenter.com/api/v2/jsonRPC"))
         )
-        val tonAddress = "EQ" + "A".repeat(46)
+        // 1D-F01: the fixture must be a CRC-valid friendly address —
+        // the old "EQ" + "A"*46 shape has no valid CRC and the fixed
+        // gate rejects it before any fetch.
+        val tonAddress = "EQCD39VS5jcptHL8vMjEXrzGaRcCVYto7HUn4bpAOg8xqB2N"
         // TonCenter down: fall through to TonAPI.
         val transport = FakeTransport()
         transport.failRpcOnce("https://toncenter.com", "getAddressBalance")
@@ -617,7 +656,8 @@ class LiveBalanceRepositoryTest {
         val registry = registryWith(
             chainJson("ton", null, 9, listOf("https://toncenter.com/api/v2/jsonRPC"))
         )
-        val tonAddress = "EQ" + "A".repeat(46)
+        // 1D-F01: CRC-valid fixture (see the fallback test above).
+        val tonAddress = "EQCD39VS5jcptHL8vMjEXrzGaRcCVYto7HUn4bpAOg8xqB2N"
         val transport = FakeTransport()
         transport.onRpc(
             "https://toncenter.com",

@@ -33,10 +33,11 @@
  * signed BoC stays in memory only, so after an unmount the user still
  * cannot re-broadcast from this screen — but the secret, the one value
  * that must survive until disclosure, is recoverable by quoteId for
- * the disclosure/claim step when it is wired, and the screen shows a
+ * the disclosure step on the Swap screen (1A-F18: the reveal step
+ * after broadcast loads it from this store), and the screen shows a
  * "saved encrypted in your vault" line so the user can see it was not
- * lost with the signed panel. Execution + disclosure themselves are
- * still not wired; this store is the persistence half of DA-013.
+ * lost with the signed panel. Broadcast is wired; disclosure is wired
+ * via that reveal step; this store is the persistence half of DA-013.
  */
 
 import {

@@ -1778,7 +1778,9 @@ describe('dashboard screen', () => {
     try {
       // P1 item 6: no Activity tab to open — the Recent activity
       // section renders the locked-history state inline.
-      expect(mounted.div.textContent).toContain('Bitcoin history unavailable');
+      // 1B-F09: the no-address Bitcoin chain renders no "history
+      // unavailable" row at all — only the Unlock prompt below says
+      // history cannot load while locked.
       const retryButtons = [...mounted.div.querySelectorAll('button')].filter(
         (candidate) => candidate.textContent === 'Retry',
       );

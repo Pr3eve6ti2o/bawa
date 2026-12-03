@@ -1,9 +1,11 @@
 import unittest
 from unittest import mock
+import shutil
 import subprocess
 import sys
 import os
 import json
+import tempfile
 from pathlib import Path
 from unittest import mock
 
@@ -598,13 +600,22 @@ class TestResolveNode(unittest.TestCase):
             version = "v24.22.3\n" if len(calls) == 1 else "v22.23.4\n"
             return subprocess.CompletedProcess(argv, 0, version, "")
 
-        with mock.patch.object(
-            bawa_cli, "NODE_CANDIDATES", [sys.executable, sys.executable]
-        ):
+        # Two DISTINCT candidates: resolve_node dedups identical paths,
+        # so the same path twice is tried once, not twice.
+        with tempfile.TemporaryDirectory() as tmp:
+            first = Path(tmp, "node24")
+            first.write_text("#!/bin/sh\n")
+            first.chmod(0o755)
+            second = Path(tmp, "node22")
+            second.write_text("#!/bin/sh\n")
+            second.chmod(0o755)
             with mock.patch.object(
-                bawa_cli, "run_captured", side_effect=fake_run
+                bawa_cli, "NODE_CANDIDATES", [str(first), str(second)]
             ):
-                self.assertEqual(bawa_cli.resolve_node(), sys.executable)
+                with mock.patch.object(
+                    bawa_cli, "run_captured", side_effect=fake_run
+                ):
+                    self.assertEqual(bawa_cli.resolve_node(), str(second))
         self.assertEqual(len(calls), 2)
 
     def test_timeout_on_first_candidate_tries_next(self):
@@ -616,13 +627,20 @@ class TestResolveNode(unittest.TestCase):
                 raise subprocess.TimeoutExpired(argv, timeout)
             return subprocess.CompletedProcess(argv, 0, "v22.23.4\n", "")
 
-        with mock.patch.object(
-            bawa_cli, "NODE_CANDIDATES", [sys.executable, sys.executable]
-        ):
+        with tempfile.TemporaryDirectory() as tmp:
+            first = Path(tmp, "node-a")
+            first.write_text("#!/bin/sh\n")
+            first.chmod(0o755)
+            second = Path(tmp, "node-b")
+            second.write_text("#!/bin/sh\n")
+            second.chmod(0o755)
             with mock.patch.object(
-                bawa_cli, "run_captured", side_effect=fake_run
+                bawa_cli, "NODE_CANDIDATES", [str(first), str(second)]
             ):
-                self.assertEqual(bawa_cli.resolve_node(), sys.executable)
+                with mock.patch.object(
+                    bawa_cli, "run_captured", side_effect=fake_run
+                ):
+                    self.assertEqual(bawa_cli.resolve_node(), str(second))
         self.assertEqual(calls["n"], 2)
 
     def test_all_candidates_fail_returns_none(self):
@@ -643,6 +661,82 @@ class TestResolveNode(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 124)
         self.assertIn("timed out", result.stderr)
+
+
+class TestResolveNodeTrust(unittest.TestCase):
+    """1E-F11: resolve_node applies make_wallet.py's trust checks —
+    an untrusted candidate is skipped like a wrong-version one."""
+
+    def _make_candidate(self, tmp, name, file_mode=0o755, dir_mode=0o755):
+        directory = Path(tmp, "bin")
+        directory.mkdir(exist_ok=True)
+        os.chmod(directory, dir_mode)
+        path = directory / name
+        path.write_text("#!/bin/sh\necho v22.23.4\n")
+        os.chmod(path, file_mode)
+        return str(path)
+
+    def test_trusted_executable_passes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertTrue(
+                bawa_cli._is_trusted_executable(
+                    self._make_candidate(tmp, "node")
+                )
+            )
+
+    def test_group_writable_executable_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertFalse(
+                bawa_cli._is_trusted_executable(
+                    self._make_candidate(tmp, "node", file_mode=0o775)
+                )
+            )
+
+    def test_group_writable_directory_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertFalse(
+                bawa_cli._is_trusted_executable(
+                    self._make_candidate(tmp, "node", dir_mode=0o775)
+                )
+            )
+
+    def test_sticky_group_writable_directory_passes(self):
+        # Same exception as make_wallet.py: a sticky directory is
+        # safe to share (only the owner can replace entries).
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertTrue(
+                bawa_cli._is_trusted_executable(
+                    self._make_candidate(tmp, "node", dir_mode=0o1775)
+                )
+            )
+
+    def test_missing_path_fails_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertFalse(
+                bawa_cli._is_trusted_executable(
+                    os.path.join(tmp, "no-such-node")
+                )
+            )
+
+    def test_resolve_node_skips_untrusted_candidate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            untrusted = self._make_candidate(tmp, "node", file_mode=0o777)
+            with mock.patch.object(
+                bawa_cli, "NODE_CANDIDATES", [untrusted]
+            ):
+                self.assertIsNone(bawa_cli.resolve_node())
+
+    def test_resolve_node_falls_through_to_trusted_candidate(self):
+        trusted = shutil.which("node")
+        if trusted is None or not bawa_cli._is_trusted_executable(trusted):
+            self.skipTest("no trusted node on PATH to fall through to")
+        with tempfile.TemporaryDirectory() as tmp:
+            untrusted = self._make_candidate(tmp, "node", file_mode=0o777)
+            with mock.patch.object(
+                bawa_cli, "NODE_CANDIDATES", [untrusted, trusted]
+            ):
+                self.assertEqual(bawa_cli.resolve_node(), trusted)
+
 
 if __name__ == "__main__":
     unittest.main()

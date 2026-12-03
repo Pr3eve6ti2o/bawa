@@ -264,6 +264,41 @@ describe('payment status machine', () => {
     expect(result.remainingBaseUnits).toBe('0');
   });
 
+  it('is settling while an overpayment is unconfirmed (1A-F24)', () => {
+    const result = derivePaymentStatus(
+      btcParams(),
+      [
+        tx({
+          status: 'pending',
+          confirmations: 0,
+          blockHeight: null,
+          amountBaseUnits: '6000000000',
+        }),
+      ],
+      NOW,
+    );
+    expect(result.status).toBe('settling');
+    expect(result.receivedBaseUnits).toBe('6000000000');
+    expect(result.remainingBaseUnits).toBe('0');
+    // One confirmed + one pending over the amount: still settling
+    // until every counted transfer confirms.
+    const mixed = derivePaymentStatus(
+      btcParams(),
+      [
+        tx({ amountBaseUnits: '5000000000' }),
+        tx({
+          hash: '0xdef',
+          status: 'pending',
+          confirmations: 0,
+          blockHeight: null,
+          amountBaseUnits: '1000000000',
+        }),
+      ],
+      NOW,
+    );
+    expect(mixed.status).toBe('settling');
+  });
+
   it('expires while underpaid, and expires while unpaid', () => {
     const expiredAt = NOW + 1000;
     const partial = derivePaymentStatus(

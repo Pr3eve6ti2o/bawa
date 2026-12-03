@@ -13,7 +13,12 @@ import { TxRow } from './tx-row';
  * itself (the one Activity destination is /transactions now); this
  * desktop column is the only inline rendering left, and only one
  * instance is ever visible at a time.
+ *
+ * The list is capped (1B-F08): a dashboard preview shows the latest
+ * few rows, never all ~425; the full list lives at /transactions
+ * (the "See all" link in the header).
  */
+export const RECENT_ACTIVITY_ROW_LIMIT = 10;
 export function RecentActivity() {
   const { history, refreshHistory, vaultState } = useWallet();
   // While the vault is locked there is no derived address in state, so
@@ -86,6 +91,21 @@ export function RecentActivity() {
 
         const unavailableChains = chains.filter(
           (chain) =>
+            (history?.[chain]?.status === 'unavailable' ||
+              history?.[chain]?.status === 'error') &&
+            // 1B-F09: 'no-address' is not a failure — it is the initial
+            // state for a chain with no address to fetch for, so it is
+            // excluded here, as transaction-history.tsx excludes it
+            // from failedChains. A chain that never tried must not be
+            // named as unavailable.
+            history?.[chain]?.reason !== 'no-address',
+        );
+
+        // The locked Unlock prompt (below) still needs the unfiltered
+        // set: while locked every chain reads unavailable/no-address,
+        // and the prompt — not a per-chain row — is what says so.
+        const anyUnavailable = chains.some(
+          (chain) =>
             history?.[chain]?.status === 'unavailable' ||
             history?.[chain]?.status === 'error',
         );
@@ -94,21 +114,24 @@ export function RecentActivity() {
         // unavailable block renders when the wallet has activity, while
         // locked, or when any chain's history REALLY failed. 'no-address'
         // is not a failure — it is the initial state for every chain
-        // (wallet-context.tsx:205-206: no fetch can run yet), so a fresh
-        // wallet whose only failed chain is 'no-address' shows the empty
-        // state only, never a dead Retry (dashboard.test.tsx). A failed
-        // fetch ('down' and friends) is different: when every chain
-        // failed the unavailable rows win over "No activity yet"
+        // (wallet-context.tsx:205-206: no fetch can run yet) — so a
+        // fresh wallet whose only failed chain is 'no-address' shows
+        // the empty state only, never a dead Retry (dashboard.test.tsx),
+        // and a no-address chain never renders an "X history
+        // unavailable" row at all (1B-F09). A failed fetch ('down' and
+        // friends) is different: when every chain failed the
+        // unavailable rows win over "No activity yet"
         // (text-spacing.test.tsx, Lane C). While locked the per-chain
         // text stays, with the Unlock prompt below it — the vault must
         // open before any history can load at all.
         const hasActivity = rows.length > 0;
+        // 1B-F08: the preview shows the latest few rows only; the full
+        // list is one tap away at /transactions ("See all" above).
+        const visibleRows = rows.slice(0, RECENT_ACTIVITY_ROW_LIMIT);
         const showUnavailable =
           hasActivity ||
           isLocked ||
-          unavailableChains.some(
-            (chain) => history?.[chain]?.reason !== 'no-address',
-          );
+          unavailableChains.length > 0;
 
         // Lane C: "No activity yet" is earned only by a chain that
         // actually loaded (loaded/empty) with zero transactions. A
@@ -149,7 +172,7 @@ export function RecentActivity() {
                     is the list's own (padding, no border): the card +
                     dividers provide the container.
                   */}
-                  {rows.map(({ chain, tx }) => (
+                  {visibleRows.map(({ chain, tx }) => (
                     <TxRow
                       key={`${chain}:${tx.hash}`}
                       tx={tx}
@@ -159,6 +182,19 @@ export function RecentActivity() {
                     />
                   ))}
                 </ul>
+                {/* 1B-F08: the preview is capped — say so, and point at
+                    the full list. */}
+                {rows.length > RECENT_ACTIVITY_ROW_LIMIT && (
+                  <p className="text-sm text-panel-text-muted">
+                    {`Showing the latest ${RECENT_ACTIVITY_ROW_LIMIT} of ${rows.length} — `}
+                    <Link
+                      to="/transactions"
+                      className="font-semibold text-ink underline underline-offset-4"
+                    >
+                      See all
+                    </Link>
+                  </p>
+                )}
                 {/* H1 (S1 H8): rows land per chain now (refreshHistory
                     merges each chain as it settles), so a list that is
                     still growing says so — the counted line used to
@@ -217,7 +253,7 @@ export function RecentActivity() {
                 )}
               </div>
             ))}
-            {isLocked && unavailableChains.length > 0 && (
+            {isLocked && anyUnavailable && (
               <div className="flex items-center justify-between gap-3 rounded-flat-lg border border-ink bg-paper px-4 py-3">
                 <p className="text-sm text-panel-text-soft">Locked. Unlock to see activity.</p>
                 <Button type="button" variant="secondary" asChild size="sm">

@@ -729,6 +729,40 @@ describe('wallet management — watch-only balances (Lane B)', () => {
     return found as HTMLButtonElement;
   }
 
+  // 1B-F24: jsdom does not toggle a native <details> on summary click,
+  // so open it the way the browser would — set open and fire toggle.
+  async function openBalances(div: HTMLElement): Promise<void> {
+    const details = [...div.querySelectorAll('details')].find((candidate) =>
+      candidate
+        .querySelector('summary')
+        ?.textContent?.includes('show balances'),
+    );
+    if (!details) throw new Error('no balances disclosure');
+    await act(async () => {
+      details.open = true;
+      details.dispatchEvent(new Event('toggle'));
+    });
+  }
+
+  it('fetches no balance while the disclosure is closed (1B-F24)', async () => {
+    const getBalance = vi.fn(async () => ({
+      status: 'ok',
+      data: { valueBaseUnits: VITALIK_WEI },
+    }));
+    setWatchOnlyEth(getBalance);
+    const mounted = await mountScreen();
+    try {
+      await flush();
+      expect(getBalance).not.toHaveBeenCalled();
+      await openBalances(mounted.div);
+      await flush();
+      expect(getBalance).toHaveBeenCalledWith(VITALIK);
+      expect(mounted.div.textContent).toContain('5.799564 ETH');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('shows the watched address balance on its row', async () => {
     const getBalance = vi.fn(async () => ({
       status: 'ok',
@@ -737,6 +771,7 @@ describe('wallet management — watch-only balances (Lane B)', () => {
     setWatchOnlyEth(getBalance);
     const mounted = await mountScreen();
     try {
+      await openBalances(mounted.div);
       await flush();
       expect(getBalance).toHaveBeenCalledWith(VITALIK);
       expect(mounted.div.textContent).toContain('5.799564 ETH');
@@ -755,6 +790,7 @@ describe('wallet management — watch-only balances (Lane B)', () => {
     setWatchOnlyEth(getBalance);
     const mounted = await mountScreen();
     try {
+      await openBalances(mounted.div);
       await flush();
       expect(mounted.div.textContent).toContain('Could not load balance');
       expect(getBalance).toHaveBeenCalledTimes(1);

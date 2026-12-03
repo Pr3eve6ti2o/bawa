@@ -90,7 +90,7 @@ Apply this rule: **a standard RPC has no universal wallet-history method**. For 
 >
 > How to read an entry: **Title** — what the indexer is and how the wallet uses it, in short — then the direct links, then one short line per thing it does for the wallet, then **Free** / **Paid**.
 
-**Blockscout (per-instance hosts)** — the open-source EVM block explorer, run as one instance per chain, with an Etherscan-compatible `?module=account&action=txlist` API. The wallet reads history from the instance for each chain: ETH via Routescan (`https://api.routescan.io/v2/network/mainnet/evm/1/etherscan/api`, Blockscout v2 REST as the fallback since 2026-11-28 — Blockscout v1 429s on the shared egress IP; see `docs/DECISIONS.md` §53), Polygon (`https://polygon.blockscout.com/api`), Arbitrum (`https://arbitrum.blockscout.com/api`), Base (`https://base.blockscout.com/api`), Celo (`https://celo.blockscout.com/api`), Scroll via Scrollscan (below), Aurora (`https://explorer.aurora.dev/api`), Optimism (`https://explorer.optimism.io/api`). The Blockscout hosts also answer the Blockscout v2 hash lookup the tracker uses (see `apps/web/src/wallet/tracker.ts`, `BLOCKSCOUT_V2_CHAINS`); ETH's lookup still reads `eth.blockscout.com`, which is also the fallback host. Links: <https://blockscout.com>, <https://docs.blockscout.com>.
+**Blockscout (per-instance hosts)** — the open-source EVM block explorer, run as one instance per chain, with an Etherscan-compatible `?module=account&action=txlist` API. The wallet reads history from the instance for each chain: ETH via Routescan (`https://api.routescan.io/v2/network/mainnet/evm/1/etherscan/api`, Blockscout v2 REST as the fallback since 2026-11-28 — Blockscout v1 429s on the shared egress IP; see `docs/DECISIONS.md` §53), Polygon (`https://polygon.blockscout.com/api`), Arbitrum (`https://arbitrum.blockscout.com/api`), Celo (`https://celo.blockscout.com/api`), Scroll via Scrollscan (below), Aurora (`https://explorer.aurora.dev/api`), Optimism (`https://explorer.optimism.io/api`). Base is excluded: its Blockscout instance (`base.blockscout.com`) stopped answering browser fetches (probed 2026-12-02) — see the blocked row in the table below. The Blockscout hosts also answer the Blockscout v2 hash lookup the tracker uses (see `apps/web/src/wallet/tracker.ts`, `BLOCKSCOUT_V2_CHAINS`); ETH's lookup still reads `eth.blockscout.com`, which is also the fallback host. Links: <https://blockscout.com>, <https://docs.blockscout.com>.
 
 - Free: the per-instance hosts answered keyless in live probes on 2026-11-23 — but Blockscout moved all API traffic to its keyed Pro API on 1 July 2026 and retired the per-instance APIs. The keyless calls work today; they sit on a retired path, so treat them as borrowed time. The Pro API free tier is 100,000 credits/day at 5 requests/second, key required (most endpoints cost 20 credits, so about 5,000 calls/day).
 - Paid: Builder $49/month (100 million credits, 15 requests/second); Pro $199/month (500 million credits, 30 requests/second); Enterprise custom. The explorer software itself is source-available under the Blockscout Software Licence v1.0 since 22 April 2026 (it was GPL-3.0 before that); self-hosting is free in licence terms and costs servers, an archive node and engineering time.
@@ -131,7 +131,7 @@ Per-chain history status (probed live 2026-11-23 unless noted):
 | Polygon | polygon.blockscout.com | Verified (headless-Chromium fetch; plain curl gets 403 Cloudflare) |
 | Arbitrum One | arbitrum.blockscout.com | Verified (headless-Chromium fetch; plain curl gets 403 Cloudflare) |
 | OP Mainnet | explorer.optimism.io | Verified |
-| Base | base.blockscout.com | Verified (headless-Chromium fetch; plain curl gets 403 Cloudflare) |
+| Base | — | **Blocked — no keyless indexer answers** (base.blockscout.com v1/v2 browser fetch fails; Etherscan V2 free tier refuses chain 8453; Routescan does not support 8453 — probed live 2026-12-02, fix-audit-2 Lane C, M-26) |
 | Avalanche C-Chain | Routescan | Verified (hash lookup unsupported — shape differs) |
 | Litecoin | Litecoinspace / BlockCypher | Verified |
 | Dogecoin | SoChain / BlockCypher | Verified |
@@ -156,27 +156,27 @@ Per-chain history status (probed live 2026-11-23 unless noted):
 | Mode | — | **Blocked — no keyless indexer answers** (explorer API answered 503, probed 2026-12-01) |
 | Hemi | — | **Blocked — no keyless indexer answers** (Blockscout 404s every `/api/v2/addresses/*` route, probed 2026-12-01) |
 
-The six blocked chains — BNB Smart Chain, opBNB, Metis, Fantom, Mode and Hemi — were each probed and no keyless public history indexer answers for them (the Etherscan-family hosts 404 or 403; Mode’s explorer API answered 503; Hemi’s Blockscout 404s every `/api/v2/addresses/*` route). Their history stays blocked, never faked. (Linea was blocked until 2026-11-24, when it was wired via Etherscan V2 — see the table above — and Gnosis was blocked until 2026-11-28, when it was wired via gnosisscan.io keyless, `d06a224`.) Unblocking them needs an Etherscan API key or another indexer — an owner decision, because it is a keyed service.
+The seven blocked chains — BNB Smart Chain, opBNB, Metis, Fantom, Mode, Hemi and Base — were each probed and no keyless public history indexer answers for them (the Etherscan-family hosts 404 or 403; Mode’s explorer API answered 503; Hemi’s Blockscout 404s every `/api/v2/addresses/*` route; Base’s Blockscout instance stopped answering browser fetches and Etherscan V2 refuses chain 8453, probed 2026-12-02). Their history stays blocked, never faked. (Linea was blocked until 2026-11-24, when it was wired via Etherscan V2 — see the table above — and Gnosis was blocked until 2026-11-28, when it was wired via gnosisscan.io keyless, `d06a224`.) Unblocking them needs an Etherscan API key or another indexer — an owner decision, because it is a keyed service.
 
 ### History keys — "I have a key, what do I do?" (2026-11-28, docs-audit Lane A)
 
 **No key slot exists today.** No `apiKey` appears anywhere in
 `apps/web/src/wallet/adapters/` (verified 2026-11-28 at token-gaps
-`1a85258`). The six blocked chains are balance-only; history is
+`1a85258`). The seven blocked chains are balance-only; history is
 blocked, never faked. Per-chain probe reasons (DECISIONS §46): BSC —
 Etherscan V2 refuses keyless, no Blockscout, BscScan V1 needs a key;
 opBNB — Etherscan V2 502s, opbnbscan is HTML-only with no JSON API, no
 Blockscout; Fantom — Etherscan V2 dropped the chain id, Blockscout
 503, ftmscout 522; Metis — Andromeda returns real transactions to
 curl but sends no CORS header, so the browser blocks every fetch
-(wiring was built, then reverted); Mode — explorer API answered 503 (probed 2026-12-01); Hemi — Blockscout 404s every `/api/v2/addresses/*` route (probed 2026-12-01).
+(wiring was built, then reverted); Mode — explorer API answered 503 (probed 2026-12-01); Hemi — Blockscout 404s every `/api/v2/addresses/*` route (probed 2026-12-01); Base — base.blockscout.com v1/v2 browser fetch fails, Etherscan V2 free tier refuses chain 8453, Routescan does not support 8453 (probed 2026-12-02).
 
 **Options for a user who has a key:** (a) a free Etherscan/BscScan API
 key, (b) a NodeReal free-tier key, or (c) Blockscout PRO. Which one,
 and where it goes, is an owner decision and code work — there is no
 env var or config file to drop a key into today, and no key value
 should be invented. **What the app shows without a key:** balances
-load; history for these six chains stays blocked with the honest
+load; history for these seven chains stays blocked with the honest
 blocked state. (Full "I have a key" section: CREATE-THIS-SPEC §20.1.)
 
 ## 4. UTXO tracking vs account tracking

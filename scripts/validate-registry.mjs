@@ -1,4 +1,6 @@
-// validate-registry.mjs — registry validator (CI: registry job).
+// validate-registry.mjs — registry validator (CI: quality-gates job
+// runs the full validator; validate-registry.test.mjs runs in the web
+// job).
 //
 // Usage: node scripts/validate-registry.mjs
 // Validates all 8 registry files: schemas, profiles,
@@ -12,7 +14,7 @@
 // fail the run. Never hand-edit registry/chains.json or tokens.json —
 // regenerate them with node apps/web/scripts/generate-android-registry.mjs.
 
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, join, resolve, sep } from "node:path";
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 
@@ -714,12 +716,21 @@ export function validateProfileAssets(files, repoRoot, strict) {
 // The generator is the single computation: this function reuses its
 // exported buildRegistry() rather than re-implementing the TS parsing.
 // The check needs the web toolchain (typescript under
-// apps/web/node_modules): when it cannot run, the result is `skipped`
-// with a reason and the CLI reports a WARNING without changing the
-// verdict — quality-gates runs registry-validate before web-setup, so
-// the toolchain is not guaranteed to be present. The hard gate for
-// drift is the generator's own --check (CI web job); a drift warning
-// that DOES run is an error here.
+// apps/web/node_modules). 1E-F08: a MISSING toolchain and a BROKEN
+// generator are different outcomes and must not be conflated —
+//   - the generator file itself is absent: skip with a reason, and
+//     the CLI reports a WARNING without changing the verdict;
+//   - the generator loads `typescript` lazily, so a missing web
+//     toolchain surfaces as a MODULE_NOT_FOUND / 'cannot load
+//     `typescript`' throw from buildRegistry(): skip with a warning
+//     too — quality-gates runs registry-validate before web-setup, so
+//     the toolchain is not guaranteed to be present there;
+//   - anything else that throws — a generator that exists but fails
+//     to load, or a buildRegistry() failure for any other reason —
+//     is an ERROR, not a skip: a broken generator must fail the run
+//     instead of passing silently behind a warning.
+// The hard gate for drift is the generator's own --check (CI web job);
+// a drift warning that DOES run is an error here.
 export async function validateCapabilityDrift(
   registryDir = "registry",
   repoRoot,
@@ -732,6 +743,13 @@ export async function validateCapabilityDrift(
     "scripts",
     "generate-android-registry.mjs",
   );
+  if (!existsSync(generatorPath)) {
+    return {
+      errors: [],
+      skipped: true,
+      reason: `the Android-registry generator is absent at ${generatorPath}`,
+    };
+  }
   let buildRegistry;
   try {
     ({ buildRegistry } = await import(
@@ -740,9 +758,11 @@ export async function validateCapabilityDrift(
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     return {
-      errors: [],
-      skipped: true,
-      reason: `cannot load the Android-registry generator at ${generatorPath}: ${message}`,
+      errors: [
+        `ERROR capability drift: cannot load the Android-registry generator at ${generatorPath}: ${message}`,
+      ],
+      skipped: false,
+      reason: null,
     };
   }
   let warnings;
@@ -750,10 +770,26 @@ export async function validateCapabilityDrift(
     ({ warnings } = await buildRegistry());
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
+    const code =
+      typeof error === "object" && error !== null
+        ? error.code
+        : undefined;
+    const missingToolchain =
+      code === "MODULE_NOT_FOUND" ||
+      message.includes("cannot load `typescript`");
+    if (missingToolchain) {
+      return {
+        errors: [],
+        skipped: true,
+        reason: `the Android-registry generator failed: ${message}`,
+      };
+    }
     return {
-      errors: [],
-      skipped: true,
-      reason: `the Android-registry generator failed: ${message}`,
+      errors: [
+        `ERROR capability drift: the Android-registry generator failed: ${message}`,
+      ],
+      skipped: false,
+      reason: null,
     };
   }
   return {
@@ -1235,14 +1271,27 @@ if (
 
   let result = argumentErrors.length
     ? { errors: argumentErrors, counts: { files: 8, entries: 0 } }
-    : validateAll(resolve(registryDir), resolve(schemaDir));
+    : validateAll(
+        resolve(registryDir),
+        resolve(schemaDir),
+        // 1E-F08: the CLI runs against this repo, so pass its root
+        // explicitly — without it validateAll defaults strict to false
+        // and the anchor checks (tool manifest, ai/ prompts) silently
+        // skip. The root is the script's own repo, not the registry
+        // directory: --registry-dir may point at a standalone copy,
+        // whose anchors are still this repo's.
+        resolve(dirname(fileURLToPath(import.meta.url)), ".."),
+      );
 
   // F-01 (Phase 4): capability drift is checked here too, reusing the
   // generator's own computation. It runs only when the arguments parse:
   // a drift failure is an error; a toolchain that cannot run the check
   // is a named WARNING, not a silent pass.
   if (argumentErrors.length === 0) {
-    const drift = await validateCapabilityDrift(resolve(registryDir));
+    const drift = await validateCapabilityDrift(
+      resolve(registryDir),
+      resolve(dirname(fileURLToPath(import.meta.url)), ".."),
+    );
     if (drift.skipped) {
       console.error(
         `WARNING capability-drift check skipped: ${drift.reason}`,

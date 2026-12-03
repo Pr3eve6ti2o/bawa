@@ -23,7 +23,7 @@ import {
   solSystemTransferInstruction,
   type SolInstruction,
 } from './solana-tx';
-import { bytesToHex, keccak256, parseTransaction, recoverAddress, serializeTransaction } from 'viem';
+import { bytesToHex, keccak256, parseTransaction, recoverAddress, serializeTransaction, sha256 } from 'viem';
 import { loadCore } from '../engine/boundary';
 import type { ChainId } from '../engine/boundary';
 import { decodeBase58, encodeBase58 } from '../engine/address-codecs';
@@ -134,9 +134,9 @@ type SendDevnetOptions = {
   /**
    * A-7: the intent created at review time in the UI, from the exact
    * details the user reviewed (recipient, amount, chain, token). The
-   * EVM, EVM-token, SOL and SPL signers assert it against the
-   * transaction being signed before any key is used; a mismatch
-   * refuses with `intent-mismatch`. Absent for direct callers — the
+   * EVM, EVM-token, SOL, SPL, TRC-20 and Jetton signers assert it
+   * against the transaction being signed before any key is used; a
+   * mismatch refuses with `intent-mismatch`. Absent for direct callers — the
    * signer's self-built intent below still runs as the fallback.
    */
   intent?: SigningIntent;
@@ -2397,6 +2397,134 @@ type TrxSignedTx =
   | SendFailure;
 
 /**
+ * Post-sign verification for a native TRX transfer (1A-F32, mirrors
+ * verifyEthSignedTx): the signed JSON is re-parsed and the contract
+ * type, owner, recipient and amount are asserted against the signing
+ * intent, and the transaction id is recomputed from `raw_data_hex`
+ * (sha256) and checked against the signer's id. Never throws.
+ */
+export function verifyTrxSignedTx(
+  signedTxJson: string,
+  intent: { from: string; to: string; amountBaseUnits: string; txId: string },
+): { ok: true } | { ok: false; reason: string } {
+  try {
+    const parsed: unknown = JSON.parse(signedTxJson);
+    if (!isRecord(parsed)) {
+      return { ok: false, reason: 'Signed TRX transaction failed post-sign verification.' };
+    }
+    const rawData: unknown = parsed.raw_data;
+    if (!isRecord(rawData) || !Array.isArray(rawData.contract) || rawData.contract.length !== 1) {
+      return { ok: false, reason: 'Signed TRX transaction failed post-sign verification.' };
+    }
+    const contract: unknown = rawData.contract[0];
+    if (!isRecord(contract) || contract.type !== 'TransferContract') {
+      return { ok: false, reason: 'Signed TRX transaction contract does not match the signing intent.' };
+    }
+    const parameter: unknown = contract.parameter;
+    if (!isRecord(parameter)) {
+      return { ok: false, reason: 'Signed TRX transaction failed post-sign verification.' };
+    }
+    const value: unknown = parameter.value;
+    if (!isRecord(value)) {
+      return { ok: false, reason: 'Signed TRX transaction failed post-sign verification.' };
+    }
+    const expectedOwner = bytesToHex(tronAddressToBytes(intent.from)).slice(2);
+    const expectedTo = bytesToHex(tronAddressToBytes(intent.to)).slice(2);
+    if (value.owner_address !== expectedOwner) {
+      return { ok: false, reason: 'Signed TRX transaction sender does not match the signing intent.' };
+    }
+    if (value.to_address !== expectedTo) {
+      return { ok: false, reason: 'Signed TRX transaction destination does not match the signing intent.' };
+    }
+    if (BigInt(value.amount as number | string) !== BigInt(intent.amountBaseUnits)) {
+      return { ok: false, reason: 'Signed TRX transaction amount does not match the signing intent.' };
+    }
+    if (typeof parsed.raw_data_hex !== 'string') {
+      return { ok: false, reason: 'Signed TRX transaction failed post-sign verification.' };
+    }
+    const recomputed = sha256(`0x${parsed.raw_data_hex}` as `0x${string}`).slice(2);
+    if (recomputed.toLowerCase() !== intent.txId.toLowerCase()) {
+      return { ok: false, reason: 'Signed TRX transaction id does not match its contents.' };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, reason: 'Signed TRX transaction failed post-sign verification.' };
+  }
+}
+
+/**
+ * Post-sign verification for a TRC-20 transfer (1A-F32, mirrors
+ * verifyEthSignedTx): the signed JSON is re-parsed and the
+ * TriggerSmartContract's token contract, owner and `transfer`
+ * calldata (selector + 32-byte recipient word + 32-byte amount word)
+ * are asserted against the signing intent, and the transaction id is
+ * recomputed from `raw_data_hex`. Never throws.
+ */
+export function verifyTrc20SignedTx(
+  signedTxJson: string,
+  intent: { from: string; to: string; amountBaseUnits: string; tokenContract: string; txId: string },
+): { ok: true } | { ok: false; reason: string } {
+  try {
+    const parsed: unknown = JSON.parse(signedTxJson);
+    if (!isRecord(parsed)) {
+      return { ok: false, reason: 'Signed TRC-20 transaction failed post-sign verification.' };
+    }
+    const rawData: unknown = parsed.raw_data;
+    if (!isRecord(rawData) || !Array.isArray(rawData.contract) || rawData.contract.length !== 1) {
+      return { ok: false, reason: 'Signed TRC-20 transaction failed post-sign verification.' };
+    }
+    const contract: unknown = rawData.contract[0];
+    if (!isRecord(contract) || contract.type !== 'TriggerSmartContract') {
+      return { ok: false, reason: 'Signed TRC-20 transaction contract does not match the signing intent.' };
+    }
+    const parameter: unknown = contract.parameter;
+    if (!isRecord(parameter)) {
+      return { ok: false, reason: 'Signed TRC-20 transaction failed post-sign verification.' };
+    }
+    const value: unknown = parameter.value;
+    if (!isRecord(value)) {
+      return { ok: false, reason: 'Signed TRC-20 transaction failed post-sign verification.' };
+    }
+    const expectedContract = bytesToHex(tronAddressToBytes(intent.tokenContract)).slice(2);
+    const expectedOwner = bytesToHex(tronAddressToBytes(intent.from)).slice(2);
+    if (value.contract_address !== expectedContract) {
+      return { ok: false, reason: 'Signed TRC-20 transaction token contract does not match the signing intent.' };
+    }
+    if (value.owner_address !== expectedOwner) {
+      return { ok: false, reason: 'Signed TRC-20 transaction sender does not match the signing intent.' };
+    }
+    if (typeof value.data !== 'string') {
+      return { ok: false, reason: 'Signed TRC-20 transaction failed post-sign verification.' };
+    }
+    const data = value.data.toLowerCase();
+    if (!data.startsWith('a9059cbb') || data.length !== 8 + 64 + 64) {
+      return { ok: false, reason: 'Signed TRC-20 transaction calldata does not match the signing intent.' };
+    }
+    // Wallet Core encodes the full 21-byte TRON address (0x41
+    // prefix) in the 32-byte word — 11 zero bytes + 21 address bytes.
+    const expectedToWord =
+      '0000000000000000000000' +
+      bytesToHex(tronAddressToBytes(intent.to)).slice(2);
+    if (data.slice(8, 72) !== expectedToWord.toLowerCase()) {
+      return { ok: false, reason: 'Signed TRC-20 transaction destination does not match the signing intent.' };
+    }
+    if (BigInt(`0x${data.slice(72)}`) !== BigInt(intent.amountBaseUnits)) {
+      return { ok: false, reason: 'Signed TRC-20 transaction amount does not match the signing intent.' };
+    }
+    if (typeof parsed.raw_data_hex !== 'string') {
+      return { ok: false, reason: 'Signed TRC-20 transaction failed post-sign verification.' };
+    }
+    const recomputed = sha256(`0x${parsed.raw_data_hex}` as `0x${string}`).slice(2);
+    if (recomputed.toLowerCase() !== intent.txId.toLowerCase()) {
+      return { ok: false, reason: 'Signed TRC-20 transaction id does not match its contents.' };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, reason: 'Signed TRC-20 transaction failed post-sign verification.' };
+  }
+}
+
+/**
  * Offline TRX signing (hands-on, probe-proven 2026-11-19). The block
  * header comes from the live chain (the UI fetches it read-only from
  * TronGrid at signing time); the signature is verified by the caller
@@ -2544,6 +2672,24 @@ export async function signTrxOffline(
               ok: false as const,
               code: 'signing-failed',
               reason: 'Signer returned an empty transaction.',
+            };
+          }
+          // 1A-F32 (DA-012): post-sign verification runs here, inside
+          // the signer, before the signed payload can reach any
+          // broadcast — the signed JSON is re-parsed and owner /
+          // recipient / amount / transaction id are asserted against
+          // the signing intent, mirroring verifyEthSignedTx.
+          const verified = verifyTrxSignedTx(output.json, {
+            from,
+            to,
+            amountBaseUnits: amountSun,
+            txId: bytesToHex(output.id).slice(2),
+          });
+          if (!verified.ok) {
+            return {
+              ok: false as const,
+              code: 'verification-failed',
+              reason: verified.reason,
             };
           }
           return {
@@ -3475,7 +3621,9 @@ export async function verifyEvmCallSignedTx(
         reason: 'Signed contract-call destination does not match the signing intent.',
       };
     }
-    if (parsed.value !== BigInt(intent.valueBaseUnits)) {
+    // viem parses a zero value as undefined (a zero-value token swap
+    // is legitimate) — read it as 0n, as recoverEvmTxSender does.
+    if ((parsed.value ?? 0n) !== BigInt(intent.valueBaseUnits)) {
       return {
         ok: false,
         reason: 'Signed contract-call value does not match the signing intent.',
@@ -3749,6 +3897,28 @@ export async function signEvmCallOffline(
       reason: `Invalid ${chainConfig(chain).displayName} contract-call transaction input.`,
     };
   }
+  // 1A-F30 (DA-012): post-sign verification runs here, inside the
+  // signer, before the signed payload can reach any broadcast — the
+  // refuel call site verified after signing, but the swap approve /
+  // execute calls never did. Target, value, calldata, nonce, chain
+  // id, gas limit and recovered sender are asserted against the
+  // signing intent (see verifyEvmCallSignedTx).
+  const verified = await verifyEvmCallSignedTx(signed.signedTxHex, {
+    from: normalizeEvmAddress(from),
+    to: toAddress,
+    valueBaseUnits,
+    data,
+    nonce,
+    chainId,
+    gasLimitBaseUnits,
+  });
+  if (!verified.ok) {
+    return {
+      ok: false,
+      code: 'verification-failed',
+      reason: verified.reason,
+    };
+  }
   return {
     ok: true,
     signedTxHex: signed.signedTxHex,
@@ -3969,6 +4139,30 @@ export async function signEvmCalldataOffline(
       reason: `Invalid ${chainConfig(chain).displayName} transaction input.`,
     };
   }
+  // 1A-F30 (DA-012): post-sign verification runs here, inside the
+  // signer, before the signed payload can reach any broadcast — the
+  // swap approve / execute calls never verified after signing, so a
+  // signer bug (or a tampered router `to` / calldata / value between
+  // the fresh re-quote and signing) would have reached broadcast
+  // unverified. Target, value, calldata, nonce, chain id, gas limit
+  // and recovered sender are asserted against the signing intent
+  // (see verifyEvmCallSignedTx).
+  const verified = await verifyEvmCallSignedTx(signed.signedTxHex, {
+    from: normalizeEvmAddress(from),
+    to: normalizeEvmAddress(to),
+    valueBaseUnits,
+    data,
+    nonce,
+    chainId,
+    gasLimitBaseUnits,
+  });
+  if (!verified.ok) {
+    return {
+      ok: false,
+      code: 'verification-failed',
+      reason: verified.reason,
+    };
+  }
   return {
     ok: true,
     signedTxHex: signed.signedTxHex,
@@ -4004,6 +4198,27 @@ export async function signTrc20Offline(
       code: 'invalid-input',
       reason: 'Invalid receive address index.',
     };
+  }
+  // 1A-F31 (A-7): bind the signed transaction to the reviewed intent
+  // — a tampered recipient or amount is refused here, before any key
+  // is derived. The review intent names the token contract as `to`
+  // and the real payee as `recipient`, as for the ERC-20 signer.
+  if (options?.intent !== undefined) {
+    try {
+      assertIntentMatchesTransaction(options.intent, {
+        chain: 'trx',
+        to: tokenContract,
+        amountBaseUnits,
+        sequence: '',
+        recipient: to,
+      });
+    } catch {
+      return {
+        ok: false,
+        code: 'intent-mismatch',
+        reason: 'Transaction does not match the approved intent.',
+      };
+    }
   }
   const amount = toSafeInt(amountBaseUnits);
   let headerBytes: {
@@ -4110,6 +4325,26 @@ export async function signTrc20Offline(
               reason: 'Signer returned an empty transaction.',
             };
           }
+          // 1A-F32 (DA-012): post-sign verification runs here, inside
+          // the signer, before the signed payload can reach any
+          // broadcast — the signed JSON is re-parsed and token
+          // contract / owner / recipient / amount / transaction id
+          // are asserted against the signing intent, mirroring
+          // verifyEthSignedTx.
+          const verified = verifyTrc20SignedTx(output.json, {
+            from,
+            to,
+            amountBaseUnits,
+            tokenContract,
+            txId: bytesToHex(output.id).slice(2),
+          });
+          if (!verified.ok) {
+            return {
+              ok: false as const,
+              code: 'verification-failed',
+              reason: verified.reason,
+            };
+          }
           return {
             ok: true as const,
             signedTxJson: output.json,
@@ -4155,6 +4390,15 @@ export async function signJettonOffline(
     // address). The key path and the from address follow it, like the
     // account above.
     addressIndex?: number;
+    // 1A-F31 (A-7): the reviewed intent, when present — a tampered
+    // recipient or amount is refused before signing, as for the
+    // native TON signer.
+    intent?: SigningIntent;
+    // 1A-F31: the Jetton master contract the review intent names as
+    // its `to` (the message itself goes to the sender's Jetton
+    // wallet). Required whenever `intent` is passed — without it the
+    // intent cannot be checked, so the signer refuses.
+    jettonMaster?: string;
   },
 ): Promise<JettonSignedTx> {
   const devnet = options?.devnet === true;
@@ -4167,6 +4411,34 @@ export async function signJettonOffline(
       code: 'invalid-input',
       reason: 'Invalid receive address index.',
     };
+  }
+  // 1A-F31 (A-7): bind the signed transaction to the reviewed intent
+  // — a tampered recipient or amount is refused here, before any key
+  // is derived. The review intent names the Jetton master contract as
+  // `to` and the real payee as `recipient`, as for the SPL signer.
+  if (options?.intent !== undefined) {
+    if (options.jettonMaster === undefined) {
+      return {
+        ok: false,
+        code: 'invalid-input',
+        reason: 'Jetton master contract is required to check the reviewed intent.',
+      };
+    }
+    try {
+      assertIntentMatchesTransaction(options.intent, {
+        chain: 'ton',
+        to: options.jettonMaster,
+        amountBaseUnits,
+        sequence: '',
+        recipient: to,
+      });
+    } catch {
+      return {
+        ok: false,
+        code: 'intent-mismatch',
+        reason: 'Transaction does not match the approved intent.',
+      };
+    }
   }
   const walletVersion = options?.walletVersion ?? 'v4r2';
   const coreWalletVersion =

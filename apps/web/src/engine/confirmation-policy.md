@@ -4,6 +4,18 @@ Scope: T16 (W2 gaps). Policy version `trx-ton-1`.
 Module: `apps/web/src/engine/confirmation-policy.ts`.
 Tests: `apps/web/src/engine/confirmation-policy.test.ts` (29 TRX/TON tests in the shared file, alongside the T15 BTC/ETH tests).
 
+## Live caller (1C-F01, Lane D 2026-12-02)
+
+The evaluators are wired now: `state/pending-broadcast-reconcile.ts`
+feeds real observations from the public-indexer lookups
+(`wallet/tracker.ts`) into `assessConfirmation` (BTC/LTC),
+`evaluateTron` (TRX) and `transition` (all chains) on boot and after
+every history pass, and removes entries the policy confirms. Still
+unwired: `evaluateTon` (no out-message-outcome source exists —
+delivery is only visible in the destination's next transaction) and
+the ETH finalised flag (Blockscout reports no finalised state, so EVM
+chains reconcile on the indexer's own confirmed status instead).
+
 ## Pinned policies (sources)
 
 | Chain | Policy | Source |

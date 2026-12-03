@@ -40,6 +40,8 @@ const btcTx = {
   statusLabel: 'confirmed',
   confirmations: 976455,
   blockHeight: 170,
+  blockHash: '00000000d1145790a8694403d4063f323d499e655c83426834d4ce2f8dd4a2ee',
+  tipHeight: 976624,
   from: null,
   to: null,
   amountBaseUnits: '5000000000',

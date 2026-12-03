@@ -12,7 +12,7 @@ For bug reports, include reproduction steps, expected behaviour and actual behav
 
 ## Branch workflow
 
-Create your change branch from `panel-rebuild/token-gaps`, the working line (not `main` — `main` is a merge tip, currently `d23e92e2`, fully current with token-gaps). Name the branch after the work, for example `panel-rebuild/guide-update`. Target the pull request at the branch the work belongs to; ask in the issue if you are unsure.
+Create your change branch from `main`, the working line. (`panel-rebuild/token-gaps` is a remote branch kept by owner order with zero unique commits — it is not the working line.) Name the branch after the work, for example `fix-audit-3/my-fix`. Target the pull request at the branch the work belongs to; ask in the issue if you are unsure.
 
 The repo's branch families are `panel-rebuild/*`, `redesign/*`, `usable-*`, `gh-pages` and `main`.
 
@@ -40,10 +40,10 @@ For the web wallet (`apps/web`), also run `npm ci`, `npm run typecheck`, `npm ru
 
 ## Publishing the live demo
 
-The live demo at <https://pr3eve6ti2o.github.io/bawa/> serves the latest published `panel-rebuild/token-gaps` build from the `gh-pages` branch. To publish a new build:
+The live demo at <https://pr3eve6ti2o.github.io/bawa/> serves the latest published `main` build from the `gh-pages` branch. To publish a new build:
 
-1. Build the web wallet from the `panel-rebuild/token-gaps` tip (`apps/web`: `npm ci`, then the web gates — typecheck, lint, test, build).
-2. Publish the built output to the `gh-pages` branch with a message naming the source commit and the served bundle, for example: `Publish Bawa from token-gaps <commit> (..., index-<hash>.js)`.
+1. Build the web wallet from the `main` tip (`apps/web`: `npm ci`, then the web gates — typecheck, lint, test, build).
+2. Publish the built output to the `gh-pages` branch with a message naming the source commit and the served bundle, for example: `Publish Bawa from main <commit> (..., index-<hash>.js)`.
 3. Verify first-hand with curl that the live root returns 200 and serves the published bundle (`curl -s https://pr3eve6ti2o.github.io/bawa/` — the page references `assets/index-<hash>.js`).
 4. Run `node scripts/check-live-claim.mjs` — it fails if any README pins a live build hash. Add a dated bullet to the `Project history` section of `README.md` for the publish (source commit, `gh-pages` commit, served bundle, gates).
 

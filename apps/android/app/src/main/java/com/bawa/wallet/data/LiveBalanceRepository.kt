@@ -615,13 +615,14 @@ class LiveBalanceRepository(
         }
 
         fun isTonAddress(address: String): Boolean {
-            // Friendly form (48 chars, EQ/UQ) or raw form
-            // ("0:" + 64 hex chars) — both identify the same account,
-            // and TonCenter/TonAPI accept both.
-            if (address.length == 48 && (address.startsWith("EQ") || address.startsWith("UQ"))) {
-                return true
-            }
-            return Validation.isValidTonRaw(address)
+            // 1D-F01: shape alone is not an address (the DA-017 TRON
+            // lesson, same file). The old check accepted any 48-char
+            // EQ/UQ string, so a single mistyped character passed the
+            // gate and the balance/jetton/history calls queried a
+            // stranger's account. Validation.isValidTonFriendly
+            // base64-decodes and checks the flags byte, the workchain
+            // byte and the CRC16; the raw form is validated too.
+            return Validation.isValidTon(address)
         }
 
         /**

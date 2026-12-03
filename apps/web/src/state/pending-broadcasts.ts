@@ -16,21 +16,37 @@
 //
 // The module never fetches, signs or broadcasts anything itself. The
 // reconcile resolver is read-only by contract: it answers whether a
-// hash is confirmed, not found, or still unknown.
+// hash is confirmed, not found, or still unknown, and — for an entry
+// that stays — the next confirmation state to persist. The step owns
+// the write; the resolver never writes to the store itself.
+//
+// 1C-F01/1C-F02 (Lane D, 2026-12-02): the reconcile step has a live
+// caller now — state/pending-broadcast-reconcile.ts, run on boot and
+// after every history pass from state/wallet-context.tsx.
 //
 // TEMPORARY devnet mode: the devnet record lives under a separate key
 // (bawa-pending-broadcasts-devnet) with parallel record/list/remove/
 // reconcile functions, so a devnet broadcast is never reconciled
 // against mainnet observations or vice versa.
 import type { ChainId } from '@bawa/contracts';
+import type { ConfirmationState } from '../engine/confirmation-policy';
 
-interface PendingBroadcast {
+export interface PendingBroadcast {
   txHash: string;
   chain: ChainId;
   nonce?: number;
   recordedAt: number;
   /** Always 'unknown' until reconciled: the broadcast may or may not have landed. */
   status: 'unknown';
+  /**
+   * 1C-F01: the confirmation state machine's current state for this
+   * entry (see engine/confirmation-policy.ts transition()). Absent
+   * until the first reconcile pass observes it. Persisted so a
+   * transaction cannot skip inclusion: a first sighting of a
+   * confirmed evaluation moves 'unknown' to 'included', and only a
+   * second confirmed evaluation settles it to 'confirmed' (removed).
+   */
+  confirmationState?: ConfirmationState;
 }
 
 const STORAGE_KEY = 'bawa-pending-broadcasts';
@@ -119,22 +135,27 @@ function recordBroadcastInStore(
 
 /**
  * Shared reconcile step for the mainnet and devnet stores: confirmed
- * entries are removed (they settled); anything else stays pending.
- * This never resubmits a transaction.
+ * entries are removed (they settled); anything else stays pending,
+ * with the resolver's next confirmation state persisted when it
+ * advanced. This never resubmits a transaction.
  */
 async function reconcileBroadcastsInStore(
   store: BroadcastStore,
-  resolve: (entry: PendingBroadcast) => Promise<BroadcastResolution>,
+  resolve: (entry: PendingBroadcast) => Promise<BroadcastReconcileOutcome>,
 ): Promise<{ confirmed: number; stillUnknown: number }> {
   const entries = readStored(store);
   let confirmed = 0;
   const remaining: PendingBroadcast[] = [];
   for (const entry of entries) {
-    const resolution = await resolve(entry);
-    if (resolution === 'confirmed') {
+    const outcome = await resolve(entry);
+    if (outcome.resolution === 'confirmed') {
       confirmed += 1;
     } else {
-      remaining.push(entry);
+      remaining.push(
+        outcome.nextState === undefined
+          ? entry
+          : { ...entry, confirmationState: outcome.nextState },
+      );
     }
   }
   writeStored(store, remaining);
@@ -191,19 +212,31 @@ export function removePendingBroadcastDevnet(
 type BroadcastResolution = 'confirmed' | 'not-found' | 'unknown';
 
 /**
+ * What one reconcile resolution answers: whether the entry settled,
+ * and — for an entry that stays — the next confirmation state to
+ * persist. The resolver never writes: the reconcile step owns the
+ * write, so a resolution cannot corrupt the store. This never
+ * resubmits a transaction.
+ */
+export type BroadcastReconcileOutcome = {
+  resolution: BroadcastResolution;
+  nextState?: ConfirmationState;
+};
+
+/**
  * Reconcile every pending broadcast against a read-only resolver.
  * Confirmed entries are removed (they settled); anything else stays
  * pending. This never resubmits a transaction.
  */
 export async function reconcilePendingBroadcasts(
-  resolve: (entry: PendingBroadcast) => Promise<BroadcastResolution>,
+  resolve: (entry: PendingBroadcast) => Promise<BroadcastReconcileOutcome>,
 ): Promise<{ confirmed: number; stillUnknown: number }> {
   return reconcileBroadcastsInStore(mainnetStore, resolve);
 }
 
 /** TEMPORARY devnet mode: reconcile the devnet record only. */
 export async function reconcilePendingBroadcastsDevnet(
-  resolve: (entry: PendingBroadcast) => Promise<BroadcastResolution>,
+  resolve: (entry: PendingBroadcast) => Promise<BroadcastReconcileOutcome>,
 ): Promise<{ confirmed: number; stillUnknown: number }> {
   return reconcileBroadcastsInStore(devnetStore, resolve);
 }

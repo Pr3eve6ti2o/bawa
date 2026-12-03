@@ -113,12 +113,81 @@ class ValidationTest {
         assertFalse(Validation.isValidTonFriendly("short"))
     }
 
+    // --- Extended keys (1E-F07) ------------------------------------------
+    // Vectors are spec-side constructions (82-byte payload: version,
+    // depth, fingerprint, child, chain code, key data; Base58Check):
+    // the public key data is the secp256k1 generator point
+    // (x = 79BE667E…F81798), so the point check passes. Every vector
+    // was verified first-hand against the JS reference validator
+    // (tools/hdwallet-gen/extended-key.js) before embedding.
+
+    @Test
+    fun checkXpubAcceptsAccountXpubForEth() {
+        assertTrue(Validation.checkXpub(XPUB_ACCT0, Chain.ETH).isSuccess)
+        assertTrue(Validation.checkXpub(XPUB_ACCT0).isSuccess)
+    }
+
+    @Test
+    fun checkXpubAcceptsZpubAndYpubForBtcOnly() {
+        assertTrue(Validation.checkXpub(ZPUB_ACCT0, Chain.BTC).isSuccess)
+        assertTrue(Validation.checkXpub(YPUB_ACCT0, Chain.BTC).isSuccess)
+        assertTrue(Validation.checkXpub(XPUB_ACCT0, Chain.BTC).isSuccess)
+        assertFalse(Validation.checkXpub(ZPUB_ACCT0, Chain.ETH).isSuccess)
+        assertFalse(Validation.checkXpub(YPUB_ACCT0, Chain.ETH).isSuccess)
+    }
+
+    @Test
+    fun checkXpubRejectsEveryVersionForTon() {
+        assertFalse(Validation.checkXpub(XPUB_ACCT0, Chain.TON).isSuccess)
+    }
+
+    @Test
+    fun checkXpubRejectsPrivateKeysIncludingPublicVersionWithZeroMarker() {
+        // 1E-F07: the 0x00 marker byte at offset 45 is itself the
+        // private signal — a private payload hiding under a public
+        // version must still be caught.
+        assertFalse(Validation.checkXpub(XPRV_ACCT0).isSuccess)
+        assertTrue(Validation.isPrivateExtendedKey(XPRV_ACCT0))
+        assertFalse(Validation.checkXpub(XPUB_PUBLIC_VERSION_PRIVATE_MARKER).isSuccess)
+        assertTrue(Validation.isPrivateExtendedKey(XPUB_PUBLIC_VERSION_PRIVATE_MARKER))
+    }
+
+    @Test
+    fun checkXpubRejectsGarbageBadChecksumBadPointAndBadDepthMetadata() {
+        assertFalse(Validation.checkXpub("not-a-key").isSuccess)
+        assertFalse(Validation.isPrivateExtendedKey("not-a-key"))
+        assertFalse(Validation.checkXpub("").isSuccess)
+        assertFalse(Validation.checkXpub(XPUB_BAD_CHECKSUM).isSuccess)
+        assertFalse(Validation.checkXpub(XPUB_BAD_POINT).isSuccess)
+        assertFalse(Validation.checkXpub(XPUB_DEPTH0_NONZERO_FINGERPRINT).isSuccess)
+    }
+
+    @Test
+    fun validateAccountKeyRequiresDepth3Account0() {
+        assertTrue(Validation.validateAccountKey(XPUB_ACCT0, Chain.ETH).isSuccess)
+        assertFalse(Validation.validateAccountKey(XPUB_DEPTH2, Chain.ETH).isSuccess)
+        // The depth-2 key is a structurally valid extended key — only
+        // the account contract fails it.
+        assertTrue(Validation.checkXpub(XPUB_DEPTH2, Chain.ETH).isSuccess)
+    }
+
     // --- Spec-side helpers (test only) -------------------------------------
 
     private companion object {
         const val BECH32_CONST = 1
         const val BECH32M_CONST = 0x2bc830a3
         const val CHARSET = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
+
+        // 1E-F07 extended-key vectors (see the tests above).
+        const val XPUB_ACCT0 = "xpub6BemYiVNp19Zz8cJwY3X663dNHj5QRjN4dgPByiKNEFvKSBotr7D79u3ESvKYDR2Ezqom5MVJRVcP4v8i6CyGB3th3YhKSiQaNSebjYkzwM"
+        const val ZPUB_ACCT0 = "zpub6qKJA3qD7NEXgizYcFcmWGEdiE1yHfiMtripkmW68F1gRdpGQASLMHDKGrqVY2is4H5RG2YcDkCi9e9G9V2zreR6RiwYVGMP7pZwNrsyw5r"
+        const val YPUB_ACCT0 = "ypub6WV2rPAHxgh3qRoRmtq9JB98YFsXM3irykCbyNcCkEdoNY139WGmjDZBFesuY84wedxcWYx3m5rAGMXhRncz4QjVZPF7uMXtr6WHzEVETUn"
+        const val XPRV_ACCT0 = "xprv9xfR9CxUydbGmeXqqWWWix6tpFtazy1WhQknPbJhotiwSdrfMJnxZMaZPAxwKHyqWEMP5aw3tDEjYcCBuScjYFcirSaA9nXxPHWbvLbNJrY"
+        const val XPUB_PUBLIC_VERSION_PRIVATE_MARKER = "xpub6BemYiVNp19Zz8cJwY3X663dNHj5QRjN4dgPByiKNEFvKSBotr7D79u3EN7DQU8RuxoNz33yYxzCA3jyo77HJ7CtNStY17M1K9PqgTWooGf"
+        const val XPUB_DEPTH2 = "xpub69mdgvyDG2wbzdX3Y4Cx5JEtQNvPFW454cWzPAkU5PkyAgo2kvMtwrkrsoQBmwh2tYKoCvH8752QeaGW4FK9wSBhN7n1M3jvgZh2AybKZQV"
+        const val XPUB_DEPTH0_NONZERO_FINGERPRINT = "xpub67eHvn63ZXo8aTS6v2pi8o1uWwqK2HQuDgDxx4JuZCbrnNF1gAm7q7paLzyACbs78JHhDd8SQ4xLZCY7SVjUddVadmr5igd9GKtpQtYZWjk"
+        const val XPUB_BAD_POINT = "xpub6BemYiVNp19Zz8cJwY3X663dNHj5QRjN4dgPByiKNEFvKSBotr7D79u3ETwSwAUXUEq4PVo6GhrC21YJYSxSFDjWjN6rjZQgZHtmhP6g5ho"
+        const val XPUB_BAD_CHECKSUM = "xpub6BemYiVNp19Zz8cJwY3X663dNHj5QRjN4dgPByiKNEFvKSBotr7D79u3ESvKYDR2Ezqom5MVJRVcP4v8i6CyGB3th3YhKSiQaNSebjYkzw1"
     }
 
     private fun bech32Polymod(values: IntArray): Int {

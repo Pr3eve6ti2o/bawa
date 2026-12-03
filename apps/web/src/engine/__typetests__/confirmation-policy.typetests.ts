@@ -47,7 +47,7 @@ type ExpectedStatus =
   | 'reorged'
   | 'unknown';
 
-expectTypeOf<ConfirmationChain>().toEqualTypeOf<'btc' | 'eth'>();
+expectTypeOf<ConfirmationChain>().toEqualTypeOf<'btc' | 'ltc' | 'eth'>();
 expectTypeOf<ConfirmationStatus>().toEqualTypeOf<ExpectedStatus>();
 expectTypeOf<ConfirmationState>().toEqualTypeOf<ExpectedStatus>();
 

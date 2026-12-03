@@ -90,6 +90,17 @@ export interface TrackedTx {
   statusLabel: string;
   confirmations: number | null;
   blockHeight: number | null;
+  /**
+   * 1C-F01: the inclusion block hash, bare 64-hex (no 0x prefix), or
+   * null when the indexer does not report it. Together with
+   * tipHeight it is the observation assessConfirmation needs: without
+   * the block hash canonicality cannot be established and the policy
+   * stays unknown. Only the parsers whose indexer returns it fill
+   * it in (BTC/LTC mempool, ETH Blockscout, DOGE BlockCypher).
+   */
+  blockHash: string | null;
+  /** Chain tip height at fetch time, or null when it was not fetched. */
+  tipHeight: number | null;
   from: string | null;
   to: string | null;
   amountBaseUnits: string;
@@ -149,6 +160,15 @@ export function parseBtcTx(raw: unknown, tipHeight: number | null, devnet = fals
 
   let blockHeight: number | null = null;
   let timestamp: number | null = null;
+  // 1C-F01: mempool.space reports the inclusion block hash in
+  // status.block_hash — the observation assessConfirmation needs.
+  // A malformed hash is null, never a guessed one: the policy then
+  // stays unknown instead of confirming on bad evidence.
+  const blockHash =
+    typeof status.block_hash === 'string' &&
+    /^[0-9a-fA-F]{64}$/.test(status.block_hash)
+      ? status.block_hash.toLowerCase()
+      : null;
   if (status.confirmed) {
     if (
       !isNonNegativeInteger(status.block_height) ||
@@ -209,6 +229,10 @@ export function parseBtcTx(raw: unknown, tipHeight: number | null, devnet = fals
         ? null
         : tipHeight - blockHeight + 1,
     blockHeight,
+    // A mempool-only transaction carries no block hash: only a
+    // confirmed one can be assessed, and only with a real hash.
+    blockHash: blockHeight === null ? null : blockHash,
+    tipHeight,
     from: sender,
     to:
       recipient ??
@@ -254,6 +278,18 @@ export function parseEthTx(
     ? 'failed'
     : blockNumber === null ? 'pending' : 'confirmed';
 
+  // 1C-F01: Blockscout v2 reports the inclusion block hash
+  // (0x-prefixed); stored bare, as the policy's hash contract wants.
+  // The tip height is not in this response, so it stays null — the
+  // ETH policy arm also needs a finalised flag Blockscout does not
+  // report, so EVM chains use the tracker's own confirmed status in
+  // the reconcile pass (see pending-broadcast-reconcile.ts).
+  const blockHash =
+    typeof raw.block_hash === 'string' &&
+    /^0x[0-9a-fA-F]{64}$/.test(raw.block_hash)
+      ? raw.block_hash.slice(2).toLowerCase()
+      : null;
+
   // Lane B: the Blockscout v2 shape is shared by ETH, Optimism, Scroll,
   // Celo and Aurora; the chain, network id and explorer come from the
   // caller (defaults keep the ETH behaviour exactly).
@@ -276,6 +312,8 @@ export function parseEthTx(
       ? raw.confirmations
       : null,
     blockHeight: blockNumber,
+    blockHash: blockNumber === null ? null : blockHash,
+    tipHeight: null,
     from: isRecord(raw.from) ? stringOrNull(raw.from.hash) : null,
     to: isRecord(raw.to) ? stringOrNull(raw.to.hash) : null,
     amountBaseUnits: value,
@@ -372,7 +410,15 @@ export function parseTrxTx(raw: unknown, devnet = false): TrackedTx | null {
         Number.isFinite(raw.raw_data.timestamp) ? raw.raw_data.timestamp : null,
       status: contractRet === 'SUCCESS' ? 'confirmed' : 'failed',
       statusLabel: contractRet,
-      blockHeight: null,
+      // 1C-F01: TronGrid reports the inclusion block number at the top
+      // level; evaluateTron needs it, and the solidified block comes
+      // from getnowblock in the reconcile pass. A missing or malformed
+      // number is null, and the policy then stays unknown.
+      blockHeight: isNonNegativeInteger(raw.blockNumber)
+        ? raw.blockNumber
+        : null,
+      blockHash: null,
+      tipHeight: null,
       confirmations: null,
       source: 'trongrid',
       explorerUrl: devnet
@@ -428,6 +474,8 @@ export function parseTonTxEntry(raw: unknown, devnet = false): TrackedTx | null 
       status: 'confirmed',
       statusLabel: 'confirmed',
       blockHeight: null,
+      blockHash: null,
+      tipHeight: null,
       confirmations: null,
       source: 'toncenter',
       explorerUrl: devnet
@@ -499,6 +547,8 @@ export function parseDogeTx(raw: unknown, requestedHash: string): TrackedTx | nu
       statusLabel: blockHeight === null ? 'pending' : 'confirmed',
       confirmations,
       blockHeight,
+      blockHash: null,
+      tipHeight: null,
       from: sender,
       to:
         recipient ??
@@ -559,6 +609,14 @@ export function parseBlockcypherDogeTx(raw: unknown, requestedHash: string): Tra
     const confirmed = typeof raw.confirmed === 'string' ? raw.confirmed : null;
     const timestamp = confirmed === null ? NaN : Date.parse(confirmed);
     const blockHeight = isNonNegativeInteger(raw.block_height) ? raw.block_height : null;
+    // 1C-F01: BlockCypher reports the inclusion block hash; stored
+    // bare. (DOGE still uses the tracker's confirmed status in the
+    // reconcile pass — no canonical-hash source is wired for it.)
+    const blockHash =
+      typeof raw.block_hash === 'string' &&
+      /^[0-9a-fA-F]{64}$/.test(raw.block_hash)
+        ? raw.block_hash.toLowerCase()
+        : null;
     const firstOutput = outputs[0];
     const firstOutputAddress =
       isRecord(firstOutput) && Array.isArray(firstOutput.addresses) && typeof firstOutput.addresses[0] === 'string'
@@ -572,6 +630,8 @@ export function parseBlockcypherDogeTx(raw: unknown, requestedHash: string): Tra
       statusLabel: confirmed === null ? 'pending' : 'confirmed',
       confirmations: isNonNegativeInteger(raw.confirmations) ? raw.confirmations : null,
       blockHeight,
+      blockHash: blockHeight === null ? null : blockHash,
+      tipHeight: null,
       from: sender,
       to: recipient ?? firstOutputAddress,
       amountBaseUnits: amount.toString(),
