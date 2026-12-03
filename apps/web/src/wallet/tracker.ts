@@ -418,10 +418,13 @@ export function parseTrxTx(raw: unknown, devnet = false): TrackedTx | null {
         Number.isFinite(raw.raw_data.timestamp) ? raw.raw_data.timestamp : null,
       status: contractRet === 'SUCCESS' ? 'confirmed' : 'failed',
       statusLabel: contractRet,
-      // 1C-F01: TronGrid reports the inclusion block number at the top
-      // level; evaluateTron needs it, and the solidified block comes
-      // from getnowblock in the reconcile pass. A missing or malformed
-      // number is null, and the policy then stays unknown.
+      // 1C-F01: the inclusion block number rides on the record at the
+      // top level (supplied by the lookup from
+      // gettransactioninfobyid — gettransactionbyid itself carries
+      // none, verified live 2026-12-03); evaluateTron needs it, and
+      // the solidified block comes from getnowblock in the reconcile
+      // pass. A missing or malformed number is null, and the policy
+      // then stays unknown.
       blockHeight: isNonNegativeInteger(raw.blockNumber)
         ? raw.blockNumber
         : null,
@@ -781,7 +784,33 @@ export async function lookupTransaction(
       if (isRecord(raw) && Object.keys(raw).length === 0) {
         return { status: 'not-found' };
       }
-      const data = parseTrxTx(raw, devnet);
+      // C-M07 (fix-remainders R2): gettransactionbyid carries no
+      // blockNumber — verified live 2026-12-03 on three included
+      // transactions — so the inclusion block comes from
+      // gettransactioninfobyid. Without it this lookup always
+      // reported blockHeight null and the reconcile TRX evaluation
+      // (evaluateTron) could never run. An info-fetch failure
+      // leaves blockHeight null (unknown), never an error: the
+      // lookup still stands on the byid record.
+      let infoBlockNumber: number | null = null;
+      try {
+        const infoRaw: unknown = await fetchJson(devnet ? 'https://nile.trongrid.io/wallet/gettransactioninfobyid' : 'https://api.trongrid.io/wallet/gettransactioninfobyid', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ value: hash }),
+        });
+        if (isRecord(infoRaw) && isNonNegativeInteger(infoRaw.blockNumber)) {
+          infoBlockNumber = infoRaw.blockNumber;
+        }
+      } catch {
+        // Info unavailable: the byid record still stands.
+      }
+      const data = parseTrxTx(
+        isRecord(raw) && infoBlockNumber !== null
+          ? { ...raw, blockNumber: infoBlockNumber }
+          : raw,
+        devnet,
+      );
       return data
         ? { status: 'ok', data }
         : { status: 'error', reason: 'Invalid response: expected a transaction' };

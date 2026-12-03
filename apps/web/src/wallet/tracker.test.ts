@@ -579,6 +579,23 @@ describe('tracker devnet (temporary devnet mode)', () => {
     expect(vi.mocked(fetch).mock.calls[0]?.[0]).toContain('nile.trongrid.io');
   });
 
+  it('fills the TRX inclusion block from gettransactioninfobyid (fix-remainders R2)', async () => {
+    // gettransactionbyid carries no blockNumber (verified live
+    // 2026-12-03 on three included transactions): without the info
+    // fetch the lookup reports blockHeight null and the reconcile
+    // TRX evaluation can never run.
+    queue.push(TRX_TX, { id: TRX_TX.txID, blockNumber: 12345 });
+    const result = await lookupTransaction('trx', TRX_TX.txID, {
+      devnet: true,
+    });
+    expect(result).toMatchObject({
+      status: 'ok',
+      data: { networkId: 'tron:nile', blockHeight: 12345 },
+    });
+    const calls = vi.mocked(fetch).mock.calls;
+    expect(calls[1]?.[0]).toContain('gettransactioninfobyid');
+  });
+
   it('looks up devnet TON from testnet TonCenter', async () => {
     queue.push({ ok: true, result: [TON_ENTRY] });
     const result = await lookupTransaction('ton', TON_HASH, {
