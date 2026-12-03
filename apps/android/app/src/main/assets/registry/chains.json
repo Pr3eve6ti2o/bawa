@@ -3,8 +3,8 @@
   "generator": "node apps/web/scripts/generate-android-registry.mjs",
   "registry": "chains",
   "version": 1,
-  "generatedAt": "2026-12-02T10:23:54.338Z",
-  "sourceCommit": "5d11eca384163e4ab027ccd568e82d18c803c9c7",
+  "generatedAt": "2026-12-03T16:32:52.391Z",
+  "sourceCommit": "9a8c5477a89ac2e2dcb77e2d7b3b7ec6e755d2b9",
   "sourceDirty": false,
   "chainCount": 87,
   "chains": [
@@ -531,7 +531,8 @@
         "label": "Litecoin",
         "patterns": [
           "^ltc1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{11,}$",
-          "^L[1-9A-HJ-NP-Za-km-z]{25,34}$"
+          "^L[1-9A-HJ-NP-Za-km-z]{25,34}$",
+          "^M[1-9A-HJ-NP-Za-km-z]{25,34}$"
         ],
         "description": "Litecoin address."
       },
@@ -1166,7 +1167,7 @@
         "kind": "chain",
         "label": "Filecoin",
         "patterns": [
-          "^f1[1-9a-z]{39}$"
+          "^f1[a-z2-7]{39}$"
         ],
         "description": "Filecoin address."
       },

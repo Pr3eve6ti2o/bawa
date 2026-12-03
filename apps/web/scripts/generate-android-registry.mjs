@@ -310,7 +310,9 @@ function extractCoinbaseProducts(priceFallbacksText) {
 }
 
 // Address shapes from address-detection.ts. CHAIN_PATTERNS is
-// module-private; each row is [/^...$/, 'chain', 'Label'] except the
+// module-private; each row is [/^...$/, 'chain', 'Label'] with an optional
+// fourth validate-function element ([/^...$/, 'xrp', 'XRP Ledger',
+// isXrpAddress], 1A-F16) — the export carries the pattern. Except the
 // Solana row, which builds its pattern from the BASE58 constant.
 // Returns Map chain -> [{ pattern, label }]. The EVM 0x shape is the
 // inline check in detectAddressFormat, extracted the same way.
@@ -335,7 +337,7 @@ function extractAddressPatterns(addressDetectionText) {
     if (!byChain.has(chain)) byChain.set(chain, []);
     byChain.get(chain).push({ pattern, label });
   };
-  for (const match of table.matchAll(/\[\/\^?(.*?)\$\/, '([a-z0-9]+)', '([^']+)'\],/g)) {
+  for (const match of table.matchAll(/\[\/\^?(.*?)\$\/, '([a-z0-9]+)', '([^']+)'(?:, [A-Za-z_$][a-zA-Z0-9_$]*)?\],/g)) {
     addRow(match[2], `^${match[1]}$`, match[3]);
   }
   // The Solana row is built from BASE58, not a literal: reconstruct it
