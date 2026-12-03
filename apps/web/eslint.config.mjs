@@ -27,6 +27,16 @@ export default tseslint.config(
     },
   },
   {
+    // 1E-F29 (fix-audit-3 merge): offline.js is a plain browser script
+    // served from public/ — without browser globals every `document` /
+    // `window` read was a no-undef error. Same per-directory scoping
+    // as the scripts/ node block above.
+    files: ['public/offline.js'],
+    languageOptions: {
+      globals: globals.browser,
+    },
+  },
+  {
     files: ['src/**/*.{ts,tsx}'],
     languageOptions: {
       parserOptions: {
