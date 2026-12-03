@@ -527,7 +527,7 @@ Run `npm test` from the repository root; it invokes `npm --prefix tools/hdwallet
 
 ### Web
 
-> The web starter is in the repository (`apps/web`): 4,393 tests passed + 5 skipped across 171 vitest files (merged fix-audit-3 tip `9a8c5477`, 2026-12-03, final re-pin pass; was 4,182 + 5 skipped across 164 files, fix-audit-3-b tip, 2026-12-02, fix-audit-3 Lane B; was 3,960 + 5 skipped across 149 files, Phase 11 gates, main `41091d58`, 2026-12-01 — corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1G-F10), production build green, live previews screenshot-checked. The "31 offline unit tests … not shipped in any repo" line below is the 2026-11-08 validation-draft record, superseded.
+> The web starter is in the repository (`apps/web`): 4,463 tests passed + 5 skipped across 172 vitest files (main `d436dfe3`, 2026-12-04, fix-remainders merge, CI web job run 47204035334 attempt 2; was 4,393 + 5 skipped across 171 files, merged fix-audit-3 tip `9a8c5477`, 2026-12-03, final re-pin pass; was 4,182 + 5 skipped across 164 files, fix-audit-3-b tip, 2026-12-02, fix-audit-3 Lane B; was 3,960 + 5 skipped across 149 files, Phase 11 gates, main `41091d58`, 2026-12-01 — corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1G-F10), production build green, live previews screenshot-checked. The "31 offline unit tests … not shipped in any repo" line below is the 2026-11-08 validation-draft record, superseded.
 >
 > **Web:** Fixture gate enforced in-engine and covered by offline engine tests; no live-network gate run exists.
 >

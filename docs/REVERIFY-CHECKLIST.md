@@ -24,6 +24,8 @@ rate-limits, environmental).
 
 **Update (2026-12-01, docs-refresh Lane D):** O-07 (review + sign) is closed — the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250), proving review, sign and broadcast for a funded flow. The live site now serves main `41091d58` (`index-BS8f8g4v.js`), not the token-gaps `1a85258` build named above. O-04 (faucets), O-05 (funded DOGE watch row), O-08 (live camera) and C-21/C-25 item 19 remain open.
 
+**Update (2026-12-04, fix-remainders R1-pins lane):** the live site now serves main `d436dfe3` (`index-CIFdVPkO.js`, gh-pages `5e2b8499`, republished 2026-12-04); gates at main `d436dfe3`: vitest 172 files, 4,463 passed + 5 skipped, 0 failed; bundle 4,928,590 / 6,000,000. O-04, O-05, O-08 and C-21/C-25 item 19 remain open.
+
 **Update (2026-12-03, final re-pin pass):** the live site still serves main `4f9b33d9` (`index-BNPSPtru.js`, gh-pages `ba312f8f`) until the fix-audit-3 merge is republished; gates at the merged fix-audit-3 tip `9a8c5477`: vitest 171 files, 4,393 passed + 5 skipped, 0 failed; bundle 4,908,031 / 6,000,000. O-04, O-05, O-08 and C-21/C-25 item 19 remain open.
 
 **Update (2026-12-02, fix-audit-3 Lane B):** the live site now serves main `4f9b33d9` (`index-BNPSPtru.js`, gh-pages `ba312f8f`); gates at the fix-audit-3-b tip: vitest 164 files, 4,182 passed + 5 skipped, 0 failed; bundle 4,871,797 / 6,000,000. O-04, O-05, O-08 and C-21/C-25 item 19 remain open.

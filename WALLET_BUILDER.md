@@ -103,7 +103,7 @@ guards the pin.
 ```sh
 npm run typecheck   # tsc --noEmit, 0 errors
 npm run build       # copy-wasm + tsc + vite build, 0 errors
-npm run test        # vitest run — 171 files; 4,393 passed + 5 skipped at the merged fix-audit-3 tip `9a8c5477` (2026-12-03, mild-elm, 0 failed, 90.43 s; was 164 files; 4,182 passed + 5 skipped at the fix-audit-3-b tip (2026-12-02, mild-elm, 0 failed, 86.89 s; was 137 files; 3,728 passed + 5 skipped at token-gaps `2675504a` (2026-11-30, internal VM), with 32 sandbox timeout failures proven environment artefacts — see docs/index.md
+npm run test        # vitest run — 172 files; 4,463 passed + 5 skipped at main `d436dfe3` (2026-12-04, fix-remainders merge, CI web job run 47204035334 attempt 2, 0 failed; was 171 files; 4,393 passed + 5 skipped at the merged fix-audit-3 tip `9a8c5477` (2026-12-03, mild-elm, 0 failed, 90.43 s; was 164 files; 4,182 passed + 5 skipped at the fix-audit-3-b tip (2026-12-02, mild-elm, 0 failed, 86.89 s; was 137 files; 3,728 passed + 5 skipped at token-gaps `2675504a` (2026-11-30, internal VM), with 32 sandbox timeout failures proven environment artefacts — see docs/index.md
 ```
 
 **Upstream sources.** The engine is Apache-2.0, upstream

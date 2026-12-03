@@ -82,6 +82,7 @@ Then open <http://localhost:4173>. No account, no API key, no funds needed — e
 
 Dated record of the build served by the live site (GitHub Pages). The live site always serves the latest published build of this branch; the bullets below record what was live, when. Bundle hashes belong here only — never in live claims (see `scripts/check-live-claim.mjs`).
 
+- **Live build (2026-12-04)** — main `d436dfe3`, `index-CIFdVPkO.js` (gh-pages `5e2b8499`); fix-remainders merged (R2: TRX/TON chain-view fetchers, sign flips, stale-copy fixes, lint fix), vitest 172 files / 4,463 passed + 5 skipped. The fix-audit-3 branch build `index-DIBfX5lv.js` was superseded by the republish.
 - **Live build (2026-12-02)** — main `4f9b33d9`, `index-BNPSPtru.js` (gh-pages `ba312f8f`); 56 fixes merged, vitest 163 files / 4,151 passed + 5 skipped. The branch build at the merged fix-audit-3 tip `9a8c5477` is `index-DIBfX5lv.js`, unpublished until the fix-audit-3 merge is republished.
 - **Live build (2026-12-02)** — main `0a1963f2`, `index-4DSoDyeg.js` (gh-pages `4fd2a9ed`); UI/UX next-phase build, live earlier the same day (S1 tokens/prices, S2 live chart, S3 swap panel, S4 desktop shell, S5 API key, S6 payment pages).
 - **Live build (2026-12-01)** — main `41091d58`, `index-BS8f8g4v.js`; the Showcase screenshots above were shot from this build (12h programme + Phase 11 fixes).

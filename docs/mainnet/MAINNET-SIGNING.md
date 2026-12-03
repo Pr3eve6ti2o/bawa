@@ -22,6 +22,8 @@ is produced. This module implements the W3 mainnet local-signing work.
 | `tools/mainnet-guards/mainnet-guards.mjs` | T25 guard (isolation, redaction, destruction) — dependency |
 | `tools/mainnet-tx/unsigned-tx.mjs` | T33 unsigned-transaction builders — dependency |
 
+> **Re-verified 2026-12-04 at main `d436dfe3` (fix-remainders R1-pins lane):** the suite counts are unchanged — signing 31, guards 35, unsigned-tx 25, fees 33 (re-counted 2026-12-03 at the merged fix-audit-3 tip `9a8c5477`; the four suite files are byte-identical between `9a8c5477` and `d436dfe3`, verified by `git diff`).
+
 Signing uses `@trustwallet/wallet-core` **4.9.3** (pinned; see
 `WALLET_CORE_VERSION`). The loader is memoised and resolves the
 package relative to this module (`../hdwallet-gen/node_modules`), so
