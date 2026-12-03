@@ -2212,40 +2212,33 @@ describe('send screen', () => {
     }
   });
 
-  it('lays the progress rail beside the step form on desktop widths', async () => {
-    // Desktop layout (desktop-layout-v2): the header, progress and
-    // chain picker form a sticky left rail (2 of 5 columns) and the
-    // current step renders in the right column (3 of 5). Below lg the
-    // same blocks stack in one column in the same order (space-y-3,
-    // no bare grid-cols-5), so the mobile flow is untouched.
-    // Follow-up (P5): the rail and the step content are vertically
-    // centred in the viewport at lg, so step 2 no longer ends a
-    // third of the way down a tall screen with empty paper below.
+  it('stacks the progress header above the step form in one column (S1)', async () => {
+    // S1 (single-column stacked): the header + progress sit above the
+    // current step in one column at every width - no sticky left rail,
+    // no vertical centring.
     setWallet();
     const mounted = await mountScreen();
     try {
       const root = mounted.div.firstElementChild as Element | null;
-      expect(root?.className).toContain('lg:grid');
-      expect(root?.className).toContain('lg:grid-cols-5');
       expect(root?.className).toContain('space-y-3');
+      expect(root?.className).not.toContain('lg:grid');
+      expect(root?.className).not.toContain('lg:grid-cols-5');
       expect(root?.className).not.toMatch(/(^|\s)grid-cols-5(\s|$)/);
-      expect(root?.className).toContain('lg:min-h-[calc(100vh-7.5rem)]');
-      expect(root?.className).toContain('lg:content-center');
-      const rail = [...mounted.div.querySelectorAll('div')].find((el) =>
-        el.className.includes('lg:col-span-2'),
-      );
-      expect(rail).not.toBeUndefined();
-      expect(rail?.querySelector('[aria-label="Send progress"]')).not.toBeNull();
-      expect(rail?.className).toContain('lg:sticky');
+      expect(root?.className).not.toContain('lg:min-h-[calc(100vh-7.5rem)]');
+      expect(root?.className).not.toContain('lg:content-center');
+      const progress = mounted.div.querySelector('[aria-label="Send progress"]');
+      expect(progress).not.toBeNull();
+      const rail = progress?.closest('div')?.parentElement;
+      expect(rail?.querySelector('h1')).not.toBeNull();
+      expect(rail?.className).not.toContain('lg:col-span-2');
+      expect(rail?.className).not.toContain('lg:sticky');
       // P1 (Lane S1): Send opens on the amount form; step back to the
       // chain step for the heading check.
       await click(mounted.div, 'Change');
       await click(mounted.div, 'Change');
-      const steps = [...mounted.div.querySelectorAll('div')].find((el) =>
-        el.className.includes('lg:col-span-3'),
-      );
-      expect(steps).not.toBeUndefined();
-      expect(steps?.querySelector('#send-chain-heading')).not.toBeNull();
+      const chainHeading = mounted.div.querySelector('#send-chain-heading');
+      expect(chainHeading).not.toBeNull();
+      expect(chainHeading?.closest('div')?.className).not.toContain('lg:col-span-3');
     } finally {
       await mounted.cleanup();
     }

@@ -182,7 +182,7 @@ export function SendReview({
   return (
     <section
       aria-labelledby="send-review-heading"
-      className="mx-auto w-full max-w-lg space-y-4 p-6"
+      className="space-y-4 p-6"
     >
       <header className="space-y-2">
         <h1 id="send-review-heading" className="font-bold">
