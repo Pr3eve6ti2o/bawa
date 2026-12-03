@@ -2,7 +2,7 @@
 
 Scope: T16 (W2 gaps). Policy version `trx-ton-1`.
 Module: `apps/web/src/engine/confirmation-policy.ts`.
-Tests: `apps/web/src/engine/confirmation-policy.test.ts` (61 `it()` total: 27 TRX/TON and 34 BTC/ETH).
+Tests: `apps/web/src/engine/confirmation-policy.test.ts` (65 `it()` total, verified 2026-12-03, fix-remainders R2; was 61: 27 TRX/TON and 34 BTC/ETH).
 
 ## Live caller (1C-F01, Lane D 2026-12-02)
 
@@ -11,10 +11,15 @@ feeds real observations from the public-indexer lookups
 (`wallet/tracker.ts`) into `assessConfirmation` (BTC/LTC),
 `evaluateTron` (TRX) and `transition` (all chains) on boot and after
 every history pass, and removes entries the policy confirms. Still
-unwired: `evaluateTon` (no out-message-outcome source exists —
-delivery is only visible in the destination's next transaction) and
-the ETH finalised flag (Blockscout reports no finalised state, so EVM
-chains reconcile on the indexer's own confirmed status instead).
+unwired in the reconcile path: `evaluateTon` (no out-message-outcome
+source exists — delivery is only visible in the destination's next
+transaction) and the ETH finalised flag (Blockscout reports no
+finalised state, so EVM chains reconcile on the indexer's own
+confirmed status instead). The payment path wires both further (see
+"Wiring into the payment pages" below): the EVM chain view fetches
+the finalised flag from the pinned RPC, and the TON chain view
+assesses with `evaluateTon` — capping at `included`, because the
+single-transaction view cannot observe the `delivered` outcome.
 
 ## Pinned policies (sources)
 
@@ -58,20 +63,31 @@ Both are confirmation policies, not finality guarantees. BTC (6) and ETH
   `included-not-anchored`. Only `dataAvailable: false` / `stale: true`
   report genuinely unavailable chain data.
 
-## Observation shapes the future adapter lane must supply
+## Observation shapes the payment chain-view fetchers supply
 
 - TRON, per transaction: `txid`, `included`, `blockNumber`,
   `contractRet` (from the tx lookup, e.g. `ret[].contractRet`), plus
   either `solidifiedBlockNumber` (from `/walletsolidity/getnowblock`,
   field `block_header.raw_data.number` — verified live 2026-11-12:
   solidified 87932150 vs head 87932169) or `distinctSolidifyingSRs`.
+  Supplied by `wallet/payment-confirmation.ts` (`fetchTrxChainView`):
+  gettransactionbyid for `contractRet`, gettransactioninfobyid for
+  `blockNumber` (gettransactionbyid carries none — verified live
+  2026-12-03), getnowblock for the solidified block.
 - TON, per transaction: `txid`, `included`, `shardBlockId`,
   `inclusionAnchorSeqno` (seqno of the masterchain block referencing the
   shard block), `currentMasterchainSeqno` (from `getMasterchainInfo`,
   field `result.last.seqno` — verified live 2026-11-12: 104929457),
-  `outMessageOutcome` (from the message trace).
+  `outMessageOutcome` (from the message trace). Supplied by
+  `wallet/payment-confirmation.ts` (`fetchTonChainView`): the TonAPI
+  transaction by hash for the shard block id and the bounced / failed
+  / aborted facts, masterchain-head for the current seqno. The anchor
+  and the `delivered` outcome are NOT observed (the shard block's
+  min_ref_mc_seqno is a lower bound, not the anchor; delivery is only
+  visible in the destination's next transaction), so TON verdicts cap
+  at `included`.
 
-## Wiring into the payment pages (C-M07, fix-audit-3 Lane B, 2026-12-02)
+## Wiring into the payment pages (C-M07, fix-audit-3 Lane B, 2026-12-02; TRX/TON wired 2026-12-03, fix-remainders R2)
 
 - The BTC/ETH evaluator now has a production caller:
   `apps/web/src/wallet/payment-confirmation.ts` fetches a chain view
@@ -90,11 +106,16 @@ Both are confirmation policies, not finality guarantees. BTC (6) and ETH
   falls back to the adapter status, as documented in
   `derivePaymentStatus` — the page keeps working where the policy
   cannot be checked yet.
-- Still NOT wired: TRX and TON. No chain-view fetcher exists that
-  can build a `TronObservation` (solidified view) or a
-  `TonObservation` (masterchain anchor + message outcome) from the
-  current adapters, so those verdicts stay `unavailable` and the
-  adapter status rules. That is the remaining C-M07 gap.
+- TRX and TON are wired too (fix-remainders R2, 2026-12-03): the
+  TRX fetcher reads Trongrid (gettransactionbyid for the execution
+  result, gettransactioninfobyid for the inclusion block,
+  walletsolidity/getnowblock for the solidified block) and assesses
+  with `evaluateTron`, so a solidified TRX payment confirms; the TON
+  fetcher reads TonAPI (transaction by hash + masterchain-head) and
+  assesses with `evaluateTon`, capping at `included` because the
+  single-transaction view cannot observe the `delivered` outcome or
+  the inclusion anchor. A transaction the indexer does not know is
+  `unknown`, never `unavailable` — the payment stays settling.
 
 ## Explicitly NOT in this patch
 
@@ -104,8 +125,8 @@ Both are confirmation policies, not finality guarantees. BTC (6) and ETH
   adapters do exist (`apps/web/src/wallet/adapters/`). Fetching
   observations and wiring the evaluator into a live send/receive
   flow was a separate follow-up at the time of writing; the payment
-  pages wiring above (C-M07) now covers the receive side for BTC
-  and EVM chains.
+  pages wiring above (C-M07) now covers the receive side for BTC,
+  EVM, TRX and TON chains.
 - No live-chain finality test: exercising real solidification /
   anchoring needs a broadcast transaction; broadcasting is out of scope.
   M-35 (funded rehearsal) is not a pending gate: funding was declined
@@ -122,4 +143,10 @@ Both are confirmation policies, not finality guarantees. BTC (6) and ETH
 - `ai/profiles/web-wallet.md` now states the policies as implemented-but-unwired
   (updated 2026-11-28, docs-currency pass, HEAD 734cfef; current HEAD 4f9b33d9, docs-audit-b 2026-11-28; re-verified 2026-12-02 at base 4f9b33d9); the CLI profiles
   retain the "not enforced in code" statement in their own scope, where it
-  still holds.
+  still holds. (Note 2026-12-03, fix-remainders R2: that web-wallet line is
+  now stale too — the policies ARE wired into the receive flow since C-M07
+  and into reconcile since 1C-F01 — but the file is derived ("Do not edit by
+  hand"), so it is left for the profile regeneration path, not hand-edited
+  here. The same staleness sits in `registry/profiles.json`: "M-38
+  confirmation policies are not enforced in code" and the per-chain "not
+  enforced code" notes.)
