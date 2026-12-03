@@ -1753,12 +1753,15 @@ export function DashboardScreen() {
       </div>
       {/* S2-01 (single-column stacked, polished): the actions are one
           labelled full-width section below the hero at every width —
-          one row of six from sm up, two rows of three below it (the
-          tiles are icon + one word, so six across still holds at the
-          640px tablet band). No right column beside the hero. */}
+          one row of six at desktop, two rows of three below it. The
+          breakpoint is `desktop`, not `sm`: below the 980px shell
+          breakpoint the app frame is capped at 430px (app.tsx), so
+          six across there squeezes the 56px discs into 59px tiles —
+          seen live at 768. At desktop the strip has room (159px a
+          tile at 1280). No right column beside the hero. */}
       <section aria-label="Quick actions" className="space-y-3">
         <h2 className="font-semibold text-ink">Quick actions</h2>
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+        <div className="grid grid-cols-3 gap-2 desktop:grid-cols-6">
         {/* P3-B (style B): the action tiles are flat — one icon + one
             word each, 1px hairline border, uniform 8px radius, flat
             sun disc (no 2px ink border, no wobble). P0 made them

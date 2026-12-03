@@ -1650,8 +1650,8 @@ describe('dashboard screen', () => {
       // actions — Send and Swap only where their feature is on,
       // Receive always, Buy and Scan always (their routes are never
       // gated), Copy always (a button, not a link). The grid is
-      // three columns by two rows below sm and one row of six from
-      // sm up, whatever the count (S2-01).
+      // three columns by two rows below desktop and one row of six
+      // at desktop, whatever the count (S2-01).
       const expectedLinks = [
         ...(templateAllowsFeature('send')
           ? [{ to: '/send', label: 'Send' }]
@@ -2224,7 +2224,7 @@ describe('dashboard screen', () => {
     // in one column at every width - no 7fr/5fr grid, no baseline
     // alignment. S2-01: the six money actions (Send / Receive / Swap /
     // Buy / Scan / Copy) sit in one labelled "Quick actions" section
-    // below the hero — one row of six from sm up, two rows of three
+    // below the hero — one row of six at desktop, two rows of three
     // below it. This pins S1's single-column arrangement plus the
     // S2-01 section shape.
     setWallet(balancesFor({}));
@@ -2238,7 +2238,7 @@ describe('dashboard screen', () => {
       expect(firstAction).not.toBeNull();
       const actions = firstAction?.parentElement;
       expect(actions?.className).toContain('grid-cols-3');
-      expect(actions?.className).toContain('sm:grid-cols-6');
+      expect(actions?.className).toContain('desktop:grid-cols-6');
       expect(actions?.className).not.toContain('lg:self-end');
       // S2-01: the grid lives in its own labelled section with a
       // visible heading, not as a bare grid under the hero.
