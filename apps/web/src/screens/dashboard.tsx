@@ -1111,13 +1111,17 @@ export function DashboardScreen() {
             // true). The failure is disclosed by a quiet note under
             // the hero, never by an alarming "(Partial)" on it — a
             // fresh wallet whose balances all loaded as zero must not
-            // look broken.
+            // look broken. S2-03: while locked the note stays off —
+            // the vault's balances cannot load by definition, so
+            // "couldn't be checked" would blame a check failure for
+            // what the lock causes; the locked hero names the lock
+            // (figure + Unlock) instead.
             return {
               text: '$0.00',
               noPriceFeed: false,
               retry: false,
               partialNote: false,
-              quietNote: total.partial,
+              quietNote: total.partial && !isLocked,
               // Fix-all Lane H, item 4b: a genuinely fresh $0.00 (every
               // balance loaded as zero, nothing failed) gets a quiet
               // note saying so — the partial case keeps its failure

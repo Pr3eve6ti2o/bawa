@@ -1739,6 +1739,28 @@ describe('dashboard screen', () => {
     }
   });
 
+  it('while locked, a zero partial total does not claim balances could not be checked', async () => {
+    // S2-03: while locked the vault's balances cannot load by
+    // definition, so the zero hero's quiet failure note would blame
+    // a check failure for what the lock causes. The locked hero
+    // names the lock (figure + Unlock) instead.
+    setWallet(
+      balancesFor({
+        btc: { status: 'zero', value: '0' },
+        eth: { status: 'zero', value: '0' },
+        trx: { status: 'zero', value: '0' },
+        ton: { status: 'error', reason: 'rpc-error' },
+      }),
+      { vaultState: 'locked' },
+    );
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).not.toContain("Some balances couldn't be checked.");
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('shows only the empty state for unavailable history when the wallet has no activity', async () => {
     // Marketing fix, Lane 1: a fresh wallet with no transactions must
     // not show "history unavailable" + a dead Retry for a 429 that
