@@ -349,7 +349,7 @@ describe('chains registry', () => {
   it('lists sixty-six chains for balance, twenty-six chains for history, and three for fee-quote', () => {
     // Lane 80-APP (2026-11-24): the 44 newly-wired EVM chains use the
     // generic EVM adapter, so balance covers 66 chains — every chain
-    // except the 18 derive-only chains (filecoin + the 17 non-EVM
+    // except the 21 derive-only chains (filecoin + the 20 non-EVM
     // chains), which have no adapter. Balance for the 44 was verified
     // by live mainnet cross-check 2026-11-24 (two RPCs agree on chain
     // id and balance), except ronin (primary only — backup 400/500).
@@ -1325,9 +1325,14 @@ describe('capabilities.json registry shape and identity', () => {
       return false;
     }
 
+    // Prospective coins may carry a bawaChainId mapping (P2-138, fix-audit-3
+    // Lane G, 2026-12-02: 35 coins mapped to the chain they describe) while
+    // the rest stays null — mapped, not supported. The mapping itself is
+    // pinned by the F-01 generator cross-check in tests/registry.test.mjs.
     if (value.status === 'prospective') {
       return (
-        value.bawaChainId === null &&
+        (value.bawaChainId === null ||
+          typeof value.bawaChainId === 'string') &&
         value.networkId === null &&
         value.assetId === null &&
         value.profileId === null &&
@@ -1612,9 +1617,10 @@ describe('capabilities.json registry shape and identity', () => {
       const coins = await readRegistryCoins();
       const coin = checkedCoin(chain, coins[chain]);
 
-      // Registry side: still prospective, no engine support yet.
+      // Registry side: still prospective, no engine support yet — but
+      // mapped to its own chain (P2-138, fix-audit-3 Lane G, 2026-12-02).
       expect(coin.status).toBe('prospective');
-      expect(coin.bawaChainId).toBeNull();
+      expect(coin.bawaChainId).toBe(chain);
       expect(coin).toMatchObject({
         networkId: null,
         assetId: null,

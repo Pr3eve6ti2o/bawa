@@ -100,7 +100,7 @@ function directionLabel(direction: string): string {
 }
 
 // The first Bitcoin transaction ever made — Satoshi to Hal Finney,
-// 10 BTC, 12 Jan 2009 — a real, public, verifiable transaction (not
+// 10 BTC, 12 Jan 2009, block 170 — a real, public, verifiable transaction (not
 // the genesis block's coinbase, whose txid is different). Used only as the
 // worked example in the guidance section below; nothing about it is
 // presented as a result until the live indexer returns one.

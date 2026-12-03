@@ -71,7 +71,7 @@ Bawa's own threat model already covers the infostealer class, in
   (Lane 2) — the biggest unaddressed safety gap the survey found.
   The port is `apps/web/src/wallet/lookalike.ts`, integrated in
   `send.tsx` / `send-review.tsx` (Kenning thresholds 3/3/7/8,
-  `lookalike.ts:50-53`). (Corrected 2026-12-02, fix-audit-3 Lane F,
+  `lookalike.ts:50-53`; 34/34 Kenning corpus cases, `e2e/lookalike-warning.spec.ts` verified, wording seen live). (Corrected 2026-12-02, fix-audit-3 Lane F,
   audit-redo finding 1F-F38; was "being ported".)
 - **No keys server-side.** The bot API design rule (survey §D, lane D
   §12): the bot API stores at most telegram user id → wallet

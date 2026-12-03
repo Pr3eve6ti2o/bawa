@@ -245,8 +245,7 @@ shortly after.
 
 ## §7 Open / unverified (for the fix lane, not hidden)
 
-- SOL and Cosmos derivation with Wallet Core 4.9.3 WASM in this repo's
-  environment: not yet run hands-on — exercise before advertising.
+- SOL derivation with Wallet Core 4.9.3 WASM in this repo's environment: PROVEN LIVE (closure 2026-12-02, fix-audit-3 Lane G — DECISIONS §13 Lane A: SOL multi-address fixed, CDP proof that SOL rotation changes the Receive address; `lane-a-derivation.test.ts`, 14 tests). Cosmos derivation with Wallet Core 4.9.3 WASM: the path exists with tests (adapters + address-detection-differential, chain-registry, chains-expanded-wiring) but hands-on WASM proof for Cosmos specifically is not separately recorded — still open.
 - Wallet Core 4.9.3 WASM artifact has no verified whole-artifact audit;
   the 2023 Secure Code Review is a code review, not an artifact audit.
   Before production: review 4.9.3 security advisories.
@@ -264,6 +263,8 @@ shortly after.
 - `viem` licence: README says MIT but GitHub reports NOASSERTION (LICENSE
   is a symlink) — read the file before relying on it (carried from the
   research report §1.1).
+
+(Carried forward 2026-12-02, fix-audit-3 Lane G: the whole-artifact audit, TRX 33-byte abort and TON V4/V5 items above stay open as recorded; Cosmos hands-on WASM proof stays open.)
 
 ## §8 Sources
 

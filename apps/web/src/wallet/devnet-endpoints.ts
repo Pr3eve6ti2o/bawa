@@ -11,6 +11,10 @@
  *   fallback https://api.nileex.io (also live at the same block).
  * - TON testnet: testnet.toncenter.com masterchain seqno 99,646,762.
  *
+ * Re-checked live 2026-12-02 (fix-audit-3 Lane G): BTC testnet4 tip
+ * 164437; ETH Sepolia still 0xaa36a7; TRX Nile block 73,226,930;
+ * TON testnet masterchain seqno 101,791,198. All four still live.
+ *
  * This file lives OUTSIDE the generated block in chains.ts — the
  * generator (`node scripts/generate-chains.mjs --check`) never sees
  * it, and the mainnet registry (CHAINS / MAINNET_NETWORK_IDS) is

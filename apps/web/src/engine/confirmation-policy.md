@@ -2,7 +2,7 @@
 
 Scope: T16 (W2 gaps). Policy version `trx-ton-1`.
 Module: `apps/web/src/engine/confirmation-policy.ts`.
-Tests: `apps/web/src/engine/confirmation-policy.test.ts` (29 TRX/TON tests in the shared file, alongside the T15 BTC/ETH tests).
+Tests: `apps/web/src/engine/confirmation-policy.test.ts` (61 `it()` total: 27 TRX/TON and 34 BTC/ETH).
 
 ## Live caller (1C-F01, Lane D 2026-12-02)
 
@@ -120,6 +120,6 @@ Both are confirmation policies, not finality guarantees. BTC (6) and ETH
   the mirror exists was wrong.) The Android constants in
   `DerivationPolicy.kt` are untouched.
 - `ai/profiles/web-wallet.md` now states the policies as implemented-but-unwired
-  (updated 2026-11-28, docs-currency pass, HEAD 734cfef; current HEAD 4f9b33d9, docs-audit-b 2026-11-28); the CLI profiles
+  (updated 2026-11-28, docs-currency pass, HEAD 734cfef; current HEAD 4f9b33d9, docs-audit-b 2026-11-28; re-verified 2026-12-02 at base 4f9b33d9); the CLI profiles
   retain the "not enforced in code" statement in their own scope, where it
   still holds.

@@ -178,7 +178,7 @@ function capabilitiesForAdapterChain(
     'unsigned-plan': verifiedBySendTests('unsigned-plan'),
     'local-sign': verifiedBySendTests('local-sign'),
     // DA-012 (2026-12-01): for non-TON chains the verifiers are now
-    // wired into the send flow itself — signEvmOffline calls
+    // wired into the Send flow itself — signEvmOffline calls
     // verifyEthSignedTx and signEvmTokenOffline calls
     // verifyEvmTokenSignedTx before returning a signed payload, so no
     // unverified EVM payload can reach broadcast. The general-call
@@ -321,6 +321,14 @@ function capabilitiesForExtendedChain(chain: ChainId): Capabilities {
  * browser fetch with real transactions; plain curl is Cloudflare-blocked,
  * so the browser probe is the evidence, not curl. Four remain blocked:
  * bsc, opbnb, metis, fantom.)
+ *
+ * (Fix-audit-3 Lane G, 2026-12-02: Base history is BLOCKED — see the
+ * M-26 comment on the Base entry below (Etherscan free tier refuses
+ * chain 8453; base.blockscout.com API refuses cross-origin reads).
+ * The "Base verified via headless-Chromium fetch" note above is
+ * superseded: that fetch read the explorer site, not a working
+ * history API. Seven chains are now blocked: bsc, base, opbnb,
+ * metis, fantom, mode, hemi.)
  */
 const HISTORY_EVIDENCE_2026_11_23 =
   'Verified by apps/web/src/wallet/adapters/evm.test.ts (generic EVM adapter, Blockscout-shaped history) + '

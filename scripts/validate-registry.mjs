@@ -316,9 +316,9 @@ export function validateReferences(files) {
 // the demonstration: 26 chains verified, the rest NOT_SUPPORTED.
 // Registry v4: chainSupport keys are the full 87-chain vocabulary from
 // the registry schema's chainSupport.propertyNames.enum (the contract for
-// chainSupport keys), not the 13-chain profile vocabulary (CHAINS). A
-// chain no profile lists is scoped to the multichain-extended-wallet
-// profile alone (the 74 expansion chains).
+// chainSupport keys), not the 13-chain profile vocabulary (CHAINS). Every
+// chain is listed by at least the web-power-user template profile
+// (chains: all), so no chain is scoped to multichain-extended-wallet alone.
 export function validateOperationsV2(files) {
   const errors = [];
   const profiles = Array.isArray(files.profiles)
@@ -334,8 +334,9 @@ export function validateOperationsV2(files) {
 
   // Registry v4: the chainSupport vocabulary is the full 87-chain set from
   // the registry schema (chainSupport.propertyNames.enum), the contract for
-  // chainSupport keys. CHAINS stays the 13-chain profile vocabulary
-  // (profiles.json chains arrays, validateReferences).
+  // chainSupport keys. Profile chains are validated against the 87-chain
+  // registry ids (chains.json; L-4) — CHAINS is only the fallback when
+  // chains.json is absent (validateReferences).
   const chainSupportChains =
     files.registrySchema?.properties?.chainSupport?.propertyNames?.enum;
   if (!Array.isArray(chainSupportChains)) {

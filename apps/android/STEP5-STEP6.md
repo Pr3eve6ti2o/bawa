@@ -34,8 +34,8 @@ Step 6 branch: `android-step6-ui` (commit `f0a85aa`, merged `5d0bdc0`).
   TRON Trongrid -> PublicNode, TON TonCenter -> TonAPI, BTC/LTC
   Esplora, DOGE SoChain -> BlockCypher. Keyless sources only; a
   chain with no keyless source answers `Unavailable` with the
-  reason, never $0.00. SPL (Solana) and Jetton (TON) token balances
-  answer `Unavailable` — not implemented, said so honestly.
+  reason, never $0.00. SPL (Solana, via derived ATA getAccountInfo) and Jetton (TON, via TonAPI) token balances are implemented
+  (`LiveBalanceRepository.kt`).
   DOGE limit (fix-audit-2 L-19): SoChain allows 2,500 lookups/day per
   IP without a key — a quota shared by every user behind the same
   egress/NAT IP — and BlockCypher answers HTTP 429 under burst load,
@@ -268,6 +268,9 @@ but has no call sites; broadcast does not exist.
 
 ## Honest gaps (still open)
 
+- **On-device fixture gate** — PASSED on-device (Phase 1C, emulator AVD p1c; ETH index-0 from the repo test xpub = published fixture `0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7`). The gate is wired to run lazily on first derivation (`CoreAddressDeriver`).
+
+- **On-device camera check** — still needs a device or emulator; none was available. The camera path is covered by JVM decode tests + a successful build, but it has never run on hardware. Do NOT claim it.
 - **TON watch-only import** — no xpub exists for TON and the
   engine refuses it; TON stays import-unsupported.
 - **Fee estimation** — not implemented; Send shows that honestly.

@@ -94,7 +94,7 @@ Apply this rule: **a standard RPC has no universal wallet-history method**. For 
 
 - Free: the per-instance hosts answered keyless in live probes on 2026-11-23 — but Blockscout moved all API traffic to its keyed Pro API on 1 July 2026 and retired the per-instance APIs. The keyless calls work today; they sit on a retired path, so treat them as borrowed time. The Pro API free tier is 100,000 credits/day at 5 requests/second, key required (most endpoints cost 20 credits, so about 5,000 calls/day).
 - Paid: Builder $49/month (100 million credits, 15 requests/second); Pro $199/month (500 million credits, 30 requests/second); Enterprise custom. The explorer software itself is source-available under the Blockscout Software Licence v1.0 since 22 April 2026 (it was GPL-3.0 before that); self-hosting is free in licence terms and costs servers, an archive node and engineering time.
-- If the keyless hosts stop answering, history on those eight chains needs a Pro key — an owner decision (keyed service), not a code fix.
+- If the keyless hosts stop answering, history on those seven chains needs a Pro key — an owner decision (keyed service), not a code fix.
 
 **Routescan** — a multichain explorer with an Etherscan-compatible API. The wallet reads history for Avalanche (`https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api`) and Mantle (`https://api.routescan.io/v2/network/mainnet/evm/5000/etherscan/api`) from it. Hash lookup is not supported there (its tx-info shape differs), so history works but hash lookup stays unsupported on those two chains. Links: <https://routescan.io>, <https://routescan.io/pricing>.
 
@@ -135,9 +135,9 @@ Per-chain history status (probed live 2026-11-23 unless noted):
 | Avalanche C-Chain | Routescan | Verified (hash lookup unsupported — shape differs) |
 | Litecoin | Litecoinspace / BlockCypher | Verified |
 | Dogecoin | SoChain / BlockCypher | Verified |
-| Gnosis | gnosisscan.io | Verified (`d06a224`, keyless Etherscan v1 API, `chains.ts:913`; 10 real transactions rendered in the app) |
+| Gnosis | gnosisscan.io | Verified (`d06a224`, keyless Etherscan v1 API, `chains.ts:930`; 10 real transactions rendered in the app) |
 | Celo | celo.blockscout.com | Verified |
-| Linea | Etherscan V2 | Verified (wired 2026-11-24, `HISTORY_EVIDENCE_2026_11_24_LINEA` at `chains.ts:334`, `historyBaseUrl` at `chains.ts:966`) |
+| Linea | Etherscan V2 | Verified (wired 2026-11-24, `HISTORY_EVIDENCE_2026_11_24_LINEA` at `chains.ts:379`, `historyBaseUrl` at `chains.ts:1013`) |
 | Mantle | Routescan | Verified (hash lookup unsupported — shape differs) |
 | Scroll | scrollscan.com | Verified |
 | opBNB | — | **Blocked — no keyless indexer answers** |

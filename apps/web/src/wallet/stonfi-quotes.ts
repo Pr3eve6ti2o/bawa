@@ -46,6 +46,10 @@
 // (docs.ston.fi/developer-section/omniston/chains.md, fetched
 // 2026-11-26 — 15 chains; the 10 that are Bawa chains are listed
 // here with their contract addresses exactly as published).
+// Re-checked 2026-12-02 (fix-audit-3 Lane G): chains page still 15 chains;
+// all 19 repo asset rows match the live page; new non-Bawa chains (ARC,
+// Elysium, Plasma, Robinhood) correctly omitted. SDK pin 0.8.13; npm
+// latest is now 0.8.14 — the pin stays exact by design (see above).
 // TRON (open verification #10 — Lane C, 2026-11-27): chains page
 // re-fetched 2026-11-27 (HTTP 200): TRON still listed with USDT
 // (TRC-20 TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t); production

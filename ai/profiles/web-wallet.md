@@ -15,7 +15,7 @@ Operations map (from `registry/profiles.json`): create I&V · derive I&V · rest
 
 - in-browser HD wallet creation (BIP-39 24 words, empty passphrase) with password-protected encrypted local vault (AES-256-GCM, PBKDF2 600k) and recovery confirmation reproducing identical addresses
 - watch-only address derivation in the browser for BTC/ETH/TRX via wallet-core WASM with pre-WASM validation (Base58Check, checksum, private rejection, per-chain versions, R-01 point validation)
-- 14 screens with honest loading/empty/stale/locked/gate-failed/error states (the 14-screen contract in docs/14 §5.1; swap, backup-shares, address-book and track-transaction are additional routes, and lock is an app state — 28 routes counted in src/app/app.tsx at main `4f9b33d9`, 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1H-F51)
+- 23 screens with honest loading/empty/stale/locked/gate-failed/error states (the 14-screen contract in docs/14 §5.1; swap, backup-shares, address-book and track-transaction are additional routes, and lock is an app state — 28 routes counted in src/app/app.tsx at main `4f9b33d9`, 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1H-F51)
 - receive-QR display
 - import of extended public keys only
 - read-only mainnet balances and transaction history via per-chain adapters (87 chains, 174 RPCs; 5 curated chains history-blocked — bsc, base, opbnb, metis, fantom — balance-only; history verified on 26 chains overall, 17 of the 22 curated; balances verified on 66 chains; Gnosis fixed 2026-11-28 via gnosisscan.io keyless)

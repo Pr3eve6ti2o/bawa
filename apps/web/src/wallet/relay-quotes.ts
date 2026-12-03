@@ -34,8 +34,8 @@
 // anything else as malformed — never a partial quote.
 //
 // Coverage (open verification #9, now closed — live
-// `GET https://api.relay.link/chains`, 2026-11-26): 58 chains,
-// none disabled. Bawa chains covered: 33 EVM chains (eth, op,
+// `GET https://api.relay.link/chains`, 2026-11-26; re-checked 2026-12-02,
+// fix-audit-3 Lane G): 58 chains, none disabled. Bawa chains covered: 33 EVM chains (eth, op,
 // cronos, bsc, gnosis, unichain, matic, monad, sonic, manta,
 // xlayer, boba, zksync, worldchain, flowevm, hyperevm, metis,
 // soneium, ronin, abstract, mantle, base, apechain, mode, arb,
