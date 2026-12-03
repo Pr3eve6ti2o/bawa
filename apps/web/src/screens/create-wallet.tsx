@@ -248,7 +248,7 @@ export function CreateWalletScreen() {
 
   if (vaultExists) {
     return (
-      <section aria-labelledby="create-wallet-title" className="space-y-6 lg:mx-auto lg:max-w-2xl">
+      <section aria-labelledby="create-wallet-title" className="space-y-6">
         <Card>
           <CardHeader>
             <CardTitle id="create-wallet-title">A wallet already exists</CardTitle>
@@ -282,8 +282,8 @@ export function CreateWalletScreen() {
   }
 
   return (
-    <section aria-labelledby="create-wallet-title" className="space-y-6 lg:grid lg:grid-cols-5 lg:gap-6 lg:items-start lg:space-y-0">
-      <Card className="lg:col-span-2 lg:sticky lg:top-6">
+    <section aria-labelledby="create-wallet-title" className="space-y-8">
+      <Card>
         <CardHeader>
           <CardTitle id="create-wallet-title">Create a wallet</CardTitle>
           <CardDescription>
@@ -397,7 +397,7 @@ export function CreateWalletScreen() {
         </CardContent>
       </Card>
 
-      <div id="create-step-panel" className="space-y-6 lg:col-span-3">
+      <div id="create-step-panel" className="space-y-6">
       {error !== null && (
         <Alert variant="destructive" flat>
           <AlertDescription>{error}</AlertDescription>

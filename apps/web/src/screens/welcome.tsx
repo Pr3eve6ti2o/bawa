@@ -18,12 +18,11 @@ import {
 // with shorter copy, and the "Watch a wallet" tertiary link.
 export function WelcomeScreen() {
   return (
-    <section aria-labelledby="welcome-title" className="mx-auto flex w-full max-w-[480px] flex-col space-y-6 lg:grid lg:max-w-none lg:grid-cols-5 lg:gap-6 lg:items-stretch lg:space-y-0">
-      {/* Lane G1: the hero used to be 236px tall against the 564px
-          cards column, leaving a large empty paper void under it at
-          1280px. items-stretch + centred content makes the two
-          columns the same height; the hand-drawn border stays. */}
-      <div className="flex flex-col justify-center rounded-bawa border-2 border-ink bg-paper p-7 text-ink sm:p-8 lg:col-span-3 lg:col-start-1 lg:row-start-1">
+    <section aria-labelledby="welcome-title" className="mx-auto flex w-full max-w-[480px] flex-col space-y-8 lg:max-w-none">
+      {/* S1: the hero sits above the Create/Import cards in the single
+          column at every width - no side-by-side columns. The
+          hand-drawn border stays. */}
+      <div className="flex flex-col justify-center rounded-bawa border-2 border-ink bg-paper p-7 text-ink sm:p-8">
         <div aria-hidden="true" className="flex items-end gap-3 text-ink">
           <BawaIcon name="wallet" className="size-16" />
           <BawaIcon name="coins" className="size-10" />
@@ -43,7 +42,7 @@ export function WelcomeScreen() {
         </p>
       </div>
 
-      <div className="grid gap-4 lg:col-span-2 lg:col-start-4 lg:row-start-1 lg:sticky lg:top-6">
+      <div className="grid gap-4">
         <Card tone="card">
           <CardHeader className="px-6 pt-6">
             <CardTitle>Create a wallet</CardTitle>

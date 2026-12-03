@@ -579,18 +579,15 @@ export function ImportWalletScreen() {
   }
 
   return (
-    // Follow-up (desktop-layout-v2): the screen was wrapped in a centered 720px column,
-    // which reads as a phone column on a 1440px main. The intro now
-    // sits left (5 of 12) and the mode-specific form right (7 of 12)
-    // at lg. Below lg the same blocks stack in one column in the same
-    // order (space-y-6, no bare grid class), so the mobile layout is
-    // untouched.
-    <div className="space-y-6 lg:grid lg:grid-cols-[5fr_7fr] lg:gap-6 lg:items-start lg:space-y-0">
+    // S1 (single-column stacked): the intro card and the mode-specific
+    // form stack full-width, one below another, at every width - no
+    // left/right split.
+    <div className="space-y-8">
       {/* DA-130: the Tabs root wraps the intro Card and the panels
           below it, so the panels render as TabsContent inside the
-          Radix structure (trigger↔panel aria linkage). className
-          "contents" makes the root generate no box — the Card and the
-          panels stay direct grid children of the 5/7 layout above. */}
+          Radix structure (trigger-panel aria linkage). className
+          "contents" makes the root generate no box - the Card and the
+          panels stay direct children of the single-column stack. */}
       <Tabs value={mode} onValueChange={(value) => setMode(value as ImportMode)} className="contents">
       <Card>
         <CardHeader>
