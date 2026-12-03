@@ -573,7 +573,7 @@ describe('AddTokenDialog — add token mode', () => {
       const record = mockAddCustomToken.mock.calls[0]![0] as TokenRecord;
       expect(record.coingeckoId).toBeNull();
       expect(record.verifiedSource).toBe('one-inch');
-      expect(document.body.textContent).toContain('Token added — Verified (1inch)');
+      expect(document.body.textContent).toContain('Token added — Verified by 1inch');
     } finally {
       await mounted.cleanup();
     }
@@ -1401,7 +1401,11 @@ describe('AddTokenDialog — pre-add preview (Lane 4)', () => {
       expect(region?.textContent).toContain('Ethereum');
       expect(region?.textContent).toContain(SHIB_CONTRACT);
       expect(region?.textContent).toContain('0x95aD…C4cE');
-      expect(region?.textContent).toContain('Verified (CoinGecko)');
+      expect(region?.textContent).toContain('Verified');
+      // S4-03: the badge is the plain word "Verified" and the source
+      // follows as adjacent text — never "Verified (CoinGecko)".
+      expect(region?.textContent).toContain('Verified by CoinGecko');
+      expect(region?.textContent).not.toContain('Verified (CoinGecko)');
       expect(region?.textContent).toContain('$0.1435');
       expect(region?.textContent).toContain('24h +0.35%');
       expect(region?.textContent).toContain('0 SHIB');
@@ -1416,7 +1420,7 @@ describe('AddTokenDialog — pre-add preview (Lane 4)', () => {
       await submitForm(document);
       expect(mockAddCustomToken).toHaveBeenCalledTimes(1);
       expect(previewRegion()).toBeNull();
-      expect(document.body.textContent).toContain('Token added — Verified (CoinGecko)');
+      expect(document.body.textContent).toContain('Token added — Verified by CoinGecko');
     } finally {
       await mounted.cleanup();
     }

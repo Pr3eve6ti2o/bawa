@@ -96,7 +96,7 @@ import {
   formatNativeAmount,
   formatNativeWithSymbolCapped,
 } from '../wallet/chain-amount-format';
-import { DEFAULT_TOKENS, isVerifiedToken, tokenKey, tokenKeyOf } from '../wallet/tokens';
+import { DEFAULT_TOKENS, isVerifiedToken, tokenKey, tokenKeyOf, verificationSourceOf, verifiedSourceLabel } from '../wallet/tokens';
 import {
   isFreshQuote,
   usdPriceToMinorUnitsPerWhole,
@@ -302,6 +302,16 @@ function TokenChips({
               ) ?? null)
             : null;
         const verified = record !== null && isVerifiedToken(record);
+        // S4-03: the chip's tooltip names the real source — the old
+        // text hardcoded "curated list" even for a token verified by
+        // its CoinGecko listing. The visible mark stays the plain
+        // "Verified" (sr-only here, a check icon on screen).
+        const verifiedSource =
+          record !== null ? verificationSourceOf(record) : null;
+        const verifiedTitle =
+          verified && verifiedSource !== null
+            ? `Verified by contract address — ${verifiedSourceLabel(verifiedSource)}`
+            : undefined;
         return (
           <button
             key={choiceKey(choice)}
@@ -311,9 +321,7 @@ function TokenChips({
             title={
               isFromToken
                 ? 'Same token as From — pick a different token or network'
-                : verified
-                  ? 'Verified by contract address — curated list'
-                  : undefined
+                : verifiedTitle
             }
             onClick={() => onSelect(choice)}
             className={`flex min-h-11 items-center gap-2 rounded-flat-sm border border-ink px-3 py-2 text-sm font-medium ${
@@ -328,7 +336,7 @@ function TokenChips({
             {choice.symbol}
             {verified && (
               <span
-                title="Verified by contract address — curated list"
+                title={verifiedTitle}
                 className="inline-flex items-center"
               >
                 <BawaIcon name="check" className="size-4" aria-hidden="true" />

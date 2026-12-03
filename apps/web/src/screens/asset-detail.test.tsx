@@ -779,6 +779,15 @@ describe('asset detail screen', () => {
       // visible text instead of the dead aria-label.
       expect(heading?.textContent).toContain('Verified');
       expect(heading?.textContent).not.toContain('Unverified');
+      // S4-03: the badge is the plain word "Verified" — the source
+      // lives in adjacent text, never inside the badge.
+      expect(heading?.textContent).not.toContain('(Curated list)');
+      expect(mounted.div.textContent).toContain(
+        "Verified means this token is on Bawa's curated list",
+      );
+      expect(mounted.div.textContent).toContain(
+        'This one is verified by Curated list.',
+      );
     } finally {
       await mounted.cleanup();
     }
@@ -971,6 +980,11 @@ describe('asset detail screen', () => {
       expect(heading?.textContent).toContain('Unverified');
       // 1B-F02: no 'Verified' badge (see add-token.test.tsx).
       expect(heading?.textContent).not.toContain('Verified');
+      // S4-03: the rule is stated where the token is shown — the
+      // unverified note names what is missing.
+      expect(mounted.div.textContent).toContain(
+        "Unverified — this token is not on Bawa's curated list",
+      );
     } finally {
       await mounted.cleanup();
     }

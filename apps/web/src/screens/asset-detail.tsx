@@ -635,14 +635,12 @@ export function AssetDetailScreen() {
   const displaySymbol = tokenRecord !== undefined ? tokenRecord.symbol : config.symbol;
   const displayDecimals = tokenRecord !== undefined ? tokenRecord.decimals : CHAIN_DECIMALS[chainId];
   const displayTitle = tokenRecord !== undefined ? tokenRecord.symbol : config.displayName;
-  // Lane A: the header tick names who verified the token, so a
-  // Verified tick is never a mystery ("Verified (CoinGecko)").
+  // S4-03: the header badge is the plain word "Verified" on every
+  // surface — the source lives in adjacent text, here the "Verified
+  // by" row in Details below — so the tick is never a mystery and
+  // never spells the source two different ways on one screen.
   const verifiedDetailSource =
     tokenRecord !== undefined ? verificationSourceOf(tokenRecord) : null;
-  const verifiedDetailLabel =
-    verifiedDetailSource !== null
-      ? `Verified (${verifiedSourceLabel(verifiedDetailSource)})`
-      : 'Verified';
   // Round 2, item 6: in devnet mode the network is the test network, not
   // mainnet — the label must say so, now that live prices show here too.
   const devnetConfig = devnetEnabled
@@ -928,7 +926,7 @@ export function AssetDetailScreen() {
               {tokenRecord !== undefined &&
                 (isVerifiedToken(tokenRecord) ? (
                   <Badge size="sm" className="ml-2 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />}>
-                    {verifiedDetailLabel}
+                    Verified
                   </Badge>
                 ) : (
                   <span className="ml-2 text-sm font-normal">Unverified</span>
@@ -1329,6 +1327,19 @@ export function AssetDetailScreen() {
                 </>
               )}
             </dl>
+            {/* S4-03: the Verified rule, stated where the token is
+                shown — a verified token is on Bawa's curated list,
+                has a CoinGecko listing, or appears on a trusted list;
+                anything else is unverified. The source is named for
+                the verified case; the unverified case names what is
+                missing, so "Unverified" is never a bare verdict. */}
+            {tokenRecord !== undefined ? (
+              <p className="mt-3 text-sm text-muted-foreground">
+                {verifiedDetailSource !== null
+                  ? `Verified means this token is on Bawa's curated list, has a CoinGecko listing, or appears on a trusted list (Jupiter Strict, 1inch, Uniswap Default, PancakeSwap or Bitget). This one is verified by ${verifiedSourceLabel(verifiedDetailSource)}.`
+                  : 'Unverified — this token is not on Bawa\'s curated list, has no CoinGecko listing, and is on no trusted list. Check the contract address carefully before sending funds.'}
+              </p>
+            ) : null}
           </CardContent>
         </Card>
       </section>

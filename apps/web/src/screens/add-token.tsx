@@ -666,15 +666,18 @@ export function AddTokenDialog({
     setPreview(null);
     setPickedCandidate(null);
     // Lane 1: the add result says whether the token is verified —
-    // and, when it is, which list verified it.
+    // and, when it is, which list verified it. S4-03: the badge is
+    // the plain word "Verified" (as on every surface); the source
+    // follows it as adjacent text.
     const source = verificationSourceOf(shown.record);
     setStatus(
       isVerifiedToken(shown.record) && source !== null ? (
         <>
           Token added —{' '}
           <Badge size="sm" icon={<BawaIcon name="check" aria-hidden="true" />}>
-            Verified ({verifiedSourceLabel(source)})
+            Verified
           </Badge>
+          {` by ${verifiedSourceLabel(source)}`}
         </>
       ) : (
         'Token added — Unverified'
@@ -1097,11 +1100,16 @@ export function AddTokenDialog({
                       {preview.record.contract}
                     </span>
                     {previewVerified && previewSource !== null ? (
-                      <span className="mt-1 inline-flex">
-                        <Badge size="sm" icon={<BawaIcon name="check" aria-hidden="true" />}>
-                          Verified ({verifiedSourceLabel(previewSource)})
-                        </Badge>
-                      </span>
+                      <>
+                        <span className="mt-1 inline-flex">
+                          <Badge size="sm" icon={<BawaIcon name="check" aria-hidden="true" />}>
+                            Verified
+                          </Badge>
+                        </span>
+                        <span className="mt-1 block text-xs text-ink/70">
+                          {`Verified by ${verifiedSourceLabel(previewSource)}`}
+                        </span>
+                      </>
                     ) : (
                       <span className="mt-1 block text-sm font-normal">
                         Unverified
