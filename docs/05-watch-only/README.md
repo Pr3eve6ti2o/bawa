@@ -142,7 +142,7 @@ Receiving addresses follow `/0/i` after the account node: `/0/0`, `/0/1`, `/0/2`
 
 For recovery scans of external wallets, scan both receiving and change branches where they are used. Under BIP-44, `/1/i` is change where a change branch exists. See the [Trust Wallet developer documentation](https://developer.trustwallet.com/) for platform details.
 
-Bawa’s tools derive receiving branch `0` only; they do not derive change addresses. A tracker restricted to `/0/i` misses change outputs sent to `/1/i` by a wallet using that branch.
+The daemon (`derive-daemon.js`) derives receiving branch `0` only; it does not derive change addresses. The one-shot tool (`derive.js`) also derives the BTC change branch: `btc-change` derives `m/84'/0'/0'/1/<i>` (`tools/hdwallet-gen/derive.js:87`). A tracker restricted to `/0/i` misses change outputs sent to `/1/i` by a wallet using that branch. (Corrected 2026-12-02, fix-audit-3 C-M18: this paragraph previously claimed no Bawa tool derives change addresses.)
 
 Do not infer from this general change-scanning guidance that `/1/i` is a change path for the ETH policy. The watch-both-branches rule in `docs/09` is for **external hardware signers**. Bawa’s own policy is account `0`, receiving branch `0` only. Keep those policies separate.
 
@@ -325,6 +325,8 @@ Keep your requests within these limits:
 - `xpub`: at most 200 characters.
 - `index`: `0` to `2147483647`, inclusive.
 
+These limits are the daemon's: the one-shot `derive.js` accepts 21 chain arguments — the same 20 plus `btc-change`, which derives the BTC change branch `m/84'/0'/0'/1/<i>`. (Clarified 2026-12-02, fix-audit-3 C-M18.)
+
 ### Private-key rejection
 
 The daemon trims your `xpub`, Base58-decodes it and separates the final four decoded bytes as the checksum. It hashes the preceding payload twice with SHA-256. The checksum bytes must equal the first four bytes of the second hash before a listed private version triggers rejection.
@@ -440,7 +442,7 @@ The script takes `XPUB_BTC`, `XPUB_ETH` and `XPUB_TRX` and prints the first thre
 
 A missing chain xpub throws, and the top-level handler exits with status `1`. Check the exit status even when the output looks plausible: earlier chains may already have printed before a later chain fails. Use this for a spot-check, not as an allocation mechanism.
 
-`compare.js` does not perform the private-extended-key rejection used by `derive.js` and `derive-daemon.js`. Supply public extended keys only in the chain xpub settings. An `xprv` can be accepted and produce addresses successfully, so successful output does not prove that the input is public.
+`compare.js` performs the private-extended-key rejection, like `derive.js` and `derive-daemon.js`: it calls `validateAccountKey` per chain xpub (`tools/hdwallet-gen/compare.js:126`), which rejects private extended keys (`tools/hdwallet-gen/extended-key.js:257-262`). Supply public extended keys only in the chain xpub settings — an `xprv` is refused with a non-zero exit. Covered by a regression test: `test/smoke.test.js` feeds a private key (ZPRV case) to `compare.js` and asserts the rejection. (Corrected 2026-12-02, fix-audit-3 C-H03: this paragraph previously claimed the opposite, citing a superseded 2026-11-09 probe.)
 
 **Reader pattern — not a Bawa file**
 

@@ -134,10 +134,11 @@ type SendDevnetOptions = {
   /**
    * A-7: the intent created at review time in the UI, from the exact
    * details the user reviewed (recipient, amount, chain, token). The
-   * EVM, EVM-token, SOL, SPL, TRC-20 and Jetton signers assert it
-   * against the transaction being signed before any key is used; a
-   * mismatch refuses with `intent-mismatch`. Absent for direct callers — the
-   * signer's self-built intent below still runs as the fallback.
+   * EVM, EVM-token, SOL, SPL, BTC, TRX native, TON native, TRC-20
+   * and Jetton signers assert it against the transaction being
+   * signed before any key is used; a mismatch refuses with
+   * `intent-mismatch`. Absent for direct callers — the signer's
+   * self-built intent below still runs as the fallback.
    */
   intent?: SigningIntent;
   /**
@@ -3621,8 +3622,10 @@ export async function verifyEvmCallSignedTx(
         reason: 'Signed contract-call destination does not match the signing intent.',
       };
     }
-    // viem parses a zero value as undefined (a zero-value token swap
-    // is legitimate) — read it as 0n, as recoverEvmTxSender does.
+    // C-M01: viem parses a zero-value transaction's `value` as
+    // undefined — and zero native value is the common swap case (an
+    // ERC-20 from-token swap carries value '0'). An undefined value
+    // is 0, not a mismatch.
     if ((parsed.value ?? 0n) !== BigInt(intent.valueBaseUnits)) {
       return {
         ok: false,
@@ -3897,14 +3900,14 @@ export async function signEvmCallOffline(
       reason: `Invalid ${chainConfig(chain).displayName} contract-call transaction input.`,
     };
   }
-  // 1A-F30 (DA-012): post-sign verification runs here, inside the
-  // signer, before the signed payload can reach any broadcast — the
-  // refuel call site verified after signing, but the swap approve /
-  // execute calls never did. Target, value, calldata, nonce, chain
-  // id, gas limit and recovered sender are asserted against the
-  // signing intent (see verifyEvmCallSignedTx).
+  // C-M01: post-sign verification in the signer — the calldata and
+  // gas limit are bound by verifyEvmCallSignedTx after signing,
+  // before anything is returned for broadcast. Previously only the
+  // refuel caller verified (swap.tsx:1877); the signer itself did
+  // not, so a signer bug producing a wrong to/value/data/gas would
+  // have reached broadcast unchecked.
   const verified = await verifyEvmCallSignedTx(signed.signedTxHex, {
-    from: normalizeEvmAddress(from),
+    from,
     to: toAddress,
     valueBaseUnits,
     data,
@@ -3941,7 +3944,10 @@ export async function signEvmCallOffline(
  * the native value and the nonce, plus the recipient the user
  * reviewed (passed through `options.recipient`); a review-time
  * intent, when passed, must match the same fields before any key
- * is used. `options.addressIndex` (W-03 follow-up, 2026-11-30): the
+ * is used. After signing, verifyEvmCallSignedTx re-decodes the
+ * signed transaction and asserts target / value / calldata / nonce
+ * / chain id / gas limit plus the recovered sender (C-M01), before
+ * anything is returned for broadcast. `options.addressIndex` (W-03 follow-up, 2026-11-30): the
  * HD receive index to sign from (default 0, the main address) — a
  * swap call from a discovered address signs with that address's key,
  * as the Send signers already do. Invalid indices refuse before any
@@ -4139,16 +4145,16 @@ export async function signEvmCalldataOffline(
       reason: `Invalid ${chainConfig(chain).displayName} transaction input.`,
     };
   }
-  // 1A-F30 (DA-012): post-sign verification runs here, inside the
-  // signer, before the signed payload can reach any broadcast — the
-  // swap approve / execute calls never verified after signing, so a
-  // signer bug (or a tampered router `to` / calldata / value between
-  // the fresh re-quote and signing) would have reached broadcast
-  // unverified. Target, value, calldata, nonce, chain id, gas limit
-  // and recovered sender are asserted against the signing intent
-  // (see verifyEvmCallSignedTx).
+  // C-M01: post-sign verification in the signer, same as the native
+  // and ERC-20 signers — the approval and swap-execution callers
+  // used to go sign -> broadcast with no verifyEvmCallSignedTx
+  // between, so a signer bug producing a wrong to/value/data/gas
+  // would have reached broadcast unchecked. The signed transaction
+  // is re-decoded and asserted against the reviewed call (target,
+  // value, calldata, nonce, chain id, gas limit, recovered sender)
+  // before anything is returned for broadcast.
   const verified = await verifyEvmCallSignedTx(signed.signedTxHex, {
-    from: normalizeEvmAddress(from),
+    from,
     to: normalizeEvmAddress(to),
     valueBaseUnits,
     data,
@@ -4177,7 +4183,10 @@ export async function signEvmCalldataOffline(
  * TriggerSmartContract call (transfer(address,uint256)) internally;
  * the fee limit is set to 100 TRX (a cap, not a charge — the network
  * burns only the energy actually used). The block header comes from
- * the live chain, as for native TRX. Nothing here broadcasts.
+ * the live chain, as for native TRX. The review-time intent, when
+ * passed, is asserted before any key is derived (C-M02): `to` is
+ * the TRC-20 contract and `recipient` the payee, the same shape the
+ * ERC-20 token signer binds. Nothing here broadcasts.
  */
 export async function signTrc20Offline(
   mnemonic: string,
@@ -4199,10 +4208,11 @@ export async function signTrc20Offline(
       reason: 'Invalid receive address index.',
     };
   }
-  // 1A-F31 (A-7): bind the signed transaction to the reviewed intent
-  // — a tampered recipient or amount is refused here, before any key
-  // is derived. The review intent names the token contract as `to`
-  // and the real payee as `recipient`, as for the ERC-20 signer.
+  // C-M02: bind the signed transfer to the reviewed intent — a
+  // tampered contract, recipient or amount is refused here, before
+  // any key is derived. The review intent carries `to` = the TRC-20
+  // contract and `recipient` = the payee (send.tsx
+  // buildReviewIntent), the same shape as the ERC-20 token signer.
   if (options?.intent !== undefined) {
     try {
       assertIntentMatchesTransaction(options.intent, {
@@ -4373,7 +4383,10 @@ type JettonSignedTx = TonSignedTx;
  * native TON. The signed BOC is verified the same way as a native TON
  * send (no-error result, 32-byte message hash, BOC magic) — its
  * contents are not re-parsed here (no BOC parser vendored), the same
- * recorded boundary as signTonOffline. Nothing here broadcasts.
+ * recorded boundary as signTonOffline. The review-time intent, when
+ * passed, is asserted before any key is derived (C-M02): `to` is the
+ * Jetton master contract and `recipient` the payee. Nothing here
+ * broadcasts.
  */
 export async function signJettonOffline(
   mnemonic: string,
@@ -4390,15 +4403,15 @@ export async function signJettonOffline(
     // address). The key path and the from address follow it, like the
     // account above.
     addressIndex?: number;
-    // 1A-F31 (A-7): the reviewed intent, when present — a tampered
-    // recipient or amount is refused before signing, as for the
-    // native TON signer.
+    /**
+     * C-M02: the intent created at review time (send.tsx
+     * buildReviewIntent): `to` = the Jetton master contract,
+     * `recipient` = the payee. Asserted before any key is derived.
+     * Needs `tokenContract` to check against.
+     */
     intent?: SigningIntent;
-    // 1A-F31: the Jetton master contract the review intent names as
-    // its `to` (the message itself goes to the sender's Jetton
-    // wallet). Required whenever `intent` is passed — without it the
-    // intent cannot be checked, so the signer refuses.
-    jettonMaster?: string;
+    /** The Jetton master contract — required when `intent` is passed. */
+    tokenContract?: string;
   },
 ): Promise<JettonSignedTx> {
   const devnet = options?.devnet === true;
@@ -4412,24 +4425,27 @@ export async function signJettonOffline(
       reason: 'Invalid receive address index.',
     };
   }
-  // 1A-F31 (A-7): bind the signed transaction to the reviewed intent
-  // — a tampered recipient or amount is refused here, before any key
-  // is derived. The review intent names the Jetton master contract as
-  // `to` and the real payee as `recipient`, as for the SPL signer.
+  // C-M02: bind the signed transfer to the reviewed intent — a
+  // tampered master, payee, amount or seqno is refused here, before
+  // any key is derived. The review intent carries `to` = the Jetton
+  // master and `recipient` = the payee (send.tsx buildReviewIntent);
+  // the message itself goes to the sender's Jetton wallet, which is
+  // derived from the master, so the master is what the intent pins.
+  // An intent without the master to check against refuses outright.
   if (options?.intent !== undefined) {
-    if (options.jettonMaster === undefined) {
+    if (options.tokenContract === undefined) {
       return {
         ok: false,
         code: 'invalid-input',
-        reason: 'Jetton master contract is required to check the reviewed intent.',
+        reason: 'Jetton signing needs the token contract to bind the reviewed intent.',
       };
     }
     try {
       assertIntentMatchesTransaction(options.intent, {
         chain: 'ton',
-        to: options.jettonMaster,
+        to: options.tokenContract,
         amountBaseUnits,
-        sequence: '',
+        sequence: String(seqno),
         recipient: to,
       });
     } catch {

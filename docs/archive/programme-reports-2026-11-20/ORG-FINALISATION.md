@@ -275,3 +275,22 @@ first-hand checks covered the ground instead).
   `/home/boxd/workspace/bawa-org/lane-b/tmp-adr0007` (branch
   `panel-rebuild/multichain-adr0007` at `b0365ba`). Neither holds uncommitted
   work. Lane logs and verification logs: `/home/boxd/workspace/bawa-org/lane-b/`.
+
+## Amendment (2026-12-02, fix-audit-3 C-M29)
+
+The org-diagrams entry above is wrong in two places, and the body above is
+left as-run. Correction:
+
+- "Sources kept as `lane-d/*.mmd` with rendered `lane-d/*.svg` mirrors" —
+  no `lane-d/*.svg` was ever committed. `git ls-files` returns zero
+  `lane-d/*.svg` paths at any point in the repo's history.
+- "rendered sizes identical to the committed SVGs (16557 / 23843 / 12802 /
+  15450 bytes)" — those four byte sizes are the ephemeral
+  `/tmp/mmd/verify-*.svg` outputs of the `verify-diagrams.py` run (the
+  script renders to `/tmp/mmd/`, which does not survive a VM restart),
+  not committed mirrors. There were no committed SVGs to be identical to.
+
+What survives: the `.mmd` sources in
+`docs/archive/lane-d-diagrams-2026-11-20/` (re-baselined 2026-12-02, see
+`AMENDMENT-2026-12-02.md` in that directory) and the embedded Mermaid
+blocks in the four live docs.

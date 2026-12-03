@@ -523,8 +523,13 @@ class TestGenerationMenu(unittest.TestCase):
             self.assertEqual(run.call_count, 0)
 
 
-class TestResolveNode(unittest.TestCase):
-    """M-09: the launcher tries each Node candidate until one reports v22."""
+class TestResolveNodeCandidates(unittest.TestCase):
+    """M-09: the launcher tries each Node candidate until one reports v22.
+
+    C-M40: this class was previously also named TestResolveNode, so
+    the second class of that name shadowed it and these three tests
+    never ran.
+    """
 
     def _completed(self, stdout, returncode=0):
         return subprocess.CompletedProcess(

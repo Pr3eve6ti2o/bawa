@@ -580,8 +580,13 @@ class CoreWalletEngine : WalletEngine {
                 .getOrElse { return Result.failure(it) }
             val signed = when (payload.chain) {
                 Chain.BTC -> {
+                    // C-M37: clear any key the caller bytes might
+                    // carry before adding the engine key — parse
+                    // already refuses a smuggled key, and this makes
+                    // the engine safe even if parse is ever bypassed.
+                    // addPrivateKey alone would append, not replace.
                     val input = Bitcoin.SigningInput.parseFrom(payload.signingInputBytes)
-                        .toBuilder().addPrivateKey(ByteString.copyFrom(keyBytes)).build()
+                        .toBuilder().clearPrivateKey().addPrivateKey(ByteString.copyFrom(keyBytes)).build()
                     val out = AnySigner.sign(input, coin, Bitcoin.SigningOutput.parser())
                     if (out.errorMessage.isNotEmpty()) {
                         return Result.failure(
@@ -593,8 +598,16 @@ class CoreWalletEngine : WalletEngine {
                     out.encoded.toByteArray()
                 }
                 Chain.ETH -> {
-                    val input = Ethereum.SigningInput.parseFrom(payload.signingInputBytes)
-                        .toBuilder().setPrivateKey(ByteString.copyFrom(keyBytes)).build()
+                    // C-M38: sign the verified projection, rebuilt
+                    // from the parsed fields — never the caller bytes,
+                    // which could carry calldata, an access list, a
+                    // user operation or an EIP-7702 authorisation
+                    // the binding never saw.
+                    val eth = parsed as PayloadBinding.ParsedSigningInput.Eth
+                    val input = PayloadBinding.buildEthSigningInput(
+                        eth,
+                        ByteString.copyFrom(keyBytes),
+                    )
                     val out = AnySigner.sign(input, coin, Ethereum.SigningOutput.parser())
                     if (out.errorMessage.isNotEmpty()) {
                         return Result.failure(

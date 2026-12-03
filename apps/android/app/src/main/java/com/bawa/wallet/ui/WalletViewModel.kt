@@ -23,6 +23,8 @@ import com.bawa.wallet.data.DerivedAddressResult
 import com.bawa.wallet.data.HistoryRepository
 import com.bawa.wallet.data.HistoryResult
 import com.bawa.wallet.data.LiveBalanceRepository
+import com.bawa.wallet.data.StoredWallet
+import com.bawa.wallet.data.WalletStore
 import com.bawa.wallet.data.TestnetRecord
 import com.bawa.wallet.data.TokenRepository
 import com.bawa.wallet.data.network.PriceRepository
@@ -80,7 +82,10 @@ enum class UiState { Loading, Empty, Ready, Error, Locked, GateFailed }
 enum class ScanTarget { SendRecipient, ReceiveCheck }
 
 /**
- * Holds validated extended public keys in memory only; persistence is OPEN.
+ * Holds validated extended public keys. C-M41: imported wallets
+ * persist across restarts through [WalletStore] (public keys only,
+ * never a private extended key) and are restored on construction;
+ * without a store the wallets live for the session only, as before.
  * On-device address derivation runs through AddressDeriver (Step 6);
  * the ViewModel never derives an address itself.
  *
@@ -111,7 +116,8 @@ class WalletViewModel(
     private val balanceRepository: BalanceRepository? = null,
     private val historyRepository: HistoryRepository? = null,
     private val priceRepository: PriceRepository? = null,
-    private val addressDeriver: AddressDeriver? = null
+    private val addressDeriver: AddressDeriver? = null,
+    private val walletStore: WalletStore? = null
 ) : ViewModel() {
     companion object {
         /** Wallet label cap, mirroring the web's LABEL_MAX_LENGTH (40). */
@@ -168,6 +174,54 @@ class WalletViewModel(
     )
     val wallets: StateFlow<Map<Chain, WatchOnlyWallet?>> = _wallets.asStateFlow()
 
+    /**
+     * C-M41: restore the persisted watch-only wallets. Every entry
+     * is re-validated exactly as an import is (chain id, xpub
+     * checksum/version, label cap); anything that no longer
+     * validates is skipped, never trusted. A store failure restores
+     * nothing — the app opens empty, as it did before persistence.
+     */
+    private fun restoreWallets() {
+        val store = walletStore ?: return
+        val stored = try {
+            store.load()
+        } catch (_: Exception) {
+            return
+        }
+        for (entry in stored) {
+            val chain = Chain.values().firstOrNull { it.id == entry.chain } ?: continue
+            val label = entry.label.trim()
+            if (label.length > LABEL_MAX_LENGTH) continue
+            val trimmedXpub = entry.xpub.trim()
+            if (
+                ExtendedKeyValidator.validate(trimmedXpub, chain)
+                    is ValidationResult.Invalid
+            ) {
+                continue
+            }
+            _wallets.update { it + (chain to WatchOnlyWallet(chain, trimmedXpub, label)) }
+            _uiState.update { it + (chain to UiState.Ready) }
+        }
+    }
+
+    /**
+     * C-M41: persist the current imported wallets (public keys
+     * only). Best-effort: persistence must never fail an import or
+     * a removal — the wallet stays usable for this session, and the
+     * next launch re-imports.
+     */
+    private fun persistWallets() {
+        val store = walletStore ?: return
+        val stored = _wallets.value.values.filterNotNull().map {
+            StoredWallet(chain = it.chain.id, xpub = it.xpub, label = it.label)
+        }
+        try {
+            store.save(stored)
+        } catch (_: Exception) {
+            // Best-effort (see above).
+        }
+    }
+
     private val _uiState = MutableStateFlow<Map<Chain, UiState>>(
         Chain.values().associateWith { UiState.Empty }
     )
@@ -177,6 +231,13 @@ class WalletViewModel(
         Chain.values().associateWith { null }
     )
     val errors: StateFlow<Map<Chain, String?>> = _errors.asStateFlow()
+
+    // C-M41: restore after every state flow above is initialised —
+    // restoreWallets() updates _wallets and _uiState, so this init
+    // block must run after both declarations, not beside _wallets.
+    init {
+        restoreWallets()
+    }
 
     /**
      * The single active chain, shared by Send, Receive, Transactions
@@ -671,6 +732,7 @@ class WalletViewModel(
         // entries must go with it, or the screens keep showing the old
         // wallet's address, balance and history (F2).
         clearChainLiveData(chain)
+        persistWallets()
         return ValidationResult.Valid
     }
 
@@ -705,6 +767,7 @@ class WalletViewModel(
         _uiState.update { it + (chain to UiState.Empty) }
         _errors.update { it + (chain to null) }
         clearChainLiveData(chain)
+        persistWallets()
     }
 
     fun lock() {

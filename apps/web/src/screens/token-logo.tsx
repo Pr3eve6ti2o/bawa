@@ -118,13 +118,14 @@ import type { ChainId } from '../engine/boundary';
 // same Trust Wallet images, resized to 96px and re-encoded at quality
 // 85 — 177,228 bytes total (95 files) vs 2,187,191 bytes for the PNGs
 // (-92%, measured 2026-12-01; the 39,670 / 303,787 figures were the
-// 22-logo totals). The original PNGs stay in src/assets/chains and
-// src/assets/tokens as the canonical sources — 95/95 present since
-// DA-184 added weth.png. The PNGs are raw upstream drops in 16 sizes;
-// the three non-square ones (flare, fraxtal, velas) were padded to
-// square with transparency (DA-185, 2026-12-01) so a future re-encode
-// cannot crop them differently per tool. Only the uniform 96x96 WebPs
-// ship. Lane G (2026-11-23) adds the nine late-registry
+// 22-logo totals). The PNG originals were removed in e146f460 (second
+// deep audit, 2026-12-01 — 103 dead files removed); the 96x96 WebPs in
+// src/assets/chains and src/assets/tokens are now the canonical vendored
+// sources. The PNGs were raw upstream drops in 16 sizes; the three
+// non-square ones (flare, fraxtal, velas) had been padded to square with
+// transparency (DA-185, 2026-12-01) so a re-encode could not crop them
+// differently per tool. Only the uniform 96x96 WebPs ship. (Corrected
+// 2026-12-02, fix-audit-3 C-M47: 0 PNGs remain under src/assets/.) Lane G (2026-11-23) adds the nine late-registry
 // chain logos and the WETH / USDT0 token logos from the same registry
 // and pinned commit; WETH is blockchains/ethereum/assets/
 // 0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png (upstream name

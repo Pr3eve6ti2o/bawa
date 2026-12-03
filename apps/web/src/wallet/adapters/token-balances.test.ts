@@ -217,6 +217,29 @@ describe('ERC-20 balanceOf', () => {
     );
     expect(result.status).toBe('error');
   });
+
+  it('reads a Ronin token for a ronin: owner (C-M06)', async () => {
+    // Ronin wallets present their address as `ronin:0x…`; the
+    // native-RON path already normalised it, but the token path
+    // rejected it at isAddress — so user-added Ronin tokens never
+    // loaded. The adapter normalises the owner first, so the
+    // balanceOf calldata and the returned address are canonical 0x.
+    const client = mockEvmClient({ chainId: '0x7e4' });
+    const result = await fetchTokenBalance(
+      {
+        chain: 'ronin',
+        contract: USDC,
+        ownerAddress: `ronin:${OWNER}`,
+      },
+      { evmClient: client },
+    );
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.data.valueBaseUnits).toBe('2500000');
+      expect(result.data.address).toBe(OWNER);
+      expect(result.data.chain).toBe('ronin');
+    }
+  });
 });
 
 describe('verifyEvmToken', () => {
@@ -1483,5 +1506,40 @@ describe('fetchTokenBalances — Lane 3B Multicall3 batching (Rank 5)', () => {
           .startsWith('0x70a08231'),
     );
     expect(balanceOfs).toHaveLength(3);
+  });
+
+  it('batches Ronin tokens for a ronin: owner (C-M06)', async () => {
+    // The Multicall3 path built its calldata from the raw owner, so
+    // a `ronin:` prefix was encoded into the balanceOf argument.
+    // The batch normalises first: the aggregate calldata must carry
+    // the stripped 0x owner word, and the returned addresses too.
+    const aggregate = tryAggregateResponse([2500000n, 1000000000000000000n, 5000000000000000000n]);
+    const client = mockBatchClient({ chainId: '0x7e4', aggregate });
+    const results = await fetchTokenBalances(
+      { chain: 'ronin', tokens: TOKENS, ownerAddress: `ronin:${OWNER}` },
+      { evmClient: client },
+    );
+    expect(results.map((r) => r.status)).toEqual(['ok', 'ok', 'ok']);
+    expect(
+      results.map((r) =>
+        r.status === 'ok' ? r.data.address : null,
+      ),
+    ).toEqual([OWNER, OWNER, OWNER]);
+    const calls = client.requests.filter((r) => r.method === 'eth_call');
+    expect(calls).toHaveLength(1);
+    const call = calls[0]?.params?.[0] as { to?: string; data?: string };
+    const ownerWord = OWNER.toLowerCase().replace(/^0x/, '').padStart(64, '0');
+    const expected = encodeFunctionData({
+      abi: TRY_AGGREGATE_ABI,
+      functionName: 'tryAggregate',
+      args: [
+        false,
+        TOKENS.map((t) => ({
+          target: t.contract as `0x${string}`,
+          callData: ('0x70a08231' + ownerWord) as `0x${string}`,
+        })),
+      ],
+    });
+    expect(call?.data?.toLowerCase()).toBe(expected.toLowerCase());
   });
 });

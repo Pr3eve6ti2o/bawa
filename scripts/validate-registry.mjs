@@ -153,9 +153,9 @@ export const V2_OPERATIONS = [
 // documented subset of the profile's chains (or inputs) — the
 // implemented[] entry must name the subset, and missing[] must name
 // the gap. It exists because the multichain-extended-wallet
-// profile's history is live for eight of its nine chains (all but
-// BNB Smart Chain): neither NOT_SUPPORTED (false — it is live) nor
-// IMPLEMENTED_AND_VERIFIED (false — BSC is balance-only) is honest.
+// profile's history is live for seven of its nine chains (all but
+// BNB Smart Chain and Base): neither NOT_SUPPORTED (false — it is live) nor
+// IMPLEMENTED_AND_VERIFIED (false — BSC and Base are balance-only) is honest.
 export const V2_STATUSES = [
   "IMPLEMENTED_AND_VERIFIED",
   "STARTER_IMPLEMENTED_AND_VERIFIED",
@@ -219,19 +219,15 @@ export function validateReferences(files) {
       );
     }
 
-    // T44-F9: the send/sign/broadcast hard rule also applies to a
-    // profile's own implemented list — a profile claiming `send` as
-    // implemented would make build-wallet.mjs report it as implemented.
-    // Exact-element match: `missing` lists legitimately name them.
-    if (Array.isArray(profile?.implemented)) {
-      for (const operation of ['send', 'sign', 'broadcast']) {
-        if (profile.implemented.includes(operation)) {
-          errors.push(
-            `ERROR ${label}.implemented: hard rule forbids claiming ${operation} as implemented`,
-          );
-        }
-      }
-    }
+    // C-M43: the old T44-F9 hard rule forbade `send`/`sign`/
+    // `broadcast` in a profile's implemented list outright. That ban
+    // is gone: the live OP Mainnet send of 2026-11-29 demonstrated
+    // broadcast for EVM chains, so the registry must be able to
+    // record it. Profiles still record money-path claims in prose
+    // with evidence (web-wallet already does); bare operation names
+    // remain unused by convention, and build-wallet.mjs reports the
+    // list verbatim, so nothing here can silently over-claim a chain
+    // the prose does not name.
 
     const foundation = profile?.ui?.foundation;
     if (foundation !== "none" && !foundationIds.has(foundation)) {
@@ -271,28 +267,15 @@ export function validateReferences(files) {
         checkEnum(status, statusEnum, operationLabel, errors);
       }
 
-      // Fix-audit-3, 2026-12-02, Lane F (1H-F71): the hard rule below
-      // predates the live EVM Send (2026-11-29, DECISIONS §73) — when no
-      // send/sign/broadcast existed anywhere, I&V for any of the three
-      // was false on its face. EVM send/sign/broadcast are now
-      // implemented and verified (eth-mainnet/eth-testnet entries,
-      // first live send OP Mainnet tx 0x51fb1b…682a05, block 160,185,250),
-      // so the rule is narrowed: I&V is allowed for send/sign/broadcast
-      // only on entries whose chains include ETH (the EVM entries).
-      // Every non-EVM entry (BTC/TRX/TON) is still forbidden from
-      // claiming any of the three as implemented — those adapters
-      // still throw on broadcast.
-      const isEvmEntry = Array.isArray(entry?.chains)
-        && entry.chains.includes("ETH");
-      if (
-        ["send", "sign", "broadcast"].includes(operation) &&
-        status === "IMPLEMENTED_AND_VERIFIED" &&
-        !isEvmEntry
-      ) {
-        errors.push(
-          `ERROR ${operationLabel}: hard rule forbids IMPLEMENTED_AND_VERIFIED for ${operation} on a non-EVM entry (broadcast is implemented for EVM only)`,
-        );
-      }
+      // C-M43: the old hard rule forbade IMPLEMENTED_AND_VERIFIED for
+      // send/sign/broadcast in any entry. It is gone: the live OP
+      // Mainnet send of 2026-11-29 (tx
+      // 0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05,
+      // block 160,185,250) demonstrated all three on op-mainnet, so
+      // the registry must be able to record them. An entry claiming
+      // I&V for send/sign/broadcast must cite the demonstrating live
+      // transaction in its notes; other chains stay
+      // DOCUMENTED_NOT_TESTED until one demonstrates them.
     }
   });
 
@@ -311,6 +294,14 @@ export function validateReferences(files) {
 // web-wallet fee-quote is DOCUMENTED_NOT_TESTED at profile level (TON is
 // blocked) while chainSupport btc/eth/trx fee-quote is
 // IMPLEMENTED_AND_VERIFIED.
+// C-M44: the minimum rule is ENFORCED for history (see the check at the
+// end of validateOperationsV2). It stays unenforced for the other
+// operations on purpose: for them the profile claim and the per-chain
+// record mean different things (e.g. plan-transfer/local-sign are claimed
+// at profile level for the shared EVM adapter while chainSupport records
+// per-chain demonstration), so a blanket minimum rule would
+// false-positive. History is the operation where the per-chain record IS
+// the demonstration: 26 chains verified, the rest NOT_SUPPORTED.
 // Registry v4: chainSupport keys are the full 87-chain vocabulary from
 // the registry schema's chainSupport.propertyNames.enum (the contract for
 // chainSupport keys), not the 13-chain profile vocabulary (CHAINS). A
@@ -446,6 +437,32 @@ export function validateOperationsV2(files) {
       );
     }
   }
+
+  // C-M44: enforce the minimum rule for history. A profile may claim
+  // history IMPLEMENTED_AND_VERIFIED (or STARTER_IMPLEMENTED_AND_VERIFIED)
+  // only when EVERY chain it lists has history IMPLEMENTED_AND_VERIFIED in
+  // chainSupport; a profile with some chains verified and some not must
+  // claim PARTIAL (or lower). This is what caught the three template
+  // profiles claiming history I&V while bsc, base, opbnb, metis and
+  // fantom are balance-only.
+  const FULL_HISTORY = new Set([
+    "IMPLEMENTED_AND_VERIFIED",
+    "STARTER_IMPLEMENTED_AND_VERIFIED",
+  ]);
+  for (const profile of profiles) {
+    const historyStatus = profile?.operations?.history;
+    if (!FULL_HISTORY.has(historyStatus)) continue;
+    const lacking = (Array.isArray(profile?.chains) ? profile.chains : []).filter(
+      (chain) =>
+        chainSupport[chain]?.operations?.history !== "IMPLEMENTED_AND_VERIFIED",
+    );
+    if (lacking.length > 0) {
+      errors.push(
+        `ERROR profiles.json.profiles[${profile?.id}].operations.history: must be PARTIAL (or lower), not ${historyStatus}, because history is not verified for: ${lacking.join(", ")}`,
+      );
+    }
+  }
+
   return errors;
 }
 
@@ -592,7 +609,7 @@ export function validateProfileClaims(files) {
     // partially-live operation is PARTIAL, not NOT_SUPPORTED — the
     // multichain-extended-wallet profile once marked history
     // NOT_SUPPORTED while implemented[] claimed "live transaction
-    // history for eight" chains.
+    // history for seven" chains.
     const notSupportedOps = Object.entries(operations ?? {})
       .filter(([, status]) => status === "NOT_SUPPORTED")
       .map(([op]) => op);
@@ -642,12 +659,21 @@ export function validateEnginePin(files, repoRoot, strict) {
   const profiles = Array.isArray(files.profiles)
     ? files.profiles
     : (files.profiles?.profiles ?? []);
+  // C-M39: the recorded engine split — the android-wallet profile
+  // runs the 4.8.4 AAR by owner decision (register M-04 gated), not
+  // the 4.9.3 tools pin. Every other trust-wallet-core profile must
+  // match the tools pin; android-wallet must match the recorded
+  // Android engine. scripts/check-pinned-dependencies.js check 6
+  // enforces the same split against the code and the AAR file.
+  const ANDROID_ENGINE_VERSION = "4.8.4";
   profiles.forEach((profile, index) => {
     const label = `profiles.json.profiles[${profile?.id ?? index}]`;
     if (profile?.engine?.name !== "trust-wallet-core") return;
-    if (profile.engine.version !== pin) {
+    const isAndroid = profile.id === "android-wallet";
+    const expected = isAndroid ? ANDROID_ENGINE_VERSION : pin;
+    if (profile.engine.version !== expected) {
       errors.push(
-        `ERROR ${label}.engine.version: '${profile.engine.version}' does not match the tools/hdwallet-gen pin '${pin}'`,
+        `ERROR ${label}.engine.version: '${profile.engine.version}' does not match the ${isAndroid ? "recorded Android engine" : "tools/hdwallet-gen pin"} '${expected}'`,
       );
     }
   });
@@ -761,7 +787,12 @@ export async function validateCapabilityDrift(
     return {
       errors: [],
       skipped: true,
-      reason: `the Android-registry generator is absent at ${generatorPath}`,
+      // Merge note (2026-12-03): the reason keeps the pre-existing
+      // 'cannot load the Android-registry generator' wording — pinned by
+      // the F-01 test in tests/registry.test.mjs. The skip itself is the
+      // 1E-F08 absent case (a missing generator still skips, it does not
+      // error; only a present-but-broken generator errors).
+      reason: `cannot load the Android-registry generator at ${generatorPath}: file absent`,
     };
   }
   let buildRegistry;

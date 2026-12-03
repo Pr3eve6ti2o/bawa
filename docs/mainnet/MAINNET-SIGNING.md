@@ -91,11 +91,13 @@ on the first failure. The checks are:
 | 4 | AMOUNT | Payment amount equals the approval exactly (BTC payment amount has a 294-sat floor) |
 | 5 | FEE | Fee is within the approved maximum (`maxFeeSats` / `maxFeeWei` / `maxFeeSun`); TRON approved `maxFeeSun` must be 0 and `fee_limit` absent or 0; TON enforces the approved send mode (no fee is computable offline); the BTC signed change below the 294-sat dust floor fails via the verifier |
 | 6 | CHANGE | Change address and value match the approval (BTC: at most one change output, change address and pubkey match, signed output count and change script match; ETH/TRON/TON have no change output — the signed artifact must carry exactly the approved transfer) |
-| 7 | NONCE-SEQUENCE-EXPIRY | Nonce / sequence / expiry equals the approval (ETH nonce, TRON timestamp + expiration within 24h, TON seqno + `validUntil` after the review clock) |
+| 7 | NONCE-SEQUENCE-EXPIRY | Nonce / sequence / expiry equals the approval (ETH nonce, TRON refBlockId + timestamp + expiration within 24h, TON seqno + `validUntil` after the review clock) |
 | 8 | REPLAY | Replay protection holds (BTC every witness sighash byte is SIGHASH_ALL `0x01`; ETH signed chainId 1; TRON signed `ref_block_bytes` equal the unsigned artifact; TON walletId + seqno binding) |
 | 9 | SIGNED-MATCHES-APPROVED | The signed artifact re-decodes to the approved fields (`skipSignature` verification) |
 | 10 | SIGNATURE-VALID | The signature verifies against the independently recomputed signing hash |
 | 11 | NO-BROADCAST | The module exposes no broadcast/send/submit/publish entry point and its source contains no network imports, `fetch(`, or send-function definitions |
+
+(Corrected 2026-12-02, fix-audit-3 C-M27: this table previously omitted ISOLATION, invented CHAIN-ID, and split NONCE-SEQUENCE-EXPIRY into NONCE-SEQNO + EXPIRY. It now matches `PREFLIGHT_CHECKS` in `tools/mainnet-signing/local-signing.mjs:2704–2715`.)
 
 ## Per-chain routes
 

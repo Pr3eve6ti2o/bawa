@@ -55,6 +55,10 @@ import { deriveAddressesAt } from './core';
 import { pathFor } from './chains';
 import { bytesToHex } from 'viem';
 import { isRecord, ownValue } from './guards';
+import {
+  assertIntentMatchesTransaction,
+  type SigningIntent,
+} from './signing-intent';
 import type { SendFailure } from './send';
 
 /** V4R2 wallet limit: at most 4 outbound messages per external message. */
@@ -206,11 +210,27 @@ export async function signStonfiOrderTonOffline(
      * in the attached TON. A provider response that inflates the
      * attached amount past the reviewed swap refuses here, before
      * any key is used. This bounds the loss to the reviewed amount
-     * plus gas; it does NOT pin the message target — that needs
-     * STON.fi to publish stable router/escrow addresses (Phase 9
-     * report, open item 9B-1b).
+     * plus gas; it does NOT pin the message target to a known-good
+     * address — that needs STON.fi to publish stable router/escrow
+     * addresses (Phase 9 report, open item 9B-1b). The intent below
+     * pins the target the order was built with, so a swapped order
+     * refuses, but the built target itself is still provider-chosen.
      */
     maxTotalSendNano?: string;
+    /**
+     * C-M04: the intent created at review time (swap.tsx
+     * handleSignStonfiOrder): `to` = the first message's target,
+     * `amountBaseUnits` = the total attached TON across the order,
+     * `sequence` = the wallet seqno, `recipient` = the destination
+     * recipient the user reviewed. Asserted before any key is used;
+     * a mismatch refuses with `intent-mismatch`.
+     */
+    intent?: SigningIntent;
+    /**
+     * C-M04: the destination recipient the user reviewed, carried
+     * into the intent as its `recipient` field.
+     */
+    recipient?: string;
   },
 ): Promise<StonfiTonSignedOrder> {
   const walletVersion = options?.walletVersion ?? 'v4r2';
@@ -251,6 +271,10 @@ export async function signStonfiOrderTonOffline(
   // Phase 9 (9B-1): bind the built order to the reviewed swap. Every
   // sendAmount is a validated decimal string by this point, so the
   // sum cannot throw.
+  let totalSendNano = 0n;
+  for (const message of messages) {
+    totalSendNano += BigInt(message.sendAmount);
+  }
   if (options?.maxTotalSendNano !== undefined) {
     if (!/^[0-9]+$/.test(options.maxTotalSendNano)) {
       return {
@@ -259,16 +283,47 @@ export async function signStonfiOrderTonOffline(
         reason: 'Invalid STON.fi order: bad expected attached-amount bound.',
       };
     }
-    let totalSendNano = 0n;
-    for (const message of messages) {
-      totalSendNano += BigInt(message.sendAmount);
-    }
     if (totalSendNano > BigInt(options.maxTotalSendNano)) {
       return {
         ok: false,
         code: 'invalid-input',
         reason:
           'Invalid STON.fi order: the order attaches more TON than the reviewed swap.',
+      };
+    }
+  }
+  // C-M04: bind the signed order to the reviewed swap — the first
+  // message's target, the total attached TON, the seqno and the
+  // destination recipient the user reviewed. A swapped orderTx
+  // between build and sign, or a tampered recipient, refuses here
+  // before any key is used. (The target pinned here is the one the
+  // order was built with; pinning it to a known-good STON.fi address
+  // is the open 9B-1b item — STON.fi has not published stable
+  // router/escrow addresses.)
+  if (options?.intent !== undefined) {
+    // The empty-messages case refused above, so a first message
+    // exists; the guard is for the type checker, not a new path.
+    const firstMessage = messages[0];
+    if (firstMessage === undefined) {
+      return {
+        ok: false,
+        code: 'invalid-input',
+        reason: 'Invalid STON.fi order: no messages to sign.',
+      };
+    }
+    try {
+      assertIntentMatchesTransaction(options.intent, {
+        chain: 'ton',
+        to: firstMessage.targetAddress,
+        amountBaseUnits: totalSendNano.toString(),
+        sequence: String(seqno),
+        recipient: options.recipient,
+      });
+    } catch {
+      return {
+        ok: false,
+        code: 'intent-mismatch',
+        reason: 'Transaction does not match the approved intent.',
       };
     }
   }

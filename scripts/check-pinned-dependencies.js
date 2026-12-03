@@ -28,6 +28,24 @@
 //      the target is still at that version. A patch whose target moved
 //      fails until it is updated or removed — patches are replayable
 //      records, not undocumented local edits.
+//   6. The recorded engine split (C-M39): the web WASM engine is
+//      4.9.3 (check 1) while the Android AAR engine is 4.8.4 — a
+//      split the owner decided (register M-04 gated), not drift.
+//      Three records must agree on the Android side, all at 4.8.4:
+//      ENGINE_VERSION in DerivationPolicy.kt, the AAR file in
+//      apps/android/core/libs/, and the android-wallet engine in
+//      registry/profiles.json. A mismatch fails until the split is
+//      re-decided and all three are updated together.
+//   7. The WASM integrity version cross-check (C-H06): the
+//      wallet-core version in BOTH package.json files must equal the
+//      version the WASM hash in wasm-integrity.mjs belongs to
+//      (EXPECTED_WALLET_CORE_VERSION). Check 1 already pins 4.9.3,
+//      but nothing tied the package version to the hash — a bump
+//      that updates the pin without the hash (Dependabot PR #9:
+//      4.9.3 -> 4.10.0, package.json only) would pass the pin check
+//      and then hard-fail the build in copy-wasm.mjs. A real bump
+//      updates the version constant AND the hash together, from the
+//      new published tarball.
 //
 // Usage: node scripts/check-pinned-dependencies.js [repo-root]
 // Exit 0 = all pins agree; exit 1 = at least one mismatch (names the
@@ -159,6 +177,58 @@ function main() {
       const inPythonLock = new RegExp(`^${escapeRegExp(pkg)}==${version.replace(/\./g, '\\.')}(\\s|\\\\|$)`, 'mi').test(lockText);
       if (!inWebLock && !inToolsLock && !inPythonLock) {
         fail(`patches/${entry}: target ${pkg}@${version} is not at that version in any lockfile — update or remove the patch`);
+      }
+    }
+  }
+
+  // 6. Recorded engine split (C-M39): Android AAR 4.8.4 vs web WASM
+  // 4.9.3. The split is a decision, not drift — but only while all
+  // three Android records agree on it. A lone bump of any one (a new
+  // AAR, a code constant, a registry edit) fails until the split is
+  // re-decided and all three move together.
+  const ANDROID_ENGINE_VERSION = '4.8.4';
+  const derivationPolicy = readText('apps/android/core/src/main/java/com/bawa/wallet/core/DerivationPolicy.kt');
+  const engineVersionMatch = derivationPolicy.match(/ENGINE_VERSION\s*=\s*"([0-9.]+)"/);
+  if (!engineVersionMatch) {
+    fail('apps/android/core/src/main/java/com/bawa/wallet/core/DerivationPolicy.kt: ENGINE_VERSION not found');
+  } else if (engineVersionMatch[1] !== ANDROID_ENGINE_VERSION) {
+    fail(`DerivationPolicy.kt: ENGINE_VERSION must be the recorded Android engine ${ANDROID_ENGINE_VERSION} (got ${engineVersionMatch[1]})`);
+  }
+  const libsDir = join(root, 'apps/android/core/libs');
+  const aars = existsSync(libsDir)
+    ? readdirSync(libsDir).filter((entry) => entry.startsWith('wallet-core-') && entry.endsWith('.aar'))
+    : [];
+  if (aars.length === 0) {
+    fail('apps/android/core/libs: no wallet-core-*.aar found');
+  }
+  for (const aar of aars) {
+    if (!aar.startsWith(`wallet-core-${ANDROID_ENGINE_VERSION}`)) {
+      fail(`apps/android/core/libs/${aar}: Android AAR must be the recorded engine ${ANDROID_ENGINE_VERSION}`);
+    }
+  }
+  const profiles = readJson('registry/profiles.json');
+  const androidProfile = Array.isArray(profiles)
+    ? profiles.find((profile) => profile?.id === 'android-wallet')
+    : undefined;
+  const profileEngineVersion = androidProfile?.engine?.version;
+  if (profileEngineVersion !== ANDROID_ENGINE_VERSION) {
+    fail(`registry/profiles.json: android-wallet engine version must be the recorded Android engine ${ANDROID_ENGINE_VERSION} (got ${profileEngineVersion ?? 'missing'})`);
+  }
+
+  // 7. WASM integrity version cross-check (C-H06): the wallet-core
+  // version in both package.json files must equal the version the
+  // WASM hash belongs to. A version bump without the hash updated
+  // (Dependabot PR #9) would otherwise reach copy-wasm.mjs and fail
+  // the build there; this fails it here, naming the remedy.
+  const integrityVersionMatch = wasmIntegrity.match(/EXPECTED_WALLET_CORE_VERSION\s*=\s*'([0-9]+\.[0-9]+\.[0-9]+)'/);
+  if (!integrityVersionMatch) {
+    fail('apps/web/scripts/wasm-integrity.mjs: EXPECTED_WALLET_CORE_VERSION not found');
+  } else {
+    for (const file of packageJsons) {
+      const pkg = readJson(file);
+      const spec = pkg?.dependencies?.['@trustwallet/wallet-core'];
+      if (spec !== integrityVersionMatch[1]) {
+        fail(`${file}: @trustwallet/wallet-core spec ${spec ?? 'missing'} does not match the WASM integrity version ${integrityVersionMatch[1]} in wasm-integrity.mjs — update the version constant and the hash together, from the new published tarball`);
       }
     }
   }

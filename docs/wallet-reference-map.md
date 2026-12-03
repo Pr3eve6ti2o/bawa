@@ -212,7 +212,7 @@ Current evidence in this lane (see `docs/archive/web-verification-2026-11-20/reb
 
 Blocked reasons: balance/history/fee-quote need Phase 2 adapters (not built);
 unsigned-plan/local-sign/post-sign-verify need transaction construction +
-signing verification (Phase 4, broadcast stays disabled). ETH is the PR3
+signing verification (Phase 4; broadcast stays disabled for non-EVM chains). ETH is the PR3
 priority slice: its create → backup → restore → receive path is proven first;
 the other chains follow the same core, each listed as available only when its
 adapter exists and its vectors pass.

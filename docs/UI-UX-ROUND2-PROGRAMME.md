@@ -131,7 +131,7 @@ harness was fixed by deep-audit Lane E (root-base `build:e2e` +
 `preview:e2e`) and E2E has run on later merged trees; the GitHub
 Pages preview now serves the token-gaps build (`1a85258`,
 `index-B9gxTjOm.js`), not the saved adopt-proper build named in
-"Preview / Pages pointers" above. (Update 2026-12-01, docs-refresh Lane D: the live site now serves main `41091d58`, `index-BS8f8g4v.js`; review + sign are now proven by the first live mainnet send, 2026-11-29, OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250 — the 'Review and sign steps not CDP-verified' item below is closed.) The remaining items below are as
+"Preview / Pages pointers" above. (Update 2026-12-01, docs-refresh Lane D: the live site now serves main `41091d58`, `index-BS8f8g4v.js`; review + sign are now proven by the first live mainnet send, 2026-11-29, OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250 — the 'Review and sign steps not CDP-verified' item below is closed.) (Update 2026-12-02, fix-audit-3 Lane B: the live site now serves main `4f9b33d9`, `index-BNPSPtru.js`, gh-pages `ba312f8f`.) The remaining items below are as
 recorded 2026-11-23 unless noted.
 
 - E2E harness versus `base: '/bawa/'` — needs a decision (see Gates).

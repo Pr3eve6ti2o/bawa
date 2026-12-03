@@ -22,6 +22,7 @@ import { Cell, beginCell } from '@ton/core';
 import { ed25519 } from '@noble/curves/ed25519';
 import { loadCore } from '../engine/boundary';
 import { pathFor } from './chains';
+import { createTransactionIntent } from './signing-intent';
 import {
   STONFI_TON_MAX_MESSAGES,
   broadcastStonfiOrderTon,
@@ -380,6 +381,68 @@ describe('signStonfiOrderTonOffline (live-shape order)', () => {
     expect(signed.ok).toBe(true);
     if (!signed.ok) throw new Error('unreachable');
     expect(signed.messageCount).toBe(1);
+  });
+
+  it('asserts the review-time intent before signing (C-M04)', async () => {
+    const validUntil = Math.floor(Date.now() / 1000) + 600;
+    const RECIPIENT = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e';
+    // The intent pins the first message's target, the total attached
+    // TON, the seqno and the destination recipient the user reviewed.
+    const intent = createTransactionIntent(
+      'ton',
+      LIVE_ORDER_MESSAGE.targetAddress,
+      LIVE_ORDER_MESSAGE.sendAmount,
+      '7',
+      RECIPIENT,
+    );
+    const signed = await signStonfiOrderTonOffline(
+      TEST_MNEMONIC,
+      '',
+      { messages: [LIVE_ORDER_MESSAGE] },
+      7,
+      { validUntil, intent, recipient: RECIPIENT },
+    );
+    expect(signed.ok).toBe(true);
+    if (!signed.ok) throw new Error('unreachable');
+    expect(signed.messageCount).toBe(1);
+    const wrongTarget = createTransactionIntent(
+      'ton',
+      'EQCy8Y18iib6qg8GSzouKHOxNop6fe1QLSeeN-q-nKMOzwGq',
+      LIVE_ORDER_MESSAGE.sendAmount,
+      '7',
+      RECIPIENT,
+    );
+    const swapped = await signStonfiOrderTonOffline(
+      TEST_MNEMONIC,
+      '',
+      { messages: [LIVE_ORDER_MESSAGE] },
+      7,
+      { validUntil, intent: wrongTarget, recipient: RECIPIENT },
+    );
+    expect(swapped).toEqual({
+      ok: false,
+      code: 'intent-mismatch',
+      reason: 'Transaction does not match the approved intent.',
+    });
+    const wrongRecipient = createTransactionIntent(
+      'ton',
+      LIVE_ORDER_MESSAGE.targetAddress,
+      LIVE_ORDER_MESSAGE.sendAmount,
+      '7',
+      '0x1111111111111111111111111111111111111111',
+    );
+    const retargeted = await signStonfiOrderTonOffline(
+      TEST_MNEMONIC,
+      '',
+      { messages: [LIVE_ORDER_MESSAGE] },
+      7,
+      { validUntil, intent: wrongRecipient, recipient: RECIPIENT },
+    );
+    expect(retargeted).toEqual({
+      ok: false,
+      code: 'intent-mismatch',
+      reason: 'Transaction does not match the approved intent.',
+    });
   });
 
   it('rejects an unsupported wallet version', async () => {

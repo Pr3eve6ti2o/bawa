@@ -85,8 +85,13 @@ They are NOT the per-network operations in `capabilities.json` entries
 `recover`, `send`, `sign`, `broadcast`, `confirm`). The per-network maps
 are the repository-tooling record and are unchanged in v2; the new maps
 are the per-profile / per-chain support record. There is deliberately no
-`broadcast` wallet-build operation: broadcast is disabled in every
-adapter and in `broadcastSigned`, in all profiles. (Correction 2026-12-01, docs-refresh Lane D: 'broadcast is disabled in every adapter' is the 2026-11-19 state — EVM broadcast is live since 2026-11-29, first live mainnet send OP Mainnet; the 10-operation map still carries no `broadcast` operation.)
+`broadcast` wallet-build operation: broadcast is implemented for EVM
+only in `broadcastSigned` (live since 2026-11-29, first live mainnet
+send OP Mainnet) and disabled on every other chain, in all profiles.
+(The 'broadcast is disabled in every adapter' wording is the
+2026-11-19 state, corrected 2026-12-01 and again 2026-12-02,
+fix-audit-3 C-M50; the 10-operation map still carries no `broadcast`
+operation.)
 
 ### Where the statuses live
 

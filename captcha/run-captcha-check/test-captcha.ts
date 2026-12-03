@@ -33,6 +33,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { fileURLToPath } from "url";
 import { checkTargetAllowed, parseAllowlist } from "./allowlist";
+import { parseTimeoutMs } from "./timeout";
 
 // Results go into a timestamped run directory next to this script,
 // wherever the command is run from (1H-F05, fix-audit-3 Lane F,
@@ -67,23 +68,19 @@ if (!allowed.ok) {
   process.exit(1);
 }
 const PROXY = process.env.CAPTCHA_PROXY ?? "http://127.0.0.1:3129";
-// 1H-F02 (fix-audit-3 Lane F, 2026-12-02): CAPTCHA_TIMEOUT_MS is
-// validated — Number("abc") is NaN, which used to make the challengeWait
-// deadline NaN and fail the run immediately as a silent "timeout".
-// Invalid input falls back to the 90000 ms default with a warning.
-const DEFAULT_TIMEOUT_MS = 90000;
-const parsedTimeoutMs = Number(process.env.CAPTCHA_TIMEOUT_MS ?? DEFAULT_TIMEOUT_MS);
-const TIMEOUT_MS =
-  Number.isFinite(parsedTimeoutMs) && parsedTimeoutMs > 0 && parsedTimeoutMs <= 600000
-    ? parsedTimeoutMs
-    : (() => {
-        if (process.env.CAPTCHA_TIMEOUT_MS !== undefined) {
-          console.error(
-            `CAPTCHA_TIMEOUT_MS=${JSON.stringify(process.env.CAPTCHA_TIMEOUT_MS)} is not a finite positive number within 1..600000 ms; using default ${DEFAULT_TIMEOUT_MS} ms.`,
-          );
-        }
-        return DEFAULT_TIMEOUT_MS;
-      })();
+// C-M45: the timeout budget is validated, not merely Number()'d —
+// a non-numeric CAPTCHA_TIMEOUT_MS used to become NaN and reach
+// waitForChallengeResolution as a meaningless budget.
+let TIMEOUT_MS: number;
+try {
+  TIMEOUT_MS = parseTimeoutMs(process.env.CAPTCHA_TIMEOUT_MS);
+} catch (e) {
+  console.error(
+    "CAPTCHA_TIMEOUT_MS invalid:",
+    e instanceof Error ? e.message : String(e),
+  );
+  process.exit(1);
+}
 const START = new Date().toISOString();
 const log = (...a: unknown[]) => console.log(`[${new Date().toISOString()}]`, ...a);
 
@@ -159,6 +156,12 @@ const log = (...a: unknown[]) => console.log(`[${new Date().toISOString()}]`, ..
       const solved = await solveTurnstile(page, 30000).catch(() => false);
       log("solveTurnstile ->", solved);
       log("after turnstile: title=", JSON.stringify(await page.title().catch(() => "?")), "url=", page.url());
+      // C-M45: the fallback can obtain the clearance cookie, so
+      // re-read it — the first read above predates the fallback, and
+      // the final report must reflect what the fallback achieved.
+      const afterCookies = await context.cookies().catch(() => []);
+      clearance = afterCookies.find((c) => c.name === "cf_clearance");
+      log("cf_clearance present after turnstile:", !!clearance, clearance ? `domain=${clearance.domain}` : "");
     }
     // 1H-F01 (fix-audit-3 Lane F, 2026-12-02): re-read the cookies after
     // the turnstile leg — a successful solve sets cf_clearance after the

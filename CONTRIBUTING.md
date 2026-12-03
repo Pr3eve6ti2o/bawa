@@ -12,9 +12,9 @@ For bug reports, include reproduction steps, expected behaviour and actual behav
 
 ## Branch workflow
 
-Create your change branch from `main`, the working line. (`panel-rebuild/token-gaps` is a remote branch kept by owner order with zero unique commits — it is not the working line.) Name the branch after the work, for example `fix-audit-3/my-fix`. Target the pull request at the branch the work belongs to; ask in the issue if you are unsure.
+Create your change branch from `main`, the working line (currently `4f9b33d9`, 2026-12-02 — the fix-audit-2 merge; `panel-rebuild/token-gaps` is preserved at `f386105f` and is not the working line). Name the branch after the work, for example `fix-audit-3-b`. Target the pull request at the branch the work belongs to; ask in the issue if you are unsure. One short-lived branch per programme, deleted right after the merge.
 
-The repo's branch families are `panel-rebuild/*`, `redesign/*`, `usable-*`, `gh-pages` and `main`.
+The repo's branches are `main`, `panel-rebuild/token-gaps`, `survey-followthrough-merge` and `gh-pages`, plus the 15 `dependabot/*` branches (bot-managed) and one short-lived branch per programme. There are no `redesign/*` or `usable-*` branches. (Corrected 2026-12-02, fix-audit-3 C-M11.)
 
 ## Code style
 

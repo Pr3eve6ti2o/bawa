@@ -53,6 +53,7 @@ import {
   type FetchTransport,
 } from './types';
 import { withRetry } from '../retry';
+import { normalizeEvmAddress } from './evm';
 
 export { isValidTronAddress, tronAddressToHex };
 export type FetchTransportLike = FetchTransport;
@@ -683,7 +684,14 @@ async function fetchErc20Balance(input: {
   decimals?: number;
   evmClient?: EvmRpcClient;
 }): Promise<AdapterResult<AdapterBalance>> {
-  const { chain, contract, ownerAddress } = input;
+  const { chain, contract } = input;
+  // C-M06: Ronin wallets present their address as `ronin:0x…` — a
+  // valid owner, but `isAddress` rejects it and `paddedAddress`
+  // would encode the prefix into the balanceOf calldata. Normalise
+  // once here so every EVM read path (and the returned `address:`)
+  // uses the canonical 0x form; native RON already worked, this
+  // fixes user-added Ronin tokens.
+  const ownerAddress = normalizeEvmAddress(input.ownerAddress);
   const config = CHAINS[chain];
   if (!isAddress(ownerAddress)) {
     return { status: 'error', reason: 'Invalid owner address' };
@@ -766,7 +774,11 @@ export async function fetchTokenBalances(
   input: TokenBalanceBatchInput,
   deps: TokenBalanceDeps = {},
 ): Promise<AdapterResult<AdapterBalance>[]> {
-  const { chain, tokens, ownerAddress } = input;
+  const { chain, tokens } = input;
+  // C-M06: as in fetchErc20Balance — a `ronin:0x…` owner must be
+  // normalised before the Multicall3 calldata is built, or the
+  // batch encodes the prefix into the balanceOf argument.
+  const ownerAddress = normalizeEvmAddress(input.ownerAddress);
   const perToken = (): Promise<AdapterResult<AdapterBalance>[]> =>
     Promise.all(
       tokens.map((token) =>

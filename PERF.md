@@ -41,10 +41,10 @@ The +5% rule is unchanged.
 
 | Metric | Measured | Budget (enforced in CI) |
 | --- | --- | --- |
-| Total JS in `dist/assets` | 4,863,330 bytes (2026-12-02, main `0a1963f2`; fresh build, Node v22.23.4; largest chunk 2,906,418, re-measured 2026-12-02 at `0a1963f2`; was 4,788,351 at `a6267666`, 4,752,338 at `41091d58`, 4,687,695 at `2675504a`, 4,536,948 at `bcf180e`, 4,509,960 at `1a85258`, 4,509,662 at `1253bf6`, 4,509,097 at `7f24ef1`, 4,508,592 at `4adbd30`, 4,482,622 at `734cfef`) | ≤ 6,000,000 bytes — PASSES by 1,136,670 bytes (owner-ordered re-baseline `f5a5f19`, 2026-11-26) |
+| Total JS in `dist/assets` | 4,871,797 bytes (2026-12-02, fix-audit-3-b tip; fresh build, Node v22.23.4; largest chunk 2,906,418, re-measured 2026-12-02 at the fix-audit-3-b tip — same as at `0a1963f2`; was 4,863,330 at `0a1963f2`, 4,862,488 at `4f9b33d9`, 4,788,351 at `a6267666`, 4,752,338 at `41091d58`, 4,687,695 at `2675504a`, 4,536,948 at `bcf180e`, 4,509,960 at `1a85258`, 4,509,662 at `1253bf6`, 4,509,097 at `7f24ef1`, 4,508,592 at `4adbd30`, 4,482,622 at `734cfef`) | ≤ 6,000,000 bytes — PASSES by 1,128,203 bytes (owner-ordered re-baseline `f5a5f19`, 2026-11-26) |
 | Largest single JS chunk (`boundary-*.js`, the WASM engine chunk) | 2,906,418 bytes (2026-12-02, main `0a1963f2`; re-measured; was 2,906,616 on `bcf180e`/`2675504a`, 2,906,489 on `f1f0e6c` 2026-11-27, 2,906,541 on `7a170f4`, 2,905,067 on the Lane C tree, 2,905,015 on base `7fea3e4`) | ≤ 3,050,000 bytes (today + ~5%) |
 | Total CSS in `dist/assets` | 70,947 bytes (2026-12-02, main `0a1963f2`; was 63,673 on 2026-11-24, Lane PERF: Noto Sans SC latin-only subsets; was 368,397 on base 8806e4a and 432,288 on d47d282) | recorded, not yet enforced |
-| Total `dist/` | 16,897,901 bytes (2026-12-02, main `0a1963f2`; was 16,487,561 on 2026-11-29, token-gaps `bcf180e`; was 16,431,920 on 2026-11-28, token-gaps `734cfef`; was 15,939,512 on 2026-11-24, Lane PERF; was 33,222,901 on base 8806e4a — the drop is the ~17 MB of unneeded Noto Sans SC subset font files no longer bundled, plus the WASM binary) | recorded, not yet enforced |
+| Total `dist/` | 16,908,624 bytes (2026-12-02, fix-audit-3-b tip; was 16,897,901 on 2026-12-02, main `0a1963f2`; was 16,487,561 on 2026-11-29, token-gaps `bcf180e`; was 16,431,920 on 2026-11-28, token-gaps `734cfef`; was 15,939,512 on 2026-11-24, Lane PERF; was 33,222,901 on base 8806e4a — the drop is the ~17 MB of unneeded Noto Sans SC subset font files no longer bundled, plus the WASM binary) | recorded, not yet enforced |
 
 Rules:
 

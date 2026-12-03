@@ -301,3 +301,26 @@ Grepped test counts are inventory, not executed results. The cited smoke, web vi
 4. No other Sol claim was altered. Every address, hash, path, coin type, chain ID,
    register status, and file/line reference above was checked against D5's first-hand
    reads (lane file `D5-EVIDENCE-NOTES.md`).
+
+## Amendment (2026-12-02, fix-audit-3 C-M51)
+
+The assessment above is left as-run; two of its currency claims are
+superseded by later events, recorded here so the file is not read as
+current:
+
+- "M-35 still lists funding as pending (the doc has not been updated to
+  record the decline)": the owner declined funding on 2026-11-13, retired
+  the rehearsal addresses and destroyed the isolated credentials. Funding
+  is declined, not pending; reopening execution requires a new explicit
+  funding decision and approved setup, not reuse of the retired one.
+- "M-35 remains OPEN: no live send/sign/broadcast has been exercised on
+  any network": the first live send succeeded 2026-11-29 — 0.000048964274351392
+  ETH on OP Mainnet, block 160,185,250, tx
+  `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`
+  (receipt status 1). EVM broadcast is implemented in the example web
+  wallet (`broadcastSigned` in `apps/web/src/wallet/send.ts`); send/sign/
+  broadcast has been exercised for EVM. The tool-surface statements in
+  this assessment still hold for the reference tools
+  (`tools/mainnet-signing/local-signing.mjs`, `tools/mainnet-tx/unsigned-tx.mjs`
+  throwing stubs) — the live send went through the app, not the reference
+  tools — and non-EVM chains still cannot broadcast.

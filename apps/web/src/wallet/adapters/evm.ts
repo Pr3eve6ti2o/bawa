@@ -1,7 +1,7 @@
 /**
  * Generalised EVM adapter (token discovery).
  *
- * One factory for the six EVM chains that share the eth.ts pattern:
+ * One factory for the 61 EVM chains that share the eth.ts pattern:
  * a viem public client on the chain's pinned RPC, chain-id checked on
  * every call, native balance via getBalance, nonce tx inputs, and a
  * 21000-gas native-transfer fee estimate. History reads the
@@ -19,7 +19,9 @@
  * The nine explorer-only chains in V2_PRIMARY_HISTORY_CHAINS read
  * history from their explorers' Blockscout v2 API as the primary
  * source (Lane 1A, 2026-12-01) — still never faked.
- * Broadcast stays disabled.
+ * Broadcast is implemented for EVM chains via broadcastSigned (live
+ * since 2026-11-29, first live mainnet send OP Mainnet); disabled on
+ * non-EVM chains. (Corrected 2026-12-02, fix-audit-3 C-M50.)
  */
 import {
   createPublicClient,

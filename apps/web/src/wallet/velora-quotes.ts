@@ -274,10 +274,16 @@ export interface VeloraExecutionRequest {
   gasLimitBaseUnits: string | null;
   /** Gas price Velora quoted (legacy, or the max fee when EIP-1559), or null. */
   gasPriceBaseUnits: string | null;
-  /** EVM chain id the transaction was built for. */
-  chainId?: number;
-  /** Sender the transaction was built for. */
-  from?: string;
+  /**
+   * EVM chain id the provider built the transaction for — read from
+   * the buildTx response, never stamped from the request (C-M03).
+   */
+  chainId: number;
+  /**
+   * Sender the provider built the transaction for — read from the
+   * buildTx response, never stamped from the request (C-M03).
+   */
+  from: string;
 }
 
 export interface VeloraBuildTxInput {
@@ -337,12 +343,29 @@ function parseVeloraExecution(raw: unknown): VeloraExecutionRequest | null {
   const gasPrice =
     asGasQuantity(ownValue(raw, 'gasPrice')) ??
     asGasQuantity(ownValue(raw, 'maxFeePerGas'));
+  // C-M03: chainId and from come from the provider response, not
+  // the request. The SDK's TransactionParams carries both, and the
+  // downstream re-check in normalizeSwapExecution is vacuous when
+  // they are stamped from the input instead — a buildTx response
+  // built for another chain/sender would pass it.
+  const chainId = ownValue(raw, 'chainId');
+  if (
+    typeof chainId !== 'number' ||
+    !Number.isSafeInteger(chainId) ||
+    chainId <= 0
+  ) {
+    return null;
+  }
+  const from = ownValue(raw, 'from');
+  if (!isEvmAddress(from)) return null;
   return {
     to,
     valueBaseUnits: value,
     data,
     gasLimitBaseUnits: gas,
     gasPriceBaseUnits: gasPrice,
+    chainId,
+    from,
   };
 }
 
@@ -350,7 +373,10 @@ function parseVeloraExecution(raw: unknown): VeloraExecutionRequest | null {
  * Build the ready-to-sign transaction for a Velora quote. The
  * price route comes from `fetchVeloraQuote`; the slippage is the
  * module's 1% — the built transaction enforces the minimum the
- * quote showed. Nothing here signs or broadcasts.
+ * quote showed. The response is checked against the request before
+ * it is returned (C-M03): its chain id and sender must be the ones
+ * requested, and its `to` must be the quote's tokenTransferProxy.
+ * Nothing here signs or broadcasts.
  */
 export async function buildVeloraSwapTx(
   input: VeloraBuildTxInput,
@@ -393,8 +419,22 @@ export async function buildVeloraSwapTx(
   if (execution === null) {
     return { status: 'unavailable', reason: UNAVAILABLE_MESSAGE };
   }
+  // C-M03: the built transaction must be for this chain, this sender,
+  // and the router the quote named. A buildTx response built for
+  // another chain/sender, or pointing `to` at a different contract
+  // than the quote's tokenTransferProxy (AugustusSwapper), is refused
+  // here — previously chainId/from were stamped from the request and
+  // `to` was never checked against the proxy, so a provider response
+  // pointing at another contract would have been executed.
+  if (
+    execution.chainId !== chainId ||
+    execution.from.toLowerCase() !== input.fromAddress.toLowerCase() ||
+    execution.to.toLowerCase() !== input.quote.tokenTransferProxy.toLowerCase()
+  ) {
+    return { status: 'unavailable', reason: UNAVAILABLE_MESSAGE };
+  }
   return {
     status: 'ok',
-    execution: { ...execution, chainId, from: input.fromAddress },
+    execution,
   };
 }

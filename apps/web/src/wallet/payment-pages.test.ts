@@ -19,6 +19,7 @@ import {
   type PaymentIncomingTx,
   type PaymentPageParams,
 } from './payment-pages';
+import { assessPaymentTx, fetchPaymentChainView } from './payment-confirmation';
 
 // Public fixture addresses — never a real wallet.
 const BTC_GENESIS = '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa';
@@ -264,7 +265,7 @@ describe('payment status machine', () => {
     expect(result.remainingBaseUnits).toBe('0');
   });
 
-  it('is settling while an overpayment is unconfirmed (1A-F24)', () => {
+  it('is settling, not overpaid, while the overpayment is unconfirmed (C-M05)', () => {
     const result = derivePaymentStatus(
       btcParams(),
       [
@@ -280,23 +281,24 @@ describe('payment status machine', () => {
     expect(result.status).toBe('settling');
     expect(result.receivedBaseUnits).toBe('6000000000');
     expect(result.remainingBaseUnits).toBe('0');
-    // One confirmed + one pending over the amount: still settling
-    // until every counted transfer confirms.
-    const mixed = derivePaymentStatus(
+  });
+
+  it('is settling when only some of the overpaying transfers confirmed (C-M05)', () => {
+    const result = derivePaymentStatus(
       btcParams(),
       [
-        tx({ amountBaseUnits: '5000000000' }),
+        tx({ amountBaseUnits: '3000000000' }),
         tx({
           hash: '0xdef',
           status: 'pending',
           confirmations: 0,
           blockHeight: null,
-          amountBaseUnits: '1000000000',
+          amountBaseUnits: '3000000000',
         }),
       ],
       NOW,
     );
-    expect(mixed.status).toBe('settling');
+    expect(result.status).toBe('settling');
   });
 
   it('expires while underpaid, and expires while unpaid', () => {
@@ -328,6 +330,102 @@ describe('payment status machine', () => {
     );
     expect(result.status).toBe('partial');
     expect(result.remainingBaseUnits).toBe('15000000');
+  });
+
+  it('a policy verdict rules over the adapter status (C-M07)', async () => {
+    // The adapter calls any included BTC transaction `confirmed`,
+    // but the pinned policy needs 6 confirmations: a 1-confirmation
+    // payment is `settling`, not `completed`, once the verdict
+    // exists.
+    const btcHash = 'aa'.repeat(32);
+    const paid = tx({ hash: btcHash, amountBaseUnits: '5000000000' });
+    const oneConf = await fetchPaymentChainView('btc', btcHash, {
+      fetchJsonImpl: async (url: string) => {
+        if (url.endsWith(`/tx/${btcHash}`)) {
+          return {
+            status: { confirmed: true, block_height: 800_000, block_hash: '11'.repeat(32) },
+          };
+        }
+        if (url.endsWith('/blocks/tip/height')) return 800_000;
+        if (url.includes('/block-height/')) return '11'.repeat(32);
+        throw new Error(`unexpected url ${url}`);
+      },
+    });
+    const verdict = assessPaymentTx('btc', paid, oneConf);
+    expect(verdict.state).toBe('included');
+    const settling = derivePaymentStatus(
+      btcParams(),
+      [paid],
+      NOW,
+      new Map([[btcHash, verdict]]),
+    );
+    expect(settling.status).toBe('settling');
+    // The same transfer at 6 confirmations completes.
+    const sixConf = await fetchPaymentChainView('btc', btcHash, {
+      fetchJsonImpl: async (url: string) => {
+        if (url.endsWith(`/tx/${btcHash}`)) {
+          return {
+            status: { confirmed: true, block_height: 800_000, block_hash: '11'.repeat(32) },
+          };
+        }
+        if (url.endsWith('/blocks/tip/height')) return 800_005;
+        if (url.includes('/block-height/')) return '11'.repeat(32);
+        throw new Error(`unexpected url ${url}`);
+      },
+    });
+    const confirmedVerdict = assessPaymentTx('btc', paid, sixConf);
+    expect(confirmedVerdict.state).toBe('confirmed');
+    const completed = derivePaymentStatus(
+      btcParams(),
+      [paid],
+      NOW,
+      new Map([[btcHash, confirmedVerdict]]),
+    );
+    expect(completed.status).toBe('completed');
+  });
+
+  it('falls back to the adapter status when the verdict is unavailable (C-M07)', () => {
+    // TRX / TON have no chain view yet, and a failed fetch reports
+    // the same way: the adapter status rules, as before this fix.
+    const paid = tx({ amountBaseUnits: '5000000000' });
+    const result = derivePaymentStatus(
+      btcParams(),
+      [paid],
+      NOW,
+      new Map([
+        [
+          '0xabc',
+          {
+            state: 'unavailable',
+            settlementEligible: false,
+            confirmations: null,
+            reason: 'No chain view is available for trx yet.',
+          },
+        ],
+      ]),
+    );
+    expect(result.status).toBe('completed');
+  });
+
+  it('a reorged verdict revokes a success state (C-M07)', () => {
+    const paid = tx({ amountBaseUnits: '5000000000' });
+    const result = derivePaymentStatus(
+      btcParams(),
+      [paid],
+      NOW,
+      new Map([
+        [
+          '0xabc',
+          {
+            state: 'reorged',
+            settlementEligible: false,
+            confirmations: null,
+            reason: 'Inclusion block is no longer canonical at its height.',
+          },
+        ],
+      ]),
+    );
+    expect(result.status).toBe('settling');
   });
 });
 

@@ -55,7 +55,8 @@
  * DefiLlama chain icon, so their marks are CoinGecko coin images
  * (kaspa-icon-exchanges.png, starknet.png), viewed before bundling.
  * Each was viewed by eye before bundling. The bundled files live
- * in apps/web/src/assets/chains/ (PNG canonical + 96px WebP q85) and are
+ * in apps/web/src/assets/chains/ (96px WebP q85 — the vendored canonical
+ * source; the PNG originals were removed in e146f460) and are
  * wired through CHAIN_LOGOS in apps/web/src/screens/token-logo.tsx, so
  * no registry chain falls back to the empty ring any more. (The header's
  * old "ticker-letter chip" fallback is stale: Lane B replaced the chip

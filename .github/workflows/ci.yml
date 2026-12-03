@@ -270,6 +270,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # checkout@v4
+        with:
+          # C-H01: the activity-timeline drift check reads git history,
+          # so this job needs the full checkout like docs-checks does.
+          fetch-depth: 0
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # setup-node@v4
@@ -371,6 +375,15 @@ jobs:
           git clone https://github.com/ethereum/clear-signing-erc7730-registry.git /tmp/clear-signing-registry
           git -C /tmp/clear-signing-registry checkout 4754709c888d56175e2184252a8017239a8fa8c9
           cd apps/web && node scripts/generate-clear-signing-snapshot.mjs --check /tmp/clear-signing-registry
+
+      # C-H01: the activity-timeline data is generated from git history
+      # at build time — without this step a merge could land with a
+      # stale committed data file while the app kept presenting the
+      # old timeline (the prebuild defect). The generator exits 1 when
+      # the file drifts from the checkout; the fix is to regenerate it
+      # in the same change. Needs fetch-depth 0 above.
+      - name: Activity-timeline drift check (C-H01)
+        run: node apps/web/scripts/generate-activity-timeline.mjs --check
 
       - name: Android registry tests
         run: node tests/android-registry.test.mjs
