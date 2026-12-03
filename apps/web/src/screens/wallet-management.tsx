@@ -504,25 +504,50 @@ export function WalletManagementScreen() {
           {/* Polish F2 (S3 W1): this was "Your accounts", identical to
               the list heading directly below it — the card is the
               vault, so it says so. */}
+          {/* S3-01: the vault card names what it is up front — the
+              subtitle states the one-phrase model before any action,
+              so the backup row and the explainer below read as parts
+              of one vault, not three loose blocks. */}
           <CardTitle>Your vault</CardTitle>
+          <p className="text-sm text-muted-foreground">
+            Made from your recovery phrase. One phrase, every account.
+          </p>
         </CardHeader>
         <CardContent className="space-y-4">
           {/* S3-A (P1 item 8, F28): the backup-completion state on
               Wallets. Backed up shows a badge; otherwise the nudge
               links to the Backup screen. */}
+          {/* S3-01: the backup state is a labelled status row, not a
+              bare link or badge — the label names the thing at stake
+              ("Recovery phrase"), the status/action sits beside it,
+              and the nudge says why it matters. Copy stays honest:
+              backed up means the phrase was revealed or shares were
+              created (S3-A, F28); nothing claims more than that. */}
           {hasVault && (
-            <p className="flex flex-wrap items-center gap-2 text-sm">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-flat border px-3 py-3">
+              <span className="text-sm font-semibold">Recovery phrase</span>
               {backedUp ? (
-                <Badge variant="success">Backed up</Badge>
+                <>
+                  <Badge variant="success">Backed up</Badge>
+                  <span className="text-sm text-muted-foreground">
+                    Your recovery phrase is backed up.
+                  </span>
+                </>
               ) : (
-                <Link
-                  to="/mnemonic-backup"
-                  className="font-medium text-primary underline underline-offset-4 py-3.5 -my-3.5"
-                >
-                  Back up your recovery phrase
-                </Link>
+                <>
+                  <Link
+                    to="/mnemonic-backup"
+                    className="font-medium text-primary underline underline-offset-4 py-3.5 -my-3.5"
+                  >
+                    Back up your recovery phrase
+                  </Link>
+                  <span className="text-sm text-muted-foreground">
+                    Do this first — without it, this wallet cannot be
+                    recovered.
+                  </span>
+                </>
               )}
-            </p>
+            </div>
           )}
           {/* Lane 5: with no vault the actions come first — the
               explainer below is about a phrase the user does not have
@@ -568,26 +593,38 @@ export function WalletManagementScreen() {
             <summary className="cursor-pointer text-sm font-semibold min-h-11 py-3.5">
               How accounts work
             </summary>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Your recovery phrase holds all your accounts. Each account is
-              one wallet made from the same phrase, and each has its own
-              addresses on every chain.
-              That is the multichain wallet: one address per chain, all
-              chains, for the account you are using. The HD wallet is
-              different: for a payment you can ask for a fresh receiving
-              address, derived from the next unused number, on the Receive
-              screen. Creating another account never deletes or changes the
-              ones you already have, and your phrase never leaves this
-              device. A different recovery phrase is a different wallet — to
-              use one, delete this vault first in{" "}
-              <Link
-                to="/security"
-                className="font-medium text-primary underline underline-offset-4 py-3.5 -my-3.5"
-              >
-                security settings
-              </Link>
-              .
-            </p>
+            {/* S3-01: the explainer was one long paragraph — same
+                words, now three short paragraphs, so each idea lands
+                on its own: one phrase holds every account; the
+                multichain wallet vs the HD wallet; creating accounts
+                never changes the ones you have. */}
+            <div className="mt-2 space-y-2 text-sm text-muted-foreground">
+              <p>
+                Your recovery phrase holds all your accounts. Each account is
+                one wallet made from the same phrase, and each has its own
+                addresses on every chain.
+              </p>
+              <p>
+                That is the multichain wallet: one address per chain, all
+                chains, for the account you are using. The HD wallet is
+                different: for a payment you can ask for a fresh receiving
+                address, derived from the next unused number, on the Receive
+                screen.
+              </p>
+              <p>
+                Creating another account never deletes or changes the ones
+                you already have, and your phrase never leaves this device.
+                A different recovery phrase is a different wallet — to use
+                one, delete this vault first in{" "}
+                <Link
+                  to="/security"
+                  className="font-medium text-primary underline underline-offset-4 py-3.5 -my-3.5"
+                >
+                  security settings
+                </Link>
+                .
+              </p>
+            </div>
           </details>
           )}
 
