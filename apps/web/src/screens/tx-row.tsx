@@ -98,12 +98,13 @@ export function TxRow({
     // UX-major Lane 2: the standalone row uses the same flat 1 px
     // hairline border + uniform radius as every other card since
     // P3-B (the old rounded-lg + 1 px border was the odd one out,
-    // then the wobble was). The row stays >= 56 px tall via its
-    // content + p-3; the direction tile is decorative inside the link.
+    // then the wobble was). Lane G3 (T02): the link itself is the
+    // tap target, and its two-line content is only 42 px tall — the
+    // min-h-11 below, not the li's p-3, is what holds the 44 px bar.
     <li className={className ?? 'rounded-flat-lg border border-ink bg-paper px-4 py-3'}>
       <Link
         to={`/transactions/${tx.hash}`}
-        className="flex items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+        className="flex min-h-11 items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
       >
         <span
           aria-hidden="true"

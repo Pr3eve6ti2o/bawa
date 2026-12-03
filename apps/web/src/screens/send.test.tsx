@@ -2321,3 +2321,125 @@ describe('send screen address-book picker (survey Lane 3, §75 still-open (6))',
     }
   });
 });
+
+describe('send screen beforeunload guard (Lane G3, SE07)', () => {
+  const dispatchBeforeUnload = () =>
+    window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+
+  it('does not warn on the untouched chain step or an empty details step', async () => {
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      // Mount lands on the details step with empty fields: nothing
+      // typed yet, so leaving loses nothing.
+      expect(dispatchBeforeUnload()).toBe(true);
+      // Step back to the chain step: still nothing to lose.
+      await click(mounted.div, 'Change');
+      await click(mounted.div, 'Change');
+      expect(mounted.div.textContent).toContain('Choose a network');
+      expect(dispatchBeforeUnload()).toBe(true);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('warns once a recipient is typed, and stops warning when it is cleared', async () => {
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      const recipient = mounted.div.querySelector(
+        '#send-recipient',
+      ) as HTMLInputElement;
+      expect(recipient).not.toBeNull();
+      await act(async () => {
+        setInputValue(recipient, RECIPIENT);
+      });
+      expect(dispatchBeforeUnload()).toBe(false);
+      await act(async () => {
+        setInputValue(recipient, '');
+      });
+      expect(dispatchBeforeUnload()).toBe(true);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('warns on the review step', async () => {
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      await reachReview(mounted.div);
+      expect(dispatchBeforeUnload()).toBe(false);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('gives the chain-step Receive link a 44px hit area', async () => {
+    // Lane G3: the footer link was a plain inline link (~24px tall).
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      await click(mounted.div, 'Change');
+      await click(mounted.div, 'Change');
+      expect(mounted.div.textContent).toContain('Choose a network');
+      const receive = mounted.div.querySelector(
+        'a[href="/receive"]',
+      ) as HTMLAnchorElement | null;
+      expect(receive).not.toBeNull();
+      expect(receive?.className).toContain('min-h-11');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('gives the locked Unlock link a 44px hit area', async () => {
+    // Lane G3: the locked-state link was a plain inline link (~24px tall).
+    setWallet({
+      vaultState: 'locked',
+      vaultAddresses: { btc: [], eth: [], trx: [], ton: [] },
+    });
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).toContain('Your wallet is locked');
+      const unlock = mounted.div.querySelector(
+        'a[href="/lock"]',
+      ) as HTMLAnchorElement | null;
+      expect(unlock).not.toBeNull();
+      expect(unlock?.className).toContain('min-h-11');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('gives the result-step Back to dashboard link a 44px hit area', async () => {
+    // Lane G3: the result-step link was a plain inline link (~24px
+    // tall). Drive to the refused-broadcast result (ER05 path) to
+    // render it, and re-check the W-05 wording on the way.
+    const broadcast = vi
+      .fn()
+      .mockRejectedValueOnce(
+        new Error('insufficient funds for gas * price + value'),
+      );
+    const previousBroadcast = ethAdapter.broadcast;
+    ethAdapter.broadcast = broadcast;
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      await reachReview(mounted.div);
+      await click(mounted.div, 'Send');
+      await waitForText(mounted.div, 'Send failed — not sent');
+      expect(mounted.div.textContent).toContain(
+        'Not sent — no transaction exists on the network.',
+      );
+      const back = [...mounted.div.querySelectorAll('a')].find(
+        (candidate) => candidate.textContent === 'Back to dashboard',
+      ) as HTMLAnchorElement | undefined;
+      expect(back).not.toBeUndefined();
+      expect(back?.className).toContain('min-h-11');
+    } finally {
+      ethAdapter.broadcast = previousBroadcast;
+      await mounted.cleanup();
+    }
+  });
+});

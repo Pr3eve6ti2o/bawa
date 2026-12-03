@@ -26,6 +26,7 @@ import {
 } from '../state/wallet-context';
 import { chainConfig, SUPPORTED_CHAINS } from '../wallet/chains';
 import { filterAllowedChains } from '../wallet/template';
+import { useBeforeUnloadGuard } from './use-beforeunload-guard';
 import { readAddressBook, shortAddress } from '../wallet/address-book';
 import {
   buildKnownAddresses,
@@ -434,6 +435,24 @@ export function SendScreen() {
   const [previewBusy, setPreviewBusy] = useState(false);
   const [signState, setSignState] = useState<SignState>({ status: 'idle' });
   const [approvalStage, setApprovalStage] = useState<SendApprovalStage>('review');
+  // Lane G3 (SE07): leaving mid-send warns — the browser asks before
+  // a reload or tab close while the send holds unsent work: a details
+  // step with a recipient or amount typed, the review step, or the
+  // signing/broadcast in flight. Terminal result states (sent,
+  // broadcast-failed) and the untouched chain/token steps do not arm
+  // it: nothing would be lost there, and a prompt would only annoy.
+  // In-app route changes never trigger it (the hook only listens for
+  // beforeunload, which those do not fire).
+  useBeforeUnloadGuard(
+    (step === 'details' &&
+      (recipient.trim() !== '' || amount.trim() !== '')) ||
+      step === 'review' ||
+      (step === 'result' &&
+        (approvalStage === 'simulating' ||
+          approvalStage === 'signing' ||
+          approvalStage === 'broadcasting' ||
+          approvalStage === 'broadcast-devnet')),
+  );
   const [devnetBroadcast, setDevnetBroadcast] = useState<DevnetBroadcastState>({ status: 'idle' });
   const [mainnetBroadcast, setMainnetBroadcast] = useState<MainnetBroadcastState>({ status: 'idle' });
   // Lane P2-B (M4): the transaction's lifecycle toast. The handle lives
@@ -2424,7 +2443,7 @@ export function SendScreen() {
           <div className="flex flex-wrap gap-3">
             <Link
               to="/lock"
-              className="text-base font-medium text-primary underline underline-offset-4"
+              className="inline-flex min-h-11 items-center text-base font-medium text-primary underline underline-offset-4"
             >
               Unlock your wallet
             </Link>
@@ -3696,7 +3715,7 @@ export function SendScreen() {
             )}
           <Link
             to="/"
-            className="inline-block text-base font-medium text-primary underline underline-offset-4"
+            className="inline-flex min-h-11 items-center text-base font-medium text-primary underline underline-offset-4"
           >
             Back to dashboard
           </Link>
@@ -3711,7 +3730,7 @@ export function SendScreen() {
       {(step === 'chain' || step === 'result') && (
         <Link
           to="/receive"
-          className="inline-block text-base font-medium underline underline-offset-4"
+          className="inline-flex min-h-11 items-center text-base font-medium underline underline-offset-4"
         >
           Receive
         </Link>

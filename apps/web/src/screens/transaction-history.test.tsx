@@ -216,6 +216,13 @@ describe('transaction history screen', () => {
       expect(mounted.div.textContent).toContain('btctx1');
       expect(mounted.div.textContent).toContain('1 ETH');
       expect(mounted.div.textContent).toContain('0.0005 BTC');
+      // Lane G3 (T02): each row link is the tap target — its two-line
+      // content is only 42px tall, so the link carries min-h-11.
+      const rowLink = mounted.div.querySelector(
+        'a[href$="/transactions/0xeth1"]',
+      ) as HTMLAnchorElement | null;
+      expect(rowLink).not.toBeNull();
+      expect(rowLink?.className).toContain('min-h-11');
     } finally {
       await mounted.cleanup();
     }

@@ -11,6 +11,11 @@
 // changes — those do not destroy the context, so an in-flight creation
 // still lands (the unmount only drops the screen's local state, which
 // the running creation no longer reads).
+// Lane G3 (SE07): Send arms the same hook while a send holds unsent
+// work (details with a recipient or amount typed, review, or the
+// signing/broadcast in flight) — leaving then would lose the draft or
+// the in-flight result. Same narrow semantics: reload/tab close only,
+// never in-app navigation.
 import { useEffect } from 'react';
 
 export function useBeforeUnloadGuard(active: boolean): void {
