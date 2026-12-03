@@ -241,6 +241,24 @@ describe('wallet management — vault account selection', () => {
     }
   });
 
+  it('names the account and address the number fields are showing (S3-02)', async () => {
+    // The status line ties the 0-based inputs to the account the
+    // user is looking at — display name beside its number, so "0"
+    // is the first account and the first address for it.
+    setWallet(vi.fn(async () => {}), { account: 0, index: 0 }, {
+      vaultAccounts: [0, 1],
+    });
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).toContain('Account and address numbers');
+      expect(mounted.div.textContent).toContain(
+        'Currently showing Account 1 (account 0), receiving address 0.',
+      );
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('explains in plain English what Wallets is for and how accounts work', async () => {
     setWallet(vi.fn(async () => {}));
     const mounted = await mountScreen();
@@ -584,7 +602,7 @@ describe('wallet management — accounts list and bulk creation', () => {
     }
   });
 
-  it('bulk 10/50 buttons are 44px wide (Lane G5, F1)', async () => {
+  it('bulk 1/10/50 buttons are 44px wide (Lane G5, F1; S3-02 adds the 1)', async () => {
     setWallet(vi.fn(async () => {}), { account: 0, index: 0 }, {
       vaultAccounts: [0],
     });
@@ -593,7 +611,7 @@ describe('wallet management — accounts list and bulk creation', () => {
       // The "10" label measured 41 px wide live (sm is h-11 px-3,
       // so a two-digit label is only as wide as its glyphs); min-w-11
       // pins both buttons at the 44 px touch width.
-      for (const label of ['10 — create 10 accounts', '50 — create 50 accounts']) {
+      for (const label of ['1 — create 1 account', '10 — create 10 accounts', '50 — create 50 accounts']) {
         const button = mounted.div.querySelector(
           `[aria-label="${label}"]`,
         ) as HTMLButtonElement | null;
@@ -641,8 +659,32 @@ describe('wallet management — accounts list and bulk creation', () => {
     }
   });
 
-  it('quick pick 50 creates 50 accounts', async () => {
-    const created = Array.from({ length: 50 }, (_, i) => i + 1);
+  it('quick pick 1 creates one account at once, with no confirm step (S3-02)', async () => {
+    // The "1" quick pick is the one-tap path for the common case —
+    // a single account still creates immediately (S3 W5).
+    const createVaultAccounts = vi.fn(async () => [1]);
+    setWallet(vi.fn(async () => {}), { account: 0, index: 0 }, {
+      vaultAccounts: [0],
+      createVaultAccounts,
+    });
+    const mounted = await mountScreen();
+    try {
+      const pick = mounted.div.querySelector(
+        '[aria-label="1 — create 1 account"]',
+      ) as HTMLButtonElement;
+      expect(pick.textContent).toBe('1');
+      await act(async () => {
+        pick.click();
+      });
+      expect(createVaultAccounts).toHaveBeenCalledWith(1);
+      expect(createVaultAccounts).toHaveBeenCalledTimes(1);
+      expect(mounted.div.textContent).toContain('Account 2 created');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('quick pick 50 creates 50 accounts', async () => {    const created = Array.from({ length: 50 }, (_, i) => i + 1);
     const createVaultAccounts = vi.fn(async () => created);
     setWallet(vi.fn(async () => {}), { account: 0, index: 0 }, {
       vaultAccounts: [0],

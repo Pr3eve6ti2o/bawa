@@ -665,6 +665,26 @@ export function WalletManagementScreen() {
                       disabled={isCreating}
                       width="sm"
                     />
+                    {/* S3-02: the quick picks are 1 / 10 / 50, as the
+                        owner screenshot showed — the "1" was missing,
+                        so the only one-tap path was typing in the
+                        box. A single account still creates at once,
+                        with no confirm step (S3 W5). */}
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      // 1B-F25: the accessible name starts with the
+                      // visible label ("1"), so voice control
+                      // ("Click 1") works.
+                      // Lane G5 (F1): min-w-11 — pins the width at
+                      // 44 px like the "10" and "50" buttons.
+                      className="min-w-11"
+                      aria-label="1 — create 1 account"
+                      onClick={() => requestCreateAccounts(1)}
+                      disabled={isCreating || !createVaultAccounts}
+                    >
+                      1
+                    </Button>
                     <Button
                       type="button"
                       variant="secondary"
@@ -742,6 +762,14 @@ export function WalletManagementScreen() {
 
               <div className="space-y-3">
                 <h2 className="font-semibold">Your accounts</h2>
+                {/* S3-02: the count ties the list to the explainer —
+                    every account here comes from the one recovery
+                    phrase above. */}
+                <p className="text-sm text-muted-foreground">
+                  {vaultAccounts.length === 1
+                    ? "1 account from one recovery phrase."
+                    : `${vaultAccounts.length} accounts from one recovery phrase.`}
+                </p>
                 <ul className="space-y-2">
                   {vaultAccounts.map((account) => {
                     const isCurrent = vaultAccount.account === account;
@@ -756,7 +784,12 @@ export function WalletManagementScreen() {
                     return (
                       <li
                         key={account}
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-flat border px-3 py-2"
+                        // S3-02: the current account reads as current
+                        // without reading the badge — a muted fill
+                        // plus aria-current, so the distinction is
+                        // not colour- or text-only.
+                        aria-current={isCurrent ? true : undefined}
+                        className={`flex flex-wrap items-center justify-between gap-3 rounded-flat border px-3 py-2${isCurrent ? " bg-muted" : ""}`}
                       >
                         {isRenaming ? (
                           <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
@@ -897,6 +930,18 @@ export function WalletManagementScreen() {
                   Apply for both, said plainly. Side by side from sm
                   up, where it already read clearly. */}
               <div className="space-y-2">
+                {/* S3-02: the number fields get a heading of their own
+                    and a status line naming the account they show —
+                    display name beside its 0-based number, so "0"
+                    is never a guess: it is the first account, and
+                    the first address for it (hint below, unchanged). */}
+                <h2 className="font-semibold">Account and address numbers</h2>
+                <p className="text-sm text-muted-foreground">
+                  Currently showing{" "}
+                  {displayAccountName(vaultAccount.account, vaultAccountNames)}{" "}
+                  (account {vaultAccount.account}), receiving address{" "}
+                  {vaultAccount.index}.
+                </p>
                 <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
                   <div className="space-y-2">
                     <Label htmlFor="vault-account">Account</Label>
