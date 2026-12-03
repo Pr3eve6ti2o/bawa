@@ -7,7 +7,29 @@ snapshots in EXCLUDED):
   - relative link targets resolve to an existing file or directory;
   - #anchors resolve to a heading in the target file (GitHub slug rules,
     including duplicate-heading -1/-2 suffixes), an explicit <a id>/<a
-    name> anchor, or a #L<n> / #L<n>-L<m> line anchor.
+    name> anchor, or a #L<n> / #L<n>-L<m> line anchor;
+  - backticked path citations that are verifiable resolve to an
+    existing file, and a cited :line / :line-line range exists in it
+    (fix-audit-3 L-20: such citations were invisible to the checker
+    before). "Verifiable" is deliberately narrow: a citation must be
+    repo-root-relative (it starts with a top-level directory or
+    `../`), or a bare `file.ext:line` whose basename is unique in the
+    tree, and the extension must be a known file extension — so
+    `host:port` (`grpc.trongrid.io:50051`) and ADR template tokens
+    (`NNNN-title.md`) never match. Shorthand relative to an implicit
+    base (`wallet/...`, `src/...`, `app/...`, `adapters/...`) and
+    elided paths (`.../...`) are out of scope — the checker cannot tell
+    which base a shorthand cites. Resolution tries, in order: the
+    citing file's directory, the repository root, `apps/web/src`,
+    `apps/web`, and (bare names only) the unique basename match.
+    Frozen evidence under docs/archive/ and the dated historical
+    records in BACKTICK_EXCLUDED_FILES are exempt from the backtick
+    check only (their citations rot as files move and must not be
+    rewritten; the known-stale ones are recorded in
+    docs/archive/README.md); their real links are still checked like
+    everything else. `docs/wallet-reference-map.md` is exempt too: it
+    maps other projects' monorepos (OneKey, MetaMask), so its
+    `packages/` paths are external by design.
 
 External URLs (http/https/mailto) are out of scope: they need the network and
 go stale for reasons this check cannot judge. Run from the repository root:
@@ -47,6 +69,58 @@ REF_DEF_RE = re.compile(r"^\s*\[([^\]]+)\]:\s*(\S+)")
 # were unchecked). Only ./- and ../-prefixed targets match, so <a ...>
 # tags, absolute URLs and email autolinks are untouched.
 AUTOLINK_RE = re.compile(r"<((?:\./|\../)[^<>\s]*)>")
+# Backticked path citations (fix-audit-3 L-20): `path/to/file.ext`,
+# `path/to/file.ext:12`, `path/to/file.ext:12-34`, or a bare
+# `file.ext:12` / `file.ext:12-34`. The extension must be a known
+# file extension: that is what keeps `host:port` out (`io`, `com`
+# and friends are not extensions, so `grpc.trongrid.io:50051` never
+# matches). The caller additionally requires the span to be
+# repo-root-relative (a top-level directory or `../`) or a bare name,
+# so bare filenames (`seed.enc.json`), hashes, versions and derivation
+# paths (`m/44'/60'/0'/0/0`) never match. Absolute paths, `~` paths,
+# URLs and globs cannot match: the first character class has no `/`,
+# `~`, `:` or `*`.
+BACKTICK_EXTS = (
+    "md|markdown|json|jsonl|py|mjs|js|jsx|ts|tsx|mts|cts|svg|png|jpg|"
+    "jpeg|gif|webp|log|yml|yaml|toml|lock|css|scss|html|htm|kt|kts|"
+    "java|gradle|sh|bash|txt|xml|c|h|cc|cpp|rs|go|mmd|sql|proto|tf"
+)
+BACKTICK_CITE_RE = re.compile(
+    r"`((?:\.\./)?(?:[A-Za-z0-9_.\-]+/)*[A-Za-z0-9_.\-]+\.(?:" + BACKTICK_EXTS + ")"
+    r"(?::\d+(?:-\d+)?)?)`"
+)
+# Top-level directories: a citation starting with one of these (or
+# with ../) claims to be repo-root-relative and is therefore checked.
+BACKTICK_TOP_DIRS = {
+    "apps", "docs", "tools", "tests", "test", "scripts", "registry",
+    "templates", "packages", "tasks", "research", "captcha", ".github",
+}
+# Frozen evidence and dated historical records: exempt from the
+# backtick check only. Their citations are historical by design —
+# RENAME-MAP and NAMING-MAP record old paths, DECISIONS and
+# CHANGELOG are dated logs, the NOV18 files are dated research
+# snapshots — and must not be rewritten to current paths.
+BACKTICK_EXCLUDED_PREFIXES = ("docs/archive/",)
+BACKTICK_EXCLUDED_FILES = {
+    "docs/RENAME-MAP.md",
+    "docs/DECISIONS.md",
+    "CHANGELOG.md",
+    "NAMING-MAP.md",
+    "docs/REVERIFY-PROGRAMME.md",
+    "docs/UI-UX-REFERENCE-RESEARCH.md",
+    "NOV18-WALLET-PANEL-RESEARCH.md",
+    "NOV18-TRUTH-REPRODUCIBILITY-EVIDENCE.md",
+    "NOV18-WALLET-GENERATION-SDK-PICK.md",
+    # Cross-repo reference map: its packages/ paths are OneKey and
+    # MetaMask monorepo paths, external by design.
+    "docs/wallet-reference-map.md",
+}
+# Implicit bases tried after the citing directory and the repo root.
+# The docs' dominant shorthand is relative to the web app (`wallet/`,
+# `src/`, `adapters/`); these two bases cover it without guessing at
+# deeper roots (apps/android, apps/web/src/wallet, ...), whose
+# shorthand stays out of scope.
+BACKTICK_BASES = ("apps/web/src", "apps/web")
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.+)$")
 FENCE_RE = re.compile(r"^\s*(```|~~~)")
 # Explicit anchors: <a id="..."> / <a name="..."> (GitHub renders them
@@ -124,7 +198,7 @@ def markdown_files():
     return sorted(found)
 
 
-def check_file(path, cache):
+def check_file(path, cache, basenames):
     failures = []
     with open(path, encoding="utf-8") as fh:
         lines = fh.readlines()
@@ -134,6 +208,11 @@ def check_file(path, cache):
         if m:
             defs[m.group(1).lower()] = m.group(2)
     in_fence = False
+    rel_path = os.path.relpath(path, ROOT)
+    backtick_on = not (
+        rel_path.startswith(BACKTICK_EXCLUDED_PREFIXES)
+        or rel_path in BACKTICK_EXCLUDED_FILES
+    )
     for number, line in enumerate(lines, start=1):
         if FENCE_RE.match(line):
             in_fence = not in_fence
@@ -176,15 +255,68 @@ def check_file(path, cache):
                 if anchor not in cache.setdefault(resolved, anchors_of(resolved)):
                     if not is_line_anchor(anchor, line_count_of(resolved)):
                         failures.append((number, target, "anchor not found"))
+        # Backticked path citations (fix-audit-3 L-20). Fenced lines
+        # are already skipped above, so grep output inside ``` blocks
+        # is never treated as a citation. Only verifiable citations
+        # are checked: repo-root-relative (a top-level directory or
+        # `../`) or a bare `file.ext:line`. Elided paths (`.../...`)
+        # are skipped. Resolution tries the citing file's directory,
+        # the repository root, the implicit web-app bases, and — for
+        # bare names only — the unique basename match.
+        if backtick_on:
+            for m in BACKTICK_CITE_RE.finditer(line):
+                span = m.group(1)
+                cited, _, line_ref = span.partition(":")
+                if "..." in cited or "NNNN" in cited:
+                    continue
+                if "/" in cited:
+                    first = cited.split("/")[0]
+                    if first != ".." and first not in BACKTICK_TOP_DIRS:
+                        continue
+                elif not line_ref:
+                    continue
+                candidates = [
+                    os.path.normpath(os.path.join(os.path.dirname(path), cited)),
+                    os.path.normpath(os.path.join(ROOT, cited)),
+                ]
+                candidates.extend(
+                    os.path.normpath(os.path.join(ROOT, base, cited))
+                    for base in BACKTICK_BASES
+                )
+                resolved = next((c for c in candidates if os.path.exists(c)), None)
+                if resolved is None and "/" not in cited:
+                    matches = basenames.get(cited, [])
+                    if len(matches) == 1:
+                        resolved = matches[0]
+                if resolved is None:
+                    failures.append((number, span, "backticked path not found"))
+                elif line_ref:
+                    first, _, last = line_ref.partition("-")
+                    first = int(first)
+                    last = int(last) if last else first
+                    if not 1 <= first <= last <= line_count_of(resolved):
+                        failures.append((number, span, "backticked line out of range"))
     return failures
+
+
+def basename_index():
+    """basename -> [repo-relative paths] for every file in the tree."""
+    index = {}
+    for dirpath, dirnames, filenames in os.walk(ROOT):
+        dirnames[:] = [d for d in dirnames
+                       if d not in (".git", "node_modules", ".venv", "__pycache__")]
+        for name in filenames:
+            index.setdefault(name, []).append(os.path.join(dirpath, name))
+    return index
 
 
 def main():
     total = 0
     failed = 0
+    basenames = basename_index()
     for path in markdown_files():
         cache = {}
-        problems = check_file(path, cache)
+        problems = check_file(path, cache, basenames)
         total += 1
         for number, target, reason in problems:
             failed += 1

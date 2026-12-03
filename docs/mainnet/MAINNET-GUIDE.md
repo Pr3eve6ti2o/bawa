@@ -276,7 +276,7 @@ Read §5 before §6, then the applicable procedures in §§7–9. The tool names
 | **Build a watch-only view** | §5 → §6 → §§7–9: derivation with `tools/hdwallet-gen/derive.js`. Under `bawa-derivation-policy-v1`, TON is generation-only in this repo, with a public-key-only watch-only route (one deposit address from `m/44'/607'/0'`, using Wallet V4 R2 and wallet ID 698983191; no TON xpub; TON watch-only derivation is `tools/hdwallet-gen/derive-ton.js`, producing a single V4 R2 address from a 32-byte Ed25519 public key, no index). |
 | **Compare derivations against an independent reference** | §5 → §6 → §§7–9: derivation, then comparison with `tools/hdwallet-gen/compare.js` against that reference. |
 | **Recover from a backup** | §5 → §6 → §§7–9: backup dependencies, decryption with `tools/decrypt_seed.py`, then recovery rehearsal. Decryption is not import; Bawa supplies no import tool. [M16-F09] |
-| **Track balances** | §5 → §6 → §§7–9: watch-only setup and tracking prerequisites, using `tools/hdwallet-gen/daemon.js` as the tracking entry point. |
+| **Track balances** | §5 → §6 → §§7–9: watch-only setup and tracking prerequisites, using `tools/hdwallet-gen/derive-daemon.js` as the tracking entry point. |
 | **Send** | §5 → §6 → §§7–9 for prerequisites only, then an external sending route or the app drafts. The drafts’ send/sign/broadcast was never exercised on-chain in either verification round: **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL**. (The shipped web wallet's EVM send has since been exercised on-chain — first live send 2026-11-29, OP Mainnet — but that was the app, not this guide's draft procedures.) [M16-F09; M27] |
 
 ### Prerequisites and stop conditions
@@ -1008,11 +1008,11 @@ Endpoint responses do not prove that these code changes have been made. Location
 
 | Location | Required mainnet edit or behaviour |
 |---|---|
-| `connectivity.js:55-56` | Replace the Sepolia RPC URL with `https://ethereum-rpc.publicnode.com` and the Sepolia history base with `https://eth.blockscout.com/api/v2`. |
-| `connectivity.js:60` | Replace the Sepolia chain-ID setting, `SEPOLIA_CHAIN_ID` with value `11155111`, with mainnet chain ID `1`. |
-| `connectivity.js:99` | Invoke the chain check for every signing input; fail closed on any error or mismatch. |
-| `tx.js:141` | Encode chain ID `1`. |
-| `tx.js:160` | Retain rejection of a signed chain-ID mismatch. |
+| connectivity.js:55-56 | Replace the Sepolia RPC URL with `https://ethereum-rpc.publicnode.com` and the Sepolia history base with `https://eth.blockscout.com/api/v2`. |
+| connectivity.js:60 | Replace the Sepolia chain-ID setting, `SEPOLIA_CHAIN_ID` with value `11155111`, with mainnet chain ID `1`. |
+| connectivity.js:99 | Invoke the chain check for every signing input; fail closed on any error or mismatch. |
+| tx.js:141 | Encode chain ID `1`. |
+| tx.js:160 | Retain rejection of a signed chain-ID mismatch. |
 
 Keep `txMode 1` and `gasLimit "21000"` separate from the chain-ID migration. Neither setting substitutes for the network check.
 
@@ -1367,7 +1367,7 @@ The presence of `last_transaction_id` was **not verified history**. It establish
 
 The confirmation policy is **1 masterchain seqno**: a TON payment is treated as confirmed once a masterchain block references the shardchain block containing the transaction, and the transaction's outgoing message is verified as successful (delivered, not bounced, not failed). Count masterchain seqno progression from inclusion, not the wallet's account seqno — which advances on every outgoing message the wallet sends — and not wall-clock time. Observing a masterchain head alone does not establish that a payment is anchored. This is a confirmation policy, not a finality guarantee. TON confirmation tracking is not implemented in the drafts, so this check is manual.
 
-**TON reconciliation can never be automatic in this draft:** `tx.js:320` leaves `txid` as `null`. A live head, a balance response or a present `last_transaction_id` does not remove that blocker. Leave an unverified payment unresolved rather than treating these observations as a receipt or a reason to resend.
+**TON reconciliation can never be automatic in this draft:** tx.js:320 leaves `txid` as `null`. A live head, a balance response or a present `last_transaction_id` does not remove that blocker. Leave an unverified payment unresolved rather than treating these observations as a receipt or a reason to resend.
 
 ### Shared explorer rules
 
@@ -1600,7 +1600,7 @@ These are the required meanings of the history labels, **not verified guarantees
 Two draft limitations prevent the general TXID reconciliation rule from being treated as a universal capability:
 
 - **TRX:** there is no TXID lookup adapter. A TRX transfer stays **Pending** on manual refresh; that retained label is not fresh verification of its outcome. No manual investigation procedure is supplied.
-- **TON:** reconciliation **can never be automatic in this draft**. `txid` is `null` at `tx.js:320`.
+- **TON:** reconciliation **can never be automatic in this draft**. `txid` is `null` at tx.js:320.
 
 #### Chain-specific drop criteria
 
@@ -3218,7 +3218,7 @@ Check the possible causes below in this exact order, **one item at a time**. Cor
 
 #### The UI says “backup confirmed”, but full re-entry has not happened
 
-**Cause:** Web import marks the backup confirmed without re-entry through `setBackupConfirmed` at `main.js:529`. Android’s draft uses a 3-word quiz where its guide requires full ordered 24-word re-entry. Neither satisfies the backup gate. (M16-F28, M16-F47)
+**Cause:** Web import marks the backup confirmed without re-entry through `setBackupConfirmed` at main.js:529. Android’s draft uses a 3-word quiz where its guide requires full ordered 24-word re-entry. Neither satisfies the backup gate. (M16-F28, M16-F47)
 
 **Action:** require **full ordered 24-word re-entry** for the backup gate. Any flow that cannot perform the gate is **unsupported**, regardless of its confirmation flag or quiz result. A decrypt round trip is not the recovery rehearsal. Re-entry is not a request to send the words in a troubleshooting message. (M16-F28, M16-F47; M03, M16)
 
@@ -3471,7 +3471,7 @@ Those entries appear later in this register. All other rows, including M-01–M-
 
 **Affected sections:** §8 and §9.
 
-**Evidence or uncertainty:** The same first-hand M-01 fixture-oracle run verifies the repair, including rejection of bad-checksum and private-material inputs with exit 2 and no address output. In `extended-key.js`, `validateExtendedKey` verifies the checksum before the version check, rejects a private payload marker or private version, and uses a fixed-size 82-byte decode so oversized input cannot cause oversized allocations. Both `derive.js` and `compare.js` call it before WASM starts. The pre-existing smoke suite also passed at baseline: 130 checks, 0 failures at 981d0ba, and 166 checks, 0 failures after the rebase onto 2b66177. The register’s old location, `tools/hdwallet-gen/test/smoke.test.js`, is stale and does not exist; the test lives at `test/smoke.test.js`.
+**Evidence or uncertainty:** The same first-hand M-01 fixture-oracle run verifies the repair, including rejection of bad-checksum and private-material inputs with exit 2 and no address output. In `extended-key.js`, `validateExtendedKey` verifies the checksum before the version check, rejects a private payload marker or private version, and uses a fixed-size 82-byte decode so oversized input cannot cause oversized allocations. Both `derive.js` and `compare.js` call it before WASM starts. The pre-existing smoke suite also passed at baseline: 130 checks, 0 failures at 981d0ba, and 166 checks, 0 failures after the rebase onto 2b66177. The register’s old location, tools/hdwallet-gen/test/smoke.test.js, is stale and does not exist; the test lives at `test/smoke.test.js`.
 
 **Status:** RESOLVED.
 
@@ -3491,7 +3491,7 @@ Those entries appear later in this register. All other rows, including M-01–M-
 
 **Evidence or uncertainty:** First-hand T09 checks on 2026-11-12 at `981d0ba` found that the named Android draft code (`TonConfig.validate`, Create `walletIdText "0"`, Import `0L`) does not exist in the repository. Grep finds no `walletId`/`TonConfig` outside the guides; `apps/android` is a watch-only starter with no TON derivation. Guide prose already pins V4 R2 with wallet ID 698983191. The triple-versus-address consistency check is now implemented and passing: `test/fixture-oracle.py` re-derives the TON fixture address from the published mnemonic using independent `bip_utils` and asserts that it equals `UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn`. `wallet-core 4.8.4` independently reproduces the same address. `tools/hdwallet-gen/generate.js` now includes a `vec_ton` regression check asserting that fixture address. Since this lane's base, T18 added `tools/hdwallet-gen/derive-ton.js`, which derives the same triple (V4 R2, wallet ID 698983191, workchain 0) and was independently cross-checked with `@ton/ton 16.3.0`.
 
-T08 evidence, 2026-11-12 (Muse-drafted; both Astra drafting attempts 600s-killed, see T08 RUN-LOG.jsonl): the new §13.0 diagram pins the TON triple `(v4r2, 698983191, 0)` and labels the draft `0` as wrong. The `main.js:502`/`main.js:526` locations name a local-only draft file absent from every repository revision. The defect itself is unchanged.
+T08 evidence, 2026-11-12 (Muse-drafted; both Astra drafting attempts 600s-killed, see T08 RUN-LOG.jsonl): the new §13.0 diagram pins the TON triple `(v4r2, 698983191, 0)` and labels the draft `0` as wrong. The main.js:502/main.js:526 locations name a local-only draft file absent from every repository revision. The defect itself is unchanged.
 
 **Status:** OPEN.
 
@@ -3505,7 +3505,7 @@ T08 evidence, 2026-11-12 (Muse-drafted; both Astra drafting attempts 600s-killed
 
 ### M-04 — Web draft reconciliation gaps are double-pay traps
 
-**Question/risk:** TON cannot auto-reconcile: its `txid` is `null`, and `tx.js:320` returns early. TRX has no txid lookup at `tx.js:340`. A user who resends a transfer shown as ‘pending’ can pay twice.
+**Question/risk:** TON cannot auto-reconcile: its `txid` is `null`, and tx.js:320 returns early. TRX has no txid lookup at tx.js:340. A user who resends a transfer shown as ‘pending’ can pay twice.
 
 **Affected sections:** §12 and §13.
 
@@ -3514,7 +3514,7 @@ T08 evidence, 2026-11-12 (Muse-drafted; both Astra drafting attempts 600s-killed
 - **TON — `toncenter.com/api/v2`:** For fixture address `UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn`, `getAddressInformation` returned `ok:true`, balance `"0"` and a `last_transaction_id`. `getTransactions` returned 2 transactions; the first had `utime` 1701461634 (2023-12-01). This public-mnemonic fixture has real public history; it must never be funded.
 - **TRX — `api.trongrid.io`:** `wallet/getnowblock` returned head block 87932373, containing 470 transactions. For txid `2449415df66af287cf72a2456ac276b622f21616a9ef3f972c89b5db4b04780d`, a real public transaction from that block, `wallet/gettransactionbyid` returned the same `txID`, with `contractRet` under `ret` equal to `SUCCESS`. The separate fixture-history query, `v1/accounts/TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c/transactions` with limit 5, returned `success:true` and 5 transactions.
 
-T08 evidence, 2026-11-12 (Muse-drafted; both Astra drafting attempts 600s-killed, see T08 RUN-LOG.jsonl): the `tx.js:320`/`tx.js:340` locations behind these gaps name a local-only draft file that exists in no repository revision (`git ls-tree 56396a20` and `git log --all` for `tx.js` are empty). The new §13.0 diagram marks all such draft claims DOCUMENTED_NOT_TESTED from this repo. The gaps themselves are unchanged.
+T08 evidence, 2026-11-12 (Muse-drafted; both Astra drafting attempts 600s-killed, see T08 RUN-LOG.jsonl): the tx.js:320/tx.js:340 locations behind these gaps name a local-only draft file that exists in no repository revision (`git ls-tree 56396a20` and `git log --all` for `tx.js` are empty). The new §13.0 diagram marks all such draft claims DOCUMENTED_NOT_TESTED from this repo. The gaps themselves are unchanged.
 
 These observations verify public lookup access and returned history/status; they do not demonstrate reconciliation of a newly submitted transfer.
 
@@ -4388,7 +4388,7 @@ R01 re-check 2026-11-12 (Sol, API 2; base tip `3cfd5d2`): the in-app TON watch-o
 
 **Affected sections:** §18.
 
-**Evidence or uncertainty:** M16 open item 6. Line-numbered text at 56396a20 was obtained from the lane clone (`git show 56396a20:...`) and checked before publishing the references below. Anchors: `README.md:881-951` (§12 Recovery), `README.md:952-1013` (§13 Troubleshooting), `README.md:985` (the "Wallet looks empty after restore" row — the empty-passphrase instruction and "never sent" conclusion cited in §18), `README.md:1160-1192` (§18 Gates), `README.md:1193-1202` (§19). `docs/RECOVERY.md` has no numbered §§12/13/18; it is organised in Parts: Part 1 is `docs/RECOVERY.md:20-236`, with its nine steps starting at L89, L101, L113, L131, L152, L184, L198, L218 and L228. The §18 citations below now carry these file:line references.
+**Evidence or uncertainty:** M16 open item 6. Line-numbered text at 56396a20 was obtained from the lane clone (`git show 56396a20:...`) and checked before publishing the references below. Anchors: `README.md@56396a20:881-951` (§12 Recovery), `README.md@56396a20:952-1013` (§13 Troubleshooting), `README.md@56396a20:985` (the "Wallet looks empty after restore" row — the empty-passphrase instruction and "never sent" conclusion cited in §18), `README.md@56396a20:1160-1192` (§18 Gates), `README.md@56396a20:1193-1202` (§19). `docs/RECOVERY.md` has no numbered §§12/13/18; it is organised in Parts: Part 1 is `docs/RECOVERY.md:20-236`, with its nine steps starting at L89, L101, L113, L131, L152, L184, L198, L218 and L228. The §18 citations below now carry these file:line references.
 
 **Status:** RESOLVED 2026-11-12 — the clearance condition is met: line-numbered text at 56396a20 was obtained before publishing the file:line references, and the references are now supplied in the guide. This resolution covers the citations only; it does not certify the underlying recovery or troubleshooting content.
 

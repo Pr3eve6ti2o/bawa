@@ -234,7 +234,7 @@ describe('ChainSearchSelect', () => {
     () => {
       renderSelect();
       openList();
-      const tablist = container.querySelector('[role="tablist"]');
+      const tablist = container.querySelector('[role="radiogroup"]');
       expect(tablist?.className).toContain('flex-nowrap');
       expect(tablist?.className).toContain('overflow-x-auto');
     },
@@ -245,14 +245,14 @@ describe('ChainSearchSelect', () => {
     () => {
       // A hovered tab used to read as selected: hover and selected
       // shared the bare sun fill (proven live — a hovered Bitcoin tab
-      // computed sun with aria-selected=false). The selected tab now
+      // computed sun with aria-checked=false). The selected tab now
       // also carries an ink border, so selected ≠ hover.
       renderSelect();
       openList();
-      const tabs = [...container.querySelectorAll('[role="tab"]')];
+      const tabs = [...container.querySelectorAll('[role="radio"]')];
       expect(tabs.length).toBeGreaterThan(2);
       const selected = tabs.filter(
-        (tab) => tab.getAttribute('aria-selected') === 'true',
+        (tab) => tab.getAttribute('aria-checked') === 'true',
       );
       expect(selected).toHaveLength(1);
       // Token-exact: the unselected tabs carry `hover:bg-sun`, which
@@ -261,7 +261,7 @@ describe('ChainSearchSelect', () => {
       expect(selected[0]?.className.split(' ')).toContain('bg-sun');
       expect(selected[0]?.className).toContain('border-ink');
       for (const tab of tabs.filter(
-        (tab) => tab.getAttribute('aria-selected') !== 'true',
+        (tab) => tab.getAttribute('aria-checked') !== 'true',
       )) {
         expect(tab.className).toContain('border-transparent');
         expect(tab.className.split(' ')).not.toContain('bg-sun');
@@ -576,10 +576,10 @@ describe('ChainSearchSelect', () => {
   it.skipIf(!templateAllowsAllChains(CHAINS))('shows family tabs with counts, All selected, when the list opens', () => {
     renderSelect();
     openList();
-    const tablist = container.querySelector('[role="tablist"]');
+    const tablist = container.querySelector('[role="radiogroup"]');
     expect(tablist).not.toBeNull();
     expect(tablist?.getAttribute('aria-label')).toBe('Filter chains by family');
-    const tabs = [...container.querySelectorAll('[role="tab"]')].map(
+    const tabs = [...container.querySelectorAll('[role="radio"]')].map(
       (tab) => tab.textContent,
     );
     expect(tabs).toEqual([
@@ -590,11 +590,11 @@ describe('ChainSearchSelect', () => {
       'TRON (1)',
       'TON (1)',
     ]);
-    const selected = container.querySelector('[role="tab"][aria-selected="true"]');
+    const selected = container.querySelector('[role="radio"][aria-checked="true"]');
     expect(selected?.textContent).toBe('All (22)');
     // Roving tabindex: only the selected tab is in the tab order.
     expect(
-      [...container.querySelectorAll('[role="tab"]')].map((tab) =>
+      [...container.querySelectorAll('[role="radio"]')].map((tab) =>
         tab.getAttribute('tabindex'),
       ),
     ).toEqual(['0', '-1', '-1', '-1', '-1', '-1']);
@@ -603,7 +603,7 @@ describe('ChainSearchSelect', () => {
   it.skipIf(!templateAllowsAllChains(CHAINS))('filters the list to one family on tab click, and back on All', () => {
     renderSelect();
     openList();
-    const evmTab = [...container.querySelectorAll('[role="tab"]')].find(
+    const evmTab = [...container.querySelectorAll('[role="radio"]')].find(
       (tab) => tab.textContent === 'EVM (16)',
     );
     expect(evmTab).not.toBeUndefined();
@@ -619,7 +619,7 @@ describe('ChainSearchSelect', () => {
     expect(options().map((option) => option.textContent)).toContain('Ethereum ETH');
     // The tab already names the family, so the group headings are gone.
     expect(container.querySelectorAll('[role="presentation"]')).toHaveLength(0);
-    const allTab = [...container.querySelectorAll('[role="tab"]')].find(
+    const allTab = [...container.querySelectorAll('[role="radio"]')].find(
       (tab) => tab.textContent === 'All (22)',
     );
     act(() => {
@@ -633,7 +633,7 @@ describe('ChainSearchSelect', () => {
   it.skipIf(!templateAllowsAllChains(['btc', 'ltc', 'doge']))('searches inside the active family, not the whole list', () => {
     renderSelect();
     openList();
-    const bitcoinTab = [...container.querySelectorAll('[role="tab"]')].find(
+    const bitcoinTab = [...container.querySelectorAll('[role="radio"]')].find(
       (tab) => tab.textContent === 'Bitcoin (3)',
     );
     act(() => {
@@ -655,7 +655,7 @@ describe('ChainSearchSelect', () => {
     renderSelect();
     openList();
     const allTab = container.querySelector(
-      '[role="tab"][aria-selected="true"]',
+      '[role="radio"][aria-checked="true"]',
     ) as HTMLButtonElement;
     act(() => {
       allTab.focus();
@@ -663,16 +663,16 @@ describe('ChainSearchSelect', () => {
         new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
       );
     });
-    const evmTab = document.getElementById('test-chain-search-family-evm-tab');
+    const evmTab = document.getElementById('test-chain-search-family-evm-radio');
     expect(document.activeElement).toBe(evmTab);
-    expect(evmTab?.getAttribute('aria-selected')).toBe('true');
+    expect(evmTab?.getAttribute('aria-checked')).toBe('true');
     expect(options()).toHaveLength(16);
     act(() => {
       evmTab!.dispatchEvent(
         new KeyboardEvent('keydown', { key: 'Home', bubbles: true }),
       );
     });
-    expect(document.activeElement?.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement?.getAttribute('aria-checked')).toBe('true');
     expect(document.activeElement?.textContent).toBe('All (22)');
     expect(options()).toHaveLength(CHAINS.length);
   });
@@ -690,7 +690,7 @@ describe('ChainSearchSelect', () => {
       );
     });
     openList();
-    expect(container.querySelector('[role="tablist"]')).toBeNull();
+    expect(container.querySelector('[role="radiogroup"]')).toBeNull();
     // Phase 11, Lane F: the row count is the template's share of the
     // two offered chains — both in-repo, only Ethereum under minimal.
     expect(options()).toHaveLength(templateExpectedChains(['eth', 'base']).length);

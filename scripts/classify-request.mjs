@@ -535,7 +535,7 @@ export function findRefusal(request) {
   }
 
   // 6. Unlisted profile: names a wallet/profile AND a type that is not
-  // one of the eight listed profiles.
+  // one of the twelve listed profiles.
   if (
     (word('wallet', lower) || word('profile', lower)) &&
     UNLISTED_TYPES.some((type) => word(type, lower))

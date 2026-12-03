@@ -132,6 +132,19 @@ describe('api-key derivation', () => {
     expect(verifyApiKey(rotated.key, seed)).toBe(true);
   });
 
+  it('a key with no stored record does not verify (L-21)', () => {
+    // The key is derivable from the seed alone, but verification is
+    // against the stored generation: with no record (never issued,
+    // or the record lost with storage) nothing verifies — the old
+    // generation-0 default let a revoked key verify again after the
+    // record was lost.
+    const seed = seedFor(PHRASE_A);
+    const key = deriveApiKey(seed, 0);
+    expect(verifyApiKey(key, seed)).toBe(false);
+    expect(issueApiKeyForSeed(seed).key).toBe(key);
+    expect(verifyApiKey(key, seed)).toBe(true);
+  });
+
   it('records are per phrase: rotating one phrase leaves the other alone', () => {
     const seedA = seedFor(PHRASE_A);
     const seedB = seedFor(PHRASE_B);

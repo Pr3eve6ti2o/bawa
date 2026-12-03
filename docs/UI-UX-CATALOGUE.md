@@ -28,7 +28,7 @@ The AI should ask the user to choose only when the choice has not already been m
 
 The Bawa `main` snapshot inspected for this catalogue was commit [`b3814e0b69becf74247577915ab62da19dfaa2d6`](https://github.com/Pr3eve6ti2o/bawa/commit/b3814e0b69becf74247577915ab62da19dfaa2d6), with 74 tree entries. That snapshot did not contain a local `apps/`, `templates/`, Web application or Android application directory. It contains the Bawa documentation and wallet-generation/watch-only tools.
 
-The external projects listed below are **catalogued upstream sources**, not code already bundled in that Bawa snapshot. The registry marks them `fetch_required`. They become locally vendored only after the maintainer or an authorised agent adds them under a controlled `templates/` or equivalent directory (or pins them as submodules).
+The external projects listed below are **catalogued upstream sources**, not code already bundled in that Bawa snapshot. The registry marks them `fetch_required`. They become locally vendored only after the maintainer or an authorised agent adds them under a controlled `templates/` or equivalent directory (or pins them as submodules). One exception has since landed: consenlabs/token-ui (WEB-01, §4.1) is now vendored in `apps/web/src/ui/` — it is no longer a fetch choice; the rest remain upstream sources only.
 
 Therefore:
 
@@ -91,6 +91,7 @@ The exact source records, revisions and capabilities are in [`UI-TEMPLATE-REGIST
 - **Source:** [consenlabs/token-ui](https://github.com/consenlabs/token-ui)
 - **Reviewed revision:** `6380d5d4dfeebf89704c0527e3c552be6ee2d231`
 - **Licence:** MIT
+- **Vendored (not a fetch choice any more):** the token-ui components are vendored in `apps/web/src/ui/` — see `apps/web/src/ui/NOTICE.md`. WEB-01 is the code the app's UI is built from, not an upstream source to fetch.
 - **Stack:** React, Vite and pnpm workspace
 - **What it contains:** a runnable wallet-style UI starter, design tokens, light/dark themes, reusable UI components, wallet-dashboard composition, `DESIGN.md` and `AGENTS.md`.
 - **What it does not contain:** Bawa's wallet engine, derivation, vault, custody, signing, RPC adapters or transaction indexing.

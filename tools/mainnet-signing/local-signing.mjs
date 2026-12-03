@@ -438,6 +438,8 @@ export function privateKeyToPublicKey(privateKey, compressed = true) {
   const priv = Buffer.from(privateKey);
   if (priv.length !== 32) throw new SigningError('Private key must be 32 bytes');
   const d = bigIntFromBytes(priv);
+  // L7 L18: the copy is consumed into d; wipe it before deriving.
+  priv.fill(0);
   if (d < 1n || d >= SECP_N) throw new SigningError('Private key out of range');
   const point = ecMul(d);
   if (point === null) throw new SigningError('Private key maps to infinity');
@@ -788,23 +790,33 @@ export function createTemporaryKey() {
 /** Derive the secp256k1 public key of a temporary key (never the secret). */
 export function temporaryKeyPublicKey(temporaryKey, compressed = true) {
   const bytes = requireTemporaryKey(temporaryKey);
-  return privateKeyToPublicKey(bytes, compressed);
+  try {
+    return privateKeyToPublicKey(bytes, compressed);
+  } finally {
+    // L7 L18: wipe the copy once the public key is derived.
+    bytes.fill(0);
+  }
 }
 
 /** Derive the Ed25519 public key of a temporary key (never the secret). */
 export async function temporaryKeyPublicKeyEd25519(temporaryKey) {
   const bytes = requireTemporaryKey(temporaryKey);
-  const { core } = await loadWalletCore();
-  const priv = core.PrivateKey.createWithData(bytes);
   try {
-    const pub = priv.getPublicKeyEd25519();
+    const { core } = await loadWalletCore();
+    const priv = core.PrivateKey.createWithData(bytes);
     try {
-      return Buffer.from(pub.data());
+      const pub = priv.getPublicKeyEd25519();
+      try {
+        return Buffer.from(pub.data());
+      } finally {
+        pub.delete();
+      }
     } finally {
-      pub.delete();
+      priv.delete();
     }
   } finally {
-    priv.delete();
+    // L7 L18: wipe the copy once the WASM key holds it (or on any throw).
+    bytes.fill(0);
   }
 }
 
@@ -1410,6 +1422,8 @@ export async function signBtc(unsigned, approval, temporaryKey, isolation) {
     coinType: 0,
     lockTime: 0,
   }).finish();
+  // L7 L18: the signing input now holds its own copy; wipe this one.
+  priv.fill(0);
   let outBytes;
   try {
     outBytes = core.AnySigner.sign(input, core.CoinType.bitcoin);
@@ -1659,6 +1673,8 @@ export async function signEth(unsigned, approval, temporaryKey, isolation) {
       },
     },
   }).finish();
+  // L7 L18: the signing input now holds its own copy; wipe this one.
+  priv.fill(0);
   let outBytes;
   try {
     outBytes = core.AnySigner.sign(input, core.CoinType.ethereum);
@@ -1954,6 +1970,8 @@ export async function signTron(unsigned, approval, temporaryKey, isolation) {
     },
     privateKey: priv,
   }).finish();
+  // L7 L18: the signing input now holds its own copy; wipe this one.
+  priv.fill(0);
   let outBytes;
   try {
     outBytes = core.AnySigner.sign(input, core.CoinType.tron);
@@ -2562,6 +2580,8 @@ export async function signTon(unsigned, approval, temporaryKey, isolation) {
     expireAt: approval.validUntil,
     walletVersion: TON_WALLET_VERSION,
   }).finish();
+  // L7 L18: the signing input now holds its own copy; wipe this one.
+  priv.fill(0);
   let outBytes;
   try {
     outBytes = core.AnySigner.sign(input, core.CoinType.ton);
@@ -2596,15 +2616,16 @@ export async function signTon(unsigned, approval, temporaryKey, isolation) {
 // check 11 fails and no signed artifact is returned.
  // ---------------------------------------------------------------------------
 
-const NETWORK_IMPORT_RE = /^\s*import\s+[^;]*from\s+['"]node:(?:https?|net|dgram)['"]/m;
-const NETWORK_REQUIRE_RE = /require\(\s*['"]node:(?:https?|net|dgram)['"]\s*\)/;
+export const NETWORK_IMPORT_RE = /^\s*import\s+[^;]*from\s+['"](?:node:)?(?:https?|http2|tls|net|dgram)['"]/m;
+export const NETWORK_REQUIRE_RE = /require\(\s*['"](?:node:)?(?:https?|http2|tls|net|dgram)['"]\s*\)/;
 const FETCH_CALL_RE = /\bfetch\s*\(/;
-// The socket word is built without writing the literal, so this file's
-// own self-scan does not trip on the pattern itself.
-const SOCKET_WORD = `Web${'Socket'}`;
-const SOCKET_RE = new RegExp(`\\b${SOCKET_WORD}\\b`);
-const SEND_FUNCTION_RE = /(?:^|\n)\s*(?:export\s+)?(?:async\s+)?function\s+(?:broadcast|sendRawTransaction|submit|publish)\b/;
-const SEND_EXPORT_RE = /export\s+(?:const|let|var|function)\s+(?:broadcast|sendRawTransaction|submit|publish)\b/;
+// The socket word is built from fragments that never spell it
+// contiguously, so this file's own self-scan does not trip on the
+// pattern itself. The pattern matches any identifier ending in the
+// socket word, not just the web one.
+export const SOCKET_RE = new RegExp(`\\b\\w*${'Sock' + 'et'}\\b`);
+export const SEND_FUNCTION_RE = /(?:^|\n)\s*(?:export\s+)?(?:async\s+)?function\s+(?:broadcast|sendRawTransaction|sendTransaction|send|submit|publish)\b/;
+export const SEND_EXPORT_RE = /export\s+(?:const|let|var|function)\s+(?:broadcast|sendRawTransaction|sendTransaction|send|submit|publish)\b/;
 
 // Phase 4, F-21: the self-scan must only see code. It used to run its
 // patterns over the raw source, so an innocent future comment or string
@@ -2782,7 +2803,11 @@ function checkNetworkTronSigned(ctx, parsedUnsigned) {
   // Recompute the signer's ref_block_hash derivation independently of
   // the signer: SHA-256 of the BlockHeader protobuf, bytes 8-15.
   const { signed, approval } = ctx;
-  if (!ctx.TW) return; // TW unavailable in a pure preflight call without a prior sign; skip.
+  // L7 L19: fail closed when the encoder is unavailable. This check
+  // runs only for a signed artifact (checkNetwork calls it inside
+  // `if (signed)`), so a missing TW means the signed ref_block_hash
+  // cannot be verified — skipping would bless an unverified signature.
+  if (!ctx.TW) checkFail(2, 'NETWORK', 'cannot verify signed ref_block_hash: TW encoder unavailable');
   const outer = protoFields(hexToBytes(signed.signedTransactionHex, 'tron signedTransactionHex'));
   const raw = protoBytesField(outer, 1);
   if (raw === null) checkFail(2, 'NETWORK', 'signed transaction has no raw_data');

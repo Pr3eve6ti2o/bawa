@@ -857,16 +857,15 @@ export function SwapScreen() {
     if (devnetEnabled) return null;
     if (entry === undefined || entry.status !== 'fresh') return null;
     if (!isFreshQuote(entry.quote, Date.now())) return null;
-    try {
-      const minorUnits = fiatMinorUnits(
-        valueBaseUnits,
-        decimals,
-        usdPriceToMinorUnitsPerWhole(entry.quote.usdPrice),
-      );
-      return `≈ ${formatFiatUSD(minorUnits)}`;
-    } catch {
-      return null;
-    }
+    // L-28: fiatMinorUnits returns null for an unpriceable (too large)
+    // value instead of throwing — no try/catch needed here any more.
+    const minorUnits = fiatMinorUnits(
+      valueBaseUnits,
+      decimals,
+      usdPriceToMinorUnitsPerWhole(entry.quote.usdPrice),
+    );
+    if (minorUnits === null) return null;
+    return `≈ ${formatFiatUSD(minorUnits)}`;
   }
 
   // The recipient defaults to the wallet's own address on the
@@ -3021,7 +3020,7 @@ export function SwapScreen() {
           {/* P3-B: same amount-group treatment as Send — a coral ring
               on focus-within, a red border when the amount is
               invalid, no wavy underline anywhere. */}
-          <div className={`flex h-14 items-center gap-2 rounded-flat-lg border ${amountError !== null ? 'border-error' : 'border-ink'} bg-paper pl-4 pr-2 focus-within:outline-none focus-within:ring-2 focus-within:ring-ink`}>
+          <div className={`flex h-14 items-center gap-2 rounded-flat-lg border ${amountError !== null ? 'border-error' : 'border-ink'} bg-paper pl-4 pr-2`}>
             <input
               id="swap-amount"
               type="text"

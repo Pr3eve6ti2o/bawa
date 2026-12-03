@@ -20,7 +20,7 @@
 // (seen first-hand: the dialog's alert reads "Already added"). The
 // finding is the dashboard balance, so the spec watches the funded
 // public address TU3kjFuhtEo42tsCBtfYUAZxoqQ4yuSLQ5 (USDT 258.880897,
-// TRX 20032.755932541, probed live 2026-11-28) and proves the TRON
+// TRX 20934815.452437, probed live 2026-12-02) and proves the TRON
 // USDT row still loads its real balance with api.trongrid.io aborted
 // at the network layer. No vault, no keys, no funds moved.
 import { expect, test, type Page } from '@playwright/test';

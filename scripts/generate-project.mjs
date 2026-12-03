@@ -300,12 +300,44 @@ function readmeFor(profile) {
 
 // Phase 8: one-line summaries of a template configuration for the
 // generated README. Unknown shapes fall back to the full wallet.
+// The counts come from their sources of truth, not literals: 'all'
+// from registry/chains.json (loaded above as registryChains),
+// 'curated' from the app's DEFAULT_ENABLED_CHAINS in
+// apps/web/src/wallet/tokens.ts (the curated list lives there; this
+// generator cannot import TS, so it counts the array literal — a
+// missing or unparseable export fails loudly instead of emitting a
+// stale count).
+function countCuratedChains() {
+  const source = readFileSync(
+    join(repoRoot, 'apps', 'web', 'src', 'wallet', 'tokens.ts'),
+    'utf8',
+  );
+  const match =
+    /export const DEFAULT_ENABLED_CHAINS[^=]*=\s*\[([\s\S]*?)\];/.exec(source);
+  if (!match) {
+    throw new Error(
+      'generate-project: DEFAULT_ENABLED_CHAINS not found in apps/web/src/wallet/tokens.ts',
+    );
+  }
+  const ids = match[1].match(/'[^']+'/g) ?? [];
+  if (ids.length === 0) {
+    throw new Error(
+      'generate-project: DEFAULT_ENABLED_CHAINS parsed as empty',
+    );
+  }
+  return ids.length;
+}
+
+const CURATED_CHAIN_COUNT = countCuratedChains();
+
 function templateChainSummary(template) {
   const chains = template?.chains;
-  if (chains === 'all') return 'all 87 chains';
-  if (chains === 'curated') return 'the 22 curated chains';
+  if (chains === 'all')
+    return `all ${(registryChains.chains ?? []).length} chains`;
+  if (chains === 'curated')
+    return `the ${CURATED_CHAIN_COUNT} curated chains`;
   if (Array.isArray(chains)) return chains.join(', ');
-  return 'the 22 curated chains';
+  return `the ${CURATED_CHAIN_COUNT} curated chains`;
 }
 
 function templateFeatureSummary(template) {

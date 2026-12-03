@@ -62,7 +62,7 @@ Required automated negative/security coverage — this is not a list of passing 
 - unexpected existing outputs — **no automated coverage**;
 - missing .env — **no automated coverage**.
 
-Implemented guards are not automated tests: `tools/hdwallet-gen/derive.js:119–128` enforces `MAX_INDEX 2147483647`, and `tools/hdwallet-gen/extended-key.js:333` rejects private extended keys (`validateAccountKey`); `tools/hdwallet-gen/derive-daemon.js:67` sets the same `MAX_INDEX`, and `:136,167–171` reject over-long lines ("request too large") and malformed JSON ("bad json").
+Implemented guards are not automated tests: `tools/hdwallet-gen/derive.js:156–165` enforces `MAX_INDEX 2147483647`, and `tools/hdwallet-gen/extended-key.js:261` rejects private extended keys (`validateAccountKey`); `tools/hdwallet-gen/derive-daemon.js:67` sets the same `MAX_INDEX`, and `:136,167–171` reject over-long lines ("request too large") and malformed JSON ("bad json").
 
 ## TON-specific coverage
 
@@ -76,7 +76,7 @@ TON needs explicit fixtures for:
 - wallet/subwallet ID;
 - bounceable/non-bounceable address forms.
 
-The verified fixture is recorded in docs/11-trust-wallet-and-independent-verification: Wallet V4 R2, wallet ID 698983191, derivation path m/44'/607'/0', non-bounceable mainnet presentation UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn. The fixture IS asserted as a derivation: `apps/web/src/wallet/lane-c-vectors.test.ts:194-208` derives addresses from the ripple fixture mnemonic and asserts equality with the expected table, which includes TON index 0 = 'UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn' (:49); the address string also appears in `ton.test.ts:6` and `import-wallet.test.tsx:54`, not only in `boundary.test.ts`. (Correction 2026-12-01, Phase 4 Lane 4E.)
+The verified fixture is recorded in docs/11-trust-wallet-and-independent-verification: Wallet V4 R2, wallet ID 698983191, derivation path m/44'/607'/0', non-bounceable mainnet presentation UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn. The fixture IS asserted as a derivation: `apps/web/src/wallet/lane-c-vectors.test.ts:194-208` derives addresses from the ripple fixture mnemonic and asserts equality with the expected table, which includes TON index 0 = 'UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn' (:49); the address string also appears in `apps/web/src/wallet/adapters/ton.test.ts:6` and `import-wallet.test.tsx:60`, not only in `boundary.test.ts`. (Correction 2026-12-01, Phase 4 Lane 4E.)
 
 A syntactically valid TON address is not enough evidence of derivation correctness.
 

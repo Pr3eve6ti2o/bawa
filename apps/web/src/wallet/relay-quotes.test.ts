@@ -9,7 +9,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   RELAY_PROXY_URL_ENV,
-  fetchRelayChains,
   fetchRelayQuote,
   relayChainIdFor,
   relayCurrencyAddress,
@@ -62,27 +61,6 @@ const QUOTE_V3_FIXTURE = {
     totalImpact: null,
     rate: '0.999',
   },
-};
-
-const CHAINS_FIXTURE = {
-  chains: [
-    {
-      id: 1,
-      name: 'ethereum',
-      displayName: 'Ethereum',
-      tokenSupport: 'All',
-      disabled: false,
-      vmType: 'evm',
-    },
-    {
-      id: 537724,
-      name: 'xrp',
-      displayName: 'XRP',
-      tokenSupport: 'Limited',
-      disabled: false,
-      vmType: 'xrpvm',
-    },
-  ],
 };
 
 const INPUT: RelayQuoteInput = {
@@ -358,26 +336,37 @@ describe('fetchRelayQuote', () => {
     });
     expect(result.status).toBe('unavailable');
   });
-});
 
-describe('fetchRelayChains', () => {
-  it('reports not-configured without a proxy', async () => {
-    const result = await fetchRelayChains({ proxyUrl: null });
-    expect(result.status).toBe('not-configured');
-  });
-
-  it('parses the live chain list shape', async () => {
-    const result = await fetchRelayChains({
-      fetchFn: fetchJson(CHAINS_FIXTURE),
+  it('sums fee USD exactly, never as floats (L-26)', async () => {
+    const result = await fetchRelayQuote(INPUT, {
+      fetchFn: fetchJson({
+        ...QUOTE_V3_FIXTURE,
+        fees: {
+          gas: { usd: '0.1', amount: '100', amountFormatted: '0.0001' },
+          relayer: { usd: '0.2', amount: '50', amountFormatted: '0.00005' },
+        },
+      }),
       proxyUrl: 'https://proxy.example.com/relay',
     });
     expect(result.status).toBe('ok');
     if (result.status !== 'ok') return;
-    expect(result.chains).toHaveLength(2);
-    const xrp = result.chains.find((entry) => entry.name === 'xrp');
-    expect(xrp?.id).toBe(537724);
-    expect(xrp?.vmType).toBe('xrpvm');
-    expect(xrp?.tokenSupport).toBe('Limited');
-    expect(xrp?.disabled).toBe(false);
+    expect(result.quote.feeUsd).toBe('0.3000');
+  });
+
+  it('treats a minimum above the quoted amount as unavailable (L-26)', async () => {
+    const result = await fetchRelayQuote(INPUT, {
+      fetchFn: fetchJson({
+        ...QUOTE_V3_FIXTURE,
+        details: {
+          ...QUOTE_V3_FIXTURE.details,
+          currencyOut: {
+            ...QUOTE_V3_FIXTURE.details.currencyOut,
+            minimumAmount: '99900000000001',
+          },
+        },
+      }),
+      proxyUrl: 'https://proxy.example.com/relay',
+    });
+    expect(result.status).toBe('unavailable');
   });
 });

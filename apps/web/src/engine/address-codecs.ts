@@ -1,15 +1,14 @@
 /**
  * Shared address-encoding primitives: bech32/bech32m (BIP-173/350),
  * base58/base58check building blocks, and the TON CRC16-XMODEM
- * checksum. These were duplicated across engine/destination.ts,
- * wallet/devnet.ts, wallet/adapters/trx.ts (base58 encode), and
- * engine/boundary.ts + wallet/core.ts (CRC only); the copies are now
- * one module so a codec fix lands everywhere at once.
+ * checksum. These were duplicated across wallet/devnet.ts,
+ * wallet/adapters/trx.ts (base58 encode), and engine/boundary.ts +
+ * wallet/core.ts (CRC only); the copies are now one module so a codec
+ * fix lands everywhere at once.
  *
- * Only the pure codecs live here. The checksum-verified wrappers keep
- * their own homes and contracts: destination.ts decodes base58check
- * with WebCrypto (async), devnet.ts with viem (sync), and the two
- * bech32 decoders keep their own failure shapes.
+ * Only the pure codecs live here. The checksum-verified wrapper keeps
+ * its own home and contract: devnet.ts decodes base58check with viem
+ * (sync), and the two bech32 decoders keep their own failure shapes.
  */
 
 export const BASE58_ALPHABET =

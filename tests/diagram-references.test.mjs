@@ -372,7 +372,7 @@ test("Web Send signs offline and broadcasts in one tap, and ChainId includes TON
   for (const chain of ["'btc'", "'eth'", "'trx'", "'ton'"]) {
     assert.ok(
       chainIdMatch[1].includes(chain),
-      `boundary.ts ChainId must not omit ${chain} (13-chain registry keeps the four core chains)`,
+      `boundary.ts ChainId must not omit ${chain} (the 87-chain registry keeps the four core chains)`,
     );
   }
   const android = fs.readFileSync(

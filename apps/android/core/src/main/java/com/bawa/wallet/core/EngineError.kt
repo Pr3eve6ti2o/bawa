@@ -20,11 +20,7 @@ sealed class EngineError(message: String) : Exception(message) {
     class InvalidMnemonic(message: String) : EngineError(message)
     class InvalidPassphrasePolicy(message: String) : EngineError(message)
     class VaultLocked(message: String) : EngineError(message)
-    class VaultAuthenticationFailed(message: String) : EngineError(message)
-    class VaultUnavailable(message: String) : EngineError(message)
     class InvalidTonConfig(message: String) : EngineError(message)
     class SigningRefused(message: String) : EngineError(message)
-    class NetworkError(message: String) : EngineError(message)
     class InvalidAddress(message: String) : EngineError(message)
-    class InsufficientFunds(message: String) : EngineError(message)
 }

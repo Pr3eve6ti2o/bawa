@@ -120,13 +120,13 @@ flaws, all in the old checklist's own "Method" section:
 | Done (seen working in CDP) | 8 |
 | Partial (some sub-items seen working, some not) | 7 |
 | Missed | 1 |
-| Not verifiable in CDP (reason + alternate proof in evidence) | 25 |
-| In progress (parallel programme / this lane) | 1 |
+| Not verifiable in CDP (reason + alternate proof in evidence) | 26 |
+| In progress (parallel programme / this lane) | 0 |
 | **Total table rows** | **42** |
 
 42 rows cover 41 distinct orders: C-14 and C-33 are one item (the 40 px
 question, decided 2026-11-23 ~14:17). The old checklist claimed 28
-implemented of 39; browser-first re-verification confirms **6 done** of 42.
+implemented of 39; browser-first re-verification confirms **8 done** of 42.
 That is not a claim that 22 orders regressed — most of the difference is
 the old method counting code, merges, pushes and process answers as
 "implemented", where this lane marks those rows "not verifiable in CDP"

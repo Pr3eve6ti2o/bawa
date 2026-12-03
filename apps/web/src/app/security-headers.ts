@@ -158,7 +158,8 @@
 //   LlamaRPC (HTTP 525), Ankr public (now keyed), Cloudflare-eth
 //   (refuses eth_blockNumber).
 //   Lane A (FIX-ALL, 2026-11-24) removed 1rpc.io from this list: both
-//   1RPC backups returned -32001 usage-limit and were replaced by dRPC.//   No other origin, no wildcard. Explorer links (tronscan.org,
+//   1RPC backups returned -32001 usage-limit and were replaced by dRPC.
+//   No other origin, no wildcard. Explorer links (tronscan.org,
 //   tonviewer.com) are plain links, not fetches, so they need no entry.
 // - object-src 'none', base-uri 'self': no plugins, no <base> hijack.
 // - frame-ancestors 'none' lives ONLY in the HTTP-header policy
@@ -186,7 +187,7 @@
 // security-headers test recomputes it from index.html and fails on
 // drift, and a stale hash blocks the frame-buster under a header CSP.
 export const FRAME_BUSTER_SCRIPT_SHA256 =
-  "'sha256-4yifB0CNoR8vVhhMk2wnDdrUny6tSxDBYYdmv2SrbrU='";
+  "'sha256-Ki2KDTKzUrMRwVUr1+NToNc2kvk3aQpbVWONtBIDzps='";
 
 const CSP_DIRECTIVES = [
   "default-src 'self'",

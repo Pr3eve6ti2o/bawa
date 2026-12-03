@@ -34,6 +34,27 @@ import { DEFAULT_TOKENS } from '../tokens';
 
 const NETWORK_ID = 'ton:-239';
 const BASE_URL = 'https://toncenter.com/api/v2/jsonRPC';
+
+/**
+ * Masterchain genesis (`init` block) of the network the adapter talks
+ * to — the network pin for the identity check (L-36). TonCenter's
+ * getMasterchainInfo answers on ANY network, so a well-formed seqno
+ * alone proves only that the endpoint answers, not that it is mainnet:
+ * a testnet URL would pass it. The `init` block is the network's
+ * genesis state, constant per network — mainnet's and testnet's differ.
+ * Both pins were read live from toncenter.com and
+ * testnet.toncenter.com on 2026-12-02 (getMasterchainInfo, the same
+ * call the adapter makes); re-pin them only from a fresh live read if
+ * a network ever re-genesis.
+ */
+const TON_MAINNET_INIT = {
+  rootHash: 'F6OpKZKqvqeFp6CQmFomXNMfMj2EnaUSOXN+Mh+wVWk=',
+  fileHash: 'XplPz01CXAps5qeSWUtxcyBfdAo5zVb1N979KLSKD24=',
+};
+const TON_TESTNET_INIT = {
+  rootHash: 'gj+B8wb/AmlPk1z1AhVI484rhrUpgSr2oSFIh56VoSg=',
+  fileHash: 'Z+IKwYS54DmmJmesw/nAD5DzWadnOCMzee+kdgSYDOg=',
+};
 // TonAPI is a different API shape (REST, not TonCenter JSON-RPC):
 // balance-only fallback, verified live 2026-11-23 —
 // /v2/accounts/{address} returns { balance: "<nanotons>" } keyless,
@@ -119,13 +140,35 @@ function parseTonBalance(value: unknown): string {
   return value;
 }
 
-function parseTonMasterchainSeqno(value: unknown): number {
+/**
+ * Validates a getMasterchainInfo response: a well-formed `last.seqno`,
+ * AND the `init` block matching the expected network's genesis state
+ * (L-36). The seqno alone proves only that the endpoint answers — the
+ * init pin is what proves it is the expected network. The init block
+ * is workchain -1, shard '0', seqno 0, with the network's constant
+ * root and file hashes.
+ */
+function parseTonMasterchainSeqno(
+  value: unknown,
+  expectedInit: { rootHash: string; fileHash: string },
+): number {
   const last = isRecord(value) ? value['last'] : undefined;
   const seqno = isRecord(last) ? last['seqno'] : undefined;
   if (
     typeof seqno !== 'number' ||
     !Number.isSafeInteger(seqno) ||
     seqno < 0
+  ) {
+    throw invalidTonResponse('ton.identity');
+  }
+  const init = isRecord(value) ? value['init'] : undefined;
+  if (
+    !isRecord(init) ||
+    init['workchain'] !== -1 ||
+    init['shard'] !== '0' ||
+    init['seqno'] !== 0 ||
+    init['root_hash'] !== expectedInit.rootHash ||
+    init['file_hash'] !== expectedInit.fileHash
   ) {
     throw invalidTonResponse('ton.identity');
   }
@@ -235,6 +278,22 @@ function tonAddressToRaw(address: string): string | null {
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
   return `${decoded.workchain}:${hex}`;
+}
+
+/**
+ * Two TON address spellings name the same account when their raw
+ * `workchain:hex` forms match (L-36). A friendly address has two
+ * spellings — EQ (bounceable, flag 0x11) and UQ (non-bounceable, flag
+ * 0x51) — for one account, so an exact string compare misses a
+ * self-transfer whose counterparty arrives in the other spelling.
+ * Spellings that do not decode as friendly fall back to exact string
+ * equality (a raw `workchain:hex` spelling equals itself).
+ */
+function sameTonAddress(a: string, b: string): boolean {
+  if (a === b) return true;
+  const rawA = tonAddressToRaw(a);
+  const rawB = tonAddressToRaw(b);
+  return rawA !== null && rawB !== null && rawA === rawB;
 }
 
 /** Raw workchain + hash to a bounceable user-friendly address. */
@@ -480,7 +539,7 @@ function renderJettonLegs(
   let counterparty: string | null =
     parties.size === 1 ? [...parties][0] ?? null : null;
   let direction: AdapterTx['direction'] = chosen[0]?.direction ?? 'out';
-  if (direction === 'out' && counterparty === address) {
+  if (direction === 'out' && counterparty !== null && sameTonAddress(counterparty, address)) {
     direction = 'self';
     counterparty = null;
   }
@@ -522,9 +581,11 @@ export function createTonAdapter(
     lastAttemptStartedAtMs = Date.now();
   };
   // Chain-identity check result, cached per instance: TON's identity rests
-  // on the pinned host (mainnet lives on toncenter.com, testnet on
-  // testnet.toncenter.com).
-  // The host is fixed at construction, so one check per instance is enough.
+  // on the pinned genesis `init` block (L-36), not on the host — a
+  // testnet URL would answer getMasterchainInfo just as well as a
+  // mainnet one, so the host alone proves nothing. The expected init
+  // is picked per mode (mainnet vs testnet) at the call site.
+  // The endpoint is fixed at construction, so one check per instance is enough.
   let identityChecked = false;
   let identityCheckInFlight: Promise<AdapterResult<never> | null> | null = null;
 
@@ -672,11 +733,14 @@ export function createTonAdapter(
         const result = await rpc('getMasterchainInfo', {});
         if (result.status !== 'ok') return result;
         try {
-          parseTonMasterchainSeqno(result.data);
+          parseTonMasterchainSeqno(
+            result.data,
+            acceptTestnet ? TON_TESTNET_INIT : TON_MAINNET_INIT,
+          );
         } catch {
           return {
             status: 'error',
-            reason: 'Network identity check failed: TonCenter did not return masterchain info.',
+            reason: `Network identity check failed: the endpoint did not return ${acceptTestnet ? 'testnet' : 'mainnet'} masterchain info.`,
           };
         }
         identityChecked = true;
@@ -892,7 +956,21 @@ export function createTonAdapter(
             typeof out['destination'] === 'string' ? out['destination'] : null,
           );
         }
-        const uniqueDestinations = [...new Set(destinations)];
+        // Dedupe by account, not by spelling (L-36): one destination
+        // reported in both its EQ and UQ spellings is one counterparty,
+        // not two. A missing destination still counts as its own
+        // (null) entry, as before. The first spelling seen is kept.
+        const destinationByAccount = new Map<string | null, string | null>();
+        for (const destination of destinations) {
+          const key =
+            destination === null
+              ? null
+              : (tonAddressToRaw(destination) ?? destination);
+          if (!destinationByAccount.has(key)) {
+            destinationByAccount.set(key, destination);
+          }
+        }
+        const uniqueDestinations = [...destinationByAccount.values()];
         ton = {
           direction: 'out',
           amount: total.toString(),
@@ -909,8 +987,15 @@ export function createTonAdapter(
               : null,
         };
       }
-      // A wallet sending to its own address is a self-transfer.
-      if (ton !== null && ton.direction === 'out' && ton.counterparty === address) {
+      // A wallet sending to its own address is a self-transfer — the
+      // compare is by account (L-36), so the counterparty's EQ/UQ
+      // spelling does not matter.
+      if (
+        ton !== null &&
+        ton.direction === 'out' &&
+        ton.counterparty !== null &&
+        sameTonAddress(ton.counterparty, address)
+      ) {
         ton = { direction: 'self', amount: ton.amount, counterparty: null };
       }
       parsed.push({

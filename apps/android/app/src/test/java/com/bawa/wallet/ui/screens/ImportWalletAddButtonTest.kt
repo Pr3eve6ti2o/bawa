@@ -20,8 +20,13 @@ import org.robolectric.annotation.GraphicsMode
  * Robolectric Compose test for the Import screen's Add button: the real app activity,
  * the real navigation (Welcome -> Import), a real click on the real Add button,
  * asserting the real UI outcome. This is the JVM-verifiable form of the on-device
- * Add-button check (T22): the emulator/device run remains blocked (see
- * docs/android-evidence.md and the T22 report).
+ * Add-button check (T22): the emulator/device run remains blocked —
+ * docs/android-evidence.md, emulator section: "On-device import (Add button):
+ * NOT VERIFIED. … the Add button tap did not register despite repeated taps
+ * with long settles — input injection is intermittently swallowed under TCG
+ * load. … the on-device Add path needs a real device or a KVM-backed emulator
+ * to verify." There is no separate "T22 report" — the evidence file is the
+ * record.
  *
  * Note: createComposeRule() cannot be used here — under Robolectric it fails to
  * resolve androidx.activity.ComponentActivity (robolectric/robolectric#4736), even

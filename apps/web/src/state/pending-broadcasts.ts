@@ -89,8 +89,17 @@ function readStored(store: BroadcastStore): PendingBroadcast[] {
         typeof entry === 'object' &&
         entry !== null &&
         typeof (entry as PendingBroadcast).txHash === 'string' &&
+        (entry as PendingBroadcast).txHash !== '' &&
         typeof (entry as PendingBroadcast).chain === 'string' &&
-        typeof (entry as PendingBroadcast).recordedAt === 'number',
+        typeof (entry as PendingBroadcast).recordedAt === 'number' &&
+        // L-39: a stored record must carry the status enum and, when
+        // present, an integer nonce. A hand-edited or older record with
+        // a wrong status ('confirmed', a typo) or a fractional nonce
+        // is dropped instead of being reconciled as a live broadcast.
+        (entry as PendingBroadcast).status === 'unknown' &&
+        ((entry as PendingBroadcast).nonce === undefined ||
+          (Number.isSafeInteger((entry as PendingBroadcast).nonce) &&
+            ((entry as PendingBroadcast).nonce as number) >= 0)),
     );
   } catch {
     return [];
@@ -119,10 +128,18 @@ function recordBroadcastInStore(
   store: BroadcastStore,
   entry: { txHash: string; chain: ChainId; nonce?: number },
 ): PendingBroadcast {
+  // L-39: a bad nonce is dropped at write time, never stored — the
+  // read filter would drop the whole record otherwise.
+  const nonce =
+    entry.nonce !== undefined &&
+    Number.isSafeInteger(entry.nonce) &&
+    entry.nonce >= 0
+      ? entry.nonce
+      : undefined;
   const recorded: PendingBroadcast = {
     txHash: entry.txHash,
     chain: entry.chain,
-    ...(entry.nonce !== undefined ? { nonce: entry.nonce } : {}),
+    ...(nonce !== undefined ? { nonce } : {}),
     recordedAt: Date.now(),
     status: 'unknown',
   };

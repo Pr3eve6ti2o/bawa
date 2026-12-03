@@ -172,16 +172,14 @@ describe('fiatMinorUnits', () => {
     );
   });
 
-  it('rejects unsafe results, including overflow caused by rounding', () => {
-    expect(() => fiatMinorUnits('9007199254740992', 0, '1')).toThrow(
-      /safe.*integer/,
-    );
-    expect(() => fiatMinorUnits('1', 0, '9007199254740992')).toThrow(
-      /safe.*integer/,
-    );
-    expect(() => fiatMinorUnits('90071992547409915', 1, '1')).toThrow(
-      /safe.*integer/,
-    );
+  it('returns null for unsafe results, including overflow caused by rounding (L-28)', () => {
+    // A display helper must not throw on a huge value: the screens
+    // and the price helpers treat null as "unpriceable" and show
+    // nothing, instead of the old throw escaping the unguarded
+    // prices.ts call sites.
+    expect(fiatMinorUnits('9007199254740992', 0, '1')).toBeNull();
+    expect(fiatMinorUnits('1', 0, '9007199254740992')).toBeNull();
+    expect(fiatMinorUnits('90071992547409915', 1, '1')).toBeNull();
   });
 
   it.each(invalidIntegerStrings)(
@@ -746,6 +744,12 @@ describe('money seeded BigInt oracle (synthetic inputs only)', () => {
       expect(fiat, `${context}; fiat oracle agreement`).toBe(
         Number(expectedFiat),
       );
+      // This table's inputs are safe by construction (the oracle
+      // agreement above already pins the value); narrow the L-28
+      // null return for the numeric uses below.
+      if (fiat === null) {
+        throw new Error(`fiatMinorUnits returned null for a safe input: ${context}`);
+      }
 
       const expectedLargerBalance = fiatReference(
         input.largerBalanceBaseUnits,
@@ -920,15 +924,17 @@ describe('money seeded BigInt oracle (synthetic inputs only)', () => {
           `${context}; safe fiat oracle agreement`,
         ).toBe(Number(expected));
       } else {
+        // L-28: an unpriceable (too large) value returns null instead
+        // of throwing — the throw used to escape the unguarded
+        // prices.ts call sites and crash the dashboard hero.
         expect(
-          () =>
-            fiatMinorUnits(
-              input.balanceBaseUnits,
-              input.chainDecimals,
-              input.priceMinorUnitsPerWhole,
-            ),
+          fiatMinorUnits(
+            input.balanceBaseUnits,
+            input.chainDecimals,
+            input.priceMinorUnitsPerWhole,
+          ),
           `${context}; fiat overflow rejection`,
-        ).toThrow(/safe.*integer/);
+        ).toBeNull();
       }
 
       // The same rational amount remains an exact fee display string:

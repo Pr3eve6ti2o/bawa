@@ -13,7 +13,7 @@
       // runs under meta-only delivery. Under a header CSP the script is
       // allowed by its SHA-256 hash in script-src
       // (FRAME_BUSTER_SCRIPT_SHA256 in src/app/security-headers.ts, Lane W
-      // §75 still-open (11), 2026-11-30 — no console error, no weakening:
+      // §75 still-open (9), 2026-11-30 — no console error, no weakening:
       // the hash whitelists exactly this script text, and framing there is
       // blocked by the frame-ancestors / X-Frame-Options headers instead).
       // If this script's text changes, the hash MUST be recomputed (the

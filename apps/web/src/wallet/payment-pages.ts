@@ -110,12 +110,93 @@ export function formatPaymentAmount(params: PaymentPageParams, baseUnits: string
   return `${formatNativeAmount(baseUnits, decimals)} ${paymentSymbol(params)} (${baseUnits})`;
 }
 
-/** Client-generated payment id. crypto.randomUUID when available; the fallback is not a secret either. */
+/** Client-generated payment id: a UUID v4 from crypto.randomUUID when available, else from crypto.getRandomValues (L-20 — the old Math.random fallback was not a UUID and not unpredictable). Throws when no secure randomness exists: an id must never be guessed. */
 export function newPaymentId(): string {
   const randomUUID = globalThis.crypto?.randomUUID;
   if (typeof randomUUID === 'function') return randomUUID.call(globalThis.crypto);
-  const hex = () => Math.floor(Math.random() * 0xffff).toString(16).padStart(4, '0');
-  return `${hex()}${hex()}-${hex()}-4${hex().slice(1)}-${hex()}-${hex()}${hex()}${hex()}`;
+  const getRandomValues = globalThis.crypto?.getRandomValues;
+  if (typeof getRandomValues === 'function') {
+    const bytes = new Uint8Array(16);
+    getRandomValues.call(globalThis.crypto, bytes);
+    // RFC 4122 v4: version nibble 4, variant bits 10.
+    bytes[6] = (bytes[6]! & 0x0f) | 0x40;
+    bytes[8] = (bytes[8]! & 0x3f) | 0x80;
+    const hex = [...bytes]
+      .map((byte) => byte.toString(16).padStart(2, '0'))
+      .join('');
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  }
+  throw new Error('Secure randomness is unavailable: cannot generate a payment id.');
+}
+
+/** UUID shape (v4 or any version): what newPaymentId produces. Kept for
+ * reference; parse/build accept any non-empty id (existing shared links
+ * and test fixtures use opaque ids), so this is not a gate. */
+export const PAYMENT_ID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Validate the params before a link is built (L-20): build must never
+ * emit a link parse rejects. Mirrors parsePaymentPageLink's rules —
+ * the same chain, address, amount, token, label and expiry checks —
+ * and throws on the first failure. The payment-create screen
+ * pre-validates amount and label, so this is the seam's own guard,
+ * not the UI's. The id is checked only for non-empty and length, like
+ * parse: it is an opaque client-generated identifier, not necessarily
+ * a UUID (existing shared links and fixtures use opaque ids).
+ */
+export function validatePaymentPageParams(params: PaymentPageParams): void {
+  if (params.id.trim() === '' || params.id.length > 128) {
+    throw new Error('Invalid payment id.');
+  }
+  if (!isSupportedChain(params.chain)) {
+    throw new Error('Unknown payment chain.');
+  }
+  const format = detectAddressFormat(params.address.trim());
+  if (format === null || format.kind === 'secret') {
+    throw new Error('Invalid payment address.');
+  }
+  if (format.kind === 'chain' && format.chain !== params.chain) {
+    throw new Error('Payment address is for the wrong network.');
+  }
+  if (format.kind === 'evm' && CHAINS[params.chain].evmChainId === null) {
+    throw new Error('Invalid payment address.');
+  }
+  if (params.tokenContract !== undefined) {
+    if (params.tokenContract.trim() === '') {
+      throw new Error('Invalid payment token.');
+    }
+    if (
+      params.tokenDecimals === undefined ||
+      !Number.isSafeInteger(params.tokenDecimals) ||
+      params.tokenDecimals < 0 ||
+      params.tokenDecimals > 36
+    ) {
+      throw new Error('Invalid payment token decimals.');
+    }
+    if (
+      params.tokenSymbol !== undefined &&
+      (params.tokenSymbol.trim() === '' || params.tokenSymbol.length > 12)
+    ) {
+      throw new Error('Invalid payment token symbol.');
+    }
+  }
+  const expected = paymentExpectedBaseUnits(params);
+  if (expected === null || expected === '0') {
+    throw new Error('Invalid payment amount.');
+  }
+  if (
+    params.label.trim() === '' ||
+    params.label.length > PAYMENT_LABEL_MAX_LENGTH
+  ) {
+    throw new Error('Invalid payment label.');
+  }
+  if (
+    !Number.isSafeInteger(params.expiresAtMs) ||
+    params.expiresAtMs <= 0
+  ) {
+    throw new Error('Invalid payment expiry.');
+  }
 }
 
 /**
@@ -125,6 +206,7 @@ export function newPaymentId(): string {
  * a link shared from the Pages preview keeps its /bawa/ prefix.
  */
 export function buildPaymentPageLink(origin: string, params: PaymentPageParams): string {
+  validatePaymentPageParams(params);
   const query = new URLSearchParams();
   query.set('chain', params.chain);
   query.set('to', params.address);

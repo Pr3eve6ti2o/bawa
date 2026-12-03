@@ -25,7 +25,7 @@
 ## Price sources the wallet is built from
 
 CoinGecko first (batched `/simple/price`, one call per refresh), then
-CoinLore, DexScreener, TonAPI (TON) and Coinbase (LTC only) as
+CoinLore, DexScreener, TonAPI (TON) and Coinbase (47 chains) as
 fallbacks for the chains whose CoinGecko quote is not fresh. The full
 per-provider entries — what each source is, how the wallet uses it,
 which chains it covers, and its free and paid tiers with source pages —

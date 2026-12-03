@@ -1,5 +1,5 @@
 import type { ChainId } from '../engine/boundary';
-import { CHAIN_DECIMALS, formatNativeWithSymbol } from './chain-amount-format';
+import { CHAIN_DECIMALS, formatNativeWithSymbol, tryBigInt } from './chain-amount-format';
 import { chainConfig } from './chains';
 import { formatGwei, type FeeTier } from './fee-tiers';
 import { isEvmTxChain } from '../engine/watch-only-families';
@@ -89,9 +89,13 @@ export function buildFeeBreakdown(input: {
   // divide exactly omits the row rather than showing a rounded gas
   // price as fact.
   if (isEvmTxChain(input.chain)) {
+    // C-L06: the gas limit comes from the preview as a string — a
+    // malformed value falls back to the fixed limits (the same
+    // fallback as an absent estimate), never a throw inside BigInt().
     const gasLimit =
       input.gasLimitBaseUnits !== undefined
-        ? BigInt(input.gasLimitBaseUnits)
+        ? (tryBigInt(input.gasLimitBaseUnits) ??
+          (input.isToken ? 100000n : 21000n))
         : input.isToken
           ? 100000n
           : 21000n;
@@ -106,7 +110,10 @@ export function buildFeeBreakdown(input: {
         label: 'Max fee',
         value: `${formatGwei(input.tier.maxFeePerGasWei)} Gwei`,
       });
-      if (BigInt(input.tier.maxPriorityFeePerGasWei) > 0n) {
+      // C-L06: a malformed priority fee omits the row instead of
+      // throwing inside BigInt().
+      const priorityFee = tryBigInt(input.tier.maxPriorityFeePerGasWei);
+      if (priorityFee !== null && priorityFee > 0n) {
         rows.push({
           label: 'Priority fee',
           value: `${formatGwei(input.tier.maxPriorityFeePerGasWei, 9)} Gwei`,
@@ -123,8 +130,10 @@ export function buildFeeBreakdown(input: {
         });
       }
     } else {
-      const fee = BigInt(input.feeBaseUnits);
-      if (fee % gasLimit === 0n) {
+      // C-L06: a malformed fee omits the row instead of throwing
+      // inside BigInt() (same as a fee that does not divide exactly).
+      const fee = tryBigInt(input.feeBaseUnits);
+      if (fee !== null && fee % gasLimit === 0n) {
         rows.push({
           label: 'Max fee',
           value: `${formatGwei(fee / gasLimit)} Gwei`,
@@ -164,14 +173,16 @@ export function buildFeeBreakdown(input: {
         value: `${input.feeBaseUnits} lamports (${formatNativeWithSymbol(input.feeBaseUnits, decimals, symbol)})`,
       },
     ];
-    if (
-      input.rentBaseUnits !== undefined &&
-      BigInt(input.rentBaseUnits) > 0n
-    ) {
+    // C-L06: a malformed rent omits the row instead of throwing
+    // inside BigInt().
+    const rentBaseUnits = input.rentBaseUnits;
+    const rent =
+      rentBaseUnits === undefined ? null : tryBigInt(rentBaseUnits);
+    if (rentBaseUnits !== undefined && rent !== null && rent > 0n) {
       rows.push({
         label: 'Account rent',
         value: formatNativeWithSymbol(
-          input.rentBaseUnits,
+          rentBaseUnits,
           decimals,
           symbol,
         ),

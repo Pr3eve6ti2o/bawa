@@ -442,8 +442,8 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
     tabId: 'all' | ChainFamily,
   ): void {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-    // Roving tabindex, automatic activation — the tabs-accessibility
-    // pattern, same as the Networks screen's tabs: arrows move focus
+    // Roving tabindex, automatic activation — the radiogroup pattern,
+    // same as the Networks screen's family filter: arrows move focus
     // and switch the family in one motion.
     event.preventDefault();
     const index = tabs.findIndex((entry) => entry.id === tabId);
@@ -457,7 +457,7 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
                 tabs.length
             ]!;
     selectFamily(next.id);
-    document.getElementById(`${id}-family-${next.id}-tab`)?.focus();
+    document.getElementById(`${id}-family-${next.id}-radio`)?.focus();
   }
 
   function closeList(): void {
@@ -559,25 +559,26 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
         </span>
         {open && (
           <div ref={dropdownRef} className="absolute left-0 right-0 top-full z-10 mt-1 border border-ink bg-paper shadow-lg">
-            {/* Lane P2-C (M5): family tabs filter the list — one tab
-                per family with its count, same set and styling as
-                the Networks screen. Hidden when the offered chains
-                span a single family (All and that family would list
-                the same rows). The tabs sit outside the scrolling
-                list, so they never scroll away. */}
+            {/* Lane P2-C (M5): family filter — one radio per family
+                with its count, same set and styling as the Networks
+                screen. Hidden when the offered chains span a single
+                family (All and that family would list the same rows).
+                The filter sits outside the scrolling list, so it never
+                scrolls away. L-05: radiogroup, not tablist — the
+                buttons filter the list, they switch no tabpanel. */}
             {tabs.length > 2 && (
               <div
-                role="tablist"
+                role="radiogroup"
                 aria-label="Filter chains by family"
                 className="flex flex-nowrap gap-1 overflow-x-auto border-b-2 border-ink p-1"
               >
                 {tabs.map((tab) => (
                   <button
                     key={tab.id}
-                    id={`${id}-family-${tab.id}-tab`}
+                    id={`${id}-family-${tab.id}-radio`}
                     type="button"
-                    role="tab"
-                    aria-selected={effectiveFamily === tab.id}
+                    role="radio"
+                    aria-checked={effectiveFamily === tab.id}
                     tabIndex={effectiveFamily === tab.id ? 0 : -1}
                     onMouseDown={(event) => {
                       // Keep focus in the search field: without this

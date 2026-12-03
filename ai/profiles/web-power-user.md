@@ -34,7 +34,6 @@ Operations map (from `registry/profiles.json`): create I&V · derive I&V · rest
 - broadcast for the BTC/TRX/TON adapters (EVM broadcast is implemented; the other adapters still throw)
 - TON fee-quote (send preview reports unavailable; signing still works with a seqno)
 - TON post-sign verification (partial only: no-error + 32-byte hash + BOC magic, no BOC re-parse)
-- fee estimator still missing; price feed exists (apps/web/src/wallet/prices.ts, CoinGecko, all 87 chains)
 - live-browser balance/history run (adapters verified in Node; history loading diagnosed as sandbox-network, unproven outside it — the app's own CSP does not block these fetches: every mainnet history/RPC origin is pinned in connect-src (all 11 historyBaseUrl hosts, all 170 RPC hosts and all mainnet adapter fetch hosts, verified first-hand 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1H-F55; the CSP is enforced in a served preview via vite preview headers and the build-time meta CSP, so the mechanism was plausible but the origins are all pinned))
 - on-device derivation (web has no on-device concept - derivation is in-browser WASM)
 

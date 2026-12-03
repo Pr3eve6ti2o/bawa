@@ -488,13 +488,14 @@ function showChainBadge(
 function CardCopyButton({
   onCopyAddress,
   variant,
-  ringClassName,
 }: {
   onCopyAddress?: () => void;
   /** 'coral' is Template A's pill; 'white' is every other template's. */
   variant: 'coral' | 'white';
-  /** Per-template focus ring (coral on light, white on dark). */
-  ringClassName: string;
+  // L-07: no local focus ring here — the per-template ringClassName
+  // prop is gone (its coral value was 2.77:1, below the 3:1 bar). The
+  // global :focus-visible 2px ink outline in globals.css is the focus
+  // signal, on the coral pill and the white pill alike.
 }): React.ReactElement {
   return (
     <button
@@ -502,11 +503,11 @@ function CardCopyButton({
       onClick={onCopyAddress}
       disabled={onCopyAddress === undefined}
       aria-label="Copy receiving address"
-      className={`flex min-h-11 shrink-0 cursor-pointer items-center gap-1 rounded-[10px] px-3 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50 ${
+      className={`flex min-h-11 shrink-0 cursor-pointer items-center gap-1 rounded-[10px] px-3 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${
         variant === 'coral'
           ? 'bg-coral text-qr-teal-deep'
           : 'border border-border bg-white text-ink hover:bg-paper'
-      } ${ringClassName}`}
+      }`}
     >
       <CopyGlyph
         className="size-4 shrink-0"
@@ -552,7 +553,7 @@ interface QrCardProps {
   onCopyAddress?: () => void;
   /** Network name in the subtitle; defaults to the chain display name. */
   networkDisplayName?: string;
-  /** Which of the four card templates to render; default 'b' (Paper). */
+  /** Which of the seven card templates to render; default 'b' (Paper). */
   template?: QrCardTemplate;
 }
 
@@ -940,7 +941,6 @@ export function QrCard({
           <CardCopyButton
             onCopyAddress={onCopyAddress}
             variant="coral"
-            ringClassName="focus-visible:ring-white"
           />
         </div>
         {/* Brand row, anchored (D5): a hairline above it, like
@@ -1020,7 +1020,6 @@ export function QrCard({
         <CardCopyButton
           onCopyAddress={onCopyAddress}
           variant="white"
-          ringClassName="focus-visible:ring-ink"
         />
         <QrCardFooter className="text-center text-sm text-qr-grey" />
         <p className="text-[13px] font-semibold tracking-wide text-qr-grey">
@@ -1102,7 +1101,6 @@ export function QrCard({
             <CardCopyButton
               onCopyAddress={onCopyAddress}
               variant="white"
-              ringClassName="focus-visible:ring-white"
             />
           </div>
         </div>
@@ -1151,7 +1149,6 @@ export function QrCard({
               <CardCopyButton
                 onCopyAddress={onCopyAddress}
                 variant="white"
-                ringClassName="focus-visible:ring-white"
               />
             </div>
           </div>
@@ -1211,7 +1208,6 @@ export function QrCard({
               <CardCopyButton
                 onCopyAddress={onCopyAddress}
                 variant="white"
-                ringClassName="focus-visible:ring-ink"
               />
             </div>
           </div>
@@ -1309,7 +1305,6 @@ export function QrCard({
           <CardCopyButton
             onCopyAddress={onCopyAddress}
             variant="white"
-            ringClassName="focus-visible:ring-ink"
           />
           <QrCardFooter className="text-center text-sm text-ink" />
           <div className="flex w-full items-center justify-center border-t border-border pt-3">
@@ -1407,7 +1402,6 @@ export function QrCard({
           <CardCopyButton
             onCopyAddress={onCopyAddress}
             variant="white"
-            ringClassName="focus-visible:ring-ink"
           />
         </div>
         <div className="mt-2 flex w-full items-start gap-2">

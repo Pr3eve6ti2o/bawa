@@ -236,12 +236,21 @@ export function regenerateApiKeyForSeed(seed: Uint8Array): ApiKeyIssue {
 
 /**
  * S6 seam — verify a candidate key against a seed at the generation
- * currently stored for that seed (generation 0 when never issued).
- * A key from an older generation does not verify after regeneration.
+ * currently stored for that seed. A key from an older generation does
+ * not verify after regeneration. L-21: a key for a seed with NO stored
+ * record does NOT verify — the old generation-0 default let a
+ * revoked (pre-regeneration) key verify again after the record was
+ * lost (storage cleared, fresh device), because the derivation itself
+ * is deterministic. Fail closed: the record is created by
+ * issueApiKeyForSeed when the key is first shown (Security page,
+ * payment-create), so a never-issued key has nothing to verify
+ * against; after storage loss the merchant re-issues and the current
+ * key verifies again.
  */
 export function verifyApiKey(candidate: string, seed: Uint8Array): boolean {
-  const generation = readApiKeyRecord(apiKeyFingerprint(seed))?.generation ?? 0;
-  return verifyApiKeyAgainstSeed(candidate, seed, generation);
+  const record = readApiKeyRecord(apiKeyFingerprint(seed));
+  if (record === null) return false;
+  return verifyApiKeyAgainstSeed(candidate, seed, record.generation);
 }
 
 // --- Vault bridging (the mnemonic never leaves the vault closure) ---

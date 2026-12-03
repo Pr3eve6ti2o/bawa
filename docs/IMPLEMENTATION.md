@@ -33,7 +33,7 @@ The generator requires a controlling terminal. If it cannot open `/dev/tty` for 
 
 `tools/hdwallet-gen/derive-daemon.js` accepts one JSON object per line:
 `{"chain":"btc|eth|trx","xpub":"...","index":5}`.
-Twenty chains are supported for `chain` — `btc`, `eth`, `trx`, `ltc`, `doge` and 15 EVM chains (`bsc`, `matic`, `arb`, `op`, `base`, `avax`, `gnosis`, `celo`, `linea`, `mantle`, `scroll`, `opbnb`, `metis`, `aurora`, `fantom`; `derive-daemon.js:60-64` `ALLOWED_CHAINS`, the same 20 as `derive.js`); TON public derivation
+Twenty chains are supported for `chain` — `btc`, `eth`, `trx`, `ltc`, `doge` and 15 EVM chains (`bsc`, `matic`, `arb`, `op`, `base`, `avax`, `gnosis`, `celo`, `linea`, `mantle`, `scroll`, `opbnb`, `metis`, `aurora`, `fantom`; `derive-daemon.js:60-64` `ALLOWED_CHAINS` — 20, one fewer than `derive.js`'s 21, because the daemon lacks `btc-change`); TON public derivation
 is not provided by the daemon.
 
 On launch, the daemon prints the startup line `{"ready":true}`.

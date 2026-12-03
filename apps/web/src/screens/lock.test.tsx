@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { LockScreen } from './lock';
 import { useWallet } from '../state/wallet-context';
 import { setPassphraseUsed } from '../wallet/passphrase';
+import { createWalletError, WalletErrorCodes } from '../wallet/errors';
 
 vi.mock('../state/wallet-context', async (importOriginal) => {
   // Phase 4 (3B F24/F26/F27): the screens import humanReasonMessage
@@ -126,7 +127,10 @@ describe('lock screen', () => {
 
   it('shows the vault error and clears the field on a wrong password', async () => {
     setWallet('locked', async () => {
-      throw new Error('Wrong password.');
+      // The real unlock failure: the vault catalogue error (code 1001),
+      // whose message is 'Incorrect password.' — the lock screen shows
+      // the vault's own sentence, not a raw provider error.
+      throw createWalletError(WalletErrorCodes.VAULT_WRONG_PASSWORD);
     });
     const mounted = await mountScreen();
     try {
@@ -142,7 +146,7 @@ describe('lock screen', () => {
       await act(async () => {
         button.click();
       });
-      expect(mounted.div.textContent).toContain('Wrong password.');
+      expect(mounted.div.textContent).toContain('Incorrect password.');
       expect(
         (mounted.div.querySelector('#lock-password') as HTMLInputElement)
           .value,

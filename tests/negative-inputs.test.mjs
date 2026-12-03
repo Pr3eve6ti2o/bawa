@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import { spawn, spawnSync } from "node:child_process";
 import os from "node:os";
 import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
@@ -34,26 +35,15 @@ const VALID_ENV = Object.freeze({
 
 const temporaryDirectories = new Set();
 
+// The negative vectors are the shared test/negative-vectors.cjs —
+// require()d directly via createRequire, never regex-parsed out of
+// test/smoke.test.js, so the two suites can never drift.
+const require = createRequire(import.meta.url);
+const { NEGATIVE: negativeVectors } = require("../test/negative-vectors.cjs");
+
 function loadNegative() {
-  // Read the existing vectors as data without executing the smoke tests.
-  const source = fs.readFileSync(
-    path.join(ROOT, "test", "smoke.test.js"),
-    "utf8",
-  );
-  const block = source.match(
-    /\bNEGATIVE\s*=\s*(?:Object\.freeze\s*\(\s*)?\{([\s\S]*?)\}/,
-  );
-
-  if (!block) {
-    throw new Error(
-      "Cannot locate the NEGATIVE fixture block in test/smoke.test.js",
-    );
-  }
-
   const values = Object.create(null);
-  for (const [, key, value] of block[1].matchAll(
-    /\b([A-Z][A-Z0-9_]*)\s*:\s*"([^"]*)"/g,
-  )) {
+  for (const [key, value] of Object.entries(negativeVectors)) {
     values[key] = value;
   }
 
@@ -69,7 +59,7 @@ function loadNegative() {
 
   if (missing.length > 0) {
     throw new Error(
-      `Missing required NEGATIVE fixtures in test/smoke.test.js: ${missing.join(", ")}`,
+      `Missing required NEGATIVE fixtures in test/negative-vectors.cjs: ${missing.join(", ")}`,
     );
   }
 

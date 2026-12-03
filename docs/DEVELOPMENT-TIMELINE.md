@@ -158,7 +158,7 @@ previously `fdb4152b`, the fix-audit-2 merged tip, and before that
   API as an extra token-verification leg.
 - The redesign programme lands section by section (assets list and detail,
   history, onboarding, watch-only, Add Token, Track, Networks,
-  Settings/Security), and WalletConnect dApp connectivity is added — then REMOVED again 2026-11-26 in the providers programme (not implemented; see `docs/index.md`: "WalletConnect was REMOVED… not implemented"). (Noted 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F52.)
+  Settings/Security), and WalletConnect dApp connectivity is added — then REMOVED again 2026-11-26 in the providers programme (Providers Phase 2 `7fb1c4a5`; not implemented; see `docs/index.md`: "WalletConnect was REMOVED… not implemented"). (Noted 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F52.)
 - A full docs sweep fixes stale figures and programme records, and the
   single create-this spec replaces the scattered guide claims.
 

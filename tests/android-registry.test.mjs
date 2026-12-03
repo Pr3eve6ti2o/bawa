@@ -8,8 +8,8 @@
 // sources here (regexes over the file text), independently of the
 // generator's TypeScript-compiler loading, so the generator and the
 // test can only agree when both read the same truth. Pinned counts
-// (74 explorers, 85 templates, 81 address formats, 57 curves, 80
-// second price sources, 7 CoinGecko-alone chains, 169 RPCs) are
+// (75 explorers, 85 templates, 81 address formats, 57 curves, 80
+// second price sources, 7 CoinGecko-alone chains, 174 RPCs) are
 // asserted with the arithmetic that derives them in the comment above
 // each assertion — a count that moves must move in the source first.
 //

@@ -93,18 +93,15 @@ test('the real registry validates with the expected counts', async () => {
   const { errors, counts } = await validateAll(registryDir);
 
   assert.deepEqual(errors, []);
-  // 8 files: two schemas + six registry files (profiles,
-  // capabilities, engines, ui, chains, tokens). The old count of 7
-  // predates tokens.json; the validator's own comment already says 8.
-  assert.equal(counts.files, 8);
+  // 10 files: four schemas + six registry files (profiles,
+  // capabilities, engines, ui, chains, tokens). The validator now loads the
+  // chains/tokens schemas too (C-L12); the old count of 7 predates tokens.json.
+  assert.equal(counts.files, 10);
   // 148 = profiles 12 + capabilities 9 + engines 6 + ui 12 +
   // chains 87 + tokens 22: validateAll counts every collection, not
-  // profiles alone. The old 37 predates that definition (it tracked
-  // profile additions: 32 at E02, 33 at multichain-extended-wallet,
-  // 37 at the four Phase 8 wallet-template profiles). Capabilities
-  // went 8 -> 9 with the C-M43 op-mainnet entry; ui went 11 -> 12
-  // with the style-b-polished-financial entry on the fix-audit-3
-  // HEAD side (lanes A/D/F). Verified first-hand at the merge:
+  // profiles alone. Capabilities went 8 -> 9 with the C-M43 op-mainnet entry;
+  // ui went 11 -> 12 with the style-b-polished-financial entry on the
+  // fix-audit-3 HEAD side (lanes A/D/F). Verified first-hand at the merge:
   // node scripts/validate-registry.mjs reports 148 entries.
   assert.equal(counts.entries, 148);
 });
@@ -612,7 +609,7 @@ test('F-04 (Phase 4): PARTIAL is a recognised status and a partial history claim
   const fixture = makeRepoFixture(t);
   mutateFixtureProfile(fixture, 'multichain-extended-wallet', (profile) => {
     profile.operations.history = 'PARTIAL';
-    profile.implemented = ['live transaction history for eight (all but BNB Smart Chain)'];
+    profile.implemented = ['live transaction history for 26 chains'];
   });
   const { errors } = await validateAll(fixture.registry, undefined, fixture.root);
   assert.ok(

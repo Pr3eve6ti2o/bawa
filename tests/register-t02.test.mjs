@@ -67,9 +67,12 @@ test('the base-vs-total energy reconciliation stays recorded', () => {
 test('M-42 is resolved with exact file:line citations', () => {
   const row = section('### M-42 — Exact file:line citations');
   assert.match(row, /\*\*Status:\*\* RESOLVED 2026-11-12/);
-  assert.match(row, /README\.md:985/);
+  // The README anchors carry the @56396a20 commit pin (Lane C L5-L20:
+  // the line numbers refer to README.md at that commit, so the pin
+  // makes the citation exact); accept the pinned or the bare form.
+  assert.match(row, /README\.md(@56396a20)?:985/);
   assert.match(row, /docs\/RECOVERY\.md:20-236/);
-  assert.match(row, /README\.md:1160-1192/);
+  assert.match(row, /README\.md(@56396a20)?:1160-1192/);
   // The citations must exist in the guide prose, not only in the row.
   assert.match(guide, /README\.md:985 at 56396a20/);
   assert.match(guide, /docs\/RECOVERY\.md:89-236 at 56396a20/);

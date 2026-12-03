@@ -19,8 +19,8 @@
 import type { ChainId } from '../engine/boundary';
 import type { SwapTokenChoice } from './swap-quotes';
 import {
-  evmChainIdFor,
   isBannedToken,
+  isCoveredByTrustedList,
   resolveTokenListVerification,
 } from './token-verification';
 
@@ -55,9 +55,11 @@ export async function checkSwapTokenRisk(input: {
   }
   const to = input.toToken;
   if (to.kind !== 'token') return { status: 'ok' };
-  // Only chains a trusted list covers can be judged unverified.
-  const covered =
-    input.toChain === 'sol' || evmChainIdFor(input.toChain) !== null;
+  // Only chains a trusted list covers can be judged unverified
+  // (L-30): the old gate was "any EVM chain", so a token received
+  // on one of the 43 EVM chains no list covers warned as
+  // unverified even though no list could ever have verified it.
+  const covered = isCoveredByTrustedList(input.toChain);
   if (!covered) return { status: 'ok' };
   const verification = await resolveTokenListVerification({
     chain: input.toChain,

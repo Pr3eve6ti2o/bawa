@@ -196,7 +196,7 @@ BIP-174 specifies the partially signed Bitcoin transaction (PSBT) format; BIP-37
 2. **Sign offline or on hardware.** Transfer the PSBT to the signer, where the spending keys remain. Treat the online proposal as untrusted; this is guide policy, not a BIP-174 requirement. Verify the destinations, amounts and fee through the trusted signing interface against the intended payment before approving.
 3. **Combine if needed.** If parallel or multisignature signing produces separate PSBTs for the same unsigned transaction, use a Combiner to merge them into a single PSBT before finalisation.
 4. **Finalise.** Return the signed PSBT to the coordinator. Once the required signatures are present, finalise it and extract the signed transaction.
-4. **Broadcast online.** Send only the signed transaction to the Bitcoin network. The PSBT is a hand-off format for signing, not the object broadcast.
+5. **Broadcast online.** Send only the signed transaction to the Bitcoin network. The PSBT is a hand-off format for signing, not the object broadcast.
 
 The online tracker and watcher never touch a spending key. A watcher compromise alone cannot spend funds, but it can suppress or fabricate reports, stop reporting, or disclose information available to it. The record comparison in section 10 cannot independently establish that reported events occurred; a fabricated event consistent across the records can pass reconciliation.
 

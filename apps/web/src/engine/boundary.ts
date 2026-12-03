@@ -506,8 +506,8 @@ export async function validateAccountKey(
 
 // TON friendly addresses contain complete, unpadded base64 quartets.
 // Decodes standard base64 (after normalising base64url '-'/'_' to
-// '+/'), so the same address is accepted in either spelling, like
-// destination.ts. No atob, no Buffer: runs in browser and Node alike.
+// '+/'), so the same address is accepted in either spelling, as in
+// validateTonAddress below. No atob, no Buffer: runs in browser and Node alike.
 function decodeTonBase64(value: string): Uint8Array | null {
   if (value.length % 4 !== 0) {
     return null;
@@ -536,9 +536,9 @@ function decodeTonBase64(value: string): Uint8Array | null {
 // verified against the P1 vectors). Pure and synchronous: no WASM, no
 // private-key material. TON has no xpub and exactly one address per
 // wallet, so this validates a public address, not an extended key.
-// Semantics mirror destination.ts validateTon: tag 0x11 bounceable /
-// 0x51 non-bounceable (0x80 testnet flag rejected on mainnet), workchain
-// 0x00/0xff, CRC16-XMODEM over the first 34 bytes; raw "0:"/"-1:" + 64
+// Semantics: tag 0x11 bounceable / 0x51 non-bounceable (0x80 testnet
+// flag rejected on mainnet), workchain 0x00/0xff, CRC16-XMODEM over the
+// first 34 bytes; raw "0:"/"-1:" + 64
 // hex has no checksum by design. Inputs containing whitespace or a
 // private-key prefix are secret-like and rejected without echoing the
 // input. TEMPORARY devnet mode: pass `{ devnet: true }` to require the

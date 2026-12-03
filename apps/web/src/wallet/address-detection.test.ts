@@ -409,6 +409,7 @@ describe('findVerifiedNamesake', () => {
     name: 'USD Coin',
     symbol: 'USDC',
     verifiedSource: 'coingecko' as const,
+    coingeckoId: 'usd-coin',
   };
   const fakeUsdc = {
     chain: 'eth' as const,
@@ -416,6 +417,7 @@ describe('findVerifiedNamesake', () => {
     name: 'USD Coin',
     symbol: 'USDC',
     verifiedSource: null,
+    coingeckoId: null,
   };
 
   it('flags an unverified copycat sharing the verified symbol', () => {
@@ -447,6 +449,18 @@ describe('findVerifiedNamesake', () => {
         { ...verifiedUsdc, contract: fakeUsdc.contract },
       ]),
     ).toBeNull();
+  });
+
+  it('treats a CoinGecko-id-only record as verified (pre-Lane-A, L-11)', () => {
+    // A record with a coingeckoId and no verifiedSource is verified
+    // (isVerifiedToken's rule): it counts as the verified namesake of
+    // a copycat, and it is itself silent about its own namesakes.
+    const legacyUsdc = { ...verifiedUsdc, verifiedSource: null };
+    expect(findVerifiedNamesake(fakeUsdc, [legacyUsdc, fakeUsdc])).toEqual({
+      name: 'USD Coin',
+      symbol: 'USDC',
+    });
+    expect(findVerifiedNamesake(legacyUsdc, [verifiedUsdc])).toBeNull();
   });
 });
 

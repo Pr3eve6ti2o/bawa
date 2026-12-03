@@ -25,6 +25,8 @@ import {
   hash160,
   hexToBytes,
   loadWalletCore,
+  NETWORK_IMPORT_RE,
+  NETWORK_REQUIRE_RE,
   parseBtcSignedTx,
   parseEthSignedTx,
   parseTonBoc,
@@ -34,10 +36,13 @@ import {
   publicKeyToTronAddress,
   rlpEncode,
   runPreflight,
+  SEND_EXPORT_RE,
+  SEND_FUNCTION_RE,
   signBtc,
   signEth,
   signTon,
   signTron,
+  SOCKET_RE,
   temporaryKeyPublicKey,
   temporaryKeyPublicKeyEd25519,
   tonAddressToHash,
@@ -433,6 +438,19 @@ describe('T35 mainnet local signing', () => {
     );
   });
 
+  test('T9b (L7 L19): a signed TRON artifact cannot be verified without the TW encoder — check 2 fails closed', async () => {
+    const unsigned = tronUnsigned();
+    const approval = tronApproval();
+    const signed = await signTron(unsigned, approval, KEY1, isolation());
+    assertPreflightThrows(
+      () => runPreflight('tron-mainnet', signed, unsigned, approval, isolation()),
+      2,
+    );
+    // With the encoder supplied, the same artifact passes.
+    const { TW } = await loadWalletCore();
+    assert.equal(runPreflight('tron-mainnet', signed, unsigned, approval, isolation(), { TW }).passed, true);
+  });
+
   test('T10 broadcast-attempt refusal: no broadcast entry, no network tokens in module source', () => {
     assert.equal(localSigning.broadcast, undefined);
     assert.equal(localSigning.sendRawTransaction, undefined);
@@ -446,11 +464,35 @@ describe('T35 mainnet local signing', () => {
     // so the patterns run over the comment/string-stripped source — a
     // comment mentioning fetch( must not fail this test.
     const code = localSigning.stripNonCode(source);
-    assert.ok(!/^\s*import\s+[^;]*from\s+['"]node:(?:https?|net|dgram)['"]/m.test(code), 'module has a network import');
-    assert.ok(!/require\(\s*['"]node:(?:https?|net|dgram)['"]\s*\)/.test(code), 'module has a network require');
+    // L7 L19: the patterns are the module's own exported constants, so
+    // this test can never drift from the runtime self-scan again.
+    assert.ok(!NETWORK_IMPORT_RE.test(code), 'module has a network import');
+    assert.ok(!NETWORK_REQUIRE_RE.test(code), 'module has a network require');
     assert.ok(!/\bfetch\s*\(/.test(code), 'module calls fetch');
-    assert.ok(!/(?:^|\n)\s*(?:export\s+)?(?:async\s+)?function\s+(?:broadcast|sendRawTransaction|submit|publish)\b/.test(code), 'module defines a send function');
-    assert.ok(!/export\s+(?:const|let|var|function)\s+(?:broadcast|sendRawTransaction|submit|publish)\b/.test(code), 'module exports a send entry');
+    assert.ok(!SOCKET_RE.test(code), 'module references a socket');
+    assert.ok(!SEND_FUNCTION_RE.test(code), 'module defines a send function');
+    assert.ok(!SEND_EXPORT_RE.test(code), 'module exports a send entry');
+  });
+
+  test('T10b (L7 L19): the widened self-scan patterns catch the gaps the narrow ones missed', () => {
+    // node:http2 / node:tls / bare https imports and requires.
+    assert.ok(NETWORK_IMPORT_RE.test(`import x from 'node:http2';`));
+    assert.ok(NETWORK_IMPORT_RE.test(`import x from 'node:tls';`));
+    assert.ok(NETWORK_IMPORT_RE.test(`import x from 'https';`));
+    assert.ok(NETWORK_REQUIRE_RE.test(`require('node:http2')`));
+    assert.ok(NETWORK_REQUIRE_RE.test(`require('https')`));
+    // Any identifier ending in the socket word, not just the web one.
+    assert.ok(SOCKET_RE.test('const s = new WebSocket(url);'));
+    assert.ok(SOCKET_RE.test('const s = new net.Socket();'));
+    assert.ok(SOCKET_RE.test('const s = new Socket();'));
+    // sendTransaction and bare send definitions and exports.
+    assert.ok(SEND_FUNCTION_RE.test('export async function sendTransaction(tx) {}'));
+    assert.ok(SEND_FUNCTION_RE.test('function send(tx) {}'));
+    assert.ok(SEND_EXPORT_RE.test('export const send = () => {};'));
+    // The patterns do not fire on innocent code.
+    assert.ok(!NETWORK_IMPORT_RE.test(`import x from 'node:fs';`));
+    assert.ok(!SOCKET_RE.test('const socketless = 1;'));
+    assert.ok(!SEND_FUNCTION_RE.test('function sender(tx) {}'));
   });
 
   test('T11 secret redaction: a log line with a planted key and mnemonic is redacted by T25 patterns', async () => {

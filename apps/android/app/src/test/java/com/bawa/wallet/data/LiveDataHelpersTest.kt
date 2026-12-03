@@ -53,4 +53,13 @@ class LiveDataHelpersTest {
         assertEquals("00".repeat(32), base64ToHex("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="))
         assertNull(base64ToHex("not base64!!!"))
     }
+
+    @Test
+    fun decimalToBaseUnitsRejectsNegatives() {
+        assertNull(decimalToBaseUnits("-1", 8))
+        assertNull(decimalToBaseUnits("-0.5", 8))
+        assertNull(decimalToBaseUnits("-0", 8))
+        assertEquals(java.math.BigInteger("100000000"), decimalToBaseUnits("1", 8))
+        assertEquals(java.math.BigInteger("50000000"), decimalToBaseUnits("0.5", 8))
+    }
 }

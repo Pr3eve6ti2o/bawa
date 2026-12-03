@@ -147,6 +147,13 @@ They supersede the corresponding statements in sections 1–6 where noted.
    verification (probes, test runs, fresh-clone read-backs), not a
    second model. (Front-matter item 8 updated 2026-11-10 in the
    acceptance programme; section 6.1/6.5 now carry the same record.)
+   SUPERSEDED (owner, 2026-12-01): the Astra-only restriction above is
+   unexecutable — Astra (gpt-6-astra) and Sol (gpt-6.1-sol) both left
+   AgentRouter's catalogue on 2026-12-01, so no Astra run can be
+   commissioned. The programme is hands-on Muse only ("Ignore both
+   models, muse is best for now"); no external model is substituted
+   without the owner's explicit pick. The 2026-11-10 order stands as
+   the record of what it replaced.
 
 
 ## 1. Baseline and verified state
@@ -490,7 +497,7 @@ The repository contains 27 documentation files, `tools/` with wallet-core 4.9.3,
 ### Phase 6 — Build the Web starter
 
 - **Objective:** produce a real committed Web application with typed contracts and an explicit engine boundary.
-- **Files:** OPEN allocations: `apps/web/package.json`, `apps/web/src/main.ts`, `apps/web/src/engine-boundary.ts` and `packages/contracts/src/index.ts`. Entry filenames and supporting assets remain subject to the approved foundation.
+- **Files:** OPEN allocations: `apps/web/package.json`, `apps/web/src/main.tsx`, `apps/web/src/engine/boundary.ts` and `packages/contracts/src/index.ts`. Entry filenames and supporting assets remain subject to the approved foundation.
 - **Dependencies:** validated Phase 3 references, Phase 4’s engine and reproducibility decisions, and the maintainer-approved Web foundation from Phase 5.
 - **Exit gate:** the committed application builds using the settled inputs; contract and engine-boundary checks demonstrate the intended separation. Secrets must not reach telemetry or providers. Mock features must be labelled, not presented as implemented capabilities. A successful starter build supplies Phase 8’s minimum end-to-end prerequisite.
 - **Not included:** Android delivery, mainnet activation, or interpreting mocked behaviour as verified wallet functionality.
@@ -498,7 +505,7 @@ The repository contains 27 documentation files, `tools/` with wallet-core 4.9.3,
 ### Phase 7 — Build the Android starter
 
 - **Objective:** produce the Compose-based Android starter with a Gradle wrapper, JDK/SDK pins and the same engine policy.
-- **Files:** OPEN allocations include `apps/android/gradlew`, `apps/android/gradle/wrapper/gradle-wrapper.properties`, `apps/android/app/build.gradle.kts`, `apps/android/app/src/main/kotlin/MainActivity.kt` and `docs/android-evidence.md`. The complete wrapper assets and foundation-specific layout must be settled before implementation.
+- **Files:** OPEN allocations include `apps/android/gradlew`, `apps/android/gradle/wrapper/gradle-wrapper.properties`, `apps/android/app/build.gradle.kts`, `apps/android/app/src/main/java/com/bawa/wallet/MainActivity.kt` and `docs/android-evidence.md`. The complete wrapper assets and foundation-specific layout must be settled before implementation.
 - **Dependencies:** Phase 3 registries, Phase 4’s resolved engine/Android binding decision and the approved Android foundation from Phase 5.
 - **Exit gate:** wrapper-based building works with recorded pins; engine-policy parity is checked; emulator/device evidence is recorded. Execution route and device availability remain OPEN until established. Android cannot be included in Phase 8 success claims without its own evidence.
 - **Not included:** assuming an Android AAR exists, changing signing policy, or substituting emulator evidence for the separate M-39 desktop GUI route.
@@ -506,7 +513,7 @@ The repository contains 27 documentation files, `tools/` with wallet-core 4.9.3,
 ### Phase 8 — Complete the one-prompt build workflow
 
 - **Objective:** connect request parsing through routing, registries, starter generation, setup, build and test to the final report.
-- **Files:** OPEN allocations: `scripts/build-wallet.mjs`, `scripts/setup.mjs`, `scripts/build-platforms.mjs`, `scripts/run-test-suites.mjs`, `docs/sample-requests.md` and `tests/clean-checkout.test.mjs`.
+- **Files:** OPEN allocations: `scripts/build-wallet.mjs`, scripts/setup.mjs, `scripts/build-platforms.mjs`, scripts/run-test-suites.mjs, `docs/sample-requests.md` and `tests/clean-checkout.test.mjs`. (setup.mjs and run-test-suites.mjs were removed 2026-12-02, Lane I; the allocations are historical.)
 - **Dependencies:** the entry, registry, engine and adoption contracts must be settled. End-to-end execution can only begin after at least one Phase 6–7 starter builds.
 - **Exit gate:** clean-checkout tests exercise at least two materially different wallet requests through the complete workflow. Sample identities remain OPEN until supported by validated profiles. Reports must distinguish verified outcomes, mocks and unresolved limitations. Success on one platform must not imply success on another.
 - **Not included:** unsupported profile promises, mainnet activation, independent security approval or execution of the separate rehearsal programme.

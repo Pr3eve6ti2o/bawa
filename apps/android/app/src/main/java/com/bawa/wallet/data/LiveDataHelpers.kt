@@ -1,5 +1,6 @@
 package com.bawa.wallet.data
 
+import com.bawa.wallet.core.decodeBase58
 import com.bawa.wallet.data.network.HttpTransport
 import com.bawa.wallet.data.network.postJsonText
 import java.math.BigInteger
@@ -127,18 +128,19 @@ internal fun paddedAddressWord(address: String): String {
  * which arrive as decimal coin values, not base units.
  */
 internal fun decimalToBaseUnits(decimal: String, decimals: Int): BigInteger? {
-    if (!decimal.matches(Regex("-?\\d+(\\.\\d{1,18})?"))) return null
-    val negative = decimal.startsWith("-")
-    val unsigned = decimal.removePrefix("-")
-    val parts = unsigned.split(".")
+    // No negatives: the amounts arriving here (SoChain DOGE
+    // balances) are never negative, and a negative must not silently
+    // become a negative balance. The old regex accepted "-1" and
+    // negated the result at the end.
+    if (!decimal.matches(Regex("\\d+(\\.\\d{1,18})?"))) return null
+    val parts = decimal.split(".")
     val whole = parts[0]
     val fraction = if (parts.size > 1) parts[1] else ""
     if (fraction.length > decimals) return null
     val combined = whole + fraction.padEnd(decimals, '0')
     val stripped = combined.trimStart('0').ifEmpty { "0" }
     return try {
-        val value = BigInteger(stripped)
-        if (negative) value.negate() else value
+        BigInteger(stripped)
     } catch (e: Exception) {
         null
     }
@@ -155,8 +157,8 @@ internal fun decimalToBaseUnits(decimal: String, decimals: Int): BigInteger? {
  * the checksum and returns the payload only.
  */
 internal fun base58ToHex(input: String): String? {
-    // L-23: one base58 decoder — the shared decodeBase58 in
-    // SolanaAddress.kt — rendered as hex, instead of a second copy of
+    // L-23 / C-L05: one base58 decoder — the shared decodeBase58 in
+    // core Base58.kt — rendered as hex, instead of a second copy of
     // the same BigInteger loop. A zero value contributes no hex digits
     // of its own: "1" is one leading zero byte ("00"), not "0000",
     // which the shared decoder already handles (leading '1's become

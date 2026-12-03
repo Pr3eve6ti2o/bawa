@@ -1163,6 +1163,11 @@ export function fiatValueForPricedBalance(
     decimals,
     usdPriceToMinorUnitsPerWhole(entry.quote.usdPrice),
   );
+  // L-28: a balance too large to price safely is unavailable, not a
+  // crash — the value is genuinely unknown, same as no fresh price.
+  if (minorUnits === null) {
+    return { kind: 'unavailable' };
+  }
   return { kind: 'fiat', minorUnits, text: formatFiatUSD(minorUnits) };
 }
 
@@ -1274,13 +1279,20 @@ export function portfolioTotal(
       }
       continue;
     }
-    contributed.push(
-      fiatMinorUnits(
-        balance.value,
-        CHAIN_DECIMALS[chain],
-        usdPriceToMinorUnitsPerWhole(entry.quote.usdPrice),
-      ),
+    // L-28: a balance too large to price safely contributes nothing
+    // and marks the total partial — its value is genuinely unknown,
+    // same as a loaded non-zero balance with no fresh price.
+    const minorUnits = fiatMinorUnits(
+      balance.value,
+      CHAIN_DECIMALS[chain],
+      usdPriceToMinorUnitsPerWhole(entry.quote.usdPrice),
     );
+    if (minorUnits === null) {
+      partial = true;
+      hasUnpricedNonzero = true;
+      continue;
+    }
+    contributed.push(minorUnits);
   }
   if (tokenContribution !== undefined) {
     contributed.push(...tokenContribution.minorUnits);

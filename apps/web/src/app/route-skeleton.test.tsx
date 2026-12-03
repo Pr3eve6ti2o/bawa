@@ -5,7 +5,7 @@
 // per route pattern, not per pathname) and that each re-lazied route
 // renders its own target skeleton — never a generic spinner, never the
 // previous screen.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi, afterEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
 import type { ReactElement } from 'react';
@@ -33,6 +33,10 @@ async function mount(node: ReactElement): Promise<HTMLDivElement> {
 }
 
 describe('routeKeyForPathname', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it('maps the home and welcome routes', () => {
     expect(routeKeyForPathname('/')).toBe('home');
     expect(routeKeyForPathname('/welcome')).toBe('welcome');
@@ -60,9 +64,16 @@ describe('routeKeyForPathname', () => {
     expect(routeKeyForPathname('/transactions/abc')).toBe('transaction-detail');
   });
 
-  it('strips the /bawa basename when present', () => {
+  it('strips the deployment subpath when present (L-33)', () => {
+    // The subpath comes from the build's BASE_URL (appBasePath), not
+    // from a hardcoded 'bawa': under the Pages build it strips /bawa,
+    // at the domain root it strips nothing.
+    vi.stubEnv('BASE_URL', '/bawa/');
     expect(routeKeyForPathname('/bawa/assets/ethereum')).toBe('asset-detail');
     expect(routeKeyForPathname('/bawa/security')).toBe('security');
+    vi.stubEnv('BASE_URL', '/');
+    expect(routeKeyForPathname('/bawa/assets/ethereum')).toBe('bawa');
+    expect(routeKeyForPathname('/assets/ethereum')).toBe('asset-detail');
   });
 });
 

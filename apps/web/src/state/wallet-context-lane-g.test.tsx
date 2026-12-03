@@ -174,6 +174,42 @@ describe('wallet context — reason messages (Lane G)', () => {
     expect(humanReasonMessage('no-adapter', 'balance')).not.toContain('no-adapter');
   });
 
+  // L-43: the old "any reason with a space is shown as-is" branch let
+  // raw provider wording reach the screen. Spaced provider text now
+  // falls back to the generic sentence, like any unknown code; only
+  // the app's own exact sentence passes through, and a transient
+  // provider sentence still maps to the transient sentence.
+  it('never shows raw provider wording, even when it reads as a sentence', () => {
+    expect(humanReasonMessage('account not found', 'balance')).toBe(
+      'Please try again later.',
+    );
+    expect(humanReasonMessage('Invalid response: expected an object', 'balance')).toBe(
+      'Please try again later.',
+    );
+    expect(humanReasonMessage('Invalid TON address', 'balance')).toBe(
+      'The address for this chain looks invalid.',
+    );
+    expect(
+      humanReasonMessage('TonCenter rate limit exceeded (HTTP 429); please retry.', 'balance'),
+    ).toBe('The network is busy or unreachable. Please try again in a moment.');
+    expect(
+      humanReasonMessage('Could not derive an address for this index.', 'general'),
+    ).toBe('Could not derive an address for this index.');
+    // The broadcast-availability sentence is the wallet's own template
+    // (send.ts); a known refusal class is translated, not quoted.
+    expect(
+      humanReasonMessage(
+        'Broadcast is not available for Ethereum yet — this wallet can sign for it, but cannot send it. The signed transaction below stays valid.',
+        'general',
+      ),
+    ).toBe(
+      'Broadcast is not available for Ethereum yet — this wallet can sign for it, but cannot send it. The signed transaction below stays valid.',
+    );
+    expect(
+      humanReasonMessage('insufficient funds for gas * price + value', 'general'),
+    ).toBe('Not enough funds to cover the amount plus the network fee.');
+  });
+
   it('classifies only transient failures as retryable', () => {
     expect(isTransientReason('HTTP 429')).toBe(true);
     expect(isTransientReason('Network error: request timed out')).toBe(true);

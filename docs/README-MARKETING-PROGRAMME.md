@@ -75,9 +75,11 @@ RPC/price work).
 
 - **Showcase title + grid:** `## Showcase` above a 2-column table,
   dashboard desktop + mobile only, both `height="360"`. Receive shots out
-  (uniform size, homepage only). Their files are deleted on both branches;
-  the only remaining mentions are inline-code filenames in the historical
-  `docs/REVERIFY-PROGRAMME.md`, not links.
+  (uniform size, homepage only). Their files are back in the tree —
+  `docs/images/web-wallet-receive-desktop.png` and
+  `web-wallet-receive-mobile.png` (re-shot `7cef0e71`, refreshed
+  `ea092635`) — but the Showcase grid itself still shows dashboard
+  desktop + mobile only.
 - **`.mmd` deletion (main only):** the 8 orphaned Mermaid sources
   (`structure-overview`, `root-files-1`, `root-files-2`, `tools-files`,
   `tools-hdwallet-gen`, `test`, `docs`, `captcha`) were deleted — their

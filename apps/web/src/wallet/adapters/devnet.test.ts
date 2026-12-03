@@ -248,8 +248,26 @@ describe('devnet adapters (temporary devnet mode)', () => {
     const fetchMock = vi.mocked(fetch);
     fetchMock
       .mockResolvedValueOnce(
+        // L-36: the adapter's identity check now verifies the `init`
+        // block against the testnet genesis pin, so the mocked
+        // getMasterchainInfo response must carry it (as the real
+        // TonCenter response does).
         new Response(
-          JSON.stringify({ ok: true, result: { last: { seqno: 99646762 } } }),
+          JSON.stringify({
+            ok: true,
+            result: {
+              last: { seqno: 99646762 },
+              init: {
+                workchain: -1,
+                shard: '0',
+                seqno: 0,
+                root_hash:
+                  'gj+B8wb/AmlPk1z1AhVI484rhrUpgSr2oSFIh56VoSg=',
+                file_hash:
+                  'Z+IKwYS54DmmJmesw/nAD5DzWadnOCMzee+kdgSYDOg=',
+              },
+            },
+          }),
         ),
       )
       .mockResolvedValueOnce(

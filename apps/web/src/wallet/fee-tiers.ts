@@ -54,6 +54,26 @@ export interface FeeTier {
 }
 
 /**
+ * One UTXO fee tier (L-35): the mempool's own rate for a target,
+ * in sat/vB — not a multiplier of anything. There is no total fee
+ * here: a UTXO total needs the transaction's vsize, which depends
+ * on the inputs the preview selects, so the preview plans the fee
+ * from the picked tier's rate (planBtcFee) instead of reading a
+ * total off the tier. The time estimates are the mempool targets
+ * themselves (next block ~10 min, half hour, hour), not measured.
+ */
+export interface UtxoFeeTier {
+  id: FeeTierId;
+  label: string;
+  /** Estimated inclusion time, seconds (mempool target, not measured). */
+  estimatedSeconds: number;
+  /** Display label for the estimate, e.g. "~30 min". */
+  estimatedLabel: string;
+  /** The tier's rate in sat/vB (decimal string, whole satoshis). */
+  satPerVByte: string;
+}
+
+/**
  * The selection the send preview signs with: the tier's per-gas
  * fees, plus the tier's total fee (feeBaseUnits) so the preview
  * quotes the same total the details step showed — including the L1
@@ -174,6 +194,45 @@ export function deriveFeeTiers(
       feeBaseUnits: (tierMaxFee * gasLimit + l1Fee).toString(),
       l1FeeWei: l1Fee.toString(),
       l1FeeUnavailable: base.l1FeeUnavailable === true,
+    };
+  });
+}
+
+/**
+ * UTXO fee tiers (L-35): the mempool's three rates, as reported —
+ * no multipliers, no derivation. The rates are the tiers: fast is
+ * the next-block rate, standard the half-hour rate, slow the hour
+ * rate, with the mempool targets as the time estimates. A zero or
+ * negative rate is rejected loudly (a 0 sat/vB fee would never
+ * confirm), and a non-integer rate is rejected too — the adapter
+ * already rounds to whole satoshis, so a fraction here means the
+ * data did not come from the adapter.
+ */
+export function deriveUtxoFeeTiers(data: {
+  satPerVByte: { fast: string; standard: string; slow: string };
+}): UtxoFeeTier[] {
+  const UTXO_TIER_DEFS: Record<
+    FeeTierId,
+    { label: string; estimatedSeconds: number; estimatedLabel: string }
+  > = {
+    slow: { label: 'Slow', estimatedSeconds: 3600, estimatedLabel: '~60 min' },
+    standard: { label: 'Standard', estimatedSeconds: 1800, estimatedLabel: '~30 min' },
+    fast: { label: 'Fast', estimatedSeconds: 600, estimatedLabel: '~10 min' },
+  };
+  return FEE_TIER_ORDER.map((id) => {
+    const def = UTXO_TIER_DEFS[id];
+    const rate = data.satPerVByte[id];
+    if (!/^[0-9]+$/.test(rate) || BigInt(rate) === 0n) {
+      throw new Error(
+        `UTXO fee-tier rate for ${id} is not a positive whole sat/vB value: ${rate}`,
+      );
+    }
+    return {
+      id,
+      label: def.label,
+      estimatedSeconds: def.estimatedSeconds,
+      estimatedLabel: def.estimatedLabel,
+      satPerVByte: rate,
     };
   });
 }

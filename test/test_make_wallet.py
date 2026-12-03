@@ -17,8 +17,6 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-from unittest import mock
-
 from make_wallet import (
     BASE,
     _archive_existing,
@@ -253,7 +251,7 @@ def _legitimate_stdout():
         "trx_xpub": "xpub6BuGaD9QhYL3taLFfDBrnJJTd6NnLniCBKVJsRsev1Ct9ZUfwPTwqDZSfPhFkmWvM9CA8veqHQWeBMnUgxPEv41H1Bqb3QbkZ3zpCRzzaeF",
         "ton_address": "UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn",
         "ton_path": "m/44'/607'/0'",
-        "ton_note": "single address per wallet; no xpub exported; TON address not independently cross-checked",
+        "ton_note": "single address per wallet; no xpub exported; TON address cross-checked independently (bip_utils TON derivation in test/fixture-oracle.py, plus @ton/ton, tonweb and wallet-core 4.9.3 in test/ton-watch-only-vectors.test.js; MAINNET-GUIDE section 13.8)",
         "samples": {
             "btc1": "bc1qnjg0jd8228aq7egyzacy8cys3knf9xvrerkf9g",
             "eth1": "0xD6c3112a8Db4991a7359018F15e501dfEE316d59",
@@ -866,7 +864,7 @@ class TestBundleMatchesPublicRoots(unittest.TestCase):
 
     Fixtures are the repo's published BIP-39 test vector (the same
     mnemonic shipped in tools/hdwallet-gen/generate.js). The expected
-    roots were verified first-hand against wallet-core 4.8.4 output AND
+    roots were verified first-hand against wallet-core 4.9.3 output AND
     an independent bip_utils derivation — both agree.
     """
 

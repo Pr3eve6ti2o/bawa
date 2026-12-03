@@ -598,8 +598,11 @@ describe('send screen', () => {
       await reachReview(mounted.div);
       await click(mounted.div, 'Send');
       await waitForText(mounted.div, 'Send failed — not sent');
+      // L-43: the refusal reason is shown specifically, but translated
+      // — the provider's 'insufficient funds for gas * price + value'
+      // wording never reaches the screen verbatim.
       expect(mounted.div.textContent).toContain(
-        'insufficient funds for gas * price + value',
+        'Not enough funds to cover the amount plus the network fee.',
       );
       // The signed transaction stays available for inspection.
       expect(mounted.div.textContent).toContain('0xdeadbeef');

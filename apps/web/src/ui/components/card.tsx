@@ -3,7 +3,7 @@ import * as React from "react"
 import { cn } from "../lib/utils"
 
 // Lane C (token-verify programme): Card takes its overridable surface
-// as props — radius, tone, borderTone — and emits exactly one class
+// as props — tone, borderTone — and emits exactly one class
 // per property. Call sites must use the props, not a conflicting
 // className. (DA-139: tailwind-merge is restored, so cn() would
 // resolve a conflict — but the one-class-per-property shape stays.)
@@ -13,34 +13,32 @@ import { cn } from "../lib/utils"
 // P3-A (style B): radius="flat" + borderWidth="hairline" is the flat
 // card the recovery-phrase screens use (uniform 12px radius, 1px
 // hairline border). P3-B: flat + hairline is now the DEFAULT for
-// every Card in the app — the wobbly radius + 2px ink border stay
-// available as radius="bawa" / borderWidth="thick" for the QR card
-// and the Welcome illustration, which own them. The radius="xl"
-// branch is removed (follow-up lane): zero call sites remained.
+// every Card in the app. L-23: the wobbly radius="bawa" /
+// borderWidth="thick" branches are removed — zero call sites
+// remained (the QR card does not use Card at all, and Welcome uses
+// flat + a raw rounded-bawa div for its illustration) — and with
+// them the radius / borderWidth props themselves: every call site
+// passed the defaults (flat / hairline), so the props carried no
+// information. The radius="xl" branch went the same way
+// (follow-up lane).
 function Card({
   className,
-  radius = "flat",
   tone = "paper",
   borderTone = "ink",
-  borderWidth = "hairline",
   ...props
 }: React.ComponentProps<"div"> & {
-  /** Corner radius: "flat" is the default (uniform 12px, P3-B style B); "bawa" is the wobbly radius (QR card / Welcome only). */
-  radius?: "bawa" | "flat"
   /** Surface: "paper" is the default; "card" matches the theme card surface. */
   tone?: "paper" | "card"
   /** Border colour: "ink" is the default; "border" is the muted border; "destructive" is the delete-zone border, rendered in the link token (#C23A1D, 5.27:1 on paper) — the bright coral at 40% opacity was a faint peach far below the 3:1 non-text bar, and even full-strength coral is only 2.77:1 (same fix as the destructive icon, F4). */
   borderTone?: "ink" | "border" | "destructive"
-  /** Border width: "hairline" is the 1px border (P3-B default); "thick" is the 2px ink border (QR card / Welcome only). */
-  borderWidth?: "thick" | "hairline"
 }) {
   return (
     <div
       data-slot="card"
       className={cn(
         "group/card flex flex-col gap-3",
-        borderWidth === "hairline" ? "border" : "border-2",
-        radius === "flat" ? "rounded-flat-lg" : "rounded-bawa",
+        "border",
+        "rounded-flat-lg",
         tone === "card" ? "bg-card text-foreground" : "bg-paper text-ink",
         borderTone === "border"
           ? "border-border"

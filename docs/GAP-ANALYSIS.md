@@ -708,7 +708,7 @@ shared refresh limiter exists on this tree and was verified present
 in code: `createRefreshLimiter`, cap 4 concurrent
 (`apps/web/src/state/wallet-context.tsx:465-496`), used at the three
 refresh sites (balances, history, token balances), plus in-flight
-coalescing in `apps/web/src/state/wallet-refresh.ts`. This was the
+coalescing in the same context file. This was the
 marketing-fix programme's fix (DECISIONS §14). The full re-wire of
 `wallet-refresh.ts` was proved infeasible without behaviour change
 (it covers only btc/eth/trx/ton) — that remains an owner decision

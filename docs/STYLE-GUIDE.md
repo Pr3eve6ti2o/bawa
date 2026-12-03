@@ -64,7 +64,7 @@ Use the term the app uses, everywhere:
 | --- | --- |
 | recovery phrase | seed phrase (in user-facing copy; "seed" is fine in code, e.g. `seed.enc.json`) |
 | watch-only | watch only, watchonly |
-| Send now (button) | Send Now, send-now (in prose) |
+| Send (button) | Send now, Send Now, send-now (in prose) |
 | mainnet, testnet, devnet | Mainnet, Testnet (lowercase in prose) |
 | vault | keystore, wallet file |
 | account (a sub-wallet) | wallet (when the screen says Account) |

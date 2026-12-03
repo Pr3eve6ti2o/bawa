@@ -78,7 +78,7 @@ flowchart TB
   end
 
   subgraph STATE["State — apps/web/src/state/wallet-context.tsx"]
-    CTX["apps/web/src/state/wallet-context.tsx<br/>WalletContext provider<br/>VaultState: no-vault / unlocked<br/>Current (8a1d681): auto-lock implemented — optional /security setting, OFF by default<br/>Duration: Immediately / 1 minute / 5 minutes / 15 minutes / 1 hour / 1 day<br/>Enabled behavior: lock after the chosen period; password required to unlock<br/>selectedChain defaults to btc<br/>refreshBalances(): public balances"]
+    CTX["apps/web/src/state/wallet-context.tsx<br/>WalletContext provider<br/>VaultState: no-vault / locked / unlocked<br/>Current (8a1d681): auto-lock implemented — optional /security setting, OFF by default<br/>Duration: Immediately / 1 minute / 5 minutes / 15 minutes / 1 hour / 1 day<br/>Enabled behavior: lock after the chosen period; password required to unlock<br/>selectedChain defaults to btc<br/>refreshBalances(): public balances"]
   end
 
   subgraph WALLET["Wallet layer — apps/web/src/wallet/core.ts"]
@@ -117,7 +117,7 @@ flowchart TB
   style PUBLIC fill:#eff6ff,stroke:#1d4ed8,stroke-width:2px
 ```
 
-The read-only `BalanceProvider` registry is in `apps/web/src/wallet/balance-providers.ts`. The original four adapters are BTC (mempool.space REST), ETH (viem), TRX (TronGrid), and TON (TonCenter); the full 22-chain endpoint table is below, and the remaining 65 expansion chains share the generic EVM adapter (`apps/web/src/wallet/adapters/evm.ts`) or their family adapter.
+The read-only balance adapters live in `apps/web/src/wallet/adapters/`. The original four adapters are BTC (mempool.space REST), ETH (viem), TRX (TronGrid), and TON (TonCenter); the full 22-chain endpoint table is below, and the remaining 65 expansion chains share the generic EVM adapter (`apps/web/src/wallet/adapters/evm.ts`) or their family adapter. (Correction 2026-12-02, fix-audit-3 Lane C: there is no `BalanceProvider` registry file — apps/web/src/wallet/balance-providers.ts never existed in the tree; the adapters are the registry.)
 
 | Network | Adapter | Endpoint URL | Source |
 | --- | --- | --- | --- |
@@ -266,7 +266,7 @@ The 24-word mnemonic and independently generated data key are disclosed once thr
 
 Before writing the encrypted seed file, the operator must:
 
-1. Record the complete phrase offline, then re-enter the full mnemonic when challenged (full re-entry confirmation, `generate.js:707`).
+1. Record the complete phrase offline, then re-enter the full mnemonic when challenged (full re-entry confirmation, `generate.js:727`).
 2. Store the displayed hexadecimal data key separately from the encrypted seed, then re-enter the data key (`generate.js:730` — the old ‘Type SAVED’ step is gone).
 
 A mismatch or interrupted input must abort without publishing the seed file, and diagnostics must remain redacted. These checks acknowledge the operator’s actions; they do not establish that either backup is complete or readable.
@@ -337,7 +337,7 @@ Keep address derivation, transaction preparation, signing and chain access as se
 
 ### Watch-only boundary
 
-Restrict the watch-only runtime to public material only (xpubs, zpubs and addresses). Use it to derive and watch addresses; it cannot spend. Use watch-only derivation in Bawa’s `tools/hdwallet-gen` for its 20 supported chains (`btc`, `eth`, `trx`, `ltc`, `doge` and 15 EVM chains: `bsc`, `matic`, `arb`, `op`, `base`, `avax`, `gnosis`, `celo`, `linea`, `mantle`, `scroll`, `opbnb`, `metis`, `aurora`, `fantom`; `derive-daemon.js:60-64`). Treat TON as generation-only.
+Restrict the watch-only runtime to public material only (xpubs, zpubs and addresses). Use it to derive and watch addresses; it cannot spend. Use watch-only derivation in Bawa’s `tools/hdwallet-gen` for its 20 supported chains (`btc`, `eth`, `trx`, `ltc`, `doge` and 15 EVM chains: `bsc`, `matic`, `arb`, `op`, `base`, `avax`, `gnosis`, `celo`, `linea`, `mantle`, `scroll`, `opbnb`, `metis`, `aurora`, `fantom`; `derive-daemon.js:60-64`). Treat TON as generation-only in the CLI tools (one deposit address, no xpub); the web app also has TON balance and history adapters and offline signing — see the scoping note in the derivation section above.
 
 Treat xpubs and zpubs as **sensitive public material**: an xpub cannot sign, but exposing it discloses an ongoing address catalogue, balances, payment history and relationships. Never upload an extended public key to a remote service. Treat fallback providers and multi-provider comparisons as additional disclosures.
 
@@ -391,7 +391,7 @@ Track confirmations and chain reorganisations (reorgs). Account for the possibil
 
 **1RPC (Automata)** — a privacy relay that strips request metadata before forwarding to an RPC provider. The wallet no longer uses it: no chain has a 1rpc.io endpoint configured (the Ethereum and Aurora backups moved to DRPC). Links: <https://1rpc.io>, <https://docs.1rpc.io>. (Correction 2026-12-01, Phase 4 Lane 4E.)
 
-- Free: Public plan 200 requests/day, keyless; Starter plan 1,000 requests/day with a free key. The wallet uses the keyless Public plan, so a heavy day can exhaust it — the primary carries the load.
+- Free: Public plan 200 requests/day, keyless; Starter plan 1,000 requests/day with a free key. The wallet uses none of these plans — no chain has a 1rpc.io endpoint configured (see the correction above) — so no 1RPC quota constrains it. These are the provider's published tiers, kept here as reference.
 - Paid: Personal $9.90/month, 40,000 requests/day, adds WebSocket and a 99.9% SLA; Developer $29.90/month, 100,000 requests/day, adds testnets. Source: 1rpc.io pricing, reviewed 2026-11-18.
 
 **Binance public dataseed** — Binance's public BSC endpoint. The wallet uses it as the BNB Smart Chain backup — second of three endpoints (primary PublicNode, then this, then DeFiBit's dataseed `https://bsc-dataseed1.defibit.io`, added 2026-11-28 after the first two 429d the shared sandbox egress and Add Token by contract failed on CAKE).
@@ -476,7 +476,7 @@ Per-chain endpoint table (registry order is primary first; the adapter tries the
 | Aurora (aurora) | 1313161554 | `https://mainnet.aurora.dev`, `https://aurora.drpc.org` |
 | Fantom (fantom) | 250 | `https://rpc.fantom.network`, `https://rpc2.fantom.network`, `https://fantom-mainnet.gateway.tatum.io` |
 
-Two cross-checks against the code: the adapters hardcode the same defaults as the registry (ETH adapter pins `ethereum-rpc.publicnode.com`, the BTC adapter pins mempool.space then Blockstream, the Solana adapter pins PublicNode for both endpoints (solana-rpc.publicnode.com primary, solana.publicnode.com backup)) — registry and adapter agree. And `https://ethereum.publicnode.com` does not appear anywhere in `apps/web/src/` — it is **not** a configured endpoint, so it is not listed above. (The `destination.ts:548` comment cited before is gone with that file.) The owner can add a custom endpoint per chain in the RPC manager; `validateRpcEndpoint` (`chains.ts`) requires https only, no embedded credentials, no query or fragment, at most 3 endpoints per chain (`MAX_RPC_ENDPOINTS_PER_CHAIN`), and registry endpoints can never be removed — only demoted.
+Two cross-checks against the code: the adapters hardcode the same defaults as the registry (ETH adapter pins `ethereum-rpc.publicnode.com`, the BTC adapter pins mempool.space then Blockstream, the Solana adapter pins PublicNode for both endpoints (solana-rpc.publicnode.com primary, solana.publicnode.com backup)) — registry and adapter agree. And `https://ethereum.publicnode.com` does not appear anywhere in `apps/web/src/` — it is **not** a configured endpoint, so it is not listed above. (The destination.ts:548 comment cited before is gone with that file.) The owner can add a custom endpoint per chain in the RPC manager; `validateRpcEndpoint` (`chains.ts`) requires https only, no embedded credentials, no query or fragment, at most 3 endpoints per chain (`MAX_RPC_ENDPOINTS_PER_CHAIN`), and registry endpoints can never be removed — only demoted.
 
 #### Buy-provider keys and the Relay proxy (owner-configured, 2026-11-28, docs-audit Lane A)
 
@@ -541,9 +541,9 @@ contract; SOL native `11111111111111111111111111111111`; BTC native
 ${proxyUrl}/chains` must return `{ chains: [...] }` of `{ id, name,
 vmType, tokenSupport, disabled }`. CSP: the proxy's origin must be
 added to `connect-src` in `security-headers.ts` at deploy time — the
-CSP cannot learn a host at runtime (`security-headers.ts:68` and `:153`); no
+CSP cannot learn a host at runtime (`security-headers.ts:198`, the `connect-src` directive, and `:47`, the comment summarising the 209 pinned origins); no
 Relay/proxy origin is in `connect-src` today. How the app calls it:
-`swap.tsx:970` — `fetchRelayQuote({ fromChain, toChain, fromToken,
+`swap.tsx:1152` — `fetchRelayQuote({ fromChain, toChain, fromToken,
 toToken, fromAmountBaseUnits, fromAddress, toAddress })` on a quote
 attempt, alongside LI.FI and STON.fi; only live quotes compete, the
 cheapest wins (Relay, then STON.fi, then LI.FI on ties). With no
@@ -569,7 +569,7 @@ One flag on the Blockscout and Scrollscan hosts: Blockscout moved all API traffi
 
 The providers above are all free tiers with unpublished or tight limits, so the app throttles itself — this is why the wallet behaves the way it does under load.
 
-**Refresh limiter — 4 concurrent network calls.** One shared limiter caps balances + history + token balances together at 4 concurrent calls (`REFRESH_CONCURRENCY_LIMIT`, `apps/web/src/state/wallet-context.tsx:758`). Before it, unlocking fired the whole 43-row dashboard at once — about 50 requests in the first second, most of them JSON-RPC against the same free-tier hosts — the free tiers 429'd and the hero read "$0.00 (Partial)". Pure promise queueing, no timers; raise the cap only with a live 429 measurement behind the change.
+**Refresh limiter — 4 concurrent network calls.** One shared limiter caps balances + history + token balances together at 4 concurrent calls (`REFRESH_CONCURRENCY_LIMIT`, `apps/web/src/state/wallet-context.tsx:796`). Before it, unlocking fired the whole 43-row dashboard at once — about 50 requests in the first second, most of them JSON-RPC against the same free-tier hosts — the free tiers 429'd and the hero read "$0.00 (Partial)". Pure promise queueing, no timers; raise the cap only with a live 429 measurement behind the change.
 
 **Read retries — 3 attempts, then stop.** `fetchWithRetry` (wallet-context) retries a failed read-only fetch 3 times with 1s then 2s delays, honouring the provider's `Retry-After` capped at 30s. `withRetry` (`apps/web/src/wallet/retry.ts`) retries 3 attempts inside a 30-second total budget, base delay 200 ms, max 5 s, full jitter, `Retry-After` honoured for rate-limit errors. Only transient failures retry: 429, 5xx, timeouts and network errors. A failed refresh never blanks data — the last good value stays and the failure is reported.
 

@@ -60,6 +60,7 @@
 // owner's separate go-ahead.
 import { chainConfig } from './chains';
 import { isRecord, ownValue } from './guards';
+import { microUnitsToUsd, usdToMicroUnits } from './swap-quotes';
 import type { ChainId } from '../engine/boundary';
 import type { SwapTokenChoice } from './swap-quotes';
 
@@ -244,20 +245,22 @@ function asBaseUnits(value: unknown): string | null {
   return null;
 }
 
-/** Sum the `usd` fields of a Relay fees object, or null when none. */
+/** Sum the `usd` fields of a Relay fees object, or null when none. Exact (L-26): integer micro-units via swap-quotes, never floats. */
 function sumFeeUsd(fees: unknown): string | null {
   if (!isRecord(fees)) return null;
-  let total = 0;
+  let total = 0n;
   let seen = false;
   for (const key of Object.keys(fees)) {
     const component = ownValue(fees, key);
     if (!isRecord(component)) continue;
     const usd = asDecimalString(ownValue(component, 'usd'));
     if (usd === null) continue;
-    total += Number(usd);
+    const micro = usdToMicroUnits(usd);
+    if (micro === null) continue;
+    total += micro;
     seen = true;
   }
-  return seen ? total.toFixed(4) : null;
+  return seen ? microUnitsToUsd(total) : null;
 }
 
 function parseQuote(raw: unknown): RelayQuote | null {
@@ -273,6 +276,9 @@ function parseQuote(raw: unknown): RelayQuote | null {
   const toAmount = asBaseUnits(ownValue(currencyOut, 'amount'));
   const toAmountMin = asBaseUnits(ownValue(currencyOut, 'minimumAmount'));
   if (toAmount === null || toAmountMin === null) return null;
+  // L-26: a minimum above the quoted amount is an inconsistent
+  // quote — the screen would show a guarantee the route cannot meet.
+  if (BigInt(toAmountMin) > BigInt(toAmount)) return null;
   const timeEstimate = ownValue(details, 'timeEstimate');
   const originGas = ownValue(raw, 'originGas');
   const gasUsd = isRecord(originGas)
@@ -382,88 +388,4 @@ export async function fetchRelayQuote(
     return { status: 'unavailable', reason: RELAY_UNAVAILABLE_MESSAGE };
   }
   return { status: 'ok', quote };
-}
-
-/** Minimal per-chain record from the live `GET /chains` response. */
-interface RelayChainRecord {
-  id: number;
-  name: string;
-  vmType: string;
-  disabled: boolean;
-  tokenSupport: string;
-}
-
-/**
- * Fetch the live Relay chain list through the proxy — the source of
- * truth for coverage when a proxy is configured. (Without a proxy
- * the static RELAY_EVM_CHAINS table, verified live 2026-11-26, is
- * what the UI labels with.)
- */
-export async function fetchRelayChains(
-  deps: RelayQuoteDeps = {},
-): Promise<
-  | { status: 'ok'; chains: RelayChainRecord[] }
-  | { status: 'not-configured'; reason: string }
-  | { status: 'unavailable'; reason: string }
-> {
-  const proxyUrl = deps.proxyUrl !== undefined ? deps.proxyUrl : relayProxyBaseUrl();
-  if (proxyUrl === null || proxyUrl === '') {
-    return { status: 'not-configured', reason: RELAY_NOT_CONFIGURED_MESSAGE };
-  }
-  const fetchFn = deps.fetchFn ?? (typeof fetch === 'function' ? fetch : () => { throw new Error('fetch is not available in this runtime.'); });
-  let response: Response;
-  try {
-    response = await fetchFn(`${proxyUrl}/chains`, {
-      signal: AbortSignal.timeout(RELAY_QUOTE_TIMEOUT_MS),
-    });
-  } catch {
-    return { status: 'unavailable', reason: RELAY_UNAVAILABLE_MESSAGE };
-  }
-  let raw: unknown = null;
-  try {
-    raw = (await response.json()) as unknown;
-  } catch {
-    raw = null;
-  }
-  if (!response.ok) {
-    if (response.status === 401) {
-      return { status: 'not-configured', reason: RELAY_UNAUTHORISED_MESSAGE };
-    }
-    return { status: 'unavailable', reason: RELAY_UNAVAILABLE_MESSAGE };
-  }
-  if (!isRecord(raw)) {
-    return { status: 'unavailable', reason: RELAY_UNAVAILABLE_MESSAGE };
-  }
-  const entries = ownValue(raw, 'chains');
-  if (!Array.isArray(entries)) {
-    return { status: 'unavailable', reason: RELAY_UNAVAILABLE_MESSAGE };
-  }
-  const chains: RelayChainRecord[] = [];
-  for (const entry of entries) {
-    if (!isRecord(entry)) continue;
-    const id = ownValue(entry, 'id');
-    const name = ownValue(entry, 'name');
-    const vmType = ownValue(entry, 'vmType');
-    const tokenSupport = ownValue(entry, 'tokenSupport');
-    if (
-      typeof id !== 'number' ||
-      !Number.isSafeInteger(id) ||
-      typeof name !== 'string' ||
-      typeof vmType !== 'string' ||
-      typeof tokenSupport !== 'string'
-    ) {
-      continue;
-    }
-    chains.push({
-      id,
-      name,
-      vmType,
-      disabled: ownValue(entry, 'disabled') === true,
-      tokenSupport,
-    });
-  }
-  if (chains.length === 0) {
-    return { status: 'unavailable', reason: RELAY_UNAVAILABLE_MESSAGE };
-  }
-  return { status: 'ok', chains };
 }

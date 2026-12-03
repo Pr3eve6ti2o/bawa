@@ -122,6 +122,58 @@ describe('solana adapter — balance', () => {
     if (result.status === 'ok') expect(result.data.valueBaseUnits).toBe('0');
   });
 
+  // L-34: a u64 lamport value above MAX_SAFE_INTEGER is already
+  // rounded by JSON parsing — stringifying the double would report
+  // a wrong balance, so the adapter errors instead of guessing.
+  // (MAX_SAFE_INTEGER + 2 is the double 9007199254740992 at runtime.)
+  it('errors when the lamport number exceeds safe-integer precision', async () => {
+    const transport = solTransport({
+      getHealth: { jsonrpc: '2.0', id: 2, result: 'ok' },
+      getBalance: { jsonrpc: '2.0', id: 1, result: { context: { slot: 1 }, value: Number.MAX_SAFE_INTEGER + 2 } },
+    });
+    const adapter = createSolanaAdapter({ transport });
+    const result = await adapter.getBalance(ADDRESS);
+    expect(result.status).toBe('error');
+    if (result.status === 'error') {
+      expect(result.reason).toContain('safe-integer precision');
+    }
+  });
+
+  it('uses a string lamport value verbatim, exactly', async () => {
+    const transport = solTransport({
+      getHealth: { jsonrpc: '2.0', id: 2, result: 'ok' },
+      getBalance: { jsonrpc: '2.0', id: 1, result: { context: { slot: 1 }, value: '9007199254740993' } },
+    });
+    const adapter = createSolanaAdapter({ transport });
+    const result = await adapter.getBalance(ADDRESS);
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.data.valueBaseUnits).toBe('9007199254740993');
+    }
+  });
+
+  it('errors on a non-numeric string lamport value', async () => {
+    const transport = solTransport({
+      getHealth: { jsonrpc: '2.0', id: 2, result: 'ok' },
+      getBalance: { jsonrpc: '2.0', id: 1, result: { context: { slot: 1 }, value: '12.5' } },
+    });
+    const adapter = createSolanaAdapter({ transport });
+    const result = await adapter.getBalance(ADDRESS);
+    expect(result.status).toBe('error');
+  });
+
+  // L-34: the address check is now the shared 32-byte decode, not
+  // a length + alphabet guess — 43 base58 chars decode to 43 bytes
+  // and are not an address, though the old check accepted them.
+  it('rejects a base58 string that does not decode to 32 bytes', async () => {
+    const adapter = createSolanaAdapter({ transport: solTransport({}) });
+    const result = await adapter.getBalance('1'.repeat(43));
+    expect(result.status).toBe('error');
+    if (result.status === 'error') {
+      expect(result.reason).toContain('Invalid Solana address');
+    }
+  });
+
   it('rejects an invalid address', async () => {
     const adapter = createSolanaAdapter({ transport: solTransport({}) });
     const result = await adapter.getBalance('not-an-address!!');
@@ -495,6 +547,9 @@ describe('solana adapter — history', () => {
         chain: 'sol',
         direction: 'in',
         amountBaseUnits: '500000',
+        // L-34: the other account's balance fell (the fee) — it is
+        // the only opposite move, so it names the counterparty.
+        counterparty: 'Other111111111111111111111111111111111111',
         timestamp: 1795392000 * 1000,
         status: 'confirmed',
         explorerUrl: `https://explorer.solana.com/tx/${SIG_IN}`,
@@ -503,6 +558,79 @@ describe('solana adapter — history', () => {
         hash: SIG_OUT,
         direction: 'out',
         amountBaseUnits: '500000',
+        // L-34: no account's balance rose — the fixture models no
+        // recipient, so the row honestly stays null rather than
+        // naming the fee-paying account.
+        counterparty: null,
+      });
+    }
+  });
+
+  // L-34: a three-account transfer names the sender (in) and the
+  // recipient (out) from the largest opposite balance move; a
+  // bystander whose balance did not move is never named.
+  it('names the counterparty from the largest opposite balance move', async () => {
+    const SENDER = 'Sender11111111111111111111111111111111111';
+    const RECIPIENT = 'Recipient11111111111111111111111111111111';
+    const BYSTANDER = 'Bystander1111111111111111111111111111111';
+    const threeWay = (
+      keys: string[],
+      pre: number[],
+      post: number[],
+    ) => ({
+      jsonrpc: '2.0',
+      id: 1,
+      result: {
+        blockTime: 1795392000,
+        meta: { err: null, fee: 5000, preBalances: pre, postBalances: post },
+        transaction: {
+          message: {
+            accountKeys: keys.map((pubkey) => ({ pubkey })),
+          },
+        },
+      },
+    });
+    const transport = solTransport({
+      getHealth: HEALTH,
+      getSignaturesForAddress: {
+        jsonrpc: '2.0',
+        id: 1,
+        result: [
+          { signature: SIG_IN, slot: 100, blockTime: 1795392000, confirmationStatus: 'finalized', err: null },
+          { signature: SIG_OUT, slot: 99, blockTime: 1795391000, confirmationStatus: 'finalized', err: null },
+        ],
+      },
+      getTransaction: {
+        // In: sender -505,000 (500,000 + fee), ours +500,000.
+        [SIG_IN]: threeWay(
+          [SENDER, ADDRESS, BYSTANDER],
+          [2000000, 1000000, 7000000],
+          [1495000, 1500000, 7000000],
+        ),
+        // Out: ours -505,000 (500,000 + fee), recipient +500,000.
+        [SIG_OUT]: threeWay(
+          [RECIPIENT, ADDRESS, BYSTANDER],
+          [1000000, 1505000, 7000000],
+          [1500000, 1000000, 7000000],
+        ),
+      },
+    });
+    const adapter = createSolanaAdapter({ transport });
+    const result = await adapter.getHistory(ADDRESS);
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.data).toHaveLength(2);
+      expect(result.data[0]).toMatchObject({
+        direction: 'in',
+        amountBaseUnits: '500000',
+        counterparty: SENDER,
+      });
+      expect(result.data[1]).toMatchObject({
+        direction: 'out',
+        // Our delta is 505,000: 500,000 sent plus the 5,000 fee we
+        // paid — the amount is the raw delta, as before.
+        amountBaseUnits: '505000',
+        counterparty: RECIPIENT,
       });
     }
   });
@@ -614,6 +742,94 @@ describe('solana adapter — history', () => {
         direction: 'in',
         amountBaseUnits: '24000000',
         token: { symbol: 'USDC', decimals: 6 },
+        // L-34: no other owner moved this mint (a mint-like shape),
+        // so the token leg honestly stays null.
+        counterparty: null,
+      });
+    }
+  });
+
+  // L-34: when the other owner of the same mint moved the other
+  // way, the token leg names them — the sender of this USDC receipt.
+  it('names the token counterparty from the other owner of the same mint', async () => {
+    const USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+    const SENDER = 'Sender11111111111111111111111111111111111';
+    const tokenTx = {
+      jsonrpc: '2.0',
+      id: 1,
+      result: {
+        blockTime: 1795392000,
+        meta: {
+          err: null,
+          fee: 5000,
+          preBalances: [5000000, 1000000],
+          postBalances: [4995000, 995000],
+          preTokenBalances: [
+            {
+              accountIndex: 0,
+              mint: USDC_MINT,
+              owner: SENDER,
+              uiTokenAmount: { amount: '25000000', decimals: 6 },
+            },
+            {
+              accountIndex: 1,
+              mint: USDC_MINT,
+              owner: ADDRESS,
+              uiTokenAmount: { amount: '1000000', decimals: 6 },
+            },
+          ],
+          postTokenBalances: [
+            {
+              accountIndex: 0,
+              mint: USDC_MINT,
+              owner: SENDER,
+              uiTokenAmount: { amount: '1000000', decimals: 6 },
+            },
+            {
+              accountIndex: 1,
+              mint: USDC_MINT,
+              owner: ADDRESS,
+              uiTokenAmount: { amount: '25000000', decimals: 6 },
+            },
+          ],
+        },
+        transaction: {
+          message: {
+            accountKeys: [
+              { pubkey: SENDER },
+              { pubkey: ADDRESS },
+            ],
+          },
+        },
+      },
+    };
+    const transport = solTransport({
+      getHealth: HEALTH,
+      getSignaturesForAddress: {
+        jsonrpc: '2.0',
+        id: 1,
+        result: [
+          {
+            signature: SIG_IN,
+            slot: 100,
+            blockTime: 1795392000,
+            confirmationStatus: 'finalized',
+            err: null,
+          },
+        ],
+      },
+      getTransaction: { [SIG_IN]: tokenTx },
+    });
+    const adapter = createSolanaAdapter({ transport });
+    const result = await adapter.getHistory(ADDRESS);
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.data).toHaveLength(1);
+      expect(result.data[0]).toMatchObject({
+        direction: 'in',
+        amountBaseUnits: '24000000',
+        token: { symbol: 'USDC', decimals: 6 },
+        counterparty: SENDER,
       });
     }
   });

@@ -1,12 +1,14 @@
 // toast.tsx — minimal toast store (Lane C, token-verify programme).
 //
-// The app shows exactly one toast ('Watch-only wallet added.', from
-// import-wallet.tsx), so the 32 KB sonner library was replaced with this
-// ~1 KB store + the Toaster in sonner.tsx. Same behaviour for that call
-// site: a toast appears top-right and dismisses itself after 4 seconds
-// (sonner's default duration). The API mirrors the sonner surface the
-// app used (toast(), toast.success/error/info/warning(), toast.dismiss())
-// so call sites do not change.
+// The store started as a one-toast replacement ('Watch-only wallet
+// added.', from import-wallet.tsx), so the 32 KB sonner library was
+// replaced with this ~1 KB store + the Toaster in sonner.tsx. It now
+// also serves the transaction-lifecycle toasts (Lane P2-B below), so
+// "exactly one toast" no longer holds. Same behaviour for the original
+// call site: a toast appears top-right and dismisses itself after 4
+// seconds (sonner's default duration). The API mirrors the sonner
+// surface the app used (toast(), toast.success/error/info/warning(),
+// toast.dismiss()) so call sites do not change.
 //
 // Lane P2-B (M4): the transaction lifecycle needs more than a
 // fire-and-forget message — one toast per transaction, updated in

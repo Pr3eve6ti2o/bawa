@@ -194,7 +194,7 @@ class WalletViewModelFactory(private val context: Context) : ViewModelProvider.F
     }
 }
 
-// Layout contract (Lane C verdict, FINDINGS.md §4.5/§8): Rabby Mobile +
+// Layout contract (Lane C verdict): Rabby Mobile +
 // WDK — NO bottom tab bar, a single home screen with a fixed bottom
 // action row, stack navigation for everything else, a single-screen
 // state machine for Welcome / Create / Import. The 14-screen contract

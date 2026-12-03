@@ -1116,7 +1116,7 @@ export function AssetDetailScreen() {
         <h2 id="asset-details-heading" className="font-semibold">
           Details
         </h2>
-        <Card radius="flat" borderWidth="hairline">
+        <Card>
           <CardContent className="pt-6">
             <dl className="space-y-2 text-base">
               <div className="flex items-center justify-between gap-3">
@@ -1476,9 +1476,56 @@ export function AssetDetailScreen() {
             </AlertDescription>
           </Alert>
         ) : (
-          <ul className="space-y-3">
-            <DerivedAddressItems addresses={addresses[chainId]} copyAddress={copyAddress} />
-          </ul>
+          // L-25: the old fall-through rendered DerivedAddressItems
+          // with whatever addresses[chainId] held and no message — a
+          // locked vault clears the vault addresses (lockVault), so
+          // the section showed a wordless empty list. An empty list
+          // now names its state instead; a non-empty list still
+          // renders (stale data is still data).
+          (() => {
+            const derived = addresses[chainId] ?? [];
+            if (derived.length > 0) {
+              return (
+                <ul className="space-y-3">
+                  <DerivedAddressItems addresses={derived} copyAddress={copyAddress} />
+                </ul>
+              );
+            }
+            if (vaultState === 'locked' || state === 'locked') {
+              return (
+                <div className="flex flex-wrap items-center gap-3 rounded-flat-lg border border-ink bg-paper p-4">
+                  <p className="text-base text-ink">Locked. Unlock to see derived addresses.</p>
+                  <Button type="button" variant="secondary" size="sm" asChild>
+                    <Link to="/lock">Unlock</Link>
+                  </Button>
+                </div>
+              );
+            }
+            if (state === 'gate-failed') {
+              return (
+                <Alert variant="destructive">
+                  <AlertDescription>
+                    {errors[chainId] ?? 'Unable to load derived addresses.'}
+                  </AlertDescription>
+                </Alert>
+              );
+            }
+            if (state === 'stale') {
+              return (
+                <div className="space-y-2 rounded-flat-lg border border-ink bg-paper p-4">
+                  <p>Derived addresses are out of date.</p>
+                  <Button type="button" variant="secondary" onClick={() => void refreshChain(chainId)}>
+                    Retry
+                  </Button>
+                </div>
+              );
+            }
+            return (
+              <p className="rounded-flat-lg border border-ink bg-paper p-4 text-sm text-muted-foreground">
+                No derived addresses for this chain.
+              </p>
+            );
+          })()
         )}
         <p role="status" className="text-sm text-muted-foreground">{copyStatus}</p>
       </section>

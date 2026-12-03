@@ -576,11 +576,23 @@ type BuildBanxaUrlOptions = {
 };
 
 /**
+ * A Banxa partnerRef is a DNS subdomain label: letters, digits and
+ * hyphens only, 1–63 chars, never starting or ending with a hyphen
+ * (L-23). Anything else is rejected before it reaches the URL —
+ * without this, a partnerRef containing '/', '?', '#' or '.' would
+ * rewrite the host (e.g. 'evil.com' or 'x.banxa.com@evil.com')
+ * instead of naming a Banxa subdomain.
+ */
+export function isValidBanxaPartnerRef(partnerRef: string): boolean {
+  return /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/.test(partnerRef);
+}
+
+/**
  * The Banxa Referral URL: https://{partnerRef}.banxa.com/ with
  * optional pre-fill. Every parameter is optional on the Referral
  * path and nothing is signed — that is also why it is a plain
  * redirect with no quote UI, no webhooks and no order lookup.
- * Throws when the partnerRef is blank.
+ * Throws when the partnerRef is blank or not a DNS label (L-23).
  */
 export function buildBanxaUrl({
   partnerRef,
@@ -591,6 +603,9 @@ export function buildBanxaUrl({
 }: BuildBanxaUrlOptions): string {
   if (partnerRef.trim() === '') {
     throw new Error('Banxa needs a partnerRef.');
+  }
+  if (!isValidBanxaPartnerRef(partnerRef)) {
+    throw new Error('Banxa partnerRef must be a subdomain label (letters, digits and hyphens only).');
   }
   const url = new URL(`https://${partnerRef}.banxa.com/`);
   if (walletAddress !== undefined && walletAddress !== '') {

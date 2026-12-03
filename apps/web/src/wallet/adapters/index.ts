@@ -39,10 +39,11 @@ import { EVM_TX_CHAINS } from '../../engine/watch-only-families';
  * and 'scrollscan' — which the adapter would otherwise derive as plain
  * 'blockscout' from the URL (see registerAllAdapters). The URL values
  * here duplicate chains.ts by design; the labels are the override.
- * (2026-11-28: the Gnosis line above is superseded — the 403 was plain
- * curl; a headless-Chromium fetch and an in-page fetch both return 200
- * with real transactions, so Gnosis is wired in chains.ts via
- * gnosisscan.io, keyless. The other Lane D results stand as probed.)
+ * (2026-11-28: Gnosis is wired in chains.ts via gnosisscan.io,
+ * keyless — the earlier 403 was plain curl; a headless-Chromium
+ * fetch and an in-page fetch both return 200 with real
+ * transactions, so no Gnosis line is needed here. The other Lane D
+ * results stand as probed.)
  */
 export const EVM_HISTORY_SOURCES: Record<
   string,

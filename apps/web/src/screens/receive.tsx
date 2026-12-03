@@ -188,7 +188,7 @@ function BuyProviderRow({
             ? 'Needs a backend'
             : null;
   return (
-    <Card radius="flat" borderWidth="hairline">
+    <Card>
       <div className="flex flex-col items-start gap-2 p-4">
         <p className="text-base font-semibold text-ink">
           {provider.rank}. {provider.name}
@@ -393,7 +393,7 @@ export function ReceiveScreen() {
     }
   }, [entryStep, entryChain, selectedChain, setSelectedChain]);
   const [template, setTemplate] = useState<QrTemplate | null>(null);
-  // QR-cards programme, Lane E: which of the four card templates
+  // QR-cards programme, Lane E: which of the seven card templates
   // the card renders in — and which one Share/Download draw to PNG.
   // Default B (Paper), Bawa's own system.
   const [cardTemplate, setCardTemplate] = useState<QrCardTemplate>(DEFAULT_QR_CARD_TEMPLATE);
@@ -1139,7 +1139,7 @@ export function ReceiveScreen() {
       <div className="space-y-3">
         <h1 className="font-bold text-ink">Buy crypto</h1>
         {buyUnavailable !== null ? (
-          <Card radius="flat" borderWidth="hairline">
+          <Card>
             <div className="flex flex-col items-start gap-2 p-4">
               <p className="text-base font-semibold text-ink">
                 {buyUnavailable.title}
@@ -1324,7 +1324,7 @@ export function ReceiveScreen() {
                       // V-5: 44 px target, like every TokenPickerRow
                       // below (min-h-14) — the native row used to be
                       // 36 px, the smallest tap target on the screen.
-                      className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-flat-sm text-left text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                      className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-flat-sm text-left text-ink"
                     >
                       {/* Lane G: the real chain mark (see above). */}
                       <ChainLogo chain={chain} size={24} />
@@ -1404,7 +1404,7 @@ export function ReceiveScreen() {
 
       </div>
       <div className="space-y-2 lg:sticky lg:top-6">
-      <Card radius="flat" borderWidth="hairline" tone="card" borderTone="border">
+      <Card tone="card" borderTone="border">
         {address ? (
           <div className="flex flex-col items-center gap-1.5">
             {/* The QR card (UI/UX Round 2, item 1): QR, amount,
@@ -1565,7 +1565,7 @@ export function ReceiveScreen() {
                     aria-label={`Show ${candidate.label} card style`}
                     title={candidate.hint}
                     onClick={() => setCardTemplate(candidate.id)}
-                    className={`flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-flat-sm p-1.5 text-xs text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink ${active ? 'bg-sun' : 'hover:bg-sun'}`}
+                    className={`flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-flat-sm p-1.5 text-xs text-ink ${active ? 'bg-sun' : 'hover:bg-sun'}`}
                   >
                     <span className="font-semibold">{candidate.label}</span>
                   </button>
@@ -1606,7 +1606,7 @@ export function ReceiveScreen() {
                     aria-pressed={active}
                     aria-label={`Show ${candidate.label.toLowerCase()} QR`}
                     onClick={() => setTemplate(candidate.id)}
-                    className={`flex min-h-11 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-flat-sm p-1.5 text-xs text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink disabled:cursor-not-allowed disabled:opacity-50 ${active ? 'bg-sun' : 'hover:bg-sun'}`}
+                    className={`flex min-h-11 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-flat-sm p-1.5 text-xs text-ink disabled:cursor-not-allowed disabled:opacity-50 ${active ? 'bg-sun' : 'hover:bg-sun'}`}
                   >
                     {/* Q1 (S2-16, 2026-11-29): the label must not wrap
                         to two lines at 390/412 — the segment is only

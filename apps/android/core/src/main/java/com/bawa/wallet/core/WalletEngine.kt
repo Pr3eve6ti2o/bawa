@@ -133,7 +133,8 @@ interface WalletEngine {
  * match the wallet policy, the network must be a recognised name
  * for the chain, the asset must be the chain's native asset, the
  * amount must equal the amount in the bytes, the fees must fit the
- * reviewed max, and the sender must be the key at the path.
+ * reviewed max, the sender must be the key at the path, and (BTC)
+ * the spent outpoints must be exactly the reviewed set.
  */
 data class FrozenPayload(
     val walletId: String,
@@ -146,6 +147,13 @@ data class FrozenPayload(
     val amount: String, // decimal string in the asset's smallest unit
     val feeEstimate: String,
     val maxFee: String,
+    // BTC only: "txid:vout" of every UTXO the input spends, txid in
+    // display form (reversed hash, as explorers show it). Empty for
+    // non-BTC payloads and for BTC payloads that spend nothing yet.
+    // The binding refuses when the input's outpoints differ from
+    // this reviewed set, so a different coin cannot be substituted
+    // after review.
+    val utxoOutpoints: List<String> = emptyList(),
     val signingInputBytes: ByteArray, // chain-specific protobuf input, WITHOUT any private key
     val decodedSummary: String, // human-readable decode of the payload
 ) {
@@ -159,6 +167,7 @@ data class FrozenPayload(
             recipientAddress == other.recipientAddress &&
             assetId == other.assetId && amount == other.amount &&
             feeEstimate == other.feeEstimate && maxFee == other.maxFee &&
+            utxoOutpoints == other.utxoOutpoints &&
             signingInputBytes.contentEquals(other.signingInputBytes) &&
             decodedSummary == other.decodedSummary
     }
@@ -174,6 +183,7 @@ data class FrozenPayload(
         result = 31 * result + amount.hashCode()
         result = 31 * result + feeEstimate.hashCode()
         result = 31 * result + maxFee.hashCode()
+        result = 31 * result + utxoOutpoints.hashCode()
         result = 31 * result + signingInputBytes.contentHashCode()
         result = 31 * result + decodedSummary.hashCode()
         return result

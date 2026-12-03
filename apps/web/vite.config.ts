@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { execSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -19,7 +20,7 @@ import {
 //    The meta carries CONTENT_SECURITY_POLICY_META: the header policy minus
 //    frame-ancestors, which a <meta> tag cannot set (browsers ignore it and
 //    log a console error). Production hosts serving dist/ statically must
-//    send the same headers (see README.md "Security notes").
+//    send the same headers (see README.md "Security and honest limits").
 // Dev server headers are deliberately minimal (no CSP): localhost dev is not
 // a deployment target, and a dev CSP would break HMR without protecting users.
 // GitHub Pages (panel-rebuild/pages-base): the <base> tag must match the
@@ -180,10 +181,22 @@ export default defineConfig({
           ),
           'utf-8',
         )
+        // L-11: the version is a content hash of the worker source +
+        // the precache manifest, so it changes exactly when the
+        // worker or its precache set changes. The old constant
+        // 'bawa-sw-v1' never changed, so an updated worker kept
+        // serving the old caches and the "Caches are versioned" claim
+        // in sw-template.mjs was hollow.
+        const swVersion = `bawa-sw-${createHash('sha256')
+          .update(template)
+          .update('\n')
+          .update(manifest.join('\n'))
+          .digest('hex')
+          .slice(0, 12)}`;
         const source = template
           .replace(
             "// __BAWA_SW_VERSION__: replaced at build time\nconst SW_VERSION = 'dev';",
-            `const SW_VERSION = ${JSON.stringify('bawa-sw-v1')};`,
+            `const SW_VERSION = ${JSON.stringify(swVersion)};`,
           )
           .replace(
             '// __BAWA_PRECACHE_URLS__: replaced at build time\nconst PRECACHE_URLS = [];',

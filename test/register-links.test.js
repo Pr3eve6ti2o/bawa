@@ -128,9 +128,16 @@ check("M-16 README §13 overclaim removed",
 check("M-16 README §13 uses the recorded passphrase policy",
   README.includes("recorded BIP-39 passphrase policy"));
 
-// --- M-15 / M-17: still OPEN, with dated verification. ---
-check("M-15 row stays OPEN pending T50",
-  GUIDE.includes("Closure awaits T50 (Workstream 4 AI-led separate-context Astra security review) acceptance"));
+// --- M-15 / M-17: M-15 CLOSED (owner 2026-11-13 — the owner accepted
+// Sol's R02 fresh-context re-audit in place of the separate-context
+// Astra review, so the Astra review named in the row is no longer
+// pending); M-17 still OPEN, with dated verification. The M-15 row's
+// 2026-11-12 "Review" paragraph ("Closure awaits T50 … This row stays
+// OPEN.") is a dated record predating the closure — it stays verbatim,
+// and the test pins the closure, not the stale paragraph. ---
+check("M-15 row is CLOSED (owner 2026-11-13, Sol R02 in place of the Astra review)",
+  GUIDE.includes("**Status:** CLOSED (owner, 2026-11-13)") &&
+    GUIDE.includes("the owner accepted Sol's (gpt-6.1-sol, API 2) fresh-context re-audit (lane R02) as the evidence for this row, in place of the separate-context Astra audit"));
 check("M-17 row stays OPEN blocked on M-20/OI-098",
   GUIDE.includes("Still blocked on the clearance condition below (M-20/OI-098 endpoint-identity re-verification)"));
 

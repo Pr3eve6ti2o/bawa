@@ -12,7 +12,7 @@ _How-to guide. Read from top to bottom on your first pass._
 > **Verified on**
 >
 > - Verification status: Partially verified — sections A to K rewritten and checked first-hand on 8 November 2026; the procedures they specify have not been executed end to end.
-> - Status 2026-11-29 (bughunt fix-phase Lane D (docs)): the operative pin (§A.6) is now `75429bb9b7ce3875904e94e24547d7f987b9334e` (bug-hunt fix-phase tip: Steps 3–6 done, 175 `@Test` annotations; correction 2026-12-01, docs-refresh Lane D: 295 `@Test` annotations at main `41091d58`, 295 executed, 0 failures, Phase 4 Lane 4C; correction 2026-12-02, fix-audit-2 Lane A: 318 `@Test` annotations at main `0a1963f2`, 318 executed, 0 failures (303 app + 15 core, testDebugUnitTest 318/318 + testReleaseUnitTest 318/318); correction 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1G-F09: 321 `@Test` annotations at main `4f9b33d9`, 321 executed, 0 failures (306 app + 15 core, testDebugUnitTest 321/321 + testReleaseUnitTest 321/321); correction 2026-12-02, fix-audit-3 Lane B: 335 `@Test` annotations at the fix-audit-3-b tip, 335 executed, 0 failures (317 app + 18 core, testDebugUnitTest 317/317 + testReleaseUnitTest 317/317 + core testDebugUnitTest 18/18)); the `0b787f8af5807fc44fe401cf61edd59db921ba15` pin was the 2026-11-29 polish-programme tip and the `e3b65fb832db287fdc8d54794980dd0b3456cc12` pin elsewhere in this guide is the dated 2026-11-08 verification record and is left as written. `apps/android` is checked in — the "no checked-in Android project" line in §B.7 was false and is corrected there; the validation draft itself remains local-only and was never pushed.
+> - Status 2026-11-29 (bughunt fix-phase Lane D (docs)): the operative pin (§A.6) is now `75429bb9b7ce3875904e94e24547d7f987b9334e` (bug-hunt fix-phase tip: Steps 3–6 done, 175 `@Test` annotations; correction 2026-12-01, docs-refresh Lane D: 295 `@Test` annotations at main `41091d58`, 295 executed, 0 failures, Phase 4 Lane 4C; correction 2026-12-02, fix-audit-2 Lane A: 318 `@Test` annotations at main `0a1963f2`, 318 executed, 0 failures (303 app + 15 core, testDebugUnitTest 318/318 + testReleaseUnitTest 318/318); correction 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1G-F09: 321 `@Test` annotations at main `4f9b33d9`, 321 executed, 0 failures (306 app + 15 core, testDebugUnitTest 321/321 + testReleaseUnitTest 321/321); correction 2026-12-02, fix-audit-3 Lane B: 335 `@Test` annotations at the fix-audit-3-b tip, 335 executed, 0 failures (317 app + 18 core, testDebugUnitTest 317/317 + testReleaseUnitTest 317/317 + core testDebugUnitTest 18/18); correction at the fix-audit-3 merge: 366 `@Test` annotations across 31 files (345 app + 21 core, counted first-hand in the merged tree; was 321 across 28 files at main `4f9b33d9`, 306 app + 15 core), 366 executed, 0 failures (testDebugUnitTest 345/345 app + 21/21 core, debug only, merge gates)); the `0b787f8af5807fc44fe401cf61edd59db921ba15` pin was the 2026-11-29 polish-programme tip and the `e3b65fb832db287fdc8d54794980dd0b3456cc12` pin elsewhere in this guide is the dated 2026-11-08 verification record and is left as written. `apps/android` is checked in — the "no checked-in Android project" line in §B.7 was false and is corrected there; the validation draft itself remains local-only and was never pushed.
 > - Verified on: 2026-11-08.
 > - Verification scope: rewrite of sections A–K of the Android guide, against the pinned repository at e3b65fb832db287fdc8d54794980dd0b3456cc12 and the validation drafts.
 > - Repository commit: e3b65fb832db287fdc8d54794980dd0b3456cc12 (Pr3eve6ti2o/bawa).
@@ -2067,11 +2067,11 @@ Run these checks in a shell with `curl` and `jq`. Treat all example heights and 
 
 **Bitcoin testnet4**
 
-**VERIFIED** — As of 2026-11-08, the draft selection at `NetworkConfig.kt:36-38`, `https://blockstream.info/testnet/api/`, served **testnet3**, with tip **5,303,415** (R04 F12). It is **not acceptable** for this guide’s Bitcoin testnet4 adapter.
+**VERIFIED** — As of 2026-11-08, the draft selection at NetworkConfig.kt:36-38, `https://blockstream.info/testnet/api/`, served **testnet3**, with tip **5,303,415** (R04 F12). It is **not acceptable** for this guide’s Bitcoin testnet4 adapter.
 
 > **Warning** — The draft URL supplies testnet3 data to a testnet4 integration. Replace it with the testnet4 endpoint and repeat the identity checks; do not accept the configuration until the defect and check results agree.
 
-Fix `NetworkConfig.kt:36-38` to select `https://mempool.space/testnet4/api` for this worked example. Blocked pending OI-033.
+Fix NetworkConfig.kt:36-38 to select `https://mempool.space/testnet4/api` for this worked example. Blocked pending OI-033.
 
 ```sh
 btc_api='https://mempool.space/testnet4/api'
@@ -2363,11 +2363,11 @@ Return `Unsupported` for token schemes that Bawa does not explicitly support. Bi
 
 ### Network identity
 
-**VERIFIED** — As of 2026-11-08, the draft endpoint at `NetworkConfig.kt:36-38`, `https://blockstream.info/testnet/api/`, serves **testnet3**, not testnet4. The live check returned tip height `5,303,415`. This endpoint is **not acceptable** for Bitcoin testnet4.
+**VERIFIED** — As of 2026-11-08, the draft endpoint at NetworkConfig.kt:36-38, `https://blockstream.info/testnet/api/`, serves **testnet3**, not testnet4. The live check returned tip height `5,303,415`. This endpoint is **not acceptable** for Bitcoin testnet4.
 
 **Warning** — The draft endpoint returns observations from the wrong chain. Replace it with a testnet4 provider; check network identity before accepting balances, history or confirmations.
 
-Fix the endpoint defect at `NetworkConfig.kt:36-38` and configure the Bitcoin provider for **mempool.space testnet4**. Bitcoin provider integration: Blocked pending OI-033.
+Fix the endpoint defect at NetworkConfig.kt:36-38 and configure the Bitcoin provider for **mempool.space testnet4**. Bitcoin provider integration: Blocked pending OI-033.
 
 Run the testnet4 tip-height check as network-identity proof:
 
@@ -2440,7 +2440,7 @@ Handle a reorganisation as a reversible state transition, including after the th
 ### Sources
 
 - [mempool.space testnet4 tip-height endpoint](https://mempool.space/testnet4/api/blocks/tip/height) — checked 2026-11-08.
-- [Draft Blockstream endpoint — testnet3, rejected for testnet4](https://blockstream.info/testnet/api/) — checked 2026-11-08; defect at `NetworkConfig.kt:36-38` (OI-033).
+- [Draft Blockstream endpoint — testnet3, rejected for testnet4](https://blockstream.info/testnet/api/) — checked 2026-11-08; defect at NetworkConfig.kt:36-38 (OI-033).
 - BUILD-LOG Stage 2 / `NetworkConfig.kt`, `confirmationsRequired` — BTC threshold of 6 confirmations; check date: 2026-11-08.
 
 ### F.6 — Ethereum Sepolia

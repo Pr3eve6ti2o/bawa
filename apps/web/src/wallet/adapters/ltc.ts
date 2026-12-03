@@ -20,6 +20,7 @@ import {
   type FeeEstimate,
   type FetchTransport,
   type TxInput,
+  type UtxoFeeTierData,
 } from './types';
 import { isRecord } from '../guards';
 import {
@@ -268,6 +269,57 @@ export function createLtcAdapter(
     );
   };
 
+  /**
+   * Live fee tiers (L-35): the mempool's fast / standard / slow
+   * sat/vB rates, the same shape as BTC's. LTC has no send path
+   * yet, so no screen offers the choice — the data is exposed for
+   * when it lands, and the flat estimateFee above keeps returning
+   * the fastest rate.
+   */
+  const estimateUtxoFeeTiers = async (): Promise<
+    AdapterResult<UtxoFeeTierData>
+  > => {
+    const identity = await requireMainnet();
+    if (identity) return identity;
+    let raw: unknown;
+    let endpoint = BASE_URL;
+    try {
+      ({ raw, endpoint } = await readJsonFrom(
+        (base) => `${base}/v1/fees/recommended`,
+        'ltc.estimateUtxoFeeTiers',
+      ));
+    } catch (error: unknown) {
+      return toAdapterError(error);
+    }
+    const rate = (value: unknown): number | null =>
+      typeof value === 'number' && Number.isFinite(value)
+        ? Math.max(1, Math.ceil(value))
+        : null;
+    if (!isRecord(raw)) {
+      return { status: 'error', reason: 'Invalid response: expected fee tiers' };
+    }
+    const fast = rate(raw['fastestFee']);
+    const standard = rate(raw['halfHourFee']);
+    const slow = rate(raw['hourFee']);
+    if (fast === null || standard === null || slow === null) {
+      return { status: 'error', reason: 'Invalid response: expected fee tiers' };
+    }
+    return {
+      status: 'ok',
+      data: {
+        chain: 'ltc',
+        networkId: NETWORK_ID,
+        satPerVByte: {
+          fast: String(fast),
+          standard: String(standard),
+          slow: String(slow),
+        },
+      },
+      source: endpointHost(endpoint),
+      fetchedAt: Date.now(),
+    };
+  };
+
   const getTxInputs = async (
     address: string,
   ): Promise<AdapterResult<TxInput>> => {
@@ -292,6 +344,7 @@ export function createLtcAdapter(
     getBalance,
     getHistory,
     estimateFee,
+    estimateUtxoFeeTiers,
     getTxInputs,
     broadcast,
   };

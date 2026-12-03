@@ -34,6 +34,7 @@
 // precedent after code-generation calls stalled; see lane REPORT.md.
 // Pure ESM, Node 22, no dependencies.
 import {
+  chmodSync,
   closeSync,
   existsSync,
   fsyncSync,
@@ -469,7 +470,13 @@ function cliDestroy(flags) {
     return cliFail(error instanceof MainnetGuardError ? error.message : `Destruction failed: ${absolute}`);
   }
   if (flags['manifest-out']) {
-    writeFileSync(resolve(flags['manifest-out']), `${JSON.stringify(manifest, null, 2)}\n`, { mode: 0o600 });
+    const manifestPath = resolve(flags['manifest-out']);
+    writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, { mode: 0o600 });
+    // L7 L20: writeFileSync applies mode only when the file is
+    // created; an existing manifest-out keeps its looser mode, so
+    // enforce 0o600 explicitly (the manifest records a destroyed
+    // credential file's hash and length).
+    chmodSync(manifestPath, 0o600);
   }
   return result;
 }

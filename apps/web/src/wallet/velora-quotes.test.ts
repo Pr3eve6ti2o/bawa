@@ -5,7 +5,7 @@
 // buildTx gas 215013, gasPrice 100579361); the figures are those
 // responses' own, not invented ones. The SDK is exercised through
 // an injected fetcher — no network in these tests.
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   VELORA_SLIPPAGE_BPS,
   buildVeloraSwapTx,
@@ -258,5 +258,65 @@ describe('buildVeloraSwapTx', () => {
       fetcher: fetcherReturning({ to: 'not-an-address', data: '0x00' }),
     });
     expect(result.status).toBe('unavailable');
+  });
+});
+
+describe('Velora timeouts are cleared on success (L-25)', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('clears the quote timeout once the quote lands', async () => {
+    vi.useFakeTimers();
+    const input = {
+      fromChain: 'eth' as const,
+      toChain: 'eth' as const,
+      fromToken: NATIVE_ETH,
+      toToken: ETH_USDC,
+      fromAmountBaseUnits: '100000000000000000',
+      fromAddress: FROM,
+    };
+    const promise = fetchVeloraQuote(input, {
+      fetcher: fetcherReturning({ priceRoute: RATE_FIXTURE }),
+      timeoutMs: 60_000,
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    const result = await promise;
+    expect(result.status).toBe('ok');
+    // Without the clearTimeout the 60 s timer would still be pending
+    // here — and would fire later into a race nobody listens to.
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('clears the build timeout once the transaction lands', async () => {
+    vi.useFakeTimers();
+    const quote: VeloraQuote = {
+      toAmountBaseUnits: '166126609',
+      toAmountMinBaseUnits: '164465342',
+      toAmountUsd: '166.08',
+      gasUsd: '0.5123',
+      tokenTransferProxy: '0x6a000f20005980200259b80c5102003040001068',
+      priceRoute: RATE_FIXTURE as unknown as VeloraQuote['priceRoute'],
+      fetchedAtMs: Date.now(),
+    };
+    const promise = buildVeloraSwapTx(
+      {
+        fromChain: 'eth' as const,
+        quote,
+        fromToken: NATIVE_ETH,
+        toToken: ETH_USDC,
+        fromAmountBaseUnits: '100000000000000000',
+        fromAddress: FROM,
+        toAddress: FROM,
+      },
+      {
+        fetcher: fetcherReturning(TX_FIXTURE),
+        timeoutMs: 60_000,
+      },
+    );
+    await vi.advanceTimersByTimeAsync(0);
+    const result = await promise;
+    expect(result.status).toBe('ok');
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

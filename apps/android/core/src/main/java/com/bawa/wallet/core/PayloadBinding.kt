@@ -50,6 +50,13 @@ import wallet.core.jni.proto.Tron
  *   documented: the exact BTC fee is byteFee x the signed tx's vsize,
  *   known only after signing; the binding covers the recipient, the
  *   amount, a positive fee rate, and the plan fee ceiling.)
+ * - utxoOutpoints (BTC): the "txid:vout" outpoints the input spends
+ *   must be exactly the payload's reviewed set, so a different coin
+ *   cannot be substituted after review. (Residual, documented: the
+ *   binding does not check that each outpoint's locking script pays
+ *   the sender — a payload declaring a foreign outpoint still binds
+ *   on recipient/amount/outpoints; ownership rests on the caller
+ *   supplying the wallet's own UTXOs.)
  * - derivationPath: must match the wallet's fixed policy for the
  *   chain — account 0, receiving branch 0, only the final index
  *   varying (BTC purposes 44/49/84, ETH 44'/60', TRX 44'/195'). Any
@@ -110,13 +117,14 @@ object PayloadBinding {
 
     /** The bindable fields of a decoded signing input, per chain. */
     sealed class ParsedSigningInput {
-        /** Native BTC transfer: recipient, satoshis, fee rate, optional caller plan. */
+        /** Native BTC transfer: recipient, satoshis, fee rate, optional caller plan, spent outpoints. */
         data class Btc(
             val toAddress: String,
             val amount: Long,
             val byteFee: Long,
             val planAmount: Long?,
             val planFee: Long?,
+            val utxoOutpoints: List<String>,
         ) : ParsedSigningInput()
 
         /**
@@ -287,6 +295,18 @@ object PayloadBinding {
     private fun unsigned(bytes: com.google.protobuf.ByteString): BigInteger =
         BigInteger(1, bytes.toByteArray())
 
+    /**
+     * An OutPoint as "txid:vout", txid in display form: the hash
+     * bytes reversed, as block explorers show them. The payload's
+     * reviewed outpoints use the same spelling, so the two lists
+     * compare directly.
+     */
+    private fun outpointString(outPoint: Bitcoin.OutPoint): String {
+        val hash = outPoint.hash.toByteArray().reversedArray()
+        val txid = hash.joinToString("") { "%02x".format(it.toInt() and 0xFF) }
+        return "$txid:${outPoint.index}"
+    }
+
     // ---- TRON addresses ----------------------------------------------------
 
     /**
@@ -301,7 +321,7 @@ object PayloadBinding {
         val trimmed = value.trim()
         if (trimmed.startsWith("T")) {
             if (!Validation.isValidTrx(trimmed)) return null
-            val decoded = Validation.decodeBase58(trimmed) ?: return null
+            val decoded = decodeBase58(trimmed) ?: return null
             if (decoded.size != 25) return null
             return decoded.copyOfRange(0, 21).joinToString("") {
                 "%02x".format(it.toInt() and 0xFF)
@@ -368,6 +388,9 @@ object PayloadBinding {
                             byteFee = input.byteFee,
                             planAmount = plan?.amount,
                             planFee = plan?.fee,
+                            utxoOutpoints = input.utxoList.mapNotNull {
+                                if (it.hasOutPoint()) outpointString(it.outPoint) else null
+                            },
                         ),
                     )
                 }
@@ -651,6 +674,13 @@ object PayloadBinding {
                 }
                 if (amount != BigInteger.valueOf(btc.amount)) {
                     return refuse("amount does not match the signing input")
+                }
+                // The spent coins must be exactly the reviewed set:
+                // a different outpoint in the bytes than in the
+                // payload refuses, so no coin can be substituted
+                // after review. Order-insensitive — the set matters.
+                if (payload.utxoOutpoints.sorted() != btc.utxoOutpoints.sorted()) {
+                    return refuse("spent outpoints do not match the reviewed payload")
                 }
                 if (btc.byteFee <= 0) {
                     return refuse("Bitcoin fee rate must be positive")

@@ -29,16 +29,19 @@ data class TonConfig(
      */
     fun validateBasics(): Result<Unit> {
         if (contractVersion.isBlank()) return Result.failure(EngineError.InvalidTonConfig("contractVersion is blank"))
-        // 1E-F06: "unknown-import" is the import-preview placeholder
-        // (CoreWalletEngine.publicMaterial), not a contract version —
-        // it must never pass validation towards storage.
-        if (contractVersion == "unknown-import") return Result.failure(EngineError.InvalidTonConfig("contractVersion is the import-preview placeholder"))
-        // Negative ids are impossible; 0 is NOT rejected — it is the
-        // standard v4r2 default subwallet id, and the existing
-        // fixtures (and any real default wallet) use it. The
-        // placeholder is caught by the sentinel above and by the
-        // network cross-check in validate(), not by the id.
-        if (walletId < 0) return Result.failure(EngineError.InvalidTonConfig("walletId must not be negative"))
+        // The version is a wallet contract version, not free text:
+        // v3r1, v3r2, v4r1, v4r2, v5r1 ... — the web narrowed its own
+        // TonWalletVersion to "v4r2" alone. Anything else (including
+        // the old import-preview sentinel "unknown-import", 1E-F06:
+        // CoreWalletEngine.publicMaterial placeholder) refuses.
+        if (!Regex("^v[0-9]+r[0-9]+$").matches(contractVersion)) return Result.failure(EngineError.InvalidTonConfig("contractVersion must be a wallet version like v4r2"))
+        // The contract stores wallet_id as a signed 32-bit integer;
+        // a Long outside that range cannot be represented on chain.
+        // (The mainnet default is 698983191.) Negative ids are
+        // impossible (1E-F06); 0 is NOT rejected — it is the standard
+        // v4r2 default subwallet id, and the existing fixtures (and
+        // any real default wallet) use it.
+        if (walletId < 0 || walletId > Int.MAX_VALUE) return Result.failure(EngineError.InvalidTonConfig("walletId must be a non-negative signed 32-bit integer"))
         if (workchain != 0 && workchain != -1) return Result.failure(EngineError.InvalidTonConfig("workchain must be 0 or -1"))
         if (network != "testnet" && network != "mainnet") return Result.failure(EngineError.InvalidTonConfig("network must be mainnet or testnet"))
         if (tonPath.isBlank()) return Result.failure(EngineError.InvalidTonConfig("tonPath is blank"))

@@ -453,6 +453,49 @@ describe('previewSendAmount (Sol p2, corrected hands-on)', () => {
     });
   });
 
+  // L-35: the picked tier's rate plans the fee — the Slow tier's
+  // 4 sat/vB on the same 141-vbyte transaction costs 564 sats,
+  // not the 1,410 the flat fastest rate plans. An absent or
+  // malformed override falls back to the flat rate, never to a
+  // guessed one.
+  it('previews 0.0005 BTC at the picked tier rate, not the fastest rate', async () => {
+    expect(
+      await previewSendAmount(
+        'btc',
+        'bc1qpsp72plnsqe6e2dvtsetxtww2cz36ztmfxghpd',
+        'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq',
+        '0.0005',
+        { feeRateSatPerVB: '4' },
+      ),
+    ).toEqual({
+      ok: true,
+      amountBaseUnits: '50000',
+      feeBaseUnits: '564',
+      totalBaseUnits: '50564',
+      feeNote: 'Planned fee at 4 sat/vB from the live UTXO set.',
+    });
+  });
+
+  it('falls back to the flat fastest rate for a malformed tier rate', async () => {
+    for (const feeRateSatPerVB of ['0', 'abc', '4.5']) {
+      expect(
+        await previewSendAmount(
+          'btc',
+          'bc1qpsp72plnsqe6e2dvtsetxtww2cz36ztmfxghpd',
+          'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq',
+          '0.0005',
+          { feeRateSatPerVB },
+        ),
+      ).toEqual({
+        ok: true,
+        amountBaseUnits: '50000',
+        feeBaseUnits: '1410',
+        totalBaseUnits: '51410',
+        feeNote: 'Planned fee at 10 sat/vB from the live UTXO set.',
+      });
+    }
+  });
+
   it('rejects an amount above the balance', async () => {
     expect(
       await previewSendAmount(
@@ -813,6 +856,53 @@ describe('signEvmOffline BSC (native BNB, chain id 56)', () => {
     ).resolves.toEqual({
       ok: false,
       reason: 'Signed ETH transaction chain id does not match the signing intent.',
+    });
+  });
+
+  it('verifyEthSignedTx refuses a gas-limit or fee tamper (L-01)', async () => {
+    // Signs 0.01 BNB at 20 Gwei max fee, zero tip, 21,000 gas (type 2).
+    const mnemonic = await createWallet();
+    const signed = await signEvmOffline(
+      'bsc',
+      mnemonic,
+      '',
+      TO,
+      '10000000000000000',
+      '0',
+      '20000000000',
+    );
+    expect(signed.ok).toBe(true);
+    if (!signed.ok) return;
+    const intent = {
+      from: signed.from,
+      to: TO,
+      amountBaseUnits: '10000000000000000',
+      nonce: '0',
+      chainId: 56,
+      gasLimitBaseUnits: '21000',
+      maxFeePerGasWei: '20000000000',
+      maxPriorityFeePerGasWei: '0',
+    };
+    await expect(
+      verifyEthSignedTx(signed.signedTxHex, intent),
+    ).resolves.toEqual({ ok: true });
+    await expect(
+      verifyEthSignedTx(signed.signedTxHex, { ...intent, gasLimitBaseUnits: '22000' }),
+    ).resolves.toEqual({
+      ok: false,
+      reason: 'Signed ETH transaction gas limit does not match the signing intent.',
+    });
+    await expect(
+      verifyEthSignedTx(signed.signedTxHex, { ...intent, maxFeePerGasWei: '21000000000' }),
+    ).resolves.toEqual({
+      ok: false,
+      reason: 'Signed ETH transaction fee does not match the signing intent.',
+    });
+    await expect(
+      verifyEthSignedTx(signed.signedTxHex, { ...intent, maxPriorityFeePerGasWei: '1000000000' }),
+    ).resolves.toEqual({
+      ok: false,
+      reason: 'Signed ETH transaction fee does not match the signing intent.',
     });
   });
 
@@ -1616,6 +1706,15 @@ describe('tronAddressToBytes', () => {
       tronAddressToBytes('0x27Ef5cDBe01777D62438AfFeb695e33fC2335979'),
     ).toThrow('Invalid TRON address.');
   });
+
+  it('rejects a TRON address with a bad checksum', () => {
+    // One character changed from the valid address above: same length
+    // and prefix, but the base58check checksum no longer matches, so
+    // the address must fail instead of decoding.
+    expect(() =>
+      tronAddressToBytes('TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9d'),
+    ).toThrow('Invalid TRON address.');
+  });
 });
 
 
@@ -2322,7 +2421,10 @@ describe('offline signing — determinism and TON external signer', () => {
 
   it('TON rejects v3r2 without a signer with unsupported-version', async () => {
     const result = await signTonOffline(...tonArgs, {
-      walletVersion: 'v3r2',
+      // The narrowed TonWalletVersion type carries v4r2 only; the cast
+      // exercises the runtime guard for a version the type no longer
+      // promises (L-04).
+      walletVersion: 'v3r2' as unknown as 'v4r2',
     });
 
     expect(result).toMatchObject({ ok: false, code: 'unsupported-version' });
@@ -3749,11 +3851,15 @@ describe('TRX post-sign verification (1A-F32)', () => {
       ok: false,
       reason: 'Signed TRC-20 transaction destination does not match the signing intent.',
     });
-    // A different token contract fails.
+    // A different token contract fails. The substitute must be a
+    // checksum-valid TRON address (DEST, the recipient): tronAddressToBytes
+    // validates the Base58Check checksum (Lane C L1), so a one-character
+    // tamper throws first and the generic post-sign reason is returned
+    // instead of the specific token-contract mismatch below.
     expect(
       verifyTrc20SignedTx(signed.signedTxJson, {
         ...intent,
-        tokenContract: 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'.replace('7', '8'),
+        tokenContract: DEST,
       }),
     ).toEqual({
       ok: false,
@@ -4904,6 +5010,68 @@ describe('previewTokenSendAmount / simulateTokenSend (Lane 2)', () => {
       ok: true,
       amountBaseUnits: '1000000',
       feeUnknown: true,
+    });
+  });
+
+  // C-L06 (fix-audit-3 Lane C): a malformed base-units string must
+  // return a failure, never throw inside BigInt().
+  it('previewTokenSendAmount returns adapter-unavailable for a malformed cached token balance', async () => {
+    await expect(
+      previewTokenSendAmount('eth', usdc, ethFrom, ethTo, '25', 'not-a-number'),
+    ).resolves.toEqual({
+      ok: false,
+      code: 'adapter-unavailable',
+      reason: 'The USDC balance is not loaded yet.',
+    });
+  });
+
+  it('previewSendAmount returns adapter-unavailable for a malformed live balance', async () => {
+    registerAdapter(
+      tokenStub(
+        'eth',
+        'not-a-number',
+        18,
+        okFee('eth', '420000000000000'),
+        okInputs({ kind: 'nonce', nonce: 5 }),
+      ),
+    );
+    await expect(
+      previewSendAmount('eth', ethFrom, ethTo, '0.001'),
+    ).resolves.toEqual({
+      ok: false,
+      code: 'adapter-unavailable',
+      reason: 'The balance is not loaded yet.',
+    });
+  });
+
+  it('simulateTokenSend on TRX reports bad-balance for a malformed adapter balance', async () => {
+    registerAdapter(
+      tokenStub(
+        'trx',
+        '100000000',
+        6,
+        okFee('trx', '280'),
+        okInputs({ kind: 'account', balanceSun: 'not-a-number' }),
+      ),
+    );
+    await expect(
+      simulateTokenSend(
+        'trx',
+        usdtTrx,
+        trxAddress,
+        trxAddress,
+        '1',
+        undefined,
+        {
+          fetchTokenBalance: async () => stubTokenBalance('10000000'),
+          estimateTrc20Energy: async () => null,
+        },
+      ),
+    ).resolves.toMatchObject({
+      ok: false,
+      code: 'simulation-failed',
+      reason: 'The TRON adapter did not return a valid balance.',
+      error: { code: 'bad-balance' },
     });
   });
 });

@@ -97,6 +97,11 @@ class LiveBalanceRepository(
     }
 
     private suspend fun solBalance(chain: ChainRecord, address: String): BalanceResult {
+        // The address goes straight into the RPC call: a malformed
+        // one must refuse here, not be sent to the endpoint.
+        if (!Validation.isValidSolana(address)) {
+            return BalanceResult.Unavailable("Not a valid Solana address.")
+        }
         val result = sweepJsonRpc(
             chain.rpcEndpoints,
             "getBalance",

@@ -124,6 +124,10 @@ const BASE_CHAIN = Object.assign(Object.create(null), {
 // accept 33-byte input in the tested build. Tested on wallet-core 4.9.3 WASM,
 // Node v22.23.4 (engines >=22 <23). NOTE: `new core.PublicKey(bytes, type)` does not exist on
 // 4.9.3 - use core.PublicKey.createWithData(bytes, enum) (verified first-hand).
+// The three sibling tools (derive-daemon.js, compare.js, generate.js) do NOT
+// normalise: they pass the getPublicKeyFromExtended key straight through,
+// which is already 65 bytes for TRON (docs/02) — this normalisation is
+// defence in depth for a key that arrives compressed.
 const SECP256K1_P = (1n << 256n) - (1n << 32n) - 977n;
 const readBE = (b) => BigInt("0x" + Buffer.from(b).toString("hex"));
 const write32 = (n) => Buffer.from(n.toString(16).padStart(64, "0"), "hex");

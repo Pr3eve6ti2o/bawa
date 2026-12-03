@@ -684,13 +684,6 @@ export async function fetchCoinbasePrices(
   return merged;
 }
 
-export async function fetchCoinbaseLtcPrice(
-  fetchFn: FetchFn,
-  nowMs?: number,
-): Promise<PriceEntry> {
-  return fetchCoinbasePrice(fetchFn, 'ltc', nowMs);
-}
-
 /**
  * Chart fallback: CoinGecko id -> Coinbase Exchange USD product for
  * the daily-candles endpoint (chart reliability fix, 2026-11-28).

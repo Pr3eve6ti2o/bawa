@@ -59,7 +59,7 @@ import {
   type ChainAdapter,
   type UtxoInput,
 } from './adapters/types';
-import { CHAIN_DECIMALS, decimalToBaseUnits } from './chain-amount-format';
+import { CHAIN_DECIMALS, decimalToBaseUnits, tryBigInt } from './chain-amount-format';
 import { isEnsName, resolveEnsName } from './ens';
 import { formatGwei, type FeeTierSelection } from './fee-tiers';
 import { isTestVault } from './vault';
@@ -107,6 +107,16 @@ type SendDevnetOptions = {
    * Absent, the flat adapter quote applies exactly as before.
    */
   feeTier?: FeeTierSelection;
+  /**
+   * L-35: the UTXO fee rate the user picked on the Send screen
+   * (Slow / Standard / Fast), in sat/vB — the picked tier's rate
+   * from the adapter's estimateUtxoFeeTiers. Only BTC uses it: the
+   * preview plans the fee at this rate instead of the flat fastest
+   * rate, so the reviewed fee is the fee that signs. Absent, or not
+   * a positive whole sat/vB value, the flat adapter quote applies
+   * exactly as before.
+   */
+  feeRateSatPerVB?: string;
   /**
    * W-01: the priority fee (maxPriorityFeePerGas, wei, decimal
    * string) for an EIP-1559 transaction — the tier's priority fee
@@ -348,7 +358,7 @@ export async function validateRecipient(
           })();
     if (coin === undefined) {
       // Kaspa and Starknet have no Wallet Core coin (their derivation
-      // lives in wallet/kaspa-address.ts and wallet/starknet-derive.ts),
+      // lives in engine/kaspa-address.ts and engine/starknet-derive.ts),
       // so Wallet Core cannot validate them — the in-app validators
       // decide instead. A valid address passes here and the send flow
       // then says plainly that sending on the chain isn't available
@@ -918,7 +928,14 @@ export async function previewSendAmount(
   if (balance.status !== 'ok') {
     return { ok: false, code: 'adapter-unavailable', reason: balance.reason };
   }
-  if (BigInt(amount) > BigInt(balance.data.valueBaseUnits)) {
+  // C-L06: the live balance string is adapter data, not a validated
+  // amount — a malformed value returns a failure instead of throwing
+  // inside BigInt().
+  const balanceBig = tryBigInt(balance.data.valueBaseUnits);
+  if (balanceBig === null) {
+    return { ok: false, code: 'adapter-unavailable', reason: 'The balance is not loaded yet.' };
+  }
+  if (BigInt(amount) > balanceBig) {
     return { ok: false, code: 'insufficient-funds', reason: 'Amount exceeds available balance.' };
   }
 
@@ -984,11 +1001,21 @@ export async function previewSendAmount(
     if (inputs.data.kind !== 'utxo') {
       return { ok: false, code: 'adapter-unavailable', reason: 'BTC adapter did not return UTXOs.' };
     }
+    // L-35: the picked tier's rate plans the fee; an absent or
+    // malformed override falls back to the flat fastest rate, never
+    // to a guessed one. The flat quote above stays the liveness
+    // check either way.
+    const rate =
+      options?.feeRateSatPerVB !== undefined &&
+      /^[0-9]+$/.test(options.feeRateSatPerVB) &&
+      BigInt(options.feeRateSatPerVB) > 0n
+        ? options.feeRateSatPerVB
+        : fee.data.feeBaseUnits;
     const planned = await planBtcFee(
       fromAddress,
       toAddress,
       amount,
-      fee.data.feeBaseUnits,
+      rate,
       inputs.data.utxos,
       devnet,
     );
@@ -999,7 +1026,7 @@ export async function previewSendAmount(
       planned.feeBaseUnits,
     );
     if (shortfall !== null) return shortfall;
-    return sendPreviewOk(amount, planned.feeBaseUnits, `Planned fee at ${fee.data.feeBaseUnits} sat/vB from the live UTXO set.`);
+    return sendPreviewOk(amount, planned.feeBaseUnits, `Planned fee at ${rate} sat/vB from the live UTXO set.`);
   }
 
   // P2-A, M2: the picked fee tier replaces the flat gas-price quote
@@ -1477,8 +1504,9 @@ function validAddressIndex(
 /**
  * TRON base58 address to its 21 address bytes (0x41 version + 20-byte
  * hash). A TRON base58 address decodes to 25 bytes (version + hash +
- * 4-byte checksum); the checksum is verified by length/prefix only here —
- * the address itself is validated by validateRecipient before signing.
+ * 4-byte checksum); the checksum is the first 4 bytes of the
+ * double-SHA-256 of the 21 version+hash bytes and is verified here, so
+ * a mistyped address fails instead of producing a wrong address.
  */
 export function tronAddressToBytes(address: string): Uint8Array {
   const alphabet =
@@ -1505,6 +1533,14 @@ export function tronAddressToBytes(address: string): Uint8Array {
   if (full.length !== 25 || full[0] !== 0x41) {
     throw new Error('Invalid TRON address.');
   }
+  // Base58Check: the last 4 bytes are the first 4 bytes of the
+  // double-SHA-256 of the 21 version+hash bytes.
+  const checksum = sha256(sha256(full.slice(0, 21), 'bytes'), 'bytes');
+  for (let i = 0; i < 4; i++) {
+    if (checksum[i] !== full[21 + i]) {
+      throw new Error('Invalid TRON address.');
+    }
+  }
   return full.slice(0, 21);
 }
 
@@ -1514,6 +1550,16 @@ type EthSignIntent = {
   amountBaseUnits: string;
   nonce: string;
   chainId: number;
+  // W-02: the gas limit and fee fields the signer used. The gas limit
+  // defaults to the fixed native limit (21,000) when the intent does
+  // not carry one, mirroring verifyEvmTokenSignedTx; the fee fields
+  // are asserted only when the intent carries them — a type-2 intent
+  // carries maxFeePerGasWei (+ maxPriorityFeePerGasWei), a legacy
+  // intent carries gasPriceWei.
+  gasLimitBaseUnits?: string;
+  maxFeePerGasWei?: string;
+  maxPriorityFeePerGasWei?: string;
+  gasPriceWei?: string;
 };
 
 /**
@@ -1639,6 +1685,42 @@ export async function verifyEthSignedTx(
         ok: false,
         reason: 'Signed ETH transaction chain id does not match the signing intent.',
       };
+    }
+    // W-02: the gas limit is the one the signer used — the intent's
+    // limit, else the fixed native limit (21,000), mirroring the
+    // token verifier. A signer bug that inflates the limit fails here
+    // instead of returning an overpriced transaction.
+    if (
+      parsed.gas === undefined ||
+      parsed.gas !== BigInt(intent.gasLimitBaseUnits ?? EVM_NATIVE_GAS_LIMIT.toString())
+    ) {
+      return {
+        ok: false,
+        reason: 'Signed ETH transaction gas limit does not match the signing intent.',
+      };
+    }
+    // W-02: the fee fields are the ones the signer used. viem parses
+    // a zero-valued RLP fee field as undefined, so an absent field
+    // reads as 0n here (the same rule recoverEvmTxSender uses).
+    if (intent.maxFeePerGasWei !== undefined) {
+      if (
+        (parsed.maxFeePerGas ?? 0n) !== BigInt(intent.maxFeePerGasWei) ||
+        (parsed.maxPriorityFeePerGas ?? 0n) !==
+          BigInt(intent.maxPriorityFeePerGasWei ?? '0')
+      ) {
+        return {
+          ok: false,
+          reason: 'Signed ETH transaction fee does not match the signing intent.',
+        };
+      }
+    }
+    if (intent.gasPriceWei !== undefined) {
+      if ((parsed.gasPrice ?? 0n) !== BigInt(intent.gasPriceWei)) {
+        return {
+          ok: false,
+          reason: 'Signed ETH transaction fee does not match the signing intent.',
+        };
+      }
     }
     // W-01: either the legacy fee fields (gasPrice + v) or the
     // type-2 signature field (yParity) must be present. The type-2
@@ -1913,14 +1995,22 @@ export async function signEvmOffline(
   // DA-012: post-sign verification runs here, inside the signer, before
   // the signed payload can reach any broadcast. The signed transaction
   // is re-decoded with viem (an independent RLP/ecrecover path from
-  // Wallet Core's signer) and from/to/value/nonce/chainId are asserted
-  // against the signing intent; a mismatch refuses the send outright.
+  // Wallet Core's signer) and from/to/value/nonce/chainId, the gas
+  // limit and the fee fields are asserted against the signing intent;
+  // a mismatch refuses the send outright.
   const verified = await verifyEthSignedTx(signed.signedTxHex, {
     from: normalizeEvmAddress(from),
     to: toAddress,
     amountBaseUnits,
     nonce,
     chainId,
+    gasLimitBaseUnits: gasLimit.toString(),
+    ...(fee.kind === 'eip1559'
+      ? {
+          maxFeePerGasWei: fee.maxFeePerGas.toString(),
+          maxPriorityFeePerGasWei: fee.maxPriorityFeePerGas.toString(),
+        }
+      : { gasPriceWei: fee.gasPrice.toString() }),
   });
   if (!verified.ok) {
     return {
@@ -2713,7 +2803,12 @@ type TonSignedTx =
   | { ok: true; signedBocBase64: string; messageHash: string; from: string }
   | SendFailure;
 
-export type TonWalletVersion = 'v4r2' | 'v3r2' | 'v4' | 'v5r1';
+// Only v4r2 is a supported TON wallet version here: address derivation
+// is V4R2-only, so signTonOffline / signJettonOffline refuse any other
+// value with 'unsupported-version' before signing. The type carries
+// just v4r2 so a caller cannot be promised a version that fails loudly;
+// the runtime guard stays for cast or plain-JS callers.
+export type TonWalletVersion = 'v4r2';
 
 /** Domain-binding context handed to the external signer. */
 type SignatureDomain = {
@@ -5586,7 +5681,16 @@ export async function previewTokenSendAmount(
     };
   }
   const amount = decimalToBaseUnits(amountDecimal, token.decimals);
-  if (amount === null || BigInt(amount) <= 0n) {
+  // C-L06: decimalToBaseUnits returns digits-or-null, so tryBigInt
+  // cannot fail here — it guards the comparison if that contract
+  // ever changes. The cached token balance is screen data, so it is
+  // parsed the same way: a malformed value returns a failure instead
+  // of throwing inside BigInt().
+  if (amount === null) {
+    return { ok: false, code: 'invalid-input', reason: 'Enter a valid amount.' };
+  }
+  const amountBig = tryBigInt(amount);
+  if (amountBig === null || amountBig <= 0n) {
     return { ok: false, code: 'invalid-input', reason: 'Enter a valid amount.' };
   }
   if (tokenBalanceBaseUnits === null) {
@@ -5596,7 +5700,15 @@ export async function previewTokenSendAmount(
       reason: `The ${token.symbol} balance is not loaded yet.`,
     };
   }
-  if (BigInt(amount) > BigInt(tokenBalanceBaseUnits)) {
+  const tokenBalanceBig = tryBigInt(tokenBalanceBaseUnits);
+  if (tokenBalanceBig === null) {
+    return {
+      ok: false,
+      code: 'adapter-unavailable',
+      reason: `The ${token.symbol} balance is not loaded yet.`,
+    };
+  }
+  if (amountBig > tokenBalanceBig) {
     return {
       ok: false,
       code: 'insufficient-funds',
@@ -5782,10 +5894,27 @@ export async function simulateTokenSend(
       );
     }
   } else if (chain === 'trx') {
-    if (
-      data.kind !== 'account' ||
-      BigInt(data.balanceSun) < BigInt(preview.feeBaseUnits)
-    ) {
+    // C-L06: balanceSun is a live adapter string — a malformed value
+    // is a bad simulation input, not a throw inside BigInt(). The
+    // kind-mismatch case keeps its existing insufficient-funds result.
+    if (data.kind !== 'account') {
+      return simulationFailed(
+        chain,
+        undefined,
+        'insufficient-funds',
+        'The TRX balance no longer covers the estimated fee.',
+      );
+    }
+    const balanceSun = tryBigInt(data.balanceSun);
+    if (balanceSun === null) {
+      return simulationFailed(
+        chain,
+        undefined,
+        'bad-balance',
+        'The TRON adapter did not return a valid balance.',
+      );
+    }
+    if (balanceSun < BigInt(preview.feeBaseUnits)) {
       return simulationFailed(
         chain,
         undefined,

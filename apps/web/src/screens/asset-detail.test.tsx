@@ -1229,6 +1229,66 @@ describe('asset detail screen', () => {
     }
   });
 
+  it('names the locked state instead of an empty derived-addresses list (L-25)', async () => {
+    // L-25: a locked vault clears the vault addresses (lockVault),
+    // so the section fell through to an empty <ul> with no message.
+    // The locked state now says so and offers Unlock, as the
+    // balance and history sections already do.
+    setWallet(
+      {
+        ...perChain({ status: 'unavailable', reason: 'no-adapter' }),
+        eth: { status: 'unavailable', reason: 'no-address' },
+      },
+      perChain(emptyHistory),
+      {
+        vaultState: 'locked',
+        addresses: perChain([] as { index: number; address: string }[]),
+        vaultAddresses: perChain([] as string[]),
+      },
+    );
+    const mounted = await mountScreen('/assets/eth');
+    try {
+      const derived = mounted.div.querySelector('#derived-addresses-heading');
+      const derivedSection = derived?.closest('section');
+      expect(derivedSection?.textContent).toContain('Locked. Unlock to see derived addresses.');
+      expect(derivedSection?.querySelector('a[href="/lock"]')).not.toBeNull();
+      expect(derivedSection?.querySelectorAll('ul li')).toHaveLength(0);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('names the gate-failed, stale and ready-empty states in derived addresses (L-25)', async () => {
+    // L-25: the same wordless empty list covered the other
+    // fall-through states. Each now names itself; stale offers a
+    // Retry through refreshChain.
+    const cases = [
+      { uiState: 'gate-failed', message: 'Unable to load derived addresses.' },
+      { uiState: 'stale', message: 'Derived addresses are out of date.' },
+      { uiState: 'ready', message: 'No derived addresses for this chain.' },
+    ] as const;
+    for (const { uiState, message } of cases) {
+      setWallet(
+        perChain({ status: 'unavailable', reason: 'no-adapter' }),
+        perChain(emptyHistory),
+        {
+          addresses: perChain([] as { index: number; address: string }[]),
+          vaultAddresses: perChain([] as string[]),
+          uiState: perChain(uiState),
+        },
+      );
+      const mounted = await mountScreen('/assets/eth');
+      try {
+        const derived = mounted.div.querySelector('#derived-addresses-heading');
+        const derivedSection = derived?.closest('section');
+        expect(derivedSection?.textContent).toContain(message);
+        expect(derivedSection?.querySelectorAll('ul li')).toHaveLength(0);
+      } finally {
+        await mounted.cleanup();
+      }
+    }
+  });
+
   it('never shows the raw token-history reason on a 429 (F5, D6)', async () => {
     // D6: a rate-limited token history used to render the raw
     // "HTTP 429" after "Could not load token transactions." — the

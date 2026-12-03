@@ -200,10 +200,20 @@ export function formatListAmountWithSymbol(
 }
 
 /**
- * Convert a human decimal amount (e.g. "1.5") into smallest units
- * ("1500000000000000000" at 18 decimals). Returns null for an invalid
- * amount or one with more fraction digits than the chain supports.
+ * Parse a base-units decimal string to bigint, or null when it is not
+ * a non-negative integer string. BigInt() throws on malformed input,
+ * so every value that arrives from a screen cache, a live adapter
+ * balance, or a display input goes through here instead of a bare
+ * BigInt() call (C-L06).
  */
+export function tryBigInt(value: string): bigint | null {
+  if (!/^\d+$/.test(value)) return null;
+  try {
+    return BigInt(value);
+  } catch {
+    return null;
+  }
+}
 export function decimalToBaseUnits(amount: string, decimals: number): string | null {
   const trimmed = amount.trim();
   if (!/^\d+(\.\d+)?$/.test(trimmed)) return null;

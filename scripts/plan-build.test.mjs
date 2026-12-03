@@ -359,3 +359,52 @@ test('android-wallet create is still rejected (B-3 decision: no on-device creati
     JSON.stringify(result.errors),
   );
 });
+
+// L7 L5: the profile-level status is chain-blind — chainSupport can veto
+// a profile-level yes. web-power-user says history IMPLEMENTED_AND_VERIFIED
+// for every chain, but chainSupport records bsc (and base) history as
+// NOT_SUPPORTED, so those plans must fail closed while eth passes.
+test('chainSupport vetoes history for bsc under web-power-user (profile says yes, chainSupport says NOT_SUPPORTED)', () => {
+  const result = planFromRequest(
+    request({
+      networks: [{ id: 'bsc', profile: 'web-power-user' }],
+      require: ['history'],
+    }),
+    REGISTRY_DIR,
+  );
+  assert.equal(result.ok, false, JSON.stringify(result));
+  assert.ok(
+    codes(result).includes('OPERATION_NOT_SUPPORTED'),
+    JSON.stringify(result.errors),
+  );
+  assert.match(
+    result.errors.find((e) => e.code === 'OPERATION_NOT_SUPPORTED').message,
+    /chainSupport/,
+  );
+});
+
+test('chainSupport vetoes history for base under web-power-user', () => {
+  const result = planFromRequest(
+    request({
+      networks: [{ id: 'base', profile: 'web-power-user' }],
+      require: ['history'],
+    }),
+    REGISTRY_DIR,
+  );
+  assert.equal(result.ok, false, JSON.stringify(result));
+  assert.ok(
+    codes(result).includes('OPERATION_NOT_SUPPORTED'),
+    JSON.stringify(result.errors),
+  );
+});
+
+test('history for eth under web-power-user still passes (chainSupport agrees)', () => {
+  const result = planFromRequest(
+    request({
+      networks: [{ id: 'eth', profile: 'web-power-user' }],
+      require: ['history'],
+    }),
+    REGISTRY_DIR,
+  );
+  assert.equal(result.ok, true, JSON.stringify(result.errors));
+});

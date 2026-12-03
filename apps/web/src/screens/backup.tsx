@@ -193,7 +193,7 @@ function RecoveryPhrasePanel({
       {/* P3-A (style B): the phrase panel is flat — uniform radius,
           1px hairline borders. The shares panel and the tabs keep the
           existing treatment; that is P3-B. */}
-      <Card radius="flat" borderWidth="hairline" className="order-1 lg:col-span-2">
+      <Card className="order-1 lg:col-span-2">
         <CardHeader>
           <CardTitle>Recovery phrase</CardTitle>
           <CardDescription>
@@ -249,7 +249,7 @@ function RecoveryPhrasePanel({
         <h2 id="backup-profiles" className="font-semibold">
           Recovery profiles
         </h2>
-          {/* Lane 5: the 24-row profile list used to sit between the
+          {/* Lane 5: the 27-row profile list used to sit between the
               intro and the Reveal section, pushing the reveal two
               screens down. The rows are internal derivation ids the
               user cannot act on without the words, so they collapse
@@ -597,7 +597,7 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
   // Check sit side by side. Below lg the cards stack, as before.
   return (
     <div className="space-y-4 lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start lg:space-y-0">
-      <Card radius="flat" className="lg:col-span-2">
+      <Card className="lg:col-span-2">
         <CardHeader>
           <CardTitle>Backup shares</CardTitle>
           <CardDescription>
@@ -625,7 +625,7 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
         </CardContent>
       </Card>
 
-      <Card radius="flat">
+      <Card>
         <CardHeader>
           <CardTitle>Create shares</CardTitle>
           <CardDescription>
@@ -753,7 +753,7 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
         </CardContent>
       </Card>
 
-      <Card radius="flat">
+      <Card>
         <CardHeader>
           <CardTitle>Check shares</CardTitle>
           <CardDescription>

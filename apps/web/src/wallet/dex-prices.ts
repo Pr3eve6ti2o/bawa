@@ -337,7 +337,12 @@ export async function fetchTonJettonPrices(
 ): Promise<PriceMap> {
   const resolvedNowMs = nowMs ?? Date.now();
   if (requests.length === 0) return {};
-  const masters = requests.map((request) => request.contract).join(',');
+  // L-27: each master is encoded before the comma join — a raw join
+  // lets a master containing a reserved character rewrite the query
+  // (TonAPI masters are base64url, but the join must not assume it).
+  const masters = requests
+    .map((request) => encodeURIComponent(request.contract))
+    .join(',');
   const url = `${TONAPI_RATES_BASE_URL}/v2/rates?tokens=${masters}&currencies=usd`;
   const result = await fetchJsonWithTimeout(fetchFn, url);
   if (result.status === 'error') {

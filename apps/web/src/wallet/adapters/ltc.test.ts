@@ -149,6 +149,32 @@ describe('litecoin adapter — history, fee, inputs', () => {
     });
   });
 
+  // L-35: the mempool's three rates, the same shape as BTC's. LTC
+  // has no send path yet, so no screen offers the choice — the data
+  // is exposed for when it lands.
+  it('returns the fast / standard / slow fee tiers in sat/vB', async () => {
+    const adapter = createLtcAdapter({
+      transport: ltcTransport({
+        ...okHandlers,
+        fees: { fastestFee: 12, halfHourFee: 6, hourFee: 3 },
+      }),
+    });
+    const result = await adapter.estimateUtxoFeeTiers?.();
+    expect(result).toMatchObject({
+      status: 'ok',
+      data: {
+        chain: 'ltc',
+        satPerVByte: { fast: '12', standard: '6', slow: '3' },
+      },
+    });
+  });
+
+  it('errors on tiers when the recommended response is missing a tier', async () => {
+    const adapter = createLtcAdapter({ transport: ltcTransport(okHandlers) });
+    const result = await adapter.estimateUtxoFeeTiers?.();
+    expect(result?.status).toBe('error');
+  });
+
   it('returns UTXOs for tx inputs', async () => {
     const adapter = createLtcAdapter({
       transport: ltcTransport({

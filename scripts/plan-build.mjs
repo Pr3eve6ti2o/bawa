@@ -91,8 +91,12 @@ export const OFFLINE_FORBIDDEN_OPERATIONS = ['balance', 'history', 'fee-quote'];
 //   (tools/mainnet-signing/local-signing.mjs).
 // - balance / history / fee-quote have NO registry capability key: no
 //   entry in capabilities.json covers live balances, history or fee
-//   quotes, so they fail closed (OPERATION_NOT_SUPPORTED) until the
-//   registry lane records per-operation status for them.
+//   quotes, so the no-operations fallback below fails them closed
+//   (OPERATION_NOT_SUPPORTED). Profiles WITH an operations object are
+//   checked against it first — and then against chainSupport (step 6),
+//   the per-chain roll-up, which can veto a profile-level yes (e.g.
+//   history for bsc under web-power-user: the profile says
+//   IMPLEMENTED_AND_VERIFIED, chainSupport says NOT_SUPPORTED).
 export const OPERATION_CAPABILITY_KEY = {
   create: 'generate',
   derive: 'derive',
@@ -176,6 +180,11 @@ export function loadRegistry(registryDir = DEFAULT_REGISTRY_DIR) {
   return {
     profiles: profileList,
     capabilityEntries,
+    // Per-chain operation roll-up (capabilities.json chainSupport), for
+    // the step-6 veto. A chain with no entry keeps the profile verdict.
+    chainSupport: isObject(capabilities.chainSupport)
+      ? capabilities.chainSupport
+      : {},
     chainIds,
     evmTxChainIds,
     dir: registryDir,
@@ -414,7 +423,7 @@ function mainnetEntryFor(capabilityEntries, chain) {
 // --- Planner ---
 
 export function planFromRequest(request, registryDir = DEFAULT_REGISTRY_DIR) {
-  const { profiles, capabilityEntries, chainIds, evmTxChainIds } =
+  const { profiles, capabilityEntries, chainSupport, chainIds, evmTxChainIds } =
     loadRegistry(registryDir);
   const errors = [];
 
@@ -518,6 +527,26 @@ export function planFromRequest(request, registryDir = DEFAULT_REGISTRY_DIR) {
             err(
               'OPERATION_NOT_SUPPORTED',
               `operation '${operation}' is not supported for chain '${chain}' on profile '${profileId}' (profile operations status: ${fromProfile.found ? JSON.stringify(fromProfile.status) : 'not listed'}; supported statuses: ${supportedStatusList()})`,
+            ),
+          );
+          continue;
+        }
+        // Per-chain veto (L7 L5): the profile-level status is
+        // chain-blind. chainSupport records the per-chain roll-up;
+        // when it explicitly records a non-supported status for this
+        // chain + operation, the plan fails closed. A chain with no
+        // chainSupport entry keeps the profile verdict (no per-chain
+        // data to contradict it).
+        const chainStatus =
+          chainSupport?.[chain]?.operations?.[operation];
+        if (
+          chainStatus !== undefined &&
+          !SUPPORTED_STATUSES.includes(chainStatus)
+        ) {
+          errors.push(
+            err(
+              'OPERATION_NOT_SUPPORTED',
+              `operation '${operation}' is not supported for chain '${chain}' on profile '${profileId}' (chainSupport status: ${JSON.stringify(chainStatus)}; supported statuses: ${supportedStatusList()})`,
             ),
           );
         }

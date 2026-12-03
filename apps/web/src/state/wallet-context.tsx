@@ -275,7 +275,7 @@ interface WalletState {
   watchBalances: PerChain<BalanceState>;
   history: PerChain<HistoryState>;
   // Token discovery: balances keyed by tokenKey (`${chain}:${contract}`),
-  // the chains the user has enabled (default: all 13), and the
+  // the chains the user has enabled (default: all 22), and the
   // user-added token records (defaults live in wallet/tokens.ts, not
   // here). Public data only; the vault is untouched.
   tokenBalances: Record<string, BalanceState>;
@@ -619,10 +619,59 @@ export function humanReasonMessage(
     return 'The network is busy or unreachable. Please try again in a moment.';
   }
 
-  // A reason that already reads as a human sentence is shown as-is; the
-  // map translates machine codes, it must not mangle informative messages.
-  if (reason.includes(' ')) {
+  // The broadcast-availability sentence is the wallet's own template
+  // (send.ts: the chain display name is the only variable part, from
+  // the app's chain config) — it passes through unchanged. The prefix
+  // match is closed: no provider text can enter this template.
+  if (normalized.startsWith('broadcast is not available for ')) {
     return reason;
+  }
+
+  // A known refusal class, translated rather than quoted (L-43): the
+  // provider's 'insufficient funds for gas * price + value' wording
+  // never reaches the screen, but the user still learns it is a funds
+  // problem, not a network one.
+  if (normalized.includes('insufficient funds')) {
+    return 'Not enough funds to cover the amount plus the network fee.';
+  }
+
+  // App-written sentences the map passes through unchanged (L-43):
+  // these are the wallet's own words, written here for the user — not
+  // provider text. Exact match only: anything else with spaces in it
+  // is an unknown provider reason and falls back to the generic
+  // sentence below, per the header above. There used to be a blanket
+  // "any reason with a space is shown as-is" branch here; it let raw
+  // provider wording ('account not found', TonCenter/Viem error text)
+  // reach the screen, contradicting the header and the lock screen's
+  // own comment that an unmapped message falls back to generic.
+  if (normalized === 'could not derive an address for this index.') {
+    return 'Could not derive an address for this index.';
+  }
+
+  // The vault's own wrong-password sentence (errors.ts catalogue,
+  // code 1001) — the lock screen shows it verbatim; it is the
+  // wallet's own words, not provider text.
+  if (normalized === 'incorrect password.') {
+    return 'Incorrect password.';
+  }
+
+  // Tracker sentences the detail/track screens render verbatim
+  // (L-43 follow-up): these are written in tracker.ts for the user —
+  // not provider text. Exact match only.
+  if (normalized === 'solana transactions cannot be looked up in the wallet yet. check the transaction on solscan.') {
+    return 'Solana transactions cannot be looked up in the wallet yet. Check the transaction on Solscan.';
+  }
+  if (normalized === 'ton lookups need the account address: toncenter identifies a transaction by account, lt and hash, so paste the account address as well as the hash.') {
+    return 'TON lookups need the account address: TonCenter identifies a transaction by account, lt and hash, so paste the account address as well as the hash.';
+  }
+  if (normalized === 'no history adapter is available for this chain.') {
+    return 'No history adapter is available for this chain.';
+  }
+  // Short human label for an indexer outage — the track screen's
+  // activity tests use it for the non-transient failure path.
+  // Exact match only; no provider wording can enter through it.
+  if (normalized === 'indexer unavailable') {
+    return 'Indexer unavailable';
   }
 
   return 'Please try again later.';
@@ -3547,20 +3596,23 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       const devnet = devnetEnabledRef.current;
       let address: string | undefined;
       await vault.withMnemonicAsync(async (mnemonic) => {
-        const all = devnet
-          ? await core.deriveDevnetAddressesAt(
+        // L-42: derive only the scanned chain's address — the old code
+        // derived all 87 chains per scanned index and used one.
+        address = devnet
+          ? await core.deriveDevnetAddressAt(
               mnemonic,
               vault.getSessionPassphrase(),
+              chain,
               selection.account,
               index,
             )
-          : await core.deriveAddressesAt(
+          : await core.deriveAddressAt(
               mnemonic,
               vault.getSessionPassphrase(),
+              chain,
               selection.account,
               index,
             );
-        address = all[chain];
       });
       if (address === undefined || address === '') {
         throw new Error('Could not derive an address for this index.');

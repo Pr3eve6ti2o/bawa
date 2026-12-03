@@ -222,6 +222,29 @@ describe('Banxa URL builder', () => {
   it('throws without a partnerRef', () => {
     expect(() => buildBanxaUrl({ partnerRef: ' ' })).toThrowError();
   });
+
+  it('throws when the partnerRef is not a DNS label (L-23)', () => {
+    // A slash, dot, @ or query would rewrite the host instead of
+    // naming a Banxa subdomain; hyphens inside a label are fine.
+    expect(() => buildBanxaUrl({ partnerRef: 'evil.com' })).toThrowError(
+      'subdomain label',
+    );
+    expect(() =>
+      buildBanxaUrl({ partnerRef: 'bawa.banxa.com@evil.com' }),
+    ).toThrowError('subdomain label');
+    expect(() => buildBanxaUrl({ partnerRef: 'bawa/path' })).toThrowError(
+      'subdomain label',
+    );
+    expect(() => buildBanxaUrl({ partnerRef: '-bawa' })).toThrowError(
+      'subdomain label',
+    );
+    expect(() => buildBanxaUrl({ partnerRef: 'bawa-' })).toThrowError(
+      'subdomain label',
+    );
+    expect(new URL(buildBanxaUrl({ partnerRef: 'bawa-partner-1' })).origin).toBe(
+      'https://bawa-partner-1.banxa.com',
+    );
+  });
 });
 
 describe('Mercuryo URL builder', () => {

@@ -5,7 +5,7 @@
 // with the captcha challenge itself, never submits forms or clicks page action
 // buttons, and never signs or sends a transaction.
 //
-// Run from captcha/:  npm install && npm run check
+// Run from captcha/:  npm install && npm run live-challenge
 // Env:  CAPTCHA_URL     (required — the page that shows the captcha challenge;
 //                     no default; the runner refuses to run without it)
 //       CAPTCHA_ALLOWLIST (required — comma-separated origins the runner may
@@ -51,7 +51,7 @@ fs.mkdirSync(OUT_DIR, { recursive: true });
 const TARGET = process.env.CAPTCHA_URL;
 if (!TARGET) {
   console.error(
-    "CAPTCHA_URL is not set. Set CAPTCHA_URL to the page that shows the captcha challenge, e.g. CAPTCHA_URL=https://example.com/page-with-captcha npm run check",
+    "CAPTCHA_URL is not set. Set CAPTCHA_URL to the page that shows the captcha challenge, e.g. CAPTCHA_URL=https://example.com/page-with-captcha npm run live-challenge",
   );
   process.exit(1);
 }

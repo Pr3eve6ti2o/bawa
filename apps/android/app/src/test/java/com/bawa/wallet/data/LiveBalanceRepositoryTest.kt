@@ -196,7 +196,7 @@ class LiveBalanceRepositoryTest {
 
     private val trxUsdt = """
         {"chain":"trx","contract":"TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
-        "tokenKey":"trx:TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+        "tokenKey":"trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t",
         "name":"Tether USD","symbol":"USDT","decimals":6,"coingeckoId":"tether",
         "coingeckoPlatform":"tron","verifiedSource":"test","priceSource":"test",
         "priceFallback":"test"}
@@ -367,6 +367,19 @@ class LiveBalanceRepositoryTest {
         assertEquals(9, result.decimals)
     }
 
+    @Test
+    fun solBalanceRejectsInvalidAddress() = runBlocking {
+        val registry = registryWith(
+            chainJson("sol", null, 9, listOf("https://solana-rpc.example", "https://solana2.example"))
+        )
+        val transport = FakeTransport()
+        val repo = LiveBalanceRepository(registry, emptyTokens(), transport)
+        val result = repo.balance("sol", "not-a-solana-address")
+        assertTrue(result is BalanceResult.Unavailable)
+        // Nothing went to the RPC: the address refused before any call.
+        assertTrue(transport.calls.isEmpty())
+    }
+
     // --- TRON --------------------------------------------------------------
 
     @Test
@@ -498,22 +511,38 @@ class LiveBalanceRepositoryTest {
                 "EQB6GAOYDXeH-mbkLsP7OoXF1a8RUCPIajHI1QDF9TGg-68I",
             ),
         )
+        // The guide fixture (CRC-valid friendly form) passes.
+        assertTrue(
+            LiveBalanceRepository.isTonAddress(
+                "UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn",
+            ),
+        )
         // Same shape, flipped last character: the CRC fails.
         assertTrue(
             !LiveBalanceRepository.isTonAddress(
                 "EQCD39VS5jcptHL8vMjEXrzGaRcCVYto7HUn4bpAOg8xqB2M",
             ),
         )
+        // Same 48-char EQ shape, flipped last character: the CRC
+        // fails, so it is not an address. The old length-48 +
+        // prefix check accepted this.
+        assertTrue(
+            !LiveBalanceRepository.isTonAddress(
+                "EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDt",
+            ),
+        )
         // 48 chars with the right prefix but no valid CRC at all.
         assertTrue(
             !LiveBalanceRepository.isTonAddress("EQ" + "A".repeat(46)),
         )
-        // The raw form still validates.
+        // The raw form still validates; a short hex tail does not.
         assertTrue(
             LiveBalanceRepository.isTonAddress(
                 "0:" + "ab".repeat(32),
             ),
         )
+        assertTrue(LiveBalanceRepository.isTonAddress("0:" + "00".repeat(32)))
+        assertTrue(!LiveBalanceRepository.isTonAddress("0:" + "00".repeat(31)))
         assertTrue(
             !LiveBalanceRepository.isTonAddress("not an address"),
         )
@@ -539,6 +568,7 @@ class LiveBalanceRepositoryTest {
         )
     }
 
+
     @Test
     fun tronTokenBalanceQueriesTheRightAccount() = runBlocking {
         // DA-017 end to end: the balanceOf parameter must be the
@@ -556,7 +586,7 @@ class LiveBalanceRepositoryTest {
         val repo = LiveBalanceRepository(registry, tokensWith(trxUsdt), transport)
         val token = TokenRepository.load(
             """{"version":1,"sourceCommit":"test","sourceDirty":false,"tokenCount":1,"tokens":[$trxUsdt]}""",
-        ).tokenByKey("trx:TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t")!!
+        ).tokenByKey("trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t")!!
         val result = repo.tokenBalance(token, owner)
         assertTrue(result is BalanceResult.Available)
         assertEquals("1000000", (result as BalanceResult.Available).rawAmount)
@@ -608,7 +638,7 @@ class LiveBalanceRepositoryTest {
             chainJson("trx", null, 6, listOf("https://api.trongrid.io", "https://tron-rpc.publicnode.com"))
         )
         val transport = FakeTransport()
-        // balanceOf for the owner: 258,880,897 base units (258.880897 USDT).
+        // balanceOf for the owner: 1,000,000 base units (1.000000 USDT).
         val encoded = "0f4240".let { "0x" + "0".repeat(58) + "0f4240" }
         transport.onPost(
             "https://api.trongrid.io/wallet/triggerconstantcontract",
@@ -617,7 +647,7 @@ class LiveBalanceRepositoryTest {
         val repo = LiveBalanceRepository(registry, tokensWith(trxUsdt), transport)
         val token = TokenRepository.load(
             """{"version":1,"sourceCommit":"test","sourceDirty":false,"tokenCount":1,"tokens":[$trxUsdt]}"""
-        ).tokenByKey("trx:TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t")!!
+        ).tokenByKey("trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t")!!
         val result = repo.tokenBalance(token, "TU3kjFuhtEo42tsCBtfYUAZxoqQ4yuSLQ5")
         assertTrue(result is BalanceResult.Available)
         assertEquals("1000000", (result as BalanceResult.Available).rawAmount)
@@ -805,6 +835,13 @@ class LiveBalanceRepositoryTest {
         // usdc8UkQMkuhJmcceTmrJBcW5P2V5LRZGy9MCGvH6Lw, not OWNER_B.
         // That is a derivation drift, not a balance — it fails loudly,
         // exactly like the web's rule, never a wrong number.
+        // Corroborated, not just pinned: the web derives the same ATA
+        // for OWNER_B from an independent @solana/spl-token 0.4.9
+        // oracle (apps/web/src/wallet/adapters/token-balances.test.ts
+        // :1176-1186, "matches @solana/spl-token
+        // getAssociatedTokenAddressSync"), so the pinned ATA is not
+        // the Android code's own word. The parsed-owner value is the
+        // 2026-12-01 live probe itself.
         val transport = FakeTransport()
         transport.onRpc(
             "https://solana-rpc.example",

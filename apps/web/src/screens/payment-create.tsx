@@ -201,16 +201,15 @@ export function PaymentCreateScreen() {
     if (amountBaseUnits === null || devnetEnabled) return null;
     if (priceEntry === undefined || priceEntry.status !== 'fresh') return null;
     if (!isFreshQuote(priceEntry.quote, Date.now())) return null;
-    try {
-      const minorUnits = fiatMinorUnits(
-        amountBaseUnits,
-        decimals,
-        usdPriceToMinorUnitsPerWhole(priceEntry.quote.usdPrice),
-      );
-      return `≈ ${formatFiatUSD(minorUnits)}`;
-    } catch {
-      return null;
-    }
+    // L-28: fiatMinorUnits returns null for an unpriceable (too large)
+    // value instead of throwing — no try/catch needed here any more.
+    const minorUnits = fiatMinorUnits(
+      amountBaseUnits,
+      decimals,
+      usdPriceToMinorUnitsPerWhole(priceEntry.quote.usdPrice),
+    );
+    if (minorUnits === null) return null;
+    return `≈ ${formatFiatUSD(minorUnits)}`;
   }, [amountBaseUnits, decimals, priceEntry, devnetEnabled]);
 
   const amountError =
@@ -449,7 +448,7 @@ export function PaymentCreateScreen() {
               type="button"
               aria-pressed={token === null}
               onClick={() => setToken(null)}
-              className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-flat-sm text-left text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+              className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-flat-sm text-left text-ink"
             >
               <ChainLogo chain={effectiveChain} size={24} />
               <span className="min-w-0 flex-1 truncate text-base font-semibold">
@@ -551,7 +550,7 @@ export function PaymentCreateScreen() {
               type="button"
               aria-pressed={expiryMinutes === option.minutes}
               onClick={() => setExpiryMinutes(option.minutes)}
-              className={`flex min-h-11 items-center rounded-flat-sm border border-ink px-3 text-base text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink ${
+              className={`flex min-h-11 items-center rounded-flat-sm border border-ink px-3 text-base text-ink ${
                 expiryMinutes === option.minutes ? 'bg-sun font-semibold' : 'bg-paper'
               }`}
             >

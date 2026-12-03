@@ -231,6 +231,12 @@ class PaymentUriTest {
     }
 
     @Test
+    fun eip681RejectsExtraPathSegments() {
+        failReason("ethereum:$ethAddress@1/transfer/extra?address=$baseRecipient&uint256=100")
+        failReason("ethereum:$ethAddress@1/transfer/extra/more?address=$baseRecipient&uint256=100")
+    }
+
+    @Test
     fun eip681TransferResolvesTokenAndAmount() {
         val usdc = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"
         val request = ok(

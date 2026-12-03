@@ -69,6 +69,33 @@ class RegistryDriftTest {
                 bundled.readBytes()
             )
         }
+
+        // Reverse direction: every canonical web icon must have a
+        // bundled copy. The loops above only prove each bundled icon
+        // matches a canonical source; a canonical icon missing from
+        // the bundle passed silently.
+        val canonicalChains = chainsDir.listFiles()
+            ?.filter { it.extension == "webp" }.orEmpty()
+        for (canonical in canonicalChains) {
+            val bundled = File(root, "apps/android/app/src/main/assets/icons/chains/${canonical.name}")
+            assertTrue("no bundled copy for ${canonical.name}", bundled.isFile)
+            assertArrayEquals(
+                "icons/chains/${canonical.name} drifted from apps/web/src/assets/chains/${canonical.name}",
+                canonical.readBytes(),
+                bundled.readBytes()
+            )
+        }
+        val canonicalTokens = tokensDir.listFiles()
+            ?.filter { it.extension == "webp" }.orEmpty()
+        for (canonical in canonicalTokens) {
+            val bundled = File(root, "apps/android/app/src/main/assets/icons/tokens/${canonical.name}")
+            assertTrue("no bundled copy for ${canonical.name}", bundled.isFile)
+            assertArrayEquals(
+                "icons/tokens/${canonical.name} drifted from apps/web/src/assets/tokens/${canonical.name}",
+                canonical.readBytes(),
+                bundled.readBytes()
+            )
+        }
     }
 
     private fun assertEquals(expected: Int, actual: Int) {

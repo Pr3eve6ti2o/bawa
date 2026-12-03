@@ -89,6 +89,9 @@ function readFileCapped(filePath, maxBytes) {
 function addrFromXpub(core, xpub, coin, fullPath) {
   const pubkey = core.HDWallet.getPublicKeyFromExtended(xpub, coin, fullPath);
   try {
+    // No trx65 normalisation here: pubkey comes from
+    // getPublicKeyFromExtended, already 65 bytes for TRON (docs/02;
+    // see the F-006 comment in derive.js).
     return core.CoinTypeExt.deriveAddressFromPublicKey(coin, pubkey);
   } finally {
     pubkey.delete();

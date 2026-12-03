@@ -1,7 +1,11 @@
 // Item D — ADD TOKEN, ALL TOKENS: any token by contract address, with a
 // live price even when it is NOT listed on CoinGecko.
-// - EVM unlisted (ANTS on BSC): CoinGecko 404s, DexScreener prices it.
-// - SPL unlisted (DISC on Solana): CoinGecko 404s, DexScreener prices it.
+// - EVM unlisted (ANTS on BSC): CoinGecko 404s and DexScreener has no
+//   pair, so Price unavailable (the pair seen 2026-11-23 is gone; live
+//   2026-12-01).
+// - SPL unlisted (DISC on Solana): CoinGecko 404s; DexScreener returns
+//   one thin-liquidity Raydium pair, below the $50,000 W-09 floor, so
+//   Price unavailable (live 2026-12-01).
 // - EVM listed (SHIB on Ethereum): CoinGecko prices it (regression for
 //   the listed contract-add path; WETH is a default since item 18, so
 //   Add Token correctly refuses it as 'Already added' — SHIB is the

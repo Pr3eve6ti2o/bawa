@@ -65,7 +65,7 @@ describe("Button — S4 hover (UI/UX next-phase)", () => {
     // The first S4 form of the primary hover was
     // `enabled:hover:bg-coral-dark`, which reads fine on a <button>
     // and does nothing on a link: `:enabled` only matches form
-    // controls. Button is used asChild on links across 12 screens
+    // controls. Button is used asChild on links across 18 screens
     // (Welcome CTA, Import, Receive, Lock, Swap, Send…), so that
     // form left every link-button with no hover at all — proven
     // live on the Welcome CTA (hover computed coral, not

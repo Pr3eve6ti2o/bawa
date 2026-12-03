@@ -111,11 +111,15 @@ Both are confirmation policies, not finality guarantees. BTC (6) and ETH
   M-35 (funded rehearsal) is not a pending gate: funding was declined
   on 2026-11-13, the rehearsal addresses are retired, and execution is
   not authorised.
-- A Kotlin mirror of this evaluator now exists
-  (`apps/android/app/src/main/java/com/bawa/wallet/core/ConfirmationPolicy.kt`,
-  with `ConfirmationPolicyTest.kt`); the Android constants in
+- A Kotlin mirror of this evaluator does not exist in the tree: the
+  file apps/android/app/src/main/java/com/bawa/wallet/core/ConfirmationPolicy.kt
+  was never committed (the Android `DerivationPolicy.kt:26` comment
+  names `ConfirmationPolicy` as a concept only, and there is no
+  `ConfirmationPolicyTest.kt` either). The evaluator is web-only.
+  (Correction 2026-12-02, fix-audit-3 Lane C: the earlier claim that
+  the mirror exists was wrong.) The Android constants in
   `DerivationPolicy.kt` are untouched.
 - `ai/profiles/web-wallet.md` now states the policies as implemented-but-unwired
-  (updated 2026-11-28, docs-currency pass, HEAD 734cfef; current HEAD ceade79, docs-audit-b 2026-11-28); the CLI profiles
+  (updated 2026-11-28, docs-currency pass, HEAD 734cfef; current HEAD 4f9b33d9, docs-audit-b 2026-11-28); the CLI profiles
   retain the "not enforced in code" statement in their own scope, where it
   still holds.

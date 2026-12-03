@@ -33,8 +33,6 @@ const MONEY_ERROR_MESSAGES = {
   usdAmount:
     'USD amount must be a non-negative decimal string with two fractional digits',
   symbol: 'symbol must be a non-empty string',
-  fiatMinorUnitsResult:
-    'fiatMinorUnits result must be a safe non-negative integer',
   minorUnitsList:
     'minorUnitsList must be an array of safe non-negative integers',
   sumFiatUSDTotal: 'sumFiatUSD total exceeds the safe integer range',
@@ -146,11 +144,24 @@ export function formatFeePreview(
   return `${amount} ${symbol}`;
 }
 
+/**
+ * Fiat minor units for a balance at a price, or null when the exact
+ * result is not a safe non-negative integer (L-28: the old throw
+ * above MAX_SAFE_INTEGER escaped the unguarded prices.ts call sites
+ * — portfolioTotal and fiatValueForPricedBalance — and would have
+ * crashed the dashboard hero for a single huge balance; the screens
+ * already caught it and showed nothing, so null is the same outcome
+ * everywhere, without the throw). Invalid inputs still throw: a
+ * malformed balance or price is a caller bug, not an unpriceable
+ * value. USD-only: the price side is always USD (audit-2 G-08,
+ * multi-currency, still open) — this function converts, it does not
+ * choose the currency.
+ */
 export function fiatMinorUnits(
   balanceBaseUnits: string,
   chainDecimals: number,
   priceMinorUnitsPerWhole: string,
-): number {
+): number | null {
   assertIntegerString(balanceBaseUnits, 'balanceBaseUnits');
   assertDecimalPlaces(chainDecimals, 'chainDecimals');
   assertIntegerString(priceMinorUnitsPerWhole, 'priceMinorUnitsPerWhole');
@@ -173,7 +184,7 @@ export function fiatMinorUnits(
     integerMinorUnits < 0n ||
     integerMinorUnits > MAX_SAFE_MINOR_UNITS
   ) {
-    throw new Error(MONEY_ERROR_MESSAGES.fiatMinorUnitsResult);
+    return null;
   }
 
   // The string-to-number conversion, after an exact BigInt safety proof.

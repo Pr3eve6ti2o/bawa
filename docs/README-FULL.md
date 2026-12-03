@@ -60,9 +60,9 @@ The engine is `@trustwallet/wallet-core` 4.9.3. The derivation policy is:
 | BTC | `m/84'/0'/0'/0/i` |
 | ETH | `m/44'/60'/0'/0/i` |
 | TRX | `m/44'/195'/0'/0/i` |
-| TON | `m/44'/607'/0'` — generation-only |
+| TON | `m/44'/607'/0'` — single deposit address, no xpub |
 
-`i` is the address index. TON generation support does not imply a TON watch-only starter workflow.
+`i` is the address index. TON's single-address generation does not imply a TON watch-only starter workflow. (The web app has TON balance/history adapters and offline signing; mainnet broadcast is disabled for non-EVM chains.)
 
 ### Terminology
 
@@ -224,6 +224,8 @@ Treat these registry queries as availability checks, not verification of install
 
 ## 4. Clone and verify the commit
 
+(Re-pinned 2026-12-02, fix-audit-3 Lane C: the procedure now pins main `4f9b33d9` and the root README at 272 lines; the 2026-11-08 `e3b65fb` pin it replaced is superseded. The other `e3b65fb` mentions in this guide are dated 2026-11-08 verification records and are left as written.)
+
 Clone the repository and enter its root directory.
 
 ```sh
@@ -271,7 +273,7 @@ repair commit out in this working directory: doing so would replace the
 corrected README you are reading with the older README from that commit.
 
 ```sh
-git worktree add --detach ../bawa-pinned e3b65fb832db287fdc8d54794980dd0b3456cc12
+git worktree add --detach ../bawa-pinned 4f9b33d9b130817d64da35f897a4533235b285bd
 ```
 
 Enter the pinned worktree and run the same checks there.
@@ -285,7 +287,7 @@ cd ../bawa-pinned
 test "$(git rev-parse --abbrev-ref HEAD)" = HEAD
 ```
 
-Record the full commit ID and compare it with the commit named by `e3b65fb832db287fdc8d54794980dd0b3456cc12`. Confirm that the tree remains clean.
+Record the full commit ID and compare it with the commit named by `4f9b33d9b130817d64da35f897a4533235b285bd`. Confirm that the tree remains clean.
 
 ```sh
 git rev-parse HEAD
@@ -293,12 +295,12 @@ git rev-parse HEAD
 
 **Expected result — check**
 ```sh
-test "$(git rev-parse HEAD)" = "$(git rev-parse 'e3b65fb832db287fdc8d54794980dd0b3456cc12^{commit}')" &&
+test "$(git rev-parse HEAD)" = "$(git rev-parse '4f9b33d9b130817d64da35f897a4533235b285bd^{commit}')" &&
 test -z "$(git status --short)"
 ```
 
 Return to the original directory and prove the corrected guide survived: the
-commit is still the one you cloned, the README is still 1275 lines, and the
+commit is still the one you cloned, the README is still 272 lines, and the
 tree is still clean.
 
 ```sh
@@ -307,8 +309,8 @@ cd ../bawa
 
 **Expected result — check**
 ```sh
-test "$(git rev-parse HEAD)" = "b8298197dd227916ff424dd479508887753e713f"
-test "$(wc -l < README.md | tr -d ' ')" = 1275
+test "$(git rev-parse HEAD)" = "4f9b33d9b130817d64da35f897a4533235b285bd"
+test "$(wc -l < README.md | tr -d ' ')" = 272
 test -z "$(git status --short)"
 ```
 
@@ -862,7 +864,7 @@ Account-0 zpub ([SLIP-0132, line 86](https://github.com/satoshilabs/slips/blob/m
 `zpub6rFR7y4Q2AijBEqTUquhVz398htDFrtymD9xYYfG1m4wAcvPhXNfE3EfH1r1ADqtfSdVCToUG868RvUUkgDKf31mGDtKsAYz2oz2AGutZYs`
 
 - Second receiving address, `m/84'/0'/0'/0/1`: `bc1qnjg0jd8228aq7egyzacy8cys3knf9xvrerkf9g` (verified live with `derive.js` from the account-0 zpub above, 2026-11-09)
-- First change address, `m/84'/0'/0'/1/0`: `bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el` (unverified — no repository tool derives the change branch)
+- First change address, `m/84'/0'/0'/1/0`: `bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el` (verified live with `tools/hdwallet-gen/derive.js btc-change` from the account-0 zpub above, 2026-12-02 — stdout is this address, stderr confirms "change branch m/84'/0'/0'/1/0")
 
 The change address is a published reference, not a change to Bawa’s receiving-branch-only policy.
 
@@ -1091,10 +1093,10 @@ Known gaps:
 - Live wallet creation and restore were performed on the pushed head under a real pty on 2026-11-08 (completion message, four public values, seed.enc.json 0600, dirs 0700, backup byte-identical; decrypt round trip byte-identical, 24 words). That run used Node v24.22.2, outside the repository's declared Node `>=22 <23` range — the suite was re-run on Node v22.23.4 on 2026-11-08 with identical results (D22). No live testnet spend has been made from this wallet.
 - The Core side of the differential comparison is open (§11).
 - A root dependency lockfile now exists (`package-lock.json`, added 2026-11-23, commit `7328f93`); the tools lockfile exists at `tools/hdwallet-gen/package-lock.json`.
-- Dependency scanning has run: `npm audit` went 9 → 0 in the token-verify programme (commit `cc52085`, validated 0 vulnerabilities). No secret scanning has run.
+- Dependency scanning has run: `npm audit` went 9 → 0 in the token-verify programme (commit `cc52085`, validated 0 vulnerabilities). Secret scanning now runs in CI: the `secret-scan` job runs `node scripts/secret-scan.mjs` on every push/PR since 2026-11-30 (see `docs/SECURITY.md`).
 - No reproducible-build procedure exists.
-- No external security review has run.
-- No vulnerability-disclosure channel exists; this is an open item owned by the maintainers.
+- An external security review has run: the owner-requested 2026-11-30 external audit exists (see DECISIONS §79). It does not close the docs/15 threat-model review gate, which stays open.
+- A vulnerability-disclosure channel exists: GitHub private vulnerability reporting for the `Pr3eve6ti2o/bawa` repository, documented in `docs/SECURITY.md` (Vulnerability disclosure procedure). What stays open: no private email contact is published.
 
 ## 14. Short FAQ
 
@@ -1102,7 +1104,7 @@ Read [`docs/FAQ.md`](FAQ.md) for the FAQ.
 
 - **Scoped numerical note.** A 24-word mnemonic encodes 256 random bits plus 8 checksum bits. The checksum adds no independent randomness. The empty passphrase contributes no additional secret. Seed-guessing resistance is separate from randomness quality, implementation security and device compromise.
 
-- **Per-asset recovery checklist.** For each asset, record: BIP-39 support; empty passphrase; exact derivation path; account 0; receiving branch 0; address format; network. Label each item **tested** or **theoretical**. TON is generation-only. The documented policy version is `bawa-derivation-policy-v1`. Record this identifier so you can detect a future policy change; it labels the policy without changing any seed or path.
+- **Per-asset recovery checklist.** For each asset, record: BIP-39 support; empty passphrase; exact derivation path; account 0; receiving branch 0; address format; network. Label each item **tested** or **theoretical**. TON is single-address (one deposit address, no xpub); the web app has TON balance/history adapters and offline signing. The documented policy version is `bawa-derivation-policy-v1`. Record this identifier so you can detect a future policy change; it labels the policy without changing any seed or path.
 
 For the other FAQ topics, see [`docs/FAQ.md`](FAQ.md): why Bawa is not a wallet to hold money; why you should generate only on a trusted offline interactive machine; first-word plus `SAVED` confirmations; why an xpub cannot recover a wallet; why a differential pass is not production readiness; and why a quiet terminal or a refused run is normal.
 

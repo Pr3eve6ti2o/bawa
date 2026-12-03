@@ -129,7 +129,7 @@ block 160,185,250 (see `docs/DECISIONS.md` §73 "Live validation").
 Broadcast is implemented for EVM chains via a single Send tap (§73);
 non-EVM chains still cannot broadcast. (Devnet test sends have run:
 TON testnet, app sends 1–3 with transaction hashes;
-`docs/DEVNET-ISSUES.md:50-66`.)
+`DEVNET-ISSUES.md:50-66`.)
 
 ## Capability section (generated from `chains.ts`)
 

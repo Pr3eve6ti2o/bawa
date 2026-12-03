@@ -302,11 +302,11 @@ The Web app combines PBKDF2 with 600,000 iterations and AES-256-GCM. It uses no 
 
 The Web vault uses no AAD, while the repo's envelope uses `"nova-shop-seed-v1"`. A vault file made by this Web app is not compatible with the repo's `seed.enc.json`. Do not substitute the Web vault file for that file or treat the two as interchangeable backups.
 
-The 600,000-iteration count follows the OWASP 2023 password-hashing guidance cited by the repo guide. Require the app to define a vault unlock passphrase policy. The minimum length is 8 characters (`MIN_PASSWORD_LENGTH = 8`, `create-wallet.tsx:54`, `security-settings.tsx:23`; Lane C correction 2026-12-01 — the "unset" claim below is superseded). Do not infer a length requirement from the PBKDF2 iteration count.
+The 600,000-iteration count follows the OWASP 2023 password-hashing guidance cited by the repo guide. Require the app to define a vault unlock passphrase policy. The minimum length is 8 characters (`MIN_PASSWORD_LENGTH = 8`, `create-wallet.tsx:54`, `security-settings.tsx:24`; Lane C correction 2026-12-01 — the "unset" claim below is superseded). Do not infer a length requirement from the PBKDF2 iteration count.
 
 ### Session lifetime
 
-The vault unlocks by password only, and the password itself is optional (owner decision; `docs/DECISIONS.md` §54): a password vault boots locked and unlocks with the password; a passwordless vault derives its envelope key from the empty password, so it is effectively unprotected and the UI says so plainly. Auto-lock is an optional setting on the /security page: a toggle plus a duration — Immediately / 1 minute / 5 minutes / 15 minutes / 1 hour / 1 day. When enabled on a password vault, the vault locks after the chosen period and unlocking needs the password; on a passwordless vault auto-lock is inert — there is nothing to lock. Key-storage invariant: the derived key is never stored — no `bawa-vault-key`, no `autoUnlock()`; any legacy entry is deleted on boot, never read (`removeLegacyStoredKey()`, `vault.ts:358`). The derived key lives in memory only while the vault is open. Auto-lock is implemented (`apps/web/src/wallet/auto-lock.ts`).
+The vault unlocks by password only, and the password itself is optional (owner decision; `docs/DECISIONS.md` §54): a password vault boots locked and unlocks with the password; a passwordless vault derives its envelope key from the empty password, so it is effectively unprotected and the UI says so plainly. Auto-lock is an optional setting on the /security page: a toggle plus a duration — Immediately / 1 minute / 5 minutes / 15 minutes / 1 hour / 1 day. When enabled on a password vault, the vault locks after the chosen period and unlocking needs the password; on a passwordless vault auto-lock is inert — there is nothing to lock. Key-storage invariant: the derived key is never stored — no `bawa-vault-key`, no `autoUnlock()`; any legacy entry is deleted on boot, never read (`removeLegacyStoredKey()`, `vault.ts:374`). The derived key lives in memory only while the vault is open. Auto-lock is implemented (`apps/web/src/wallet/auto-lock.ts`).
 
 ### Complete the backup gate before receiving
 
@@ -356,7 +356,7 @@ Bawa contains no transaction construction or signing implementation in the repos
 ### Open items
 
 - **Integrated browser flow:** run on 2026-11-08 (V2: 14 PASS / 0 FAIL / 3 INFO across 17 steps). Live spend was not exercised. See Doc 3, Consolidated open-items register, `OI-039`.
-- **Vault unlock passphrase:** minimum length is 8 characters (`MIN_PASSWORD_LENGTH = 8`, `create-wallet.tsx:54`, `security-settings.tsx:23`) — `OI-046` closed by this correction (Lane C, 2026-12-01). See Doc 3, Consolidated open-items register, `OI-046`.
+- **Vault unlock passphrase:** minimum length is 8 characters (`MIN_PASSWORD_LENGTH = 8`, `create-wallet.tsx:54`, `security-settings.tsx:24`) — `OI-046` closed by this correction (Lane C, 2026-12-01). See Doc 3, Consolidated open-items register, `OI-046`.
 - **Core 4.9.2 EIP-1559:** demonstration complete for the construction/signing demonstration scope (D21, 2026-11-08); in-browser offline signing has since been verified (SOL native + SPL in the browser; BTC exact-spend signing re-probed with the real WASM core); broadcast was never exercised in that demonstration — Section F. See Doc 3, Consolidated open-items register, `OI-004`.
 - **Live creation/restore:** performed in the V2 browser run (2026-11-08). See Doc 3, Consolidated open-items register, `OI-039`.
 - **Backup-screen cleanup:** state explicitly what clears the displayed phrase and confirmation text, and when. See Doc 3, Consolidated open-items register, `OI-047`.
@@ -635,7 +635,7 @@ If you want a starting point for the presentation layer, the UI-template appendi
 
 Receive-QR and scanning are both in scope, resolved by the user on 2026-11-08. Remaining OPEN items concern specification details, implementation/API integration and verification — not whether to include either feature.
 
-Receive must show the selected address, an explicit network label and an actual QR using the Receive QR payloads table in docs/07. Generate and verify the QR through `P.renderAndVerifyQr` (the docs/07 verification contract). The Receive card renders at error correction level H (`qr-card.tsx:839`, `level="H"`) — the centre-logo templates excavate modules under the mark, which needs the 30% tolerance; decode-verified in CDP, never trusted from the render alone. Backup-share QRs render at M (`backup.tsx:734`). Display request information not carried by the QR separately.
+Receive must show the selected address, an explicit network label and an actual QR using the Receive QR payloads table in docs/07. Generate and verify the QR through `P.renderAndVerifyQr` (the docs/07 verification contract). The Receive card renders at error correction level H (`qr-card.tsx:840`, `level="H"`) — the centre-logo templates excavate modules under the mark, which needs the 30% tolerance; decode-verified in CDP, never trusted from the render alone. Backup-share QRs render at M (`backup.tsx:717`). Display request information not carried by the QR separately.
 
 QR payment-request scanning is specified in Section F. See Doc 3, Consolidated open-items register, `OI-037`.
 

@@ -659,6 +659,9 @@ def assert_bundle_decrypts(bundle_path, data_key) -> str:
 
     nonce, ciphertext, _mode = _parse_seed_bundle(bundle_path)
     try:
+        # Seed-bundle AAD, FROZEN (fix-audit-3 Lane C, L7 L10): the
+        # "nova-shop-seed-v1" literal must match generate.js
+        # SEED_BUNDLE_AAD — changing it breaks every existing bundle.
         plain = bytearray(
             AESGCM(bytes(data_key)).decrypt(nonce, ciphertext, b"nova-shop-seed-v1")
         )
@@ -719,8 +722,11 @@ def assert_bundle_matches_public_roots(mnemonic, data) -> None:
     instead of silently backing up the wrong wallet. LIMITATION: a
     generator that reports roots derived from the SAME attacker-known
     mnemonic is undetectable from outside the generator; the trust
-    boundary is the generator itself. TON is not cross-checked: no
-    verified bip_utils TON derivation is available in this repo.
+    boundary is the generator itself. TON is cross-checked separately:
+    test/fixture-oracle.py re-derives the TON address with bip_utils
+    (Bip44Coins.TON, V4 R2, wallet ID 698983191) and matches the
+    recorded fixture — see also test/ton-watch-only-vectors.test.js
+    (@ton/ton, tonweb, wallet-core 4.9.3) and MAINNET-GUIDE §13.8.
     """
     from bip_utils import (
         Bip39SeedGenerator,
@@ -1125,7 +1131,7 @@ def main() -> None:
     print(f"  BTC zpub: {data['btc_zpub']}")
     print(f"  ETH xpub: {data['eth_xpub']}")
     print(f"  TRX xpub: {data['trx_xpub']}")
-    print(f"  TON:      {data['ton_address']} (reported by generator; not independently cross-checked)")
+    print(f"  TON:      {data['ton_address']} (cross-checked by test/fixture-oracle.py)")
     print(f"Encrypted recovery artifact: {reported} (0600)")
     print(f"Backup bundle: {backup_dir}")
 

@@ -74,6 +74,34 @@ describe('pending-broadcasts', () => {
       '0xunknown',
     ]);
   });
+
+  it('drops stored records with a wrong status or a non-integer nonce (L-39)', () => {
+    // A hand-edited or older record must never be reconciled as a
+    // live broadcast; the one valid record survives.
+    localStorage.setItem(
+      'bawa-pending-broadcasts',
+      JSON.stringify([
+        { txHash: '0xgood', chain: 'eth', nonce: 3, recordedAt: 1, status: 'unknown' },
+        { txHash: '0xbadstatus', chain: 'eth', recordedAt: 1, status: 'confirmed' },
+        { txHash: '0xbadnonce', chain: 'eth', nonce: 1.5, recordedAt: 1, status: 'unknown' },
+        { txHash: '0xnegnonce', chain: 'eth', nonce: -1, recordedAt: 1, status: 'unknown' },
+        { txHash: '0xnostatus', chain: 'eth', recordedAt: 1 },
+      ]),
+    );
+    expect(listPendingBroadcasts().map((entry) => entry.txHash)).toEqual([
+      '0xgood',
+    ]);
+  });
+
+  it('drops a bad nonce at write time instead of storing it (L-39)', () => {
+    const recorded = recordPendingBroadcast({
+      txHash: '0xfrac',
+      chain: 'eth',
+      nonce: 2.5,
+    });
+    expect(recorded.nonce).toBeUndefined();
+    expect(listPendingBroadcasts()[0]?.nonce).toBeUndefined();
+  });
 });
 
 describe('pending-broadcasts devnet (temporary devnet mode)', () => {

@@ -3,7 +3,7 @@
 // outside the repo. These tests create symlinks inside generated/ (and
 // remove them in finally) and assert the script refuses an escape while
 // still accepting a symlink that stays inside the repo.
-import { afterEach, beforeEach, describe, test } from 'node:test';
+import { after, afterEach, beforeEach, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
@@ -144,9 +144,46 @@ describe('generate-project secret-file exclusion (T49 F-01)', () => {
     rmSync(join(repoRoot, 'apps', starter, 'src', '__t49-nested__'), { recursive: true, force: true });
   }
 
+  // A killed run (timeout, SIGKILL) leaves planted secret-shaped files
+  // in the REAL starter tree — afterEach never runs. So beforeEach
+  // sweeps leftovers from any crashed previous run first, and the
+  // file-level after() hook fails loudly if anything is left after the
+  // suite, instead of silently leaving secret-shaped files in the repo.
+  function assertNoPlantedLeft() {
+    const leftovers = [];
+    for (const [starter, relPaths] of [
+      ['web', plantedWeb],
+      ['android', plantedAndroid],
+    ]) {
+      for (const rel of relPaths) {
+        if (existsSync(join(repoRoot, 'apps', starter, rel))) {
+          leftovers.push(join('apps', starter, rel));
+        }
+      }
+    }
+    if (existsSync(linkPath)) leftovers.push(join('apps', 'web', '__t49-link__'));
+    assert.equal(
+      leftovers.length,
+      0,
+      'planted test files left in the real tree (a previous run was killed?): ' + leftovers.join(', '),
+    );
+  }
+
   beforeEach(() => {
+    // Sweep leftovers from a crashed previous run before planting.
+    unplant('web', plantedWeb);
+    unplant('android', plantedAndroid);
+    try {
+      unlinkSync(linkPath);
+    } catch {
+      // No leftover symlink from a crashed run.
+    }
     plant('web', plantedWeb);
     plant('android', plantedAndroid);
+  });
+
+  after(() => {
+    assertNoPlantedLeft();
   });
 
   afterEach(() => {

@@ -253,7 +253,8 @@ describe('TrackTransactionScreen', () => {
     vi.mocked(lookupTransaction)
       .mockResolvedValueOnce({
         status: 'unsupported',
-        reason: 'TON lookups need the account address',
+        // The real lookupTon reason (tracker.ts) — the full sentence.
+        reason: 'TON lookups need the account address: TonCenter identifies a transaction by account, lt and hash, so paste the account address as well as the hash.',
       })
       .mockResolvedValueOnce({
         status: 'not-found',

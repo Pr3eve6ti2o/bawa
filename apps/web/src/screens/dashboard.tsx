@@ -3,8 +3,8 @@
 // The hero total (with the wallet switcher), the four action tiles
 // (Send, Receive, Swap, Copy), the assets summary and recent
 // activity. Balances come from useWallet with honest failure states —
-// "Some balances couldn't be checked" and a per-row Retry, never a
-// fabricated zero. Home settles slowly on the live site (tens of
+// "Some balances couldn't be checked" and a list-level Retry
+// (FailedBalancesRetry), never a fabricated zero. Home settles slowly on the live site (tens of
 // seconds behind rate limits); that is a timing observation, not a
 // render failure.
 

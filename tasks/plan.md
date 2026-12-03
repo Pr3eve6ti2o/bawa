@@ -56,11 +56,14 @@ wiring edits (see "Boundary notes"). No other files.
   is NOT committed; merged-tree verification is the coordinator's gate.
   See `tasks/todo.md` and the final lane report.
 - The wallet-context split creates one new file,
-  `apps/web/src/state/wallet-refresh.ts`, as the split target for item
-  28. No other lane owns `apps/web/src/state/`.
+  apps/web/src/state/wallet-refresh.ts, as the split target for item
+  28. No other lane owns `apps/web/src/state/`. (Note 2026-12-02,
+  fix-audit-3 Lane C: the module was deleted later in the fix-all
+  programme, Lane H item 13 — it was never wired in; refresh now
+  lives inline in `apps/web/src/state/wallet-context.tsx`.)
 - New-file names chosen by this lane (per §3 "TBD by lane"):
   `docs/inventory.md`, `apps/web/src/app/error-boundary.tsx`,
-  `apps/web/src/state/wallet-refresh.ts`,
+  apps/web/src/state/wallet-refresh.ts,
   `apps/web/src/state/pending-broadcasts.ts`,
   `docs/adr/0009-fetchjson-no-retry.md`.
 

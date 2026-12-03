@@ -137,19 +137,25 @@ function writeFile(file: StoredHtlcSecretsFile): void {
  */
 export async function saveHtlcSecret(record: StoredHtlcSecret): Promise<void> {
   const plaintext = new TextEncoder().encode(record.secretHex);
-  const { ivB64, ciphertextB64 } =
-    await encryptWithUnlockedKey(plaintext);
-  const file = readFile();
-  file[record.quoteId] = {
-    quoteId: record.quoteId,
-    messageHash: record.messageHash,
-    from: record.from,
-    validUntil: record.validUntil,
-    savedAtMs: Date.now(),
-    ivB64,
-    ciphertextB64,
-  };
-  writeFile(file);
+  try {
+    const { ivB64, ciphertextB64 } =
+      await encryptWithUnlockedKey(plaintext);
+    const file = readFile();
+    file[record.quoteId] = {
+      quoteId: record.quoteId,
+      messageHash: record.messageHash,
+      from: record.from,
+      validUntil: record.validUntil,
+      savedAtMs: Date.now(),
+      ivB64,
+      ciphertextB64,
+    };
+    writeFile(file);
+  } finally {
+    // C-L07: wipe the plaintext bytes once encrypted — the ciphertext
+    // is what is stored; the raw secret bytes must not linger.
+    plaintext.fill(0);
+  }
 }
 
 /**
@@ -169,7 +175,13 @@ export async function loadHtlcSecret(quoteId: string): Promise<string | null> {
       entry.ivB64,
       entry.ciphertextB64,
     );
-    return new TextDecoder().decode(plaintext);
+    try {
+      return new TextDecoder().decode(plaintext);
+    } finally {
+      // C-L07: wipe the decrypted bytes once decoded — the returned
+      // string is a copy; the raw bytes must not linger.
+      plaintext.fill(0);
+    }
   } catch (error: unknown) {
     if (error instanceof Error && error.message === 'Vault is not unlocked.') {
       return null;
@@ -249,9 +261,15 @@ export async function reencryptHtlcSecrets(
         entry.ivB64,
         entry.ciphertextB64,
       );
-      const { ivB64, ciphertextB64 } = await encryptWithKey(newKey, plaintext);
-      file[quoteId] = { ...entry, ivB64, ciphertextB64 };
-      changed = true;
+      try {
+        const { ivB64, ciphertextB64 } = await encryptWithKey(newKey, plaintext);
+        file[quoteId] = { ...entry, ivB64, ciphertextB64 };
+        changed = true;
+      } finally {
+        // C-L07: wipe the decrypted bytes once re-encrypted — the new
+        // ciphertext is what is stored; the raw bytes must not linger.
+        plaintext.fill(0);
+      }
     } catch {
       delete file[quoteId];
       changed = true;

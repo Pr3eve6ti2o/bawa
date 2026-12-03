@@ -102,6 +102,13 @@ export function isAssetDetailPath(to: string): boolean {
   return /^\/assets\/[^/]+/.test(to);
 }
 
+// A transaction-detail path (/transactions/<id>) needs the detail
+// loader, not the /transactions history loader the first segment maps
+// to — the same shape as isAssetDetailPath above (L-03).
+export function isTransactionDetailPath(to: string): boolean {
+  return /^\/transactions\/[^/]+/.test(to);
+}
+
 // Mutable by design: app/app.tsx registers the '/assets' loader at
 // startup (see the header note - the loader cannot live in this
 // module). Nothing else writes to this map.
@@ -141,7 +148,11 @@ export function preloadRoute(to: string): void {
   const firstSegment = `/${to.split('/').filter(Boolean)[0] ?? ''}`;
   const loader =
     ROUTE_PRELOADERS[to] ??
-    (isAssetDetailPath(to) ? loadAssetDetail : ROUTE_PRELOADERS[firstSegment]);
+    (isAssetDetailPath(to)
+      ? loadAssetDetail
+      : isTransactionDetailPath(to)
+        ? loadTransactionDetail
+        : ROUTE_PRELOADERS[firstSegment]);
   if (!loader || preloadedRoutes.has(to)) return;
   preloadedRoutes.add(to);
   loader().catch(() => {

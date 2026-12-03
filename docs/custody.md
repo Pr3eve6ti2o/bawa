@@ -32,7 +32,7 @@ offer, and anyone who learns the words can spend from the wallet.
   (`apps/web/src/screens/backup.tsx`), and the phrase never enters
   navigation state, `localStorage`, or logs. (An earlier draft of this
   document described a single-use handoff module at
-  `apps/web/src/wallet/secret-handoff.ts`; no such file exists at
+  apps/web/src/wallet/secret-handoff.ts; no such file exists at
   token-gaps `ceade79` — the module is gone, so the bullet was
   rewritten 2026-11-28.)
 - **Gated reveal.** The recovery phrase is shown only on the mnemonic

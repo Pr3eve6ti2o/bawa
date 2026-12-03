@@ -177,7 +177,7 @@ export function NetworkSelectionScreen() {
 
       <DevnetSetting />
 
-      <Card radius="flat">
+      <Card>
         <CardHeader>
           <CardTitle>Mainnet</CardTitle>
         </CardHeader>

@@ -24,8 +24,8 @@
 //
 // Only a curated subset is vendored: the full registry is 6.1 MB
 // (814 calldata entries; the index alone is 88 KB) and the web bundle
-// has ~1.2 MB of headroom (4,739,567 of 6,000,000 bytes used), so the
-// whole registry cannot ship. The
+// has ~1.1 MB of headroom (4,872,965 of 6,000,000 bytes used at
+// bffd7f8e, 2026-12-02), so the whole registry cannot ship. The
 // subset is the generic ERC-20 descriptors (the only contract calls
 // this wallet builds itself) plus one widely-deployed contract whose
 // descriptors prove the per-contract path. The script verifies every

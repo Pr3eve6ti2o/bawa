@@ -62,18 +62,20 @@ The harness runs against a root-base build, and the port is overridable:
 ## Status
 
 Accepted. Implemented on this branch; verified by a full suite run
-against the root-base build — 24 tests, 18 passed, 6 failed — with
-all six failing tests (six spec files) diagnosed from the
+against the root-base build — 24 tests, 17 passed, 7 failed — with
+all seven failing tests (six spec files) diagnosed from the
 Playwright error-context snapshots and re-run individually to
 green: the Ethereum failover, refresh-failure, unlock-lock and the
 Jetton NOT price test in the first re-run; the devnet toggle, the
 QR-share PNG and the Jetton MY price test in the final re-run
-(item2 3.5 s, item4 2.5 s, MY 3.1 s). Three of the six were
+(item2 3.5 s, item4 2.5 s, MY 3.1 s). Three of the seven were
 live-network pressure (TonAPI / backup-RPC reads timing out late
 in a long run); three were stale spec strings exposed by the
 re-runs, fixed in place in the specs (hardcoded 4193 origin in
 refresh-failure, Security copy in unlock-lock, per-step Receive
-button names in item2/item4). No fresh full-suite run after the
+button names in item2/item4). (Correction 2026-12-02, fix-audit-3
+Lane C: the run was 17 passed, 7 failed — "18 passed, 6 failed"
+contradicted the seven named failing tests.) No fresh full-suite run after the
 last spec fix was done; see `docs/GAP-ANALYSIS.md` gap 4 for why.
 
 ## Consequences

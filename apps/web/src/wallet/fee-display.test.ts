@@ -195,4 +195,66 @@ describe('buildFeeBreakdown', () => {
       }),
     ).toEqual([]);
   });
+
+  // C-L06 (fix-audit-3 Lane C): a malformed base-units string must
+  // omit its row (or fall back), never throw inside BigInt().
+  it('falls back to the fixed gas limit for a malformed gas limit', () => {
+    expect(
+      buildFeeBreakdown({
+        chain: 'eth',
+        isToken: false,
+        tier: null,
+        feeBaseUnits: '420000000000000',
+        gasLimitBaseUnits: 'not-a-number',
+      }),
+    ).toEqual([
+      { label: 'Gas limit', value: '21,000' },
+      { label: 'Max fee', value: '20 Gwei' },
+    ]);
+  });
+
+  it('omits the max-fee row for a malformed flat fee', () => {
+    expect(
+      buildFeeBreakdown({
+        chain: 'eth',
+        isToken: false,
+        tier: null,
+        feeBaseUnits: 'not-a-number',
+      }),
+    ).toEqual([{ label: 'Gas limit', value: '21,000' }]);
+  });
+
+  it('omits the priority-fee row for a malformed priority fee', () => {
+    expect(
+      buildFeeBreakdown({
+        chain: 'eth',
+        isToken: false,
+        tier: {
+          id: 'standard',
+          label: 'Standard',
+          estimatedSeconds: 30,
+          estimatedLabel: '~30 sec',
+          maxFeePerGasWei: '20000000000',
+          maxPriorityFeePerGasWei: 'not-a-number',
+          feeBaseUnits: '420000000000000',
+        },
+        feeBaseUnits: '420000000000000',
+      }),
+    ).toEqual([
+      { label: 'Gas limit', value: '21,000' },
+      { label: 'Max fee', value: '20 Gwei' },
+    ]);
+  });
+
+  it('omits the rent row for a malformed rent', () => {
+    expect(
+      buildFeeBreakdown({
+        chain: 'sol',
+        isToken: true,
+        tier: null,
+        feeBaseUnits: '5000',
+        rentBaseUnits: 'not-a-number',
+      }),
+    ).toEqual([{ label: 'Base fee', value: '5000 lamports (0.000005 SOL)' }]);
+  });
 });

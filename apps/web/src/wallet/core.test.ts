@@ -11,8 +11,10 @@ import {
   createPartialSigner,
   invalidatePartialSigners,
   createWallet,
+  deriveAddressAt,
   deriveAddresses,
   deriveAddressesAt,
+  deriveDevnetAddressAt,
   deriveDevnetAddressesAt,
   getAccountExtendedPublicKey,
   restoreWallet,
@@ -147,6 +149,31 @@ describe('wallet/core', () => {
     const base = await deriveAddresses(mnemonic);
     const at = await deriveAddressesAt(mnemonic, '', 0, 0);
     expect(at).toEqual(base);
+  });
+
+  // L-42: the single-chain derivation agrees with the all-chain one
+  // for the same chain, account and index — across the secp256k1,
+  // Ed25519 and lazy-import (Kaspa) paths — and the devnet single
+  // agrees with the devnet all-chain one (BTC testnet path, TON
+  // testnet flag, everything else mainnet).
+  it('deriveAddressAt agrees with deriveAddressesAt per chain', async () => {
+    const mnemonic = TEST_VECTOR_MNEMONIC;
+    const all = await deriveAddressesAt(mnemonic, '', 0, 2);
+    for (const chain of ['eth', 'btc', 'trx', 'sol', 'ton', 'kaspa', 'cosmos'] as const) {
+      expect(await deriveAddressAt(mnemonic, '', chain, 0, 2)).toBe(all[chain]);
+    }
+  });
+
+  it('deriveDevnetAddressAt agrees with deriveDevnetAddressesAt per chain', async () => {
+    const mnemonic = TEST_VECTOR_MNEMONIC;
+    const all = await deriveDevnetAddressesAt(mnemonic, '', 0, 2);
+    for (const chain of ['eth', 'btc', 'ton', 'sol'] as const) {
+      expect(await deriveDevnetAddressAt(mnemonic, '', chain, 0, 2)).toBe(
+        all[chain],
+      );
+    }
+    expect(all.btc.startsWith('tb1')).toBe(true);
+    expect(all.ton.startsWith('0Q')).toBe(true);
   });
 
   it('deriveAddressesAt honours the passphrase like deriveAddresses()', async () => {
