@@ -1380,15 +1380,29 @@ export function WalletManagementScreen() {
           <CardHeader>
             <CardTitle>No wallets imported</CardTitle>
           </CardHeader>
+          {/* S3-04: a proper empty state, not a dead end (onboarding:
+              what + why + one primary action, Minimum Path to Value).
+              What: following a public address or key. Why: balances
+              and history without the keys. What appears: the wallets
+              land here, with balances per chain. The honest
+              watch-only sentence is unchanged, and Import is the one
+              primary action — it was secondary. */}
           <CardContent className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              A watch-only wallet lets you follow any public address or
+              public key. Imported wallets appear here, with their
+              balances per chain.
+            </p>
             <p className="text-sm text-muted-foreground">
               Import a watch-only wallet to watch its balances and history
               here. Watching only shows what is already public on the
               network — it cannot send.
             </p>
-            <Button asChild variant="secondary" size="md">
-              <Link to="/import-wallet">Import a wallet</Link>
-            </Button>
+            <div>
+              <Button asChild size="lg">
+                <Link to="/import-wallet">Import a wallet</Link>
+              </Button>
+            </div>
           </CardContent>
         </Card>
       )}

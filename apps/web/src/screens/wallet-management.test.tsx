@@ -789,6 +789,35 @@ describe('wallet management — accounts list and bulk creation', () => {
       await mounted.cleanup();
     }
   });
+
+  it('the import empty state says what watching is, what appears, and offers one primary action (S3-04)', async () => {
+    // Onboarding empty state: what the area is for, what it looks
+    // like with data, one clear primary action. The honest
+    // watch-only sentence is unchanged.
+    setWallet(vi.fn(async () => {}), { account: 0, index: 0 }, {
+      vaultAccounts: [0],
+    });
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).toContain('No wallets imported');
+      expect(mounted.div.textContent).toContain(
+        'follow any public address or public key',
+      );
+      expect(mounted.div.textContent).toContain(
+        'Imported wallets appear here, with their balances per chain.',
+      );
+      expect(mounted.div.textContent).toContain(
+        'Watching only shows what is already public on the network — it cannot send.',
+      );
+      const importLink = mounted.div.querySelector(
+        'a[href="/import-wallet"]',
+      ) as HTMLAnchorElement | null;
+      expect(importLink).not.toBeNull();
+      expect(importLink?.textContent).toContain('Import a wallet');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
 });
 
 describe('wallet management — watch-only balances (Lane B)', () => {
