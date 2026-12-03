@@ -261,7 +261,12 @@ export function AddressBookScreen() {
               </p>
             )}
             {note !== null && (
-              <p role="status" className="break-all text-sm text-muted-foreground">
+              // Lane G6 (F2): break-words, not break-all — the note is
+              // prose ("… saved to your address book.") and break-all
+              // splits words mid-word at 390px; the sibling alerts
+              // note showed the same split live. break-words still
+              // breaks an overlong token if one ever appears.
+              <p role="status" className="break-words text-sm text-muted-foreground">
                 {note}
               </p>
             )}

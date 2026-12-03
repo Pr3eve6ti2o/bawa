@@ -57,6 +57,21 @@ const FAMILY_TABS: readonly { id: 'all' | ChainFamily; label: string }[] = [
   ...CHAIN_FAMILY_ORDER.map((id) => ({ id, label: CHAIN_FAMILY_LABELS[id] })),
 ];
 
+// Lane G6 (F1): the family strip is a horizontal scroller at phone
+// widths (624px of radios in a 290px window at 390px). Selecting a
+// radio must bring it fully into view — the browser's focus scroll
+// left the newly-checked radio mostly off-screen after ArrowRight
+// (Bitcoin: only ~28px visible; Other: ~22px). `inline: 'nearest'`
+// scrolls the minimum needed and is a no-op when the radio is
+// already fully visible (e.g. desktop, where all seven fit).
+// Guarded: jsdom has no scrollIntoView.
+function scrollFamilyRadioIntoView(familyId: 'all' | ChainFamily): void {
+  const el = document.getElementById(`networks-family-${familyId}-radio`);
+  if (el && typeof el.scrollIntoView === 'function') {
+    el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+}
+
 // One chain row in the Mainnet list: logo + name + toggle only. The
 // ticker, slug, ACTIVE/DISABLED pill, Enable/Disable + View buttons
 // and the "Last balance from <host>" line are gone (F36) — the toggle
@@ -213,7 +228,13 @@ export function NetworkSelectionScreen() {
                 role="radio"
                 aria-checked={family === tab.id}
                 tabIndex={family === tab.id ? 0 : -1}
-                onClick={() => setFamily(tab.id)}
+                onClick={() => {
+                  setFamily(tab.id);
+                  // Lane G6 (F1): a tapped radio that was only
+                  // half-visible at the strip's edge must scroll fully
+                  // into view.
+                  scrollFamilyRadioIntoView(tab.id);
+                }}
                 onKeyDown={(event) => {
                   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
 
@@ -231,6 +252,10 @@ export function NetworkSelectionScreen() {
 
                   setFamily(next.id);
                   document.getElementById(`networks-family-${next.id}-radio`)?.focus();
+                  // Lane G6 (F1): .focus() alone does not reliably
+                  // scroll the strip — at 390px the newly-checked
+                  // radio stayed mostly off-screen (Bitcoin, Other).
+                  scrollFamilyRadioIntoView(next.id);
                 }}
                 // 44 px options, sun = selected — the same segmented
                 // pattern as the dashboard tabs were (Lane D §2).

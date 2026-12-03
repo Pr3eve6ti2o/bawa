@@ -173,6 +173,14 @@ describe('PriceAlertsScreen', () => {
       expect(mounted.div.textContent).toContain('ETH (Ethereum)');
       expect(mounted.div.textContent).toContain('Above $3,000.00');
       expect(mounted.div.textContent).toContain('never fired');
+      // Lane G6 (F2): the status note wraps whole words — break-all
+      // split "told" mid-word at 390px.
+      const note = [...mounted.div.querySelectorAll('[role="status"]')].find(
+        (el) => el.textContent?.includes('Watching ETH'),
+      ) as HTMLElement | undefined;
+      expect(note).toBeDefined();
+      expect(note?.className).toContain('break-words');
+      expect(note?.className).not.toContain('break-all');
       const stored = readPriceAlerts();
       expect(stored).toHaveLength(1);
       expect(stored[0]?.target).toEqual({ kind: 'native', chain: 'eth' });

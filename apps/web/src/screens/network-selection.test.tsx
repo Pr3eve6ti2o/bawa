@@ -366,6 +366,69 @@ describe('NetworkSelectionScreen', () => {
     }
   });
 
+  // Lane G6 (F1): at 390px the strip holds 624px of radios in a
+  // 290px window, and the browser's focus scroll left the
+  // newly-checked radio mostly off-screen after ArrowRight (Bitcoin:
+  // only ~28px visible; Other: ~22px). The handler must scroll the
+  // newly-checked radio fully into view. jsdom has no layout and no
+  // scrollIntoView, so the pin is the call itself (stubbed here) on
+  // the right element with the minimum-scroll options.
+  it('scrolls the newly-checked family radio into view on arrow-key nav (Lane G6 F1)', async () => {
+    setWallet([...SUPPORTED_CHAINS]);
+    const scrollIntoView = vi.fn();
+    const original = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollIntoView = scrollIntoView as unknown as typeof HTMLElement.prototype.scrollIntoView;
+    const mounted = await mountScreen();
+    try {
+      const all = mounted.div.querySelector(
+        '[role="radio"][aria-checked="true"]',
+      ) as HTMLButtonElement;
+      expect(all.textContent).toContain('All (');
+      await act(async () => {
+        all.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+        );
+      });
+      const evm = mounted.div.querySelector(
+        '#networks-family-evm-radio',
+      ) as HTMLButtonElement;
+      expect(evm.getAttribute('aria-checked')).toBe('true');
+      expect(scrollIntoView).toHaveBeenCalledWith({
+        block: 'nearest',
+        inline: 'nearest',
+      });
+      expect(scrollIntoView.mock.instances).toContain(evm);
+    } finally {
+      await mounted.cleanup();
+      HTMLElement.prototype.scrollIntoView = original;
+    }
+  });
+
+  it('scrolls a tapped family radio into view (Lane G6 F1)', async () => {
+    setWallet([...SUPPORTED_CHAINS]);
+    const scrollIntoView = vi.fn();
+    const original = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollIntoView = scrollIntoView as unknown as typeof HTMLElement.prototype.scrollIntoView;
+    const mounted = await mountScreen();
+    try {
+      const solana = mounted.div.querySelector(
+        '#networks-family-solana-radio',
+      ) as HTMLButtonElement;
+      await act(async () => {
+        solana.click();
+      });
+      expect(solana.getAttribute('aria-checked')).toBe('true');
+      expect(scrollIntoView).toHaveBeenCalledWith({
+        block: 'nearest',
+        inline: 'nearest',
+      });
+      expect(scrollIntoView.mock.instances).toContain(solana);
+    } finally {
+      await mounted.cleanup();
+      HTMLElement.prototype.scrollIntoView = original;
+    }
+  });
+
   it('states devnet test mode and lists the test networks when devnet is on', async () => {
     setWallet([...SUPPORTED_CHAINS], { devnetEnabled: true });
     const mounted = await mountScreen();
