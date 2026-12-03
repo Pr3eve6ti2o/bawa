@@ -172,6 +172,8 @@ The binding remains **OPEN**, and JDK 17 remains **PROPOSED**, until the corresp
 
 ## 7. Engine smoke suite — 440 checks (2026-11-26)
 
+> **Update 2026-12-03 (final re-pin pass):** the current total is **457 checks** (429 smoke + 28 register-links, re-run 2026-12-03 at the merged fix-audit-3 tip `9a8c5477` on mild-elm). The 455 figure below is the 2026-12-02 record, kept as written.
+>
 > **Update 2026-12-02 (fix-audit-3 Lane F, audit-redo finding 1F-F33):** the current total is **455 checks** (427 smoke + 28 register-links, re-run 2026-12-02 at `0a1963f2` on mild-elm). The 440 figure below is the 2026-11-26 record, kept as written.
 
 Re-run first-hand by the guide-update pass on 2026-11-26, Node v22.23.4,

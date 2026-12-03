@@ -103,7 +103,7 @@ guards the pin.
 ```sh
 npm run typecheck   # tsc --noEmit, 0 errors
 npm run build       # copy-wasm + tsc + vite build, 0 errors
-npm run test        # vitest run — 164 files; 4,182 passed + 5 skipped at the fix-audit-3-b tip (2026-12-02, mild-elm, 0 failed, 86.89 s; was 137 files; 3,728 passed + 5 skipped at token-gaps `2675504a` (2026-11-30, internal VM), with 32 sandbox timeout failures proven environment artefacts — see docs/index.md
+npm run test        # vitest run — 171 files; 4,393 passed + 5 skipped at the merged fix-audit-3 tip `9a8c5477` (2026-12-03, mild-elm, 0 failed, 90.43 s; was 164 files; 4,182 passed + 5 skipped at the fix-audit-3-b tip (2026-12-02, mild-elm, 0 failed, 86.89 s; was 137 files; 3,728 passed + 5 skipped at token-gaps `2675504a` (2026-11-30, internal VM), with 32 sandbox timeout failures proven environment artefacts — see docs/index.md
 ```
 
 **Upstream sources.** The engine is Apache-2.0, upstream
@@ -218,7 +218,7 @@ For each scoped claim/check, populate an evidence table with these columns:
 | --- | --- | --- | --- | --- | --- |
 
 Report changed files, demonstrated behaviour, mocked behaviour and unresolved work separately. Redact secrets; missing evidence is OPEN.
-The current verified baseline is 457 engine smoke checks, 0 fail (429 smoke + 28 register-links, re-verified 2026-12-02 on the fix-audit-3 Lane E tree, base `4f9b33d9`; docs/engine-reproducibility.md); the H9 130-check and 217-check figures are superseded.
+The current verified baseline is 457 engine smoke checks, 0 fail (429 smoke + 28 register-links, re-verified 2026-12-03 on the merged fix-audit-3 tree, tip `9a8c5477`; docs/engine-reproducibility.md); the H9 130-check and 217-check figures are superseded.
 A successful build proves only its build scope; a tested mock proves only mock behaviour. Neither demonstrates real transaction handling or mainnet readiness.
 
 ## Stop rules

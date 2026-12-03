@@ -97,8 +97,8 @@ dashboard Scan tile. A scanned payment prefill can land directly on `details`
   ran to ~500 px tall on a phone and pushed the status line and buttons below the
   fold (Redesign Lane 3). **No viewfinder overlay, no torch control, no zoom** —
   see §10.
-- **Wiring:** scanner buttons on the chain step (`send.tsx:2096-2126`) and the
-  details step (`send.tsx:2518-2521`), both rendering the same `<QrScanner>`
+- **Wiring:** scanner buttons on the chain step (`send.tsx:2690-2718`) and the
+  details step (`send.tsx:3016-3029`), both rendering the same `<QrScanner>`
   component. Contract follows BlueWallet's `ScanQRCode`: a decoded value + a cancel
   action (see `docs/SENDFIX-REPO-RESEARCH.md` §1).
 
@@ -291,7 +291,7 @@ Phase 6) are recorded in the guide §29.
   when the adapter returns no URL). Devnet test sends have run (TON testnet, app
   sends 1–3; the hashes are recorded in `DEVNET-ISSUES.md:50-66` at the repo root (correction 2026-12-01, Phase 6 Lane 6C — the Phase 4 note saying the file did not exist was wrong: the file exists at the root, only the `docs/` path was dead)); that is the only send
   history.
-- **Ambiguous outcome:** `markBroadcastUnknown` (`send.ts:2096-2107`, OneKey
+- **Ambiguous outcome:** `markBroadcastUnknown` (`send.ts:2181-2192`, OneKey
   ServiceSend pattern) — an unknown outcome stays unresolved: never resend, never
   blindly compose a replacement; only independent reconciliation may resolve it.
 

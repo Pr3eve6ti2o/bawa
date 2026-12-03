@@ -102,7 +102,7 @@ Staleness is decided by the drift check (below), not by this table.
 | `docs/registry-maintenance.md` | Pr3eve6ti2o | 2026-12-01 | |
 | `docs/sample-requests.md` | Pr3eve6ti2o | 2026-12-01 | |
 | `docs/wallet-reference-map.md` | Pr3eve6ti2o | 2026-12-01 | |
-| `docs/engine-reproducibility.md` | Pr3eve6ti2o | 2026-12-01 | Engine smoke suite 440 checks pass (2026-11-26). |
+| `docs/engine-reproducibility.md` | Pr3eve6ti2o | 2026-12-03 | Engine smoke suite 457 checks pass (2026-12-03, merged fix-audit-3 tip). |
 | `docs/accessibility-review.md` | Pr3eve6ti2o | 2026-12-01 | |
 | `docs/UI-UX-CATALOGUE.md` | Pr3eve6ti2o | 2026-12-01 |
 | `docs/UI-UX-REFERENCE-RESEARCH.md` | Pr3eve6ti2o | 2026-11-19 | |

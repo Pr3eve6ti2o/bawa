@@ -104,7 +104,7 @@ const evmWatchChains = [...evmWatchBlock.matchAll(/'([a-z0-9]+)'/g)].map(
 const detectionText = readText(path.join(walletDir, 'address-detection.ts'));
 const patternChains = [
   ...new Set(
-    [...detectionText.matchAll(/, '([a-z0-9]+)', '[^']+'\],/g)].map(
+    [...detectionText.matchAll(/, '([a-z0-9]+)', '[^']+'(?:, [A-Za-z_$][a-zA-Z0-9_$]*)?\],/g)].map(
       (match) => match[1],
     ),
   ),

@@ -18,7 +18,7 @@ is produced. This module implements the W3 mainnet local-signing work.
 | File | Contents |
 | --- | --- |
 | `tools/mainnet-signing/local-signing.mjs` | Signing, independent verification, preflight, evidence records |
-| `tests/mainnet-signing.test.mjs` | 26 tests (T1–T14 + F-03 + T12b + stripNonCode + fixture sanity + 8 crypto-primitive/handle tests) |
+| `tests/mainnet-signing.test.mjs` | 31 tests (T1–T14 + F-03 + T9b + T10b + T10c + 2× 1E-F50 + T12b + stripNonCode + fixture sanity + 8 crypto-primitive/handle tests) |
 | `tools/mainnet-guards/mainnet-guards.mjs` | T25 guard (isolation, redaction, destruction) — dependency |
 | `tools/mainnet-tx/unsigned-tx.mjs` | T33 unsigned-transaction builders — dependency |
 
@@ -270,8 +270,8 @@ and no network imports.
 
 ## Tests
 
-`node --test tests/mainnet-signing.test.mjs` — 28 tests: T1–T14 plus
-F-03, T12b, T9b, T10b, stripNonCode, a fixture-sanity test and 8 crypto-primitive/handle tests (28 total; was 26 — corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1G-F21; re-pinned at the fix-audit-3 merge, 28 `test()` declarations counted first-hand):
+`node --test tests/mainnet-signing.test.mjs` — 31 tests: T1–T14 plus
+F-03, T12b, T9b, T10b, T10c, two 1E-F50 tests, stripNonCode, a fixture-sanity test and 8 crypto-primitive/handle tests (31 total; was 28 — corrected 2026-12-03, final re-pin pass, 31 `test()` declarations counted first-hand at the merged fix-audit-3 tip `9a8c5477`; the merge re-pin undercounted (28) — it missed T10c and the two 1E-F50 tests; was 26 — corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1G-F21):
 
 - T1 BTC happy path (fee 141, change 9,859, version deviation
   recorded, preflight 11/11)
@@ -298,9 +298,9 @@ F-03, T12b, T9b, T10b, stripNonCode, a fixture-sanity test and 8 crypto-primitiv
 - T14 determinism (same fixture + same key signs to identical bytes
   twice; a different key fails the sender check)
 
-The T25 guard suite (`tests/mainnet-guards.test.mjs`, 32 tests — 28 + 3 F-25 tests + 1 L20 test; was 28 — corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1G-F21; re-pinned at the fix-audit-3 merge, 32 `test()` declarations counted first-hand) and
+The T25 guard suite (`tests/mainnet-guards.test.mjs`, 35 tests — 13 redaction + 15 guard-operation + 3 F-25 tests + destroy/verify exits + L7 L20 manifest tighten + verify-exits-1 + usage-errors; was 32 — corrected 2026-12-03, final re-pin pass, 35 `test()` declarations counted first-hand at the merged fix-audit-3 tip `9a8c5477`; the merge re-pin undercounted (32); was 28 — corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1G-F21) and
 the T33 unsigned-transaction suite (`tests/mainnet-unsigned-tx.test.mjs`,
-24 tests) must still pass unchanged. The suite is wired into
+25 tests) must still pass unchanged. The suite is wired into
 `scripts/quality-gates.mjs` (`phase9-tests`).
 
 ## Limitations

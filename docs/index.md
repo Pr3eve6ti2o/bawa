@@ -2,7 +2,7 @@
 
 This index is the single entry point for Bawa documentation; the root [README.md](../README.md), [WALLET_BUILDER.md](../WALLET_BUILDER.md), and [docs/README.md](README.md) each point here.
 
-This index maps Bawa's wallet reference and AI Wallet Builder: where to start, where the implementation lives, what has been checked and what remains open. It is organised by purpose, after Diátaxis: tutorials teach by doing, how-to guides solve a task, reference states facts, explanation builds understanding. Statuses reflect the evidence recorded on 10 November 2026, with re-verifications through 2 December 2026 named below (root suite 455/455, re-run 2026-12-02 at the fix-audit-3-b tip on mild-elm; web vitest 164 files — 4,182 passed + 5 skipped at the fix-audit-3-b tip, 2026-12-02; the earlier `0a1963f2` pass was 163 files, 4,141 passed + 5 skipped; the earlier loud-stone pass was 130 files, 3,591 passed + 5 skipped, 0 failed, gates at token-gaps `75429bb9`, 2026-11-29. Phase 11 re-verified on merged main `41091d58` (2026-12-01, `docs/DECISIONS.md` §81): web vitest 149 files, 3,960 passed + 5 skipped, 0 failed; root suite 449/449 (the 448 figure this index previously stated was the `23ed9952` count — correction 2026-12-02, fix-audit-2 Lane A); Gradle 335/335 ×2; bundle 4,871,797 / 6,000,000 (`index-M2AvLWiE.js`); synthesis verification 2026-12-01 (main `4ad09ebf`): four root suites pass (android-registry 18/18, web-xpub-privacy 2/2, t43-web-label 3/3, web-csp 4/4); Android `./gradlew testDebugUnitTest` 335 tests, 0 failures — re-counted and re-executed 2026-12-02 at the fix-audit-3-b tip, fix-audit-3 Lane B, 317 app + 18 core, testDebugUnitTest 317/317 + testReleaseUnitTest 317/317 + core testDebugUnitTest 18/18); passing local checks does not establish mainnet readiness. How the docs are organised, written and checked is [DOCUMENTATION.md](DOCUMENTATION.md).
+This index maps Bawa's wallet reference and AI Wallet Builder: where to start, where the implementation lives, what has been checked and what remains open. It is organised by purpose, after Diátaxis: tutorials teach by doing, how-to guides solve a task, reference states facts, explanation builds understanding. Statuses reflect the evidence recorded on 10 November 2026, with re-verifications through 3 December 2026 named below (root suite 457/457, re-run 2026-12-03 at the merged fix-audit-3 tip `9a8c5477` on mild-elm; web vitest 171 files — 4,393 passed + 5 skipped at the merged fix-audit-3 tip, 2026-12-03; was 164 files — 4,182 passed + 5 skipped at the fix-audit-3-b tip, 2026-12-02; the earlier `0a1963f2` pass was 163 files, 4,141 passed + 5 skipped; the earlier loud-stone pass was 130 files, 3,591 passed + 5 skipped, 0 failed, gates at token-gaps `75429bb9`, 2026-11-29. Phase 11 re-verified on merged main `41091d58` (2026-12-01, `docs/DECISIONS.md` §81): web vitest 149 files, 3,960 passed + 5 skipped, 0 failed; root suite 449/449 (the 448 figure this index previously stated was the `23ed9952` count — correction 2026-12-02, fix-audit-2 Lane A); Gradle 381/381 ×2; bundle 4,908,031 / 6,000,000 (`index-DIBfX5lv.js`); synthesis verification 2026-12-01 (main `4ad09ebf`): four root suites pass (android-registry 18/18, web-xpub-privacy 2/2, t43-web-label 3/3, web-csp 4/4); Android `./gradlew testDebugUnitTest` 335 tests, 0 failures — re-counted and re-executed 2026-12-02 at the fix-audit-3-b tip, fix-audit-3 Lane B, 317 app + 18 core, testDebugUnitTest 317/317 + testReleaseUnitTest 317/317 + core testDebugUnitTest 18/18); passing local checks does not establish mainnet readiness. How the docs are organised, written and checked is [DOCUMENTATION.md](DOCUMENTATION.md).
 
 ## Start here
 
@@ -47,7 +47,7 @@ Numbered labels (Doc 01, Doc 02, and so on) follow the guide sequence in docs/01
 - [FAQ](FAQ.md) — `DOCUMENTED_NOT_TESTED`: common questions, via the reference catalogue.
 - [FURTHER-READING](FURTHER-READING.md) — `DOCUMENTED_NOT_TESTED`: supporting reading, via the reference catalogue.
 - [References](REFERENCES.md) — `DOCUMENTED_NOT_TESTED`: supporting sources.
-- [Engine reproducibility](engine-reproducibility.md) — `IMPLEMENTED_AND_VERIFIED`: engine smoke suite 455 checks pass (427 smoke + 28 register-links, 0 fail, re-run 2026-12-02 at the fix-audit-3-b tip on mild-elm, Node v22.23.4; was 440 at the 2026-11-24 README proof strip — corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F24; re-run 2026-11-30 at `2675504a` on the internal VM, 412 smoke + 28 register-links, 0 fail, Node v22.23.4); the H7 92/92 figure inside that document is the older recorded baseline. This does not verify on-device Android derivation.
+- [Engine reproducibility](engine-reproducibility.md) — `IMPLEMENTED_AND_VERIFIED`: engine smoke suite 457 checks pass (429 smoke + 28 register-links, 0 fail, re-run 2026-12-03 at the merged fix-audit-3 tip `9a8c5477` on mild-elm, Node v22.23.4; was 455 at the fix-audit-3-b tip, re-run 2026-12-02; was 440 at the 2026-11-24 README proof strip — corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F24; re-run 2026-11-30 at `2675504a` on the internal VM, 412 smoke + 28 register-links, 0 fail, Node v22.23.4); the H7 92/92 figure inside that document is the older recorded baseline. This does not verify on-device Android derivation.
 - [External tools](EXTERNAL-TOOLS.md) — `DOCUMENTED_NOT_TESTED`: evaluated external repositories and packages for building with Bawa.
 - [Tools](TOOLS.md) — persistent installs on the development VM (mmdc / Mermaid CLI path, install and verify commands); never install tools under `/tmp`.
 - [UI/UX catalogue](UI-UX-CATALOGUE.md) — `DOCUMENTED_NOT_TESTED`: design reference and the route into `docs/ui-ux-assets/`.
@@ -90,7 +90,7 @@ Numbered labels (Doc 01, Doc 02, and so on) follow the guide sequence in docs/01
 - [UI candidates](../research/ui-candidates.md) — `PROPOSED`: candidate research, not implementation evidence.
 - [Web template upstream](../templates/web/UPSTREAM.md) — `DOCUMENTED_NOT_TESTED`: upstream provenance.
 - [Android template upstream](../templates/android/UPSTREAM.md) — `DOCUMENTED_NOT_TESTED`: upstream provenance.
-- [Web starter](../apps/web/README.md) — `IMPLEMENTED_AND_VERIFIED`: `apps/web/` — build passes and engine smoke is 457/457 (429 smoke + 28 register-links, re-run 2026-12-02 on the fix-audit-3 Lane E tree, base `4f9b33d9`; was re-run 2026-12-02 at `0a1963f2`), and web vitest at `2675504a` (2026-11-30, internal VM, Node v22.23.4): 137 files, 3,728 passed + 5 skipped, with 32 timeout failures that are proven sandbox environment artefacts (the same files fail 42 tests on the pristine reference tip `9ff381eb` in the same sandbox; zero AssertionErrors — see `docs/DECISIONS.md` §74). The earlier loud-stone pass was 130 files, 3,591 passed + 5 skipped, 0 failed, gates at `75429bb9`, 2026-11-29. Phase 11 (2026-12-01, merged main `41091d58`, `docs/DECISIONS.md` §81): 149 files, 3,960 passed + 5 skipped, 0 failed. UI/UX next-phase (2026-12-02, merged main `0a1963f2`, re-verified first-hand by fix-audit-2 Lane A on mild-elm): 163 files, 4,141 passed + 5 skipped, 0 failed (101.81 s); bundle 4,863,330 / 6,000,000 (`index-4DSoDyeg.js`). Fix-audit-3 (2026-12-02, fix-audit-3-b tip, fix-audit-3 Lane B): 164 files, 4,182 passed + 5 skipped, 0 failed (85.49 s); bundle 4,871,797 / 6,000,000 (`index-M2AvLWiE.js`; the entry was `index-Ch3DDkhk.js` at `f4abd00c` — same total; the live site serves `index-BNPSPtru.js`, gh-pages `ba312f8f`, main `4f9b33d9`, until the fix-audit-3 merge is republished).
+- [Web starter](../apps/web/README.md) — `IMPLEMENTED_AND_VERIFIED`: `apps/web/` — build passes and engine smoke is 457/457 (429 smoke + 28 register-links, re-run 2026-12-03 on the merged fix-audit-3 tree, tip `9a8c5477`; was re-run 2026-12-02 on the fix-audit-3 Lane E tree, base `4f9b33d9`; was re-run 2026-12-02 at `0a1963f2`), and web vitest at `2675504a` (2026-11-30, internal VM, Node v22.23.4): 137 files, 3,728 passed + 5 skipped, with 32 timeout failures that are proven sandbox environment artefacts (the same files fail 42 tests on the pristine reference tip `9ff381eb` in the same sandbox; zero AssertionErrors — see `docs/DECISIONS.md` §74). The earlier loud-stone pass was 130 files, 3,591 passed + 5 skipped, 0 failed, gates at `75429bb9`, 2026-11-29. Phase 11 (2026-12-01, merged main `41091d58`, `docs/DECISIONS.md` §81): 149 files, 3,960 passed + 5 skipped, 0 failed. UI/UX next-phase (2026-12-02, merged main `0a1963f2`, re-verified first-hand by fix-audit-2 Lane A on mild-elm): 163 files, 4,141 passed + 5 skipped, 0 failed (101.81 s); bundle 4,863,330 / 6,000,000 (`index-4DSoDyeg.js`). Fix-audit-3 (2026-12-02, fix-audit-3-b tip, fix-audit-3 Lane B): 164 files, 4,182 passed + 5 skipped, 0 failed (85.49 s); bundle 4,871,797 / 6,000,000 (`index-M2AvLWiE.js`; the entry was `index-Ch3DDkhk.js` at `f4abd00c` — same total; the live site serves `index-BNPSPtru.js`, gh-pages `ba312f8f`, main `4f9b33d9`, until the fix-audit-3 merge is republished). Final re-pin (2026-12-03, merged fix-audit-3 tip `9a8c5477`): 171 files, 4,393 passed + 5 skipped, 0 failed (90.43 s); bundle 4,908,031 / 6,000,000 (`index-DIBfX5lv.js`; the live site still serves `index-BNPSPtru.js`, gh-pages `ba312f8f`, main `4f9b33d9`, until the fix-audit-3 merge is republished).
 - [Android starter](../apps/android/README.md) — `IMPLEMENTED_AND_VERIFIED` for the starter build scope only: `apps/android/`, 381 `@Test` annotations counted across the Android tree (re-counted 2026-12-03 on the merged fix-audit-3 tree — 354 app + 27 core, 32 files; was 335 at the fix-audit-3-b tip, fix-audit-3 Lane B — 317 app + 18 core; was 321 at main `4f9b33d9`, fix-audit-3 Lane F, audit-redo finding 1G-F09 (306 app + 15 core, 321/321 ×2); was 318 at main `0a1963f2`, fix-audit-2 Lane A; was 295, verified 2026-12-01, main `4ad09ebf` — was 226 at survey follow-through Lane 4, 2026-11-29, `docs/DECISIONS.md` §75; 175 at `75429bb9`, bug-hunt fix-phase Lane D (docs); 148 at Step 6, `f0a85aa`, merged `5d0bdc0`, 2026-11-28 — was 77 at Step 4, 126 at Step 5); Steps 5–6 are done: live prices / balances / history + QR scanner (Step 5 lanes `5934887` / `66f1708` / `78d5475`) wired into the UI (Step 6), `ENGINE_BINDING_AVAILABLE` is `true`. The executed passing count IS established: 381 pass, 0 fail on `./gradlew :core:testDebugUnitTest :app:testDebugUnitTest` (re-executed 2026-12-03 on the merged fix-audit-3 tree — :app:testDebugUnitTest 354/354 + :core:testDebugUnitTest 27/27; was 335 pass, 0 fail, re-executed 2026-12-02 at the fix-audit-3-b tip, fix-audit-3 Lane B — testDebugUnitTest 317/317 + testReleaseUnitTest 317/317 + core testDebugUnitTest 18/18; was 321 pass, 0 fail, verified 2026-12-02 at main `4f9b33d9`, fix-audit-3 Lane F, on mild-elm; was 318 pass, 0 fail, verified 2026-12-02 at main `0a1963f2`, fix-audit-2 Lane A, on mild-elm; was 295 pass, 0 fail, verified 2026-12-01, main `4ad09ebf`, on mild-elm; was 226 pass, 0 fail on survey Lane 4 gates, 2026-11-29, on loud-stone — now stopped). (The earlier "57/57 pass by a clean Gradle run" figure, which appeared only in this index, was removed 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F22 — it is unsourced; the Gradle count at main `4f9b33d9` is 321/321 ×2.) The same figure is unsourced in `docs/android-evidence.md`. APK build and emulator install/launch; Add remains `UNVERIFIED`; on-device derivation execution is verified (bound in `:core`; the on-device fixture gate ran and PASSED, Phase 1C, emulator AVD p1c — see `docs/14`, DECISIONS §80, `docs/android-evidence.md`). (Corrected 2026-12-02, fix-audit-3 C-H04.)
 - [Contracts](../packages/contracts/src/index.ts) — `IMPLEMENTED_AND_VERIFIED` for compilation: imported by `apps/web` and checked by the web typecheck and build. One consumer today (`apps/web`); see `ARCHITECTURE.md`.
 - Scripts — `IMPLEMENTED_AND_VERIFIED` for the exercised workflow: [build](../scripts/build-platforms.mjs) and [wallet build](../scripts/build-wallet.mjs) (web 3/3, multi-chain 6/6 steps VERIFIED). The former `setup` and `run-test-suites` convenience wrappers were removed 2026-12-02 (Lane I); CI runs the web and Android suites as separate jobs.
@@ -146,11 +146,11 @@ bawa/
     devnet issues log, performance and security-findings records, and
     the dated 2026-11-18 research reports.
   apps/
-    web/            (481 files) The wallet web app: React 19 + TypeScript
+    web/            (488 files) The wallet web app: React 19 + TypeScript
                     + Vite + vitest. Entry `src/main.tsx`; `src/app`
-                    (routing, shell), `src/screens` (87 files: 45 screens
+                    (routing, shell), `src/screens` (88 files: 45 screens
                     + tests), `src/state` (wallet context; the refresh lives
-                    in wallet-context), `src/wallet` (157 files: chains, vault,
+                    in wallet-context), `src/wallet` (159 files: chains, vault,
                     adapters, send, prices, tokens), `src/engine`
                     (address codecs, boundary,
                     confirmation policy), `src/ui` (components, styles),
@@ -158,11 +158,11 @@ bawa/
                     files: 18 Playwright specs, plus helpers, manifest and png-decode),
                     `scripts/` (wasm copy,
                     palette audit, chains generation).
-    android/        (191 files) The Android starter (Kotlin): app, core
+    android/        (194 files) The Android starter (Kotlin): app, core
                     (derivation/confirmation policy, key validation, the
                     Trust Wallet Core 4.8.4 AAR binding), data layer
                     over the Step 1 JSON export, ui screens and ViewModel.
-  docs/             (278 files) The guide and programme records, in
+  docs/             (285 files) The guide and programme records, in
                     Diátaxis order (see the sections above): numbered
                     docs 01-16, platform guides, reference, evidence,
                     archive. The single entry point is this index.
@@ -172,7 +172,7 @@ bawa/
                     `registry`, `tokens`) + `AGENTS.md`.
   packages/
     contracts/      The `@bawa/contracts` package (package + index).
-  scripts/          (24 files) Builder and gate scripts (`.mjs`):
+  scripts/          (25 files) Builder and gate scripts (`.mjs`):
                     `build-wallet`, `generate-project`, `plan-build`,
                     `classify-request`, `quality-gates`, `gate-verdict`,
                     `secret-scan`, `check-wallet-cycles`,
@@ -186,11 +186,11 @@ bawa/
                     `hdwallet-gen/` (Trust Wallet Core derivation),
                     `mainnet-fees/`, `mainnet-guards/`,
                     `mainnet-signing/`, `mainnet-tx/`.
-  tests/            (37 files) Node `.mjs` suites run by
+  tests/            (41 files) Node `.mjs` suites run by
                     `scripts/quality-gates.mjs`: registry, derivation
                     vectors, mainnet guards/fees/signing, failure modes,
                     lockfiles, secret scan, gate verdicts.
-  test/             (12 files) The older Python + JS smoke suite
+  test/             (14 files) The older Python + JS smoke suite
                     (`test_*.py`, `smoke.test.js`,
                     `register-links.test.js`, `differential_test.py`,
                     `fixture-oracle.py`): run by CI `python-tests` and

@@ -85,6 +85,8 @@ camera scan unverified — needs the owner's phone) are still open.
 
 **Update (2026-12-01, docs-refresh Lane D):** the live site now serves main `41091d58` (`index-BS8f8g4v.js`); bundle 4,752,338 / 6,000,000; `npm audit` 0/0 at main; the dashboard is now 44 rows (22 natives + 22 default tokens, DECISIONS §65 S15).
 
+**Update (2026-12-03, final re-pin pass):** the live site still serves main `4f9b33d9` (`index-BNPSPtru.js`, gh-pages `ba312f8f`) until the fix-audit-3 merge is republished; bundle 4,908,031 / 6,000,000 (entry `index-DIBfX5lv.js`); vitest 171 files, 4,393 passed + 5 skipped; Gradle 381/381 ×2; the dashboard is still 44 rows (22 natives + 22 default tokens, DECISIONS §65 S15). Items 6 (E2E suite) and 7 (live camera scan — the owner's phone) are still open.
+
 **Update (2026-12-02, fix-audit-2 Lane A):** the live site now serves main `0a1963f2` (`index-4DSoDyeg.js`, gh-pages `4fd2a9ed`); bundle 4,863,330 / 6,000,000; `npm audit` web 4 high (one `ws` advisory, GHSA-37g9-w4hg-h9qr, via 4 paths), root 0 — the 0/0 recorded 2026-12-01 does not reproduce against the live advisory DB today (the `41091d58` lockfile audits 4 high too); the dashboard is still 44 rows (22 natives + 22 default tokens, DECISIONS §65 S15). Item 5's 'offline signing for 65 chains (61 EVM + BTC/TRX/TON/SOL)' is corrected: 64 chains (60 EVM-transaction chains + BTC/TRX/TON/SOL) — Filecoin (`evmChainId` 314) has no native send in the app. Items 6 (E2E suite) and 7 (live camera scan — the owner's phone) are still open.
 
 ## Open items (for the owner)

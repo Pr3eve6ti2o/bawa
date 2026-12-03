@@ -10,6 +10,17 @@ the same history as a chart and a day-by-day progress log.
 > This file is where the project's progress is presented in full; the README
 > keeps its role as the front door and quickstart.
 
+> **Update (2026-12-03, final re-pin pass).** Figures refreshed to the
+> regenerated timeline data (`generatedFrom` the re-pin commit — the merged
+> fix-audit-3 tip is `9a8c5477`): 28 active days,
+> 1,992 commits, 663,379 lines changed (+544,825 / −118,554), 5,815 file
+> changes — now exactly the generated data, no lag. The previous figures
+> were the `d32aebff` snapshot (27 days, 1,758 commits, 635,964 lines;
+> before that the `0f6fe941` snapshot: 27 days, 1,755 commits, 635,934 lines).
+> The 3 December row is new (the fix-audit-3 merge + the re-pin commit);
+> the 2 December row moved (22 → 247 commits) because the fix-audit-3 lane
+> commits authored 2 December are now in the history and group by author date.
+>
 > **Update (2026-12-02, audit-12h-4 Phase 6).** Figures refreshed to the
 > regenerated timeline data (`generatedFrom d32aebff`): 27 active days,
 > 1,758 commits, 635,964 lines changed (+522,188 / −113,776), 5,277 file
@@ -31,11 +42,11 @@ the same history as a chart and a day-by-day progress log.
 
 | Measure | Value |
 |---|---|
-| Period covered | 5 October – 2 December 2026 |
-| Active days (days with at least one commit) | 27 of 59 calendar days |
-| Commits | 1,758 |
-| Lines changed | 635,964 (+522,188 / −113,776) |
-| File changes counted per day | 5,277 |
+| Period covered | 5 October – 3 December 2026 |
+| Active days (days with at least one commit) | 28 of 60 calendar days |
+| Commits | 1,992 |
+| Lines changed | 663,379 (+544,825 / −118,554) |
+| File changes counted per day | 5,815 |
 | Chains supported at the end of the period | 87 |
 | Tokens in the curated registry at the end of the period | 22 |
 
@@ -52,14 +63,13 @@ file/line counts (git reports no diff for them).
 | 17 November 2026 | Busiest day — 528 commits, the deep-audit fix landing |
 | 19 November 2026 | Biggest single-day change — 77,694 lines changed |
 | 1 December 2026 | DA audit fixes, docs refresh, README Showcase round 5, Phase 11 merges |
-| 2 December 2026 | Latest day — UI/UX next-phase programme merged; fix-audit-2 programme lands (second-audit findings + prebuild defect) |
+| 2 December 2026 | UI/UX next-phase programme merged; fix-audit-2 programme lands (second-audit findings + prebuild defect) |
+| 3 December 2026 | Latest day — fix-audit-3 merge programme re-pin pass (all 7 lanes merged; pins re-measured at the merged tip) |
 
 ## Method
 
 Every figure in this file comes from the git history itself, not from
-recollection. The source is the history at `d32aebff` (2 December 2026;
-previously `fdb4152b`, the fix-audit-2 merged tip, and before that
-`a6267666`, 1 December 2026):
+recollection. The source is the git history through the 2026-12-03 re-pin commit (the merged fix-audit-3 tip is `9a8c5477`; the data module records its own `generatedFrom`; previously `d32aebff`, 2 December 2026; before that `fdb4152b`, the fix-audit-2 merged tip, and before that `a6267666`, 1 December 2026):
 
 - **Per-day counts** are taken from
   `apps/web/src/wallet/activity-timeline-data.ts`, the generated data module

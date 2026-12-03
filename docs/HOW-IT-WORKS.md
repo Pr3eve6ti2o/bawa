@@ -171,7 +171,7 @@ What each part means, in the wallet's own terms:
   [ADR-0007](adr/0007-price-feed-provider.md).
 - **Receive and Send** — Receive shows the address and QR code for any
   chain. Send builds the transaction offline and signs it
-  (`createTransactionIntent`), then broadcasts on EVM chains via the single Send tap (`broadcastSigned`, `send.ts:2099`) — the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`). Non-EVM chains still cannot broadcast.
+  (`createTransactionIntent`), then broadcasts on EVM chains via the single Send tap (`broadcastSigned`, `send.ts:2094`) — the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`). Non-EVM chains still cannot broadcast.
   (Test-only sending lives in devnet mode, above.)
 - **Track transactions** — look up a transaction by hash on Bitcoin,
   Ethereum, TRON, and TON (and other chains through their adapters) and
@@ -292,11 +292,11 @@ locally; balances come from public read-only endpoints.
 | Networks — connections, prices, history | `apps/web/src/screens/network-selection.tsx` (`RpcEndpointManager`, `PriceSourcesCard`), `apps/web/src/wallet/chains.ts` (`makePrimaryEndpoint`, `isCustomRpcOriginUsable`, `SUGGESTED_CUSTOM_RPCS`), `apps/web/src/wallet/rpc-probe.ts` (`probeRpcEndpoint`), `apps/web/src/wallet/price-fallbacks.ts` (`priceFallbackSourcesFor`), `apps/web/src/state/wallet-context.tsx` (`BalanceState.source`) | One screen to see and switch RPCs, check them live, and see price and history sources; every switch refreshes balances at once |
 | Prices — CoinGecko, CoinLore, Coinbase, DexScreener, TonAPI | `apps/web/src/wallet/prices.ts:171` (`MAX_QUOTE_AGE_MS`, 10 minutes), `prices.ts:174` (`PriceSource`), `prices.ts:439` (`PRICE_CACHE_KEY`), `prices.ts:695` (`fetchPrices`), `prices.ts:1356` (`usePrices`), `apps/web/src/wallet/price-fallbacks.ts:381` (`priceFallbackSourcesFor`), `price-fallbacks.ts:843` (`applyPriceFallbacks`, CoinLore + Coinbase native fallbacks), `apps/web/src/wallet/dex-prices.ts:291` (`fetchDexScreenerPrices`), `apps/web/src/wallet/token-prices.ts:174` (fallback-order comment), `token-prices.ts:423` (`useTokenPrices`) | Live prices; honest "unavailable" when no source has one |
 | Receive — address + QR | `apps/web/src/screens/receive.tsx` | Address + QR card for any chain |
-| Track — by transaction hash | `apps/web/src/screens/track-transaction.tsx`, `apps/web/src/wallet/tracker.ts:130` (`parseBtcTx`), `tracker.ts:227` (`parseEthTx`), `tracker.ts:314` (`parseTrxTx`), `tracker.ts:392` (`parseTonTxEntry`) | Transaction lookup and confirmation status per chain |
-| Add Token — by contract address | `apps/web/src/screens/add-token.tsx`, `apps/web/src/wallet/tokens.ts:803` (`CUSTOM_TOKENS_KEY`) | Any token by contract address; real name, symbol, balance |
+| Track — by transaction hash | `apps/web/src/screens/track-transaction.tsx`, `apps/web/src/wallet/tracker.ts:147` (`parseBtcTx`), `tracker.ts:257` (`parseEthTx`), `tracker.ts:366` (`parseTrxTx`), `tracker.ts:452` (`parseTonTxEntry`) | Transaction lookup and confirmation status per chain |
+| Add Token — by contract address | `apps/web/src/screens/add-token.tsx`, `apps/web/src/wallet/tokens.ts:783` (`CUSTOM_TOKENS_KEY`) | Any token by contract address; real name, symbol, balance |
 | Send — build + sign offline | `apps/web/src/screens/send.tsx`, `apps/web/src/wallet/send.ts`, `apps/web/src/wallet/signing-intent.ts` (`createTransactionIntent`) | Offline signing; nothing leaves the device unsigned |
-| Broadcast allowed? | `apps/web/src/wallet/send.ts:2099` (`broadcastSigned`) | The guard: EVM chains broadcast on the Send tap; non-EVM chains report `unsupported` |
-| Blocked — broadcast unsupported | `apps/web/src/wallet/send.ts:2099` (status `unsupported`) + `BROADCAST_DISABLED_MESSAGE` in `apps/web/src/wallet/adapters/types.ts:205` | Non-EVM chains stop here; their adapters throw |
+| Broadcast allowed? | `apps/web/src/wallet/send.ts:2094` (`broadcastSigned`) | The guard: EVM chains broadcast on the Send tap; non-EVM chains report `unsupported` |
+| Blocked — broadcast unsupported | `apps/web/src/wallet/send.ts:2094` (status `unsupported`) + `BROADCAST_DISABLED_MESSAGE` in `apps/web/src/wallet/adapters/types.ts:205` | Non-EVM chains stop here; their adapters throw |
 | Devnet mode (prose) | `apps/web/src/wallet/devnet.ts:30` (`DEVNET_ENABLED_KEY`), `apps/web/src/wallet/devnet-endpoints.ts`, `apps/web/src/screens/devnet-setting.tsx` | Temporary test-only switch to test networks; devnet-only broadcast |
 
 Supporting pieces named above: shared types in

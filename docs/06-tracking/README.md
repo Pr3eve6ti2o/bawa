@@ -135,7 +135,7 @@ Per-chain history status (probed live 2026-11-23 unless noted):
 | Avalanche C-Chain | Routescan | Verified (hash lookup unsupported — shape differs) |
 | Litecoin | Litecoinspace / BlockCypher | Verified |
 | Dogecoin | SoChain / BlockCypher | Verified |
-| Gnosis | gnosisscan.io | Verified (`d06a224`, keyless Etherscan v1 API, `chains.ts:930`; 10 real transactions rendered in the app) |
+| Gnosis | gnosisscan.io | Verified (`d06a224`, keyless Etherscan v1 API, `historyBaseUrl` at `chains.ts:978`; 10 real transactions rendered in the app) |
 | Celo | celo.blockscout.com | Verified |
 | Linea | Etherscan V2 | Verified (wired 2026-11-24, `HISTORY_EVIDENCE_2026_11_24_LINEA` at `chains.ts:379`, `historyBaseUrl` at `chains.ts:1013`) |
 | Mantle | Routescan | Verified (hash lookup unsupported — shape differs) |

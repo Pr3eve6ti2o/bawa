@@ -169,7 +169,7 @@ Run in the snapshot with Node 22
    exit 0**. `node --test tests/mainnet-unsigned-tx.test.mjs` —
    **25 pass, 0 fail, exit 0**. `node --test tests/mainnet-fees.test.mjs`
    — **28 pass, 0 fail, exit 0**.
-   (Update 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1G-F21: the E04 figures above are the 2026-11-13 record. Re-counted at main `4f9b33d9` the suites now hold signing 26, guards 31, unsigned-tx 25, fees 30 — the suites grew after E04; unsigned-tx is unchanged at 25.)
+   (Update 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1G-F21: the E04 figures above are the 2026-11-13 record. Re-counted at main `4f9b33d9` the suites now hold signing 26, guards 31, unsigned-tx 25, fees 30 — the suites grew after E04; unsigned-tx is unchanged at 25. Update 2026-12-03, final re-pin pass: re-counted at the merged fix-audit-3 tip `9a8c5477` the suites now hold signing 31, guards 35, unsigned-tx 25, fees 33.)
 3. Module load check: `WALLET_CORE_VERSION` is `'4.9.3'`,
    `assertNoNetworkCapability()` returns `true`,
    `PREFLIGHT_CHECKS` is the 11 checks
