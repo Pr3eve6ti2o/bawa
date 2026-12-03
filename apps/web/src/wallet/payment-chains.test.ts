@@ -1,0 +1,72 @@
+// @vitest-environment jsdom
+// S6 (UI/UX REDO 2): payable chains — the merchant picker gate.
+// The payable set is the history-verified set (mainnet) and the four
+// devnet chains (devnet). Fixture chains only; no network calls.
+import { describe, expect, it } from 'vitest';
+import { availableFor } from './chains';
+import { DEVNET_CHAINS } from './devnet-endpoints';
+import { getAdapter, registerAllAdapters } from './adapters/index';
+import {
+  DEVNET_PAYMENT_CHAINS,
+  isPayablePaymentChain,
+  payablePaymentChains,
+  paymentTokenWatch,
+} from './payment-chains';
+
+describe('payablePaymentChains (mainnet)', () => {
+  it('is the history-verified set: payable chains can be checked', () => {
+    expect(payablePaymentChains(false)).toEqual(availableFor('history'));
+  });
+
+  it('includes the chains the payer page already watches, and excludes the unpayable ones', () => {
+    const payable = payablePaymentChains(false);
+    for (const chain of ['btc', 'eth', 'sol', 'trx', 'ton', 'ltc', 'doge']) {
+      expect(payable).toContain(chain);
+    }
+    // No history adapter (Starknet/Aptos) or no probed indexer (BSC/Base):
+    // a page on these could never confirm, so they are never listed.
+    for (const chain of ['starknet', 'aptos', 'bsc', 'base', 'cosmos', 'xrp']) {
+      expect(payable).not.toContain(chain);
+      expect(isPayablePaymentChain(chain as never, false)).toBe(false);
+    }
+  });
+
+  it('every payable chain has a history adapter', () => {
+    registerAllAdapters();
+    for (const chain of payablePaymentChains(false)) {
+      expect(getAdapter(chain)).not.toBeUndefined();
+    }
+  });
+
+  it('reports how a token payment is watched per chain', () => {
+    expect(paymentTokenWatch('eth', false)).toBe('history');
+    expect(paymentTokenWatch('arb', false)).toBe('history');
+    expect(paymentTokenWatch('sol', false)).toBe('balance');
+    expect(paymentTokenWatch('ton', false)).toBe('balance');
+    expect(paymentTokenWatch('trx', false)).toBe('balance');
+    expect(paymentTokenWatch('btc', false)).toBe('native-only');
+    expect(paymentTokenWatch('ltc', false)).toBe('native-only');
+    // Unpayable chains fail closed to native-only.
+    expect(paymentTokenWatch('starknet', false)).toBe('native-only');
+    expect(paymentTokenWatch('bsc', false)).toBe('native-only');
+  });
+});
+
+describe('payablePaymentChains (devnet)', () => {
+  it('is exactly the four devnet chains, mirroring DEVNET_CHAINS', () => {
+    expect([...DEVNET_PAYMENT_CHAINS]).toEqual(['btc', 'eth', 'trx', 'ton']);
+    expect([...payablePaymentChains(true)]).toEqual([...DEVNET_CHAINS]);
+    for (const chain of ['sol', 'starknet', 'aptos', 'bsc']) {
+      expect(isPayablePaymentChain(chain as never, true)).toBe(false);
+    }
+  });
+
+  it('watches Sepolia tokens through history; TRX/TON are native-only in devnet', () => {
+    // The SPL/Jetton/TRC-20 balance watch reads mainnet RPCs, so it
+    // cannot check a devnet token balance.
+    expect(paymentTokenWatch('eth', true)).toBe('history');
+    expect(paymentTokenWatch('btc', true)).toBe('native-only');
+    expect(paymentTokenWatch('trx', true)).toBe('native-only');
+    expect(paymentTokenWatch('ton', true)).toBe('native-only');
+  });
+});

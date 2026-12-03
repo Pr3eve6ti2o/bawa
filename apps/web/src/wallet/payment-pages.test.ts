@@ -8,6 +8,16 @@ import {
   PAYMENT_EXPIRY_OPTIONS,
   PAYMENT_PAGE_RECORDS_KEY,
   buildPaymentPageLink,
+  buildMultiPaymentPageLink,
+  convertPriceToBaseUnits,
+  isSamePaymentToken,
+  multiPriceBaseUnits,
+  multiPriceSymbol,
+  parseMultiPaymentPageLink,
+  parsePaymentPageLinkKind,
+  paymentAddressGroup,
+  resolveMultiOptions,
+  validateMultiPaymentPageParams,
   derivePaymentStatus,
   formatPaymentAmount,
   newPaymentId,
@@ -19,8 +29,10 @@ import {
   savePaymentPageRecord,
   type PaymentIncomingTx,
   type PaymentPageParams,
+  type PaymentPageMultiParams,
 } from './payment-pages';
 import { assessPaymentTx, fetchPaymentChainView } from './payment-confirmation';
+import { encodeBtcBech32 } from './devnet';
 
 // Public fixture addresses — never a real wallet.
 const BTC_GENESIS = '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa';
@@ -502,5 +514,256 @@ describe('merchant payment records', () => {
     const record = { ...btcParams(), keyLast4: null };
     expect(paymentPageExpiryState(record, NOW)).toBe('active');
     expect(paymentPageExpiryState(record, NOW + 31 * 60_000)).toBe('expired');
+  });
+});
+
+const SOL_ADDRESS = 'DYw8jCTfwHNRJhhmFcbXvVDTqWMEVFBX6ZKUmG5CNSKK';
+const USDC_SOL = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+
+function multiParams(
+  overrides: Partial<PaymentPageMultiParams> = {},
+): PaymentPageMultiParams {
+  return {
+    id: 'test-multi-1',
+    label: 'Test multi payment',
+    expiresAtMs: NOW + 30 * 60_000,
+    createdAtMs: NOW,
+    net: 'mainnet',
+    priceAmount: '25',
+    priceChain: 'eth',
+    priceTokenContract: USDC_ETH,
+    priceTokenDecimals: 6,
+    priceTokenSymbol: 'USDC',
+    mode: 'specific',
+    chains: ['eth', 'sol'],
+    options: [
+      { chain: 'eth', tokenContract: USDC_ETH, tokenDecimals: 6, tokenSymbol: 'USDC' },
+      { chain: 'eth', tokenSymbol: 'ETH' },
+      { chain: 'sol', tokenSymbol: 'SOL' },
+    ],
+    addresses: { evm: ETH_ADDRESS, sol: SOL_ADDRESS },
+    ...overrides,
+  };
+}
+
+describe('multi-token payment links', () => {
+  it('round-trips a specific page: price, options, per-group addresses', () => {
+    const params = multiParams();
+    const link = buildMultiPaymentPageLink('https://example.invalid', params);
+    expect(link).toContain('mode=multi');
+    expect(link).not.toContain('net=devnet');
+    const parsed = parseMultiPaymentPageLink(new URL(link).search);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.params.priceAmount).toBe('25');
+      expect(parsed.params.priceChain).toBe('eth');
+      expect(parsed.params.priceTokenContract).toBe(USDC_ETH);
+      expect(parsed.params.mode).toBe('specific');
+      expect(parsed.params.chains).toEqual(['eth', 'sol']);
+      expect(parsed.params.options).toHaveLength(3);
+      expect(parsed.params.addresses).toEqual({ evm: ETH_ADDRESS, sol: SOL_ADDRESS });
+      expect(multiPriceBaseUnits(parsed.params)).toBe('25000000');
+      expect(multiPriceSymbol(parsed.params)).toBe('USDC');
+    }
+    const kind = parsePaymentPageLinkKind(new URL(link).search);
+    expect(kind.ok).toBe(true);
+    if (kind.ok) expect(kind.kind).toBe('multi');
+  });
+
+  it('round-trips an all-tokens page without per-option params', () => {
+    const params = multiParams({ mode: 'all', options: [] });
+    const link = buildMultiPaymentPageLink('https://example.invalid/', params);
+    expect(link).toContain('all=1');
+    expect(link).not.toContain('opt=');
+    const parsed = parseMultiPaymentPageLink(new URL(link).search);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.params.mode).toBe('all');
+      expect(parsed.params.options).toEqual([]);
+    }
+  });
+
+  it('resolves specific options with addresses and flags the pricing option', () => {
+    const { options, skipped } = resolveMultiOptions(multiParams());
+    expect(skipped).toEqual([]);
+    expect(options).toHaveLength(3);
+    const usdc = options.find((option) => option.tokenContract === USDC_ETH);
+    expect(usdc?.address).toBe(ETH_ADDRESS);
+    expect(usdc?.isPricingOption).toBe(true);
+    expect(usdc?.tokenDecimals).toBe(6);
+    const eth = options.find((option) => option.tokenContract === undefined && option.chain === 'eth');
+    expect(eth?.address).toBe(ETH_ADDRESS);
+    expect(eth?.isPricingOption).toBe(false);
+    expect(eth?.tokenSymbol).toBe('ETH');
+    const sol = options.find((option) => option.chain === 'sol');
+    expect(sol?.address).toBe(SOL_ADDRESS);
+  });
+
+  it('resolves all-tokens pages from the defaults: native per chain + known tokens, no duplicates', () => {
+    const { options, skipped } = resolveMultiOptions(
+      multiParams({ mode: 'all', options: [] }),
+    );
+    expect(skipped).toEqual([]);
+    const keys = options.map(
+      (option) => `${option.chain}:${option.tokenContract ?? 'native'}`,
+    );
+    expect(new Set(keys).size).toBe(keys.length);
+    // ETH native + the default tokens on Ethereum, SOL native + SPL defaults.
+    expect(options.some((option) => option.chain === 'eth' && option.tokenContract === undefined)).toBe(true);
+    expect(options.some((option) => option.tokenContract === USDC_ETH)).toBe(true);
+    expect(options.some((option) => option.chain === 'sol' && option.tokenContract === undefined)).toBe(true);
+    expect(options.some((option) => option.tokenContract === USDC_SOL)).toBe(true);
+    expect(options.some((option) => option.isPricingOption)).toBe(true);
+  });
+
+  it('drops unpayable options at resolve time instead of listing them', () => {
+    // Built by hand (build would refuse): a BSC option has no history.
+    const params = multiParams({
+      chains: ['eth', 'sol', 'bsc'],
+      options: [
+        { chain: 'eth', tokenContract: USDC_ETH, tokenDecimals: 6, tokenSymbol: 'USDC' },
+        { chain: 'bsc', tokenSymbol: 'BNB' },
+      ],
+      addresses: { evm: ETH_ADDRESS, sol: SOL_ADDRESS },
+    });
+    const { options, skipped } = resolveMultiOptions(params);
+    expect(options.map((option) => option.chain)).not.toContain('bsc');
+    expect(skipped).toEqual([{ chain: 'bsc', tokenSymbol: 'BNB' }]);
+  });
+
+  it('rejects a Starknet address (0x + 64 hex reads as a private key)', () => {
+    const starknetAddress = `0x${'a'.repeat(64)}`;
+    const search =
+      '?mode=multi&price=0.01&pchain=eth&label=x&exp=9999999999&id=1' +
+      `&opt=eth|ETH||&aevm=${starknetAddress}`;
+    expect(parseMultiPaymentPageLink(search).ok).toBe(false);
+    // And the option form: an option on an unpayable chain with a secret-shaped address.
+    const params = multiParams({
+      chains: ['eth', 'starknet'],
+      options: [
+        { chain: 'eth', tokenContract: USDC_ETH, tokenDecimals: 6, tokenSymbol: 'USDC' },
+        { chain: 'starknet', tokenSymbol: 'STRK' },
+      ],
+    });
+    expect(() => validateMultiPaymentPageParams(params)).toThrow();
+  });
+
+  it('rejects a missing address group, a zero price, and a pricing token outside the options', () => {
+    expect(() =>
+      validateMultiPaymentPageParams(multiParams({ addresses: { evm: ETH_ADDRESS } })),
+    ).toThrow('A payment address is missing.');
+    expect(() => validateMultiPaymentPageParams(multiParams({ priceAmount: '0' }))).toThrow(
+      'Invalid payment price.',
+    );
+    expect(() =>
+      validateMultiPaymentPageParams(
+        multiParams({
+          priceChain: 'trx',
+          priceTokenContract: undefined,
+          priceTokenDecimals: undefined,
+          priceTokenSymbol: undefined,
+          priceAmount: '1',
+        }),
+      ),
+    ).toThrow('The pricing token must be one of the allowed tokens.');
+  });
+
+  it('round-trips a devnet page with a testnet BTC address', () => {
+    const program = Array(20).fill(7);
+    const tbAddress = encodeBtcBech32('tb', 0, program);
+    expect(tbAddress.startsWith('tb1q')).toBe(true);
+    const params: PaymentPageMultiParams = {
+      id: 'test-multi-devnet',
+      label: 'Devnet test payment',
+      expiresAtMs: NOW + 30 * 60_000,
+      createdAtMs: NOW,
+      net: 'devnet',
+      priceAmount: '0.001',
+      priceChain: 'btc',
+      mode: 'specific',
+      chains: ['btc'],
+      options: [{ chain: 'btc', tokenSymbol: 'BTC' }],
+      addresses: { btc: tbAddress },
+    };
+    const link = buildMultiPaymentPageLink('https://example.invalid', params);
+    expect(link).toContain('net=devnet');
+    const parsed = parseMultiPaymentPageLink(new URL(link).search);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.params.net).toBe('devnet');
+      expect(parsed.params.addresses.btc).toBe(tbAddress);
+    }
+    // A mainnet BTC address is NOT a valid devnet payment address.
+    expect(() =>
+      validateMultiPaymentPageParams({ ...params, addresses: { btc: BTC_GENESIS } }),
+    ).toThrow('Invalid payment address.');
+  });
+
+  it('shares one address group across EVM chains', () => {
+    expect(paymentAddressGroup('eth')).toBe('evm');
+    expect(paymentAddressGroup('arb')).toBe('evm');
+    expect(paymentAddressGroup('sol')).toBe('sol');
+    expect(isSamePaymentToken('eth', USDC_ETH, 'eth', USDC_ETH.toLowerCase())).toBe(true);
+    expect(isSamePaymentToken('eth', undefined, 'arb', undefined)).toBe(false);
+    expect(isSamePaymentToken('eth', USDC_ETH, 'eth', undefined)).toBe(false);
+  });
+});
+
+describe('convertPriceToBaseUnits', () => {
+  it('converts 25 USDC at $1 to 0.01 ETH at $2500', () => {
+    expect(
+      convertPriceToBaseUnits({
+        priceAmount: '25',
+        priceDecimals: 6,
+        priceUsdPerWhole: 1,
+        optionUsdPerWhole: 2500,
+        optionDecimals: 18,
+      }),
+    ).toBe('10000000000000000');
+  });
+
+  it('floors instead of rounding up, so the payer never overpays', () => {
+    // 1 USDC ($1) into a $3 token with 6 decimals: 333333.33… -> 333333.
+    expect(
+      convertPriceToBaseUnits({
+        priceAmount: '1',
+        priceDecimals: 6,
+        priceUsdPerWhole: 1,
+        optionUsdPerWhole: 3,
+        optionDecimals: 6,
+      }),
+    ).toBe('333333');
+  });
+
+  it('returns null for missing or unusable prices and amounts', () => {
+    const base = {
+      priceAmount: '25',
+      priceDecimals: 6,
+      priceUsdPerWhole: 1,
+      optionUsdPerWhole: 2500,
+      optionDecimals: 18,
+    };
+    expect(convertPriceToBaseUnits({ ...base, optionUsdPerWhole: 0 })).toBeNull();
+    expect(convertPriceToBaseUnits({ ...base, priceUsdPerWhole: Number.NaN })).toBeNull();
+    expect(convertPriceToBaseUnits({ ...base, priceAmount: '0' })).toBeNull();
+    expect(convertPriceToBaseUnits({ ...base, priceAmount: 'abc' })).toBeNull();
+  });
+});
+
+describe('multi-token payment records', () => {
+  it('keeps the full multi link on the record', () => {
+    const link = buildMultiPaymentPageLink('https://example.invalid', multiParams());
+    const record = {
+      ...multiParams(),
+      chain: 'eth' as const,
+      address: ETH_ADDRESS,
+      amount: '25',
+      keyLast4: '0001',
+      link,
+    };
+    savePaymentPageRecord(record);
+    const read = readPaymentPageRecords();
+    expect(read[0]?.link).toBe(link);
+    expect(read[0]?.label).toBe('Test multi payment');
   });
 });

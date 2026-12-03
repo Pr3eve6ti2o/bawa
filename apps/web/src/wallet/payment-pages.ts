@@ -35,7 +35,10 @@
 import { CHAINS, SUPPORTED_CHAINS, chainConfig, type ChainId } from './chains';
 import { CHAIN_DECIMALS, decimalToBaseUnits, formatNativeAmount } from './chain-amount-format';
 import { detectAddressFormat } from './address-detection';
+import { isValidTestnetBtcAddress } from './devnet';
 import { appBasePath } from './payment-links';
+import { DEFAULT_TOKENS, type TokenRecord } from './tokens';
+import { isPayablePaymentChain } from './payment-chains';
 import type { PaymentPolicyVerdict } from './payment-confirmation';
 
 /** One payment page, as encoded in its shareable link. */
@@ -466,6 +469,15 @@ export const PAYMENT_PAGE_RECORDS_CAP = 20;
 export interface PaymentPageRecord extends PaymentPageParams {
   /** Last 4 chars of the phrase's API key at creation, for the merchant's own records. Null when the key was unavailable. */
   keyLast4: string | null;
+  /**
+   * S6 multi-token pages: the full shareable link, so the merchant's
+   * Recent list can reopen the exact multi-token page. The summary
+   * fields above (chain/address/amount) carry the pricing option only
+   * — rebuilding a link from them would lose the other options.
+   * Legacy records have no link; their link is rebuilt from the
+   * summary fields as before.
+   */
+  link?: string;
 }
 
 // In-memory fallback when localStorage is unavailable (private mode):
@@ -534,3 +546,658 @@ export function paymentPageExpiryState(
 ): 'active' | 'expired' {
   return nowMs > record.expiresAtMs ? 'expired' : 'active';
 }
+
+// --- Multi-token payment pages (UI/UX REDO 2, S6) ----------------------
+//
+// The merchant picks the allowed tokens (step 2: "all" payable tokens
+// or specific ones) and sets ONE price, in one pricing token. The
+// payer page lists the allowed tokens and lets the payer pick one;
+// every other token's amount is computed live from the public price
+// feeds (price in USD, floored to the token's smallest unit so the
+// payer never overpays on rounding) and locks when the payer picks.
+// The pricing token itself is always exact — no conversion.
+//
+// Why one price instead of an amount per token: "all" cannot be
+// typed per token (dozens of tokens), and a price is what the
+// merchant is actually selling. A single-token page degenerates to
+// the legacy exact-amount behaviour (the pricing token is the only
+// option), and legacy links keep parsing unchanged below.
+//
+// ADDRESSES: one fresh address per address GROUP, not per chain.
+// Every EVM chain derives the SAME 0x address for one phrase /
+// account / index (verified first-hand 2026-12-04: eth/base/arb/
+// matic/op/bsc all equal), so all EVM chains share the 'evm'
+// address; the other chains (btc/ltc/doge/sol/ton/trx) each carry
+// their own. At most 7 addresses ride in any link, so even an
+// "all" link stays short enough for a QR code. No xpub ever enters
+// a link — the same invariant as the legacy format.
+//
+// PAYABILITY is not a parse gate: a link stays readable even if a
+// chain later loses its history adapter. resolveMultiOptions drops
+// unpayable options with a count, and the payer page says so.
+
+/** Mainnet or devnet test mode. Devnet links carry net=devnet; mainnet links omit it. */
+export type PaymentPageNet = 'mainnet' | 'devnet';
+
+/** One allowed token on a multi-token page (address resolved from the link's address map). */
+export interface PaymentPageMultiOption {
+  chain: ChainId;
+  /** Token contract / SPL mint / Jetton master when this pays a token; absent = the chain's native coin. */
+  tokenContract?: string;
+  /** Decimals of tokenContract; required for a token option. */
+  tokenDecimals?: number;
+  /** Token symbol for display (e.g. 'USDC'). */
+  tokenSymbol?: string;
+}
+
+/** A multi-token payment page, as encoded in its shareable link. */
+export interface PaymentPageMultiParams {
+  /** Client-generated UUID (crypto.randomUUID): the link's id, not a secret. */
+  id: string;
+  /** Short label, shown to the payer (max 80 chars). */
+  label: string;
+  /** Expiry as Unix epoch milliseconds. */
+  expiresAtMs: number;
+  /** Creation time as Unix epoch milliseconds (record-keeping only). */
+  createdAtMs: number;
+  net: PaymentPageNet;
+  /** The merchant's price, in user units of the pricing token. */
+  priceAmount: string;
+  /** Chain of the pricing token. */
+  priceChain: ChainId;
+  /** Contract of the pricing token; absent = the pricing chain's native coin. */
+  priceTokenContract?: string;
+  /** Decimals of the pricing token; required when priceTokenContract is set. */
+  priceTokenDecimals?: number;
+  /** Symbol of the pricing token, for display. */
+  priceTokenSymbol?: string;
+  /** 'all' = every payable token on `chains`, reconstructed at pay time; 'specific' = exactly `options`. */
+  mode: 'all' | 'specific';
+  /** Chains the page covers (all mode) or that its options sit on (specific mode). */
+  chains: ChainId[];
+  /** The allowed tokens in specific mode; empty in all mode. */
+  options: PaymentPageMultiOption[];
+  /**
+   * Fresh addresses by address group: 'evm' for every EVM chain,
+   * otherwise the chain id ('btc', 'sol', ...). One entry per group
+   * the page uses — never the xpub, never a seed.
+   */
+  addresses: Record<string, string>;
+}
+
+export type MultiPaymentPageLinkResult =
+  | { ok: true; params: PaymentPageMultiParams }
+  | { ok: false; reason: string };
+
+/** Address group for a chain: all EVM chains share 'evm', the rest use their own chain id. */
+export function paymentAddressGroup(chain: ChainId): string {
+  return CHAINS[chain].evmChainId !== null ? 'evm' : chain;
+}
+
+/** Query key carrying one address group's address: 'aevm', 'a_btc', 'a_sol', ... */
+export function paymentAddressKey(chain: ChainId): string {
+  const group = paymentAddressGroup(chain);
+  return group === 'evm' ? 'aevm' : `a_${group}`;
+}
+
+/** The fresh address a resolved option is paid to, or null when the link carries none for its group. */
+export function addressForMultiOption(
+  params: PaymentPageMultiParams,
+  option: { chain: ChainId },
+): string | null {
+  return params.addresses[paymentAddressGroup(option.chain)] ?? null;
+}
+
+/** True when two (chain, contract) pairs name the same payable token ('native' when no contract). */
+export function isSamePaymentToken(
+  aChain: ChainId,
+  aContract: string | undefined,
+  bChain: ChainId,
+  bContract: string | undefined,
+): boolean {
+  if (aChain !== bChain) return false;
+  if (aContract === undefined && bContract === undefined) return true;
+  if (aContract === undefined || bContract === undefined) return false;
+  return aContract.toLowerCase() === bContract.toLowerCase();
+}
+
+/** Decimals the price is denominated in: the pricing token's, else the pricing chain's native decimals. */
+export function multiPriceDecimals(params: PaymentPageMultiParams): number {
+  if (params.priceTokenContract !== undefined && params.priceTokenDecimals === undefined) {
+    throw new Error(
+      'A token price requires priceTokenDecimals — refusing to price it at the native decimals.',
+    );
+  }
+  return params.priceTokenContract !== undefined
+    ? (params.priceTokenDecimals as number)
+    : CHAIN_DECIMALS[params.priceChain];
+}
+
+/** The price in base units, or null when the amount is invalid for these decimals. */
+export function multiPriceBaseUnits(params: PaymentPageMultiParams): string | null {
+  return decimalToBaseUnits(params.priceAmount, multiPriceDecimals(params));
+}
+
+/** Display symbol of the pricing token: the token's, else the pricing chain's native symbol. */
+export function multiPriceSymbol(params: PaymentPageMultiParams): string {
+  return params.priceTokenSymbol ?? chainConfig(params.priceChain).symbol;
+}
+
+/**
+ * Validate an address for a payment on one chain. Mirrors
+ * parsePaymentPageLink's rules, plus the devnet BTC testnet forms
+ * (tb1 / m/n base58) — detectAddressFormat only knows mainnet BTC,
+ * so devnet BTC is checked with isValidTestnetBtcAddress instead.
+ */
+export function isValidMultiPaymentAddress(
+  address: string,
+  chain: ChainId,
+  devnet: boolean,
+): boolean {
+  const value = address.trim();
+  if (value === '') return false;
+  if (devnet && chain === 'btc') return isValidTestnetBtcAddress(value);
+  const format = detectAddressFormat(value);
+  if (format === null || format.kind === 'secret') return false;
+  if (format.kind === 'chain') return format.chain === chain;
+  return CHAINS[chain].evmChainId !== null;
+}
+
+/**
+ * Validate multi-page params before a link is built: build must never
+ * emit a link parse rejects. Mirrors parseMultiPaymentPageLink's
+ * rules. The pricing option must be among the allowed tokens (in
+ * specific mode it must be listed; in all mode it must sit on a
+ * listed chain).
+ */
+export function validateMultiPaymentPageParams(params: PaymentPageMultiParams): void {
+  if (params.id.trim() === '' || params.id.length > 128) {
+    throw new Error('Invalid payment id.');
+  }
+  if (!isSupportedChain(params.priceChain)) {
+    throw new Error('Unknown pricing chain.');
+  }
+  const devnet = params.net === 'devnet';
+  if (!isPayablePaymentChain(params.priceChain, devnet)) {
+    throw new Error('The pricing chain cannot take payments.');
+  }
+  if (params.priceTokenContract !== undefined) {
+    if (params.priceTokenContract.trim() === '') {
+      throw new Error('Invalid pricing token.');
+    }
+    if (
+      params.priceTokenDecimals === undefined ||
+      !Number.isSafeInteger(params.priceTokenDecimals) ||
+      params.priceTokenDecimals < 0 ||
+      params.priceTokenDecimals > 36
+    ) {
+      throw new Error('Invalid pricing token decimals.');
+    }
+    if (
+      params.priceTokenSymbol !== undefined &&
+      (params.priceTokenSymbol.trim() === '' || params.priceTokenSymbol.length > 12)
+    ) {
+      throw new Error('Invalid pricing token symbol.');
+    }
+  }
+  const priceBase = multiPriceBaseUnits(params);
+  if (priceBase === null || priceBase === '0') {
+    throw new Error('Invalid payment price.');
+  }
+  if (
+    params.label.trim() === '' ||
+    params.label.length > PAYMENT_LABEL_MAX_LENGTH
+  ) {
+    throw new Error('Invalid payment label.');
+  }
+  if (
+    !Number.isSafeInteger(params.expiresAtMs) ||
+    params.expiresAtMs <= 0
+  ) {
+    throw new Error('Invalid payment expiry.');
+  }
+  if (params.chains.length === 0) {
+    throw new Error('A payment page needs at least one network.');
+  }
+  for (const chain of params.chains) {
+    if (!isSupportedChain(chain)) throw new Error('Unknown payment chain.');
+    if (!isPayablePaymentChain(chain, devnet)) {
+      throw new Error(`Payments cannot be checked on ${chainConfig(chain).displayName}.`);
+    }
+  }
+  if (params.mode === 'all') {
+    if (params.options.length !== 0) {
+      throw new Error('An all-tokens page carries no explicit options.');
+    }
+  } else {
+    if (params.options.length === 0) {
+      throw new Error('A payment page needs at least one token.');
+    }
+    const seen = new Set<string>();
+    for (const option of params.options) {
+      if (!isSupportedChain(option.chain)) throw new Error('Unknown payment chain.');
+      if (!isPayablePaymentChain(option.chain, devnet)) {
+        throw new Error(`Payments cannot be checked on ${chainConfig(option.chain).displayName}.`);
+      }
+      if (!params.chains.includes(option.chain)) {
+        throw new Error('An option sits on a chain the page does not cover.');
+      }
+      const key = `${option.chain}:${option.tokenContract?.toLowerCase() ?? 'native'}`;
+      if (seen.has(key)) throw new Error('A payment token is listed twice.');
+      seen.add(key);
+      if (option.tokenContract !== undefined) {
+        if (option.tokenContract.trim() === '') throw new Error('Invalid payment token.');
+        if (
+          option.tokenDecimals === undefined ||
+          !Number.isSafeInteger(option.tokenDecimals) ||
+          option.tokenDecimals < 0 ||
+          option.tokenDecimals > 36
+        ) {
+          throw new Error('Invalid payment token decimals.');
+        }
+        if (
+          option.tokenSymbol !== undefined &&
+          (option.tokenSymbol.trim() === '' || option.tokenSymbol.length > 12)
+        ) {
+          throw new Error('Invalid payment token symbol.');
+        }
+      }
+    }
+    if (
+      !params.options.some((option) =>
+        isSamePaymentToken(
+          option.chain,
+          option.tokenContract,
+          params.priceChain,
+          params.priceTokenContract,
+        ),
+      )
+    ) {
+      throw new Error('The pricing token must be one of the allowed tokens.');
+    }
+  }
+  // Every used address group carries a valid fresh address.
+  const groups = new Set(params.chains.map((chain) => paymentAddressGroup(chain)));
+  for (const group of groups) {
+    const address = params.addresses[group];
+    if (address === undefined || address.trim() === '') {
+      throw new Error('A payment address is missing.');
+    }
+    if (group === 'evm') {
+      const format = detectAddressFormat(address.trim());
+      if (format === null || format.kind !== 'evm') {
+        throw new Error('Invalid payment address.');
+      }
+    } else {
+      if (!isValidMultiPaymentAddress(address, group as ChainId, devnet)) {
+        throw new Error('Invalid payment address.');
+      }
+    }
+  }
+}
+
+/** One option encoded for the link: chain|symbol|contract|decimals (contract/decimals empty for a native coin). */
+function encodeMultiOption(option: PaymentPageMultiOption): string {
+  return [
+    option.chain,
+    option.tokenSymbol ?? '',
+    option.tokenContract ?? '',
+    option.tokenDecimals === undefined ? '' : String(option.tokenDecimals),
+  ].join('|');
+}
+
+function decodeMultiOption(
+  raw: string,
+): PaymentPageMultiOption | null {
+  const parts = raw.split('|');
+  if (parts.length !== 4) return null;
+  const [chain, symbol, contract, dec] = parts as [string, string, string, string];
+  if (!isSupportedChain(chain)) return null;
+  if (contract === '') {
+    return { chain, tokenSymbol: symbol === '' ? undefined : symbol };
+  }
+  if (dec === '' || !/^\d+$/.test(dec)) return null;
+  const tokenDecimals = Number(dec);
+  if (!Number.isSafeInteger(tokenDecimals) || tokenDecimals < 0 || tokenDecimals > 36) {
+    return null;
+  }
+  return {
+    chain,
+    tokenContract: contract,
+    tokenDecimals,
+    tokenSymbol: symbol === '' ? undefined : symbol,
+  };
+}
+
+/**
+ * Build the shareable multi-token payment-page link. The origin is
+ * the app's own origin; the deployment subpath is kept via
+ * appBasePath, exactly like buildPaymentPageLink.
+ */
+export function buildMultiPaymentPageLink(
+  origin: string,
+  params: PaymentPageMultiParams,
+): string {
+  validateMultiPaymentPageParams(params);
+  const query = new URLSearchParams();
+  query.set('mode', 'multi');
+  if (params.net === 'devnet') query.set('net', 'devnet');
+  query.set('price', params.priceAmount);
+  query.set('pchain', params.priceChain);
+  if (params.priceTokenContract !== undefined) {
+    query.set('ptoken', params.priceTokenContract);
+    query.set('pdec', String(params.priceTokenDecimals ?? multiPriceDecimals(params)));
+    if (params.priceTokenSymbol !== undefined) query.set('psym', params.priceTokenSymbol);
+  }
+  if (params.mode === 'all') {
+    query.set('all', '1');
+    query.set('chains', params.chains.join(','));
+  } else {
+    for (const option of params.options) query.append('opt', encodeMultiOption(option));
+  }
+  for (const [group, address] of Object.entries(params.addresses)) {
+    query.set(group === 'evm' ? 'aevm' : `a_${group}`, address);
+  }
+  query.set('label', params.label);
+  query.set('exp', String(Math.floor(params.expiresAtMs / 1000)));
+  query.set('id', params.id);
+  return `${origin.replace(/\/$/, '')}${appBasePath()}/pay?${query.toString()}`;
+}
+
+/**
+ * Parse + validate a multi-token payment-page link. Every field is
+ * re-validated, like the legacy parser. Expiry is NOT rejected — an
+ * expired link still parses so the page can say so. Payability is
+ * NOT a parse gate (see the module note above); an option on a
+ * chain the watcher can no longer check is dropped at resolve time,
+ * not here.
+ */
+export function parseMultiPaymentPageLink(search: string): MultiPaymentPageLinkResult {
+  const fail = (reason: string): MultiPaymentPageLinkResult => ({ ok: false, reason });
+  const query = new URLSearchParams(search.startsWith('?') ? search : `?${search}`);
+
+  if (query.get('mode') !== 'multi') {
+    return fail('This payment link is not a multi-token link.');
+  }
+  const netRaw = query.get('net') ?? 'mainnet';
+  if (netRaw !== 'mainnet' && netRaw !== 'devnet') {
+    return fail('This payment link names an unknown network mode.');
+  }
+  const net: PaymentPageNet = netRaw;
+  const devnet = net === 'devnet';
+
+  const priceAmount = query.get('price');
+  if (priceAmount === null || priceAmount.trim() === '') {
+    return fail('This payment link has no price.');
+  }
+  const priceChain = query.get('pchain');
+  if (priceChain === null || !isSupportedChain(priceChain)) {
+    return fail('This payment link names an unknown pricing network.');
+  }
+  const priceTokenContract = query.get('ptoken') ?? undefined;
+  let priceTokenDecimals: number | undefined;
+  let priceTokenSymbol: string | undefined;
+  if (priceTokenContract !== undefined) {
+    if (priceTokenContract.trim() === '') return fail('This payment link has an invalid pricing token.');
+    const dec = query.get('pdec');
+    if (dec === null || !/^\d+$/.test(dec)) {
+      return fail('This payment link is missing the pricing token decimals.');
+    }
+    priceTokenDecimals = Number(dec);
+    if (!Number.isSafeInteger(priceTokenDecimals) || priceTokenDecimals < 0 || priceTokenDecimals > 36) {
+      return fail('This payment link has invalid pricing token decimals.');
+    }
+    priceTokenSymbol = query.get('psym') ?? undefined;
+    if (priceTokenSymbol !== undefined && (priceTokenSymbol.trim() === '' || priceTokenSymbol.length > 12)) {
+      return fail('This payment link has an invalid pricing token symbol.');
+    }
+  }
+  const priceDecimals = priceTokenContract !== undefined
+    ? (priceTokenDecimals as number)
+    : CHAIN_DECIMALS[priceChain];
+  if (decimalToBaseUnits(priceAmount.trim(), priceDecimals) === null ||
+      decimalToBaseUnits(priceAmount.trim(), priceDecimals) === '0') {
+    return fail('This payment link has an invalid price.');
+  }
+
+  const all = query.get('all') === '1';
+  const chainsRaw = query.get('chains');
+  let chains: ChainId[];
+  let options: PaymentPageMultiOption[] = [];
+  if (all) {
+    if (chainsRaw === null || chainsRaw.trim() === '') {
+      return fail('This payment link names no networks.');
+    }
+    const listed = chainsRaw.split(',').map((entry) => entry.trim()).filter((entry) => entry !== '');
+    if (listed.length === 0 || listed.some((entry) => !isSupportedChain(entry))) {
+      return fail('This payment link names an unknown network.');
+    }
+    chains = listed as ChainId[];
+  } else {
+    const rawOptions = query.getAll('opt');
+    if (rawOptions.length === 0) {
+      return fail('This payment link names no payment tokens.');
+    }
+    const decoded: PaymentPageMultiOption[] = [];
+    for (const raw of rawOptions) {
+      const option = decodeMultiOption(raw);
+      if (option === null) return fail('This payment link has an invalid payment token.');
+      decoded.push(option);
+    }
+    options = decoded;
+    chains = [...new Set(decoded.map((option) => option.chain))];
+  }
+
+  // Addresses: one per used group.
+  const addresses: Record<string, string> = {};
+  const groups = new Set(chains.map((chain) => paymentAddressGroup(chain)));
+  for (const group of groups) {
+    const key = group === 'evm' ? 'aevm' : `a_${group}`;
+    const address = query.get(key);
+    if (address === null || address.trim() === '') {
+      return fail('This payment link has no payment address.');
+    }
+    if (group === 'evm') {
+      const format = detectAddressFormat(address.trim());
+      if (format === null || format.kind !== 'evm') {
+        return fail('This payment link has an invalid payment address.');
+      }
+    } else if (!isValidMultiPaymentAddress(address, group as ChainId, devnet)) {
+      return fail('This payment link has an invalid payment address.');
+    }
+    addresses[group] = address.trim();
+  }
+
+  const label = query.get('label');
+  if (label === null || label.trim() === '' || label.length > PAYMENT_LABEL_MAX_LENGTH) {
+    return fail('This payment link has no label.');
+  }
+  const exp = query.get('exp');
+  if (exp === null || !/^\d+$/.test(exp)) {
+    return fail('This payment link has no expiry.');
+  }
+  const expiresAtMs = Number(exp) * 1000;
+  if (!Number.isSafeInteger(expiresAtMs) || expiresAtMs <= 0) {
+    return fail('This payment link has an invalid expiry.');
+  }
+  const id = query.get('id');
+  if (id === null || id.trim() === '' || id.length > 128) {
+    return fail('This payment link has no payment id.');
+  }
+
+  return {
+    ok: true,
+    params: {
+      id: id.trim(),
+      label,
+      expiresAtMs,
+      createdAtMs: Date.now(),
+      net,
+      priceAmount: priceAmount.trim(),
+      priceChain,
+      priceTokenContract,
+      priceTokenDecimals,
+      priceTokenSymbol,
+      mode: all ? 'all' : 'specific',
+      chains,
+      options,
+      addresses,
+    },
+  };
+}
+
+export type PaymentPageLinkKindResult =
+  | { ok: true; kind: 'legacy'; params: PaymentPageParams }
+  | { ok: true; kind: 'multi'; params: PaymentPageMultiParams }
+  | { ok: false; reason: string };
+
+/**
+ * Dispatch a /pay link by its shape: mode=multi goes to the
+ * multi-token parser, anything else to the legacy parser. Legacy
+ * links (already shared) keep working exactly as before.
+ */
+export function parsePaymentPageLinkKind(search: string): PaymentPageLinkKindResult {
+  const query = new URLSearchParams(search.startsWith('?') ? search : `?${search}`);
+  if (query.get('mode') === 'multi') {
+    const multi = parseMultiPaymentPageLink(search);
+    return multi.ok ? { ok: true, kind: 'multi', params: multi.params } : multi;
+  }
+  const legacy = parsePaymentPageLink(search);
+  return legacy.ok ? { ok: true, kind: 'legacy', params: legacy.params } : legacy;
+}
+
+/** One allowed token, resolved to a payable address + display facts for the payer page. */
+export interface PaymentPageMultiResolvedOption {
+  chain: ChainId;
+  /** Token contract / SPL mint / Jetton master; absent = the chain's native coin. */
+  tokenContract?: string;
+  tokenDecimals: number;
+  tokenSymbol: string;
+  /** The fresh address this option is paid to. */
+  address: string;
+  /** The default-token record when this option is a known default (carries coingeckoId for pricing). */
+  known?: TokenRecord;
+  /** True when this option IS the pricing option (exact amount, no conversion). */
+  isPricingOption: boolean;
+}
+
+export interface ResolveMultiOptionsResult {
+  options: PaymentPageMultiResolvedOption[];
+  /**
+   * Options (specific mode) or chains (all mode) dropped because the
+   * watcher cannot check them — the payer page names them honestly
+   * instead of listing a token that can never confirm.
+   */
+  skipped: { chain: ChainId; tokenSymbol?: string }[];
+}
+
+/**
+ * Resolve a multi-token page's allowed tokens to payable options.
+ * All mode rebuilds from the default token list + the native coin of
+ * each listed chain; specific mode uses the link's own options.
+ * Unpayable chains (no history adapter) and options without an
+ * address are skipped, never listed as payable.
+ */
+export function resolveMultiOptions(
+  params: PaymentPageMultiParams,
+  defaults: readonly TokenRecord[] = DEFAULT_TOKENS,
+): ResolveMultiOptionsResult {
+  const devnet = params.net === 'devnet';
+  const options: PaymentPageMultiResolvedOption[] = [];
+  const skipped: { chain: ChainId; tokenSymbol?: string }[] = [];
+  const seen = new Set<string>();
+  function push(
+    chain: ChainId,
+    tokenContract: string | undefined,
+    tokenDecimals: number | undefined,
+    tokenSymbol: string | undefined,
+  ): void {
+    const key = `${chain}:${tokenContract?.toLowerCase() ?? 'native'}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    if (!isPayablePaymentChain(chain, devnet)) {
+      skipped.push({ chain, tokenSymbol });
+      return;
+    }
+    const address = addressForMultiOption(params, { chain });
+    if (address === null) {
+      skipped.push({ chain, tokenSymbol });
+      return;
+    }
+    const known =
+      tokenContract === undefined
+        ? undefined
+        : defaults.find(
+            (candidate) =>
+              candidate.chain === chain &&
+              candidate.contract.toLowerCase() === tokenContract.toLowerCase(),
+          );
+    const decimals =
+      tokenContract === undefined
+        ? CHAIN_DECIMALS[chain]
+        : (tokenDecimals ?? known?.decimals);
+    if (decimals === undefined) {
+      skipped.push({ chain, tokenSymbol });
+      return;
+    }
+    const symbol = tokenSymbol ?? known?.symbol ?? chainConfig(chain).symbol;
+    options.push({
+      chain,
+      tokenContract,
+      tokenDecimals: decimals,
+      tokenSymbol: symbol,
+      address,
+      known,
+      isPricingOption: isSamePaymentToken(
+        chain,
+        tokenContract,
+        params.priceChain,
+        params.priceTokenContract,
+      ),
+    });
+  }
+  if (params.mode === 'all') {
+    for (const chain of params.chains) {
+      push(chain, undefined, undefined, undefined);
+      for (const token of defaults) {
+        if (token.chain === chain) push(chain, token.contract, token.decimals, token.symbol);
+      }
+    }
+  } else {
+    for (const option of params.options) {
+      push(option.chain, option.tokenContract, option.tokenDecimals, option.tokenSymbol);
+    }
+  }
+  return { options, skipped };
+}
+
+/**
+ * Convert the merchant's price into one option's smallest units,
+ * from the two USD prices (per whole unit). Floored, so the payer
+ * never overpays on rounding; null when either price is missing or
+ * unusable. The pricing option itself never converts — the caller
+ * uses multiPriceBaseUnits for it (exact). Prices are fixed-point
+ * at 1e8; all arithmetic is BigInt.
+ */
+export function convertPriceToBaseUnits(args: {
+  priceAmount: string;
+  priceDecimals: number;
+  priceUsdPerWhole: number;
+  optionUsdPerWhole: number;
+  optionDecimals: number;
+}): string | null {
+  const { priceAmount, priceDecimals, priceUsdPerWhole, optionUsdPerWhole, optionDecimals } = args;
+  if (!Number.isFinite(priceUsdPerWhole) || priceUsdPerWhole <= 0) return null;
+  if (!Number.isFinite(optionUsdPerWhole) || optionUsdPerWhole <= 0) return null;
+  const priceBase = decimalToBaseUnits(priceAmount, priceDecimals);
+  if (priceBase === null || priceBase === '0') return null;
+  const priceScaled = BigInt(Math.round(priceUsdPerWhole * 100_000_000));
+  const optionScaled = BigInt(Math.round(optionUsdPerWhole * 100_000_000));
+  if (priceScaled <= 0n || optionScaled <= 0n) return null;
+  const numerator =
+    BigInt(priceBase) * priceScaled * 10n ** BigInt(optionDecimals);
+  const denominator = optionScaled * 10n ** BigInt(priceDecimals);
+  const out = numerator / denominator;
+  return out <= 0n ? null : out.toString();
+}
+
