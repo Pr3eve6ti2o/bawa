@@ -10,7 +10,11 @@ import {
   buildPaymentPageLink,
   buildMultiPaymentPageLink,
   convertPriceToBaseUnits,
+  formatConfirmations,
+  formatLastChecked,
+  formatPaymentCountdown,
   groupPaymentAddresses,
+  isPaymentWatchUnavailable,
   isSamePaymentToken,
   multiPriceBaseUnits,
   multiPriceSymbol,
@@ -707,6 +711,70 @@ describe('multi-token payment links', () => {
     expect(isSamePaymentToken('eth', USDC_ETH, 'eth', USDC_ETH.toLowerCase())).toBe(true);
     expect(isSamePaymentToken('eth', undefined, 'arb', undefined)).toBe(false);
     expect(isSamePaymentToken('eth', USDC_ETH, 'eth', undefined)).toBe(false);
+  });
+});
+
+describe('formatLastChecked (S6-04)', () => {
+  it('shows a duration, never a clock time', () => {
+    const now = 1_797_000_000_000;
+    expect(formatLastChecked(null, now)).toBe('Not checked yet');
+    expect(formatLastChecked(now, now)).toBe('Checked just now');
+    expect(formatLastChecked(now - 4_000, now)).toBe('Checked just now');
+    expect(formatLastChecked(now - 30_000, now)).toBe('Checked 30 seconds ago');
+    expect(formatLastChecked(now - 60_000, now)).toBe('Checked 1 minute ago');
+    expect(formatLastChecked(now - 2 * 60_000, now)).toBe('Checked 2 minutes ago');
+    expect(formatLastChecked(now - 60 * 60_000, now)).toBe('Checked 1 hour ago');
+    expect(formatLastChecked(now - 3 * 60 * 60_000, now)).toBe('Checked 3 hours ago');
+  });
+});
+
+describe('formatPaymentCountdown', () => {
+  it('counts down as minutes:seconds, hours past an hour', () => {
+    expect(formatPaymentCountdown(0)).toBe('0:00');
+    expect(formatPaymentCountdown(29 * 60_000 + 51_000)).toBe('29:51');
+    expect(formatPaymentCountdown(2 * 3_600_000 + 5 * 60_000)).toBe('2 h 05 min');
+  });
+});
+
+describe('formatConfirmations (S6-04)', () => {
+  it('is singular at 1 and states the pinned policy on BTC/LTC', () => {
+    expect(formatConfirmations('eth', 1)).toBe('1 confirmation');
+    expect(formatConfirmations('eth', 12)).toBe('12 confirmations');
+    expect(formatConfirmations('btc', 1)).toBe('1 of 6 confirmations');
+    expect(formatConfirmations('btc', 6)).toBe('6 of 6 confirmations');
+    expect(formatConfirmations('ltc', 3)).toBe('3 of 6 confirmations');
+    expect(formatConfirmations('doge', 1)).toBe('1 confirmation');
+  });
+});
+
+describe('isPaymentWatchUnavailable (S6-04)', () => {
+  it('matches only the no-adapter failure', () => {
+    expect(isPaymentWatchUnavailable('No history adapter is available for this chain.')).toBe(true);
+    expect(isPaymentWatchUnavailable('HTTP 429')).toBe(false);
+    expect(isPaymentWatchUnavailable('')).toBe(false);
+  });
+});
+
+describe('resolveMultiOptions (devnet)', () => {
+  it('drops devnet token options whose watch reads mainnet balances', () => {
+    const params = multiParams({
+      net: 'devnet',
+      priceAmount: '0.001',
+      priceChain: 'btc',
+      priceTokenContract: undefined,
+      priceTokenDecimals: undefined,
+      priceTokenSymbol: undefined,
+      mode: 'specific',
+      chains: ['btc', 'trx'],
+      options: [
+        { chain: 'btc', tokenSymbol: 'BTC' },
+        { chain: 'trx', tokenContract: 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t', tokenDecimals: 6, tokenSymbol: 'USDT' },
+      ],
+      addresses: { btc: encodeBtcBech32('tb', 0, Array(20).fill(7)), trx: 'TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c' },
+    });
+    const { options, skipped } = resolveMultiOptions(params);
+    expect(options.map((option) => option.chain)).toEqual(['btc']);
+    expect(skipped).toEqual([{ chain: 'trx', tokenSymbol: 'USDT' }]);
   });
 });
 

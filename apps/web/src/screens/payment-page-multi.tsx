@@ -1,0 +1,1034 @@
+// S6 (UI/UX REDO 2): the multi-token payer page — route /pay?mode=multi.
+//
+// The payer picks one of the merchant's allowed tokens, sees its
+// amount (the merchant's price, converted live from the public
+// price feeds — floored, so the payer never overpays on rounding),
+// then the QR + token address for that token/chain, and the same
+// watch → detected → confirmed → purchase-finished flow as the
+// legacy page. The amount locks when the payer picks a token (the
+// rate used is shown); "Choose a different token" starts over with
+// a fresh watch for the new option.
+//
+// The watcher duplicates the legacy page's check logic,
+// parameterised by the selected option — deliberate duplication, not
+// a shared helper: the legacy path stays untouched and tested, and
+// the shared pure core (derivePaymentStatus) is the single source of
+// truth for what counts as paid. The differences are the option
+// parameter, the devnet branch, and the sandbox fixture.
+//
+// Devnet (net=devnet): the devnet adapters are ensured, tracker
+// calls pass devnet:true, and no fiat value is shown ("Test payment
+// — no fiat value"); the conversion still uses the public feeds
+// internally, and the amounts are test amounts on test networks.
+//
+// Sandbox (S6-07, dev only): ?sandbox=detected|confirmed, gated on
+// import.meta.env.DEV in the parent, fakes one incoming transfer for
+// the selected option — no network calls, no verdict fetch, no
+// enrichment. A production build ignores the param entirely.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router';
+import { QRCodeSVG } from 'qrcode.react';
+import { CHAINS, chainConfig } from '../wallet/chains';
+import { CHAIN_DECIMALS, formatNativeAmount } from '../wallet/chain-amount-format';
+import { fiatMinorUnits, formatFiatUSD } from '../wallet/money';
+import {
+  isFreshQuote,
+  usePrices,
+  usdPriceToMinorUnitsPerWhole,
+  type PriceEntry,
+} from '../wallet/prices';
+import { useTokenPrices } from '../wallet/token-prices';
+import { tokenKey, tokenKeyOf, type TokenRecord } from '../wallet/tokens';
+import {
+  getRecentActivity,
+  getRecentTokenActivity,
+  lookupTransaction,
+} from '../wallet/tracker';
+import { ensureAdapters, ensureDevnetAdapters } from '../state/ensure-adapters';
+import { humanReasonMessage } from '../state/wallet-context';
+import { fetchTokenBalance } from '../wallet/adapters/token-balances';
+import type { AdapterTx } from '../wallet/adapters/types';
+import { buildBawaSendLink, buildPaymentUri } from '../wallet/payment-links';
+import {
+  assessPaymentTx,
+  fetchPaymentChainView,
+  supportsPaymentChainView,
+  type PaymentPolicyVerdict,
+} from '../wallet/payment-confirmation';
+import {
+  PAYMENT_POLL_BUDGET_MS,
+  PAYMENT_POLL_INTERVAL_MS,
+  convertPriceToBaseUnits,
+  derivePaymentStatus,
+  explorerAddressUrl,
+  formatConfirmations,
+  formatLastChecked,
+  formatPaymentAmount,
+  formatPaymentCountdown,
+  isPaymentWatchUnavailable,
+  multiPriceBaseUnits,
+  multiPriceDecimals,
+  multiPriceSymbol,
+  resolveMultiOptions,
+  type PaymentIncomingTx,
+  type PaymentPageMultiParams,
+  type PaymentPageMultiResolvedOption,
+  type PaymentStatusResult,
+} from '../wallet/payment-pages';
+import { Button } from '../ui/components/button';
+import { CopyButton } from '../ui/components/copy-button';
+import { Alert, AlertDescription } from '../ui/components/alert';
+import { ChainLogo, TokenLogo } from './token-logo';
+import { PaymentStatusDot } from './payment-status-dot';
+
+function truncateHash(hash: string): string {
+  if (hash.length <= 20) return hash;
+  return `${hash.slice(0, 10)}…${hash.slice(-8)}`;
+}
+
+/** "1 USDC ≈ 0.0004 ETH" — the rate the locked amount was computed at, trimmed to 6 significant digits. */
+export function formatPaymentRate(
+  priceUsdPerWhole: string,
+  optionUsdPerWhole: string,
+  priceSymbol: string,
+  optionSymbol: string,
+): string {
+  const rate = Number(priceUsdPerWhole) / Number(optionUsdPerWhole);
+  if (!Number.isFinite(rate) || rate <= 0) return '';
+  const text = rate.toPrecision(6).replace(/\.?0+$/, '');
+  return `1 ${priceSymbol} ≈ ${text} ${optionSymbol}`;
+}
+
+function adapterTxToIncoming(tx: AdapterTx): PaymentIncomingTx {
+  return {
+    hash: tx.hash,
+    amountBaseUnits: tx.amountBaseUnits,
+    status: tx.status,
+    confirmations: null,
+    blockHeight: null,
+    feeBaseUnits: null,
+    explorerUrl: tx.explorerUrl,
+    timestamp: tx.timestamp,
+  };
+}
+
+/** Token record for the price feed: the verified default when known, else the option's own symbol/decimals. */
+function tokenRecordForOption(option: PaymentPageMultiResolvedOption): TokenRecord | null {
+  if (option.tokenContract === undefined) return null;
+  if (option.known !== undefined) return option.known;
+  return {
+    chain: option.chain,
+    contract: option.tokenContract,
+    name: option.tokenSymbol,
+    symbol: option.tokenSymbol,
+    decimals: option.tokenDecimals,
+    coingeckoId: null,
+    addedAtMs: 0,
+  };
+}
+
+interface EnrichedTx {
+  hash: string;
+  confirmations: number | null;
+  blockHeight: number | null;
+  feeBaseUnits: string | null;
+  explorerUrl: string;
+}
+
+export function MultiPayerPage({
+  params,
+  sandbox,
+}: {
+  params: PaymentPageMultiParams;
+  sandbox: 'detected' | 'confirmed' | null;
+}) {
+  const devnet = params.net === 'devnet';
+  const resolved = useMemo(() => resolveMultiOptions(params), [params]);
+  const { options, skipped } = resolved;
+  const priceSymbol = multiPriceSymbol(params);
+  const priceDecimals = multiPriceDecimals(params);
+  const priceBaseUnits = multiPriceBaseUnits(params);
+  const [selected, setSelected] = useState<PaymentPageMultiResolvedOption | null>(null);
+
+  // One option needs no choice: it is selected at once, so the QR
+  // shows immediately like the legacy single-token page.
+  useEffect(() => {
+    if (options.length === 1 && selected === null) {
+      setSelected(options[0] ?? null);
+    }
+  }, [options, selected]);
+
+  const pricingOption = options.find((option) => option.isPricingOption) ?? null;
+  const selectedKey =
+    selected === null
+      ? null
+      : `${selected.chain}:${selected.tokenContract?.toLowerCase() ?? 'native'}`;
+
+  // --- Live prices: natives for every chain, tokens for the options ---
+  const { state: pricesState, refresh: refreshPrices } = usePrices();
+  const optionTokens = useMemo(() => {
+    const tokens = new Map<string, TokenRecord>();
+    for (const option of options) {
+      const record = tokenRecordForOption(option);
+      if (record !== null) tokens.set(tokenKeyOf(record), record);
+    }
+    return [...tokens.values()];
+  }, [options]);
+  const { state: tokenPricesState, refresh: refreshTokenPrices } =
+    useTokenPrices(optionTokens);
+  useEffect(() => {
+    if (pricesState.status === 'idle') refreshPrices();
+  }, [pricesState.status, refreshPrices]);
+  useEffect(() => {
+    if (tokenPricesState.status === 'idle') refreshTokenPrices();
+  }, [tokenPricesState.status, refreshTokenPrices]);
+
+  function usdPriceOf(option: PaymentPageMultiResolvedOption): string | null {
+    let entry: PriceEntry | undefined;
+    if (option.tokenContract === undefined) {
+      entry = pricesState.entries[option.chain];
+    } else {
+      const record = tokenRecordForOption(option);
+      entry =
+        record === null
+          ? undefined
+          : tokenPricesState.entries[tokenKey(record.chain, record.contract)];
+    }
+    if (entry === undefined || entry.status !== 'fresh') return null;
+    if (!isFreshQuote(entry.quote, Date.now())) return null;
+    return entry.quote.usdPrice;
+  }
+  const priceUsd =
+    pricingOption === null ? null : usdPriceOf(pricingOption);
+
+  // --- Amounts: the pricing option is exact; every other option is
+  // the price converted live (floored), or null when unpriceable. ---
+  const amounts = useMemo(() => {
+    // The USD lookup, inline so the memo's deps stay honest (the
+    // same lookup is a component-level helper below for the rate line).
+    function usdOf(option: PaymentPageMultiResolvedOption): string | null {
+      let entry: PriceEntry | undefined;
+      if (option.tokenContract === undefined) {
+        entry = pricesState.entries[option.chain];
+      } else {
+        const record = tokenRecordForOption(option);
+        entry =
+          record === null
+            ? undefined
+            : tokenPricesState.entries[tokenKey(record.chain, record.contract)];
+      }
+      if (entry === undefined || entry.status !== 'fresh') return null;
+      if (!isFreshQuote(entry.quote, Date.now())) return null;
+      return entry.quote.usdPrice;
+    }
+    const map = new Map<string, string | null>();
+    for (const option of options) {
+      const key = `${option.chain}:${option.tokenContract?.toLowerCase() ?? 'native'}`;
+      if (option.isPricingOption) {
+        map.set(key, priceBaseUnits);
+        continue;
+      }
+      if (priceUsd === null) {
+        map.set(key, null);
+        continue;
+      }
+      const optionUsd = usdOf(option);
+      if (optionUsd === null) {
+        map.set(key, null);
+        continue;
+      }
+      map.set(
+        key,
+        convertPriceToBaseUnits({
+          priceAmount: params.priceAmount,
+          priceDecimals,
+          priceUsdPerWhole: priceUsd,
+          optionUsdPerWhole: optionUsd,
+          optionDecimals: option.tokenDecimals,
+        }),
+      );
+    }
+    return map;
+  }, [options, priceBaseUnits, priceDecimals, priceUsd, pricesState, tokenPricesState]);
+
+  const selectedAmountBaseUnits =
+    selectedKey === null ? null : (amounts.get(selectedKey) ?? null);
+  const selectedHumanAmount =
+    selected !== null && selectedAmountBaseUnits !== null
+      ? formatNativeAmount(selectedAmountBaseUnits, selected.tokenDecimals)
+      : null;
+  const rateText =
+    selected !== null &&
+    !selected.isPricingOption &&
+    priceUsd !== null &&
+    usdPriceOf(selected) !== null
+      ? formatPaymentRate(
+          priceUsd,
+          usdPriceOf(selected) as string,
+          priceSymbol,
+          selected.tokenSymbol,
+        )
+      : null;
+
+  // --- Fiat equivalent of the price (public feeds; devnet shows no fiat) ---
+  const priceFiatText = useMemo(() => {
+    if (devnet || priceBaseUnits === null || priceUsd === null) return null;
+    const minorUnits = fiatMinorUnits(
+      priceBaseUnits,
+      priceDecimals,
+      usdPriceToMinorUnitsPerWhole(priceUsd),
+    );
+    if (minorUnits === null) return null;
+    return `≈ ${formatFiatUSD(minorUnits)}`;
+  }, [devnet, priceBaseUnits, priceDecimals, priceUsd]);
+
+  // --- Payment URI for the QR (the payment itself, not just the address) ---
+  const paymentUri = useMemo(() => {
+    if (selected === null || selectedHumanAmount === null) return null;
+    const built = buildPaymentUri({
+      chain: selected.chain,
+      address: selected.address,
+      amount: selectedHumanAmount,
+      tokenContract: selected.tokenContract,
+      tokenDecimals: selected.tokenDecimals,
+      label: params.label,
+      devnet,
+    });
+    if (built.ok) return built.uri;
+    // TRON has no payment-request URI standard: the QR opens this app's
+    // Send screen with the payment prefilled instead.
+    return buildBawaSendLink(window.location.origin, {
+      chain: selected.chain,
+      to: selected.address,
+      amount: selectedHumanAmount,
+      token: selected.tokenContract,
+    });
+  }, [selected, selectedHumanAmount, params.label, devnet]);
+
+  // --- Status watcher (legacy logic, parameterised by the selection) ---
+  const [incoming, setIncoming] = useState<PaymentIncomingTx[]>([]);
+  const [checking, setChecking] = useState(false);
+  const [watchError, setWatchError] = useState<string | null>(null);
+  const [lastCheckedMs, setLastCheckedMs] = useState<number | null>(null);
+  const [autoPolling, setAutoPolling] = useState(true);
+  const [enriched, setEnriched] = useState<EnrichedTx | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const checkingRef = useRef(false);
+  const budgetStartRef = useRef(Date.now());
+  const [verdicts, setVerdicts] = useState<Map<string, PaymentPolicyVerdict>>(
+    new Map(),
+  );
+  const verdictsRef = useRef(new Map<string, PaymentPolicyVerdict>());
+
+  const checkNow = useCallback(
+    async (forceVerdicts = false) => {
+      if (selected === null || checkingRef.current) return;
+      checkingRef.current = true;
+      setChecking(true);
+      setWatchError(null);
+      try {
+        // Sandbox fixture: one incoming transfer for the selected
+        // option, already "confirmed" by the fixture when
+        // sandbox=confirmed. No network calls at all.
+        if (sandbox !== null) {
+          if (selectedAmountBaseUnits === null) {
+            setWatchError('The price for this token could not be shown.');
+          } else {
+            setIncoming([
+              {
+                hash: sandbox === 'confirmed' ? 'sandbox-confirmed' : 'sandbox-detected',
+                amountBaseUnits: selectedAmountBaseUnits,
+                status: sandbox === 'confirmed' ? 'confirmed' : 'pending',
+                confirmations: null,
+                blockHeight: null,
+                feeBaseUnits: null,
+                explorerUrl: null,
+                timestamp: null,
+              },
+            ]);
+            setLastCheckedMs(Date.now());
+          }
+          return;
+        }
+        if (devnet) {
+          await ensureDevnetAdapters();
+        } else {
+          await ensureAdapters();
+        }
+        let nextIncoming: PaymentIncomingTx[] = [];
+        if (selected.tokenContract !== undefined) {
+          if (CHAINS[selected.chain].evmChainId !== null) {
+            const result = await getRecentTokenActivity(
+              selected.chain,
+              selected.tokenContract,
+              selected.address,
+              10,
+              { devnet },
+            );
+            if (result.status !== 'ok') {
+              setWatchError(result.reason);
+            } else {
+              nextIncoming = result.data
+                .filter((tx) => tx.direction === 'in')
+                .map(adapterTxToIncoming);
+            }
+          } else {
+            // SPL / Jetton / TRC-20: no token-transfer history exists,
+            // so watch the confirmed token balance of the fresh address.
+            // The address starts at zero, so any balance is this payment.
+            // (Devnet token options on these chains never resolve —
+            // their balance watch reads mainnet — so this is mainnet only.)
+            const result = await fetchTokenBalance({
+              chain: selected.chain,
+              contract: selected.tokenContract,
+              ownerAddress: selected.address,
+              decimals: selected.tokenDecimals,
+            });
+            if (result.status !== 'ok') {
+              setWatchError(result.reason);
+            } else if (
+              result.data.valueBaseUnits !== '0' &&
+              /^\d+$/.test(result.data.valueBaseUnits)
+            ) {
+              nextIncoming = [
+                {
+                  hash: '',
+                  amountBaseUnits: result.data.valueBaseUnits,
+                  status: 'confirmed',
+                  confirmations: null,
+                  blockHeight: null,
+                  feeBaseUnits: null,
+                  explorerUrl: null,
+                  timestamp: null,
+                },
+              ];
+            }
+          }
+        } else {
+          const result = await getRecentActivity(selected.chain, selected.address, 10, {
+            devnet,
+          });
+          if (result.status !== 'ok') {
+            setWatchError(result.reason);
+          } else {
+            nextIncoming = result.data
+              .filter((tx) => tx.direction === 'in')
+              .map(adapterTxToIncoming);
+          }
+        }
+        setIncoming(nextIncoming);
+        // S6-04: "Last checked" moves ONLY on a successful check.
+        setLastCheckedMs(Date.now());
+        // C-M07: when the amount has been reached, a success state is
+        // at stake — fetch the policy verdict for every counted
+        // transfer that needs one, so the pinned policy (BTC 6 /
+        // ETH finalised + 12) rules instead of the adapter's
+        // any-depth `confirmed`.
+        const preliminary = derivePaymentStatus(
+          {
+            id: params.id,
+            chain: selected.chain,
+            address: selected.address,
+            amount: selectedHumanAmount ?? params.priceAmount,
+            tokenContract: selected.tokenContract,
+            tokenDecimals: selected.tokenDecimals,
+            tokenSymbol: selected.tokenSymbol,
+            label: params.label,
+            expiresAtMs: params.expiresAtMs,
+            createdAtMs: params.createdAtMs,
+          },
+          nextIncoming,
+          Date.now(),
+        );
+        if (preliminary.status === 'completed' || preliminary.status === 'overpaid') {
+          const missing = preliminary.countedTxs.filter((tx) => {
+            if (tx.hash === '' || !supportsPaymentChainView(selected.chain)) {
+              return false;
+            }
+            if (forceVerdicts) return true;
+            const cached = verdictsRef.current.get(tx.hash);
+            return cached === undefined || cached.state !== 'confirmed';
+          });
+          if (missing.length > 0) {
+            const fetched = await Promise.all(
+              missing.map(async (tx) => {
+                const view = await fetchPaymentChainView(selected.chain, tx.hash);
+                return [tx.hash, assessPaymentTx(selected.chain, tx, view)] as const;
+              }),
+            );
+            let changed = false;
+            for (const [hash, verdict] of fetched) {
+              if (verdictsRef.current.get(hash)?.state !== verdict.state) {
+                verdictsRef.current.set(hash, verdict);
+                changed = true;
+              }
+            }
+            if (changed) setVerdicts(new Map(verdictsRef.current));
+          }
+        }
+      } catch (cause) {
+        setWatchError(cause instanceof Error ? cause.message : 'Could not check the payment.');
+      } finally {
+        checkingRef.current = false;
+        setChecking(false);
+      }
+    },
+    [
+      selected,
+      selectedAmountBaseUnits,
+      selectedHumanAmount,
+      sandbox,
+      devnet,
+      params.id,
+      params.label,
+      params.priceAmount,
+      params.expiresAtMs,
+      params.createdAtMs,
+    ],
+  );
+
+  const checkNowRef = useRef(checkNow);
+  checkNowRef.current = checkNow;
+
+  // Auto-poll: every 3 s for a 60 s budget, then pause for "Check again".
+  // The budget restarts when the selection changes.
+  useEffect(() => {
+    if (!autoPolling || selected === null) return undefined;
+    budgetStartRef.current = Date.now();
+    void checkNowRef.current();
+    const id = setInterval(() => {
+      if (Date.now() - budgetStartRef.current >= PAYMENT_POLL_BUDGET_MS) {
+        setAutoPolling(false);
+        return;
+      }
+      void checkNowRef.current();
+    }, PAYMENT_POLL_INTERVAL_MS);
+    return () => clearInterval(id);
+  }, [autoPolling, selectedKey]);
+
+  // The selected option's status, derived from the watched incoming
+  // transfers against the locked amount.
+  const status: PaymentStatusResult = useMemo(() => {
+    if (selected === null || selectedAmountBaseUnits === null) {
+      return {
+        status: 'pending',
+        receivedBaseUnits: '0',
+        expectedBaseUnits: '0',
+        remainingBaseUnits: '0',
+        completingTx: null,
+        countedTxs: [],
+      } satisfies PaymentStatusResult;
+    }
+    return derivePaymentStatus(
+      {
+        id: params.id,
+        chain: selected.chain,
+        address: selected.address,
+        amount: selectedHumanAmount ?? params.priceAmount,
+        tokenContract: selected.tokenContract,
+        tokenDecimals: selected.tokenDecimals,
+        tokenSymbol: selected.tokenSymbol,
+        label: params.label,
+        expiresAtMs: params.expiresAtMs,
+        createdAtMs: params.createdAtMs,
+      },
+      incoming,
+      nowMs,
+      verdicts,
+    );
+  }, [
+    selected,
+    selectedAmountBaseUnits,
+    selectedHumanAmount,
+    incoming,
+    nowMs,
+    verdicts,
+    params.id,
+    params.label,
+    params.priceAmount,
+    params.expiresAtMs,
+    params.createdAtMs,
+  ]);
+
+  // Terminal states stop auto-polling; the payer can still check again.
+  const isTerminal =
+    status.status === 'completed' || status.status === 'expired' || status.status === 'overpaid';
+  useEffect(() => {
+    if (isTerminal) setAutoPolling(false);
+  }, [isTerminal]);
+
+  // Enrich the completing transfer with confirmations / block / fee.
+  // Sandbox fixture hashes are not real transactions — never look them up.
+  useEffect(() => {
+    const hash = status.completingTx?.hash;
+    if (
+      hash === undefined ||
+      hash === '' ||
+      hash.startsWith('sandbox-') ||
+      enriched?.hash === hash ||
+      selected === null
+    ) {
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const result = await lookupTransaction(selected.chain, hash, { devnet });
+        if (cancelled || result.status !== 'ok') return;
+        setEnriched({
+          hash,
+          confirmations: result.data.confirmations,
+          blockHeight: result.data.blockHeight,
+          feeBaseUnits: result.data.feeBaseUnits,
+          explorerUrl: result.data.explorerUrl,
+        });
+      } catch {
+        // Enrichment is display-only: the status stands without it.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [status.completingTx?.hash, enriched?.hash, selected, devnet]);
+
+  // Expiry countdown, ticking once a second.
+  useEffect(() => {
+    const id = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  function handleCheckAgain() {
+    budgetStartRef.current = Date.now();
+    setAutoPolling(true);
+    // C-M07: a manual check re-fetches every verdict, including
+    // cached `confirmed` ones, so a reorg after settlement is not
+    // hidden by the cache.
+    void checkNowRef.current(true);
+  }
+
+  function handleSelect(option: PaymentPageMultiResolvedOption): void {
+    // A new option starts a fresh watch: the old incoming transfers,
+    // verdicts and check time belong to the previous token.
+    setSelected(option);
+    setIncoming([]);
+    setVerdicts(new Map());
+    verdictsRef.current = new Map();
+    setEnriched(null);
+    setWatchError(null);
+    setLastCheckedMs(null);
+    setAutoPolling(true);
+    budgetStartRef.current = Date.now();
+  }
+
+  function handleChooseDifferent(): void {
+    setSelected(null);
+    setIncoming([]);
+    setVerdicts(new Map());
+    verdictsRef.current = new Map();
+    setEnriched(null);
+    setWatchError(null);
+    setLastCheckedMs(null);
+    setAutoPolling(true);
+  }
+
+  const expiresInMs = params.expiresAtMs - nowMs;
+  const selectedConfig = selected === null ? null : chainConfig(selected.chain);
+  const isTokenBalanceWatch =
+    selected !== null &&
+    selected.tokenContract !== undefined &&
+    CHAINS[selected.chain].evmChainId === null;
+  const completingTx = status.completingTx;
+  const explorerUrl = enriched?.explorerUrl ?? completingTx?.explorerUrl ?? null;
+  const addressExplorerUrl =
+    isTokenBalanceWatch && selected !== null
+      ? explorerAddressUrl(selected.chain, selected.address)
+      : null;
+
+  // --- Invalid / unpayable states (the link parsed, but nothing on it can be paid) ---
+  if (options.length === 0 || pricingOption === null || priceBaseUnits === null) {
+    return (
+      <div className="min-h-dvh bg-paper text-ink">
+        <main className="mx-auto w-full max-w-[480px] space-y-6 px-4 py-8">
+          <p className="text-sm font-semibold text-ink">Bawa · Payment</p>
+          <h1 className="text-2xl font-semibold text-ink">
+            This payment page can&apos;t be paid
+          </h1>
+          <p className="text-base leading-6 text-ink">
+            {options.length === 0
+              ? 'None of the tokens on this page can be checked right now.'
+              : 'The price on this link can’t be shown.'}
+          </p>
+          <p className="text-base leading-6 text-muted-foreground">
+            Ask the merchant for a new link.
+          </p>
+          <p>
+            <Link to="/" className="inline-flex min-h-11 items-center text-base font-semibold text-link underline">
+              Open Bawa
+            </Link>
+          </p>
+        </main>
+      </div>
+    );
+  }
+
+  const groupedChains = [...new Set(options.map((option) => option.chain))];
+
+  return (
+    <div className="min-h-dvh bg-paper text-ink">
+      <main className="mx-auto w-full max-w-[480px] space-y-6 px-4 py-8">
+        <p className="text-sm font-semibold text-ink">Bawa · Payment</p>
+
+        {devnet && (
+          <Alert>
+            <AlertDescription>
+              Devnet test page — this payment uses test networks and test funds only.
+              Never pay it with real funds.
+            </AlertDescription>
+          </Alert>
+        )}
+
+        <section aria-labelledby="pay-label-heading" className="space-y-2">
+          <h1 id="pay-label-heading" className="text-2xl font-semibold text-ink">
+            {params.label}
+          </h1>
+          <p className="text-4xl font-bold tracking-tight text-ink">
+            {params.priceAmount} {priceSymbol}
+          </p>
+          <p className="text-base text-muted-foreground">
+            {devnet ? 'Test payment — no fiat value' : (priceFiatText ?? 'Price unavailable')}
+          </p>
+        </section>
+
+        {/* Token select: grouped by chain, per-chain native entries
+            distinct — ETH on Ethereum is a different row from ETH on
+            Arbitrum, never one ambiguous ETH. */}
+        <section aria-labelledby="pay-token-heading" className="space-y-3">
+          <h2 id="pay-token-heading" className="font-semibold text-ink">
+            Choose a token to pay with
+          </h2>
+          <div className="space-y-4" role="radiogroup" aria-label="Choose a token to pay with">
+            {groupedChains.map((chain) => {
+              const config = chainConfig(chain);
+              return (
+                <section key={chain} aria-label={`${config.displayName} tokens`} className="space-y-2">
+                  <h3 className="flex min-h-11 items-center gap-2 text-base font-semibold text-ink">
+                    <ChainLogo chain={chain} size={24} />
+                    {config.displayName}
+                  </h3>
+                  <ul className="space-y-2">
+                    {options
+                      .filter((option) => option.chain === chain)
+                      .map((option) => {
+                        const key = `${option.chain}:${option.tokenContract?.toLowerCase() ?? 'native'}`;
+                        const baseUnits = amounts.get(key) ?? null;
+                        const unavailable = baseUnits === null;
+                        const checked = selectedKey === key;
+                        return (
+                          <li key={key}>
+                            <label
+                              className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-flat-sm border border-ink px-2 text-base text-ink ${
+                                checked ? 'bg-sun' : 'bg-paper'
+                              } ${unavailable ? 'opacity-50' : ''}`}
+                            >
+                              <input
+                                type="radio"
+                                name="payment-token"
+                                checked={checked}
+                                disabled={unavailable}
+                                onChange={() => handleSelect(option)}
+                                aria-label={`${option.tokenSymbol} · ${config.displayName}${
+                                  unavailable ? ' · Price unavailable' : ''
+                                }`}
+                                className="size-5 shrink-0 accent-ink"
+                              />
+                              {option.tokenContract === undefined ? (
+                                <ChainLogo chain={chain} size={24} />
+                              ) : (
+                                <TokenLogo
+                                  symbol={option.tokenSymbol}
+                                  size={24}
+                                  iconUrl={option.known?.iconUrl ?? null}
+                                  allowSymbolLogo={option.known !== undefined}
+                                />
+                              )}
+                              <span className="min-w-0 flex-1 truncate font-semibold">
+                                {option.tokenSymbol}
+                                <span className="font-normal text-muted-foreground">
+                                  {option.tokenContract === undefined ? ' · Native coin' : ''}
+                                </span>
+                              </span>
+                              <span className="shrink-0 text-base text-ink">
+                                {unavailable
+                                  ? 'Price unavailable'
+                                  : `${formatNativeAmount(baseUnits as string, option.tokenDecimals)} ${option.tokenSymbol}`}
+                              </span>
+                            </label>
+                          </li>
+                        );
+                      })}
+                  </ul>
+                </section>
+              );
+            })}
+          </div>
+          {skipped.length > 0 && (
+            <p className="text-sm text-muted-foreground">
+              {skipped.length} token{skipped.length === 1 ? '' : 's'} on this page
+              can&apos;t be checked right now and {skipped.length === 1 ? 'is' : 'are'}n&apos;t
+              listed — ask the merchant if you need one of them.
+            </p>
+          )}
+        </section>
+
+        {/* The QR + address are shown only once a token is picked and
+            while a payment is still wanted (pending / partial). Once
+            the page is final the code and address come down, the same
+            as the legacy page. */}
+        {selected !== null &&
+          selectedHumanAmount !== null &&
+          (status.status === 'pending' || status.status === 'partial') && (
+            <section
+              aria-label="Payment QR code"
+              className="space-y-3 rounded-flat-lg border border-ink bg-paper p-4"
+            >
+              <div className="flex justify-center bg-[#FFFDF7] py-4">
+                <QRCodeSVG
+                  value={paymentUri ?? ''}
+                  size={200}
+                  marginSize={2}
+                  level="M"
+                  fgColor="#2B2B2B"
+                  bgColor="#FFFDF7"
+                  title={`Pay ${selectedHumanAmount} ${selected.tokenSymbol} to ${selected.address}`}
+                />
+              </div>
+              <p className="text-center text-sm text-muted-foreground">
+                {selected.chain === 'trx'
+                  ? 'Scan to open this payment in Bawa'
+                  : 'Scan with your wallet to pay'}
+              </p>
+              <div className="space-y-2">
+                <p className="text-sm text-muted-foreground">Pay to this address</p>
+                <div className="flex items-center gap-2">
+                  <code className="min-w-0 flex-1 break-all font-mono text-sm text-ink">
+                    {selected.address}
+                  </code>
+                  <CopyButton value={selected.address} label="Copy address" />
+                </div>
+              </div>
+              {rateText !== null && rateText !== '' && (
+                <p className="text-sm text-muted-foreground">
+                  Rate checked just now: {rateText}
+                </p>
+              )}
+              <div>
+                <Button type="button" variant="secondary" onClick={handleChooseDifferent}>
+                  Choose a different token
+                </Button>
+              </div>
+            </section>
+          )}
+
+        {selected !== null && selectedConfig !== null && (
+          <Alert>
+            <AlertDescription>
+              Pay on {selectedConfig.displayName} only. Paying on another network can lose your
+              funds.
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {selected !== null && selectedConfig !== null && (
+          <section
+            aria-labelledby="pay-status-heading"
+            aria-live="polite"
+            className="space-y-3 rounded-flat-lg border border-ink bg-paper p-4"
+          >
+            <h2 id="pay-status-heading" className="flex items-center gap-2 text-base font-semibold text-ink">
+              <PaymentStatusDot state={watchError !== null && status.status === 'pending' ? 'error' : status.status} />
+              {status.status === 'pending' && 'Waiting for payment'}
+              {status.status === 'partial' && 'Partial payment received'}
+              {status.status === 'settling' && 'Payment detected — waiting for confirmation'}
+              {status.status === 'completed' && 'Purchase complete'}
+              {status.status === 'expired' && 'This link has expired'}
+              {status.status === 'overpaid' && 'Overpaid'}
+            </h2>
+
+            {status.status === 'pending' && (
+              <p className="text-base leading-6 text-ink">
+                No payment received yet. The page checks the address every few seconds.
+              </p>
+            )}
+            {status.status === 'partial' && (
+              <p className="text-base leading-6 text-ink">
+                {formatNativeAmount(status.receivedBaseUnits, selected.tokenDecimals)}{' '}
+                {selected.tokenSymbol} of {selectedHumanAmount} {selected.tokenSymbol} received.
+                Send the remaining{' '}
+                {formatPaymentAmount(
+                  {
+                    id: params.id,
+                    chain: selected.chain,
+                    address: selected.address,
+                    amount: selectedHumanAmount ?? params.priceAmount,
+                    tokenContract: selected.tokenContract,
+                    tokenDecimals: selected.tokenDecimals,
+                    tokenSymbol: selected.tokenSymbol,
+                    label: params.label,
+                    expiresAtMs: params.expiresAtMs,
+                    createdAtMs: params.createdAtMs,
+                  },
+                  status.remainingBaseUnits,
+                )}{' '}
+                to the same address.
+              </p>
+            )}
+            {status.status === 'settling' && (
+              <p className="text-base leading-6 text-ink">
+                A payment of {selectedHumanAmount} {selected.tokenSymbol} was seen on{' '}
+                {selectedConfig.displayName}. It counts once it confirms on-chain — do not
+                send it again.
+              </p>
+            )}
+            {status.status === 'completed' && (
+              <p className="text-base leading-6 text-ink">
+                Purchase complete — paid {selectedHumanAmount} {selected.tokenSymbol} on{' '}
+                {selectedConfig.displayName}. Confirmed on-chain. Do not send more to this
+                address — this payment is complete.
+                {isTokenBalanceWatch && (
+                  <>
+                    {' '}
+                    Transaction details aren&apos;t shown for this token — check the
+                    address on the{' '}
+                    {addressExplorerUrl !== null ? (
+                      <a
+                        href={addressExplorerUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="underline"
+                      >
+                        explorer
+                      </a>
+                    ) : (
+                      'explorer'
+                    )}
+                    .
+                  </>
+                )}
+              </p>
+            )}
+            {status.status === 'expired' && (
+              <p className="text-base leading-6 text-ink">
+                {status.receivedBaseUnits !== '0'
+                  ? `${formatNativeAmount(status.receivedBaseUnits, selected.tokenDecimals)} ${selected.tokenSymbol} of ${selectedHumanAmount} ${selected.tokenSymbol} arrived before the expiry. `
+                  : 'No payment arrived before the expiry. '}
+                Ask the merchant for a new link — do not send more to this address
+                unless the merchant confirms.
+              </p>
+            )}
+            {status.status === 'overpaid' && (
+              <p className="text-base leading-6 text-ink">
+                {formatNativeAmount(status.receivedBaseUnits, selected.tokenDecimals)}{' '}
+                {selected.tokenSymbol} arrived — more than the {selectedHumanAmount}{' '}
+                {selected.tokenSymbol} requested. Contact the merchant. Do not send more to
+                this address.
+              </p>
+            )}
+
+            {completingTx !== null && completingTx.hash !== '' && (
+              <dl className="space-y-1 text-sm">
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt className="text-muted-foreground">Transaction</dt>
+                  <dd className="min-w-0 break-all font-mono text-ink">
+                    {explorerUrl !== null ? (
+                      <a
+                        href={explorerUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex min-h-11 items-center underline"
+                      >
+                        {truncateHash(completingTx.hash)}
+                      </a>
+                    ) : (
+                      truncateHash(completingTx.hash)
+                    )}
+                  </dd>
+                </div>
+                {enriched?.confirmations !== null && enriched?.confirmations !== undefined && (
+                  <div className="flex items-baseline justify-between gap-4">
+                    <dt className="text-muted-foreground">Confirmations</dt>
+                    <dd className="text-ink">
+                      {formatConfirmations(selected.chain, enriched.confirmations)}
+                    </dd>
+                  </div>
+                )}
+                {enriched?.blockHeight !== null && enriched?.blockHeight !== undefined && (
+                  <div className="flex items-baseline justify-between gap-4">
+                    <dt className="text-muted-foreground">Block</dt>
+                    <dd className="text-ink">
+                      {enriched.blockHeight.toLocaleString('en-GB')}
+                    </dd>
+                  </div>
+                )}
+                {enriched?.feeBaseUnits !== null && enriched?.feeBaseUnits !== undefined && (
+                  <div className="flex items-baseline justify-between gap-4">
+                    <dt className="text-muted-foreground">Network fee</dt>
+                    <dd className="text-ink">
+                      {formatNativeAmount(enriched.feeBaseUnits, CHAIN_DECIMALS[selected.chain])}{' '}
+                      {selectedConfig.symbol}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            )}
+
+            {!isTerminal && (
+              <p className="text-base leading-6 text-ink">
+                Expires in {formatPaymentCountdown(expiresInMs)}
+              </p>
+            )}
+            <p className="text-sm text-muted-foreground">
+              {checking
+                ? 'Checking…'
+                : formatLastChecked(lastCheckedMs, nowMs)}
+              {!autoPolling && !isTerminal && ' · Auto-check paused after 60 s'}
+            </p>
+            {watchError !== null && (
+              <p role="alert" className="text-base text-destructive">
+                Couldn&apos;t check the payment right now —{' '}
+                {humanReasonMessage(watchError, 'history')}{' '}
+                {isPaymentWatchUnavailable(watchError)
+                  ? "This network can't be checked — ask the merchant for a new link on another network."
+                  : 'Check your connection and try again — the page keeps checking automatically.'}
+              </p>
+            )}
+            <div>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={checking}
+                onClick={handleCheckAgain}
+              >
+                {checking ? 'Checking…' : 'Check again'}
+              </Button>
+            </div>
+          </section>
+        )}
+
+        <section className="space-y-2">
+          <p className="text-base leading-6 text-ink">
+            Payments go directly to the merchant&apos;s wallet. Bawa never holds funds.
+          </p>
+          <p className="text-sm leading-5 text-muted-foreground">
+            Check the amount, asset and address match what you agreed with the merchant
+            before paying.
+          </p>
+          <p>
+            <Link to="/" className="inline-flex min-h-11 items-center text-base font-semibold text-link underline">
+              Open Bawa
+            </Link>
+          </p>
+        </section>
+      </main>
+    </div>
+  );
+}

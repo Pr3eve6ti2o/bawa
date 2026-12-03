@@ -1,0 +1,412 @@
+// @vitest-environment jsdom
+// S6 (UI/UX REDO 2): the multi-token payer page. Adapters, tracker
+// and price feeds are mocked; link parsing, option resolution, price
+// conversion, the status machine and the rendering are real. Fixture
+// addresses and amounts only; no key value is ever logged or printed.
+// Fake timers control the 3 s poll and the 1 s countdown.
+import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
+import { createRoot, type Root } from 'react-dom/client';
+import { act } from 'react-dom/test-utils';
+import { MemoryRouter } from 'react-router';
+import { PaymentPageScreen } from './payment-page';
+import { ensureAdapters, ensureDevnetAdapters } from '../state/ensure-adapters';
+import {
+  getRecentActivity,
+  getRecentTokenActivity,
+  lookupTransaction,
+} from '../wallet/tracker';
+import { fetchTokenBalance } from '../wallet/adapters/token-balances';
+import { buildMultiPaymentPageLink, type PaymentPageMultiParams } from '../wallet/payment-pages';
+import { encodeBtcBech32 } from '../wallet/devnet';
+
+vi.mock('../state/ensure-adapters', () => ({
+  ensureAdapters: vi.fn(async () => ({})),
+  ensureDevnetAdapters: vi.fn(async () => ({})),
+}));
+
+vi.mock('../wallet/tracker', () => ({
+  getRecentActivity: vi.fn(),
+  getRecentTokenActivity: vi.fn(),
+  lookupTransaction: vi.fn(),
+}));
+
+vi.mock('../wallet/adapters/token-balances', () => ({
+  fetchTokenBalance: vi.fn(),
+}));
+
+function freshQuote(usdPrice: string) {
+  const now = Date.now();
+  return {
+    status: 'fresh',
+    quote: { usdPrice, providerUpdatedAtMs: now, fetchedAtMs: now },
+  };
+}
+
+vi.mock('../wallet/prices', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../wallet/prices')>();
+  return {
+    ...actual,
+    usePrices: () => ({
+      state: {
+        status: 'idle',
+        entries: {
+          eth: freshQuote('2500'),
+          sol: freshQuote('100'),
+        },
+      },
+      refresh: vi.fn(),
+    }),
+  };
+});
+
+vi.mock('../wallet/token-prices', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../wallet/token-prices')>();
+  return {
+    ...actual,
+    useTokenPrices: () => ({
+      state: {
+        status: 'idle',
+        // tokenKey('eth', USDC) = 'eth:<lowercase contract>' — inlined
+        // so the hoisted mock factory never touches an import.
+        entries: {
+          'eth:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48': freshQuote('1'),
+        },
+      },
+      refresh: vi.fn(),
+    }),
+  };
+});
+
+const testGlobal = globalThis as typeof globalThis & {
+  IS_REACT_ACT_ENVIRONMENT?: boolean;
+};
+
+// Public fixture addresses — never a real wallet.
+const ETH_ADDRESS = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e';
+const USDC_ETH = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48';
+const SOL_ADDRESS = 'DYw8jCTfwHNRJhhmFcbXvVDTqWMEVFBX6ZKUmG5CNSKK';
+
+function multiParams(
+  overrides: Partial<PaymentPageMultiParams> = {},
+): PaymentPageMultiParams {
+  return {
+    id: 'test-multi-1',
+    label: 'Test multi payment',
+    expiresAtMs: Date.now() + 30 * 60_000,
+    createdAtMs: Date.now(),
+    net: 'mainnet',
+    priceAmount: '25',
+    priceChain: 'eth',
+    priceTokenContract: USDC_ETH,
+    priceTokenDecimals: 6,
+    priceTokenSymbol: 'USDC',
+    mode: 'specific',
+    chains: ['eth', 'sol'],
+    options: [
+      { chain: 'eth', tokenContract: USDC_ETH, tokenDecimals: 6, tokenSymbol: 'USDC' },
+      { chain: 'eth', tokenSymbol: 'ETH' },
+      { chain: 'sol', tokenSymbol: 'SOL' },
+    ],
+    addresses: { evm: ETH_ADDRESS, sol: SOL_ADDRESS },
+    ...overrides,
+  };
+}
+
+function multiLink(params: PaymentPageMultiParams, extra = ''): string {
+  const link = buildMultiPaymentPageLink('http://localhost', params);
+  const search = new URL(link).search;
+  return `/pay${search}${extra}`;
+}
+
+function okHistory(txs: Record<string, unknown>[]): Record<string, unknown> {
+  return { status: 'ok', data: txs, source: 'test', fetchedAt: Date.now() };
+}
+
+let root: Root | null = null;
+let div: HTMLDivElement | null = null;
+
+async function mount(initialEntry: string) {
+  div = document.createElement('div');
+  document.body.appendChild(div);
+  root = createRoot(div);
+  const previousActEnvironment = testGlobal.IS_REACT_ACT_ENVIRONMENT;
+  testGlobal.IS_REACT_ACT_ENVIRONMENT = true;
+  await act(async () => {
+    root?.render(
+      <MemoryRouter initialEntries={[initialEntry]}>
+        <PaymentPageScreen />
+      </MemoryRouter>,
+    );
+    await vi.advanceTimersByTimeAsync(100);
+  });
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(100);
+  });
+  return {
+    cleanup: async () => {
+      try {
+        await act(async () => {
+          root?.unmount();
+        });
+      } finally {
+        root = null;
+        if (div !== null) {
+          div.remove();
+          div = null;
+        }
+        testGlobal.IS_REACT_ACT_ENVIRONMENT = previousActEnvironment;
+      }
+    },
+  };
+}
+
+async function selectToken(labelPart: string): Promise<void> {
+  await act(async () => {
+    const radio = document.querySelector<HTMLInputElement>(
+      `input[aria-label*="${labelPart}"]`,
+    );
+    radio?.click();
+    await vi.advanceTimersByTimeAsync(100);
+  });
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(100);
+  });
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.mocked(ensureAdapters).mockResolvedValue({} as never);
+  vi.mocked(ensureDevnetAdapters).mockResolvedValue({} as never);
+  vi.mocked(getRecentActivity).mockResolvedValue(okHistory([]) as never);
+  vi.mocked(getRecentTokenActivity).mockResolvedValue(okHistory([]) as never);
+  vi.mocked(lookupTransaction).mockResolvedValue({
+    status: 'ok',
+    data: {
+      hash: 'abc',
+      chain: 'eth',
+      networkId: 'test',
+      status: 'confirmed',
+      statusLabel: 'Confirmed',
+      confirmations: 12,
+      blockHeight: 123456,
+      from: null,
+      to: ETH_ADDRESS,
+      amountBaseUnits: '10000000000000000',
+      feeBaseUnits: '500',
+      timestamp: Date.now(),
+      explorerUrl: 'https://example.invalid/tx/abc',
+      source: 'test',
+      fetchedAt: Date.now(),
+    },
+  } as never);
+  vi.mocked(fetchTokenBalance).mockResolvedValue({
+    status: 'ok',
+    data: {
+      chain: 'sol',
+      address: SOL_ADDRESS,
+      networkId: 'test',
+      valueBaseUnits: '0',
+      decimals: 6,
+      source: 'test',
+      fetchedAt: Date.now(),
+    },
+    source: 'test',
+    fetchedAt: Date.now(),
+  } as never);
+});
+
+afterEach(async () => {
+  if (root !== null) {
+    await act(async () => {
+      root?.unmount();
+    });
+    root = null;
+  }
+  if (div !== null) {
+    div.remove();
+    div = null;
+  }
+  vi.clearAllMocks();
+  vi.useRealTimers();
+});
+
+describe('multi-token payer page', () => {
+  it('lists the allowed tokens per chain with live-converted amounts', async () => {
+    const { cleanup } = await mount(multiLink(multiParams()));
+    try {
+      expect(document.body.textContent).toContain('Test multi payment');
+      expect(document.body.textContent).toContain('25 USDC');
+      expect(document.body.textContent).toContain('Choose a token to pay with');
+      // ETH is a distinct row per chain — the Ethereum ETH row and
+      // the Solana SOL row are separate labelled radios.
+      expect(
+        document.querySelector('input[aria-label="ETH · Ethereum"]'),
+      ).not.toBeNull();
+      expect(
+        document.querySelector('input[aria-label="SOL · Solana"]'),
+      ).not.toBeNull();
+      // The pricing option is exact; the others convert live:
+      // 25 USDC ($1) = 0.01 ETH ($2500) and 0.25 SOL ($100).
+      expect(document.body.textContent).toContain('25 USDC');
+      expect(document.body.textContent).toContain('0.01 ETH');
+      expect(document.body.textContent).toContain('0.25 SOL');
+      // Nothing is watched before a token is picked: no QR yet.
+      expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('shows the QR + address after a token is picked, and watches it', async () => {
+    const { cleanup } = await mount(multiLink(multiParams()));
+    try {
+      await selectToken('ETH · Ethereum');
+      expect(document.querySelector('[aria-label="Payment QR code"]')).not.toBeNull();
+      expect(document.body.textContent).toContain('Waiting for payment');
+      expect(document.body.textContent).toContain('Rate checked just now: 1 USDC ≈ 0.0004 ETH');
+      expect(document.body.textContent).toContain('Choose a different token');
+      expect(document.body.textContent).toContain('Pay on Ethereum only');
+      expect(vi.mocked(getRecentActivity)).toHaveBeenCalledWith(
+        'eth',
+        ETH_ADDRESS,
+        10,
+        { devnet: false },
+      );
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('auto-selects the only option, so the QR shows at once', async () => {
+    const params = multiParams({
+      chains: ['eth'],
+      options: [{ chain: 'eth', tokenSymbol: 'ETH' }],
+      priceAmount: '0.01',
+      priceChain: 'eth',
+      priceTokenContract: undefined,
+      priceTokenDecimals: undefined,
+      priceTokenSymbol: undefined,
+    });
+    const { cleanup } = await mount(multiLink(params));
+    try {
+      expect(document.querySelector('[aria-label="Payment QR code"]')).not.toBeNull();
+      expect(document.body.textContent).toContain('0.01 ETH');
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('says so when no token on the page can be checked', async () => {
+    const search =
+      '?mode=multi&price=1&pchain=bsc&label=Unpayable&exp=9999999999&id=test-bsc' +
+      '&opt=bsc|BNB||' +
+      `&aevm=${ETH_ADDRESS}`;
+    const { cleanup } = await mount(`/pay${search}`);
+    try {
+      expect(document.body.textContent).toContain("This payment page can't be paid");
+      expect(document.body.textContent).toContain('Ask the merchant for a new link.');
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('names unpayable tokens instead of listing them', async () => {
+    // Hand-built: the builder refuses unpayable chains, but a link
+    // shared before a chain lost its history must still parse —
+    // the unpayable option is dropped at resolve time, not at parse.
+    const search =
+      '?mode=multi&price=25&pchain=eth' +
+      `&ptoken=${USDC_ETH}&pdec=6&psym=USDC` +
+      `&opt=eth|USDC|${USDC_ETH}|6&opt=bsc|BNB||` +
+      `&aevm=${ETH_ADDRESS}&label=Test%20multi%20payment&exp=9999999999&id=test-multi-1`;
+    const { cleanup } = await mount(`/pay${search}`);
+    try {
+      expect(document.body.textContent).toContain(
+        "1 token on this page can't be checked right now and isn't listed",
+      );
+      expect(document.querySelector('input[aria-label*="BNB"]')).toBeNull();
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('sandbox=detected shows the payment as detected, sandbox=confirmed completes the purchase', async () => {
+    const first = await mount(multiLink(multiParams(), '&sandbox=detected'));
+    try {
+      await selectToken('ETH · Ethereum');
+      expect(document.body.textContent).toContain('Payment detected');
+      expect(document.body.textContent).toContain('do not send it again');
+      // No network calls in sandbox mode.
+      expect(vi.mocked(getRecentActivity)).not.toHaveBeenCalled();
+      expect(vi.mocked(ensureAdapters)).not.toHaveBeenCalled();
+    } finally {
+      await first.cleanup();
+    }
+    const second = await mount(multiLink(multiParams(), '&sandbox=confirmed'));
+    try {
+      await selectToken('ETH · Ethereum');
+      expect(document.body.textContent).toContain('Purchase complete');
+      expect(document.body.textContent).toContain('paid 0.01 ETH on Ethereum');
+      expect(document.body.textContent).toContain('Do not send more to this address');
+      expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
+      expect(vi.mocked(getRecentActivity)).not.toHaveBeenCalled();
+    } finally {
+      await second.cleanup();
+    }
+  });
+
+  it('labels a devnet page as a test page and watches Sepolia (S6-06)', async () => {
+    const tbAddress = encodeBtcBech32('tb', 0, Array(20).fill(7));
+    const params: PaymentPageMultiParams = {
+      id: 'test-multi-devnet',
+      label: 'Devnet test payment',
+      expiresAtMs: Date.now() + 30 * 60_000,
+      createdAtMs: Date.now(),
+      net: 'devnet',
+      priceAmount: '0.001',
+      priceChain: 'btc',
+      mode: 'specific',
+      chains: ['btc'],
+      options: [{ chain: 'btc', tokenSymbol: 'BTC' }],
+      addresses: { btc: tbAddress },
+    };
+    const { cleanup } = await mount(multiLink(params));
+    try {
+      expect(document.body.textContent).toContain('Devnet test page');
+      expect(document.body.textContent).toContain('Test payment — no fiat value');
+      // One option: auto-selected, QR up, devnet watch.
+      expect(document.querySelector('[aria-label="Payment QR code"]')).not.toBeNull();
+      expect(vi.mocked(ensureDevnetAdapters)).toHaveBeenCalled();
+      expect(vi.mocked(getRecentActivity)).toHaveBeenCalledWith(
+        'btc',
+        tbAddress,
+        10,
+        { devnet: true },
+      );
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('choosing a different token restarts the watch for the new option', async () => {
+    const { cleanup } = await mount(multiLink(multiParams()));
+    try {
+      await selectToken('ETH · Ethereum');
+      expect(document.querySelector('[aria-label="Payment QR code"]')).not.toBeNull();
+      await act(async () => {
+        const button = Array.from(document.querySelectorAll('button')).find(
+          (item) => item.textContent === 'Choose a different token',
+        );
+        button?.click();
+        await vi.advanceTimersByTimeAsync(100);
+      });
+      expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
+      expect(document.body.textContent).toContain('Choose a token to pay with');
+      await selectToken('SOL · Solana');
+      expect(document.querySelector('[aria-label="Payment QR code"]')).not.toBeNull();
+      expect(document.body.textContent).toContain('Pay on Solana only');
+    } finally {
+      await cleanup();
+    }
+  });
+});

@@ -56,7 +56,7 @@ import {
   validateSolMintAddress,
   validateTonJettonAddress,
 } from './tokens';
-import { decodeBase58Check, decodeBtcBech32 } from './devnet';
+import { decodeBase58Check, decodeBtcBech32, isValidTestnetBtcAddress } from './devnet';
 import {
   BECH32_CHARSET,
   BECH32_CONSTANT,
@@ -82,6 +82,13 @@ interface PaymentRequest {
   tokenDecimals?: number;
   label?: string;
   message?: string;
+  /**
+   * S6 devnet: build the URI for a devnet payment. BTC accepts the
+   * testnet address forms (tb1 / m/n base58) and EVM eth uses the
+   * Sepolia chain id (11155111); other chains keep their mainnet
+   * behaviour (their devnet forms share the mainnet address shape).
+   */
+  devnet?: boolean;
 }
 
 type PaymentUriResult =
@@ -176,10 +183,13 @@ function isValidTonFriendlyAddress(address: string): boolean {
   return crc16Xmodem(bytes.subarray(0, 34)) === storedCrc;
 }
 
-function isValidPaymentAddress(chain: ChainId, address: string): boolean {
+function isValidPaymentAddress(chain: ChainId, address: string, devnet = false): boolean {
   const value = address.trim();
   if (value === '') return false;
   if (chain === 'btc') {
+    // Devnet BTC is a testnet address (tb1 / m/n base58) — the
+    // mainnet forms must not validate there, and vice versa.
+    if (devnet) return isValidTestnetBtcAddress(value);
     if (decodeBtcBech32(value)?.hrp === 'bc') return true;
     const decoded = decodeBase58Check(value);
     return decoded !== null && (decoded.version === 0x00 || decoded.version === 0x05);
@@ -234,9 +244,9 @@ function validAmount(amount: string, decimals: number): boolean {
 }
 
 export function buildPaymentUri(request: PaymentRequest): PaymentUriResult {
-  const { chain, address, amount, tokenContract, tokenDecimals, label, message } = request;
+  const { chain, address, amount, tokenContract, tokenDecimals, label, message, devnet } = request;
   if (address.trim() === '') return { ok: false, reason: 'Missing recipient address.' };
-  if (!isValidPaymentAddress(chain, address)) {
+  if (!isValidPaymentAddress(chain, address, devnet === true)) {
     return { ok: false, reason: `Invalid ${chain} address: ${address}` };
   }
   if (tokenContract !== undefined && !isValidPaymentToken(chain, tokenContract)) {
@@ -258,8 +268,17 @@ export function buildPaymentUri(request: PaymentRequest): PaymentUriResult {
   }
 
   // EIP-681 (all EVM chains): native value in wei, token as transfer().
+  // Devnet EVM is Sepolia only (chain id 11155111) — the other EVM
+  // chains have no devnet, so a devnet request for them is refused
+  // rather than emitting a mainnet chain id.
   if (CHAINS[chain].evmChainId !== null) {
-    const chainId = CHAINS[chain].evmChainId as number;
+    let chainId: number | null = CHAINS[chain].evmChainId as number;
+    if (devnet === true) {
+      chainId = chain === 'eth' ? 11155111 : null;
+    }
+    if (chainId === null) {
+      return { ok: false, reason: `Devnet payments are only available on Sepolia, not ${chain}.` };
+    }
     if (tokenContract !== undefined) {
       if (tokenDecimals === undefined) {
         return { ok: false, reason: 'Token decimals are required for a token payment.' };

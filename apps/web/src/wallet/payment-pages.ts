@@ -33,12 +33,13 @@
 // No key value is ever logged, put in a URL, or printed by a test.
 // Tests use fixture addresses and amounts only.
 import { CHAINS, SUPPORTED_CHAINS, chainConfig, type ChainId } from './chains';
+import { BTC_CONFIRMATIONS_REQUIRED } from '../engine/confirmation-policy';
 import { CHAIN_DECIMALS, decimalToBaseUnits, formatNativeAmount } from './chain-amount-format';
 import { detectAddressFormat } from './address-detection';
 import { isValidTestnetBtcAddress } from './devnet';
 import { appBasePath } from './payment-links';
 import { DEFAULT_TOKENS, type TokenRecord } from './tokens';
-import { isPayablePaymentChain } from './payment-chains';
+import { isPayablePaymentChain, paymentTokenWatch } from './payment-chains';
 import type { PaymentPolicyVerdict } from './payment-confirmation';
 
 /** One payment page, as encoded in its shareable link. */
@@ -545,6 +546,83 @@ export function paymentPageExpiryState(
   nowMs: number,
 ): 'active' | 'expired' {
   return nowMs > record.expiresAtMs ? 'expired' : 'active';
+}
+
+/**
+ * S6-04: "Last checked" is a duration, never a clock time. A
+ * payer comparing two checks wants to know how stale the check is,
+ * not what time the clock showed.
+ */
+export function formatLastChecked(lastCheckedMs: number | null, nowMs: number): string {
+  if (lastCheckedMs === null) return 'Not checked yet';
+  const seconds = Math.floor((nowMs - lastCheckedMs) / 1000);
+  if (seconds < 5) return 'Checked just now';
+  if (seconds < 60) return `Checked ${seconds} seconds ago`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) {
+    return minutes === 1 ? 'Checked 1 minute ago' : `Checked ${minutes} minutes ago`;
+  }
+  const hours = Math.floor(minutes / 60);
+  return hours === 1 ? 'Checked 1 hour ago' : `Checked ${hours} hours ago`;
+}
+
+/**
+ * S6-04: the confirmations count with its real meaning — singular
+ * at 1, and the pinned policy ("N of 6") on BTC/LTC. The old row
+ * read "1 confirmations" at one confirmation: wrong plural, and a
+ * bare count with no stated requirement.
+ */
+export function formatConfirmations(chain: PaymentPageParams['chain'], confirmations: number): string {
+  if (chain === 'btc' || chain === 'ltc') {
+    return `${confirmations.toLocaleString('en-GB')} of ${BTC_CONFIRMATIONS_REQUIRED} confirmations`;
+  }
+  return confirmations === 1
+    ? '1 confirmation'
+    : `${confirmations.toLocaleString('en-GB')} confirmations`;
+}
+
+/** Expiry countdown: "29:51", or "N h MM min" past an hour. */
+export function formatPaymentCountdown(ms: number): string {
+  if (ms <= 0) return '0:00';
+  const totalSeconds = Math.floor(ms / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  if (hours > 0) return `${hours} h ${String(minutes).padStart(2, '0')} min`;
+  return `${minutes}:${String(seconds).padStart(2, '0')}`;
+}
+
+/**
+ * S6-04: true when the watch failed because the chain has no
+ * history adapter at all — the page can never check that network,
+ * so the error must say so (and point at the merchant) instead of
+ * blaming the payer's connection.
+ */
+export function isPaymentWatchUnavailable(reason: string): boolean {
+  return reason.includes('No history adapter is available');
+}
+
+// 1B-F36: explorer address URL for the three balance-watch chains
+// (SPL / Jetton / TRC-20 — the only chains whose watch has no
+// transaction hash, so the completed state cannot link a tx). The
+// bases match the adapters' own defaults (sol.ts explorer.solana.com,
+// ton.ts tonviewer.com, trx.ts tronscan.org); if an adapter base
+// moves, this moves with it. Any other chain has no balance watch,
+// so there is no address to link.
+export function explorerAddressUrl(
+  chain: PaymentPageParams['chain'],
+  address: string,
+): string | null {
+  switch (chain) {
+    case 'sol':
+      return `https://explorer.solana.com/address/${address}`;
+    case 'ton':
+      return `https://tonviewer.com/${address}`;
+    case 'trx':
+      return `https://tronscan.org/#/address/${address}`;
+    default:
+      return null;
+  }
 }
 
 // --- Multi-token payment pages (UI/UX REDO 2, S6) ----------------------
@@ -1181,6 +1259,18 @@ export function resolveMultiOptions(
     if (seen.has(key)) return;
     seen.add(key);
     if (!isPayablePaymentChain(chain, devnet)) {
+      skipped.push({ chain, tokenSymbol });
+      return;
+    }
+    // Devnet token balances are watched on mainnet RPCs, so a
+    // devnet token option whose watch is balance-based (TRX/TON)
+    // could never be checked — only history-watched devnet tokens
+    // (Sepolia ERC-20) resolve. Mainnet balance watches are fine.
+    if (
+      devnet &&
+      tokenContract !== undefined &&
+      paymentTokenWatch(chain, devnet) !== 'history'
+    ) {
       skipped.push({ chain, tokenSymbol });
       return;
     }

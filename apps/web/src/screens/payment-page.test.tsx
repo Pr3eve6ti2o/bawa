@@ -461,4 +461,136 @@ describe('payer page', () => {
       await cleanup();
     }
   });
+
+  it('shows "Checked just now" then a duration, never a clock time (S6-04)', async () => {
+    const { cleanup } = await mount(btcLink());
+    try {
+      // The first check just succeeded.
+      expect(document.body.textContent).toContain('Checked just now');
+      expect(document.body.textContent).not.toMatch(/Last checked \d{2}:\d{2}/);
+      // The 60 s budget pauses the poller; the clock keeps ticking,
+      // so the last successful check ages in seconds, then minutes.
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(61_000);
+      });
+      expect(document.body.textContent).toContain('Auto-check paused after 60 s');
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(30_000);
+      });
+      expect(document.body.textContent).toMatch(/Checked \d+ seconds ago/);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(60_000);
+      });
+      expect(document.body.textContent).toContain('Checked 1 minute ago');
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('states the pinned policy on BTC and the singular on ETH (S6-04)', async () => {
+    // BTC, 6 confirmations: "6 of 6 confirmations", not a bare count.
+    vi.mocked(getRecentActivity).mockResolvedValue(okHistory([historyTx()]) as never);
+    const first = await mount(btcLink());
+    try {
+      expect(document.body.textContent).toContain('6 of 6 confirmations');
+    } finally {
+      await first.cleanup();
+    }
+    // ETH, 1 confirmation: "1 confirmation", never "1 confirmations".
+    vi.mocked(lookupTransaction).mockResolvedValue({
+      status: 'ok',
+      data: {
+        hash: 'abc',
+        chain: 'eth',
+        networkId: 'test',
+        status: 'confirmed',
+        statusLabel: 'Confirmed',
+        confirmations: 1,
+        blockHeight: 123456,
+        from: null,
+        to: ETH_ADDRESS,
+        amountBaseUnits: '10000000000000000',
+        feeBaseUnits: '500',
+        timestamp: Date.now(),
+        explorerUrl: 'https://example.invalid/tx/abc',
+        source: 'test',
+        fetchedAt: Date.now(),
+      },
+    } as never);
+    const exp = Math.floor(Date.now() / 1000) + 1800;
+    vi.mocked(getRecentActivity).mockResolvedValue(
+      okHistory([
+        historyTx({
+          chain: 'eth',
+          amountBaseUnits: '10000000000000000',
+        }),
+      ]) as never,
+    );
+    const second = await mount(
+      `/pay?chain=eth&to=${ETH_ADDRESS}&amount=0.01&label=ETH%20payment&exp=${exp}&id=test-eth-1`,
+    );
+    try {
+      expect(document.body.textContent).toContain('Payment received');
+      expect(document.body.textContent).toContain('1 confirmation');
+      expect(document.body.textContent).not.toContain('1 confirmations');
+    } finally {
+      await second.cleanup();
+    }
+  });
+
+  it('says what to do next when the check fails (S6-04)', async () => {
+    vi.mocked(getRecentActivity).mockResolvedValue({
+      status: 'unavailable',
+      reason: 'No history adapter is available for this chain.',
+    } as never);
+    const first = await mount(btcLink());
+    try {
+      expect(document.body.textContent).toContain(
+        "This network can't be checked — ask the merchant for a new link on another network.",
+      );
+    } finally {
+      await first.cleanup();
+    }
+    vi.mocked(getRecentActivity).mockResolvedValue({
+      status: 'unavailable',
+      reason: 'HTTP 429',
+    } as never);
+    const second = await mount(btcLink());
+    try {
+      expect(document.body.textContent).toContain(
+        'Check your connection and try again — the page keeps checking automatically.',
+      );
+    } finally {
+      await second.cleanup();
+    }
+  });
+
+  it('disables Check again while a check is running, honestly (S6-04)', async () => {
+    let resolveCheck: (value: unknown) => void = () => {};
+    vi.mocked(getRecentActivity).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveCheck = resolve as (value: unknown) => void;
+        }) as never,
+    );
+    const { cleanup } = await mount(btcLink());
+    try {
+      const checkAgain = Array.from(document.querySelectorAll('button')).find(
+        (button) => button.textContent === 'Checking…',
+      );
+      expect(checkAgain).not.toBeUndefined();
+      expect((checkAgain as HTMLButtonElement).disabled).toBe(true);
+      await act(async () => {
+        resolveCheck(okHistory([]));
+        await vi.advanceTimersByTimeAsync(100);
+      });
+      const enabled = Array.from(document.querySelectorAll('button')).find(
+        (button) => button.textContent === 'Check again',
+      );
+      expect(enabled).not.toBeUndefined();
+      expect((enabled as HTMLButtonElement).disabled).toBe(false);
+    } finally {
+      await cleanup();
+    }
+  });
 });

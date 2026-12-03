@@ -25,6 +25,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CHAINS, SUPPORTED_CHAINS, type ChainId } from './chains';
 import { DEFAULT_TOKENS } from './tokens';
 import { encodeBase58 } from '../engine/address-codecs';
+import { encodeBtcBech32 } from './devnet';
 import {
   appBasePath,
   buildBawaSendLink,
@@ -1651,5 +1652,76 @@ describe('splitAddressLines — the balanced card address split (Lane B)', () =>
 
   it('returns no lines for an empty string', () => {
     expect(splitAddressLines('', 568, measure)).toEqual([]);
+  });
+});
+
+describe('buildPaymentUri — devnet (S6-06)', () => {
+  // A valid tb1q address, built with the same encoder the codec uses
+  // (a hand-typed tb1 string would fail its own checksum).
+  const TB_ADDRESS = encodeBtcBech32('tb', 0, Array(20).fill(7));
+  const ETH_ADDRESS = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e';
+
+  it('builds a BIP-21 URI for a testnet BTC address in devnet mode', () => {
+    const result = buildPaymentUri({
+      chain: 'btc',
+      address: TB_ADDRESS,
+      amount: '0.001',
+      devnet: true,
+    });
+    expect(result).toEqual({
+      ok: true,
+      uri: `bitcoin:${TB_ADDRESS}?amount=0.001`,
+    });
+  });
+
+  it('refuses a mainnet BTC address in devnet mode (and a testnet address in mainnet mode)', () => {
+    const mainnet = buildPaymentUri({
+      chain: 'btc',
+      address: 'bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el',
+      amount: '0.5',
+      devnet: true,
+    });
+    expect(mainnet.ok).toBe(false);
+    const testnetOnMainnet = buildPaymentUri({
+      chain: 'btc',
+      address: TB_ADDRESS,
+      amount: '0.001',
+    });
+    expect(testnetOnMainnet.ok).toBe(false);
+  });
+
+  it('uses the Sepolia chain id (11155111) for devnet ETH, native and token', () => {
+    const native = buildPaymentUri({
+      chain: 'eth',
+      address: ETH_ADDRESS,
+      amount: '0.01',
+      devnet: true,
+    });
+    expect(native).toEqual({
+      ok: true,
+      uri: `ethereum:${ETH_ADDRESS}@11155111?value=10000000000000000`,
+    });
+    const token = buildPaymentUri({
+      chain: 'eth',
+      address: ETH_ADDRESS,
+      amount: '25',
+      tokenContract: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+      tokenDecimals: 6,
+      devnet: true,
+    });
+    expect(token).toEqual({
+      ok: true,
+      uri: 'ethereum:0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48@11155111/transfer?address=0x742d35Cc6634C0532925a3b844Bc454e4438f44e&uint256=25000000',
+    });
+  });
+
+  it('refuses a devnet URI for a non-Sepolia EVM chain rather than emitting a mainnet chain id', () => {
+    const result = buildPaymentUri({
+      chain: 'arb',
+      address: ETH_ADDRESS,
+      amount: '0.01',
+      devnet: true,
+    });
+    expect(result.ok).toBe(false);
   });
 });

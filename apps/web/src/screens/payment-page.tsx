@@ -50,8 +50,13 @@ import {
   PAYMENT_POLL_BUDGET_MS,
   PAYMENT_POLL_INTERVAL_MS,
   derivePaymentStatus,
+  explorerAddressUrl,
+  formatConfirmations,
+  formatLastChecked,
   formatPaymentAmount,
-  parsePaymentPageLink,
+  formatPaymentCountdown,
+  isPaymentWatchUnavailable,
+  parsePaymentPageLinkKind,
   paymentDecimals,
   paymentExpectedBaseUnits,
   paymentSymbol,
@@ -59,6 +64,8 @@ import {
   type PaymentPageParams,
   type PaymentStatusResult,
 } from '../wallet/payment-pages';
+import { PaymentStatusDot } from './payment-status-dot';
+import { MultiPayerPage } from './payment-page-multi';
 import { Button } from '../ui/components/button';
 import { CopyButton } from '../ui/components/copy-button';
 import { Alert, AlertDescription } from '../ui/components/alert';
@@ -74,42 +81,9 @@ function truncateHash(hash: string): string {
   return `${hash.slice(0, 10)}…${hash.slice(-8)}`;
 }
 
-function formatCountdown(ms: number): string {
-  if (ms <= 0) return '0:00';
-  const totalSeconds = Math.floor(ms / 1000);
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-  if (hours > 0) return `${hours} h ${String(minutes).padStart(2, '0')} min`;
-  return `${minutes}:${String(seconds).padStart(2, '0')}`;
-}
-
-function formatClock(ms: number): string {
-  return new Date(ms).toLocaleTimeString('en-GB');
-}
-
-// 1B-F36: explorer address URL for the three balance-watch chains
-// (SPL / Jetton / TRC-20 — the only chains whose watch has no
-// transaction hash, so the completed state cannot link a tx). The
-// bases match the adapters' own defaults (sol.ts explorer.solana.com,
-// ton.ts tonviewer.com, trx.ts tronscan.org); if an adapter base
-// moves, this moves with it. Any other chain has no balance watch,
-// so there is no address to link.
-export function explorerAddressUrl(
-  chain: PaymentPageParams['chain'],
-  address: string,
-): string | null {
-  switch (chain) {
-    case 'sol':
-      return `https://explorer.solana.com/address/${address}`;
-    case 'ton':
-      return `https://tonviewer.com/${address}`;
-    case 'trx':
-      return `https://tronscan.org/#/address/${address}`;
-    default:
-      return null;
-  }
-}
+// 1B-F36: explorerAddressUrl lives in payment-pages.ts now (both
+// payer pages use it); re-exported here so existing imports keep working.
+export { explorerAddressUrl };
 
 /** Token record for the price feed: the verified default when the contract is known, else the link's own symbol/decimals (price may still resolve via DexScreener/TonAPI; otherwise "Price unavailable"). */
 function tokenRecordFor(params: PaymentPageParams): TokenRecord | null {
@@ -155,9 +129,17 @@ interface EnrichedTx {
 export function PaymentPageScreen() {
   const [searchParams] = useSearchParams();
   const parsed = useMemo(
-    () => parsePaymentPageLink(searchParams.toString()),
+    () => parsePaymentPageLinkKind(searchParams.toString()),
     [searchParams],
   );
+  // S6-07: the sandbox param is dev-only — a fake payment for the
+  // E2E test. import.meta.env.DEV is false in production builds, so
+  // a ?sandbox= link can never fake a payment on the live site.
+  const sandbox = useMemo(() => {
+    if (!import.meta.env.DEV) return null;
+    const value = searchParams.get('sandbox');
+    return value === 'detected' || value === 'confirmed' ? value : null;
+  }, [searchParams]);
 
   if (!parsed.ok) {
     return (
@@ -179,6 +161,9 @@ export function PaymentPageScreen() {
         </main>
       </div>
     );
+  }
+  if (parsed.kind === 'multi') {
+    return <MultiPayerPage params={parsed.params} sandbox={sandbox} />;
   }
   return <PayerPage params={parsed.params} />;
 }
@@ -327,6 +312,11 @@ function PayerPage({ params }: { params: PaymentPageParams }) {
         }
       }
       setIncoming(nextIncoming);
+      // S6-04: "Last checked" moves ONLY on a successful check. The
+      // old code set it at the end of the try, so a failed check
+      // still stamped a fresh time — the page claimed it had just
+      // checked when the check had just failed.
+      setLastCheckedMs(Date.now());
       // C-M07: when the amount has been reached, a success state is
       // at stake — fetch the policy verdict for every counted
       // transfer that needs one, so the pinned policy (BTC 6 /
@@ -362,7 +352,6 @@ function PayerPage({ params }: { params: PaymentPageParams }) {
           if (changed) setVerdicts(new Map(verdictsRef.current));
         }
       }
-      setLastCheckedMs(Date.now());
     } catch (cause) {
       setWatchError(cause instanceof Error ? cause.message : 'Could not check the payment.');
     } finally {
@@ -526,9 +515,11 @@ function PayerPage({ params }: { params: PaymentPageParams }) {
 
         <section
           aria-labelledby="pay-status-heading"
+          aria-live="polite"
           className="space-y-3 rounded-flat-lg border border-ink bg-paper p-4"
         >
-          <h2 id="pay-status-heading" className="text-base font-semibold text-ink">
+          <h2 id="pay-status-heading" className="flex items-center gap-2 text-base font-semibold text-ink">
+            <PaymentStatusDot state={watchError !== null && status.status === 'pending' ? 'error' : status.status} />
             {status.status === 'pending' && 'Waiting for payment'}
             {status.status === 'partial' && 'Partial payment received'}
             {status.status === 'settling' && 'Payment detected — waiting for confirmation'}
@@ -622,7 +613,7 @@ function PayerPage({ params }: { params: PaymentPageParams }) {
                 <div className="flex items-baseline justify-between gap-4">
                   <dt className="text-muted-foreground">Confirmations</dt>
                   <dd className="text-ink">
-                    {enriched.confirmations.toLocaleString('en-GB')} confirmations
+                    {formatConfirmations(params.chain, enriched.confirmations)}
                   </dd>
                 </div>
               )}
@@ -648,29 +639,38 @@ function PayerPage({ params }: { params: PaymentPageParams }) {
 
           {!isTerminal && (
             <p className="text-base leading-6 text-ink">
-              Expires in {formatCountdown(expiresInMs)}
+              Expires in {formatPaymentCountdown(expiresInMs)}
             </p>
           )}
           <p className="text-sm text-muted-foreground">
             {checking
               ? 'Checking…'
-              : lastCheckedMs === null
-                ? 'Not checked yet'
-                : `Last checked ${formatClock(lastCheckedMs)}`}
+              : formatLastChecked(lastCheckedMs, nowMs)}
             {!autoPolling && !isTerminal && ' · Auto-check paused after 60 s'}
           </p>
           {watchError !== null && (
             <p role="alert" className="text-base text-destructive">
               {/* 1B-F35: the raw adapter reason (e.g. "HTTP 429") never
                   reaches the user — the watch reads recent activity,
-                  so it maps through the history kind. */}
+                  so it maps through the history kind. S6-04: the
+                  error also says what to do next — a network that
+                  cannot be checked at all points at the merchant,
+                  anything else points at the payer's connection. */}
               Couldn&apos;t check the payment right now —{' '}
-              {humanReasonMessage(watchError, 'history')}
+              {humanReasonMessage(watchError, 'history')}{' '}
+              {isPaymentWatchUnavailable(watchError)
+                ? "This network can't be checked — ask the merchant for a new link on another network."
+                : 'Check your connection and try again — the page keeps checking automatically.'}
             </p>
           )}
           <div>
-            <Button type="button" variant="secondary" onClick={handleCheckAgain}>
-              Check again
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={checking}
+              onClick={handleCheckAgain}
+            >
+              {checking ? 'Checking…' : 'Check again'}
             </Button>
           </div>
         </section>
