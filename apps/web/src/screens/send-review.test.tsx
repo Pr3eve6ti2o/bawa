@@ -122,6 +122,17 @@ describe('SendReview transparency (Lane 3)', () => {
   });
 });
 
+describe('SendReview disclosures are 44px tap targets (Lane G4)', () => {
+  it('gives the recipient disclosure a 44px hit area', () => {
+    // The recipient summary is a ~24px line before the fix — a tap
+    // target below the 44px bar at mobile widths.
+    render(baseProps());
+    const summary = container?.querySelector('summary');
+    expect(summary).not.toBeNull();
+    expect(summary?.classList.contains('min-h-11')).toBe(true);
+  });
+});
+
 describe('SendReview single-tap Send (Send-flow fix, 2026-11-29)', () => {
   it('offers one Send button and no Sign offline or Send now button', () => {
     render(baseProps());

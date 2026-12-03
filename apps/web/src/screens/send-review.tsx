@@ -242,7 +242,7 @@ export function SendReview({
                   Lane P2-C (M6): the identicon pairs the short form —
                   the check happens at a glance, before expanding. */}
               <details>
-                <summary className="flex cursor-pointer items-center justify-end gap-2 font-mono">
+                <summary className="flex min-h-11 cursor-pointer items-center justify-end gap-2 font-mono">
                   <AddressIdenticon address={recipient} size={24} />
                   {shortenAddress(recipient)}
                 </summary>
@@ -304,7 +304,7 @@ export function SendReview({
           {feeBreakdown !== undefined && feeBreakdown.length > 0 && (
             <div className="py-3">
               <details className="text-sm">
-                <summary className="cursor-pointer text-muted-foreground">
+                <summary className="flex min-h-11 cursor-pointer items-center text-muted-foreground">
                   Fee breakdown
                 </summary>
                 <dl className="mt-1 space-y-1">

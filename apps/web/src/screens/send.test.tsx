@@ -622,6 +622,14 @@ describe('send screen', () => {
       expect(broadcast).toHaveBeenNthCalledWith(1, '0xdeadbeef');
       expect(broadcast).toHaveBeenNthCalledWith(2, '0xdeadbeef');
       expect(mounted.div.textContent).toContain('0xmainnethash');
+      // Lane G4: the submitted-state explorer link is a 44px tap
+      // target at mobile widths.
+      const explorerLink = [...mounted.div.querySelectorAll('a')].find(
+        (a) =>
+          a.getAttribute('href') ===
+          'https://eth.blockscout.com/tx/0xmainnethash',
+      );
+      expect(explorerLink?.classList.contains('min-h-11')).toBe(true);
     } finally {
       ethAdapter.broadcast = previousBroadcast;
       await mounted.cleanup();
@@ -644,6 +652,13 @@ describe('send screen', () => {
         'It is unclear whether the transaction was sent',
       );
       expect(mounted.div.textContent).toContain('0xdeadbeef');
+      // Lane G4: the unknown-outcome explorer link is a 44px tap
+      // target at mobile widths.
+      const unclearLink = [...mounted.div.querySelectorAll('a')].find(
+        (a) =>
+          a.textContent === 'Check this transaction on the explorer',
+      );
+      expect(unclearLink?.classList.contains('min-h-11')).toBe(true);
       // No retry: the transaction may have landed.
       expect(
         [...mounted.div.querySelectorAll('button')].find(
@@ -674,6 +689,13 @@ describe('send screen', () => {
       );
       expect(mounted.div.textContent).toContain('What is the hex below?');
       expect(mounted.div.textContent).toContain('0xdeadbeef');
+      // Lane G4: the unsupported-state explorer link is a 44px tap
+      // target at mobile widths.
+      const guidedLink = [...mounted.div.querySelectorAll('a')].find(
+        (a) =>
+          a.textContent === 'Check this transaction on the explorer',
+      );
+      expect(guidedLink?.classList.contains('min-h-11')).toBe(true);
       // No retry button: there is nothing to send with.
       expect(
         [...mounted.div.querySelectorAll('button')].find(
@@ -1188,6 +1210,12 @@ describe('send screen', () => {
       ) as HTMLDivElement | null;
       expect(summary).not.toBeNull();
       expect(summary?.textContent).toContain('Invalid Ethereum address.');
+      // Lane G4: the summary's focus-jump link is a 44px tap target
+      // at mobile widths (the one-line amount link measured 20px
+      // before the min-h-11 fix).
+      expect(summary?.querySelector('a')?.classList.contains('min-h-11')).toBe(
+        true,
+      );
       expect(document.activeElement).toBe(summary);
       expect(mounted.div.textContent).not.toContain('Review your send');
     } finally {
@@ -1273,6 +1301,12 @@ describe('send screen', () => {
       await click(mounted.div, 'Review');
       await waitForText(mounted.div, 'Check before you review');
       expect(mounted.div.textContent).not.toContain('Review your send');
+      // Lane G4: the amount-error link is the short one-line case —
+      // it measured 20px at 390px before the min-h-11 fix.
+      const amountSummary = mounted.div.querySelector('div[role="alert"]');
+      expect(
+        amountSummary?.querySelector('a')?.classList.contains('min-h-11'),
+      ).toBe(true);
     } finally {
       await mounted.cleanup();
     }
@@ -2282,6 +2316,13 @@ describe('send screen address-book picker (survey Lane 3, §75 still-open (6))',
     const mounted = await mountScreen();
     try {
       const options = pickerOptions(mounted.div);
+      // Lane G4: the saved-address picker is a 44px tap target at
+      // mobile widths (it measured 40px before the min-h-11 fix).
+      expect(
+        mounted.div
+          .querySelector('#send-address-book')
+          ?.classList.contains('min-h-11'),
+      ).toBe(true);
       expect(options[0]).toBe('Choose a saved address…');
       // shortAddress: first 8 + '…' + last 6.
       expect(options).toContain('Alice — 0x742d35…38f44e');

@@ -74,6 +74,15 @@ describe('SendReview fee breakdown', () => {
       const details = div.querySelector('details');
       expect(details).not.toBeNull();
       expect(details?.open).toBe(false);
+      // Lane G4: the breakdown disclosure is a 44px tap target at
+      // mobile widths (a ~20px text line before the min-h-11 fix).
+      // The recipient disclosure is the first <summary>; the
+      // breakdown is the one that reads 'Fee breakdown'.
+      const summary = [...div.querySelectorAll('summary')].find(
+        (candidate) => candidate.textContent === 'Fee breakdown',
+      );
+      expect(summary).not.toBeUndefined();
+      expect(summary?.classList.contains('min-h-11')).toBe(true);
       expect(div.textContent).toContain('Gas limit');
       expect(div.textContent).toContain('21,000');
       expect(div.textContent).toContain('Max fee');

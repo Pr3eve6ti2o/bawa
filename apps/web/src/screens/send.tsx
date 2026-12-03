@@ -2837,7 +2837,7 @@ export function SendScreen() {
                   <li>
                     <a
                       href="#send-recipient"
-                      className="underline underline-offset-4"
+                      className="inline-block min-h-11 py-2.5 underline underline-offset-4"
                       onClick={(event) => {
                         event.preventDefault();
                         focusField('send-recipient');
@@ -2851,7 +2851,7 @@ export function SendScreen() {
                   <li>
                     <a
                       href="#send-amount"
-                      className="underline underline-offset-4"
+                      className="inline-block min-h-11 py-2.5 underline underline-offset-4"
                       onClick={(event) => {
                         event.preventDefault();
                         focusField('send-amount');
@@ -3173,7 +3173,7 @@ export function SendScreen() {
                     handleRecipientChange(event.target.value);
                   }
                 }}
-                className="w-full rounded-flat-lg border border-ink bg-paper px-3 py-2 text-base text-ink"
+                className="w-full rounded-flat-lg border border-ink bg-paper px-3 py-2 text-base text-ink min-h-11"
               >
                 <option value="">Choose a saved address…</option>
                 {bookForChain.map((entry) => (
@@ -3434,7 +3434,7 @@ export function SendScreen() {
               {vaultState !== 'unlocked' && (
                 <Link
                   to="/lock"
-                  className="inline-block font-medium text-primary underline underline-offset-4"
+                  className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
                 >
                   Go to the lock screen to unlock
                 </Link>
@@ -3536,7 +3536,7 @@ export function SendScreen() {
                 href={devnetBroadcast.explorerUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-block break-all font-medium text-primary underline underline-offset-4"
+                className="inline-block min-h-11 break-all py-2.5 font-medium text-primary underline underline-offset-4"
               >
                 {devnetBroadcast.explorerUrl}
               </a>
@@ -3562,7 +3562,7 @@ export function SendScreen() {
                   href={mainnetBroadcast.explorerUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-block break-all font-medium text-primary underline underline-offset-4"
+                  className="inline-block min-h-11 break-all py-2.5 font-medium text-primary underline underline-offset-4"
                 >
                   {mainnetBroadcast.explorerUrl}
                 </a>
@@ -3602,7 +3602,7 @@ export function SendScreen() {
                   href={`${config.historyExplorerBase}/tx/${signState.txHash}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-block break-all font-medium text-primary underline underline-offset-4"
+                  className="inline-flex min-h-11 items-center break-all font-medium text-primary underline underline-offset-4"
                 >
                   Check this transaction on the explorer
                 </a>
@@ -3624,7 +3624,7 @@ export function SendScreen() {
                     href={`${config.historyExplorerBase}/tx/${signState.txHash}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-block break-all font-medium text-primary underline underline-offset-4"
+                    className="inline-flex min-h-11 items-center break-all font-medium text-primary underline underline-offset-4"
                   >
                     Check this transaction on the explorer
                   </a>
