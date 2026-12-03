@@ -447,8 +447,8 @@ export function TrackTransactionScreen() {
   }
 
   return (
-    <div className='space-y-6 lg:grid lg:grid-cols-[7fr_5fr] lg:gap-6 lg:space-y-0 xl:grid-cols-[2fr_1fr]'>
-      <header className='space-y-2 lg:col-span-2'>
+    <div className='space-y-8'>
+      <header className='space-y-2'>
         <h1 className=' font-bold'>Track a transaction</h1>
         <p className='text-sm text-muted-foreground'>
           Look up a hash, or recent activity for an address.
@@ -573,7 +573,7 @@ export function TrackTransactionScreen() {
 
       </div>
 
-      <section aria-labelledby='recent-activity-heading' className='space-y-4 border-t pt-6 lg:border-t-0 lg:pt-0'>
+      <section aria-labelledby='recent-activity-heading' className='space-y-4 border-t pt-6'>
         <h2 id='recent-activity-heading' className=' font-semibold'>
           Recent activity for an address
         </h2>
@@ -694,7 +694,7 @@ export function TrackTransactionScreen() {
         )}
       </section>
 
-      <div className='lg:col-span-2'>
+      <div>
         <TrackGuide onUseExample={useExample} />
       </div>
     </div>

@@ -194,7 +194,6 @@ export function SecuritySettingsScreen() {
 
   return (
     <section
-      className="mx-auto w-full max-w-2xl"
       aria-labelledby="security-heading"
     >
       <h1 id="security-heading" className="font-bold">

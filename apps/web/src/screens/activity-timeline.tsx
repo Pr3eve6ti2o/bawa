@@ -409,7 +409,7 @@ export function ActivityTimelineScreen() {
             No development history was bundled with this build.
           </p>
         ) : (
-          <ol className="grid gap-3 desktop:grid-cols-2">
+          <ol className="grid gap-3">
             {[...days].reverse().map((day) => (
               <li
                 key={day.date}

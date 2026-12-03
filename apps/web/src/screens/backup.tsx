@@ -181,19 +181,16 @@ function RecoveryPhrasePanel({
     setStage('idle');
   }
 
-  // Desktop layout (desktop-layout-v2, F3 I-10): at lg this stacks into
-  // two columns — intro spanning both, Reveal + Guidance side by side,
-  // Profiles full width below (the Reveal column used to sit beside
-  // the 27-row profiles list with a void under it). The lg:order-*
-  // classes place the columns; the plain order-* classes below still
-  // govern the mobile stack (intro, reveal, profiles, guidance), so
-  // the mobile layout is untouched.
+  // S1 (single-column stacked): intro, Reveal, Profiles and Guidance
+  // stack full-width, one below another, at every width - no side by
+  // side columns. The plain order-* classes govern the stack (intro,
+  // reveal, profiles, guidance).
   return (
-    <div className="flex flex-col space-y-4 lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start lg:space-y-0">
+    <div className="flex flex-col space-y-4">
       {/* P3-A (style B): the phrase panel is flat — uniform radius,
           1px hairline borders. The shares panel and the tabs keep the
           existing treatment; that is P3-B. */}
-      <Card className="order-1 lg:col-span-2">
+      <Card className="order-1">
         <CardHeader>
           <CardTitle>Recovery phrase</CardTitle>
           <CardDescription>
@@ -245,7 +242,7 @@ function RecoveryPhrasePanel({
           side / Profiles full width below. Mobile order is unchanged
           (intro, Reveal, Profiles, Guidance) via the order-* classes;
           the lg:order-* classes place the desktop columns. */}
-      <section aria-labelledby="backup-profiles" className="order-3 space-y-2 lg:order-4 lg:col-span-2">
+      <section aria-labelledby="backup-profiles" className="order-3 space-y-2">
         <h2 id="backup-profiles" className="font-semibold">
           Recovery profiles
         </h2>
@@ -296,7 +293,7 @@ function RecoveryPhrasePanel({
           </details>
         </section>
 
-        <section aria-label="Backup guidance" className="order-4 space-y-2 lg:order-3">
+        <section aria-label="Backup guidance" className="order-4 space-y-2">
           <p className="text-base text-ink">
             Reminders, not proof — the app can&apos;t verify them.
           </p>
@@ -327,7 +324,7 @@ function RecoveryPhrasePanel({
           </p>
         </section>
 
-      <section aria-labelledby="reveal-heading" className="order-2 space-y-3 lg:order-2">
+      <section aria-labelledby="reveal-heading" className="order-2 space-y-3">
         <h2 id="reveal-heading" className="font-semibold">
           Reveal recovery phrase
         </h2>
@@ -593,11 +590,11 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
     }
   }
 
-  // Desktop layout: at lg the intro spans both columns and Create /
-  // Check sit side by side. Below lg the cards stack, as before.
+  // S1 (single-column stacked): the intro sits above Create / Check,
+  // stacked full-width - no side-by-side columns.
   return (
-    <div className="space-y-4 lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start lg:space-y-0">
-      <Card className="lg:col-span-2">
+    <div className="space-y-4">
+      <Card>
         <CardHeader>
           <CardTitle>Backup shares</CardTitle>
           <CardDescription>

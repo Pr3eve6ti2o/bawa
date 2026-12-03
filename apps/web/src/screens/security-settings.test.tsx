@@ -385,7 +385,7 @@ describe('security settings screen', () => {
       const section = mounted.div.querySelector('section') as HTMLElement;
       expect(section.className).not.toContain('lg:grid');
       expect(section.className).not.toContain('lg:grid-cols-2');
-      expect(section.className).toContain('max-w-2xl');
+      expect(section.className).not.toContain('max-w-2xl');
       expect(mounted.div.innerHTML).not.toContain('lg:col-span-2');
       expect(mounted.div.querySelector('ul')).not.toBeNull();
       const backupLink = mounted.div.querySelector(

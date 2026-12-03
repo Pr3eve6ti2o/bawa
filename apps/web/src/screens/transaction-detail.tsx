@@ -353,13 +353,10 @@ export function TransactionDetailScreen() {
       )}
 
       {found ? (
-        // Two detail columns at lg (left: chain/direction/amount/
-        // counterparty; right: date/status/hash/explorer). Below lg the
-        // wrapper carries the card chrome and the two lists read as
-        // one continuous card — the same 1px separators as the single
-        // list it replaces — so the mobile layout is untouched.
-        <div className="divide-y divide-border overflow-hidden rounded-flat-lg border border-border bg-card lg:grid lg:grid-cols-2 lg:gap-6 lg:divide-y-0 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent">
-          <dl className="divide-y divide-border lg:overflow-hidden lg:rounded-flat-lg lg:border lg:border-border lg:bg-card">
+        // S1 (single-column stacked): the detail lists read as one
+        // continuous card at every width - no two-column split.
+        <div className="divide-y divide-border overflow-hidden rounded-flat-lg border border-border bg-card">
+          <dl className="divide-y divide-border">
             <DetailRow label="Chain">
               {/* V-3: devnet-aware, as asset-detail's networkLabel is —
                   a Sepolia transaction used to read "Ethereum mainnet".
@@ -402,7 +399,7 @@ export function TransactionDetailScreen() {
             </DetailRow>
           </dl>
 
-          <dl className="divide-y divide-border lg:overflow-hidden lg:rounded-flat-lg lg:border lg:border-border lg:bg-card">
+          <dl className="divide-y divide-border">
             <DetailRow label="Date">
               {formatTransactionDate(found.tx.timestamp)}
             </DetailRow>
@@ -458,7 +455,7 @@ export function TransactionDetailScreen() {
           />
         </div>
       ) : (
-        <section className="rounded-flat-lg border border-border bg-card p-5 lg:grid lg:grid-cols-2 lg:gap-6">
+        <section className="rounded-flat-lg border border-border bg-card p-5">
           <div>
             <p>
               Not in loaded history — status unknown.

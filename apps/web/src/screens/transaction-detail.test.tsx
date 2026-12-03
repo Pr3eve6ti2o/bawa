@@ -342,10 +342,10 @@ describe('transaction detail screen', () => {
     }
   });
 
-  it('lays the detail out in two columns on desktop widths', async () => {
-    // Follow-up: the v2 wider cap (672 -> 768px) was invisible, so the
-    // detail now lays out in two columns at lg. Below lg it stays a
-    // single max-w-2xl column, so the mobile layout is untouched.
+  it('lays the detail out in one column on desktop widths (S1)', async () => {
+    // S1 (single-column stacked): the detail is one column at every
+    // width. Below lg it stays a single max-w-2xl column, so the mobile
+    // layout is untouched.
     setWallet({
       btc: emptyHistory,
       eth: emptyHistory,
@@ -378,14 +378,14 @@ describe('transaction detail screen', () => {
       expect(wrapper?.className).toContain('lg:max-w-none');
       expect(wrapper?.className).not.toContain('lg:max-w-3xl');
       const section = mounted.div.querySelector('section');
-      expect(section?.className).toContain('lg:grid');
-      expect(section?.className).toContain('lg:grid-cols-2');
+      expect(section?.className).not.toContain('lg:grid');
+      expect(section?.className).not.toContain('lg:grid-cols-2');
     } finally {
       await mounted.cleanup();
     }
   });
 
-  it('splits a found transaction into two detail columns on desktop widths', async () => {    setWallet({
+  it('shows a found transaction in one detail column on desktop widths (S1)', async () => {    setWallet({
       btc: emptyHistory,
       eth: {
         status: 'loaded',
@@ -429,8 +429,8 @@ describe('transaction detail screen', () => {
       const lists = mounted.div.querySelectorAll('dl');
       expect(lists.length).toBe(2);
       const wrapper = lists[0]?.parentElement;
-      expect(wrapper?.className).toContain('lg:grid');
-      expect(wrapper?.className).toContain('lg:grid-cols-2');
+      expect(wrapper?.className).not.toContain('lg:grid');
+      expect(wrapper?.className).not.toContain('lg:grid-cols-2');
     } finally {
       await mounted.cleanup();
     }

@@ -291,26 +291,24 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
     }
   });
 
-  it('lays the phrase tab in two columns on desktop widths, keeping profiles and guidance as single-column stacks', async () => {
-    // Desktop layout (desktop-layout-v2): the phrase tab lays out in
-    // two columns at lg. The recovery profiles and guidance checklist
-    // stay single-column divide-y stacks — gridding them would break
-    // their dividers — so only the tab panel root is a grid. Below lg
-    // the blocks stack in one column (space-y-4), so the mobile layout
-    // is untouched.
+  it('lays the phrase tab in one column on desktop widths, keeping profiles and guidance as single-column stacks (S1)', async () => {
+    // S1 (single-column stacked): the phrase tab is one column at every
+    // width. The recovery profiles and guidance checklist stay
+    // single-column divide-y stacks - gridding them would break their
+    // dividers.
     await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_VAULT_PROFILE_IDS);
     const { div, cleanup } = await mountApp('/mnemonic-backup');
     try {
       const root = phrasePanel(div);
       expect(root?.className).toContain('space-y-4');
-      expect(root?.className).toContain('lg:grid');
-      expect(root?.className).toContain('lg:grid-cols-2');
+      expect(root?.className).not.toContain('lg:grid');
+      expect(root?.className).not.toContain('lg:grid-cols-2');
       expect(root?.className).not.toMatch(/(^|\s)grid-cols-2(\s|$)/);
       const intro = [...root?.querySelectorAll('div[data-slot="card"]') ?? []].find((el) =>
         el.textContent?.includes('Recovery phrase'),
       ) as HTMLElement | undefined;
       expect(intro).not.toBeUndefined();
-      expect(intro?.className).toContain('lg:col-span-2');
+      expect(intro?.className).not.toContain('lg:col-span-2');
       const profiles = div.querySelector('[aria-labelledby="backup-profiles"]');
       const list = profiles?.querySelector('ul');
       expect(list).not.toBeNull();
