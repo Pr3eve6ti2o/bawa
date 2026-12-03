@@ -34,7 +34,7 @@ import kotlinx.serialization.json.put
 //    /v2/blockchain/transactions/{hash}.
 //  - BTC/LTC: Esplora /address/{address}/txs.
 //  - DOGE: SoChain in+out (merged newest-first), BlockCypher as fallback.
-// The five statuses stay distinct; nothing is merged and nothing is
+// The four statuses stay distinct; nothing is merged and nothing is
 // invented. lookup() resolves one hash through the same source (for
 // EVM chains, through the RPC: receipt present -> Confirmed/Failed,
 // transaction without receipt -> Pending). Read-only throughout.

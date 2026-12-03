@@ -244,7 +244,7 @@ export function ActivityTimelineScreen() {
             ? "No development history was bundled with this build."
             : `${formatCount(days.length)} ${days.length === 1 ? "day" : "days"} · ${formatCount(totals.commits)} commits · ${formatCount(totals.lines)} lines changed · ` +
               `${formatDayLong(days[0]?.date ?? "")} to ${formatDayLong(days[days.length - 1]?.date ?? "")} · ` +
-              `Generated from commit ${ACTIVITY_TIMELINE.generatedFrom.slice(0, 7)}.`}
+              `Generated ${formatDayLong(ACTIVITY_TIMELINE.generatedAt)} from commit ${ACTIVITY_TIMELINE.generatedFrom.slice(0, 7)}.`}
         </p>
       </header>
 

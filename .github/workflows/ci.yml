@@ -74,6 +74,27 @@ jobs:
       - name: Install root dependencies
         run: npm ci --no-audit --no-fund
 
+      # The root suite's F-01 capability-drift test loads the
+      # Android-registry generator, which needs the TypeScript compiler
+      # from apps/web/node_modules (typescript 5.9.3). The root install
+      # does not provide it, so without this step that test skips and
+      # fails in CI even though it passes wherever the web toolchain
+      # is installed (fix-audit-3 Lane A).
+      - name: Install web dependencies
+        working-directory: apps/web
+        run: npm ci --no-audit --no-fund
+
+      # The root suite also spawns tools/hdwallet-gen/derive.js (and
+      # compare.js / generate.js), which need @trustwallet/wallet-core
+      # from tools/hdwallet-gen/node_modules. The root install does
+      # not provide it: without this step ~72 tests fail with
+      # "Cannot find module '@trustwallet/wallet-core'" even though
+      # they pass wherever that toolchain is installed (fix-audit-3
+      # Lane A; flags mirror the node-tests job).
+      - name: Install hdwallet-gen dependencies
+        working-directory: tools/hdwallet-gen
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
       - name: Run the root lint
         run: npm run lint
 

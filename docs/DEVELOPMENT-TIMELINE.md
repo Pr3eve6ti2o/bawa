@@ -10,17 +10,22 @@ the same history as a chart and a day-by-day progress log.
 > This file is where the project's progress is presented in full; the README
 > keeps its role as the front door and quickstart.
 
-> **Update (2026-12-02, fix-audit-2 merge).** Figures refreshed to the
-> regenerated timeline data (`generatedFrom 0f6fe941`, the doc-refresh
-> commit): 27 active days, 1,755 commits, 635,934 lines changed
-> (+522,168 / −113,766), 5,276 file changes. The previous figures were
-> the `a6267666` snapshot (26 days, 1,729 commits, 623,749 lines). The
-> 1 December row also moved (117 → 124 commits) because commits authored
-> 1 December but merged 2 December — the UI/UX next-phase programme —
-> are now in the history and group by author date. The in-app timeline
-> may show one more commit than this file: this document's own refresh
-> commit, which the generated data cannot include without a further
-> refresh.
+> **Update (2026-12-02, audit-12h-4 Phase 6).** Figures refreshed to the
+> regenerated timeline data (`generatedFrom d32aebff`): 27 active days,
+> 1,758 commits, 635,964 lines changed (+522,188 / −113,776), 5,277 file
+> changes — now exactly the generated data, no lag. The previous figures
+> were the `0f6fe941` snapshot (27 days, 1,755 commits, 635,934 lines;
+> before that the `a6267666` snapshot: 26 days, 1,729 commits,
+> 623,749 lines). The 2 December row moved (19 → 22 commits) because
+> three commits authored 2 December landed after the `0f6fe941` refresh:
+> this document's own figure correction (`28ebd9bf`), the `llms-full.txt`
+> regeneration (`c901a551`), and the WalletViewModelLiveDataTest flake fix
+> (`d32aebff`). The 1 December row moved in the previous refresh
+> (117 → 124 commits) because commits authored 1 December but merged
+> 2 December — the UI/UX next-phase programme — are now in the history and
+> group by author date. The generator now also records the generation date
+> (`generatedAt`, the last day covered), which the in-app timeline shows
+> next to the commit.
 
 ## At a glance
 
@@ -28,9 +33,9 @@ the same history as a chart and a day-by-day progress log.
 |---|---|
 | Period covered | 5 October – 2 December 2026 |
 | Active days (days with at least one commit) | 27 of 59 calendar days |
-| Commits | 1,755 |
-| Lines changed | 635,934 (+522,168 / −113,766) |
-| File changes counted per day | 5,276 |
+| Commits | 1,758 |
+| Lines changed | 635,964 (+522,188 / −113,776) |
+| File changes counted per day | 5,277 |
 | Chains supported at the end of the period | 87 |
 | Tokens in the curated registry at the end of the period | 22 |
 
@@ -52,8 +57,9 @@ file/line counts (git reports no diff for them).
 ## Method
 
 Every figure in this file comes from the git history itself, not from
-recollection. The source is the history at `fdb4152b` (fix-audit-2 merged
-tip, 2 December 2026; previously `a6267666`, 1 December 2026):
+recollection. The source is the history at `d32aebff` (2 December 2026;
+previously `fdb4152b`, the fix-audit-2 merged tip, and before that
+`a6267666`, 1 December 2026):
 
 - **Per-day counts** are taken from
   `apps/web/src/wallet/activity-timeline-data.ts`, the generated data module
@@ -196,7 +202,7 @@ tip, 2 December 2026; previously `a6267666`, 1 December 2026):
 
 ## 2 December 2026 — UI/UX merge and the fix-audit-2 programme
 
-*19 commits · 117 files · +2,095 / −798 lines*
+*22 commits · 118 files · +2,115 / −808 lines*
 
 - The UI/UX next-phase programme merges to main at `0a1963f2` and the live
   site is republished from it.
@@ -207,6 +213,10 @@ tip, 2 December 2026; previously `a6267666`, 1 December 2026):
   the prebuild hook defect fixed with the timeline generator wired into
   the build, and the Android registry validator extended to chains and
   tokens.
+- Three further commits authored this day landed after the previous figure
+  refresh: this document's own figure correction, the `llms-full.txt`
+  regeneration after the AGENTS.md merge resolution, and the
+  WalletViewModelLiveDataTest fake-transport flake fix.
 - The activity-timeline data is regenerated at the merged tip and this
   document's figures are refreshed to it (see the update note at the top).
 

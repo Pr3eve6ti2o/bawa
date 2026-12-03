@@ -46,8 +46,8 @@ Step 6 branch: `android-step6-ui` (commit `f0a85aa`, merged `5d0bdc0`).
   (Linea, 1 request / 5 s, one retry), gnosisscan.io (Gnosis),
   Routescan (avax, mantle); SOL `getSignaturesForAddress`, TRX
   Trongrid (+ TronScan fallback), TON TonCenter, BTC/LTC Esplora,
-  DOGE SoChain (+ BlockCypher). The five statuses — Pending,
-  Included, Confirmed, Failed, Replaced — stay distinct, nothing
+  DOGE SoChain (+ BlockCypher). The four statuses — Pending,
+  Included, Confirmed, Failed — stay distinct, nothing
   merged, nothing invented.
 - `data/HttpTransport.kt` — Lane B's own throwing transport
   (GET + POST-JSON returning `String`).
@@ -200,7 +200,7 @@ one), `totalWorthUsd` (null when nothing is priced).
 - **AssetDetail** — derived deposit address (+ path), live balance
   + USD value, live price + 24 h change + source, curated tokens
   on the chain with live balances and prices, recent transactions
-  (five statuses distinct, tap for detail). The stale "addresses
+  (four statuses distinct, tap for detail). The stale "addresses
   are not derived on-device" card is replaced by the on-device
   derivation note when derivation worked; the repo-tools fallback
   text stays for when it did not.
