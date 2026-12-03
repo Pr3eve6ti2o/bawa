@@ -1,5 +1,5 @@
 // GENERATED — do not hand-edit. Regenerate with: node scripts/generate-activity-timeline.mjs
-// Source: git history at f304924d1f96b08955b56a6d01b95ed17f14c8d9 (through 2026-12-03). Days are calendar days (author date);
+// Source: git history at e3a05cb6a9458e14868ae2289af542b72aa4afee (through 2026-12-03). Days are calendar days (author date);
 // merges count as commits but carry no file/line counts (git reports no diff for them).
 export type ActivityTimelineLabel = { label: string; commits: number };
 export type ActivityTimelineDay = {
@@ -12,7 +12,7 @@ export type ActivityTimelineDay = {
 };
 export type ActivityTimeline = { generatedFrom: string; generatedAt: string; days: ActivityTimelineDay[] };
 export const ACTIVITY_TIMELINE: ActivityTimeline = {
-  "generatedFrom": "f304924d1f96b08955b56a6d01b95ed17f14c8d9",
+  "generatedFrom": "e3a05cb6a9458e14868ae2289af542b72aa4afee",
   "generatedAt": "2026-12-03",
   "days": [
     {
@@ -620,13 +620,17 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
     },
     {
       "date": "2026-12-03",
-      "commits": 9,
-      "filesChanged": 44,
-      "insertions": 239,
-      "deletions": 137,
+      "commits": 11,
+      "filesChanged": 58,
+      "insertions": 348,
+      "deletions": 163,
       "labels": [
         {
           "label": "1E-F51 follow-up: btcAddressNetwork validates…",
+          "commits": 1
+        },
+        {
+          "label": "Android app",
           "commits": 1
         },
         {
@@ -634,11 +638,7 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
           "commits": 1
         },
         {
-          "label": "lane A (69 remainder + CI-red) into fix-audit-3",
-          "commits": 1
-        },
-        {
-          "label": "lane B (303 H/M) into fix-audit-3",
+          "label": "green the gates at the merged tip",
           "commits": 1
         }
       ]
