@@ -1,7 +1,7 @@
 {
   "registry": "capabilities",
   "version": 4,
-  "updated": "2026-12-02",
+  "updated": "2026-12-03",
   "iv-semantics": "IMPLEMENTED_AND_VERIFIED in chainSupport means verified in at least one explicitly identified profile in that chain's profiles list, not repo-wide verification. Chain ids are the registry's own ids, not English words: the chainSupport key \"etc\" is Ethereum Classic, matching the etc id in apps/web/src/wallet/chains.ts \u2014 the bare-word key is a known wart, kept because renaming it would break every consumer that keys on it. chainSupport covers 87 chains: 22 curated (btc, eth, trx, ton, sol, bsc, matic, arb, op, base, avax, ltc, doge, gnosis, celo, linea, mantle, scroll, opbnb, metis, aurora, fantom) plus 65 expansion chains, including the 3 OKX-reference chains (cardano, kaspa, starknet); all 87 chains are listed by the web-power-user template profile, so no chain is scoped to the multichain-extended-wallet profile alone any more (that fallback now applies to no chain). Create, derive, restore and receive are IMPLEMENTED_AND_VERIFIED on all 87; balance on 66; history on 26 in this registry; fee-quote on 3, and plan-transfer and local-sign on the 4 adapter chains (btc, eth, trx, ton) only. The entries array has 9 entries covering the 5 chains (btc, eth, op, trx, ton). In entries, send/sign/broadcast/confirm mean the end-to-end flow including broadcast, which is implemented for EVM only (live Send/swap since 2026-11-29, owner order; the other adapters still throw); plan-transfer and local-sign in chainSupport are the implemented offline steps (transaction construction and local signing without broadcast). (Note 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1H-F69: mapping all 53 prospective coins to 'supported' was tried and reverted \u2014 it broke 66 chains.test.ts shape checks, because the mapped coins have no derivation profile. The finding's second option, documenting the snapshot-only meaning, is the fix.)",
   "chainSupport": {
     "btc": {
@@ -2743,7 +2743,7 @@
         "import": "DOCUMENTED_NOT_TESTED",
         "recover": "DOCUMENTED_NOT_TESTED",
         "send": "DOCUMENTED_NOT_TESTED",
-        "sign": "DOCUMENTED_NOT_TESTED",
+        "sign": "IMPLEMENTED_AND_VERIFIED",
         "broadcast": "DOCUMENTED_NOT_TESTED",
         "confirm": "DOCUMENTED_NOT_TESTED"
       },
@@ -2779,7 +2779,7 @@
         "import": "DOCUMENTED_NOT_TESTED",
         "recover": "DOCUMENTED_NOT_TESTED",
         "send": "DOCUMENTED_NOT_TESTED",
-        "sign": "DOCUMENTED_NOT_TESTED",
+        "sign": "IMPLEMENTED_AND_VERIFIED",
         "broadcast": "DOCUMENTED_NOT_TESTED",
         "confirm": "DOCUMENTED_NOT_TESTED"
       },
@@ -2923,7 +2923,7 @@
         "import": "DOCUMENTED_NOT_TESTED",
         "recover": "DOCUMENTED_NOT_TESTED",
         "send": "DOCUMENTED_NOT_TESTED",
-        "sign": "DOCUMENTED_NOT_TESTED",
+        "sign": "IMPLEMENTED_AND_VERIFIED",
         "broadcast": "DOCUMENTED_NOT_TESTED",
         "confirm": "DOCUMENTED_NOT_TESTED"
       },
@@ -2959,7 +2959,7 @@
         "import": "DOCUMENTED_NOT_TESTED",
         "recover": "DOCUMENTED_NOT_TESTED",
         "send": "DOCUMENTED_NOT_TESTED",
-        "sign": "DOCUMENTED_NOT_TESTED",
+        "sign": "IMPLEMENTED_AND_VERIFIED",
         "broadcast": "DOCUMENTED_NOT_TESTED",
         "confirm": "DOCUMENTED_NOT_TESTED"
       },
@@ -2995,7 +2995,7 @@
         "import": "DOCUMENTED_NOT_TESTED",
         "recover": "DOCUMENTED_NOT_TESTED",
         "send": "DOCUMENTED_NOT_TESTED",
-        "sign": "DOCUMENTED_NOT_TESTED",
+        "sign": "IMPLEMENTED_AND_VERIFIED",
         "broadcast": "DOCUMENTED_NOT_TESTED",
         "confirm": "DOCUMENTED_NOT_TESTED"
       },
@@ -3031,7 +3031,7 @@
         "import": "DOCUMENTED_NOT_TESTED",
         "recover": "DOCUMENTED_NOT_TESTED",
         "send": "DOCUMENTED_NOT_TESTED",
-        "sign": "DOCUMENTED_NOT_TESTED",
+        "sign": "IMPLEMENTED_AND_VERIFIED",
         "broadcast": "DOCUMENTED_NOT_TESTED",
         "confirm": "DOCUMENTED_NOT_TESTED"
       },
