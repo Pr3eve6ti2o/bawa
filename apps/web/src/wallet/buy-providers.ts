@@ -10,18 +10,24 @@
 // unless marked otherwise:
 //
 // - Ramp: GET https://api.ramp.network/api/host-api/v2/assets
-//   (129 assets). Native asset ids below are the live `symbol` values
-//   verbatim (e.g. SOLANA_SOL, MATIC_POL, TON_GRAM) — note the docs'
-//   swapAsset examples (BTC_BTC, ETH_ETH) differ from the live list
-//   (BTC, ETH); the live list is the authority.
-// - MoonPay: GET https://api.moonpay.com/v3/currencies (147
-//   currencies, no key needed). Currency codes below are the live
+//   (129 assets — re-checked live 2026-12-03, fix-remainders R2,
+//   P2-168: still 129, all 27 map symbols present). Native asset ids
+//   below are the live `symbol` values verbatim (e.g. SOLANA_SOL,
+//   MATIC_POL, TON_GRAM) — note the docs' swapAsset examples
+//   (BTC_BTC, ETH_ETH) differ from the live list (BTC, ETH); the
+//   live list is the authority.
+// - MoonPay: GET https://api.moonpay.com/v3/currencies (148
+//   currencies, no key needed — re-checked live 2026-12-03,
+//   fix-remainders R2, P2-168: was 147 on 2026-11-26, all 31 map
+//   codes still present). Currency codes below are the live
 //   `code` values verbatim (e.g. bnb_bsc, avax_cchain, eth_arbitrum,
 //   pol for Polygon's native token — `matic` no longer exists).
 // - Banxa: the supported-cryptocurrencies reference
 //   (docs.banxa.com/reference/supported-cryptocurrencies-and-blockchains,
-//   read 2026-11-26). The coinType/blockchain pairs below are rows
-//   with Buy ✅ seen first-hand on that page.
+//   read 2026-11-26; re-fetch 2026-12-03, fix-remainders R2, P2-168
+//   answers 403 to an automated fetch, so the pairs below stay the
+//   dated 2026-11-26 record). The coinType/blockchain pairs below
+//   are rows with Buy ✅ seen first-hand on that page.
 //
 // TON, previously unconfirmed for every provider (open verification
 // #2), is CONFIRMED by those live lists and is offered:
@@ -788,7 +794,7 @@ export function buyProviders(): BuyProviderInfo[] {
       keyCopy:
         'API key plus an API secret that must stay server-side.',
       feeCopy:
-        'Card 3.99% + $1; bank transfer 2% + $1 (indicative only; November 2026 figures — re-check at integration time).',
+        'Card 3.99% + $1; bank transfer 2% + $1 (indicative only; USD figures re-checked 2026-12-03, fix-remainders R2, P2-168 — still published. EUR-denominated fees differ: 3.5% + €1 EUR cards, 5.5% + €1 non-EUR, SEPA 0.99%.)',
       readiness: buyProviderReadiness('transak'),
       setupCopy:
         'Transak needs a backend: the widget URL is minted server-side with the API secret (since the 2026-11-16 migration there is no client-side path).',
