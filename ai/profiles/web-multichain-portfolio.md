@@ -10,10 +10,12 @@
 
 <!-- Derived from registry/profiles.json. Do not edit by hand; re-generate after any registry change. -->
 
+Operations map (from `registry/profiles.json`): create I&V · derive I&V · restore I&V · receive I&V · balance I&V · history I&V · fee-quote DNT · plan-transfer I&V · local-sign I&V · verify-signature DNT.
+
 ## Implemented
 
 - in-browser HD wallet creation (BIP-39 24 words, empty passphrase) with password-protected encrypted local vault (AES-256-GCM, PBKDF2 600k) and recovery confirmation reproducing identical addresses, for the 22 curated chains
-- multi-chain dashboard with the progressive hero total, live prices via the CoinGecko provider (ADR-0007) with fallbacks, and transaction history where verified (18 of the 22 curated chains; bsc, opbnb, metis and fantom are balance-only)
+- multi-chain dashboard with the progressive hero total, live prices via the CoinGecko provider (ADR-0007) with fallbacks, and transaction history where verified (17 of the 22 curated chains; bsc, base, opbnb, metis and fantom are balance-only)
 - receive with address QR and payment-request QR (payment URI with amount)
 - offline send flow to review with transaction construction (plan-transfer) and local signing via wallet-core AnySigner
 - watch-only address derivation in the browser for BTC/ETH/TRX via wallet-core WASM with pre-WASM validation
@@ -27,7 +29,7 @@
 - price alerts
 - address book
 - multi-account management (Wallets screen)
-- transaction history for bsc, opbnb, metis and fantom (no working keyless indexer; balance-only)
+- transaction history for bsc, base, opbnb, metis and fantom (no working keyless indexer; balance-only)
 - TON fee-quote (send preview reports unavailable; signing still works with a seqno)
 - TON post-sign verification (partial only: no-error + 32-byte hash + BOC magic, no BOC re-parse)
 - fee estimator still missing; price feed exists (apps/web/src/wallet/prices.ts, CoinGecko, all 87 chains)

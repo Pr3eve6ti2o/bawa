@@ -10,6 +10,8 @@
 
 <!-- Derived from registry/profiles.json. Do not edit by hand; re-generate after any registry change. -->
 
+Operations map (from `registry/profiles.json`): create I&V · derive I&V · restore I&V · receive I&V · balance I&V · history I&V · fee-quote DNT · plan-transfer not supported · local-sign not supported · verify-signature DNT.
+
 ## Implemented
 
 - in-browser HD wallet creation (BIP-39 24 words, empty passphrase) with password-protected encrypted local vault (AES-256-GCM, PBKDF2 600k) and recovery confirmation reproducing identical addresses, for receiving on the 22 curated chains

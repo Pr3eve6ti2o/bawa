@@ -2,6 +2,7 @@ package com.myAllVideoBrowser.ui.main.home.browser
 
 import android.graphics.Bitmap
 import android.os.Build
+import android.view.ViewGroup
 import android.webkit.HttpAuthHandler
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
@@ -60,8 +61,19 @@ val disableWebRtcJs = """
     })();
 """.trimIndent()
 
+// 1H-F33 (fix-audit-3 Lane F, 2026-12-02): the injected XHR interceptor
+// used to read this._url, which was never set — there was no open()
+// wrapper — so undefined was passed as the URL. The wrapper below
+// captures it. Note: WebPostBridge (the AndroidBridge implementation,
+// imported in WebTabFragment.kt) is NOT vendored in this tree, so its
+// null-handling of the URL/body cannot be inspected here.
 val injectJsInterceptor = """
         (function() {
+            const oldOpen = XMLHttpRequest.prototype.open;
+            XMLHttpRequest.prototype.open = function(method, url) {
+                this._url = url;
+                return oldOpen.apply(this, arguments);
+            };
             const oldSend = XMLHttpRequest.prototype.send;
             XMLHttpRequest.prototype.send = function(body) {
                 if (window.AndroidBridge && window.AndroidBridge.shouldInterceptPost(this._url, body || "")) {
@@ -74,7 +86,10 @@ val injectJsInterceptor = """
             const oldFetch = window.fetch;
             window.fetch = async function(input, init) {
                 const url = typeof input === 'string' ? input : input.url;
-                const method = init?.method?.toUpperCase() || 'GET';
+                // 1H-F34: read the method from the Request object when
+                // input is one — a POST Request with no init used to
+                // default to GET and escape interception entirely.
+                const method = (typeof input !== 'string' ? input.method : init?.method)?.toUpperCase() || 'GET';
                 if (method === 'POST' && window.AndroidBridge) {
                     if (window.AndroidBridge.shouldInterceptPost(url, init.body || "")) {
                         return new Response('', { status: 200 }); // Return empty
@@ -91,6 +106,17 @@ enum class ContentType {
     VIDEO,
     AUDIO,
     OTHER
+}
+
+// 1H-F36 + 1H-F43 (fix-audit-3 Lane F, 2026-12-02): the .txt-as-playlist
+// rule is site-specific — hentaihaven serves M3U8 playlists with a .txt
+// extension, which is why the host is special-cased in shared code. The
+// rule lives here so both interception paths (this client's
+// shouldInterceptRequest and BrowserFragment's service-worker interceptor)
+// apply the same test; a bare .txt URL on any other host is not a video.
+fun isTextPlaylistUrl(url: String): Boolean {
+    val lower = url.lowercase()
+    return lower.contains(".txt") && lower.contains("hentaihaven")
 }
 
 class CustomWebViewClient(
@@ -204,10 +230,14 @@ class CustomWebViewClient(
         val acceptHeader = headers.entries.find { it.key.equals("Accept", ignoreCase = true) }?.value ?: ""
         val requestedWith = headers.entries.find { it.key.equals("X-Requested-With", ignoreCase = true) }?.value
         val lowerUrl = url.lowercase()
+        // 1H-F35 (fix-audit-3 Lane F, 2026-12-02): match the script
+        // extension on the path suffix, not a substring — contains(".js")
+        // misclassified ".json" responses as scripts.
+        val urlPath = lowerUrl.substringBefore('?').substringBefore('#')
 
         val resourceType = when {
             request.isForMainFrame -> "main_frame"
-            lowerUrl.contains(".js") || acceptHeader.contains("javascript") -> "script"
+            urlPath.endsWith(".js") || acceptHeader.contains("javascript") -> "script"
             lowerUrl.contains(".css") || acceptHeader.contains("css") -> "stylesheet"
             lowerUrl.contains(".png") || lowerUrl.contains(".jpg") || lowerUrl.contains(".jpeg") ||
                 lowerUrl.contains(".gif") || lowerUrl.contains(".webp") || lowerUrl.contains(".svg") ||
@@ -256,7 +286,7 @@ class CustomWebViewClient(
 
                 contentType == ContentType.M3U8 || contentType == ContentType.MPD || url.contains(".m3u8") || url.contains(
                     ".mpd"
-                ) || (url.contains(".txt") && url.contains("hentaihaven")) -> {
+                ) || isTextPlaylistUrl(url) -> {
                     val isM3u8 =
                         ContentType.M3U8 == contentType || (url.contains(".txt")) || url.contains(".m3u8")
                     val isMpd = ContentType.MPD == contentType || url.contains(".mpd")
@@ -312,7 +342,9 @@ class CustomWebViewClient(
         view.evaluateJavascript(injectJsInterceptor, null)
 
         videoAlert = null
-        val pageTab = pageTabProvider.getPageTab(tabViewModel.thisTabIndex.get())
+        // 1H-F44 (fix-audit-3 Lane F, 2026-12-02): getPageTab returns null
+        // out of range now; an error tab must not flow through tab handling.
+        val pageTab = pageTabProvider.getPageTab(tabViewModel.thisTabIndex.get()) ?: return
         val headers = pageTab.getHeaders() ?: emptyMap()
         val favi = pageTab.getFavicon() ?: view.favicon ?: favicon
 
@@ -379,7 +411,9 @@ class CustomWebViewClient(
     override fun onRenderProcessGone(
         view: WebView?, detail: RenderProcessGoneDetail?
     ): Boolean {
+        // 1H-F44: getPageTab returns null out of range now.
         val pageTab = pageTabProvider.getPageTab(tabViewModel.thisTabIndex.get())
+            ?: return super.onRenderProcessGone(view, detail)
 
         val webView = pageTab.getWebView()
         if (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -388,7 +422,19 @@ class CustomWebViewClient(
                 view == webView
             }
         ) {
-            webView?.destroy()
+            // 1H-F37 (fix-audit-3 Lane F, 2026-12-02): destroying the
+            // crashed WebView and returning true used to leave the tab
+            // dead/blank — nothing recreated it until the fragment
+            // itself was recreated. Detach and destroy the dead view,
+            // clear it from the tab, and ask the fragment (via the
+            // tabViewModel load-page event) to rebuild the WebView and
+            // reload the tab URL instead.
+            webView?.let {
+                (it.parent as? ViewGroup)?.removeView(it)
+                it.destroy()
+            }
+            pageTab.setWebView(null)
+            tabViewModel.loadPage(pageTab.getUrl())
             return true
         }
 

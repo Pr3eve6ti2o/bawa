@@ -50,6 +50,17 @@
       "type": "string",
       "format": "date"
     },
+    "coins": {
+      "type": "object",
+      "description": "Trust Wallet coin-type snapshot keyed by registry coin id (see registry/capabilities.json 'coins'); each value is a coin record with bawaChainId null until the coin is mapped to a Bawa chain id.",
+      "additionalProperties": {
+        "type": "object"
+      }
+    },
+    "iv-semantics": {
+      "type": "string",
+      "description": "Prose stating what IMPLEMENTED_AND_VERIFIED means in chainSupport (verified in at least one explicitly identified profile, not repo-wide)."
+    },
     "chainSupport": {
       "type": "object",
       "description": "Registry v4 per-chain roll-up (capabilities.json only). Each chain maps to the profiles listing it and the best demonstrated status per wallet-build operation on that chain.",
@@ -165,7 +176,11 @@
                 "web-wallet",
                 "android-wallet",
                 "watch-only-wallet",
-                "multichain-extended-wallet"
+                "multichain-extended-wallet",
+                "web-minimal-starter",
+                "web-multichain-portfolio",
+                "web-merchant-receive",
+                "web-power-user"
               ]
             }
           },
@@ -282,9 +297,14 @@
                 "base",
                 "avax",
                 "ltc",
-                "doge"
+                "doge",
+                "BTC",
+                "ETH",
+                "TRX",
+                "TON"
               ]
-            }
+            },
+            "description": "Chain codes for the entry. Two conventions share this schema: lowercase Bawa chain ids (engines.json and ui.json entries) and uppercase Trust Wallet coin codes (capabilities.json entries only \u2014 BTC/ETH/TRX/TON, the convention documented in scripts/plan-build.mjs mainnetEntryFor). Added the uppercase codes 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1H-F66; the lowercase 13 are the original vocabulary."
           },
           "networks": {
             "type": "array",

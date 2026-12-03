@@ -18,7 +18,7 @@ export async function waitForChallengeResolution(
   timeoutMs: number,
   originalUrl?: string,
   responseHeaders: () => Record<string, string> = () => ({}),
-): Promise<"ok" | "ip-blocked" | "timeout"> {
+): Promise<"ok" | "ip-blocked" | "redirect-stalled" | "timeout"> {
   const deadline = Date.now() + Math.max(timeoutMs, 0)
   let lastClickAttempt = 0
   let hadChallengeFrame = false
@@ -96,7 +96,10 @@ export async function waitForChallengeResolution(
         }
         // CF auto-redirect normally fires within 2-3s. If it hasn't, navigate ourselves.
         if (originalUrl && Date.now() - cfClearanceAt > 5000) {
-          if (recoveryAttempted) return "ip-blocked"
+          // 1H-F07 (fix-audit-3 Lane F, 2026-12-02): clearance was
+          // obtained, so this is a stalled redirect, not an IP block.
+          // "ip-blocked" is reserved for the actual error-URL case above.
+          if (recoveryAttempted) return "redirect-stalled"
           recoveryAttempted = true
           console.log("[challenge] cf_clearance set but still on challenge page - navigating to original URL")
           await page
@@ -174,6 +177,21 @@ export async function attemptTurnstileClick(page: Page, allowKeyboard = true): P
       await page.keyboard.press("Tab")
       await new Promise((r) => setTimeout(r, 200))
       if (!(await canClick())) return false
+      // 1H-F06 (fix-audit-3 Lane F, 2026-12-02): re-verify FOCUS
+      // immediately before the keypress. canClick() only proves a
+      // challenge page is present; if the challenge cleared between
+      // that check and the press, Space would land on whatever then
+      // has focus. Only press Space while focus is still on the
+      // challenge widget (challenge form / Turnstile wrapper / the
+      // challenge iframe itself).
+      const focusIsChallenge = await page
+        .evaluate(() => {
+          const el = document.activeElement as HTMLElement | null
+          if (!el) return false
+          return !!el.closest?.('#challenge-form, #turnstile-wrapper, iframe')
+        })
+        .catch(() => false)
+      if (!focusIsChallenge) return false
       await page.keyboard.press("Space")
       console.log("[challenge] Cloudflare keyboard verification attempted")
       return true

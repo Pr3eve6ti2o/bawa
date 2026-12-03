@@ -301,6 +301,8 @@ check"), and `python tools/check-links.py` reports OK (181 files) at
 token-gaps `ceade79`. The 2 stale links still sit in the verbatim file
 by design; they are not checked.
 
+(Correction 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F60: the last two sentences above were already wrong when written — the two stale links (`docs/handoff.md`, lowercase `docs/security-release-gates.md`) were fixed on 2026-11-24 by `df48d9c` ("handoff.md -> archive/handoff-2026-11-10.md x2, security-release-gates.md case fix"); a grep of `docs/README-FULL.md` at main `4f9b33d9` finds 0 occurrences of either old path, and the §20 links use the corrected paths (`archive/handoff-2026-11-10.md` at :17 and :1318). The `check-links.py` exclusion of `README-FULL.md` still stands (verbatim preservation), but its stated reason — the 2 stale links — no longer holds.)
+
 ## Verification per batch
 
 | Batch | `tsc --noEmit` | `npm run build` | Vitest (apps/web) | Other |

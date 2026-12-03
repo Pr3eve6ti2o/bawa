@@ -17,7 +17,7 @@ not be checked, the document says so instead of filling the gap.
 > and the four still blocked are **BSC, opBNB, Metis, Fantom** (update 2026-12-01, Phase 4 Lane 4E: history now covers **27 chains**, and the blocked set is six — BSC, opBNB, Metis, Fantom, Mode, Hemi) (the
 > "five remain" in the summary table and in "Decisions needed" §1, and
 > the "17 verified / five blocked" in the §3 guide-update note, are
-> the pre-Gnosis state). The "16 EVM chains" framing in §1 is the
+> the pre-Gnosis state). [Correction 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F18: the blocked set is **seven**, not six — the six named above plus **Base**, whose history was blocked 2026-12-02 (M-26; Etherscan free tier refuses chain 8453, `capabilities.json` marks Base history NOT_SUPPORTED). The audit-redo finding 1F-F42 said six, omitting the M-26 Base block; the registry truth at main `4f9b33d9` is 7 blocked (bsc, base, opbnb, metis, fantom, mode, hemi). The "27 chains" history figure above is audit-redo finding 1F-F55, Lane D's — left as written here.] The "16 EVM chains" framing in §1 is the
 > curated-22 era — the tree now wires **61 EVM chains**. **Gap 8 —
 > the dashboard Retry is gone:** the fix programme (`3db591e`,
 > `docs/DECISIONS.md` §47) made every main-list row a link in every
@@ -62,14 +62,14 @@ on them:
 
 | Gap | What is missing | Status |
 |---|---|---|
-| 1 | EVM history for 5 of 16 EVM chains (10 of 15 non-ETH wired; Fix-All Lane A wired Linea 2026-11-24) | Fixed here (Lane D: 3 of 15 wired; Lane B: 9 of 15 wired; Fix-All Lane A: Linea wired; 5 remain — see §1) |
+| 1 | EVM history for 7 chains — bsc, base, opbnb, metis, fantom, mode, hemi (the 2026-11-23 record was 5 of 16 EVM chains; Gnosis and Linea have since been fixed keyless, Mode and Hemi joined in Phase 1A, Base was blocked 2026-12-02, M-26) | Fixed here in part (Lane D: 3 of 15 wired; Lane B: 9 of 15 wired; Fix-All Lane A: Linea wired; Gnosis fixed `d06a224`); 7 remain — see §1 |
 | 2 | Multi-phrase vaults (one phrase per vault today) | Decision needed |
 | 3 | Devnet adapters for 9 chains, 6 logo-only ERC-20s | Fixed here (Lane D: mainnet half; see §3) |
 | 4 | E2E harness against the `/bawa/` build | Fixed here (harness) + found bug (E2E-02 devnet-derivation race, see §4) |
 | 5 | Refresh burst: 43 rows fetched in parallel | Fixed here (marketing-fix programme; verified present, see §5) |
 | 6 | TON first send (state init) and message-hash tracking | Fixed here (Lane B; verified in code, see §6) |
 | 7 | Devnet exception E1 expires 2027-02-20 | Fixed here (Lane D: date added to the launch checklist) |
-| 8 | Live-camera QR scan, review/sign in CDP, DOGE watch row, 1919 widths | Verification (DOGE row + 1919 verified by Lane D; camera + review/sign still unverified) |
+| 8 | Live-camera QR scan, review/sign in CDP, DOGE watch row, 1919 widths | Verification (DOGE row + 1919 verified by Lane D; review/sign CLOSED — first live mainnet send 2026-11-29, OP Mainnet, tx `0x51fb1b…682a05`; live-camera scan still unverified) |
 | 9 | BTC/ETH/TRX devnet faucets captcha-blocked, 0 tokens obtained | Decision needed |
 | 10 | TonCenter keyless tier 429s on devnet sends | Decision needed |
 | 11 | `scripts/*.mjs` sit outside the lint gate | Fixed here (Lane D) |
@@ -1405,7 +1405,7 @@ Live endpoint checks, same day, from the build machine:
    16 EVM chains (eth, op, scroll, celo, aurora, avax, mantle, matic,
    base, arb — wired 2026-11-23 by Lane B of Finish the Product —
    plus linea, wired 2026-11-24 by Fix-All Lane A, probed live); a key
-   covers the remaining 5 (bsc, gnosis, opbnb, metis, fantom). A key
+   covers the remaining 7 (bsc, base, opbnb, metis, fantom, mode, hemi). [Correction 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F18: was "the remaining 5 (bsc, gnosis, opbnb, metis, fantom)" — Gnosis is fixed keyless (`d06a224`) and Linea is fixed (Etherscan V2 with retry), so neither needs a key; Mode and Hemi joined the blocked set in Phase 1A, and Base was blocked 2026-12-02 (M-26; Etherscan free tier refuses chain 8453), so Base's keyless path in the list above no longer works. The audit finding 1F-F42 said six blocked, omitting Base; the registry truth at main `4f9b33d9` is 7.] A key
    needs the owner's approval and a safe place to live.
 2. **E1 renewal or removal by 2027-02-20.** Renew the devnet
    exception or run the removal checklist in `docs/DECISIONS.md`.
@@ -1428,7 +1428,7 @@ Live endpoint checks, same day, from the build machine:
    "Price expired".** BlueWallet's comparison point is a 30-minute
    window with no expiry label. The pick is the owner's.
 8. **Receive details scroll: smaller buttons or a top-stack
-   rework.** 40–90 px at 390. The trade-off is tap-target size
+   rework.** 426 px at 390 (corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F51 — was "40–90 px"; Gap 14 in this file records the Lane D measurement: 1,270 px of content in an 844 px viewport at 390 px). The trade-off is tap-target size
    against layout churn on a locked mobile layout.
 9. **Networks copy: replace "Mainnet only. This wallet never
    connects to a test network."** It sits directly above the devnet

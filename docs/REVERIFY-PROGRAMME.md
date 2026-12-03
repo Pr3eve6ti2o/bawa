@@ -387,6 +387,7 @@ not listed here (see `docs/REVERIFY-CHECKLIST.md`).
   (1) SOL/LTC/DOGE history: `chains.ts` records history verified,
   `registry/capabilities.json` records it NOT_SUPPORTED for all 18
   additional chains. Which source is right needs re-verification.
+  ✓ (1) RESOLVED (see "Resolved since" above): the registry now records history I&V including sol, doge and ltc (`registry/capabilities.json`, v4). (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
   (2) Web vitest count: Round 2 recorded 1697, four first-hand runs
   on the tip measure 1718 (see "The true vitest baseline"). (3)
   ADR-0007's 2026-11-20 amendment says 12 unique CoinGecko ids for
@@ -399,14 +400,14 @@ not listed here (see `docs/REVERIFY-CHECKLIST.md`).
   arrives: whether the README's section order, the docs landing
   structure or the screenshots section should mirror that repo's
   layout, and any visual or structural convention it sets.
-- **`send.ts` / `core.ts` split — still open.** The intent section
+- **`send.ts` / `core.ts` split — still open.** ✓ RESOLVED (see "Resolved since" above): marketing-fix Lane 2 created `wallet/signing-intent.ts`. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.) The intent section
   of `core.ts` is entangled with `core.ts`-private helpers and the
   secret-handling path (`withSigningKey` wipes key bytes). A future
   lane should move only the pure intent-value model to
   `wallet/signing-intent.ts` and leave key-touching operations in
   `core.ts`. The jscpd scan adds three more BTC near-duplicates in
   `send.ts` to that lane's scope.
-- **`wallet-refresh.ts` re-wire — still open.** `createRefresh` is
+- **`wallet-refresh.ts` re-wire — still open.** ✓ RESOLVED — moot (see "Resolved since" above): fix-all Lane H deleted `wallet-refresh.ts` (823 lines). (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.) `createRefresh` is
   imported by nothing except its own tests; the context runs its own
   inline refresh. The gaps are measured: 4 hardcoded chains vs 21
   registry chains, mainnet-only vs devnet-aware, no
@@ -419,17 +420,20 @@ not listed here (see `docs/REVERIFY-CHECKLIST.md`).
   `wallet/secret-handoff.ts` — wire them, or delete them by explicit
   decision. Largest remaining dead-looking surface (1277 lines
   combined).
+  ✓ RESOLVED (see "Resolved since" above): all four were deleted by fix-all Lane H. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
 - **Unused dependencies (merge-lane knip run):** 7 `@radix-ui/*`
   packages plus `react-hook-form` have no importer left.
   `package.json` + lockfile cleanup is a separate change; it needs
   the owner's word only in the sense that it touches dependencies,
   not because anything is blocked.
+  ✓ RESOLVED (see "Resolved since" above): the 7 orphaned `@radix-ui/*` packages plus `react-hook-form` are gone (5 Radix packages remain: checkbox, label, slot, switch, tabs). (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
 - **jscpd production clusters (merge lane):** btc/ltc adapters,
   prices/token-prices, asset-list/dashboard, destination/devnet —
   consolidation candidates for a future lane.
 - **Mobile dashboard clean re-shoot:** the README mobile shot still
   shows "(Partial)". Re-shoot in a quiet window when the shared
   egress is calm.
+  ✓ RESOLVED (see "Resolved since" above): the README mobile dashboard shot was re-shot clean (marketing-fix Lane 4). (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
 - **Checklist follow-ups O-01–O-12** (`docs/REVERIFY-CHECKLIST.md`):
   E2E harness vs `base: '/bawa/'` (2 specs fail at boot — needs a
   decision); devnet Issues 5 and 6 (deep-audit Lane B is checking
@@ -442,10 +446,17 @@ not listed here (see `docs/REVERIFY-CHECKLIST.md`).
   desktop build to GitHub Pages vs leave Pages on the saved
   `67c48e2` build (offered 2026-11-22 ~18:26, never answered);
   README wallet-UI showcase (blocked on the reference-repo link).
+  ✓ PARTLY RESOLVED (see "Resolved since" above): the E2E harness was fixed by deep-audit Lane E; devnet Issues 5 and 6 are closed/fixed (deep-audit Lane B); the Receive tagline was restored by fix-all Lane H; GitHub Pages now serves the token-gaps build (`1a85258`), not the saved `67c48e2` build; review/sign is closed by the first live mainnet send 2026-11-29 (see `docs/REVERIFY-CHECKLIST.md` O-07). Still open: faucets, DOGE watch-row, E2E-03/06, 1919 widths, live camera scan, word grid, reference-repo link. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
 - Out of scope, unchanged: M-39 (GUI TON withdrawal), broadcast
   authorisation (mainnet broadcast still disabled), Android Gradle
   build (no SDK/JDK on gray-pinee), merging any branch into
   adopt-proper or main.
+
+  Correction (2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F14):
+  "mainnet broadcast still disabled" no longer holds — EVM broadcast is
+  implemented via the single Send tap (DECISIONS.md §73); the first live
+  mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b…682a05`).
+  Non-EVM chains still cannot broadcast.
 
 ## Safety
 

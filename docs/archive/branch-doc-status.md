@@ -1,5 +1,10 @@
 # Branch documentation status — docs lane, 2026-11-20
 
+> Archival banner (2026-12-02, fix-audit-3 Lane F, audit-redo finding
+> 1F-F04): 2026-11-20 snapshot. Branch state has since changed — this
+> file itself is now on main, so "nothing in this file was pushed" below
+> no longer holds; see DECISIONS.md §20.
+
 This file records the documentation state of the four branches covered by the
 Bawa repo-organisation programme's docs lane (`panel-rebuild/org-docs`, based
 on `panel-rebuild/adopt-proper` at `e493720`), and the findings for the three

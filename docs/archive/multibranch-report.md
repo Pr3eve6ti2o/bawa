@@ -14,6 +14,11 @@ No Astra, Opus, or DeepSeek. No model fallbacks. Audit lanes M1–M5 ran
 **Push and release status, in one line: nothing has been pushed. All five lane
 commits are local only, and this report itself is committed locally only.**
 
+> Note (2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F03): the
+> line above is the 2026-11-14 state, now superseded — the programme's
+> work has since been pushed and merged (see the 2026-12-01 note at §8).
+> There are 7 remote tags at `4f9b33d9`, none of them release tags.
+
 ## Status vocabulary used in this report
 
 - **Completed and verified** — the work was done and independently checked
@@ -952,7 +957,7 @@ The nine brief §4 items — **none silently closed; all still open**:
 |---|---|---|---|
 | 1 | Mainnet wallet-core 4.8.4 → 4.9.3 re-pin (main) | **Still outstanding** | Needs a full re-verification run against the new WASM build; 4.9.3 recorded as latest stable, re-pin still open. The feat branch DID re-pin to 4.9.3 with fresh lockfile + vector checks (13/13) — main's re-pin is a separate step. |
 | 2 | Main's §18 readiness gates | **Still outstanding** | Recovery rehearsal, full vector coverage, scanning, reproducible releases, external review still FAIL. Unchanged by this run. |
-| 3 | No GitHub release tags or release dates | **Still outstanding** | Zero tags / no release dates (R16 F4) still open. No release was created. |
+| 3 | No GitHub release tags or release dates | **Still outstanding** | Zero *release* tags / no release dates (R16 F4) still open. No release was created. (Update 2026-12-02, fix-audit-3 Lane F, 1F-F03: "Zero tags" was true on 2026-11-14, when this row was written; it is no longer true — there are 7 remote tags at main `4f9b33d9`, all archive/save tags, 0 release tags. Still no release was created.) |
 | 4 | GetBlock pricing | **Still outstanding** | GetBlock "$49/mo paid entry" could not be confirmed or refuted from the live pricing page; left as snapshot wording with the unverified "Starter" name removed. |
 | 5 | TronScan Approval tab browser verification | **Still outstanding** | Live-browser re-check remains unmet (carried from the source audit). |
 | 6 | Security-audit workflow has not run on GitHub | **Still outstanding** | The workflow has never run on GitHub. Feature ci.yml has no apps/web or apps/android job; apps/web is covered only by security-audit.yml, which has never run. |
@@ -974,6 +979,10 @@ Additional residuals carried forward (from C2/C3, also open):
 | C4-NEW | Feature branch diverged from remote head (merge-base `0b2aa29`; remote +11 / local +89 commits) — plain push would be rejected | Still outstanding — merge path in §10.4 needs owner direction |
 
 ## 9. What was NOT done / not verified (consolidated)
+
+> Note (2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F03): this
+> section is the 2026-11-13/14 record. The push/merge state it describes
+> is superseded — pushes and merges have since happened (see §8).
 
 - **No pushes.** All 5 lane commits are local only; this report is committed
   locally only. Pushing needs the owner's word (main is protected; the
@@ -1010,6 +1019,11 @@ Additional residuals carried forward (from C2/C3, also open):
   regenerated; no version was upgraded for freshness.
 
 ## 10. Push and release status — exact commands (commands only, DO NOT execute)
+
+> Note (2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F03): this
+> section is the 2026-11-13/14 record. The status line below is superseded
+> — pushes have since happened and 7 remote tags exist (0 release tags);
+> see §8.
 
 **Status: nothing has been pushed. No release exists. No tags exist.**
 All five lane commits are local only; this report is committed locally only,

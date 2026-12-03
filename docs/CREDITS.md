@@ -18,7 +18,7 @@ bundled; repos with no licence file are not reused.
 | [sourcifyeth/erc7730-spec-tests](https://github.com/sourcifyeth/erc7730-spec-tests) | Dev tool, ERC-7730 spec tests | CC0-1.0 |
 | [VeloraDEX/sdk](https://github.com/VeloraDEX/sdk) | No-key EVM swap source | MIT |
 | [Uniswap/token-lists](https://github.com/Uniswap/token-lists) | Token-list standard for Bawa's registry | MIT |
-| [1inch/spot-price-aggregator](https://github.com/1inch/spot-price-aggregator) | Spot-price aggregation | MIT |
+| [1inch/spot-price-aggregator](https://github.com/1inch/spot-price-aggregator) | Study/reference only — NOT called by the web app (spec §27.6: "Not in this programme"); no 1inch spot-price call in `apps/web/src` | MIT |
 | [toolcrypto/crypto-qr](https://github.com/toolcrypto/crypto-qr) | Correct per-chain payment URIs (EIP-681 / BIP-21 / Solana Pay / TON) | MIT |
 | [Rabbit-Company/QRCode-JS](https://github.com/Rabbit-Company/QRCode-JS) | QR generation engine | MIT |
 | [filipsobol/sonda](https://github.com/filipsobol/sonda) | Bundle analysis — what is inside the bundle | MIT |
@@ -28,7 +28,7 @@ bundled; repos with no licence file are not reused.
 | [iamnotstatic/multichain-crypto-wallet](https://github.com/iamnotstatic/multichain-crypto-wallet) | Multi-chain wallet reference | MIT |
 | [getkenning/kenning](https://github.com/getkenning/kenning) | Address-poisoning detection rules + 17 test cases; address-book model | MIT |
 | [jup-ag/jupiter-swap-api-client](https://github.com/jup-ag/jupiter-swap-api-client) | Solana swap API — Bawa uses the API, not the client (no licence file in the repo) | No licence file |
-| GoPlus Security API (via the goplus-okx-plugin) | Token / contract risk scoring (no licence file in the plugin repo) | No licence file |
+| GoPlus Security API (via the goplus-okx-plugin) | Study/reference only — NOT called by the web app; no GoPlus call in `apps/web/src` (only this row, a MAINNET-GUIDE research line, a DECISIONS "not reused" note, and one comment in `scripts/verify-token-bitget.mjs`) | No licence file |
 
 ### Android wallet
 

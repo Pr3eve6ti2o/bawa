@@ -283,7 +283,11 @@ export function hasImpervaChallenge(html: string, headers: Record<string, string
 // (the "behavioral-content" widget, often a press-and-hold button) plus an obfuscated
 // sensor script; once the sensor's XHR posts telemetry the page location.reload()s
 // into the real content. trawl solves this by driving human-like interaction and
-// waiting for the reload - see akamaiWait.ts. These DOM markers are challenge-only
+// waiting for the reload; the wait is the generic challenge-wait poll in
+// challengeWait.ts (waitForChallengeResolution polls until the challenge clears) —
+// there is no dedicated akamaiWait.ts vendored in this tree. (1H-F08, fix-audit-3
+// Lane F, 2026-12-02: the comment previously pointed at akamaiWait.ts, which does
+// not exist anywhere in the tree.) These DOM markers are challenge-only
 // (the class/id names don't appear on ordinary Akamai-fronted pages), so no size gate
 // is needed for them; the sensor-bootstrap fallback IS size-gated to avoid flagging
 // full pages that merely carry passive Akamai telemetry.

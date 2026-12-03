@@ -108,15 +108,14 @@ object CookieUtils {
             requestBuilder.header("Origin", "$originScheme://$originHost")
         }
 
-        if (requestHeaders.entries.none { it.key.equals("Sec-Fetch-Site", ignoreCase = true) }) {
-            requestBuilder.header("Sec-Fetch-Site", "cross-site")
-        }
-        if (requestHeaders.entries.none { it.key.equals("Sec-Fetch-Mode", ignoreCase = true) }) {
-            requestBuilder.header("Sec-Fetch-Mode", "cors")
-        }
-        if (requestHeaders.entries.none { it.key.equals("Sec-Fetch-Dest", ignoreCase = true) }) {
-            requestBuilder.header("Sec-Fetch-Dest", "empty")
-        }
+        // 1H-F45 (fix-audit-3 Lane F, 2026-12-02): the Sec-Fetch-* headers
+        // used to be synthesised here (Site: cross-site, Mode: cors, Dest:
+        // empty) when the original request did not carry them. Forged fetch
+        // metadata can change how a server treats the request, so the real
+        // values are forwarded where they exist (via requestHeaders above)
+        // and omitted where they do not — nothing is invented. The Referer
+        // / Origin fallbacks above stay: they are computed from the real
+        // page/request URLs, not guessed constants.
         if (requestHeaders.entries.none { it.key.equals("Accept-Language", ignoreCase = true) }) {
             requestBuilder.header("Accept-Language", "en-US,en;q=0.9")
         }
@@ -165,7 +164,17 @@ object CookieUtils {
         return cookies
     }
 
-    fun getFinalRedirectURL(url: URL, headers: Map<String, String>): Pair<URL, Headers>? {
+    // 1H-F46 (fix-audit-3 Lane F, 2026-12-02): maximum redirect hops
+    // followed. A long chain used to recurse without a limit and throw
+    // StackOverflowError, which the catch swallowed by silently returning
+    // the original URL.
+    private val MAX_REDIRECTS = 10
+
+    fun getFinalRedirectURL(url: URL, headers: Map<String, String>, depth: Int = 0): Pair<URL, Headers>? {
+        if (depth >= MAX_REDIRECTS) {
+            android.util.Log.w("CookieUtils", "Redirect chain exceeded $MAX_REDIRECTS hops at $url; returning the last URL reached, not the original")
+            return Pair(url, headers.toHeaders())
+        }
         val currentHeaders = headers.toMutableMap()
 
         try {
@@ -200,7 +209,7 @@ object CookieUtils {
                 if (origin != null) {
                     currentHeaders["Referer"] = origin
                 }
-                return getFinalRedirectURL(URL(location), currentHeaders)
+                return getFinalRedirectURL(URL(location), currentHeaders, depth + 1)
             }
         } catch (_: Throwable) {
 

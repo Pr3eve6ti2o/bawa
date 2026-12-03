@@ -131,7 +131,7 @@ public and funding them is immediate loss.**
 Golden vectors for these fixtures are frozen in
 `tests/mainnet-unsigned-tx.test.mjs` and were verified first-hand
 with independent decoders (bech32, RLP, protobuf, BoC/CRC32C);
-evidence is in the T33 lane (`evidence/verify-01.txt`).
+evidence was in the T33 lane (`evidence/verify-01.txt`) — lane evidence that was never committed to the repo; the in-repo evidence is `tests/mainnet-unsigned-tx.test.mjs`, where the golden vectors are frozen. (Note 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1G-F20.)
 
 ## Tests, gates and secret scan
 

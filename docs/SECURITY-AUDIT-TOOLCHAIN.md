@@ -157,7 +157,7 @@ Full outputs: `T38/evidence/` in the fan-out lane dir
   Update 2026-11-28 (Lane A docs audit): the bumps landed and
   `npm audit` for the web app is 0 vulnerabilities at token-gaps
   `734cfef`, re-verified first-hand on loud-stone 2026-11-28; the
-  4-vulnerability figure above is the 2026-11-12 baseline. (Update 2026-12-01, docs-refresh Lane D: still 0 vulnerabilities at main `41091d58`, Phase 11.)
+  4-vulnerability figure above is the 2026-11-12 baseline. (Update 2026-12-01, docs-refresh Lane D: still 0 vulnerabilities at main `41091d58`, Phase 11.) (Update 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F35: the 0 figure does not reproduce against the live advisory DB — at main `0a1963f2` the web audit is 4 high, one `ws` advisory (GHSA-37g9-w4hg-h9qr) via 4 paths; the `41091d58` lockfile audits 4 high against the live advisory DB today, so the 0 figure does not reproduce now — see `docs/CAPABILITY-MAP.md`. Remediation is a separate owner decision; see the exception recorded in `docs/release-procedure.md` §2, audit-redo finding 1F-F30.)
 - `pip-audit -r requirements.txt`: **1 distinct advisory, 2
   entries** — `ecdsa` 0.19.2, PYSEC-2026-1325 (CVE-2024-23342,
   GHSA-wj6h-64fc-37mp), Minerva timing attack on P-256

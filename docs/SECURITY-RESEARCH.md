@@ -65,10 +65,14 @@ Bawa's own threat model already covers the infostealer class, in
   page) re-locks it after a chosen period (`docs/SECURITY.md`). This
   narrows the window in which an unlocked vault is exposed, it does not
   close it.
-- **Address-poisoning rules being ported into Send.** Kenning's public
-  detection rules and 17 lookalike test cases are being ported into
+- **Address-poisoning rules ported into Send (Lane 2, LANDED).** Kenning's public
+  detection rules and 17 lookalike test cases are ported into
   Bawa's Send flow under this same survey follow-through programme
   (Lane 2) — the biggest unaddressed safety gap the survey found.
+  The port is `apps/web/src/wallet/lookalike.ts`, integrated in
+  `send.tsx` / `send-review.tsx` (Kenning thresholds 3/3/7/8,
+  `lookalike.ts:50-53`). (Corrected 2026-12-02, fix-audit-3 Lane F,
+  audit-redo finding 1F-F38; was "being ported".)
 - **No keys server-side.** The bot API design rule (survey §D, lane D
   §12): the bot API stores at most telegram user id → wallet
   address(es), alert subscriptions and job records. Private keys, seed

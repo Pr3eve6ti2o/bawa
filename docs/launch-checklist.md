@@ -39,9 +39,11 @@ follow-up.
 
 - [ ] Docs drift check green; `docs/inventory.md` freshness current for
   every doc the launch touches. Owner: ________. Evidence: ________.
-- [ ] ecdsa 0.19.2 deferral: owner acceptance obtained, or the launch
+- [x] ecdsa 0.19.2 deferral: owner acceptance obtained, or the launch
   explicitly records that it ships without it. See
-  `SECURITY-FINDINGS.md`. Owner: ________. Evidence: ________.
+  `SECURITY-FINDINGS.md`. Owner acceptance recorded in `DECISIONS.md` §1
+  ("accept the residual risk", ADR-0008, re-review by 2027-05-20).
+  Checked 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F29.
 - [x] Broadcast decision made (2026-11-29): EVM broadcast is enabled via
   the single Send tap; the first live mainnet send succeeded 2026-11-29
   ~21:52 IST (OP Mainnet, tx

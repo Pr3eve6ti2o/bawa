@@ -11,4 +11,4 @@
 {"id":"avax","addrDefault":"0x9858EfFD232B4033E47d90003D41EC34EcaEda94","validDefault":true,"addrKey":"0x9858EfFD232B4033E47d90003D41EC34EcaEda94","validKey":true,"matchDefaultKey":true,"xpub":"xpub6DCoCpSuQZB2jawqnGMEPS63ePKWkwWPH4TU45Q7LPXWuNd8TMtVxRrgjtEshuqpK3mdhaWHPFsBngh5GFZaM6si3yZdUsT8ddYM3PwnATt","versionHex":"0488b21e","addrXpub":"0x9858EfFD232B4033E47d90003D41EC34EcaEda94","matchDefaultXpub":true}
 {"id":"sol","addrDefault":"GjJyeC1r2RgkuoCWMyPYkCWSGSGLcz266EaAkLA27AhL","validDefault":true,"addrKey":"GjJyeC1r2RgkuoCWMyPYkCWSGSGLcz266EaAkLA27AhL","matchDefaultKey":true,"addrChange":"HAgk14JpMQLgt6rVgv7cBQFJWFto5Dqxi472uT3DKpqk","differsFromDefault":true,"validChange":true}
 {"id":"ton","addrDefault":"UQAzWZa6nM5mJev91wGc7VCSfBoIsYRqKJpV78N8Add9-RKY","validDefault":true}
-PROBE DONE
+{"event":"PROBE DONE"}

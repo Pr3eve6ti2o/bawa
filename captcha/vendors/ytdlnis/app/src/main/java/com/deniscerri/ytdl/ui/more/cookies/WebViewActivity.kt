@@ -63,11 +63,13 @@ open class WebViewActivity : BaseActivity() {
             toolbar = appbar.findViewById(R.id.webviewToolbar)
             generateBtn = toolbar.findViewById(R.id.generate)
 
+            // 1H-F30 (fix-audit-3 Lane F, 2026-12-02): the unconditional
+            // assignment below used to hide this item always, making the
+            // conditional dead. One assignment, with the intended condition:
+            // hidden off YouTube, visible on YouTube.
             if (!url.isYoutubeURL()) {
                 toolbar.menu.children.firstOrNull { it.itemId == R.id.get_data_sync_id }?.isVisible = false
             }
-
-            toolbar.menu.children.firstOrNull { it.itemId == R.id.get_data_sync_id }?.isVisible = false
 
             toolbar.setOnMenuItemClickListener { m : MenuItem ->
                 when(m.itemId) {
@@ -236,8 +238,11 @@ open class WebViewActivity : BaseActivity() {
     private fun configureDesktopMode(webView: WebView, desktop: Boolean) {
         webView.settings.apply {
             if (desktop) {
+                // 1H-F31 (fix-audit-3 Lane F, 2026-12-02): Chrome/114 was
+                // the 2023 release; pinned to Chrome/158, current stable
+                // as of 2026-12-02 (158.0.8127.107). Re-check when maintained.
                 userAgentString = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 " +
-                        "(KHTML, like Gecko) Chrome/114.0.0.0 Safari/537.36"
+                        "(KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
                 useWideViewPort = true
                 loadWithOverviewMode = true
             } else {
@@ -270,24 +275,16 @@ open class WebViewActivity : BaseActivity() {
         ) : this(domain = url.replace(Regex("""http(s)?://(\w*(www|m|account|sso))?|/.*"""), ""), name = name, value = value)
 
         fun toNetscapeFormat(): String {
-            val stringList = listOf(domain,
+            // 1H-F32 (fix-audit-3 Lane F, 2026-12-02): emit every field,
+            // even when empty — skipping an empty middle field shifted
+            // the Netscape columns and misaligned the exported file.
+            return listOf(domain,
                 includeSubdomains.toString().uppercase(),
                 path,
                 secure.toString().uppercase(),
                 expiry.toString(),
                 name,
-                value)
-
-            val builder = StringBuilder(stringList.first())
-
-            for (s in stringList.subList(1, stringList.size)) {
-                if (s.isNotEmpty()) {
-                    if (builder.isNotEmpty())
-                        builder.append("\u0009")
-                    builder.append(s)
-                }
-            }
-            return builder.toString()
+                value).joinToString("\u0009")
         }
     }
 

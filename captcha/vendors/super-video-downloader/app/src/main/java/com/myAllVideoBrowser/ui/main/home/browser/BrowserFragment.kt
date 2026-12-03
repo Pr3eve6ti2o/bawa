@@ -69,7 +69,9 @@ interface TabManagerProvider {
 }
 
 interface PageTabProvider {
-    fun getPageTab(position: Int): WebTab
+    // 1H-F44 (fix-audit-3 Lane F, 2026-12-02): null out of range — the old
+    // WebTab("error", "error") sentinel flowed through tab handling unchecked.
+    fun getPageTab(position: Int): WebTab?
 }
 
 interface HistoryProvider {
@@ -95,12 +97,15 @@ class BrowserFragment : BaseFragment(), BrowserServicesProvider {
 
     companion object {
         fun newInstance() = BrowserFragment()
+        // 1H-F42 (fix-audit-3 Lane F, 2026-12-02): Chrome/124 was the
+        // April 2024 release; pinned to Chrome/158, current stable as of
+        // 2026-12-02 (158.0.8127.107). Re-check when maintained.
         var DESKTOP_USER_AGENT =
-            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
 
         // TODO different agents for different androids
         var MOBILE_USER_AGENT =
-            "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
+            "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36"
     }
 
     private lateinit var tabsAdapter: TabsFragmentStateAdapter
@@ -189,11 +194,15 @@ class BrowserFragment : BaseFragment(), BrowserServicesProvider {
                     url, requestWithCookies?.headers, okHttpProxyClient
                 )
 
+                // 1H-F43 (fix-audit-3 Lane F, 2026-12-02): this path used
+                // to treat ANY .txt URL as a video, while CustomWebViewClient
+                // gates the same trigger on the hentaihaven host. Both paths
+                // now apply the same rule — see isTextPlaylistUrl.
                 if (contentType == ContentType.MPD || contentType == ContentType.M3U8 || url.contains(
                         ".m3u8"
                     ) || url.contains(
                         ".mpd"
-                    ) || url.contains(".txt")
+                    ) || isTextPlaylistUrl(url)
                 ) {
                     lifecycleScope.launch(Dispatchers.Main) {
                         if (requestWithCookies != null && isM3u8Check) {
@@ -261,12 +270,15 @@ class BrowserFragment : BaseFragment(), BrowserServicesProvider {
         return browserViewModel.tabs
     }
 
-    override fun getPageTab(position: Int): WebTab {
+    // 1H-F44 (fix-audit-3 Lane F, 2026-12-02): returns null out of
+    // range now — the WebTab("error", "error") sentinel used to flow
+    // through normal tab handling unchecked at the call sites.
+    override fun getPageTab(position: Int): WebTab? {
         val list = browserViewModel.tabs.get() ?: listOf(WebTab.HOME_TAB)
         if (position in list.indices) {
             return list[position]
         }
-        return WebTab("error", "error")
+        return null
     }
 
     private fun createTabFragment(index: Int): Fragment {

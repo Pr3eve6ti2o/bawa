@@ -1044,7 +1044,9 @@ describe('capabilities.json registry shape and identity', () => {
       coinId: 607,
       slip44: null,
       symbol: 'TON',
-      registrySymbol: 'GRAM',
+      // Fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1H-F70: was
+      // 'GRAM' (the old Telegram Gram token) — the coin's symbol is TON.
+      registrySymbol: 'TON',
       decimals: 9,
       curve: 'ed25519',
       derivationTemplate: "m/44'/607'/0'",

@@ -89,7 +89,7 @@ They supersede the corresponding statements in sections 1–6 where noted.
    Section 5.5 already states this corrected rule.
 4. Foundations pre-approved (owner, 2026-11-10 about 03:32 IST). Web:
    token-ui (WEB-01). Android: Tether WDK Starter Kotlin, UI layer only
-   (AND-01). Default visual direction: Bawa Balanced (STYLE-04). Phase 5
+   (AND-01). Default visual direction: Bawa Balanced (STYLE-04). [Superseded by the owner style-B pick 2026-11-27 (polished financial style; ADR-0002 amendment 2026-11-28) — noted by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F16.] Phase 5
    confirms these by inspection (exact pins, licences, buildability) and
    re-decides only if inspection surfaces a problem.
 5. API credit failover (owner, 2026-11-10 about 04:03 IST). If API 2 credit
@@ -138,7 +138,7 @@ They supersede the corresponding statements in sections 1–6 where noted.
    MODEL RESTRICTION (owner, 2026-11-10): Astra is the only authorised
    AI model for this project, for every remaining phase. Opus is out
    completely — no Opus re-run, no other Claude model, no fallback, and
-   no Opus mention as a future reviewer. The Phase 9 audit is an Astra
+   no Opus mention as a future reviewer. [Superseded — noted 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F48: the owner ordered hands-on Muse only (2026-12-01/02, "Ignore both models, muse is best for now") — Astra (gpt-6-astra) and Sol 6.1 (gpt-6.1-sol) are both delisted on AgentRouter; do not substitute gpt-6.2-sol, deepseek-v4.1-flash or Gemini without the owner's explicit pick. The M-31/M-15 reviewer designation in this item is separately CLOSED — see §5, commit `18ce692`.] The Phase 9 audit is an Astra
    second-pass review, labelled as such — never presented as an
    independent audit. The M-31/M-15 review is likewise a second-pass
    review by the same model that authored the implementation, and its
@@ -259,7 +259,7 @@ The important open positions are:
 
 - **M-35 — OPEN / PROPOSED.** Rehearsal amounts were approved **FOR REVIEW ONLY on 10 November 2026**: **BTC 0.0002**, **ETH 0.001**, **TRX 1**, and **TON 0.05, receive-only**. **Execution is NOT authorised.** The **OI-097 QR-scan step has not been drafted** and remains OPEN. Review-only approval is not permission to transfer funds.
 - **M-39 — OPEN / EXTERNALLY_DEPENDENT.** The findings were accepted: **no GUI wallet is confirmed for TON withdrawal**. `@ton/ton` is the **documented expert-assisted route**, not a verified GUI withdrawal capability. The next step is a **PROPOSED GUI watch-only test on a desktop machine**. Its outcome is UNVERIFIED; a watch-only test must not be described as withdrawal execution.
-- **M-31/M-15 — OPEN / EXTERNALLY_DEPENDENT.** The independent security reviewer has **not been designated**. No reviewer identity, review result or completion date is established.
+- **M-31/M-15 — CLOSED 2026-11-13 (commit `18ce692`).** The owner accepted Sol's (`gpt-6.1-sol`, API 2) fresh-context re-audit (R02) as the closure evidence, in place of the separate-context Astra audit (see the M-31/M-15 note in §5). This closure covers the review gate only; it does not authorise funding, rehearsal, or any real-funds use. (Marked by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F18; was "OPEN / EXTERNALLY_DEPENDENT — reviewer not designated".)
 
 Approximately 40 other rows remain OPEN in the supplied register summary. The register is therefore not a closed mainnet checklist.
 
@@ -273,7 +273,7 @@ The following corrections govern this section. Updating stale plan and README de
 4. **Doc 4 §5 proof SHA:** H6 now names **`d2f0960c` (H5)** while `main` is at H6. This is the known **one-commit proof lag**, not a matching-HEAD proof reference. The §5 step-1 **`MAIN_HEAD` capture is the reader’s baseline check**; no reader-specific capture is assumed here.
 5. **Counts and UI/UX review scope:** the earlier approximately **72–74** figures were tree-entry counts including directories, not file counts. The UI/UX catalogue was reviewed against **`b3814e0b`**, with **74 tree entries**. That is not an H6 review; equivalence to the current baseline is **UNVERIFIED**.
 
-**Baseline confidence.** Proven are the clean H6 repository state, inspected manifests and documentation, the 4.8.4 tool pin, and the recorded local check/test outcomes in the stated environment. Supported-Node execution, repository-tool execution on 4.9.2, application deliverables and end-to-end network operation are not proven. Daemon defects and independent review remain OPEN. No mainnet use has occurred; devnet TON test sends have run (`DEVNET-ISSUES.md:50-66`). M-35 does not authorise rehearsal execution. Correction (2026-12-02, fix-audit-2 Lane B): the path above was `docs/DEVNET-ISSUES.md` — the file is at the repo root. The "No mainnet use has occurred" claim is superseded — the first live mainnet send ran 2026-11-29 (OP Mainnet); it was true at this section's frozen H6 baseline (2026-11-10) and is kept here as that record. M-35-as-rehearsal stays closed.
+**Baseline confidence.** Proven are the clean H6 repository state, inspected manifests and documentation, the 4.9.3 tool pin (corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F48 — was "4.8.4 tool pin"; the repo tool/WASM pin is 4.9.3, see §1.2/§2.3/§4.1; the Android AAR genuinely is 4.8.4, Step 4 `f9f312b`), and the recorded local check/test outcomes in the stated environment. Supported-Node execution, repository-tool execution on 4.9.2, application deliverables and end-to-end network operation are not proven. Daemon defects and independent review remain OPEN. No mainnet use has occurred; devnet TON test sends have run (`DEVNET-ISSUES.md:50-66`). M-35 does not authorise rehearsal execution. Correction (2026-12-02, fix-audit-2 Lane B): the path above was `docs/DEVNET-ISSUES.md` — the file is at the repo root. The "No mainnet use has occurred" claim is superseded — the first live mainnet send ran 2026-11-29 (OP Mainnet); it was true at this section's frozen H6 baseline (2026-11-10) and is kept here as that record. M-35-as-rehearsal stays closed.
 ## 2. Architecture, dependency map and repository structure
 
 Baseline: HEAD `aab79dab`, H6, inspected **10 November 2026**. Filesystem labels (`exists`, `to-create`) are separate from delivery status. The target architecture is **PROPOSED**; **IMPLEMENTED_AND_VERIFIED** applies only to evidenced functionality. **DOCUMENTED_NOT_TESTED** distinguishes guide or draft evidence from product verification. Unresolved decisions are **OPEN**; unsupported capability claims are **UNVERIFIED**.
@@ -377,7 +377,7 @@ The map below distinguishes existing dependency evidence from proposed architect
 | Scaffolding → templates; applications → runtime contracts | **PROPOSED**. Exact template/package dependencies, including shared-code arrangements, are **OPEN**. |
 | Template/application adoption → external drafts | Drafts are **DOCUMENTED_NOT_TESTED** as products and are not in the repository. Adoption is **OPEN**, not an existing dependency. |
 
-**Current declarations.** The repository declares Node `>=22 <23` and Python `>=3.11`; `requirements.txt` pins `cryptography==50.0.2` and `bip-utils==2.12.2`. These facts do not establish future web or Android runtime bindings.
+**Current declarations.** The repository declares Node `>=22 <23` and Python `>=3.11`; `requirements.txt` pins `cryptography==50.0.2` and `bip-utils==2.12.3`. These facts do not establish future web or Android runtime bindings. (Corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F48: was `bip-utils==2.12.2` — `requirements.txt:6` pins 2.12.3, and the lock agrees.)
 
 **Verified engine scope.** Generation uses 24-word BIP-39 with an empty passphrase. Watch-only derivation is verified for:
 
@@ -433,7 +433,7 @@ The requested feature branch is **PROPOSED**. Branch creation and any push are *
 - **No second engine in prose.** Prompts route requests and checks; they do not implement cryptography or redefine the engine’s derivation and security policy.
 - **No secrets in adapters.** Adapters must never receive mnemonics, seeds, private keys, private extended keys, vault keys or secret-bearing objects. Orchestration must not become a route around that boundary.
 - **No UI-owned transaction authority.** Screens display typed states and participate through the defined contract; they do not independently call providers, redefine signing policy or construct unsigned transactions outside that contract.
-- **No mainnet by default.** Require testnet defaults everywhere; mainnet is out of scope by default despite the completed guide prose. Testnet network/path handling is **OPEN**. The fixed account-0, receiving-branch-0 derivation policy cannot be silently changed; any change requires a recorded maintainer approval.
+- **No mainnet by default.** Require testnet defaults everywhere; mainnet is out of scope by default despite the completed guide prose. Testnet network/path handling is **OPEN**. The fixed account-0, receiving-branch-0 derivation policy cannot be silently changed; any change requires a recorded maintainer approval. [Superseded — noted 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F48: the 2026-11-20 mainnet-first owner order makes mainnet the PRIMARY target (`CAPABILITY-MAP.md` §5); the testnet-default stance above is the 2026-11-10 record.]
 - **No capability inflation.** Profile names, screen counts and test totals do not certify products. ETH derivation does not establish generic EVM-wallet operation; TON remains generation-only. Signing, broadcast and transaction construction must not be reported as implemented.
 ## 3. Phased implementation sequence
 
@@ -598,10 +598,10 @@ The five catalogue directions are **design references only, never source code**:
 | STYLE-01 | Minimal dark | Phantom-inspired |
 | STYLE-02 | Portfolio-first | Exodus-inspired |
 | STYLE-03 | Security-forward | Rabby-inspired |
-| STYLE-04 | **Bawa Balanced** | Original combination; **recommended default** |
+| STYLE-04 | **Bawa Balanced** | Original combination; **recommended default** — SUPERSEDED by the owner style-B pick 2026-11-27 (polished financial style; ADR-0002 amendment 2026-11-28; noted by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F16) |
 | STYLE-05 | Calm token-centric | imToken Design System |
 
-**PROPOSED:** use **STYLE-04 Bawa Balanced** as the default visual direction.
+**PROPOSED:** use **STYLE-04 Bawa Balanced** as the default visual direction. [SUPERSEDED — owner style-B pick 2026-11-27 (polished financial style; ADR-0002 amendment 2026-11-28); noted by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F16.]
 
 Do not copy logos, trademarks, brand assets or exact screen designs. The **four preview boards are original schematics**, not screenshots of Phantom, Exodus, Rabby or a shipped Bawa app. Five visual directions must not be misreported as five preview boards, nor should these boards be treated as evidence of implemented UI.
 
@@ -705,9 +705,9 @@ BTC, ETH and TRX xpubs share version `0488b21e`. Cross-chain misuse among those 
 
 Track `signed`, `submitted`, `seen_by_node`, `included`, `confirmed` and `finalized` separately. A submitted transaction must not be represented as confirmed; “seen by a node” is a distinct observation, not completion.
 
-**DOCUMENTED_NOT_TESTED — master plan §7.4 boundary rules:** default to testnet everywhere and display the selected network throughout receive, send, history and review. Validate network identity at the adapter boundary and fail closed on mismatch. Never silently fall back to mainnet, another testnet, an SDK default or an arbitrary endpoint. Mainnet is out of scope by default.
+**DOCUMENTED_NOT_TESTED — master plan §7.4 boundary rules:** default to testnet everywhere and display the selected network throughout receive, send, history and review. Validate network identity at the adapter boundary and fail closed on mismatch. Never silently fall back to mainnet, another testnet, an SDK default or an arbitrary endpoint. Mainnet is out of scope by default. [Superseded — noted 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F48: the 2026-11-20 mainnet-first owner order makes mainnet the PRIMARY target; the testnet-default stance is the 2026-11-10 record.]
 
-The repository has **no signing or broadcast code**. The Web draft’s send path is mocked, and no send has ever been exercised on any network. End-to-end transaction safety and network execution remain **UNVERIFIED**; the existing engine tests cannot establish either.
+The repository has **no signing or broadcast code**. The Web draft’s send path is mocked, and no send has ever been exercised on any network. End-to-end transaction safety and network execution remain **UNVERIFIED**; the existing engine tests cannot establish either. [Superseded — noted 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F48: offline signing exists for BTC/ETH/TRX/TON/SOL + 60 EVM chains, and the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250); EVM broadcast is live via the single Send tap. The "no send ever exercised" claim was true at this plan's 2026-11-10 record and is kept here as that record.]
 
 ### 5.3 Confirmation and finality policy
 
@@ -789,7 +789,7 @@ Permission to generate functional test keys relaxes none of the secret-handling,
 
 The instruction of 10 November 2026, approximately **03:32 IST**, authorises **Phase 0 + Phase 1 only**: one plan agent, working copy only, no branch creation, commits, pushes or implementation. **STOP before Phase 2 and await explicit approval.**
 
-The approved direction comprises real, committed Web and Android starters; registries; profiles and prompt routing; `AGENTS.md` and `WALLET_BUILDER.md` entry points; catalogue, registry and assets; token-ui recommended for Web; Tether WDK Starter UI-only recommended for Android; and **Bawa Balanced as default**. These are approved targets, not completion evidence.
+The approved direction comprises real, committed Web and Android starters; registries; profiles and prompt routing; `AGENTS.md` and `WALLET_BUILDER.md` entry points; catalogue, registry and assets; token-ui recommended for Web; Tether WDK Starter UI-only recommended for Android; and **Bawa Balanced as default** [SUPERSEDED — owner style-B pick 2026-11-27 (polished financial style; ADR-0002 amendment 2026-11-28); noted by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F16]. These are approved targets, not completion evidence.
 
 - **M-38: RESOLVED.**
 - **M-39: ACCEPTED, remains OPEN.** GUI withdrawal is **UNVERIFIED**. Next is a desktop GUI watch-only test; `@ton/ton` is the documented expert-assisted route.
@@ -811,7 +811,7 @@ These maintainer gates remain **OPEN**. Recommendations refine, rather than reop
 
 4. **Drafts: adapt or replace, per platform.** Web has 14 screens, 31/31 mocked tests and a PBKDF2-600k vault with AAD `bawa-web-vault-v1`, **not repo-compatible**. Android has `gradlew` and 55/55 pure-module tests, but no AAR/APK ever. Recommend **replace the Web foundation/vault, selectively reusing reviewed screens; adapt Android UI only**, gated by real build verification.
 
-5. **Wallet-core version.** Options: 4.8.4, **IMPLEMENTED_AND_VERIFIED** as the working tool pin; or 4.9.2, the guides’ reference engine at `17e3cd4`, with D21/D31 evidence but in-browser send/sign unexercised (**DOCUMENTED_NOT_TESTED**). Recommend **4.8.4 provisionally**; starter compatibility remains **UNVERIFIED**. Reconcile Doc 4 M-21 before implementation: 4.9.1 is its upgrade candidate, 4.9.2 a prerelease, and neither carries an Android AAR.
+5. **Wallet-core version.** Options: 4.8.4, **IMPLEMENTED_AND_VERIFIED** as the working tool pin; or 4.9.2, the guides’ reference engine at `17e3cd4`, with D21/D31 evidence but in-browser send/sign unexercised (**DOCUMENTED_NOT_TESTED**). Recommend **4.8.4 provisionally**; starter compatibility remains **UNVERIFIED**. Reconcile Doc 4 M-21 before implementation: 4.9.1 is its upgrade candidate, 4.9.2 a prerelease, and neither carries an Android AAR. [Superseded — noted 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F48: the repo tool/WASM pin is **4.9.3** (R08 qualification 2026-11-12, applied by E02 2026-11-13); 4.8.4 is the Android AAR version (Step 4 `f9f312b`), not the tool pin. See §1.5.]
 
 6. **Lockfiles.** Options: per-app lockfiles, a root lockfile or a documented no-lockfile policy. No root `package-lock.json` exists; only `tools/hdwallet-gen` has one. Recommend **per-app lockfiles**, preserving the tool lock and documenting reproducible installation.
 
@@ -833,7 +833,7 @@ Likelihood judgements are **UNVERIFIED assessments**, not measured probabilities
 | AGPL obligations | Possible if copying occurs / serious licensing exposure | Keep XChain research-only; require an explicit licensing decision before copying. |
 | UI-only boundary slips | Possible / severe secret exposure | Exclude template-owned secret handling; review and test the engine boundary. |
 | Core version drift | Existing split / serious integration risk | Resolve decision 5, align engine declarations and verify each platform separately. |
-| Android toolchain | Uncertain / potentially build-blocking | No JDK/SDK pins, AAR or successful build exist. Pin the toolchain, agree an AAR route and produce build evidence. |
+| Android toolchain | Uncertain / potentially build-blocking | No JDK/SDK pins, AAR or successful build exist. Pin the toolchain, agree an AAR route and produce build evidence. [Stale — noted 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F48: the toolchain is pinned and proven — Gradle 8.7 (wrapper), JDK 17.0.21.1, SDK platforms 34+35; the Trust Wallet Core 4.8.4 AAR is built from source and in-tree (Step 4 `f9f312b`); `./gradlew assembleDebug` BUILD SUCCESSFUL and an APK was built and run on an emulator (`android-evidence.md`); 321 unit tests pass at main `4f9b33d9`.] |
 | Testnet endpoint churn | Possible / disrupted verification | Record and check endpoints before runs; never silently substitute mainnet. |
 | Mainnet, swaps, staking or bridges scope creep | Possible / safety and delivery harm | Enforce capability and release gates; require explicit scope approval. |
 | §5 proof lag | Recurring / misleading assurance | Apply decision 8 once approved; distinguish inspected SHA from current HEAD. |
@@ -848,7 +848,7 @@ The following records the master plan §1.3/§13 requirements. Evidence specific
 | Criterion | Evidence that would satisfy it |
 |---|---|
 | A new agent discovers the starting instructions without reading every document | Fresh-agent trace reaching `AGENTS.md` and `WALLET_BUILDER.md` through the intended entry route. |
-| Builder guide routes requests to profiles | Request-to-profile scenario records, including verification of the Bawa Balanced default. |
+| Builder guide routes requests to profiles | Request-to-profile scenario records, including verification of the Bawa Balanced default [SUPERSEDED as the default — owner style-B pick 2026-11-27; ADR-0002 amendment 2026-11-28; noted by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F16]. |
 | Profiles are complete | Checks covering operations, chains, platform, engine, UI route, security boundaries and verification. |
 | Registries are machine-readable and schema-validated | Schema revisions, validation commands and passing outputs. |
 | Template records identify exact revision and licence | Revision records, licence metadata and preserved vendored notices. |
@@ -871,7 +871,7 @@ The final handoff must use the master plan **§11.2 report table**. Its exact fi
 | Scope and changes | Authorised phase, inspected/delivered revisions, changed-file inventory, decision record and outstanding approvals. |
 | Delivered artefacts | Entry points, builder guide, profiles, registries/schemas, catalogue/assets, starters, scripts, pins and licences. |
 | Verification | Criterion-by-criterion commands, environment/toolchain and lockfile details, logs, build artefacts, scenario transcripts and pass/fail/not-run distinctions. |
-| Independent review | M-31/M-15 reviewer designated: Astra, max reasoning (owner, 2026-11-10 ~14:30 IST), runs after acceptance work; Opus audit dropped by owner decision 2026-11-10 ~14:28 IST. Report must state plainly it is a second-pass review by the same model, not a fully independent audit. Record findings and unresolved objections when the review lands. |
+| Independent review | M-31/M-15 reviewer designated: Astra, max reasoning (owner, 2026-11-10 ~14:30 IST), runs after acceptance work; Opus audit dropped by owner decision 2026-11-10 ~14:28 IST. Report must state plainly it is a second-pass review by the same model, not a fully independent audit. Record findings and unresolved objections when the review lands. **✓ CLOSED 2026-11-13 (commit `18ce692`): the owner accepted Sol's (`gpt-6.1-sol`, API 2) fresh-context re-audit (R02) as the closure evidence, in place of the separate-context Astra audit (see the M-31/M-15 note in §5). This closure covers the review gate only; it does not authorise funding, rehearsal, or any real-funds use.** (Marked by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F18.) |
 | Residual work | Release-gate results, open risks, external dependencies, affected acceptance claims and next actions. |
 
 Assign each reported item **IMPLEMENTED_AND_VERIFIED**, **DOCUMENTED_NOT_TESTED**, **PROPOSED** or **EXTERNALLY_DEPENDENT**, supported by evidence. Do not infer a reviewer, approval, completion date or successful test.

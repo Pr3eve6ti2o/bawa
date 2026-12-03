@@ -24,7 +24,7 @@ The surrounding tools have distinct roles:
 - `compare.js` gives you a diagnostic cross-check of derived addresses against the parent application’s expectations.
 - `decrypt_seed.py` is your recovery utility for the application-specific seed bundle.
 
-At `e3b65fb832db287fdc8d54794980dd0b3456cc12`, the npm `test` script targets `test/smoke.test.js`, which is in this tree; the smoke suite is now 412 checks (TESTING.md; Phase 1D re-run). (The 28-check figure is the dated 2026-11-08 record.) At the former pin `082f7915` the file was absent and the suite belonged only to an unpushed local repair copy.
+At `e3b65fb832db287fdc8d54794980dd0b3456cc12`, the npm `test` script targets `test/smoke.test.js`, which is in this tree; the smoke suite is now 427 checks (TESTING.md; re-run 2026-12-02 at `0a1963f2` on mild-elm — 427 smoke + 28 register-links = 455 total; was 412, corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1G-F23). (The 28-check figure is the dated 2026-11-08 record.) At the former pin `082f7915` the file was absent and the suite belonged only to an unpushed local repair copy.
 
 Keep the empty BIP-39 passphrase and the 24-word mnemonic: both are fixed policy. A non-empty passphrase or a different word count gives you a different wallet. The confirmations exist because you have no second chance to record the mnemonic.
 

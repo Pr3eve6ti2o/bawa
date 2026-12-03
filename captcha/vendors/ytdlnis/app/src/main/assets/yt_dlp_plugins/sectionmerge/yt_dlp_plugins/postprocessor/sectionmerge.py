@@ -1,6 +1,7 @@
 import os
 from yt_dlp.postprocessor.common import PostProcessor
 from yt_dlp.postprocessor.ffmpeg import FFmpegConcatPP
+from yt_dlp.utils import PostProcessingError
 
 
 class SectionMergePP(PostProcessor):
@@ -12,7 +13,13 @@ class SectionMergePP(PostProcessor):
 
     def __init__(self, downloader=None, count=0, **kwargs):
         super().__init__(downloader)
-        self._count = int(count)
+        # 1H-F13 (fix-audit-3 Lane F, 2026-12-02): int() on a non-numeric
+        # count used to raise a bare ValueError; report a clear error.
+        try:
+            self._count = int(count)
+        except (TypeError, ValueError):
+            raise PostProcessingError(
+                f'sectionmerge: invalid count {count!r} — expected an integer number of sections')
         self._files = []
 
     def run(self, info):

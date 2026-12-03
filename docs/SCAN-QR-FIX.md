@@ -1,5 +1,9 @@
 # Scan QR fix (2026-11-24)
 
+## Currency note (2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F41)
+
+This fix record is from 2026-11-24, retained as written below. Since then: a `0x…` address is valid on **60** EVM-transaction chains, not the 16 named in "Honest limits" item 2 below — the reasoning still holds (no single right chain to pick), and chain auto-detection from a bare address is still not implemented. Recipient smart-detection exists in `send.tsx:509-536` via `describeRecipientDetection`, but it describes the recipient; it does not switch chains.
+
 Owner report 2026-11-24 ~04:52 IST: "scan Qr is not working find the
 cause and find the fix from where you found it from and find a fix and
 fix it." The diagnosis was delivered as Lane 7 of the token programme
@@ -68,8 +72,7 @@ tsc **0** · build **0** (palette audit passed) · **vitest 1,949 passed /
 - **After** (dist `index-Bfn_q8dX.js`, sha `ce8ae1ac`, served :4296,
   hash-verified): bare-address scan → **Step 3 details, recipient
   prefilled, amount empty** (390 + 1440); payment-URI scan unchanged;
-  camera denied → **"No camera was found on this device. Upload a QR
-  image instead."**; fake camera → 1 `getUserMedia` call with
+  camera denied → **"Camera access was denied. Allow the camera, or upload a QR image instead."**; fake camera → 1 `getUserMedia` call with
   `facingMode:'environment'` (accepted first try), no failure message,
   video playing 640×480 with a live stream (green test pattern visible).
 

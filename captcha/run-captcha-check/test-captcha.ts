@@ -17,7 +17,10 @@
 //       CAPTCHA_PROXY   (default http://127.0.0.1:3129; empty = direct egress)
 //       CAPTCHA_TIMEOUT_MS (challenge wait budget, default 90000)
 //
-// Writes captcha-result.json + captcha-result.png next to this file.
+// Writes captcha-result.json + captcha-result.png into a timestamped
+// runs/<timestamp>/ directory next to this file (1H-F05) — never next to
+// this file, so a re-run cannot overwrite the committed 2026-11-17
+// evidence files captcha-result.json / captcha-result.png.
 // Exit 0 = ran to completion (outcome is in the JSON, not the exit code);
 // exit 1 = CAPTCHA_URL is not set, or the target is not allowlisted (DA-158);
 // exit 2 = the browser never reached the target (network failure, no challenge seen).
@@ -31,8 +34,18 @@ import * as path from "path";
 import { fileURLToPath } from "url";
 import { checkTargetAllowed, parseAllowlist } from "./allowlist";
 
-// Results go next to this script, wherever the command is run from.
-const OUT_DIR = fileURLToPath(new URL(".", import.meta.url));
+// Results go into a timestamped run directory next to this script,
+// wherever the command is run from (1H-F05, fix-audit-3 Lane F,
+// 2026-12-02): every re-run writes captcha-result.json +
+// captcha-result.png into runs/<ISO timestamp>/ and leaves the committed
+// 2026-11-17 evidence files untouched. Run output is untracked — see
+// .gitignore in this directory.
+const OUT_DIR = path.join(
+  fileURLToPath(new URL(".", import.meta.url)),
+  "runs",
+  new Date().toISOString().replace(/[:.]/g, "-"),
+);
+fs.mkdirSync(OUT_DIR, { recursive: true });
 
 const TARGET = process.env.CAPTCHA_URL;
 if (!TARGET) {
@@ -54,21 +67,51 @@ if (!allowed.ok) {
   process.exit(1);
 }
 const PROXY = process.env.CAPTCHA_PROXY ?? "http://127.0.0.1:3129";
-const TIMEOUT_MS = Number(process.env.CAPTCHA_TIMEOUT_MS ?? 90000);
+// 1H-F02 (fix-audit-3 Lane F, 2026-12-02): CAPTCHA_TIMEOUT_MS is
+// validated — Number("abc") is NaN, which used to make the challengeWait
+// deadline NaN and fail the run immediately as a silent "timeout".
+// Invalid input falls back to the 90000 ms default with a warning.
+const DEFAULT_TIMEOUT_MS = 90000;
+const parsedTimeoutMs = Number(process.env.CAPTCHA_TIMEOUT_MS ?? DEFAULT_TIMEOUT_MS);
+const TIMEOUT_MS =
+  Number.isFinite(parsedTimeoutMs) && parsedTimeoutMs > 0 && parsedTimeoutMs <= 600000
+    ? parsedTimeoutMs
+    : (() => {
+        if (process.env.CAPTCHA_TIMEOUT_MS !== undefined) {
+          console.error(
+            `CAPTCHA_TIMEOUT_MS=${JSON.stringify(process.env.CAPTCHA_TIMEOUT_MS)} is not a finite positive number within 1..600000 ms; using default ${DEFAULT_TIMEOUT_MS} ms.`,
+          );
+        }
+        return DEFAULT_TIMEOUT_MS;
+      })();
 const START = new Date().toISOString();
 const log = (...a: unknown[]) => console.log(`[${new Date().toISOString()}]`, ...a);
 
 (async () => {
   const browser = await chromium.launch({
     headless: true,
+    // 1H-F04 (fix-audit-3 Lane F, 2026-12-02): --no-sandbox is required
+    // in this environment — headless Chromium runs inside containers/VMs
+    // without the user-namespace support the Chromium sandbox needs, and
+    // the browser fails to launch with the sandbox on. The weakened
+    // sandbox is accepted here because the runner only ever loads the
+    // DA-158 allowlisted challenge page (one origin the operator owns or
+    // has permission to test); run sandboxed where the host allows it.
     args: ["--no-sandbox", "--disable-dev-shm-usage"],
   });
   log("browser launched");
   try {
     const context = await browser.newContext({
       viewport: { width: 1280, height: 800 },
+      // 1H-F03 (fix-audit-3 Lane F, 2026-12-02): the UA matches the
+      // browser patchright 1.64.3 actually launches — its bundled
+      // Chromium 156.0.8078.4. (Chrome/131 was the November 2024
+      // release; a fixed old UA is itself a fingerprint signal.)
+      // Re-check this when patchright is bumped; Chrome stable was 158
+      // (158.0.8127.107) on 2026-12-02, so a newer bundled Chromium
+      // will want a newer UA here.
       userAgent:
-        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
       ...(PROXY ? { proxy: { server: PROXY } } : {}),
       // DA-160: no ignoreHTTPSErrors — TLS verification stays on for
       // the session whose cf_clearance cookie is the prize; a MITM on
@@ -109,7 +152,7 @@ const log = (...a: unknown[]) => console.log(`[${new Date().toISOString()}]`, ..
     const outcome = await waitForChallengeResolution(page, TIMEOUT_MS, TARGET);
     log("waitForChallengeResolution ->", outcome);
     const cookies = await context.cookies().catch(() => []);
-    const clearance = cookies.find((c) => c.name === "cf_clearance");
+    let clearance = cookies.find((c) => c.name === "cf_clearance");
     log("cf_clearance present:", !!clearance, clearance ? `domain=${clearance.domain}` : "");
     log("now: title=", JSON.stringify(await page.title().catch(() => "?")), "url=", page.url());
     if (outcome !== "ok") {
@@ -117,6 +160,14 @@ const log = (...a: unknown[]) => console.log(`[${new Date().toISOString()}]`, ..
       log("solveTurnstile ->", solved);
       log("after turnstile: title=", JSON.stringify(await page.title().catch(() => "?")), "url=", page.url());
     }
+    // 1H-F01 (fix-audit-3 Lane F, 2026-12-02): re-read the cookies after
+    // the turnstile leg — a successful solve sets cf_clearance after the
+    // first read above, and the committed result must report the final
+    // state, not the pre-solve one.
+    const finalCookies = await context.cookies().catch(() => []);
+    const finalClearance = finalCookies.find((c) => c.name === "cf_clearance");
+    if (finalClearance) clearance = finalClearance;
+    log("cf_clearance final:", !!clearance, clearance ? `domain=${clearance.domain}` : "");
     await page
       .screenshot({ path: path.join(OUT_DIR, "captcha-result.png"), fullPage: false })
       .catch((e) => log("screenshot error:", String(e).slice(0, 200)));
@@ -135,7 +186,7 @@ const log = (...a: unknown[]) => console.log(`[${new Date().toISOString()}]`, ..
         2,
       ),
     );
-    log("done. result written to captcha-result.json + captcha-result.png");
+    log("done. result written to", path.join(OUT_DIR, "captcha-result.json"), "+ captcha-result.png");
   } finally {
     await browser.close();
   }

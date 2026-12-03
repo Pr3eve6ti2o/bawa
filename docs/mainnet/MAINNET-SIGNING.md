@@ -18,7 +18,7 @@ is produced. This module implements the W3 mainnet local-signing work.
 | File | Contents |
 | --- | --- |
 | `tools/mainnet-signing/local-signing.mjs` | Signing, independent verification, preflight, evidence records |
-| `tests/mainnet-signing.test.mjs` | 14 tests (T1–T14) + fixture sanity |
+| `tests/mainnet-signing.test.mjs` | 26 tests (T1–T14 + F-03 + T12b + stripNonCode + fixture sanity + 8 crypto-primitive/handle tests) |
 | `tools/mainnet-guards/mainnet-guards.mjs` | T25 guard (isolation, redaction, destruction) — dependency |
 | `tools/mainnet-tx/unsigned-tx.mjs` | T33 unsigned-transaction builders — dependency |
 
@@ -248,7 +248,7 @@ secret, it throws. Fields:
   (`versionDeviation`, `signingHashDeviation`).
 
 The evidence file that wraps the per-chain records
-(`evidence/t35-signing-evidence.json` in the T35 lane) adds a
+(`evidence/t35-signing-evidence.json` in the T35 lane — lane evidence that was never committed to the repo; the in-repo evidence is `tests/mainnet-signing.test.mjs`) adds a
 top-level `credentials` section: the credential kind
 (`temporary-unfunded`), the SHA-256 fingerprints of the temporary
 keys, the per-file destruction results (`destroyed: true, bytes,
@@ -268,8 +268,8 @@ and no network imports.
 
 ## Tests
 
-`node --test tests/mainnet-signing.test.mjs` — 14 tests T1–T14 plus
-a fixture-sanity test (15 total):
+`node --test tests/mainnet-signing.test.mjs` — 26 tests: T1–T14 plus
+F-03, T12b, stripNonCode, a fixture-sanity test and 8 crypto-primitive/handle tests (26 total; was 15 — corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1G-F21):
 
 - T1 BTC happy path (fee 141, change 9,859, version deviation
   recorded, preflight 11/11)
@@ -296,7 +296,7 @@ a fixture-sanity test (15 total):
 - T14 determinism (same fixture + same key signs to identical bytes
   twice; a different key fails the sender check)
 
-The T25 guard suite (`tests/mainnet-guards.test.mjs`, 28 tests) and
+The T25 guard suite (`tests/mainnet-guards.test.mjs`, 31 tests — 28 + 3 F-25 tests; was 28 — corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1G-F21) and
 the T33 unsigned-transaction suite (`tests/mainnet-unsigned-tx.test.mjs`,
 25 tests) must still pass unchanged. The suite is wired into
 `scripts/quality-gates.mjs` (`phase9-tests`).

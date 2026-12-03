@@ -9,6 +9,8 @@
 
 <!-- Derived from registry/profiles.json. Do not edit by hand; re-generate after any registry change. -->
 
+Operations map (from `registry/profiles.json`): create I&V · derive I&V · restore DNT · receive DNT · balance not supported · history not supported · fee-quote not supported · plan-transfer not supported · local-sign not supported · verify-signature not supported.
+
 ## Implemented
 
 - BTC watch-only derivation from extended public keys via the repo tools, fixtures exact at indices 0 and 1

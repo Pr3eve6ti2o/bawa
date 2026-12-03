@@ -42,6 +42,13 @@ Build warnings (both panel branches, pre-existing, not fixed here):
 | `apps/web` `vitest run` | n/a | n/a | 457 passed, 40 files | 564 passed + 1 skipped, 45 files |
 
 - **Known pre-existing failures — neither reproduced:** the clean-checkout Android test and the stale-data M-31 test did not fail anywhere in these runs (zero failures total). The Android suite (`apps/android`, Gradle) could not be executed on this VM — no Java/Gradle installed — so the Android test is **not verified here**, it is environmental, not a code failure. M-31 is a review gate (see `docs/index.md`), not a test file; no M-31 test exists in the tree.
+
+> Correction (2026-12-02, fix-audit-3 Lane F, audit-redo finding
+> 1F-F09): the last clause was wrong — the M-31 test exists
+> (`tests/stale-data.test.mjs:147` asserts M-31 CLOSED). It failed at
+> baseline and was fixed at `9f06e41` (see `report-b.md` and
+> `ORG-FINALISATION.md` (c) in this same archive, which both record the
+> baseline failure and the fix).
 - Note: `test_bawa_cli.py` counts differ by branch (48 on main vs 25 on adopt-proper) — different test files per branch, not a failure. Recorded, not chased.
 - No test was weakened. The only test change is the addition of 3 new tests for the fee-cap fix (§5).
 

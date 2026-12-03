@@ -1,7 +1,7 @@
 {
   "registry": "ui",
   "version": 1,
-  "updated": "2026-11-20",
+  "updated": "2026-12-02",
   "entries": [
     {
       "id": "web-01-token-ui",
@@ -150,7 +150,26 @@
       "operations": [
         "ui"
       ],
-      "notes": "Default visual direction (pre-approved). Design reference only, never source code. Review pin 2026-11-10, not re-verified. Re-verification belongs to Phase 5, not Phase 3."
+      "notes": "SUPERSEDED by style B (owner pick 2026-11-27, docs/DECISIONS.md section 34; ADR-0002 amendment 2026-11-28) — no longer the default visual direction. Design reference only, never source code. Status IMPLEMENTED_AND_VERIFIED records the 2026-11-10 review, not the current direction. The current direction is the style-b-polished-financial entry in this file. (Supersession recorded 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1H-F72.)"
+    },
+    {
+      "id": "style-b-polished-financial",
+      "name": "Polished financial (style B)",
+      "status": "IMPLEMENTED_AND_VERIFIED",
+      "source": "docs/DECISIONS.md",
+      "revision": "none",
+      "licence": "none",
+      "reviewed_at": "2026-11-27",
+      "chains": [
+        "btc",
+        "eth",
+        "trx",
+        "ton"
+      ],
+      "operations": [
+        "ui"
+      ],
+      "notes": "Current visual direction (owner pick 2026-11-27, docs/DECISIONS.md section 34; ADR-0002 amendment 2026-11-28), superseding Bawa Balanced (STYLE-04) and its 4-colour cap. Polished financial: flat, hairline, tabular, real semantic colour. Only the QR share-card templates and the Welcome illustration keep the paper/comic touch. Design reference only, never source code. (Recorded 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1H-F72.)"
     },
     {
       "id": "research-edge-react-gui",

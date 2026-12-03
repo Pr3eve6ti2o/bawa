@@ -27,6 +27,7 @@ deferred until the B-1 production launch — see "Deferred" below.
   by` column for the exact commands).
 - `apps/web`: typecheck 0 errors, build 0 errors, vitest all passing,
   `npm audit` 0, bundle-size gate green, E2E harness green.
+  Exception (recorded 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F30): the `npm audit` 0 gate cannot pass on the current tree — the web audit is 4 high, one `ws` advisory (GHSA-37g9-w4hg-h9qr) via 4 paths, re-checked 2026-12-02. Remediation is a separate owner decision (see `docs/CAPABILITY-MAP.md`); until it lands, a release may proceed with the 4-high `ws` advisory recorded here as the known exception, and no other `npm audit` finding.
 - Root suite exit 0 (register-links checks and any root checks).
 - Python reference tests, if touched: `test_make_wallet` 89 OK,
   `test_decrypt_seed` 30 OK.

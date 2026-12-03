@@ -172,7 +172,13 @@ class LyricsPP(PostProcessor):
     def __init__(self, downloader=None, id=None, offset=0, embed=1, lrc=0, **kwargs):
         super().__init__(downloader)
         self._id = int(id) if id and str(id).isdigit() else None
-        self._offset = int(offset or 0)
+        # 1H-F12 (fix-audit-3 Lane F, 2026-12-02): int() on a non-numeric
+        # offset used to raise a bare ValueError; report a clear error.
+        try:
+            self._offset = int(offset or 0)
+        except (TypeError, ValueError):
+            raise PostProcessingError(
+                f'lyrics: invalid offset {offset!r} — expected an integer number of milliseconds')
         self._embed = str(embed) != '0'
         self._lrc = str(lrc) == '1'
 

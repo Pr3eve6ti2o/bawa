@@ -172,11 +172,11 @@ object RuntimeManager {
                         OPEN_SSL_CONF = File(nodeLocation.ldDir, "usr/etc/tls/openssl.cnf").absolutePath
                     }
 
-                    ENV_PYTHONHOME = if (pythonLocation.isDownloaded) {
-                        pythonLocation.ldDir.absolutePath + "/usr"
-                    } else {
-                        pythonLocation.ldDir.absolutePath + "/usr"
-                    }
+                    // 1H-F23 (fix-audit-3 Lane F, 2026-12-02): the two
+                    // branches were identical — the downloaded and bundled
+                    // layouts share the usr/ layout under ldDir — so the
+                    // conditional was dead. Single assignment.
+                    ENV_PYTHONHOME = pythonLocation.ldDir.absolutePath + "/usr"
                     TMPDIR = appContext.cacheDir.absolutePath
 
                     NPM_CONFIG_PREFIX = File(appContext.filesDir, ".npm-global").absolutePath
@@ -341,11 +341,25 @@ object RuntimeManager {
     private fun destroyProcessTree(process: Process) {
         val pid = process.pidOrNull()
         if (pid != null) {
-            descendantPids(pid).forEach { child ->
-                runCatching { android.os.Process.killProcess(child) }
+            descendantPids(pid).forEach { (child, starttime) ->
+                // 1H-F25 (fix-audit-3 Lane F, 2026-12-02): re-validate the
+                // PID before signalling — a PID reused between the /proc
+                // scan and the kill would kill an unrelated process. The
+                // starttime (field 22 of /proc/<pid>/stat) identifies the
+                // process incarnation; a mismatch means the PID was reused.
+                if (isSameProcess(child, starttime)) {
+                    runCatching { android.os.Process.killProcess(child) }
+                }
             }
         }
         process.destroy()
+    }
+
+    private fun isSameProcess(pid: Int, starttime: Long): Boolean {
+        if (starttime == 0L) return false
+        val stat = runCatching { File("/proc/$pid/stat").readText() }.getOrNull() ?: return false
+        val fields = stat.substringAfterLast(')').trim().split(' ')
+        return fields.getOrNull(19)?.toLongOrNull() == starttime
     }
 
     private fun Process.pidOrNull() : Int? = runCatching {
@@ -357,22 +371,28 @@ object RuntimeManager {
         Regex("""pid=(\d+)""").find(toString())?.groupValues?.get(1)?.toInt()
     }.getOrNull()
 
-    private fun descendantPids(rootPid: Int) : List<Int> {
-        val childrenByParent = mutableMapOf<Int, MutableList<Int>>()
+    // Returns each descendant as (pid, starttime) — the starttime lets
+    // destroyProcessTree re-validate the PID before signalling (1H-F25).
+    private fun descendantPids(rootPid: Int) : List<Pair<Int, Long>> {
+        val childrenByParent = mutableMapOf<Int, MutableList<Pair<Int, Long>>>()
         File("/proc").listFiles()?.forEach { dir ->
             val pid = dir.name.toIntOrNull() ?: return@forEach
             // format is "pid (comm) state ppid ...", comm can contain spaces so read after the last ')'
+            // fields after ')': state ppid pgrp session tty_nr tpgid flags minflt cminflt majflt
+            // cmajflt utime stime cutime cstime priority nice num_threads itrealvalue starttime
             val stat = runCatching { File(dir, "stat").readText() }.getOrNull() ?: return@forEach
-            val ppid = stat.substringAfterLast(')').trim().split(' ').getOrNull(1)?.toIntOrNull() ?: return@forEach
-            childrenByParent.getOrPut(ppid) { mutableListOf() }.add(pid)
+            val fields = stat.substringAfterLast(')').trim().split(' ')
+            val ppid = fields.getOrNull(1)?.toIntOrNull() ?: return@forEach
+            val starttime = fields.getOrNull(19)?.toLongOrNull() ?: 0L
+            childrenByParent.getOrPut(ppid) { mutableListOf() }.add(pid to starttime)
         }
 
-        val result = mutableListOf<Int>()
+        val result = mutableListOf<Pair<Int, Long>>()
         val queue = ArrayDeque(listOf(rootPid))
         while (queue.isNotEmpty()) {
             childrenByParent[queue.removeFirst()]?.forEach {
                 result.add(it)
-                queue.add(it)
+                queue.add(it.first)
             }
         }
         return result
@@ -468,6 +488,47 @@ object RuntimeManager {
         return executeImpl(fullCommand, processId, redirectErrorStream, callback = callback)
     }
 
+    // 1H-F24 (fix-audit-3 Lane F, 2026-12-02): quote-aware command split.
+    // A plain split(" ") breaks quoted arguments and paths containing
+    // spaces. Single/double quotes group words; a backslash inside quotes
+    // escapes the next character. An unclosed quote runs to end of input.
+    private fun splitCommand(command: String): List<String> {
+        val args = mutableListOf<String>()
+        val current = StringBuilder()
+        var quote: Char? = null
+        var i = 0
+        while (i < command.length) {
+            val c = command[i]
+            when {
+                quote != null && c == '\\' && i + 1 < command.length -> {
+                    current.append(command[i + 1])
+                    i += 2
+                }
+                quote != null && c == quote -> {
+                    quote = null
+                    i++
+                }
+                quote == null && (c == '"' || c == '\'') -> {
+                    quote = c
+                    i++
+                }
+                quote == null && c.isWhitespace() -> {
+                    if (current.isNotEmpty()) {
+                        args.add(current.toString())
+                        current.clear()
+                    }
+                    i++
+                }
+                else -> {
+                    current.append(c)
+                    i++
+                }
+            }
+        }
+        if (current.isNotEmpty()) args.add(current.toString())
+        return args
+    }
+
     fun executePython(
         command: String,
         processId: String? = null,
@@ -476,7 +537,7 @@ object RuntimeManager {
         assertInit()
 
         val fullCommand = mutableListOf<String>(pythonLocation.executable.absolutePath)
-        fullCommand.addAll(command.split(" "))
+        fullCommand.addAll(splitCommand(command))
         return executeImpl(fullCommand, processId, true, callback = callback)
     }
 
@@ -489,7 +550,7 @@ object RuntimeManager {
         assertInit()
 
         val fullCommand = mutableListOf<String>(nodeLocation.executable.absolutePath)
-        fullCommand.addAll(command.split(" "))
+        fullCommand.addAll(splitCommand(command))
         return executeImpl(fullCommand, processId, true, executeDirectory = executeDirectory, extraEnv = getNodeEnvironment(), callback = callback)
     }
 
@@ -519,7 +580,7 @@ object RuntimeManager {
         assertInit()
 
         val fullCommand = mutableListOf<String>(nodeLocation.executable.absolutePath, NPM_CLI_PATH)
-        fullCommand.addAll(command.split(" "))
+        fullCommand.addAll(splitCommand(command))
         return executeImpl(fullCommand, processId, true, executeDirectory = executeDirectory, extraEnv = getNodeEnvironment(), callback = callback)
     }
 
@@ -533,7 +594,7 @@ object RuntimeManager {
         assertInit()
 
         val fullCommand = mutableListOf<String>(denoLocation.executable.absolutePath)
-        fullCommand.addAll(command.split(" "))
+        fullCommand.addAll(splitCommand(command))
         return executeImpl(fullCommand, processId, true, executeDirectory = executeDirectory, callback = callback)
     }
 
@@ -712,6 +773,15 @@ object RuntimeManager {
             }
         }
 
+        // 1H-F26 (fix-audit-3 Lane F, 2026-12-02): YTDLUpdater is NOT
+        // vendored in this tree — it is a same-package class from the
+        // upstream YTDLnis app
+        // (app/src/main/java/com/deniscerri/ytdl/core/YTDLUpdater.kt in
+        // github.com/deniscerri/ytdlnis), so the update behaviour —
+        // including any verification of the downloaded yt-dlp — cannot be
+        // inspected here. See captcha/README.md (DA-164). Vendoring the
+        // updater is separate work; it was not copied here because its
+        // own dependencies are outside this vendored slice.
         return try {
             YTDLUpdater.update(appContext, updateChannel)
         } catch (e: IOException) {

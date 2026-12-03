@@ -174,12 +174,14 @@ Screenshots viewed at `/home/boxd/workspace/bawa-finish-f-shots/`
 - **H — Receive redesign live:** search filters the list (Solana in, Dogecoin
   out); Popular with real logos; "All networks (18)" disclosure collapsed
   by default (`aria-expanded=false`) and opens; QR card 136×136 px;
+  (Correction 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F63: the "18" is the 2026-11-23 figure — the wallet now has 22 curated chains / 87 chains total.)
   segmented control with all three templates (Address / Payment request /
   Share link); QR decodes via jsQR. **Verified live.**
 - **I — single Create button live:** `/create` has exactly one "Create your
   wallet" button in main, with the "One recovery phrase, one wallet — 22
   chains" message; the create flow reaches "Your wallet is ready" with a
   24-word phrase. **Verified live.**
+  (Note 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F64: the `/create` hub described here was deleted in P0 (2026-11-27, `33f1ff1` — `create-hub.tsx` deleted; `/create` renders Page not found). There is one "Create wallet" button going straight to `/create-wallet`; see `docs/RENAME-MAP.md` §4.)
 - **J — homepage live:** no "Popular chains" on the welcome screen or the
   dashboard; Scan tile present on the dashboard (4th tile); perf cold load
   (fresh context, 3 attempts, median): 390 unthrottled FCP 96 ms, heading

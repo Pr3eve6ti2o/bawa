@@ -143,7 +143,10 @@ class WebTabFragment : BaseWebTabFragment() {
         tabViewModel.closePageEvent = tabManagerProvider.getCloseTabEvent()
         tabViewModel.thisTabIndex.set(thisTabIndex)
 
-        webTab = pageTabProvider.getPageTab(thisTabIndex)
+        // 1H-F44 (fix-audit-3 Lane F, 2026-12-02): getPageTab returns null
+        // out of range now; fall back to the home tab rather than flowing
+        // an error tab through the fragment.
+        webTab = pageTabProvider.getPageTab(thisTabIndex) ?: WebTab.HOME_TAB
         videoDetectionTabViewModel.initialUrl = webTab.getUrl()
 
         AppLogger.d("onCreate Webview::::::::: ${webTab.getUrl()} $savedInstanceState")
@@ -241,9 +244,11 @@ class WebTabFragment : BaseWebTabFragment() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
 
-        if (!outState.isEmpty) {
-            webTab.getWebView()?.saveState(outState)
-        }
+        // 1H-F38 (fix-audit-3 Lane F, 2026-12-02): the Bundle the system
+        // passes in is fresh and empty, so the old !isEmpty guard meant
+        // WebView state was never saved. Save unconditionally (guarded on
+        // the WebView being non-null by ?. as before).
+        webTab.getWebView()?.saveState(outState)
     }
 
     override fun onViewStateRestored(savedInstanceState: Bundle?) {
@@ -542,6 +547,14 @@ class WebTabFragment : BaseWebTabFragment() {
     private fun handleLoadPageEvent() {
         tabViewModel.loadPageEvent.observe(viewLifecycleOwner) { tab ->
             if (tab.getUrl().startsWith("http")) {
+                // 1H-F37 (fix-audit-3 Lane F, 2026-12-02): after a renderer
+                // crash the WebView is gone (CustomWebViewClient clears
+                // it and fires this event to reload the tab URL) — rebuild
+                // and re-wire it first instead of no-op'ing on null.
+                if (webTab.getWebView() == null) {
+                    recreateWebView(null)
+                    configureWebView(dataBinding)
+                }
                 webTab.getWebView()?.stopLoading()
                 webTab.getWebView()?.loadUrl(tab.getUrl())
             }
@@ -700,12 +713,16 @@ class WebTabFragment : BaseWebTabFragment() {
 
     private fun showAlertVideoFound() {
         if (!tabViewModel.isDownloadDialogShown.get()) {
+            // 1H-F39 (fix-audit-3 Lane F, 2026-12-02): the flag used to be
+            // set before the null-client check, so a null client left it
+            // true forever and suppressed all future video-found alerts.
+            // Only set it once a client exists and a dialog is shown.
+            val client = getWebViewClientCompat(webTab.getWebView()) ?: return
             tabViewModel.isDownloadDialogShown.set(true)
-            val client = getWebViewClientCompat(webTab.getWebView())
 
-            client?.videoAlert =
+            client.videoAlert =
                 MaterialAlertDialogBuilder(requireContext()).setTitle(R.string.video_found)
-            client?.videoAlert?.setOnDismissListener {
+            client.videoAlert?.setOnDismissListener {
                 client.videoAlert = null
             }
             client?.videoAlert?.setMessage(R.string.whatshould)?.setPositiveButton(

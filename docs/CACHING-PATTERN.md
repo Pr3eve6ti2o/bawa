@@ -22,7 +22,7 @@ describes the pattern they implement so the merge lands on one
 shape, not two. The token-balances cache and any IndexedDB use are
 still unbuilt (see §5).
 
-> **Update 2026-12-01 (Phase 4 Lane 4E):** all four items have since landed in the app — the history cache (`HISTORY_CACHE_KEY = 'bawa:history-cache:v1'`, `HISTORY_CACHE_MAX_AGE_MS` 10 min, `wallet-context.tsx:139-140`), the service worker (`apps/web/scripts/sw-template.mjs`, the `bawa-sw` plugin in `vite.config.ts:127`, `src/app/service-worker.ts`, registration in `main.tsx:41-42`), the token-balances cache (`TOKEN_BALANCE_CACHE_KEY = 'bawa:token-balances-cache:v1'`, `wallet-context.tsx:149`, with its own test file) and the hero-total cache (`apps/web/src/screens/hero-total-cache.ts`, `HERO_TOTAL_CACHE_KEY = 'bawa:hero-total-cache:v1'`). The pattern content above remains accurate; only the merge status was stale.
+> **Update 2026-12-01 (Phase 4 Lane 4E):** all four items have since landed in the app — the history cache (`HISTORY_CACHE_KEY = 'bawa:history-cache:v1'`, `HISTORY_CACHE_MAX_AGE_MS` 10 min, `wallet-context.tsx:151-152`), the service worker (`apps/web/scripts/sw-template.mjs`, the `bawa-sw` plugin in `vite.config.ts:127`, `src/app/service-worker.ts`, registration in `main.tsx:41-42`), the token-balances cache (`TOKEN_BALANCE_CACHE_KEY = 'bawa:token-balances-cache:v1'`, `wallet-context.tsx:169`, with its own test file) and the hero-total cache (`apps/web/src/screens/hero-total-cache.ts`, `HERO_TOTAL_CACHE_KEY = 'bawa:hero-total-cache:v1'`). The pattern content above remains accurate; only the merge status was stale.
 
 ---
 
@@ -166,7 +166,7 @@ That is a deliberate non-use, not a gap to fill by default:
 
 ## 5. What remains
 
-- **History cache + service worker: merge, not build.** Both exist
+- **History cache + service worker: merge, not build.** ✓ LANDED 2026-12-01 (see the update note below). Both exist
   on their branches (3C `6b5d0f17`, 3D `b21b9b9c`) and are not in
   `token-gaps` at `6d60fb53`. At merge time the coordinator
   reconciles the one shared touchpoint 3C notes (its boot effect
@@ -175,7 +175,7 @@ That is a deliberate non-use, not a gap to fill by default:
   reconciling) and verifies the SW on the real Pages deployment,
   not just `vite preview` (CSP + frame-buster behaviour there is
   still an open check from the research report).
-- **Token balances have no cache.** `tokenBalances` in
+- **Token balances have no cache.** ✓ LANDED 2026-12-01 — token-balances cache built (see the update note below). `tokenBalances` in
   `wallet-context.tsx` re-fetches every boot (one RPC call per
   token per chain). It is the only refresher with no last-good
   store. The fix is the §2 pattern applied to token rows — same
@@ -183,7 +183,7 @@ That is a deliberate non-use, not a gap to fill by default:
   skip-if-fresh — not a new pattern. (Token-balance batching via
   Multicall3 is a separate, RPC-side optimisation; it does not
   replace the cache.)
-- **Hero total from cache (research Rank 6) is not built.** The
+- **Hero total from cache (research Rank 6) is not built.** ✓ LANDED 2026-12-01 — hero-total cache built (see the update note below). The
   hero renders a skeleton on repeat opens until live balances
   land; persisting the computed fiat total beside the balance
   cache would render the exact cached figure, marked stale. Small

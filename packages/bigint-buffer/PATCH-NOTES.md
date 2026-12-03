@@ -35,7 +35,7 @@ version to upgrade to, and the only audit-suggested fix is a downgrade of
 - `package.json`: version `1.1.6` (one patch above the vulnerable range so
   the advisory no longer matches), `bindings` dependency and all
   build/test scripts removed. No other code changed.
-- `dist/browser.js` and `dist/index.d.ts` are byte-identical to 1.1.5.
+- `dist/browser.js` and `dist/index.d.ts` are byte-identical to 1.1.5 (before DA-171 — see the DA-171 section below; DA-171 deleted the dead native-converter branches from `dist/browser.js`, so it is no longer byte-identical, while `dist/index.d.ts` is unchanged).
 
 ## Equivalence evidence
 

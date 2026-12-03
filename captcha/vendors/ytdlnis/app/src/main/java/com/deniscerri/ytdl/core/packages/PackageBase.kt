@@ -112,24 +112,38 @@ abstract class PackageBase {
     private fun initBundled(context: Context, bundledZip: File, targetDir: File, packageApkVersion: String? = null) {
         if (!bundledZip.exists()) return
 
-        val currentSize = bundledZip.length().toString()
+        // 1H-F21 (fix-audit-3 Lane F, 2026-12-02): key the extraction on
+        // a SHA-256 content hash of the bundled zip, not its file size —
+        // two different bundle contents with the same size used to leave
+        // a stale extraction in place. A stored size value from an older
+        // install mismatches the hash once and triggers one re-extraction.
+        val currentHash = bundledZip.inputStream().use { input ->
+            val digest = java.security.MessageDigest.getInstance("SHA-256")
+            val buffer = ByteArray(8192)
+            var read: Int
+            while (input.read(buffer).also { read = it } != -1) digest.update(buffer, 0, read)
+            digest.digest().joinToString("") { "%02x".format(it) }
+        }
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
 
         val bundleVerKey = prefs.getString(bundledVerKey, "")
         val downloadedVerKey = prefs.getString(downloadedVersionKey, "")
 
-        val sizeMismatch = if (packageApkVersion != null) downloadedVerKey != packageApkVersion else bundleVerKey != currentSize
+        val hashMismatch = if (packageApkVersion != null) downloadedVerKey != packageApkVersion else bundleVerKey != currentHash
 
-        if (!targetDir.exists() || sizeMismatch) {
+        if (!targetDir.exists() || hashMismatch) {
             FileUtils.deleteQuietly(targetDir)
             targetDir.mkdirs()
             try {
                 ZipUtils.unzip(bundledZip, targetDir)
+                // 1H-F20: the extracted runtime binaries need their exec
+                // bits (Android assets lose them on extraction).
+                applyExecutablePermissions(targetDir)
                 prefs.edit {
                     if (packageApkVersion != null) {
                         putString(downloadedVersionKey, packageApkVersion)
                     } else {
-                        putString(bundledVerKey, currentSize)
+                        putString(bundledVerKey, currentHash)
                     }
                 }
             } catch (e: Exception) {
@@ -211,11 +225,19 @@ abstract class PackageBase {
         return withContext(Dispatchers.IO) {
             try {
                 File(FileUtil.getDefaultApksPath()).mkdirs()
-                val tempApk = File(FileUtil.getDefaultApksPath(), "${packageFolderName}_${release.version.replace(".", "")}.apk")
+                // 1H-F19 (fix-audit-3 Lane F, 2026-12-02): sanitise the
+                // version before using it in a file name — a version
+                // containing a path separator would escape the APK dir.
+                val safeVersion = release.version.replace(".", "").replace(Regex("[^A-Za-z0-9_-]"), "_")
+                val tempApk = File(FileUtil.getDefaultApksPath(), "${packageFolderName}_${safeVersion}.apk")
                 tempApk.delete()
 
+                // 1H-F16 (fix-audit-3 Lane F, 2026-12-02): a release with
+                // no asset for this architecture has nothing to download.
+                val downloadUrl = release.assets.firstOrNull()?.browser_download_url
+                    ?: return@withContext Result.failure(Throwable("No downloadable asset for this architecture in release ${release.tag_name}"))
                 val request = Request.Builder()
-                    .url(release.assets.first().browser_download_url)
+                    .url(downloadUrl)
                     .build()
 
                 Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).mkdirs()
@@ -238,8 +260,15 @@ abstract class PackageBase {
 
                             outputStream.write(buffer, 0, bytesRead)
                             bytesDownloaded += bytesRead
-                            val progress = ((bytesDownloaded * 100) / totalBytes)
-                            onProgress(progress)
+                            // 1H-F18 (fix-audit-3 Lane F, 2026-12-02): a
+                            // server that omits the length reports -1
+                            // (progress would go negative) and a zero
+                            // length would throw ArithmeticException.
+                            // Only report progress when the length is known.
+                            if (totalBytes > 0) {
+                                val progress = ((bytesDownloaded * 100) / totalBytes)
+                                onProgress(progress)
+                            }
                         }
                     }
                 }
@@ -302,16 +331,25 @@ abstract class PackageBase {
                             // e.g. nodejs-1.0.0-arm64-v8a
                             it.version = it.tag_name.split("-")[1]
                             it.assets = it.assets.filter { a -> a.name.contains(supportedArch) }
-                            it.downloadSize = it.assets.first().size
+                            // 1H-F16 (fix-audit-3 Lane F, 2026-12-02): the
+                            // arch filter can empty the asset list; first()
+                            // threw and failed the whole release check.
+                            it.downloadSize = it.assets.firstOrNull()?.size ?: 0L
                             it.isInstalled = downloadedVersion == "v${it.version}"
                             it.isBundled = location.isBundled && bundledVersion == "v${it.version}"
 
-                            val bundledRaw = (bundledVersion ?: "0").ifEmpty{ "0" }.replace("[v.]".toRegex(), "").toInt()
-                            val downloadedRaw = (downloadedVersion ?: "0").ifEmpty{ "0" }.replace("[v.]".toRegex(), "").toInt()
+                            // 1H-F17 (fix-audit-3 Lane F, 2026-12-02): a
+                            // non-numeric version (e.g. a beta tag) used to
+                            // throw and fail the whole release check.
+                            val bundledRaw = (bundledVersion ?: "0").ifEmpty{ "0" }.replace("[v.]".toRegex(), "").toIntOrNull() ?: 0
+                            val downloadedRaw = (downloadedVersion ?: "0").ifEmpty{ "0" }.replace("[v.]".toRegex(), "").toIntOrNull() ?: 0
 
                             val latestVersion = bundledRaw.coerceAtLeast(downloadedRaw)
-                            it.oldVersion = latestVersion > it.version.replace(".", "").toInt()
+                            it.oldVersion = latestVersion > (it.version.replace(".", "").toIntOrNull() ?: 0)
                         }
+                        // 1H-F16: drop releases with no asset for this
+                        // architecture instead of failing the whole call.
+                        .filter { it.assets.isNotEmpty() }
 
                     Result.success(releases)
                 } else {

@@ -157,7 +157,7 @@ When scraping high-volume endpoints protected by Cloudflare WAF, running full br
   (Matches JA3/JA4 TLS Fingerprint + Headers)
 ```
 
-- **Crucial Rule**: The `cf_clearance` cookie is cryptographically bound to the **Client IP**, **User-Agent**, and **TLS Fingerprint**. Sending the cookie via standard `requests` or `urllib` fails because Python's OpenSSL TLS fingerprint does not match Chrome's BoringSSL fingerprint. Use **`curl_cffi`** (with `impersonate="chrome124"`).
+- **Crucial Rule**: The `cf_clearance` cookie is cryptographically bound to the **Client IP**, **User-Agent**, and **TLS Fingerprint**. Sending the cookie via standard `requests` or `urllib` fails because Python's OpenSSL TLS fingerprint does not match Chrome's BoringSSL fingerprint. Use **`curl_cffi`** (with `impersonate="chrome152"` — Chrome 151/152 profiles shipped in curl_cffi 0.17.0 / curl-impersonate 2.3.0; `chrome124` was the April 2024 target and is stale. Re-check the newest supported `chrome*` target when this guide is next maintained — run `curl-cffi list` — and keep the impersonation target within a few releases of current Chrome stable, 158 as of 2026-12-02).
 
 ### Method 3: Standalone Bypass Proxy Servers
 - **FlareSolverr / Solverr**: Local Docker-based HTTP proxies that intercept requests, solve Cloudflare challenges using headless Chromium/Camoufox, and return the resolved HTML content and cookies.

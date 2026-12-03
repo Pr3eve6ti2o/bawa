@@ -63,7 +63,7 @@ The harness runs against a root-base build, and the port is overridable:
 
 Accepted. Implemented on this branch; verified by a full suite run
 against the root-base build — 24 tests, 18 passed, 6 failed — with
-all seven failing tests (six spec files) diagnosed from the
+all six failing tests (six spec files) diagnosed from the
 Playwright error-context snapshots and re-run individually to
 green: the Ethereum failover, refresh-failure, unlock-lock and the
 Jetton NOT price test in the first re-run; the devnet toggle, the

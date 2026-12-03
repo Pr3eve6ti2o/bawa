@@ -105,6 +105,7 @@ The remaining items below are as recorded 2026-11-23 unless noted.
   init in the signed BOC) and Issue 6 (`/track` cannot resolve the TON
   message hash shown as "Transaction") — see `DEVNET-ISSUES.md`. Both
   block mainnet TON behaviour too, not just devnet.
+  ✓ RESOLVED 2026-11-28 (see "Resolved since" above): Issue 5 CLOSED with live proof, Issue 6 FIXED. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
 - Devnet exception E1 expires 2027-02-20 — renew or remove devnet by
   then (removal checklist in `docs/DECISIONS.md` §9).
 - Mobile Receive screen 40 px shorter than the saved mobile build —
@@ -138,6 +139,12 @@ The remaining items below are as recorded 2026-11-23 unless noted.
 - Out of scope, unchanged: M-39 (GUI TON withdrawal), broadcast
   authorisation (mainnet broadcast still disabled), Android Gradle
   build (no SDK/JDK on gray-pinee).
+
+  Correction (2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F14):
+  "mainnet broadcast still disabled" no longer holds — EVM broadcast is
+  implemented via the single Send tap (DECISIONS.md §73); the first live
+  mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b…682a05`).
+  Non-EVM chains still cannot broadcast.
 
 ## Safety
 

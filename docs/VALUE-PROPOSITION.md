@@ -15,7 +15,7 @@ Subline, for the README and the welcome screen:
 
 > Bawa is a self-custodial wallet that runs in your browser. One recovery
 > phrase covers 87 chains, 22 enabled by default. Your keys are made on this device, encrypted
-> with your vault password, and never leave it. Sending is live on EVM chains only since 2026-11-29;
+> with your vault password (optional — a passwordless vault derives its envelope key from the empty password), and never leave it. Sending is live on EVM chains only since 2026-11-29;
 > nothing auto-sends and non-EVM chains still cannot broadcast — so nothing here can move your funds unless you send it.
 
 ## Why anyone would choose this wallet
@@ -26,7 +26,7 @@ this wallet does not ask for.
 
 1. **You hold the keys — really.** Your 24-word recovery phrase is made in
    this browser from 256 bits of secure entropy and encrypted with your
-   vault password. Your private keys stay in memory on this device while
+   vault password (optional — see the subline above). Your private keys stay in memory on this device while
    the wallet is open; they are never saved unencrypted, written to logs
    or sent online. There is no account holding your funds and nobody to
    freeze them. (Evidence: `apps/web/src/wallet/core.ts` — "Generate a

@@ -161,6 +161,12 @@ hands-on from fixtures verified first-hand in the probe; both files pass
    lane; flagged, not changed.
 3. Two ChainId definitions must stay in sync (`apps/web/src/engine/boundary.ts:4`
    and `packages/contracts/src/index.ts:3`); unification is a follow-up.
+
+   > CLOSED 2026-12-02 (fix-audit-3 Lane F, audit-redo finding 1F-F12):
+   > unified — `boundary.ts` now re-exports `ChainId` from
+   > `@bawa/contracts` (the two 87-chain unions were verified identical
+   > first); the boundary typetests still assert the re-exported type
+   > equals the contracts type, so a future drift fails the suite.
 4. New chains appear in Receive (derive/receive verified) but not in
    send/balance/history UI (blocked) and not in the import picker
    (hardcoded 4). UI exposure for new chains is other lanes' scope.

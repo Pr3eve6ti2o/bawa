@@ -158,7 +158,7 @@ under its own licences, included on the owner's explicit instruction.
 
 ## Field guides: FuckCaptcha
 
-`guides/fuckcaptcha/` holds the 39 guide files from FuckCaptcha (referred to as @fcukcaptcha) by @vsmutok — 37 type guides (one per CAPTCHA type), plus a solvers guide and a resources list. They are documentation, copied verbatim — with one exception to the 'no code' reading: `captchas/arcaptcha.md` embeds a complete, runnable ~90-line Python solver (Patchright + PuzzleCaptchaSolver, lines 62–126) as part of that verbatim guide, so code WAS imported with it (DA-163). Licence: CC0 1.0 Universal (see `guides/fuckcaptcha/LICENSE`). The guides header images point at the upstream assets folder and do not render from this copy; see the README in `guides/fuckcaptcha/` for details.
+`guides/fuckcaptcha/` holds the 39 guide files from FuckCaptcha (referred to as @fcukcaptcha) by @vsmutok — 37 type guides (one per CAPTCHA type), plus a solvers guide and a resources list. They are documentation, copied verbatim — with one exception to the 'no code' reading: `captchas/arcaptcha.md` embeds a complete, runnable ~90-line Python solver (Patchright + PuzzleCaptchaSolver, lines 62–126) as part of that verbatim guide, so code WAS imported with it (DA-163). Licence: CC0 1.0 Universal (see `guides/fuckcaptcha/LICENSE`). The guides' 38 header SVGs are vendored in this copy at `guides/assets/images/captchas/` (2026-12-02, fix-audit-3 Lane F, audit-redo finding 1H-F11) and render from this copy; see the README in `guides/fuckcaptcha/` for details.
 
 ## Authorised use only
 

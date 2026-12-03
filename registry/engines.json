@@ -68,12 +68,12 @@
       "name": "@ton/ton derivation cross-check",
       "status": "IMPLEMENTED_AND_VERIFIED",
       "source": "@ton/ton",
-      "revision": "unpinned",
+      "revision": "16.3.0",
       "licence": "Apache-2.0",
       "reviewed_at": "2026-11-10",
       "chains": ["ton"],
       "operations": ["derive"],
-      "notes": "Narrowly verified hands-on in M-39 (T1): local derivation from the published public key reproduces the fixture address exactly. Derivation cross-check only — not a wallet, not a withdrawal route."
+      "notes": "Narrowly verified hands-on in M-39 (T1): local derivation from the published public key reproduces the fixture address exactly. Pinned 16.3.0 — re-verified first-hand by T24 on 2026-11-12 with @ton/ton 16.3.0 (npm): Wallet V4 R2, workchain 0, wallet ID 698983191 reproduces all three fixture address forms (raw, non-bounceable, bounceable); see docs/05-watch-only/ton-watch-only-testing.md section 6. An earlier cross-check used 15.4.0 (docs/mainnet/MAINNET-VECTORS.md:113). Derivation cross-check only — not a wallet, not a withdrawal route; @ton/ton is cross-check evidence, not a repo dependency. (Pinned 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1H-F73.)"
     }
   ]
 }
