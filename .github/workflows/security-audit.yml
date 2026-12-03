@@ -64,7 +64,7 @@ jobs:
         run: semgrep scan --config p/javascript --config p/typescript --config p/python --config p/kotlin --config p/security-audit --config p/secrets
 
       - name: Setup Go (for OSV-Scanner)
-        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # setup-go@v5
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # setup-go@v7.1.0
         with:
           go-version: "1.27.3"
 
