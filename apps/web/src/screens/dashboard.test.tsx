@@ -1702,12 +1702,12 @@ describe('dashboard screen', () => {
     }
   });
 
-  it('while locked, failed asset rows offer Unlock instead of a dead Retry', async () => {
+  it('while locked, the dashboard offers one Unlock and the asset rows name the lock without a second button', async () => {
     // While the vault is locked there is no derived address in state,
     // so a balance refetch can only fail again with no-address: the
-    // per-row Retry must not be offered, and the page must point at
-    // the unlock screen instead. The hero already swaps its own
-    // Retry for Unlock while locked; this covers the asset rows.
+    // per-row Retry must not be offered. S2-03: the hero's Unlock is
+    // the dashboard's ONE Unlock action (primary) — the asset rows
+    // name the lock only ("Unlock above"), with no second button.
     setWallet(
       balancesFor({
         btc: { status: 'error', reason: 'no-address' },
@@ -1727,8 +1727,13 @@ describe('dashboard screen', () => {
       // fix-import-err-name-not-resolved: the mount tick refreshes once
       // on mount; no Retry button is offered while locked.
       expect(mockRefreshBalances).toHaveBeenCalledTimes(1);
-      expect(mounted.div.querySelector('a[href="/lock"]')).not.toBeNull();
+      const unlockLinks = [...mounted.div.querySelectorAll('a[href="/lock"]')];
+      expect(unlockLinks).toHaveLength(1);
+      // The one Unlock is the hero's primary action (coral), not a
+      // secondary button repeated down the page.
+      expect(unlockLinks[0]?.className).toContain('bg-coral');
       expect(mounted.div.textContent).toContain('Locked. Unlock to see balances.');
+      expect(mounted.div.textContent).toContain('Locked. Unlock above to see balances.');
     } finally {
       await mounted.cleanup();
     }
@@ -1776,9 +1781,11 @@ describe('dashboard screen', () => {
     }
   });
 
-  it('while locked, unavailable history offers Unlock instead of a dead Retry', async () => {
+  it('while locked, history names the lock without a second Unlock button', async () => {
     // History refresh needs a derived address too, so while locked
-    // it fails the same way balances do: no Retry, an Unlock prompt.
+    // it fails the same way balances do: no Retry. S2-03: the hero's
+    // Unlock is the dashboard's one Unlock action — Recent activity
+    // names the lock only ("Unlock above"), with no button of its own.
     const mockRefreshHistory = vi.fn().mockResolvedValue(undefined);
     setWallet(
       balancesFor({
@@ -1814,8 +1821,8 @@ describe('dashboard screen', () => {
       // longer calls refreshHistory; no Retry button is offered while
       // locked.
       expect(mockRefreshHistory).not.toHaveBeenCalled();
-      expect(mounted.div.textContent).toContain('Locked. Unlock to see activity.');
-      expect(mounted.div.querySelector('a[href="/lock"]')).not.toBeNull();
+      expect(mounted.div.textContent).toContain('Locked. Unlock above to see activity.');
+      expect(mounted.div.querySelectorAll('a[href="/lock"]')).toHaveLength(1);
     } finally {
       await mounted.cleanup();
     }

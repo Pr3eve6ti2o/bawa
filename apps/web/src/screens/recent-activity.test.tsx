@@ -246,7 +246,10 @@ describe('recent activity', () => {
     }
   });
 
-  it('while locked, unavailable history offers Unlock instead of Retry', async () => {
+  it('while locked, unavailable history names the lock without its own Unlock button', async () => {
+    // S2-03: RecentActivity carries no Unlock of its own — the
+    // dashboard hero above it is the one Unlock action. The locked
+    // notice names the lock only, and no Retry is offered.
     setWallet(
       historyFor({
         btc: { status: 'unavailable', reason: 'no-address', txs: [] },
@@ -257,8 +260,8 @@ describe('recent activity', () => {
     const mounted = await mountComponent();
     try {
       expect(retryButtons(mounted.div)).toHaveLength(0);
-      expect(mounted.div.textContent).toContain('Locked. Unlock to see activity.');
-      expect(mounted.div.querySelector('a[href="/lock"]')).not.toBeNull();
+      expect(mounted.div.textContent).toContain('Locked. Unlock above to see activity.');
+      expect(mounted.div.querySelector('a[href="/lock"]')).toBeNull();
     } finally {
       await mounted.cleanup();
     }

@@ -1278,6 +1278,15 @@ interface AssetRowsProps {
    * user's money. Undefined means "read the persisted toggle".
    */
   hideBalance?: boolean;
+  /**
+   * S2-03: suppress the list's own locked Unlock button. The
+   * dashboard hero already carries the one Unlock action while
+   * locked, so the dashboard passes this and the list names the
+   * lock only ("Locked. Unlock above to see balances."). Every
+   * other caller (the Assets screen) keeps the button: there the
+   * list IS the only Unlock on the page.
+   */
+  hideLockedUnlock?: boolean;
 }
 
 /**
@@ -1314,7 +1323,8 @@ interface AssetRowsProps {
  * (real logo, one plain line, one action — the action being the
  * list-level Refresh). While the vault is locked, a failed row shows
  * no retry affordance at all and the list shows one Unlock prompt
- * instead.
+ * instead — except on the dashboard, where hideLockedUnlock leaves
+ * the prompt out and the hero's Unlock is the one action (S2-03).
  *
  * Token balances refresh when these rows mount (and when the vault
  * addresses change): the wallet context refreshes them on demand, not
@@ -1353,6 +1363,7 @@ export function AssetRows({
   walletFilter = 'all',
   onRefreshPrices,
   hideBalance: hideBalanceProp,
+  hideLockedUnlock,
 }: AssetRowsProps) {
   const wallet = useWallet();
   // H1 (S1 H3): the persisted eye-toggle value (dashboard.tsx keeps
@@ -2020,6 +2031,14 @@ export function AssetRows({
     // no balances at all.
     if (models.length === 0) {
       if (isLocked) {
+        // S2-03: on the dashboard the hero is the one Unlock action —
+        // the list names the lock only. Every other caller keeps the
+        // button (see hideLockedUnlock).
+        if (hideLockedUnlock) {
+          return (
+            <p className="p-4 text-sm text-muted-foreground">Locked. Unlock above to see balances.</p>
+          );
+        }
         return (
           <div className="flex items-center justify-between gap-3 p-4">
             <p className="text-sm text-muted-foreground">Locked. Unlock to see balances.</p>
@@ -2058,18 +2077,25 @@ export function AssetRows({
   // replaces any retry affordance for the whole list, using the same copy
   // as the dashboard hero's locked message. It shows only when a row
   // actually failed — a locked vault with nothing to retry gets no
-  // prompt.
+  // prompt. S2-03: on the dashboard the hero already carries the one
+  // Unlock action, so hideLockedUnlock renders the notice without a
+  // second button ("Unlock above") — the Assets screen keeps the
+  // button, where the list is the only Unlock on the page.
   const hasFailedRow = visible.some(
     (model) => model.kind === 'unavailable',
   );
   const lockedNotice =
     isLocked && hasFailedRow ? (
-      <div className="flex items-center justify-between gap-3 px-4 py-3">
-        <p className="text-sm text-muted-foreground">Locked. Unlock to see balances.</p>
-        <Button type="button" variant="secondary" asChild>
-          <Link to="/lock">Unlock</Link>
-        </Button>
-      </div>
+      hideLockedUnlock ? (
+        <p className="px-4 py-3 text-sm text-muted-foreground">Locked. Unlock above to see balances.</p>
+      ) : (
+        <div className="flex items-center justify-between gap-3 px-4 py-3">
+          <p className="text-sm text-muted-foreground">Locked. Unlock to see balances.</p>
+          <Button type="button" variant="secondary" asChild>
+            <Link to="/lock">Unlock</Link>
+          </Button>
+        </div>
+      )
     ) : null;
 
   // F4 (I-19): a failed price used to print "Price error" on every

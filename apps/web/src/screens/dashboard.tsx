@@ -1722,7 +1722,11 @@ export function DashboardScreen() {
             labels, same order, same behaviour — only the gap. */}
         <div className="flex flex-wrap gap-2">
           {isLocked ? (
-            <Button type="button" variant="secondary" asChild>
+            // S2-03: the hero Unlock is the dashboard's ONE primary
+            // action while locked — the Assets list and Recent
+            // activity below name the lock only, with no second
+            // Unlock button competing with it.
+            <Button type="button" variant="primary" asChild>
               <Link to="/lock">Unlock</Link>
             </Button>
           ) : (
@@ -1875,7 +1879,7 @@ export function DashboardScreen() {
                   Devnet: 4 test networks only. No total — test tokens have no value. Prices below are live market prices.
                 </p>
               )}
-              <AssetRows hideZero={hideZero} hideBalance={hideBalance} onShowAll={() => setHideZero(false)} prices={pricesState.entries} pricesNowMs={Date.now()} pricesLoading={pricesLoading} tokenPrices={tokenPricesState.entries} tokenPricesNowMs={Date.now()} tokenPricesLoading={tokenPricesLoading} walletFilter={viewingVaultOnly ? 'vault' : selectedWatchAddress !== undefined ? { kind: 'watch', address: selectedWatchAddress } : 'all'} onRefreshPrices={() => { refreshPrices(); refreshTokenPrices(); }} />
+              <AssetRows hideLockedUnlock hideZero={hideZero} hideBalance={hideBalance} onShowAll={() => setHideZero(false)} prices={pricesState.entries} pricesNowMs={Date.now()} pricesLoading={pricesLoading} tokenPrices={tokenPricesState.entries} tokenPricesNowMs={Date.now()} tokenPricesLoading={tokenPricesLoading} walletFilter={viewingVaultOnly ? 'vault' : selectedWatchAddress !== undefined ? { kind: 'watch', address: selectedWatchAddress } : 'all'} onRefreshPrices={() => { refreshPrices(); refreshTokenPrices(); }} />
             </Card>
             {/* P1 item 6 (F1): the breakdown is a disclosure under the
                 list now, not a second copy of the holdings on the page

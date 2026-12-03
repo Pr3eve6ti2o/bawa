@@ -25,10 +25,11 @@ export function RecentActivity() {
   // a history refetch can only fail again with no-address (see
   // refreshHistory in state/wallet-context) — the same dead-Retry
   // mechanism as the balance rows. The per-chain Retry is suppressed
-  // while locked and one Unlock prompt replaces it. 'no-vault' keeps
-  // its Retry: a watch-only xpub address can still load history. A
-  // chain whose own reason is no-address has no Retry either — with no
-  // address to fetch for, a refetch cannot run.
+  // while locked and no Retry is offered: the hero's Unlock is the one
+  // action while locked (S2-03), so this section names the lock only.
+  // 'no-vault' keeps its Retry: a watch-only xpub address can still
+  // load history. A chain whose own reason is no-address has no Retry
+  // either — with no address to fetch for, a refetch cannot run.
   const isLocked = vaultState === 'locked';
 
   // `history` is optional-chained throughout: the dashboard tests mock a
@@ -122,7 +123,7 @@ export function RecentActivity() {
         // friends) is different: when every chain failed the
         // unavailable rows win over "No activity yet"
         // (text-spacing.test.tsx, Lane C). While locked the per-chain
-        // text stays, with the Unlock prompt below it — the vault must
+        // text stays, with the locked notice below it — the vault must
         // open before any history can load at all.
         const hasActivity = rows.length > 0;
         // 1B-F08: the preview shows the latest few rows only; the full
@@ -253,12 +254,12 @@ export function RecentActivity() {
                 )}
               </div>
             ))}
+            {/* S2-03: the locked notice names the lock only — no
+                second Unlock button. The hero above carries the
+                dashboard's one Unlock action. */}
             {isLocked && anyUnavailable && (
-              <div className="flex items-center justify-between gap-3 rounded-flat-lg border border-ink bg-paper px-4 py-3">
-                <p className="text-sm text-panel-text-soft">Locked. Unlock to see activity.</p>
-                <Button type="button" variant="secondary" asChild size="sm">
-                  <Link to="/lock">Unlock</Link>
-                </Button>
+              <div className="rounded-flat-lg border border-ink bg-paper px-4 py-3">
+                <p className="text-sm text-panel-text-soft">Locked. Unlock above to see activity.</p>
               </div>
             )}
           </>
