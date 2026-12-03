@@ -622,6 +622,9 @@ export function WalletManagementScreen() {
                     <Button
                       type="button"
                       variant="secondary"
+                      // Lane G5 (F1): min-w-11 -- the "10" label measured
+                      // 41 px wide, under the 44 px touch rule.
+                      className="min-w-11"
                       aria-label="Create 10 accounts"
                       onClick={() => requestCreateAccounts(10)}
                       disabled={isCreating || !createVaultAccounts}
@@ -633,6 +636,9 @@ export function WalletManagementScreen() {
                     <Button
                       type="button"
                       variant="secondary"
+                      // Lane G5 (F1): min-w-11 -- pins the width at 44 px
+                      // like the "10" button (was exactly 44 px).
+                      className="min-w-11"
                       aria-label="Create 50 accounts"
                       onClick={() => requestCreateAccounts(50)}
                       disabled={isCreating || !createVaultAccounts}

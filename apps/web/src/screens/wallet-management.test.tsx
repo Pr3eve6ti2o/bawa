@@ -584,6 +584,27 @@ describe('wallet management — accounts list and bulk creation', () => {
     }
   });
 
+  it('bulk 10/50 buttons are 44px wide (Lane G5, F1)', async () => {
+    setWallet(vi.fn(async () => {}), { account: 0, index: 0 }, {
+      vaultAccounts: [0],
+    });
+    const mounted = await mountScreen();
+    try {
+      // The "10" label measured 41 px wide live (sm is h-11 px-3,
+      // so a two-digit label is only as wide as its glyphs); min-w-11
+      // pins both buttons at the 44 px touch width.
+      for (const label of ['Create 10 accounts', 'Create 50 accounts']) {
+        const button = mounted.div.querySelector(
+          `[aria-label="${label}"]`,
+        ) as HTMLButtonElement | null;
+        expect(button).not.toBeNull();
+        expect(button?.className).toContain('min-w-11');
+      }
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('creates 10 new accounts from the bulk control and names them', async () => {
     const created = Array.from({ length: 10 }, (_, i) => i + 1);
     const createVaultAccounts = vi.fn(async () => created);
