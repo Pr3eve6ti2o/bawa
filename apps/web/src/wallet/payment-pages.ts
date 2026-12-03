@@ -389,11 +389,13 @@ function compareBaseUnits(a: string, b: string): number {
  * transfer hash (from `wallet/payment-confirmation.ts`). A verdict
  * rules when present and available: a transfer counts as confirmed
  * only when the pinned policy says so (BTC 6 confirmations; ETH
- * finalised + 12) — the adapter's `status === 'confirmed'` alone
- * never settles a payment once a verdict exists. A verdict of
- * `unavailable` (no chain view: TRX/TON, or a failed fetch) falls
- * back to the adapter status, so the page keeps working where the
- * policy cannot be checked yet.
+ * finalised + 12; TRX solidified; TON anchored and delivered — TON
+ * caps at `included` from the single-transaction view, see
+ * `wallet/payment-confirmation.ts`) — the adapter's
+ * `status === 'confirmed'` alone never settles a payment once a
+ * verdict exists. A verdict of `unavailable` (no chain view for the
+ * chain, or a failed fetch) falls back to the adapter status, so the
+ * page keeps working where the policy cannot be checked yet.
  */
 export function derivePaymentStatus(
   params: PaymentPageParams,

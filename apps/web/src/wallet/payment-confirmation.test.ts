@@ -1,7 +1,9 @@
 // C-M07: the confirmation-policy evaluators wired into the payment
-// pages — chain views fetched for real (fake RPC / fake mempool
-// responses here), assessed with the pinned policy. Fixture hashes
-// and heights only; no live network, no funds moved.
+// pages — chain views fetched for real (fake RPC / fake mempool /
+// fake Trongrid / fake TonAPI responses here), assessed with the
+// pinned policy. Fixture hashes and heights only; no live network,
+// no funds moved.
+import { Buffer } from 'node:buffer';
 import { describe, expect, it } from 'vitest';
 import {
   assessPaymentTx,
@@ -14,6 +16,9 @@ import type { PaymentIncomingTx } from './payment-pages';
 
 const EVM_HASH = `0x${'ab'.repeat(32)}`;
 const BTC_HASH = 'aa'.repeat(32);
+const TRX_HASH = 'bb'.repeat(32);
+const TON_HASH = 'cc'.repeat(32);
+const TON_HASH_B64 = Buffer.from(TON_HASH, 'hex').toString('base64');
 const NOW = 1_797_000_000_000;
 
 function tx(overrides: Partial<PaymentIncomingTx> = {}): PaymentIncomingTx {
@@ -109,12 +114,13 @@ function btcFetch(opts: {
 }
 
 describe('supportsPaymentChainView', () => {
-  it('supports BTC and every EVM chain, not TRX or TON', () => {
+  it('supports BTC, TRX, TON and every EVM chain', () => {
     expect(supportsPaymentChainView('btc')).toBe(true);
     expect(supportsPaymentChainView('eth')).toBe(true);
     expect(supportsPaymentChainView('op')).toBe(true);
-    expect(supportsPaymentChainView('trx')).toBe(false);
-    expect(supportsPaymentChainView('ton')).toBe(false);
+    expect(supportsPaymentChainView('trx')).toBe(true);
+    expect(supportsPaymentChainView('ton')).toBe(true);
+    expect(supportsPaymentChainView('sol')).toBe(false);
   });
 });
 
@@ -246,11 +252,210 @@ describe('BTC chain view (6 confirmations)', () => {
   });
 });
 
+/** Fake Trongrid JSON fetch, keyed by endpoint. */
+function trxFetch(opts: {
+  found?: boolean;
+  executed?: boolean;
+  contractRet?: 'SUCCESS' | 'FAILED';
+  blockNumber?: number;
+  solidified?: number;
+  throwOn?: string;
+}): (url: string) => Promise<unknown> {
+  const found = opts.found ?? true;
+  const executed = opts.executed ?? true;
+  const contractRet = opts.contractRet ?? 'SUCCESS';
+  const blockNumber = opts.blockNumber ?? 100;
+  const solidified = opts.solidified ?? 105;
+  return async (url: string) => {
+    if (opts.throwOn !== undefined && url.includes(opts.throwOn)) {
+      throw new Error('boom');
+    }
+    if (url.includes('/wallet/gettransactionbyid')) {
+      if (!found) return {};
+      if (!executed) return { txID: TRX_HASH };
+      return { txID: TRX_HASH, ret: [{ contractRet }] };
+    }
+    if (url.includes('/wallet/gettransactioninfobyid')) {
+      if (!found) return {};
+      return { id: TRX_HASH, blockNumber };
+    }
+    if (url.includes('/walletsolidity/getnowblock')) {
+      return { block_header: { raw_data: { number: solidified } } };
+    }
+    throw new Error(`unexpected url ${url}`);
+  };
+}
+
+/** Fake TonAPI JSON fetch, keyed by endpoint. */
+function tonFetch(opts: {
+  found?: boolean;
+  success?: boolean;
+  aborted?: boolean;
+  bounced?: boolean;
+  headSeqno?: number;
+  throwOn?: string;
+}): (url: string) => Promise<unknown> {
+  const found = opts.found ?? true;
+  const success = opts.success ?? true;
+  const aborted = opts.aborted ?? false;
+  const bounced = opts.bounced ?? false;
+  const headSeqno = opts.headSeqno ?? 200;
+  return async (url: string) => {
+    if (opts.throwOn !== undefined && url.includes(opts.throwOn)) {
+      throw new Error('boom');
+    }
+    if (url.includes('/v2/blockchain/transactions/')) {
+      if (!found) throw new Error('HTTP 404');
+      return {
+        hash: TON_HASH,
+        lt: 42954571000001,
+        block: '(0,8000000000000000,40391966)',
+        success,
+        aborted,
+        out_msgs: [
+          {
+            msg_type: 'int_msg',
+            bounced,
+            bounce: false,
+            destination: { address: '0:08a386701030a10ae224e490666a6b80ad0a9712f4d7898065e760ae0503ad4e' },
+            value: 985488590,
+          },
+        ],
+      };
+    }
+    if (url.includes('/v2/blockchain/masterchain-head')) {
+      return { seqno: headSeqno };
+    }
+    throw new Error(`unexpected url ${url}`);
+  };
+}
+
+describe('TRX chain view (solidified)', () => {
+  it('confirms when the inclusion block is solidified', async () => {
+    const view = await fetchPaymentChainView('trx', TRX_HASH, {
+      fetchJsonImpl: trxFetch({}),
+    });
+    expect(view.status).toBe('ok');
+    const verdict = assessPaymentTx('trx', tx({ hash: TRX_HASH }), view);
+    expect(verdict.state).toBe('confirmed');
+    expect(verdict.settlementEligible).toBe(true);
+    expect(verdict.confirmations).toBe(null);
+  });
+
+  it('is included when the inclusion block is not solidified yet', async () => {
+    const view = await fetchPaymentChainView('trx', TRX_HASH, {
+      fetchJsonImpl: trxFetch({ solidified: 99 }),
+    });
+    const verdict = assessPaymentTx('trx', tx({ hash: TRX_HASH }), view);
+    expect(verdict.state).toBe('included');
+    expect(verdict.settlementEligible).toBe(false);
+  });
+
+  it('never confirms a FAILED execution, even when the adapter said confirmed', async () => {
+    const view = await fetchPaymentChainView('trx', TRX_HASH, {
+      fetchJsonImpl: trxFetch({ contractRet: 'FAILED' }),
+    });
+    expect(view.status).toBe('reverted');
+    const verdict = assessPaymentTx('trx', tx({ hash: TRX_HASH }), view);
+    expect(verdict.state).toBe('included');
+    expect(verdict.settlementEligible).toBe(false);
+  });
+
+  it('is unknown when the indexer does not know the transaction', async () => {
+    const view = await fetchPaymentChainView('trx', TRX_HASH, {
+      fetchJsonImpl: trxFetch({ found: false }),
+    });
+    expect(view.status).toBe('ok');
+    const verdict = assessPaymentTx('trx', tx({ hash: TRX_HASH }), view);
+    expect(verdict.state).toBe('unknown');
+    expect(verdict.settlementEligible).toBe(false);
+  });
+
+  it('is unknown when the transaction is known but has no execution result yet', async () => {
+    const view = await fetchPaymentChainView('trx', TRX_HASH, {
+      fetchJsonImpl: trxFetch({ executed: false }),
+    });
+    const verdict = assessPaymentTx('trx', tx({ hash: TRX_HASH }), view);
+    expect(verdict.state).toBe('unknown');
+    expect(verdict.settlementEligible).toBe(false);
+  });
+
+  it('is unavailable when the solidified block cannot be fetched', async () => {
+    const view = await fetchPaymentChainView('trx', TRX_HASH, {
+      fetchJsonImpl: trxFetch({ throwOn: 'getnowblock' }),
+    });
+    expect(view.status).toBe('error');
+    const verdict = assessPaymentTx('trx', tx({ hash: TRX_HASH }), view);
+    expect(verdict.state).toBe('unavailable');
+  });
+});
+
+describe('TON chain view (masterchain anchor)', () => {
+  it('is included, never confirmed: the single-transaction view cannot observe delivery', async () => {
+    // The TON policy needs an outgoing-message outcome of
+    // 'delivered' to confirm, and that is only visible in the
+    // destination's next transaction — so a fully included TON
+    // payment caps at `included` by design, not by failure.
+    const view = await fetchPaymentChainView('ton', TON_HASH, {
+      fetchJsonImpl: tonFetch({}),
+    });
+    expect(view.status).toBe('ok');
+    const verdict = assessPaymentTx('ton', tx({ hash: TON_HASH }), view);
+    expect(verdict.state).toBe('included');
+    expect(verdict.settlementEligible).toBe(false);
+  });
+
+  it('is included when the outgoing message bounced', async () => {
+    const view = await fetchPaymentChainView('ton', TON_HASH, {
+      fetchJsonImpl: tonFetch({ bounced: true }),
+    });
+    const verdict = assessPaymentTx('ton', tx({ hash: TON_HASH }), view);
+    expect(verdict.state).toBe('included');
+    expect(verdict.settlementEligible).toBe(false);
+  });
+
+  it('is included when the transaction failed', async () => {
+    const view = await fetchPaymentChainView('ton', TON_HASH, {
+      fetchJsonImpl: tonFetch({ success: false }),
+    });
+    const verdict = assessPaymentTx('ton', tx({ hash: TON_HASH }), view);
+    expect(verdict.state).toBe('included');
+    expect(verdict.settlementEligible).toBe(false);
+  });
+
+  it('is unknown when the indexer does not know the transaction', async () => {
+    const view = await fetchPaymentChainView('ton', TON_HASH, {
+      fetchJsonImpl: tonFetch({ found: false }),
+    });
+    expect(view.status).toBe('ok');
+    const verdict = assessPaymentTx('ton', tx({ hash: TON_HASH }), view);
+    expect(verdict.state).toBe('unknown');
+    expect(verdict.settlementEligible).toBe(false);
+  });
+
+  it('matches a base64 transaction hash against the hex observation', async () => {
+    const view = await fetchPaymentChainView('ton', TON_HASH, {
+      fetchJsonImpl: tonFetch({}),
+    });
+    const verdict = assessPaymentTx('ton', tx({ hash: TON_HASH_B64 }), view);
+    expect(verdict.state).toBe('included');
+  });
+
+  it('is unavailable when the masterchain head cannot be fetched', async () => {
+    const view = await fetchPaymentChainView('ton', TON_HASH, {
+      fetchJsonImpl: tonFetch({ throwOn: 'masterchain-head' }),
+    });
+    expect(view.status).toBe('error');
+    const verdict = assessPaymentTx('ton', tx({ hash: TON_HASH }), view);
+    expect(verdict.state).toBe('unavailable');
+  });
+});
+
 describe('assessPaymentTx guards', () => {
-  it('is unavailable for a chain with no view fetcher (TRX / TON)', async () => {
-    const view = await fetchPaymentChainView('trx', BTC_HASH);
+  it('is unavailable for a chain with no view fetcher (SOL)', async () => {
+    const view = await fetchPaymentChainView('sol', BTC_HASH);
     expect(view.status).toBe('unsupported');
-    const verdict = assessPaymentTx('trx', tx({ hash: BTC_HASH }), view);
+    const verdict = assessPaymentTx('sol', tx({ hash: BTC_HASH }), view);
     expect(verdict.state).toBe('unavailable');
   });
 

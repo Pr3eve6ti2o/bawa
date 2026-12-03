@@ -12,13 +12,24 @@
 // documented fallback, so the payer page never regresses to a state
 // it cannot reach.
 //
-// What is wired: BTC (mempool.space) and every EVM chain (the pinned
-// RPC client, assessed under the ETH rule: finalised + 12). What is
-// NOT wired: TRX and TON — no chain-view fetcher exists that can
-// build a TronObservation (solidified view) or TonObservation
-// (masterchain anchor + message outcome) from the current adapters,
-// so those verdicts stay `unavailable` and the adapter status rules.
-// That is the remaining C-M07 gap.
+// What is wired: BTC (mempool.space), every EVM chain (the pinned
+// RPC client, assessed under the ETH rule: finalised + 12), TRX
+// (Trongrid: gettransactionbyid for the execution result,
+// gettransactioninfobyid for the inclusion block — gettransactionbyid
+// carries no blockNumber, verified live 2026-12-03 on three included
+// transactions — and walletsolidity/getnowblock for the solidified
+// block) and TON (TonAPI: the transaction by hash plus
+// masterchain-head). TON caps at `included`: the single-transaction
+// view cannot observe the outgoing-message outcome the TON policy
+// needs for `confirmed` (delivery is only visible in the
+// destination's next transaction), and the inclusion anchor is not
+// observed either (the shard block's min_ref_mc_seqno is a lower
+// bound, not the anchor, so it is not used as one). A bounced,
+// failed or aborted TON transaction is still detected, and an
+// included one is `included`, never `unavailable`. A TRX or TON
+// transaction the indexer does not know is `unknown`, never
+// `unavailable`, so a missing transaction never falls back to the
+// adapter status — the payment stays settling.
 //
 // Read-only throughout. No signing, no broadcast, no funds moved.
 // A failed or malformed chain view never confirms: it yields
@@ -27,16 +38,27 @@
 import { CHAINS, type ChainId } from './chains';
 import {
   assessConfirmation,
+  evaluateTon,
+  evaluateTron,
   type ConfirmationObservation,
+  type Evaluation,
+  type TonObservation,
+  type TronObservation,
 } from '../engine/confirmation-policy';
 import { fetchJson } from './adapters/types';
+import { base64ToHex } from './adapters/ton';
 import { evmClientForChain, type EvmRpcClient } from './adapters/token-balances';
 import { isRecord } from './guards';
 import type { PaymentIncomingTx } from './payment-pages';
 
 /** Chains a policy verdict can be fetched for. */
 export function supportsPaymentChainView(chain: ChainId): boolean {
-  return chain === 'btc' || CHAINS[chain].evmChainId !== null;
+  return (
+    chain === 'btc' ||
+    chain === 'trx' ||
+    chain === 'ton' ||
+    CHAINS[chain].evmChainId !== null
+  );
 }
 
 /**
@@ -46,7 +68,14 @@ export function supportsPaymentChainView(chain: ChainId): boolean {
  * failed on-chain, so it moved no funds and can never confirm.
  */
 export type PaymentChainView =
-  | { status: 'ok'; observation: ConfirmationObservation }
+  | {
+      status: 'ok';
+      /** Which evaluator the observation belongs to. */
+      kind: 'confirmation';
+      observation: ConfirmationObservation;
+    }
+  | { status: 'ok'; kind: 'tron'; observation: TronObservation }
+  | { status: 'ok'; kind: 'ton'; observation: TonObservation }
   | { status: 'reverted'; reason: string }
   | { status: 'unsupported'; reason: string }
   | { status: 'error'; reason: string };
@@ -128,6 +157,7 @@ async function fetchBtcChainView(
       // carries it.
       return {
         status: 'ok',
+        kind: 'confirmation',
         observation: {
           chain: 'btc',
           txid: hash,
@@ -160,6 +190,7 @@ async function fetchBtcChainView(
     }
     return {
       status: 'ok',
+      kind: 'confirmation',
       observation: {
         chain: 'btc',
         txid: hash,
@@ -206,6 +237,7 @@ async function fetchEvmChainView(
       // No receipt yet: mempool-only.
       return {
         status: 'ok',
+        kind: 'confirmation',
         observation: {
           chain: 'eth',
           txid: hash,
@@ -256,6 +288,7 @@ async function fetchEvmChainView(
     }
     return {
       status: 'ok',
+      kind: 'confirmation',
       observation: {
         chain: 'eth',
         txid: hash,
@@ -277,11 +310,263 @@ async function fetchEvmChainView(
   }
 }
 
+const TRONGRID_API = 'https://api.trongrid.io';
+const TONAPI_API = 'https://tonapi.io';
+
+/** A TRX transaction the indexer does not know: included never. */
+function tronNotIncluded(hash: string): PaymentChainView {
+  return {
+    status: 'ok',
+    kind: 'tron',
+    observation: {
+      txid: hash,
+      included: false,
+      blockNumber: null,
+      contractRet: null,
+      solidifiedBlockNumber: null,
+      distinctSolidifyingSRs: null,
+      dataAvailable: false,
+      stale: false,
+    },
+  };
+}
+
+/**
+ * TRX chain view from Trongrid (keyless): the transaction record
+ * (`ret[0].contractRet`), the inclusion block number, and the latest
+ * solidified block.
+ *
+ * Two endpoints, because neither carries both facts:
+ * gettransactionbyid has the execution result but no blockNumber
+ * (verified live 2026-12-03: three included transactions, all
+ * without it — the tracker/reconcile path that reads blockNumber
+ * from gettransactionbyid therefore never sees an inclusion block),
+ * so the inclusion block comes from gettransactioninfobyid, and the
+ * solidified block from walletsolidity/getnowblock. A transaction
+ * known to the indexer but with no execution result yet is
+ * not-included (`unknown` under the evaluator), never an error: a
+ * missing result is not a failed fetch. A FAILED execution is
+ * `reverted` — it moved no funds and can never confirm.
+ */
+async function fetchTrxChainView(
+  hash: string,
+  fetchJsonImpl: (url: string, init?: RequestInit) => Promise<unknown>,
+): Promise<PaymentChainView> {
+  const post = (url: string, body: unknown) =>
+    fetchJsonImpl(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  try {
+    const byId = await post(`${TRONGRID_API}/wallet/gettransactionbyid`, {
+      value: hash,
+    });
+    if (!isRecord(byId) || Object.keys(byId).length === 0) {
+      return tronNotIncluded(hash);
+    }
+    if (
+      typeof byId.txID !== 'string' ||
+      byId.txID.toLowerCase() !== hash.toLowerCase()
+    ) {
+      return { status: 'error', reason: 'Unexpected transaction response shape.' };
+    }
+    if (!Array.isArray(byId.ret) || byId.ret.length === 0) {
+      // Known to the indexer, no execution result yet: not included.
+      return tronNotIncluded(hash);
+    }
+    const firstRet = byId.ret[0];
+    if (!isRecord(firstRet)) {
+      return { status: 'error', reason: 'Unexpected transaction response shape.' };
+    }
+    const contractRet = firstRet.contractRet;
+    if (contractRet !== 'SUCCESS' && contractRet !== 'FAILED') {
+      return { status: 'error', reason: 'Unexpected transaction response shape.' };
+    }
+    if (contractRet === 'FAILED') {
+      return { status: 'reverted', reason: 'Transaction failed on-chain.' };
+    }
+    const info = await post(`${TRONGRID_API}/wallet/gettransactioninfobyid`, {
+      value: hash,
+    });
+    if (
+      !isRecord(info) ||
+      Object.keys(info).length === 0 ||
+      typeof info.id !== 'string' ||
+      info.id.toLowerCase() !== hash.toLowerCase() ||
+      !isNonNegativeInteger(info.blockNumber)
+    ) {
+      return {
+        status: 'error',
+        reason: 'Unexpected transaction-info response shape.',
+      };
+    }
+    const solidifiedRaw = await post(`${TRONGRID_API}/walletsolidity/getnowblock`, {});
+    if (
+      !isRecord(solidifiedRaw) ||
+      !isRecord(solidifiedRaw.block_header) ||
+      !isRecord(solidifiedRaw.block_header.raw_data) ||
+      !isNonNegativeInteger(solidifiedRaw.block_header.raw_data.number)
+    ) {
+      return {
+        status: 'error',
+        reason: 'Unexpected solidified block response shape.',
+      };
+    }
+    return {
+      status: 'ok',
+      kind: 'tron',
+      observation: {
+        txid: hash,
+        included: true,
+        blockNumber: info.blockNumber,
+        contractRet: 'SUCCESS',
+        solidifiedBlockNumber: solidifiedRaw.block_header.raw_data.number,
+        distinctSolidifyingSRs: null,
+        dataAvailable: true,
+        stale: false,
+      },
+    };
+  } catch (error: unknown) {
+    return {
+      status: 'error',
+      reason: error instanceof Error ? error.message : 'Could not fetch the chain view.',
+    };
+  }
+}
+
+/**
+ * A TON transaction hash as lowercase hex: strips a 0x prefix, or
+ * converts the base64 form TonCenter uses. Null when neither shape.
+ */
+function normalizeTonTxid(hash: string): string | null {
+  const bare =
+    hash.startsWith('0x') || hash.startsWith('0X') ? hash.slice(2) : hash;
+  if (/^[0-9a-fA-F]{64}$/.test(bare)) return bare.toLowerCase();
+  if (/^[A-Za-z0-9+/]{43}=$/.test(bare)) {
+    try {
+      return base64ToHex(bare).toLowerCase();
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+/** TonAPI shard-block id: "(workchain,shard,seqno)". */
+const TON_BLOCK_PATTERN = /^\(\-?\d+,-?\d+,\d+\)$/;
+
+/**
+ * TON chain view from TonAPI (keyless): the transaction by hash plus
+ * the masterchain head. The shard block id comes from the
+ * transaction's `block` field; the inclusion anchor is NOT observed
+ * — the shard block's min_ref_mc_seqno is a lower bound on the
+ * anchor, not the anchor itself, so using it would weaken the
+ * policy's check — and the outgoing-message outcome is only
+ * observable as bounced / failed / aborted from this one
+ * transaction: `delivered` is visible only in the destination's next
+ * transaction, so the outcome stays null and the evaluator caps the
+ * verdict at `included`. A 404 is not-included (`unknown` under the
+ * evaluator), never an error: a missing transaction is not a failed
+ * fetch.
+ */
+async function fetchTonChainView(
+  hash: string,
+  fetchJsonImpl: (url: string, init?: RequestInit) => Promise<unknown>,
+): Promise<PaymentChainView> {
+  const hex = normalizeTonTxid(hash);
+  if (hex === null) {
+    return { status: 'error', reason: 'Invalid TON transaction hash format.' };
+  }
+  try {
+    let txRaw: unknown = null;
+    let notFound = false;
+    try {
+      txRaw = await fetchJsonImpl(
+        `${TONAPI_API}/v2/blockchain/transactions/${hex}`,
+      );
+    } catch (error: unknown) {
+      if (error instanceof Error && error.message === 'HTTP 404') {
+        notFound = true;
+      } else {
+        throw error;
+      }
+    }
+    const headRaw = await fetchJsonImpl(
+      `${TONAPI_API}/v2/blockchain/masterchain-head`,
+    );
+    if (!isRecord(headRaw) || !isNonNegativeInteger(headRaw.seqno)) {
+      return {
+        status: 'error',
+        reason: 'Unexpected masterchain head response shape.',
+      };
+    }
+    const currentMasterchainSeqno = headRaw.seqno;
+    if (notFound || txRaw === null) {
+      return {
+        status: 'ok',
+        kind: 'ton',
+        observation: {
+          txid: hex,
+          included: false,
+          shardBlockId: null,
+          inclusionAnchorSeqno: null,
+          currentMasterchainSeqno,
+          outMessageOutcome: null,
+          dataAvailable: true,
+          stale: false,
+        },
+      };
+    }
+    if (
+      !isRecord(txRaw) ||
+      typeof txRaw.hash !== 'string' ||
+      txRaw.hash.toLowerCase() !== hex ||
+      typeof txRaw.block !== 'string' ||
+      !TON_BLOCK_PATTERN.test(txRaw.block) ||
+      typeof txRaw.success !== 'boolean' ||
+      typeof txRaw.aborted !== 'boolean' ||
+      (txRaw.out_msgs !== undefined && !Array.isArray(txRaw.out_msgs))
+    ) {
+      return { status: 'error', reason: 'Unexpected transaction response shape.' };
+    }
+    const outMsgs = Array.isArray(txRaw.out_msgs) ? txRaw.out_msgs : [];
+    let outMessageOutcome: TonObservation['outMessageOutcome'] = null;
+    if (txRaw.aborted) {
+      outMessageOutcome = 'aborted';
+    } else if (!txRaw.success) {
+      outMessageOutcome = 'failed';
+    } else if (outMsgs.some((m) => isRecord(m) && m.bounced === true)) {
+      outMessageOutcome = 'bounced';
+    }
+    return {
+      status: 'ok',
+      kind: 'ton',
+      observation: {
+        txid: hex,
+        included: true,
+        shardBlockId: txRaw.block,
+        inclusionAnchorSeqno: null,
+        currentMasterchainSeqno,
+        outMessageOutcome,
+        dataAvailable: true,
+        stale: false,
+      },
+    };
+  } catch (error: unknown) {
+    return {
+      status: 'error',
+      reason: error instanceof Error ? error.message : 'Could not fetch the chain view.',
+    };
+  }
+}
+
 /**
  * Fetch the chain view for one payment transaction. BTC reads
- * mempool.space; EVM chains read the pinned RPC. Every other chain
- * (TRX, TON, …) has no chain-view fetcher that can build the
- * evaluator's observation yet, so it reports `unsupported` — the
+ * mempool.space; EVM chains read the pinned RPC; TRX reads Trongrid
+ * (transaction + transaction-info + solidified block); TON reads
+ * TonAPI (transaction by hash + masterchain head). Every other chain
+ * has no chain-view fetcher yet, so it reports `unsupported` — the
  * caller falls back to the adapter status.
  */
 export async function fetchPaymentChainView(
@@ -289,8 +574,15 @@ export async function fetchPaymentChainView(
   hash: string,
   deps: FetchPaymentChainViewDeps = {},
 ): Promise<PaymentChainView> {
+  const fetch = deps.fetchJsonImpl ?? fetchJson;
   if (chain === 'btc') {
-    return fetchBtcChainView(hash, deps.fetchJsonImpl ?? fetchJson);
+    return fetchBtcChainView(hash, fetch);
+  }
+  if (chain === 'trx') {
+    return fetchTrxChainView(hash, fetch);
+  }
+  if (chain === 'ton') {
+    return fetchTonChainView(hash, fetch);
   }
   if (CHAINS[chain].evmChainId !== null) {
     return fetchEvmChainView(chain, hash, deps.evmClient ?? evmClientForChain(chain));
@@ -332,8 +624,37 @@ export function assessPaymentTx(
       reason: view.reason,
     };
   }
-  if (view.observation.txid.toLowerCase() !== tx.hash.toLowerCase()) {
+  // TON hashes arrive hex, 0x-prefixed or base64 (TonCenter form);
+  // the observation always carries hex, so both sides normalise.
+  const observationTxid =
+    view.kind === 'ton'
+      ? normalizeTonTxid(view.observation.txid)
+      : view.observation.txid.toLowerCase();
+  const txHash =
+    view.kind === 'ton' ? normalizeTonTxid(tx.hash) : tx.hash.toLowerCase();
+  if (
+    observationTxid === null ||
+    txHash === null ||
+    observationTxid !== txHash
+  ) {
     return UNAVAILABLE('Chain view is for a different transaction.');
+  }
+  if (view.kind === 'tron' || view.kind === 'ton') {
+    // TRX/TON have no confirmation count in their evaluators — the
+    // verdict is the policy state itself. `confirmed` is the
+    // settlement flag in both (solidified for TRX; anchored and
+    // delivered for TON, which the single-transaction view cannot
+    // observe, so TON caps at `included`).
+    const evaluation: Evaluation =
+      view.kind === 'tron'
+        ? evaluateTron(view.observation)
+        : evaluateTon(view.observation);
+    return {
+      state: evaluation.state,
+      settlementEligible: evaluation.confirmed,
+      confirmations: null,
+      reason: evaluation.reason,
+    };
   }
   const assessment = assessConfirmation(view.observation);
   return {
