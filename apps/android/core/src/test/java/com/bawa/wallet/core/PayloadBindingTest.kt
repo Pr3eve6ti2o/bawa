@@ -408,6 +408,11 @@ class PayloadBindingTest {
         assertEquals("mainnet", PayloadBinding.btcAddressNetwork(BTC_GENESIS))
         assertEquals("mainnet", PayloadBinding.btcAddressNetwork(Fixtures.BTC_ADDRESS_0))
         assertEquals(null, PayloadBinding.btcAddressNetwork("not an address"))
+        // 1E-F51 follow-up: classification is checksum-validated,
+        // not prefix-only — a right-prefix string with a broken
+        // checksum is unrecognised, not testnet4/mainnet.
+        assertEquals(null, PayloadBinding.btcAddressNetwork("n12qRZwagfho36qqWLZBZ65sJWWWjCQoEx"))
+        assertEquals(null, PayloadBinding.btcAddressNetwork("tb1qqqgjyv6y24n80zyeqz4thnxaamlsqyfzxvhfp60w"))
     }
 
     @Test

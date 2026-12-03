@@ -109,43 +109,73 @@ object Validation {
     }
 
     /**
-     * Bech32 (BIP-173, witness v0) and Bech32m (BIP-350, witness v1
-     * taproot) verification for bc1q/tb1q/bc1p/tb1p addresses. Witness
-     * v0 uses the Bech32 checksum (polymod 1) with a 20- or 32-byte
-     * program; v1 (taproot) uses Bech32m (polymod 0x2bc830a3) with a
-     * 32-byte program. Any other witness version is rejected.
+     * Bech32 (BIP-173, witness v0) / Bech32m (BIP-350, witness v1)
+     * checksum verification. Returns Triple(hrp, witness version,
+     * program groups) when the checksum verifies, null otherwise.
+     * Does NOT judge the program shape — callers decide which shapes
+     * they accept. Split out of isValidBtcSegwit (1E-F51 follow-up):
+     * network classification needs the checksum, not the shape.
      */
-    fun isValidBtcSegwit(address: String): Boolean {
+    private fun bech32Verified(address: String): Triple<String, Int, Int>? {
         val lower = address.lowercase()
-        if (address != lower && address != address.uppercase()) return false // mixed case forbidden
+        if (address != lower && address != address.uppercase()) return null // mixed case forbidden
         val pos = lower.lastIndexOf('1')
-        if (pos < 1) return false
+        if (pos < 1) return null
         val hrp = lower.substring(0, pos)
-        if (hrp != "bc" && hrp != "tb") return false
+        if (hrp != "bc" && hrp != "tb") return null
         val dataPart = lower.substring(pos + 1)
-        if (dataPart.length < 8 || dataPart.length > 90) return false
+        if (dataPart.length < 8 || dataPart.length > 90) return null
         val values = IntArray(dataPart.length)
         for (i in dataPart.indices) {
             val v = BECH32_CHARSET.indexOf(dataPart[i])
-            if (v < 0) return false
+            if (v < 0) return null
             values[i] = v
         }
         val version = values[0]
         val expectedPolymod = when (version) {
             0 -> 1
             1 -> 0x2bc830a3
-            else -> return false
+            else -> return null
         }
         val combined = bech32HrpExpand(hrp) + values
-        if (bech32Polymod(combined) != expectedPolymod) return false
-        val programBits = dataPart.length - 7 // minus version + 6-char checksum
-        // 5-bit groups: v0 20 bytes -> 32 groups, 32 bytes -> 52 groups;
-        // v1 (taproot) is always a 32-byte program -> 52 groups.
+        if (bech32Polymod(combined) != expectedPolymod) return null
+        return Triple(hrp, version, dataPart.length - 7) // minus version + 6-char checksum
+    }
+
+    /**
+     * Bech32 (BIP-173, witness v0) and Bech32m (BIP-350, witness v1
+     * taproot) verification for bc1q/tb1q/bc1p/tb1p addresses. Witness
+     * v0 uses the Bech32 checksum (polymod 1) with a 20- or 32-byte
+     * program; v1 (taproot) uses Bech32m (polymod 0x2bc830a3) with a
+     * 32-byte program. Any other witness version is rejected.
+     * (5-bit groups: v0 20 bytes -> 32 groups, 32 bytes -> 52 groups;
+     * v1 (taproot) is always a 32-byte program -> 52 groups.)
+     */
+    fun isValidBtcSegwit(address: String): Boolean {
+        val (_, version, programBits) = bech32Verified(address) ?: return false
         return when (version) {
             0 -> programBits == 32 || programBits == 52
             1 -> programBits == 52
             else -> false
         }
+    }
+
+    /**
+     * Network of a checksummed bech32/bech32m address: "mainnet" for
+     * bc1, "testnet4" for tb1, null otherwise. Unlike isValidBtcSegwit
+     * this does NOT restrict the witness program to the shapes this
+     * wallet derives (20/32 bytes) — a checksummed address with an
+     * unusual program is still on its hrp's network, and the payload
+     * network guard only needs the network. The program must still be
+     * in the BIP-141 range (2–40 bytes, i.e. 4–64 groups). This
+     * matters in practice: the PayloadBinding fixtures BTC_RECIPIENT /
+     * BTC_TESTNET are checksummed but encode 21-byte programs, so the
+     * shape check rejects them while the network check accepts them.
+     */
+    fun btcSegwitNetwork(address: String): String? {
+        val (hrp, _, programBits) = bech32Verified(address) ?: return null
+        if (programBits < 4 || programBits > 64) return null
+        return if (hrp == "tb") "testnet4" else "mainnet"
     }
 
     /** Base58Check P2PKH (0x00) / P2SH (0x05) with a valid checksum. */
@@ -156,6 +186,22 @@ object Validation {
         val payload = decoded.copyOfRange(0, 21)
         val checksum = decoded.copyOfRange(21, 25)
         return doubleSha256(payload).copyOfRange(0, 4).contentEquals(checksum)
+    }
+
+    /**
+     * Base58Check version byte of a checksummed 25-byte address, or
+     * null when the string is not one. The caller maps the version:
+     * 0x00/0x05 mainnet (P2PKH/P2SH), 0x6f/0xc4 testnet (P2PKH/P2SH).
+     * A bare prefix check is not enough — any garbage starting with
+     * m, n or 2 would otherwise classify as testnet (1E-F51 follow-up).
+     */
+    fun btcBase58Version(address: String): Int? {
+        val decoded = decodeBase58(address) ?: return null
+        if (decoded.size != 25) return null
+        val payload = decoded.copyOfRange(0, 21)
+        val checksum = decoded.copyOfRange(21, 25)
+        if (!doubleSha256(payload).copyOfRange(0, 4).contentEquals(checksum)) return null
+        return decoded[0].toInt() and 0xff
     }
 
     /**

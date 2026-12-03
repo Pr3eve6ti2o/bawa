@@ -231,16 +231,28 @@ object PayloadBinding {
         else -> null
     }
 
-    /** "mainnet" for bc1/1/3 addresses, "testnet4" for tb1/m/n/2, null otherwise. */
+    /**
+     * "mainnet" for checksummed bc1/1/3 addresses, "testnet4" for
+     * checksummed tb1/m/n/2, null otherwise. Classification is
+     * checksum-validated, not prefix-only: 1E-F51 mapped bare
+     * prefixes, so any string starting with m, n or 2 (e.g. "not an
+     * address") classified as testnet4 and the payload network guard
+     * below treated garbage as a testnet address. Base58 inputs go
+     * through Base58Check (25 bytes, valid checksum) and map on the
+     * version byte (0x00/0x05 mainnet, 0x6f/0xc4 testnet); bech32
+     * inputs go through the BIP-173/350 checksum and map on the hrp
+     * (Validation.btcSegwitNetwork — any in-range program, not only
+     * the 20/32-byte shapes this wallet derives, since the
+     * PayloadBinding fixtures encode 21-byte programs).
+     */
     fun btcAddressNetwork(address: String): String? {
         val lower = address.lowercase()
-        return when {
-            // 1E-F51: testnet base58 (m/n P2PKH, 2 P2SH) maps to
-            // testnet4 too — before this only tb1 did, so a testnet
-            // payload with a base58 address was refused as a network
-            // mismatch and testnet BTC signing was bech32-only.
-            lower.startsWith("tb1") || lower.startsWith("m") || lower.startsWith("n") || lower.startsWith("2") -> "testnet4"
-            lower.startsWith("bc1") || lower.startsWith("1") || lower.startsWith("3") -> "mainnet"
+        if (lower.startsWith("bc1") || lower.startsWith("tb1")) {
+            return Validation.btcSegwitNetwork(address)
+        }
+        return when (Validation.btcBase58Version(address)) {
+            0x00, 0x05 -> "mainnet"
+            0x6f, 0xc4 -> "testnet4"
             else -> null
         }
     }
