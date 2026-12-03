@@ -1743,10 +1743,14 @@ export function DashboardScreen() {
           <Button type="button" variant="secondary" disabled={pricesLoading} onClick={() => refreshPrices()}>{pricesLoading ? 'Refreshing prices…' : 'Refresh prices'}</Button>
         </div>
       </div>
-      {/* S1 (single-column stacked): the actions row follows the hero
-          in the single column, balance first, actions second, at every
-          width - no right column beside the hero. */}
-      <div className="grid grid-cols-3 gap-2">
+      {/* S2-01 (single-column stacked, polished): the actions are one
+          labelled full-width section below the hero at every width —
+          one row of six from sm up, two rows of three below it (the
+          tiles are icon + one word, so six across still holds at the
+          640px tablet band). No right column beside the hero. */}
+      <section aria-label="Quick actions" className="space-y-3">
+        <h2 className="font-semibold text-ink">Quick actions</h2>
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
         {/* P3-B (style B): the action tiles are flat — one icon + one
             word each, 1px hairline border, uniform 8px radius, flat
             sun disc (no 2px ink border, no wobble). P0 made them
@@ -1814,7 +1818,8 @@ export function DashboardScreen() {
             {copyLabel === 'copied' ? 'Copied!' : copyLabel === 'failed' ? "Couldn't copy" : 'Copy'}
           </span>
         </button>
-      </div>
+        </div>
+      </section>
 
       {/* P1 item 6 (F5): one Activity destination. The Activity tab is
           gone — it is now a link to /transactions in the Assets header

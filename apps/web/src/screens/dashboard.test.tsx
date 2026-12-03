@@ -1650,7 +1650,8 @@ describe('dashboard screen', () => {
       // actions — Send and Swap only where their feature is on,
       // Receive always, Buy and Scan always (their routes are never
       // gated), Copy always (a button, not a link). The grid is
-      // three columns by two rows whatever the count.
+      // three columns by two rows below sm and one row of six from
+      // sm up, whatever the count (S2-01).
       const expectedLinks = [
         ...(templateAllowsFeature('send')
           ? [{ to: '/send', label: 'Send' }]
@@ -2192,9 +2193,11 @@ describe('dashboard screen', () => {
   it('stacks the hero and quick actions in one column (S1)', async () => {
     // S1 (single-column stacked): the hero and the quick actions stack
     // in one column at every width - no 7fr/5fr grid, no baseline
-    // alignment. Six money actions (Send / Receive / Swap / Buy / Scan /
-    // Copy) in two rows of three in the tile row below the hero.
-    // This pins S1's single-column arrangement.
+    // alignment. S2-01: the six money actions (Send / Receive / Swap /
+    // Buy / Scan / Copy) sit in one labelled "Quick actions" section
+    // below the hero — one row of six from sm up, two rows of three
+    // below it. This pins S1's single-column arrangement plus the
+    // S2-01 section shape.
     setWallet(balancesFor({}));
     const mounted = await mountScreen();
     try {
@@ -2206,8 +2209,15 @@ describe('dashboard screen', () => {
       expect(firstAction).not.toBeNull();
       const actions = firstAction?.parentElement;
       expect(actions?.className).toContain('grid-cols-3');
+      expect(actions?.className).toContain('sm:grid-cols-6');
       expect(actions?.className).not.toContain('lg:self-end');
-      const heroGrid = actions?.parentElement;
+      // S2-01: the grid lives in its own labelled section with a
+      // visible heading, not as a bare grid under the hero.
+      const section = actions?.parentElement;
+      expect(section?.tagName).toBe('SECTION');
+      expect(section?.getAttribute('aria-label')).toBe('Quick actions');
+      expect(section?.querySelector('h2')?.textContent).toBe('Quick actions');
+      const heroGrid = section?.parentElement;
       expect(heroGrid?.className).toContain('space-y-8');
       expect(heroGrid?.className).not.toContain('lg:grid-cols-[7fr_5fr]');
       // The whole actions column is the template's money actions: the
