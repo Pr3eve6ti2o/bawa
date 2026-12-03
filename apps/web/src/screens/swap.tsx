@@ -3181,15 +3181,12 @@ export function SwapScreen() {
   }
 
   return (
-    // S11: at desktop the screen is two columns — the form on the
-    // left, the quote and provider comparison on the right — instead
-    // of one 480px column floating in a 1024px page. Below the
-    // desktop breakpoint the columns stack in the same order, so the
-    // phone layout is unchanged. The 480px shell cap for /swap is
-    // lifted in app.tsx (isWideAtDesktop); without that this grid
-    // would still be squeezed into 480px.
-    <div className="space-y-3 desktop:grid desktop:grid-cols-2 desktop:gap-x-6 desktop:gap-y-3 desktop:space-y-0">
-      <header className="space-y-2 desktop:col-span-2">
+    // S1 (single-column stacked): the form, the quote and the provider
+    // comparison stack full-width, one below another, at every width -
+    // no right column. The 480px shell cap for /swap stays lifted in
+    // app.tsx (isWideAtDesktop).
+    <div className="space-y-3">
+      <header className="space-y-2">
         <h1 className="font-bold tracking-tight">Swap</h1>
         <p className="text-sm leading-5 text-muted-foreground">
           {/* V-10: Relay is not configured — no live Relay quote ever
@@ -4434,7 +4431,7 @@ export function SwapScreen() {
 
       <section
         aria-labelledby="refuel-heading"
-        className="space-y-2 rounded-flat-sm border border-ink bg-paper p-3 text-base desktop:col-span-2"
+        className="space-y-2 rounded-flat-sm border border-ink bg-paper p-3 text-base"
       >
         <h2 id="refuel-heading" className="font-semibold">
           Refuel gas
@@ -4863,7 +4860,7 @@ export function SwapScreen() {
 
       <section
         aria-labelledby="swap-next-heading"
-        className="space-y-2 rounded-flat-sm border border-ink bg-paper p-3 text-base desktop:col-span-2"
+        className="space-y-2 rounded-flat-sm border border-ink bg-paper p-3 text-base"
       >
         <h2 id="swap-next-heading" className="font-semibold">
           What happens next
