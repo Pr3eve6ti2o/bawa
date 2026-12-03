@@ -563,14 +563,20 @@ export function paymentPageExpiryState(
 // the legacy exact-amount behaviour (the pricing token is the only
 // option), and legacy links keep parsing unchanged below.
 //
-// ADDRESSES: one fresh address per address GROUP, not per chain.
-// Every EVM chain derives the SAME 0x address for one phrase /
-// account / index (verified first-hand 2026-12-04: eth/base/arb/
-// matic/op/bsc all equal), so all EVM chains share the 'evm'
-// address; the other chains (btc/ltc/doge/sol/ton/trx) each carry
-// their own. At most 7 addresses ride in any link, so even an
-// "all" link stays short enough for a QR code. No xpub ever enters
-// a link — the same invariant as the legacy format.
+// ADDRESSES: one fresh address per address GROUP, not per chain —
+// where the group's chains coincide. Every EVM chain derives the
+// SAME 0x address for one phrase / account / index (verified
+// first-hand 2026-12-04: eth/base/arb/matic/op/bsc all equal), so
+// EVM chains that are at the same fresh index share the 'evm'
+// address. But the fresh index is PER CHAIN, and indexes diverge
+// as soon as the merchant creates pages on different chains — so
+// two EVM chains can hold DIFFERENT fresh addresses. The link
+// therefore carries a per-chain address (a_eth, a_arb, ...) whenever
+// the chains differ, and the shared 'evm' address only when they
+// agree (groupPaymentAddresses decides at build time; the parser
+// accepts either form, chain key first). No xpub ever enters a
+// link — the same invariant as the legacy format. The other chains
+// (btc/ltc/doge/sol/ton/trx) each carry their own key in any case.
 //
 // PAYABILITY is not a parse gate: a link stays readable even if a
 // chain later loses its history adapter. resolveMultiOptions drops
@@ -618,9 +624,11 @@ export interface PaymentPageMultiParams {
   /** The allowed tokens in specific mode; empty in all mode. */
   options: PaymentPageMultiOption[];
   /**
-   * Fresh addresses by address group: 'evm' for every EVM chain,
-   * otherwise the chain id ('btc', 'sol', ...). One entry per group
-   * the page uses — never the xpub, never a seed.
+   * Fresh addresses by address group: 'evm' when every EVM chain on
+   * the page shares one address, otherwise the chain id per chain
+   * ('eth', 'arb', ...). Non-EVM chains always use their own chain
+   * id ('btc', 'sol', ...). One entry per chain the page uses, at
+   * most — never the xpub, never a seed.
    */
   addresses: Record<string, string>;
 }
@@ -640,12 +648,58 @@ export function paymentAddressKey(chain: ChainId): string {
   return group === 'evm' ? 'aevm' : `a_${group}`;
 }
 
-/** The fresh address a resolved option is paid to, or null when the link carries none for its group. */
+/** The fresh address a resolved option is paid to: the option's own chain key first, then its group key ('evm'). Null when the link carries neither. */
 export function addressForMultiOption(
   params: PaymentPageMultiParams,
   option: { chain: ChainId },
 ): string | null {
-  return params.addresses[paymentAddressGroup(option.chain)] ?? null;
+  return (
+    params.addresses[option.chain] ??
+    params.addresses[paymentAddressGroup(option.chain)] ??
+    null
+  );
+}
+
+/**
+ * Group fresh addresses (one per chain) into the link's address map:
+ * EVM chains that agree share the single 'evm' key; EVM chains that
+ * differ — and every non-EVM chain — keep their own chain key.
+ * Throws on an address that is not valid for its chain, so build
+ * never emits a link parse rejects.
+ */
+export function groupPaymentAddresses(
+  entries: ReadonlyArray<{ chain: ChainId; address: string }>,
+  devnet: boolean,
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  const evm = entries.filter((entry) => CHAINS[entry.chain].evmChainId !== null);
+  const evmAddresses = new Set(evm.map((entry) => entry.address.trim().toLowerCase()));
+  if (evm.length > 0) {
+    if (evmAddresses.size === 1) {
+      out.evm = evm[0]?.address.trim() ?? '';
+    } else {
+      for (const entry of evm) out[entry.chain] = entry.address.trim();
+    }
+  }
+  for (const entry of entries) {
+    if (CHAINS[entry.chain].evmChainId !== null) continue;
+    out[entry.chain] = entry.address.trim();
+  }
+  for (const entry of entries) {
+    const stored = out[entry.chain] ?? out[paymentAddressGroup(entry.chain)];
+    if (stored === undefined || stored.trim() === '') {
+      throw new Error('A payment address is missing.');
+    }
+    if (CHAINS[entry.chain].evmChainId !== null) {
+      const format = detectAddressFormat(stored);
+      if (format === null || format.kind !== 'evm') {
+        throw new Error('Invalid payment address.');
+      }
+    } else if (!isValidMultiPaymentAddress(stored, entry.chain, devnet)) {
+      throw new Error('Invalid payment address.');
+    }
+  }
+  return out;
 }
 
 /** True when two (chain, contract) pairs name the same payable token ('native' when no contract). */
@@ -816,22 +870,21 @@ export function validateMultiPaymentPageParams(params: PaymentPageMultiParams): 
       throw new Error('The pricing token must be one of the allowed tokens.');
     }
   }
-  // Every used address group carries a valid fresh address.
-  const groups = new Set(params.chains.map((chain) => paymentAddressGroup(chain)));
-  for (const group of groups) {
-    const address = params.addresses[group];
+  // Every chain the page uses carries a valid fresh address — its
+  // own chain key first, then its group key ('evm').
+  for (const chain of params.chains) {
+    const address =
+      params.addresses[chain] ?? params.addresses[paymentAddressGroup(chain)];
     if (address === undefined || address.trim() === '') {
       throw new Error('A payment address is missing.');
     }
-    if (group === 'evm') {
+    if (CHAINS[chain].evmChainId !== null) {
       const format = detectAddressFormat(address.trim());
       if (format === null || format.kind !== 'evm') {
         throw new Error('Invalid payment address.');
       }
-    } else {
-      if (!isValidMultiPaymentAddress(address, group as ChainId, devnet)) {
-        throw new Error('Invalid payment address.');
-      }
+    } else if (!isValidMultiPaymentAddress(address, chain, devnet)) {
+      throw new Error('Invalid payment address.');
     }
   }
 }
@@ -988,24 +1041,36 @@ export function parseMultiPaymentPageLink(search: string): MultiPaymentPageLinkR
     chains = [...new Set(decoded.map((option) => option.chain))];
   }
 
-  // Addresses: one per used group.
+  // Addresses: one per chain the page uses — the chain's own key
+  // (a_eth) first, then its group key (aevm). The stored key is the
+  // one actually found, so a round-trip keeps the same shape.
   const addresses: Record<string, string> = {};
-  const groups = new Set(chains.map((chain) => paymentAddressGroup(chain)));
-  for (const group of groups) {
-    const key = group === 'evm' ? 'aevm' : `a_${group}`;
-    const address = query.get(key);
-    if (address === null || address.trim() === '') {
+  for (const chain of chains) {
+    const group = paymentAddressGroup(chain);
+    const chainKey = `a_${chain}`;
+    const groupKey = group === 'evm' ? 'aevm' : `a_${group}`;
+    const foundKey =
+      query.get(chainKey) !== null
+        ? chainKey
+        : query.get(groupKey) !== null
+          ? groupKey
+          : null;
+    if (foundKey === null) {
       return fail('This payment link has no payment address.');
     }
-    if (group === 'evm') {
-      const format = detectAddressFormat(address.trim());
+    const address = (query.get(foundKey) as string).trim();
+    if (address === '') {
+      return fail('This payment link has no payment address.');
+    }
+    if (CHAINS[chain].evmChainId !== null) {
+      const format = detectAddressFormat(address);
       if (format === null || format.kind !== 'evm') {
         return fail('This payment link has an invalid payment address.');
       }
-    } else if (!isValidMultiPaymentAddress(address, group as ChainId, devnet)) {
+    } else if (!isValidMultiPaymentAddress(address, chain, devnet)) {
       return fail('This payment link has an invalid payment address.');
     }
-    addresses[group] = address.trim();
+    addresses[foundKey === 'aevm' ? 'evm' : foundKey.slice(2)] = address;
   }
 
   const label = query.get('label');
@@ -1182,17 +1247,21 @@ export function resolveMultiOptions(
 export function convertPriceToBaseUnits(args: {
   priceAmount: string;
   priceDecimals: number;
-  priceUsdPerWhole: number;
-  optionUsdPerWhole: number;
+  /** USD price per whole unit of the pricing token (quote form: decimal string). */
+  priceUsdPerWhole: number | string;
+  /** USD price per whole unit of the option token (quote form: decimal string). */
+  optionUsdPerWhole: number | string;
   optionDecimals: number;
 }): string | null {
-  const { priceAmount, priceDecimals, priceUsdPerWhole, optionUsdPerWhole, optionDecimals } = args;
-  if (!Number.isFinite(priceUsdPerWhole) || priceUsdPerWhole <= 0) return null;
-  if (!Number.isFinite(optionUsdPerWhole) || optionUsdPerWhole <= 0) return null;
+  const { priceAmount, priceDecimals, optionDecimals } = args;
+  const priceUsd = Number(args.priceUsdPerWhole);
+  const optionUsd = Number(args.optionUsdPerWhole);
+  if (!Number.isFinite(priceUsd) || priceUsd <= 0) return null;
+  if (!Number.isFinite(optionUsd) || optionUsd <= 0) return null;
   const priceBase = decimalToBaseUnits(priceAmount, priceDecimals);
   if (priceBase === null || priceBase === '0') return null;
-  const priceScaled = BigInt(Math.round(priceUsdPerWhole * 100_000_000));
-  const optionScaled = BigInt(Math.round(optionUsdPerWhole * 100_000_000));
+  const priceScaled = BigInt(Math.round(priceUsd * 100_000_000));
+  const optionScaled = BigInt(Math.round(optionUsd * 100_000_000));
   if (priceScaled <= 0n || optionScaled <= 0n) return null;
   const numerator =
     BigInt(priceBase) * priceScaled * 10n ** BigInt(optionDecimals);

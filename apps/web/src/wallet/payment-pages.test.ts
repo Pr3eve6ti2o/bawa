@@ -10,6 +10,7 @@ import {
   buildPaymentPageLink,
   buildMultiPaymentPageLink,
   convertPriceToBaseUnits,
+  groupPaymentAddresses,
   isSamePaymentToken,
   multiPriceBaseUnits,
   multiPriceSymbol,
@@ -706,6 +707,59 @@ describe('multi-token payment links', () => {
     expect(isSamePaymentToken('eth', USDC_ETH, 'eth', USDC_ETH.toLowerCase())).toBe(true);
     expect(isSamePaymentToken('eth', undefined, 'arb', undefined)).toBe(false);
     expect(isSamePaymentToken('eth', USDC_ETH, 'eth', undefined)).toBe(false);
+  });
+});
+
+describe('multi-token per-chain addresses', () => {
+  const ARB_ADDRESS = '0x1111111111111111111111111111111111111111';
+  const OTHER_EVM_ADDRESS = '0x2222222222222222222222222222222222222222';
+
+  it('groups agreeing EVM addresses under aevm, and differing ones per chain', () => {
+    expect(
+      groupPaymentAddresses(
+        [
+          { chain: 'eth', address: ETH_ADDRESS },
+          { chain: 'arb', address: ETH_ADDRESS },
+          { chain: 'sol', address: SOL_ADDRESS },
+        ],
+        false,
+      ),
+    ).toEqual({ evm: ETH_ADDRESS, sol: SOL_ADDRESS });
+    expect(
+      groupPaymentAddresses(
+        [
+          { chain: 'eth', address: ETH_ADDRESS },
+          { chain: 'arb', address: OTHER_EVM_ADDRESS },
+        ],
+        false,
+      ),
+    ).toEqual({ eth: ETH_ADDRESS, arb: OTHER_EVM_ADDRESS });
+    expect(() =>
+      groupPaymentAddresses([{ chain: 'eth', address: 'not-an-address' }], false),
+    ).toThrow('Invalid payment address.');
+  });
+
+  it('round-trips differing EVM addresses: each chain keeps its own', () => {
+    const params = multiParams({
+      chains: ['eth', 'arb'],
+      options: [
+        { chain: 'eth', tokenContract: USDC_ETH, tokenDecimals: 6, tokenSymbol: 'USDC' },
+        { chain: 'eth', tokenSymbol: 'ETH' },
+        { chain: 'arb', tokenSymbol: 'ETH' },
+      ],
+      addresses: { eth: ETH_ADDRESS, arb: ARB_ADDRESS },
+    });
+    const link = buildMultiPaymentPageLink('https://example.invalid', params);
+    expect(link).toContain(`a_eth=${encodeURIComponent(ETH_ADDRESS)}`);
+    expect(link).toContain(`a_arb=${encodeURIComponent(ARB_ADDRESS)}`);
+    expect(link).not.toContain('aevm=');
+    const parsed = parseMultiPaymentPageLink(new URL(link).search);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      const { options } = resolveMultiOptions(parsed.params);
+      expect(options.find((option) => option.chain === 'eth')?.address).toBe(ETH_ADDRESS);
+      expect(options.find((option) => option.chain === 'arb')?.address).toBe(ARB_ADDRESS);
+    }
   });
 });
 

@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
-// S6 (UI/UX next-phase): the merchant create form. The vault bridging
+// S6 (UI/UX REDO 2): the merchant create wizard — step 1 key, step 2
+// chains + tokens + price, step 3 embed + share. The vault bridging
 // (fresh address, API key) is mocked; the link building, validation
 // and records are real. Fixture addresses only, never a real wallet.
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
 import { MemoryRouter } from 'react-router';
-import { PaymentCreateScreen } from './payment-create';
+import { PaymentCreateScreen, shouldRenderPaymentQr } from './payment-create';
 import { useWallet } from '../state/wallet-context';
 import { deriveApiKeyForVault } from '../wallet/api-key';
 import { PAYMENT_PAGE_RECORDS_KEY } from '../wallet/payment-pages';
@@ -135,33 +136,89 @@ afterEach(async () => {
   }
 });
 
-describe('payment create screen', () => {
-  it('renders the form, with Create disabled until amount + label are valid', async () => {
+function buttonByText(text: string): HTMLButtonElement | undefined {
+  return Array.from(document.querySelectorAll('button')).find(
+    (button) => button.textContent?.trim() === text,
+  );
+}
+
+async function goToStep2(): Promise<void> {
+  await act(async () => {
+    buttonByText('Continue')?.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
+async function chooseSpecificMode(): Promise<void> {
+  await act(async () => {
+    const radio = Array.from(
+      document.querySelectorAll<HTMLInputElement>('input[type="radio"]'),
+    ).find((input) => input.closest('label')?.textContent?.includes('Choose tokens'));
+    radio?.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
+async function fillAmountAndLabel(amount: string, label: string): Promise<void> {
+  await act(async () => {
+    const amountInput = document.querySelector<HTMLInputElement>('#payment-amount');
+    const labelInput = document.querySelector<HTMLInputElement>('#payment-label');
+    const setter = Object.getOwnPropertyDescriptor(
+      window.HTMLInputElement.prototype,
+      'value',
+    )?.set;
+    if (amountInput !== undefined && amountInput !== null) {
+      setter?.call(amountInput, amount);
+      amountInput.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    if (labelInput !== undefined && labelInput !== null) {
+      setter?.call(labelInput, label);
+      labelInput.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
+async function waitTick(): Promise<void> {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
+describe('payment create wizard', () => {
+  it('starts on step 1 (Your key) with the stepper, then step 2 has the form', async () => {
     setWallet();
     const { cleanup } = await mount();
     try {
       expect(document.body.textContent).toContain('Create a payment page');
+      expect(document.body.textContent).toContain('Step 1 of 3 — Your key');
+      expect(document.body.textContent).toContain('Your payment API key');
+      await goToStep2();
+      expect(document.body.textContent).toContain('Step 2 of 3 — Chains & tokens');
       expect(document.body.textContent).toContain('Expires after');
-      // Lane 6B (mobile): the token-filter placeholder must fit a
-      // 390px input — the old "Find a token by ticker or name —
-      // e.g. USDC" clipped at the input edge. The sr-only label
-      // keeps the full wording; the placeholder stays short.
-      const tokenFilter = document.querySelector<HTMLInputElement>('#payment-token-filter');
-      expect(tokenFilter?.placeholder).toBe('Find a token — e.g. USDC');
-      const createButton = Array.from(document.querySelectorAll('button')).find(
-        (button) => button.textContent === 'Create payment page',
-      );
+      // All payable tokens is the default mode, with the network count.
+      expect(document.body.textContent).toMatch(/All payable tokens on \d+ networks/);
+      // Non-payable chains are named, never listed.
+      expect(document.body.textContent).toContain('Starknet');
+      expect(document.body.textContent).toContain('Aptos');
+      const createButton = buttonByText('Create payment page');
       expect(createButton?.disabled).toBe(true);
     } finally {
       await cleanup();
     }
   });
 
-  it('shows the masked API key for the phrase', async () => {
+  it('shows the masked API key for the phrase on step 1', async () => {
     setWallet();
     const { cleanup } = await mount();
     try {
-      expect(document.body.textContent).toContain('bwk_••••••••0001');
+      // The key derives async after mount; wait a tick for it. The
+      // key sits in a read-only input, so assert its value — input
+      // values are not in textContent.
+      await waitTick();
+      const keyInput = document.querySelector<HTMLInputElement>('#payment-api-key');
+      expect(keyInput?.value).toBe('bwk_••••••••0001');
+      expect(document.body.textContent).toContain('Created 02/12/2026');
     } finally {
       await cleanup();
     }
@@ -192,44 +249,43 @@ describe('payment create screen', () => {
     }
   });
 
-  it('refuses creation in devnet mode', async () => {
+  it('allows creation in devnet mode (with the test-mode banner), no longer refusing it', async () => {
     setWallet({ devnetEnabled: true });
     const { cleanup } = await mount();
     try {
-      expect(document.body.textContent).toContain('Payment pages are for mainnet.');
-      const createButton = Array.from(document.querySelectorAll('button')).find(
-        (button) => button.textContent === 'Create payment page',
-      );
-      expect(createButton?.disabled).toBe(true);
+      await goToStep2();
+      expect(document.body.textContent).toContain('Devnet test mode');
+      await fillAmountAndLabel('0.001', 'S6 devnet test payment');
+      const createButton = buttonByText('Create payment page');
+      expect(createButton?.disabled).toBe(false);
     } finally {
       await cleanup();
     }
   });
 
-  it('creates a page with a fresh address and shows the link + QR', async () => {
+  it('creates a multi-token page with a fresh address and shows link + QR + snippets', async () => {
     const { createFreshReceiveAddress } = setWallet();
     const { cleanup } = await mount();
     try {
-      const amount = document.querySelector<HTMLInputElement>('#payment-amount');
-      const label = document.querySelector<HTMLInputElement>('#payment-label');
-      expect(amount).not.toBeNull();
-      expect(label).not.toBeNull();
-      await act(async () => {
-        amount?.focus();
-      });
-      await act(async () => {
-        const setter = Object.getOwnPropertyDescriptor(
-          window.HTMLInputElement.prototype,
-          'value',
-        )?.set;
-        setter?.call(amount, '0.001');
-        amount?.dispatchEvent(new Event('input', { bubbles: true }));
-        setter?.call(label, 'S6 test payment');
-        label?.dispatchEvent(new Event('input', { bubbles: true }));
-      });
-      const createButton = Array.from(document.querySelectorAll('button')).find(
-        (button) => button.textContent === 'Create payment page',
+      await goToStep2();
+      await chooseSpecificMode();
+      // Lane 6B (mobile): the token-filter placeholder must fit a
+      // 390px input — the sr-only label keeps the full wording; the
+      // placeholder stays short.
+      const tokenFilter = document.querySelector<HTMLInputElement>('#payment-token-filter');
+      expect(tokenFilter?.placeholder).toBe('Find a token — e.g. USDC');
+      // ETH is listed per chain: the Ethereum native row is its own checkbox.
+      const ethNative = document.querySelector<HTMLInputElement>(
+        'input[aria-label="Ethereum · ETH · Native coin"]',
       );
+      expect(ethNative).not.toBeNull();
+      await act(async () => {
+        ethNative?.click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(document.body.textContent).toContain('1 token on 1 network');
+      await fillAmountAndLabel('0.001', 'S6 test payment');
+      const createButton = buttonByText('Create payment page');
       expect(createButton?.disabled).toBe(false);
       await act(async () => {
         createButton?.click();
@@ -239,14 +295,23 @@ describe('payment create screen', () => {
         await new Promise((resolve) => setTimeout(resolve, 0));
       });
       expect(document.body.textContent).toContain('Payment page ready');
+      expect(document.body.textContent).toContain('Step 3 of 3 — Embed & share');
       const linkInput = document.querySelector<HTMLInputElement>('#payment-page-link');
       expect(linkInput?.value).toContain('/pay?');
+      expect(linkInput?.value).toContain('mode=multi');
       expect(linkInput?.value).toContain('label=S6+test+payment');
+      expect(linkInput?.value).toContain(`aevm=${encodeURIComponent(ETH_ADDRESS)}`);
       expect(createFreshReceiveAddress).toHaveBeenCalledTimes(1);
-      const calledChain = (
-        createFreshReceiveAddress as unknown as { mock: { calls: unknown[][] } }
-      ).mock.calls[0]?.[0];
-      expect(linkInput?.value).toContain(`to=${addressFor(String(calledChain))}`);
+      expect(createFreshReceiveAddress).toHaveBeenCalledWith('eth');
+      // The QR renders for a short link, and both snippets are there.
+      expect(document.querySelector('svg title')?.textContent).toBe(
+        'Scan to open the payment page',
+      );
+      const snippet = document.querySelector<HTMLTextAreaElement>('#payment-website-snippet');
+      expect(snippet?.value).toContain('<a href="');
+      expect(snippet?.value).toContain('Pay with crypto</a>');
+      expect(document.body.textContent).toContain('Share with a bot');
+      expect(document.body.textContent).toContain('bwk_••••••••0001');
       expect(document.body.textContent).toContain('Recent payment pages');
       expect(document.body.textContent).toContain('S6 test payment');
       // Both "Open" links are 44px targets (Lane 6A: prose-link pattern).
@@ -258,6 +323,27 @@ describe('payment create screen', () => {
         (link) => link.textContent === 'Open',
       );
       expect(recentOpenLink?.classList.contains('min-h-11')).toBe(true);
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('Back preserves the typed amount and label', async () => {
+    setWallet();
+    const { cleanup } = await mount();
+    try {
+      await goToStep2();
+      await fillAmountAndLabel('0.001', 'S6 kept payment');
+      await act(async () => {
+        buttonByText('Back')?.click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(document.body.textContent).toContain('Step 1 of 3 — Your key');
+      await goToStep2();
+      expect(document.querySelector<HTMLInputElement>('#payment-amount')?.value).toBe('0.001');
+      expect(document.querySelector<HTMLInputElement>('#payment-label')?.value).toBe(
+        'S6 kept payment',
+      );
     } finally {
       await cleanup();
     }
@@ -280,6 +366,7 @@ describe('payment create screen', () => {
     );
     const { cleanup } = await mount();
     try {
+      await goToStep2();
       // Only the five most recent render — and the cap is stated,
       // with the total, instead of failing silently.
       const section = document.querySelector(
@@ -303,21 +390,17 @@ describe('payment create screen', () => {
     });
     const { cleanup } = await mount();
     try {
-      const amount = document.querySelector<HTMLInputElement>('#payment-amount');
-      const label = document.querySelector<HTMLInputElement>('#payment-label');
-      await act(async () => {
-        const setter = Object.getOwnPropertyDescriptor(
-          window.HTMLInputElement.prototype,
-          'value',
-        )?.set;
-        setter?.call(amount, '0.001');
-        amount?.dispatchEvent(new Event('input', { bubbles: true }));
-        setter?.call(label, 'S6 test payment');
-        label?.dispatchEvent(new Event('input', { bubbles: true }));
-      });
-      const createButton = Array.from(document.querySelectorAll('button')).find(
-        (button) => button.textContent === 'Create payment page',
+      await goToStep2();
+      await chooseSpecificMode();
+      const ethNative = document.querySelector<HTMLInputElement>(
+        'input[aria-label="Ethereum · ETH · Native coin"]',
       );
+      await act(async () => {
+        ethNative?.click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      await fillAmountAndLabel('0.001', 'S6 test payment');
+      const createButton = buttonByText('Create payment page');
       await act(async () => {
         createButton?.click();
         await new Promise((resolve) => setTimeout(resolve, 0));
@@ -336,9 +419,10 @@ describe('payment create screen', () => {
     setWallet();
     const { cleanup } = await mount('/pay/create?chain=eth&token=usdc');
     try {
-      // USDC's row is the selected one (aria-pressed).
-      const rows = Array.from(document.querySelectorAll('button[aria-pressed="true"]'));
-      expect(rows.some((row) => (row.textContent ?? '').includes('USDC'))).toBe(true);
+      await goToStep2();
+      // USDC's checkbox is the checked one, and the price is in USDC.
+      const usdc = document.querySelector<HTMLInputElement>('input[aria-label*="USDC"]');
+      expect(usdc?.checked).toBe(true);
       const amount = document.querySelector<HTMLInputElement>('#payment-amount');
       expect(amount?.closest('div')?.textContent ?? document.body.textContent).toContain(
         'Amount (USDC)',
@@ -346,5 +430,12 @@ describe('payment create screen', () => {
     } finally {
       await cleanup();
     }
+  });
+});
+
+describe('shouldRenderPaymentQr', () => {
+  it('renders the QR for short links and hides it past 2,000 chars', () => {
+    expect(shouldRenderPaymentQr('https://example.invalid/pay?mode=multi')).toBe(true);
+    expect(shouldRenderPaymentQr(`https://example.invalid/pay?${'x'.repeat(2000)}`)).toBe(false);
   });
 });
