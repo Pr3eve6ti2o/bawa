@@ -10,6 +10,16 @@
 // appear at once); the auto-dismiss timing (4 s) and the placement
 // are unchanged.
 //
+// Lane G7: the toaster no longer sits at top-4. The desktop header
+// is 72 px tall and the NetworkModePill inside it spans y 14–58, so
+// a toast at top-4 (y 16) covered the pill and left its top 2 px
+// peeking above the toast — the faint sliver G1/G2 recorded at
+// 1280 px. The toaster now starts below the header: 72 px header +
+// 16 px gap, plus the safe-area inset so a notched phone's taller
+// mobile header is cleared too. The toast still overlays page
+// content while it is up (that is what a toast does); it just never
+// covers the header chrome anymore.
+//
 // Lane P2-B (M4): a toast can carry an action link (the lifecycle
 // toast's "View on Explorer →") and a dismiss button — the submitted
 // stage stays on screen until the transaction confirms, so the user
@@ -34,7 +44,7 @@ function Toaster({ className }: { className?: string }) {
       data-slot="toaster"
       aria-live="polite"
       className={cn(
-        'toaster group fixed right-4 top-4 z-[100] flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2',
+        'toaster group fixed right-4 top-[calc(env(safe-area-inset-top,0px)+5.5rem)] z-[100] flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2',
         className,
       )}
     >
