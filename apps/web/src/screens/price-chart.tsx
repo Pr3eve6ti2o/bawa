@@ -740,7 +740,7 @@ export function PriceChart({
               className={
                 active
                   ? 'h-11 min-w-11 shrink-0 border-r border-ink bg-sun px-3 text-sm font-semibold text-ink last:border-r-0'
-                  : 'h-11 min-w-11 shrink-0 border-r border-ink bg-paper px-3 text-sm font-semibold text-ink last:border-r-0'
+                  : 'h-11 min-w-11 shrink-0 border-r border-ink bg-paper px-3 text-sm font-semibold text-ink last:border-r-0 hover:bg-sun/60'
               }
             >
               {candidate.label}
