@@ -5139,7 +5139,7 @@ const SPL_TRANSFER_CHECKED_DISCRIMINATOR = 12;
  * because spl-token's builder calls the bare global Buffer, which
  * does not exist in a browser bundle (see the header comment).
  */
-function createAssociatedTokenAccountInstruction(
+export function createAssociatedTokenAccountInstruction(
   payer: SolPublicKey,
   associatedToken: SolPublicKey,
   owner: SolPublicKey,
@@ -5167,7 +5167,7 @@ function createAssociatedTokenAccountInstruction(
  * 12, u64 little-endian amount, u8 decimals; program id is the Token
  * program. Hand-built for the same bare-Buffer reason as above.
  */
-function createTransferCheckedInstruction(
+export function createTransferCheckedInstruction(
   source: SolPublicKey,
   mint: SolPublicKey,
   destination: SolPublicKey,

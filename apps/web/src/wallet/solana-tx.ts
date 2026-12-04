@@ -511,3 +511,26 @@ export class SolTransaction {
     });
   }
 }
+
+/**
+ * Serialise the transaction with zero signatures in every required
+ * slot: the unsigned wire form simulateTransaction accepts with
+ * sigVerify false. The send flow never produces this form (it signs),
+ * so the simulator owns the shape; the message bytes are the same
+ * compileMessage output the signed serialisation uses. This mirrors
+ * web3.js serialize with requireAllSignatures false, which also
+ * fills missing signatures with zeros.
+ */
+export function serializeUnsignedSolTransaction(
+  transaction: SolTransaction,
+): Uint8Array {
+  const compiled = transaction.compileMessage();
+  const zeros = new Array<Uint8Array>(compiled.numRequiredSignatures).fill(
+    new Uint8Array(64),
+  );
+  return concat([
+    encodeShortvec(compiled.numRequiredSignatures),
+    ...zeros,
+    compiled.bytes,
+  ]);
+}
