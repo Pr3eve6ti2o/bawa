@@ -541,7 +541,7 @@ contract; SOL native `11111111111111111111111111111111`; BTC native
 ${proxyUrl}/chains` must return `{ chains: [...] }` of `{ id, name,
 vmType, tokenSupport, disabled }`. CSP: the proxy's origin must be
 added to `connect-src` in `security-headers.ts` at deploy time — the
-CSP cannot learn a host at runtime (`security-headers.ts:198`, the `connect-src` directive, and `:47`, the comment summarising the 209 pinned origins); no
+CSP cannot learn a host at runtime (`security-headers.ts:198`, the `connect-src` directive, and `:47`, the comment summarising the 213 pinned provider origins); no
 Relay/proxy origin is in `connect-src` today. How the app calls it:
 `swap.tsx:1152` — `fetchRelayQuote({ fromChain, toChain, fromToken,
 toToken, fromAmountBaseUnits, fromAddress, toAddress })` on a quote

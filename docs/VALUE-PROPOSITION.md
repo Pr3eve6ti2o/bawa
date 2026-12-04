@@ -190,4 +190,4 @@ wording above is the 87-chain wording.
 
 ## Note — 2026-12-04 (docs-refresh-2)
 
-- History now covers 28 chains (was 26): Aptos + Starknet joined 2026-12-04 (payment-chain allowlist, owner order "Add all of them"); BSC/Base stay excluded — no keyless history source — and the registry still records 26 until regenerated.
+- History now covers 30 chains (was 28): BSC + Base joined 2026-12-04 (BSC via NodeReal MegaNode, Base via the Ankr Advanced API multichain — both keyed services provided by the owner, probed live); the blocked set is now five (opBNB, Metis, Fantom, Mode, Hemi); the registry still records 26 until regenerated (lags the app by 4).

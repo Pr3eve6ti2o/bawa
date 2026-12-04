@@ -10,19 +10,19 @@ the same history as a chart and a day-by-day progress log.
 > This file is where the project's progress is presented in full; the README
 > keeps its role as the front door and quickstart.
 
-> **Update (2026-12-04, docs-refresh-2).** Figures refreshed to the
-> regenerated timeline data (`generatedFrom ff23dc43`, 2026-12-04,
-> follow-ups lane): 29 active days,
-> 2,076 commits, 682,038 lines changed (+561,152 / −120,886), 5,961 file
+> **Update (2026-12-04, docs-refresh-2, rebased onto cafe6cf0).** Figures refreshed to the
+> regenerated timeline data (`generatedFrom 98c49ee1`, 2026-12-04,
+> BSC/Base finish): 29 active days,
+> 2,081 commits, 685,080 lines changed (+563,997 / −121,083), 5,967 file
 > changes — now exactly the generated data, no lag. The previous figures
-> were the `9a8c5477` snapshot (28 days, 1,992 commits, 663,379 lines).
-> The 4 December row is new (21 commits: the payment-chain allowlist
-> expansion — Aptos + Starknet join, payable 26 → 28 — and the
-> follow-ups lane); the 3 December row is now 57 commits (the UI redo
-> programme + the fix-remainders re-pin); the 2 December row moved
-> (247 → 262 commits) as further commits authored 2 December landed.
-> The generated data stops at `ff23dc43`; one further commit on main
-> (`a3a9a246`, the follow-ups merge) is not yet in the generated data
+> were the `ff23dc43` snapshot (29 days, 2,076 commits, 682,038 lines).
+> The 4 December row grew (21 → 26 commits: the payment-chain allowlist
+> expansion now includes the BSC/Base finish — BSC via NodeReal MegaNode
+> and Base via the Ankr Advanced API multichain, payable 28 → 30 — on
+> top of the Aptos + Starknet join and the follow-ups lane); the 3 December
+> row is still 57 commits and the 2 December row still 262.
+> The generated data stops at `98c49ee1`; one further commit on main
+> (`cafe6cf0`, the timeline regen itself) is not yet in the generated data
 > and will appear at the next regeneration.
 >
 
@@ -60,9 +60,9 @@ the same history as a chart and a day-by-day progress log.
 |---|---|
 | Period covered | 5 October – 4 December 2026 |
 | Active days (days with at least one commit) | 29 of 61 calendar days |
-| Commits | 2,076 |
-| Lines changed | 682,038 (+561,152 / −120,886) |
-| File changes counted per day | 5,961 |
+| Commits | 2,081 |
+| Lines changed | 685,080 (+563,997 / −121,083) |
+| File changes counted per day | 5,967 |
 | Chains supported at the end of the period | 87 |
 | Tokens in the curated registry at the end of the period | 22 |
 
@@ -81,12 +81,12 @@ file/line counts (git reports no diff for them).
 | 1 December 2026 | DA audit fixes, docs refresh, README Showcase round 5, Phase 11 merges |
 | 2 December 2026 | UI/UX next-phase programme merged; fix-audit-2 programme lands (second-audit findings + prebuild defect) |
 | 3 December 2026 | Fix-audit-3 merge programme re-pin pass (all 7 lanes merged; pins re-measured at the merged tip); UI redo programme lands; fix-remainders re-pin |
-| 4 December 2026 | Latest day — payment-chain allowlist expansion (Aptos + Starknet join, payable 26 → 28); follow-ups lane (balances-cache and history-cache mode-scope fixes, drift-check inventory fix) |
+| 4 December 2026 | Latest day — payment-chain allowlist expansion (Aptos + Starknet join, payable 26 → 28; BSC via NodeReal MegaNode + Base via the Ankr Advanced API multichain join, payable 28 → 30); follow-ups lane (balances-cache and history-cache mode-scope fixes, drift-check inventory fix) |
 
 ## Method
 
 Every figure in this file comes from the git history itself, not from
-recollection. The source is the git history through the 2026-12-04 follow-ups commit `ff23dc43` (the data module records its own `generatedFrom`; previously `9a8c5477`, the merged fix-audit-3 tip, 3 December 2026; before that `d32aebff`, 2 December 2026; before that `fdb4152b`, the fix-audit-2 merged tip, and before that `a6267666`, 1 December 2026):
+recollection. The source is the git history through the 2026-12-04 BSC/Base finish commit `98c49ee1` (the data module records its own `generatedFrom`; previously `ff23dc43`, the 2026-12-04 follow-ups commit; before that `9a8c5477`, the merged fix-audit-3 tip, 3 December 2026; before that `d32aebff`, 2 December 2026; before that `fdb4152b`, the fix-audit-2 merged tip, and before that `a6267666`, 1 December 2026):
 
 - **Per-day counts** are taken from
   `apps/web/src/wallet/activity-timeline-data.ts`, the generated data module
@@ -280,11 +280,11 @@ recollection. The source is the git history through the 2026-12-04 follow-ups co
 
 ## 4 December 2026 — Payment allowlist expansion and follow-ups
 
-*21 commits · 47 files · +4,534 / −473 lines*
+*26 commits · 53 files · +7,379 / −670 lines*
 
 - The payment-chain allowlist expansion lands: Aptos joins via the keyless
-  indexer (Lane B2) and Starknet joins (Lane B1) — payable 26 → 28. BSC and
-  Base stay excluded (no keyless history source).
+  indexer (Lane B2) and Starknet joins (Lane B1) — payable 26 → 28; BSC joins
+  via NodeReal MegaNode and Base via the Ankr Advanced API multichain — payable 28 → 30.
 - The follow-ups lane lands: the balances-cache and Activity-history-cache
   cross-mode leaks are fixed (mode-tagged rows, so mainnet rows never render
   in devnet), payment creation is batched across modes, and Ronin `ronin:`

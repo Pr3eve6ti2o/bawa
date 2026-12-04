@@ -127,11 +127,11 @@ Per-chain history status (probed live 2026-11-23 unless noted):
 | TRON | TronGrid | Verified |
 | TON | TonCenter | Verified |
 | Solana | Solana RPC | Verified |
-| BNB Smart Chain | — | **Blocked — no keyless indexer answers** |
+| BNB Smart Chain | bsc-mainnet.nodereal.io | Verified (NodeReal MegaNode `nr_getAssetTransfers`, keyed, probed live 2026-12-04, BSC/Base finish; `HISTORY_EVIDENCE_2026_12_04_BSC` in `chains.ts`) |
 | Polygon | polygon.blockscout.com | Verified (headless-Chromium fetch; plain curl gets 403 Cloudflare) |
 | Arbitrum One | arbitrum.blockscout.com | Verified (headless-Chromium fetch; plain curl gets 403 Cloudflare) |
 | OP Mainnet | explorer.optimism.io | Verified |
-| Base | — | **Blocked — no keyless indexer answers** (base.blockscout.com v1/v2 browser fetch fails; Etherscan V2 free tier refuses chain 8453; Routescan does not support 8453 — probed live 2026-12-02, fix-audit-2 Lane C, M-26) |
+| Base | rpc.ankr.com/multichain | Verified (Ankr Advanced API multichain, keyed, probed live 2026-12-04, BSC/Base finish; `HISTORY_EVIDENCE_2026_12_04_BASE` in `chains.ts`) |
 | Avalanche C-Chain | Routescan | Verified (hash lookup unsupported — shape differs) |
 | Litecoin | Litecoinspace / BlockCypher | Verified |
 | Dogecoin | SoChain / BlockCypher | Verified |
@@ -156,9 +156,11 @@ Per-chain history status (probed live 2026-11-23 unless noted):
 | Mode | — | **Blocked — no keyless indexer answers** (explorer API answered 503, probed 2026-12-01) |
 | Hemi | — | **Blocked — no keyless indexer answers** (Blockscout 404s every `/api/v2/addresses/*` route, probed 2026-12-01) |
 
-The seven blocked chains — BNB Smart Chain, opBNB, Metis, Fantom, Mode, Hemi and Base — were each probed and no keyless public history indexer answers for them (the Etherscan-family hosts 404 or 403; Mode’s explorer API answered 503; Hemi’s Blockscout 404s every `/api/v2/addresses/*` route; Base’s Blockscout instance stopped answering browser fetches and Etherscan V2 refuses chain 8453, probed 2026-12-02). Their history stays blocked, never faked. (Linea was blocked until 2026-11-24, when it was wired via Etherscan V2 — see the table above — and Gnosis was blocked until 2026-11-28, when it was wired via gnosisscan.io keyless, `d06a224`.) Unblocking them needs an Etherscan API key or another indexer — an owner decision, because it is a keyed service.
+The five blocked chains — opBNB, Metis, Fantom, Mode and Hemi — were each probed and no keyless public history indexer answers for them (the Etherscan-family hosts 404 or 403; Mode’s explorer API answered 503; Hemi’s Blockscout 404s every `/api/v2/addresses/*` route). Their history stays blocked, never faked. (Linea was blocked until 2026-11-24, when it was wired via Etherscan V2 — see the table above — and Gnosis was blocked until 2026-11-28, when it was wired via gnosisscan.io keyless, `d06a224`. BNB Smart Chain was blocked until 2026-12-04, when it was wired via NodeReal MegaNode (keyed, `HISTORY_EVIDENCE_2026_12_04_BSC`), and Base was blocked until 2026-12-04, when it was wired via the Ankr Advanced API multichain (keyed, `HISTORY_EVIDENCE_2026_12_04_BASE`) — both keyed services provided by the owner.) Unblocking the remaining five needs an Etherscan API key or another indexer — an owner decision, because it is a keyed service.
 
 ### History keys — "I have a key, what do I do?" (2026-11-28, docs-audit Lane A)
+
+**Update (2026-12-04, docs-refresh-2, rebased onto cafe6cf0):** two key slots now exist — BSC history uses `VITE_NODEREAL_API_KEY` (NodeReal MegaNode) and Base history uses `VITE_ANKR_API_KEY` (Ankr Advanced API multichain), both keyed services provided by the owner and probed live 2026-12-04. The five still-blocked chains are opBNB, Metis, Fantom, Mode and Hemi. The 2026-11-28 record below stands as the keyless-probe evidence for all seven original chains.
 
 **No key slot exists today.** No `apiKey` appears anywhere in
 `apps/web/src/wallet/adapters/` (verified 2026-11-28 at token-gaps

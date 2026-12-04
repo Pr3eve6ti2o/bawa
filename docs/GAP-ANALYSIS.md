@@ -103,7 +103,7 @@ flowchart LR
 
 ## 1. EVM history for 15 of 16 EVM chains
 
-**Correction (2026-12-04, docs-refresh-2).** Current state: history verified on 28 chains (20 EVM of 61) — Aptos + Starknet joined 2026-12-04 (payment-chain allowlist, owner order "Add all of them"); the blocked set is unchanged at seven — bsc, opbnb, metis, fantom, mode, hemi, base. The registry still records 26 (capabilities.json not yet regenerated), so the registry lags the app by 2 until regenerated. The body below is the 2026-11-23 record as it stood.
+**Correction (2026-12-04, docs-refresh-2, rebased onto cafe6cf0).** Current state: history verified on 30 chains (22 EVM of 61) — BSC + Base joined 2026-12-04 (BSC via NodeReal MegaNode, Base via the Ankr Advanced API multichain — both keyed services provided by the owner, probed live); Aptos + Starknet joined earlier the same day (payment-chain allowlist, owner order "Add all of them"). The blocked set is now five — opbnb, metis, fantom, mode, hemi. The registry still records 26 (capabilities.json not yet regenerated), so the registry lags the app by 4 until regenerated. The body below is the 2026-11-23 record as it stood.
 **Correction (2026-12-02, fix-audit-3 Lane G).** The 16-chain framing below is the curated-22 era record (2026-11-23). Current state: history verified on 26 chains (20 EVM of 61); the blocked set is seven — bsc, opbnb, metis, fantom, mode, hemi, base (Gnosis fixed 2026-11-28, `d06a224`; Base blocked 2026-12-02, M-26). The body below is the 2026-11-23 record as it stood.
 
 **What is missing.** The wallet reads balances on 16 EVM chains but

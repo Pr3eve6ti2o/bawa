@@ -304,6 +304,12 @@ The boundary tests derive the published fixture addresses exactly for BTC, ETH a
 indices 0 and 1. They also reject private extended keys and keys with bad checksums, wrong
 versions or invalid secp256k1 points. Run `npm test` to see them pass.
 
+Verified on this tree on 2026-12-04 (main `cafe6cf0`, BSC/Base finish — gates at the merge tip `98c49ee1`, finish coordinator first-hand, 0 Sol calls): Vitest 180 files,
+4,678 passed + 5 skipped (4,683 total, exit 0); `tsc --noEmit` 0 errors;
+`eslint` 0 errors; `vite build` passes; JS bundle 5,023,538 / 6,000,000
+budget (976,462 B headroom) at the merge tip; republish build 5,024,248 / 6,000,000. The live site
+(<https://pr3eve6ti2o.github.io/bawa/>) serves main `cafe6cf0` (gh-pages `d83dc134`, republished 2026-12-04).
+
 Verified on this tree on 2026-12-04 (main `a3a9a246`, docs-refresh-2): Vitest 178 files,
 4,613 passed + 5 skipped (4,618 total, exit 0, 88.60 s); `tsc --noEmit` 0 errors;
 `eslint` 0 errors; `vite build` passes (follow-ups lane gate — dist total JS 4,997,569
