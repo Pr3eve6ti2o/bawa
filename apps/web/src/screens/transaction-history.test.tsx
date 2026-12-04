@@ -473,6 +473,38 @@ describe('transaction history screen', () => {
     }
   });
 
+  it('does not name vault-path no-adapter chains as failed in devnet mode (S9-F03)', async () => {
+    // The vault path (refreshHistory) reports a missing adapter as
+    // 'no-adapter', not the tracker's sentence — the exclusion must
+    // cover both literals (probe 3 caught the first version missing
+    // this one live: the 22-chain note survived the fix).
+    vi.mocked(availableFor).mockReturnValue([
+      'btc',
+      'eth',
+      'trx',
+      'ton',
+      'sol',
+      'matic',
+    ]);
+    setWallet(
+      {
+        ...perChainEmpty(),
+        sol: { status: 'unavailable', reason: 'no-adapter', txs: [] },
+        matic: { status: 'unavailable', reason: 'no-adapter', txs: [] },
+      },
+      undefined,
+      { devnetEnabled: true },
+    );
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).toContain('No transactions yet');
+      expect(mounted.div.textContent).not.toContain("Couldn't check");
+      expect(mounted.div.textContent).toContain('Devnet test mode');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('still names a genuinely failed devnet chain in devnet mode (S9-F03)', async () => {
     // The exclusion is only for chains with no devnet adapter: a
     // devnet chain that really failed (Sepolia 429) is still named.
@@ -508,11 +540,7 @@ describe('transaction history screen', () => {
     ]);
     setWallet({
       ...perChainEmpty(),
-      sol: {
-        status: 'unavailable',
-        reason: 'No history adapter is available for this chain.',
-        txs: [],
-      },
+      sol: { status: 'unavailable', reason: 'no-adapter', txs: [] },
       matic: {
         status: 'unavailable',
         reason: 'No history adapter is available for this chain.',

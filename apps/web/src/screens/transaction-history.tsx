@@ -426,16 +426,19 @@ export function TransactionHistoryScreen() {
       source[chain]?.reason !== 'no-address' &&
       // S9-F03 (devnet, 2026-12-04): in devnet mode only the four
       // devnet chains have a history adapter — every other chain
-      // reports 'No history adapter is available for this chain.'
-      // (wallet-context and the tracker agree on the reason) because
-      // there is no testnet history source for it. That chain was
-      // never tried, so it must not be named as "temporarily
-      // unreachable" — the same rule as 'no-address' above. Gated on
-      // devnet mode so mainnet behaviour is byte-identical.
+      // reports no adapter, as 'no-adapter' on the vault path
+      // (refreshHistory in wallet-context) and 'No history adapter
+      // is available for this chain.' on the direct/tracker path,
+      // because there is no testnet history source for it. That
+      // chain was never tried, so it must not be named as
+      // "temporarily unreachable" — the same rule as 'no-address'
+      // above. Gated on devnet mode so mainnet behaviour is
+      // byte-identical.
       !(
         devnetEnabled === true &&
-        source[chain]?.reason ===
-          'No history adapter is available for this chain.'
+        (source[chain]?.reason === 'no-adapter' ||
+          source[chain]?.reason ===
+            'No history adapter is available for this chain.')
       ),
   );
   // Lane C: "No transactions yet" is earned only by a chain that
