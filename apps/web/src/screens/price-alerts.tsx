@@ -39,6 +39,7 @@ import {
 import { Alert, AlertDescription } from '../ui/components/alert';
 import { Button } from '../ui/components/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/components/card';
+import { formatLastChecked } from '../wallet/payment-pages';
 import { Input } from '../ui/components/input';
 import { Label } from '../ui/components/label';
 import { ChainSearchSelect, readLastUsedChain } from './chain-search-select';
@@ -85,12 +86,19 @@ export function PriceAlertsScreen() {
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [notificationPermission, setNotificationPermission] =
     useState<NotificationPermissionState>(() => getNotificationPermission());
+  // S8-02c: the "checked" label is a duration (S6-04's
+  // formatLastChecked), so it needs a ticking now — the 10 s refresh
+  // below updates it.
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   // The checker (mounted by useLivePrices) can fire an alert while
   // this screen is open — re-read storage on focus and on a slow
   // tick, so the list shows the firing without a navigation.
   useEffect(() => {
-    const refresh = () => setAlerts(readPriceAlerts());
+    const refresh = () => {
+      setAlerts(readPriceAlerts());
+      setNowMs(Date.now());
+    };
     window.addEventListener('focus', refresh);
     const interval = setInterval(refresh, 10_000);
     return () => {
@@ -478,8 +486,9 @@ export function PriceAlertsScreen() {
                   {selectedPrice !== undefined
                     ? `Now ${formatUsdAmount(selectedPrice)}`
                     : 'Price unavailable right now — the alert still saves, and checks on the next price refresh.'}
+                  {/* S8-02c (S6-04 pattern): a duration, never a clock time. */}
                   {lastCheckMs !== null &&
-                    ` · Prices checked ${new Date(lastCheckMs).toLocaleTimeString('en-GB')}.`}
+                    ` · ${formatLastChecked(lastCheckMs, nowMs)}.`}
                 </p>
               )}
             </div>

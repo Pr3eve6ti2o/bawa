@@ -248,27 +248,24 @@ describe('PriceAlertsScreen', () => {
   });
 
   it('shows the watched feed check time, not always the native feed (1B-F29)', async () => {
-    const nativeAt = NOW - 60_000;
-    const tokenAt = NOW;
+    // Times are taken at test time, not module load: the label is a
+    // duration from now (S8-02c), so a stale module NOW would drift
+    // it into another band.
+    const nativeAt = Date.now() - 60_000;
+    const tokenAt = Date.now();
     mockPrices('2500', nativeAt, tokenAt);
     const mounted = await mountScreen();
     try {
-      const nativeChecked = new Date(nativeAt).toLocaleTimeString('en-GB');
-      const tokenChecked = new Date(tokenAt).toLocaleTimeString('en-GB');
-      // Watching the native asset: the native feed's time.
-      expect(mounted.div.textContent).toContain(
-        `Prices checked ${nativeChecked}.`,
-      );
+      // Watching the native asset: the native feed's check, as a duration.
+      expect(mounted.div.textContent).toContain('Checked 1 minute ago.');
+      expect(mounted.div.textContent).not.toContain('Prices checked');
       await act(async () => {
         findButton(mounted.div, 'USDC').click();
       });
-      // Watching the token: the token feed's time, not the native one.
-      expect(mounted.div.textContent).toContain(
-        `Prices checked ${tokenChecked}.`,
-      );
-      expect(mounted.div.textContent).not.toContain(
-        `Prices checked ${nativeChecked}.`,
-      );
+      // Watching the token: the token feed's check, not the native one.
+      expect(mounted.div.textContent).toContain('Checked just now.');
+      expect(mounted.div.textContent).not.toContain('Checked 1 minute ago.');
+      expect(mounted.div.textContent).not.toContain('Prices checked');
     } finally {
       await mounted.cleanup();
     }
