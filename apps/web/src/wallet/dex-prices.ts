@@ -106,6 +106,7 @@ export const DEXSCREENER_CHAIN_FOR_CHAIN: Partial<Record<ChainId, string>> = {
   pulsechain: 'pulsechain',
   aptos: 'aptos',
   algorand: 'algorand',
+  starknet: 'starknet',
 };
 
 /** DexScreener only accepts 30 token addresses per tokens/v1 call. */
