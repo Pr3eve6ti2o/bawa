@@ -9,22 +9,27 @@
 
 <!-- Derived from registry/profiles.json. Do not edit by hand; re-generate after any registry change. -->
 
+Operations map (from `registry/profiles.json`): create not supported · derive starter I&V · restore not supported · receive starter I&V · balance starter I&V · history starter I&V · fee-quote not supported · plan-transfer not supported · local-sign not supported · verify-signature not supported.
+
 ## Implemented
 
 - 14-screen watch-only UI with honest states
 - extended-public-key import (validator 10/10, policy 7/7 in unit tests)
 - R-01 point validation mirrored in pure Kotlin
 - receive-QR display
-- Step 3 data layer (e20cee6, 2026-11-28): 87 chains, 169 RPCs, 4 testnets, 21 tokens in apps/android; 77 unit tests; debug APK 53,712,159 bytes
-- Steps 5–6 (2026-11-28, Step 6 `f0a85aa`, merged `5d0bdc0`): live balances, prices and history over keyless sources; on-device derivation behind the fixture gate; Receive QR + scanner
+- QR scanner (CameraX) for receive addresses
+- Step 3 data layer (e20cee6, 2026-11-28): 87 chains, 169 RPCs, 4 testnets, 21 tokens in apps/android; 77 unit tests; debug APK 53,712,159 bytes. (Update 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1H-F54: the 169-RPC / 21-token figures are the 2026-11-28 Step 3 snapshot — the registry now records 174 RPCs and 22 tokens at main `4f9b33d9`. The snapshot is kept as the dated record; current figures are in `registry/chains.json` / `registry/tokens.json`.) (Re-verified 2026-12-04, docs-refresh-2: the registry still records 174 RPCs and 22 tokens at main `a3a9a246`.)
+- Steps 5–6 (2026-11-28, Step 6 `f0a85aa`, merged `5d0bdc0`): live balances, prices and history over keyless sources; on-device derivation behind the fixture gate; Receive QR + scanner. (Note 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1H-F53: `ai/request-routing.md:83` cites `82a8202` for the same Step 6 — that is the commit the verified Step 6 APK (133,172,080 bytes) was built from on 2026-11-29, not the Step 6 code commit; no contradiction once the two are distinguished.)
 
 ## Missing
 
 - send
 - sign
 - broadcast
+- wallet creation and backup (repository tools only)
 - on-device Add-button acceptance path (taps swallowed under TCG emulation — NOT VERIFIED)
 - KVM-backed emulator run (a KVM-engaged launch crashed the host VM in ~8 s — NOT VERIFIED)
+- TON import path in the UI (the engine derives a TON deposit address, but no import screen offers TON — BTC/ETH/TRX only; ton stays in this profile's chain list because the engine supports it, not because the UI does — fix-audit-2 L-21)
 
 ## Security boundaries
 

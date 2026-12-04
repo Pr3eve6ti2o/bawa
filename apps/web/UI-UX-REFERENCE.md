@@ -1,7 +1,8 @@
 # UI/UX Reference — Bawa wallet-panel fix (screen-by-screen spec)
 
 - **Lane:** UI/UX research + spec, `panel-rebuild/fix-perf-ui-b`, worktree
-  `/home/boxd/workspace/bawa-panel-rebuild/fix-perf-b/`, base `f9512b4`
+  `/home/boxd/workspace/bawa-panel-rebuild/fix-perf-b/` (removed with
+  the programme; the worktree no longer exists), base `f9512b4`
   (`panel-rebuild/fix-preview`).
 - **Date:** 2026-11-19. **Model:** gpt-6.1-sol, API 1 only, max reasoning.
   **Status:** research + specification only — no `apps/web` code was edited
@@ -15,7 +16,7 @@
   enough to build from: layout, spacing, type, colour tokens, behaviour,
   states, and a REMOVE list.
 
-**Status (2026-11-28 docs-audit-b, HEAD `ceade79`):** this spec is a dated 2026-11-19 research record. Its visual direction (Bawa Balanced / STYLE-04, dark-navy tokens in §1) is superseded: the owner picked style B (polished financial — flat, hairline, tabular, real semantic colour) on 2026-11-27 (docs/DECISIONS.md §34), and the money screens were rebuilt flat under it. Further supersessions since 2026-11-19: §5's "no price feed" snapshot is stale — the feed is live since the Lane C merge (2026-11-24), with fiat totals and 24h change on asset rows and one-tap Copy on the dashboard hero (P0); §5/§6 Retry prescriptions are superseded where there is nothing to retry (owner order; desktop-layout merge 34849a2); §7's Receive QR card is superseded by the fec71be redesign (7 templates A–G, polished flat) plus the shared searchable chain picker (P1 Lane S4) — Receive is no longer BTC/ETH/TRX/TON pills only. The per-screen layout, behaviour and states research below remains reference; do not build new screens from the §1 colour tokens. The spec covers eight screens; the app now has 19.
+**Status (2026-11-28 docs-audit-b, HEAD `ceade79`):** this spec is a dated 2026-11-19 research record. Its visual direction (Bawa Balanced / STYLE-04, dark-navy tokens in §1) is superseded: the owner picked style B (polished financial — flat, hairline, tabular, real semantic colour) on 2026-11-27 (docs/DECISIONS.md §34), and the money screens were rebuilt flat under it. Further supersessions since 2026-11-19: §5's "no price feed" snapshot is stale — the feed is live since the Lane C merge (2026-11-24), with fiat totals and 24h change on asset rows and one-tap Copy on the dashboard hero (P0); §5/§6 Retry prescriptions are superseded where there is nothing to retry (owner order; desktop-layout merge 34849a2); §7's Receive QR card is superseded by the fec71be redesign (7 templates A–G, polished flat) plus the shared searchable chain picker (P1 Lane S4) — Receive is no longer BTC/ETH/TRX/TON pills only. The per-screen layout, behaviour and states research below remains reference; do not build new screens from the §1 colour tokens. The spec covers eight screens; the app now has 23.
 
 ## How to read this spec
 
@@ -283,7 +284,7 @@ transition gates, normalisation, loading/empty presentation, focus
 movement and success exit destination: NOT SPECIFIED in the Sol
 section — keep the existing flow's behaviour (buttons are full-width
 Button h-10; busy state disables the fieldset). Backup access opens
-`apps/web/src/screens/mnemonic-backup.tsx`. Keep the mnemonic in local
+`apps/web/src/screens/backup.tsx`. Keep the mnemonic in local
 state only; clear on unmount and error. No fake data, testnet or
 broadcast.
 

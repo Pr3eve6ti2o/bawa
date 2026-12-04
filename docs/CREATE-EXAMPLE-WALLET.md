@@ -2,6 +2,17 @@
 
 _Last verified: 2026-11-29, from `panel-rebuild/token-gaps` at `75429bb9` (Node v22.23.4; `npm run build` exit 0, total JS 4,578,155, entry `index-Ba_-F3Kb.js` at that tip — the live site serves this build, gh-pages `4282736b`; vitest 130 files, 3,591 passed + 5 skipped). The Welcome screen render in headless Chromium (Create, Import and Watch-a-wallet options) and the preview-root / `wallet-core.wasm` 200s were verified 2026-11-27 at `33f1ff1` (not re-run in this lane — no live browser for a subagent)._
 
+> **Update (2026-12-04, docs-refresh-2):** the live site now serves main `a3a9a246` (`index-C9wBy08H.js`, gh-pages `e6c59778`, republished 2026-12-04); gates at main `a3a9a246` (follow-ups lane gates + re-runs first-hand here): vitest 178 files, 4,613 passed + 5 skipped, 0 failed; bundle total JS 4,997,569 / 6,000,000; root 457/457 (429 smoke + 28 register-links); Gradle 381/381 ×2 (354 app + 27 core); check-links OK (259 files); secret-scan OK. The 2026-12-04 line below is the dated record.
+> **Update (2026-12-04, docs-refresh-2, rebased onto cafe6cf0):** the live site now serves main `cafe6cf0` (`index-CUfsEb2B.js`, gh-pages `d83dc134`, republished 2026-12-04); gates at main `cafe6cf0` (BSC/Base finish merge-tip gates): vitest 180 files, 4,678 passed + 5 skipped, 0 failed; bundle total JS 5,024,248 / 6,000,000 (live republish build; merge-tip build 5,023,538); secret-scan OK.
+> **Update (2026-12-04, fix-remainders R1-pins lane):** the live site now serves main `d436dfe3` (`index-CIFdVPkO.js`, gh-pages `5e2b8499`, republished 2026-12-04); gates at main `d436dfe3` (CI run 47204035334 attempt 2): vitest 172 files, 4,463 passed + 5 skipped, 0 failed; bundle total JS 4,928,590 / 6,000,000; root 457/457 (429 smoke + 28 register-links, carried); Gradle 381/381 ×2 (354 app + 27 core); check-links OK (259 files); secret-scan OK. The 2026-12-03 line below is the dated record.
+> **Update (2026-12-03, final re-pin pass):** the live site still serves main `4f9b33d9` (`index-BNPSPtru.js`, gh-pages `ba312f8f`); gates at the merged fix-audit-3 tip `9a8c5477` (verified first-hand on mild-elm, Node v22.23.4): vitest 171 files, 4,393 passed + 5 skipped, 0 failed; bundle total JS 4,908,031 / 6,000,000; root 457/457 (429 smoke + 28 register-links); Gradle 381/381 ×2 (354 app + 27 core); check-links 4 broken links (new at the merged tip, reported); secret-scan 10 flagged locations (new at the merged tip, reported). The branch build is `index-DIBfX5lv.js`, unpublished until the fix-audit-3 merge is republished. The 2026-12-02 line below is the dated record.
+>
+> **Update (2026-12-02, fix-audit-3 Lane B):** the live site now serves main `4f9b33d9` (`index-BNPSPtru.js`, gh-pages `ba312f8f`); gates at the fix-audit-3-b tip (verified first-hand on mild-elm, Node v22.23.4): vitest 164 files, 4,182 passed + 5 skipped, 0 failed; bundle total JS 4,871,797 / 6,000,000; root 455/455 (427 smoke + 28 register-links); Gradle 335/335 ×2 (317 app + 18 core); check-links OK (256 files). The branch build is `index-M2AvLWiE.js`, unpublished until the fix-audit-3 merge is republished. The 2026-12-02 line below is the dated record.
+>
+> **Update (2026-12-02, fix-audit-2 Lane A):** the live site now serves main `0a1963f2` (`index-4DSoDyeg.js`, gh-pages `4fd2a9ed`); gates at main (verified first-hand on mild-elm, Node v22.23.4): vitest 163 files, 4,141 passed + 5 skipped, 0 failed; bundle total JS 4,863,330 / 6,000,000; root 455/455 (427 smoke + 28 register-links); Gradle 318/318 ×2; check-links OK (255 files). The 2026-12-01 line below is the dated record.
+>
+> **Update (2026-12-01, docs-refresh Lane D):** the live site now serves main `41091d58` (`index-BS8f8g4v.js`); gates at main: vitest 149 files, 3,960 passed + 5 skipped, 0 failed; bundle total JS 4,752,338 / 6,000,000. The 2026-11-29 line above is the dated record.
+
 ## What you will have
 
 A running copy of the Bawa example web wallet on your machine. It is a fully
@@ -27,7 +38,7 @@ balances come from public read-only endpoints.
 ### Step 1: Clone the repository
 
 ```sh
-git clone --branch panel-rebuild/token-gaps https://github.com/Pr3eve6ti2o/bawa.git
+git clone --branch main https://github.com/Pr3eve6ti2o/bawa.git
 cd bawa
 ```
 

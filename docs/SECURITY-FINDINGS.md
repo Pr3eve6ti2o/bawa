@@ -9,7 +9,7 @@ as true of this branch.
 
 ## Currency note (2026-11-28, token-gaps `734cfef`)
 
-This register is the 2026-11-20 lane record; the item statuses below are as recorded that day except where noted here. Verified since: **§3** (1,000-digit input cap) is now fixed in the tree — `MAX_INTEGER_STRING_LENGTH = 1_000` is enforced in `apps/web/src/wallet/money.ts`; **§4** (deleted components) has landed — `apps/web/src/ui/components/` holds 28 files, the 36 deleted components and ThemeToggle are gone, the 20 dead dependencies are gone (5 Radix packages remain: checkbox, label, slot, switch, tabs); **§7** (`mnemonic-words`) has landed — it is in `devDependencies`, not `dependencies`; **§10** (Android pass count) is superseded in part — the tree now has 77 `@Test` annotations across 10 test files, counted in the Android Step 3 data-layer lane (`e20cee6`), with a debug APK (`app-debug.apk`, 53,712,159 bytes); 77 is an annotation count, not an executed pass count — the executed pass count at a single revision is now known: Phase 1C ran the Android suite on-device (emulator AVD p1c), 267 tests, 0 failures (correction 2026-12-01, Phase 4 Lane 4E). **§1** (ecdsa) stands as accepted residual risk with re-review by 2027-05-20; `npm audit` for the web app is 0 vulnerabilities at token-gaps `734cfef`, re-verified first-hand on loud-stone 2026-11-28. Items not listed here remain as recorded on 2026-11-20.
+This register is the 2026-11-20 lane record; the item statuses below are as recorded that day except where noted here. Verified since: **§3** (1,000-digit input cap) is now fixed in the tree — `MAX_INTEGER_STRING_LENGTH = 1_000` is enforced in `apps/web/src/wallet/money.ts`; **§4** (deleted components) has landed — `apps/web/src/ui/components/` holds 33 files (corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F36; was 28), the 36 deleted components and ThemeToggle are gone, the 20 dead dependencies are gone (5 Radix packages remain: checkbox, label, slot, switch, tabs); **§7** (`mnemonic-words`) has landed — it is in `devDependencies`, not `dependencies`; **§10** (Android pass count) is superseded in part — the tree now has 381 `@Test` annotations across 32 files (354 app + 27 core, re-counted first-hand at the Lane G merge, 2026-12-03; was 366 across 31 files, 345 app + 21 core, counted first-hand at the fix-audit-3 merge, 2026-12-02; was 335 across 30 files, fix-audit-3 Lane B, 2026-12-02; was 321 across 28 files at main `4f9b33d9`, 306 app + 15 core; was 318 across 28 files, fix-audit-2 Lane A; was 295 across 26 files, Phase 4 Lane 4C), with a debug APK (`app-debug.apk`, 53,712,159 bytes); the executed pass count at a single revision is now known: Phase 1C ran the Android suite on-device (emulator AVD p1c), 267 tests, 0 failures, and Phase 4 Lane 4C ran 295, 0 failures (correction 2026-12-01, docs-refresh Lane D); fix-audit-2 Lane A ran 318, 0 failures (2026-12-02, main `0a1963f2`); fix-audit-3 Lane B ran 335, 0 failures (2026-12-02, fix-audit-3-b tip). **§1** (ecdsa) stands as accepted residual risk with re-review by 2027-05-20; `npm audit` for the web app is 0 vulnerabilities at main `41091d58`, re-verified 2026-12-01 (Phase 11) (correction 2026-12-02, fix-audit-2 Lane A: at main `0a1963f2` the web audit is 4 high — one `ws` advisory, GHSA-37g9-w4hg-h9qr, via 4 paths; the `41091d58` lockfile audits 4 high against the live advisory DB today, so the 0 figure does not reproduce now; see `docs/CAPABILITY-MAP.md`). Items not listed here remain as recorded on 2026-11-20.
 
 ## Status vocabulary
 
@@ -104,8 +104,7 @@ This register is the 2026-11-20 lane record; the item statuses below are as reco
 
 ## 3. formatFeePreview DoS — 1,000-digit input cap
 
-**Status: fixed on `panel-rebuild/org-diagnostics` (82970d2), NOT merged
-— documented, still open.**
+**Status: ✓ FIXED IN THE TREE (see the currency note above) — `MAX_INTEGER_STRING_LENGTH = 1_000` is enforced in `apps/web/src/wallet/money.ts`.** (Was: fixed on `panel-rebuild/org-diagnostics` (82970d2), NOT merged — documented, still open. Corrected by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F18.)
 
 - Problem (measured first-hand by the diagnostics lane):
   `Decimal.clone({ precision: valueBaseUnits.length })` makes CPU scale
@@ -128,13 +127,13 @@ This register is the 2026-11-20 lane record; the item statuses below are as reco
 
 ## 4. Deleted components — 36 UI components + ThemeToggle + 20 deps
 
-**Status: deleted on `panel-rebuild/org-diagnostics` (82970d2), NOT
-merged — documented, still open.**
+**Status: ✓ LANDED (see the currency note above) — the 36 deleted components and ThemeToggle are gone, the 20 dead dependencies are gone (5 Radix packages remain).** (Was: deleted on `panel-rebuild/org-diagnostics` (82970d2), NOT merged — documented, still open. Corrected by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F18.)
 
 - Deletion (diagnostics branch, verified by that lane):
   42 files changed, +166/−5,047. 37 files deleted: 36 of 62
   `apps/web/src/ui/components/*.tsx` with zero imports repo-wide, plus
-  `apps/web/src/app/theme-toggle.tsx` (ThemeToggle — its `.dark` theme
+  [Note 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F36: 62−36=26 was the count immediately after this deletion; the tree holds 33 files under `apps/web/src/ui/components/` at main `4f9b33d9` (verified by listing) — 7 components were added by later lanes. Neither the currency note's 28 nor the 26 arithmetic matches the current tree.]
+  apps/web/src/app/theme-toggle.tsx (ThemeToggle — its `.dark` theme
   never applies). Deleted components: accordion, action-bar,
   alert-dialog, aspect-ratio, bottom-sheet-modal, breadcrumb, calendar,
   carousel, chart, chat-bubble, chip, collapsible, command,
@@ -205,7 +204,7 @@ other scans is still open.**
   test-file issues). Promoting any step to a hard gate is a separate
   decision. `docs/SECURITY.md` already records that `ci.yml` has no
   dependency- or secret-scanning steps and the evidence is
-  `blocked-unverified`.
+  `blocked-unverified`. (Correction 2026-12-01, docs-refresh Lane D: superseded — `ci.yml` now runs `npm audit` and the `secret-scan` job; see `docs/SECURITY.md`.)
 - **Remains:** the hard-gate promotion decision; keep the allowlist
   exact-line (never broaden it to whole files).
 

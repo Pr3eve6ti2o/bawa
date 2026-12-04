@@ -37,7 +37,7 @@ Reference. Each answer is short; the linked section carries the detail.
 
 Start with [Fundamentals](01-fundamentals/README.md), then read [Chain Guides](02-chains/README.md) and the [Tool & Repository Map](03-tools-and-repositories/README.md) before moving on to [Wallet Generation](04-wallet-generation/README.md). Choose only the READMEs you need, each is organised around a job.
 
-**Work with testnet wallets only. Mainnet is absent from this guide set.**
+**Work with testnet wallets only. Mainnet is absent from this guide set.** *(Guide model — the example wallet in this repo is mainnet; see the scope note above.)*
 
 Use Bawa as an HD-wallet reference to generate wallet material on a trusted machine, derive public addresses without the seed (the 64-byte BIP-39 derived value), verify with an independent implementation and recover encrypted seed material from a seed bundle (the encrypted seed.enc.json file).
 
@@ -45,7 +45,7 @@ Use Bawa as an HD-wallet reference to generate wallet material on a trusted mach
 
 **No. An xpub is sensitive public material and cannot spend, sign or recover your wallet.** Use it only to derive and watch addresses below its account. Treat zpubs as sensitive public material too.
 
-Restore your wallet only with the mnemonic and its BIP-39 passphrase. Keep the BIP-39 passphrase empty, as required by this guide's policy. Do not confuse it with the vault unlock passphrase, which unlocks the vault (the encrypted store).
+Restore your wallet only with the mnemonic and its BIP-39 passphrase. Keep the BIP-39 passphrase empty, as required by this guide's policy. *(Guide model — the example wallet additionally offers an optional non-empty BIP-39 passphrase; see `CREATE-THIS-SPEC.md` §4.)* Do not confuse it with the vault unlock passphrase, which unlocks the vault (the encrypted store).
 
 See [Watch-only derivation](05-watch-only/README.md) and [Security & Recovery](08-security-recovery/README.md).
 
@@ -55,13 +55,13 @@ Do not rely on Bawa for custody or treat it as an exchange, a hosted service or 
 
 Do not expect Bawa to **run a node**. The example wallet does fetch real balances and history from public RPCs and indexers; the guide model leaves node operation to the application or infrastructure, outside Wallet Core's scope. Broadcast is implemented for EVM only in the example wallet (first live mainnet send 2026-11-29, OP Mainnet, tx 0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05, block 160,185,250); other chains stay disabled.
 
-Keep signing in a separate signer or hardware wallet. Bawa's tracker side does not sign.
+Keep signing in a separate signer or hardware wallet. Bawa's tracker side does not sign. *(Guide model — the example wallet does sign offline and broadcasts for EVM; see the broadcast note above.)*
 
 See [Signing & Hardware](09-signing-and-hardware/README.md).
 
 ### How do I fund a test wallet safely?
 
-**Use testnet only, or keep the exercise conceptual. Never use real funds.**
+**Use testnet only, or keep the exercise conceptual. Never use real funds.** *(Guide model.)*
 
 Before relying on your backups:
 
@@ -181,7 +181,7 @@ Use testnet for experiments: its coins carry no market value, so errors do not p
 
 For Bitcoin on testnet4, recognise Bawa's use of `m/84'/0'/0'/0/i`, the mainnet derivation, as a documented deviation. Note that SLIP-0044 reserves coin type `1` for testnet, and SLIP-0132 gives testnet native SegWit the `vpub` prefix.
 
-Treat mainnet as out of scope: it is absent from this guide set, and passing the gates does not authorise mainnet use.
+Treat mainnet as out of scope: it is absent from this guide set, and passing the gates does not authorise mainnet use. *(Guide model — the example wallet is mainnet-first by the 2026-11-20 owner order.)*
 
 Never send mainnet funds to an address intended for a testnet exercise. Before funding anything, confirm the network of the destination address, RPC endpoint and explorer. For EVM networks, also verify the chain ID, network name and native currency, since the same address can appear on several networks.
 

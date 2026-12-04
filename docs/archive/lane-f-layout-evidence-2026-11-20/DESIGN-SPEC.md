@@ -104,8 +104,7 @@ max 1152px. Gaps 16px phone/tablet, 24px desktop/wide.
   Sidebar 224px visible at 1440 with bottom bar hidden; bottom bar
   visible and sidebar hidden at 390; no horizontal overflow anywhere;
   no console errors or exceptions.
-- First paint (loopback, cache disabled): home 1440px 320 ms before →
-  224 ms after; create 88 → 84 ms; track 80 → 84 ms. First-visit
+- First contentful paint (loopback, cache disabled; `paints.first-contentful-paint` in the probe JSONs): home 1440px 320 ms before → 216 ms after; create 88 → 80 ms; track 80 → 88 ms. (Corrected 2026-12-02, fix-audit-3 C-M36: the after-figures previously read 224 / 84 / 84, which match no archived JSON. Before: `baseline-home-1440.json` 320, `baseline-create-1440.json` 88, `baseline-track-1440.json` 80. After: `after-home-1440.json` 216, `after-create-1440.json` 80, `after-track-1440.json` 88. The RUN-LOG gate-4-final entry agrees on create 80.) First-visit
   network is dominated by the idle WASM warm-up (10.4 MB + 2.9 MB
   glue) in both builds; critical first-paint payload: JS 337.5 → 339.3
   kB, CSS 477.1 → 426.2 kB (gzip 172.4 → 128.5 kB), total dist

@@ -16,7 +16,7 @@ Online application
     RPC / node / indexer access → tracking / payment reconciliation.
 ```
 
-The generator does not need an online chain connection to create wallet material. `derive.js` and `derive-daemon.js` contain private-extended-key rejection guards; `compare.js` does not enforce a public-only input boundary.
+The generator does not need an online chain connection to create wallet material. `derive.js`, `derive-daemon.js` and `compare.js` all contain private-extended-key rejection guards — `compare.js` validates each chain xpub with `validateAccountKey` (`tools/hdwallet-gen/compare.js:126`; `tools/hdwallet-gen/extended-key.js:257-262`), so it does enforce a public-only input boundary. Covered by a regression test (`test/smoke.test.js`, ZPRV case). (Corrected 2026-12-02, fix-audit-3 C-H03: this sentence previously claimed `compare.js` had no guard.)
 
 The generator requires a controlling terminal. If it cannot open `/dev/tty` for writing, it reports FATAL and exits with status 1. Network-independent generation does not imply unattended operation.
 
@@ -33,7 +33,7 @@ The generator requires a controlling terminal. If it cannot open `/dev/tty` for 
 
 `tools/hdwallet-gen/derive-daemon.js` accepts one JSON object per line:
 `{"chain":"btc|eth|trx","xpub":"...","index":5}`.
-Twenty chains are supported for `chain` — `btc`, `eth`, `trx`, `ltc`, `doge` and 15 EVM chains (`bsc`, `matic`, `arb`, `op`, `base`, `avax`, `gnosis`, `celo`, `linea`, `mantle`, `scroll`, `opbnb`, `metis`, `aurora`, `fantom`; `derive-daemon.js:60-64` `ALLOWED_CHAINS`, the same 20 as `derive.js`); TON public derivation
+Twenty chains are supported for `chain` — `btc`, `eth`, `trx`, `ltc`, `doge` and 15 EVM chains (`bsc`, `matic`, `arb`, `op`, `base`, `avax`, `gnosis`, `celo`, `linea`, `mantle`, `scroll`, `opbnb`, `metis`, `aurora`, `fantom`; `derive-daemon.js:60-64` `ALLOWED_CHAINS` — 20, one fewer than `derive.js`'s 21, because the daemon lacks `btc-change`); TON public derivation
 is not provided by the daemon.
 
 On launch, the daemon prints the startup line `{"ready":true}`.

@@ -82,6 +82,16 @@ reader (`tests/negative-inputs.test.mjs`; `test/smoke.test.js` uses
 Compatibility window: the old name and dual-read code are removed
 after one release cycle. No release or date is selected here.
 
+**2026-12-02 status note (fix-audit-3 Lane F, audit-redo finding
+1F-F02):** step 6 has NOT happened yet. At main `4f9b33d9` the
+`NOVA_*` dual-read is still present on the tools side — `NOVA_ENV` in
+`tools/hdwallet-gen/compare.js` and `NOVA_SECRETS_DIR` in
+`tools/hdwallet-gen/generate.js` and `tools/decrypt_seed.py` — and the
+web side is clean (0 `NOVA_` references in `apps/web/src`). Removing
+the dual-read is an owner decision, not a doc edit; until the owner
+orders it, the dual-read stays as the live compatibility behaviour and
+this plan's step 6 stays open.
+
 Not covered by this migration:
 
 - No change to the frozen AAD string `nova-shop-seed-v1`.

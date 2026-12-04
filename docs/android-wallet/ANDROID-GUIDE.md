@@ -2,7 +2,7 @@
 title: Building the Bawa Android wallet
 seoTitle: Build a watch-only Android wallet with Bawa
 description: A how-to guide for the Bawa Android wallet, which ships as a watch-only app (no on-device wallet creation, no vault, no send) over Trust Wallet Core 4.8.4 (the shipped AAR, built from source). The guide's vault (section E) and send/signing (section G) procedures are DRAFTS describing unbuilt features, and its testnet-only scope is the 2026-11-08 demonstration scope — the shipped data layer covers 87 mainnet chains plus 4 testnets, mainnet-first per ADR-0003.
-last-updated: 2026-11-30
+last-updated: 2026-12-02
 ---
 
 # Building the Bawa Android wallet
@@ -12,7 +12,7 @@ _How-to guide. Read from top to bottom on your first pass._
 > **Verified on**
 >
 > - Verification status: Partially verified — sections A to K rewritten and checked first-hand on 8 November 2026; the procedures they specify have not been executed end to end.
-> - Status 2026-11-29 (bughunt fix-phase Lane D (docs)): the operative pin (§A.6) is now `75429bb9b7ce3875904e94e24547d7f987b9334e` (bug-hunt fix-phase tip: Steps 3–6 done, 175 `@Test` annotations); the `0b787f8af5807fc44fe401cf61edd59db921ba15` pin was the 2026-11-29 polish-programme tip and the `e3b65fb832db287fdc8d54794980dd0b3456cc12` pin elsewhere in this guide is the dated 2026-11-08 verification record and is left as written. `apps/android` is checked in — the "no checked-in Android project" line in §B.7 was false and is corrected there; the validation draft itself remains local-only and was never pushed.
+> - Status 2026-11-29 (bughunt fix-phase Lane D (docs)): the operative pin (§A.6) is now `75429bb9b7ce3875904e94e24547d7f987b9334e` (bug-hunt fix-phase tip: Steps 3–6 done, 175 `@Test` annotations; correction 2026-12-01, docs-refresh Lane D: 295 `@Test` annotations at main `41091d58`, 295 executed, 0 failures, Phase 4 Lane 4C; correction 2026-12-02, fix-audit-2 Lane A: 318 `@Test` annotations at main `0a1963f2`, 318 executed, 0 failures (303 app + 15 core, testDebugUnitTest 318/318 + testReleaseUnitTest 318/318); correction 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1G-F09: 321 `@Test` annotations at main `4f9b33d9`, 321 executed, 0 failures (306 app + 15 core, testDebugUnitTest 321/321 + testReleaseUnitTest 321/321); correction 2026-12-02, fix-audit-3 Lane B: 335 `@Test` annotations at the fix-audit-3-b tip, 335 executed, 0 failures (317 app + 18 core, testDebugUnitTest 317/317 + testReleaseUnitTest 317/317 + core testDebugUnitTest 18/18); correction 2026-12-03, final re-pin pass: 381 `@Test` annotations across 32 files (354 app + 27 core, counted first-hand on the merged fix-audit-3 tree, re-executed testDebugUnitTest 354/354 + testReleaseUnitTest 354/354 + core testDebugUnitTest 27/27 + testReleaseUnitTest 27/27, 0 failures; the 366 figure at the fix-audit-3 merge was a merge-gates miscount — 345 app + 21 core, debug only; was 321 across 28 files at main `4f9b33d9`, 306 app + 15 core), 381 executed, 0 failures); the `0b787f8af5807fc44fe401cf61edd59db921ba15` pin was the 2026-11-29 polish-programme tip and the `e3b65fb832db287fdc8d54794980dd0b3456cc12` pin elsewhere in this guide is the dated 2026-11-08 verification record and is left as written. `apps/android` is checked in — the "no checked-in Android project" line in §B.7 was false and is corrected there; the validation draft itself remains local-only and was never pushed.
 > - Verified on: 2026-11-08.
 > - Verification scope: rewrite of sections A–K of the Android guide, against the pinned repository at e3b65fb832db287fdc8d54794980dd0b3456cc12 and the validation drafts.
 > - Repository commit: e3b65fb832db287fdc8d54794980dd0b3456cc12 (Pr3eve6ti2o/bawa).
@@ -67,7 +67,7 @@ Throughout this guide, each warning explains what could go wrong, tells you what
 
 ## Routes into this guide
 
-Use Kotlin for the Android route. (Update 2026-11-28, docs-audit-b: complete sample applications now exist to link — the web starter in `apps/web` (Vite 8, 19 screens) and the Android starter in `apps/android` (Gradle build + debug APK; Step 4 APK 133,308,894 bytes, f9f312b). Wallet creation, restore and testnet spend in them still have not been exercised end to end — OI-031.)
+Use Kotlin for the Android route. (Update 2026-11-28, docs-audit-b: complete sample applications now exist to link — the web starter in `apps/web` (Vite 8, 25 routes in `apps/web/src/app/app.tsx` at main `0a1963f2` — 23 leaf screen routes plus the layout parent and the catch-all; `apps/web/src/screens/` holds 36 non-test `.tsx` files) and the Android starter in `apps/android` (Gradle build + debug APK; Step 4 APK 133,308,894 bytes, f9f312b). Wallet creation, restore and testnet spend in them still have not been exercised end to end — OI-031.) (Count corrected 2026-12-02, fix-audit-2 Lane B: was "19 screens"; the route count is the definition used here.)
 
 - Use the Bawa repository `Pr3eve6ti2o/bawa`, pinned at `75429bb9b7ce3875904e94e24547d7f987b9334e`, as the engine reference. (Pin updated 2026-11-29, bughunt fix-phase Lane D (docs) — was `0b787f8af5807fc44fe401cf61edd59db921ba15`, the 2026-11-29 polish-programme tip; the 2026-11-08 validation pin was `e3b65fb832db287fdc8d54794980dd0b3456cc12`.)
 - The validation draft is a local-only, unpushed Android project that has never produced a Gradle build, an APK or a device run.
@@ -109,21 +109,21 @@ Use test funds only; do not use recovery material that controls real assets.
 
 ### A.3 Required wallet operations
 
-The operations below are **APPROVED BUT UNEXECUTED**: they define what the completed wallet must do. Live wallet creation has been performed from the web draft in a real browser (V2, 8 November 2026: 24-word creation, exact ordered backup re-entry accepted, wallet saved, portfolio shown); the Android draft has never had a live creation, restore or testnet spend. No live testnet spend has been made from either draft, and no mnemonic restore has been exercised from either draft — send, signing and broadcast were not exercised.
+The operations below are **APPROVED BUT UNEXECUTED**: they define what the completed wallet must do. Create / Import / Restore / Send / Backup are **DRAFT — unbuilt** (the shipped app is watch-only: no on-device wallet creation, no vault, no send); Receive / Balances / History / Multi-network use are the shipped watch-only operations. Live wallet creation has been performed from the web draft in a real browser (V2, 8 November 2026: 24-word creation, exact ordered backup re-entry accepted, wallet saved, portfolio shown); the Android draft has never had a live creation, restore or testnet spend. No live testnet spend has been made from either draft, and no mnemonic restore has been exercised from either draft — send, signing and broadcast were not exercised.
 
 Keep the BIP-39 passphrase empty by policy. Use the separate vault unlock passphrase as the PBKDF2 input for the vault.
 
 | Operation | Required behaviour |
 | --- | --- |
-| Create | Generate a 24-word BIP-39 mnemonic and initialise the vault. |
-| Import | Import an existing mnemonic using the specified derivation. |
-| Restore | Restore the wallet from your mnemonic or seed bundle. |
+| Create (DRAFT — unbuilt, §E) | Generate a 24-word BIP-39 mnemonic and initialise the vault. |
+| Import (DRAFT — unbuilt, §E) | Import an existing mnemonic using the specified derivation. |
+| Restore (DRAFT — unbuilt, §E) | Restore the wallet from your mnemonic or seed bundle. |
 | Receive | Derive and display an address for the selected network. |
 | Balances | Fetch and display balances for the selected network with their refresh status. |
 | History | Fetch and display transaction history for the selected network with distinct transaction states. |
-| Send | Construct, review, sign and submit a transaction on the selected network. |
+| Send (DRAFT — unbuilt, §G) | Construct, review, sign and submit a transaction on the selected network. |
 | Multi-network use | Use the allowed networks while keeping addresses, balances, history and transactions tied to the correct network. |
-| Backup | Back up the mnemonic and export the encrypted seed bundle as `seed.enc.json`. |
+| Backup (DRAFT — unbuilt, §E) | Back up the mnemonic and export the encrypted seed bundle as `seed.enc.json`. |
 
 If a request fails, show 'Not refreshed' and retain any last-known data with that status. If no earlier data exists, show 'unavailable'. Never substitute zero for a failed request.
 
@@ -179,7 +179,7 @@ Figure 1 — Where keys live, what leaves the device, and what never does. Takea
 ```mermaid
 flowchart LR
     subgraph Trusted["Trusted boundary — secrets never leave"]
-        M["Mnemonic (24 words)<br/>BIP-39, empty passphrase"] --> H["HDWallet<br/>Trust Wallet Core 4.9.2"]
+        M["Mnemonic (24 words)<br/>BIP-39, empty passphrase"] --> H["HDWallet<br/>Trust Wallet Core 4.8.4 (shipped AAR)"]
         H --> K["Private keys<br/>operation-scoped"]
         K --> S["Signing<br/>AnySigner, inside adapter"]
         DK["Data key<br/>32 random bytes"] --> V["Vault envelope<br/>AES-256-GCM, AAD nova-shop-seed-v1"]
@@ -202,7 +202,7 @@ This guide is testnet only. VERIFIED means the value was checked first-hand on 8
 
 | Component | Scope | Declared value | Required release-verification pin | Status |
 |---|---|---|---|---|
-| Trust Wallet Core | App + Core build | 4.9.2 | 4.9.2, commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3` | VERIFIED (tag resolves to that commit; GitHub API, 8 Nov 2026) |
+| Trust Wallet Core (shipped AAR) | App + Core build | 4.8.4 | 4.8.4, commit `d40d24a63d92619167903369308bf0e2f7eb3a59` | VERIFIED (shipped AAR `apps/android/core/libs/wallet-core-4.8.4.aar`, Step 4 `f9f312b`; 4.9.2 was the 2026-11-08 testnet demonstration pin, superseded for the shipped app — no 4.9.2 AAR was ever built) |
 | Trust Wallet Core (previous pin) | Reference only | 4.8.4 | 4.8.4, commit `d40d24a63d92619167903369308bf0e2f7eb3a59` | VERIFIED (tag resolves to that commit; GitHub API, 8 Nov 2026) |
 | App JDK | App build | JDK 21 | JDK 21, vendor and patch unpinned | OPEN (OI-001) |
 | Core JDK | Core module build | JDK 17 | JDK 17, vendor and patch unpinned | OPEN (OI-001) |
@@ -657,7 +657,7 @@ The repository pin is now `4.9.3` (upgraded 2026-11-13 after its qualification r
 
 ### B.7 Gradle, the wrapper, and loopback
 
-The validation draft's `gradlew` is a thin launcher note: `gradle/wrapper` holds only `gradle-wrapper.properties`, and no wrapper JAR is committed. A script without that JAR is not a working wrapper. Bawa now has a checked-in Android project in the repository (`apps/android`, Steps 3–6 done, 148 unit tests — corrected 2026-11-29, bughunt fix-phase Lane D; the "no checked-in Android project" claim was false); the draft is local-only.
+The validation draft's `gradlew` is a thin launcher note: `gradle/wrapper` holds only `gradle-wrapper.properties`, and no wrapper JAR is committed. A script without that JAR is not a working wrapper. Bawa now has a checked-in Android project in the repository (`apps/android`, Steps 3–6 done, 335 unit tests — corrected 2026-12-02, fix-audit-3 Lane B (317 app + 18 core; was 321 at main `4f9b33d9`, corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1G-F09; was 318, corrected 2026-12-02, fix-audit-2 Lane A; was 295, corrected 2026-12-01, docs-refresh Lane D); the "no checked-in Android project" claim was false); the draft is local-only.
 
 Use either a full Gradle 8.9 installation or a complete standard Gradle Wrapper with a genuine wrapper JAR whose provenance you have checked.
 
@@ -894,6 +894,8 @@ This is a toolchain sign-off, not permission to enable the wallet.
 - [Git revision parsing](https://git-scm.com/docs/git-rev-parse)
 
 ## C. Building the Core AAR from source
+
+> **Shipped-app note (2026-12-01, DA fix programme (hands-on, 0 Sol calls)).** The shipped Android app uses the prebuilt 4.8.4 AAR (`apps/android/core/libs/wallet-core-4.8.4.aar`, Step 4 `f9f312b`) — do **not** build the app against the 4.9.2 source pin below. The 4.9.2 source-build procedure in this section is retained as the 2026-11-08 testnet demonstration record only.
 
 > **Note (2026-11-28, docs-audit-b, token-gaps ceade79).** The shipped AAR is 4.8.4, built from source in Step 4 (f9f312b; see `apps/android/TWC-AAR.md`) — builders reproducing the shipped artifact must use 4.8.4, not the 4.9.2 this section prescribes. This section's 4.9.2 testnet source-build pin is retained as the guide's own prescription and is not re-pinned here; OI-005 (no AAR exists) is CLOSED by Step 4.
 
@@ -2065,11 +2067,11 @@ Run these checks in a shell with `curl` and `jq`. Treat all example heights and 
 
 **Bitcoin testnet4**
 
-**VERIFIED** — As of 2026-11-08, the draft selection at `NetworkConfig.kt:36-38`, `https://blockstream.info/testnet/api/`, served **testnet3**, with tip **5,303,415** (R04 F12). It is **not acceptable** for this guide’s Bitcoin testnet4 adapter.
+**VERIFIED** — As of 2026-11-08, the draft selection at NetworkConfig.kt:36-38, `https://blockstream.info/testnet/api/`, served **testnet3**, with tip **5,303,415** (R04 F12). It is **not acceptable** for this guide’s Bitcoin testnet4 adapter.
 
 > **Warning** — The draft URL supplies testnet3 data to a testnet4 integration. Replace it with the testnet4 endpoint and repeat the identity checks; do not accept the configuration until the defect and check results agree.
 
-Fix `NetworkConfig.kt:36-38` to select `https://mempool.space/testnet4/api` for this worked example. Blocked pending OI-033.
+Fix NetworkConfig.kt:36-38 to select `https://mempool.space/testnet4/api` for this worked example. Blocked pending OI-033.
 
 ```sh
 btc_api='https://mempool.space/testnet4/api'
@@ -2361,11 +2363,11 @@ Return `Unsupported` for token schemes that Bawa does not explicitly support. Bi
 
 ### Network identity
 
-**VERIFIED** — As of 2026-11-08, the draft endpoint at `NetworkConfig.kt:36-38`, `https://blockstream.info/testnet/api/`, serves **testnet3**, not testnet4. The live check returned tip height `5,303,415`. This endpoint is **not acceptable** for Bitcoin testnet4.
+**VERIFIED** — As of 2026-11-08, the draft endpoint at NetworkConfig.kt:36-38, `https://blockstream.info/testnet/api/`, serves **testnet3**, not testnet4. The live check returned tip height `5,303,415`. This endpoint is **not acceptable** for Bitcoin testnet4.
 
 **Warning** — The draft endpoint returns observations from the wrong chain. Replace it with a testnet4 provider; check network identity before accepting balances, history or confirmations.
 
-Fix the endpoint defect at `NetworkConfig.kt:36-38` and configure the Bitcoin provider for **mempool.space testnet4**. Bitcoin provider integration: Blocked pending OI-033.
+Fix the endpoint defect at NetworkConfig.kt:36-38 and configure the Bitcoin provider for **mempool.space testnet4**. Bitcoin provider integration: Blocked pending OI-033.
 
 Run the testnet4 tip-height check as network-identity proof:
 
@@ -2438,7 +2440,7 @@ Handle a reorganisation as a reversible state transition, including after the th
 ### Sources
 
 - [mempool.space testnet4 tip-height endpoint](https://mempool.space/testnet4/api/blocks/tip/height) — checked 2026-11-08.
-- [Draft Blockstream endpoint — testnet3, rejected for testnet4](https://blockstream.info/testnet/api/) — checked 2026-11-08; defect at `NetworkConfig.kt:36-38` (OI-033).
+- [Draft Blockstream endpoint — testnet3, rejected for testnet4](https://blockstream.info/testnet/api/) — checked 2026-11-08; defect at NetworkConfig.kt:36-38 (OI-033).
 - BUILD-LOG Stage 2 / `NetworkConfig.kt`, `confirmationsRequired` — BTC threshold of 6 confirmations; check date: 2026-11-08.
 
 ### F.6 — Ethereum Sepolia
@@ -5377,7 +5379,7 @@ in the lane files.
 | OI-063 | Lifecycle contract not established from the supplied evidence. Lifecycle guarantees and limits must be specified and verified before they are claimed. | Doc 1 §5.5 | W1 | OPEN | R15 F26 (OI-F26). |
 | OI-064 | Accessibility criteria and conformance are not established by the supplied evidence. Define acceptance criteria and obtain Web and Android verification; make no conformance claim meanwhile. | Doc 1 §5.6 | W1 | OPEN | R15 F27 (OI-F27). |
 | OI-065 | Operational/security ownership and a vulnerability-disclosure procedure are not established by the supplied evidence. Obtain maintainer-approved responsibilities, a reporting channel, and handling/escalation instructions, and publish them in Doc 1 docs/10. No reporting channel or response commitment is claimed meanwhile. | Doc 1 §5.7, docs/10; Doc 2 §I; Doc 3 §J | W2 | OPEN | R15 F28 (OI-F28); W5 OI-26; W3 §I (was OI-054 in the Web guide before merge). |
-| OI-066 | Android on-device fixture gate has never run; §I.4 criteria are acceptance criteria, not results. | Doc 3 §I.4, §K | Builder | OPEN | W5 OI-03. |
+| OI-066 | Android on-device fixture gate ran and PASSED (Phase 1C, emulator AVD p1c — ETH index-0 from the repo test xpub = published fixture 0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7); §I.4 criteria are met. | Doc 3 §I.4, §K | Builder | CLOSED (2026-12-02, fix-audit-3 C-H04 — Phase 1C fixture gate PASSED on-device) | W5 OI-03. |
 | OI-067 | Ripple xpubs are bip-utils-derived; Core confirmation pending. TRX address part CLOSED: TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c Core-confirmed 2026-11-08 (V3: getAddressForCoin(tron)). The three xpubs remain pending. | Doc 3 §D, §I.3 | Builder | OPEN (TRX address part CLOSED) | W5 OI-06; W3 §C (Web row OI-043). |
 | OI-068 | Which extended-key prefix Bawa tools emit on testnet4 is unverified against tool output. | Doc 3 §D, §F, §I | Builder | OPEN | W5 OI-08. |
 | OI-069 | No Android project repository exists; no clone command can run. Publication awaits an owner decision. | Doc 3 §K.1 | Maintainers | OPEN | W5 OI-10. |
@@ -5386,7 +5388,7 @@ in the lane files.
 | OI-072 | Recovery rehearsal never executed (Android). | Doc 3 §I.5, §K.6 | Builder | OPEN | W5 OI-15; W3 §I (Web row OI-056). |
 | OI-073 | No independent security review exists; the review scope was undefined (Android). | Doc 3 §J.7, §K.6 | Maintainers | OPEN | W5 OI-16; W3 §I (Web row OI-055). |
 | OI-074 | The 'intended TON wallet' is unnamed, so release gate 3 cannot pass. | Doc 3 §K.6 | Maintainers | OPEN | W5 OI-17. |
-| OI-075 | CI hardening/coverage (D23 F5): CI now uses lockfile-backed `npm ci` instead of `npm install`; runner pinned `ubuntu-24.04` plus per-run image-version capture (labels cannot carry digests); checkout/setup-node/setup-python pinned to live-verified full SHAs; Node 22.23.4 and Python 3.13.18 pinned and asserted; workflow split into `node-tests`/`python-tests` jobs; CI now runs test_decrypt_seed.py (8 tests, fresh-random-key round trip) and test_make_wallet.py (40 tests); differential coverage comes from the merged T30 extension (92b2196: BTC/ETH/TRX indices 0/1, BTC change 0, TON address + SLIP-0010 pubkey, BIP-84 abandon anchors, Hardhat account 0, BIP-32 test-vector-1 xpubs); Dependabot added (github-actions/npm/pip); TTY-gate regression asserts generate.js refuses without a terminal (security control; no live generation in CI). NOT done: dependency/secret scanner jobs (scanner names unestablished, maintainer decision pending, OI-059/OI-077); build/reproduce/release-gate jobs (reproducible-build procedure unverified, OI-076). Limits: lane VM has no Python 3.13 (tests pass on 3.12.3); no GitHub run of the new workflow yet. The original 'CI runs syntax checks only' claim is STALE per D23 (CI runs npm test and the differential test at e3b65fb832db287fdc8d54794980dd0b3456cc12). | Doc 1 docs/10; Doc 3 §K | Maintainers | PARTIALLY FIXED (2026-11-12, first-hand; first GitHub run still required) | W5 OI-19. |
+| OI-075 | CI hardening/coverage (D23 F5): CI now uses lockfile-backed `npm ci` instead of `npm install`; runner pinned `ubuntu-24.04` plus per-run image-version capture (labels cannot carry digests); checkout/setup-node/setup-python pinned to live-verified full SHAs; Node 22.23.4 and Python 3.13.18 pinned and asserted; workflow split into `node-tests`/`python-tests` jobs; CI now runs test_decrypt_seed.py (8 tests, fresh-random-key round trip) and test_make_wallet.py (40 tests); differential coverage comes from the merged T30 extension (92b2196: BTC/ETH/TRX indices 0/1, BTC change 0, TON address + SLIP-0010 pubkey, BIP-84 abandon anchors, Hardhat account 0, BIP-32 test-vector-1 xpubs); Dependabot added (github-actions/npm/pip); TTY-gate regression asserts generate.js refuses without a terminal (security control; no live generation in CI). NOT done: dependency/secret scanner jobs (scanner names unestablished, maintainer decision pending, OI-059/OI-077). (Correction 2026-12-01, docs-refresh Lane D: superseded — `ci.yml` now runs the `secret-scan` job, the repo's own `scripts/secret-scan.mjs`, on every push/PR; the 'NOT done' is the 2026-11-12 state.); build/reproduce/release-gate jobs (reproducible-build procedure unverified, OI-076). Limits: lane VM has no Python 3.13 (tests pass on 3.12.3); no GitHub run of the new workflow yet. The original 'CI runs syntax checks only' claim is STALE per D23 (CI runs npm test and the differential test at e3b65fb832db287fdc8d54794980dd0b3456cc12). | Doc 1 docs/10; Doc 3 §K | Maintainers | PARTIALLY FIXED (2026-11-12, first-hand; first GitHub run still required) | W5 OI-19. |
 | OI-076 | Reproducible builds unverified (Android). | Doc 3 §K.4 | Builder | OPEN | W5 OI-20. |
 | OI-077 | Dependency and secret scanning never run; no scanner named or validated. | Doc 3 §J.13, §K | Maintainers | OPEN | W5 OI-21; W3 §J (Web row OI-059). |
 | OI-078 | Paid-security prices (Doc 1 docs/08) dated 30 October 2026 — CLOSED by the D17 re-check (8 November 2026): Casa $250/$2,100/$7,500/$2,750 per year; Unchained and Fireblocks figures as in docs/08. | Doc 1 docs/08 | Maintainers | CLOSED (D17, 2026-11-08) | W5 OI-23. |

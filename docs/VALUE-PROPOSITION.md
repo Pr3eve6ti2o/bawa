@@ -1,6 +1,6 @@
 # Bawa — value proposition
 
-**Version:** v1 — 2026-11-23 (marketing-fix Lane 3); chain count updated 2026-11-26 (guide-update pass): 22 → 87 chains, 22 enabled by default — see the dated note at the end. Corrected 2026-11-27 (docs-currency Lane 4): swaps/buy wording, price fallbacks, "one address per chain" — see the dated note at the end.
+**Version:** v1 — 2026-11-23 (marketing-fix Lane 3); chain count updated 2026-11-26 (guide-update pass): 22 → 87 chains, 22 enabled by default — see the dated note at the end. Corrected 2026-11-27 (docs-currency Lane 4): swaps/buy wording, price fallbacks, "one address per chain" — see the dated note at the end. Corrected 2026-12-01 (docs-refresh Lane D): sending wording (EVM sending live since 2026-11-29) and history 27 chains — see the dated note at the end.
 **Status:** wording for Lane 4 to take into the root README rewrite. Every
 claim below was checked against the build on branch `panel-rebuild/marketing-fix`
 at `4c4cad9` before it was written; the evidence pointer after each claim is
@@ -15,8 +15,8 @@ Subline, for the README and the welcome screen:
 
 > Bawa is a self-custodial wallet that runs in your browser. One recovery
 > phrase covers 87 chains, 22 enabled by default. Your keys are made on this device, encrypted
-> with your vault password, and never leave it. Sending stays switched off
-> until it is separately approved — so nothing here can move your funds.
+> with your vault password (optional — a passwordless vault derives its envelope key from the empty password), and never leave it. Sending is live on EVM chains only since 2026-11-29;
+> nothing auto-sends and non-EVM chains still cannot broadcast — so nothing here can move your funds unless you send it.
 
 ## Why anyone would choose this wallet
 
@@ -26,7 +26,7 @@ this wallet does not ask for.
 
 1. **You hold the keys — really.** Your 24-word recovery phrase is made in
    this browser from 256 bits of secure entropy and encrypted with your
-   vault password. Your private keys stay in memory on this device while
+   vault password (optional — see the subline above). Your private keys stay in memory on this device while
    the wallet is open; they are never saved unencrypted, written to logs
    or sent online. There is no account holding your funds and nobody to
    freeze them. (Evidence: `apps/web/src/wallet/core.ts` — "Generate a
@@ -99,16 +99,14 @@ keys, the chain count is proof, and the limits are stated honestly
 ("Your keys, your bitcoin" — BlueWallet; "The crypto wallet you control"
 — Trust Wallet; keys stored locally, never on company servers —
 MetaMask). Bawa follows the same pattern and differs in one place that
-matters: **it is safe by default in a way the others are not** — sending
-is off, not on. That is the honest answer to "why choose this wallet over
+matters: **it is safe by default in a way the others are not** — sending is live on EVM chains only, and nothing ever auto-sends. That is the honest answer to "why choose this wallet over
 those": you choose it when you want a wallet that can receive, watch and
-track balances across 66 chains (history on 17) while being unable, by construction, to send your
-money away — and you can read the code that makes that true.
+track balances across 66 chains (history on 26) while sending stays in your hands — live on EVM chains only since 2026-11-29, nothing auto-sends — and you can read the code that makes that true.
 
 ## Words to use / words to avoid
 
 Use: self-custodial, your keys, one recovery phrase, 87 chains (22 enabled by default), real
-balances, real prices, watch-only, safe by default, sending switched off,
+balances, real prices, watch-only, safe by default, sending live on EVM only (nothing auto-sends),
 open source, no account.
 
 Avoid: "designed in our studio", "handmade", "small-batch", "limited
@@ -183,3 +181,13 @@ wording above is the 87-chain wording.
 - The QR proof point now names all seven templates (A–G, default B);
   the Starknet QR cards carry the receive-only warning in every
   template and in the PNG (`77e4473`).
+
+## Note — 2026-12-01 (docs-refresh Lane D)
+
+- Sending is live on EVM chains only since 2026-11-29 (first live mainnet send, OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250); the 'sending stays switched off' wording above is the 2026-11-23 state. Nothing auto-sends; non-EVM chains still cannot broadcast.
+- History now covers 26 chains (was 17); the dashboard is 44 rows (22 natives + 22 default tokens).
+- Swap executes end to end since §74 (2026-11-30); the 2026-11-27 note's 'quotes-only' is superseded. Buy providers still say 'Not set up yet' — provider keys are owner-gated.
+
+## Note — 2026-12-04 (docs-refresh-2)
+
+- History now covers 30 chains (was 28): BSC + Base joined 2026-12-04 (BSC via NodeReal MegaNode, Base via the Ankr Advanced API multichain — both keyed services provided by the owner, probed live); the blocked set is now five (opBNB, Metis, Fantom, Mode, Hemi); the registry still records 26 until regenerated (lags the app by 4).

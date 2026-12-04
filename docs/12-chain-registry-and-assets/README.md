@@ -1,7 +1,7 @@
 ---
 title: Chain Registry & Asset Metadata
 description: Interpret Wallet Core's registry.json and Trust Wallet Assets for Bawa's chains; keep coin, network, derivation, address and asset identities separate; prepare chain and asset metadata changes.
-last-updated: 2026-11-28
+last-updated: 2026-12-01
 ---
 
 # Chain Registry & Asset Metadata
@@ -13,9 +13,11 @@ Reference.
 > **Scope:** repo guide docs/12 against the pinned repo at 754721cd plus live registry checks
 > **Repository commit:** 754721cd
 >
-> **Currency note (2026-11-28, token-gaps `ceade79`, Lane A docs audit):** the 2026-11-08 verification rows below remain dated records. Re-checked at `ceade79`: `registry/capabilities.json` v4 holds 87 chains in `chainSupport` (22 curated + 65 expansion); `registry/chains.json` holds 87 chains and 169 RPC endpoints; history is `IMPLEMENTED_AND_VERIFIED` for 17 chains and `NOT_SUPPORTED` for the rest (among the 22 curated chains, only bsc, gnosis, opbnb, metis and fantom still read `NOT_SUPPORTED` in the registry — Gnosis history is verified in the app since `d06a224` (`chains.ts:913`); the registry has not been regenerated since, so it lags the app on Gnosis); balance is `IMPLEMENTED_AND_VERIFIED` for 66 chains and `NOT_SUPPORTED` for 21 derive-only chains; chain logos number 87 (see below).
+> **Currency note (2026-11-28, token-gaps `ceade79`, Lane A docs audit):** the 2026-11-08 verification rows below remain dated records. Re-checked at `ceade79`: `registry/capabilities.json` v4 holds 87 chains in `chainSupport` (22 curated + 65 expansion); `registry/chains.json` holds 87 chains and 169 RPC endpoints; history is `IMPLEMENTED_AND_VERIFIED` for 17 chains and `NOT_SUPPORTED` for the rest (among the 22 curated chains, only bsc, gnosis, opbnb, metis and fantom still read `NOT_SUPPORTED` in the registry — Gnosis history is verified in the app since `d06a224` (`chains.ts:930`); the registry has not been regenerated since, so it lags the app on Gnosis); balance is `IMPLEMENTED_AND_VERIFIED` for 66 chains and `NOT_SUPPORTED` for 21 derive-only chains; chain logos number 87 (see below).
 
-> **Correction 2026-12-01 (Phase 4 Lane 4E):** the currency note above is stale — `registry/chains.json` now holds 174 RPC endpoints (not 169); history is verified in the app for 27 chains (not 17/18), with six blocked (bsc, opbnb, metis, fantom, mode, hemi); Gnosis `historyBaseUrl` is `chains.ts:913`.
+> **Correction 2026-12-04 (docs-refresh-2, rebased onto cafe6cf0):** history is verified in the app for 30 chains (BSC + Base joined 2026-12-04 — BSC via NodeReal MegaNode, Base via the Ankr Advanced API multichain, both keyed services provided by the owner; Aptos + Starknet joined earlier the same day, allowlist Lane B2), with five blocked (opbnb, metis, fantom, mode, hemi). The registry has NOT been regenerated since — `registry/capabilities.json` still records history `IMPLEMENTED_AND_VERIFIED` for 26 chains, so it lags the app by 4 (Aptos, Starknet, BSC, Base) until regenerated; balance is unchanged at 66 `IMPLEMENTED_AND_VERIFIED` / 21 `NOT_SUPPORTED`.
+> **Correction 2026-12-01 (Phase 4 Lane 4E):** the currency note above is stale — `registry/chains.json` now holds 174 RPC endpoints (not 169); history is verified in the app for 26 chains (not 17/18), with seven blocked (bsc, opbnb, metis, fantom, mode, hemi, base); Gnosis `historyBaseUrl` is `chains.ts:913`. (Base corrected from verified to blocked 2026-12-02, fix-audit-3 Lane D.)
+> **Correction 2026-12-01 (Lane C docs refresh):** the registry has since been regenerated — `registry/capabilities.json` now records history `IMPLEMENTED_AND_VERIFIED` for the same 26 chains as the app, so the registry no longer lags it; balance is unchanged at 66 `IMPLEMENTED_AND_VERIFIED` / 21 `NOT_SUPPORTED`.
 > **Tool versions:** Node v24.22.2 (VM), outside the repo's declared >=22 <23 range
 > **Actually run:** Pinned-repository review; live `registry.json` checks
 > **Not run:** A complete metadata contribution and validation workflow
@@ -43,7 +45,7 @@ Reference.
 
 Bawa ships a local chain registry: `registry/capabilities.json` (v4, with 87 chains in `chainSupport`), `registry/engines.json`, `registry/profiles.json`, and `registry/ui.json`. This section interprets Bawa’s local registry alongside the upstream Trust Wallet Core registry (`registry.json`) and Trust Wallet Assets, and explains what each can and cannot answer for Bawa.
 
-The Trust Wallet Core registry is mainnet metadata: it holds 168 entries and zero testnet entries. It describes coin, derivation and address parameters for Trust Wallet Core; it does not define Bawa's supported networks. Trust Wallet Assets supplies asset metadata for identification and display; an entry there does not establish Bawa's engine compatibility or payment support.
+The Trust Wallet Core registry is mainnet metadata: it holds 168 entries and zero testnet entries. Re-count (2026-12-02, fix-audit-2 Lane B): the 4.9.3 registry still holds 168 entries (`registry.json` at tag 4.9.3, fetched and counted first-hand); the 4.9.2 measurements below stay as 4.9.2 measurements. It describes coin, derivation and address parameters for Trust Wallet Core; it does not define Bawa's supported networks. Trust Wallet Assets supplies asset metadata for identification and display; an entry there does not establish Bawa's engine compatibility or payment support.
 
 For payment tracking, use the [canonical payment-request record and reconciliation guidance](../07-payment-tracking/README.md). Upstream metadata does not replace that record or its reconciliation rules.
 
@@ -170,7 +172,7 @@ Use the entry ID `ton` as the lookup anchor, with coin ID 607 as corroboration. 
 
 At tag `4.9.2`, the entry's derivation is `[{path: "m/44'/607'/0'"}]`: an account node with no `/0/0` level. That literal path comes from Core's registry, not from inferring a path from coin ID 607.
 
-In Bawa's supplied implementation, TON support is **generation-only**. The generator outputs one deposit address per wallet, records `ton_address` and `ton_path`, and exports no TON xpub. Neither `derive.js` nor `derive-daemon.js` supports TON. Bawa stores the Wallet Core-derived value as `ton_path`, obtained from `CoinTypeExt.derivationPath(CoinType.ton)`; see docs/02's [Derivation and network policy](../02-chains/README.md#derivation-and-network-policy) for its interpretation.
+In Bawa's CLI tools, TON support is **generation-only**. The generator outputs one deposit address per wallet, records `ton_address` and `ton_path`, and exports no TON xpub. Neither `derive.js` nor `derive-daemon.js` supports TON (watch-only TON derivation lives in `derive-ton.js`). The web app is not generation-only for TON: it has TON balance and history adapters and offline signing (`signTonOffline` in `send.ts`); mainnet broadcast is disabled for non-EVM chains. Bawa stores the Wallet Core-derived value as `ton_path`, obtained from `CoinTypeExt.derivationPath(CoinType.ton)`; see docs/02's [Derivation and network policy](../02-chains/README.md#derivation-and-network-policy) for its interpretation.
 
 For TON wallet configuration, the registry answers derivation only: it carries no wallet ID, no contract version and no testnet flag. The mainnet `info.rpc` endpoint does not supply those wallet settings.
 
@@ -213,7 +215,7 @@ balance adapter in the app (none is in the 21 derive-only chains,
 ```mermaid
 flowchart TB
     accTitle: Bawa chain support overview
-    accDescr: token-gaps supports BTC, ETH and TRX with all ten operations verified, plus TON with fee-quote and verify-signature documented but untested, plus eighteen additional chains with create, derive, restore, receive and balance verified and the remaining five operations unsupported (history verified for 14 of the 18 — SOL, LTC, DOGE, MATIC, ARB, OP, Base, AVAX, CELO, Gnosis, Linea, Mantle, Scroll, Aurora — per chains.ts and docs/06). The registry grew from 13 chains (multichain-create) to 87 on token-gaps: 22 curated + 65 expansion.
+    accDescr: token-gaps supports BTC, ETH and TRX with all ten operations verified, plus TON with fee-quote and verify-signature documented but untested, plus eighteen additional chains with create, derive, restore, receive and balance verified and the remaining five operations unsupported (history verified for 13 of the 18 — SOL, LTC, DOGE, MATIC, ARB, OP, AVAX, CELO, Gnosis, Linea, Mantle, Scroll, Aurora — per chains.ts and docs/06). The registry grew from 13 chains (multichain-create) to 87 on token-gaps: 22 curated + 65 expansion.
 
     S["Sources of truth<br/>registry/capabilities.json: chainSupport<br/>apps/web/src/wallet/chains.ts:<br/>ChainId, pathFor, per-chain capabilities with evidence"]
 
@@ -223,7 +225,7 @@ flowchart TB
 
     T["Partially verified: TON<br/>DOCUMENTED_NOT_TESTED: fee-quote, verify-signature<br/>IMPLEMENTED_AND_VERIFIED: other 8 operations"]
 
-    D["Extended: 18 additional chains<br/>SOL, BSC, Polygon (matic), Arbitrum (arb),<br/>OP Mainnet (op), Base, Avalanche C-Chain (avax),<br/>Litecoin (ltc), Dogecoin (doge), Gnosis, Celo,<br/>Linea, Mantle, Scroll, opBNB, Metis, Aurora, Fantom<br/>IMPLEMENTED_AND_VERIFIED: create, derive, restore, receive, balance<br/>History verified for 14 of the 18 (SOL, LTC, DOGE,<br/>MATIC, ARB, OP, Base, AVAX, CELO, Gnosis, Linea,<br/>Mantle, Scroll, Aurora)<br/>NOT_SUPPORTED: history (other 4), fee-quote,<br/>plan-transfer, local-sign, verify-signature"]
+    D["Extended: 18 additional chains<br/>SOL, BSC, Polygon (matic), Arbitrum (arb),<br/>OP Mainnet (op), Base, Avalanche C-Chain (avax),<br/>Litecoin (ltc), Dogecoin (doge), Gnosis, Celo,<br/>Linea, Mantle, Scroll, opBNB, Metis, Aurora, Fantom<br/>IMPLEMENTED_AND_VERIFIED: create, derive, restore, receive, balance<br/>History verified for 13 of the 18 (SOL, LTC, DOGE,<br/>MATIC, ARB, OP, AVAX, CELO, Gnosis, Linea,<br/>Mantle, Scroll, Aurora)<br/>NOT_SUPPORTED: history (other 5), fee-quote,<br/>plan-transfer, local-sign, verify-signature"]
 
     S --> A
     A --> F
@@ -233,7 +235,7 @@ flowchart TB
 
 Derivation paths below are Bawa's pinned `pathFor` values
 (`apps/web/src/wallet/chains.ts`; `a` = account, `i` = index). TON and SOL
-are single-address: their paths ignore account and index. The fifty-six EVM chains beyond ETH that share its derivation scheme all use coin type 60, the same path shape as ETH — they are distinct chains that share a derivation scheme, not the same chain. Five more EVM chains (Filecoin, Theta, IoTeX, Rootstock, Ethereum Classic) derive on their own coin paths.
+are single-address: their paths ignore account and index. The fifty-five EVM chains beyond ETH that share its derivation scheme all use coin type 60, the same path shape as ETH — they are distinct chains that share a derivation scheme, not the same chain. Five more EVM chains (Filecoin, Theta, IoTeX, Rootstock, Ethereum Classic) derive on their own coin paths.
 
 | Chain | Derivation path | token-gaps (87 chains in chainSupport) |
 | --- | --- | --- | --- |
@@ -241,37 +243,38 @@ are single-address: their paths ignore account and index. The fifty-six EVM chai
 | Ethereum (eth) | `m/44'/60'/a'/0/i` | Fully verified (10/10) |
 | TRON (trx) | `m/44'/195'/a'/0/i` | Fully verified (10/10) |
 | TON (ton) | `m/44'/607'/0'` (one address) | Partial: fee-quote, verify-signature `DOCUMENTED_NOT_TESTED`; other 8 verified |
-| Solana (sol) | `m/44'/501'/0'` (one address) | Extended (5/10) |
+| Solana (sol) | `m/44'/501'/0'` (one address) | Extended (6/10) |
 | BNB Smart Chain (bsc) | `m/44'/60'/a'/0/i` | Extended (5/10) |
-| Polygon (matic) | `m/44'/60'/a'/0/i` | Extended (5/10) |
-| Arbitrum One (arb) | `m/44'/60'/a'/0/i` | Extended (5/10) |
-| OP Mainnet (op) | `m/44'/60'/a'/0/i` | Extended (5/10) |
-| Base (base) | `m/44'/60'/a'/0/i` | Extended (5/10) |
-| Avalanche C-Chain (avax) | `m/44'/60'/a'/0/i` | Extended (5/10) |
-| Litecoin (ltc) | `m/84'/2'/a'/0/i` | Extended (5/10) |
-| Dogecoin (doge) | `m/44'/3'/a'/0/i` | Extended (5/10) |
-| Gnosis (gnosis) | `m/44'/60'/a'/0/i` | Extended (5/10) |
-| Celo (celo) | `m/44'/60'/a'/0/i` | Extended (5/10) |
-| Linea (linea) | `m/44'/60'/a'/0/i` | Extended (5/10) |
-| Mantle (mantle) | `m/44'/60'/a'/0/i` | Extended (5/10) |
-| Scroll (scroll) | `m/44'/60'/a'/0/i` | Extended (5/10) |
+| Polygon (matic) | `m/44'/60'/a'/0/i` | Extended (6/10) |
+| Arbitrum One (arb) | `m/44'/60'/a'/0/i` | Extended (6/10) |
+| OP Mainnet (op) | `m/44'/60'/a'/0/i` | Extended (6/10) |
+| Base (base) | `m/44'/60'/a'/0/i` | Extended (6/10) |
+| Avalanche C-Chain (avax) | `m/44'/60'/a'/0/i` | Extended (6/10) |
+| Litecoin (ltc) | `m/84'/2'/a'/0/i` | Extended (6/10) |
+| Dogecoin (doge) | `m/44'/3'/a'/0/i` | Extended (6/10) |
+| Gnosis (gnosis) | `m/44'/60'/a'/0/i` | Extended (6/10) |
+| Celo (celo) | `m/44'/60'/a'/0/i` | Extended (6/10) |
+| Linea (linea) | `m/44'/60'/a'/0/i` | Extended (6/10) |
+| Mantle (mantle) | `m/44'/60'/a'/0/i` | Extended (6/10) |
+| Scroll (scroll) | `m/44'/60'/a'/0/i` | Extended (6/10) |
 | opBNB (opbnb) | `m/44'/60'/a'/0/i` | Extended (5/10) |
 | Metis (metis) | `m/44'/60'/a'/0/i` | Extended (5/10) |
-| Aurora (aurora) | `m/44'/60'/a'/0/i` | Extended (5/10) |
+| Aurora (aurora) | `m/44'/60'/a'/0/i` | Extended (6/10) |
 | Fantom (fantom) | `m/44'/60'/a'/0/i` | Extended (5/10) |
 
 - **Fully verified** = all 10 operations `IMPLEMENTED_AND_VERIFIED`.
-- **Extended (5/10)** = create, derive, restore, receive, balance
-  `IMPLEMENTED_AND_VERIFIED` in the registry; history, fee-quote, plan-transfer,
-  local-sign, verify-signature `NOT_SUPPORTED` there. The 5/10 label is the
-  registry's operation count: in the app, history is verified for 14 of the
+- **Extended (5/10 or 6/10)** = create, derive, restore, receive, balance
+  `IMPLEMENTED_AND_VERIFIED` in the registry for all 18 extended chains, plus
+  history `IMPLEMENTED_AND_VERIFIED` for 14 of them (the four without history —
+  bsc, opbnb, metis, fantom — stay 5/10). The n/10 label is the registry's
+  operation count: in the app, history is verified for the same 14 of the
   18 extended chains (see the note above — Gnosis since `d06a224`), while
   fee-quote, plan-transfer, local-sign and verify-signature remain
   `NOT_SUPPORTED`. An extended chain has no signing support in the repo — do not present it as a
   working wallet chain.
 - Mainnet broadcast is implemented for EVM chains via the single Send tap; the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx 0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05, block 160,185,250). Non-EVM chains still cannot broadcast.
 
-Note (resolved 2026-11-26 by the registry v4 update, commit `2a0fa75`): history is now `IMPLEMENTED_AND_VERIFIED` in the registry for SOL, LTC and DOGE and 14 further chains (17 total); only bsc, gnosis, opbnb, metis and fantom still read `NOT_SUPPORTED` in the registry. **Update 2026-11-28 (Lane A docs audit):** Gnosis history is verified in the app since `d06a224` (`chains.ts:913`, 10 real transactions rendered) — the app now has history on 18 chains while the registry still records 17. The two sources disagree on Gnosis until the registry is regenerated (registry lag, data not docs); the four genuinely blocked chains are bsc, opbnb, metis and fantom. (Correction 2026-12-01, Phase 4 Lane 4E: the app now has history on 27 chains; the blocked set is six — bsc, opbnb, metis, fantom, mode, hemi; Gnosis `historyBaseUrl` is `chains.ts:913`.)
+Note (resolved 2026-11-26 by the registry v4 update, commit `2a0fa75`): history is now `IMPLEMENTED_AND_VERIFIED` in the registry for SOL, LTC and DOGE and 14 further chains (17 total); only bsc, gnosis, opbnb, metis and fantom still read `NOT_SUPPORTED` in the registry. **Update 2026-11-28 (Lane A docs audit):** Gnosis history is verified in the app since `d06a224` (`chains.ts:913`, 10 real transactions rendered) — the app now has history on 18 chains while the registry still records 17. The two sources disagree on Gnosis until the registry is regenerated (registry lag, data not docs); the four genuinely blocked chains are bsc, opbnb, metis and fantom. (Correction 2026-12-01, Phase 4 Lane 4E: the app now has history on 26 chains; the blocked set is seven — bsc, opbnb, metis, fantom, mode, hemi, base; Gnosis `historyBaseUrl` is `chains.ts:913`.) (Correction 2026-12-01, Lane C docs refresh: the registry has since been regenerated and now records history `IMPLEMENTED_AND_VERIFIED` for 26 chains, matching the app — the 17-total figure above is superseded; 61 chains read `NOT_SUPPORTED`, of which the seven with no working keyless indexer are bsc, opbnb, metis, fantom, mode, hemi, base.)
 
 ## Testnet and the registry
 
@@ -323,7 +326,7 @@ Keep the following separate:
 | RPC / node / indexer | Current chain state, history, logs and UTXOs |
 | Application database | Address allocation, orders, payments and reconciliation |
 
-Bawa's tools derive addresses for native assets only. (This paragraph is about the CLI tools, not the app — in the app, BTC/ETH/TRX sign offline and ETH broadcasts.) BTC, ETH and TRX are watch-only in the tools; TON is generation-only, with one deposit address and no xpub. SOL is wired (adapter + balance + offline signing); ADA is derive-only (CIP-1852, receive works, no balance/history/send adapter). The tools provide no token derivation, token balances or token transfers.
+Bawa's tools derive addresses for native assets only. (This paragraph is about the CLI tools, not the app — in the app, BTC/ETH/TRX/TON/SOL sign offline; ETH broadcasts, and mainnet broadcast is disabled for non-EVM chains.) BTC, ETH and TRX are watch-only in the tools; TON is generation-only, with one deposit address and no xpub. SOL is wired (adapter + balance + offline signing); ADA is derive-only (CIP-1852, receive works, no balance/history/send adapter). The tools provide no token derivation, token balances or token transfers.
 
 Token tracking in `docs/06` and `docs/07` (ERC-20, TRC-20 and [SPL](https://github.com/solana-foundation/solana-com/blob/main/apps/docs/content/docs/en/tokens/index.mdx), indexers, `Transfer` events and token metadata) is downstream consumption of chain data, not Bawa functionality.
 
@@ -337,7 +340,7 @@ Token tracking in `docs/06` and `docs/07` (ERC-20, TRC-20 and [SPL](https://gith
 - Licence: MIT, Copyright (c) 2019-2023 Trust Wallet. No fee, no paid tier — it is a public registry.
 - Chain logos live at `blockchains/<chain>/info/logo.png` upstream. The 87 vendored chain logos (one per chain in the 87-chain registry; the 22 listed below were the original curated set), with the directory corrections the registry itself requires: `bitcoin`, `ethereum`, `tron`, `ton`, `solana`, `smartchain` (BNB Smart Chain — NOT `binance`, which is the BNB Beacon Chain mark), `polygon`, `arbitrum`, `optimism`, `base`, `avalanchec`, `litecoin`, `doge`, `xdai` (Gnosis — `gnosis` does not exist upstream), `celo`, `linea`, `mantle`, `scroll`, `opbnb`, `metis`, `aurora`, `fantom`. Each logo's upstream `info.json` name was verified at fetch time.
 - Token logos live at `blockchains/ethereum/assets/<contract>/logo.png` upstream. The 8 vendored token logos: USDC `0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48`, USDT `0xdAC17F958D2ee523a2206206994597C13D831ec7`, DAI `0x6B175474E89094C44Da98b954EedeAC495271d0F`, LINK `0x514910771AF9Ca656af840dff83E8264EcF986CA`, UNI `0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984`, WBTC `0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599`, WETH `0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2`, and USDT0 on Arbitrum `blockchains/arbitrum/assets/0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9/logo.png` (upstream name Tether USD, symbol USDT — the USDT0 contract on Arbitrum).
-- Served as WebP: the same Trust Wallet images, resized to 96 px and re-encoded at quality 85 — 157,482 bytes total vs 2,044,496 bytes for the 87 PNGs (-92%). The original PNGs stay in `src/assets/chains` and `src/assets/tokens` as the canonical sources. (2026-11-28, token-gaps `734cfef`; the 39,670 / 303,787 figures were the 22-logo totals.)
+- Served as WebP: the same Trust Wallet images, resized to 96 px and re-encoded at quality 85 — 177,228 bytes total (95 files) vs 2,187,191 bytes for the 95 PNGs (-92%, measured 2026-12-01; the 157,482 / 2,044,496 figures were the 87-PNG totals at token-gaps `734cfef`, and the 39,670 / 303,787 figures were the 22-logo totals). The PNG originals were removed in `e146f460` (2026-12-01); the 96 px WebP q85 files in `src/assets/chains` and `src/assets/tokens` are now the canonical vendored sources (95 files, 177,228 bytes total). The three non-square PNGs had been padded to square (DA-185) before removal. (Corrected 2026-12-02, fix-audit-3 C-M47.)
 - Trust Wallet resolves logos by contract address, not by symbol; the wallet's symbol map (plus aliases for the on-chain spellings the registry reports — `USD₮` → USDT, `USD₮0` → USDT0) is this wallet's simplification of that. A token with no registered logo renders an honest empty state (a plain ring, no fill, no ticker text), never a broken image and never a yellow text square (Lane B removed the yellow ticker badge, 2026-11-24). Full detail, including the per-logo fetch notes, is in `apps/web/README.md` ("Chain logos" and "Token logos").
 
 ### Token logos in the web wallet (canonical source)
@@ -349,8 +352,7 @@ token, all the time. The canonical logo source is
 commit `e8f61783ac6451fa8b7b1b4f72bf4a9607f6872e`. Nothing is
 fetched from the repo at runtime: the logos are copied into the
 app at `apps/web/src/assets/chains/` (natives) and
-`apps/web/src/assets/tokens/` (ERC-20s), each stored twice — the
-original PNG (canonical source) and a 96 px WebP at quality 85 (one exception at `734cfef`: WETH ships WebP only, no PNG in the tree) —
+`apps/web/src/assets/tokens/` (ERC-20s), each stored as a 96 px WebP at quality 85 — the PNG originals were removed in `e146f460`, so the WebPs are the canonical vendored sources —
 and rendered by `apps/web/src/screens/token-logo.tsx`
 (`CHAIN_LOGOS` chain-keyed, `TOKEN_LOGOS` symbol-keyed with the
 on-chain spelling aliases `USD₮` → USDT, `USD₮0` → USDT0).
@@ -545,7 +547,7 @@ A supported amount-less payload, including TRX's address-only form, is not by it
 
 Show the full recipient address and selected chain/testnet beside a matching QR, with any requested amount explicit. Validate explicit paste/scan against the chosen chain, review QR destination and amount, and reject unsupported payloads.
 
-Set QR error correction explicitly to at least `M` (~15%) — `H` (~30%) where a centre mark is excavated (the Receive card, `qr-card.tsx:634`); do not rely on an encoder default. Decode and verify the actual QR output before presenting it as verified. The docs/07 verification contract names `P.renderAndVerifyQr`, `P.scanPaymentRequest`, `E.parsePaymentRequest` and `E.verifyPaymentRequest`, but none of those functions exists in the repo — the contract is a specification, not implemented behaviour (correction 2026-12-01, Phase 4 Lane 4E). Successful verification is not proof of payment.
+Set QR error correction explicitly to at least `M` (~15%) — `H` (~30%) where a centre mark is excavated (the Receive card, `qr-card.tsx:839`, `level="H"`); do not rely on an encoder default. Decode and verify the actual QR output before presenting it as verified. The docs/07 verification contract names `P.renderAndVerifyQr`, `P.scanPaymentRequest`, `E.parsePaymentRequest` and `E.verifyPaymentRequest`, but none of those functions exists in the repo — the contract is a specification, not implemented behaviour (correction 2026-12-01, Phase 4 Lane 4E). Successful verification is not proof of payment.
 
 ## Preparing registry and asset metadata
 

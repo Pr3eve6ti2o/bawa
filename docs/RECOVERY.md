@@ -1,7 +1,7 @@
 ---
 title: Recovery Procedure
 description: Recover a Bawa wallet from the mnemonic or the encrypted seed bundle, test the recovery before funding, and handle compromised seeds, device loss, backup separation, disaster and inheritance; testnet only, with disposable test fixtures.
-last-updated: 2026-11-27
+last-updated: 2026-12-01
 ---
 
 # Recovery procedure
@@ -16,7 +16,7 @@ How-to guide.
 > (`apps/web/src/screens/import-wallet.tsx`) restores a mnemonic into
 > the vault, and Backup (`apps/web/src/screens/backup.tsx`) shows the
 > phrase for backup. The "testnet signing check" steps below cannot run in the web
-> wallet on mainnet; sending there stays switched off and EVM broadcast is live since 2026-11-29 (first live mainnet send OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250); other chains still cannot broadcast. (This scope note is the 2026-11-27 record; correction 2026-12-01, Phase 4 Lane 4E.)
+> wallet on mainnet; EVM sending is live since 2026-11-29 (first live mainnet send OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250); other chains still cannot broadcast. (This scope note is the 2026-11-27 record; corrections 2026-12-01, Phase 4 Lane 4E and docs-refresh Lane D.)
 
 ## Contents
 
@@ -452,7 +452,7 @@ Use Bawa's current **empty-passphrase** policy exactly: no characters at all, in
 
 Do not rely on the mnemonic to supply a lost BIP-39 passphrase. For a passphrase-protected wallet, the mnemonic alone is insufficient. Without the exact passphrase, you cannot restore that wallet or spend its funds.
 
-Bawa does not document non-empty passphrase setup or lost-passphrase handling. No check reveals the missing passphrase from the mnemonic.
+Bawa documents non-empty passphrase setup — the web app offers an optional non-empty BIP-39 passphrase (`CREATE-THIS-SPEC.md` §4; the backup screen warns the 24 words alone are not the whole backup) — but not lost-passphrase handling. No check reveals the missing passphrase from the mnemonic. (Corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F46; was "Bawa does not document non-empty passphrase setup or lost-passphrase handling".)
 
 > **Expected result:** Restoring the mnemonic with an empty passphrase recovers only the main, empty-passphrase wallet, not the protected wallet. Do not treat access to the main wallet as verification of the protected wallet's recovery.
 
@@ -699,9 +699,9 @@ Inspect every copy periodically for readability and damage, without photographin
 
 Test independent recovery before relying on a backup. Use a trusted recovery setup without erasing the only working wallet. Confirm that recovery produces the **expected wallet**, not merely that an import completes.
 
-Re-test **annually and after firmware updates**, including any separately held BIP-39 passphrase required by the recovery route. Record the date and outcome, not the secrets. Schedule the next annual test, and treat an untested backup as **unproven**.
+Re-test **quarterly and after firmware updates**, including any separately held BIP-39 passphrase required by the recovery route. Record the date and outcome, not the secrets. Schedule the next quarterly test, and treat an untested backup as **unproven**. (Cadence unified 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F46: was "annually" here while Part 4 routine step 9 says "quarterly" — one cadence, quarterly, for the recovery routine and its re-test.)
 
-> **Expected result:** A dated, non-secret record of readability checks and successful independent recovery tests, with the next annual test scheduled.
+> **Expected result:** A dated, non-secret record of readability checks and successful independent recovery tests, with the next quarterly test scheduled.
 
 #### Step 4, record the disaster responses
 

@@ -71,6 +71,17 @@ Adopt-proper HEAD is now `d6b993a` (was `e493720`). Merges, in order: `a6a8953` 
 4. **Push `panel-rebuild/multichain-adr0007`** (`b0365ba`, ADR 0006 → 0007 renumber) to the remote?
 5. **confirmation-policy.ts** — integrate it or keep it spec-only? (54 tests, no production importer.)
 
+> Status at main `4f9b33d9` (2026-12-02, fix-audit-3 Lane F, audit-redo
+> finding 1F-F10): (1) **still open** — unresolved; zero "Nova Shop"
+> hits in `DECISIONS.md` or `GAP-ANALYSIS.md`. (2) **CLOSED** —
+> owner acceptance recorded (`DECISIONS.md` §1, "accept the residual
+> risk"; `docs/adr/0008-ecdsa-residual-risk.md`). (3) **CLOSED** —
+> `a84d4eb` merged as `a762dbbc` into adopt-proper. (4) **CLOSED** —
+> `docs/adr/0007-price-feed-provider.md` exists on main. (5) **still
+> open** — no production importer of `confirmation-policy.ts` at
+> `4f9b33d9` (only test/typetests/md); `DECISIONS.md` §2 records "keep
+> spec-only" for now. Items (1) and (5) are Phase 4 decision items.
+
 ## Sol calls (all lanes)
 7 calls total, 6 landed, 1 failed. Lane A: 2/2 (~111s). Lane B: 1/1 (~2 min). Lane C: 2/2. Lane D: 1/1 (142s). Lane E: 1 call failed (max_output_tokens, no output) — not retried. Prompts were kind and clear; all under 500s except Lane E's review call, which ran 700s+ before failing on the cap (flagged, not hidden).
 

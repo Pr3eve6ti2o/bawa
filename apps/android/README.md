@@ -12,10 +12,10 @@ earlier TCG-emulation tap problem does not reproduce there).
 
 ## Layout (Phase 2 makeover)
 
-Rabby Mobile + WDK, per the layout study (`FINDINGS.md` §4.5/§8): **no bottom tab bar** — a single home
+Rabby Mobile + WDK, per the layout study: **no bottom tab bar** — a single home
 screen with a **fixed bottom action row** (Send / Receive / Activity, pinned above the navigation bar),
 stack navigation for everything else, and a single-screen state machine for Welcome → Create → Import.
-The 14-screen contract is unchanged; only the navigation container differs from web.
+The 13-screen contract is unchanged; only the navigation container differs from web. (AssetList was removed in fix-audit-3, 1D-F07: it was unreachable — no navigation path ever produced it — and Portfolio already renders the asset list inline, so AssetDetail's parent is Portfolio.)
 
 - **Home (Portfolio):** header (Portfolio + Mainnet badge + lock) → portfolio hero (total, hide-balance
   toggle, freshness note) → **Popular chains strip** (BTC, ETH, TRX, TON in canonical order, each a
@@ -40,13 +40,13 @@ The 14-screen contract is unchanged; only the navigation container differs from 
 
 ## Build / test / run
 
-- Gradle 8.7 (wrapper), AGP 8.2.2, Kotlin 1.9.22, JVM 17.
+- Gradle 8.7 (wrapper), AGP 8.6.0, Kotlin 1.9.22, JVM 17.
 - Compose BOM 2024.02.00, Material 3, ZXing core 3.5.3 (QR display + scanner).
 - `compileSdk 35`, `minSdk 33`, `targetSdk 35`.
 
-Google's official minimum-AGP table requires at least AGP 8.6.0 for API level 35, so this repo's AGP 8.2.2 with `compileSdk 35` is not officially supported. The build proceeds only because `apps/android/gradle.properties` sets `android.suppressUnsupportedCompileSdk=35`; the recorded `./gradlew assembleDebug` exited 0, so this suppressed-unsupported combination works in practice, rather than being a build failure. AGP 8.2.2's Gradle and JDK requirements are met: Gradle 8.2 minimum (repo: 8.7) and JDK 17 (repo: 17). The supported path is to upgrade AGP to 8.6.0 or newer, accounting for that version's Gradle/JDK requirements.
+Google's official minimum-AGP table requires at least AGP 8.6.0 for API level 35, and this repo pins AGP 8.6.0 (upgraded 2026-12-02 from 8.2.2, which needed `android.suppressUnsupportedCompileSdk=35` to build at all — the suppress flag is removed with the upgrade). AGP 8.6.0's Gradle and JDK requirements are met: Gradle 8.6 minimum (repo: 8.7) and JDK 17 (repo: 17).
 
-The Kotlin docs' fully-supported range for KGP 1.9.20–1.9.25 (including this repo's Kotlin 1.9.22) is Gradle 6.8.3–8.1.1 and AGP 4.2.2–8.1.0. The repo's Gradle 8.7 and AGP 8.2.2 exceed those maxima; the docs say newer versions "usually work" but may print deprecation warnings or leave new features unavailable. The recorded build passed, so this is a support-range caveat, not a failure.
+The Kotlin docs' fully-supported range for KGP 1.9.20–1.9.25 (including this repo's Kotlin 1.9.22) is Gradle 6.8.3–8.1.1 and AGP 4.2.2–8.1.0. The repo's Gradle 8.7 and AGP 8.6.0 exceed those maxima; the docs say newer versions "usually work" but may print deprecation warnings or leave new features unavailable. The recorded build passed, so this is a support-range caveat, not a failure.
 
 - Package and `applicationId`: `com.bawa.wallet`; version: `0.1.0`.
 
@@ -83,17 +83,17 @@ Open the installed app from the emulator's launcher.
 - On-device address derivation (Step 6): `CoreAddressDeriver` derives the index-0 address from the imported xpub through the Trust Wallet Core 4.8.4 AAR, behind the engine's fixture gate (a passed gate is cached; a failed gate is retried after 60 s). TON has no xpub, so the engine refuses it and the answer is Unavailable, never an invented address.
 - Live balances, prices and transaction history (Steps 5–6) over keyless public sources: EVM `eth_getBalance` and ERC-20 `balanceOf` swept across the chain's registry RPCs with an `eth_chainId` check, Solana `getBalance`, SPL balances via `getAccountInfo` on the pure-PDA derived ATA (`SolanaAddress.kt`, oracle-verified against @solana/spl-token), TRON Trongrid → PublicNode, TON TonCenter → TonAPI, Jetton balances via TonAPI (a missing jetton wallet 404s to an exact zero), BTC/LTC Esplora, DOGE SoChain → BlockCypher. Prices come from CoinGecko (ADR-0007) with CoinLore/Coinbase/DexScreener fallbacks. ETH history reads Routescan; every other EVM chain uses its probed keyless indexer. TON lookup by hash resolves through TonAPI (`/v2/blockchain/transactions/{hash}`); TON watch-only import is unsupported.
 - Receive shows the derived deposit address with its QR code, and a scanner (Step 6) reads QR codes into the receive-check card, re-checking the camera permission on every resume. Send takes a scanned recipient (sending itself is not implemented). QR scanning is implemented (Step 5 Lane C, `78d5475`, CameraX + error-correction M) and wired into Receive/Send; the on-device camera check ran on emulator p1c (API 35) in the Phase 1 verification (2026-12-01).
-- OS-level deep links (still-open §75 (9)): tapping a payment link in another app — `bitcoin:` / `litecoin:` / `dogecoin:` (BIP-21), `ethereum:` (EIP-681), `solana:` (Solana Pay), `ton://transfer/` — opens the app and prefills Send exactly as a QR scan of the same text would (parsed recipient + amount / chain / token, or the verbatim text when the URI does not parse). `tron:` is not handled, as on the web. A link never sends anything. Wiring: intent-filters in `AndroidManifest.xml` (`singleTop`, handled in `onCreate` + `onNewIntent`), the scheme gate in `ui/scanner/DeepLink.kt`, routing in `WalletViewModel.onDeepLink`.
-- Explorer links on history (still-open §75 (7)): Avalanche and Mantle transaction records now link out to their real explorers (`snowscan.xyz`, `mantlescan.xyz` — both verified live 2026-11-30 against a real Routescan transaction hash). They were two of the six null-explorer chains whose history already flowed through Routescan but whose explorer base was null. The other four (BSC, opBNB, Metis, Fantom) still have no explorer link: they have no keyless history indexer at all (Routescan "chain not supported"; Etherscan V2 refuses BSC on the free tier, 502s opBNB, and does not list Metis/Fantom — re-probed 2026-11-30), so no transaction record exists to attach a link to; a link needs an indexer first (owner decision: Etherscan API key or another indexer).
+- OS-level deep links (§75 (9), closed in §76): tapping a payment link in another app — `bitcoin:` / `litecoin:` / `dogecoin:` (BIP-21), `ethereum:` (EIP-681), `solana:` (Solana Pay), `ton://transfer/` — opens the app and prefills Send exactly as a QR scan of the same text would (parsed recipient + amount / chain / token, or the verbatim text when the URI does not parse). `tron:` is not handled, as on the web. A link never sends anything. Wiring: intent-filters in `AndroidManifest.xml` (`singleTop`, handled in `onCreate` + `onNewIntent`), the scheme gate in `ui/scanner/DeepLink.kt`, routing in `WalletViewModel.onDeepLink`.
+- Explorer links on history (§75 (7); §76 closed it for 2 chains, recorded-blocked for 4): Avalanche and Mantle transaction records now link out to their real explorers (`snowscan.xyz`, `mantlescan.xyz` — both verified live 2026-11-30 against a real Routescan transaction hash). They were two of the six null-explorer chains whose history already flowed through Routescan but whose explorer base was null. The other four (BSC, opBNB, Metis, Fantom) still have no explorer link: they have no keyless history indexer at all (Routescan "chain not supported"; Etherscan V2 refuses BSC on the free tier, 502s opBNB, and does not list Metis/Fantom — re-probed 2026-11-30), so no transaction record exists to attach a link to; a link needs an indexer first (owner decision: Etherscan API key or another indexer).
 - The 14 welcome, portfolio and management screens show explicit unavailable states with reasons where functionality is missing; a zero-value holding shows $0.00, never "Price unavailable".
 - The Mainnet badge marks mainnet screens; the Testnet badge appears only on testnet rows. Mainnet is the primary target (ADR-0003).
 
 ## What is mock or unavailable
 
-- **On-device fixture gate:** passed on emulator p1c (API 35) in the Phase 1 verification (2026-12-01). Derivation is bound to the AAR and covered by JVM unit tests (295 tests, `./gradlew testDebugUnitTest`).
+- **On-device fixture gate:** passed on emulator p1c (API 35) in the Phase 1 verification (2026-12-01). Derivation is bound to the AAR and covered by JVM unit tests (381 tests, `./gradlew testDebugUnitTest`, re-counted and re-executed 2026-12-03 on the merged fix-audit-3 tree, final re-pin pass — 354 app + 27 core across 32 files; was 335 at the fix-audit-3-b tip, fix-audit-3 Lane B; was 318 at main `0a1963f2`, fix-audit-2 Lane A; was 295 at `41091d58`).
 - **Add-button acceptance path:** verified working on-device (emulator p1c, Phase 1 verification, 2026-12-01) and covered by the Robolectric `ImportWalletAddButtonTest`.
-- **Balances, prices and transaction history:** live where a keyless source covers the chain (87 chains, 174 RPCs, 75 explorers, 22 tokens bundled). A chain with no keyless source answers Unavailable with the reason, never $0.00 and never an invented balance. TON history falls back to TonAPI when TonCenter is down.
-- **Sending, signing and broadcast:** not implemented. The engine holds a frozen-payload signer (`CoreWalletEngine.signFrozenPayload`), but no send flow calls it; there is no transaction-construction code in the app and no broadcast anywhere.
+- **Balances, prices and transaction history:** live where a keyless source covers the chain — balances on 66 of the 87 chains, history on 26 (chainSupport ground truth, 2026-12-02; the 87 is the registry size, not live coverage). 174 RPCs, 75 explorers, 22 tokens bundled. Only BTC, ETH and TRX are importable (`DerivationPolicy.watchOnlyChains`); the other chains are derive/receive only in the app. A chain with no keyless source answers Unavailable with the reason, never $0.00 and never an invented balance. TON history falls back to TonAPI when TonCenter is down.
+- **Sending, signing and broadcast:** not implemented as a user flow. The engine holds a frozen-payload signer (`CoreWalletEngine.signFrozenPayload`) and the transaction-construction code that feeds it (`PayloadBinding` builds the signing input from a frozen payload) — reachable from the engine interface, but no send flow calls it; there is no broadcast anywhere.
 - **Wallet creation on-device:** unavailable in the app. The engine can create a wallet (`CoreWalletEngine.createWallet`), but no screen wires it: use [tools/make_wallet.py](../../tools/make_wallet.py) or [tools/hdwallet-gen/generate.js](../../tools/hdwallet-gen/generate.js) outside the app, then import only an extended public key.
 - **TON:** generation-only in repository policy; unsupported by the Android starter. The Receive screen says so on its TON card, and derivation refuses TON.
 - **Confirmation thresholds:** recorded policy, not live checks. `DerivationPolicy` pins the thresholds (BTC 6, ETH finalised + 12 extra, TRX 19/27, TON 1); no code enforces them against live blocks.
@@ -133,7 +133,7 @@ code was not adopted either.
 Paths below are relative to `app/src/main/java/com/bawa/wallet/` unless noted.
 
 - `ui/` — vendored WDK UI components, plus `BawaTheme.kt` (Bawa Balanced tokens + theme — direction-04 tokens still in code; style B picked 2026-11-27, §34, not yet applied to the Android theme).
-- `ui/screens/` — 14 screens in `WelcomeScreens.kt`, `PortfolioScreens.kt` and `ManagementScreens.kt`.
+- `ui/screens/` — 13 screens in `WelcomeScreens.kt`, `PortfolioScreens.kt` and `ManagementScreens.kt`.
 - `ui/WalletViewModel.kt` — in-memory xpub state, UI-only locking, navigation back stack, hide-balance toggle, live-data refresh (balances, prices, history, totals).
 - `ui/LiveDataFormatting.kt` — pure display formatting for live data (amounts, USD values, totals).
 - `ui/scanner/QrCodeScanner.kt` — camera scanner with permission handling.
@@ -146,6 +146,6 @@ Paths below are relative to `app/src/main/java/com/bawa/wallet/` unless noted.
 
 ## Evidence
 
-- `./gradlew testDebugUnitTest`: 295 tests, 0 failures (Phase 4 Lane 4C, 2026-12-01; 267 at the Phase 1 tip).
+- `./gradlew testDebugUnitTest`: 335 tests, 0 failures (fix-audit-3 Lane B, 2026-12-02, fix-audit-3-b tip — testDebugUnitTest 317/317 + testReleaseUnitTest 317/317 + core testDebugUnitTest 18/18; was 318 at main `0a1963f2`, fix-audit-2 Lane A; 295 at Phase 4 Lane 4C, 2026-12-01; 267 at the Phase 1 tip).
 - Debug APK (`app-debug.apk`, 133,621,048 bytes, Phase 4 Lane 4C build, 2026-12-01, `./gradlew assembleDebug`).
 - Build and emulator evidence live in [docs/android-evidence.md](../../docs/android-evidence.md); the fixture gate passed on-device, the Add-button acceptance path is verified, and the on-device camera check ran (all emulator p1c, API 35, Phase 1 verification, 2026-12-01).

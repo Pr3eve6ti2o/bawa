@@ -174,12 +174,14 @@ Screenshots viewed at `/home/boxd/workspace/bawa-finish-f-shots/`
 - **H — Receive redesign live:** search filters the list (Solana in, Dogecoin
   out); Popular with real logos; "All networks (18)" disclosure collapsed
   by default (`aria-expanded=false`) and opens; QR card 136×136 px;
+  (Correction 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F63: the "18" is the 2026-11-23 figure — the wallet now has 22 curated chains / 87 chains total.)
   segmented control with all three templates (Address / Payment request /
   Share link); QR decodes via jsQR. **Verified live.**
 - **I — single Create button live:** `/create` has exactly one "Create your
   wallet" button in main, with the "One recovery phrase, one wallet — 22
   chains" message; the create flow reaches "Your wallet is ready" with a
   24-word phrase. **Verified live.**
+  (Note 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F64: the `/create` hub described here was deleted in P0 (2026-11-27, `33f1ff1` — `create-hub.tsx` deleted; `/create` renders Page not found). There is one "Create wallet" button going straight to `/create-wallet`; see `docs/RENAME-MAP.md` §4.)
 - **J — homepage live:** no "Popular chains" on the welcome screen or the
   dashboard; Scan tile present on the dashboard (4th tile); perf cold load
   (fresh context, 3 attempts, median): 390 unthrottled FCP 96 ms, heading
@@ -254,3 +256,8 @@ tier, DOGE fallback, xDAI+MNT no keyless fallback, FTM low-liquidity pair,
 devnet+unlocked-vault Retry, asset-detail sticky Refresh, Number Ticker
 CDP-unverified, live-camera scan unverified, review/sign CDP-unverified,
 Receive tagline, showcase link.
+
+**Update (2026-12-01, docs-refresh Lane D):** review/sign CDP-unverified is closed — the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250). The live site now serves main `41091d58` (`index-BS8f8g4v.js`) — the C-11 item (GitHub Pages serving the saved `67c48e2` build) is closed. Live-camera scan unverified, E2E-02 race and the rest remain open.
+
+**Update (2026-12-04, docs-refresh-2):** the live site now serves main `a3a9a246` (`index-C9wBy08H.js`, gh-pages `e6c59778`, republished 2026-12-04); gates at main `a3a9a246`: vitest 178 files, 4,613 passed + 5 skipped, 0 failed; bundle 4,997,569 / 6,000,000. (Update 2026-12-04, docs-refresh-2 rebase onto cafe6cf0: main is now `cafe6cf0`; the live site serves `index-CUfsEb2B.js`, gh-pages `d83dc134`; gates at main `cafe6cf0`: vitest 180 files, 4,678 passed + 5 skipped, 0 failed; bundle 5,024,248 / 6,000,000 live.)
+**Update (2026-12-02, fix-audit-3 Lane B):** the live site now serves main `4f9b33d9` (`index-BNPSPtru.js`, gh-pages `ba312f8f`); gates at the fix-audit-3-b tip: vitest 164 files, 4,182 passed + 5 skipped, 0 failed; bundle 4,871,797 / 6,000,000.

@@ -8,7 +8,9 @@ Lane model: gpt-6.1-sol, API 1 only. Run log: `RUN-LOG.jsonl`.
 
 - Guide files on muse-vm (`/home/boxd/workspace/bawa-panel-rebuild/`): `BAWA-REPO-GUIDE.md`
   (156 lines, read in full), `README.draft.md`, `AGENTS.draft.md`,
-  `wallet-build.example.json`, `wallet-build.schema.json`.
+  `wallet-build.example.json`, `wallet-build.schema.json` (guide-draft
+  files on the PR1 lane's machine; never committed — they do not exist
+  in this tree).
 - Feature-branch files in this worktree: root `README.md` (142 lines), `AGENTS.md`
   (81 lines), `WALLET_BUILDER.md` (110 lines), `scripts/build-wallet.mjs` (310 lines),
   `scripts/classify-request.mjs` (294 lines), `registry/profiles.json` (7 profiles),

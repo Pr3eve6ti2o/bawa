@@ -15,7 +15,7 @@ User-visible content in en-GB throughout.
 | D | Marketing research only — 14 gaps G1–G14, 14 proposed additions A1–A14 with exact text | Report `bawa-readme-marketing/MARKETING-GAPS.md` (no commit) | Applied by the merge lane, commit `6db1d1e` (see below) |
 | C | Main README: 8 stale structure SVGs replaced by one Mermaid flowchart; 8 SVGs deleted | `3a426442ee33111bf88788245a225424bed64cbc` (parent `5462641`) | `main` `b9fc917` (as `bcc8555`) |
 | E | Captcha made fully common (renames, `CAPTCHA_URL` required, TronScan as worked example only, package-lock fix) | `0095d82286ae24f70c8d2174380a06b2d3fc1695` (parent `5462641`), cherry-picked as `b579f3b` + README fix `6a5dae4` | Landed on `main` `7f9d364` (merge-main lane, 2026-11-24) |
-| B | Diagrams redraw (architecture + explainer, HD-wallet purpose first) | No commit | **BLOCKED** — see below |
+| B | Diagrams redraw (architecture + explainer, HD-wallet purpose first) | `460b8f9` (merge `738c666`) | **LANDED on `token-gaps` `6c93e66`** — see the "Lane B — diagrams redraw" bullet below (corrected by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F18; was "BLOCKED — see below") |
 | F | FuckCaptcha import + credit | `e751b87` (39 field guides, CC0-1.0) | Landed on `main` `7f9d364` (merge-main lane, 2026-11-24) |
 
 **Merge-lane commits (this programme):**
@@ -75,9 +75,11 @@ RPC/price work).
 
 - **Showcase title + grid:** `## Showcase` above a 2-column table,
   dashboard desktop + mobile only, both `height="360"`. Receive shots out
-  (uniform size, homepage only). Their files are deleted on both branches;
-  the only remaining mentions are inline-code filenames in the historical
-  `docs/REVERIFY-PROGRAMME.md`, not links.
+  (uniform size, homepage only). Their files are back in the tree —
+  `docs/images/web-wallet-receive-desktop.png` and
+  `web-wallet-receive-mobile.png` (re-shot `7cef0e71`, refreshed
+  `ea092635`) — but the Showcase grid itself still shows dashboard
+  desktop + mobile only.
 - **`.mmd` deletion (main only):** the 8 orphaned Mermaid sources
   (`structure-overview`, `root-files-1`, `root-files-2`, `tools-files`,
   `tools-hdwallet-gen`, `test`, `docs`, `captcha`) were deleted — their

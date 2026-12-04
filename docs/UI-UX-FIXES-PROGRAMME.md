@@ -96,7 +96,7 @@ serve nothing.
 in P0 (2026-11-27, `33f1ff1`); bulk account creation lives in
 `wallet-management.tsx`. The GitHub Pages preview now serves the
 token-gaps build (`1a85258`, `index-B9gxTjOm.js`), not the saved
-adopt-proper build named in "Preview / Pages pointers" below.
+adopt-proper build named in "Preview / Pages pointers" below. (Update 2026-12-01, docs-refresh Lane D: the live site now serves main `41091d58`, `index-BS8f8g4v.js`.) (Update 2026-12-02, fix-audit-3 Lane B: the live site now serves main `4f9b33d9`, `index-BNPSPtru.js`, gh-pages `ba312f8f`.) (Update 2026-12-04, docs-refresh-2: the live site now serves main `a3a9a246`, `index-C9wBy08H.js`, gh-pages `e6c59778`.) (Update 2026-12-04, docs-refresh-2 rebase onto cafe6cf0: main is now `cafe6cf0`; the live site serves `index-CUfsEb2B.js`, gh-pages `d83dc134`.)
 The remaining items below are as recorded 2026-11-23 unless noted.
 
 - E2E-03/06 need a stable-network run; non-zero DOGE watch-row render
@@ -105,6 +105,7 @@ The remaining items below are as recorded 2026-11-23 unless noted.
   init in the signed BOC) and Issue 6 (`/track` cannot resolve the TON
   message hash shown as "Transaction") — see `DEVNET-ISSUES.md`. Both
   block mainnet TON behaviour too, not just devnet.
+  ✓ RESOLVED 2026-11-28 (see "Resolved since" above): Issue 5 CLOSED with live proof, Issue 6 FIXED. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
 - Devnet exception E1 expires 2027-02-20 — renew or remove devnet by
   then (removal checklist in `docs/DECISIONS.md` §9).
 - Mobile Receive screen 40 px shorter than the saved mobile build —
@@ -138,6 +139,12 @@ The remaining items below are as recorded 2026-11-23 unless noted.
 - Out of scope, unchanged: M-39 (GUI TON withdrawal), broadcast
   authorisation (mainnet broadcast still disabled), Android Gradle
   build (no SDK/JDK on gray-pinee).
+
+  Correction (2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F14):
+  "mainnet broadcast still disabled" no longer holds — EVM broadcast is
+  implemented via the single Send tap (DECISIONS.md §73); the first live
+  mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b…682a05`).
+  Non-EVM chains still cannot broadcast.
 
 ## Safety
 

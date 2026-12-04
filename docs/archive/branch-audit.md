@@ -1,5 +1,10 @@
 # BRANCH-AUDIT.md
 
+> Archival banner (2026-12-02, fix-audit-3 Lane F, audit-redo finding
+> 1F-F04): 2026-11-14 snapshot. Branch state has since changed — the
+> 2026-11-20 deletions superseded the "all five branches must stay"
+> constraint below; see DECISIONS.md §20.
+
 - **Repository:** `Pr3eve6ti2o/bawa`
 - **Audit date:** 2026-11-14
 - **Method:** Supplied first-hand inspection of branch worktrees at `/home/boxd/workspace/bawa-multibranch/<branch>/`; feature live-working-copy evidence is identified separately.

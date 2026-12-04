@@ -14,18 +14,17 @@ not be checked, the document says so instead of filling the gap.
 > The body below is the 2026-11-23/24 Lane E record, left as written.
 > What has changed since: **Gap 1 — Gnosis fixed** (`d06a224`,
 > 2026-11-28, keyless gnosisscan.io): history now covers **18 chains**,
-> and the four still blocked are **BSC, opBNB, Metis, Fantom** (update 2026-12-01, Phase 4 Lane 4E: history now covers **27 chains**, and the blocked set is six — BSC, opBNB, Metis, Fantom, Mode, Hemi) (the
+> and the four still blocked are **BSC, opBNB, Metis, Fantom** (update 2026-12-01, Phase 4 Lane 4E: history now covers **26 chains**, and the blocked set is seven — BSC, Base, opBNB, Metis, Fantom, Mode, Hemi) (the
 > "five remain" in the summary table and in "Decisions needed" §1, and
 > the "17 verified / five blocked" in the §3 guide-update note, are
-> the pre-Gnosis state). The "16 EVM chains" framing in §1 is the
+> the pre-Gnosis state). [Correction 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F18: the blocked set is **seven**, not six — the six named above plus **Base**, whose history was blocked 2026-12-02 (M-26; Etherscan free tier refuses chain 8453, `capabilities.json` marks Base history NOT_SUPPORTED). The audit-redo finding 1F-F42 said six, omitting the M-26 Base block; the registry truth at main `4f9b33d9` is 7 blocked (bsc, base, opbnb, metis, fantom, mode, hemi). The "27 chains" history figure above is audit-redo finding 1F-F55, Lane D's — left as written here.] The "16 EVM chains" framing in §1 is the
 > curated-22 era — the tree now wires **61 EVM chains**. **Gap 8 —
 > the dashboard Retry is gone:** the fix programme (`3db591e`,
 > `docs/DECISIONS.md` §47) made every main-list row a link in every
 > state, so the "single remaining Retry (`retryCount: 1`)" measured
 > 2026-11-23 no longer exists. **Gap 19 — Receive tagline kept:**
 > "Share the card, keep the keys." stays on every QR card
-  (`QR_CARD_FOOTER`, `payment-links.ts:770`); the Networks "Mainnet
-  only" copy pick is still open. Everything else in the summary table
+  (`QR_CARD_FOOTER`, `payment-links.ts:770`); the Networks copy pick is decided-and-shipped (see §19; correction 2026-12-02, fix-audit-3 Lane G). Everything else in the summary table
   stands as recorded.
 
 ## How to read it
@@ -62,14 +61,14 @@ on them:
 
 | Gap | What is missing | Status |
 |---|---|---|
-| 1 | EVM history for 5 of 16 EVM chains (10 of 15 non-ETH wired; Fix-All Lane A wired Linea 2026-11-24) | Fixed here (Lane D: 3 of 15 wired; Lane B: 9 of 15 wired; Fix-All Lane A: Linea wired; 5 remain — see §1) |
+| 1 | EVM history for 7 chains — bsc, base, opbnb, metis, fantom, mode, hemi (20 of 61 EVM chains wired keyless; the 2026-11-23 record was 5 of 16 EVM chains; Gnosis and Linea have since been fixed keyless, Mode and Hemi joined in Phase 1A, Base was blocked 2026-12-02, M-26) | Fixed here in part (Lane D: 3 of 15 wired; Lane B: 9 of 15 wired; Fix-All Lane A: Linea wired; Gnosis fixed `d06a224`); 7 remain — see §1 |
 | 2 | Multi-phrase vaults (one phrase per vault today) | Decision needed |
 | 3 | Devnet adapters for 9 chains, 6 logo-only ERC-20s | Fixed here (Lane D: mainnet half; see §3) |
-| 4 | E2E harness against the `/bawa/` build | Fixed here (harness) + found bug (E2E-02 devnet-derivation race, see §4) |
+| 4 | E2E harness against the `/bawa/` build | Fixed here (harness) + found bug (E2E-12 devnet-derivation race — Phase 11 NOT-A-FLAW, see §4) |
 | 5 | Refresh burst: 43 rows fetched in parallel | Fixed here (marketing-fix programme; verified present, see §5) |
 | 6 | TON first send (state init) and message-hash tracking | Fixed here (Lane B; verified in code, see §6) |
 | 7 | Devnet exception E1 expires 2027-02-20 | Fixed here (Lane D: date added to the launch checklist) |
-| 8 | Live-camera QR scan, review/sign in CDP, DOGE watch row, 1919 widths | Verification (DOGE row + 1919 verified by Lane D; camera + review/sign still unverified) |
+| 8 | Live-camera QR scan, review/sign in CDP, DOGE watch row, 1919 widths | Verification (DOGE row + 1919 verified by Lane D; review/sign CLOSED — first live mainnet send 2026-11-29, OP Mainnet, tx `0x51fb1b…682a05`; live-camera scan still unverified) |
 | 9 | BTC/ETH/TRX devnet faucets captcha-blocked, 0 tokens obtained | Decision needed |
 | 10 | TonCenter keyless tier 429s on devnet sends | Decision needed |
 | 11 | `scripts/*.mjs` sit outside the lint gate | Fixed here (Lane D) |
@@ -80,7 +79,7 @@ on them:
 | 16 | `derive.js` still BTC/ETH/TRX-only (Lane C) | Fixed here (Lane D: now 20 chains) |
 | 17 | Old-address balance/history after rotation; 18/21-word phrases (Lane C) | Fixed here (18/21 tests) + Decision needed (rotation) |
 | 18 | ETH history dual state: "No transactions yet" + "history unavailable" together (Lane C) | Decision needed |
-| 19 | Copy gaps: Networks "Mainnet only" above the devnet switch; Receive tagline (Lanes A, D) | Decision needed |
+| 19 | Copy gaps: Networks "Mainnet only" above the devnet switch; Receive tagline (Lanes A, D) | Fixed here (Networks copy decided-and-shipped, tagline kept — see §19) |
 | 20 | Known cosmetic and verification limits: truncated chain names, review/sign, watch-only (Lane D) | Verification |
 | 21 | Watch-only rejects devnet TON addresses (Lane B, new) | Closed — owner decision (mainnet-only stands) |
 | 22 | Faucets retried 2026-11-23: still 0 tokens, blocks moved (Lane B) | Decision needed |
@@ -103,6 +102,9 @@ flowchart LR
 ```
 
 ## 1. EVM history for 15 of 16 EVM chains
+
+**Correction (2026-12-04, docs-refresh-2, rebased onto cafe6cf0).** Current state: history verified on 30 chains (22 EVM of 61) — BSC + Base joined 2026-12-04 (BSC via NodeReal MegaNode, Base via the Ankr Advanced API multichain — both keyed services provided by the owner, probed live); Aptos + Starknet joined earlier the same day (payment-chain allowlist, owner order "Add all of them"). The blocked set is now five — opbnb, metis, fantom, mode, hemi. The registry still records 26 (capabilities.json not yet regenerated), so the registry lags the app by 4 until regenerated. The body below is the 2026-11-23 record as it stood.
+**Correction (2026-12-02, fix-audit-3 Lane G).** The 16-chain framing below is the curated-22 era record (2026-11-23). Current state: history verified on 26 chains (20 EVM of 61); the blocked set is seven — bsc, opbnb, metis, fantom, mode, hemi, base (Gnosis fixed 2026-11-28, `d06a224`; Base blocked 2026-12-02, M-26). The body below is the 2026-11-23 record as it stood.
 
 **What is missing.** The wallet reads balances on 16 EVM chains but
 history on one. Only `eth.ts` sets a `historyBaseUrl`
@@ -260,9 +262,9 @@ test in `security-headers.test.ts` now collects `historyBaseUrl` and
 collected RPC endpoints only, which is why the unit tests stayed
 green while the browser refused the fetches.
 
-Still blocked (6 chains, no working keyless indexer — owner decision
-in "Decisions needed" §1 still stands): bsc, gnosis, linea, opbnb,
-metis, fantom. Evidence 2026-11-23: gnosis Blockscout redirects to
+Still blocked (7 chains, no working keyless indexer — owner decision
+in "Decisions needed" §1 still stands): bsc, base, opbnb, metis,
+fantom, mode, hemi. Evidence 2026-11-23: gnosis Blockscout redirects to
 gnosisscan.io (403); bsc/linea/opbnb/metis/fantom Blockscout hosts
 404 "default backend"; Routescan's Etherscan API answers "chain not
 supported" for 56, 137, 42161, 10, 8453, 100, 59144, 534352, 204,
@@ -314,7 +316,7 @@ in-app source that day (ground truth via dogechain.info:
 **Merge-lane re-verification (Lane F, 2026-11-23, merged tree, CDP).**
 Celo history settles live on "No transactions yet for this chain."
 (`/assets/celo`, fresh wallet). Watch-only Vitalik fans out 16/16 live
-on `/wallets`. The six blocked chains are unchanged. Two live-network
+on `/wallets`. The six blocked chains are unchanged. (Correction 2026-12-02, fix-audit-3 Lane G: the blocked set is now seven — bsc, base, opbnb, metis, fantom, mode, hemi. Gnosis was fixed 2026-11-28 and Linea 2026-11-24; Base was established as blocked 2026-12-02, M-26.) Two live-network
 regressions since Lane B: the Solana backup RPC
 (`public.rpc.solanavibestation.com`) is currently unreachable from
 this egress (probed empty), so E2E-19 Solana failover fails on the
@@ -534,7 +536,7 @@ The devnet half (no devnet adapters for these chains) is unchanged
 by design: no devnet equivalent was pursued because the app cannot
 exercise them on devnet either.
 
-**Guide-update note (2026-11-26) — gap 1 reframed for the 87-chain tree.** The nine-chain gap above is closed on mainnet: all 22 curated chains have balance adapters, and history is verified for 17 of them (the five blocked are BNB Smart Chain, Gnosis, opBNB, Metis, Fantom). The missing-adapter gap now applies to the expansion chains: 44 of the 65 have balance adapters and 21 do not (`availableFor('balance')` is 66 of 87). History is verified for 17 chains overall. The fix stays chain-by-chain; rows that cannot act must still say so.
+**Guide-update note (2026-11-26) — gap 1 reframed for the 87-chain tree.** The nine-chain gap above is closed on mainnet: all 22 curated chains have balance adapters, and history is verified for 17 of them (the five blocked are BNB Smart Chain, Gnosis, opBNB, Metis, Fantom). The missing-adapter gap now applies to the expansion chains: 44 of the 65 have balance adapters and 21 do not (`availableFor('balance')` is 66 of 87). History is verified for 17 chains overall. (Correction 2026-12-02, fix-audit-3 Lane G: history is now verified for 26 chains, and the blocked set is seven — bsc, opbnb, metis, fantom, mode, hemi, base — not the five listed above; Gnosis fixed 2026-11-28, Base blocked 2026-12-02.) The fix stays chain-by-chain; rows that cannot act must still say so.
 
 ## 4. E2E harness against the `/bawa/` build — fixed here
 
@@ -593,19 +595,19 @@ rewrites).
 **Lane D re-run (FINISH THE PRODUCT, 2026-11-23).** Four full-suite
 runs on the root-base build, port 4223, plus isolated re-runs:
 
-- Run 1 (killed at 20/24): 19 passed, E2E-02 failed (devnet toggle).
+- Run 1 (killed at 20/24): 19 passed, E2E-12 failed (devnet toggle).
 - Run 2: **22 passed / 2 failed** — E2E-05 (see below) and Item D
   Jetton NOT (2.0 m timeout; passed alone in 3.2 s — live-network
   pressure, not a code defect).
-- Run 3: **23 passed / 1 failed** — E2E-02 only (rewritten E2E-05
+- Run 3: **23 passed / 1 failed** — E2E-12 only (rewritten E2E-05
   green; Jetton tests green).
-- Run 4 (after the 15 s → 30 s E2E-02 wait bump): **22 passed / 2
-  failed** — E2E-02 again, plus Item D Jetton MY (2.0 m timeout;
+- Run 4 (after the 15 s → 30 s E2E-12 wait bump): **22 passed / 2
+  failed** — E2E-12 again, plus Item D Jetton MY (2.0 m timeout;
   passed in runs 2/3 — live-network flake again).
 - Isolated: rewritten E2E-05 passed in 56.2 s; Item D NOT passed in
   3.2 s.
 
-- **E2E-02 devnet toggle — FOUND BUG, not fixed in this lane.**
+- **E2E-12 devnet toggle — FOUND BUG, not fixed in this lane.** (Note 2026-12-02, fix-audit-3 Lane G: Phase 11 Lane C recorded this race NOT-A-FLAW — 6/6 passed 2026-12-01, p9-merged base; boot re-derivation test passes 7/7; run 3 failed, run 5 passed — unreproduced, not confirmed as a real app bug. The failure record below stands as the 2026-11-23 observation.)
   Failed in 3 of 4 full runs (15 s, 15 s, 32.1 s waits), passed in
   run 2 (3.4 s) and alone. Failure screenshot viewed: after the
   toggle + full reload, the Receive details step settles on "No
@@ -629,7 +631,7 @@ runs on the root-base build, port 4223, plus isolated re-runs:
 
 Lane D verdict: the harness is fixed (O-01 closed); E2E-05 was a
 stale test contradicting the app's deliberate rule, rewritten in
-place; E2E-02 exposes a real devnet-derivation race, recorded as a
+place; E2E-12 exposes a reported devnet-derivation race (Phase 11 NOT-A-FLAW: unreproduced, not confirmed), recorded as a
 found bug for the devnet lane; the Jetton timeouts are live-network
 flakes. The slow settle (~30–60 s for the empty state with the
 network fully down, behind the cap-4 queue) remains as an
@@ -708,7 +710,7 @@ shared refresh limiter exists on this tree and was verified present
 in code: `createRefreshLimiter`, cap 4 concurrent
 (`apps/web/src/state/wallet-context.tsx:465-496`), used at the three
 refresh sites (balances, history, token balances), plus in-flight
-coalescing in `apps/web/src/state/wallet-refresh.ts`. This was the
+coalescing in the same context file. This was the
 marketing-fix programme's fix (DECISIONS §14). The full re-wire of
 `wallet-refresh.ts` was proved infeasible without behaviour change
 (it covers only btc/eth/trx/ton) — that remains an owner decision
@@ -877,6 +879,8 @@ verification items, and the doc is where the programme records what
 was verified and what was not. `docs/UI-UX-ROUND2-PROGRAMME.md`
 already carries the camera item as a follow-up; it stays there until
 the owner's phone run happens.
+
+**Note (2026-12-02, fix-audit-3 Lane G; see DECISIONS §52).** The live-camera QR scan and the mainnet funded-wallet checks (review/sign in CDP) were removed from the owner list 2026-11-28 ~20:40 IST — the owner will verify the camera themselves and test mainnet-only items themselves. They are owner-side checks now (P4-043, P4-042), not programme work. The devnet M4 re-run stays open as programme work. The DOGE watch row and 1919 widths above are verified.
 
 ## 9. BTC/ETH/TRX devnet faucets captcha-blocked
 
@@ -1317,6 +1321,8 @@ programme record.
 **Where in the guide.** Doc 07 (screen copy, both screens);
 `docs/DECISIONS.md` (the replacement wording, once picked).
 
+**Update (2026-12-02, fix-audit-3 Lane G).** The Networks copy pick is decided-and-shipped, not open: the false "Mainnet only. This wallet never connects to a test network." line is gone by design — `network-selection.test.tsx:326–379` asserts it must NOT appear — and the live copy is "Mainnet by default. Disabled chains hide from Assets." (Lane C + Lane D #132). The wording is lane-chosen, not owner-chosen — flag to the owner only if they want different wording. The Receive tagline half ("Share the card, keep the keys." stays on every QR card, `QR_CARD_FOOTER`, `payment-links.ts:770`) was already closed. Do not re-raise D12 as open.
+
 ## 20. Known cosmetic and verification limits (Lane D)
 
 **What is missing.** Three small things, recorded so they are not
@@ -1401,11 +1407,9 @@ Live endpoint checks, same day, from the build machine:
 ## Decisions needed from the owner
 
 1. **EVM history: Etherscan key, or another indexer?** The in-code
-   record already frames it this way. Keyless paths now cover 11 of
-   16 EVM chains (eth, op, scroll, celo, aurora, avax, mantle, matic,
-   base, arb — wired 2026-11-23 by Lane B of Finish the Product —
-   plus linea, wired 2026-11-24 by Fix-All Lane A, probed live); a key
-   covers the remaining 5 (bsc, gnosis, opbnb, metis, fantom). A key
+   record already frames it this way. Keyless paths now cover 20 of
+   61 EVM chains; a key covers the remaining 7 (bsc, opbnb, metis,
+   fantom, mode, hemi, base). [Correction 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F18: was "the remaining 5 (bsc, gnosis, opbnb, metis, fantom)" — Gnosis is fixed keyless (`d06a224`) and Linea is fixed (Etherscan V2 with retry), so neither needs a key; Mode and Hemi joined the blocked set in Phase 1A, and Base was blocked 2026-12-02 (M-26; Etherscan free tier refuses chain 8453). The audit finding 1F-F42 said six blocked, omitting Base; the registry truth at main `4f9b33d9` is 7.] A key
    needs the owner's approval and a safe place to live.
 2. **E1 renewal or removal by 2027-02-20.** Renew the devnet
    exception or run the removal checklist in `docs/DECISIONS.md`.
@@ -1428,7 +1432,7 @@ Live endpoint checks, same day, from the build machine:
    "Price expired".** BlueWallet's comparison point is a 30-minute
    window with no expiry label. The pick is the owner's.
 8. **Receive details scroll: smaller buttons or a top-stack
-   rework.** 40–90 px at 390. The trade-off is tap-target size
+   rework.** 426 px at 390 (corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F51 — was "40–90 px"; Gap 14 in this file records the Lane D measurement: 1,270 px of content in an 844 px viewport at 390 px). The trade-off is tap-target size
    against layout churn on a locked mobile layout.
 9. **Networks copy: replace "Mainnet only. This wallet never
    connects to a test network."** It sits directly above the devnet
@@ -1440,6 +1444,8 @@ Live endpoint checks, same day, from the build machine:
     address, CELO on `m/44'/60'`, LTC zpub rejected.** Recorded
     above with the Trust Wallet registry citations; the owner
     confirms them as final.
+
+    **(Superseded — see DECISIONS §13 Lane A. Note added 2026-12-02, fix-audit-3 Lane G.)** These are decided, not awaiting the owner: SOL multi-address, TON second address, CELO on shared `m/44'/60'`, LTC zpub ACCEPTED. This closes 1F-D16 as an open item; do not re-ask these as open.
 
 ## Lane B — added 2026-11-23
 

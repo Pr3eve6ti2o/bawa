@@ -1,7 +1,8 @@
 # Archival Tags
 
-This file records the three annotated archival tags that preserve deleted
-Bawa branches. It exists so a future agent who has never seen the
+This file records the archival tags that preserve deleted
+Bawa branches — three annotated tags and one lightweight tag
+(`archive/desktop-layout-v2`, §4). It exists so a future agent who has never seen the
 repo-organisation programme can answer, for each tag: what branch it
 preserves, what content is in it, why the branch was deleted, and how to get
 the content back.
@@ -14,8 +15,10 @@ reachable forever: the tip commit, every commit behind it, and every file
 blob at that tip. The tag is the only thing standing between that history
 and `git gc`.
 
-All three tags below are **annotated** tags (`git cat-file -t` = `tag`),
-created by Orion, and pushed to the remote. Verify them with:
+The first three tags below are **annotated** tags (`git cat-file -t` = `tag`),
+created by Orion, and pushed to the remote. The fourth
+(`archive/desktop-layout-v2`, §4) is a **lightweight** tag: it carries
+no message of its own and `git cat-file -t` returns `commit`. Verify them with:
 
 ```sh
 git ls-remote origin "refs/tags/archive/*"
@@ -43,12 +46,15 @@ re-creates the exact loss risk they were created to close.
 | `archive/hd-wallet-professional` | `cc028e05d44bed95f2eeb531629869770ba9fbef` | `4272a82340b0579c87f75c10d18b0fdb948939a3` | `hd-wallet-professional` | 6 |
 | `archive/docs-usecase-split` | `529da466fbe4307c504099e64d6ed30ea8fc08e0` | `7e543ec0d155d2bcd347d40df65fa16ae798327e` | `docs-usecase-split` | 27 |
 | `archive/feat-trust-wallet-reference-implementation` | `89c0f97b102417d9032a4a0016cff0a042bfc076` | `39a98e531b419c20a97ab9bf36bcb496280e9a37` | `feat/trust-wallet-reference-implementation` | 33 |
+| `archive/desktop-layout-v2` | — (lightweight tag, no tag object) | `15af54cbc585125293eab8ec2d3750df67059790` | `panel-rebuild/desktop-layout-v2` | 0 |
 
-All three branches were deleted on **2026-11-20** as unique-but-unnecessary
+All three annotated branches were deleted on **2026-11-20** as unique-but-unnecessary
 per the branch evaluation, and all three tags were ordered by the owner.
 Background and per-branch loss analysis live in the loss audit
 (`LOSS-AUDIT.md`, VM-local at `/home/boxd/workspace/bawa-org/LOSS-AUDIT.md`;
-not committed to the repo).
+not committed to the repo). The `desktop-layout-v2` branch was deleted
+after its merge on 2026-11-27 (see §4); its tag was not recorded here
+until fix-audit-2 Lane E (2026-12-02).
 
 ---
 
@@ -79,7 +85,9 @@ that exact text.
 
 On `main` in split, audit-corrected form. Note the trap: `main` **does**
 still have a `docs/README-FULL.md`, but it is a *different* blob
-(`2725fcc188335eed6bec77d1fa83fb9b5c98e114`, 1,285 lines, 81,316 bytes).
+(`e78afdca…`, 1,326 lines, 83,940 bytes at main `4f9b33d9`; was
+`2725fcc188335eed6bec77d1fa83fb9b5c98e114`, 1,285 lines, 81,316 bytes —
+updated by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F15).
 The preserved pre-audit blob `0495a44` exists **only** via this tag.
 Do not assume `main`'s file is the preserved text.
 
@@ -225,6 +233,75 @@ This tag closes that risk.
 
 ---
 
+## 4. `archive/desktop-layout-v2` (lightweight tag)
+
+- **Tag name:** `archive/desktop-layout-v2`
+- **Tag object SHA:** none — this is a **lightweight** tag (`git cat-file -t`
+  returns `commit`); the ref points directly at the tip commit.
+- **Points at commit:** `15af54cbc585125293eab8ec2d3750df67059790`
+- **Branch preserved:** `panel-rebuild/desktop-layout-v2` (deleted after
+  its merge on 2026-11-27)
+- **Tip commit:** 2026-11-23, `docs: add CREATE-EXAMPLE-WALLET guide (fixes index link)`
+- **Branch size:** 0 commits not on `main` — the tip is a `main` ancestor
+- **Tag created:** unknown (lightweight, no message); recorded here by
+  fix-audit-2 Lane E on 2026-12-02 (second deep-audit finding L-05:
+  the tag was the only `archive/*` tag with no record)
+- **Owner ordered:** not recorded — the tag predates this file's record;
+  do not delete it without the owner's word (same rule as the others)
+
+### What it preserves
+
+The tip of the deleted desktop-layout line. Unlike the three annotated
+tags, it preserves no content `main` lacks: the branch's work — the
+desktop shell layout (29 files; 980 px breakpoint, sidebar 224 px,
+hidden below 980 px) — was merged into `panel-rebuild/token-gaps` as
+`34849a2` on 2026-11-27 and reached `main` with that line
+(`CHANGELOG.md`, "Desktop-layout merge"; `docs/DECISIONS.md` §36).
+The tag's value is the marker itself: it names the deleted branch's
+tip, so a future reader can tell where the line ended without guessing.
+
+### Where the material survives now
+
+On `main`: the merged desktop shell (sidebar, 980 px breakpoint) is
+the live layout. The tip commit `15af54cb` is itself a `main`
+ancestor, so every blob at the tip is reachable from `main` too.
+
+### Why the branch was deleted
+
+Merged, not abandoned: the branch's work landed via `34849a2` and the
+line had nothing left to carry. Deleting the branch after a merge is
+routine; the tag keeps the tip named.
+
+### Verification evidence
+
+- `git ls-remote origin "refs/tags/archive/desktop-layout-v2"`
+  returns `15af54cb…` pointing at commit `15af54cb…`.
+- `git cat-file -t archive/desktop-layout-v2` returns `commit`
+  (lightweight — no tag object, no message).
+- `git rev-list --count 15af54cb… --not main` returns `0`.
+- `git merge-base --is-ancestor 15af54cb… main` exits 0.
+
+---
+
+## Note: `gh-pages` is an orphan history (not a divergence)
+
+`gh-pages` has **no merge-base with `main`**: its root commit is
+`ee63a13bdd43b9932a53eaae545d561ac53866bb` ("Publish Bawa web wallet
+to GitHub Pages", 2026-11-22), and `git merge-base main gh-pages`
+exits 1. That is expected for a GitHub Pages branch, not a divergence
+to fix — the branch permanently carries a second copy of every
+published asset, and merge-base / `main..gh-pages` tooling cannot
+relate the two lines. Publish history is clean: 48 commits at the
+`4f9b33d9` tip (`ba312f8f`, "Publish fix-audit-2: second-audit fixes +
+prebuild defect (main `4f9b33d9`)"), each recent one naming its source
+commit and bundle hash. (Was 47 commits at the `0a1963f2` tip
+(`4fd2a9ed`); updated by fix-audit-3 Lane F, 2026-12-02, audit-redo
+finding 1F-F01.) Do not "fix" the orphan status by merging `main`
+into it; the branch is published to, never merged. (Recorded here by
+fix-audit-2 Lane E, 2026-12-02, second deep-audit finding L-09.)
+
+---
+
 ## What the tags do NOT preserve
 
 - The branch *names* as live refs. The branches are deleted from the
@@ -236,7 +313,7 @@ This tag closes that risk.
   present. Use `git ls-tree -r archive/<name>` to see everything.
 - Any claim that the preserved content is current. The tags are snapshots
   of superseded work, kept for provenance and recovery — not for building
-  on. The live code is on `main` / `adopt-proper`.
+  on. The live code is on `main`.
 
 ## Re-verification
 

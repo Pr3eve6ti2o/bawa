@@ -23,3 +23,53 @@ Package-local rules for the registries. Repo-wide rules live in the root
   code does not have is a bug, not an open item.
 - Registry changes update `docs/CAPABILITY-MAP.md` and the guide
   section they belong to in the same change (`docs:affected`).
+
+## Known coverage gaps (fix-audit-2 L-17 / L-19 / L-22 — recorded, no app impact found)
+
+Counts below are from `registry/chains.json` / `registry/tokens.json`
+at main `0a1963f2` (87 chains, 174 RPCs, 22 tokens); the generated
+`coverage` objects in those files record the same numbers. The
+validator (`node scripts/validate-registry.mjs`) enforces shape, not
+completeness, for these fields — a null here is a known gap, not an
+error. Filling them is a data change (source edits + regen), not a
+validator change.
+
+- `explorerUrl` absent on 12 chains (`btc`, `trx`, `ton`, `sol`,
+  `bsc`, `avax`, `ltc`, `doge`, `mantle`, `opbnb`, `metis`,
+  `fantom`); `explorerTxUrlPattern` absent on 22 chains, including
+  the core chains `btc`, `eth`, `trx`, `ton`, `sol`, `bsc` — so
+  `ChainRegistry.explorerTxUrl` returns null and there is no "view on
+  explorer" link for transactions on those chains. Explorer links in
+  the app come from the adapters and history bases, not these fields.
+- `curve` absent on 30 chains; `addressFormat` absent on 6 (`near`,
+  `aptos`, `algorand`, `cardano`, `kaspa`, `starknet`).
+- `derivationTemplate` absent on `sol` and `ton` only — intentional,
+  both are non-BIP44 by design.
+- `ton` and `ltc` have exactly one `rpcEndpoints` entry each (83
+  chains have 2, 2 have 3): no failover exists for those two chains.
+  Adding a second endpoint each is an owner-gated data decision
+  (a new public endpoint must be chosen and probed live first).
+- Tokens cover only 10 of the 87 chains (`eth` 7, `base` 2, `sol` 2,
+  `matic` 2, `arb` 2, `op` 2, `avax` 2, `trx` 1, `ton` 1, `bsc` 1) —
+  the 22 tokens are ~8 distinct symbols. Do not mistake the list for
+  full coverage.
+- DOGE balances/history depend on two keyless, rate-limited free
+  tiers: SoChain first, BlockCypher fallback (Android
+  `LiveBalanceRepository.dogeBalance` / `LiveHistoryRepository`, web
+  `adapters/doge.ts`). SoChain allows 2,500 lookups/day per IP without
+  a key — a quota shared by every user behind the same egress/NAT IP,
+  so it can be exhausted before a user ever looks; BlockCypher
+  answers HTTP 429 under burst load. The failure mode is honest
+  (`Unavailable`, never a wrong balance) and DOGE is watch-only only.
+  No API-key slot exists for either source anywhere in the registry
+  or the code; adding one is an owner decision (keys must never be
+  invented).
+- EVM history coverage on Android is 21 of 61 EVM chains
+  (`EVM_HISTORY_SOURCES` in `LiveHistoryRepository.kt`: 12
+  Etherscan-family + 9 Blockscout v2); the other 40 answer
+  `Unavailable` for history ("History is not connected for … yet").
+  Balances cover all 61 EVM chains. The multi-chain repositories
+  are otherwise unreachable from the Android UI (the `Chain` enum
+  holds BTC/ETH/TRX/TON and `watchOnlyChains` is BTC/ETH/TRX), so
+  the SOL/LTC/DOGE/EVM paths are exercised only by unit tests —
+  exposing them in the UI is an owner decision, not a fix.

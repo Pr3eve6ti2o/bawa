@@ -1,5 +1,9 @@
 # Devnet-mode Send crash fix (2026-11-24)
 
+## Currency note (2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F40)
+
+This fix record is from 2026-11-24, retained as written below. Since then: "Broadcast untouched (mainnet stays disabled)" no longer holds — EVM broadcast is live since 2026-11-29 via the single Send tap (first live mainnet send, OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250); non-EVM chains still cannot broadcast. "Mainnet still offers all 22 chains" is now 87 chains (22 curated + 65 expansion). The header "(send.tsx only, 2 files, +116/−9)" names one file but counts two — the two files are `send.tsx` and `send.test.tsx` (3 new tests). The fix itself holds: `DEVNET_CHAINS = ['btc','eth','trx','ton']` is intact at `devnet-setting.tsx:18`.
+
 Owner order 2026-11-24 ~13:17 IST ("Fix the devnet crash too"). The crash
 was found by the BSC-send agent while fixing native BSC sending.
 

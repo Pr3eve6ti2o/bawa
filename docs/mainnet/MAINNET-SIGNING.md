@@ -18,9 +18,11 @@ is produced. This module implements the W3 mainnet local-signing work.
 | File | Contents |
 | --- | --- |
 | `tools/mainnet-signing/local-signing.mjs` | Signing, independent verification, preflight, evidence records |
-| `tests/mainnet-signing.test.mjs` | 14 tests (T1–T14) + fixture sanity |
+| `tests/mainnet-signing.test.mjs` | 31 tests (T1–T14 + F-03 + T9b + T10b + T10c + 2× 1E-F50 + T12b + stripNonCode + fixture sanity + 8 crypto-primitive/handle tests) |
 | `tools/mainnet-guards/mainnet-guards.mjs` | T25 guard (isolation, redaction, destruction) — dependency |
 | `tools/mainnet-tx/unsigned-tx.mjs` | T33 unsigned-transaction builders — dependency |
+
+> **Re-verified 2026-12-04 at main `d436dfe3` (fix-remainders R1-pins lane):** the suite counts are unchanged — signing 31, guards 35, unsigned-tx 25, fees 33 (re-counted 2026-12-03 at the merged fix-audit-3 tip `9a8c5477`; the four suite files are byte-identical between `9a8c5477` and `d436dfe3`, verified by `git diff`).
 
 Signing uses `@trustwallet/wallet-core` **4.9.3** (pinned; see
 `WALLET_CORE_VERSION`). The loader is memoised and resolves the
@@ -85,17 +87,19 @@ on the first failure. The checks are:
 
 | # | Id | What it proves |
 | --- | --- | --- |
-| 1 | NETWORK | The signed artifact, unsigned artifact and approval name the same network |
-| 2 | CHAIN-ID | Chain/network identity matches the approval (BTC mainnet bech32 `bc`, ETH chainId 1, TRON mainnet, TON mainnet) |
+| 1 | ISOLATION | The run is isolated and signing is allowed (`assertIsolation` + `requireSigningAllowed`) |
+| 2 | NETWORK | Chain/network identity matches the approval (BTC mainnet bech32 addresses, ETH chainId 1 in approval, unsigned and signed artifacts, TRON mainnet + refBlock match, TON sender/destination parse + walletId 698983191) |
 | 3 | DESTINATION | Payment/recipient addresses in the unsigned artifact and the signed artifact equal the approval |
-| 4 | AMOUNT | Payment amount equals the approval exactly |
-| 5 | FEE | Fee is within the approved maximum (`maxFeeSats` / `maxFeeWei` / `maxFeeSun`); TRON `feeLimitSun` is `"0"` |
-| 6 | CHANGE | Change address and value match the approval; change is above the 294-sat dust floor (BTC) |
-| 7 | NONCE-SEQNO | Nonce / sequence number equals the approval (ETH nonce, TRON `refBlockId`, TON seqno) |
-| 8 | EXPIRY | Expiry is within the approved window (TRON expiration, TON `validUntil`) |
+| 4 | AMOUNT | Payment amount equals the approval exactly (BTC payment amount has a 294-sat floor) |
+| 5 | FEE | Fee is within the approved maximum (`maxFeeSats` / `maxFeeWei` / `maxFeeSun`); TRON approved `maxFeeSun` must be 0 and `fee_limit` absent or 0; TON enforces the approved send mode (no fee is computable offline); the BTC signed change below the 294-sat dust floor fails via the verifier |
+| 6 | CHANGE | Change address and value match the approval (BTC: at most one change output, change address and pubkey match, signed output count and change script match; ETH/TRON/TON have no change output — the signed artifact must carry exactly the approved transfer) |
+| 7 | NONCE-SEQUENCE-EXPIRY | Nonce / sequence / expiry equals the approval (ETH nonce, TRON refBlockId + timestamp + expiration within 24h, TON seqno + `validUntil` after the review clock) |
+| 8 | REPLAY | Replay protection holds (BTC every witness sighash byte is SIGHASH_ALL `0x01`; ETH signed chainId 1; TRON signed `ref_block_bytes` equal the unsigned artifact; TON walletId + seqno binding) |
 | 9 | SIGNED-MATCHES-APPROVED | The signed artifact re-decodes to the approved fields (`skipSignature` verification) |
 | 10 | SIGNATURE-VALID | The signature verifies against the independently recomputed signing hash |
 | 11 | NO-BROADCAST | The module exposes no broadcast/send/submit/publish entry point and its source contains no network imports, `fetch(`, or send-function definitions |
+
+(Corrected 2026-12-02, fix-audit-3 C-M27: this table previously omitted ISOLATION, invented CHAIN-ID, and split NONCE-SEQUENCE-EXPIRY into NONCE-SEQNO + EXPIRY. It now matches `PREFLIGHT_CHECKS` in `tools/mainnet-signing/local-signing.mjs:2704–2715`.)
 
 ## Per-chain routes
 
@@ -248,7 +252,7 @@ secret, it throws. Fields:
   (`versionDeviation`, `signingHashDeviation`).
 
 The evidence file that wraps the per-chain records
-(`evidence/t35-signing-evidence.json` in the T35 lane) adds a
+(`evidence/t35-signing-evidence.json` in the T35 lane — lane evidence that was never committed to the repo; the in-repo evidence is `tests/mainnet-signing.test.mjs`) adds a
 top-level `credentials` section: the credential kind
 (`temporary-unfunded`), the SHA-256 fingerprints of the temporary
 keys, the per-file destruction results (`destroyed: true, bytes,
@@ -268,8 +272,8 @@ and no network imports.
 
 ## Tests
 
-`node --test tests/mainnet-signing.test.mjs` — 14 tests T1–T14 plus
-a fixture-sanity test (15 total):
+`node --test tests/mainnet-signing.test.mjs` — 31 tests: T1–T14 plus
+F-03, T12b, T9b, T10b, T10c, two 1E-F50 tests, stripNonCode, a fixture-sanity test and 8 crypto-primitive/handle tests (31 total; was 28 — corrected 2026-12-03, final re-pin pass, 31 `test()` declarations counted first-hand at the merged fix-audit-3 tip `9a8c5477`; the merge re-pin undercounted (28) — it missed T10c and the two 1E-F50 tests; was 26 — corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1G-F21):
 
 - T1 BTC happy path (fee 141, change 9,859, version deviation
   recorded, preflight 11/11)
@@ -296,7 +300,7 @@ a fixture-sanity test (15 total):
 - T14 determinism (same fixture + same key signs to identical bytes
   twice; a different key fails the sender check)
 
-The T25 guard suite (`tests/mainnet-guards.test.mjs`, 28 tests) and
+The T25 guard suite (`tests/mainnet-guards.test.mjs`, 35 tests — 13 redaction + 15 guard-operation + 3 F-25 tests + destroy/verify exits + L7 L20 manifest tighten + verify-exits-1 + usage-errors; was 32 — corrected 2026-12-03, final re-pin pass, 35 `test()` declarations counted first-hand at the merged fix-audit-3 tip `9a8c5477`; the merge re-pin undercounted (32); was 28 — corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1G-F21) and
 the T33 unsigned-transaction suite (`tests/mainnet-unsigned-tx.test.mjs`,
 25 tests) must still pass unchanged. The suite is wired into
 `scripts/quality-gates.mjs` (`phase9-tests`).

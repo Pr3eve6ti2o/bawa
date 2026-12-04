@@ -86,6 +86,14 @@ lane's `/home/boxd/workspace/bawa-org/diagrams` worktree and is now derived
 from the script's location. Run in-tree after the merge: all four embedded
 blocks match their `.mmd` and render via mmdc, with rendered sizes identical
 to the committed SVGs (16557 / 23843 / 12802 / 15450 bytes).
+
+> Note (2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F07): the
+> committed SVGs were missing from the tree at main `4f9b33d9` (0 `.svg`
+> files under `docs/archive/`) and have been re-rendered from the `.mmd`
+> sources with mmdc 12.2.0 (`-b transparent`): 206,457 / 221,669 /
+> 204,784 / 206,578 bytes for diagrams 1–4. The 2026-11-20 sizes above
+> were the original renders; the current files are the 2026-12-02
+> re-renders of the same sources.
 Conflict: ARCHITECTURE.md intro — kept the adopt-proper line wording and
 reworded the branch-state paragraph to adopt-proper (the lane text named
 `org-diagrams`); the Change notes entry was reworded the same way.
@@ -267,3 +275,22 @@ first-hand checks covered the ground instead).
   `/home/boxd/workspace/bawa-org/lane-b/tmp-adr0007` (branch
   `panel-rebuild/multichain-adr0007` at `b0365ba`). Neither holds uncommitted
   work. Lane logs and verification logs: `/home/boxd/workspace/bawa-org/lane-b/`.
+
+## Amendment (2026-12-02, fix-audit-3 C-M29)
+
+The org-diagrams entry above is wrong in two places, and the body above is
+left as-run. Correction:
+
+- "Sources kept as `lane-d/*.mmd` with rendered `lane-d/*.svg` mirrors" —
+  no `lane-d/*.svg` was ever committed. `git ls-files` returns zero
+  `lane-d/*.svg` paths at any point in the repo's history.
+- "rendered sizes identical to the committed SVGs (16557 / 23843 / 12802 /
+  15450 bytes)" — those four byte sizes are the ephemeral
+  `/tmp/mmd/verify-*.svg` outputs of the `verify-diagrams.py` run (the
+  script renders to `/tmp/mmd/`, which does not survive a VM restart),
+  not committed mirrors. There were no committed SVGs to be identical to.
+
+What survives: the `.mmd` sources in
+`docs/archive/lane-d-diagrams-2026-11-20/` (re-baselined 2026-12-02, see
+`AMENDMENT-2026-12-02.md` in that directory) and the embedded Mermaid
+blocks in the four live docs.

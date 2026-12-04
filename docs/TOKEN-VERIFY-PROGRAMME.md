@@ -20,6 +20,12 @@ content in en-GB; no mainnet broadcast (stays disabled); test-only fresh
 seed phrases/keys, never funded with real mainnet funds; verify in a real
 browser (CDP) at 390/820/1440 before claiming anything done.
 
+Correction (2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F14):
+"no mainnet broadcast (stays disabled)" no longer holds — EVM broadcast
+is implemented via the single Send tap (DECISIONS.md §73); the first live
+mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b…682a05`).
+Non-EVM chains still cannot broadcast.
+
 ## Lanes (all based on 6c93e66, all committed, none pushed — merged, not pushed separately)
 
 | Lane | Branch | Commit | Change |
@@ -75,6 +81,8 @@ Final total JS **4,160,530 — under budget by 17,181**. Largest chunk
 | Bundle (gate's own method) | **4,160,530 ≤ 4,177,711 — PASS by 17,181** |
 | `node scripts/check-pinned-dependencies.js` | pass (exit 0) |
 | `node scripts/check-wallet-cycles.mjs` | **FAIL, 1 violation** (`engine/boundary.ts ↔ engine/coin-type-keys.ts`) — **pre-existing, identical on base 6c93e66** (115 files / 406 edges on the merged tree) |
+
+> **Update (2026-12-01, docs-refresh Lane D):** the FAIL above is the 2026-11-24 programme record — the 1 violation was fixed in Phase 11: `check-wallet-cycles` now reports 0 violations (157 files / 763 edges).
 
 Targeted re-run of the 10 lane-touching test files: **852 passed / 5 skipped**.
 

@@ -42,4 +42,4 @@ Superseded by ADR-0010 (2026-11-20): the guide scope is now docs/01–16 plus th
 
 ## Provenance
 
-Originally recorded as ADR-0001 (`docs/adr/0001-use-case-split.md`) on branch `docs-usecase-split` at commit `7e543ec0d155d2bcd347d40df65fa16ae798327e` (SHA-256 of the original file: `e1f1e03adfd8c8f17652654a37e4a167ca48148724062aa39573dc816e955fb7`). Renumbered to ADR-0006 on import into `panel-rebuild/adopt-proper` because that branch already has its own ADR-0001 (wallet-core pin); only the number changed, the decision text is unchanged. The source branch was deleted after this transfer.
+Originally recorded as ADR-0001 (docs/adr/0001-use-case-split.md) on branch `docs-usecase-split` at commit `7e543ec0d155d2bcd347d40df65fa16ae798327e` (SHA-256 of the original file: `e1f1e03adfd8c8f17652654a37e4a167ca48148724062aa39573dc816e955fb7`). Renumbered to ADR-0006 on import into `panel-rebuild/adopt-proper` because that branch already has its own ADR-0001 (wallet-core pin); only the number changed, the decision text is unchanged. The source branch was deleted after this transfer.

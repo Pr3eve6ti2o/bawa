@@ -25,7 +25,7 @@ SPL USDC sign offline and verify in the browser (expansion
 programme, `192e53b`); the "SOL (SPL) — Not available" row in the
 per-chain coverage table below describes 2026-11-24, not today.
 Items 4 (token balances load only via the dashboard) and 6
-(review/sign CDP-unverified for funded flows) are still open.
+(review/sign CDP-unverified for funded flows) are still open. (Update 2026-12-01, docs-refresh Lane D: item 6 is closed — the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250), proving review, sign and broadcast for a funded flow. Item 4 and item 5 (live-camera confirmation, the owner's phone) are still open.)
 
 ## The owner's order, point by point
 
@@ -260,9 +260,11 @@ then merge fix `c92e2fd`.
 | Chain | Token sending | Evidence |
 |---|---|---|
 | All 61 EVM chains (ERC-20) | Works | CDP review+sign+payload parse for ETH (chainId 1), BSC (56), Base (8453); all-16-chainIds unit test; MATIC USDC screen test reaches review while native Polygon stays unavailable |
+
+(Correction 2026-12-01, docs-refresh Lane D: 'All 61 EVM chains' is the registry count — ERC-20 token sending covers the 60 EVM-transaction chains; Filecoin (`evmChainId` 314) has no native send and no token standard in the app. The 'all-16-chainIds unit test' in the evidence is the 2026-11-24 record.)
 | TRX (TRC-20) | Works | CDP review+sign; payload parsed: TriggerSmartContract, contract hex `41a614f8…`, data `a9059cbb…` + recipient word + amount `25000000`, fee_limit 100000000, txid = sha256(raw_data_hex) |
 | TON (Jetton) | Works | CDP review+sign; BOC base64, magic `b5ee9c72` |
-| SOL (SPL) | Works (offline signing) | The old Wallet Core 4.9.3 Solana signer returned an `encoded` tx that was not a valid Solana wire tx; the expansion programme replaced it with @solana/web3.js — send.ts now signs with SolTransaction (`transaction.sign(keyBytes)` :4287) and parses back with `SolTransaction.from` + verifySignatures (:4159,:4292). SOL native + SPL sign offline and verify in the browser (broadcast still disabled for SOL). The old defect is recorded in send.ts:4145 as history. ATA derivation kept as a verified utility |
+| SOL (SPL) | Works (offline signing) | The old Wallet Core 4.9.3 Solana signer returned an `encoded` tx that was not a valid Solana wire tx; the expansion programme replaced it with @solana/web3.js — send.ts now signs with SolTransaction (`transaction.sign(keyBytes)` :4909) and parses back with `SolTransaction.from` + verifySignatures (:4914,:4916). SOL native + SPL sign offline and verify in the browser (broadcast still disabled for SOL). The old defect is recorded in send.ts:4766 as history (comment: "Wallet Core 4.9.3's Solana signer returns an `encoded` transaction that is not a valid Solana wire transaction"). (Line numbers re-traced 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F45; was :4287, :4159/:4292, :4145; re-pinned at the Lane G merge, 2026-12-03.) ATA derivation kept as a verified utility |
 | BTC / LTC / DOGE | Not applicable | No token standard; the block is kept with the reason |
 
 ### Token receiving
@@ -397,12 +399,15 @@ beyond a CSP `frame-ancestors` meta warning.
 1. **Lane 7 (Scan QR) is BLOCKED** — needs the owner's explicit go-ahead
    to execute inside its worktree. Diagnosis + fix spec are delivered
    above; the live camera still needs the owner's phone to confirm.
+   ✓ RESOLVED (see the currency note above): Lane 7 Scan QR was executed — see `docs/SCAN-QR-FIX.md` (branch `panel-rebuild/scan-qr-fix`, `b59d1f4`, merged into token-gaps as `2e8f128`); only the live-camera confirmation on the owner's phone (item 5) is still open. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
 2. **PNG share/download still draws the old QR card layout**
    (`qrCardToPngFile` in `payment-links.ts`). Port the Lane 5 full card
    into the PNG.
+   ✓ RESOLVED (see the currency note above): the PNG share path now draws the full QR card (QR-card programme, 7 templates A–G, 1080 px export). (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
 3. **SOL SPL sending is NOT available** — Wallet Core 4.9.3's Solana
    signer cannot produce a valid wire tx (same failure for native SOL).
    The app refuses honestly with the concrete reason.
+   ✓ RESOLVED (see the currency note above): SOL sending now works — the Solana signer was replaced with `@solana/web3.js`, so native SOL and SPL USDC sign offline and verify in the browser (expansion programme, `192e53b`). (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
 4. **Token balances load only via the dashboard** — a direct deep-link
    or fresh reload on `/send` shows "balance not loaded yet" until the
    user visits the dashboard (pre-existing behaviour).
@@ -411,6 +416,8 @@ beyond a CSP `frame-ancestors` meta warning.
 6. **Review/sign steps CDP-unverified for funded flows**
    (vitest-covered only) — needs a funded wallet to render live; the
    token-send lanes verified them with stubbed funded balances instead.
+   ✓ RESOLVED 2026-11-29 (see the 2026-12-01 update in the currency note above): the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b…682a05`), proving review, sign and broadcast for a funded flow. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
 7. The 192 px QR puts the Receive template row one short scroll below
    the fold at 390 px (owner-ordered trade-off; supersedes fix-all Lane
    E's "136 stays").
+   ✓ SUPERSEDED: the QR-card programme replaced the single 192 px QR with 7 templates A–G at 60–62% QR width (1080 px export). (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)

@@ -37,13 +37,14 @@ Keep the repository checkout intact: `@bawa/contracts` is a local `file:` depend
   `CoinTypeExt.deriveAddressFromPublicKey`.
 - Display a derived address on the Receive screen with a QR code using `qrcode.react`.
 - Receive rotation with discovery (W-03, 2026-11-30): "New address" on Receive derives the next HD receive index; the dashboard total, history and token totals aggregate the main address and every discovered receive address, and Send offers a From-address picker so a send can spend from any of them (one address funds one send). "Check for payments to older addresses" scans past the highest known index up to the BIP-44 gap limit of 20 unused addresses. Discovery is mainnet-only.
-- Navigate all 20 screens, with mock data and unavailable actions labelled as such.
+- Navigate all 22 screens, with mock data and unavailable actions labelled as such.
 
 The screens are `dashboard`, `welcome`, `create-wallet`, `import-wallet`, `mnemonic-backup`,
-`backup-shares`, `asset-list`, `asset-detail`, `receive`, `send`, `swap`, `transaction-history`,
+`asset-list`, `asset-detail`, `receive`, `send`, `swap`, `transaction-history`,
 `transaction-detail`, `track-transaction`, `network-selection`, `wallet-management`,
-`address-book`, `price-alerts`, `security-settings` and `lock` (routes counted first-hand in
-`src/app/app.tsx` at HEAD `ceade79`, plus the `/alerts` screen added by the survey follow-through, `docs/DECISIONS.md` §75; the 14-screen contract in `docs/14` §5.1 is the
+`address-book`, `price-alerts`, `security-settings`, `lock`, `activity-timeline`, `payment-page`
+and `payment-create` (routes counted first-hand in `src/app/app.tsx` at main `d436dfe3` (2026-12-04, fix-remainders R1-pins lane, re-counted — still 26; was the merged fix-audit-3 tip `9a8c5477`, 2026-12-03, final re-pin pass; was the fix-audit-3-b tip; re-counted 2026-12-04 at main `a3a9a246`, docs-refresh-2 — still 26) — 26 `<Route>`
+elements: the layout parent, 24 leaf routes and the top-level `/pay` route; the 28 figure counted the `<Routes>` container and `<RouteSkeleton>` as well. `backup-shares` is a redirect to `mnemonic-backup`, not a separate screen — the earlier 23-screen count counted it. The `/alerts` screen arrived with the survey follow-through, `docs/DECISIONS.md` §75; the `/pay` and `/pay/create` screens and the activity timeline arrived with the UI/UX next-phase programme, `docs/CREATE-THIS-SPEC.md` §32; the 14-screen contract in `docs/14` §5.1 is the
 starting point, and the app has since grown past it). A screen's presence does
 not mean its underlying wallet operation is implemented.
 
@@ -68,7 +69,7 @@ Derivation policy, where `i` is the address index:
 - **TON:** derived at `m/44'/607'/0'` (V4 R2), with balance/history adapters and offline signing; watch-only public-address import remains an option.
   Broadcast on TON is not implemented; no secrets leave the browser.
 - **WalletConnect:** removed in the providers programme (2026-11-26). Connecting Bawa to dApps needs a free Reown Cloud project ID, which has not been set up — without one the relay never connects, so the screen, its client modules and the `@walletconnect/*` dependencies were removed rather than shipped dead. No keys or funds are affected. To bring it back later: create a free account at <https://cloud.reown.com>, create a project, copy the project ID into `VITE_WALLETCONNECT_PROJECT_ID`, and restore the WalletConnect files from git history. The Security screen carries the same note in the app.
-- **Buying with fiat (Coinbase Onramp, Lane D 2026-11-25):** the dashboard Buy tile and the Receive Buy panel (`/receive?buy=1`, the `/send?scan=1` precedent) wire Coinbase Onramp: the widget opens as a pop-up for the wallet's addresses on the ten Coinbase destination networks (Bitcoin, Ethereum, Solana, Base, Optimism, Arbitrum, Polygon, Avalanche, BNB Chain, TRON); Coinbase sets the price, fees, payment methods and regional availability. The panel shows the first deliverable address the purchase lands on by default — the widget itself is the network picker. There is deliberately no in-app success/exit feedback: a message listener plus its outcome states cost ~1 KB against 1,421,845 B of headroom (2026-11-29), and the purchase is completed and confirmed inside the Coinbase pop-up, with the delivery showing up as a normal incoming transaction. The widget URL is built in [`src/wallet/onramp.ts`](src/wallet/onramp.ts) as a faithful port of the SDK's `generateOnRampURL` (`@coinbase/cbpay-js` 2.4.0, MIT) — the SDK itself is NOT bundled, because its whole 7.3 KB survives the build (no `sideEffects: false`, and Vite's per-module override defeats both a treeshake rule and a `resolveId` plugin; three builds proved it) against 1,421,845 B of headroom (2026-11-29), and a separate `/buy` route is not built — the Buy UI lives in the Receive screen reusing its components. A second entry point on the Receive details step was cut — the dashboard tile is the one entry point. Parity tests mirror the SDK's own URL vectors. **Not live yet:** buying needs Coinbase Onramp onboarding and the public project ID as `VITE_COINBASE_ONRAMP_APP_ID` at build time — without it the Buy panel says so plainly and offers no purchase. A live purchase has not been verified (no onboarding/keys exist yet). The Buy panel now also offers a provider picker (Ramp, MoonPay, Onramper, Banxa Referral, Transak, Mercuryo), each row stating which keys it needs and where they live; providers whose keys the owner has not provided show as not set up yet.
+- **Buying with fiat (Coinbase Onramp, Lane D 2026-11-25):** the dashboard Buy tile and the Receive Buy panel (`/receive?buy=1`, the `/send?scan=1` precedent) wire Coinbase Onramp: the widget opens as a pop-up for the wallet's addresses on the ten Coinbase destination networks (Bitcoin, Ethereum, Solana, Base, Optimism, Arbitrum, Polygon, Avalanche, BNB Chain, TRON); Coinbase sets the price, fees, payment methods and regional availability. The panel shows the first deliverable address the purchase lands on by default — the widget itself is the network picker. There is deliberately no in-app success/exit feedback: a message listener plus its outcome states cost ~1 KB against 1,002,431 B of headroom (2026-12-04), and the purchase is completed and confirmed inside the Coinbase pop-up, with the delivery showing up as a normal incoming transaction. The widget URL is built in [`src/wallet/onramp.ts`](src/wallet/onramp.ts) as a faithful port of the SDK's `generateOnRampURL` (`@coinbase/cbpay-js` 2.4.0, MIT) — the SDK itself is NOT bundled, because its whole 7.3 KB survives the build (no `sideEffects: false`, and Vite's per-module override defeats both a treeshake rule and a `resolveId` plugin; three builds proved it) against 1,002,431 B of headroom (2026-12-04), and a separate `/buy` route is not built — the Buy UI lives in the Receive screen reusing its components. A second entry point on the Receive details step was cut — the dashboard tile is the one entry point. Parity tests mirror the SDK's own URL vectors. **Not live yet:** buying needs Coinbase Onramp onboarding and the public project ID as `VITE_COINBASE_ONRAMP_APP_ID` at build time — without it the Buy panel says so plainly and offers no purchase. A live purchase has not been verified (no onboarding/keys exist yet). The Buy panel now also offers a provider picker (Ramp, MoonPay, Onramper, Banxa Referral, Transak, Mercuryo), each row stating which keys it needs and where they live; providers whose keys the owner has not provided show as not set up yet.
 
 ## Security notes
 
@@ -115,7 +116,7 @@ Paths are relative to `apps/web/` unless marked otherwise.
 - `src/assets/chains/` — native chain logos; see [Chain logos](#chain-logos).
 - `src/engine/` — public-key validation boundary and browser wallet-core WASM address derivation.
 - `src/state/` — wallet context, xpub persistence, in-memory addresses and UI lock state.
-- `src/screens/` — 31 non-test files holding the 19 screens and their available, mock or unavailable states (counted first-hand 2026-11-28, HEAD ceade79).
+- `src/screens/` — 47 non-test files holding the 22 screens and their available, mock or unavailable states (counted first-hand 2026-12-04 at main `a3a9a246`, docs-refresh-2 — the 22 screens plus `payment-page-multi` and `payment-status-dot`, added since `d436dfe3`; was 45 files at main `d436dfe3`, re-verified 2026-12-04; was 41 files at 41091d58). `backup-shares` is a redirect to `mnemonic-backup`, not a separate screen.
 - `src/app/` — application shell and routing.
 - [`packages/contracts/`](../../packages/contracts/) (repository root) — shared types, imported as `@bawa/contracts` via a `file:` dependency.
 
@@ -146,7 +147,7 @@ Fantom), with one directory correction: Gnosis is `blockchains/xdai`
 (not `blockchains/gnosis`, which does not exist). Each logo's upstream
 `info.json` name was verified at fetch time. Lane 80-APP (2026-11-24)
 adds the thirty-four expanded-chain logos from the same source and
-pinned commit (56 chain logos, 112 files in total), with directory
+pinned commit (87 chain logos now), with directory
 corrections where the Bawa key differs from the Trust Wallet directory
 (Kava `kavaevm`, Sei EVM `seievm` vs Sei Cosmos `sei`, IoTeX
 `iotexevm`, Conflux `cfxevm`, Ethereum Classic `classic`, ZetaChain
@@ -168,7 +169,7 @@ per-chain source is recorded in the canonical dataset
 `chains-expanded.ts` (iconPath / iconUrl); the production chain data
 lives in `chains.ts`. Same convention as the rest: original PNG plus 96 px WebP at
 quality 85 (28 logos, 56 files, 1,146,342 bytes PNG, 50,208 bytes
-WebP). All 87 registry chains now have a real logo. The Flare source
+WebP). The three logos from the 87-chain expansion (Cardano, Kaspa, Starknet, 2026-11-25) come from the same Trust Wallet Assets pin and complete the set. All 87 registry chains now have a real logo. The Flare source
 had a checkerboard baked into its corners; the bundled PNG has those
 corners made transparent instead. The fallback for a logo that fails
 to load is no longer the faded empty ring: it is a paper disc with an
@@ -200,8 +201,11 @@ upstream name Tether USD, symbol USDT — the USDT0 contract on Arbitrum),
 plus a symbol-alias map for the on-chain spellings the registry reports
 (`USD₮` → USDT, `USD₮0` → USDT0; `USDt` already uppercases to USDT).
 Trust Wallet resolves logos by contract address, not by symbol; the
-symbol map plus aliases is this wallet's simplification of that. The 22 default tokens (across 10 chains: Ethereum, TRON, Base, Solana,
-TON, Polygon, Arbitrum, Optimism, Avalanche and BNB Smart Chain —
+symbol map plus aliases is this wallet's simplification of that. The 23 default tokens (across 11 chains: Ethereum, TRON, Base, Solana,
+TON, Polygon, Arbitrum, Optimism, Avalanche, BNB Smart Chain and
+Starknet — Starknet ETH joined 2026-12-04 with the payment-chain
+allowlist expansion; no logo asset was added for it, so it renders
+with the TokenLogo fallback rather than a Trust Wallet logo —
 `DEFAULT_TOKENS` in `src/wallet/tokens.ts`, `registry/tokens.json`) are
 displayed in the asset rows with real balances from
 `src/wallet/adapters/token-balances.ts` (ERC-20 `balanceOf` via viem,
@@ -300,9 +304,32 @@ The boundary tests derive the published fixture addresses exactly for BTC, ETH a
 indices 0 and 1. They also reject private extended keys and keys with bad checksums, wrong
 versions or invalid secp256k1 points. Run `npm test` to see them pass.
 
-Verified on this tree on 2026-11-29 (HEAD `75429bb9`, Node v22.23.4, first-hand on loud-stone): Vitest 130 files,
-3,591 passed + 5 skipped (3,596 total, exit 0, 98.43 s); `tsc --noEmit` 0 errors;
-`eslint` 0 errors; `vite build` passes; JS bundle 4,578,155 / 6,000,000
-budget (1,421,845 B headroom). The live site
-(<https://pr3eve6ti2o.github.io/bawa/>) serves the latest published build
-of this branch.
+Verified on this tree on 2026-12-04 (main `cafe6cf0`, BSC/Base finish — gates at the merge tip `98c49ee1`, finish coordinator first-hand, 0 Sol calls): Vitest 180 files,
+4,678 passed + 5 skipped (4,683 total, exit 0); `tsc --noEmit` 0 errors;
+`eslint` 0 errors; `vite build` passes; JS bundle 5,023,538 / 6,000,000
+budget (976,462 B headroom) at the merge tip; republish build 5,024,248 / 6,000,000. The live site
+(<https://pr3eve6ti2o.github.io/bawa/>) serves main `cafe6cf0` (gh-pages `d83dc134`, republished 2026-12-04).
+
+Verified on this tree on 2026-12-04 (main `a3a9a246`, docs-refresh-2): Vitest 178 files,
+4,613 passed + 5 skipped (4,618 total, exit 0, 88.60 s); `tsc --noEmit` 0 errors;
+`eslint` 0 errors; `vite build` passes (follow-ups lane gate — dist total JS 4,997,569
+re-measured first-hand); JS bundle 4,997,569 / 6,000,000
+budget (1,002,431 B headroom).
+
+Verified on this tree on 2026-12-04 (main `d436dfe3`, fix-remainders merge, CI run 47204035334 attempt 2): Vitest 172 files,
+4,463 passed + 5 skipped (4,468 total, exit 0); `tsc --noEmit` 0 errors;
+`eslint` 0 errors; `vite build` passes; JS bundle 4,928,590 / 6,000,000
+budget (1,071,410 B headroom). The live site
+(<https://pr3eve6ti2o.github.io/bawa/>) serves main `d436dfe3` (gh-pages `5e2b8499`, republished 2026-12-04).
+
+Verified on this tree on 2026-12-02 (fix-audit-3-b tip, Node v22.23.4, first-hand on mild-elm, fix-audit-3 Lane B): Vitest 164 files,
+4,182 passed + 5 skipped (4,187 total, exit 0, 86.89 s); `tsc --noEmit` 0 errors;
+`eslint` 0 errors; `vite build` passes; JS bundle 4,871,797 / 6,000,000
+budget (1,128,203 B headroom). The branch build at the fix-audit-3-b tip is unpublished; the live site
+(<https://pr3eve6ti2o.github.io/bawa/>) serves the latest published build of this branch until the fix-audit-3 merge is republished.
+
+Verified on this tree on 2026-12-02 (HEAD `0a1963f2`, Node v22.23.4, first-hand on mild-elm, fix-audit-2 Lane A): Vitest 163 files,
+4,141 passed + 5 skipped (4,146 total, exit 0, 101.81 s); `tsc --noEmit` 0 errors;
+`eslint` 0 errors; `vite build` passes; JS bundle 4,863,330 / 6,000,000
+budget (1,136,670 B headroom). The live site
+(<https://pr3eve6ti2o.github.io/bawa/>) served the published main build at that tip.

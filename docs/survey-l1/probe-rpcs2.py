@@ -1,6 +1,12 @@
 #!/usr/bin/env python3
 """Lane 1: re-probe the failures from probe-rpcs.py with HTTP status codes,
-to distinguish egress blocking (403/429) from dead endpoints."""
+to distinguish egress blocking (403/429) from dead endpoints.
+
+The explorer probe hits ``/api/v2/stats`` — a Blockscout-only path.
+Only Blockscout explorers answer it, so a non-Blockscout explorer
+reports as non-OK when healthy; explorer health for non-Blockscout
+explorers is out of scope for this probe.
+"""
 import json
 import urllib.request
 import urllib.error

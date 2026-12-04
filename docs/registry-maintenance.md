@@ -12,7 +12,7 @@ paths and recorded findings; do not invent support or extrapolate between networ
 
 | Path | Contents |
 | --- | --- |
-| `registry/profiles.json` | 8 wallet profiles, each with a v2 `operations` map (10 wallet-build operations) |
+| `registry/profiles.json` | 12 wallet profiles, each with a v2 `operations` map (10 wallet-build operations) |
 | `registry/capabilities.json` | Version 4: 87-chain `chainSupport` roll-up (v4, 2026-11-26, commit `2a0fa75`), each entry recording 10 operations; `coins` table holds 57 entries |
 | `registry/engines.json` | 6 engine entries |
 | `registry/ui.json` | 11 UI entries, including 3 research-only `OPEN` entries |
@@ -21,7 +21,7 @@ The schemas are `registry/schemas/profile.schema.json`,
 `registry/schemas/registry.schema.json`,
 `registry/schemas/chains.schema.json` and
 `registry/schemas/tokens.schema.json`. Follow their existing structure when editing.
-The 33-entry total counts registry entries, not individual operation records.
+The 146-entry total counts registry entries, not individual operation records. (Corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F56; was 37.)
 
 Validation lives in `scripts/validate-registry.mjs`; registry tests live in
 `tests/registry.test.mjs`. The capability detector is `ai/detect-capabilities.mjs`.
@@ -85,8 +85,13 @@ They are NOT the per-network operations in `capabilities.json` entries
 `recover`, `send`, `sign`, `broadcast`, `confirm`). The per-network maps
 are the repository-tooling record and are unchanged in v2; the new maps
 are the per-profile / per-chain support record. There is deliberately no
-`broadcast` wallet-build operation: broadcast is disabled in every
-adapter and in `broadcastSigned`, in all profiles.
+`broadcast` wallet-build operation: broadcast is implemented for EVM
+only in `broadcastSigned` (live since 2026-11-29, first live mainnet
+send OP Mainnet) and disabled on every other chain, in all profiles.
+(The 'broadcast is disabled in every adapter' wording is the
+2026-11-19 state, corrected 2026-12-01 and again 2026-12-02,
+fix-audit-3 C-M50; the 10-operation map still carries no `broadcast`
+operation.)
 
 ### Where the statuses live
 
@@ -147,6 +152,15 @@ the next edit:
 - TRX index-1 HDWallet-path address does not match the published xpub
   fixture (`TWuKAx5ibV2fa65UL4Rg4W4hke3LdE2G8B` via xpub); the
   discrepancy is unresolved and recorded, not claimed.
+  RESOLVED 2026-12-03, fix-remainders R2 (P2-173): re-derived first-hand
+  from the published test-vector mnemonic (ripple scissors ...): the xpub
+  route and the HDWallet route (getKey at m/44'/195'/0'/0/1, compressed
+  key, .uncompressed(), deriveAddressFromPublicKey) BOTH give
+  TWuKAx5ibV2fa65UL4Rg4W4hke3LdE2G8B, and both agree at index 0
+  (TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c). The fixture was correct; the
+  discrepancy was never a defect. Probe run under Node 22 against
+  wallet-core 4.9.3 in apps/web; probe script kept at
+  ~/workspace/bawa-fix-remainders-r2/probe-trx173.cjs.
 - Balances/history are verified in Node (Lane D, two-source cross-checks);
   the app's own CSP (`connect-src 'self'`) blocks the adapter fetches in
   a served browser preview, so no lane verified balances inside a real
@@ -180,7 +194,7 @@ Gnosis joined via keyless gnosisscan.io (`d06a224`, 2026-11-28) and
 the registry entry has not caught up. That is a registry lag, not a
 docs fix.
 
-**Lag update (2026-12-01, Phase 4 Lane 4E):** the registry has since caught up to 18, but code now covers 27 — the lag is 18 vs 27 (registry `chainSupport.history` I&V 18, `chains.ts` history 27).
+**Lag update (2026-12-01, Phase 4 Lane 4E):** the registry has since caught up to 18, but code now covers 26 — the lag is 18 vs 26 (registry `chainSupport.history` I&V 18, `chains.ts` history 26). (Correction 2026-12-01, docs-refresh Lane D: lag closed — the registry now records history I&V 26, matching `chains.ts`; `capabilities.json` v4, generated 2026-12-01; Base corrected from verified to blocked 2026-12-02, fix-audit-3 Lane D.)
 
 ## Licences and pins
 
@@ -208,10 +222,10 @@ and fixtures. Registry checks are not a substitute for those runs.
    licence rules above, and record any inspection, test or build findings.
 
 2. From the repository root, run `node scripts/validate-registry.mjs`.
-   The current baseline prints `OK: 7 files, 33 entries validated` and exits `0`.
+   The current baseline prints `OK: 10 files, 148 entries validated` and exits `0`. (Corrected 2026-12-03, final re-pin pass; was "8 files, 146 entries", corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F56; was "7 files, 37 entries".)
    An intentional addition may change the totals; investigate unexplained changes.
 
-3. Run `node --test tests/registry.test.mjs`. The current suite contains 39 tests;
+3. Run `node --test tests/registry.test.mjs`. The current suite contains 44 tests (corrected 2026-12-03, final re-pin pass; was 39);
    require all tests to pass. Do not weaken checks to hide an unsupported entry.
 
 4. Run `node ai/detect-capabilities.mjs`. Review the result against the edited
@@ -230,7 +244,7 @@ and fixtures. Registry checks are not a substitute for those runs.
 
 ## Current state
 
-The recorded baseline is 33 validated entries. `web-wallet` and `android-wallet`
+The recorded baseline is 148 validated entries across 10 files (corrected 2026-12-03, final re-pin pass; was 146 across 8). `web-wallet` and `android-wallet`
 are `STARTER_IMPLEMENTED_AND_VERIFIED` since the acceptance programme (2026-11-10);
 they carried `IMPLEMENTED_AND_VERIFIED` in Phases 6–7 under the old label. Three UI entries remain
 research-only `OPEN`, and the XChain pin is verified in `XChain-Platform/xchain-wallet`; XChain remains never selectable, and no XChain code has been copied. The XChain pin verification is fresh evidence (2026-11-12); the rest of this summary records the existing state.
@@ -243,4 +257,4 @@ read-only balances/history; EVM broadcast is implemented (first live mainnet sen
 (Superseded in part — see Registry v4 above: `capabilities.json` is now
 version 4 with 87-chain `chainSupport`, and offline local-sign now covers
 BTC/ETH/TRX/TON/SOL plus the generalised EVM signer for all 61 EVM
-chains.)
+chains (60 with native send; Filecoin, `evmChainId` 314, has no native send).)

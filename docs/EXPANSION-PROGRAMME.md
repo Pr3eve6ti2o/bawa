@@ -26,7 +26,12 @@ gray-pinee via the API 2 runner (cap 32,000), except the two merge lanes
 ## Counts — merged tree (final, `6c93e66`)
 
 - Chains: **84** (22 enabled by default; 60 EVM chains, 59 of them 0x). Dashboard
-  stays at **43 rows** (22 natives + 21 tokens), per the owner's 2026-11-23 decision.
+  stays at **44 rows** (22 natives + 22 tokens), per the owner's 2026-11-23 decision.
+
+  **Correction (2026-12-02, fix-audit-2 Lane B):** the chains figure above is the
+  2026-11-24 merge record — chains are now **87** (22 enabled by default; 22
+  curated + 65 expansion) and the dashboard is **44 rows** (22 natives + 22
+  default tokens, DECISIONS §65 S15).
 - vitest: **2,154 passed / 5 skipped, 96 files** (base 8806e4a: 1,952 / 94;
   after SOL: 1,967 / 94).
 - tsc 0, build 0 (`dist/assets/index-a5CVylQ2.js`), eslint 0.
@@ -78,26 +83,40 @@ signing for 65 chains (61 EVM + BTC/TRX/TON/SOL), with verified
 `send.ts` line refs. Items 6 (E2E suite not run on the merged tree) and 7 (live
 camera scan unverified — needs the owner's phone) are still open.
 
+**Update (2026-12-01, docs-refresh Lane D):** the live site now serves main `41091d58` (`index-BS8f8g4v.js`); bundle 4,752,338 / 6,000,000; `npm audit` 0/0 at main; the dashboard is now 44 rows (22 natives + 22 default tokens, DECISIONS §65 S15).
+
+**Update (2026-12-04, docs-refresh-2):** the live site now serves main `a3a9a246` (`index-C9wBy08H.js`, gh-pages `e6c59778`, republished 2026-12-04); bundle 4,997,569 / 6,000,000 (entry `index-C9wBy08H.js`, 410,877 B); vitest 178 files, 4,613 passed + 5 skipped; Gradle 381/381 ×2; the dashboard is still 44 rows (22 natives + 22 default tokens, DECISIONS §65 S15). Items 6 (E2E suite) and 7 (live camera scan — the owner's phone) are still open. (Update 2026-12-04, docs-refresh-2 rebase onto cafe6cf0: main is now `cafe6cf0`; the live site serves `index-CUfsEb2B.js`, gh-pages `d83dc134`; vitest 180 files, 4,678 passed + 5 skipped; bundle 5,024,248 / 6,000,000 live.)
+**Update (2026-12-04, fix-remainders R1-pins lane):** the live site now serves main `d436dfe3` (`index-CIFdVPkO.js`, gh-pages `5e2b8499`, republished 2026-12-04); bundle 4,928,590 / 6,000,000 (entry `index-CIFdVPkO.js`, 410,523 B); vitest 172 files, 4,463 passed + 5 skipped; Gradle 381/381 ×2; the dashboard is still 44 rows (22 natives + 22 default tokens, DECISIONS §65 S15). Items 6 (E2E suite) and 7 (live camera scan — the owner's phone) are still open.
+
+**Update (2026-12-03, final re-pin pass):** the live site still serves main `4f9b33d9` (`index-BNPSPtru.js`, gh-pages `ba312f8f`) until the fix-audit-3 merge is republished; bundle 4,908,031 / 6,000,000 (entry `index-DIBfX5lv.js`); vitest 171 files, 4,393 passed + 5 skipped; Gradle 381/381 ×2; the dashboard is still 44 rows (22 natives + 22 default tokens, DECISIONS §65 S15). Items 6 (E2E suite) and 7 (live camera scan — the owner's phone) are still open.
+
+**Update (2026-12-02, fix-audit-2 Lane A):** the live site now serves main `0a1963f2` (`index-4DSoDyeg.js`, gh-pages `4fd2a9ed`); bundle 4,863,330 / 6,000,000; `npm audit` web 4 high (one `ws` advisory, GHSA-37g9-w4hg-h9qr, via 4 paths), root 0 — the 0/0 recorded 2026-12-01 does not reproduce against the live advisory DB today (the `41091d58` lockfile audits 4 high too); the dashboard is still 44 rows (22 natives + 22 default tokens, DECISIONS §65 S15). Item 5's 'offline signing for 65 chains (61 EVM + BTC/TRX/TON/SOL)' is corrected: 64 chains (60 EVM-transaction chains + BTC/TRX/TON/SOL) — Filecoin (`evmChainId` 314) has no native send in the app. Items 6 (E2E suite) and 7 (live camera scan — the owner's phone) are still open.
+
 ## Open items (for the owner)
 
 1. Bundle budget: the merged tree is 297,073 bytes over the 4,177,711 budget.
    Re-baseline or accept — not decided here.
+   ✓ RESOLVED 2026-11-26 (see the currency note above): budget re-baselined to 6,000,000 by owner order; merged tree inside it. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
 2. npm audit: 9 vulnerabilities from the Solana dependency tree. Accept, or
    authorise a dependency upgrade + re-verification of SOL/SPL signing.
+   ✓ RESOLVED 2026-11-28 (see the currency note above): `npm audit` 0 vulnerabilities at token-gaps `734cfef`, re-verified first-hand on loud-stone. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
 3. GitHub Pages republish from `6c93e66` so the durable link serves the new
    build.
+   ✓ RESOLVED 2026-11-28 (see the currency note above): the live site serves the `ceade79` build. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
 4. The marketing programme record's Lane B rows still say "BLOCKED, no
    commit" — B landed on expansion/token-gaps, not main; update by whoever
    owns that doc.
 5. `docs/sample-requests.md:18`'s send list ("offline signing for BTC, ETH,
    TRX, and TON") is stale re SOL + 60 EVM chains (only the count was fixed
    in the merge).
+   ✓ CORRECTED (see the currency notes above): `docs/sample-requests.md` §1 now describes offline signing — 64 chains (60 EVM-transaction chains + BTC/TRX/TON/SOL) per the 2026-12-02 update. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
 6. E2E Playwright suite not run on the merged tree.
 7. Live camera scan still unverified — needs the owner's phone.
 8. PNG share/download still draws the old QR card layout; SOL SPL sending
    works in the app but the PNG port is separate. Token balances still load
    only via the dashboard (a direct deep-link or fresh reload on /send shows
    "balance not loaded yet" until the dashboard is visited).
+   ✓ RESOLVED 2026-11-28 (see the currency note above): the PNG share path now draws the full QR card (QR-card programme, 7 templates A–G, 1080 px export). (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
 
 ## Reports
 

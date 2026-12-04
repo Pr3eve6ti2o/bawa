@@ -18,7 +18,7 @@ This replaces the Phase 4 resolution against **Doc 4, M-21** (stay on 4.8.4) on 
 
 - **4.8.4 — previously selected and verified; superseded as the active pin.** It was pinned in `tools/hdwallet-gen/package.json` and `tools/hdwallet-gen/package-lock.json`. The supporting H7 evidence is the 92/92 suite result, a passing differential test and exact fixtures.
 - **4.9.1 — previously selected; superseded as the active pin by 4.9.3 (E02 2026-11-13).** Installed and tested in scratch copies against 4.8.4: tools smoke 130 ok / 0 fail on both versions, exact fixtures, TON fixture PASS, EIP-1559 chainId 1 local sign PASS with byte-identical signed bytes and independent sender recovery, web vitest 28/28 with tsc + build exit 0 on both. No regressions found; the only measured differences are WASM +33,286 bytes and bundle +14.87 kB. The 4.9.1 / 4.9.2 npm packages are byte-identical except the version field, so D21/D30/D31 evidence on 4.9.2 applies at the artifact level.
-- **4.9.3 — selected (R08 qualification 2026-11-12; applied by E02 2026-11-13 on owner approval).** Installed and tested in scratch copies against 4.9.1: tools smoke 213 ok / 0 fail on both versions, exact fixtures, TON fixture PASS, EIP-1559 chainId 1 local sign PASS with byte-identical signed bytes and independent sender recovery, web vitest 120/120 with tsc + build exit 0 on both. No regressions found; the only measured differences are WASM +2,503 bytes and bundle +5.79 kB. The 4.9.3 delta is Solana-only (a `TransferCoreAsset` proto addition); the JS/TS API surface and the coin registry are identical, and the EIP-1559 signed bytes are byte-identical.
+- **4.9.3 — selected (R08 qualification 2026-11-12; applied by E02 2026-11-13 on owner approval).** Installed and tested in scratch copies against 4.9.1: tools smoke 217 ok / 0 fail on both versions (corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F33 — this bullet said 213, contradicting the E02 record above and three other records: `docs/archive/programme-reports-2026-11-20/DIAGNOSTICS.md`, `docs/archive/multibranch-report.md` and `docs/archive/mainnet-gap-assessment.md`, all 217; 213 appears nowhere else), exact fixtures, TON fixture PASS, EIP-1559 chainId 1 local sign PASS with byte-identical signed bytes and independent sender recovery, web vitest 120/120 with tsc + build exit 0 on both. No regressions found; the only measured differences are WASM +2,503 bytes and bundle +5.79 kB. The 4.9.3 delta is Solana-only (a `TransferCoreAsset` proto addition); the JS/TS API surface and the coin registry are identical, and the EIP-1559 signed bytes are byte-identical.
 - **4.9.2 — guides’ reference engine only.** It is a prerelease per **Doc 4, M-21**, referenced at tag `17e3cd4`, dated 2026-11-06. Signing demos D21/D31 were recorded on it. In-browser send, sign and broadcast were never exercised. It is not this tool’s pin.
 - **4.8.5, 4.8.6, 4.8.7 and 4.9.0** also exist on npm, verified on 2026-11-10. None was evaluated or selected.
 
@@ -51,13 +51,13 @@ The table distinguishes declared constraints, checked-in pins and observed runti
 | `cryptography` | `==50.0.2` | `requirements.txt` | verified |
 | `bip-utils` | `==2.12.3` | `requirements.txt` | verified |
 | `@ton/ton` cross-check | No numerical version asserted here; derivation cross-check only | M-39 T1 | verified — narrowly scoped |
-| Gradle | `8.9`, in the Android draft only | Android draft’s `gradle-wrapper.properties` | verified — draft evidence |
+| Gradle | `8.7` (wrapper, `gradle-8.7-bin.zip`; 8.9 was the Android draft's version only) | `apps/android/gradle/wrapper/gradle-wrapper.properties` | verified — Phase 7 build evidence (`android-evidence.md`) |
 | JDK | **17 PROPOSED** | Proposal motivated by the Android Gradle Plugin 8.x requirement; starter compatibility still to be confirmed | PROPOSED |
 | Android engine binding | Trust Wallet Core 4.8.4 AAR (Step 4, `f9f312b`, 29,994,177 bytes) | On-device execution verified Phase 1C (fixture gate PASSED) | CLOSED |
 
 M-39 T1 establishes only the narrow `@ton/ton` derivation cross-check. It does not establish a broader engine substitution, signing capability or network-operation capability.
 
-No JDK is installed on this VM. Gradle 8.9 is the **only grounded Gradle version in the evidence**, not proof of a working Android starter toolchain.
+No JDK is installed on this VM. Gradle 8.7 is the grounded Gradle version (wrapper, `gradle-8.7-bin.zip`; Phase 7 build evidence in `android-evidence.md`) — 8.9 was the Android draft's version only, superseded when the starter chose 8.7. (Corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F33; was "Gradle 8.9 is the only grounded Gradle version".)
 
 ## 3. Reproduction steps
 
@@ -123,7 +123,7 @@ BTC, ETH and TRX xpubs share version `0488b21e`. Cross-chain xpub misuse among t
 **Plan decision 6: per-app lockfiles.**
 
 - Lockfiles today: `tools/hdwallet-gen/package-lock.json`, `apps/web/package-lock.json` and a root `package-lock.json` (since the 2026-11-26 lockfile repair; see `docs/SECURITY.md`). (Corrected 2026-11-28, docs-currency Lane B.)
-- `apps/web` and `apps/android` must each receive their own lockfile during **Phases 6–7**.
+- `apps/web` and `apps/android` must each receive their own lockfile during **Phases 6–7**. [Correction 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F33: Phase 7 is complete and `apps/android` has no lockfile — no `gradle.lockfile` or `libs.versions.toml` exists in the tree at main `4f9b33d9`. The Android lockfile was never created; this stands as an open reproducibility gap. Creating it is separate work, not done in this lane.] [Re-verified 2026-12-04, docs-refresh-2: still no `gradle.lockfile` or `libs.versions.toml` at main `a3a9a246`; the gap stands.]
 - A root lockfile now exists (2026-11-26 repair); the per-app lockfiles above stand, and the root lockfile covers the root workspace. (Corrected 2026-11-28, docs-currency Lane B.)
 - The generator’s lockfile must not be treated as a lockfile for either application.
 
@@ -137,7 +137,7 @@ Record this as an unresolved reproducibility gap. **Do not claim CI reproducibil
 
 ### Grounded evidence
 
-- **Gradle 8.9** is recorded in the Android draft’s `gradle-wrapper.properties`. No other Gradle version is established by the evidence.
+- **Gradle 8.9** was recorded in the Android draft’s `gradle-wrapper.properties`. [Correction 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F33: the built starter's wrapper is Gradle **8.7** (`gradle-8.7-bin.zip`), chosen over the draft's 8.9; Phase 7 grounds 8.7 with a successful build (`android-evidence.md`). 8.7, not 8.9, is the grounded Gradle version.]
 - **JDK 17 is PROPOSED**, motivated by the Android Gradle Plugin 8.x requirement. This does not select an AGP version or establish compatibility with the WDK starter.
 - **No JDK is installed on this VM.**
 - The local Android draft’s Gradle execution was blocked by **sandbox loopback interception in its own environment**. This is a recorded result, **not re-tested here**, and is not successful build evidence.
@@ -171,6 +171,10 @@ The binding remains **OPEN**, and JDK 17 remains **PROPOSED**, until the corresp
 - **No automatic upgrade or CI reproducibility claim:** npm release availability does not validate an upgrade, and the `npm install` drift is closed (CI runs `npm ci`, verified 2026-11-28).
 
 ## 7. Engine smoke suite — 440 checks (2026-11-26)
+
+> **Update 2026-12-03 (final re-pin pass):** the current total is **457 checks** (429 smoke + 28 register-links, re-run 2026-12-03 at the merged fix-audit-3 tip `9a8c5477` on mild-elm). The 455 figure below is the 2026-12-02 record, kept as written.
+>
+> **Update 2026-12-02 (fix-audit-3 Lane F, audit-redo finding 1F-F33):** the current total is **455 checks** (427 smoke + 28 register-links, re-run 2026-12-02 at `0a1963f2` on mild-elm). The 440 figure below is the 2026-11-26 record, kept as written.
 
 Re-run first-hand by the guide-update pass on 2026-11-26, Node v22.23.4,
 in `tools/hdwallet-gen` (`npm ci` then `npm test`, exit 0): **412** smoke

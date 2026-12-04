@@ -17,19 +17,30 @@ Bawa is a practical open-source reference for HD-wallet workflows and an AI Wall
 | Evidence | Recorded in §11, §18, docs/android-evidence.md and docs/archive/handoff-2026-11-10.md |
 | Sources fetched on | 2026-11-08 |
 
+> **Currency note (2026-12-04, docs-refresh-2, rebased onto cafe6cf0):** current state at main `cafe6cf0`: the live site serves `index-CUfsEb2B.js` (gh-pages `d83dc134`, main `cafe6cf0`, republished 2026-12-04); web gates (BSC/Base finish merge-tip gates, finish coordinator first-hand on mild-elm, Node v22.23.4) — build PASS, tsc 0, eslint 0, vitest 4,678 passed + 5 skipped (180 files), JS bundle 5,024,248 / 6,000,000 (live republish build; merge-tip build 5,023,538); root 457/457 (429 smoke + 28 register-links); Gradle 381/381 ×2 (354 app + 27 core); check-links OK (259 files); secret-scan OK; check-wallet-cycles OK (173 files, 914 edges, 0 cycles); timeline `--check` exits 0; `npm audit` web 3 high (one `ws` advisory, GHSA-37g9-w4hg-h9qr, via 3 paths), root 0 — root, Gradle, check-links, cycles, timeline and audit figures carried from `a3a9a246`, not re-run at `cafe6cf0`. The 2026-12-04 note below is the dated record.
+> **Currency note (2026-12-04, fix-remainders R1-pins lane):** current state at main `d436dfe3`: the live site serves `index-CIFdVPkO.js` (gh-pages `5e2b8499`, main `d436dfe3`, republished 2026-12-04); web gates (CI run 47204035334 attempt 2) — build PASS, tsc 0, eslint 0, vitest 4,463 passed + 5 skipped (172 files), JS bundle 4,928,590 / 6,000,000; root 457/457 (429 smoke + 28 register-links, carried); Gradle 381/381 ×2 (354 app + 27 core); check-links OK (259 files); secret-scan OK; check-wallet-cycles established by owner waiver (no run at `d436dfe3`); `npm audit` web 4 high (one `ws` advisory, GHSA-37g9-w4hg-h9qr, via 4 paths), root 0. The 2026-12-03 note below is the dated record.
+> **Currency note (2026-12-03, final re-pin pass):** current state at the merged fix-audit-3 tip `9a8c5477`: the branch build is `index-DIBfX5lv.js` (entry 408,601 B); the live site serves `index-BNPSPtru.js` (gh-pages `ba312f8f`, main `4f9b33d9`) until the fix-audit-3 merge is republished; web gates (verified first-hand on mild-elm, Node v22.23.4) — build PASS, tsc 0, eslint 3 errors (new at the merged tip, reported), vitest 4,393 passed + 5 skipped (171 files), JS bundle 4,908,031 / 6,000,000; root 457/457 (429 smoke + 28 register-links); Gradle 381/381 ×2 (354 app + 27 core); check-links 4 broken links (new at the merged tip, reported); secret-scan 10 flagged locations (new at the merged tip, reported); `npm audit` web 4 high (one `ws` advisory, GHSA-37g9-w4hg-h9qr, via 4 paths), root 0. The 2026-12-02 note below is the dated record.
+>
+> **Currency note (2026-12-02, fix-audit-3 Lane B):** current state at the fix-audit-3-b tip: the branch build is `index-M2AvLWiE.js` (the entry was `index-Ch3DDkhk.js` at `f4abd00c` — same total and sizes; the hash moved when the timeline data was regenerated at `d4ca7a97`); the live site serves `index-BNPSPtru.js` (gh-pages `ba312f8f`, main `4f9b33d9`) until the fix-audit-3 merge is republished; web gates (verified first-hand on mild-elm, Node v22.23.4) — build PASS, tsc 0, eslint 0, vitest 4,182 passed + 5 skipped (164 files), JS bundle 4,871,797 / 6,000,000; root 455/455 (427 smoke + 28 register-links); Gradle 335/335 ×2 (317 app + 18 core); check-links OK (256 files); secret-scan OK; `npm audit` web 4 high (one `ws` advisory, GHSA-37g9-w4hg-h9qr, via 4 paths), root 0. The 2026-12-02 note below is the dated record.
+>
+> **Currency note (2026-12-02, fix-audit-2 Lane A):** current state at main `0a1963f2`: the live site serves `index-4DSoDyeg.js` (gh-pages `4fd2a9ed`); web gates (verified first-hand on mild-elm, Node v22.23.4) — build PASS, tsc 0, eslint 0, vitest 4,141 passed + 5 skipped (163 files), JS bundle 4,863,330 / 6,000,000; root 455/455 (427 smoke + 28 register-links); Gradle 318/318 ×2; check-links OK (255 files); secret-scan OK; `npm audit` web 4 high (one `ws` advisory, GHSA-37g9-w4hg-h9qr, via 4 paths), root 0. The 2026-12-01 note below is the dated record.
+>
+> **Currency note (2026-12-01, docs-refresh Lane D):** recorded state at main `41091d58`: the live site serves `index-BS8f8g4v.js`; web gates (parent-verified first-hand) — build PASS, tsc 0, eslint 0, vitest 3,960 passed + 5 skipped (149 files), JS bundle 4,752,338 / 6,000,000; root 448/448 (correction 2026-12-02, fix-audit-2 Lane A: 448 was the `23ed9952` figure; at `41091d58` the root suite was 449); Gradle 295/295 ×2; `npm audit` 0/0 (does not reproduce against the live advisory DB today — the `41091d58` lockfile audits 4 high, re-checked 2026-12-02; see `docs/CAPABILITY-MAP.md`). The 2026-11-29 note below is the dated record.
+>
+
 > **Currency note (2026-11-29, token-gaps `bcf180e`, docs-currency Lane B):** current state at `bcf180e`: web gates pass on Node v22.23.4 — build PASS, tsc 0, eslint 0, vitest 3,479 passed + 5 skipped (130 files), JS bundle 4,536,948 / 6,000,000 budget (headroom 1,463,052), entry `index-G8M1DjxZ.js`; engine smoke 440 re-run at `bcf180e` (412 + 28, 0 fail). The 2026-11-28 note below is the dated record.
 >
 > **Currency note (2026-11-28, token-gaps `ceade79`, Lane A docs audit):** the table above is the 2026-11-10 verification snapshot, retained as written. Current state at `ceade79`: token-gaps HEAD `ceade79`; main `af828a9`; the live site `https://pr3eve6ti2o.github.io/bawa/` serves `index-Brm7r34g.js` (gh-pages `c0cf697`, published from `ceade79`); web gates pass on Node v22.23.4 — build PASS, tsc 0, eslint 0, vitest 3,429 passed + 5 skipped (129 files, gates at `1253bf6`), JS bundle 4,509,662 / 6,000,000 budget; Android Step 3 is done (87 chains, 169 RPCs, 77 unit tests, debug APK 53,712,159 bytes) and Step 4 is DONE (`f9f312b` — Trust Wallet Core 4.8.4 AAR in-tree, `ENGINE_BINDING_AVAILABLE` true, on-device derivation bound, execution still unverified). Registry: 87 chains, 169 RPCs, 4 testnets, 21 tokens.
 
 ## 1. Scope and non-goals
 
-Bawa keeps the wallet reference and the project builder together. Sections 2–18 are the reference: generate a wallet, derive watch-only addresses, compare derivations, recover from a backup and track balances — on testnets only. The builder uses the checked-in starters and registries to turn a plain request into a buildable Web, Android or multi-chain project.
+Bawa keeps the wallet reference and the project builder together. Sections 2–18 are the reference: generate a wallet, derive watch-only addresses, compare derivations, recover from a backup and track balances. The guide set itself is testnet-framed, but the example web wallet has since shipped a vault and live EVM mainnet send (first send 2026-11-29, OP Mainnet) — see SEND-FLOW.md §§11–12. The builder uses the checked-in starters and registries to turn a plain request into a buildable Web, Android or multi-chain project.
 
 ### Builder entry points and workflow
 
 1. Read [`AGENTS.md`](../AGENTS.md) first.
 2. Follow [`WALLET_BUILDER.md`](../WALLET_BUILDER.md) for request classification and routing.
-3. Run `node scripts/build-wallet.mjs "<request>"`. The supporting scripts are `scripts/setup.mjs`, `scripts/build.mjs` and `scripts/test.mjs`.
+3. Run `node scripts/build-wallet.mjs "<request>"`. The supporting scripts are `scripts/classify-request.mjs`, `scripts/plan-build.mjs` and `scripts/generate-project.mjs`. (`scripts/setup.mjs`, `scripts/build.mjs` and `scripts/test.mjs` were removed as dead code; the Node-22 guard they used to carry now lives inline in `scripts/quality-gates.mjs`, `scripts/build-wallet.mjs` and `scripts/build-platforms.mjs` — 1E-F19.)
 
 Sample requests are in [`docs/sample-requests.md`](sample-requests.md). The implementation plan is [`docs/AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md`](AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md).
 
@@ -39,7 +50,7 @@ Two real, buildable starters are checked in:
 
 | Starter | Stack and UI foundation | Mode | Licence |
 | --- | --- | --- | --- |
-| [`apps/web`](../apps/web) | React 19 + Vite + Tailwind; token-ui foundation | Watch-only | MIT |
+| [`apps/web`](../apps/web) | React 19 + Vite + Tailwind; token-ui foundation | Vault + live EVM send (watch-only for non-EVM chains) | MIT |
 | [`apps/android`](../apps/android) | Kotlin + Compose + Material 3; Tether WDK Starter UI layer only | Watch-only | Apache-2.0 |
 
 The Android starter uses the Tether WDK Starter **UI layer only**. That is not a claim of WDK transaction or signing integration.
@@ -53,9 +64,9 @@ The engine is `@trustwallet/wallet-core` 4.9.3. The derivation policy is:
 | BTC | `m/84'/0'/0'/0/i` |
 | ETH | `m/44'/60'/0'/0/i` |
 | TRX | `m/44'/195'/0'/0/i` |
-| TON | `m/44'/607'/0'` — generation-only |
+| TON | `m/44'/607'/0'` — single deposit address, no xpub |
 
-`i` is the address index. TON generation support does not imply a TON watch-only starter workflow.
+`i` is the address index. TON's single-address generation does not imply a TON watch-only starter workflow. (The web app has TON balance/history adapters and offline signing; mainnet broadcast is disabled for non-EVM chains.)
 
 ### Terminology
 
@@ -68,8 +79,8 @@ A BIP-39 passphrase changes the derived seed; it is not the same thing as a pass
 ### Non-goals and limits
 
 - **No hosted service or custody.** Bawa is not a hosted wallet, custodian or exchange. It does not hold your keys. You are responsible for recovery material generated or restored through the reference workflows.
-- **Watch-only starters.** Both starters validate extended public keys and derive and display addresses. They do not hold secrets and cannot spend. The reference's wallet-generation examples do not make the starters secret-holding wallets.
-- **No transactions (reference tools).** The reference generation tools contain no signing, transaction-construction or broadcast code. Signing exists in the built apps only, offline: EVM signing via `signEvmOffline` (`apps/web/src/wallet/send.ts`), SOL signing via the minimal Solana module (`apps/web/src/wallet/solana-tx.ts`), STON.fi order signing (signed BoC only). Broadcast is implemented for EVM only in the example web wallet (first live mainnet send 2026-11-29, OP Mainnet, tx 0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05, block 160,185,250); on other chains broadcast stays disabled and send/sign/broadcast has never been exercised.
+- **Starters.** The Android starter is watch-only: it validates extended public keys and derives and displays addresses, holds no secrets and cannot spend. The web starter has a vault and sends on EVM mainnet (first live send 2026-11-29, OP Mainnet); it is watch-only for non-EVM chains. The reference's wallet-generation examples do not make the Android starter a secret-holding wallet.
+- **No transactions (reference tools).** The reference generation tools contain no signing, transaction-construction or broadcast code. Signing exists in the built apps only, offline: EVM signing via `signEvmOffline` (`apps/web/src/wallet/send.ts`), SOL signing via the minimal Solana module (`apps/web/src/wallet/solana-tx.ts`), STON.fi order signing (signed BoC only). Broadcast is implemented for EVM only in the example web wallet (first live mainnet send 2026-11-29, OP Mainnet, tx 0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05, block 160,185,250); on other chains broadcast stays disabled and send/sign/broadcast has never been exercised there.
 - **No mainnet send (reference tools).** Testnet is the default for the reference workflows; mainnet send is out of scope for the reference tools. The example web wallet reads mainnet balances and prices, and sends on EVM mainnet (first live send 2026-11-29, see above).
 - **No production or security assurance.** Bawa is not production-ready, secure or audited. Use throwaway test material, not real funds or production recovery phrases.
 
@@ -217,6 +228,8 @@ Treat these registry queries as availability checks, not verification of install
 
 ## 4. Clone and verify the commit
 
+(Re-pinned 2026-12-02, fix-audit-3 Lane C: the procedure now pins main `4f9b33d9` and the root README at 272 lines; the 2026-11-08 `e3b65fb` pin it replaced is superseded. The other `e3b65fb` mentions in this guide are dated 2026-11-08 verification records and are left as written.)
+
 Clone the repository and enter its root directory.
 
 ```sh
@@ -264,7 +277,7 @@ repair commit out in this working directory: doing so would replace the
 corrected README you are reading with the older README from that commit.
 
 ```sh
-git worktree add --detach ../bawa-pinned e3b65fb832db287fdc8d54794980dd0b3456cc12
+git worktree add --detach ../bawa-pinned 4f9b33d9b130817d64da35f897a4533235b285bd
 ```
 
 Enter the pinned worktree and run the same checks there.
@@ -278,7 +291,7 @@ cd ../bawa-pinned
 test "$(git rev-parse --abbrev-ref HEAD)" = HEAD
 ```
 
-Record the full commit ID and compare it with the commit named by `e3b65fb832db287fdc8d54794980dd0b3456cc12`. Confirm that the tree remains clean.
+Record the full commit ID and compare it with the commit named by `4f9b33d9b130817d64da35f897a4533235b285bd`. Confirm that the tree remains clean.
 
 ```sh
 git rev-parse HEAD
@@ -286,12 +299,12 @@ git rev-parse HEAD
 
 **Expected result — check**
 ```sh
-test "$(git rev-parse HEAD)" = "$(git rev-parse 'e3b65fb832db287fdc8d54794980dd0b3456cc12^{commit}')" &&
+test "$(git rev-parse HEAD)" = "$(git rev-parse '4f9b33d9b130817d64da35f897a4533235b285bd^{commit}')" &&
 test -z "$(git status --short)"
 ```
 
 Return to the original directory and prove the corrected guide survived: the
-commit is still the one you cloned, the README is still 1275 lines, and the
+commit is still the one you cloned, the README is still 272 lines, and the
 tree is still clean.
 
 ```sh
@@ -300,8 +313,8 @@ cd ../bawa
 
 **Expected result — check**
 ```sh
-test "$(git rev-parse HEAD)" = "b8298197dd227916ff424dd479508887753e713f"
-test "$(wc -l < README.md | tr -d ' ')" = 1275
+test "$(git rev-parse HEAD)" = "4f9b33d9b130817d64da35f897a4533235b285bd"
+test "$(wc -l < README.md | tr -d ' ')" = 272
 test -z "$(git status --short)"
 ```
 
@@ -329,7 +342,7 @@ No signing in the reference generation tools; signing exists in the built apps, 
 
 ### 5.2 Supported capabilities
 
-What Bawa owns and does not own; mainnet send is absent (the example wallet reads mainnet balances and prices but cannot send); no production-ready claims. Home: §1.
+What Bawa owns and does not own; mainnet send is implemented for EVM in the example web wallet (first live send 2026-11-29, OP Mainnet) and absent for non-EVM chains; no production-ready claims. Home: §1.
 
 **OI-062 — Supported-capabilities contract not established.** Supported-capabilities contract not established. Record support per surface and operation with cited verification; the V3 TON fixture alone does not establish application support. Owner: W1; evidence contributors: W3, W4 and W5.
 
@@ -731,7 +744,10 @@ The path's purpose, coin and account levels remain the caller's responsibility: 
 
 The public-version allow-lists are:
 
-- `btc`: `xpub` (`0488b21e`), `ypub` (`049d7cb2`) and `zpub` (`04b24746`).
+- `btc`: `zpub` (`04b24746`) only (M-02: BIP-84 policy — a `ypub`
+  (`049d7cb2`) or legacy `xpub` (`0488b21e`) is rejected, because
+  `derive.js` would otherwise return `bc1q` addresses a BIP-49/legacy
+  wallet does not track).
 - `eth` and `trx`: `xpub` (`0488b21e`) only.
 
 Every version-distinguishable chain mismatch is rejected by `derive.js` with exit status 2. However, BTC, ETH and TRX `xpub` keys share version `0488b21e`: an `xpub` carries no chain tag, so a cross-chain `xpub` swap between those three is undetectable from serialisation alone. In that shared-version case, `derive.js` can still return a valid-looking wrong-chain address with exit status 0. Successful address validation does not establish the key's chain or account provenance.
@@ -852,7 +868,7 @@ Account-0 zpub ([SLIP-0132, line 86](https://github.com/satoshilabs/slips/blob/m
 `zpub6rFR7y4Q2AijBEqTUquhVz398htDFrtymD9xYYfG1m4wAcvPhXNfE3EfH1r1ADqtfSdVCToUG868RvUUkgDKf31mGDtKsAYz2oz2AGutZYs`
 
 - Second receiving address, `m/84'/0'/0'/0/1`: `bc1qnjg0jd8228aq7egyzacy8cys3knf9xvrerkf9g` (verified live with `derive.js` from the account-0 zpub above, 2026-11-09)
-- First change address, `m/84'/0'/0'/1/0`: `bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el` (unverified — no repository tool derives the change branch)
+- First change address, `m/84'/0'/0'/1/0`: `bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el` (verified live with `tools/hdwallet-gen/derive.js btc-change` from the account-0 zpub above, 2026-12-02 — stdout is this address, stderr confirms "change branch m/84'/0'/0'/1/0")
 
 The change address is a published reference, not a change to Bawa’s receiving-branch-only policy.
 
@@ -1081,10 +1097,10 @@ Known gaps:
 - Live wallet creation and restore were performed on the pushed head under a real pty on 2026-11-08 (completion message, four public values, seed.enc.json 0600, dirs 0700, backup byte-identical; decrypt round trip byte-identical, 24 words). That run used Node v24.22.2, outside the repository's declared Node `>=22 <23` range — the suite was re-run on Node v22.23.4 on 2026-11-08 with identical results (D22). No live testnet spend has been made from this wallet.
 - The Core side of the differential comparison is open (§11).
 - A root dependency lockfile now exists (`package-lock.json`, added 2026-11-23, commit `7328f93`); the tools lockfile exists at `tools/hdwallet-gen/package-lock.json`.
-- Dependency scanning has run: `npm audit` went 9 → 0 in the token-verify programme (commit `cc52085`, validated 0 vulnerabilities). No secret scanning has run.
+- Dependency scanning has run: `npm audit` went 9 → 0 in the token-verify programme (commit `cc52085`, validated 0 vulnerabilities). Secret scanning now runs in CI: the `secret-scan` job runs `node scripts/secret-scan.mjs` on every push/PR since 2026-11-30 (see `docs/SECURITY.md`).
 - No reproducible-build procedure exists.
-- No external security review has run.
-- No vulnerability-disclosure channel exists; this is an open item owned by the maintainers.
+- An external security review has run: the owner-requested 2026-11-30 external audit exists (see DECISIONS §79). It does not close the docs/15 threat-model review gate, which stays open.
+- A vulnerability-disclosure channel exists: GitHub private vulnerability reporting for the `Pr3eve6ti2o/bawa` repository, documented in `docs/SECURITY.md` (Vulnerability disclosure procedure). What stays open: no private email contact is published.
 
 ## 14. Short FAQ
 
@@ -1092,7 +1108,7 @@ Read [`docs/FAQ.md`](FAQ.md) for the FAQ.
 
 - **Scoped numerical note.** A 24-word mnemonic encodes 256 random bits plus 8 checksum bits. The checksum adds no independent randomness. The empty passphrase contributes no additional secret. Seed-guessing resistance is separate from randomness quality, implementation security and device compromise.
 
-- **Per-asset recovery checklist.** For each asset, record: BIP-39 support; empty passphrase; exact derivation path; account 0; receiving branch 0; address format; network. Label each item **tested** or **theoretical**. TON is generation-only. The documented policy version is `bawa-derivation-policy-v1`. Record this identifier so you can detect a future policy change; it labels the policy without changing any seed or path.
+- **Per-asset recovery checklist.** For each asset, record: BIP-39 support; empty passphrase; exact derivation path; account 0; receiving branch 0; address format; network. Label each item **tested** or **theoretical**. TON is single-address (one deposit address, no xpub); the web app has TON balance/history adapters and offline signing. The documented policy version is `bawa-derivation-policy-v1`. Record this identifier so you can detect a future policy change; it labels the policy without changing any seed or path.
 
 For the other FAQ topics, see [`docs/FAQ.md`](FAQ.md): why Bawa is not a wallet to hold money; why you should generate only on a trusted offline interactive machine; first-word plus `SAVED` confirmations; why an xpub cannot recover a wallet; why a differential pass is not production readiness; and why a quiet terminal or a refused run is normal.
 
@@ -1229,9 +1245,9 @@ Filesystem rules: secrets/ 0700; seed.enc.json 0600; seed-backup/ 0700; backup c
 
 Dependency rules: every dependency is pinned exactly — @trustwallet/wallet-core 4.9.3, cryptography==50.0.2, bip-utils==2.12.3, Node >=22 <23, Python >=3.11. Wallet Core 4.9.2 was demonstrated (D21, 2026-11-08) but the repository has since been re-pinned to 4.9.3 (E02, 2026-11-13). Live verification in this guide used Node v24.22.2, outside the declared `>=22 <23` range — the suite was re-run on Node v22.23.4 on 2026-11-08 with identical results (D22). Version pins are not a lockfile; a root `package-lock.json` now exists (added 2026-11-23, commit `7328f93`), and `apps/web/package-lock.json` and `tools/hdwallet-gen/package-lock.json` are committed project lockfiles whose existence alone proves neither clean-install provenance nor reproduction of the exact tested dependency graph. Review every dependency change; do not add a dependency without a stated reason and a pinned version.
 
-Limitations, stated plainly: no zeroisation guarantee; no protection from a compromised OS, debugger, core dump, swap or memory capture, or a malicious terminal; no claim that the Android vault, Keystore or signing flows are verified on device (57 unit tests — see §18); no claim that any pinned dependency graph or lockfile exists that the repo does not have; never describe a value, timeout or policy as "repository-defined" without a cited file:line — auto-lock in the web wallet is now an optional setting, off by default, with a duration choice on /security (`apps/web/src/wallet/auto-lock.ts`); never claim the repo broadcasts transactions or sends funds — offline signing in the built apps is the limit; never claim TON compatibility with any specific wallet; never claim recovery is tested until a rehearsal has been executed on a clean install and recorded (see §18 — the rehearsal is still open).
+Limitations, stated plainly: no zeroisation guarantee; no protection from a compromised OS, debugger, core dump, swap or memory capture, or a malicious terminal; no claim that the Android vault, Keystore or signing flows are verified on device (335 unit tests — see §18; was 57 on 2026-11-28); no claim that any pinned dependency graph or lockfile exists that the repo does not have; never describe a value, timeout or policy as "repository-defined" without a cited file:line — auto-lock in the web wallet is now an optional setting, off by default, with a duration choice on /security (`apps/web/src/wallet/auto-lock.ts`); never claim the repo broadcasts transactions or sends funds on non-EVM chains — the example web wallet broadcasts EVM transactions (first live send 2026-11-29, OP Mainnet) and offline signing is the limit elsewhere; never claim TON compatibility with any specific wallet; never claim recovery is tested until a rehearsal has been executed on a clean install and recorded (see §18 — the rehearsal is still open).
 
-Never publish: seed words, private keys, data keys, vault unlock passphrases, .env files used in production, wallet-backup artefacts, account/service credentials. Never claim "secure", "safe", "secure because encrypted", "production-ready", "ready" or "ready for real money" about anything unverified. Never claim "audited" or "reviewed" without scope, reviewer, date and evidence. Never claim mainnet send: mainnet send is absent from this guide set; the example wallet reads mainnet balances and prices but cannot send; any mainnet-send work is a separate, reviewed change outside this set, and passing the gates does not authorise it.
+Never publish: seed words, private keys, data keys, vault unlock passphrases, .env files used in production, wallet-backup artefacts, account/service credentials. Never claim "secure", "safe", "secure because encrypted", "production-ready", "ready" or "ready for real money" about anything unverified. Never claim "audited" or "reviewed" without scope, reviewer, date and evidence. Never claim mainnet send from this guide set: the guide set does not cover it — the example web wallet's live EVM send is recorded in SEND-FLOW.md §§11–12 and DECISIONS.md §73, not in this set; any further mainnet-send work is a separate, reviewed change outside this set, and passing the gates does not authorise it.
 
 Incident response (per-scenario playbook): lost or stolen device — revoke the device's access, change the vault unlock passphrase, and move funds to a fresh wallet if the device held signing ability; a changed vault password cannot secure an exposed phrase — only a fresh seed and migration can. Compromised vault — treat the phrase as exposed: create a fresh wallet, move everything, retire the old wallet. Disclosed phrase — the same: fresh wallet, move everything, retire the old wallet. In every case, record what happened, what was moved, and what was retired, without recording secrets.
 
@@ -1247,7 +1263,7 @@ Docs/08 is the security reference for this guide set: it carries the full postur
 
 ## 18. Gates
 
-A gate is a check that must pass before the guide set can claim the thing it guards. A gate that has not passed is FAIL — not "pending", not "in progress". Passing a gate does not prove the guide is safe, production-ready, or authorised for mainnet send: mainnet send is absent from this guide set; any mainnet-send work is a separate, reviewed change outside this set, and passing the gates does not authorise it.
+A gate is a check that must pass before the guide set can claim the thing it guards. A gate that has not passed is FAIL — not "pending", not "in progress". Passing a gate does not prove the guide is safe, production-ready, or authorised for mainnet send: mainnet send is not covered by this guide set (see SEND-FLOW.md §§11–12 for the web wallet's live EVM send); any mainnet-send work is a separate, reviewed change outside this set, and passing the gates does not authorise it.
 
 Readiness gates (repo):
 
@@ -1276,12 +1292,12 @@ Pin note: this rewrite is pinned to e3b65fb832db287fdc8d54794980dd0b3456cc12. Th
 
 What passing does NOT prove: passing the readiness gates does not prove the guide is safe; passing the release gates does not prove it is production-ready; passing any gate does not authorise mainnet use; a successful build or testnet send does not replace the release gates. No gate may be marked passed on the basis of a check that was not run, a file that does not exist in the pinned tree, or a count that combines test layers (never combine counts — no "86/86").
 
-Platform gates (mapped from the Web and Android guides): Web fixture gate — enforced in-engine plus offline engine tests; no live-network gate run (the integrated browser flow was run end to end on 2026-11-08: 14 PASS, 0 FAIL, 3 INFO across 17 steps; send, sign and broadcast were not exercised — no testnet funds). Android fixture gate — defined, pure-logic half checked (57 unit tests); the on-device gate has never run on hardware: the Core 4.8.4 AAR has been built (Step 4, commit `f9f312b`, 2026-11-28; `ENGINE_BINDING_AVAILABLE` is `true` — see `apps/android/TWC-AAR.md`) but the on-device gate run has not happened. Android debug APK — a debug APK has been built: `./gradlew assembleDebug` succeeded on 2026-11-27 (1m 49s, 33 tasks) on loud-stone, so the build steps are a verified path for a debug APK; the on-device install/launch half of the gate has not run since.
+Platform gates (mapped from the Web and Android guides): Web fixture gate — enforced in-engine plus offline engine tests; no live-network gate run (the integrated browser flow was run end to end on 2026-11-08: 14 PASS, 0 FAIL, 3 INFO across 17 steps; send, sign and broadcast were not exercised — no testnet funds). Android fixture gate — defined, pure-logic half checked (335 unit tests); the on-device gate ran and PASSED (Phase 1C, emulator AVD p1c — ETH index-0 from the repo test xpub = published fixture `0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7`; see `docs/14`, DECISIONS §80, `docs/android-evidence.md`). The Core 4.8.4 AAR is in-tree (Step 4, commit `f9f312b`, 2026-11-28; `ENGINE_BINDING_AVAILABLE` is `true` — see `apps/android/TWC-AAR.md`). Android debug APK — a debug APK has been built: `./gradlew assembleDebug` succeeded on 2026-11-27 (1m 49s, 33 tasks) on loud-stone, so the build steps are a verified path for a debug APK; the debug APK has since been installed and launched on an emulator (Step 3, `e20cee6`) and the on-device fixture gate has run and passed (Phase 1C). (Corrected 2026-12-02, fix-audit-3 C-H04: this paragraph previously said the on-device gate had never run.)
 
 ## 19. About this guide and the builder programme
 
 Sections 2–18 remain Bawa’s wallet reference: generate, derive, compare, recover and track.
-They are for testnets only; that scope has not changed.
+They are for testnets only; that scope has not changed for this guide set. (The example web wallet outside this set has since shipped live EVM mainnet send — see SEND-FLOW.md §§11–12.)
 
 The AI Wallet Builder programme, owner-approved on 2026-11-10, adds one-prompt wallet building.
 Bawa is now an AI-readable guide and resource repository, with committed, watch-only starters
@@ -1297,8 +1313,7 @@ Android starter 17 unit tests plus APK build and emulator install/launch; qualit
 clean-checkout tests 3/3. The on-device Android Add-button acceptance path is **NOT VERIFIED**.
 Still open: independent external review (M-31/M-15) has no designated reviewer;
 M-35 rehearsal execution needs separate approval; M-39 GUI watch-only test needs a desktop machine (in-app TON watch-only workflow implemented, R01 2026-11-12);
-mainnet activation needs separate approval; on-device Android derivation is **OPEN**
-(no Trust Wallet Core AAR exists for any version). The Doc 4 §5 step-4 SHA still names
+mainnet activation needs separate approval; on-device Android derivation is **verified on-device** — the Trust Wallet Core 4.8.4 AAR is in-tree (Step 4, `f9f312b`, 2026-11-28) and the on-device fixture gate ran and PASSED (Phase 1C, emulator AVD p1c; see `docs/android-evidence.md`). The Doc 4 §5 step-4 SHA still names
 H5 (`d2f0960c`) while `main` has advanced; refresh that SHA on the next Doc 4 re-issue.
 
 ## 20. Where to go next

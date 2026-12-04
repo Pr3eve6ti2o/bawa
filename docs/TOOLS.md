@@ -9,10 +9,19 @@ after the next restart, and the next lane wastes a run rediscovering it.
 
 ## mmdc — Mermaid CLI (diagram rendering)
 
-- **Binary:** `/home/boxd/node22/bin/mmdc`
+- **Binary:** `/home/boxd/.local/bin/mmdc` (mermaid-cli 12.2.0; a symlink
+  into the nvm Node v24 tree — it renders diagrams only, so the v24
+  Node does not touch the wallet build or tests). The 2026-11-28
+  install under `/home/boxd/node22/bin/mmdc` is gone: the Node 22
+  toolchain was replaced afterwards, taking the global install with
+  it. If this binary ever fails, reinstall with the command below —
+  it lands in whichever global prefix the current `npm` uses, so
+  check `which mmdc` afterwards and update this line if it moved.
 - **Package:** `@mermaid-js/mermaid-cli` **12.2.0** (pinned)
-- **Installed as:** a global npm install into the Node 22 prefix —
-  `/home/boxd/node22/lib/node_modules/@mermaid-js/mermaid-cli`
+- **Installed as:** a global npm install — currently the nvm Node v24
+  prefix (`/home/boxd/.nvm/versions/node/v24.22.3/lib/node_modules/@mermaid-js/mermaid-cli`,
+  reached via the `/home/boxd/.local/bin/mmdc` symlink); it was a
+  Node 22 prefix install until the toolchain replacement.
 - **Needs on PATH:** Node 22 — `PATH=/home/boxd/node22/bin:$PATH`
   (the same PATH the wallet build and tests use; system Node is v24
   and must not be used here either).

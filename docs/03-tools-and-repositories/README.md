@@ -38,7 +38,7 @@ Learn the standards first: [BIP-32](https://github.com/bitcoin/bips/blob/master/
 | EVM application layer | wevm/viem | RPC, ABI, accounts, clients | Not a general indexer for every chain | Open source |
 | EVM application layer | ethers-io/ethers.js | Ethereum/EVM integration | Not your indexer or node | Open source |
 | Solana application layer | anza-xyz/kit | Modern Solana JavaScript SDK | Do not follow old web3.js v1 tutorials blindly for new work | Open source |
-| TON low-level SDK | ton-org/ton / TON core ecosystem | TON primitives and contracts | Do not invent Bitcoin-like abstractions for TON | Open source |
+| TON low-level SDK | @ton/core | TON primitives and contracts | Do not invent Bitcoin-like abstractions for TON | Open source |
 | Cosmos metadata | cosmos/chain-registry | Chain, asset, IBC metadata | Not a wallet signer | Open source |
 | Cosmos JavaScript | cosmos/cosmjs | Accounts, signing, chain interaction | Not a generic multi-chain key engine | Open source |
 | Cardano standard | Cardano CIPs | Key derivation/address policy | Do not substitute BIP-44 assumptions | Free specs |
@@ -145,7 +145,7 @@ Authority stays with the scheme: BIPs 32, 39, 43, 44, 49, 84 and SLIPs 0010, 004
 
 **Version pins:** Core 4.9.3 (source: `tools/hdwallet-gen/package.json`) and bip-utils 2.12.3 (source: `requirements.txt`). (Correction 2026-12-01, Phase 4 Lane 4E: the rewritten root README has no §5 and no version-pins table — the earlier cross-reference to it is removed.)
 
-**Lockfile — RESOLVED 2026-11-26 (docs-currency re-check 2026-11-28, token-gaps `734cfef`):** the root lockfile now exists (`package-lock.json`), so `npm ci` runs against the repository root (0 vulnerabilities, verified 2026-11-28); the former "missing root lockfile" release blocker (README §18) is closed. `tools/hdwallet-gen/package-lock.json` is committed at `e3b65fb832db287fdc8d54794980dd0b3456cc12` (Core 4.8.4 exact, verified 2026-11-08); at adopt-proper HEAD 5e7eb1d the lockfile pins @trustwallet/wallet-core to 4.9.3; `npm ci` runs inside `tools/hdwallet-gen` (verified exit 0, D22). Exact commands: run `npm install` from a clean tree, commit `package.json` and `package-lock.json` together, then use `npm ci` for every later install. `npm ci` requires an existing lockfile, exits with an error on mismatch, deletes `node_modules` first, and never writes to `package.json` or the lockfile.
+**Lockfile — RESOLVED 2026-11-26 (docs-currency re-check 2026-11-28, token-gaps `734cfef`):** the root lockfile now exists (`package-lock.json`), so `npm ci` runs against the repository root (0 vulnerabilities, verified 2026-11-28); the former "missing root lockfile" release blocker (README §18) is closed. `tools/hdwallet-gen/package-lock.json` is committed at `e3b65fb832db287fdc8d54794980dd0b3456cc12` (Core 4.8.4 exact, verified 2026-11-08); the current 4.9.3 pin is in the live tree, not on a branch — the root lockfile pins @trustwallet/wallet-core to 4.9.3 (`package-lock.json:39`; the same pin is in `apps/web/package.json:17` and `tools/hdwallet-gen/package.json:17`); `npm ci` runs inside `tools/hdwallet-gen` (verified exit 0, D22). Exact commands: run `npm install` from a clean tree, commit `package.json` and `package-lock.json` together, then use `npm ci` for every later install. `npm ci` requires an existing lockfile, exits with an error on mismatch, deletes `node_modules` first, and never writes to `package.json` or the lockfile.
 
 ## 10. Canonical pricing note
 
@@ -187,7 +187,7 @@ Lane C note, 2026-11-24 (owner order, FIX-ALL programme): this rule is scoped, n
 
 **mempool/mempool** — the mempool.space stack, AGPL-3.0. The primary BTC balance/history source; self-hosting removes its unpublished rate limit. See [docs/13](../13-wallet-app-architecture/README.md#live-services-the-app-is-built-from).
 
-**Blockscout** — `blockscout/blockscout`. The EVM explorer behind eight of the wallet's history hosts. Licence changed 22 April 2026 from GPL-3.0 to the source-available Blockscout Software Licence v1.0 — paid hosting and bundling into a product need a commercial licence. See [docs/06](../06-tracking/README.md#3-rpc-is-not-an-indexer).
+**Blockscout** — `blockscout/blockscout`. The EVM explorer behind sixteen of the wallet's history hosts (six per-instance v1 hosts plus nine Blockscout v2 hosts wired in Phase 1A, 2026-12-01, plus the ETH fallback host). Licence changed 22 April 2026 from GPL-3.0 to the source-available Blockscout Software Licence v1.0 — paid hosting and bundling into a product need a commercial licence. See [docs/06](../06-tracking/README.md#3-rpc-is-not-an-indexer).
 
 **Cosmos Chain Registry** — `cosmos/chain-registry`, open source. Chain, asset and IBC metadata; a metadata source only, not a signer and not a Bawa chain. See [docs/12](../12-chain-registry-and-assets/README.md#cosmos-chain-registry).
 
@@ -197,7 +197,7 @@ Lane C note, 2026-11-24 (owner order, FIX-ALL programme): this rule is scoped, n
 
 ### UI sources mined in earlier programmes
 
-Full research, with what was read and what was applied, was recorded in `~/workspace/bawa-fix-all/RESEARCH.md` (13 sources, all fetched and read, 2026-11-23) — that file is not in this tree. What the wallet took, and the licence that governs each take, is in the table below. What the wallet took, and the licence that governs each take:
+Full research (13 sources, all fetched and read, 2026-11-23) was recorded in a VM-local note outside this tree (`~/workspace/bawa-fix-all/RESEARCH.md`, not committed — that path is not in the repository). What the wallet took, and the licence that governs each take, is in the table below, which is the in-tree record. What the wallet took, and the licence that governs each take:
 
 **ui-ux-pro-max-skill** — `nextlevelbuilder/ui-ux-pro-max-skill`, MIT. The Fintech/Crypto reasoning rule and the pre-delivery checklist (SVG icons only, 4.5:1 contrast, 375 px responsive check) adopted as the gate for the UI lanes. Rules reference, not components.
 
@@ -215,6 +215,6 @@ Full research, with what was read and what was applied, was recorded in `~/works
 
 **UI Vault registry** — `sanketpatel32/ui-vault`. A vetted index of free, vendorable component sources (Number Flow, Animata, Animate UI, ReactBits, Origin UI); a shopping list for the next round, not code in the tree.
 
-**consenlabs/token-ui — VENDORED.** `apps/web/src/ui/`, commit `6380d5d4dfeebf89704c0527e3c552be6ee2d231` (2026-05-14), MIT — see `apps/web/src/ui/NOTICE.md`. 65 components plus `hooks/use-mobile.ts`, `lib/utils.ts` and `styles/globals.css` copied, import paths rewritten to relative paths, no behaviour changed. 12 vendored files nothing imported were removed 2026-11-23 (Lane 4); they are still upstream and can be re-copied. (Update 2026-12-01, Phase 4 Lane 4E: a further 36 dead UI components were deleted in `82970d20`; the tree now has 33 files under `apps/web/src/ui/`.)
+**consenlabs/token-ui — VENDORED.** `apps/web/src/ui/`, commit `6380d5d4dfeebf89704c0527e3c552be6ee2d231` (2026-05-14), MIT — see `apps/web/src/ui/NOTICE.md`. 65 components plus `hooks/use-mobile.ts`, `lib/utils.ts` and `styles/globals.css` copied, import paths rewritten to relative paths, no behaviour changed. 12 vendored files nothing imported were removed 2026-11-23 (Lane 4); they are still upstream and can be re-copied. (Update 2026-12-01, Phase 4 Lane 4E: a further 36 dead UI components were deleted in `82970d20`. Re-checked 2026-12-02, main `4f9b33d9`: the tree now has 39 files under `apps/web/src/ui/` — 33 `.tsx`, all under `ui/components/`, plus 6 support files (`lib/utils.ts`, `styles/globals.css`, `NOTICE.md`, `LICENSE-token-ui` and two test files). The 65−12−36=17 figure counts only the original vendored set; 16 components post-date the vendoring, so the deletion arithmetic alone does not reproduce the current count.) (Re-checked 2026-12-04, docs-refresh-2, main `a3a9a246`: the tree now has 41 files under `apps/web/src/ui/` — 35 `.tsx`, all under `ui/components/`, plus 6 support files.)
 
 **Not usable, recorded so nobody re-mines them:** `abdoutech19/shop-app` (five years stale, e-commerce, no wallet patterns); liquid-glass / aurora / neon styling (clashes with the polished flat style — take structure, never the skin); `pixel-paper-editorial` (a different illustration style).

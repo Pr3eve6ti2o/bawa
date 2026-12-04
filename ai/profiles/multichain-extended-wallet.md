@@ -9,6 +9,8 @@
 
 <!-- Derived from registry/profiles.json. Do not edit by hand; re-generate after any registry change. -->
 
+Operations map (from `registry/profiles.json`): create I&V · derive I&V · restore I&V · receive I&V · balance I&V · history partial · fee-quote not supported · plan-transfer not supported · local-sign not supported · verify-signature not supported.
+
 ## Implemented
 
 - in-browser HD wallet creation (BIP-39 24 words, empty passphrase) with password-protected encrypted local vault (AES-256-GCM, PBKDF2 600k) and recovery confirmation reproducing identical addresses for the nine extended chains
@@ -23,7 +25,7 @@
 - plan-transfer
 - local-sign
 - verify-signature
-- broadcast
+- broadcast for the non-EVM chains (SOL, LTC, DOGE); the six EVM chains broadcast via the web wallet's EVM broadcast (live Send since 2026-11-29)
 
 ## Security boundaries
 

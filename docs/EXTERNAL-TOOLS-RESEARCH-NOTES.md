@@ -1,5 +1,7 @@
 # D4 — Research notes (lane D4, Bawa DX re-dispatch, 2026-11-14)
 
+> **Evidence-location correction (2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F59):** the `raw/` (52 files), `raw-npm/`, `releases/`, `verify-summary.tsv` and `npm-summary.tsv` locations named below do **not** exist anywhere in the repo at main `4f9b33d9` — the raw API JSON was kept in the lane's working area on the VM and was never committed. The notes below remain useful as a record, but their raw evidence base is not in the repo; re-check a claim against the live GitHub/npm APIs rather than citing these files.
+
 Verification method: every repo in EXTERNAL-TOOLS.md was checked first-hand
 against the GitHub REST API (`api.github.com/repos/<owner>/<repo>`) from the
 VM on 2026-11-13 ~21:35–21:41 UTC, plus `registry.npmjs.org/<pkg>/latest`
@@ -212,4 +214,4 @@ found later via the npm registry `repository` field).
 - bitcoin-ui is weaker than first thought: 2 stars, last push 2025-06-23.
   It stays listed (npm 1.1.4, MIT, 5 components) with the staleness stated.
 - GitHub API rate limit ended at 4 remaining after pass 3; no further API
-  calls were made. All raw JSON is in `raw/` and `releases/`.
+  calls were made. All raw JSON is in `raw/` and `releases/` (lane working area, not committed — see the evidence-location correction at the top of this file).

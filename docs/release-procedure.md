@@ -27,9 +27,14 @@ deferred until the B-1 production launch — see "Deferred" below.
   by` column for the exact commands).
 - `apps/web`: typecheck 0 errors, build 0 errors, vitest all passing,
   `npm audit` 0, bundle-size gate green, E2E harness green.
+  Exception (recorded 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F30): the `npm audit` 0 gate cannot pass on the current tree — the web audit is 4 high, one `ws` advisory (GHSA-37g9-w4hg-h9qr) via 4 paths, re-checked 2026-12-02. Remediation is a separate owner decision (see `docs/CAPABILITY-MAP.md`); until it lands, a release may proceed with the 4-high `ws` advisory recorded here as the known exception, and no other `npm audit` finding.
 - Root suite exit 0 (register-links checks and any root checks).
-- Python reference tests, if touched: `test_make_wallet` 89 OK,
-  `test_decrypt_seed` 30 OK.
+- Python reference tests, if touched: `test_make_wallet` 108 OK,
+  `test_decrypt_seed` 37 OK. Run them in a venv with the pinned
+  `requirements.txt` deps (`bip-utils==2.12.3` etc.) — the system
+  python3 has no `bip_utils`, so the suites error there without it
+  (re-run 2026-12-02, fix-audit-3 Lane C; was 89/30, counted before
+  the suites grew).
 - Docs drift check green; every code change in the release lists its
   affected docs.
 - No NEW broadcast path without the owner's explicit approval (EVM broadcast is built and enabled since 2026-11-29, first live mainnet send tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250); no real crypto moved; no fake

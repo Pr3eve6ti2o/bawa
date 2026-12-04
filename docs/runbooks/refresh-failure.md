@@ -2,7 +2,7 @@
 
 Applies to `refreshBalances()` and `refreshHistory()` in
 `apps/web/src/state/wallet-context.tsx` (they live there inline; the
-standalone `apps/web/src/state/wallet-refresh.ts` module was deleted
+standalone apps/web/src/state/wallet-refresh.ts module was deleted
 in the fix-all programme, Lane H item 13 — it was never wired in, and
 its re-wire was proved infeasible without behaviour change), and to
 the screens that show their state (`screens/dashboard.tsx`,

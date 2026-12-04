@@ -73,7 +73,7 @@ token-ui's package manager is pnpm 10.33.0; Bawa's tools use npm. **Phase 6 must
 - Perform the adoption from the recorded pin within the scope above.
 - Preserve the full upstream MIT licence text with vendored code and provide a `NOTICE` crediting Consenlabs.
 - Replace the demo's mock data and wire the Bawa engine boundary.
-- Build the 14 screens specified in `docs/14`, section 5.1.
+- Build the 25 routes specified in `docs/14`, section 5.1 (23 leaf screen routes + the layout parent + the catch-all).
 - Keep secrets out of UI state, logs and telemetry.
 - Use the compatible Node range and record the Web starter's chosen package manager.
 
@@ -102,20 +102,22 @@ Do not proceed on the strength of this record without reassessment if:
   react-router 7.14.0, vite 8.0.7, typescript 5.9.3, tailwindcss 4.2.4,
   vitest 4.1.3, jsdom 31.0.0, qrcode.react 4.2.0, @trustwallet/wallet-core
   4.9.3 (the repo pin, upgraded 2026-11-13; the former pin 4.9.1 is superseded).
-  Current pins at HEAD ceade79 (2026-11-28): react-router 7.18.5, vite 8.3.8,
+  Current pins at HEAD a3a9a246 (2026-12-04): react-router 7.18.5, vite 8.3.8,
   vitest 4.1.12 (react/react-dom 19.2.5, typescript 5.9.3, tailwindcss 4.2.4,
   jsdom 31.0.0, qrcode.react 4.2.0 and wallet-core 4.9.3 unchanged);
-  the lockfile now holds 411 packages.
+  the lockfile now holds 415 packages.
 - WASM loading: the wallet-core 4.9.3 Emscripten build rejects both
   `locateFile` and `wasmBinary` (not in INCOMING_MODULE_JS_API —
   verified first-hand: both abort, no-args `initWasm()` works in Node).
   The loader resolves `wallet-core.wasm` relative to the page URL in the
   browser, so the binary is served from `public/` via
-  `scripts/copy-wasm.mjs` (runs on `predev`/`prebuild`). The wasm is a
+  `scripts/copy-wasm.mjs` (invoked explicitly by the `build` script — the
+  `predev`/`prebuild` hooks do not run: `apps/web/.npmrc` sets
+  `ignore-scripts=true`). The wasm is a
   build artifact, never committed (`apps/web/.gitignore`). Verified:
   `vite preview` serves `/` HTTP 200 and `/wallet-core.wasm` HTTP 200
   (10,386,536 bytes). (Note 2026-11-28, docs-audit-b: this is the web bundle's served size; the 10,422,325-byte figure in MAINNET-GUIDE §21 M-21 (R08) is the separate hdwallet-gen WASM artifact, not this file.)
-- Delivered: the 14 screens (docs/14 §5.1), the engine boundary
+- Delivered: the 25 routes (docs/14 §5.1), the engine boundary
   (apps/web/src/engine/boundary.ts — validation before WASM, R-01 point
   validation mirrored in pure BigInt), shared contracts
   (packages/contracts), 25 tests, apps/web/README.md. Verified first-hand:

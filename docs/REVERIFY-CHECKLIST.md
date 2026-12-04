@@ -22,6 +22,17 @@ camera), O-12 (README showcase reference), C-21/C-25 item 19
 (SOL/DOGE live balances and Solana failover — shared-egress
 rate-limits, environmental).
 
+**Update (2026-12-01, docs-refresh Lane D):** O-07 (review + sign) is closed — the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250), proving review, sign and broadcast for a funded flow. The live site now serves main `41091d58` (`index-BS8f8g4v.js`), not the token-gaps `1a85258` build named above. O-04 (faucets), O-05 (funded DOGE watch row), O-08 (live camera) and C-21/C-25 item 19 remain open.
+
+**Update (2026-12-04, docs-refresh-2):** the live site now serves main `a3a9a246` (`index-C9wBy08H.js`, gh-pages `e6c59778`, republished 2026-12-04); gates at main `a3a9a246`: vitest 178 files, 4,613 passed + 5 skipped, 0 failed; bundle 4,997,569 / 6,000,000. O-04, O-05, O-08 and C-21/C-25 item 19 remain open. (Update 2026-12-04, docs-refresh-2 rebase onto cafe6cf0: main is now `cafe6cf0`; the live site serves `index-CUfsEb2B.js`, gh-pages `d83dc134`; gates at main `cafe6cf0`: vitest 180 files, 4,678 passed + 5 skipped, 0 failed; bundle 5,024,248 / 6,000,000 live.)
+**Update (2026-12-04, fix-remainders R1-pins lane):** the live site now serves main `d436dfe3` (`index-CIFdVPkO.js`, gh-pages `5e2b8499`, republished 2026-12-04); gates at main `d436dfe3`: vitest 172 files, 4,463 passed + 5 skipped, 0 failed; bundle 4,928,590 / 6,000,000. O-04, O-05, O-08 and C-21/C-25 item 19 remain open.
+
+**Update (2026-12-03, final re-pin pass):** the live site still serves main `4f9b33d9` (`index-BNPSPtru.js`, gh-pages `ba312f8f`) until the fix-audit-3 merge is republished; gates at the merged fix-audit-3 tip `9a8c5477`: vitest 171 files, 4,393 passed + 5 skipped, 0 failed; bundle 4,908,031 / 6,000,000. O-04, O-05, O-08 and C-21/C-25 item 19 remain open.
+
+**Update (2026-12-02, fix-audit-3 Lane B):** the live site now serves main `4f9b33d9` (`index-BNPSPtru.js`, gh-pages `ba312f8f`); gates at the fix-audit-3-b tip: vitest 164 files, 4,182 passed + 5 skipped, 0 failed; bundle 4,871,797 / 6,000,000. O-04, O-05, O-08 and C-21/C-25 item 19 remain open.
+
+**Update (2026-12-02, fix-audit-2 Lane B):** C-18's order text ("wallet loads with 20 tokens … 43 rows") is historical and kept verbatim in the table — the live figures are now 22 tokens / 44 rows (22 natives + 22 default tokens, DECISIONS §S15).
+
 This document REPLACES the first checklist's verdicts (same file, written by
 Reverify Lane 1, coordinator `3e052fbd`, base `b089c28`). The old verdicts
 are kept in the table's "Old verdict" column so every correction is visible;
@@ -114,13 +125,13 @@ flaws, all in the old checklist's own "Method" section:
 | Done (seen working in CDP) | 8 |
 | Partial (some sub-items seen working, some not) | 7 |
 | Missed | 1 |
-| Not verifiable in CDP (reason + alternate proof in evidence) | 25 |
-| In progress (parallel programme / this lane) | 1 |
+| Not verifiable in CDP (reason + alternate proof in evidence) | 26 |
+| In progress (parallel programme / this lane) | 0 |
 | **Total table rows** | **42** |
 
 42 rows cover 41 distinct orders: C-14 and C-33 are one item (the 40 px
 question, decided 2026-11-23 ~14:17). The old checklist claimed 28
-implemented of 39; browser-first re-verification confirms **6 done** of 42.
+implemented of 39; browser-first re-verification confirms **8 done** of 42.
 That is not a claim that 22 orders regressed — most of the difference is
 the old method counting code, merges, pushes and process answers as
 "implemented", where this lane marks those rows "not verifiable in CDP"
@@ -227,13 +238,13 @@ wide, 3 columns, widest word 67 px, no horizontal overflow).
 | O-04 | BTC/ETH/TRX devnet faucets — captcha-blocked; 0 tokens obtained after the captcha-bypass programme | Owner-side only: complete the captchas in their own browser with the wallet-A devnet addresses, or accept BTC/ETH/TRX as unproven | Open; owner action. Wallet-A addresses are in `DEVNET-ISSUES.md` Issue 7. |
 | O-05 | Non-zero DOGE watch-row render unproven | Needs a funded DOGE xpub or an accept | Open since token-gaps. Note from this lane's CDP: watch-only DOGE takes an **xpub**, not a plain address ("Only extended PUBLIC keys or TON public addresses are accepted"). |
 | O-06 | E2E-03/06 need a stable-network run; 1919 settled-dashboard widths not captured | — | **Resolved by this lane (CDP):** 1919 widths captured and viewed (`l8-dash-1919.png` — no clipping, full-width layout). E2E-03/06 stay environment-blocked. |
-| O-07 | Review + sign steps CDP-unverified (vitest-covered only — a fresh disposable wallet holds no funds, so any positive amount is honestly stopped at the details step) | Needs a funded test wallet or an accept | Open; unchanged by this lane. |
+| O-07 | Review + sign steps CDP-unverified (vitest-covered only — a fresh disposable wallet holds no funds, so any positive amount is honestly stopped at the details step) | Needs a funded test wallet or an accept | ✓ CLOSED 2026-11-29 (see the 2026-12-01 update above): the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250), proving review, sign and broadcast for a funded flow. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.) |
 | O-08 | Live camera scan path unverified (headless Chromium denies `getUserMedia`; image-upload fallback verified instead) | Needs the owner's phone | Open; unchanged. Upload fallback CDP-proven again this lane (Base USDC QR prefills). |
-| O-09 | Receive tagline removed in Round 2 item 8 to make the no-scroll steps fit | Owner may miss it — restore it somewhere, or leave it removed | Open; needs owner word. Flagged, not rebuilt without that word. (Note: the no-scroll fit it was removed for does not hold on the Receive QR step — see C-34/C-41.) |
+| O-09 | Receive tagline removed in Round 2 item 8 to make the no-scroll steps fit | Owner may miss it — restore it somewhere, or leave it removed | ✓ RESOLVED 2026-11-28 (see the currency note above): the Receive tagline was restored by fix-all Lane H. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.) |
 | O-10 | Word grid at exactly 1024 px has ~34 px slack for the worst-case word | — | **Resolved by this lane (CDP):** at 1024 px the recovery-word grid is 524 px wide, 3 columns, widest word 67 px, no horizontal overflow. |
-| O-11 | Publish the new desktop build to GitHub Pages vs leave Pages on the saved `67c48e2` build | Needs the owner's pick | Open; needs owner decision. Pages still serves the saved build (`gh-pages ee63a13`, live-verified this lane: 200, JS hash matches the branch). |
+| O-11 | Publish the new desktop build to GitHub Pages vs leave Pages on the saved `67c48e2` build | Needs the owner's pick | ✓ RESOLVED (see the currency note above): GitHub Pages now serves the token-gaps build (`1a85258`, gh-pages `e0bc252`, live JS `index-B9gxTjOm.js`), not the saved `67c48e2` build — and since then main `4f9b33d9` (`index-BNPSPtru.js`, gh-pages `ba312f8f`). (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.) (Updated 2026-12-04, docs-refresh-2: main is now `a3a9a246` (`index-C9wBy08H.js`, gh-pages `e6c59778`).) (Updated 2026-12-04, docs-refresh-2 rebase onto cafe6cf0: main is now `cafe6cf0` (`index-CUfsEb2B.js`, gh-pages `d83dc134`).) |
 | O-12 | README wallet-UI showcase (showcase programme item A) | Blocked: the owner never named the reference repo or attached a link | Open; needs owner input. Nothing invented. |
-| D-01 | **NEW — C-16:** the 980 px breakpoint exists only on unmerged `desktop-layout-v2`. Port just the breakpoint to token-gaps, merge that branch's breakpoint, or accept the mobile layout at 980 px? | Owner decision — porting pre-empts the owner's pending review of the desktop-layout programme | Open; needs owner decision. This lane did not port it. |
+| D-01 | **NEW — C-16:** the 980 px breakpoint exists only on unmerged `desktop-layout-v2`. Port just the breakpoint to token-gaps, merge that branch's breakpoint, or accept the mobile layout at 980 px? | Owner decision — porting pre-empts the owner's pending review of the desktop-layout programme | ✓ RESOLVED (see the currency note above): the 980 px breakpoint merged into token-gaps (`34849a2`, then `b65e8c3`); at 980 px the app now shows the sidebar, not the mobile layout. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.) |
 | D-02 | **NEW — found bug, not an owner order:** `/lock` renders TWO `<main>` landmarks (the app shell's plus the lock screen's `aria-labelledby="lock-title"`), a duplicate-main accessibility defect. No manual "Lock now" control exists anywhere in the UI — the vault locks only via the auto-lock timer. | Referred to Lane 2 (found-bugs lane) — not fixed by this lane | **Resolved (marketing-fix, verified first-hand by Lane D in CDP on this tree):** `/lock` renders exactly 1 `<main>` (measured + screenshot `09-lock-390.png` viewed — clean unlock card) and `/security` has a "Lock now" button (measured `hasLockNow: true`). |
 | D-03 | **NEW — scope note:** the deep-audit programme (C-36) and the marketing-fix programme (C-40) run in parallel; their branches are local-only and unpushed. | Coordinator's call when they land | **Landed (Lane D, 2026-11-23):** both merged into token-gaps — deep-audit via the marketing-fix merge `571f0fb`, marketing-fix at `a8018fd`; token-gaps tip is now `d47d282` (fresh `ls-remote`). |
 

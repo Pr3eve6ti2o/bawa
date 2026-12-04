@@ -55,7 +55,10 @@ as the standing decision rather than a stopgap:
    before writing Bawa's (survey lane-b §7). There is still no
    maintained Kotlin TON SDK to lean on.
 3. **Wallet connection / dApp signing: TON Connect** (the standard
-   protocol; the web wallet already speaks it). No SDK dependency is
+   protocol). NOT implemented: neither the web wallet nor Android
+   speaks TON Connect today — the only mentions are comments in
+   `stonfi-signing.ts` about TON Connect wallets' message limits,
+   `SURVEY-L4-REPORT.md`, and this document. No SDK dependency is
    needed for the transport: TON Connect is a JSON message protocol
    over a bridge.
 4. **Address derivation stays in Trust Wallet Core** (`TonConfig`:

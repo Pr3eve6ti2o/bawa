@@ -6,7 +6,7 @@ Part A records the Web candidates and local Web draft for the Bawa AI Wallet Bui
 
 **Evidence date: 2026-11-10.** Inspections below are marked **verified first-hand 2026-11-10**. Review pins are the inspected SHAs.
 
-**Status (2026-11-28 docs-audit-b, HEAD `ceade79`):** this is a dated Phase 5 research record. Phases 6–7 are done: the Web starter exists in `apps/web` (19 screens at HEAD `ceade79`, up from the 14-screen contract) and the Android starter builds (`./gradlew assembleDebug`, Step 3 APK 53,712,159 bytes, e20cee6; Step 4 APK 133,308,894 bytes, f9f312b). The visual direction recorded below (Bawa Balanced — STYLE-04) is superseded: the owner picked style B (polished financial) on 2026-11-27 (docs/DECISIONS.md §34). Step 4 is DONE (2026-11-28, f9f312b): the Trust Wallet Core 4.8.4 AAR was built from the cloned source and wired into :core (ENGINE_BINDING_AVAILABLE true); on-device derivation has still never been exercised (fixture gate never run). The inspection evidence below (pins, licences, trees) stands as the 2026-11-10 record.
+**Status (2026-11-28 docs-audit-b, HEAD `ceade79`):** this is a dated Phase 5 research record. Phases 6–7 are done: the Web starter exists in `apps/web` (23 screens, up from the 14-screen contract) and the Android starter builds (`./gradlew assembleDebug`, Step 3 APK 53,712,159 bytes, e20cee6; Step 4 APK 133,308,894 bytes, f9f312b). The visual direction recorded below (Bawa Balanced — STYLE-04) is superseded: the owner picked style B (polished financial) on 2026-11-27 (docs/DECISIONS.md §34). Step 4 is DONE (2026-11-28, f9f312b): the Trust Wallet Core 4.8.4 AAR was built from the cloned source and wired into :core (ENGINE_BINDING_AVAILABLE true); the on-device fixture gate has since run on-device and PASSED (Phase 1C, emulator AVD p1c, 2026-12-01). The inspection evidence below (pins, licences, trees) stands as the 2026-11-10 record.
 
 The review covered upstream commit metadata, pinned trees and licence files; token-ui source, demo structure and exclusion checks; and the local Web draft's source and test-file counts. The shadcn/ui inspection did not extend beyond tree and licence, apart from the commit metadata recorded below. Uninspected wallet-screen coverage and build compatibility remain **OPEN**. The draft's claimed screen count was not re-counted.
 
@@ -106,11 +106,11 @@ The `app-web` draft is local at `/home/boxd/workspace/bawa-wallet/app-web`; it i
 
 The draft vault is **not repo-compatible**: the repository has no vault format, and the Web guide's vault is a separate design. The test-block count records the correspondence with the mocked-test claim, not an independently reproduced test-run result.
 
-### Working decision — REPLACE
+### Recommendation — REPLACE (not adopted; no disposition established)
 
-For **plan section 6, decision 4**, the recommendation is adopted as the working decision under the standing all-phases approval. The Web foundation was pre-approved by the owner on 2026-11-10.
+For **plan section 6, decision 4**, the recommendation is REPLACE — but it is a recommendation only, NOT an adopted working decision. The Decisions table in this file records 'Draft treatment — Web: OPEN' and the handoff repeats that no disposition is established; the old heading claiming adoption 'under the standing all-phases approval' contradicted the table (DA-173). The Web foundation was pre-approved by the owner on 2026-11-10; that pre-approval does not establish the treatment of the draft.
 
-**Replace the draft foundation/vault with token-ui (WEB-01), selectively reusing reviewed draft screens where they match the 14-screen contract.**
+**Recommended (not decided): replace the draft foundation/vault with token-ui (WEB-01), selectively reusing reviewed draft screens where they match the 14-screen contract.**
 
 - Use token-ui as the Web component foundation.
 - **Do not promote the draft vault format into a repository standard.**

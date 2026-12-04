@@ -1,7 +1,7 @@
 ---
 title: Wallet App Architecture
 description: Separate key management, watch-only derivation, signing and the user interface into layers with explicit boundaries; keep private material out of the watch-only runtime and review every spend on the signer.
-last-updated: 2026-11-28
+last-updated: 2026-12-01
 ---
 
 # Wallet App Architecture
@@ -59,8 +59,11 @@ The conceptual stack above is realised in the web starter as screens, one
 state provider, a vault, Core, and read-only chain adapters. Secrets live only
 inside the dashed boundary (the vault closure and Core); only public addresses
 and balance results cross to the public-data side. Verified against
-`apps/web/src/` on token-gaps (`8a1d681`); routes, screen list and chain count
-re-checked at `ceade79` (Lane A docs audit, 2026-11-28).
+`apps/web/src/` on main (`41091d58`); routes, screen list and chain count
+re-checked 2026-12-01 (Lane C docs refresh). Not re-checked at main
+`0a1963f2` (2026-12-02, fix-audit-2 Lane A) — `app.tsx` now declares 28
+`<Route` elements and `src/screens` holds 45 non-test screen files, after
+the UI/UX next-phase programme (S1–S6).
 
 ```mermaid
 flowchart TB
@@ -75,12 +78,12 @@ flowchart TB
   end
 
   subgraph STATE["State — apps/web/src/state/wallet-context.tsx"]
-    CTX["apps/web/src/state/wallet-context.tsx<br/>WalletContext provider<br/>VaultState: no-vault / unlocked<br/>Current (8a1d681): auto-lock implemented — optional /security setting, OFF by default<br/>Duration: Immediately / 1 minute / 5 minutes / 15 minutes / 1 hour / 1 day<br/>Enabled behavior: lock after the chosen period; password required to unlock<br/>selectedChain defaults to btc<br/>refreshBalances(): public balances"]
+    CTX["apps/web/src/state/wallet-context.tsx<br/>WalletContext provider<br/>VaultState: no-vault / locked / unlocked<br/>Current (8a1d681): auto-lock implemented — optional /security setting, OFF by default<br/>Duration: Immediately / 1 minute / 5 minutes / 15 minutes / 1 hour / 1 day<br/>Enabled behavior: lock after the chosen period; password required to unlock<br/>selectedChain defaults to btc<br/>refreshBalances(): public balances"]
   end
 
   subgraph WALLET["Wallet layer — apps/web/src/wallet/core.ts"]
     direction TB
-    CHAINS["apps/web/src/wallet/chains.ts<br/>ChainId: 87 chains (22 curated + 65 expansion)<br/>Capabilities: derive, restore, receive, balance, history,<br/>fee-quote, unsigned-plan, local-sign, post-sign-verify<br/>Each: verified / blocked / unsupported / candidate, with evidence<br/>TON fee-quote and post-sign-verify: blocked"]
+    CHAINS["apps/web/src/wallet/chains.ts<br/>ChainId: 87 chains (22 curated + 65 expansion)<br/>Capabilities: derive, restore, receive, balance, history,<br/>fee-quote, unsigned-plan, local-sign, post-sign-verify<br/>Each: verified / blocked / unsupported / candidate, with evidence<br/>TON fee-quote and post-sign-verify: documented, not tested (registry)"]
 
     subgraph SECRET["Secret trust boundary: vault closure + Core<br/>apps/web/src/wallet/vault.ts + apps/web/src/wallet/core.ts"]
       direction TB
@@ -114,14 +117,14 @@ flowchart TB
   style PUBLIC fill:#eff6ff,stroke:#1d4ed8,stroke-width:2px
 ```
 
-The read-only `BalanceProvider` registry is in `apps/web/src/wallet/balance-providers.ts`. The original four adapters are BTC (mempool.space REST), ETH (viem), TRX (TronGrid), and TON (TonCenter); the full 22-chain endpoint table is below, and the remaining 65 expansion chains share the generic EVM adapter (`apps/web/src/wallet/adapters/evm.ts`) or their family adapter.
+The read-only balance adapters live in `apps/web/src/wallet/adapters/`. The original four adapters are BTC (mempool.space REST), ETH (viem), TRX (TronGrid), and TON (TonCenter); the full 22-chain endpoint table is below, and the remaining 65 expansion chains share the generic EVM adapter (`apps/web/src/wallet/adapters/evm.ts`) or their family adapter. (Correction 2026-12-02, fix-audit-3 Lane C: there is no `BalanceProvider` registry file — apps/web/src/wallet/balance-providers.ts never existed in the tree; the adapters are the registry.)
 
 | Network | Adapter | Endpoint URL | Source |
 | --- | --- | --- | --- |
-| BTC | mempool.space REST | API: <https://mempool.space/api><br>Explorer: <https://mempool.space/tx/> | `apps/web/src/wallet/adapters/btc.ts:23` (API) |
+| BTC | mempool.space REST | API: <https://mempool.space/api><br>Explorer: <https://mempool.space/tx/> | `apps/web/src/wallet/adapters/btc.ts:42` (API) |
 | ETH | viem | RPC: <https://ethereum-rpc.publicnode.com><br>History: <https://api.routescan.io/v2/network/mainnet/evm/1/etherscan/api> (Blockscout v2 fallback; was `eth.blockscout.com/api` until 2026-11-28, DECISIONS.md §53)<br>Explorer: <https://eth.blockscout.com/tx/> | `apps/web/src/wallet/adapters/eth.ts:46–66` (RPC/history) |
-| TRX | TronGrid | API: <https://api.trongrid.io><br>Explorer: <https://tronscan.org/> | `apps/web/src/wallet/adapters/trx.ts:21` (API) |
-| TON | TonCenter | JSON-RPC: <https://toncenter.com/api/v2/jsonRPC><br>Explorer: <https://tonviewer.com/transaction/> | `apps/web/src/wallet/adapters/ton.ts:21` (JSON-RPC) |
+| TRX | TronGrid | API: <https://api.trongrid.io><br>Explorer: <https://tronscan.org/> | `apps/web/src/wallet/adapters/trx.ts:31` (API) |
+| TON | TonCenter | JSON-RPC: <https://toncenter.com/api/v2/jsonRPC><br>Explorer: <https://tonviewer.com/transaction/> | `apps/web/src/wallet/adapters/ton.ts:36` (JSON-RPC) |
 
 [Trust Wallet Core](https://github.com/trustwallet/wallet-core) is the low-level, multi-chain library within this architecture, not the whole wallet application. The open-source project reports coverage of over 130 blockchains. Its cross-platform C++ implementation has bindings for iOS, Android and WebAssembly.
 
@@ -263,8 +266,8 @@ The 24-word mnemonic and independently generated data key are disclosed once thr
 
 Before writing the encrypted seed file, the operator must:
 
-1. Record the complete phrase offline, then re-enter the full mnemonic when challenged (full re-entry confirmation, `generate.js:663`).
-2. Store the displayed hexadecimal data key separately from the encrypted seed, then re-enter the data key (`generate.js:686` — the old ‘Type SAVED’ step is gone).
+1. Record the complete phrase offline, then re-enter the full mnemonic when challenged (full re-entry confirmation, `generate.js:727`).
+2. Store the displayed hexadecimal data key separately from the encrypted seed, then re-enter the data key (`generate.js:730` — the old ‘Type SAVED’ step is gone).
 
 A mismatch or interrupted input must abort without publishing the seed file, and diagnostics must remain redacted. These checks acknowledge the operator’s actions; they do not establish that either backup is complete or readable.
 
@@ -334,7 +337,7 @@ Keep address derivation, transaction preparation, signing and chain access as se
 
 ### Watch-only boundary
 
-Restrict the watch-only runtime to public material only (xpubs, zpubs and addresses). Use it to derive and watch addresses; it cannot spend. Use watch-only derivation in Bawa’s `tools/hdwallet-gen` for its 20 supported chains (`btc`, `eth`, `trx`, `ltc`, `doge` and 15 EVM chains: `bsc`, `matic`, `arb`, `op`, `base`, `avax`, `gnosis`, `celo`, `linea`, `mantle`, `scroll`, `opbnb`, `metis`, `aurora`, `fantom`; `derive-daemon.js:60-64`). Treat TON as generation-only.
+Restrict the watch-only runtime to public material only (xpubs, zpubs and addresses). Use it to derive and watch addresses; it cannot spend. Use watch-only derivation in Bawa’s `tools/hdwallet-gen` for its 20 supported chains (`btc`, `eth`, `trx`, `ltc`, `doge` and 15 EVM chains: `bsc`, `matic`, `arb`, `op`, `base`, `avax`, `gnosis`, `celo`, `linea`, `mantle`, `scroll`, `opbnb`, `metis`, `aurora`, `fantom`; `derive-daemon.js:60-64`). Treat TON as generation-only in the CLI tools (one deposit address, no xpub); the web app also has TON balance and history adapters and offline signing — see the scoping note in the derivation section above.
 
 Treat xpubs and zpubs as **sensitive public material**: an xpub cannot sign, but exposing it discloses an ongoing address catalogue, balances, payment history and relationships. Never upload an extended public key to a remote service. Treat fallback providers and multi-provider comparisons as additional disclosures.
 
@@ -346,7 +349,7 @@ Use the worker’s recognised request fields, `chain`, `xpub` and `index`. Do no
 
 ### Signing boundary
 
-Keep the implementation boundary explicit: offline transaction construction and local signing exist in the web app (`apps/web/src/wallet/send.ts` — signers for BTC/ETH/TRX/TON/SOL + the generalised EVM signer for 61 EVM chains; `broadcastSigned` submits for EVM chains via the single Send tap (§73) — the first live mainnet send succeeded 2026-11-29 — and non-EVM chains still cannot broadcast; devnet TON sends ran on `panel-rebuild/devnet-temp`). The repository tooling and the web app pin Trust Wallet Core version `4.9.3`; the Android Step 4 AAR build pins `4.8.4` (`DerivationPolicy.ENGINE_VERSION` is `4.8.4`, corrected when the AAR landed at `f9f312b`). Allow only the separate signer to create spending signatures. Require review of the destination, amount, change and fee on the signer’s own screen before it signs.
+Keep the implementation boundary explicit: offline transaction construction and local signing exist in the web app (`apps/web/src/wallet/send.ts` — signers for BTC/ETH/TRX/TON/SOL + the generalised EVM signer for 61 EVM chains; `broadcastSigned` submits for EVM chains via the single Send tap (DECISIONS.md §73) — the first live mainnet send succeeded 2026-11-29 — and non-EVM chains still cannot broadcast; devnet TON sends ran on `panel-rebuild/devnet-temp`). The repository tooling and the web app pin Trust Wallet Core version `4.9.3`; the Android Step 4 AAR build pins `4.8.4` (`DerivationPolicy.ENGINE_VERSION` is `4.8.4`, corrected when the AAR landed at `f9f312b`). Allow only the separate signer to create spending signatures. Require review of the destination, amount, change and fee on the signer’s own screen before it signs.
 
 Give the signer an immutable unsigned transaction, an explicit chain/network context and the minimum evidence needed to validate the proposed spend. For Bitcoin, include previous-output information sufficient to check input values and scripts. Identify signing keys through a locally authorised key reference, not by passing private keys through application messages.
 
@@ -388,7 +391,7 @@ Track confirmations and chain reorganisations (reorgs). Account for the possibil
 
 **1RPC (Automata)** — a privacy relay that strips request metadata before forwarding to an RPC provider. The wallet no longer uses it: no chain has a 1rpc.io endpoint configured (the Ethereum and Aurora backups moved to DRPC). Links: <https://1rpc.io>, <https://docs.1rpc.io>. (Correction 2026-12-01, Phase 4 Lane 4E.)
 
-- Free: Public plan 200 requests/day, keyless; Starter plan 1,000 requests/day with a free key. The wallet uses the keyless Public plan, so a heavy day can exhaust it — the primary carries the load.
+- Free: Public plan 200 requests/day, keyless; Starter plan 1,000 requests/day with a free key. The wallet uses none of these plans — no chain has a 1rpc.io endpoint configured (see the correction above) — so no 1RPC quota constrains it. These are the provider's published tiers, kept here as reference.
 - Paid: Personal $9.90/month, 40,000 requests/day, adds WebSocket and a 99.9% SLA; Developer $29.90/month, 100,000 requests/day, adds testnets. Source: 1rpc.io pricing, reviewed 2026-11-18.
 
 **Binance public dataseed** — Binance's public BSC endpoint. The wallet uses it as the BNB Smart Chain backup — second of three endpoints (primary PublicNode, then this, then DeFiBit's dataseed `https://bsc-dataseed1.defibit.io`, added 2026-11-28 after the first two 429d the shared sandbox egress and Add Token by contract failed on CAKE).
@@ -473,7 +476,7 @@ Per-chain endpoint table (registry order is primary first; the adapter tries the
 | Aurora (aurora) | 1313161554 | `https://mainnet.aurora.dev`, `https://aurora.drpc.org` |
 | Fantom (fantom) | 250 | `https://rpc.fantom.network`, `https://rpc2.fantom.network`, `https://fantom-mainnet.gateway.tatum.io` |
 
-Two cross-checks against the code: the adapters hardcode the same defaults as the registry (ETH adapter pins `ethereum-rpc.publicnode.com`, the BTC adapter pins mempool.space then Blockstream, the Solana adapter pins PublicNode for both endpoints (solana-rpc.publicnode.com primary, solana.publicnode.com backup)) — registry and adapter agree. And `https://ethereum.publicnode.com` appears only in a comment (`apps/web/src/engine/destination.ts:548`, a chain-id probe note) — it is **not** a configured endpoint, so it is not listed above. The owner can add a custom endpoint per chain in the RPC manager; `validateRpcEndpoint` (`chains.ts`) requires https only, no embedded credentials, no query or fragment, at most 3 endpoints per chain (`MAX_RPC_ENDPOINTS_PER_CHAIN`), and registry endpoints can never be removed — only demoted.
+Two cross-checks against the code: the adapters hardcode the same defaults as the registry (ETH adapter pins `ethereum-rpc.publicnode.com`, the BTC adapter pins mempool.space then Blockstream, the Solana adapter pins PublicNode for both endpoints (solana-rpc.publicnode.com primary, solana.publicnode.com backup)) — registry and adapter agree. And `https://ethereum.publicnode.com` does not appear anywhere in `apps/web/src/` — it is **not** a configured endpoint, so it is not listed above. (The destination.ts:548 comment cited before is gone with that file.) The owner can add a custom endpoint per chain in the RPC manager; `validateRpcEndpoint` (`chains.ts`) requires https only, no embedded credentials, no query or fragment, at most 3 endpoints per chain (`MAX_RPC_ENDPOINTS_PER_CHAIN`), and registry endpoints can never be removed — only demoted.
 
 #### Buy-provider keys and the Relay proxy (owner-configured, 2026-11-28, docs-audit Lane A)
 
@@ -489,7 +492,7 @@ URL is minted server-side with the API secret (POST refresh-token →
 POST auth/session → widgetUrl, valid 5 minutes, single-use sessionId)
 and its readiness is always `needs-backend`. Without a key, each
 provider's Buy row says "Not set up yet — {setupCopy}"
-(`receive.tsx:210`). Full table: CREATE-THIS-SPEC §12.1; "I have a
+(`receive.tsx:214`). Full table: CREATE-THIS-SPEC §12.1; "I have a
 key" section: §20.2.
 
 **Relay proxy — implementable spec.** Full spec: CREATE-THIS-SPEC
@@ -538,9 +541,9 @@ contract; SOL native `11111111111111111111111111111111`; BTC native
 ${proxyUrl}/chains` must return `{ chains: [...] }` of `{ id, name,
 vmType, tokenSupport, disabled }`. CSP: the proxy's origin must be
 added to `connect-src` in `security-headers.ts` at deploy time — the
-CSP cannot learn a host at runtime (`security-headers.ts:68` and `:153`); no
+CSP cannot learn a host at runtime (`security-headers.ts:198`, the `connect-src` directive, and `:47`, the comment summarising the 213 pinned provider origins); no
 Relay/proxy origin is in `connect-src` today. How the app calls it:
-`swap.tsx:935` — `fetchRelayQuote({ fromChain, toChain, fromToken,
+`swap.tsx:1152` — `fetchRelayQuote({ fromChain, toChain, fromToken,
 toToken, fromAmountBaseUnits, fromAddress, toAddress })` on a quote
 attempt, alongside LI.FI and STON.fi; only live quotes compete, the
 cheapest wins (Relay, then STON.fi, then LI.FI on ties). With no
@@ -558,7 +561,7 @@ env var name for them.
 
 #### History indexers — summary
 
-The full per-chain history table and the indexer provider entries live in [docs/06](../06-tracking/README.md#3-rpc-is-not-an-indexer) ("RPC is not an indexer"), where a reader of history looks. The summary: 27 of 87 chains have a verified keyless history indexer — Bitcoin (mempool.space / Blockstream), Ethereum, Polygon, Arbitrum, Optimism, Base, Celo, Scroll, Aurora (Blockscout instances), Avalanche and Mantle (Routescan), TRON (TronGrid), TON (TonCenter), Solana (Solana RPC), Litecoin (Litecoinspace / BlockCypher), Dogecoin (SoChain / BlockCypher), Linea (Etherscan V2, wired 2026-11-24), Gnosis (gnosisscan.io keyless, `d06a224`, 2026-11-28), Manta, Ronin, Fuse, Syscoin, Songbird, PulseChain, Ethereum Classic, Flare and ZetaChain (Blockscout v2 primary, probed live 2026-12-01, Phase 1A). Six chains have **no** working keyless indexer and their history stays blocked, never faked: **BNB Smart Chain, opBNB, Metis, Fantom, Mode, Hemi** — an Etherscan API key or another indexer is an owner decision, not a code fix.
+The full per-chain history table and the indexer provider entries live in [docs/06](../06-tracking/README.md#3-rpc-is-not-an-indexer) ("RPC is not an indexer"), where a reader of history looks. The summary: 26 of 87 chains have a verified keyless history indexer — Bitcoin (mempool.space / Blockstream), Ethereum, Polygon, Arbitrum, Optimism, Celo, Scroll, Aurora (Blockscout instances), Avalanche and Mantle (Routescan), TRON (TronGrid), TON (TonCenter), Solana (Solana RPC), Litecoin (Litecoinspace / BlockCypher), Dogecoin (SoChain / BlockCypher), Linea (Etherscan V2, wired 2026-11-24), Gnosis (gnosisscan.io keyless, `d06a224`, 2026-11-28), Manta, Ronin, Fuse, Syscoin, Songbird, PulseChain, Ethereum Classic, Flare and ZetaChain (Blockscout v2 primary, probed live 2026-12-01, Phase 1A). Seven chains have **no** working keyless indexer and their history stays blocked, never faked: **BNB Smart Chain, opBNB, Metis, Fantom, Mode, Hemi, Base** — an Etherscan API key or another indexer is an owner decision, not a code fix. (Base corrected from verified to blocked 2026-12-02, fix-audit-3 Lane D — its Blockscout instance stopped answering browser fetches and Etherscan V2 refuses chain 8453.)
 
 One flag on the Blockscout and Scrollscan hosts: Blockscout moved all API traffic to its keyed Pro API on 1 July 2026 and retired the per-instance APIs the wallet calls keyless — but Lane B probed those same per-instance hosts live on 2026-11-23 and they returned real transactions with no key. The keyless calls work today and are documented as they are; if they stop answering, history on those chains needs a Pro key (free tier: 100,000 credits/day at 5 requests/second, key required; Builder $49/month). See docs/06 for the full note.
 
@@ -566,7 +569,7 @@ One flag on the Blockscout and Scrollscan hosts: Blockscout moved all API traffi
 
 The providers above are all free tiers with unpublished or tight limits, so the app throttles itself — this is why the wallet behaves the way it does under load.
 
-**Refresh limiter — 4 concurrent network calls.** One shared limiter caps balances + history + token balances together at 4 concurrent calls (`REFRESH_CONCURRENCY_LIMIT`, `apps/web/src/state/wallet-context.tsx:744`). Before it, unlocking fired the whole 43-row dashboard at once — about 50 requests in the first second, most of them JSON-RPC against the same free-tier hosts — the free tiers 429'd and the hero read "$0.00 (Partial)". Pure promise queueing, no timers; raise the cap only with a live 429 measurement behind the change.
+**Refresh limiter — 4 concurrent network calls.** One shared limiter caps balances + history + token balances together at 4 concurrent calls (`REFRESH_CONCURRENCY_LIMIT`, `apps/web/src/state/wallet-context.tsx:796`). Before it, unlocking fired the whole 43-row dashboard at once — about 50 requests in the first second, most of them JSON-RPC against the same free-tier hosts — the free tiers 429'd and the hero read "$0.00 (Partial)". Pure promise queueing, no timers; raise the cap only with a live 429 measurement behind the change.
 
 **Read retries — 3 attempts, then stop.** `fetchWithRetry` (wallet-context) retries a failed read-only fetch 3 times with 1s then 2s delays, honouring the provider's `Retry-After` capped at 30s. `withRetry` (`apps/web/src/wallet/retry.ts`) retries 3 attempts inside a 30-second total budget, base delay 200 ms, max 5 s, full jitter, `Retry-After` honoured for rate-limit errors. Only transient failures retry: 429, 5xx, timeouts and network errors. A failed refresh never blanks data — the last good value stays and the failure is reported.
 
@@ -603,7 +606,7 @@ Adopt the Android guide's 14 numbered screens, H.1 to H.14, as the wallet app's 
 
 Use docs/14 section 5.1 as the wallet app's sole canonical fourteen-screen list and permitted-data reference. Review is a required state of the Send flow; Lock is a required app state. Both platform guides must link to this contract instead of restating the full screen list. Platform-specific guidance must refer to the relevant canonical screen or state without defining an alternative inventory.
 
-> **Currency note (2026-11-28, Lane A docs audit):** the app now also ships Swap, Track and Address book as screens beyond the 14 (`/swap`, `/track`, `/address-book` in `apps/web/src/app/app.tsx`), and Lock as a screen as well as a state (`/lock`). See the docs/14 §5.1 update.
+> **Currency note (updated 2026-12-02, fix-audit-3 C-M16/C-M21; re-verified against `apps/web/src/app/app.tsx`):** the app now also ships Swap, Track and Address book as screens beyond the 14 (`/swap`, `/track`, `/address-book`), Pay and Pay create (`/pay` — the public payer page, outside the AppLayout shell — and `/pay/create`, the merchant create form; S6 payment pages, merged 2026-12-02), Price alerts (`/alerts`) and Activity timeline (`/activity-timeline`), and Lock as a screen as well as a state (`/lock`), plus a catch-all NotFound (`*`) route and a `backup-shares` redirect. In total the app has 25 routes (23 leaf screen routes + the layout parent + the catch-all). See the docs/14 §5.1 update.
 
 ### Backup gate and mnemonic handling
 

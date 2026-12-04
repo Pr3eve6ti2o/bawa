@@ -24,7 +24,7 @@
 
 ## Decision
 
-Use CoinGecko as the default (and only) price provider:
+Use CoinGecko as the default price provider, with CoinLore, DexScreener, TonAPI and Coinbase as fallbacks (added 2026-11-23; see Provider terms):
 
 - Endpoint (one batched call per manual refresh):
   `GET https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,tron,the-open-network&vs_currencies=usd&include_last_updated_at=true`
@@ -42,6 +42,7 @@ Use CoinGecko as the default (and only) price provider:
   (CoinGecko API Terms, section 3: prominent attribution, font size 10+).
 - CSP: exactly one new pinned origin, `https://api.coingecko.com`, in
   `connect-src` (`apps/web/src/app/security-headers.ts`). No wildcard.
+  (Correction 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1G-F12: the "exactly one" figure is the 2026-11-20 decision record — `connect-src` now pins **209** provider origins (208 https + the one wss STON.fi origin, per the `security-headers.ts` header comment), including the fallbacks added 2026-11-23: `api.coinlore.net`, `api.dexscreener.com`, `api.exchange.coinbase.com`, `tonapi.io`, plus the swap/refuel origins, plus six TEMPORARY devnet origins. `api.coingecko.com` remains the price-feed origin; the count grew, the no-wildcard rule stands.)
 
 ## Provider terms (read first-hand 2026-11-20)
 
@@ -219,7 +220,7 @@ Amendment (2026-11-23): the live price feed now covers all 22 chains in the chai
 
 Amendment (2026-11-24): the live price feed now covers all 84 chains in the chain registry (apps/web/src/wallet/prices.ts), using 61 unique CoinGecko ids — most ETH-native chains share Ethereum's id (ethereum); opBNB shares BNB Smart Chain's id (binancecoin); Rootstock shares Bitcoin's id (bitcoin); Noble shares USD Coin's id (usd-coin); Sei EVM and Sei Cosmos share Sei's id (sei-network). No other part of this record changes.
 
-Amendment (2026-11-26, guide-update pass): the live price feed now covers all 87 chains in the chain registry (apps/web/src/wallet/prices.ts), using 64 unique CoinGecko ids — counted first-hand from `PRICE_IDS` (`prices.ts:70`, 87 entries; duplicates: ethereum ×21, bitcoin ×2, binancecoin ×2, sei-network ×2). The 2026-11-24 amendment's "61 unique ids" was a miscount, corrected here. No other part of this record changes.
+Amendment (2026-11-26, guide-update pass): the live price feed now covers all 87 chains in the chain registry (apps/web/src/wallet/prices.ts), using 64 unique CoinGecko ids — counted first-hand from `PRICE_IDS` (`prices.ts:80`, 87 entries; duplicates: ethereum ×21, bitcoin ×2, binancecoin ×2, sei-network ×2). (Line corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1G-F13; was `:70`.) The 2026-11-24 amendment's "61 unique ids" was a miscount, corrected here. No other part of this record changes.
 
 Amendment (2026-11-28, Lane A docs audit): the seven CoinGecko-only chains from the 2026-11-24 amendment are unchanged at 87 chains — `registry/chains.json` coverage at token-gaps `ceade79` records `chainsWithSecondPriceSource: 80` with `coingeckoAloneChains: [fraxtal, velas, telos, songbird, rootstock, pulsechain, xdc]`. No other part of this record changes.
 
@@ -234,9 +235,7 @@ Amendment (2026-11-28, Lane A docs audit): the seven CoinGecko-only chains from 
 - The dashboard hero and asset rows show real prices with source
   ("CoinGecko") and freshness ("Updated just now / N min ago / HH:MM"). No
   polling loop exists anywhere in the feed.
-- The asset-list screen shares `AssetRows` but passes no prices, so its rows
-  show native balances only (honest, no fabricated fiat). Wiring prices there
-  is open follow-up, not a silent gap: see the lane report.
+- The asset-list screen shares `AssetRows` and now passes prices (`apps/web/src/screens/asset-list.tsx:284` — `prices={pricesState.entries}`, `pricesLoading`, `tokenPrices={tokenPricesState.entries}` with freshness and refresh; the screen uses `useLivePrices` and `AssetRows` renders price cells), so its rows show fiat alongside native balances. (The open follow-up above is done — corrected 2026-12-02, fix-audit-3 Lane D.)
 - Known limitation: fiat display rounds to whole cents (the `money.ts`
   semantics). A sub-cent dust balance can round to $0.00; that is exact
   rounding of a true sub-cent value, not a missing price shown as zero — the

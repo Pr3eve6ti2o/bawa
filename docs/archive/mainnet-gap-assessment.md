@@ -1,5 +1,7 @@
 # Mainnet capability and readiness gap assessment
 
+> **Superseded in part 2026-11-29 (note added 2026-12-02, fix-audit-3 Lane G).** The first live mainnet send ran on OP Mainnet 2026-11-29 (tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250), so this assessment's "no broadcast code exists anywhere" and "M-35 remains OPEN: no live send/sign/broadcast" lines are stale. The file is the cited 2026-11-14 evidence, left as written; the current state is in `docs/CAPABILITY-MAP.md` §8–§9.
+
 - **Branch / tip assessed:** `feature/ai-wallet-builder` at `85b8d47` (merge commit, tree clean),
   working copy `/home/boxd/workspace/bawa-builder/bawa` on `muse-vm`.
 - **Date:** 2026-11-14 (evidence dated 2026-11-09 – 2026-11-13, as cited per item).
@@ -10,6 +12,16 @@
   by D5 during assembly (see "Assembly notes").
 - **Verdict: mainnet / production readiness is NOT PASS.** Nothing in this document
   authorises funding, sending, broadcasting, or real-funds use.
+
+> Supersession banner (2026-12-02, fix-audit-3 Lane F, audit-redo finding
+> 1F-F05): superseded in part 2026-11-29 — EVM broadcast is live (first
+> live mainnet send 2026-11-29, OP Mainnet, tx
+> `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`,
+> block 160,185,250; see DECISIONS.md §73), so "no broadcast code exists
+> anywhere" and "M-35 OPEN: no live send/sign/broadcast" no longer hold.
+> The rest of this 2026-11-14 assessment stands as the dated evidence for
+> the gap state at that tip. Do not remove this file — it is the cited
+> evidence for the 2026-11-14 gap state.
 
 ## How to read this document
 
@@ -291,3 +303,26 @@ Grepped test counts are inventory, not executed results. The cited smoke, web vi
 4. No other Sol claim was altered. Every address, hash, path, coin type, chain ID,
    register status, and file/line reference above was checked against D5's first-hand
    reads (lane file `D5-EVIDENCE-NOTES.md`).
+
+## Amendment (2026-12-02, fix-audit-3 C-M51)
+
+The assessment above is left as-run; two of its currency claims are
+superseded by later events, recorded here so the file is not read as
+current:
+
+- "M-35 still lists funding as pending (the doc has not been updated to
+  record the decline)": the owner declined funding on 2026-11-13, retired
+  the rehearsal addresses and destroyed the isolated credentials. Funding
+  is declined, not pending; reopening execution requires a new explicit
+  funding decision and approved setup, not reuse of the retired one.
+- "M-35 remains OPEN: no live send/sign/broadcast has been exercised on
+  any network": the first live send succeeded 2026-11-29 — 0.000048964274351392
+  ETH on OP Mainnet, block 160,185,250, tx
+  `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`
+  (receipt status 1). EVM broadcast is implemented in the example web
+  wallet (`broadcastSigned` in `apps/web/src/wallet/send.ts`); send/sign/
+  broadcast has been exercised for EVM. The tool-surface statements in
+  this assessment still hold for the reference tools
+  (`tools/mainnet-signing/local-signing.mjs`, `tools/mainnet-tx/unsigned-tx.mjs`
+  throwing stubs) — the live send went through the app, not the reference
+  tools — and non-EVM chains still cannot broadcast.

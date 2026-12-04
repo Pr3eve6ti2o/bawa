@@ -252,6 +252,7 @@ Coordinator did the merge lane directly. Hands-on Muse, 0 Sol calls.
   shots in lane-j/, viewed by eye)
 - 390/820/980/1440/1919, no-wallet + wallet-ready. Welcome, Create
   (one button, "One recovery phrase, one wallet — 22 chains"),
+  (Note 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F64: the `/create` hub described here was deleted in P0 (2026-11-27, `33f1ff1` — `create-hub.tsx` deleted; `/create` renders Page not found). There is one "Create wallet" button going straight to `/create-wallet`; see `docs/RENAME-MAP.md` §4.)
   Receive step 1 + details (tagline restored, QR 136 px, template
   row at the fold bottom), Dashboard (sidebar at desktop widths,
   real logos, live prices, Scan 4th tile, no Retry), Networks

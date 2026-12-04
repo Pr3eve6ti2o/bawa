@@ -163,14 +163,16 @@ do NOT silently add it.
 
 ### 2.3 Type
 
-- **Display / headings:** Baloo 2 (`--font-display`), weight 600.
-  `h1` = 28 px / 36 px lh (700, tight), `h2` = 24 px / 32 px (snug),
-  `h3` = 20 px / 28 px — the headings map straight onto the title
-  tokens below, no multiplier. (Corrected 2026-11-29, Lane 3: the
+- **Display / headings:** Inter (`--font-heading`), weights 600/700.
+  `h1` = 24 px / 32 px lh (700), `h2` = 20 px / 28 px (600),
+  `h3` = 16 px / 24 px (600) — the S4 rescale (2026-11-28): the
+  desktop type scale is 12 / 14 / 16 / 20 / 24, so h1 was 28 px and
+  h2 24 px, both above the scale. (Corrected 2026-11-29, Lane 3: the
   35/30/25 px figures this section used to state were never in
   `globals.css` — the base `h1/h2/h3` rules read
-  `--text-title-lg/md/sm`.) Headings are the only Baloo 2 text;
-  everything else is Inter.
+  `--text-title-lg/md/sm`.) Headings render in Inter, not Baloo 2;
+  Baloo 2 stays ONLY as `--font-display` for the one brand touch
+  per screen.
 - **Body / UI:** Inter (`--font-sans`), weights 400/500/600/700.
   Fallback stack: `"Inter", "Noto Sans SC" (latin subsets only),
   ui-sans-serif, system-ui, -apple-system, sans-serif`.
@@ -302,7 +304,7 @@ decision.
 | Mobile | 390 px (design width), 820 px (large phone / small tablet check) | Phone frame: centred 430 px max-width column (`max-w-[430px]`), bottom tab nav, single column. All E2E viewports include 390 and 820. |
 | Shell | **980 px** (`--breakpoint-desktop: 61.25rem`, Tailwind `desktop:` variant) | **Shell only.** Below 980: mobile layout. At/above 980: sidebar + desktop header, bottom nav hidden. This exists because Chrome/Brave force a 980 px viewport in "Desktop site" mode on phones — keying the shell off `lg:` (1024 px) rendered mobile layout on a phone in desktop mode. In-page `lg:` grids stay at 1024 px. |
 | Desktop content | 1024 → 1152 (`xl`) → 1440 (`2xl`) | Content column steps `max-w-[1024px]` → `xl:max-w-[1152px]` → `2xl:max-w-[1440px]`. At 1919 px the column caps at 1440 px; the shell itself is full-bleed. |
-| Narrow task screens | 480 px cap | `/send`, `/receive`, `/import-wallet`, `/mnemonic-backup`, `/assets/:chain` — one focused column, centred, at every width. `/create-wallet`, `/security`, `/lock` are 480 px below desktop and full content width at desktop (two-column layout). |
+| Narrow task screens | 480 px cap | `/send`, `/receive`, `/import-wallet`, `/mnemonic-backup`, `/assets/:chain`, `/pay`, `/pay/create` — one focused column, centred, at every width. `/pay` is the public payer page (outside the AppLayout shell; `screens/payment-page.tsx` renders `max-w-[480px]`); `/pay/create` is the merchant create form (S6 payment pages, merged 2026-12-02; `app.tsx` lists it in the 480 px group). `/create-wallet`, `/security`, `/lock` are 480 px below desktop and full content width at desktop (two-column layout). |
 
 ### 4.2 Mobile shell (below 980 px)
 
@@ -330,7 +332,7 @@ decision.
   label ("Mainnet" / "Devnet test mode"; 10 px was below the
   readability floor — UX-major Lane 2). It is a BUTTON that toggles
   mode — never a static label. Disabled with no vault.
-- **Focused flows hide the nav:** `/send` and `/create-wallet` hide
+- **Focused flows hide the nav:** `/send`, `/create-wallet` and `/lock` hide
   both the sidebar and the bottom nav (and take `pb-0`); the desktop
   header stays for account context. Any new focused flow (e.g. a
   multi-step send review) follows the same rule — full attention, one
@@ -344,7 +346,7 @@ decision.
   `space-y-1 px-3`; active item = sun fill + semibold (the flat coral
   square marker this section used to list was removed — polish lane
   F1, S13: the sun highlight alone marks the active item); hover =
-  sun; collapse button in the footer. 13 nav links in three groups (Money: Home, Assets, Receive, Send, Swap, Activity, Track, Price alerts; Wallets: Wallets, Address book; Settings: Security, Networks, Mnemonic backup), plus the account link in the header. Collapsed = icons only, labels `sr-only`, `title` tooltips. (Corrected 2026-11-29, Lane 3: this section used to say 11 links with no Track in Money — Track joined Money under the watch-only display programme, and Price alerts joined under the repo-survey follow-through, Lane 3.)
+  sun; collapse button in the footer. 14 nav links in four groups (Money: Home, Assets, Receive, Send, Swap, Activity, Track, Price alerts; Wallets: Wallets, Address book; Settings: Security, Networks, Mnemonic backup; Project: Development activity), plus the account link in the header — 15 destinations in the sidebar area. (Corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F47: was 13 links in three groups — the Project group with "Development activity" was added by the second deep-audit programme's Lane H.) Collapsed = icons only, labels `sr-only`, `title` tooltips. (Corrected 2026-11-29, Lane 3: this section used to say 11 links with no Track in Money — Track joined Money under the watch-only display programme, and Price alerts joined under the repo-survey follow-through, Lane 3.)
 - **Desktop header:** 72 px, `border-b ink` (1 px, P3-B), `px-6` (`xl:px-8`):
   account name link left ("No wallet" or account ›), NetworkModePill
   right.
@@ -394,7 +396,7 @@ copying without a licence check.
 | Header: logo \| nav \| network \| wallet status | Bitget developer skill `dapp-common-skill/references/layout.md` (modelled on Uniswap/Aave/OpenSea) | Bawa already matches: logo + account left, network pill right, nav below/side. Keep. Multi-chain: chain selector sits directly under the header, never inside settings. |
 | Feature card first, secondary content second | Same layout reference | Send/Receive forms are the feature card; history/activity is the secondary card below, never above. |
 | Skeleton, never blank | Bitget `ux-patterns.md` (BalanceSkeleton) | Every balance/price/list has a skeleton state. Blank = bug. |
-| Toast follows the transaction lifecycle | Bitget `ux-patterns.md` (`sendWithToast`: waiting → submitted → confirmed / failed, hash linked) | Bawa's Sonner toasts already do this; each toast carries the tx hash + explorer link and survives navigation. Pending toasts never auto-close. |
+| Toast follows the transaction lifecycle | Bitget `ux-patterns.md` (`sendWithToast`: waiting → submitted → confirmed / failed, hash linked) | Bawa's toasts already do this (the app's own ~1 KB store, not the sonner library — see §3); each toast carries the tx hash + explorer link and survives navigation. Pending toasts never auto-close. |
 | Empty state = icon + title + description + ONE action | Bitget `ux-patterns.md` | No wallet → "Create wallet" action. No history → no action, just the honest line. No balance → "Receive" action. Never an empty card. |
 | Human-readable names in address fields | Bitget `ux-patterns.md` (ENS resolution) | Send's recipient field accepts a pasted address first; name resolution is a future lane, not this programme. |
 | Onramp = one button, preset amount, destination address fixed | Coinbase `cbpay-js` README (`PayWithCoinbaseButton`, `presetFiatAmount`) | If a Buy flow ever lands: one "Buy" button beside Send/Receive, amount preset, address pre-filled from the wallet — never a form that re-asks for the address. Owner decision required (needs Coinbase onboarding + keys); not in this programme. |
@@ -464,8 +466,9 @@ the current placement is already right — restyle it, don't move it.
   Warning banners are flat + hairline; errors are red text
   (`text-error`, `role="alert"`), never a squiggle underline.
 - Review step: recipient, amount (tabular Inter, never Baloo 2),
-  network, fee — each on its own labelled row, then ONE coral "Sign &
-  send" button. Broadcast is implemented for EVM only (first live mainnet send 2026-11-29); other chains stay disabled
+  network, fee — each on its own labelled row, then ONE coral "Send"
+  button (one tap signs offline and broadcasts; there is no separate
+  sign step and no "Sign & send" button — the review's only action is "Send", `send-review.tsx:6` (corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F47). Broadcast is implemented for EVM only (first live mainnet send 2026-11-29); other chains stay disabled
   (safety rule — absolute for non-EVM).
 - Result step: success/failure in place, hash shown + copy + explorer
   link, "Done" returns home. Errors preserve the entered values
@@ -474,7 +477,7 @@ the current placement is already right — restyle it, don't move it.
 
 ### Receive / QR (`screens/receive.tsx`, `qr-card.tsx`, `/receive`)
 - Narrow 480 px screen. Order (Bitget pattern, §4.4): chain picker
-  first (sleek search picker — Popular chains first, search replaces
+  first (sleek search picker — search replaces
   sections with a flat filtered list; NOT a grid of every chain), then
   token picker, then the QR card. All chrome around the card is flat
   + hairline (P3-B): the Buy select, token row, template picker,
@@ -509,8 +512,8 @@ the current placement is already right — restyle it, don't move it.
 - Exactly ONE "Create wallet" button in the whole app (owner order).
   It opens the create flow and carries a small message saying what it
   is and that creating it gives access to 87 chains (finish-product
-  Lane I; app is at 87 chains as of the 2026-11-26 guide-update pass). No duplicate create entry anywhere (sidebar, More sheet,
-  welcome — one each, same target).
+  Lane I; app is at 87 chains as of the 2026-11-26 guide-update pass). No duplicate create entry anywhere (sidebar,
+  welcome — one each, same target). (Corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F47: was "sidebar, More sheet, welcome" — the More button and its sheet are gone, §4.2.)
 - Create flow: one choice visible at a time; the multichain/HD choice
   is explicit (one 24-word phrase, one account, each chain's address
   derived from it; EVM chains share one address — the honest copy,
@@ -533,6 +536,7 @@ the current placement is already right — restyle it, don't move it.
   time (mainnet only — devnet is never threaded through watch-only,
   owner decision 2026-11-23). Add-watch flow: address input → chain
   auto-detection shown explicitly ("Detected: Ethereum") → confirm.
+  (Detection UI lives in `import-wallet.tsx:975` — "Detected: {chainConfig(detectedChain).displayName}" — and `wallet/address-detection.ts`, not in `wallet-management.tsx`; corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F47.)
   Watch-only rows are visually distinct (labelled "Watch-only", no
   Send action on them — sending from a watch-only address is
   impossible and must not be offered).
@@ -548,8 +552,7 @@ the current placement is already right — restyle it, don't move it.
   same button, same target, both places.
 
 ### Networks (`screens/network-selection.tsx`, `/networks`)
-- List of 87 chains, searchable, grouped (Popular first, then
-  alphabetical). Each row: logo, name, chain ID, current RPC status.
+- List of 87 chains, searchable, grouped alphabetically. Each row: logo, name, chain ID, current RPC status. (Corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F47: was "grouped (Popular first, then alphabetical)" — there is no Popular grouping in the code; "Popular" has zero hits in `apps/web/src/` outside tests about the removed strip.)
   Devnet toggle lives here AND on the header pill — same flag, both
   places, same failure copy. Selecting a network never navigates away
   silently; it confirms in place.
@@ -573,9 +576,10 @@ the current placement is already right — restyle it, don't move it.
 - Desktop two-column, mobile single column (480 px cap below desktop,
   §4.1). Sections in order: vault lock (auto-lock toggle + duration),
   mnemonic backup, connected wallets, devnet mode, about/version.
-- Auto-lock is OFF by default with a toggle + duration picker; the
-  stored derived key is conditional on the setting (a lock is real
-  when enabled — owner-corrected 2026-11-25).
+- Auto-lock is OFF by default with a toggle + duration picker; there
+  is no stored derived key — the password-only vault (`a606beb`,
+  2026-11-28) removed it entirely; the vault unlocks by password
+  only (a lock is real when enabled — owner-corrected 2026-11-25).
 - Destructive actions (delete wallet, reset) sit last, in their own
   section, with a confirm step — never beside primary actions.
 
@@ -727,7 +731,7 @@ What was checked, and what changed:
 | `ui-ux-pro-max` | Design-system search (`--design-system` "crypto wallet self-custody finance") + `--domain ux` searches: bottom navigation, touch target size, form validation, typography scale, colour contrast; `references/pro-rules.md` + `quick-reference.md` read | Touch rules (44 pt iOS / 48 dp Android / 24 px web minimum, 8 px gaps), form rules (preserve input after failed submit, focusable error summary), contrast 4.5:1, type scale discipline, no-emoji-icons, safe areas, pre-delivery checklist. Palette/type output REJECTED (§7). |
 | `huashu-design` | `SKILL.md` + `references/typography.md`, `references/app-paradigms.md`, `references/app-prototype.md` (skimmed) | Readability floors (body ≥ 14 px, labels ≥ 12 px), real-assets-first, no template decoration, polish loop (screenshot → worst three → fix), app paradigms ("interface as world", "reachability decides form"). Three-direction gate NOT applied (direction pre-chosen by owner). |
 | `design-system` (claudekit) | `SKILL.md` + `references/token-architecture.md` (skimmed) | Three-layer token structure (primitive → semantic → component) — matches how `globals.css` already aliases everything onto the four primitives; used to structure §2. |
-| `design-auditor` | `SKILL.md` skimmed + `scripts/color_contrast_checker.py` RUN | All contrast ratios in §2.1 verified first-hand (13.92 / 10.28 / 5.03 / 2.77 / 4.31 / 13.99). |
+| `design-auditor` | `SKILL.md` skimmed; contrast ratios verified first-hand (no checker script in the repo) | All contrast ratios in §2.1 verified first-hand (13.92 / 10.28 / 5.03 / 2.77 / 4.31 / 13.99). |
 | `apple-design` | `SKILL.md` skimmed | Fluid-motion framing (interruptible, velocity-aware, springs; response kills latency) — informs §2.4 motion tokens. |
 | `borghei-design-system` | `SKILL.md` skimmed | Document/deck theming only (no buttons/form states) — not applicable to product UI; noted, not used. |
 | `banner-design` | `SKILL.md` skimmed | Banner/social creative only — not applicable; noted, not used. |

@@ -32,7 +32,7 @@ offer, and anyone who learns the words can spend from the wallet.
   (`apps/web/src/screens/backup.tsx`), and the phrase never enters
   navigation state, `localStorage`, or logs. (An earlier draft of this
   document described a single-use handoff module at
-  `apps/web/src/wallet/secret-handoff.ts`; no such file exists at
+  apps/web/src/wallet/secret-handoff.ts; no such file exists at
   token-gaps `ceade79` — the module is gone, so the bullet was
   rewritten 2026-11-28.)
 - **Gated reveal.** The recovery phrase is shown only on the mnemonic
@@ -72,9 +72,12 @@ offer, and anyone who learns the words can spend from the wallet.
 
 ## Unlock behaviour
 
-- Unlocking requires the vault password (and the BIP-39 passphrase,
-  if one was used at creation). A wrong password and a tampered
-  ciphertext produce the same single fixed message by design.
+- Unlocking requires the vault password, when one was set at creation
+  — the password is optional (owner order 2026-11-28; a passwordless
+  vault unlocks without one) — and the BIP-39 passphrase, if one was
+  used at creation. A wrong password and a tampered ciphertext produce
+  the same single fixed message by design. (Corrected by fix-audit-3
+  Lane F, 2026-12-02, audit-redo finding 1F-F17.)
 - Locking is explicit (lock action, auto-lock timer) and drops the
   mnemonic. It also hides derived addresses and clears balances and
   history from app state until the vault is unlocked again.

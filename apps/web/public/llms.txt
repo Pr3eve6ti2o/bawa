@@ -4,25 +4,25 @@
 
 ## Start here
 
-- [AGENTS.md](https://github.com/Pr3eve6ti2o/bawa/blob/panel-rebuild/token-gaps/AGENTS.md): Repository instructions — read first. Honesty state, routing table, fixed policy, evidence vocabulary, definition of done.
-- [Documentation index](https://github.com/Pr3eve6ti2o/bawa/blob/panel-rebuild/token-gaps/docs/index.md): The single entry point for Bawa documentation; Diátaxis map (tutorials, how-to, reference, explanation).
-- [Create-this spec](https://github.com/Pr3eve6ti2o/bawa/blob/panel-rebuild/token-gaps/docs/CREATE-THIS-SPEC.md): The canonical guide (§0–§25) — every capability as explicit, ordered, machine-readable instructions, each section traced to repo evidence.
-- [Documentation system](https://github.com/Pr3eve6ti2o/bawa/blob/panel-rebuild/token-gaps/docs/DOCUMENTATION.md): How the docs are organised, written and checked (Diátaxis spine, context engineering, docs-as-code, the checks).
+- [AGENTS.md](https://github.com/Pr3eve6ti2o/bawa/blob/main/AGENTS.md): Repository instructions — read first. Honesty state, routing table, fixed policy, evidence vocabulary, definition of done.
+- [Documentation index](https://github.com/Pr3eve6ti2o/bawa/blob/main/docs/index.md): The single entry point for Bawa documentation; Diátaxis map (tutorials, how-to, reference, explanation).
+- [Create-this spec](https://github.com/Pr3eve6ti2o/bawa/blob/main/docs/CREATE-THIS-SPEC.md): The canonical guide (§0–§32) — every capability as explicit, ordered, machine-readable instructions, each section traced to repo evidence.
+- [Documentation system](https://github.com/Pr3eve6ti2o/bawa/blob/main/docs/DOCUMENTATION.md): How the docs are organised, written and checked (Diátaxis spine, context engineering, docs-as-code, the checks).
 
 ## Reference
 
-- [WALLET_BUILDER.md](https://github.com/Pr3eve6ti2o/bawa/blob/panel-rebuild/token-gaps/WALLET_BUILDER.md): Route a request through the builder.
-- [CONSTRAINTS.md](https://github.com/Pr3eve6ti2o/bawa/blob/panel-rebuild/token-gaps/CONSTRAINTS.md): The written quality bar. Do not weaken it to make a change pass.
-- [Decisions](https://github.com/Pr3eve6ti2o/bawa/blob/panel-rebuild/token-gaps/docs/DECISIONS.md): Dated decision log (§1–§70 and later dated notes).
-- [Capability map](https://github.com/Pr3eve6ti2o/bawa/blob/panel-rebuild/token-gaps/docs/CAPABILITY-MAP.md): What the wallet can and cannot do, by capability.
-- [Testing guide](https://github.com/Pr3eve6ti2o/bawa/blob/panel-rebuild/token-gaps/docs/TESTING.md): Test commands, scope and dated verification records.
-- [Style guide](https://github.com/Pr3eve6ti2o/bawa/blob/panel-rebuild/token-gaps/docs/STYLE-GUIDE.md): Bawa writing style (Google developer docs style guide, adapted to en-GB).
+- [WALLET_BUILDER.md](https://github.com/Pr3eve6ti2o/bawa/blob/main/WALLET_BUILDER.md): Route a request through the builder.
+- [CONSTRAINTS.md](https://github.com/Pr3eve6ti2o/bawa/blob/main/CONSTRAINTS.md): The written quality bar. Do not weaken it to make a change pass.
+- [Decisions](https://github.com/Pr3eve6ti2o/bawa/blob/main/docs/DECISIONS.md): Dated decision log (§1–§81 and later dated notes).
+- [Capability map](https://github.com/Pr3eve6ti2o/bawa/blob/main/docs/CAPABILITY-MAP.md): What the wallet can and cannot do, by capability.
+- [Testing guide](https://github.com/Pr3eve6ti2o/bawa/blob/main/docs/TESTING.md): Test commands, scope and dated verification records.
+- [Style guide](https://github.com/Pr3eve6ti2o/bawa/blob/main/docs/STYLE-GUIDE.md): Bawa writing style (Google developer docs style guide, adapted to en-GB).
 
 ## How-to
 
-- [Create the example web wallet](https://github.com/Pr3eve6ti2o/bawa/blob/panel-rebuild/token-gaps/docs/CREATE-EXAMPLE-WALLET.md): Install and build the example wallet on Node 22.
-- [Send-flow reference](https://github.com/Pr3eve6ti2o/bawa/blob/panel-rebuild/token-gaps/docs/SEND-FLOW.md): The Send flow at AI-usable depth, including the live-send record (§11.7).
-- [Android guide](https://github.com/Pr3eve6ti2o/bawa/blob/panel-rebuild/token-gaps/docs/android-wallet/ANDROID-GUIDE.md): The Android wallet how-to guide (Sections A–K).
+- [Create the example web wallet](https://github.com/Pr3eve6ti2o/bawa/blob/main/docs/CREATE-EXAMPLE-WALLET.md): Install and build the example wallet on Node 22.
+- [Send-flow reference](https://github.com/Pr3eve6ti2o/bawa/blob/main/docs/SEND-FLOW.md): The Send flow at AI-usable depth, including the live-send record (§11.7).
+- [Android guide](https://github.com/Pr3eve6ti2o/bawa/blob/main/docs/android-wallet/ANDROID-GUIDE.md): The Android wallet how-to guide (Sections A–K).
 
 ## Optional
 

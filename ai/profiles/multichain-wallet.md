@@ -9,9 +9,12 @@
 
 <!-- Derived from registry/profiles.json. Do not edit by hand; re-generate after any registry change. -->
 
+Operations map (from `registry/profiles.json`): create I&V · derive I&V · restore DNT · receive DNT · balance not supported · history not supported · fee-quote not supported · plan-transfer not supported · local-sign not supported · verify-signature not supported.
+
 ## Implemented
 
-- generation for BTC/ETH/TRX/TON and watch-only derivation for BTC/ETH/TRX via the repo tools, fixtures exact
+- generation for BTC/ETH/TRX/TON via the repo tools, fixtures exact
+- watch-only derivation for BTC/ETH/TRX via the repo tools, fixtures exact
 - TON watch-only derivation from a 32-byte Ed25519 public key via tools/hdwallet-gen/derive-ton.js, fixture exact (single V4 R2 address, no index)
 - TON single-address generation (V4 R2, wallet ID 698983191)
 

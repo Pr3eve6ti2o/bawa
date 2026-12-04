@@ -7,7 +7,11 @@
 - UI: none / none — DOCUMENTED_NOT_TESTED
 - Verification: DOCUMENTED_NOT_TESTED
 
+Scope note (moved from Sources 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1H-F57): this profile covers ETH derivation via the CLI tools only — ETH derivation does not establish generic EVM-wallet operation. The same scope is stated in Security notes and in the Verification requirements.
+
 <!-- Derived from registry/profiles.json. Do not edit by hand; re-generate after any registry change. -->
+
+Operations map (from `registry/profiles.json`): create I&V · derive I&V · restore DNT · receive DNT · balance not supported · history not supported · fee-quote not supported · plan-transfer not supported · local-sign not supported · verify-signature not supported.
 
 ## Implemented
 
@@ -55,4 +59,3 @@
 - docs/14-wallet-app-implementation
 - docs/mainnet/MAINNET-GUIDE.md
 - M-38
-- tools/hdwallet-gen: ETH derivation does not establish generic EVM-wallet operation

@@ -2,6 +2,8 @@
 
 **Version:** 1.0  
 **Reviewed:** 10 November 2026  
+
+> **Update (2026-12-01, docs-refresh Lane D):** the 'Bawa Balanced' default visual direction recommended below (STYLE-04) is superseded — owner style-B pick 2026-11-27: polished financial style everywhere, illustration only for brand moments (see ADR-0002's 2026-11-28 amendment). The direction entries below remain the 2026-11-10 record.
 **Purpose:** A source-backed, bounded choice catalogue for any AI agent building a wallet with Bawa.
 
 > **Core rule:** Do not ask the user to choose from an imaginary universe of templates. Show only platform-compatible choices recorded in [`UI-TEMPLATE-REGISTRY.yaml`](./UI-TEMPLATE-REGISTRY.yaml), and distinguish actual code foundations from visual references. Hide any source that is not locally available or whose exact upstream revision cannot be reached and verified.
@@ -20,13 +22,13 @@ This catalogue gives the AI three separate things:
 2. **Visual direction choices** - documented design patterns that guide the look and feel. These are not source-code templates.
 3. **Mandatory Bawa UI/security contract** - the 14 screens, states, permitted data and transaction review behaviour that every implementation must preserve.
 
-The AI should ask the user to choose only when the choice has not already been made. The user can always say **"choose for me"**; in that case use the recommended foundation and the Bawa Balanced design direction.
+The AI should ask the user to choose only when the choice has not already been made. The user can always say **"choose for me"**; in that case use the recommended foundation and the current visual direction (style B — polished financial style; "Bawa Balanced" / STYLE-04 was superseded by the owner style-B pick 2026-11-27, ADR-0002 amendment 2026-11-28; corrected by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F16).
 
 ## 2. Important repository reality: catalogue is not the same as vendoring
 
 The Bawa `main` snapshot inspected for this catalogue was commit [`b3814e0b69becf74247577915ab62da19dfaa2d6`](https://github.com/Pr3eve6ti2o/bawa/commit/b3814e0b69becf74247577915ab62da19dfaa2d6), with 74 tree entries. That snapshot did not contain a local `apps/`, `templates/`, Web application or Android application directory. It contains the Bawa documentation and wallet-generation/watch-only tools.
 
-The external projects listed below are **catalogued upstream sources**, not code already bundled in that Bawa snapshot. The registry marks them `fetch_required`. They become locally vendored only after the maintainer or an authorised agent adds them under a controlled `templates/` or equivalent directory (or pins them as submodules).
+The external projects listed below are **catalogued upstream sources**, not code already bundled in that Bawa snapshot. The registry marks them `fetch_required`. They become locally vendored only after the maintainer or an authorised agent adds them under a controlled `templates/` or equivalent directory (or pins them as submodules). One exception has since landed: consenlabs/token-ui (WEB-01, §4.1) is now vendored in `apps/web/src/ui/` — it is no longer a fetch choice; the rest remain upstream sources only.
 
 Therefore:
 
@@ -89,6 +91,7 @@ The exact source records, revisions and capabilities are in [`UI-TEMPLATE-REGIST
 - **Source:** [consenlabs/token-ui](https://github.com/consenlabs/token-ui)
 - **Reviewed revision:** `6380d5d4dfeebf89704c0527e3c552be6ee2d231`
 - **Licence:** MIT
+- **Vendored (not a fetch choice any more):** the token-ui components are vendored in `apps/web/src/ui/` — see `apps/web/src/ui/NOTICE.md`. WEB-01 is the code the app's UI is built from, not an upstream source to fetch.
 - **Stack:** React, Vite and pnpm workspace
 - **What it contains:** a runnable wallet-style UI starter, design tokens, light/dark themes, reusable UI components, wallet-dashboard composition, `DESIGN.md` and `AGENTS.md`.
 - **What it does not contain:** Bawa's wallet engine, derivation, vault, custody, signing, RPC adapters or transaction indexing.
@@ -249,14 +252,9 @@ The single source of truth remains `docs/14-wallet-app-implementation/README.md`
 | 13 | Wallet management | Clear account settings | Accounts, chains, full addresses; no private-key export. |
 | 14 | Security & backup settings | Calm settings | Authentication, auto-lock and backup metadata; never display mnemonic here. |
 
-**Review** is a required state within Send, not a fifteenth screen. **Lock** is an app state, not a separate screen.
+**Review** is a required state within Send, not a fifteenth screen. **Lock** is an app state with its own screen (`/lock`).
 
-**Note (2026-11-28, Lane A docs audit):** the 14-screen contract
-above is the v1.0 (10 Nov 2026) record. The app now also ships Swap,
-Track, Address book and Lock as screens beyond the 14 — `docs/14`
-§5.1 needs updating to record them (flagged 2026-11-28, docs-currency
-Lane B; see `docs/review-rules.md` §1). Until Doc 14 is updated, do
-not present the 14 as the complete shipped screen list.
+(Note removed 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F49: the 2026-11-28 note said `docs/14` §5.1 "needs updating to record" Swap/Track/Address book/Lock — Doc 14 §5.1 already records them, `docs/14-wallet-app-implementation/README.md:311`, "Screens beyond the 14", re-verified 2026-11-29 at `bcf180e`. The 14 above remain the canonical contract; the shipped screens beyond them are recorded in Doc 14 §5.1.)
 
 ## 7. States and behaviours that must appear in the design
 
@@ -335,7 +333,7 @@ The agent should adapt the labels to the user's platform and omit any option tha
 > A. Minimal dark - Phantom-inspired.
 > B. Portfolio-first - Exodus-inspired.
 > C. Security-forward - Rabby-inspired.
-> D. Bawa Balanced - original combination; recommended.
+> D. Bawa Balanced - original combination. (Superseded — no longer recommended; owner style-B pick 2026-11-27: polished financial style. Corrected by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F16.)
 > E. Calm token-centric - imToken Design System-inspired.
 >
 > Reply with a foundation number and a visual direction letter, or say **"choose for me"**.
@@ -354,7 +352,7 @@ Example for Android:
 > A. Minimal dark.
 > B. Portfolio-first.
 > C. Security-forward.
-> D. Bawa Balanced - recommended.
+> D. Bawa Balanced. (Superseded — no longer recommended; owner style-B pick 2026-11-27: polished financial style. Corrected by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F16.)
 > E. Calm token-centric.
 >
 > Reply with a foundation number and a visual direction letter, or say **"choose for me"**.

@@ -24,7 +24,7 @@ The surrounding tools have distinct roles:
 - `compare.js` gives you a diagnostic cross-check of derived addresses against the parent application’s expectations.
 - `decrypt_seed.py` is your recovery utility for the application-specific seed bundle.
 
-At `e3b65fb832db287fdc8d54794980dd0b3456cc12`, the npm `test` script targets `test/smoke.test.js`, which is in this tree; the smoke suite is now 412 checks (TESTING.md; Phase 1D re-run). (The 28-check figure is the dated 2026-11-08 record.) At the former pin `082f7915` the file was absent and the suite belonged only to an unpushed local repair copy.
+At `e3b65fb832db287fdc8d54794980dd0b3456cc12`, the npm `test` script targets `test/smoke.test.js`, which is in this tree; the smoke suite is now 429 checks (TESTING.md; re-run 2026-12-03 at the merged fix-audit-3 tip `9a8c5477` on mild-elm — 429 smoke + 28 register-links = 457 total; was 427, re-run 2026-12-02 at `0a1963f2`; was 412, corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1G-F23). (The 28-check figure is the dated 2026-11-08 record.) At the former pin `082f7915` the file was absent and the suite belonged only to an unpushed local repair copy.
 
 Keep the empty BIP-39 passphrase and the 24-word mnemonic: both are fixed policy. A non-empty passphrase or a different word count gives you a different wallet. The confirmations exist because you have no second chance to record the mnemonic.
 
@@ -175,7 +175,9 @@ This is application-specific encryption at rest, **not** a universal replacement
 
    Your BIP-39 passphrase is **EMPTY**. The data key is a separate recovery key, not that passphrase.
 
-   Check your records before answering the confirmation prompts. Re-enter the full mnemonic (all words, in order), then re-enter the data key. If either re-entry does not match, `seed.enc.json` is not written (`generate.js:663` full re-entry confirmation; `:686` data-key re-entry). The 120-second limit applies to the entire generator subprocess, including time spent recording, checking and answering confirmations. If it expires, the generator is killed and generation fails, even if the mnemonic and data key have already been displayed.
+   Check your records before answering the confirmation prompts. Re-enter the full mnemonic (all words, in order), then re-enter the data key. If either re-entry does not match, `seed.enc.json` is not written (`generate.js:727` full re-entry confirmation; `:730` data-key re-entry). The 120-second limit applies to the entire generator subprocess, including time spent recording, checking and answering confirmations. If it expires, the generator is killed and generation fails, even if the mnemonic and data key have already been displayed.
+
+   **Scrollback risk (M-10).** The seed phrase and data key appear on the controlling terminal, and the generator clears the screen and scrollback before showing them and again after the bundle is written. Clearing cannot retract what a session recorder already captured: scrollback, tmux logs and `script` recordings keep a copy of both secrets together. Confirm a private, unrecorded session with screen sharing off before the secrets appear, and never run generation in a recorded or shared terminal.
 
 6. **Confirm, then inspect the write.**
 
@@ -303,7 +305,7 @@ No `seed.enc.json`, `.env` or backup directory was created. Only an empty secret
 
    Your recovery set needs that seed bundle and its separately stored data key. Save the key now. The seed bundle is written only after both terminal confirmations.
 
-2. **Complete both terminal confirmations.** Re-enter the full mnemonic, then re-enter the data key (`generate.js:663`, `:686`). Do not confirm storage until you have stored and checked your recovery material. If either re-entry does not match, no write happens.
+2. **Complete both terminal confirmations.** Re-enter the full mnemonic, then re-enter the data key (`generate.js:727`, `:730`). Do not confirm storage until you have stored and checked your recovery material. If either re-entry does not match, no write happens.
 
 3. **Check the seed bundle and backup bundle.** Check that:
    - the secrets directory has mode `0700`;

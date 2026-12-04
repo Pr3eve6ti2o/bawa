@@ -10,6 +10,8 @@
 
 <!-- Derived from registry/profiles.json. Do not edit by hand; re-generate after any registry change. -->
 
+Operations map (from `registry/profiles.json`): create I&V · derive I&V · restore I&V · receive I&V · balance I&V · history I&V · fee-quote DNT · plan-transfer I&V · local-sign I&V · verify-signature DNT.
+
 ## Implemented
 
 - in-browser HD wallet creation (BIP-39 24 words, empty passphrase) with password-protected encrypted local vault (AES-256-GCM, PBKDF2 600k) and recovery confirmation reproducing identical addresses, Ethereum only
@@ -27,7 +29,6 @@
 - address book
 - multi-account management (Wallets screen)
 - chains other than Ethereum (no second chain in this template)
-- fee estimator still missing; price feed exists (apps/web/src/wallet/prices.ts, CoinGecko, all 87 chains)
 
 ## Security boundaries
 
@@ -46,14 +47,14 @@
 
 ## Verification requirements
 
-- derivation reproduces the published fixtures
+- derivation reproduces the published ETH fixtures (ETH indices 0 and 1)
 - no secret reaches adapters, UI state, logs or telemetry
 - starter builds from a clean checkout
-- 14-screen contract coverage checked against docs/14 section 5.1
+- screen coverage checked against the template's screen set (features switched off by the template render the template notice instead of their screen)
 - the token-ui foundation completes Phase 5 inspection before adoption and retains UI-only responsibilities (met: Phase 5 inspection done 2026-11-10; foundation adopted in Phase 6)
-- Trust Wallet Core 4.9.3 integration is verified for the web profile without exposing secrets or signing authority to the UI
-- the fixed derivation policy is preserved, including BTC/ETH/TRX-only watch-only derivation and TON single-address generation-only
-- any future transaction construction, send, sign, broadcast or confirmation-policy enforcement has separate implementation and verification evidence on testnet
+- Trust Wallet Core 4.9.3 integration is verified for the web minimal-starter profile without exposing secrets or signing authority to the UI
+- the fixed derivation policy is preserved for ETH only (m/44'/60'/0'/0/i), including ETH-only watch-only derivation
+- any future transaction construction, send, sign, broadcast or confirmation-policy enforcement for ETH has separate implementation and verification evidence on testnet
 
 ## Sources
 

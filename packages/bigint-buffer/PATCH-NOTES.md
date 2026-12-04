@@ -35,7 +35,9 @@ version to upgrade to, and the only audit-suggested fix is a downgrade of
 - `package.json`: version `1.1.6` (one patch above the vulnerable range so
   the advisory no longer matches), `bindings` dependency and all
   build/test scripts removed. No other code changed.
-- `dist/browser.js` and `dist/index.d.ts` are byte-identical to 1.1.5.
+- At the fork, `dist/browser.js` and `dist/index.d.ts` were byte-identical
+  to 1.1.5. DA-171 below changed `dist/browser.js` (and `dist/node.js`
+  and `src/index.ts`), so only `dist/index.d.ts` still is.
 
 ## Equivalence evidence
 
@@ -47,6 +49,23 @@ see `apps/web/src/wallet/bigint-buffer-patch.test.ts`, which pins those
 vectors in the suite. The existing suite (spl-token instruction decoding,
 which exercises u64 through this package) and the CDP SOL/SPL signing proof
 also run against the fork.
+
+## DA-171 (2026-12-01): overflow / negative inputs now throw
+
+The 1.1.5 pure-JS encoder silently truncated on overflow
+(`hex.padStart(width * 2, '0').slice(0, width * 2)` keeps the
+most-significant digits and discards the low-order ones) and mangled
+negatives (`(-1n).toString(16)` is `'-1'`). `toBufferLE`/`toBufferBE`
+now throw a `RangeError` for a negative value, a value that does not fit
+in `width` bytes, or a non-integer/negative width. The dead
+native-converter branches (`converter` was never assigned in this fork)
+are deleted from `src/index.ts`, `dist/node.js` and `dist/browser.js`
+with their `allocUnsafe` call sites, so there is no path back to them.
+`dist/browser.js` is no longer byte-identical to 1.1.5; the three files
+are hand-maintained mirrors (no build script exists in this fork).
+Behaviour for valid inputs is unchanged — the 30-case vector battery in
+`apps/web/src/wallet/bigint-buffer-patch.test.ts` still passes, plus new
+DA-171 cases pinning the throws and the exact-width boundaries.
 
 ## Maintenance
 

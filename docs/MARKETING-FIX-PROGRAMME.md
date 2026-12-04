@@ -297,32 +297,46 @@ H; (7) the `/create` hub is deleted (P0, `33f1ff1`) — one "Create
 wallet" button straight to `/create-wallet`, so the "Coming soon"
 cards question is gone with it; (8) partly — Gnosis and Linea
 history are fixed (keyless gnosisscan.io `d06a224`, Linea Etherscan
-V2 with retry), leaving 4 history-blocked chains (bsc, opbnb,
-metis, fantom), and Fantom pricing now has a CoinLore leg. Items
+V2 with retry), leaving 7 history-blocked chains (bsc, base, opbnb,
+metis, fantom, mode, hemi) — Mode and Hemi joined in Phase 1A and
+Base was blocked 2026-12-02 (M-26; `capabilities.json` marks Base
+history NOT_SUPPORTED, as the other six) — and Fantom pricing now
+has a CoinLore leg. [Correction 2026-12-02, fix-audit-3 Lane F,
+audit-redo finding 1F-F42: this paragraph previously said 4 blocked
+chains; the audit finding said 6, omitting the M-26 Base block —
+the registry truth at main `4f9b33d9` is 7.] Items
 6 (Receive QR on step 1), 9 (reference-repo link) and 10 (live
 camera scan; review/sign CDP-unverified) are still open, as is the
 keyed-indexer decision in item 8.
 
 1. Main QR 136 px vs the 192 px spec (see merge note).
+   ✓ SUPERSEDED (see "Resolved since" above): the QR card was flattened to polished style B with 7 templates A–G and QR codes at 60–62% of card width (QR-card programme). (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
 2. DOGE row Retry — keep it or remove per-row balance Retries entirely;
    DOGE provider path (no working browser fallback when SoChain rate-limits).
+   ✓ RESOLVED (see "Resolved since" above): the DOGE row Retry is gone — zero per-row Retry buttons, one list-level Retry only when at least one balance failed (P0, `3db591e`). (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
 3. 980 px breakpoint (D-01): port it, merge desktop-layout-v2's breakpoint,
    or accept the mobile layout at 980 px.
+   ✓ RESOLVED (see "Resolved since" above): the 980 px breakpoint is merged (shell-only, `34849a2`). (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
 4. Refresh re-wire: redesign `createRefresh` + rewrite its characterisation
    tests, keep it as a tested-but-unused module, or delete it.
+   ✓ RESOLVED (see "Resolved since" above): moot — `wallet-refresh.ts` was deleted by fix-all Lane H (823 lines). (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
 5. Token rows devnet fiat suppression — deliberate or bug?
    (`getTokenRowModel` passes `devnet=false`.)
+   ✓ RESOLVED (see "Resolved since" above): it was a bug, fixed by fix-all Lane H. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
 6. Receive: surface the QR on step 1, or leave the flow as is (Lane 7).
 7. Lane 3: confirm the Create card back on Welcome stands (reverses Lane C
    `2e8d708`); the quiet "couldn't be checked" note under a fresh wallet's
    $0.00; "Coming soon" cards dominating Create (4 of 6).
+   ✓ PARTLY RESOLVED (see "Resolved since" above): the /create hub is deleted (P0, `33f1ff1`) — one "Create wallet" button straight to `/create-wallet`, so the "Coming soon" cards question is gone with it. The Create-card and "couldn't be checked" note parts are not covered by that resolution and stay open. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
 8. History indexer gap (keyed/paid indexer or owner-hosted Blockscout);
    Fantom price always "Price expired" (CoinGecko quote ~6.2 h stale vs
    10-min window); refresh-burst staggering design.
+   ✓ PARTLY RESOLVED (see "Resolved since" above): Gnosis and Linea history are fixed (keyless gnosisscan.io `d06a224`, Linea Etherscan V2 with retry) and Fantom pricing now has a CoinLore leg. Blocked history chains are now 7 (bsc, base, opbnb, metis, fantom, mode, hemi) — Mode and Hemi joined in Phase 1A, Base was blocked 2026-12-02 (M-26); the keyed-indexer decision for them stays open. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18/F42.)
 9. Reference-repo link for the README showcase — still missing; nothing
    from it was used or invented.
 10. Live camera scan path — unverified on a real device; needs the owner's
     phone. Review/sign steps — CDP-unverified (vitest-covered only).
+    ✓ PARTLY RESOLVED 2026-11-29: the review/sign part is closed — the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b…682a05`, block 160,185,250), proving review, sign and broadcast for a funded flow. The live-camera scan part remains open (needs the owner's phone). (Marked by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F42.)
 
 ## Programme record locations
 

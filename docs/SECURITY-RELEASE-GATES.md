@@ -119,7 +119,7 @@ Mainnet activation requires a **separate explicit approval**, plus all applicabl
 
 ### CLOSED — D06 F8 environment-name collision
 
-The `NOVA_*` collision required a rename to **`BAWA_*` with guarded migration** — done: `apps/web/src` has 0 `NOVA_` refs and 11 `BAWA_` refs; `tools/hdwallet-gen` uses `BAWA_ENV_FILE`/`BAWA_SECRETS_DIR`/`BAWA_BACKUP_DIR` as canonical names with the `NOVA_` names as deprecated aliases that warn and refuse on conflict (`generate.js:116,131,136,140,153`; `compare.js:3,16,23,27,29`). (Correction 2026-12-01, Phase 4 Lane 4E.)
+The `NOVA_*` collision required a rename to **`BAWA_*` with guarded migration** — done: `apps/web/src` has 0 `NOVA_` refs and 11 `BAWA_` refs; `tools/hdwallet-gen` uses `BAWA_ENV_FILE`/`BAWA_SECRETS_DIR`/`BAWA_BACKUP_DIR` as canonical names with the `NOVA_` names as deprecated aliases that warn and refuse on conflict (`generate.js:134,149,154,159,172`; `compare.js:3,16,23,27,29`). (Correction 2026-12-01, Phase 4 Lane 4E.)
 
 **Unblocks when:** consumers, configuration, documentation and tests use the new namespace, and the migration is implemented and tested. Guard legacy-variable use explicitly, reject conflicting or ambiguous old/new values, and prevent silent reuse of another application's `NOVA_*` settings. Migration diagnostics must not print secret values.
 

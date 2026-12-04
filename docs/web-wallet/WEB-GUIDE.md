@@ -19,7 +19,11 @@ description: Build a non-custodial Web wallet from the Bawa repository for Bitco
 > - **Evidence:** repo clone at `082f7915`, validation-draft build logs
 > - **Sources fetched on:** 2026-11-08
 
-> **Currency note (2026-11-28, docs-audit-b, token-gaps ceade79).** This guide is a dated 2026-11-08 testnet build spec; its procedures are retained as written. What has changed since: the repository direction is mainnet-first (ADR-0003, see the 2026-11-20 scope note below); the Web starter exists in `apps/web` (Vite 8, 19 screens, Core pin 4.9.3, root lockfile present); the QR scanner is implemented at the decode level plus payment-request URI parsing in the Send flow (`parsePaymentUri`), with live camera on a real phone still unverified; 18 preview screenshots exist in `docs/preview/`; §B step 4's esbuild/iife build path differs from the shipped Vite 8 starter. Do not build a new wallet from the §1-era pins without reading the current tree first.
+> **Currency note (2026-11-28, docs-audit-b, token-gaps ceade79).** This guide is a dated 2026-11-08 testnet build spec; its procedures are retained as written. What has changed since: the repository direction is mainnet-first (ADR-0003, see the 2026-11-20 scope note below); the Web starter exists in `apps/web` (Vite 8, 19 screens, Core pin 4.9.3, root lockfile present); the QR scanner is implemented at the decode level plus payment-request URI parsing in the Send flow (`parsePaymentUri`), with live camera on a real phone still unverified; 29 preview screenshots exist in `docs/preview/` (18 root + 11 in `lane4-bnb-header/`); §B step 4's esbuild/iife build path differs from the shipped Vite 8 starter. Do not build a new wallet from the §1-era pins without reading the current tree first.
+
+> **Lane C re-check (2026-12-01, main `41091d58`).** This guide was re-checked file by file: the 2026-11-28 currency note above still holds (19 screens, 29 preview PNGs in `docs/preview/` — 18 root + 11 in `lane4-bnb-header/`, corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1G-F08; Vite 8.3.8); Sepolia's PublicNode endpoint still answers `eth_chainId` `0xaa36a7` (probed 2026-12-01). Fixes applied in this pass: QR error-correction citations (§G), the vault `removeLegacyStoredKey` line and the 8-character password minimum (§D), the vulnerability-disclosure procedure (§I), the DEX price-leg liquidity floor (§L.3), and the recipient guards (§O.2). The 2026-11-08 pinned-checkout procedures are retained as written. (Update 2026-12-02, fix-audit-3 Lane G: the guide now counts 23 screens and docs/preview/ holds 29 PNGs at main 4f9b33d9.)
+>
+> **Update (2026-12-02, fix-audit-2 Lane A, main `0a1963f2`).** The 19-screen figure in the notes above is superseded — `app.tsx` now declares 28 `<Route` elements and `src/screens` holds 45 non-test screen files (87 files with tests), after the UI/UX next-phase programme (S1 tokens/prices, S2 live chart, S3 swap panel, S4 desktop shell, S5 API key, S6 payment pages). This guide has not been re-checked line-by-line at this tip.
 
 ## A. Scope and starting points
 
@@ -296,13 +300,13 @@ Use this section for testnet only.
 
 The Web app combines PBKDF2 with 600,000 iterations and AES-256-GCM. It uses no AAD: its encrypt call (`vault.ts:375-379`) passes no `additionalData`. (Correction 2026-12-01, Phase 4 Lane 4E: the `bawa-web-vault-v1` AAD never existed in code; the repository envelope AAD is `nova-shop-seed-v1`.)
 
-That AAD deliberately differs from the repo’s `"nova-shop-seed-v1"`. A vault file made by this Web app is not compatible with the repo’s `seed.enc.json`. Do not substitute the Web vault file for that file or treat the two as interchangeable backups.
+The Web vault uses no AAD, while the repo's envelope uses `"nova-shop-seed-v1"`. A vault file made by this Web app is not compatible with the repo's `seed.enc.json`. Do not substitute the Web vault file for that file or treat the two as interchangeable backups.
 
-The 600,000-iteration count follows the OWASP 2023 password-hashing guidance cited by the repo guide. Require the app to define a vault unlock passphrase policy. No minimum length is in evidence; the value remains unset in the open items below. Do not infer a length requirement from the PBKDF2 iteration count.
+The 600,000-iteration count follows the OWASP 2023 password-hashing guidance cited by the repo guide. Require the app to define a vault unlock passphrase policy. The minimum length is 8 characters (`MIN_PASSWORD_LENGTH = 8`, `create-wallet.tsx:54`, `security-settings.tsx:24`; Lane C correction 2026-12-01 — the "unset" claim below is superseded). Do not infer a length requirement from the PBKDF2 iteration count.
 
 ### Session lifetime
 
-The vault unlocks by password only, and the password itself is optional (owner decision; `docs/DECISIONS.md` §54): a password vault boots locked and unlocks with the password; a passwordless vault derives its envelope key from the empty password, so it is effectively unprotected and the UI says so plainly. Auto-lock is an optional setting on the /security page: a toggle plus a duration — Immediately / 1 minute / 5 minutes / 15 minutes / 1 hour / 1 day. When enabled on a password vault, the vault locks after the chosen period and unlocking needs the password; on a passwordless vault auto-lock is inert — there is nothing to lock. Key-storage invariant: the derived key is never stored — no `bawa-vault-key`, no `autoUnlock()`; any legacy entry is deleted on boot, never read (`removeLegacyStoredKey()`, `vault.ts:353`). The derived key lives in memory only while the vault is open. Auto-lock is implemented (`apps/web/src/wallet/auto-lock.ts`).
+The vault unlocks by password only, and the password itself is optional (owner decision; `docs/DECISIONS.md` §54): a password vault boots locked and unlocks with the password; a passwordless vault derives its envelope key from the empty password, so it is effectively unprotected and the UI says so plainly. Auto-lock is an optional setting on the /security page: a toggle plus a duration — Immediately / 1 minute / 5 minutes / 15 minutes / 1 hour / 1 day. When enabled on a password vault, the vault locks after the chosen period and unlocking needs the password; on a passwordless vault auto-lock is inert — there is nothing to lock. Key-storage invariant: the derived key is never stored — no `bawa-vault-key`, no `autoUnlock()`; any legacy entry is deleted on boot, never read (`removeLegacyStoredKey()`, `vault.ts:374`). The derived key lives in memory only while the vault is open. Auto-lock is implemented (`apps/web/src/wallet/auto-lock.ts`).
 
 ### Complete the backup gate before receiving
 
@@ -352,7 +356,7 @@ Bawa contains no transaction construction or signing implementation in the repos
 ### Open items
 
 - **Integrated browser flow:** run on 2026-11-08 (V2: 14 PASS / 0 FAIL / 3 INFO across 17 steps). Live spend was not exercised. See Doc 3, Consolidated open-items register, `OI-039`.
-- **Vault unlock passphrase:** minimum length unset; define and document the required policy. See Doc 3, Consolidated open-items register, `OI-046`.
+- **Vault unlock passphrase:** minimum length is 8 characters (`MIN_PASSWORD_LENGTH = 8`, `create-wallet.tsx:54`, `security-settings.tsx:24`) — `OI-046` closed by this correction (Lane C, 2026-12-01). See Doc 3, Consolidated open-items register, `OI-046`.
 - **Core 4.9.2 EIP-1559:** demonstration complete for the construction/signing demonstration scope (D21, 2026-11-08); in-browser offline signing has since been verified (SOL native + SPL in the browser; BTC exact-spend signing re-probed with the real WASM core); broadcast was never exercised in that demonstration — Section F. See Doc 3, Consolidated open-items register, `OI-004`.
 - **Live creation/restore:** performed in the V2 browser run (2026-11-08). See Doc 3, Consolidated open-items register, `OI-039`.
 - **Backup-screen cleanup:** state explicitly what clears the displayed phrase and confirmation text, and when. See Doc 3, Consolidated open-items register, `OI-047`.
@@ -620,6 +624,8 @@ Choose the look, framework and components yourself. This section defines a contr
 
 The canonical screen list and permitted-data contract are defined in docs/14 section 5.1. This guide provides platform-specific implementation guidance, not a separate screen inventory. Review is a required state of Send; Lock is a required app state.
 
+> **Currency note (2026-12-02, fix-audit-3 C-M21):** the live app has 25 routes (docs/14 §5.1), not just the 14 of the validation draft — including the S6 payment pages, merged 2026-12-02: `/pay` (the public payer page, outside the AppLayout shell — a payer opens a payment link, reviews the amount and asset, and pays from the wallet) and `/pay/create` (the merchant create form, inside the shell). Both are 480 px narrow task screens (DESIGN-SYSTEM.md §4.1). Payment status is derived by `derivePaymentStatus` (`apps/web/src/wallet/payment-pages.ts`); the payer-side confirmation view is wired in `apps/web/src/wallet/payment-confirmation.ts`.
+
 **Validation evidence:** the screen list and expected states come from the Web validation draft’s build log. The draft is local-only, in no repository: its fourteen screens were written and its 31 unit tests pass, and the integrated browser flow was run on 2026-11-08 (V2: 14 PASS / 0 FAIL / 3 INFO across 17 steps, real headless browser; Section D). Live spend was not exercised. Treat this as evidence for the screen list and expected states, not for a completed live-spend flow.
 
 Define both states — empty and locked — on each screen.
@@ -629,7 +635,7 @@ If you want a starting point for the presentation layer, the UI-template appendi
 
 Receive-QR and scanning are both in scope, resolved by the user on 2026-11-08. Remaining OPEN items concern specification details, implementation/API integration and verification — not whether to include either feature.
 
-Receive must show the selected address, an explicit network label and an actual QR using the Receive QR payloads table in docs/07. Generate and verify the QR through `P.renderAndVerifyQr` (the docs/07 verification contract). The Receive card renders at error correction level H (`qr-card.tsx:634`, `level="H"`) — the centre-logo templates excavate modules under the mark, which needs the 30% tolerance; decode-verified in CDP, never trusted from the render alone. Backup-share QRs render at M (`backup.tsx:646`). Display request information not carried by the QR separately.
+Receive must show the selected address, an explicit network label and an actual QR using the Receive QR payloads table in docs/07. Generate and verify the QR through `P.renderAndVerifyQr` (the docs/07 verification contract). The Receive card renders at error correction level H (`qr-card.tsx:840`, `level="H"`) — the centre-logo templates excavate modules under the mark, which needs the 30% tolerance; decode-verified in CDP, never trusted from the render alone. Backup-share QRs render at M (`backup.tsx:717`). Display request information not carried by the QR separately.
 
 QR payment-request scanning is specified in Section F. See Doc 3, Consolidated open-items register, `OI-037`.
 
@@ -648,7 +654,7 @@ Payments to an address the wallet never showed (used from the same phrase by oth
 
 - **QR receive:** RESOLVED — keep receive-QR and scanning, user decision 2026-11-08. See Doc 3, Consolidated open-items register, `OI-037`.
 - **Browser validation:** the fourteen screens were written in the validation draft, and the integrated browser flow was run on 2026-11-08 (V2: 14 PASS / 0 FAIL / 3 INFO across 17 steps, real headless browser). Live spend was not exercised. See Doc 3, Consolidated open-items register, `OI-039`.
-- **Screenshots:** 18 preview PNGs exist in `docs/preview/` (9 screens x mobile/desktop).
+- **Screenshots:** 29 preview PNGs exist in `docs/preview/` (18 root — 9 screens x mobile/desktop — + 11 in `lane4-bnb-header/`).
 
 ## H. Testing
 
@@ -820,7 +826,7 @@ If you suspect compromise of a vault file, phrase or signing key:
 
 No incident has been recorded for this guide. Keep this procedure available so you do not invent one under pressure.
 
-The repo has no vulnerability disclosure procedure or contact. Treat this as a gap, and establish your own disclosure contact before any release claim.
+A vulnerability disclosure procedure is documented in `SECURITY.md:21` (`docs/SECURITY.md`, GitHub private vulnerability reporting for this repository; no private email contact is published). (Lane C correction 2026-12-01 — the "no procedure" claim is superseded.)
 
 ### Ship and check the Content Security Policy
 
@@ -882,7 +888,7 @@ Consult repo docs 08, 13, 14, 15, 16 and `SECURITY.md` at `e3b65fb832db287fdc8d5
 
 ### Open items
 
-- No vulnerability disclosure procedure or contact exists in the repo. See Doc 3, Consolidated open-items register, `OI-065`.
+- Vulnerability disclosure procedure now exists (`SECURITY.md:21`, GitHub private vulnerability reporting) — `OI-065` closed by this correction (Lane C, 2026-12-01). See Doc 3, Consolidated open-items register, `OI-065`.
 - No external security review has been scoped or run. See Doc 3, Consolidated open-items register, `OI-055`.
 - No recovery rehearsal has been executed. See Doc 3, Consolidated open-items register, `OI-056`.
 - CSP: verify only against the served build (Section J); do not treat a policy example as a deployed-build result. See Doc 3, Consolidated open-items register, `OI-057`.
@@ -1090,7 +1096,7 @@ Coverage: 80 of 87 chains have at least one verified fallback. Seven chains are 
 
 ### L.3. Token prices
 
-Price a token by its network + contract address, never by name or symbol. The DEX leg (`apps/web/src/wallet/dex-prices.ts`) picks the pair with the highest reported liquidity. There is no minimum-liquidity floor on that leg at this writing: a thin or manipulated pair can feed a token row and the portfolio total, so treat any token whose only price is a low-liquidity DEX pair as unverified and do not let it dominate the total. A token with no verified price shows "price unavailable" and contributes nothing to the total.
+Price a token by its network + contract address, never by name or symbol. The DEX leg (`apps/web/src/wallet/dex-prices.ts`) picks the pair with the highest reported liquidity. That leg applies a minimum-liquidity floor of $50,000 (`DEX_MIN_LIQUIDITY_USD`, `price-helpers.ts:278`) and a minimum pair age of 1 hour (`DEX_MIN_PAIR_AGE_MS`, `price-helpers.ts:290`): a pair below the floor or younger than an hour is not a price. (Lane C correction 2026-12-01 — the "no floor" claim is superseded.) A thin or manipulated pair that passes the floor can still feed a token row and the portfolio total, so treat any token whose only price is a low-liquidity DEX pair as unverified and do not let it dominate the total. A token with no verified price shows "price unavailable" and contributes nothing to the total.
 
 ### L.4. The portfolio total
 
@@ -1173,7 +1179,7 @@ An attacker poisons a wallet by sending a dust transaction from an address that 
 3. **An exact book match always wins.** An address that exactly matches a saved entry is never flagged as a lookalike of another entry, however similar the two are.
 4. **Treat dust as a signal.** A tiny incoming transaction from an address that is a lookalike of a known address is the poisoning pattern: flag it, and never auto-save a dust sender into the book.
 
-What is not guarded yet: zero and burn addresses, a token's own contract as the recipient, and a first-time-recipient warning are not implemented at this writing. Do not claim them. The Send flow's other recipient checks — local format validation and the chain check — are specified in Section F.
+All three are implemented (audit W-12): zero/burn addresses are blocked by `validateRecipient` (`address-detection.ts:237`, "This is a burn address — anything sent here is lost forever"); sending to the selected token's own contract warns (`address-detection.ts:332-338`); and a first-time-recipient note is shown (`send.tsx:3026`). (Lane C correction 2026-12-01 — the "not implemented" claim is superseded.) The Send flow's other recipient checks — local format validation and the chain check — are specified in Section F.
 
 ## P. Accounts (multi-account)
 

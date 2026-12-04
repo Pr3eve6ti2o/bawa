@@ -588,3 +588,14 @@ Offline signing + verification (§6 item 6), disposable fresh mnemonics, no broa
 - QR decode check used generated PNGs, not the rendered `qrcode.react` SVG (Lane 2 boundary, unchanged).
 - Broadcast is DISABLED in every adapter and in `broadcastSigned`; mainnet broadcasting stays disabled until separately authorised. Send signs offline only and says so.
 - The temporary live-check and probe scripts live in `/tmp` on muse-vm (ephemeral); their outputs above are the recorded evidence, not permanent tests — the suite stays offline-deterministic.
+
+## Amendment (2026-12-02, fix-audit-3 C-M34)
+
+§6 item 9 above says "`npx vitest run` in `apps/web`: 281/281 passed
+(22 test files)". The file count is wrong. Both this file and
+`implementation-report.md` describe the same run — Lane A at `fe6fd76`,
+`npm test` 281/281 pass — but `implementation-report.md:110` says
+"29 files". Counted first-hand: `git ls-tree -r --name-only fe6fd76 --
+apps/web/src` lists 29 `*.test.ts` / `*.test.tsx` files (9 screen tests,
+5 engine tests, 5 adapter tests, 10 wallet/app tests). The correct count
+is 29; the "22" in §6 item 9 is left as-run above and corrected here.

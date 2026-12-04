@@ -1,12 +1,12 @@
 ---
 title: Signing, Descriptors, PSBT and Hardware
 description: Keep signing in a separate trust domain from tracking; use output descriptors and PSBT to hand unsigned transactions to a hardware signer, and verify the signed result before broadcast.
-last-updated: 2026-11-08
+last-updated: 2026-12-01
 ---
 
 # Signing, Descriptors, PSBT & Hardware
 
-Verified against commit `754721cd` (documentation-only rewrite; code identical to `e3b65fb832db287fdc8d54794980dd0b3456cc12`).
+Verified against main `41091d58` (2026-12-01, Lane C docs refresh; was `754721cd`) — not re-checked line-by-line at main `0a1963f2` (2026-12-02, fix-audit-2 Lane A) or at the fix-audit-3-b tip (2026-12-02, fix-audit-3 Lane B).
 
 How-to guide.
 
@@ -58,7 +58,7 @@ For high-value systems, move signing into an offline or hardware-backed trust do
 
 ---
 
-The dedicated EIP-1559 construction/signing demonstration was verified on Core 4.9.2 (D21, 2026-11-08), with `txMode: 1` producing a `0x02` envelope and Python independently recovering the published fixture sender. Verification was limited to Node v24; browser send/sign was not exercised and nothing was broadcast.
+The dedicated EIP-1559 construction/signing demonstration was verified on Core 4.9.2 (D21, 2026-11-08), with `txMode: 1` producing a `0x02` envelope and Python independently recovering the published fixture sender. Verification was limited to Node v24; browser send/sign was not exercised and nothing was broadcast. (Correction 2026-12-01, Lane C docs refresh: those limits are superseded — browser send/sign has since been exercised and the first live mainnet send ran 2026-11-29, OP Mainnet tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`; the supported Node version is 22.)
 
 ## The fixed derivation policy
 
@@ -71,7 +71,7 @@ Identify this policy as `bawa-derivation-policy-v1` so a future change is detect
 | TRX | BIP-44, `m/44'/195'/0'/0/i` |
 | TON | Generation-only from `m/44'/607'/0'`, single deposit address, no xpub |
 | BIP-39 mnemonic | [BIP-39](https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki), 256-bit entropy, 24 words |
-| BIP-39 passphrase | Empty, zero characters (guide-model / CLI-tools policy — the example web wallet accepts a non-empty passphrase at import, `import-wallet.tsx:351-367`) |
+| BIP-39 passphrase | Empty, zero characters (guide-model / CLI-tools policy — the example web wallet accepts a non-empty passphrase at import, `import-wallet.tsx:358-371`) |
 
 Changing these values can produce different addresses. Do not add alternative paths, and never change this policy in a wallet built from this guide. Check every derivation setting against this versioned table.
 
@@ -89,7 +89,7 @@ Different paths, a changed mnemonic or a non-empty BIP-39 passphrase produce dif
 
 **BIP-39 mnemonic.** Changing the word count changes the seed and addresses. Use a 24-word mnemonic to encode the required 256 random bits plus 8 checksum bits. The checksum adds no independent randomness. Check the 256-bit entropy requirement and the 24-word count.
 
-**BIP-39 passphrase.** A non-empty BIP-39 passphrase changes the seed and addresses. Use the fixed empty BIP-39 passphrase, which contributes no additional secret, to keep the seed determined by the mnemonic alone. Check that the value contains zero characters (CLI-tools policy only; the web wallet keeps a session passphrase, `vault.ts:677`).
+**BIP-39 passphrase.** A non-empty BIP-39 passphrase changes the seed and addresses. Use the fixed empty BIP-39 passphrase, which contributes no additional secret, to keep the seed determined by the mnemonic alone. Check that the value contains zero characters (CLI-tools policy only; the web wallet keeps a session passphrase, `vault.ts:675`).
 
 NFKD-normalise the BIP-39 mnemonic and BIP-39 passphrase. Derive the 64-byte seed from the normalised mnemonic using PBKDF2-HMAC-SHA512 with 2,048 iterations and a salt of `"mnemonic"` plus the normalised BIP-39 passphrase. Assess seed-guessing resistance separately from randomness quality, implementation security and device compromise.
 
