@@ -18,10 +18,10 @@
 //   3. Embed & share — the link + QR + website and bot snippets +
 //      the masked key, so the merchant can put the page anywhere.
 //
-// Creation derives a FRESH address per chain in the page
-// (createFreshReceiveAddress, one call per chain — the fresh index
-// is per chain, so each chain's index advances and the address is
-// recorded as discovered for that chain), then groups agreeing EVM
+// Creation derives a FRESH address per chain in the page (one
+// batched createFreshReceiveAddresses call — the fresh index is per
+// chain, so each chain's index advances and the address is recorded
+// as discovered for that chain), then groups agreeing EVM
 // addresses under one 'evm' key (groupPaymentAddresses). The link
 // carries only the page's details — never the seed, the xpub, or
 // the API key. The created page is stored (payment details + the
@@ -123,7 +123,7 @@ export function PaymentCreateScreen() {
     vaultState,
     devnetEnabled,
     customTokens,
-    createFreshReceiveAddress,
+    createFreshReceiveAddresses,
   } = useWallet();
   const [searchParams] = useSearchParams();
 
@@ -463,19 +463,24 @@ export function PaymentCreateScreen() {
       // One fresh address per chain in the page (the fresh index is
       // per chain), then grouped: agreeing EVM addresses share one
       // 'evm' key, differing ones keep their own.
-      // Sequential, NOT Promise.all: every fresh-address call runs the
-      // shared receive-derivation refresh, which carries a generation
-      // counter — a second concurrent refresh discards the first one's
-      // result, so the losing chain reads back null and creation fails
-      // with "Could not make a new address". Verified live 2026-12-04:
-      // eth-only and sol-only both create fine, the pair in parallel
-      // does not. The sequential cost is one refresh per chain, and
-      // each refresh derives per distinct index value, so it stays
-      // small even for "all" (two index values, not one per chain).
-      const entries: Array<{ chain: ChainId; address: string | null }> = [];
-      for (const chain of pageChains) {
-        entries.push({ chain, address: await createFreshReceiveAddress(chain) });
-      }
+      // Batched (L-02), NOT one call per chain and NOT Promise.all:
+      // every fresh-address call runs the shared receive-derivation
+      // refresh, which carries a generation counter — a second
+      // concurrent refresh discards the first one's result, so the
+      // losing chain reads back null and creation fails with "Could
+      // not make a new address" (S6-07, b8b681b8: eth-only and
+      // sol-only both create fine, the pair in parallel does not).
+      // The sequential per-chain loop fixed the race but cost one
+      // full refresh per chain, and all-mode creation (26 chains)
+      // never reached the ready state in live preview (SG-QA L-02).
+      // One batched call bumps every page chain's index and runs a
+      // single refresh — the same work as a single-chain creation.
+      const fresh = await createFreshReceiveAddresses(pageChains);
+      const entries: Array<{ chain: ChainId; address: string | null }> =
+        pageChains.map((chain) => ({
+          chain,
+          address: fresh[chain] ?? null,
+        }));
       for (const entry of entries) {
         if (entry.address === null || entry.address === '') {
           setCreateError('Could not make a new address. Try again.');

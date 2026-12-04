@@ -827,6 +827,54 @@ describe('multi-token per-chain addresses', () => {
     ).toThrow('Invalid payment address.');
   });
 
+  it('accepts the Ronin ronin: address form on EVM chains (L-02)', () => {
+    // Ronin is an EVM chain but Trust Wallet Core derives its
+    // addresses with the ronin: prefix, so the old evm-only check
+    // rejected every all-mode page (Ronin is one of the 26 payable
+    // chains) with "Invalid payment address." — the failure the
+    // batched derivation exposed. The prefixed address keeps its own
+    // key (it differs textually from the agreeing 0x addresses, so
+    // the EVM set splits and every EVM chain keeps its own key) and
+    // the link parses back; a ronin: address on another chain still
+    // fails.
+    const RONIN_ADDRESS = 'ronin:3235dfd858C9F699C0E875FFdc96660459050E7B';
+    expect(
+      groupPaymentAddresses(
+        [
+          { chain: 'eth', address: ETH_ADDRESS },
+          { chain: 'arb', address: ETH_ADDRESS },
+          { chain: 'ronin', address: RONIN_ADDRESS },
+        ],
+        false,
+      ),
+    ).toEqual({ eth: ETH_ADDRESS, arb: ETH_ADDRESS, ronin: RONIN_ADDRESS });
+    expect(() =>
+      groupPaymentAddresses(
+        [
+          { chain: 'eth', address: RONIN_ADDRESS },
+          { chain: 'ronin', address: RONIN_ADDRESS },
+        ],
+        false,
+      ),
+    ).toThrow('Invalid payment address.');
+    const params = multiParams({
+      chains: ['eth', 'ronin'],
+      options: [
+        { chain: 'eth', tokenContract: USDC_ETH, tokenDecimals: 6, tokenSymbol: 'USDC' },
+        { chain: 'eth', tokenSymbol: 'ETH' },
+        { chain: 'ronin', tokenSymbol: 'RON' },
+      ],
+      addresses: { evm: ETH_ADDRESS, ronin: RONIN_ADDRESS },
+    });
+    const link = buildMultiPaymentPageLink('https://example.invalid', params);
+    expect(link).toContain(`a_ronin=${encodeURIComponent(RONIN_ADDRESS)}`);
+    const parsed = parseMultiPaymentPageLink(new URL(link).search);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.params.addresses.ronin).toBe(RONIN_ADDRESS);
+    }
+  });
+
   it('round-trips differing EVM addresses: each chain keeps its own', () => {
     const params = multiParams({
       chains: ['eth', 'arb'],
