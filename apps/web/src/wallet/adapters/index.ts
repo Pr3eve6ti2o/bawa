@@ -16,6 +16,7 @@ import { createTronAdapter } from './trx';
 import { createTonAdapter } from './ton';
 import { createBtcAdapter } from './btc';
 import { createEvmAdapter } from './evm';
+import { ankrApiKey } from './ankr';
 import { createSolanaAdapter } from './sol';
 import { createLtcAdapter } from './ltc';
 import { createDogeAdapter } from './doge';
@@ -125,6 +126,12 @@ export function registerAllAdapters(): void {
   // plus Ronin — the adapter normalises Ronin's ronin: prefix in
   // evm.ts). Filecoin is not an adapter chain: its wallet address is
   // f1…, not 0x, so viem cannot serve it.
+  // Payment-chain allowlist lane (2026-12-04): the shared Ankr
+  // Advanced API token for BSC/Base history, read once at startup
+  // (build-time VITE_ANKR_API_KEY, the buy-provider pattern). Empty
+  // = history stays `unavailable` for both chains, with the honest
+  // setup reason. Never a key value here.
+  const ankrKey = ankrApiKey();
   for (const chain of EVM_TX_CHAINS) {
     if (adapters.has(chain)) continue;
     const config = CHAINS[chain];
@@ -150,6 +157,9 @@ export function registerAllAdapters(): void {
           historyExplorerBase: config.historyExplorerBase,
           historyApiBase: config.historyApiBase,
           ...(history !== undefined ? history : {}),
+          ...((chain === 'bsc' || chain === 'base') && ankrKey !== null
+            ? { historyAnkrApiKey: ankrKey }
+            : {}),
         },
         { rpcUrls: () => resolveRpcEndpoints(chain) },
       ),

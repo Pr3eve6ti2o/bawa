@@ -71,8 +71,14 @@ function isBlockscoutV2Chain(
  * single-tx lookup fails in the browser, like its v1/v2 history
  * lists — so /track answers "unsupported" honestly until a Base
  * lookup is wired.
+ *
+ * BSC is excluded (payment-chain allowlist lane, 2026-12-04):
+ * its explorer base is bscscan.com — Etherscan-compatible v1,
+ * keyed — not a Blockscout host, so there is no v2 lookup to fan
+ * out to; the explorer base exists only for the tx links on Ankr
+ * history rows.
  */
-const NO_BLOCKSCOUT_V2_LOOKUP: ReadonlySet<ChainId> = new Set(['linea', 'base']);
+const NO_BLOCKSCOUT_V2_LOOKUP: ReadonlySet<ChainId> = new Set(['linea', 'base', 'bsc']);
 
 function hasBlockscoutV2Lookup(chain: ChainId): boolean {
   if (NO_BLOCKSCOUT_V2_LOOKUP.has(chain)) return false;

@@ -802,6 +802,15 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
       'https://bsc-dataseed1.defibit.io',
     ],
     evmChainId: 56,
+    // Payment-chain allowlist lane (2026-12-04): BscScan is the
+    // canonical BSC explorer; the EVM adapter uses it for the tx
+    // links on Ankr history rows. History itself still comes from
+    // Ankr, not from BscScan — Etherscan V2 is paywalled per-chain
+    // for BSC. BscScan is not a Blockscout host, so no v2 read is
+    // derived from this base. The history capability stays blocked
+    // until the Ankr key is set and a live keyed cross-check passes
+    // (see docs/CREATE-THIS-SPEC.md §32.5).
+    historyExplorerBase: 'https://bscscan.com',
     capabilities: capabilitiesForBalanceChain('bsc'),
   },
   matic: {
@@ -914,6 +923,13 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     // never derives a v2 base for this host (see evm.ts) and the
     // tracker reports Base lookups unsupported (see tracker.ts), so
     // no code path fetches the dead host.
+    // Payment-chain allowlist lane (2026-12-04): the keyed indexer
+    // now EXISTS — the EVM adapter reads Ankr Advanced API history
+    // when VITE_ANKR_API_KEY is configured (see adapters/ankr.ts) —
+    // but the capability stays blocked until the key is set and a
+    // live keyed cross-check passes (see
+    // docs/CREATE-THIS-SPEC.md §32.5). Until then the adapter
+    // reports history `unavailable` with the honest setup reason.
     historyExplorerBase: 'https://base.blockscout.com',
     capabilities: capabilitiesForBalanceChain('base'),
   },

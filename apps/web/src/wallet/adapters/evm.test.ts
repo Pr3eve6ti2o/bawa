@@ -7,6 +7,11 @@ import {
   parseBlockscoutV2TxList,
   type EvmAdapterConfig,
 } from './evm';
+import {
+  ANKR_KEY_REJECTED_REASON,
+  ANKR_NOT_CONFIGURED_REASON,
+  ANKR_RATE_LIMIT_REASON,
+} from './ankr';
 
 const ADDRESS = '0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7';
 
@@ -508,6 +513,175 @@ describe('evm adapter — token history', () => {
     const adapter = createEvmAdapter(BSC, { client: mockClient() });
     const result = await adapter.getTokenHistory?.(USDC, ADDRESS);
     expect(result?.status).toBe('unavailable');
+  });
+});
+
+describe('evm adapter — Ankr history (BSC/Base, payment-chain allowlist lane, 2026-12-04)', () => {
+  const BASE: EvmAdapterConfig = {
+    chain: 'base',
+    networkId: 'eip155:8453',
+    rpcUrl: 'https://base-rpc.publicnode.com',
+    evmChainId: 8453,
+    chainName: 'Base',
+    nativeSymbol: 'ETH',
+    source: 'publicnode',
+    historyExplorerBase: 'https://base.blockscout.com',
+  };
+  const USDC_BASE = '0x833589fcd6edb6e08f4c7c32d4f71b54bd029029';
+
+  function ankrNativeBody(): unknown {
+    return {
+      jsonrpc: '2.0',
+      id: 1,
+      result: {
+        transactions: [
+          {
+            from: '0x742d35Cc6634C0532925a3b844Bc454e4438f44e',
+            hash: '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+            status: '0x1',
+            timestamp: '0x3b9aca00',
+            to: ADDRESS,
+            value: '0x61321',
+          },
+        ],
+      },
+    };
+  }
+
+  function ankrTokenBody(): unknown {
+    return {
+      jsonrpc: '2.0',
+      id: 1,
+      result: {
+        transfers: [
+          {
+            blockHeight: 15112582,
+            blockchain: 'base',
+            contractAddress: USDC_BASE,
+            fromAddress: '0x742d35Cc6634C0532925a3b844Bc454e4438f44e',
+            timestamp: 1511258315,
+            toAddress: ADDRESS,
+            tokenDecimals: 6,
+            tokenName: 'USD Coin',
+            tokenSymbol: 'USDC',
+            transactionHash:
+              '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+            value: '25000000',
+            valueRawInteger: '25000000',
+          },
+        ],
+      },
+    };
+  }
+
+  it('reads Ankr native history for BSC when the key is configured', async () => {
+    const fetchMock = vi.fn(async (_url: string, _init?: unknown) => ({
+      ok: true,
+      status: 200,
+      json: async () => ankrNativeBody(),
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    const adapter = createEvmAdapter(BSC, {
+      client: mockClient(),
+      historyAnkrApiKey: 'tok123',
+    });
+    const result = await adapter.getHistory(ADDRESS);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain(
+      'rpc.ankr.com/multichain/tok123',
+    );
+    const sent = JSON.parse(
+      (fetchMock.mock.calls[0]?.[1] as { body: string }).body,
+    ) as Record<string, unknown>;
+    expect(sent).toMatchObject({ method: 'ankr_getTransactionsByAddress' });
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.source).toBe('ankr');
+      expect(result.data).toHaveLength(1);
+      expect(result.data[0]).toMatchObject({
+        direction: 'in',
+        amountBaseUnits: '398113',
+        status: 'confirmed',
+      });
+    }
+  });
+
+  it('reads Ankr token history for Base when the key is configured', async () => {
+    const fetchMock = vi.fn(async (_url: string, _init?: unknown) => ({
+      ok: true,
+      status: 200,
+      json: async () => ankrTokenBody(),
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    const adapter = createEvmAdapter(BASE, {
+      client: mockClient({ getChainId: vi.fn(async () => 8453) }),
+      historyAnkrApiKey: 'tok123',
+    });
+    const result = await adapter.getTokenHistory?.(USDC_BASE, ADDRESS, 5);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const sent = JSON.parse(
+      (fetchMock.mock.calls[0]?.[1] as { body: string }).body,
+    ) as Record<string, unknown>;
+    expect(sent).toMatchObject({ method: 'ankr_getTokenTransfers' });
+    expect(result?.status).toBe('ok');
+    if (result?.status === 'ok') {
+      expect(result.source).toBe('ankr');
+      expect(result.data).toHaveLength(1);
+      expect(result.data[0]).toMatchObject({
+        direction: 'in',
+        amountBaseUnits: '25000000',
+        token: { symbol: 'USDC', decimals: 6 },
+        explorerUrl: expect.stringContaining('base.blockscout.com/tx/'),
+      });
+    }
+  });
+
+  it('reports Ankr history unavailable without the key, naming the setup', async () => {
+    const adapter = createEvmAdapter(BSC, { client: mockClient() });
+    const result = await adapter.getHistory(ADDRESS);
+    expect(result.status).toBe('unavailable');
+    if (result.status === 'unavailable') {
+      expect(result.reason).toContain('VITE_ANKR_API_KEY');
+    }
+    const tokenResult = await adapter.getTokenHistory?.(USDC_BASE, ADDRESS);
+    expect(tokenResult?.status).toBe('unavailable');
+  });
+
+  it('maps an Ankr 429 to the rate-limit reason with a single attempt', async () => {
+    const fetchMock = vi.fn(async (_url: string, _init?: unknown) => ({
+      ok: false,
+      status: 429,
+      json: async () => ({}),
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    const adapter = createEvmAdapter(BSC, {
+      client: mockClient(),
+      historyAnkrApiKey: 'tok123',
+    });
+    const result = await adapter.getHistory(ADDRESS);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(result.status).toBe('error');
+    if (result.status === 'error') {
+      expect(result.reason).toBe(ANKR_RATE_LIMIT_REASON);
+    }
+  });
+
+  it('maps an Ankr 401 to the key-rejected reason', async () => {
+    const fetchMock = vi.fn(async (_url: string, _init?: unknown) => ({
+      ok: false,
+      status: 401,
+      json: async () => ({}),
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    const adapter = createEvmAdapter(BASE, {
+      client: mockClient({ getChainId: vi.fn(async () => 8453) }),
+      historyAnkrApiKey: 'tok123',
+    });
+    const result = await adapter.getHistory(ADDRESS);
+    expect(result.status).toBe('error');
+    if (result.status === 'error') {
+      expect(result.reason).toBe(ANKR_KEY_REJECTED_REASON);
+    }
   });
 });
 
@@ -1879,9 +2053,12 @@ describe('evm adapter — Blockscout v2 primary history (explorer-only chains)',
     // 2026-12-02: v1 txlist, v2 address list and v2 single-tx lookup
     // all fail in the browser), so the adapter must not even attempt
     // the v2 read it derives from the explorer base — and there is no
-    // v1 history base any more. The reason names the missing indexer.
+    // v1 history base any more. Payment-chain allowlist lane
+    // (2026-12-04): the reason now names the Ankr setup instead of
+    // "not connected" — Base's indexer is keyed, not absent; the
+    // history stays unavailable until VITE_ANKR_API_KEY is set.
     if (result.status === 'unavailable') {
-      expect(result.reason).toContain('not connected');
+      expect(result.reason).toBe(ANKR_NOT_CONFIGURED_REASON);
     }
     expect(seen).toHaveLength(0);
   });

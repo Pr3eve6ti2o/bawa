@@ -54,6 +54,12 @@ import {
   type TxInput,
 } from './types';
 import { withRetry } from '../retry';
+import {
+  ANKR_NOT_CONFIGURED_REASON,
+  ankrBlockchainAlias,
+  fetchAnkrHistory,
+  fetchAnkrTokenHistory,
+} from './ankr';
 
 // OP-stack L2s (2026-11-29): on these chains the L2 gas price is
 // only part of the fee — the L1 data fee is charged on top, via the
@@ -187,6 +193,14 @@ export interface EvmAdapterConfig {
    * Scroll 'scrollscan' so the result names the host that answered.
    */
   historySource?: string;
+  /**
+   * Ankr Advanced API token for BSC/Base history (payment-chain
+   * allowlist lane, 2026-12-04). The token is a build-time env var
+   * (`VITE_ANKR_API_KEY`, the buy-provider pattern); empty = the
+   * adapter reports history `unavailable`. Never a key value — the
+   * token is read at registration, never stored in the repo.
+   */
+  historyAnkrApiKey?: string;
 }
 
 interface EvmAdapterOverrides {
@@ -200,6 +214,8 @@ interface EvmAdapterOverrides {
   rpcUrls?: EndpointList;
   historyBaseUrl?: string;
   historyApiBase?: string;
+  /** Ankr Advanced API token for BSC/Base history (tests inject it here). */
+  historyAnkrApiKey?: string;
   /** Injectable transport for the Blockscout history read. */
   transport?: FetchTransport;
   /**
@@ -608,6 +624,14 @@ export function createEvmAdapter(
   const historyExplorerBase =
     overrides.historyExplorerBase ?? config.historyExplorerBase;
   const historyApiBase = overrides.historyApiBase ?? config.historyApiBase;
+  // Payment-chain allowlist lane (2026-12-04): the Ankr Advanced API
+  // token for BSC/Base history. Ankr is the fourth history source
+  // (after Etherscan-compat v1, Blockscout v2, Routescan) — BSC and
+  // Base have no keyless indexer, so without the token the adapter
+  // reports history `unavailable` (see fetchAccountTransactions).
+  const historyAnkrApiKey =
+    overrides.historyAnkrApiKey ?? config.historyAnkrApiKey;
+  const ankrBlockchain = ankrBlockchainAlias(config.chain);
   // The history source label names the indexer that answered: an
   // explicit config label wins (Lane D: optimism-explorer, scrollscan);
   // otherwise derive it from the URL — Routescan for Ethereum/
@@ -617,13 +641,15 @@ export function createEvmAdapter(
   // 2026-11-28), Blockscout instances for the rest (Lane B).
   const historySource =
     config.historySource ??
-    (historyBaseUrl?.includes('routescan')
-      ? 'routescan'
-      : historyBaseUrl?.includes('etherscan.io')
-        ? 'etherscan-v2'
-        : historyBaseUrl?.includes('gnosisscan.io')
-          ? 'gnosisscan'
-          : 'blockscout');
+    (historyAnkrApiKey !== undefined && ankrBlockchain !== null
+      ? 'ankr'
+      : historyBaseUrl?.includes('routescan')
+        ? 'routescan'
+        : historyBaseUrl?.includes('etherscan.io')
+          ? 'etherscan-v2'
+          : historyBaseUrl?.includes('gnosisscan.io')
+            ? 'gnosisscan'
+            : 'blockscout');
   const transport = overrides.transport ?? httpFetchTransport;
   const readJson = (url: string, operation: string): Promise<unknown> =>
     withRetry(() => transport.request(url), { operation });
@@ -1019,6 +1045,39 @@ export function createEvmAdapter(
       return { status: 'error', reason: invalidEvmAddressReason(config.chain) };
     }
     if (!historyBaseUrl) {
+      // Payment-chain allowlist lane (2026-12-04): BSC/Base history
+      // via the Ankr Advanced API when the key is configured. No
+      // keyless indexer covers either chain (Phase 1 + Lanes B3/B4/B5),
+      // so without the key the adapter reports `unavailable` with the
+      // honest setup reason below — never a fake "no history" and
+      // never a key value. Single attempt per call (the payer 3 s
+      // poll is the retry loop); see adapters/ankr.ts.
+      if (historyAnkrApiKey !== undefined && ankrBlockchain !== null) {
+        // The fetcher returns the full AdapterResult (source 'ankr',
+        // fetchedAt included); pass it through unchanged.
+        return contract === undefined
+          ? await fetchAnkrHistory(
+              historyAnkrApiKey,
+              ankrBlockchain,
+              address,
+              limit,
+              config.chain,
+              networkId,
+              transport,
+              historyExplorerBase,
+            )
+          : await fetchAnkrTokenHistory(
+              historyAnkrApiKey,
+              ankrBlockchain,
+              contract,
+              address,
+              limit,
+              config.chain,
+              networkId,
+              transport,
+              historyExplorerBase,
+            );
+      }
       // Lane 1A (2026-12-01): explorer-only chains in
       // V2_PRIMARY_HISTORY_CHAINS read history from Blockscout v2 as
       // their primary source — the v2 read below is the real answer,
@@ -1045,7 +1104,13 @@ export function createEvmAdapter(
         // V2_PRIMARY_HISTORY_CHAINS above. Mode and Hemi stay here:
         // Mode's explorer API was down (503) and Hemi's Blockscout
         // 404s every /addresses/ route, both probed 2026-12-01.)
-        reason: `History is not connected for ${config.chainName} yet — no keyless indexer covers this chain, so only the balance shows here.`,
+        // Payment-chain allowlist lane (2026-12-04): BSC and Base
+        // name the Ankr setup instead — their indexer is keyed, not
+        // absent.
+        reason:
+          config.chain === 'bsc' || config.chain === 'base'
+            ? ANKR_NOT_CONFIGURED_REASON
+            : `History is not connected for ${config.chainName} yet — no keyless indexer covers this chain, so only the balance shows here.`,
       };
     }
     // Lane B L3: no RPC health gate here. History reads come from
