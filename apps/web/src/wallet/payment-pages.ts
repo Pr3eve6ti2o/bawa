@@ -34,7 +34,7 @@
 // Tests use fixture addresses and amounts only.
 import { CHAINS, SUPPORTED_CHAINS, chainConfig, type ChainId } from './chains';
 import { BTC_CONFIRMATIONS_REQUIRED } from '../engine/confirmation-policy';
-import { CHAIN_DECIMALS, decimalToBaseUnits, formatNativeAmount } from './chain-amount-format';
+import { CHAIN_DECIMALS, decimalToBaseUnits, formatNativeAmount, formatNativeAmountCapped } from './chain-amount-format';
 import { detectAddressFormat } from './address-detection';
 import { isValidTestnetBtcAddress } from './devnet';
 import { appBasePath } from './payment-links';
@@ -122,6 +122,27 @@ export function paymentExpectedBaseUnits(params: PaymentPageParams): string | nu
 export function formatPaymentAmount(params: PaymentPageParams, baseUnits: string): string {
   const decimals = paymentDecimals(params);
   return `${formatNativeAmount(baseUnits, decimals)} ${paymentSymbol(params)} (${baseUnits})`;
+}
+
+/**
+ * Display form of a CONVERTED amount (a live price conversion — the
+ * conversion floors to base units, so an 18-decimal chain can show 18
+ * fraction digits of noise, e.g. 0.015442061956367188 ETH). The fraction
+ * caps at 6 digits (the S1 list-row rule) and the result is prefixed
+ * with ≈ when the trim actually shortens it; amounts that already fit
+ * in 6 fraction digits are returned unchanged. The helper cannot tell
+ * an exact amount from a converted one — CALLERS pass only converted
+ * amounts (the payer rows and the selected converted display); exact
+ * amounts (merchant-set, received, fees) are shown in full and must
+ * NOT go through this helper, or a legitimate 8-decimal BTC amount
+ * would gain a ≈. The exact value is what the QR and the wallet carry
+ * — the display only trims it for reading — and it is never rounded up
+ * (the conversion rule).
+ */
+export function formatAmountNumberForDisplay(baseUnits: string, decimals: number): string {
+  const full = formatNativeAmount(baseUnits, decimals);
+  const capped = formatNativeAmountCapped(baseUnits, decimals, 6);
+  return capped === full ? full : `≈ ${capped}`;
 }
 
 /** Client-generated payment id: a UUID v4 from crypto.randomUUID when available, else from crypto.getRandomValues (L-20 — the old Math.random fallback was not a UUID and not unpredictable). Throws when no secure randomness exists: an id must never be guessed. */

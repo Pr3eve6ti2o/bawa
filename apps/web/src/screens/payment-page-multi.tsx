@@ -61,6 +61,7 @@ import {
   convertPriceToBaseUnits,
   derivePaymentStatus,
   explorerAddressUrl,
+  formatAmountNumberForDisplay,
   formatConfirmations,
   formatLastChecked,
   formatPaymentAmount,
@@ -256,6 +257,19 @@ export function MultiPayerPage({
   const selectedHumanAmount =
     selected !== null && selectedAmountBaseUnits !== null
       ? formatNativeAmount(selectedAmountBaseUnits, selected.tokenDecimals)
+      : null;
+  // Display form of the selected amount: the pricing option is exact
+  // and shown in full; a converted option is trimmed to 6 decimals
+  // with ≈ when the trim shortens it (S6-08 preview: 18 decimals in
+  // the row). The URI, the watcher and the rate line keep using
+  // selectedHumanAmount (exact) — this is display only.
+  const selectedDisplayAmount =
+    selected !== null &&
+    selectedHumanAmount !== null &&
+    selectedAmountBaseUnits !== null
+      ? selected.isPricingOption
+        ? selectedHumanAmount
+        : formatAmountNumberForDisplay(selectedAmountBaseUnits, selected.tokenDecimals)
       : null;
   const rateText =
     selected !== null &&
@@ -728,7 +742,7 @@ export function MultiPayerPage({
                             <label
                               className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-flat-sm border border-ink px-2 text-base text-ink ${
                                 checked ? 'bg-sun' : 'bg-paper'
-                              } ${unavailable ? 'opacity-50' : ''}`}
+                              } ${unavailable ? 'opacity-50' : 'hover:bg-sun'}`}
                             >
                               <input
                                 type="radio"
@@ -760,7 +774,9 @@ export function MultiPayerPage({
                               <span className="shrink-0 text-base text-ink">
                                 {unavailable
                                   ? 'Price unavailable'
-                                  : `${formatNativeAmount(baseUnits as string, option.tokenDecimals)} ${option.tokenSymbol}`}
+                                  : option.isPricingOption
+                                    ? `${formatNativeAmount(baseUnits as string, option.tokenDecimals)} ${option.tokenSymbol}`
+                                    : `${formatAmountNumberForDisplay(baseUnits as string, option.tokenDecimals)} ${option.tokenSymbol}`}
                               </span>
                             </label>
                           </li>
@@ -799,7 +815,7 @@ export function MultiPayerPage({
                   level="M"
                   fgColor="#2B2B2B"
                   bgColor="#FFFDF7"
-                  title={`Pay ${selectedHumanAmount} ${selected.tokenSymbol} to ${selected.address}`}
+                  title={`Pay ${selectedDisplayAmount ?? selectedHumanAmount} ${selected.tokenSymbol} to ${selected.address}`}
                 />
               </div>
               <p className="text-center text-sm text-muted-foreground">
@@ -862,7 +878,8 @@ export function MultiPayerPage({
             {status.status === 'partial' && (
               <p className="text-base leading-6 text-ink">
                 {formatNativeAmount(status.receivedBaseUnits, selected.tokenDecimals)}{' '}
-                {selected.tokenSymbol} of {selectedHumanAmount} {selected.tokenSymbol} received.
+                {selected.tokenSymbol} of {selectedDisplayAmount ?? selectedHumanAmount}{' '}
+                {selected.tokenSymbol} received.
                 Send the remaining{' '}
                 {formatPaymentAmount(
                   {
@@ -884,14 +901,16 @@ export function MultiPayerPage({
             )}
             {status.status === 'settling' && (
               <p className="text-base leading-6 text-ink">
-                A payment of {selectedHumanAmount} {selected.tokenSymbol} was seen on{' '}
+                A payment of {selectedDisplayAmount ?? selectedHumanAmount}{' '}
+                {selected.tokenSymbol} was seen on{' '}
                 {selectedConfig.displayName}. It counts once it confirms on-chain — do not
                 send it again.
               </p>
             )}
             {status.status === 'completed' && (
               <p className="text-base leading-6 text-ink">
-                Purchase complete — paid {selectedHumanAmount} {selected.tokenSymbol} on{' '}
+                Purchase complete — paid {selectedDisplayAmount ?? selectedHumanAmount}{' '}
+                {selected.tokenSymbol} on{' '}
                 {selectedConfig.displayName}. Confirmed on-chain. Do not send more to this
                 address — this payment is complete.
                 {isTokenBalanceWatch && (
@@ -919,7 +938,7 @@ export function MultiPayerPage({
             {status.status === 'expired' && (
               <p className="text-base leading-6 text-ink">
                 {status.receivedBaseUnits !== '0'
-                  ? `${formatNativeAmount(status.receivedBaseUnits, selected.tokenDecimals)} ${selected.tokenSymbol} of ${selectedHumanAmount} ${selected.tokenSymbol} arrived before the expiry. `
+                  ? `${formatNativeAmount(status.receivedBaseUnits, selected.tokenDecimals)} ${selected.tokenSymbol} of ${selectedDisplayAmount ?? selectedHumanAmount} ${selected.tokenSymbol} arrived before the expiry. `
                   : 'No payment arrived before the expiry. '}
                 Ask the merchant for a new link — do not send more to this address
                 unless the merchant confirms.
@@ -928,7 +947,8 @@ export function MultiPayerPage({
             {status.status === 'overpaid' && (
               <p className="text-base leading-6 text-ink">
                 {formatNativeAmount(status.receivedBaseUnits, selected.tokenDecimals)}{' '}
-                {selected.tokenSymbol} arrived — more than the {selectedHumanAmount}{' '}
+                {selected.tokenSymbol} arrived — more than the{' '}
+                {selectedDisplayAmount ?? selectedHumanAmount}{' '}
                 {selected.tokenSymbol} requested. Contact the merchant. Do not send more to
                 this address.
               </p>

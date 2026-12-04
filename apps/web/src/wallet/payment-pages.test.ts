@@ -10,6 +10,7 @@ import {
   buildPaymentPageLink,
   buildMultiPaymentPageLink,
   convertPriceToBaseUnits,
+  formatAmountNumberForDisplay,
   formatConfirmations,
   formatLastChecked,
   formatPaymentCountdown,
@@ -711,6 +712,25 @@ describe('multi-token payment links', () => {
     expect(isSamePaymentToken('eth', USDC_ETH, 'eth', USDC_ETH.toLowerCase())).toBe(true);
     expect(isSamePaymentToken('eth', undefined, 'arb', undefined)).toBe(false);
     expect(isSamePaymentToken('eth', USDC_ETH, 'eth', undefined)).toBe(false);
+  });
+});
+
+describe('formatAmountNumberForDisplay (S6-08)', () => {
+  it('trims converted amounts to 6 decimals with ≈, leaves exact amounts alone', () => {
+    // The live-preview case: 25 USDC at the live rate converts to
+    // 0.015442061956367188 ETH — 18 fraction digits in the row.
+    expect(formatAmountNumberForDisplay('15442061956367188', 18)).toBe('≈ 0.015442');
+    // Amounts that already fit in 6 fraction digits stay exact —
+    // 0.01 ETH, 0.25 SOL, 25 USDC — and a whole amount has no
+    // fraction to trim.
+    expect(formatAmountNumberForDisplay('10000000000000000', 18)).toBe('0.01');
+    expect(formatAmountNumberForDisplay('250000000', 9)).toBe('0.25');
+    expect(formatAmountNumberForDisplay('25000000', 6)).toBe('25');
+    expect(formatAmountNumberForDisplay('2000000000000000000', 18)).toBe('2');
+    // The helper trims ANY amount over 6 fraction digits — including
+    // a legitimate 8-decimal BTC amount — which is why callers only
+    // ever pass it converted amounts, never exact ones.
+    expect(formatAmountNumberForDisplay('86321', 8)).toBe('≈ 0.000863');
   });
 });
 

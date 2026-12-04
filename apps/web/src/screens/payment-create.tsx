@@ -745,7 +745,7 @@ export function PaymentCreateScreen() {
           <fieldset className="space-y-3">
             <legend className="font-semibold text-ink">Allowed tokens</legend>
             <div className="space-y-2" role="radiogroup" aria-label="Allowed tokens">
-              <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-flat-sm border border-ink bg-paper px-3 text-base text-ink">
+              <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-flat-sm border border-ink bg-paper hover:bg-sun px-3 text-base text-ink">
                 <input
                   type="radio"
                   name="payment-token-mode"
@@ -755,7 +755,7 @@ export function PaymentCreateScreen() {
                 />
                 <span>All payable tokens</span>
               </label>
-              <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-flat-sm border border-ink bg-paper px-3 text-base text-ink">
+              <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-flat-sm border border-ink bg-paper hover:bg-sun px-3 text-base text-ink">
                 <input
                   type="radio"
                   name="payment-token-mode"
@@ -809,7 +809,7 @@ export function PaymentCreateScreen() {
                     <ul className="space-y-2">
                       {nativeMatches && (
                         <li>
-                          <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-flat-sm border border-ink bg-paper px-2 text-base text-ink">
+                          <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-flat-sm border border-ink bg-paper hover:bg-sun px-2 text-base text-ink">
                             <input
                               type="checkbox"
                               checked={selected.includes(nativeKey)}
@@ -828,7 +828,7 @@ export function PaymentCreateScreen() {
                         const key = tokenOptionKey(chain, candidate.contract);
                         return (
                           <li key={key}>
-                            <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-flat-sm border border-ink bg-paper px-2 text-base text-ink">
+                            <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-flat-sm border border-ink bg-paper hover:bg-sun px-2 text-base text-ink">
                               <input
                                 type="checkbox"
                                 checked={selected.includes(key)}

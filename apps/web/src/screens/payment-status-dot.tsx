@@ -3,9 +3,11 @@
 // decorative (aria-hidden); the status text next to it carries the
 // meaning for assistive tech, and the section wraps it in
 // aria-live="polite". Colours reuse the existing tokens only:
-// waiting is hollow, settling/partial is sun, completed is the
-// light-green success tint, expired/overpaid is coral, error is the
-// error red. No hue gradients anywhere.
+// waiting is hollow, settling/partial is sun, completed is the solid
+// success green (the pale success surface read as hollow at 10px in
+// the S6-08 preview — a status dot has to read as a solid indicator,
+// like the sun/coral/error dots), expired/overpaid is coral, error is
+// the error red. No hue gradients anywhere.
 import type { PaymentStatusResult } from '../wallet/payment-pages';
 
 export type PaymentStatusDotState = PaymentStatusResult['status'] | 'error';
@@ -13,7 +15,7 @@ export type PaymentStatusDotState = PaymentStatusResult['status'] | 'error';
 export function PaymentStatusDot({ state }: { state: PaymentStatusDotState }) {
   const fill =
     state === 'completed'
-      ? 'border-ink bg-success-surface'
+      ? 'border-ink bg-success'
       : state === 'settling' || state === 'partial'
         ? 'border-ink bg-sun'
         : state === 'expired' || state === 'overpaid'

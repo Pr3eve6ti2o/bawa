@@ -42,6 +42,10 @@ function freshQuote(usdPrice: string) {
   };
 }
 
+// Module state for the price mock above (default ETH $2500, as the
+// other tests assume). One test reprices ETH to prove the row trim.
+let ethUsdPrice = '2500';
+
 vi.mock('../wallet/prices', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../wallet/prices')>();
   return {
@@ -50,7 +54,9 @@ vi.mock('../wallet/prices', async (importOriginal) => {
       state: {
         status: 'idle',
         entries: {
-          eth: freshQuote('2500'),
+          // ethUsdPrice is module state so one test can price ETH at
+          // a rate that converts to a long fraction (S6-08 trim test).
+          eth: freshQuote(ethUsdPrice),
           sol: freshQuote('100'),
         },
       },
@@ -254,6 +260,24 @@ describe('multi-token payer page', () => {
       expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
     } finally {
       await cleanup();
+    }
+  });
+
+  it('trims a converted row amount to 6 decimals with ≈, never the pricing row', async () => {
+    // At ETH $1621.50, 25 USDC converts to 0.015417823… ETH — the
+    // live-preview case (18 fraction digits in the row). The row shows
+    // the trimmed ≈ form; the pricing row (25 USDC, exact) never gains
+    // a ≈, and the full fraction never appears.
+    ethUsdPrice = '1621.5';
+    const { cleanup } = await mount(multiLink(multiParams()));
+    try {
+      expect(document.body.textContent).toContain('≈ 0.015417 ETH');
+      expect(document.body.textContent).not.toContain('0.015417823');
+      expect(document.body.textContent).toContain('25 USDC');
+      expect(document.body.textContent).not.toContain('≈ 25 USDC');
+    } finally {
+      await cleanup();
+      ethUsdPrice = '2500';
     }
   });
 
