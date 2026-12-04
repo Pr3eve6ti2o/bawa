@@ -12,6 +12,7 @@ import { Link, useSearchParams } from 'react-router';
 import { chainConfig, SUPPORTED_CHAINS } from '../wallet/chains';
 import { CHAIN_DECIMALS, formatNativeWithSymbol } from '../wallet/chain-amount-format';
 import {
+  hashShape,
   lookupTransaction,
   getRecentActivity,
   type TrackedTx,
@@ -47,7 +48,14 @@ type LookupState =
   // mislabel it as a malformed hash.
   | { kind: 'address'; value: string; label: string; targetChain: ChainId | null }
   // F4 (I-31): the pasted value looked like a recovery phrase.
-  | { kind: 'secret' };
+  | { kind: 'secret' }
+  // S8-02b: the pasted value looked like no transaction hash at all
+  // (or like another chain's hash) — named here instead of letting
+  // the tracker call it a lookup failure ("Could not look up this
+  // transaction. Please try again later." + a Retry that fails
+  // identically). `shape` is the detected hash shape (null when the
+  // value matches none); `chain` is the chain it was checked against.
+  | { kind: 'invalid-hash'; shape: 'evm' | 'utxo' | 'sol' | null; chain: ChainId };
 type ActivityState =
   | { kind: 'idle' }
   | { kind: 'loading'; attempt: number }
@@ -68,6 +76,47 @@ function errorReason(error: unknown): string {
   return error instanceof Error && error.message
     ? error.message
     : 'An unexpected error occurred. Please try again.';
+}
+
+// S8-02b: the tracker's invalid-format reasons, matched by shape
+// rather than enumerated per chain — 'Invalid Bitcoin transaction
+// hash format.', 'Invalid Ethereum transaction hash format.',
+// 'Invalid transaction hash format.', and the rest.
+function isInvalidHashFormatReason(reason: string): boolean {
+  return /^Invalid (.* )?transaction hash format\.$/.test(reason);
+}
+
+// S8-02b: the invalid-hash copy. The shape names what the value
+// actually looks like; the chain names what was expected. A shape
+// that matches the chain can never reach here — the tracker accepts
+// it — so each branch assumes the mismatch it describes.
+function invalidHashCopy(
+  shape: 'evm' | 'utxo' | 'sol' | null,
+  chain: ChainId,
+): [string, string] {
+  const chainLabel = chainConfig(chain).displayName;
+  if (shape === 'evm') {
+    return [
+      `That looks like an Ethereum-style transaction hash, not a ${chainLabel} one.`,
+      `${chainLabel} hashes are 64 hexadecimal characters without the 0x prefix. Change the chain above, or check what you pasted.`,
+    ];
+  }
+  if (shape === 'utxo') {
+    return [
+      'That looks like a 64-character hexadecimal hash, not an Ethereum-style one.',
+      `On ${chainLabel}, transaction hashes start with 0x. Change the chain above, or check what you pasted.`,
+    ];
+  }
+  if (shape === 'sol') {
+    return [
+      `That looks like a Solana transaction signature, not a ${chainLabel} hash.`,
+      `${chainLabel} hashes are 64 hexadecimal characters (0x… on Ethereum-style chains). Change the chain above, or check what you pasted.`,
+    ];
+  }
+  return [
+    "That doesn't look like a transaction hash.",
+    'Transaction hashes are 64 hexadecimal characters (0x… on Ethereum-style chains) or an 87–88 character base58 string (Solana). Check what you pasted and try again.',
+  ];
 }
 
 function amountLabel(
@@ -338,16 +387,40 @@ export function TrackTransactionScreen() {
       });
       return;
     }
+    // S8-02b: a value that matches no hash shape is not a lookup
+    // failure — say so without calling the tracker. TON also takes
+    // a 44-character base64 hash (43 + '='), which hashShape does
+    // not cover.
+    const shape = hashShape(value);
+    if (
+      shape === null &&
+      !(lookupChain === 'ton' && /^[A-Za-z0-9+/]{43}=$/.test(value))
+    ) {
+      setLookup({ kind: 'invalid-hash', shape: null, chain: lookupChain });
+      return;
+    }
     const request = ++lookupRequest.current;
     const addressForTon = lookupChain === 'ton' ? tonAddress.trim() : undefined;
     setLookup({ kind: 'loading' });
     try {
       const result = await lookupTransaction(lookupChain, value, { address: addressForTon, devnet: devnetEnabled });
-      if (request === lookupRequest.current) setLookup({ kind: 'result', result });
-    } catch (error: unknown) {
-      if (request === lookupRequest.current) {
-        setLookup({ kind: 'result', result: { status: 'error', reason: errorReason(error) } });
+      if (request !== lookupRequest.current) return;
+      // S8-02b: the tracker rejects a hash of another chain's shape
+      // ("Invalid … transaction hash format.") — a wrong chain, not
+      // a failed lookup. Name it instead of the generic error + Retry.
+      if (result.status === 'error' && isInvalidHashFormatReason(result.reason)) {
+        setLookup({ kind: 'invalid-hash', shape, chain: lookupChain });
+        return;
       }
+      setLookup({ kind: 'result', result });
+    } catch (error: unknown) {
+      if (request !== lookupRequest.current) return;
+      const reason = errorReason(error);
+      if (isInvalidHashFormatReason(reason)) {
+        setLookup({ kind: 'invalid-hash', shape, chain: lookupChain });
+        return;
+      }
+      setLookup({ kind: 'result', result: { status: 'error', reason } });
     }
   }
 
@@ -546,6 +619,14 @@ export function TrackTransactionScreen() {
               <Button type='button' variant='secondary' disabled={!canLookup} onClick={() => void runLookup()}>
                 Retry
               </Button>
+            </AlertDescription>
+          </Alert>
+        )}
+        {lookup.kind === 'invalid-hash' && (
+          <Alert>
+            <AlertDescription className='space-y-2'>
+              <p>{invalidHashCopy(lookup.shape, lookup.chain)[0]}</p>
+              <p>{invalidHashCopy(lookup.shape, lookup.chain)[1]}</p>
             </AlertDescription>
           </Alert>
         )}

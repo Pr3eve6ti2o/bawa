@@ -10,10 +10,17 @@ import { getRecentActivity, lookupTransaction } from '../wallet/tracker';
 import { ensureAdapters, useWallet } from '../state/wallet-context';
 import { templateAllowsChain } from '../wallet/template-test';
 
-vi.mock('../wallet/tracker', () => ({
-  lookupTransaction: vi.fn(),
-  getRecentActivity: vi.fn(),
-}));
+// S8-02b: hashShape stays real — the screen's invalid-hash gate uses
+// the tracker's own shape definition, so the mock keeps everything
+// except the two network calls.
+vi.mock('../wallet/tracker', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../wallet/tracker')>();
+  return {
+    ...actual,
+    lookupTransaction: vi.fn(),
+    getRecentActivity: vi.fn(),
+  };
+});
 
 // The screen reads devnetEnabled from the wallet context; the tracker
 // tests run with devnet off unless a test flips it. The adapter
@@ -689,5 +696,60 @@ describe('TrackTransactionScreen — pasted values (F4, I-31)', () => {
     expect(badge).not.toBeUndefined();
     expect(badge?.className).toContain('bg-paper');
     expect(badge?.className).not.toContain('bg-coral');
+  });
+});
+
+describe('TrackTransactionScreen — malformed hashes (S8-02b)', () => {
+  it('names a value that looks like no hash, without calling the tracker', async () => {
+    mounted = mount();
+    const { div } = mounted;
+
+    setInputValue(div.querySelector<HTMLInputElement>('#transaction-hash'), 'not-a-hash');
+    await clickButton(div, 'Look up');
+
+    expect(vi.mocked(lookupTransaction)).not.toHaveBeenCalled();
+    expect(div.textContent).toContain("That doesn't look like a transaction hash.");
+    expect(div.textContent).toContain('64 hexadecimal characters');
+    expect(div.textContent).not.toContain('Could not look up this transaction');
+    expect(div.textContent).not.toContain('Please try again later.');
+    expect(
+      [...div.querySelectorAll('button')].some((b) => b.textContent === 'Retry'),
+    ).toBe(false);
+  });
+
+  it('names an Ethereum-shaped hash pasted on Bitcoin as the wrong chain', async () => {
+    vi.mocked(lookupTransaction).mockResolvedValue({
+      status: 'error',
+      reason: 'Invalid Bitcoin transaction hash format.',
+    });
+    mounted = mount();
+    const { div } = mounted;
+
+    setInputValue(div.querySelector<HTMLInputElement>('#transaction-hash'), `0x${'ab'.repeat(32)}`);
+    await clickButton(div, 'Look up');
+
+    expect(vi.mocked(lookupTransaction)).toHaveBeenCalledTimes(1);
+    expect(div.textContent).toContain(
+      'That looks like an Ethereum-style transaction hash, not a Bitcoin one.',
+    );
+    expect(div.textContent).toContain('without the 0x prefix');
+    expect(div.textContent).not.toContain('Could not look up this transaction');
+    expect(
+      [...div.querySelectorAll('button')].some((b) => b.textContent === 'Retry'),
+    ).toBe(false);
+  });
+
+  it.skipIf(!templateAllowsChain('ton'))('lets a TON base64 hash through to the tracker', async () => {
+    vi.mocked(lookupTransaction).mockResolvedValue({ status: 'not-found' });
+    mounted = mount();
+    const { div } = mounted;
+
+    await pickChain(div, 'TON');
+    setInputValue(div.querySelector<HTMLInputElement>('#transaction-hash'), `${'A'.repeat(43)}=`);
+    await clickButton(div, 'Look up');
+
+    expect(vi.mocked(lookupTransaction)).toHaveBeenCalledTimes(1);
+    expect(div.textContent).toContain('Transaction not found');
+    expect(div.textContent).not.toContain("That doesn't look like a transaction hash.");
   });
 });
