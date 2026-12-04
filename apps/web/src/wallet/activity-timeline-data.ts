@@ -1,5 +1,5 @@
 // GENERATED — do not hand-edit. Regenerate with: node scripts/generate-activity-timeline.mjs
-// Source: git history at a6f9442a4294442ab2a0b5052a3b86dc599d2a42 (through 2026-12-04). Days are calendar days (author date);
+// Source: git history at 3f6890c40380e786dcf4db58d7bd46f7bdc4f4e6 (through 2026-12-04). Days are calendar days (author date);
 // merges count as commits but carry no file/line counts (git reports no diff for them).
 export type ActivityTimelineLabel = { label: string; commits: number };
 export type ActivityTimelineDay = {
@@ -12,7 +12,7 @@ export type ActivityTimelineDay = {
 };
 export type ActivityTimeline = { generatedFrom: string; generatedAt: string; days: ActivityTimelineDay[] };
 export const ACTIVITY_TIMELINE: ActivityTimeline = {
-  "generatedFrom": "a6f9442a4294442ab2a0b5052a3b86dc599d2a42",
+  "generatedFrom": "3f6890c40380e786dcf4db58d7bd46f7bdc4f4e6",
   "generatedAt": "2026-12-04",
   "days": [
     {
@@ -645,10 +645,10 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
     },
     {
       "date": "2026-12-04",
-      "commits": 10,
-      "filesChanged": 21,
-      "insertions": 1606,
-      "deletions": 307,
+      "commits": 13,
+      "filesChanged": 40,
+      "insertions": 3529,
+      "deletions": 385,
       "labels": [
         {
           "label": "Chain support",
@@ -663,7 +663,7 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
           "commits": 1
         },
         {
-          "label": "Price alerts",
+          "label": "Merge",
           "commits": 1
         }
       ]
