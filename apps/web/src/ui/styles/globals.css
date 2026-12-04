@@ -577,6 +577,15 @@
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
     overscroll-behavior: none;
+    /* R-07/R-09 (Redo 2 residuals): the sticky mobile bottom nav
+       (~74px at 320) overlays the document scroller, so a focus-scroll
+       could park a control under it (#change-current-password landed
+       at y=778). Keep focused controls above the nav. 6rem is the
+       scroll-pb-24 equivalent. The shell scroller in app.tsx:367 is
+       the desktop-only sidebar (display:none below the 980px desktop
+       breakpoint), so the padding belongs on the root scroller,
+       not there. */
+    scroll-padding-bottom: 6rem;
   }
 
   button,
