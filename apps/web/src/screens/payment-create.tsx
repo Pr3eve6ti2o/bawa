@@ -10,7 +10,7 @@
 //   2. Chains & tokens — "All payable tokens" or a chosen set.
 //      ETH is listed PER CHAIN (a distinct ETH entry per chain),
 //      never one ambiguous ETH. Only chains the watcher can check
-//      are listed (payment-chains.ts); Starknet, Aptos and networks
+//      are listed (payment-chains.ts); Starknet and networks
 //      without payment detection are named in the note, never listed.
 //      The merchant then sets ONE price (amount + pricing token,
 //      picked from the selection) — the payer page converts it live
@@ -738,7 +738,7 @@ export function PaymentCreateScreen() {
           )}
           <p className="text-base leading-6 text-ink">
             Choose which tokens the payer can pay with. Only networks that can
-            confirm a payment are listed — Starknet, Aptos and networks without
+            confirm a payment are listed — Starknet and networks without
             payment detection can&apos;t take payments yet.
           </p>
 

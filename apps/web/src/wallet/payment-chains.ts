@@ -9,11 +9,13 @@
 // 87 chains can receive; only these can be checked).
 //
 // Mainnet gate: `availableFor('history')` — the capability registry's
-// history-verified set (26 chains, probed live; Starknet, Aptos, BSC,
-// Base and the other adapter chains without a probed indexer are NOT
-// in it). The payment-chain allowlist decision is OWNER-GATED and
-// still open: until the owner decides, non-payable chains stay
-// excluded with an honest note, never silently listed as payable.
+// history-verified set (27 chains, probed live; Starknet, BSC, Base
+// and the other adapter chains without a probed indexer are NOT in
+// it). The payment-chain allowlist decision was made by the owner
+// (2026-12-04, "Add all of them"): Aptos joined via the Aptos Labs
+// indexer (Lane B2); Starknet, BSC and Base are separate lanes —
+// until each lands, its chains stay excluded with an honest note,
+// never silently listed as payable.
 //
 // Devnet gate: DEVNET_CHAINS (btc / eth-Sepolia / trx-Nile / ton
 // testnet) — the same four chains the devnet adapters serve. Token
@@ -52,7 +54,8 @@ export function isPayablePaymentChain(chain: ChainId, devnet: boolean): boolean 
  * history (EVM); 'balance' = confirmed token balance (SPL / Jetton /
  * TRC-20, mainnet only); 'native-only' = no token watch exists, so
  * only the native coin can be taken on this chain (BTC / LTC / DOGE,
- * and TRX / TON in devnet, where the balance watch reads mainnet).
+ * Aptos — no Aptos tokens are registered — and TRX / TON in devnet,
+ * where the balance watch reads mainnet).
  */
 export type PaymentTokenWatch = 'history' | 'balance' | 'native-only';
 
@@ -64,7 +67,7 @@ export function paymentTokenWatch(chain: ChainId, devnet: boolean): PaymentToken
     return chain === 'eth' ? 'history' : 'native-only';
   }
   if (chain === 'sol' || chain === 'ton' || chain === 'trx') return 'balance';
-  if (chain === 'btc' || chain === 'ltc' || chain === 'doge') return 'native-only';
+  if (chain === 'btc' || chain === 'ltc' || chain === 'doge' || chain === 'aptos') return 'native-only';
   // Every other payable mainnet chain is EVM: token history.
   return 'history';
 }

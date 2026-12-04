@@ -850,6 +850,16 @@ export function isValidMultiPaymentAddress(
   const value = address.trim();
   if (value === '') return false;
   if (devnet && chain === 'btc') return isValidTestnetBtcAddress(value);
+  // Aptos (payment-chain allowlist expansion, Lane B2, 2026-12-04):
+  // a 0x + 1–64 hex value is an Aptos address. detectAddressFormat
+  // reads a 0x + 64 hex value as a 32-byte private key — the safe
+  // reading in a recipient field, and it stays that way there. Here
+  // the chain is already established as Aptos by the payment page,
+  // so the Aptos shape (the same rule as address-book.ts) is the
+  // correct reading. This branch accepts the Aptos shape for the
+  // Aptos chain only, and never routes an Aptos address through the
+  // secret reading.
+  if (chain === 'aptos') return /^0x[0-9a-fA-F]{1,64}$/.test(value);
   const format = detectAddressFormat(value);
   if (format === null || format.kind === 'secret') return false;
   if (format.kind === 'chain') return format.chain === chain;

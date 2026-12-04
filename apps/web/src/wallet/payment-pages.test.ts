@@ -801,6 +801,9 @@ describe('resolveMultiOptions (devnet)', () => {
 describe('multi-token per-chain addresses', () => {
   const ARB_ADDRESS = '0x1111111111111111111111111111111111111111';
   const OTHER_EVM_ADDRESS = '0x2222222222222222222222222222222222222222';
+  // Synthetic 0x + 64 hex Aptos address (fixture only, never a real wallet).
+  const APTOS_ADDRESS =
+    '0xabcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890';
 
   it('groups agreeing EVM addresses under aevm, and differing ones per chain', () => {
     expect(
@@ -848,6 +851,46 @@ describe('multi-token per-chain addresses', () => {
       expect(options.find((option) => option.chain === 'eth')?.address).toBe(ETH_ADDRESS);
       expect(options.find((option) => option.chain === 'arb')?.address).toBe(ARB_ADDRESS);
     }
+  });
+
+  it('accepts a 0x + 64 hex Aptos address (Lane B2): the shape detectAddressFormat reads as a private key', () => {
+    // The wallet derives Aptos addresses as 0x + 64 hex — the same
+    // shape as a 32-byte private key. In a recipient field the key
+    // reading wins (safety, and it stays that way); on a payment
+    // page the chain is already Aptos, so the Aptos shape is the
+    // correct reading. Without this branch the merchant create fails
+    // with "Invalid payment address." for every Aptos page.
+    expect(
+      groupPaymentAddresses(
+        [
+          { chain: 'eth', address: ETH_ADDRESS },
+          { chain: 'aptos', address: APTOS_ADDRESS },
+        ],
+        false,
+      ),
+    ).toEqual({ evm: ETH_ADDRESS, aptos: APTOS_ADDRESS });
+    const params = multiParams({
+      chains: ['eth', 'aptos'],
+      options: [
+        { chain: 'eth', tokenContract: USDC_ETH, tokenDecimals: 6, tokenSymbol: 'USDC' },
+        { chain: 'eth', tokenSymbol: 'ETH' },
+        { chain: 'aptos', tokenSymbol: 'APT' },
+      ],
+      addresses: { evm: ETH_ADDRESS, aptos: APTOS_ADDRESS },
+    });
+    const link = buildMultiPaymentPageLink('https://example.invalid', params);
+    expect(link).toContain(`a_aptos=${encodeURIComponent(APTOS_ADDRESS)}`);
+    const parsed = parseMultiPaymentPageLink(new URL(link).search);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      const { options } = resolveMultiOptions(parsed.params);
+      expect(options.find((option) => option.chain === 'aptos')?.address).toBe(APTOS_ADDRESS);
+    }
+    // The same 0x + 64 hex value is still rejected for a non-Aptos
+    // chain — the generic private-key reading is untouched.
+    expect(() =>
+      groupPaymentAddresses([{ chain: 'sol', address: APTOS_ADDRESS }], false),
+    ).toThrow('Invalid payment address.');
   });
 });
 
