@@ -1070,11 +1070,20 @@ function saveCachedBalances(entries: Partial<Record<ChainId, CachedBalance>>): v
 }
 
 // --- Lane 3C: last-good history cache (see HISTORY_CACHE_KEY) ---
+// L-07 (devnet, 2026-12-04): the cache is one shared key for both
+// modes, and the ETH/TRX/TON testnet address is the same address as
+// mainnet — so a mainnet row used to rehydrate into devnet state and
+// Activity showed its mainnet timestamp ("Showing saved activity from
+// 4 Dec, 02:20.") in the devnet empty state. Each row records the mode
+// it was fetched in; only rows for the current mode are ever reused.
+type HistoryCacheMode = 'mainnet' | 'devnet';
+
 interface CachedHistory {
   address: string;
   status: 'loaded' | 'empty';
   txs: AdapterTx[];
   fetchedAtMs: number;
+  mode: HistoryCacheMode;
   // W-03 (receive discovery): the owned addresses the stored rows
   // were fetched for (main address first, then discovered receive
   // addresses in index order). A cached row is only reusable for the
@@ -1170,6 +1179,11 @@ function readCachedHistory(): Partial<Record<ChainId, CachedHistory>> {
           entry.status === 'empty' ? [] : txs.slice(0, HISTORY_MAX_LIMIT),
         fetchedAtMs: entry.fetchedAtMs,
         addresses: addresses.length > 0 ? addresses : [entry.address],
+        // Rows written before the mode tag carry no `mode`; they
+        // default to mainnet. A devnet-written row misread as mainnet
+        // is bounded by the 10-minute TTL and labelled stale until
+        // the next fetch replaces it.
+        mode: entry.mode === 'devnet' ? 'devnet' : 'mainnet',
       };
     }
     return out;
@@ -1310,11 +1324,17 @@ function initialWalletState(): WalletState {
         fetchedAtMs: entry.fetchedAtMs,
       };
     }
+    // L-07: only rows fetched in the boot mode rehydrate — a
+    // mainnet row must never render inside test mode (and vice versa).
+    const bootMode: HistoryCacheMode = readDevnetEnabled()
+      ? 'devnet'
+      : 'mainnet';
     for (const chain of ALL_CHAIN_IDS) {
       const address = persisted.addresses[chain][0];
       const entry = cachedHistory[chain];
       if (address === undefined || entry === undefined) continue;
       if (entry.address !== address) continue;
+      if (entry.mode !== bootMode) continue;
       if (now - entry.fetchedAtMs > HISTORY_CACHE_MAX_AGE_MS) continue;
       const bootOwned = [
         address,
@@ -2241,9 +2261,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       // merged rows for the new address would otherwise stay hidden
       // until the TTL expired.
       const ownedAddresses = ownerAddressesFor(chain).map((entry) => entry.address);
+      // L-07: a cache row only satisfies a refresh in the mode it
+      // was fetched in — a fresh mainnet row must not stand in for a
+      // devnet fetch (its rows would render as saved mainnet activity).
+      const currentMode: HistoryCacheMode = devnetEnabledRef.current
+        ? 'devnet'
+        : 'mainnet';
       if (
         !force &&
         cachedEntry !== undefined &&
+        cachedEntry.mode === currentMode &&
         cachedEntry.address === address &&
         sameAddressList(cachedEntry.addresses, ownedAddresses) &&
         Date.now() - cachedEntry.fetchedAtMs <= HISTORY_CACHE_MAX_AGE_MS
@@ -2362,6 +2389,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
               txs: outcome.txs.slice(0, historyLimitRef.current),
               fetchedAtMs,
               addresses: outcome.addresses,
+              // L-07: tag the row with the mode it was fetched in, so
+              // a later boot/refresh in the other mode ignores it.
+              mode: devnetEnabledRef.current ? 'devnet' : 'mainnet',
             };
             saveCachedHistory(entries);
           } catch {
