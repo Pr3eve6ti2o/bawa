@@ -17,6 +17,7 @@ import { createTonAdapter } from './ton';
 import { createBtcAdapter } from './btc';
 import { createEvmAdapter } from './evm';
 import { ankrApiKey } from './ankr';
+import { noderealApiKey } from './nodereal';
 import { createSolanaAdapter } from './sol';
 import { createLtcAdapter } from './ltc';
 import { createDogeAdapter } from './doge';
@@ -127,11 +128,13 @@ export function registerAllAdapters(): void {
   // evm.ts). Filecoin is not an adapter chain: its wallet address is
   // f1…, not 0x, so viem cannot serve it.
   // Payment-chain allowlist lane (2026-12-04): the shared Ankr
-  // Advanced API token for BSC/Base history, read once at startup
-  // (build-time VITE_ANKR_API_KEY, the buy-provider pattern). Empty
-  // = history stays `unavailable` for both chains, with the honest
-  // setup reason. Never a key value here.
+  // Advanced API token for Base history and the shared NodeReal
+  // MegaNode key for BSC history, read once at startup (build-time
+  // VITE_ANKR_API_KEY / VITE_NODEREAL_API_KEY, the buy-provider
+  // pattern). Empty = history stays `unavailable` for that chain,
+  // with the honest setup reason. Never a key value here.
   const ankrKey = ankrApiKey();
+  const noderealKey = noderealApiKey();
   for (const chain of EVM_TX_CHAINS) {
     if (adapters.has(chain)) continue;
     const config = CHAINS[chain];
@@ -157,7 +160,10 @@ export function registerAllAdapters(): void {
           historyExplorerBase: config.historyExplorerBase,
           historyApiBase: config.historyApiBase,
           ...(history !== undefined ? history : {}),
-          ...((chain === 'bsc' || chain === 'base') && ankrKey !== null
+          ...(chain === 'bsc' && noderealKey !== null
+            ? { historyNodeRealApiKey: noderealKey }
+            : {}),
+          ...(chain === 'base' && ankrKey !== null
             ? { historyAnkrApiKey: ankrKey }
             : {}),
         },

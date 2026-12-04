@@ -12,6 +12,9 @@
 //      never one ambiguous ETH. Only chains the watcher can check
 //      are listed (payment-chains.ts); Starknet, Aptos and networks
 //      without payment detection are named in the note, never listed.
+//      BSC and Base joined the payable set 2026-12-04 (allowlist
+//      expansion): BSC via NodeReal MegaNode, Base via the Ankr
+//      Advanced API — both are listed like any other payable chain's.
 //      The merchant then sets ONE price (amount + pricing token,
 //      picked from the selection) — the payer page converts it live
 //      for every other allowed token. Label + expiry as before.

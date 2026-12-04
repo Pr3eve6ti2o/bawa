@@ -623,18 +623,20 @@ describe('multi-token payment links', () => {
   });
 
   it('drops unpayable options at resolve time instead of listing them', () => {
-    // Built by hand (build would refuse): a BSC option has no history.
+    // Built by hand (build would refuse): an opBNB option has no history.
+    // (BSC was the example here until 2026-12-04, when it joined the
+    // payable set via NodeReal.)
     const params = multiParams({
-      chains: ['eth', 'sol', 'bsc'],
+      chains: ['eth', 'sol', 'opbnb'],
       options: [
         { chain: 'eth', tokenContract: USDC_ETH, tokenDecimals: 6, tokenSymbol: 'USDC' },
-        { chain: 'bsc', tokenSymbol: 'BNB' },
+        { chain: 'opbnb', tokenSymbol: 'BNB' },
       ],
       addresses: { evm: ETH_ADDRESS, sol: SOL_ADDRESS },
     });
     const { options, skipped } = resolveMultiOptions(params);
-    expect(options.map((option) => option.chain)).not.toContain('bsc');
-    expect(skipped).toEqual([{ chain: 'bsc', tokenSymbol: 'BNB' }]);
+    expect(options.map((option) => option.chain)).not.toContain('opbnb');
+    expect(skipped).toEqual([{ chain: 'opbnb', tokenSymbol: 'BNB' }]);
   });
 
   it('rejects a Starknet address (0x + 64 hex reads as a private key)', () => {

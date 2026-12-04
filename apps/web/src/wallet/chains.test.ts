@@ -346,7 +346,7 @@ describe('chains registry', () => {
     expect(availableFor('receive')).toEqual([...SUPPORTED_CHAINS]);
   });
 
-  it('lists sixty-six chains for balance, twenty-six chains for history, and three for fee-quote', () => {
+  it('lists sixty-six chains for balance, twenty-eight chains for history, and three for fee-quote', () => {
     // Lane 80-APP (2026-11-24): the 44 newly-wired EVM chains use the
     // generic EVM adapter, so balance covers 66 chains — every chain
     // except the 21 derive-only chains (filecoin + the 20 non-EVM
@@ -430,13 +430,18 @@ describe('chains registry', () => {
     // Cloudflare). Fix-All Lane A adds Linea via Etherscan V2, keyless.
     // Gnosis joins them 2026-11-28 via gnosisscan.io, keyless (browser
     // fetch; plain curl gets 403 Cloudflare).
-    // The five remaining EVM chains stay blocked: bsc, opbnb,
-    // metis, fantom — no working keyless public history indexer exists
-    // for them (owner decision: Etherscan API key or another indexer) —
-    // and base since fix-audit-2 Lane C (M-26, 2026-12-02): its
-    // Blockscout host stopped answering cross-origin, Etherscan V2
-    // free tier refuses chain 8453, BaseScan is CORS-blocked and
-    // Routescan does not cover 8453.
+    // The three remaining EVM chains stay blocked: opbnb, metis,
+    // fantom — no working keyless public history indexer exists for
+    // them (owner decision: Etherscan API key or another indexer).
+    // BSC and Base left this set 2026-12-04 (payment-chain allowlist
+    // lane): BSC via the keyed NodeReal MegaNode indexer, Base via
+    // the keyed Ankr Advanced API — both probed live returning real
+    // transactions (live mainnet cross-check 2026-12-04, see
+    // chains.ts). Base's keyless path had been blocked since
+    // fix-audit-2 Lane C (M-26, 2026-12-02): its Blockscout host
+    // stopped answering cross-origin, Etherscan V2 free tier refuses
+    // chain 8453, BaseScan is CORS-blocked and Routescan does not
+    // cover 8453.
     // Lane 1A (2026-12-01): nine explorer-only chains join the
     // verified list — Manta, Ronin, Fuse, Syscoin, Songbird,
     // PulseChain, Ethereum Classic, Flare, ZetaChain — via their
@@ -450,9 +455,11 @@ describe('chains registry', () => {
       'trx',
       'ton',
       'sol',
+      'bsc',
       'matic',
       'arb',
       'op',
+      'base',
       'avax',
       'ltc',
       'doge',
@@ -638,9 +645,10 @@ describe('chains registry', () => {
       // address list and v2 single-tx lookup all fail in the browser;
       // Etherscan V2 free tier refuses chain 8453, BaseScan is
       // CORS-blocked and Routescan does not cover 8453) — so Base
-      // history is blocked since fix-audit-2 Lane C (M-26), like bsc.
-      // History stays blocked for bsc — no working keyless public
-      // history indexer exists for it.
+      // history was blocked since fix-audit-2 Lane C (M-26), like bsc,
+      // until the payment-chain allowlist lane (2026-12-04) verified
+      // keyed indexers for both: NodeReal MegaNode for BSC, the Ankr
+      // Advanced API for Base (live mainnet cross-check 2026-12-04).
       if (
         chain === 'sol' ||
         chain === 'ltc' ||
@@ -652,6 +660,9 @@ describe('chains registry', () => {
       ) {
         expect(caps.history.status).toBe('verified');
         expect(caps.history.evidence).toContain('live mainnet cross-check 2026-11-23');
+      } else if (chain === 'bsc' || chain === 'base') {
+        expect(caps.history.status).toBe('verified');
+        expect(caps.history.evidence).toContain('live mainnet cross-check 2026-12-04');
       } else {
         expect(caps.history.status).toBe('blocked');
         expect(caps.history.evidence).toContain('never faked');
@@ -1913,14 +1924,18 @@ describe('simulation and evidence levels (S7, items 9+23 chains halves)', () => 
           // host itself, stated in the evidence), the Linea history
           // host 2026-11-24 (Fix-All Lane A, Etherscan V2 keyless),
           // the Gnosis history host 2026-11-28 (gnosisscan.io,
-          // Etherscan v1 keyless, browser fetch), and the nine
+          // Etherscan v1 keyless, browser fetch), the nine
           // v2-primary history hosts 2026-12-01 (Lane 1A,
           // Blockscout v2 address lists; single source — the
-          // host itself, stated in the evidence).
+          // host itself, stated in the evidence), and the BSC +
+          // Base keyed history hosts 2026-12-04 (payment-chain
+          // allowlist lane: NodeReal MegaNode for BSC, Ankr
+          // Advanced API for Base; single source — the host
+          // itself, stated in the evidence).
           // Any of the dates is accepted; the rule that a verified
           // balance/history needs a dated cross-check stays intact.
           expect(entry.evidence).toMatch(
-            /live mainnet cross-check 2026-(11-(19|22|23|24|28)|12-01)/,
+            /live mainnet cross-check 2026-(11-(19|22|23|24|28)|12-(01|04))/,
           );
         } else if (entry.status === 'verified') {
           expect(entry.evidence).toMatch(/send\.test\.ts|core\.test\.ts/);

@@ -1,16 +1,15 @@
 /**
- * Ankr Advanced API history source for BSC + Base — payment-chain
- * allowlist lane (2026-12-04), hands-on, 0 Sol calls.
+ * Ankr Advanced API history source for Base — payment-chain allowlist
+ * lane (2026-12-04), hands-on, 0 Sol calls.
  *
- * BSC and Base have no keyless free history indexer (Phase 1 + Lanes
- * B3/B4/B5, 2026-12-04): Etherscan V2 is paywalled per-chain for both,
- * public Blockscout instances are bot-gated, Routescan does not index
- * either chain, and no provider issues a free API key without an
- * account. The best free option is Ankr Freemium — one key, both
- * chains, 200M credits/month, permanent, no card — via the Advanced
- * API methods `ankr_getTransactionsByAddress` (native) and
- * `ankr_getTokenTransfers` (tokens), `POST
- * https://rpc.ankr.com/multichain/{token}`.
+ * Base has no keyless free history indexer (Phase 1 + Lanes B3/B4/B5,
+ * 2026-12-04): Etherscan V2 is paywalled per-chain, public Blockscout
+ * instances are bot-gated, Routescan does not index the chain, and no
+ * provider issues a free API key without an account. The best free
+ * option is Ankr Freemium — one key, 200M credits/month, permanent,
+ * no card — via the Advanced API methods
+ * `ankr_getTransactionsByAddress` (native) and `ankr_getTokenTransfers`
+ * (tokens), `POST https://rpc.ankr.com/multichain/{token}`.
  *
  * Key handling follows the repo's existing shared-key-in-public-client
  * pattern (buy providers, `buy-providers.ts:79`): a build-time
@@ -22,12 +21,15 @@
  * already make; a narrower-scoped key or a signing proxy remains the
  * owner's call. Never log or print the key.
  *
- * This module is history-only: balance/fees/send for BSC and Base
- * already work through the EVM adapter's RPC path, so this plugs in
- * as the EVM adapter's fourth history source (after Etherscan-compat
- * v1, Blockscout v2, Routescan). It is NOT a standalone adapter —
- * the registry is first-registration-wins and BSC/Base already have
- * EVM adapters.
+ * This module is history-only: balance/fees/send for Base already
+ * work through the EVM adapter's RPC path, so this plugs in as the
+ * EVM adapter's fourth history source (after Etherscan-compat v1,
+ * Blockscout v2, Routescan). It is NOT a standalone adapter — the
+ * registry is first-registration-wins and Base already has an EVM
+ * adapter. BSC was originally wired here too, but moved to NodeReal
+ * (`nodereal.ts`) — the Ankr key's Advanced API access was initially
+ * denied (multichain 403, -32052) and, once re-verified working on
+ * Base, the lane kept BSC on NodeReal and Base on Ankr.
  *
  * Docs (read 2026-12-04; the interactive docs ship a shared demo
  * key — never used):
@@ -36,16 +38,14 @@
  * - https://www.ankr.com/docs/api-reference/aapi/query-api/
  * - https://www.ankr.com/docs/advanced-api/overview/
  *
- * Live verification still owed (needs the key): CORS for
- * `rpc.ankr.com` from the browser; `ankr_getTransactionsByAddress`
- * native-transfer coverage and block-range behaviour against a known
- * funded address on both chains (the documented request passes no
- * block/timestamp range — whether the API requires one is unsettled);
- * `value` vs `valueRawInteger` units on `ankr_getTokenTransfers`
- * (this module prefers `valueRawInteger` when it is a non-empty
- * digit string, else `value`); the watch path live. Until then the
- * history capability for BSC/Base stays blocked and the merchant
- * note is unchanged — see `docs/CREATE-THIS-SPEC.md` §32.5.
+ * Live verification (2026-12-04, see the lane report): the
+ * multichain endpoint re-verified working on Base — HTTP 200, real
+ * transactions for a known funded Base address, CORS
+ * `access-control-allow-origin: *`. `valueRawInteger` is the
+ * base-units digit string (this module prefers it when it is a
+ * non-empty digit string, else `value`); the documented request
+ * passes no block/timestamp range and the API returns newest-first
+ * without one. The watch path is verified live in Step 3.
  */
 import type { ChainId } from '../../engine/boundary';
 import {
@@ -66,7 +66,7 @@ export const ANKR_MULTICHAIN_BASE = 'https://rpc.ankr.com/multichain';
  * same "not set up yet" voice as a Buy row with no key.
  */
 export const ANKR_NOT_CONFIGURED_REASON =
-  'Ankr history is not set up yet — set VITE_ANKR_API_KEY (a free Ankr Advanced API key) to enable BSC and Base payment history.';
+  'Ankr history is not set up yet — set VITE_ANKR_API_KEY (a free Ankr Advanced API key) to enable Base payment history.';
 
 /** Ankr rate-limit reason — retryable; the payer 3 s poll is the retry loop. */
 export const ANKR_RATE_LIMIT_REASON =
@@ -80,14 +80,13 @@ export const ANKR_KEY_REJECTED_REASON =
 export const ANKR_TIMEOUT_REASON =
   'Ankr request timed out — try again shortly.';
 
-/** Ankr `blockchain` aliases for the chains this lane wires. */
-const ANKR_BLOCKCHAIN_ALIASES: Partial<Record<ChainId, 'bsc' | 'base'>> = {
-  bsc: 'bsc',
+/** Ankr `blockchain` aliases for the chains this lane wires (Base only — BSC moved to NodeReal). */
+const ANKR_BLOCKCHAIN_ALIASES: Partial<Record<ChainId, 'base'>> = {
   base: 'base',
 };
 
 /** The Ankr `blockchain` alias for a chain, or null when Ankr is not wired for it. */
-export function ankrBlockchainAlias(chain: ChainId): 'bsc' | 'base' | null {
+export function ankrBlockchainAlias(chain: ChainId): 'base' | null {
   return ANKR_BLOCKCHAIN_ALIASES[chain] ?? null;
 }
 
@@ -163,7 +162,7 @@ function secondsToMs(value: unknown): number | null {
  */
 export function buildTransactionsByAddressBody(
   address: string,
-  blockchain: 'bsc' | 'base',
+  blockchain: 'base',
   pageSize: number,
 ): Record<string, unknown> {
   return {
@@ -185,7 +184,7 @@ export interface AnkrHistoryParseOptions {
   /** Explorer base for the tx link, or undefined when the chain has none. */
   explorerBase?: string;
   /** The Ankr `blockchain` alias the call was scoped to. */
-  blockchain: 'bsc' | 'base';
+  blockchain: 'base';
   /** Chain id carried on every AdapterTx row. */
   chain: ChainId;
   /** Network id carried on every AdapterTx row. */
@@ -275,7 +274,7 @@ export function parseTransactionsByAddress(
  */
 export function buildTokenTransfersBody(
   address: string,
-  blockchain: 'bsc' | 'base',
+  blockchain: 'base',
   pageSize: number,
 ): Record<string, unknown> {
   return {
@@ -299,7 +298,7 @@ export interface AnkrTokenTransfersParseOptions {
   /** Explorer base for the tx link, or undefined when the chain has none. */
   explorerBase?: string;
   /** The Ankr `blockchain` alias the call was scoped to. */
-  blockchain: 'bsc' | 'base';
+  blockchain: 'base';
   /** Chain id carried on every AdapterTx row. */
   chain: ChainId;
   /** Network id carried on every AdapterTx row. */
@@ -411,7 +410,7 @@ function classifyAnkrError(error: unknown): string {
 /** Native history for one address on one Ankr chain. Single attempt. */
 export async function fetchAnkrHistory(
   apiKey: string,
-  blockchain: 'bsc' | 'base',
+  blockchain: 'base',
   address: string,
   limit: number,
   chain: ChainId,
@@ -467,7 +466,7 @@ export async function fetchAnkrHistory(
 /** Token history for one contract + address on one Ankr chain. Single attempt. */
 export async function fetchAnkrTokenHistory(
   apiKey: string,
-  blockchain: 'bsc' | 'base',
+  blockchain: 'base',
   contract: string,
   address: string,
   limit: number,

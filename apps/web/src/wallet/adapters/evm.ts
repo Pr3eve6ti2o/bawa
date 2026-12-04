@@ -60,6 +60,11 @@ import {
   fetchAnkrHistory,
   fetchAnkrTokenHistory,
 } from './ankr';
+import {
+  NODEREAL_NOT_CONFIGURED_REASON,
+  fetchNodeRealHistory,
+  fetchNodeRealTokenHistory,
+} from './nodereal';
 
 // OP-stack L2s (2026-11-29): on these chains the L2 gas price is
 // only part of the fee — the L1 data fee is charged on top, via the
@@ -194,13 +199,21 @@ export interface EvmAdapterConfig {
    */
   historySource?: string;
   /**
-   * Ankr Advanced API token for BSC/Base history (payment-chain
+   * Ankr Advanced API token for Base history (payment-chain
    * allowlist lane, 2026-12-04). The token is a build-time env var
    * (`VITE_ANKR_API_KEY`, the buy-provider pattern); empty = the
    * adapter reports history `unavailable`. Never a key value — the
    * token is read at registration, never stored in the repo.
    */
   historyAnkrApiKey?: string;
+  /**
+   * NodeReal MegaNode API key for BSC history (payment-chain
+   * allowlist lane, 2026-12-04). The key is a build-time env var
+   * (`VITE_NODEREAL_API_KEY`, the buy-provider pattern); empty = the
+   * adapter reports history `unavailable`. Never a key value — the
+   * key is read at registration, never stored in the repo.
+   */
+  historyNodeRealApiKey?: string;
 }
 
 interface EvmAdapterOverrides {
@@ -214,8 +227,10 @@ interface EvmAdapterOverrides {
   rpcUrls?: EndpointList;
   historyBaseUrl?: string;
   historyApiBase?: string;
-  /** Ankr Advanced API token for BSC/Base history (tests inject it here). */
+  /** Ankr Advanced API token for Base history (tests inject it here). */
   historyAnkrApiKey?: string;
+  /** NodeReal MegaNode API key for BSC history (tests inject it here). */
+  historyNodeRealApiKey?: string;
   /** Injectable transport for the Blockscout history read. */
   transport?: FetchTransport;
   /**
@@ -624,11 +639,14 @@ export function createEvmAdapter(
   const historyExplorerBase =
     overrides.historyExplorerBase ?? config.historyExplorerBase;
   const historyApiBase = overrides.historyApiBase ?? config.historyApiBase;
-  // Payment-chain allowlist lane (2026-12-04): the Ankr Advanced API
-  // token for BSC/Base history. Ankr is the fourth history source
-  // (after Etherscan-compat v1, Blockscout v2, Routescan) — BSC and
-  // Base have no keyless indexer, so without the token the adapter
+  // Payment-chain allowlist lane (2026-12-04): the NodeReal API key
+  // for BSC history and the Ankr Advanced API token for Base history.
+  // NodeReal is the fifth history source (after Etherscan-compat v1,
+  // Blockscout v2, Routescan, Ankr) and Ankr the fourth — BSC and
+  // Base have no keyless indexer, so without the key the adapter
   // reports history `unavailable` (see fetchAccountTransactions).
+  const historyNodeRealApiKey =
+    overrides.historyNodeRealApiKey ?? config.historyNodeRealApiKey;
   const historyAnkrApiKey =
     overrides.historyAnkrApiKey ?? config.historyAnkrApiKey;
   const ankrBlockchain = ankrBlockchainAlias(config.chain);
@@ -641,15 +659,17 @@ export function createEvmAdapter(
   // 2026-11-28), Blockscout instances for the rest (Lane B).
   const historySource =
     config.historySource ??
-    (historyAnkrApiKey !== undefined && ankrBlockchain !== null
-      ? 'ankr'
-      : historyBaseUrl?.includes('routescan')
-        ? 'routescan'
-        : historyBaseUrl?.includes('etherscan.io')
-          ? 'etherscan-v2'
-          : historyBaseUrl?.includes('gnosisscan.io')
-            ? 'gnosisscan'
-            : 'blockscout');
+    (historyNodeRealApiKey !== undefined && config.chain === 'bsc'
+      ? 'nodereal'
+      : historyAnkrApiKey !== undefined && ankrBlockchain !== null
+        ? 'ankr'
+        : historyBaseUrl?.includes('routescan')
+          ? 'routescan'
+          : historyBaseUrl?.includes('etherscan.io')
+            ? 'etherscan-v2'
+            : historyBaseUrl?.includes('gnosisscan.io')
+              ? 'gnosisscan'
+              : 'blockscout');
   const transport = overrides.transport ?? httpFetchTransport;
   const readJson = (url: string, operation: string): Promise<unknown> =>
     withRetry(() => transport.request(url), { operation });
@@ -1045,13 +1065,39 @@ export function createEvmAdapter(
       return { status: 'error', reason: invalidEvmAddressReason(config.chain) };
     }
     if (!historyBaseUrl) {
-      // Payment-chain allowlist lane (2026-12-04): BSC/Base history
-      // via the Ankr Advanced API when the key is configured. No
-      // keyless indexer covers either chain (Phase 1 + Lanes B3/B4/B5),
-      // so without the key the adapter reports `unavailable` with the
-      // honest setup reason below — never a fake "no history" and
-      // never a key value. Single attempt per call (the payer 3 s
-      // poll is the retry loop); see adapters/ankr.ts.
+      // Payment-chain allowlist lane (2026-12-04): BSC history via
+      // NodeReal (`nr_getAssetTransfers`) when the key is configured,
+      // Base history via the Ankr Advanced API when the key is
+      // configured. No keyless indexer covers either chain (Phase 1 +
+      // Lanes B3/B4/B5), so without the key the adapter reports
+      // `unavailable` with the honest setup reason below — never a
+      // fake "no history" and never a key value. Single attempt per
+      // call (the payer 3 s poll is the retry loop); see
+      // adapters/nodereal.ts and adapters/ankr.ts.
+      if (config.chain === 'bsc' && historyNodeRealApiKey !== undefined) {
+        // The fetcher returns the full AdapterResult (source
+        // 'nodereal', fetchedAt included); pass it through unchanged.
+        return contract === undefined
+          ? await fetchNodeRealHistory(
+              historyNodeRealApiKey,
+              address,
+              limit,
+              config.chain,
+              networkId,
+              transport,
+              historyExplorerBase,
+            )
+          : await fetchNodeRealTokenHistory(
+              historyNodeRealApiKey,
+              contract,
+              address,
+              limit,
+              config.chain,
+              networkId,
+              transport,
+              historyExplorerBase,
+            );
+      }
       if (historyAnkrApiKey !== undefined && ankrBlockchain !== null) {
         // The fetcher returns the full AdapterResult (source 'ankr',
         // fetchedAt included); pass it through unchanged.
@@ -1104,13 +1150,15 @@ export function createEvmAdapter(
         // V2_PRIMARY_HISTORY_CHAINS above. Mode and Hemi stay here:
         // Mode's explorer API was down (503) and Hemi's Blockscout
         // 404s every /addresses/ route, both probed 2026-12-01.)
-        // Payment-chain allowlist lane (2026-12-04): BSC and Base
-        // name the Ankr setup instead — their indexer is keyed, not
-        // absent.
+        // Payment-chain allowlist lane (2026-12-04): BSC names the
+        // NodeReal setup and Base the Ankr setup instead — their
+        // indexers are keyed, not absent.
         reason:
-          config.chain === 'bsc' || config.chain === 'base'
-            ? ANKR_NOT_CONFIGURED_REASON
-            : `History is not connected for ${config.chainName} yet — no keyless indexer covers this chain, so only the balance shows here.`,
+          config.chain === 'bsc'
+            ? NODEREAL_NOT_CONFIGURED_REASON
+            : config.chain === 'base'
+              ? ANKR_NOT_CONFIGURED_REASON
+              : `History is not connected for ${config.chainName} yet — no keyless indexer covers this chain, so only the balance shows here.`,
       };
     }
     // Lane B L3: no RPC health gate here. History reads come from

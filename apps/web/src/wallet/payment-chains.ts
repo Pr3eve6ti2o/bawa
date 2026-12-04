@@ -9,9 +9,10 @@
 // 87 chains can receive; only these can be checked).
 //
 // Mainnet gate: `availableFor('history')` — the capability registry's
-// history-verified set (26 chains, probed live; Starknet, Aptos, BSC,
-// Base and the other adapter chains without a probed indexer are NOT
-// in it). The payment-chain allowlist decision is OWNER-GATED and
+// history-verified set (28 chains on this branch, probed live; 30 once
+// the Aptos/Starknet finish on main merges in. Starknet, Aptos and the
+// other adapter chains without a probed indexer are NOT in it on this
+// branch). The payment-chain allowlist decision is OWNER-GATED and
 // still open: until the owner decides, non-payable chains stay
 // excluded with an honest note, never silently listed as payable.
 //

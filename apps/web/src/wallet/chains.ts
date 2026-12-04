@@ -394,6 +394,43 @@ const HISTORY_EVIDENCE_2026_11_28_GNOSIS =
   'Verified by apps/web/src/wallet/adapters/evm.test.ts (generic EVM adapter, Etherscan v1 history) + '
   + 'live mainnet cross-check 2026-11-28: gnosisscan.io returns real Gnosis transactions for a known address keyless (status 1), an in-page fetch passes Cloudflare + CORS, and a second address returns different transactions (address filter proven); the live response matches the txlist shape the adapter parses. Single source — the host itself, no second keyless indexer answers for Gnosis.';
 
+// BSC history, 2026-12-04 (payment-chain allowlist lane): NodeReal
+// MegaNode `nr_getAssetTransfers` (BSCTrace) — POST
+// https://bsc-mainnet.nodereal.io/v1/{key}, params as an array with
+// one object, singular `category` (`external` for native BNB, `"20"`
+// for ERC-20), `value` a hex string, `decimal` a digit string,
+// `blockTimeStamp` epoch seconds. Live mainnet cross-check
+// 2026-12-04: a known funded BSC address returns real transfers
+// (HTTP 200, error null), `toAddress` returns only incoming
+// transfers with real non-zero values, `pageKey` paginates to a
+// second page with different hashes, and the endpoint echoes the
+// live-site origin in access-control-allow-origin (browser-usable).
+// One page returns at most 10 rows regardless of pageSize — the
+// adapter reads one page per direction and merges them. Single
+// source — the host itself, no second keyed indexer was configured
+// for BSC; the Ankr Advanced API was verified for Base instead.
+const HISTORY_EVIDENCE_2026_12_04_BSC =
+  'Verified by apps/web/src/wallet/adapters/nodereal.test.ts (NodeReal history source, nr_getAssetTransfers) + '
+  + 'live mainnet cross-check 2026-12-04: NodeReal returns real BSC transfers for a known funded address (HTTP 200, error null), toAddress returns only incoming transfers with real non-zero values, pageKey paginates to a second page with different hashes, and the endpoint echoes the live-site origin in access-control-allow-origin; the live response matches the shape the adapter parses (hex value, digit-string decimal, epoch-second timestamp). Single source — the host itself.';
+
+// Base history, 2026-12-04 (payment-chain allowlist lane): Ankr
+// Advanced API — POST https://rpc.ankr.com/multichain/{token},
+// `ankr_getTransactionsByAddress` (native) +
+// `ankr_getTokenTransfers` (tokens). The key's Advanced API access
+// was initially denied (multichain 403, -32052) and re-verified
+// working the same day. Live mainnet cross-check 2026-12-04:
+// ankr_getTransactionsByAddress returns 5 real transactions for a
+// known funded Base address (HTTP 200, error null, all incoming
+// with value > 0, status 0x1); the first hash is confirmed on-chain
+// via eth_getTransactionByHash (chainId 0x2105);
+// ankr_getTokenTransfers returns 5 real transfers; `valueRawInteger`
+// is the base-units digit string (the adapter prefers it); CORS
+// access-control-allow-origin is `*`. Single source — the host
+// itself, no second keyed indexer was configured for Base.
+const HISTORY_EVIDENCE_2026_12_04_BASE =
+  'Verified by apps/web/src/wallet/adapters/ankr.test.ts (Ankr Advanced API history source) + '
+  + 'live mainnet cross-check 2026-12-04: Ankr returns real Base transactions for a known funded address (HTTP 200, error null, all incoming with value > 0, status 0x1), the first hash is confirmed on-chain via eth_getTransactionByHash (chainId 0x2105), ankr_getTokenTransfers returns real transfers with valueRawInteger as the base-units digit string, and CORS is `*`; the live response matches the shape the adapter parses. Single source — the host itself.';
+
 function capabilitiesForBalanceChain(
   chain: ChainId,
   balanceEvidence?: string,
@@ -804,14 +841,20 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     evmChainId: 56,
     // Payment-chain allowlist lane (2026-12-04): BscScan is the
     // canonical BSC explorer; the EVM adapter uses it for the tx
-    // links on Ankr history rows. History itself still comes from
-    // Ankr, not from BscScan — Etherscan V2 is paywalled per-chain
-    // for BSC. BscScan is not a Blockscout host, so no v2 read is
-    // derived from this base. The history capability stays blocked
-    // until the Ankr key is set and a live keyed cross-check passes
-    // (see docs/CREATE-THIS-SPEC.md §32.5).
+    // links on NodeReal history rows. History itself comes from
+    // NodeReal MegaNode (`nr_getAssetTransfers`, keyed via
+    // VITE_NODEREAL_API_KEY — see adapters/nodereal.ts), not from
+    // BscScan — Etherscan V2 is paywalled per-chain for BSC.
+    // BscScan is not a Blockscout host, so no v2 read is derived
+    // from this base. History is verified (see
+    // HISTORY_EVIDENCE_2026_12_04_BSC above).
     historyExplorerBase: 'https://bscscan.com',
-    capabilities: capabilitiesForBalanceChain('bsc'),
+    capabilities: capabilitiesForBalanceChain(
+      'bsc',
+      undefined,
+      true,
+      HISTORY_EVIDENCE_2026_12_04_BSC,
+    ),
   },
   matic: {
     id: 'matic',
@@ -924,14 +967,19 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     // tracker reports Base lookups unsupported (see tracker.ts), so
     // no code path fetches the dead host.
     // Payment-chain allowlist lane (2026-12-04): the keyed indexer
-    // now EXISTS — the EVM adapter reads Ankr Advanced API history
-    // when VITE_ANKR_API_KEY is configured (see adapters/ankr.ts) —
-    // but the capability stays blocked until the key is set and a
-    // live keyed cross-check passes (see
-    // docs/CREATE-THIS-SPEC.md §32.5). Until then the adapter
-    // reports history `unavailable` with the honest setup reason.
+    // now EXISTS and is verified — the EVM adapter reads Ankr
+    // Advanced API history when VITE_ANKR_API_KEY is configured
+    // (see adapters/ankr.ts), and the live keyed cross-check passed
+    // 2026-12-04 (see HISTORY_EVIDENCE_2026_12_04_BASE above). Until
+    // the key is set the adapter reports history `unavailable` with
+    // the honest setup reason.
     historyExplorerBase: 'https://base.blockscout.com',
-    capabilities: capabilitiesForBalanceChain('base'),
+    capabilities: capabilitiesForBalanceChain(
+      'base',
+      undefined,
+      true,
+      HISTORY_EVIDENCE_2026_12_04_BASE,
+    ),
   },
   avax: {
     id: 'avax',

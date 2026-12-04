@@ -1,0 +1,474 @@
+/**
+ * NodeReal MegaNode (BSCTrace) history source for BSC — payment-chain
+ * allowlist lane (2026-12-04), hands-on, 0 Sol calls.
+ *
+ * BSC has no keyless free history indexer (Phase 1 + Lanes B3/B4/B5,
+ * 2026-12-04): Etherscan V2 is paywalled per-chain, public Blockscout
+ * instances are bot-gated, Routescan does not index chain 56, and no
+ * provider issues a free API key without an account. The BSC source is
+ * NodeReal MegaNode's `nr_getAssetTransfers` (BSCTrace, BNB Chain's
+ * official replacement for the retired BscScan API) — free tier 10M
+ * CU/month, 250 CU/call — via `POST
+ * https://bsc-mainnet.nodereal.io/v1/{key}`. Base uses the Ankr
+ * Advanced API instead (adapters/ankr.ts); the two chains split at the
+ * EVM adapter, which routes BSC here and Base to Ankr.
+ *
+ * Key handling follows the repo's existing shared-key-in-public-client
+ * pattern (buy providers, `buy-providers.ts:79`): a build-time
+ * `VITE_*` env var read via `readEnv` (trimmed; empty = unset). No
+ * key is ever invented — when `VITE_NODEREAL_API_KEY` is empty the EVM
+ * adapter reports history `unavailable` with an honest "not set up
+ * yet" reason, exactly like a Buy row with no key. The key is visible
+ * in the shipped bundle — the same trade-off the Buy providers
+ * already make; a narrower-scoped key or a signing proxy remains the
+ * owner's call. Never log or print the key.
+ *
+ * This module is history-only: balance/fees/send for BSC already work
+ * through the EVM adapter's RPC path, so this plugs in as the EVM
+ * adapter's BSC history source. It is NOT a standalone adapter —
+ * the registry is first-registration-wins and BSC already has an EVM
+ * adapter.
+ *
+ * Method shape (probed live 2026-12-04 against a known funded BSC
+ * address — see the lane report):
+ * - `params` is an ARRAY with one object. An object `params` is
+ *   rejected with JSON-RPC -32700 "parse error", and the category
+ *   field is singular `category`, not `categories` (a `categories`
+ *   field is ignored and the call fails with -32000 "invalid category
+ *   param").
+ * - Categories: `external` (native BNB) + `"20"` (ERC-20, NOT
+ *   `"erc20"`). `value` is a hex string (32-byte padded for tokens);
+ *   `decimal` is a digit string; `blockTimeStamp` is epoch seconds;
+ *   `receiptsStatus` is an int (1 = success).
+ * - One page returns at most 10 rows regardless of `pageSize`
+ *   (pageSize 20 still returns 10); `pageKey` paginates. The adapter
+ *   reads one page per direction and slices client-side.
+ * - Two calls per read (toAddress + fromAddress), merged and deduped
+ *   by hash, newest-first by block number: the API returns one
+ *   direction per call, and the payer watch needs incoming while the
+ *   Activity list needs both. A failed direction fails the whole
+ *   read (a partial page could hide a payment).
+ * - CORS: the endpoint echoes the live-site origin in
+ *   `access-control-allow-origin`, so the browser can call it.
+ */
+import type { ChainId } from '../../engine/boundary';
+import {
+  toAdapterError,
+  type AdapterResult,
+  type AdapterTx,
+  type FetchTransport,
+} from './types';
+
+/** Build-time env var carrying the shared NodeReal API key. */
+export const NODEREAL_API_KEY_ENV = 'VITE_NODEREAL_API_KEY';
+
+/** NodeReal BSC mainnet base — the key is the URL path segment. */
+export const NODEREAL_BSC_BASE = 'https://bsc-mainnet.nodereal.io/v1';
+
+/**
+ * Honest `unavailable` reason when no NodeReal key is configured — the
+ * same "not set up yet" voice as a Buy row with no key.
+ */
+export const NODEREAL_NOT_CONFIGURED_REASON =
+  'NodeReal history is not set up yet — set VITE_NODEREAL_API_KEY (a free NodeReal MegaNode key) to enable BSC payment history.';
+
+/** NodeReal rate-limit reason — retryable; the payer 3 s poll is the retry loop. */
+export const NODEREAL_RATE_LIMIT_REASON =
+  'NodeReal rate limit reached — try again shortly.';
+
+/** NodeReal key-rejected reason — a configuration error, not a retryable one. */
+export const NODEREAL_KEY_REJECTED_REASON =
+  'NodeReal API key rejected — check the configured VITE_NODEREAL_API_KEY.';
+
+/** NodeReal timeout reason — retryable; the payer 3 s poll is the retry loop. */
+export const NODEREAL_TIMEOUT_REASON =
+  'NodeReal request timed out — try again shortly.';
+
+/**
+ * Build-time env reader — the buy-provider pattern
+ * (`buy-providers.ts:79`): trims whitespace, empty = unset.
+ */
+function readEnv(name: string): string | null {
+  const value = (import.meta.env as Record<string, unknown>)[name];
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return trimmed === '' ? null : trimmed;
+}
+
+/** The configured NodeReal API key, or null when unset. */
+export function noderealApiKey(): string | null {
+  return readEnv(NODEREAL_API_KEY_ENV);
+}
+
+/** The NodeReal BSC endpoint for a key. */
+export function noderealEndpoint(apiKey: string): string {
+  return `${NODEREAL_BSC_BASE}/${apiKey}`;
+}
+
+// ---------------------------------------------------------------------------
+// Small JSON guards (same shape as the Ankr parsers in ankr.ts).
+// ---------------------------------------------------------------------------
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0;
+}
+
+function isDigitString(value: unknown): value is string {
+  return typeof value === 'string' && /^[0-9]+$/.test(value);
+}
+
+function isHexQuantity(value: unknown): value is string {
+  return typeof value === 'string' && /^0x[0-9a-fA-F]+$/.test(value);
+}
+
+/** Hex quantity (e.g. `0x2386f26fc10000`) to a decimal base-units string. */
+function hexToDecimal(value: string): string {
+  return BigInt(value).toString(10);
+}
+
+/** Hex block number to a number, or null when absent/invalid. */
+function hexBlockToNumber(value: unknown): number | null {
+  if (!isHexQuantity(value)) return null;
+  const n = Number(BigInt(value));
+  return Number.isFinite(n) ? n : null;
+}
+
+/** Epoch seconds (number) to epoch milliseconds, or null when absent/invalid. */
+function secondsToMs(value: unknown): number | null {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null;
+  return value * 1000;
+}
+
+/** Token decimals: a digit string or a finite number, or null. */
+function parseDecimals(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (isDigitString(value)) return Number(value);
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// nr_getAssetTransfers — native + token history.
+// ---------------------------------------------------------------------------
+
+/** NodeReal transfer categories the adapter reads. */
+export type NodeRealCategory = 'external' | '20';
+
+/**
+ * Request body for `nr_getAssetTransfers`. `params` is an ARRAY with
+ * one object (an object `params` is rejected with -32700), and the
+ * category field is singular `category`. One direction per call:
+ * the caller passes `toAddress` for incoming and `fromAddress` for
+ * outgoing, and merges the two pages.
+ */
+export function buildAssetTransfersBody(
+  direction: { toAddress: string } | { fromAddress: string },
+  categories: NodeRealCategory[],
+  pageSize: number,
+  pageKey?: string,
+): Record<string, unknown> {
+  return {
+    jsonrpc: '2.0',
+    id: 1,
+    method: 'nr_getAssetTransfers',
+    params: [
+      {
+        ...direction,
+        category: categories,
+        pageSize,
+        ...(pageKey !== undefined ? { pageKey } : {}),
+      },
+    ],
+  };
+}
+
+export interface NodeRealTransfersParseOptions {
+  /** Lowercased watched address. */
+  address: string;
+  /** Lowercased token contract the caller asked for, or undefined for native. */
+  contract?: string;
+  /** Explorer base for the tx link (undefined = no explorer link). */
+  explorerBase?: string;
+  /** Chain id carried on every AdapterTx row. */
+  chain: ChainId;
+  /** Network id carried on every AdapterTx row. */
+  networkId: string;
+}
+
+/** A parsed transfer row with its block number (for newest-first merge). */
+export interface NodeRealParsedRow {
+  tx: AdapterTx;
+  blockNum: number;
+}
+
+/**
+ * Parse an `nr_getAssetTransfers` response body into adapter txs
+ * (with block numbers). Returns null when the page is malformed —
+ * the caller fails the whole page (the 1A-F40 strictness the
+ * Etherscan parsers use), because a silently-dropped row could hide
+ * a payment. When `contract` is set, only transfers of that contract
+ * are kept (client-side filter — the API has no contract parameter);
+ * non-matching transfers are dropped, not an error.
+ *
+ * `value` is a hex string (32-byte padded for tokens) — the base-units
+ * amount. `decimal` is a digit string (token decimals). `receiptsStatus`
+ * is an int (1 = success); absent or unrecognised means confirmed
+ * (the Ankr parser's default).
+ */
+export function parseAssetTransfers(
+  body: unknown,
+  options: NodeRealTransfersParseOptions,
+): NodeRealParsedRow[] | null {
+  if (!isRecord(body) || !isRecord(body.result)) return null;
+  const transfers = body.result.transfers;
+  if (!Array.isArray(transfers)) return null;
+  const rows: NodeRealParsedRow[] = [];
+  for (const entry of transfers) {
+    if (!isRecord(entry)) return null;
+    const hash = entry.hash;
+    const from = entry.from;
+    const to = entry.to;
+    const value = entry.value;
+    const blockNum = entry.blockNum;
+    if (!isNonEmptyString(hash)) return null;
+    if (!isNonEmptyString(from)) return null;
+    // `to` is null on contract creation — allowed; an empty string
+    // is treated the same way.
+    const toValue = typeof to === 'string' ? to : null;
+    if (!isHexQuantity(value)) return null;
+    const blockNumber = hexBlockToNumber(blockNum);
+    if (blockNumber === null) return null;
+    // Token filter — the API has no contractAddress parameter.
+    // Non-matching transfers are dropped, not an error.
+    if (options.contract !== undefined) {
+      const contractAddress = entry.contractAddress;
+      if (
+        typeof contractAddress !== 'string' ||
+        contractAddress.toLowerCase() !== options.contract
+      ) {
+        continue;
+      }
+    }
+    const fromSelf = from.toLowerCase() === options.address;
+    const toSelf = toValue !== null && toValue.toLowerCase() === options.address;
+    // A transfer where the address is in neither party is valid but
+    // not a transfer for this address — drop it rather than failing
+    // the page; it cannot be a payment to or from this address.
+    if (!fromSelf && !toSelf) continue;
+    const direction: AdapterTx['direction'] =
+      fromSelf && toSelf ? 'self' : fromSelf ? 'out' : 'in';
+    const receiptsStatus = entry.receiptsStatus;
+    const failed =
+      receiptsStatus === 0 ||
+      receiptsStatus === '0x0' ||
+      receiptsStatus === '0';
+    const asset = entry.asset;
+    const decimals = parseDecimals(entry.decimal);
+    const token =
+      options.contract !== undefined &&
+      typeof asset === 'string' &&
+      asset !== '' &&
+      decimals !== null
+        ? { symbol: asset, decimals }
+        : undefined;
+    rows.push({
+      tx: {
+        hash,
+        chain: options.chain,
+        networkId: options.networkId,
+        direction,
+        amountBaseUnits: hexToDecimal(value),
+        timestamp: secondsToMs(entry.blockTimeStamp),
+        status: failed ? 'failed' : 'confirmed',
+        counterparty:
+          fromSelf && toSelf ? null : fromSelf ? toValue : from,
+        explorerUrl:
+          options.explorerBase !== undefined
+            ? `${options.explorerBase}/tx/${hash}`
+            : null,
+        ...(token !== undefined ? { token } : {}),
+      },
+      blockNum: blockNumber,
+    });
+  }
+  return rows;
+}
+
+// ---------------------------------------------------------------------------
+// Fetchers — single attempt per call. NodeReal is CU-metered (250
+// CU/call on the free tier) and rate-limited, so a retry inside the
+// adapter would burn budget on a limit that is still in force; the
+// payer 3 s poll is the retry loop (the Aptos precedent).
+// ---------------------------------------------------------------------------
+
+const NODEREAL_TIMEOUT_MS = 10000;
+
+/** One page is at most 10 rows regardless of `pageSize` (probed live). */
+export const NODEREAL_PAGE_SIZE = 10;
+
+function classifyNodeRealError(error: unknown): string {
+  const message = toAdapterError(error).reason;
+  if (/HTTP 429|rate limit/i.test(message)) return NODEREAL_RATE_LIMIT_REASON;
+  if (/HTTP 401|HTTP 403/.test(message)) return NODEREAL_KEY_REJECTED_REASON;
+  if (/HTTP 408|timed out/i.test(message)) return NODEREAL_TIMEOUT_REASON;
+  return message;
+}
+
+/** One `nr_getAssetTransfers` page for one direction. Single attempt. */
+async function fetchAssetTransfersPage(
+  apiKey: string,
+  direction: { toAddress: string } | { fromAddress: string },
+  categories: NodeRealCategory[],
+  pageSize: number,
+  options: NodeRealTransfersParseOptions,
+  transport: FetchTransport,
+): Promise<AdapterResult<NodeRealParsedRow[]>> {
+  let body: unknown;
+  try {
+    body = await transport.request(
+      noderealEndpoint(apiKey),
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(
+          buildAssetTransfersBody(direction, categories, pageSize),
+        ),
+      },
+      NODEREAL_TIMEOUT_MS,
+    );
+  } catch (error) {
+    return { status: 'error', reason: classifyNodeRealError(error) };
+  }
+  if (isRecord(body) && isRecord(body.error)) {
+    const code = body.error.code;
+    const message = body.error.message;
+    const detail =
+      typeof message === 'string' && message !== '' ? message : 'unknown error';
+    return {
+      status: 'error',
+      reason:
+        typeof code === 'number' || typeof code === 'string'
+          ? `NodeReal error ${String(code)}: ${detail}`
+          : `NodeReal error: ${detail}`,
+    };
+  }
+  const rows = parseAssetTransfers(body, options);
+  if (rows === null) {
+    return {
+      status: 'error',
+      reason: 'NodeReal returned malformed history — a row failed validation.',
+    };
+  }
+  return { status: 'ok', data: rows, source: 'nodereal', fetchedAt: Date.now() };
+}
+
+/**
+ * Merge two direction pages (incoming + outgoing) into one
+ * newest-first list, deduped by hash. A failed direction fails the
+ * whole read — a partial page could hide a payment.
+ */
+function mergeDirectionPages(
+  incoming: AdapterResult<NodeRealParsedRow[]>,
+  outgoing: AdapterResult<NodeRealParsedRow[]>,
+  limit: number,
+): AdapterResult<AdapterTx[]> {
+  if (incoming.status !== 'ok') return incoming;
+  if (outgoing.status !== 'ok') return outgoing;
+  const seen = new Set<string>();
+  const merged: NodeRealParsedRow[] = [];
+  for (const row of [...incoming.data, ...outgoing.data]) {
+    if (seen.has(row.tx.hash)) continue;
+    seen.add(row.tx.hash);
+    merged.push(row);
+  }
+  // Stable sort, newest block first; within a block the API's
+  // newest-first page order is kept.
+  merged.sort((a, b) => b.blockNum - a.blockNum);
+  return {
+    status: 'ok',
+    data: merged.slice(0, limit).map((row) => row.tx),
+    source: 'nodereal',
+    fetchedAt: Date.now(),
+  };
+}
+
+/** Native (BNB) history for one address on BSC. Single attempt per direction. */
+export async function fetchNodeRealHistory(
+  apiKey: string,
+  address: string,
+  limit: number,
+  chain: ChainId,
+  networkId: string,
+  transport: FetchTransport,
+  explorerBase?: string,
+): Promise<AdapterResult<AdapterTx[]>> {
+  const options: NodeRealTransfersParseOptions = {
+    address: address.toLowerCase(),
+    explorerBase,
+    chain,
+    networkId,
+  };
+  const pageSize = Math.min(Math.max(limit, 1), NODEREAL_PAGE_SIZE);
+  const [incoming, outgoing] = await Promise.all([
+    fetchAssetTransfersPage(
+      apiKey,
+      { toAddress: address },
+      ['external'],
+      pageSize,
+      options,
+      transport,
+    ),
+    fetchAssetTransfersPage(
+      apiKey,
+      { fromAddress: address },
+      ['external'],
+      pageSize,
+      options,
+      transport,
+    ),
+  ]);
+  return mergeDirectionPages(incoming, outgoing, limit);
+}
+
+/** Token history for one contract + address on BSC. Single attempt per direction. */
+export async function fetchNodeRealTokenHistory(
+  apiKey: string,
+  contract: string,
+  address: string,
+  limit: number,
+  chain: ChainId,
+  networkId: string,
+  transport: FetchTransport,
+  explorerBase?: string,
+): Promise<AdapterResult<AdapterTx[]>> {
+  const options: NodeRealTransfersParseOptions = {
+    address: address.toLowerCase(),
+    contract: contract.toLowerCase(),
+    explorerBase,
+    chain,
+    networkId,
+  };
+  const pageSize = Math.min(Math.max(limit, 1), NODEREAL_PAGE_SIZE);
+  const [incoming, outgoing] = await Promise.all([
+    fetchAssetTransfersPage(
+      apiKey,
+      { toAddress: address },
+      ['20'],
+      pageSize,
+      options,
+      transport,
+    ),
+    fetchAssetTransfersPage(
+      apiKey,
+      { fromAddress: address },
+      ['20'],
+      pageSize,
+      options,
+      transport,
+    ),
+  ]);
+  return mergeDirectionPages(incoming, outgoing, limit);
+}

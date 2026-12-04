@@ -144,7 +144,7 @@ describe('chain registry — token discovery', () => {
     }
   });
 
-  it('keeps fee-quote and send blocked for the 9 new chains, and history blocked except sol, ltc, doge, op, avax, matic and arb', () => {
+  it('keeps fee-quote and send blocked for the 9 new chains, and history blocked except sol, ltc, doge, op, avax, matic, arb, bsc and base', () => {
     for (const chain of ['sol', 'bsc', 'matic', 'arb', 'op', 'base', 'avax', 'ltc', 'doge'] as const) {
       const caps = capabilitiesFor(chain);
       for (const capability of ['fee-quote', 'unsigned-plan', 'local-sign', 'post-sign-verify'] as const) {
@@ -160,10 +160,11 @@ describe('chain registry — token discovery', () => {
       // a headless-Chromium fetch (curl is 403 Cloudflare). Base joined
       // them the same day too, but its Blockscout host stopped
       // answering cross-origin (probed live 2026-12-02) and no other
-      // keyless source covers it — Base history is blocked since
-      // fix-audit-2 Lane C (M-26), like bsc.
-      // History stays blocked for bsc: no working keyless public
-      // history indexer exists for it.
+      // keyless source covers it — Base history was blocked since
+      // fix-audit-2 Lane C (M-26), like bsc, until the payment-chain
+      // allowlist lane (2026-12-04) verified keyed indexers for both:
+      // NodeReal MegaNode for BSC, the Ankr Advanced API for Base
+      // (live mainnet cross-check 2026-12-04, see chains.ts).
       if (
         chain === 'sol' ||
         chain === 'ltc' ||
@@ -175,6 +176,9 @@ describe('chain registry — token discovery', () => {
       ) {
         expect(caps.history.status).toBe('verified');
         expect(caps.history.evidence).toContain('live mainnet cross-check 2026-11-23');
+      } else if (chain === 'bsc' || chain === 'base') {
+        expect(caps.history.status).toBe('verified');
+        expect(caps.history.evidence).toContain('live mainnet cross-check 2026-12-04');
       } else {
         expect(caps.history.status).toBe('blocked');
         expect(caps.history.evidence).toContain('never faked');

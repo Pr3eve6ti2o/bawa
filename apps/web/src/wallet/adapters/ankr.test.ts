@@ -1,5 +1,5 @@
 /**
- * Tests for the Ankr Advanced API history source (BSC + Base) —
+ * Tests for the Ankr Advanced API history source (Base) —
  * payment-chain allowlist lane (2026-12-04), hands-on, 0 Sol calls.
  *
  * Fixtures are built from the Ankr docs' own example responses
@@ -28,7 +28,7 @@ import type { FetchTransport } from './types';
 
 const ADDRESS = '0xa3dcd899c0f3832dfdfed9479a9d828c6a4eb2a7';
 const OTHER = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e';
-const USDC_BSC = '0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d';
+const USDC_BASE = '0x833589fCD6eDb6E08f4c7C32D4f71b54bd029029';
 const KNC_CONTRACT = '0xdefa4e8a7bcba345f687a2f1456f5edd9ce97202';
 
 afterEach(() => {
@@ -48,9 +48,9 @@ describe('ankr key + alias', () => {
     expect(ankrApiKey()).toBeNull();
   });
 
-  it('maps bsc/base aliases and nothing else', () => {
-    expect(ankrBlockchainAlias('bsc')).toBe('bsc');
+  it('maps the base alias and nothing else (BSC moved to NodeReal)', () => {
     expect(ankrBlockchainAlias('base')).toBe('base');
+    expect(ankrBlockchainAlias('bsc')).toBeNull();
     expect(ankrBlockchainAlias('eth')).toBeNull();
     expect(ankrBlockchainAlias('sol')).toBeNull();
   });
@@ -68,13 +68,13 @@ describe('ankr key + alias', () => {
 
 describe('ankr_getTransactionsByAddress request', () => {
   it('sends one address, the chain alias, descOrder and pageSize', () => {
-    const body = buildTransactionsByAddressBody(ADDRESS, 'bsc', 10);
+    const body = buildTransactionsByAddressBody(ADDRESS, 'base', 10);
     expect(body).toMatchObject({
       jsonrpc: '2.0',
       method: 'ankr_getTransactionsByAddress',
       params: {
         address: ADDRESS,
-        blockchain: ['bsc'],
+        blockchain: ['base'],
         descOrder: true,
         pageSize: 10,
       },
@@ -95,7 +95,7 @@ describe('ankr_getTransactionsByAddress parser', () => {
   const docsTx = {
     blockHash: '0x3f8a9c1d2e4b5a6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0',
     blockNumber: '0x1f2a3b4',
-    blockchain: 'bsc',
+    blockchain: 'base',
     from: ADDRESS,
     gas: '0x186a0',
     gasPrice: '0x12a05f200',
@@ -105,7 +105,7 @@ describe('ankr_getTransactionsByAddress parser', () => {
     nonce: '0x1',
     status: '0x1',
     timestamp: '0x3b9aca00',
-    to: USDC_BSC,
+    to: USDC_BASE,
     transactionIndex: '0x0',
     value: '0x0',
   };
@@ -113,7 +113,7 @@ describe('ankr_getTransactionsByAddress parser', () => {
   it('maps the docs example tx (zero native value, contract call) as an outgoing confirmed row', () => {
     const rows = parseTransactionsByAddress(
       { jsonrpc: '2.0', id: 1, result: { transactions: [docsTx] } },
-      { address: ADDRESS.toLowerCase(), blockchain: 'bsc', chain: 'bsc', networkId: 'eip155:56' },
+      { address: ADDRESS.toLowerCase(), blockchain: 'base', chain: 'base', networkId: 'eip155:8453' },
     );
     expect(rows).toHaveLength(1);
     expect(rows?.[0]).toMatchObject({
@@ -122,7 +122,7 @@ describe('ankr_getTransactionsByAddress parser', () => {
       amountBaseUnits: '0',
       status: 'confirmed',
       timestamp: 1000000000000,
-      counterparty: USDC_BSC,
+      counterparty: USDC_BASE,
       explorerUrl: null,
     });
   });
@@ -145,7 +145,7 @@ describe('ankr_getTransactionsByAddress parser', () => {
           ],
         },
       },
-      { address: ADDRESS.toLowerCase(), blockchain: 'bsc', chain: 'bsc', networkId: 'eip155:56' },
+      { address: ADDRESS.toLowerCase(), blockchain: 'base', chain: 'base', networkId: 'eip155:8453' },
     );
     expect(rows).toHaveLength(1);
     expect(rows?.[0]).toMatchObject({
@@ -172,7 +172,7 @@ describe('ankr_getTransactionsByAddress parser', () => {
           ],
         },
       },
-      { address: ADDRESS.toLowerCase(), blockchain: 'bsc', chain: 'bsc', networkId: 'eip155:56' },
+      { address: ADDRESS.toLowerCase(), blockchain: 'base', chain: 'base', networkId: 'eip155:8453' },
     );
     expect(rows).toHaveLength(2);
     expect(rows?.[0]?.status).toBe('failed');
@@ -205,12 +205,12 @@ describe('ankr_getTransactionsByAddress parser', () => {
         id: 1,
         result: {
           transactions: [
-            { ...docsTx, from: OTHER, to: USDC_BSC, value: '0x0' },
+            { ...docsTx, from: OTHER, to: USDC_BASE, value: '0x0' },
             docsTx,
           ],
         },
       },
-      { address: ADDRESS.toLowerCase(), blockchain: 'bsc', chain: 'bsc', networkId: 'eip155:56' },
+      { address: ADDRESS.toLowerCase(), blockchain: 'base', chain: 'base', networkId: 'eip155:8453' },
     );
     expect(rows).toHaveLength(1);
     expect(rows?.[0]?.hash).toBe(docsTx.hash);
@@ -238,9 +238,9 @@ describe('ankr_getTransactionsByAddress parser', () => {
   ])('fails the whole page on %s', (_label, body) => {
     const rows = parseTransactionsByAddress(body, {
       address: ADDRESS.toLowerCase(),
-      blockchain: 'bsc',
-      chain: 'bsc',
-      networkId: 'eip155:56',
+      blockchain: 'base',
+      chain: 'base',
+      networkId: 'eip155:8453',
     });
     expect(rows).toBeNull();
   });
@@ -267,7 +267,7 @@ describe('ankr_getTokenTransfers parser', () => {
   // chain-agnostic, so the fixtures use them verbatim).
   const knc = {
     blockHeight: 15112582,
-    blockchain: 'bsc',
+    blockchain: 'base',
     contractAddress: KNC_CONTRACT,
     fromAddress: '0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed',
     thumbnail: '',
@@ -283,7 +283,7 @@ describe('ankr_getTokenTransfers parser', () => {
   };
   const bnbw = {
     blockHeight: 15112600,
-    blockchain: 'bsc',
+    blockchain: 'base',
     contractAddress: '0xB8c77482e45F1F44dE1745F52C74426C631bDD52',
     fromAddress: '0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984',
     thumbnail: '',
@@ -304,9 +304,9 @@ describe('ankr_getTokenTransfers parser', () => {
       {
         address: ADDRESS.toLowerCase(),
         contract: KNC_CONTRACT.toLowerCase(),
-        blockchain: 'bsc',
-        chain: 'bsc',
-        networkId: 'eip155:56',
+        blockchain: 'base',
+        chain: 'base',
+        networkId: 'eip155:8453',
       },
     );
     expect(rows).toHaveLength(1);
@@ -336,9 +336,9 @@ describe('ankr_getTokenTransfers parser', () => {
       {
         address: ADDRESS.toLowerCase(),
         contract: KNC_CONTRACT.toLowerCase(),
-        blockchain: 'bsc',
-        chain: 'bsc',
-        networkId: 'eip155:56',
+        blockchain: 'base',
+        chain: 'base',
+        networkId: 'eip155:8453',
       },
     );
     expect(rows).toHaveLength(2);
@@ -361,9 +361,9 @@ describe('ankr_getTokenTransfers parser', () => {
       {
         address: ADDRESS.toLowerCase(),
         contract: KNC_CONTRACT.toLowerCase(),
-        blockchain: 'bsc',
-        chain: 'bsc',
-        networkId: 'eip155:56',
+        blockchain: 'base',
+        chain: 'base',
+        networkId: 'eip155:8453',
       },
     );
     expect(rows).toHaveLength(1);
@@ -393,9 +393,9 @@ describe('ankr_getTokenTransfers parser', () => {
     const rows = parseTokenTransfers(body, {
       address: ADDRESS.toLowerCase(),
       contract: KNC_CONTRACT.toLowerCase(),
-      blockchain: 'bsc',
-      chain: 'bsc',
-      networkId: 'eip155:56',
+      blockchain: 'base',
+      chain: 'base',
+      networkId: 'eip155:8453',
     });
     expect(rows).toBeNull();
   });
@@ -429,11 +429,11 @@ describe('fetchAnkrHistory', () => {
     const transport = mockTransport(nativeBody);
     const result = await fetchAnkrHistory(
       'tok123',
-      'bsc',
+      'base',
       ADDRESS,
       10,
-      'bsc',
-      'eip155:56',
+      'base',
+      'eip155:8453',
       transport,
     );
     expect(transport.request).toHaveBeenCalledWith(
@@ -467,7 +467,7 @@ describe('fetchAnkrHistory', () => {
         throw new Error('HTTP 429 https://rpc.ankr.com/multichain/tok123');
       }),
     } as unknown as FetchTransport;
-    const result = await fetchAnkrHistory('tok123', 'bsc', ADDRESS, 10, 'bsc', 'eip155:56', transport);
+    const result = await fetchAnkrHistory('tok123', 'base', ADDRESS, 10, 'base', 'eip155:8453', transport);
     expect(result.status).toBe('error');
     if (result.status === 'error') expect(result.reason).toBe(ANKR_RATE_LIMIT_REASON);
   });
@@ -489,7 +489,7 @@ describe('fetchAnkrHistory', () => {
       id: 1,
       error: { code: -32602, message: 'Invalid params: address' },
     });
-    const result = await fetchAnkrHistory('tok123', 'bsc', ADDRESS, 10, 'bsc', 'eip155:56', transport);
+    const result = await fetchAnkrHistory('tok123', 'base', ADDRESS, 10, 'base', 'eip155:8453', transport);
     expect(result.status).toBe('error');
     if (result.status === 'error') {
       expect(result.reason).toContain('-32602');
@@ -499,7 +499,7 @@ describe('fetchAnkrHistory', () => {
 
   it('errors on a malformed page', async () => {
     const transport = mockTransport({ result: { transactions: 'junk' } });
-    const result = await fetchAnkrHistory('tok123', 'bsc', ADDRESS, 10, 'bsc', 'eip155:56', transport);
+    const result = await fetchAnkrHistory('tok123', 'base', ADDRESS, 10, 'base', 'eip155:8453', transport);
     expect(result.status).toBe('error');
   });
 });
@@ -514,7 +514,7 @@ describe('fetchAnkrTokenHistory', () => {
           transfers: [
             {
               blockHeight: 15112582,
-              blockchain: 'bsc',
+              blockchain: 'base',
               contractAddress: KNC_CONTRACT,
               fromAddress: OTHER,
               timestamp: 1511258315,
@@ -533,12 +533,12 @@ describe('fetchAnkrTokenHistory', () => {
     } as unknown as FetchTransport;
     const result = await fetchAnkrTokenHistory(
       'tok123',
-      'bsc',
+      'base',
       KNC_CONTRACT,
       ADDRESS,
       20,
-      'bsc',
-      'eip155:56',
+      'base',
+      'eip155:8453',
       transport,
     );
     const init = (

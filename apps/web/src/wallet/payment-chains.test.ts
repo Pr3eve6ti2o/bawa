@@ -20,12 +20,15 @@ describe('payablePaymentChains (mainnet)', () => {
 
   it('includes the chains the payer page already watches, and excludes the unpayable ones', () => {
     const payable = payablePaymentChains(false);
-    for (const chain of ['btc', 'eth', 'sol', 'trx', 'ton', 'ltc', 'doge']) {
+    for (const chain of ['btc', 'eth', 'sol', 'trx', 'ton', 'ltc', 'doge', 'bsc', 'base']) {
       expect(payable).toContain(chain);
     }
-    // No history adapter (Starknet/Aptos) or no probed indexer (BSC/Base):
-    // a page on these could never confirm, so they are never listed.
-    for (const chain of ['starknet', 'aptos', 'bsc', 'base', 'cosmos', 'xrp']) {
+    // No history adapter (Starknet/Aptos) or no probed indexer
+    // (cosmos, xrp): a page on these could never confirm, so they
+    // are never listed. BSC and Base joined the payable set
+    // 2026-12-04 (payment-chain allowlist lane: NodeReal for BSC,
+    // Ankr Advanced API for Base).
+    for (const chain of ['starknet', 'aptos', 'cosmos', 'xrp']) {
       expect(payable).not.toContain(chain);
       expect(isPayablePaymentChain(chain as never, false)).toBe(false);
     }
@@ -48,7 +51,9 @@ describe('payablePaymentChains (mainnet)', () => {
     expect(paymentTokenWatch('ltc', false)).toBe('native-only');
     // Unpayable chains fail closed to native-only.
     expect(paymentTokenWatch('starknet', false)).toBe('native-only');
-    expect(paymentTokenWatch('bsc', false)).toBe('native-only');
+    // BSC and Base are payable with token history (EVM).
+    expect(paymentTokenWatch('bsc', false)).toBe('history');
+    expect(paymentTokenWatch('base', false)).toBe('history');
   });
 });
 

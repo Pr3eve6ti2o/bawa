@@ -12,6 +12,11 @@ import {
   ANKR_NOT_CONFIGURED_REASON,
   ANKR_RATE_LIMIT_REASON,
 } from './ankr';
+import {
+  NODEREAL_KEY_REJECTED_REASON,
+  NODEREAL_NOT_CONFIGURED_REASON,
+  NODEREAL_RATE_LIMIT_REASON,
+} from './nodereal';
 
 const ADDRESS = '0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7';
 
@@ -23,6 +28,7 @@ const BSC: EvmAdapterConfig = {
   chainName: 'BNB Smart Chain',
   nativeSymbol: 'BNB',
   source: 'publicnode',
+  historyExplorerBase: 'https://bscscan.com',
 };
 
 function mockClient(overrides: Record<string, unknown> = {}): PublicClient {
@@ -516,7 +522,7 @@ describe('evm adapter — token history', () => {
   });
 });
 
-describe('evm adapter — Ankr history (BSC/Base, payment-chain allowlist lane, 2026-12-04)', () => {
+describe('evm adapter — keyed history (Ankr Base + NodeReal BSC, payment-chain allowlist lane, 2026-12-04)', () => {
   const BASE: EvmAdapterConfig = {
     chain: 'base',
     networkId: 'eip155:8453',
@@ -574,15 +580,15 @@ describe('evm adapter — Ankr history (BSC/Base, payment-chain allowlist lane, 
     };
   }
 
-  it('reads Ankr native history for BSC when the key is configured', async () => {
+  it('reads Ankr native history for Base when the key is configured', async () => {
     const fetchMock = vi.fn(async (_url: string, _init?: unknown) => ({
       ok: true,
       status: 200,
       json: async () => ankrNativeBody(),
     }));
     vi.stubGlobal('fetch', fetchMock);
-    const adapter = createEvmAdapter(BSC, {
-      client: mockClient(),
+    const adapter = createEvmAdapter(BASE, {
+      client: mockClient({ getChainId: vi.fn(async () => 8453) }),
       historyAnkrApiKey: 'tok123',
     });
     const result = await adapter.getHistory(ADDRESS);
@@ -637,11 +643,26 @@ describe('evm adapter — Ankr history (BSC/Base, payment-chain allowlist lane, 
   });
 
   it('reports Ankr history unavailable without the key, naming the setup', async () => {
+    const adapter = createEvmAdapter(BASE, {
+      client: mockClient({ getChainId: vi.fn(async () => 8453) }),
+    });
+    const result = await adapter.getHistory(ADDRESS);
+    expect(result.status).toBe('unavailable');
+    if (result.status === 'unavailable') {
+      expect(result.reason).toBe(ANKR_NOT_CONFIGURED_REASON);
+      expect(result.reason).toContain('VITE_ANKR_API_KEY');
+    }
+    const tokenResult = await adapter.getTokenHistory?.(USDC_BASE, ADDRESS);
+    expect(tokenResult?.status).toBe('unavailable');
+  });
+
+  it('reports NodeReal history unavailable for BSC without the key, naming the setup', async () => {
     const adapter = createEvmAdapter(BSC, { client: mockClient() });
     const result = await adapter.getHistory(ADDRESS);
     expect(result.status).toBe('unavailable');
     if (result.status === 'unavailable') {
-      expect(result.reason).toContain('VITE_ANKR_API_KEY');
+      expect(result.reason).toBe(NODEREAL_NOT_CONFIGURED_REASON);
+      expect(result.reason).toContain('VITE_NODEREAL_API_KEY');
     }
     const tokenResult = await adapter.getTokenHistory?.(USDC_BASE, ADDRESS);
     expect(tokenResult?.status).toBe('unavailable');
@@ -654,8 +675,8 @@ describe('evm adapter — Ankr history (BSC/Base, payment-chain allowlist lane, 
       json: async () => ({}),
     }));
     vi.stubGlobal('fetch', fetchMock);
-    const adapter = createEvmAdapter(BSC, {
-      client: mockClient(),
+    const adapter = createEvmAdapter(BASE, {
+      client: mockClient({ getChainId: vi.fn(async () => 8453) }),
       historyAnkrApiKey: 'tok123',
     });
     const result = await adapter.getHistory(ADDRESS);
@@ -683,6 +704,154 @@ describe('evm adapter — Ankr history (BSC/Base, payment-chain allowlist lane, 
       expect(result.reason).toBe(ANKR_KEY_REJECTED_REASON);
     }
   });
+
+  // NodeReal (BSC) — the EVM adapter routes BSC here, not to Ankr.
+  const JUN_CONTRACT = '0x86d91691898c73757740450274ea8f8058b7ee6c';
+
+  function noderealNativeBody(): unknown {
+    return {
+      jsonrpc: '2.0',
+      id: 1,
+      result: {
+        transfers: [
+          {
+            hash: '0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
+            category: 'external',
+            blockNum: '0x1b6ba0d',
+            from: '0x742d35Cc6634C0532925a3b844Bc454e4438f44e',
+            to: ADDRESS,
+            value: '0x2386f26fc10000',
+            asset: 'BNB',
+            blockTimeStamp: 1685718068,
+            receiptsStatus: 1,
+          },
+        ],
+      },
+    };
+  }
+
+  function noderealTokenBody(): unknown {
+    return {
+      jsonrpc: '2.0',
+      id: 1,
+      result: {
+        transfers: [
+          {
+            hash: '0xdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd',
+            category: '20',
+            blockNum: '0x1b6ba0d',
+            from: '0x742d35Cc6634C0532925a3b844Bc454e4438f44e',
+            to: ADDRESS,
+            value:
+              '0x0000000000000000000000000000000000000000000000056bc75e2d63100000',
+            asset: 'JUN',
+            contractAddress: JUN_CONTRACT,
+            decimal: '18',
+            blockTimeStamp: 1619948361,
+            receiptsStatus: 1,
+          },
+        ],
+      },
+    };
+  }
+
+  it('reads NodeReal native history for BSC when the key is configured (two direction calls, merged)', async () => {
+    const fetchMock = vi.fn(async (_url: string, _init?: unknown) => ({
+      ok: true,
+      status: 200,
+      json: async () => noderealNativeBody(),
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    const adapter = createEvmAdapter(BSC, {
+      client: mockClient(),
+      historyNodeRealApiKey: 'nrkey123',
+    });
+    const result = await adapter.getHistory(ADDRESS);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain(
+      'bsc-mainnet.nodereal.io/v1/nrkey123',
+    );
+    const sent = JSON.parse(
+      (fetchMock.mock.calls[0]?.[1] as { body: string }).body,
+    ) as Record<string, unknown>;
+    expect(sent).toMatchObject({ method: 'nr_getAssetTransfers' });
+    // params is an array with one object, singular category.
+    expect(Array.isArray(sent.params)).toBe(true);
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.source).toBe('nodereal');
+      expect(result.data).toHaveLength(1);
+      expect(result.data[0]).toMatchObject({
+        direction: 'in',
+        amountBaseUnits: '10000000000000000',
+        status: 'confirmed',
+      });
+    }
+  });
+
+  it('reads NodeReal token history for BSC when the key is configured', async () => {
+    const fetchMock = vi.fn(async (_url: string, _init?: unknown) => ({
+      ok: true,
+      status: 200,
+      json: async () => noderealTokenBody(),
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    const adapter = createEvmAdapter(BSC, {
+      client: mockClient(),
+      historyNodeRealApiKey: 'nrkey123',
+    });
+    const result = await adapter.getTokenHistory?.(JUN_CONTRACT, ADDRESS, 5);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(result?.status).toBe('ok');
+    if (result?.status === 'ok') {
+      expect(result.source).toBe('nodereal');
+      expect(result.data).toHaveLength(1);
+      expect(result.data[0]).toMatchObject({
+        direction: 'in',
+        amountBaseUnits: '100000000000000000000',
+        token: { symbol: 'JUN', decimals: 18 },
+        explorerUrl: expect.stringContaining('bscscan.com/tx/'),
+      });
+    }
+  });
+
+  it('maps a NodeReal 429 to the rate-limit reason with a single attempt per direction', async () => {
+    const fetchMock = vi.fn(async (_url: string, _init?: unknown) => ({
+      ok: false,
+      status: 429,
+      json: async () => ({}),
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    const adapter = createEvmAdapter(BSC, {
+      client: mockClient(),
+      historyNodeRealApiKey: 'nrkey123',
+    });
+    const result = await adapter.getHistory(ADDRESS);
+    // Two direction calls, one attempt each — no retry inside the adapter.
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(result.status).toBe('error');
+    if (result.status === 'error') {
+      expect(result.reason).toBe(NODEREAL_RATE_LIMIT_REASON);
+    }
+  });
+
+  it('maps a NodeReal 401 to the key-rejected reason', async () => {
+    const fetchMock = vi.fn(async (_url: string, _init?: unknown) => ({
+      ok: false,
+      status: 401,
+      json: async () => ({}),
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    const adapter = createEvmAdapter(BSC, {
+      client: mockClient(),
+      historyNodeRealApiKey: 'nrkey123',
+    });
+    const result = await adapter.getHistory(ADDRESS);
+    expect(result.status).toBe('error');
+    if (result.status === 'error') {
+      expect(result.reason).toBe(NODEREAL_KEY_REJECTED_REASON);
+    }
+  });
 });
 
 describe('evm adapter — broadcast (send-fix Lane D)', () => {
@@ -698,7 +867,11 @@ describe('evm adapter — broadcast (send-fix Lane D)', () => {
     expect(result).toEqual({
       txHash:
         '0xabcdef0000000000000000000000000000000000000000000000000000000000',
-      explorerUrl: null,
+      // BSC carries historyExplorerBase 'https://bscscan.com' in the
+      // shared config (allowlist lane, 2026-12-04), so broadcast
+      // returns the explorer link, not null.
+      explorerUrl:
+        'https://bscscan.com/tx/0xabcdef0000000000000000000000000000000000000000000000000000000000',
     });
     expect(sendRawTransaction).toHaveBeenCalledWith({
       serializedTransaction: '0x02f801',
@@ -766,7 +939,10 @@ describe('evm adapter — broadcast (send-fix Lane D)', () => {
       rpcUrls: ['https://bsc-primary.invalid', 'https://bsc-backup.invalid'],
     });
     const result = await adapter.broadcast('0x02f801');
-    expect(result).toEqual({ txHash: '0xabc', explorerUrl: null });
+    expect(result).toEqual({
+      txHash: '0xabc',
+      explorerUrl: 'https://bscscan.com/tx/0xabc',
+    });
   });
 
   it('throws a node rejection through', async () => {

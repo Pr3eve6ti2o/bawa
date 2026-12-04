@@ -321,9 +321,12 @@ describe('multi-token payer page', () => {
   });
 
   it('says so when no token on the page can be checked', async () => {
+    // opBNB is the unpayable EVM example now — BSC joined the
+    // payable set 2026-12-04 (allowlist lane), so it no longer
+    // proves the unpayable path.
     const search =
-      '?mode=multi&price=1&pchain=bsc&label=Unpayable&exp=9999999999&id=test-bsc' +
-      '&opt=bsc|BNB||' +
+      '?mode=multi&price=1&pchain=opbnb&label=Unpayable&exp=9999999999&id=test-opbnb' +
+      '&opt=opbnb|BNB||' +
       `&aevm=${ETH_ADDRESS}`;
     const { cleanup } = await mount(`/pay${search}`);
     try {
@@ -338,10 +341,12 @@ describe('multi-token payer page', () => {
     // Hand-built: the builder refuses unpayable chains, but a link
     // shared before a chain lost its history must still parse —
     // the unpayable option is dropped at resolve time, not at parse.
+    // opBNB is the unpayable example now — BSC joined the payable
+    // set 2026-12-04 (allowlist lane).
     const search =
       '?mode=multi&price=25&pchain=eth' +
       `&ptoken=${USDC_ETH}&pdec=6&psym=USDC` +
-      `&opt=eth|USDC|${USDC_ETH}|6&opt=bsc|BNB||` +
+      `&opt=eth|USDC|${USDC_ETH}|6&opt=opbnb|BNB||` +
       `&aevm=${ETH_ADDRESS}&label=Test%20multi%20payment&exp=9999999999&id=test-multi-1`;
     const { cleanup } = await mount(`/pay${search}`);
     try {
@@ -349,6 +354,56 @@ describe('multi-token payer page', () => {
         "1 token on this page can't be checked right now and isn't listed",
       );
       expect(document.querySelector('input[aria-label*="BNB"]')).toBeNull();
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('lists BSC and Base options now that both are payable (allowlist lane 2026-12-04)', async () => {
+    // BSC (NodeReal) and Base (Ankr Advanced API) joined the payable
+    // set 2026-12-04 — the payer page lists them and watches them
+    // like any other payable chain. Previously both were the
+    // unpayable examples in the two tests above. The price is in
+    // USDC (mocked), so the BNB/ETH rows convert live; the watch
+    // itself is the mocked tracker.
+    const params = multiParams({
+      chains: ['bsc', 'base'],
+      options: [
+        { chain: 'bsc', tokenSymbol: 'BNB' },
+        { chain: 'base', tokenSymbol: 'ETH' },
+      ],
+      // The pricing token must be one of the allowed tokens: price
+      // in native BNB on BSC (the BSC row is then exact; the Base
+      // ETH row converts live and shows "Price unavailable" for the
+      // amount when the feed has no BNB price — the radio still
+      // renders, which is what this test asserts).
+      priceAmount: '1',
+      priceChain: 'bsc',
+      priceTokenContract: undefined,
+      priceTokenDecimals: undefined,
+      priceTokenSymbol: undefined,
+    });
+    const { cleanup } = await mount(multiLink(params));
+    try {
+      // Substring match: the Base row's converted amount needs a BNB
+      // price the mock does not provide, so its label gains the
+      // " · Price unavailable" suffix — the radio still renders.
+      expect(
+        document.querySelector('input[aria-label*="BNB · BNB Smart Chain"]'),
+      ).not.toBeNull();
+      expect(
+        document.querySelector('input[aria-label*="ETH · Base"]'),
+      ).not.toBeNull();
+      // Picking the BSC option starts the watch for BSC.
+      await selectToken('BNB · BNB Smart Chain');
+      expect(document.querySelector('[aria-label="Payment QR code"]')).not.toBeNull();
+      expect(document.body.textContent).toContain('Waiting for payment');
+      expect(vi.mocked(getRecentActivity)).toHaveBeenCalledWith(
+        'bsc',
+        ETH_ADDRESS,
+        10,
+        { devnet: false },
+      );
     } finally {
       await cleanup();
     }
