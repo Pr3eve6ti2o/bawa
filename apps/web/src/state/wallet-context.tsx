@@ -2568,6 +2568,42 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     // vault address exists AND a watched address exists that differs.
     const watchStartMerge: Record<string, BalanceState> = {};
     const watchResults: Record<string, BalanceState> = {};
+    // S8-02a: a token batch that lands after the 5 s first-pass race
+    // used to be merged into `results` and then dropped — the final
+    // update below had already run, so the rows stayed "Balance
+    // unavailable" until a manual Retry (the live Send step-2
+    // symptom: every ERC-20 row unavailable for 70+ s while the RPC
+    // had answered). The native balances have the same race but land
+    // late results through their stream; the token pass had no
+    // stream. Flush late landings to state here, under the same
+    // request-counter guard as the final merge, so a slow batch
+    // still lands instead of leaving an error behind.
+    const flushLateTokenResults = (
+      keys: string[],
+      into: Record<string, BalanceState>,
+    ): void => {
+      const partial: Record<string, BalanceState> = {};
+      let any = false;
+      for (const key of keys) {
+        if (tokenBalanceRequests.current[key] !== requests[key]) continue;
+        const value = into[key];
+        if (value === undefined) continue;
+        partial[key] = value;
+        any = true;
+      }
+      if (!any) return;
+      if (into === results) {
+        update((previous) => ({
+          ...previous,
+          tokenBalances: { ...previous.tokenBalances, ...partial },
+        }));
+      } else {
+        update((previous) => ({
+          ...previous,
+          watchTokenBalances: { ...previous.watchTokenBalances, ...partial },
+        }));
+      }
+    };
     // W-03 (receive discovery): a token balance is the SUM over every
     // owned address (main + discovered), like the native balance. The
     // first address is the primary — when it fails, the stored state
@@ -2668,6 +2704,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       try {
         result = await fetchFirstPass(fetchAll, (late) => {
           mergeResult(late);
+          flushLateTokenResults([key], into);
         });
       } catch (error) {
         // 1C-F06: a throwing fetch used to skip mergeResult
@@ -2747,7 +2784,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         // limiter slot for the whole JSON-RPC retry budget, stalling
         // the whole pass behind it. The timeout resolves the group's
         // tokens as errors now; a late batch overwrites them when it
-        // lands (picked up by the final merge when it lands in time).
+        // lands — flushLateTokenResults applies it to state even
+        // after the final merge (S8-02a: the final merge alone used
+        // to drop it, leaving "Balance unavailable" until Retry).
         const mergeBatches = (
           batches: Array<AdapterResult<AdapterBalance>[]>,
         ): void => {
@@ -2830,6 +2869,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         try {
           batches = await fetchFirstPass(fetchAll, (late) => {
             mergeBatches(late);
+            flushLateTokenResults(
+              group.map((entry) => entry.key),
+              into,
+            );
           });
         } catch (error) {
           // 1C-F06: a throwing batch used to skip the merge entirely,
