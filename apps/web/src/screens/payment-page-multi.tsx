@@ -309,8 +309,8 @@ export function MultiPayerPage({
       devnet,
     });
     if (built.ok) return built.uri;
-    // TRON has no payment-request URI standard: the QR opens this app's
-    // Send screen with the payment prefilled instead.
+    // TRON and Starknet have no payment-request URI standard: the QR
+    // opens this app's Send screen with the payment prefilled instead.
     return buildBawaSendLink(window.location.origin, {
       chain: selected.chain,
       to: selected.address,
@@ -371,7 +371,11 @@ export function MultiPayerPage({
         }
         let nextIncoming: PaymentIncomingTx[] = [];
         if (selected.tokenContract !== undefined) {
-          if (CHAINS[selected.chain].evmChainId !== null) {
+          // Starknet token history rides the same path: its adapter
+          // implements getTokenHistory over starknet_getEvents (the
+          // EVM branch is the token-history branch, not an EVM-only
+          // one — paymentTokenWatch('starknet') is 'history').
+          if (CHAINS[selected.chain].evmChainId !== null || selected.chain === 'starknet') {
             const result = await getRecentTokenActivity(
               selected.chain,
               selected.tokenContract,

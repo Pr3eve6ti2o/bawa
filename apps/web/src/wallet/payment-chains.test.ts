@@ -20,12 +20,12 @@ describe('payablePaymentChains (mainnet)', () => {
 
   it('includes the chains the payer page already watches, and excludes the unpayable ones', () => {
     const payable = payablePaymentChains(false);
-    for (const chain of ['btc', 'eth', 'sol', 'trx', 'ton', 'ltc', 'doge']) {
+    for (const chain of ['btc', 'eth', 'sol', 'trx', 'ton', 'ltc', 'doge', 'starknet']) {
       expect(payable).toContain(chain);
     }
-    // No history adapter (Starknet/Aptos) or no probed indexer (BSC/Base):
+    // No history adapter (Aptos) or no probed indexer (BSC/Base):
     // a page on these could never confirm, so they are never listed.
-    for (const chain of ['starknet', 'aptos', 'bsc', 'base', 'cosmos', 'xrp']) {
+    for (const chain of ['aptos', 'bsc', 'base', 'cosmos', 'xrp']) {
       expect(payable).not.toContain(chain);
       expect(isPayablePaymentChain(chain as never, false)).toBe(false);
     }
@@ -41,13 +41,14 @@ describe('payablePaymentChains (mainnet)', () => {
   it('reports how a token payment is watched per chain', () => {
     expect(paymentTokenWatch('eth', false)).toBe('history');
     expect(paymentTokenWatch('arb', false)).toBe('history');
+    expect(paymentTokenWatch('starknet', false)).toBe('history');
     expect(paymentTokenWatch('sol', false)).toBe('balance');
     expect(paymentTokenWatch('ton', false)).toBe('balance');
     expect(paymentTokenWatch('trx', false)).toBe('balance');
     expect(paymentTokenWatch('btc', false)).toBe('native-only');
     expect(paymentTokenWatch('ltc', false)).toBe('native-only');
     // Unpayable chains fail closed to native-only.
-    expect(paymentTokenWatch('starknet', false)).toBe('native-only');
+    expect(paymentTokenWatch('aptos', false)).toBe('native-only');
     expect(paymentTokenWatch('bsc', false)).toBe('native-only');
   });
 });

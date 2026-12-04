@@ -19,6 +19,7 @@ import { createEvmAdapter } from './evm';
 import { createSolanaAdapter } from './sol';
 import { createLtcAdapter } from './ltc';
 import { createDogeAdapter } from './doge';
+import { createStarknetAdapter } from './starknet';
 import { EVM_TX_CHAINS } from '../../engine/watch-only-families';
 
 /**
@@ -167,6 +168,17 @@ export function registerAllAdapters(): void {
   }
   if (!adapters.has('doge')) {
     registerAdapter(createDogeAdapter());
+  }
+  // Payment-chain allowlist expansion (2026-12-04): Starknet history
+  // over Starkscan's keyless JSON-RPC (starknet_getEvents) — probed
+  // live 2026-12-04, 8/8 calls HTTP 200 with real Transfer events.
+  // History only: balance / fee-quote / tx-inputs stay unavailable
+  // and broadcast stays disabled in the adapter. No rpcUrls override:
+  // the chain's rpcEndpoints are generic dRPC Starknet RPCs, which do
+  // not serve getEvents (method unavailable, probed) — the history
+  // source is the pinned Starkscan URL, the only proven keyless one.
+  if (!adapters.has('starknet')) {
+    registerAdapter(createStarknetAdapter());
   }
 }
 

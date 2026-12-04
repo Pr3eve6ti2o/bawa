@@ -394,6 +394,19 @@ const HISTORY_EVIDENCE_2026_11_28_GNOSIS =
   'Verified by apps/web/src/wallet/adapters/evm.test.ts (generic EVM adapter, Etherscan v1 history) + '
   + 'live mainnet cross-check 2026-11-28: gnosisscan.io returns real Gnosis transactions for a known address keyless (status 1), an in-page fetch passes Cloudflare + CORS, and a second address returns different transactions (address filter proven); the live response matches the txlist shape the adapter parses. Single source — the host itself, no second keyless indexer answers for Gnosis.';
 
+// Payment-chain allowlist expansion, 2026-12-04: Starknet history
+// via Starkscan's keyless JSON-RPC (starknet_getEvents) — probed live
+// 2026-12-04: 8/8 calls HTTP 200, real Transfer events for a funded
+// address (0x5dd3…b4b, 10 outgoing in a 100-block window), cursor
+// pagination across 2 pages, CORS `*`. No other keyless source
+// answered (Starkscan REST 401, Voyager 403, Blast dead, Ankr 403,
+// Alchemy demo 429, dRPC/1RPC method unavailable, feeder gateway
+// 404). Rate ceiling 20 history reads/min per IP; daily keyless
+// budget unproven (no credits-remaining header).
+const HISTORY_EVIDENCE_2026_12_04_STARKNET =
+  'Verified by apps/web/src/wallet/adapters/starknet.test.ts (Starknet adapter, starknet_getEvents history) + '
+  + 'live mainnet cross-check 2026-12-04: Starkscan keyless JSON-RPC returns real Transfer events for a known funded address (address filter proven on a second address), cursor pagination verified, and the live response matches the getEvents shape the adapter parses. Single source — the host itself, no second keyless indexer answers for Starknet.';
+
 function capabilitiesForBalanceChain(
   chain: ChainId,
   balanceEvidence?: string,
@@ -451,6 +464,8 @@ function capabilitiesForExpandedChain(
   chain: ChainId,
   xpubRoundTrip: boolean,
   deriveEvidence?: string,
+  historyVerified = false,
+  historyEvidence?: string,
 ): Capabilities {
   const evidence =
     (deriveEvidence ??
@@ -471,6 +486,15 @@ function capabilitiesForExpandedChain(
     derive: verified('derive'),
     restore: verified('restore'),
     receive: verified('receive'),
+    history: historyVerified
+      ? {
+          status: 'verified',
+          evidenceLevel: 'mainnet-confirmed',
+          evidence:
+            historyEvidence ??
+            `Verified by apps/web/src/wallet/adapters/${chain}.test.ts + live mainnet cross-check for history.`,
+        }
+      : base.history,
   };
 }
 
@@ -1950,7 +1974,13 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     pathFor: expandedPathFor("m/44'/9004'/{account}'/0/{index}"),
     rpcEndpoints: ['https://starknet-mainnet.drpc.org', 'https://starknet.drpc.org'],
     evmChainId: null,
-    capabilities: capabilitiesForExpandedChain('starknet', false, STARKNET_DERIVE_EVIDENCE),
+    capabilities: capabilitiesForExpandedChain(
+      'starknet',
+      false,
+      STARKNET_DERIVE_EVIDENCE,
+      true,
+      HISTORY_EVIDENCE_2026_12_04_STARKNET,
+    ),
   },
 };
 

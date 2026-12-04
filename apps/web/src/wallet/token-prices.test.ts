@@ -38,6 +38,10 @@ function freshTokenPayload(ageMs = 30_000): Record<string, { usd: number; last_u
     'bridged-usdt': { usd: 0.999, last_updated_at: secondsBefore(ageMs) },
     'l2-standard-bridged-usdt-base': { usd: 0.999, last_updated_at: secondsBefore(ageMs) },
     'binance-bridged-usdt-bnb-smart-chain': { usd: 0.999, last_updated_at: secondsBefore(ageMs) },
+    // Allowlist expansion 2026-12-04: the Starknet ETH default token
+    // prices from the 'ethereum' id — the same ETH price as weth
+    // above (both are the coin, not a bridged variant).
+    ethereum: { usd: 1704.9, last_updated_at: secondsBefore(ageMs) },
   };
 }
 
@@ -86,7 +90,7 @@ describe('native price-id trap (regression)', () => {
 });
 
 describe('TOKEN_PRICE_IDS', () => {
-  it('covers exactly the 22 default tokens', () => {
+  it('covers exactly the 23 default tokens', () => {
     expect(Object.keys(TOKEN_PRICE_IDS).sort()).toEqual([...TOKEN_KEYS].sort());
     expect(TOKEN_PRICE_IDS['eth:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48']).toBe('usd-coin');
     expect(TOKEN_PRICE_IDS['trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t']).toBe('tether');
@@ -100,7 +104,7 @@ describe('TOKEN_PRICE_IDS', () => {
 });
 
 describe('parseTokenPriceResponse', () => {
-  it('returns fresh quotes for all 22 default tokens', () => {
+  it('returns fresh quotes for all 23 default tokens', () => {
     const entries = parseTokenPriceResponse(freshTokenPayload(), tokenIds(), NOW_MS);
     for (const key of TOKEN_KEYS) {
       expect(entries[key]?.status).toBe('fresh');
@@ -142,7 +146,7 @@ describe('parseTokenPriceResponse', () => {
 });
 
 describe('fetchTokenPrices', () => {
-  it('makes one batched call carrying all eleven token ids', async () => {
+  it('makes one batched call carrying all twelve token ids', async () => {
     const calls: string[] = [];
     const fetchFn = vi.fn(async (url: string) => {
       calls.push(url);
@@ -160,7 +164,7 @@ describe('fetchTokenPrices', () => {
     );
     expect(calls).toHaveLength(1);
     expect(calls[0]).toBe(
-      'https://api.coingecko.com/api/v3/simple/price?ids=usd-coin,tether,dai,chainlink,uniswap,wrapped-bitcoin,weth,usdt0,bridged-usdt,l2-standard-bridged-usdt-base,binance-bridged-usdt-bnb-smart-chain&vs_currencies=usd&include_last_updated_at=true&include_24hr_change=true',
+      'https://api.coingecko.com/api/v3/simple/price?ids=usd-coin,tether,dai,chainlink,uniswap,wrapped-bitcoin,weth,usdt0,bridged-usdt,l2-standard-bridged-usdt-base,binance-bridged-usdt-bnb-smart-chain,ethereum&vs_currencies=usd&include_last_updated_at=true&include_24hr_change=true',
     );
     for (const key of TOKEN_KEYS) {
       expect(entries[key]?.status).toBe('fresh');
@@ -391,7 +395,7 @@ describe('fetchTokenPrices with the fallback', () => {
   });
 
   it('falls back to DexScreener / TonAPI for LISTED tokens when CoinGecko 429s', async () => {
-    // Lane B: before this, a blocked CoinGecko took down all 22
+    // Lane B: before this, a blocked CoinGecko took down all 23
     // default token prices while the natives fell back. A listed
     // token whose CoinGecko quote is not fresh is priced from the
     // same legs the unlisted tokens use.

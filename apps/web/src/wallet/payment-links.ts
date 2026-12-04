@@ -33,6 +33,11 @@
 //   refuses TRON rather than inventing a tron: URI. A TRON receive is
 //   still shareable as a Bawa web link (buildBawaSendLink), which the
 //   app's own Send screen prefills.
+// - Starknet (allowlist expansion 2026-12-04): the same rule — no
+//   payment-request URI standard exists, so buildPaymentUri refuses
+//   rather than inventing a starknet: URI, and the payer page QR
+//   falls back to the Bawa send link. The payer can still pay from
+//   their own Starknet wallet using the address the page shows.
 //
 // Patterns mined (read-only web viewing, no code copied): MetaMask
 // Mobile deeplinking docs — an EIP-681 link is parsed, the wallet
@@ -358,11 +363,15 @@ export function buildPaymentUri(request: PaymentRequest): PaymentUriResult {
     return { ok: true, uri: `ton://transfer/${address}` };
   }
 
-  // TRON has no bare payment-request URI standard — refuse, never invent.
+  // TRON and Starknet have no bare payment-request URI standard —
+  // refuse, never invent. The payer page QR falls back to the Bawa
+  // send link for both.
   return {
     ok: false,
     reason:
-      'TRON has no standard payment-request URI: share the Bawa web link instead.',
+      chain === 'starknet'
+        ? 'Starknet has no standard payment-request URI: share the Bawa web link instead.'
+        : 'TRON has no standard payment-request URI: share the Bawa web link instead.',
   };
 }
 

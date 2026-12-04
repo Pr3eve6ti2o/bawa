@@ -17,6 +17,7 @@ import {
   groupPaymentAddresses,
   isPaymentWatchUnavailable,
   isSamePaymentToken,
+  isValidMultiPaymentAddress,
   multiPriceBaseUnits,
   multiPriceSymbol,
   parseMultiPaymentPageLink,
@@ -44,6 +45,11 @@ import { encodeBtcBech32 } from './devnet';
 const BTC_GENESIS = '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa';
 const ETH_ADDRESS = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e';
 const USDC_ETH = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48';
+// Starknet fixture address: the funded address from the 2026-12-04
+// Starkscan probe (probe-starknet.md) — a public address from a live
+// Transfer event, used here the way BTC_GENESIS is used above.
+const STARKNET_ADDRESS = '0x5dd3d2f4429af886cd1a3b08289dbcea99a294197e9eb43b0e0325b4b';
+const STARKNET_ETH = '0x049d36570d4e46f48e99674bd3fcc84644ddd6b96f7c741b1562b82f9e004dc7';
 const NOW = 1_797_000_000_000;
 
 function btcParams(overrides: Partial<PaymentPageParams> = {}): PaymentPageParams {
@@ -144,6 +150,49 @@ describe('payment page links', () => {
       `?chain=eth&to=${BTC_GENESIS}&amount=1&label=x&exp=9999999999&id=1`,
     );
     expect(parsed.ok).toBe(false);
+  });
+
+  it('accepts a Starknet address when the link chain is starknet (parse + build round-trip)', () => {
+    // The 0x+64hex Starknet address reads as a private key to the
+    // generic detector — the carve-out accepts it only on a link
+    // whose chain is explicitly starknet.
+    const params: PaymentPageParams = {
+      id: 'test-starknet-1',
+      chain: 'starknet',
+      address: STARKNET_ADDRESS,
+      amount: '0.5',
+      label: 'Test Starknet payment',
+      expiresAtMs: NOW + 30 * 60_000,
+      createdAtMs: NOW,
+    };
+    const link = buildPaymentPageLink('https://example.invalid', params);
+    const parsed = parsePaymentPageLink(new URL(link).search);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.params.chain).toBe('starknet');
+      expect(parsed.params.address).toBe(STARKNET_ADDRESS);
+      expect(paymentExpectedBaseUnits(parsed.params)).toBe('500000000000000000');
+    }
+  });
+
+  it('rejects a Starknet address on another chain, and a 0x+64hex value that is not a valid Starknet address', () => {
+    // Same address, wrong chain: the carve-out does not apply.
+    const wrongChain = parsePaymentPageLink(
+      `?chain=eth&to=${STARKNET_ADDRESS}&amount=1&label=x&exp=9999999999&id=1`,
+    );
+    expect(wrongChain.ok).toBe(false);
+    // 0x + 64 f's is above the Stark field prime, so it is not a
+    // Starknet address — still rejected as a secret-shaped value.
+    const notAnAddress = parsePaymentPageLink(
+      `?chain=starknet&to=0x${'f'.repeat(64)}&amount=1&label=x&exp=9999999999&id=1`,
+    );
+    expect(notAnAddress.ok).toBe(false);
+    // And the mnemonic/secret rejection is unchanged everywhere else.
+    expect(
+      parsePaymentPageLink(
+        `?chain=starknet&to=${encodeURIComponent('abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about')}&amount=1&label=x&exp=9999999999&id=1`,
+      ).ok,
+    ).toBe(false);
   });
 
   it('rejects a zero amount, a non-numeric amount, and too many decimals', () => {
@@ -637,21 +686,61 @@ describe('multi-token payment links', () => {
     expect(skipped).toEqual([{ chain: 'bsc', tokenSymbol: 'BNB' }]);
   });
 
-  it('rejects a Starknet address (0x + 64 hex reads as a private key)', () => {
+  it('still rejects a secret-shaped address in the EVM group', () => {
+    // A 0x+64hex value is never an EVM address — the Starknet
+    // carve-out does not apply to the 'evm' address group.
     const starknetAddress = `0x${'a'.repeat(64)}`;
     const search =
       '?mode=multi&price=0.01&pchain=eth&label=x&exp=9999999999&id=1' +
       `&opt=eth|ETH||&aevm=${starknetAddress}`;
     expect(parseMultiPaymentPageLink(search).ok).toBe(false);
-    // And the option form: an option on an unpayable chain with a secret-shaped address.
+  });
+
+  it('round-trips a Starknet option in a multi page (build + parse + resolve)', () => {
+    // Starknet is payable now: its fresh address rides the
+    // a_starknet key, and the STRK native + ETH token options
+    // resolve against it.
     const params = multiParams({
       chains: ['eth', 'starknet'],
       options: [
         { chain: 'eth', tokenContract: USDC_ETH, tokenDecimals: 6, tokenSymbol: 'USDC' },
         { chain: 'starknet', tokenSymbol: 'STRK' },
+        { chain: 'starknet', tokenContract: STARKNET_ETH, tokenDecimals: 18, tokenSymbol: 'ETH' },
       ],
+      addresses: { evm: ETH_ADDRESS, starknet: STARKNET_ADDRESS },
     });
-    expect(() => validateMultiPaymentPageParams(params)).toThrow();
+    const link = buildMultiPaymentPageLink('https://example.invalid', params);
+    expect(link).toContain('a_starknet=');
+    const parsed = parseMultiPaymentPageLink(new URL(link).search);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.params.addresses).toEqual({
+        evm: ETH_ADDRESS,
+        starknet: STARKNET_ADDRESS,
+      });
+    }
+    const { options, skipped } = resolveMultiOptions(params);
+    expect(skipped).toEqual([]);
+    const strk = options.find(
+      (option) => option.chain === 'starknet' && option.tokenContract === undefined,
+    );
+    expect(strk?.address).toBe(STARKNET_ADDRESS);
+    expect(strk?.tokenSymbol).toBe('STRK');
+    expect(strk?.tokenDecimals).toBe(18);
+    const eth = options.find(
+      (option) => option.chain === 'starknet' && option.tokenContract === STARKNET_ETH,
+    );
+    expect(eth?.address).toBe(STARKNET_ADDRESS);
+    expect(eth?.tokenDecimals).toBe(18);
+    expect(eth?.known?.symbol).toBe('ETH');
+  });
+
+  it('rejects a Starknet address on another chain in the multi path', () => {
+    // The carve-out is scoped to the starknet chain: the same value
+    // is not a valid payment address for Ethereum.
+    expect(isValidMultiPaymentAddress(STARKNET_ADDRESS, 'starknet', false)).toBe(true);
+    expect(isValidMultiPaymentAddress(STARKNET_ADDRESS, 'eth', false)).toBe(false);
+    expect(isValidMultiPaymentAddress(STARKNET_ADDRESS, 'sol', false)).toBe(false);
   });
 
   it('rejects a missing address group, a zero price, and a pricing token outside the options', () => {

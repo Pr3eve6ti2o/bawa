@@ -36,6 +36,7 @@ import { CHAINS, SUPPORTED_CHAINS, chainConfig, type ChainId } from './chains';
 import { BTC_CONFIRMATIONS_REQUIRED } from '../engine/confirmation-policy';
 import { CHAIN_DECIMALS, decimalToBaseUnits, formatNativeAmount, formatNativeAmountCapped } from './chain-amount-format';
 import { detectAddressFormat } from './address-detection';
+import { isValidStarknetAddress } from '../engine/starknet-derive';
 import { isValidTestnetBtcAddress } from './devnet';
 import { appBasePath } from './payment-links';
 import { DEFAULT_TOKENS, type TokenRecord } from './tokens';
@@ -171,6 +172,25 @@ export const PAYMENT_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
+ * Starknet carve-out (payment-chain allowlist expansion, 2026-12-04):
+ * a Starknet address is 0x + up to 64 hex digits — the same shape as
+ * a raw 32-byte private key — so detectAddressFormat reports it as a
+ * secret and the generic rule rejects it. A payment link whose chain
+ * is explicitly starknet may carry one, validated with
+ * isValidStarknetAddress in that context only. Every other context
+ * (seed import, send, key handling) keeps the generic rejection:
+ * this helper is called only from the payment-link build/parse pair,
+ * and only when the link's own chain field says starknet. A value
+ * that fails Starknet validation is still rejected, and a Starknet
+ * address on any other chain is still rejected by the chain checks
+ * below. The address is used only as a payment recipient — never as
+ * a key — so accepting it here cannot expose a secret.
+ */
+function isStarknetPaymentAddress(chain: string, address: string): boolean {
+  return chain === 'starknet' && isValidStarknetAddress(address.trim());
+}
+
+/**
  * Validate the params before a link is built (L-20): build must never
  * emit a link parse rejects. Mirrors parsePaymentPageLink's rules —
  * the same chain, address, amount, token, label and expiry checks —
@@ -189,12 +209,19 @@ export function validatePaymentPageParams(params: PaymentPageParams): void {
   }
   const format = detectAddressFormat(params.address.trim());
   if (format === null || format.kind === 'secret') {
-    throw new Error('Invalid payment address.');
-  }
-  if (format.kind === 'chain' && format.chain !== params.chain) {
+    // Starknet carve-out (see isStarknetPaymentAddress): build must
+    // never emit a link parse rejects, so the same scoped rule
+    // applies here — accept only a valid Starknet address on a link
+    // whose chain is explicitly starknet. When the carve-out accepts,
+    // the format-kind checks below do not run: there is no format to
+    // check (the original code threw here, so format was never null
+    // below it — the else-if keeps that invariant).
+    if (!isStarknetPaymentAddress(params.chain, params.address)) {
+      throw new Error('Invalid payment address.');
+    }
+  } else if (format.kind === 'chain' && format.chain !== params.chain) {
     throw new Error('Payment address is for the wrong network.');
-  }
-  if (format.kind === 'evm' && CHAINS[params.chain].evmChainId === null) {
+  } else if (format.kind === 'evm' && CHAINS[params.chain].evmChainId === null) {
     throw new Error('Invalid payment address.');
   }
   if (params.tokenContract !== undefined) {
@@ -278,14 +305,21 @@ export function parsePaymentPageLink(search: string): PaymentPageLinkResult {
   }
   const format = detectAddressFormat(address.trim());
   if (format === null || format.kind === 'secret') {
-    return fail('This payment link has an invalid payment address.');
-  }
-  if (format.kind === 'chain' && format.chain !== chain) {
+    // Starknet carve-out (see isStarknetPaymentAddress): a 0x+64hex
+    // Starknet address reads as a private key to the generic
+    // detector — accept it only when the link's chain is explicitly
+    // starknet and it validates as one. When the carve-out accepts,
+    // the chain/evm checks below do not run: there is no format to
+    // check (the original code failed here, so format was never null
+    // below it — the else-if keeps that invariant).
+    if (!isStarknetPaymentAddress(chain, address)) {
+      return fail('This payment link has an invalid payment address.');
+    }
+  } else if (format.kind === 'chain' && format.chain !== chain) {
     return fail(
       `This payment link is for ${chainConfig(chain).displayName}, but its address is a ${format.label} address.`,
     );
-  }
-  if (format.kind === 'evm' && CHAINS[chain].evmChainId === null) {
+  } else if (format.kind === 'evm' && CHAINS[chain].evmChainId === null) {
     return fail('This payment link has an invalid payment address.');
   }
 
@@ -851,7 +885,15 @@ export function isValidMultiPaymentAddress(
   if (value === '') return false;
   if (devnet && chain === 'btc') return isValidTestnetBtcAddress(value);
   const format = detectAddressFormat(value);
-  if (format === null || format.kind === 'secret') return false;
+  if (format === null || format.kind === 'secret') {
+    // Starknet carve-out (see isStarknetPaymentAddress): a 0x+64hex
+    // Starknet address reads as a private key — accept it only when
+    // this address is for the starknet chain and it validates as one.
+    // The EVM-group check (format.kind !== 'evm') is a separate call
+    // site and is untouched: a secret-shaped value is still never an
+    // EVM address.
+    return isStarknetPaymentAddress(chain, value);
+  }
   if (format.kind === 'chain') return format.chain === chain;
   return CHAINS[chain].evmChainId !== null;
 }

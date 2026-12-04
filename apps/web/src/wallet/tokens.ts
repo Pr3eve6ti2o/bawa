@@ -2,8 +2,11 @@
  * Token identity and the default token list (token discovery).
  *
  * A token is identified by network + contract, never by symbol alone
- * (docs/12). The 22 default tokens below are the token half of the
- * curated default list (22 natives + 22 tokens = 44 rows) — the
+ * (docs/12). The 23 default tokens below are the token half of the
+ * curated default list (22 natives + 22 tokens = 44 rows; the 23rd
+ * token is Starknet ETH, whose chain has no verified balance — it
+ * never appears in the asset rows, which filter by balance-verified
+ * chains — it is here so the payment picker can offer it) — the
  * curated default view, not the wallet's chain count (see
  * DEFAULT_ENABLED_CHAINS below; the registry holds 87 chains); the
  * natives come from the chain registry (CHAINS). Contracts were verified twice:
@@ -405,6 +408,25 @@ export const DEFAULT_TOKENS: TokenRecord[] = [
     symbol: 'USDT',
     decimals: 18,
     coingeckoId: 'binance-bridged-usdt-bnb-smart-chain',
+    addedAtMs: 0,
+  },
+  {
+    // Token #23 (payment-chain allowlist expansion, 2026-12-04):
+    // Starknet ETH — the ETH token contract on Starknet (Starknet
+    // docs chain-info; starknet-addresses mainnet.json). Contract,
+    // decimals and CoinGecko id verified live 2026-12-04: the
+    // Starkscan keyless JSON-RPC starknet_getEvents on this contract
+    // returns real Transfer events for a funded address (probe
+    // record probe-starknet.md), and the CoinGecko id is 'ethereum'
+    // (the coin, not a bridged variant). STRK itself needs no entry:
+    // it is the native coin, offered by the payment picker's native
+    // option and watched via the STRK contract in getHistory.
+    chain: 'starknet',
+    contract: '0x049d36570d4e46f48e99674bd3fcc84644ddd6b96f7c741b1562b82f9e004dc7',
+    name: 'Ether',
+    symbol: 'ETH',
+    decimals: 18,
+    coingeckoId: 'ethereum',
     addedAtMs: 0,
   },
 ];

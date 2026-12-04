@@ -201,8 +201,11 @@ upstream name Tether USD, symbol USDT — the USDT0 contract on Arbitrum),
 plus a symbol-alias map for the on-chain spellings the registry reports
 (`USD₮` → USDT, `USD₮0` → USDT0; `USDt` already uppercases to USDT).
 Trust Wallet resolves logos by contract address, not by symbol; the
-symbol map plus aliases is this wallet's simplification of that. The 22 default tokens (across 10 chains: Ethereum, TRON, Base, Solana,
-TON, Polygon, Arbitrum, Optimism, Avalanche and BNB Smart Chain —
+symbol map plus aliases is this wallet's simplification of that. The 23 default tokens (across 11 chains: Ethereum, TRON, Base, Solana,
+TON, Polygon, Arbitrum, Optimism, Avalanche, BNB Smart Chain and
+Starknet — Starknet ETH joined 2026-12-04 with the payment-chain
+allowlist expansion; no logo asset was added for it, so it renders
+with the TokenLogo fallback rather than a Trust Wallet logo —
 `DEFAULT_TOKENS` in `src/wallet/tokens.ts`, `registry/tokens.json`) are
 displayed in the asset rows with real balances from
 `src/wallet/adapters/token-balances.ts` (ERC-20 `balanceOf` via viem,

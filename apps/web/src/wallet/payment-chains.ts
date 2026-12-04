@@ -9,11 +9,18 @@
 // 87 chains can receive; only these can be checked).
 //
 // Mainnet gate: `availableFor('history')` — the capability registry's
-// history-verified set (26 chains, probed live; Starknet, Aptos, BSC,
-// Base and the other adapter chains without a probed indexer are NOT
-// in it). The payment-chain allowlist decision is OWNER-GATED and
-// still open: until the owner decides, non-payable chains stay
-// excluded with an honest note, never silently listed as payable.
+// history-verified set (27 chains, probed live; Aptos, BSC, Base and
+// the other adapter chains without a probed indexer are NOT in it).
+// Starknet joined 2026-12-04 (payment-chain allowlist expansion,
+// owner decision "Add all of them": Starkscan keyless JSON-RPC
+// `starknet_getEvents` — the STRK contract's Transfer events are the
+// native history and each token contract's events are its token
+// history). BSC/Base stopped in Phase 1 (no keyless history source;
+// the free-scan re-probe found no keyless free scanner either, and
+// the best free option needs owner-supplied API keys) and Aptos is
+// partial (sent-history proven, incoming-transfer source unproven) —
+// both stay excluded with an honest note until their lanes land, never
+// silently listed as payable.
 //
 // Devnet gate: DEVNET_CHAINS (btc / eth-Sepolia / trx-Nile / ton
 // testnet) — the same four chains the devnet adapters serve. Token
@@ -49,10 +56,11 @@ export function isPayablePaymentChain(chain: ChainId, devnet: boolean): boolean 
 
 /**
  * How a TOKEN payment on this chain is watched. 'history' = token
- * history (EVM); 'balance' = confirmed token balance (SPL / Jetton /
- * TRC-20, mainnet only); 'native-only' = no token watch exists, so
- * only the native coin can be taken on this chain (BTC / LTC / DOGE,
- * and TRX / TON in devnet, where the balance watch reads mainnet).
+ * history (EVM, and Starknet via starknet_getEvents); 'balance' =
+ * confirmed token balance (SPL / Jetton / TRC-20, mainnet only);
+ * 'native-only' = no token watch exists, so only the native coin can
+ * be taken on this chain (BTC / LTC / DOGE, and TRX / TON in devnet,
+ * where the balance watch reads mainnet).
  */
 export type PaymentTokenWatch = 'history' | 'balance' | 'native-only';
 
@@ -65,6 +73,7 @@ export function paymentTokenWatch(chain: ChainId, devnet: boolean): PaymentToken
   }
   if (chain === 'sol' || chain === 'ton' || chain === 'trx') return 'balance';
   if (chain === 'btc' || chain === 'ltc' || chain === 'doge') return 'native-only';
+  if (chain === 'starknet') return 'history';
   // Every other payable mainnet chain is EVM: token history.
   return 'history';
 }
