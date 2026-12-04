@@ -981,12 +981,7 @@ the workflow is a follow-up, noted in the root config comment.
 ## Lanes A, C and D — added 2026-11-23
 
 The gaps below arrived with the coordinator's follow-up after the
-first eleven were written. Lane A is the deep bug hunt (commits
-`7167e0a` + `699f874`), Lane C is the HD wallet and bot use case
-(commit `e3a9318`), Lane D is the multichain journey (commit
-`b29932b`). Their reports are in
-`/home/boxd/workspace/bawa-deep-audit/` as `LANE-A-REPORT.md`,
-`LANE-C-REPORT.md` and `LANE-D-REPORT.md`. Lane D also confirmed
+first eleven were written. Lane A is the deep bug hunt, Lane C is the HD wallet and bot use case, Lane D is the multichain journey. Their reports were in `/home/boxd/workspace/bawa-deep-audit/` (`LANE-A-REPORT.md`, `LANE-C-REPORT.md`, `LANE-D-REPORT.md`); that machine-local dir is gone, and the commits cited for these lanes (`7167e0a`, `699f874`, `e3a9318`, `b29932b`) do not resolve in this repo. Lane D also confirmed
 that the nine newer EVM chains genuinely work for
 derive/balance/receive — they lack send (blocked honestly),
 history (gap 1) and, for Fantom, a live price (gap 13). Lane B

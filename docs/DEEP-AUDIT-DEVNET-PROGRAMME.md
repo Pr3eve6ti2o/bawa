@@ -12,7 +12,9 @@ merged into adopt-proper or main.
 
 ## What each lane did
 
-### Lane A — deep bug hunt + re-verification (commits `7167e0a`, `699f874`)
+(Note 2026-12-05: the lane commits cited below do not resolve in this repo; the lane reports were machine-local on loud-stone and are not in the repo.)
+
+### Lane A — deep bug hunt + re-verification
 
 Re-verified the Round 2 and showcase claims first-hand in CDP: nearly
 all HOLD (QR card + auto-select, shared-link V1–V5 including the
@@ -74,7 +76,7 @@ the Lane B report. Caveat: the C send landed via keyless TonAPI
 transport, so the app's own broadcast path for a first send is
 proven only by the A→B landing (seqno 5).
 
-### Lane C — HD wallet + bot use case (commit `e3a9318`)
+### Lane C — HD wallet + bot use case
 
 All 22 chains MATCH both independent oracles (Python bip_utils +
 Wallet Core 4.9.3) at indexes 0/1/2/5, fresh disposable 24-word
@@ -103,7 +105,7 @@ ignores account/index by design); TON one address by design; bot
 must use shared `m/44'/60'` for CELO, not SLIP-44 527; LTC zpub
 intentionally still rejected.
 
-### Lane D — multichain start to finish (commit `b29932b`)
+### Lane D — multichain start to finish
 
 One continuous journey on mobile (390) and desktop (1440/1919),
 screenshots at every stage: create works; dashboard settles 43

@@ -24,7 +24,7 @@ and every active remote branch the same day, per the owner's order.
 | 8 | Multichain vs HD | Both working: multichain (one address per chain) and HD (fresh address + QR per payment) (Lane C — `core.ts`, `chains.ts`). |
 | 9 | Welcome | Rebuilt as an introduction explaining what Bawa is — a guide for humans and AI agents to create crypto/web/Android/HD wallets and smart contracts with a few prompts; other sections filled with proper writing; "create wallet" removed from the welcome section (Lane C — `welcome.tsx`). |
 | 10 | "SOON" for the web wallet | Every instance found and fixed — the web wallet exists (Lane C). |
-| 11 | Bug hunt | Bugs found across the app and fixed, including the price-blanking fix (Lane A — `prices.ts`, `token-prices.ts`). |
+| 11 | Bug hunt | Bugs found across the app and fixed, including the price-blanking fix (Lane A — `prices.ts`, `token-prices.ts`; commit `5ed675df`). |
 | 12 | Asset homepage | Balance, current value and current price display properly (Lane A — `asset-rows`, `token-prices.ts`). |
 | 13 | Add Token | Every supported chain is now selectable (Lane B — `add-token.tsx`; e2e `item13-add-token.spec.ts`). |
 | 14 | More chains | Trust Wallet Core 4.9.3 audited against the 13 chains in the registry; 9 supportable chains added: Scroll (534352), Mantle (5000), Metis (1088), opBNB (204), Aurora (1313161554), Fantom (250), Linea (59144), Celo (42220), Gnosis (100) (Lane B — `registry/capabilities.json`; e2e `item14-new-chains.spec.ts`). Which chains could not be added and why is not recorded in the repo — see "Still open". |

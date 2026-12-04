@@ -216,7 +216,7 @@ recollection. The source is the git history through the 2026-12-04 registry re-s
 - Android reaches live data end to end: data layer from the versioned JSON
   export, Trust Wallet Core 4.8.4 AAR built from source, live token prices,
   live balances and history, a QR scanner, and the UI wired to live data.
-- A full-repo bug hunt (69 findings) is fixed and pushed; the providers
+- A full-repo bug hunt (69 findings) is fixed on token-gaps; the providers
   programme lands (Buy picker, swaps, STON.fi as the TON corridor, LI.FI as
   the broadest aggregator, with a live quote on screen).
 - WalletConnect dApp connectivity is removed 2026-11-26 (providers programme, no projectId) — the 23–26 Nov bullet's "WalletConnect dApp connectivity is added" is the pre-removal state.
