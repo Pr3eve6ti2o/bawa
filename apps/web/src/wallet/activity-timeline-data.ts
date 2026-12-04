@@ -1,5 +1,5 @@
 // GENERATED — do not hand-edit. Regenerate with: node scripts/generate-activity-timeline.mjs
-// Source: git history at a93227b477723fa6d8b082aa5694a0d9db7a55b1 (through 2026-12-03). Days are calendar days (author date);
+// Source: git history at a6f9442a4294442ab2a0b5052a3b86dc599d2a42 (through 2026-12-04). Days are calendar days (author date);
 // merges count as commits but carry no file/line counts (git reports no diff for them).
 export type ActivityTimelineLabel = { label: string; commits: number };
 export type ActivityTimelineDay = {
@@ -12,8 +12,8 @@ export type ActivityTimelineDay = {
 };
 export type ActivityTimeline = { generatedFrom: string; generatedAt: string; days: ActivityTimelineDay[] };
 export const ACTIVITY_TIMELINE: ActivityTimeline = {
-  "generatedFrom": "a93227b477723fa6d8b082aa5694a0d9db7a55b1",
-  "generatedAt": "2026-12-03",
+  "generatedFrom": "a6f9442a4294442ab2a0b5052a3b86dc599d2a42",
+  "generatedAt": "2026-12-04",
   "days": [
     {
       "date": "2026-10-05",
@@ -620,26 +620,51 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
     },
     {
       "date": "2026-12-03",
-      "commits": 32,
-      "filesChanged": 94,
-      "insertions": 1643,
-      "deletions": 343,
+      "commits": 57,
+      "filesChanged": 134,
+      "insertions": 8872,
+      "deletions": 1550,
       "labels": [
+        {
+          "label": "Interface polish",
+          "commits": 6
+        },
         {
           "label": "Android app",
           "commits": 5
         },
         {
-          "label": "Documentation",
-          "commits": 3
+          "label": "Tests",
+          "commits": 4
+        },
+        {
+          "label": "Token verification",
+          "commits": 4
+        }
+      ]
+    },
+    {
+      "date": "2026-12-04",
+      "commits": 10,
+      "filesChanged": 21,
+      "insertions": 1606,
+      "deletions": 307,
+      "labels": [
+        {
+          "label": "Chain support",
+          "commits": 1
+        },
+        {
+          "label": "History",
+          "commits": 1
         },
         {
           "label": "Interface polish",
-          "commits": 2
+          "commits": 1
         },
         {
-          "label": "Tests",
-          "commits": 2
+          "label": "Price alerts",
+          "commits": 1
         }
       ]
     }
