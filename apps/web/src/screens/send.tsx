@@ -135,6 +135,8 @@ import { displayAccountName } from '../wallet/account-names';
 import { getSessionPassphrase, withMnemonicAsync } from '../wallet/vault';
 import { QrScanner } from '../wallet/qr-scanner';
 import { SendReview } from './send-review';
+import { runSendSimulation } from '../wallet/run-send-simulation';
+import type { TxSimulationResult } from '../wallet/tx-simulation';
 import {
   createTransactionIntent,
   type SigningIntent,
@@ -436,6 +438,15 @@ export function SendScreen() {
   // from the exact details the review screen shows. Null outside a
   // review; handleSend refuses to sign without one.
   const [reviewIntent, setReviewIntent] = useState<SigningIntent | null>(null);
+  // G-02: the pre-send chain simulation result for the current
+  // review — undefined while the review-time run is in flight or
+  // when the chain has no simulation leg. The tap-time gate refreshes
+  // it with the freshest check.
+  const [txSimulation, setTxSimulation] = useState<TxSimulationResult | undefined>(undefined);
+  // G-02: sequence token for the review-time run — a result that
+  // resolves after the user left review is dropped, never shown
+  // for a review it was not run for.
+  const txSimulationSeq = useRef(0);
   const [previewBusy, setPreviewBusy] = useState(false);
   const [signState, setSignState] = useState<SignState>({ status: 'idle' });
   const [approvalStage, setApprovalStage] = useState<SendApprovalStage>('review');
@@ -1505,6 +1516,36 @@ export function SendScreen() {
     setStep('details');
   }
 
+  // G-02: review-time simulation run (display). Entering review
+  // starts the chain simulation for the reviewed send, with the
+  // review's own inputs — chain, sender, effective recipient,
+  // preview amount, token/mint/decimals, and the preview's gas
+  // limit where it has one. A fresh entry clears the previous
+  // result and re-runs, so an edited amount or recipient never
+  // shows a stale result. Chains with no leg (runSendSimulation
+  // returns null) leave the result undefined and the review shows
+  // the honest "not available for this chain" note.
+  useEffect(() => {
+    if (step !== 'review' || preview === null || !preview.ok) return;
+    if (from === '' || effectiveRecipient === '') return;
+    const seq = ++txSimulationSeq.current;
+    setTxSimulation(undefined);
+    const gasLimitBaseUnits =
+      'gasLimitBaseUnits' in preview ? preview.gasLimitBaseUnits : undefined;
+    void runSendSimulation({
+      chain,
+      from,
+      to: effectiveRecipient,
+      amountBaseUnits: preview.amountBaseUnits,
+      token: selectedToken,
+      gasLimitBaseUnits,
+      devnet: devnetEnabled,
+    }).then((result) => {
+      if (txSimulationSeq.current !== seq) return;
+      if (result !== null) setTxSimulation(result);
+    });
+  }, [step, preview, chain, from, effectiveRecipient, selectedToken, devnetEnabled]);
+
   // Send-flow fix (owner order 2026-11-29): one tap sends. The Send
   // tap simulates, signs AND broadcasts in one go — there is no
   // signed-not-sent step and no second confirmation. A clear broadcast
@@ -1586,6 +1627,46 @@ export function SendScreen() {
       txToastRef.current?.failed();
       txToastRef.current = null;
       return;
+    }
+
+    // G-02: tap-time chain simulation — the enforcement gate (R-13).
+    // Re-run after the freshness check passes, before any signing,
+    // with the same inputs. A revert blocks with the same pattern
+    // as the freshness failure above (error + back to review +
+    // failed toast) — the Send button stays enabled on a review-time
+    // revert precisely because this re-run is the enforcement and
+    // chain state may have changed. An unavailable simulation never
+    // blocks (the review-time section already warned). An ok
+    // refreshes the review-time result with the freshest check. The
+    // gas limit is the freshness simulation's re-estimated one when
+    // it has it, else the preview's — the limit the signer is about
+    // to use.
+    const chainSimulation = await runSendSimulation({
+      chain,
+      from,
+      to: effectiveRecipient,
+      amountBaseUnits: previewOk.amountBaseUnits,
+      token,
+      gasLimitBaseUnits:
+        simulation.gasLimitBaseUnits ??
+        ('gasLimitBaseUnits' in previewOk
+          ? previewOk.gasLimitBaseUnits
+          : undefined),
+      devnet: devnetEnabled,
+    });
+    if (chainSimulation !== null) {
+      if (chainSimulation.status === 'revert') {
+        setSignState({
+          status: 'error',
+          reason: `This send would revert: ${chainSimulation.reason}`,
+        });
+        setApprovalStage('review');
+        setStep('review');
+        txToastRef.current?.failed();
+        txToastRef.current = null;
+        return;
+      }
+      setTxSimulation(chainSimulation);
     }
 
     // W-01/W-02: the simulation's re-estimated EVM fields, read here
@@ -2485,6 +2566,22 @@ export function SendScreen() {
       }
     }
   }
+
+  // G-02: the Solana observed recipient amount, in display form,
+  // for the review's Simulation section ("Recipient receives X, as
+  // observed in the simulation"). Only the Solana engine ever sets
+  // an observed amount — a plain eth_call cannot trace balance
+  // changes, so the EVM leg never has one.
+  const simulationObservedAmount =
+    txSimulation !== undefined &&
+    txSimulation.status === 'ok' &&
+    txSimulation.observedRecipientAmountBaseUnits !== undefined
+      ? formatNativeWithSymbol(
+          txSimulation.observedRecipientAmountBaseUnits,
+          selectedToken?.decimals ?? CHAIN_DECIMALS[chain],
+          selectedToken?.symbol ?? config.symbol,
+        )
+      : undefined;
 
   if (chainsWithWallet.length === 0 || !from) {
     // Locked vault, no addresses in state (UI/UX round 2, deep-link
@@ -3491,6 +3588,8 @@ export function SendScreen() {
             feeBreakdown={reviewFeeBreakdown}
             tokenContract={selectedToken?.contract}
             contractCall={reviewContractCall}
+            simulation={txSimulation}
+            simulationObservedAmount={simulationObservedAmount}
             tokenWarning={
               tokenNamesake !== null && selectedToken !== null
                 ? `Unverified ${selectedToken.symbol} — a verified ${tokenNamesake.symbol} exists on ${config.displayName}. Check the contract address before signing.`

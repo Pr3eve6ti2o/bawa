@@ -7,6 +7,7 @@ import { LAST_USED_CHAIN_KEY } from './chain-search-select';
 import { ADDRESS_BOOK_KEY } from '../wallet/address-book';
 import { SendScreen } from './send';
 import { signEvmOffline } from '../wallet/send';
+import { runSendSimulation } from '../wallet/run-send-simulation';
 import { beginTxLifecycleToast } from '../wallet/tx-lifecycle-toast';
 import { useWallet } from '../state/wallet-context';
 import { usePrices } from '../wallet/prices';
@@ -97,6 +98,15 @@ vi.mock('../wallet/tx-lifecycle-toast', () => ({
     submitted: vi.fn(),
     failed: vi.fn(),
   })),
+}));
+
+// G-02 Lane C: the chain simulation is mocked at the dispatch
+// boundary — the engines are covered in their own tests, and the
+// real engines would call live RPCs from this screen test. Default
+// null (no simulation leg) so existing tests see the neutral note;
+// the gate tests below override per test and restore in finally.
+vi.mock('../wallet/run-send-simulation', () => ({
+  runSendSimulation: vi.fn(async () => null),
 }));
 
 // Real validateRecipient/previewSendAmount; only the offline signer is
@@ -561,6 +571,125 @@ describe('send screen', () => {
       expect(handle!.failed).not.toHaveBeenCalled();
     } finally {
       ethAdapter.broadcast = previousBroadcast;
+      await mounted.cleanup();
+    }
+  });
+
+  // G-02 Lane C: tap-time revert gate (R-13). The review-time run
+  // already shows the revert, but the Send button stays enabled —
+  // the tap-time re-run is the enforcement, and chain state may have
+  // changed. A revert at tap time blocks: error + back to review +
+  // failed toast, nothing signed or broadcast.
+  it('G-02 tap-time gate: a reverting chain simulation blocks the send', async () => {
+    vi.mocked(runSendSimulation).mockResolvedValue({
+      status: 'revert',
+      chain: 'eth',
+      reason: 'ERC20: transfer amount exceeds balance',
+    });
+    const broadcast = vi.fn(async () => ({
+      txHash: '0xmainnethash',
+      explorerUrl: 'https://eth.blockscout.com/tx/0xmainnethash',
+    }));
+    const previousBroadcast = ethAdapter.broadcast;
+    ethAdapter.broadcast = broadcast;
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      await reachReview(mounted.div);
+      // The review-time run shows the revert prominently...
+      await waitForText(
+        mounted.div,
+        'This send would revert: ERC20: transfer amount exceeds balance',
+      );
+      // ...but Send stays enabled: the tap-time re-run enforces.
+      expect(findButton(mounted.div, 'Send').disabled).toBe(false);
+      await click(mounted.div, 'Send');
+      await waitForText(
+        mounted.div,
+        'This send would revert: ERC20: transfer amount exceeds balance',
+      );
+      // Still on review, nothing signed or broadcast.
+      expect(mounted.div.textContent).toContain('Review your send');
+      expect(vi.mocked(signEvmOffline).mock.calls).toHaveLength(0);
+      expect(broadcast).not.toHaveBeenCalled();
+      const handle =
+        vi.mocked(beginTxLifecycleToast).mock.results[0]?.value;
+      expect(handle!.failed).toHaveBeenCalled();
+    } finally {
+      ethAdapter.broadcast = previousBroadcast;
+      vi.mocked(runSendSimulation).mockResolvedValue(null);
+      await mounted.cleanup();
+    }
+  });
+
+  // G-02 Lane C: an unavailable simulation never blocks — the
+  // review-time section already warned, and the send proceeds.
+  it('G-02 tap-time gate: an unavailable simulation still sends', async () => {
+    vi.mocked(runSendSimulation).mockResolvedValue({
+      status: 'unavailable',
+      chain: 'eth',
+      reason: 'The network did not answer the simulation check.',
+    });
+    const broadcast = vi.fn(async () => ({
+      txHash: '0xmainnethash',
+      explorerUrl: 'https://eth.blockscout.com/tx/0xmainnethash',
+    }));
+    const previousBroadcast = ethAdapter.broadcast;
+    ethAdapter.broadcast = broadcast;
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      await reachReview(mounted.div);
+      await waitForText(
+        mounted.div,
+        'Simulation unavailable: The network did not answer the simulation check.',
+      );
+      await click(mounted.div, 'Send');
+      await waitForText(mounted.div, 'Sent — track it on the explorer.');
+      expect(vi.mocked(signEvmOffline).mock.calls).toHaveLength(1);
+      expect(broadcast).toHaveBeenCalledTimes(1);
+      expect(broadcast).toHaveBeenCalledWith('0xdeadbeef');
+    } finally {
+      ethAdapter.broadcast = previousBroadcast;
+      vi.mocked(runSendSimulation).mockResolvedValue(null);
+      await mounted.cleanup();
+    }
+  });
+
+  // G-02 Lane C: an ok simulation proceeds, and the tap-time re-run
+  // refreshes the review-time result (review-time run + tap-time
+  // run = at least two calls).
+  it('G-02 tap-time gate: an ok simulation proceeds', async () => {
+    vi.mocked(runSendSimulation).mockResolvedValue({
+      status: 'ok',
+      chain: 'eth',
+      kind: 'native',
+      amountBaseUnits: '500000000000000000',
+      recipient: RECIPIENT,
+      approvalsChange: 'none',
+    });
+    const broadcast = vi.fn(async () => ({
+      txHash: '0xmainnethash',
+      explorerUrl: 'https://eth.blockscout.com/tx/0xmainnethash',
+    }));
+    const previousBroadcast = ethAdapter.broadcast;
+    ethAdapter.broadcast = broadcast;
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      await reachReview(mounted.div);
+      await waitForText(
+        mounted.div,
+        'Simulation: this send will go through.',
+      );
+      await click(mounted.div, 'Send');
+      await waitForText(mounted.div, 'Sent — track it on the explorer.');
+      expect(vi.mocked(signEvmOffline).mock.calls).toHaveLength(1);
+      expect(broadcast).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(runSendSimulation).mock.calls.length).toBeGreaterThanOrEqual(2);
+    } finally {
+      ethAdapter.broadcast = previousBroadcast;
+      vi.mocked(runSendSimulation).mockResolvedValue(null);
       await mounted.cleanup();
     }
   });

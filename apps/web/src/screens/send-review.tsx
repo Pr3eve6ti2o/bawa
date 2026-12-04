@@ -22,6 +22,7 @@ import {
   resolveContractCall,
   type ClearSigningInput,
 } from '../wallet/clear-signing';
+import type { TxSimulationResult } from '../wallet/tx-simulation';
 import type { SendApprovalStage } from './send-approval';
 
 export type SendReviewProps = {
@@ -81,6 +82,22 @@ export type SendReviewProps = {
    * raw data otherwise — a reading is never invented.
    */
   contractCall?: ClearSigningInput;
+  /**
+   * G-02: the pre-send chain simulation result for this review, when
+   * the chain has a simulation leg (EVM + Solana). Absent on
+   * BTC/LTC/DOGE/TRX/TON — the section then says so honestly,
+   * never a faked result. Undefined while the review-time run is
+   * still in flight: the section reads the same as absent until
+   * the result lands.
+   */
+  simulation?: TxSimulationResult;
+  /**
+   * G-02: the recipient amount the Solana simulation observed, in
+   * display form ("0.001 SOL") — only when the simulation is 'ok'
+   * and the engine reported an observed amount. EVM never sets it:
+   * a plain eth_call cannot trace balance changes.
+   */
+  simulationObservedAmount?: string;
   disabledReason: string;
   stage: SendApprovalStage;
   onBack: () => void;
@@ -165,6 +182,8 @@ export function SendReview({
   lookalikeWarning,
   recipientWarning,
   contractCall,
+  simulation,
+  simulationObservedAmount,
   disabledReason,
   stage,
   onBack,
@@ -413,6 +432,63 @@ export function SendReview({
           )}
         </div>
       )}
+
+      {/* G-02: pre-send simulation — the review-time run's result,
+          after the contract-call section, before the fee note. The
+          Send button stays enabled even on a revert: the tap-time
+          re-run is the enforcement (chain state may have changed),
+          and this section is the display. Exact figures (amount,
+          fee, observed amount) never break mid-number — no
+          break-words here, they wrap only at spaces (Lane B rule).
+          The revert reason is shown as the engine returned it, in
+          plain language; the raw revert data (hex) is never shown. */}
+      <div className="space-y-2 rounded-flat-lg border border-border p-4">
+        <h2 className="font-semibold">Simulation</h2>
+        {simulation === undefined ? (
+          <p className="text-sm text-muted-foreground">
+            Simulation isn&apos;t available for this chain.
+          </p>
+        ) : simulation.status === 'ok' ? (
+          <>
+            <p className="font-semibold">
+              Simulation: this send will go through.
+            </p>
+            {/* Lane B: no break-words — the amount and fee are exact
+                figures; they wrap only at spaces, so a long amount
+                never splits mid-number. */}
+            <p className="text-base tabular-nums">
+              {amount} leaves your wallet and arrives at the recipient.
+              The fee is {fee}. No token approvals change.
+            </p>
+            {simulation.chain === 'sol' &&
+              simulationObservedAmount !== undefined && (
+                <p className="text-base tabular-nums">
+                  Recipient receives {simulationObservedAmount}, as
+                  observed in the simulation.
+                </p>
+              )}
+          </>
+        ) : simulation.status === 'revert' ? (
+          <div
+            role="alert"
+            className="space-y-2 rounded-flat-lg border border-error bg-paper p-3"
+          >
+            <p className="break-words text-base font-semibold text-error">
+              This send would revert: {simulation.reason}
+            </p>
+          </div>
+        ) : (
+          <div
+            role="alert"
+            className="space-y-2 rounded-flat-lg border border-warning-border bg-warning-surface p-3 text-warning-text"
+          >
+            <p className="break-words text-base">
+              Simulation unavailable: {simulation.reason} You can still
+              send — this send was not checked.
+            </p>
+          </div>
+        )}
+      </div>
 
       <small className="block text-sm text-muted-foreground">{feeNote}</small>
 
