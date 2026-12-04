@@ -328,6 +328,71 @@ describe('payment create wizard', () => {
     }
   });
 
+  it('derives fresh addresses one chain at a time, in chain order', async () => {
+    // Regression: the shared receive-derivation refresh carries a
+    // generation counter, so parallel fresh-address calls discard all
+    // but the last one's result and creation fails with "Could not
+    // make a new address". The mock counts concurrent in-flight calls.
+    let inFlight = 0;
+    let maxInFlight = 0;
+    const order: Array<string> = [];
+    const createFreshReceiveAddress = vi.fn(async (chain: string) => {
+      order.push(chain);
+      inFlight += 1;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      inFlight -= 1;
+      // A real Solana address for the sol chain — the link builder
+      // validates every address, and an 0x address is not a sol one.
+      return chain === 'sol'
+        ? 'DYw8jCTfwHNRJhhmFcbXvVDTqWMEVFBX6ZKUmG5CNSKK'
+        : addressFor(chain);
+    });
+    vi.mocked(useWallet).mockReturnValue({
+      vaultState: 'unlocked',
+      devnetEnabled: false,
+      customTokens: [],
+      createFreshReceiveAddress,
+    } as unknown as ReturnType<typeof useWallet>);
+    vi.mocked(deriveApiKeyForVault).mockResolvedValue({
+      key: KEY_A,
+      generation: 0,
+      createdAt: '2026-12-02T04:00:00.000Z',
+      fingerprint: 'test-fingerprint',
+    });
+    const { cleanup } = await mount();
+    try {
+      await goToStep2();
+      await chooseSpecificMode();
+      const ethNative = document.querySelector<HTMLInputElement>(
+        'input[aria-label="Ethereum · ETH · Native coin"]',
+      );
+      const solNative = document.querySelector<HTMLInputElement>(
+        'input[aria-label="Solana · SOL · Native coin"]',
+      );
+      await act(async () => {
+        ethNative?.click();
+        solNative?.click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(document.body.textContent).toContain('2 tokens on 2 networks');
+      await fillAmountAndLabel('0.001', 'S6 two-chain payment');
+      const createButton = buttonByText('Create payment page');
+      await act(async () => {
+        createButton?.click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(document.body.textContent).toContain('Payment page ready');
+      expect(order).toEqual(['eth', 'sol']);
+      expect(maxInFlight).toBe(1);
+    } finally {
+      await cleanup();
+    }
+  });
+
   it('Back preserves the typed amount and label', async () => {
     setWallet();
     const { cleanup } = await mount();

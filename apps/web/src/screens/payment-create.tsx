@@ -463,12 +463,19 @@ export function PaymentCreateScreen() {
       // One fresh address per chain in the page (the fresh index is
       // per chain), then grouped: agreeing EVM addresses share one
       // 'evm' key, differing ones keep their own.
-      const entries = await Promise.all(
-        pageChains.map(async (chain) => ({
-          chain,
-          address: await createFreshReceiveAddress(chain),
-        })),
-      );
+      // Sequential, NOT Promise.all: every fresh-address call runs the
+      // shared receive-derivation refresh, which carries a generation
+      // counter — a second concurrent refresh discards the first one's
+      // result, so the losing chain reads back null and creation fails
+      // with "Could not make a new address". Verified live 2026-12-04:
+      // eth-only and sol-only both create fine, the pair in parallel
+      // does not. The sequential cost is one refresh per chain, and
+      // each refresh derives per distinct index value, so it stays
+      // small even for "all" (two index values, not one per chain).
+      const entries: Array<{ chain: ChainId; address: string | null }> = [];
+      for (const chain of pageChains) {
+        entries.push({ chain, address: await createFreshReceiveAddress(chain) });
+      }
       for (const entry of entries) {
         if (entry.address === null || entry.address === '') {
           setCreateError('Could not make a new address. Try again.');
