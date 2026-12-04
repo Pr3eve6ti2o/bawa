@@ -94,7 +94,11 @@ function tx(
 function setWallet(
   history: Record<ChainKey, HistoryState>,
   vaultState?: string,
-  extra?: { historyLimit?: number; loadMoreHistory?: unknown },
+  extra?: {
+    historyLimit?: number;
+    loadMoreHistory?: unknown;
+    devnetEnabled?: boolean;
+  },
 ): void {
   vi.mocked(useWallet).mockReturnValue({
     history,
@@ -102,6 +106,9 @@ function setWallet(
     historyLimit: extra?.historyLimit ?? 25,
     loadMoreHistory: extra?.loadMoreHistory ?? mockLoadMoreHistory,
     ...(vaultState === undefined ? {} : { vaultState }),
+    ...(extra?.devnetEnabled === undefined
+      ? {}
+      : { devnetEnabled: extra.devnetEnabled }),
   } as unknown as ReturnType<typeof useWallet>);
 }
 
@@ -417,6 +424,105 @@ describe('transaction history screen', () => {
       expect(mounted.div.textContent).toContain("Couldn't check TRON");
       expect(mounted.div.textContent).not.toContain('history unavailable');
       expect(mounted.div.textContent).not.toContain('Retry');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('does not name chains without a devnet adapter as failed in devnet mode (S9-F03)', async () => {
+    // In devnet mode only the four devnet chains have a history
+    // adapter; every other chain reports 'No history adapter is
+    // available for this chain.' because there is no testnet history
+    // source for it. Those chains were never tried, so the empty
+    // state must not name them as "temporarily unreachable" — it
+    // names the devnet scope honestly instead.
+    vi.mocked(availableFor).mockReturnValue([
+      'btc',
+      'eth',
+      'trx',
+      'ton',
+      'sol',
+      'matic',
+    ]);
+    setWallet(
+      {
+        ...perChainEmpty(),
+        sol: {
+          status: 'unavailable',
+          reason: 'No history adapter is available for this chain.',
+          txs: [],
+        },
+        matic: {
+          status: 'unavailable',
+          reason: 'No history adapter is available for this chain.',
+          txs: [],
+        },
+      },
+      undefined,
+      { devnetEnabled: true },
+    );
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).toContain('No transactions yet');
+      expect(mounted.div.textContent).not.toContain("Couldn't check");
+      expect(mounted.div.textContent).toContain(
+        'Devnet test mode — only BTC, ETH (Sepolia), TRON (Nile) and TON have testnet history here',
+      );
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('still names a genuinely failed devnet chain in devnet mode (S9-F03)', async () => {
+    // The exclusion is only for chains with no devnet adapter: a
+    // devnet chain that really failed (Sepolia 429) is still named.
+    setWallet(
+      {
+        ...perChainEmpty(),
+        eth: { status: 'unavailable', reason: 'down', txs: [] },
+      },
+      undefined,
+      { devnetEnabled: true },
+    );
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).toContain('No transactions yet');
+      expect(mounted.div.textContent).toContain("Couldn't check Ethereum");
+      expect(mounted.div.textContent).toContain('Devnet test mode');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('names no-adapter chains on mainnet as before (S9-F03 scope guard)', async () => {
+    // The devnet exclusion is gated on devnet mode: on mainnet the
+    // same unavailable states are still named (mainnet behaviour
+    // byte-identical).
+    vi.mocked(availableFor).mockReturnValue([
+      'btc',
+      'eth',
+      'trx',
+      'ton',
+      'sol',
+      'matic',
+    ]);
+    setWallet({
+      ...perChainEmpty(),
+      sol: {
+        status: 'unavailable',
+        reason: 'No history adapter is available for this chain.',
+        txs: [],
+      },
+      matic: {
+        status: 'unavailable',
+        reason: 'No history adapter is available for this chain.',
+        txs: [],
+      },
+    });
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.textContent).toContain("Couldn't check Solana, Polygon");
+      expect(mounted.div.textContent).not.toContain('Devnet test mode');
     } finally {
       await mounted.cleanup();
     }

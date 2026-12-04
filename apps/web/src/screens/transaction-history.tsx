@@ -423,7 +423,20 @@ export function TransactionHistoryScreen() {
     (chain) =>
       (source[chain]?.status === 'unavailable' ||
         source[chain]?.status === 'error') &&
-      source[chain]?.reason !== 'no-address',
+      source[chain]?.reason !== 'no-address' &&
+      // S9-F03 (devnet, 2026-12-04): in devnet mode only the four
+      // devnet chains have a history adapter — every other chain
+      // reports 'No history adapter is available for this chain.'
+      // (wallet-context and the tracker agree on the reason) because
+      // there is no testnet history source for it. That chain was
+      // never tried, so it must not be named as "temporarily
+      // unreachable" — the same rule as 'no-address' above. Gated on
+      // devnet mode so mainnet behaviour is byte-identical.
+      !(
+        devnetEnabled === true &&
+        source[chain]?.reason ===
+          'No history adapter is available for this chain.'
+      ),
   );
   // Lane C: "No transactions yet" is earned only by a chain that
   // actually loaded (loaded/empty) with zero transactions. A failed
@@ -684,6 +697,13 @@ export function TransactionHistoryScreen() {
                     {failedChains.map((chain) => chainConfig(chain).displayName).join(', ')}{' '}
                     — those chains may be temporarily unreachable. Activity
                     on the chains that loaded would still show here.
+                  </p>
+                )}
+                {devnetEnabled === true && (
+                  <p className="text-sm text-panel-text-muted">
+                    Devnet test mode — only BTC, ETH (Sepolia), TRON
+                    (Nile) and TON have testnet history here; other
+                    chains aren&apos;t checked.
                   </p>
                 )}
               </div>
