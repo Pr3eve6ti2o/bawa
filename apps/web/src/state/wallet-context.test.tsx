@@ -982,4 +982,48 @@ describe('receive indices', () => {
     expect(readReceiveIndices().eth ?? 0).toBe(0);
     expect(readReceiveIndices().btc ?? 0).toBe(0);
   });
+
+  it('derives fresh addresses for several chains in one batch (L-02)', async () => {
+    // The batched path payment-create "all" mode uses: every chain's
+    // index advances in one write, one receive refresh derives them
+    // all, and every fresh address is recorded as discovered — the
+    // same work as a single-chain creation, instead of one full
+    // refresh per chain.
+    await createVault(VECTOR_MNEMONIC, TEST_PASSWORD, TEST_PROFILES, 'TREZOR');
+    const mounted = await mountProvider();
+    try {
+      await act(async () => {
+        await exposed!.refreshVaultAccounts();
+      });
+      let fresh: Partial<Record<string, string | null>> | undefined;
+      await act(async () => {
+        fresh = await exposed!.createFreshReceiveAddresses(['eth', 'sol']);
+      });
+      const expected = await deriveAddressesAt(
+        VECTOR_MNEMONIC,
+        'TREZOR',
+        0,
+        1,
+      );
+      expect(fresh?.eth).toBe(expected.eth);
+      expect(fresh?.sol).toBe(expected.sol);
+      expect(fresh?.eth).not.toBe(VECTOR_ETH);
+      // Both indices advanced together; the others stayed at 0.
+      expect(exposed!.receiveIndices.eth).toBe(1);
+      expect(exposed!.receiveIndices.sol).toBe(1);
+      expect(exposed!.receiveIndices.btc ?? 0).toBe(0);
+      // State carries the fresh addresses, and both are recorded as
+      // discovered at index 1.
+      expect(exposed!.receiveAddresses.eth).toBe(expected.eth);
+      expect(exposed!.receiveAddresses.sol).toBe(expected.sol);
+      expect(exposed!.discoveredReceiveAddresses.eth).toEqual([
+        { index: 1, address: expected.eth },
+      ]);
+      expect(exposed!.discoveredReceiveAddresses.sol).toEqual([
+        { index: 1, address: expected.sol },
+      ]);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
 });

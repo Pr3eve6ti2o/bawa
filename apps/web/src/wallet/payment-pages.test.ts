@@ -17,6 +17,7 @@ import {
   groupPaymentAddresses,
   isPaymentWatchUnavailable,
   isSamePaymentToken,
+  isValidMultiPaymentAddress,
   multiPriceBaseUnits,
   multiPriceSymbol,
   parseMultiPaymentPageLink,
@@ -44,6 +45,17 @@ import { encodeBtcBech32 } from './devnet';
 const BTC_GENESIS = '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa';
 const ETH_ADDRESS = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e';
 const USDC_ETH = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48';
+// Starknet fixture address: the funded address from the 2026-12-04
+// Starkscan probe (probe-starknet.md) — a public address from a live
+// Transfer event, used here the way BTC_GENESIS is used above.
+const STARKNET_ADDRESS = '0x5dd3d2f4429af886cd1a3b08289dbcea99a294197e9eb43b0e0325b4b';
+const STARKNET_ETH = '0x049d36570d4e46f48e99674bd3fcc84644ddd6b96f7c741b1562b82f9e004dc7';
+// BIP-39 12-word zero-entropy test vector (published, never for
+// funds) — the same fixture api-key.test.ts uses. Kept on its own
+// line so the secret-scan's per-line mnemonic rule sees exactly
+// the known vector.
+const TEST_MNEMONIC =
+  'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
 const NOW = 1_797_000_000_000;
 
 function btcParams(overrides: Partial<PaymentPageParams> = {}): PaymentPageParams {
@@ -144,6 +156,49 @@ describe('payment page links', () => {
       `?chain=eth&to=${BTC_GENESIS}&amount=1&label=x&exp=9999999999&id=1`,
     );
     expect(parsed.ok).toBe(false);
+  });
+
+  it('accepts a Starknet address when the link chain is starknet (parse + build round-trip)', () => {
+    // The 0x+64hex Starknet address reads as a private key to the
+    // generic detector — the carve-out accepts it only on a link
+    // whose chain is explicitly starknet.
+    const params: PaymentPageParams = {
+      id: 'test-starknet-1',
+      chain: 'starknet',
+      address: STARKNET_ADDRESS,
+      amount: '0.5',
+      label: 'Test Starknet payment',
+      expiresAtMs: NOW + 30 * 60_000,
+      createdAtMs: NOW,
+    };
+    const link = buildPaymentPageLink('https://example.invalid', params);
+    const parsed = parsePaymentPageLink(new URL(link).search);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.params.chain).toBe('starknet');
+      expect(parsed.params.address).toBe(STARKNET_ADDRESS);
+      expect(paymentExpectedBaseUnits(parsed.params)).toBe('500000000000000000');
+    }
+  });
+
+  it('rejects a Starknet address on another chain, and a 0x+64hex value that is not a valid Starknet address', () => {
+    // Same address, wrong chain: the carve-out does not apply.
+    const wrongChain = parsePaymentPageLink(
+      `?chain=eth&to=${STARKNET_ADDRESS}&amount=1&label=x&exp=9999999999&id=1`,
+    );
+    expect(wrongChain.ok).toBe(false);
+    // 0x + 64 f's is above the Stark field prime, so it is not a
+    // Starknet address — still rejected as a secret-shaped value.
+    const notAnAddress = parsePaymentPageLink(
+      `?chain=starknet&to=0x${'f'.repeat(64)}&amount=1&label=x&exp=9999999999&id=1`,
+    );
+    expect(notAnAddress.ok).toBe(false);
+    // And the mnemonic/secret rejection is unchanged everywhere else.
+    expect(
+      parsePaymentPageLink(
+        `?chain=starknet&to=${encodeURIComponent(TEST_MNEMONIC)}&amount=1&label=x&exp=9999999999&id=1`,
+      ).ok,
+    ).toBe(false);
   });
 
   it('rejects a zero amount, a non-numeric amount, and too many decimals', () => {
@@ -639,21 +694,61 @@ describe('multi-token payment links', () => {
     expect(skipped).toEqual([{ chain: 'opbnb', tokenSymbol: 'BNB' }]);
   });
 
-  it('rejects a Starknet address (0x + 64 hex reads as a private key)', () => {
+  it('still rejects a secret-shaped address in the EVM group', () => {
+    // A 0x+64hex value is never an EVM address — the Starknet
+    // carve-out does not apply to the 'evm' address group.
     const starknetAddress = `0x${'a'.repeat(64)}`;
     const search =
       '?mode=multi&price=0.01&pchain=eth&label=x&exp=9999999999&id=1' +
       `&opt=eth|ETH||&aevm=${starknetAddress}`;
     expect(parseMultiPaymentPageLink(search).ok).toBe(false);
-    // And the option form: an option on an unpayable chain with a secret-shaped address.
+  });
+
+  it('round-trips a Starknet option in a multi page (build + parse + resolve)', () => {
+    // Starknet is payable now: its fresh address rides the
+    // a_starknet key, and the STRK native + ETH token options
+    // resolve against it.
     const params = multiParams({
       chains: ['eth', 'starknet'],
       options: [
         { chain: 'eth', tokenContract: USDC_ETH, tokenDecimals: 6, tokenSymbol: 'USDC' },
         { chain: 'starknet', tokenSymbol: 'STRK' },
+        { chain: 'starknet', tokenContract: STARKNET_ETH, tokenDecimals: 18, tokenSymbol: 'ETH' },
       ],
+      addresses: { evm: ETH_ADDRESS, starknet: STARKNET_ADDRESS },
     });
-    expect(() => validateMultiPaymentPageParams(params)).toThrow();
+    const link = buildMultiPaymentPageLink('https://example.invalid', params);
+    expect(link).toContain('a_starknet=');
+    const parsed = parseMultiPaymentPageLink(new URL(link).search);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.params.addresses).toEqual({
+        evm: ETH_ADDRESS,
+        starknet: STARKNET_ADDRESS,
+      });
+    }
+    const { options, skipped } = resolveMultiOptions(params);
+    expect(skipped).toEqual([]);
+    const strk = options.find(
+      (option) => option.chain === 'starknet' && option.tokenContract === undefined,
+    );
+    expect(strk?.address).toBe(STARKNET_ADDRESS);
+    expect(strk?.tokenSymbol).toBe('STRK');
+    expect(strk?.tokenDecimals).toBe(18);
+    const eth = options.find(
+      (option) => option.chain === 'starknet' && option.tokenContract === STARKNET_ETH,
+    );
+    expect(eth?.address).toBe(STARKNET_ADDRESS);
+    expect(eth?.tokenDecimals).toBe(18);
+    expect(eth?.known?.symbol).toBe('ETH');
+  });
+
+  it('rejects a Starknet address on another chain in the multi path', () => {
+    // The carve-out is scoped to the starknet chain: the same value
+    // is not a valid payment address for Ethereum.
+    expect(isValidMultiPaymentAddress(STARKNET_ADDRESS, 'starknet', false)).toBe(true);
+    expect(isValidMultiPaymentAddress(STARKNET_ADDRESS, 'eth', false)).toBe(false);
+    expect(isValidMultiPaymentAddress(STARKNET_ADDRESS, 'sol', false)).toBe(false);
   });
 
   it('rejects a missing address group, a zero price, and a pricing token outside the options', () => {
@@ -803,6 +898,9 @@ describe('resolveMultiOptions (devnet)', () => {
 describe('multi-token per-chain addresses', () => {
   const ARB_ADDRESS = '0x1111111111111111111111111111111111111111';
   const OTHER_EVM_ADDRESS = '0x2222222222222222222222222222222222222222';
+  // Synthetic 0x + 64 hex Aptos address (fixture only, never a real wallet).
+  const APTOS_ADDRESS =
+    '0xabcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890';
 
   it('groups agreeing EVM addresses under aevm, and differing ones per chain', () => {
     expect(
@@ -829,6 +927,54 @@ describe('multi-token per-chain addresses', () => {
     ).toThrow('Invalid payment address.');
   });
 
+  it('accepts the Ronin ronin: address form on EVM chains (L-02)', () => {
+    // Ronin is an EVM chain but Trust Wallet Core derives its
+    // addresses with the ronin: prefix, so the old evm-only check
+    // rejected every all-mode page (Ronin is one of the 26 payable
+    // chains) with "Invalid payment address." — the failure the
+    // batched derivation exposed. The prefixed address keeps its own
+    // key (it differs textually from the agreeing 0x addresses, so
+    // the EVM set splits and every EVM chain keeps its own key) and
+    // the link parses back; a ronin: address on another chain still
+    // fails.
+    const RONIN_ADDRESS = 'ronin:3235dfd858C9F699C0E875FFdc96660459050E7B';
+    expect(
+      groupPaymentAddresses(
+        [
+          { chain: 'eth', address: ETH_ADDRESS },
+          { chain: 'arb', address: ETH_ADDRESS },
+          { chain: 'ronin', address: RONIN_ADDRESS },
+        ],
+        false,
+      ),
+    ).toEqual({ eth: ETH_ADDRESS, arb: ETH_ADDRESS, ronin: RONIN_ADDRESS });
+    expect(() =>
+      groupPaymentAddresses(
+        [
+          { chain: 'eth', address: RONIN_ADDRESS },
+          { chain: 'ronin', address: RONIN_ADDRESS },
+        ],
+        false,
+      ),
+    ).toThrow('Invalid payment address.');
+    const params = multiParams({
+      chains: ['eth', 'ronin'],
+      options: [
+        { chain: 'eth', tokenContract: USDC_ETH, tokenDecimals: 6, tokenSymbol: 'USDC' },
+        { chain: 'eth', tokenSymbol: 'ETH' },
+        { chain: 'ronin', tokenSymbol: 'RON' },
+      ],
+      addresses: { evm: ETH_ADDRESS, ronin: RONIN_ADDRESS },
+    });
+    const link = buildMultiPaymentPageLink('https://example.invalid', params);
+    expect(link).toContain(`a_ronin=${encodeURIComponent(RONIN_ADDRESS)}`);
+    const parsed = parseMultiPaymentPageLink(new URL(link).search);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.params.addresses.ronin).toBe(RONIN_ADDRESS);
+    }
+  });
+
   it('round-trips differing EVM addresses: each chain keeps its own', () => {
     const params = multiParams({
       chains: ['eth', 'arb'],
@@ -850,6 +996,46 @@ describe('multi-token per-chain addresses', () => {
       expect(options.find((option) => option.chain === 'eth')?.address).toBe(ETH_ADDRESS);
       expect(options.find((option) => option.chain === 'arb')?.address).toBe(ARB_ADDRESS);
     }
+  });
+
+  it('accepts a 0x + 64 hex Aptos address (Lane B2): the shape detectAddressFormat reads as a private key', () => {
+    // The wallet derives Aptos addresses as 0x + 64 hex — the same
+    // shape as a 32-byte private key. In a recipient field the key
+    // reading wins (safety, and it stays that way); on a payment
+    // page the chain is already Aptos, so the Aptos shape is the
+    // correct reading. Without this branch the merchant create fails
+    // with "Invalid payment address." for every Aptos page.
+    expect(
+      groupPaymentAddresses(
+        [
+          { chain: 'eth', address: ETH_ADDRESS },
+          { chain: 'aptos', address: APTOS_ADDRESS },
+        ],
+        false,
+      ),
+    ).toEqual({ evm: ETH_ADDRESS, aptos: APTOS_ADDRESS });
+    const params = multiParams({
+      chains: ['eth', 'aptos'],
+      options: [
+        { chain: 'eth', tokenContract: USDC_ETH, tokenDecimals: 6, tokenSymbol: 'USDC' },
+        { chain: 'eth', tokenSymbol: 'ETH' },
+        { chain: 'aptos', tokenSymbol: 'APT' },
+      ],
+      addresses: { evm: ETH_ADDRESS, aptos: APTOS_ADDRESS },
+    });
+    const link = buildMultiPaymentPageLink('https://example.invalid', params);
+    expect(link).toContain(`a_aptos=${encodeURIComponent(APTOS_ADDRESS)}`);
+    const parsed = parseMultiPaymentPageLink(new URL(link).search);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      const { options } = resolveMultiOptions(parsed.params);
+      expect(options.find((option) => option.chain === 'aptos')?.address).toBe(APTOS_ADDRESS);
+    }
+    // The same 0x + 64 hex value is still rejected for a non-Aptos
+    // chain — the generic private-key reading is untouched.
+    expect(() =>
+      groupPaymentAddresses([{ chain: 'sol', address: APTOS_ADDRESS }], false),
+    ).toThrow('Invalid payment address.');
   });
 });
 

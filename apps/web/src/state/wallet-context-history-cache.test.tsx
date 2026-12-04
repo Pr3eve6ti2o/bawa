@@ -13,6 +13,7 @@ import { createVault, deleteVault } from '../wallet/vault';
 import { setPassphraseUsed } from '../wallet/passphrase';
 import { RECEIVE_DISCOVERY_KEY } from '../wallet/receive-discovery';
 import { registerAdapter } from '../wallet/adapters';
+import { DEVNET_ENABLED_KEY } from '../wallet/devnet';
 import type { AdapterTx, ChainAdapter } from '../wallet/adapters/types';
 
 // Lane 3C (§72 performance recovery): history is cached like balances
@@ -42,6 +43,9 @@ const TEST_PROFILES = [
   'bawa-ton-v4r2-v1',
 ];
 const HISTORY_CACHE_KEY = 'bawa:history-cache:v1';
+// TEMPORARY devnet mode: vault addresses persist under a separate key
+// (wallet-context VAULT_ADDRESSES_KEY_DEVNET, not exported).
+const VAULT_ADDRESSES_KEY_DEVNET = 'bawa-vault-addresses-devnet:v1';
 const OTHER_ADDRESS = '0x0000000000000000000000000000000000000001';
 
 const testGlobal = globalThis as typeof globalThis & {
@@ -244,7 +248,7 @@ describe('wallet context — history cache (Lane 3C)', () => {
       expect(raw).not.toBeNull();
       const stored = readHistoryCache() as {
         version: number;
-        history: Record<string, { address: string; status: string; txs: AdapterTx[]; fetchedAtMs: number; addresses?: string[] }>;
+        history: Record<string, { address: string; status: string; txs: AdapterTx[]; fetchedAtMs: number; addresses?: string[]; mode?: string }>;
       };
       expect(stored.version).toBe(1);
       expect(stored.history.eth?.address).toBe(VECTOR_ETH);
@@ -252,6 +256,8 @@ describe('wallet context — history cache (Lane 3C)', () => {
       expect(stored.history.eth?.txs[0]?.hash).toBe('0xabc');
       // W-03: the row records the owned set it was fetched for.
       expect(stored.history.eth?.addresses).toEqual([VECTOR_ETH]);
+      // L-07: the row records the mode it was fetched in.
+      expect(stored.history.eth?.mode).toBe('mainnet');
       expect(Date.now() - (stored.history.eth?.fetchedAtMs ?? 0)).toBeLessThan(60_000);
       // Addresses are public; the mnemonic must never be persisted.
       expect(raw).not.toContain('ripple');
@@ -531,6 +537,163 @@ describe('wallet context — history cache (Lane 3C)', () => {
       expect(stored.history.eth?.txs[0]?.hash).toBe('0xabc');
     } finally {
       await mounted.cleanup();
+    }
+  }, 20000);
+
+  it('a mainnet cache row does not rehydrate in devnet mode (L-07)', async () => {
+    // S9 (SG-QA L-07): a mainnet row rehydrated into devnet state —
+    // the ETH testnet address is the same 0x address as mainnet — so
+    // Activity showed "Showing saved activity from 4 Dec, 02:20." in
+    // the devnet empty state. The row below is a legacy mainnet row
+    // (no `mode` field, as written before the tag existed).
+    const calls: Record<string, number> = {};
+    registerCountingStubs(calls);
+    const mounted = await mountProvider();
+    try {
+      await createVaultAndFetch();
+      expect(calls.eth).toBe(1);
+    } finally {
+      await mounted.cleanup();
+    }
+
+    // Simulate a prior devnet session: devnet addresses persisted
+    // under the devnet key, devnet mode on, legacy mainnet cache row
+    // intact.
+    localStorage.setItem(
+      HISTORY_CACHE_KEY,
+      JSON.stringify({
+        version: 1,
+        history: {
+          eth: {
+            address: VECTOR_ETH,
+            status: 'loaded',
+            txs: [makeTx('0xabc', 'eth')],
+            fetchedAtMs: Date.now(),
+          },
+        },
+      }),
+    );
+    localStorage.setItem(
+      VAULT_ADDRESSES_KEY_DEVNET,
+      JSON.stringify({
+        version: 1,
+        account: 0,
+        index: 0,
+        addresses: { eth: [VECTOR_ETH] },
+      }),
+    );
+    localStorage.setItem(DEVNET_ENABLED_KEY, '1');
+
+    firstHistoryRenders.length = 0;
+    const remounted = await mountProvider();
+    try {
+      // No stale mainnet row renders in devnet: the first paint is
+      // the pending state, never the saved mainnet activity.
+      expect(firstHistoryRenders[0]).toEqual({
+        status: 'loading',
+        stale: undefined,
+        txs: 0,
+      });
+    } finally {
+      await remounted.cleanup();
+    }
+  }, 20000);
+
+  it('a devnet cache row rehydrates in devnet mode (L-07)', async () => {
+    // The mode scope keeps devnet's own last-good data: a row
+    // fetched in devnet still renders at once (labelled stale) on a
+    // devnet reload.
+    const calls: Record<string, number> = {};
+    registerCountingStubs(calls);
+    const mounted = await mountProvider();
+    try {
+      await createVaultAndFetch();
+      expect(calls.eth).toBe(1);
+    } finally {
+      await mounted.cleanup();
+    }
+
+    localStorage.setItem(
+      HISTORY_CACHE_KEY,
+      JSON.stringify({
+        version: 1,
+        history: {
+          eth: {
+            address: VECTOR_ETH,
+            status: 'loaded',
+            txs: [makeTx('0xabc', 'eth')],
+            fetchedAtMs: Date.now(),
+            addresses: [VECTOR_ETH],
+            mode: 'devnet',
+          },
+        },
+      }),
+    );
+    localStorage.setItem(
+      VAULT_ADDRESSES_KEY_DEVNET,
+      JSON.stringify({
+        version: 1,
+        account: 0,
+        index: 0,
+        addresses: { eth: [VECTOR_ETH] },
+      }),
+    );
+    localStorage.setItem(DEVNET_ENABLED_KEY, '1');
+
+    firstHistoryRenders.length = 0;
+    const remounted = await mountProvider();
+    try {
+      expect(firstHistoryRenders[0]).toEqual({
+        status: 'loaded',
+        stale: true,
+        txs: 1,
+      });
+    } finally {
+      await remounted.cleanup();
+    }
+  }, 20000);
+
+  it('an explicit mainnet cache row still rehydrates on mainnet (L-07)', async () => {
+    // The tag must not break the mainnet path: a row fetched on
+    // mainnet still renders at once (labelled stale) on a mainnet
+    // reload.
+    const calls: Record<string, number> = {};
+    registerCountingStubs(calls);
+    const mounted = await mountProvider();
+    try {
+      await createVaultAndFetch();
+      expect(calls.eth).toBe(1);
+    } finally {
+      await mounted.cleanup();
+    }
+
+    localStorage.setItem(
+      HISTORY_CACHE_KEY,
+      JSON.stringify({
+        version: 1,
+        history: {
+          eth: {
+            address: VECTOR_ETH,
+            status: 'loaded',
+            txs: [makeTx('0xabc', 'eth')],
+            fetchedAtMs: Date.now(),
+            addresses: [VECTOR_ETH],
+            mode: 'mainnet',
+          },
+        },
+      }),
+    );
+
+    firstHistoryRenders.length = 0;
+    const remounted = await mountProvider();
+    try {
+      expect(firstHistoryRenders[0]).toEqual({
+        status: 'loaded',
+        stale: true,
+        txs: 1,
+      });
+    } finally {
+      await remounted.cleanup();
     }
   }, 20000);
 

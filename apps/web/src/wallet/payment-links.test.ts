@@ -288,6 +288,11 @@ describe('buildPaymentUri — Solana Pay and TON', () => {
   it('round-trips every default token through build + parse', () => {
     for (const token of DEFAULT_TOKENS) {
       if (token.chain === 'trx') continue; // TRON has no payment URI.
+      // Starknet has no payment-request URI standard either — the
+      // payer page QR falls back to the Bawa send link, like TRON's
+      // (buildPaymentUri refuses rather than inventing a starknet:
+      // URI), so there is nothing to round-trip here.
+      if (token.chain === 'starknet') continue;
       const address =
         token.chain === 'sol'
           ? '4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM'

@@ -353,6 +353,23 @@ const HISTORY_EVIDENCE_2026_12_01_V2 =
   + 'live mainnet cross-check 2026-12-01: the explorer answers /api/v2/addresses/{address}/transactions and '
   + '/api/v2/addresses/{address}/token-transfers with real items for a known-active address (address filter proven on a second address where the first had no transactions). Single source — the host itself, no second indexer answers keyless.';
 
+// Payment-chain allowlist expansion, Lane B2 (2026-12-04): Aptos
+// history via the Aptos Labs indexer GraphQL API
+// (https://api.mainnet.aptoslabs.com/v1/graphql, keyless, anonymous).
+// Probed live 2026-12-04: fungible_asset_activities returns real
+// rows for a known funded address (owner filter proven), the Deposit
+// type filter lists real incoming transfers, and the rows cross-check
+// against the fullnode transaction by version (hash + events match).
+// Anonymous rate limit 40,000 compute units per 300 s per IP; the
+// adapter uses small limits and treats 429/408 as retryable.
+const HISTORY_EVIDENCE_2026_12_04_APTOS =
+  'Verified by apps/web/src/wallet/adapters/apt.test.ts (Aptos indexer adapter) + '
+  + 'live mainnet cross-check 2026-12-04: the Aptos Labs indexer GraphQL (keyless, anonymous) returns real '
+  + 'fungible_asset_activities for a known funded address (owner filter proven), the Deposit type filter '
+  + 'lists real incoming transfers, and the rows cross-check against the fullnode transaction by version '
+  + '(hash + events match). Anonymous rate limit 40,000 compute units per 300 s per IP; the adapter uses '
+  + 'small limits and treats 429/408 as retryable.';
+
 const BALANCE_EVIDENCE_2026_11_23 =
   'Verified by apps/web/src/wallet/adapters/evm.test.ts (generic EVM adapter) + '
   + 'live mainnet cross-check 2026-11-23 (two independent RPC endpoints agree '
@@ -430,6 +447,18 @@ const HISTORY_EVIDENCE_2026_12_04_BSC =
 const HISTORY_EVIDENCE_2026_12_04_BASE =
   'Verified by apps/web/src/wallet/adapters/ankr.test.ts (Ankr Advanced API history source) + '
   + 'live mainnet cross-check 2026-12-04: Ankr returns real Base transactions for a known funded address (HTTP 200, error null, all incoming with value > 0, status 0x1), the first hash is confirmed on-chain via eth_getTransactionByHash (chainId 0x2105), ankr_getTokenTransfers returns real transfers with valueRawInteger as the base-units digit string, and CORS is `*`; the live response matches the shape the adapter parses. Single source — the host itself.';
+// Payment-chain allowlist expansion, 2026-12-04: Starknet history
+// via Starkscan's keyless JSON-RPC (starknet_getEvents) — probed live
+// 2026-12-04: 8/8 calls HTTP 200, real Transfer events for a funded
+// address (0x5dd3…b4b, 10 outgoing in a 100-block window), cursor
+// pagination across 2 pages, CORS `*`. No other keyless source
+// answered (Starkscan REST 401, Voyager 403, Blast dead, Ankr 403,
+// Alchemy demo 429, dRPC/1RPC method unavailable, feeder gateway
+// 404). Rate ceiling 20 history reads/min per IP; daily keyless
+// budget unproven (no credits-remaining header).
+const HISTORY_EVIDENCE_2026_12_04_STARKNET =
+  'Verified by apps/web/src/wallet/adapters/starknet.test.ts (Starknet adapter, starknet_getEvents history) + '
+  + 'live mainnet cross-check 2026-12-04: Starkscan keyless JSON-RPC returns real Transfer events for a known funded address (address filter proven on a second address), cursor pagination verified, and the live response matches the getEvents shape the adapter parses. Single source — the host itself, no second keyless indexer answers for Starknet.';
 
 function capabilitiesForBalanceChain(
   chain: ChainId,
@@ -488,6 +517,8 @@ function capabilitiesForExpandedChain(
   chain: ChainId,
   xpubRoundTrip: boolean,
   deriveEvidence?: string,
+  historyVerified = false,
+  historyEvidence?: string,
 ): Capabilities {
   const evidence =
     (deriveEvidence ??
@@ -508,6 +539,15 @@ function capabilitiesForExpandedChain(
     derive: verified('derive'),
     restore: verified('restore'),
     receive: verified('receive'),
+    history: historyVerified
+      ? {
+          status: 'verified',
+          evidenceLevel: 'mainnet-confirmed',
+          evidence:
+            historyEvidence ??
+            `Verified by apps/web/src/wallet/adapters/${chain}.test.ts + live mainnet cross-check for history.`,
+        }
+      : base.history,
   };
 }
 
@@ -1845,7 +1885,18 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     pathFor: expandedPathFor("m/44'/637'/{account}'/0'/{index}'"),
     rpcEndpoints: ['https://fullnode.mainnet.aptoslabs.com/v1/', 'https://api.mainnet.aptoslabs.com/v1/'],
     evmChainId: null,
-    capabilities: capabilitiesForExpandedChain('aptos', false),
+    // Payment-chain allowlist expansion, Lane B2 (2026-12-04):
+    // history is verified via the Aptos indexer adapter (apt.ts);
+    // balance stays blocked — the indexer balance read is not yet
+    // verified live, and only history gates the payment allowlist.
+    capabilities: {
+      ...capabilitiesForExpandedChain('aptos', false),
+      history: {
+        status: 'verified',
+        evidenceLevel: 'mainnet-confirmed',
+        evidence: HISTORY_EVIDENCE_2026_12_04_APTOS,
+      },
+    },
   },
   tezos: {
     id: 'tezos',
@@ -2014,7 +2065,13 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     pathFor: expandedPathFor("m/44'/9004'/{account}'/0/{index}"),
     rpcEndpoints: ['https://starknet-mainnet.drpc.org', 'https://starknet.drpc.org'],
     evmChainId: null,
-    capabilities: capabilitiesForExpandedChain('starknet', false, STARKNET_DERIVE_EVIDENCE),
+    capabilities: capabilitiesForExpandedChain(
+      'starknet',
+      false,
+      STARKNET_DERIVE_EVIDENCE,
+      true,
+      HISTORY_EVIDENCE_2026_12_04_STARKNET,
+    ),
   },
 };
 

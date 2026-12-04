@@ -401,6 +401,23 @@ export interface WalletContextValue extends WalletState {
    * as discovered at once, like nextReceiveAddress.
    */
   createFreshReceiveAddress(chain: ChainId): Promise<string | null>;
+  /**
+   * L-02 (UI/UX REDO 2 residuals): advance several chains' receive
+   * indices and return each chain's fresh address — one derivation
+   * refresh for the whole batch instead of one per chain. The
+   * per-chain createFreshReceiveAddress loop made all-mode payment
+   * creation (26 chains) run 26 full refreshes — one
+   * deriveAddressesAt per distinct index value per refresh, each
+   * deriving every chain — plus one balance/history refresh per
+   * chain, and all-mode creation never reached the ready state in
+   * live preview. This is the same derivation work as a
+   * single-chain creation. Null per chain when derivation fails
+   * (locked vault, derivation error). Every returned address is
+   * recorded as discovered, like createFreshReceiveAddress.
+   */
+  createFreshReceiveAddresses(
+    chains: ChainId[],
+  ): Promise<Partial<Record<ChainId, string | null>>>;
   /** Reset HD receive rotation to index 0 (new or deleted vault). */
   resetReceiveRotation(): void;
   /**
@@ -1005,11 +1022,20 @@ export function resetReceiveIndices(): void {
 }
 
 // --- Lane G: last-good balances cache (see BALANCE_CACHE_KEY) ---
+// Balances-cache cross-mode leak (follow-ups, 2026-12-04): the cache is
+// one shared key for both modes, and the ETH/TRX/TON testnet address is
+// the same address as mainnet — so a mainnet row used to rehydrate into
+// devnet state. Each row records the mode it was fetched in; only rows
+// for the current mode are ever reused (same approach as the history
+// cache, L-07).
+type BalanceCacheMode = 'mainnet' | 'devnet';
+
 interface CachedBalance {
   address: string;
   status: 'available' | 'zero';
   value: string;
   fetchedAtMs: number;
+  mode: BalanceCacheMode;
 }
 
 function readCachedBalances(): Partial<Record<ChainId, CachedBalance>> {
@@ -1032,6 +1058,11 @@ function readCachedBalances(): Partial<Record<ChainId, CachedBalance>> {
         status: entry.status,
         value: entry.value,
         fetchedAtMs: entry.fetchedAtMs,
+        // Rows written before the mode tag carry no `mode`; they
+        // default to mainnet. A devnet-written row misread as mainnet
+        // is bounded by the 10-minute TTL and labelled stale until
+        // the next fetch replaces it.
+        mode: entry.mode === 'devnet' ? 'devnet' : 'mainnet',
       };
     }
     return out;
@@ -1053,11 +1084,20 @@ function saveCachedBalances(entries: Partial<Record<ChainId, CachedBalance>>): v
 }
 
 // --- Lane 3C: last-good history cache (see HISTORY_CACHE_KEY) ---
+// L-07 (devnet, 2026-12-04): the cache is one shared key for both
+// modes, and the ETH/TRX/TON testnet address is the same address as
+// mainnet — so a mainnet row used to rehydrate into devnet state and
+// Activity showed its mainnet timestamp ("Showing saved activity from
+// 4 Dec, 02:20.") in the devnet empty state. Each row records the mode
+// it was fetched in; only rows for the current mode are ever reused.
+type HistoryCacheMode = 'mainnet' | 'devnet';
+
 interface CachedHistory {
   address: string;
   status: 'loaded' | 'empty';
   txs: AdapterTx[];
   fetchedAtMs: number;
+  mode: HistoryCacheMode;
   // W-03 (receive discovery): the owned addresses the stored rows
   // were fetched for (main address first, then discovered receive
   // addresses in index order). A cached row is only reusable for the
@@ -1153,6 +1193,11 @@ function readCachedHistory(): Partial<Record<ChainId, CachedHistory>> {
           entry.status === 'empty' ? [] : txs.slice(0, HISTORY_MAX_LIMIT),
         fetchedAtMs: entry.fetchedAtMs,
         addresses: addresses.length > 0 ? addresses : [entry.address],
+        // Rows written before the mode tag carry no `mode`; they
+        // default to mainnet. A devnet-written row misread as mainnet
+        // is bounded by the 10-minute TTL and labelled stale until
+        // the next fetch replaces it.
+        mode: entry.mode === 'devnet' ? 'devnet' : 'mainnet',
       };
     }
     return out;
@@ -1280,11 +1325,18 @@ function initialWalletState(): WalletState {
     const bootDiscovered = !readDevnetEnabled()
       ? readDiscoveredReceive(persisted.account, persisted.index)
       : {};
+    // Balances-cache cross-mode leak (follow-ups): only rows fetched
+    // in the boot mode rehydrate — a mainnet row must never render
+    // inside test mode (and vice versa). Same rule as history (L-07).
+    const bootMode: HistoryCacheMode = readDevnetEnabled()
+      ? 'devnet'
+      : 'mainnet';
     for (const chain of ALL_CHAIN_IDS) {
       const address = persisted.addresses[chain][0];
       const entry = cached[chain];
       if (address === undefined || entry === undefined) continue;
       if (entry.address !== address) continue;
+      if (entry.mode !== bootMode) continue;
       if (now - entry.fetchedAtMs > BALANCE_CACHE_MAX_AGE_MS) continue;
       balances[chain] = {
         status: entry.status,
@@ -1293,11 +1345,14 @@ function initialWalletState(): WalletState {
         fetchedAtMs: entry.fetchedAtMs,
       };
     }
+    // L-07: only rows fetched in the boot mode rehydrate — a
+    // mainnet row must never render inside test mode (and vice versa).
     for (const chain of ALL_CHAIN_IDS) {
       const address = persisted.addresses[chain][0];
       const entry = cachedHistory[chain];
       if (address === undefined || entry === undefined) continue;
       if (entry.address !== address) continue;
+      if (entry.mode !== bootMode) continue;
       if (now - entry.fetchedAtMs > HISTORY_CACHE_MAX_AGE_MS) continue;
       const bootOwned = [
         address,
@@ -1779,6 +1834,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
               status: next.status === 'zero' ? 'zero' : 'available',
               value: next.value ?? '0',
               fetchedAtMs,
+              // Balances-cache cross-mode leak (follow-ups): tag the
+              // row with the mode it was fetched in, so a later boot
+              // in the other mode ignores it (same as history, L-07).
+              mode: devnetEnabledRef.current ? 'devnet' : 'mainnet',
             };
             saveCachedBalances(cached);
           } catch {
@@ -2224,9 +2283,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       // merged rows for the new address would otherwise stay hidden
       // until the TTL expired.
       const ownedAddresses = ownerAddressesFor(chain).map((entry) => entry.address);
+      // L-07: a cache row only satisfies a refresh in the mode it
+      // was fetched in — a fresh mainnet row must not stand in for a
+      // devnet fetch (its rows would render as saved mainnet activity).
+      const currentMode: HistoryCacheMode = devnetEnabledRef.current
+        ? 'devnet'
+        : 'mainnet';
       if (
         !force &&
         cachedEntry !== undefined &&
+        cachedEntry.mode === currentMode &&
         cachedEntry.address === address &&
         sameAddressList(cachedEntry.addresses, ownedAddresses) &&
         Date.now() - cachedEntry.fetchedAtMs <= HISTORY_CACHE_MAX_AGE_MS
@@ -2345,6 +2411,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
               txs: outcome.txs.slice(0, historyLimitRef.current),
               fetchedAtMs,
               addresses: outcome.addresses,
+              // L-07: tag the row with the mode it was fetched in, so
+              // a later boot/refresh in the other mode ignores it.
+              mode: devnetEnabledRef.current ? 'devnet' : 'mainnet',
             };
             saveCachedHistory(entries);
           } catch {
@@ -3728,6 +3797,82 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       : null;
   }, [nextReceiveAddress]);
 
+  // L-02 (UI/UX REDO 2 residuals): the batched form of
+  // createFreshReceiveAddress, for payment-create "all" mode. One
+  // index bump per chain in a single write, ONE
+  // refreshReceiveAddresses (one deriveAddressesAt per distinct
+  // index value — two values for a fresh wallet, not one per
+  // chain), one discovered-record write, one balance/history
+  // refresh. The per-chain loop ran all of that per chain, so
+  // all-mode creation (26 chains) did 26 full refreshes and 26
+  // balance/history storms and never reached the ready state in
+  // live preview (SG-QA L-02); the batch is the same work as a
+  // single-chain creation. A single refresh also has no
+  // generation-counter race to dodge — the S6-07 sequential fix
+  // (b8b681b8) only mattered because concurrent refreshes discard
+  // each other's results.
+  const createFreshReceiveAddresses = useCallback(async (
+    chains: ChainId[],
+  ): Promise<Partial<Record<ChainId, string | null>>> => {
+    const unique = [...new Set(chains)];
+    const indices = { ...current.current.receiveIndices };
+    for (const chain of unique) {
+      indices[chain] = nextReceiveIndex(chain, indices);
+    }
+    writeReceiveIndices(indices);
+    update(previous => ({ ...previous, receiveIndices: indices }));
+    await refreshReceiveAddresses();
+    const out: Partial<Record<ChainId, string | null>> = {};
+    let anyAddress = false;
+    for (const chain of unique) {
+      const address = current.current.receiveAddresses[chain];
+      const fresh =
+        address !== null && address !== undefined && address !== ''
+          ? address
+          : null;
+      out[chain] = fresh;
+      if (fresh !== null) anyAddress = true;
+    }
+    if (anyAddress) {
+      const selection = current.current.vaultAccount;
+      let discovered: DiscoveredReceiveState = {};
+      for (const entryChain of ALL_CHAIN_IDS) {
+        const entries = current.current.discoveredReceiveAddresses[entryChain];
+        if (entries !== undefined && entries.length > 0) {
+          discovered[entryChain] = [...entries];
+        }
+      }
+      for (const chain of unique) {
+        const address = out[chain];
+        if (address !== null && address !== undefined) {
+          discovered = withDiscoveredAddress(discovered, chain, {
+            index: indices[chain] as number,
+            address,
+          });
+        }
+      }
+      if (!devnetEnabledRef.current) {
+        writeDiscoveredReceive(selection.account, selection.index, discovered);
+      }
+      const discoveredState = perChain<DiscoveredReceiveAddress[]>(() => []);
+      for (const entryChain of ALL_CHAIN_IDS) {
+        if (discovered[entryChain] !== undefined) {
+          discoveredState[entryChain] = discovered[entryChain] as DiscoveredReceiveAddress[];
+        }
+      }
+      update(previous => ({
+        ...previous,
+        discoveredReceiveAddresses: discoveredState,
+      }));
+      void refreshBalances()
+        .catch(() => {})
+        .finally(() => {
+          void refreshHistory().catch(() => {});
+        });
+    }
+    return out;
+  }, [update, refreshReceiveAddresses, refreshBalances, refreshHistory]);
+
   // W-03 (receive discovery): scan one chain's receive indices past
   // the highest known one (the rotation index, or a previously
   // discovered one), up to the BIP-44 gap limit of 20 consecutive
@@ -4178,7 +4323,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     ...state, selectedChain, setSelectedChain, addXpub, addWatchOnlyAddress, removeXpub, refreshChain,
     setVaultAccount, selectVaultAccount, createVaultAccounts,
     renameVaultAccount, deleteVaultAccount,
-    refreshReceiveAddresses, nextReceiveAddress, createFreshReceiveAddress, resetReceiveRotation,
+    refreshReceiveAddresses, nextReceiveAddress, createFreshReceiveAddress, createFreshReceiveAddresses, resetReceiveRotation,
     discoverReceiveAddresses, receiveIndexForAddress,
     exportAccountExtendedPublicKey,
     refreshVaultAccounts, refreshBalances, refreshHistory,
@@ -4186,7 +4331,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     refreshTokenBalances, setChainEnabled, addCustomToken, removeCustomToken,
     lockVault, unlockVault, autoLockEnabled, autoLockMinutes, setAutoLockMinutes, setAutoLockEnabled,
     devnetEnabled, setDevnetEnabled,
-  }), [state, selectedChain, addXpub, addWatchOnlyAddress, removeXpub, refreshChain, setVaultAccount, selectVaultAccount, createVaultAccounts, renameVaultAccount, deleteVaultAccount, refreshReceiveAddresses, nextReceiveAddress, createFreshReceiveAddress, resetReceiveRotation, discoverReceiveAddresses, receiveIndexForAddress, exportAccountExtendedPublicKey, refreshVaultAccounts, refreshBalances, refreshHistory, historyLimit, loadMoreHistory, refreshTokenBalances, setChainEnabled, addCustomToken, removeCustomToken, lockVault, unlockVault, autoLockEnabled, autoLockMinutes, setAutoLockMinutes, setAutoLockEnabled, devnetEnabled, setDevnetEnabled]);
+  }), [state, selectedChain, addXpub, addWatchOnlyAddress, removeXpub, refreshChain, setVaultAccount, selectVaultAccount, createVaultAccounts, renameVaultAccount, deleteVaultAccount, refreshReceiveAddresses, nextReceiveAddress, createFreshReceiveAddress, createFreshReceiveAddresses, resetReceiveRotation, discoverReceiveAddresses, receiveIndexForAddress, exportAccountExtendedPublicKey, refreshVaultAccounts, refreshBalances, refreshHistory, historyLimit, loadMoreHistory, refreshTokenBalances, setChainEnabled, addCustomToken, removeCustomToken, lockVault, unlockVault, autoLockEnabled, autoLockMinutes, setAutoLockMinutes, setAutoLockEnabled, devnetEnabled, setDevnetEnabled]);
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }
 

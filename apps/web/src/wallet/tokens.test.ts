@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { isValidStarknetAddress } from '../engine/starknet-derive';
 import {
   CUSTOM_TOKENS_KEY,
   DEFAULT_ENABLED_CHAINS,
@@ -171,10 +172,18 @@ describe('DEFAULT_TOKENS — UI/UX fixes, item 18', () => {
       decimals: 18,
       coingeckoId: 'binance-bridged-usdt-bnb-smart-chain',
     },
+    {
+      chain: 'starknet',
+      contract: '0x049d36570d4e46f48e99674bd3fcc84644ddd6b96f7c741b1562b82f9e004dc7',
+      name: 'Ether',
+      symbol: 'ETH',
+      decimals: 18,
+      coingeckoId: 'ethereum',
+    },
   ] as const;
 
-  it('holds 22 verified defaults (8 original + 13 item-18 primaries + Solana USDT)', () => {
-    expect(DEFAULT_TOKENS).toHaveLength(22);
+  it('holds 23 verified defaults (8 original + 13 item-18 primaries + Solana USDT + Starknet ETH)', () => {
+    expect(DEFAULT_TOKENS).toHaveLength(23);
     for (const expected of EXPECTED_NEW) {
       const found = DEFAULT_TOKENS.find(
         (token) => tokenKeyOf(token) === `${expected.chain}:${expected.contract.toLowerCase()}`,
@@ -201,6 +210,10 @@ describe('DEFAULT_TOKENS — UI/UX fixes, item 18', () => {
         expect(validateTonJettonAddress(token.contract).ok).toBe(true);
       } else if (token.chain === 'trx') {
         expect(validateTronContractAddress(token.contract).ok).toBe(true);
+      } else if (token.chain === 'starknet') {
+        // A Starknet contract is 0x + up to 64 hex — not an EVM
+        // address, so it validates by the Starknet rule, not viem's.
+        expect(isValidStarknetAddress(token.contract)).toBe(true);
       } else {
         expect(validateEvmContractAddress(token.contract).ok).toBe(true);
       }
