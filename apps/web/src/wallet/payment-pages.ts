@@ -794,6 +794,32 @@ export function addressForMultiOption(
 }
 
 /**
+ * L-02: an address on an EVM chain is valid for a payment page when
+ * it is a bare 0x address — or, for Ronin, the wallet's own
+ * `ronin:<40 hex>` form. Ronin is an EVM chain (evmChainId 2020)
+ * but Trust Wallet Core derives its addresses with the ronin:
+ * prefix, so detectAddressFormat reports { kind: 'chain', chain:
+ * 'ronin' } instead of 'evm' — and the old evm-only check rejected
+ * every all-mode page (Ronin is one of the 26 payable chains), so
+ * creation failed with "Invalid payment address." the moment
+ * derivation got fast enough to reach the link builder, and the
+ * payer-side parse rejected the link too. The payer side already
+ * accepts the form elsewhere: isValidMultiPaymentAddress matches
+ * the chain, and the EVM adapter normalises the prefix before the
+ * RPC calls. (The legacy single-chain path never had this bug: it
+ * accepts a chain-kind address when it names the same chain.)
+ * A ronin: address is valid ONLY for the Ronin chain — a
+ * hand-crafted link cannot smuggle it onto another chain — and a
+ * secret (private key / phrase) never validates.
+ */
+function isValidEvmPaymentAddress(address: string, chain: ChainId): boolean {
+  const format = detectAddressFormat(address.trim());
+  if (format === null || format.kind === 'secret') return false;
+  if (format.kind === 'evm') return true;
+  return format.kind === 'chain' && format.chain === 'ronin' && chain === 'ronin';
+}
+
+/**
  * Group fresh addresses (one per chain) into the link's address map:
  * EVM chains that agree share the single 'evm' key; EVM chains that
  * differ — and every non-EVM chain — keep their own chain key.
@@ -824,8 +850,7 @@ export function groupPaymentAddresses(
       throw new Error('A payment address is missing.');
     }
     if (CHAINS[entry.chain].evmChainId !== null) {
-      const format = detectAddressFormat(stored);
-      if (format === null || format.kind !== 'evm') {
+      if (!isValidEvmPaymentAddress(stored, entry.chain)) {
         throw new Error('Invalid payment address.');
       }
     } else if (!isValidMultiPaymentAddress(stored, entry.chain, devnet)) {
@@ -1030,8 +1055,7 @@ export function validateMultiPaymentPageParams(params: PaymentPageMultiParams): 
       throw new Error('A payment address is missing.');
     }
     if (CHAINS[chain].evmChainId !== null) {
-      const format = detectAddressFormat(address.trim());
-      if (format === null || format.kind !== 'evm') {
+      if (!isValidEvmPaymentAddress(address, chain)) {
         throw new Error('Invalid payment address.');
       }
     } else if (!isValidMultiPaymentAddress(address, chain, devnet)) {
@@ -1214,8 +1238,7 @@ export function parseMultiPaymentPageLink(search: string): MultiPaymentPageLinkR
       return fail('This payment link has no payment address.');
     }
     if (CHAINS[chain].evmChainId !== null) {
-      const format = detectAddressFormat(address);
-      if (format === null || format.kind !== 'evm') {
+      if (!isValidEvmPaymentAddress(address, chain)) {
         return fail('This payment link has an invalid payment address.');
       }
     } else if (!isValidMultiPaymentAddress(address, chain, devnet)) {

@@ -401,6 +401,23 @@ export interface WalletContextValue extends WalletState {
    * as discovered at once, like nextReceiveAddress.
    */
   createFreshReceiveAddress(chain: ChainId): Promise<string | null>;
+  /**
+   * L-02 (UI/UX REDO 2 residuals): advance several chains' receive
+   * indices and return each chain's fresh address — one derivation
+   * refresh for the whole batch instead of one per chain. The
+   * per-chain createFreshReceiveAddress loop made all-mode payment
+   * creation (26 chains) run 26 full refreshes — one
+   * deriveAddressesAt per distinct index value per refresh, each
+   * deriving every chain — plus one balance/history refresh per
+   * chain, and all-mode creation never reached the ready state in
+   * live preview. This is the same derivation work as a
+   * single-chain creation. Null per chain when derivation fails
+   * (locked vault, derivation error). Every returned address is
+   * recorded as discovered, like createFreshReceiveAddress.
+   */
+  createFreshReceiveAddresses(
+    chains: ChainId[],
+  ): Promise<Partial<Record<ChainId, string | null>>>;
   /** Reset HD receive rotation to index 0 (new or deleted vault). */
   resetReceiveRotation(): void;
   /**
@@ -3728,6 +3745,82 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       : null;
   }, [nextReceiveAddress]);
 
+  // L-02 (UI/UX REDO 2 residuals): the batched form of
+  // createFreshReceiveAddress, for payment-create "all" mode. One
+  // index bump per chain in a single write, ONE
+  // refreshReceiveAddresses (one deriveAddressesAt per distinct
+  // index value — two values for a fresh wallet, not one per
+  // chain), one discovered-record write, one balance/history
+  // refresh. The per-chain loop ran all of that per chain, so
+  // all-mode creation (26 chains) did 26 full refreshes and 26
+  // balance/history storms and never reached the ready state in
+  // live preview (SG-QA L-02); the batch is the same work as a
+  // single-chain creation. A single refresh also has no
+  // generation-counter race to dodge — the S6-07 sequential fix
+  // (b8b681b8) only mattered because concurrent refreshes discard
+  // each other's results.
+  const createFreshReceiveAddresses = useCallback(async (
+    chains: ChainId[],
+  ): Promise<Partial<Record<ChainId, string | null>>> => {
+    const unique = [...new Set(chains)];
+    const indices = { ...current.current.receiveIndices };
+    for (const chain of unique) {
+      indices[chain] = nextReceiveIndex(chain, indices);
+    }
+    writeReceiveIndices(indices);
+    update(previous => ({ ...previous, receiveIndices: indices }));
+    await refreshReceiveAddresses();
+    const out: Partial<Record<ChainId, string | null>> = {};
+    let anyAddress = false;
+    for (const chain of unique) {
+      const address = current.current.receiveAddresses[chain];
+      const fresh =
+        address !== null && address !== undefined && address !== ''
+          ? address
+          : null;
+      out[chain] = fresh;
+      if (fresh !== null) anyAddress = true;
+    }
+    if (anyAddress) {
+      const selection = current.current.vaultAccount;
+      let discovered: DiscoveredReceiveState = {};
+      for (const entryChain of ALL_CHAIN_IDS) {
+        const entries = current.current.discoveredReceiveAddresses[entryChain];
+        if (entries !== undefined && entries.length > 0) {
+          discovered[entryChain] = [...entries];
+        }
+      }
+      for (const chain of unique) {
+        const address = out[chain];
+        if (address !== null && address !== undefined) {
+          discovered = withDiscoveredAddress(discovered, chain, {
+            index: indices[chain] as number,
+            address,
+          });
+        }
+      }
+      if (!devnetEnabledRef.current) {
+        writeDiscoveredReceive(selection.account, selection.index, discovered);
+      }
+      const discoveredState = perChain<DiscoveredReceiveAddress[]>(() => []);
+      for (const entryChain of ALL_CHAIN_IDS) {
+        if (discovered[entryChain] !== undefined) {
+          discoveredState[entryChain] = discovered[entryChain] as DiscoveredReceiveAddress[];
+        }
+      }
+      update(previous => ({
+        ...previous,
+        discoveredReceiveAddresses: discoveredState,
+      }));
+      void refreshBalances()
+        .catch(() => {})
+        .finally(() => {
+          void refreshHistory().catch(() => {});
+        });
+    }
+    return out;
+  }, [update, refreshReceiveAddresses, refreshBalances, refreshHistory]);
+
   // W-03 (receive discovery): scan one chain's receive indices past
   // the highest known one (the rotation index, or a previously
   // discovered one), up to the BIP-44 gap limit of 20 consecutive
@@ -4178,7 +4271,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     ...state, selectedChain, setSelectedChain, addXpub, addWatchOnlyAddress, removeXpub, refreshChain,
     setVaultAccount, selectVaultAccount, createVaultAccounts,
     renameVaultAccount, deleteVaultAccount,
-    refreshReceiveAddresses, nextReceiveAddress, createFreshReceiveAddress, resetReceiveRotation,
+    refreshReceiveAddresses, nextReceiveAddress, createFreshReceiveAddress, createFreshReceiveAddresses, resetReceiveRotation,
     discoverReceiveAddresses, receiveIndexForAddress,
     exportAccountExtendedPublicKey,
     refreshVaultAccounts, refreshBalances, refreshHistory,
@@ -4186,7 +4279,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     refreshTokenBalances, setChainEnabled, addCustomToken, removeCustomToken,
     lockVault, unlockVault, autoLockEnabled, autoLockMinutes, setAutoLockMinutes, setAutoLockEnabled,
     devnetEnabled, setDevnetEnabled,
-  }), [state, selectedChain, addXpub, addWatchOnlyAddress, removeXpub, refreshChain, setVaultAccount, selectVaultAccount, createVaultAccounts, renameVaultAccount, deleteVaultAccount, refreshReceiveAddresses, nextReceiveAddress, createFreshReceiveAddress, resetReceiveRotation, discoverReceiveAddresses, receiveIndexForAddress, exportAccountExtendedPublicKey, refreshVaultAccounts, refreshBalances, refreshHistory, historyLimit, loadMoreHistory, refreshTokenBalances, setChainEnabled, addCustomToken, removeCustomToken, lockVault, unlockVault, autoLockEnabled, autoLockMinutes, setAutoLockMinutes, setAutoLockEnabled, devnetEnabled, setDevnetEnabled]);
+  }), [state, selectedChain, addXpub, addWatchOnlyAddress, removeXpub, refreshChain, setVaultAccount, selectVaultAccount, createVaultAccounts, renameVaultAccount, deleteVaultAccount, refreshReceiveAddresses, nextReceiveAddress, createFreshReceiveAddress, createFreshReceiveAddresses, resetReceiveRotation, discoverReceiveAddresses, receiveIndexForAddress, exportAccountExtendedPublicKey, refreshVaultAccounts, refreshBalances, refreshHistory, historyLimit, loadMoreHistory, refreshTokenBalances, setChainEnabled, addCustomToken, removeCustomToken, lockVault, unlockVault, autoLockEnabled, autoLockMinutes, setAutoLockMinutes, setAutoLockEnabled, devnetEnabled, setDevnetEnabled]);
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }
 

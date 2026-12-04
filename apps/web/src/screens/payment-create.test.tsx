@@ -60,16 +60,18 @@ function addressFor(chain: string): string {
 }
 
 function setWallet(overrides: Record<string, unknown> = {}): {
-  createFreshReceiveAddress: ReturnType<typeof vi.fn>;
+  createFreshReceiveAddresses: ReturnType<typeof vi.fn>;
 } {
-  const createFreshReceiveAddress = vi.fn(async (chain: string) =>
-    addressFor(chain),
+  // L-02: the screen derives fresh addresses with one batched call
+  // (createFreshReceiveAddresses), never one call per chain.
+  const createFreshReceiveAddresses = vi.fn(async (chains: string[]) =>
+    Object.fromEntries(chains.map((chain) => [chain, addressFor(chain)])),
   );
   vi.mocked(useWallet).mockReturnValue({
     vaultState: 'unlocked',
     devnetEnabled: false,
     customTokens: [],
-    createFreshReceiveAddress,
+    createFreshReceiveAddresses,
     ...overrides,
   } as unknown as ReturnType<typeof useWallet>);
   vi.mocked(deriveApiKeyForVault).mockResolvedValue({
@@ -78,7 +80,7 @@ function setWallet(overrides: Record<string, unknown> = {}): {
     createdAt: '2026-12-02T04:00:00.000Z',
     fingerprint: 'test-fingerprint',
   });
-  return { createFreshReceiveAddress };
+  return { createFreshReceiveAddresses };
 }
 
 let root: Root | null = null;
@@ -264,7 +266,7 @@ describe('payment create wizard', () => {
   });
 
   it('creates a multi-token page with a fresh address and shows link + QR + snippets', async () => {
-    const { createFreshReceiveAddress } = setWallet();
+    const { createFreshReceiveAddresses } = setWallet();
     const { cleanup } = await mount();
     try {
       await goToStep2();
@@ -301,8 +303,8 @@ describe('payment create wizard', () => {
       expect(linkInput?.value).toContain('mode=multi');
       expect(linkInput?.value).toContain('label=S6+test+payment');
       expect(linkInput?.value).toContain(`aevm=${encodeURIComponent(ETH_ADDRESS)}`);
-      expect(createFreshReceiveAddress).toHaveBeenCalledTimes(1);
-      expect(createFreshReceiveAddress).toHaveBeenCalledWith('eth');
+      expect(createFreshReceiveAddresses).toHaveBeenCalledTimes(1);
+      expect(createFreshReceiveAddresses).toHaveBeenCalledWith(['eth']);
       // The QR renders for a short link, and both snippets are there.
       expect(document.querySelector('svg title')?.textContent).toBe(
         'Scan to open the payment page',
@@ -328,31 +330,34 @@ describe('payment create wizard', () => {
     }
   });
 
-  it('derives fresh addresses one chain at a time, in chain order', async () => {
-    // Regression: the shared receive-derivation refresh carries a
-    // generation counter, so parallel fresh-address calls discard all
-    // but the last one's result and creation fails with "Could not
-    // make a new address". The mock counts concurrent in-flight calls.
-    let inFlight = 0;
-    let maxInFlight = 0;
-    const order: Array<string> = [];
-    const createFreshReceiveAddress = vi.fn(async (chain: string) => {
-      order.push(chain);
-      inFlight += 1;
-      maxInFlight = Math.max(maxInFlight, inFlight);
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      inFlight -= 1;
-      // A real Solana address for the sol chain — the link builder
-      // validates every address, and an 0x address is not a sol one.
-      return chain === 'sol'
-        ? 'DYw8jCTfwHNRJhhmFcbXvVDTqWMEVFBX6ZKUmG5CNSKK'
-        : addressFor(chain);
-    });
+  it('derives fresh addresses with one batched call, in chain order (L-02)', async () => {
+    // Regression (L-02 / S6-07): the shared receive-derivation
+    // refresh carries a generation counter, so parallel
+    // fresh-address calls discard all but the last one's result and
+    // creation fails with "Could not make a new address" — and the
+    // sequential per-chain loop that fixed the race cost one full
+    // refresh per chain, so all-mode creation (26 chains) never
+    // reached the ready state in live preview. The screen now makes
+    // ONE batched call for the whole page: no concurrent refreshes
+    // exist to race, and the derivation work is one refresh.
+    const createFreshReceiveAddresses = vi.fn(async (chains: string[]) =>
+      Object.fromEntries(
+        chains.map((chain) => [
+          chain,
+          // A real Solana address for the sol chain — the link
+          // builder validates every address, and an 0x address is
+          // not a sol one.
+          chain === 'sol'
+            ? 'DYw8jCTfwHNRJhhmFcbXvVDTqWMEVFBX6ZKUmG5CNSKK'
+            : addressFor(chain),
+        ]),
+      ),
+    );
     vi.mocked(useWallet).mockReturnValue({
       vaultState: 'unlocked',
       devnetEnabled: false,
       customTokens: [],
-      createFreshReceiveAddress,
+      createFreshReceiveAddresses,
     } as unknown as ReturnType<typeof useWallet>);
     vi.mocked(deriveApiKeyForVault).mockResolvedValue({
       key: KEY_A,
@@ -386,8 +391,46 @@ describe('payment create wizard', () => {
         await new Promise((resolve) => setTimeout(resolve, 0));
       });
       expect(document.body.textContent).toContain('Payment page ready');
-      expect(order).toEqual(['eth', 'sol']);
-      expect(maxInFlight).toBe(1);
+      expect(createFreshReceiveAddresses).toHaveBeenCalledTimes(1);
+      expect(createFreshReceiveAddresses).toHaveBeenCalledWith(['eth', 'sol']);
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('creates an all-mode page with one batched call for every network (L-02)', async () => {
+    // The mock returns one EVM address for every chain, so link
+    // validation fails on the non-EVM chains and the ready state is
+    // not reached here — the ready state for the batch is covered by
+    // the two-chain test above (valid fixtures) and by the live
+    // all-mode probe. What this test proves is the batching itself:
+    // all-mode creation makes exactly one address call, carrying the
+    // full page-chain list, instead of one refresh per chain.
+    const { createFreshReceiveAddresses } = setWallet();
+    const { cleanup } = await mount();
+    try {
+      await goToStep2();
+      const match = document.body.textContent?.match(
+        /All payable tokens on (\d+) networks/,
+      );
+      const networkCount = match ? Number(match[1]) : 0;
+      expect(networkCount).toBeGreaterThan(1);
+      await fillAmountAndLabel('0.01', 'L02 all-mode test');
+      const createButton = buttonByText('Create payment page');
+      expect(createButton?.disabled).toBe(false);
+      await act(async () => {
+        createButton?.click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(createFreshReceiveAddresses).toHaveBeenCalledTimes(1);
+      const arg = createFreshReceiveAddresses.mock.calls[0]?.[0] as string[];
+      expect(arg).toHaveLength(networkCount);
+      expect(new Set(arg).size).toBe(arg.length);
+      expect(arg).toContain('eth');
+      expect(arg).toContain('sol');
     } finally {
       await cleanup();
     }
@@ -451,7 +494,7 @@ describe('payment create wizard', () => {
 
   it('reports a fresh-address failure instead of a broken page', async () => {
     setWallet({
-      createFreshReceiveAddress: vi.fn(async () => null),
+      createFreshReceiveAddresses: vi.fn(async () => ({ eth: null })),
     });
     const { cleanup } = await mount();
     try {
