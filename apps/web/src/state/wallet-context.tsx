@@ -1022,11 +1022,20 @@ export function resetReceiveIndices(): void {
 }
 
 // --- Lane G: last-good balances cache (see BALANCE_CACHE_KEY) ---
+// Balances-cache cross-mode leak (follow-ups, 2026-12-04): the cache is
+// one shared key for both modes, and the ETH/TRX/TON testnet address is
+// the same address as mainnet — so a mainnet row used to rehydrate into
+// devnet state. Each row records the mode it was fetched in; only rows
+// for the current mode are ever reused (same approach as the history
+// cache, L-07).
+type BalanceCacheMode = 'mainnet' | 'devnet';
+
 interface CachedBalance {
   address: string;
   status: 'available' | 'zero';
   value: string;
   fetchedAtMs: number;
+  mode: BalanceCacheMode;
 }
 
 function readCachedBalances(): Partial<Record<ChainId, CachedBalance>> {
@@ -1049,6 +1058,11 @@ function readCachedBalances(): Partial<Record<ChainId, CachedBalance>> {
         status: entry.status,
         value: entry.value,
         fetchedAtMs: entry.fetchedAtMs,
+        // Rows written before the mode tag carry no `mode`; they
+        // default to mainnet. A devnet-written row misread as mainnet
+        // is bounded by the 10-minute TTL and labelled stale until
+        // the next fetch replaces it.
+        mode: entry.mode === 'devnet' ? 'devnet' : 'mainnet',
       };
     }
     return out;
@@ -1311,11 +1325,18 @@ function initialWalletState(): WalletState {
     const bootDiscovered = !readDevnetEnabled()
       ? readDiscoveredReceive(persisted.account, persisted.index)
       : {};
+    // Balances-cache cross-mode leak (follow-ups): only rows fetched
+    // in the boot mode rehydrate — a mainnet row must never render
+    // inside test mode (and vice versa). Same rule as history (L-07).
+    const bootMode: HistoryCacheMode = readDevnetEnabled()
+      ? 'devnet'
+      : 'mainnet';
     for (const chain of ALL_CHAIN_IDS) {
       const address = persisted.addresses[chain][0];
       const entry = cached[chain];
       if (address === undefined || entry === undefined) continue;
       if (entry.address !== address) continue;
+      if (entry.mode !== bootMode) continue;
       if (now - entry.fetchedAtMs > BALANCE_CACHE_MAX_AGE_MS) continue;
       balances[chain] = {
         status: entry.status,
@@ -1326,9 +1347,6 @@ function initialWalletState(): WalletState {
     }
     // L-07: only rows fetched in the boot mode rehydrate — a
     // mainnet row must never render inside test mode (and vice versa).
-    const bootMode: HistoryCacheMode = readDevnetEnabled()
-      ? 'devnet'
-      : 'mainnet';
     for (const chain of ALL_CHAIN_IDS) {
       const address = persisted.addresses[chain][0];
       const entry = cachedHistory[chain];
@@ -1816,6 +1834,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
               status: next.status === 'zero' ? 'zero' : 'available',
               value: next.value ?? '0',
               fetchedAtMs,
+              // Balances-cache cross-mode leak (follow-ups): tag the
+              // row with the mode it was fetched in, so a later boot
+              // in the other mode ignores it (same as history, L-07).
+              mode: devnetEnabledRef.current ? 'devnet' : 'mainnet',
             };
             saveCachedBalances(cached);
           } catch {
