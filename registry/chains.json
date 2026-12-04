@@ -3,8 +3,8 @@
   "generator": "node apps/web/scripts/generate-android-registry.mjs",
   "registry": "chains",
   "version": 1,
-  "generatedAt": "2026-12-03T18:45:28.793Z",
-  "sourceCommit": "c4302cc14eaff804c42b45c20b5b3232e6a59829",
+  "generatedAt": "2026-12-04T16:17:40.586Z",
+  "sourceCommit": "d7c324a5f955731e0b30a0f0a90bd691b529d96a",
   "sourceDirty": false,
   "chainCount": 87,
   "chains": [
@@ -266,7 +266,7 @@
         "https://bsc-dataseed.binance.org",
         "https://bsc-dataseed1.defibit.io"
       ],
-      "explorerUrl": null,
+      "explorerUrl": "https://bscscan.com",
       "explorerTxUrlPattern": null,
       "coingeckoId": "binancecoin",
       "priceSources": [
@@ -281,7 +281,7 @@
         "wrappedNativeContract": "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c",
         "wrappedNativeDexChain": "bsc"
       },
-      "notes": "Derives on the Ethereum path (coin 60); the chain's registered SLIP-44 number in assetId is 714. No explorer URL recorded in source for this chain. No explorer transaction-URL pattern recorded in source for this chain."
+      "notes": "Derives on the Ethereum path (coin 60); the chain's registered SLIP-44 number in assetId is 714. No explorer transaction-URL pattern recorded in source for this chain."
     },
     {
       "id": "matic",
@@ -3969,7 +3969,7 @@
     "chains": 87,
     "testnets": 4,
     "rpcEndpoints": 174,
-    "chainsWithExplorer": 75,
+    "chainsWithExplorer": 76,
     "chainsWithDerivationTemplate": 85,
     "chainsWithAddressFormat": 81,
     "chainsWithTrustWalletCoinType": 87,
