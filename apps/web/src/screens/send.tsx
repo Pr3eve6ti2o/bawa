@@ -3823,7 +3823,7 @@ export function SendScreen() {
           to="/receive"
           className="inline-flex min-h-11 items-center text-base font-medium underline underline-offset-4"
         >
-          Receive
+          Receive funds
         </Link>
       )}
       </div>

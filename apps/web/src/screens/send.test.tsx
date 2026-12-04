@@ -2481,6 +2481,8 @@ describe('send screen beforeunload guard (Lane G3, SE07)', () => {
       ) as HTMLAnchorElement | null;
       expect(receive).not.toBeNull();
       expect(receive?.className).toContain('min-h-11');
+      // S8-02d: the link names the action, not the bare section name.
+      expect(receive?.textContent).toBe('Receive funds');
     } finally {
       await mounted.cleanup();
     }
