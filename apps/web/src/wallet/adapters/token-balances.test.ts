@@ -759,6 +759,45 @@ describe('evmClientForChain — RPC failover (UI/UX fixes, item 19)', () => {
     });
     expect(client.lastEndpoint?.()).toBe('https://bsc-dataseed1.defibit.io');
   });
+
+  it('preserves JSON-RPC error data on the thrown error (G-02 revert reasons)', async () => {
+    // G-02: a revert's reason lives in error.data (an Error(string)
+    // payload); the client used to drop it, so the simulation could
+    // only read the message. The data must survive to the caller.
+    const revertData =
+      '0x08c379a000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000014496e73756666696369656e742062616c616e63650000000000000000000000000000';
+    const transport: FetchTransportLike = {
+      request: vi.fn(async (url: string, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? '{}')) as {
+          id?: unknown;
+        };
+        return {
+          jsonrpc: '2.0',
+          id: body.id ?? 1,
+          error: {
+            code: 3,
+            message: 'execution reverted: Insufficient balance',
+            data: revertData,
+          },
+        };
+      }),
+    };
+    const client = evmClientForChain('eth', undefined, transport);
+    let caught: unknown;
+    try {
+      await client.request({
+        method: 'eth_call',
+        params: [{ to: USDC, data: '0x' }, 'latest'],
+      });
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toBeInstanceOf(Error);
+    expect((caught as Error).message).toBe(
+      'execution reverted: Insufficient balance',
+    );
+    expect((caught as { data?: unknown }).data).toBe(revertData);
+  });
 });
 
 const SOL_USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';

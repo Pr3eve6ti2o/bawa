@@ -172,7 +172,16 @@ function createJsonRpcClient(
                 isRecord(error) && typeof error['message'] === 'string'
                   ? error['message']
                   : 'RPC error';
-              throw new Error(message);
+              // G-02: preserve the JSON-RPC error data (revert data) on
+              // the thrown error so the pre-send simulation can decode
+              // Error(string)/Panic reasons — the message alone often
+              // carries no reason. withRetry re-throws this same
+              // object, so the data reaches the caller.
+              const thrown = new Error(message);
+              if (isRecord(error) && typeof error['data'] === 'string') {
+                (thrown as Error & { data?: string }).data = error['data'];
+              }
+              throw thrown;
             }
             return body['result'];
           }),
