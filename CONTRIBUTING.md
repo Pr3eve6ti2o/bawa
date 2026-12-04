@@ -45,9 +45,9 @@ The live demo at <https://pr3eve6ti2o.github.io/bawa/> serves the latest publish
 1. Build the web wallet from the `main` tip (`apps/web`: `npm ci`, then the web gates — typecheck, lint, test, build).
 2. Publish the built output to the `gh-pages` branch with a message naming the source commit and the served bundle, for example: `Publish Bawa from main <commit> (..., index-<hash>.js)`.
 3. Verify first-hand with curl that the live root returns 200 and serves the published bundle (`curl -s https://pr3eve6ti2o.github.io/bawa/` — the page references `assets/index-<hash>.js`).
-4. Run `node scripts/check-live-claim.mjs` — it fails if any README pins a live build hash. Add a dated bullet to the `Project history` section of `README.md` for the publish (source commit, `gh-pages` commit, served bundle, gates).
+4. Run `node scripts/check-live-claim.mjs` — it fails if any README pins a live build hash. The publish is recorded by the build-time timeline regeneration (`apps/web/src/wallet/activity-timeline-data.ts`, regenerated from git history at build time) and in `docs/DEVELOPMENT-TIMELINE.md` (source commit, `gh-pages` commit, served bundle, gates) — never in `README.md` (Project history was removed from the README by owner order 2026-12-05).
 
-Never pin the live build in a present-tense claim: the README live-site claim always says "the latest published build of this branch", with no commit or bundle hash, so there is nothing to go stale. Bundle hashes belong only in dated `Project history` bullets, which record what was live, when.
+Never pin the live build in a present-tense claim: the README live-site claim always says "the latest published build of this branch", with no commit or bundle hash, so there is nothing to go stale. Bundle hashes belong only in the dated build record in `docs/DEVELOPMENT-TIMELINE.md`, which records what was live, when — never in `README.md`.
 
 ## Adopting a dependency
 

@@ -24,7 +24,7 @@ and every active remote branch the same day, per the owner's order.
 | 8 | Multichain vs HD | Both working: multichain (one address per chain) and HD (fresh address + QR per payment) (Lane C — `core.ts`, `chains.ts`). |
 | 9 | Welcome | Rebuilt as an introduction explaining what Bawa is — a guide for humans and AI agents to create crypto/web/Android/HD wallets and smart contracts with a few prompts; other sections filled with proper writing; "create wallet" removed from the welcome section (Lane C — `welcome.tsx`). |
 | 10 | "SOON" for the web wallet | Every instance found and fixed — the web wallet exists (Lane C). |
-| 11 | Bug hunt | Bugs found across the app and fixed, including the price-blanking fix (Lane A — `prices.ts`, `token-prices.ts`). |
+| 11 | Bug hunt | Bugs found across the app and fixed, including the price-blanking fix (Lane A — `prices.ts`, `token-prices.ts`; commit `5ed675df`). |
 | 12 | Asset homepage | Balance, current value and current price display properly (Lane A — `asset-rows`, `token-prices.ts`). |
 | 13 | Add Token | Every supported chain is now selectable (Lane B — `add-token.tsx`; e2e `item13-add-token.spec.ts`). |
 | 14 | More chains | Trust Wallet Core 4.9.3 audited against the 13 chains in the registry; 9 supportable chains added: Scroll (534352), Mantle (5000), Metis (1088), opBNB (204), Aurora (1313161554), Fantom (250), Linea (59144), Celo (42220), Gnosis (100) (Lane B — `registry/capabilities.json`; e2e `item14-new-chains.spec.ts`). Which chains could not be added and why is not recorded in the repo — see "Still open". |
@@ -96,7 +96,7 @@ serve nothing.
 in P0 (2026-11-27, `33f1ff1`); bulk account creation lives in
 `wallet-management.tsx`. The GitHub Pages preview now serves the
 token-gaps build (`1a85258`, `index-B9gxTjOm.js`), not the saved
-adopt-proper build named in "Preview / Pages pointers" below. (Update 2026-12-01, docs-refresh Lane D: the live site now serves main `41091d58`, `index-BS8f8g4v.js`.) (Update 2026-12-02, fix-audit-3 Lane B: the live site now serves main `4f9b33d9`, `index-BNPSPtru.js`, gh-pages `ba312f8f`.) (Update 2026-12-04, docs-refresh-2: the live site now serves main `a3a9a246`, `index-C9wBy08H.js`, gh-pages `e6c59778`.) (Update 2026-12-04, docs-refresh-2 rebase onto cafe6cf0: main is now `cafe6cf0`; the live site serves `index-CUfsEb2B.js`, gh-pages `d83dc134`.)
+adopt-proper build named in "Preview / Pages pointers" below. (Update 2026-12-01, docs-refresh Lane D: the live site now serves main `41091d58`, `index-BS8f8g4v.js`.) (Update 2026-12-02, fix-audit-3 Lane B: the live site now serves main `4f9b33d9`, `index-BNPSPtru.js`, gh-pages `ba312f8f`.) (Update 2026-12-04, docs-refresh-2: the live site now serves main `a3a9a246`, `index-C9wBy08H.js`, gh-pages `e6c59778`.) (Update 2026-12-04, docs-refresh-2 rebase onto cafe6cf0: main is now `cafe6cf0`; the live site serves `index-CUfsEb2B.js`, gh-pages `d83dc134`.) (Update 2026-12-05, docs-refresh-3: main is now `1f8bcb64`; the live site serves `index-CePS6jUg.js`, gh-pages `b3956e10`.)
 The remaining items below are as recorded 2026-11-23 unless noted.
 
 - E2E-03/06 need a stable-network run; non-zero DOGE watch-row render

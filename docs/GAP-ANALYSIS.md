@@ -103,7 +103,7 @@ flowchart LR
 
 ## 1. EVM history for 15 of 16 EVM chains
 
-**Correction (2026-12-04, docs-refresh-2, rebased onto cafe6cf0).** Current state: history verified on 30 chains (22 EVM of 61) — BSC + Base joined 2026-12-04 (BSC via NodeReal MegaNode, Base via the Ankr Advanced API multichain — both keyed services provided by the owner, probed live); Aptos + Starknet joined earlier the same day (payment-chain allowlist, owner order "Add all of them"). The blocked set is now five — opbnb, metis, fantom, mode, hemi. The registry still records 26 (capabilities.json not yet regenerated), so the registry lags the app by 4 until regenerated. The body below is the 2026-11-23 record as it stood.
+**Correction (2026-12-04, docs-refresh-2, rebased onto cafe6cf0).** Current state: history verified on 30 chains (22 EVM of 61) — BSC + Base joined 2026-12-04 (BSC via NodeReal MegaNode, Base via the Ankr Advanced API multichain — both keyed services provided by the owner, probed live); Aptos + Starknet joined earlier the same day (payment-chain allowlist, owner order "Add all of them"). The blocked set is now five — opbnb, metis, fantom, mode, hemi. The registry is regenerated (2026-12-05, docs-refresh-3): it now records history IMPLEMENTED_AND_VERIFIED for 30 chains and 23 tokens, so the lag is closed (`node scripts/validate-registry.mjs` PASS). The body below is the 2026-11-23 record as it stood.
 **Correction (2026-12-02, fix-audit-3 Lane G).** The 16-chain framing below is the curated-22 era record (2026-11-23). Current state: history verified on 26 chains (20 EVM of 61); the blocked set is seven — bsc, opbnb, metis, fantom, mode, hemi, base (Gnosis fixed 2026-11-28, `d06a224`; Base blocked 2026-12-02, M-26). The body below is the 2026-11-23 record as it stood.
 
 **What is missing.** The wallet reads balances on 16 EVM chains but
@@ -981,12 +981,7 @@ the workflow is a follow-up, noted in the root config comment.
 ## Lanes A, C and D — added 2026-11-23
 
 The gaps below arrived with the coordinator's follow-up after the
-first eleven were written. Lane A is the deep bug hunt (commits
-`7167e0a` + `699f874`), Lane C is the HD wallet and bot use case
-(commit `e3a9318`), Lane D is the multichain journey (commit
-`b29932b`). Their reports are in
-`/home/boxd/workspace/bawa-deep-audit/` as `LANE-A-REPORT.md`,
-`LANE-C-REPORT.md` and `LANE-D-REPORT.md`. Lane D also confirmed
+first eleven were written. Lane A is the deep bug hunt, Lane C is the HD wallet and bot use case, Lane D is the multichain journey. Their reports were in `/home/boxd/workspace/bawa-deep-audit/` (`LANE-A-REPORT.md`, `LANE-C-REPORT.md`, `LANE-D-REPORT.md`); that machine-local dir is gone, and the commits cited for these lanes (`7167e0a`, `699f874`, `e3a9318`, `b29932b`) do not resolve in this repo. Lane D also confirmed
 that the nine newer EVM chains genuinely work for
 derive/balance/receive — they lack send (blocked honestly),
 history (gap 1) and, for Fantom, a live price (gap 13). Lane B
