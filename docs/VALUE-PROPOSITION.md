@@ -187,3 +187,7 @@ wording above is the 87-chain wording.
 - Sending is live on EVM chains only since 2026-11-29 (first live mainnet send, OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250); the 'sending stays switched off' wording above is the 2026-11-23 state. Nothing auto-sends; non-EVM chains still cannot broadcast.
 - History now covers 26 chains (was 17); the dashboard is 44 rows (22 natives + 22 default tokens).
 - Swap executes end to end since §74 (2026-11-30); the 2026-11-27 note's 'quotes-only' is superseded. Buy providers still say 'Not set up yet' — provider keys are owner-gated.
+
+## Note — 2026-12-04 (docs-refresh-2)
+
+- History now covers 28 chains (was 26): Aptos + Starknet joined 2026-12-04 (payment-chain allowlist, owner order "Add all of them"); BSC/Base stay excluded — no keyless history source — and the registry still records 26 until regenerated.

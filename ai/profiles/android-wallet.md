@@ -18,7 +18,7 @@ Operations map (from `registry/profiles.json`): create not supported · derive s
 - R-01 point validation mirrored in pure Kotlin
 - receive-QR display
 - QR scanner (CameraX) for receive addresses
-- Step 3 data layer (e20cee6, 2026-11-28): 87 chains, 169 RPCs, 4 testnets, 21 tokens in apps/android; 77 unit tests; debug APK 53,712,159 bytes. (Update 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1H-F54: the 169-RPC / 21-token figures are the 2026-11-28 Step 3 snapshot — the registry now records 174 RPCs and 22 tokens at main `4f9b33d9`. The snapshot is kept as the dated record; current figures are in `registry/chains.json` / `registry/tokens.json`.)
+- Step 3 data layer (e20cee6, 2026-11-28): 87 chains, 169 RPCs, 4 testnets, 21 tokens in apps/android; 77 unit tests; debug APK 53,712,159 bytes. (Update 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1H-F54: the 169-RPC / 21-token figures are the 2026-11-28 Step 3 snapshot — the registry now records 174 RPCs and 22 tokens at main `4f9b33d9`. The snapshot is kept as the dated record; current figures are in `registry/chains.json` / `registry/tokens.json`.) (Re-verified 2026-12-04, docs-refresh-2: the registry still records 174 RPCs and 22 tokens at main `a3a9a246`.)
 - Steps 5–6 (2026-11-28, Step 6 `f0a85aa`, merged `5d0bdc0`): live balances, prices and history over keyless sources; on-device derivation behind the fixture gate; Receive QR + scanner. (Note 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1H-F53: `ai/request-routing.md:83` cites `82a8202` for the same Step 6 — that is the commit the verified Step 6 APK (133,172,080 bytes) was built from on 2026-11-29, not the Step 6 code commit; no contradiction once the two are distinguished.)
 
 ## Missing

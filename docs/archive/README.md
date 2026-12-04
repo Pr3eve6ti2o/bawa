@@ -15,14 +15,14 @@ not by rewriting the frozen file.
 | `web-verification-2026-11-20/` | Web verification reports (implementation, rebuild evidence, verify-a–f) | `web-verification-2026-11-20/README.md` |
 | `lane-f-layout-evidence-2026-11-20/` | Lane F desktop-layout evidence (design spec, run log, screenshots, probe logs) | `lane-f-layout-evidence-2026-11-20/README.md` |
 | `lane-evidence-2026-11-20/` | Lane evidence (reports, run logs, probe data) | `lane-evidence-2026-11-20/README.md` |
-| `lane-d-diagrams-2026-11-20/` | Lane D diagrams (audit + .mmd sources) | — |
+| `lane-d-diagrams-2026-11-20/` | Lane D diagrams (audit + .mmd sources + SVG renders) | — |
 | `programme-reports-2026-11-20/` | Programme final reports (FINAL-REPORT, ORG-FINALISATION) | — |
 
 Plus the top-level archived records: `archival-tags.md`,
 `branch-audit.md`, `branch-doc-status.md`, `bawa-env-rename-plan.md`,
 `handoff-2026-11-10.md`, `mainnet-gap-assessment.md`,
-`multibranch-report.md`. Total: 106 files (`git ls-files docs/archive`,
-counted 2026-12-02); every one is indexed in `docs/inventory.md`
+`multibranch-report.md`. Total: 113 files (`git ls-files docs/archive`,
+counted 2026-12-04); every one is indexed in `docs/inventory.md`
 (Archive section).
 
 ## Held items

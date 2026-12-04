@@ -10,6 +10,22 @@ the same history as a chart and a day-by-day progress log.
 > This file is where the project's progress is presented in full; the README
 > keeps its role as the front door and quickstart.
 
+> **Update (2026-12-04, docs-refresh-2).** Figures refreshed to the
+> regenerated timeline data (`generatedFrom ff23dc43`, 2026-12-04,
+> follow-ups lane): 29 active days,
+> 2,076 commits, 682,038 lines changed (+561,152 / −120,886), 5,961 file
+> changes — now exactly the generated data, no lag. The previous figures
+> were the `9a8c5477` snapshot (28 days, 1,992 commits, 663,379 lines).
+> The 4 December row is new (21 commits: the payment-chain allowlist
+> expansion — Aptos + Starknet join, payable 26 → 28 — and the
+> follow-ups lane); the 3 December row is now 57 commits (the UI redo
+> programme + the fix-remainders re-pin); the 2 December row moved
+> (247 → 262 commits) as further commits authored 2 December landed.
+> The generated data stops at `ff23dc43`; one further commit on main
+> (`a3a9a246`, the follow-ups merge) is not yet in the generated data
+> and will appear at the next regeneration.
+>
+
 > **Update (2026-12-03, final re-pin pass).** Figures refreshed to the
 > regenerated timeline data (`generatedFrom` the re-pin commit — the merged
 > fix-audit-3 tip is `9a8c5477`): 28 active days,
@@ -42,11 +58,11 @@ the same history as a chart and a day-by-day progress log.
 
 | Measure | Value |
 |---|---|
-| Period covered | 5 October – 3 December 2026 |
-| Active days (days with at least one commit) | 28 of 60 calendar days |
-| Commits | 1,992 |
-| Lines changed | 663,379 (+544,825 / −118,554) |
-| File changes counted per day | 5,815 |
+| Period covered | 5 October – 4 December 2026 |
+| Active days (days with at least one commit) | 29 of 61 calendar days |
+| Commits | 2,076 |
+| Lines changed | 682,038 (+561,152 / −120,886) |
+| File changes counted per day | 5,961 |
 | Chains supported at the end of the period | 87 |
 | Tokens in the curated registry at the end of the period | 22 |
 
@@ -64,12 +80,13 @@ file/line counts (git reports no diff for them).
 | 19 November 2026 | Biggest single-day change — 77,694 lines changed |
 | 1 December 2026 | DA audit fixes, docs refresh, README Showcase round 5, Phase 11 merges |
 | 2 December 2026 | UI/UX next-phase programme merged; fix-audit-2 programme lands (second-audit findings + prebuild defect) |
-| 3 December 2026 | Latest day — fix-audit-3 merge programme re-pin pass (all 7 lanes merged; pins re-measured at the merged tip) |
+| 3 December 2026 | Fix-audit-3 merge programme re-pin pass (all 7 lanes merged; pins re-measured at the merged tip); UI redo programme lands; fix-remainders re-pin |
+| 4 December 2026 | Latest day — payment-chain allowlist expansion (Aptos + Starknet join, payable 26 → 28); follow-ups lane (balances-cache and history-cache mode-scope fixes, drift-check inventory fix) |
 
 ## Method
 
 Every figure in this file comes from the git history itself, not from
-recollection. The source is the git history through the 2026-12-03 re-pin commit (the merged fix-audit-3 tip is `9a8c5477`; the data module records its own `generatedFrom`; previously `d32aebff`, 2 December 2026; before that `fdb4152b`, the fix-audit-2 merged tip, and before that `a6267666`, 1 December 2026):
+recollection. The source is the git history through the 2026-12-04 follow-ups commit `ff23dc43` (the data module records its own `generatedFrom`; previously `9a8c5477`, the merged fix-audit-3 tip, 3 December 2026; before that `d32aebff`, 2 December 2026; before that `fdb4152b`, the fix-audit-2 merged tip, and before that `a6267666`, 1 December 2026):
 
 - **Per-day counts** are taken from
   `apps/web/src/wallet/activity-timeline-data.ts`, the generated data module
@@ -83,8 +100,8 @@ recollection. The source is the git history through the 2026-12-03 re-pin commit
   QR cards, Send, Token verification, Chain support, Android app, Security,
   Documentation, Tests, and the rest). Subjects are summarised, not quoted at
   length; nothing is listed here that has no commit behind it.
-- Days with no commits are not listed. The history is sparse — 27 active days
-  in 59 calendar days — because work landed in concentrated programme bursts
+- Days with no commits are not listed. The history is sparse — 29 active days
+  in 61 calendar days — because work landed in concentrated programme bursts
   rather than a daily trickle, and several of those bursts were authored on one
   day and merged on another.
 
@@ -212,9 +229,9 @@ recollection. The source is the git history through the 2026-12-03 re-pin commit
   freshness fix and the check-links count correction), and the README
   Showcase reaches round 5.
 
-## 2 December 2026 — UI/UX merge and the fix-audit-2 programme
+## 2 December 2026 — Fix-audit-3 lanes, UI/UX merge and the fix-audit-2 programme
 
-*22 commits · 118 files · +2,115 / −808 lines*
+*262 commits · 621 files · +27,673 / −5,895 lines*
 
 - The UI/UX next-phase programme merges to main at `0a1963f2` and the live
   site is republished from it.
@@ -236,6 +253,49 @@ recollection. The source is the git history through the 2026-12-03 re-pin commit
   WalletViewModelLiveDataTest fake-transport flake fix.
 - The activity-timeline data is regenerated at the merged tip and this
   document's figures are refreshed to it (see the update note at the top).
+
+- The day's count is dominated by the fix-audit-3 programme's lane commits,
+  authored 2 December and merged 3 December — the row moved 22 → 247 commits
+  at the 3 December refresh and 247 → 262 at this one, as late-authored
+  commits landed (the generator groups by author date).
+
+## 3 December 2026 — UI redo and fix-remainders re-pin
+
+*57 commits · 134 files · +8,872 / −1,550 lines*
+
+- The UI redo programme lands: the layout rebuild in single-column form across
+  the dashboard, wallets, token detail, send, send review, receive, import,
+  create, welcome, backup, track, transaction detail, timeline and security
+  screens (S1); the dashboard actions as a labelled full-width section with
+  one primary Unlock in the hero (S2); the vault, accounts and addresses
+  sections redesigned, with import/watch-only empty-state polish (S3); token
+  detail deepened with market data, contract copy and explorer links, the 24h
+  price bug fixed, and one verified badge (S4); the API key section
+  redesigned as a 3-step form with stepper, plus state-matrix follow-ups (S5);
+  the payment-create 3-step wizard, the multi-token payer page, the
+  payable-chain gate and devnet payment URIs (S6).
+- The fix-remainders R1-pins lane re-pins 31 stale pins and resolves 18 blocked
+  items to main `d436dfe3`; `llms.txt` is regenerated after the re-pin.
+- The activity-timeline data and the Android registry export are regenerated.
+
+## 4 December 2026 — Payment allowlist expansion and follow-ups
+
+*21 commits · 47 files · +4,534 / −473 lines*
+
+- The payment-chain allowlist expansion lands: Aptos joins via the keyless
+  indexer (Lane B2) and Starknet joins (Lane B1) — payable 26 → 28. BSC and
+  Base stay excluded (no keyless history source).
+- The follow-ups lane lands: the balances-cache and Activity-history-cache
+  cross-mode leaks are fixed (mode-tagged rows, so mainnet rows never render
+  in devnet), payment creation is batched across modes, and Ronin `ronin:`
+  addresses are accepted.
+- The UI redo tail lands: the Development Activity Timeline redesigned (S7-01),
+  payment-page refinements (S6-07/S6-08), and the S8/S9 follow-ups (token
+  batches, malformed-hash naming, price-alerts check time, devnet Activity
+  exclusions, Blockscout v2 404 → empty history).
+- The activity-timeline data is regenerated through the day and the
+  WALLET_BUILDER capability section is re-verified from `chains.ts`.
+
 
 ## Where to look next
 

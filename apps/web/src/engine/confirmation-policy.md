@@ -141,7 +141,7 @@ Both are confirmation policies, not finality guarantees. BTC (6) and ETH
   the mirror exists was wrong.) The Android constants in
   `DerivationPolicy.kt` are untouched.
 - `ai/profiles/web-wallet.md` now states the policies as implemented-but-unwired
-  (updated 2026-11-28, docs-currency pass, HEAD 734cfef; current HEAD 4f9b33d9, docs-audit-b 2026-11-28; re-verified 2026-12-02 at base 4f9b33d9); the CLI profiles
+  (updated 2026-11-28, docs-currency pass, HEAD 734cfef; current HEAD a3a9a246 (2026-12-04, docs-refresh-2); re-verified 2026-12-02 at base 4f9b33d9); the CLI profiles
   retain the "not enforced in code" statement in their own scope, where it
   still holds. (Note 2026-12-03, fix-remainders R2: that web-wallet line is
   now stale too — the policies ARE wired into the receive flow since C-M07
