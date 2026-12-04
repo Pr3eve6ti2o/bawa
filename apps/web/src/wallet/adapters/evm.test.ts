@@ -1141,6 +1141,27 @@ describe('evm adapter — Blockscout v2 history fallback', () => {
     expect(seen).toHaveLength(1);
   });
 
+  it('keeps the primary error when the v2 fallback 404s on a non-V2 chain (S9-F01 scope)', async () => {
+    // S9-F01 maps a v2-list 404 to empty ONLY for V2-primary chains.
+    // Ethereum is not one: its v2 404 stays inconclusive, so the
+    // transient primary error is what the caller sees.
+    const seen: string[] = [];
+    mockRoutedFetch((url) => {
+      seen.push(url);
+      if (url.includes('api.routescan.io')) {
+        return { ok: false, status: 429 };
+      }
+      return { ok: false, status: 404, body: { message: 'Not found' } };
+    });
+    const adapter = createEvmAdapter(ETH, { client: ethClient() });
+    const result = await adapter.getHistory(ADDRESS);
+    expect(result.status).toBe('error');
+    if (result.status === 'error') {
+      expect(result.reason).toContain('429');
+    }
+    expect(seen.some((url) => url.includes('eth.blockscout.com/api/v2/addresses'))).toBe(true);
+  });
+
   it('keeps the primary error when there is no Blockscout host to fall back to', async () => {
     const seen: string[] = [];
     mockRoutedFetch((url) => {
@@ -1872,6 +1893,40 @@ describe('evm adapter — Blockscout v2 primary history (explorer-only chains)',
     expect(result.status).toBe('unavailable');
     if (result.status === 'unavailable') {
       expect(result.reason).toContain('did not answer');
+    }
+  });
+
+  it('reports an empty history, not unavailable, when the v2 list 404s an unseen address (S9-F01)', async () => {
+    const seen: string[] = [];
+    mockRoutedFetch((url) => {
+      seen.push(url);
+      // Blockscout v2 404s an unseen address: {"message":"Not found"}
+      // (fresh PulseChain address, probed live 2026-12-04).
+      return { ok: false, status: 404, body: { message: 'Not found' } };
+    });
+    const adapter = createEvmAdapter(PULSECHAIN, { client: mockClient() });
+    const result = await adapter.getHistory(ADDRESS);
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.source).toBe('blockscout-v2');
+      expect(result.data).toHaveLength(0);
+    }
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toContain('api.scan.pulsechain.com/api/v2/addresses');
+  });
+
+  it('reports an empty token history when the v2 token-transfers list 404s (S9-F01)', async () => {
+    mockRoutedFetch(() => ({
+      ok: false,
+      status: 404,
+      body: { message: 'Not found' },
+    }));
+    const adapter = createEvmAdapter(PULSECHAIN, { client: mockClient() });
+    const result = await adapter.getTokenHistory?.(USDC, ADDRESS, 5);
+    expect(result?.status).toBe('ok');
+    if (result?.status === 'ok') {
+      expect(result.source).toBe('blockscout-v2');
+      expect(result.data).toHaveLength(0);
     }
   });
 });

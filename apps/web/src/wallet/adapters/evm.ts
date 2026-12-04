@@ -706,6 +706,17 @@ export function createEvmAdapter(
   // showing a false "no transactions". A v2 success is a real answer
   // with source 'blockscout-v2' (an empty txlist page is conclusive:
   // the list is newest-first, so empty means no transactions at all).
+  // S9-F01 (2026-12-04): the same holds for a v2-list HTTP 404 on a
+  // V2-primary chain — Blockscout v2 404s an unseen address
+  // ({"message":"Not found"} for a fresh PulseChain address, probed
+  // live; a funded address answers 200), so the 404 is the settled
+  // "no transactions" answer, not a failure to answer. It maps to an
+  // empty ok result, never to unavailable. The mapping is gated on
+  // V2_PRIMARY_HISTORY_CHAINS membership: a 404 elsewhere stays
+  // inconclusive (Hemi's Blockscout 404s every /addresses/ route
+  // even for funded addresses, so a blanket mapping would invent a
+  // false empty there — though Hemi never reaches this read anyway,
+  // its v2 base is undefined).
   const fetchBlockscoutV2 = async (
     action: 'txlist' | 'tokentx',
     address: string,
@@ -714,17 +725,36 @@ export function createEvmAdapter(
   ): Promise<AdapterResult<AdapterTx[]> | null> => {
     if (blockscoutV2Base === undefined) return null;
     const normalized = normalizeEvmAddress(address);
+    // Sentinel for the S9-F01 settled-empty case: a v2 list that 404s
+    // for an unseen address on a V2-primary chain. Kept distinct from
+    // null (inconclusive) and from a parsed page.
+    const V2_NOT_FOUND = Symbol('blockscout-v2-not-found');
     // The v2 token-transfers list is slow (13–30 s a page, probed
     // live 2026-11-28) — one attempt per page with a 30 s timeout, no
     // retry loop: retrying a slow endpoint only burns the UI's
     // patience, and the primary already spent its own retries.
-    const readV2Page = async (url: string): Promise<unknown | null> => {
+    const readV2Page = async (
+      url: string,
+    ): Promise<unknown | null | typeof V2_NOT_FOUND> => {
       try {
         return await withRetry(
           () => transport.request(url, undefined, 30000),
           { operation: `${config.chain}.blockscoutV2`, maxAttempts: 1 },
         );
-      } catch {
+      } catch (error) {
+        // S9-F01: the transport throws Error(`HTTP ${status}`) on a
+        // non-2xx response, so a v2-list 404 arrives here as
+        // 'HTTP 404'. On a V2-primary chain that is the indexer's
+        // settled answer for an unseen address — empty, not failed.
+        // Every other failure stays inconclusive (null).
+        const message =
+          error instanceof Error ? error.message : String(error);
+        if (
+          V2_PRIMARY_HISTORY_CHAINS.has(config.chain) &&
+          message.includes('HTTP 404')
+        ) {
+          return V2_NOT_FOUND;
+        }
         return null;
       }
     };
@@ -732,6 +762,15 @@ export function createEvmAdapter(
       const raw = await readV2Page(
         `${blockscoutV2Base}/addresses/${normalized}/transactions?items_count=${limit}`,
       );
+      if (raw === V2_NOT_FOUND) {
+        // S9-F01: unseen address — settled empty, not unreachable.
+        return {
+          status: 'ok',
+          data: [],
+          source: 'blockscout-v2',
+          fetchedAt: Date.now(),
+        };
+      }
       if (raw === null) return null;
       const txs = parseBlockscoutV2TxList(raw, {
         chain: config.chain,
@@ -761,6 +800,28 @@ export function createEvmAdapter(
     // through the address's whole ERC-20 history at ~20 s a page.
     for (let page = 0; page < 3 && found.length < limit; page += 1) {
       const raw = await readV2Page(url);
+      if (raw === V2_NOT_FOUND) {
+        // S9-F01: page 0 means the address is unseen — no transfers
+        // at all. A later page means the address exists (page 1
+        // answered), so only transfers already found are a settled
+        // answer; with none found the walk stays inconclusive.
+        if (page === 0) {
+          return {
+            status: 'ok',
+            data: [],
+            source: 'blockscout-v2',
+            fetchedAt: Date.now(),
+          };
+        }
+        return found.length > 0
+          ? {
+              status: 'ok',
+              data: found,
+              source: 'blockscout-v2',
+              fetchedAt: Date.now(),
+            }
+          : null;
+      }
       if (raw === null) return null;
       const parsed = parseBlockscoutV2TokenTransfers(raw, {
         chain: config.chain,
