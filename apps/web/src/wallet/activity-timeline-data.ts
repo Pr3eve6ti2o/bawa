@@ -1,5 +1,5 @@
 // GENERATED — do not hand-edit. Regenerate with: node scripts/generate-activity-timeline.mjs
-// Source: git history at ff23dc439190abf91eb7d973f3508e1588235ef5 (through 2026-12-04). Days are calendar days (author date);
+// Source: git history at c33073d964e447a7a3765c4f006f1cdd59855d72 (through 2026-12-04). Days are calendar days (author date);
 // merges count as commits but carry no file/line counts (git reports no diff for them).
 export type ActivityTimelineLabel = { label: string; commits: number };
 export type ActivityTimelineDay = {
@@ -12,7 +12,7 @@ export type ActivityTimelineDay = {
 };
 export type ActivityTimeline = { generatedFrom: string; generatedAt: string; days: ActivityTimelineDay[] };
 export const ACTIVITY_TIMELINE: ActivityTimeline = {
-  "generatedFrom": "ff23dc439190abf91eb7d973f3508e1588235ef5",
+  "generatedFrom": "c33073d964e447a7a3765c4f006f1cdd59855d72",
   "generatedAt": "2026-12-04",
   "days": [
     {
@@ -645,17 +645,17 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
     },
     {
       "date": "2026-12-04",
-      "commits": 21,
-      "filesChanged": 47,
-      "insertions": 4534,
-      "deletions": 473,
+      "commits": 24,
+      "filesChanged": 53,
+      "insertions": 7374,
+      "deletions": 665,
       "labels": [
         {
-          "label": "Documentation",
-          "commits": 2
+          "label": "History",
+          "commits": 3
         },
         {
-          "label": "History",
+          "label": "Documentation",
           "commits": 2
         },
         {
@@ -663,7 +663,7 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
           "commits": 2
         },
         {
-          "label": "Chain support",
+          "label": "BSC via NodeReal + Base via Ankr Advanced API —…",
           "commits": 1
         }
       ]
