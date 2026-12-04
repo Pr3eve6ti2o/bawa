@@ -353,6 +353,23 @@ const HISTORY_EVIDENCE_2026_12_01_V2 =
   + 'live mainnet cross-check 2026-12-01: the explorer answers /api/v2/addresses/{address}/transactions and '
   + '/api/v2/addresses/{address}/token-transfers with real items for a known-active address (address filter proven on a second address where the first had no transactions). Single source — the host itself, no second indexer answers keyless.';
 
+// Payment-chain allowlist expansion, Lane B2 (2026-12-04): Aptos
+// history via the Aptos Labs indexer GraphQL API
+// (https://api.mainnet.aptoslabs.com/v1/graphql, keyless, anonymous).
+// Probed live 2026-12-04: fungible_asset_activities returns real
+// rows for a known funded address (owner filter proven), the Deposit
+// type filter lists real incoming transfers, and the rows cross-check
+// against the fullnode transaction by version (hash + events match).
+// Anonymous rate limit 40,000 compute units per 300 s per IP; the
+// adapter uses small limits and treats 429/408 as retryable.
+const HISTORY_EVIDENCE_2026_12_04_APTOS =
+  'Verified by apps/web/src/wallet/adapters/apt.test.ts (Aptos indexer adapter) + '
+  + 'live mainnet cross-check 2026-12-04: the Aptos Labs indexer GraphQL (keyless, anonymous) returns real '
+  + 'fungible_asset_activities for a known funded address (owner filter proven), the Deposit type filter '
+  + 'lists real incoming transfers, and the rows cross-check against the fullnode transaction by version '
+  + '(hash + events match). Anonymous rate limit 40,000 compute units per 300 s per IP; the adapter uses '
+  + 'small limits and treats 429/408 as retryable.';
+
 const BALANCE_EVIDENCE_2026_11_23 =
   'Verified by apps/web/src/wallet/adapters/evm.test.ts (generic EVM adapter) + '
   + 'live mainnet cross-check 2026-11-23 (two independent RPC endpoints agree '
@@ -1805,7 +1822,18 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     pathFor: expandedPathFor("m/44'/637'/{account}'/0'/{index}'"),
     rpcEndpoints: ['https://fullnode.mainnet.aptoslabs.com/v1/', 'https://api.mainnet.aptoslabs.com/v1/'],
     evmChainId: null,
-    capabilities: capabilitiesForExpandedChain('aptos', false),
+    // Payment-chain allowlist expansion, Lane B2 (2026-12-04):
+    // history is verified via the Aptos indexer adapter (apt.ts);
+    // balance stays blocked — the indexer balance read is not yet
+    // verified live, and only history gates the payment allowlist.
+    capabilities: {
+      ...capabilitiesForExpandedChain('aptos', false),
+      history: {
+        status: 'verified',
+        evidenceLevel: 'mainnet-confirmed',
+        evidence: HISTORY_EVIDENCE_2026_12_04_APTOS,
+      },
+    },
   },
   tezos: {
     id: 'tezos',

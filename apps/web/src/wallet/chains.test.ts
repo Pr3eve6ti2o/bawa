@@ -346,7 +346,7 @@ describe('chains registry', () => {
     expect(availableFor('receive')).toEqual([...SUPPORTED_CHAINS]);
   });
 
-  it('lists sixty-six chains for balance, twenty-seven chains for history, and three for fee-quote', () => {
+  it('lists sixty-six chains for balance, twenty-eight chains for history, and three for fee-quote', () => {
     // Lane 80-APP (2026-11-24): the 44 newly-wired EVM chains use the
     // generic EVM adapter, so balance covers 66 chains — every chain
     // except the 21 derive-only chains (filecoin + the 20 non-EVM
@@ -471,6 +471,9 @@ describe('chains registry', () => {
       'etc',
       'flare',
       'zetachain',
+      // Payment-chain allowlist expansion, Lane B2 (2026-12-04):
+      // Aptos history via the Aptos Labs indexer GraphQL (keyless).
+      'aptos',
       'starknet',
     ]);
     // TON fee-quote stays blocked: it needs the unsigned message (Phase 4).
@@ -1917,10 +1920,13 @@ describe('simulation and evidence levels (S7, items 9+23 chains halves)', () => 
           // Etherscan v1 keyless, browser fetch), and the nine
           // v2-primary history hosts 2026-12-01 (Lane 1A,
           // Blockscout v2 address lists; single source — the
-          // host itself, stated in the evidence), and the Starknet
+          // host itself, stated in the evidence), the Starknet
           // history host 2026-12-04 (allowlist expansion, Starkscan
           // keyless JSON-RPC starknet_getEvents; single source —
-          // the host itself, stated in the evidence).
+          // the host itself, stated in the evidence), and the Aptos
+          // history host 2026-12-04 (payment-chain allowlist
+          // expansion Lane B2: the indexer response cross-checked
+          // against the fullnode transaction by version).
           // Any of the dates is accepted; the rule that a verified
           // balance/history needs a dated cross-check stays intact.
           expect(entry.evidence).toMatch(

@@ -20,6 +20,7 @@ import { createSolanaAdapter } from './sol';
 import { createLtcAdapter } from './ltc';
 import { createDogeAdapter } from './doge';
 import { createStarknetAdapter } from './starknet';
+import { createAptosAdapter } from './apt';
 import { EVM_TX_CHAINS } from '../../engine/watch-only-families';
 
 /**
@@ -179,6 +180,14 @@ export function registerAllAdapters(): void {
   // source is the pinned Starkscan URL, the only proven keyless one.
   if (!adapters.has('starknet')) {
     registerAdapter(createStarknetAdapter());
+  }
+  // Payment-chain allowlist expansion, Lane B2 (2026-12-04): Aptos
+  // history + balance via the Aptos Labs indexer GraphQL (keyless).
+  // The indexer URL is pinned in apt.ts; the fullnode RPC list in
+  // chains.ts is not used by this adapter (the fullnode cannot list
+  // incoming transfers or read an FA-migrated APT balance).
+  if (!adapters.has('aptos')) {
+    registerAdapter(createAptosAdapter());
   }
 }
 
