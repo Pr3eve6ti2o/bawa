@@ -160,7 +160,7 @@ The five blocked chains — opBNB, Metis, Fantom, Mode and Hemi — were each pr
 
 ### History keys — "I have a key, what do I do?" (2026-11-28, docs-audit Lane A)
 
-**Update (2026-12-04, docs-refresh-2, rebased onto cafe6cf0):** two key slots now exist — BSC history uses `VITE_NODEREAL_API_KEY` (NodeReal MegaNode) and Base history uses `VITE_ANKR_API_KEY` (Ankr Advanced API multichain), both keyed services provided by the owner and probed live 2026-12-04. The five still-blocked chains are opBNB, Metis, Fantom, Mode and Hemi. The 2026-11-28 record below stands as the keyless-probe evidence for all seven original chains.
+**Update (2026-12-04, docs-refresh-2, rebased onto cafe6cf0):** two key slots now exist — BSC history uses `VITE_NODEREAL_API_KEY` (NodeReal MegaNode) and Base history uses `VITE_ANKR_API_KEY` (Ankr Advanced API multichain), both keyed services provided by the owner and probed live 2026-12-04. The five still-blocked chains are opBNB, Metis, Fantom, Mode and Hemi. The 2026-11-28 record below stands as the keyless-probe evidence for all seven original chains. (Update 2026-12-05, docs-refresh-3: the registry is regenerated — history IMPLEMENTED_AND_VERIFIED for 30 chains, 23 tokens — so the lag noted above is closed; `node scripts/validate-registry.mjs` PASS. The five still-blocked chains are unchanged: opBNB, Metis, Fantom, Mode and Hemi.)
 
 **No key slot exists today.** No `apiKey` appears anywhere in
 `apps/web/src/wallet/adapters/` (verified 2026-11-28 at token-gaps

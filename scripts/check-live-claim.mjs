@@ -5,18 +5,22 @@
 // demo served 1a85258 / index-B9gxTjOm.js after the site had moved on to
 // 658937d / index-DShv8S5N.js). The fix is to never pin it: the live claim
 // always says "the latest published build of this branch" with no hash, so
-// there is nothing to go stale. Bundle hashes belong only in dated
-// "Project history" bullets, which record what was live, when.
+// there is nothing to go stale. Bundle hashes belong only in the dated build
+// record in docs/DEVELOPMENT-TIMELINE.md, which records what was live, when.
+// "Project history" was removed from README.md by owner order 2026-12-05
+// (docs-refresh-3); no bundle hash, branch-tip pin or gh-pages pin is
+// allowed anywhere in README.md any more.
 //
 // This check enforces that rule. It is offline (no network) so it can run
 // anywhere, including CI. Run from the repo root:
 //   node scripts/check-live-claim.mjs [repo-root]
 //
 // Rules:
-//  1. README.md: a bundle hash (index-<hash>.js) may appear ONLY in a dated
-//     history bullet under "## Project history" (a line starting "- **"
-//     carrying a (YYYY-MM-DD) date).
-//  2. README.md: no "branch tip is `<hash>`" pin outside those bullets.
+//  1. README.md: no bundle hash (index-<hash>.js) anywhere — the dated
+//     build record lives in docs/DEVELOPMENT-TIMELINE.md now.
+//  2. README.md: no "branch tip is `<hash>`" pin and no gh-pages pin
+//     anywhere (the old "## Project history" dated-bullet exception went
+//     away with the section itself, owner order 2026-12-05).
 //  3. README.md must still contain the unpinned live claim
 //     ("latest published build of this branch") — the claim must exist,
 //     just unpinned.
@@ -63,16 +67,20 @@ function checkFile(relPath) {
   return { text, lines };
 }
 
-// Rule 1 + 2: root README.md.
+// Rule 1 + 2: root README.md. "## Project history" was removed from
+// README.md by owner order 2026-12-05 (docs-refresh-3); the dated build
+// record lives in docs/DEVELOPMENT-TIMELINE.md. With no history section,
+// no bundle hash / tip / gh-pages pin is allowed anywhere in README.md.
+// (If the section ever returns, dated bullets under it are allowed again:
+// historyAt !== -1 re-enables the old exception.)
 const readme = checkFile('README.md');
 let historyAt = -1;
 readme.lines.forEach((line, i) => {
   if (/^## Project history/.test(line)) historyAt = i;
 });
-if (historyAt === -1) fail('README.md: no "## Project history" heading found');
 readme.lines.forEach((line, i) => {
   const n = i + 1;
-  const isDatedBullet = i > historyAt && DATED_BULLET_RE.test(line);
+  const isDatedBullet = historyAt !== -1 && i > historyAt && DATED_BULLET_RE.test(line);
   if (BUNDLE_RE.test(line) && !isDatedBullet) {
     fail('README.md:' + n + ': pinned bundle hash outside a dated history bullet: ' + line.trim().slice(0, 120));
   }

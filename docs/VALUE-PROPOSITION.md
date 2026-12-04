@@ -191,3 +191,8 @@ wording above is the 87-chain wording.
 ## Note — 2026-12-04 (docs-refresh-2)
 
 - History now covers 30 chains (was 28): BSC + Base joined 2026-12-04 (BSC via NodeReal MegaNode, Base via the Ankr Advanced API multichain — both keyed services provided by the owner, probed live); the blocked set is now five (opBNB, Metis, Fantom, Mode, Hemi); the registry still records 26 until regenerated (lags the app by 4).
+
+## Note — 2026-12-05 (docs-refresh-3)
+
+- The registry is regenerated (history IMPLEMENTED_AND_VERIFIED for 30 chains, 23 tokens) — the app/registry lag noted in the 2026-12-04 note above is closed (`node scripts/validate-registry.mjs` PASS). The 2026-12-04 note is the dated record and is left unchanged.
+- The live site now serves main `1f8bcb64` (`index-CePS6jUg.js`, gh-pages `b3956e10`, republished 2026-12-05); gates at main `1f8bcb64`: vitest 184 files, 4,722 passed + 5 skipped, 0 failed; bundle 5,022,560 / 6,000,000 live.

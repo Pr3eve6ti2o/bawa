@@ -10,6 +10,21 @@ the same history as a chart and a day-by-day progress log.
 > This file is where the project's progress is presented in full; the README
 > keeps its role as the front door and quickstart.
 
+> **Update (2026-12-05, docs-refresh-3, main `1f8bcb64`).** Figures refreshed to the
+> regenerated timeline data (`generatedFrom 27e88cbc`, 2026-12-04,
+> registry regeneration + G-02 pre-send simulation): 29 active days,
+> 2,096 commits, 689,007 lines changed (+567,521 / −121,486), 6,046 file
+> changes — now exactly the generated data, no lag. The previous figures
+> were the `98c49ee1` snapshot (29 days, 2,081 commits, 685,080 lines).
+> The 4 December row grew (26 → 41 commits: the G-02 pre-send simulation
+> merge, the registry regeneration — history now IMPLEMENTED_AND_VERIFIED
+> for 30 chains, 23 tokens — and the republish land on top of the
+> payment-chain allowlist expansion and the follow-ups lane); the 3 December
+> row is still 57 commits and the 2 December row still 262.
+> The generated data stops at `27e88cbc`; one further commit on main
+> (`1f8bcb64`, the timeline regen itself) is not yet in the generated data
+> and will appear at the next regeneration.
+>
 > **Update (2026-12-04, docs-refresh-2, rebased onto cafe6cf0).** Figures refreshed to the
 > regenerated timeline data (`generatedFrom 98c49ee1`, 2026-12-04,
 > BSC/Base finish): 29 active days,
@@ -60,11 +75,11 @@ the same history as a chart and a day-by-day progress log.
 |---|---|
 | Period covered | 5 October – 4 December 2026 |
 | Active days (days with at least one commit) | 29 of 61 calendar days |
-| Commits | 2,081 |
-| Lines changed | 685,080 (+563,997 / −121,083) |
-| File changes counted per day | 5,967 |
+| Commits | 2,096 |
+| Lines changed | 689,007 (+567,521 / −121,486) |
+| File changes counted per day | 6,046 |
 | Chains supported at the end of the period | 87 |
-| Tokens in the curated registry at the end of the period | 22 |
+| Tokens in the curated registry at the end of the period | 23 |
 
 "File changes counted per day" sums each day's distinct changed files, so a
 file touched on two different days counts twice; it is not a count of distinct
@@ -81,12 +96,12 @@ file/line counts (git reports no diff for them).
 | 1 December 2026 | DA audit fixes, docs refresh, README Showcase round 5, Phase 11 merges |
 | 2 December 2026 | UI/UX next-phase programme merged; fix-audit-2 programme lands (second-audit findings + prebuild defect) |
 | 3 December 2026 | Fix-audit-3 merge programme re-pin pass (all 7 lanes merged; pins re-measured at the merged tip); UI redo programme lands; fix-remainders re-pin |
-| 4 December 2026 | Latest day — payment-chain allowlist expansion (Aptos + Starknet join, payable 26 → 28; BSC via NodeReal MegaNode + Base via the Ankr Advanced API multichain join, payable 28 → 30); follow-ups lane (balances-cache and history-cache mode-scope fixes, drift-check inventory fix) |
+| 4 December 2026 | Latest day — payment-chain allowlist expansion (Aptos + Starknet join, payable 26 → 28; BSC via NodeReal MegaNode + Base via the Ankr Advanced API multichain join, payable 28 → 30); follow-ups lane (balances-cache and history-cache mode-scope fixes, drift-check inventory fix); G-02 pre-send transaction simulation lands (EVM + Solana engines, review UI, tap-time revert gate); the registry is regenerated (history IMPLEMENTED_AND_VERIFIED for 30 chains, 23 tokens) and the live site republished from it |
 
 ## Method
 
 Every figure in this file comes from the git history itself, not from
-recollection. The source is the git history through the 2026-12-04 BSC/Base finish commit `98c49ee1` (the data module records its own `generatedFrom`; previously `ff23dc43`, the 2026-12-04 follow-ups commit; before that `9a8c5477`, the merged fix-audit-3 tip, 3 December 2026; before that `d32aebff`, 2 December 2026; before that `fdb4152b`, the fix-audit-2 merged tip, and before that `a6267666`, 1 December 2026):
+recollection. The source is the git history through the 2026-12-04 registry re-stamp commit `27e88cbc` (the data module records its own `generatedFrom`; previously `98c49ee1`, the 2026-12-04 BSC/Base finish commit; before that `ff23dc43`, the 2026-12-04 follow-ups commit; before that `9a8c5477`, the merged fix-audit-3 tip, 3 December 2026; before that `d32aebff`, 2 December 2026; before that `fdb4152b`, the fix-audit-2 merged tip, and before that `a6267666`, 1 December 2026):
 
 - **Per-day counts** are taken from
   `apps/web/src/wallet/activity-timeline-data.ts`, the generated data module
@@ -280,7 +295,7 @@ recollection. The source is the git history through the 2026-12-04 BSC/Base fini
 
 ## 4 December 2026 — Payment allowlist expansion and follow-ups
 
-*26 commits · 53 files · +7,379 / −670 lines*
+*41 commits · 132 files · +10,903 / −1,073 lines*
 
 - The payment-chain allowlist expansion lands: Aptos joins via the keyless
   indexer (Lane B2) and Starknet joins (Lane B1) — payable 26 → 28; BSC joins
@@ -295,6 +310,8 @@ recollection. The source is the git history through the 2026-12-04 BSC/Base fini
   exclusions, Blockscout v2 404 → empty history).
 - The activity-timeline data is regenerated through the day and the
   WALLET_BUILDER capability section is re-verified from `chains.ts`.
+- The G-02 pre-send transaction simulation lands: EVM + Solana simulation engines, the review UI and the tap-time revert gate.
+- The registry is regenerated (history IMPLEMENTED_AND_VERIFIED for 30 chains, 23 tokens) and the live site is republished from the regenerated build.
 
 
 ## Where to look next
