@@ -308,7 +308,7 @@ Verified on this tree on 2026-12-04 (main `d436dfe3`, fix-remainders merge, CI r
 4,463 passed + 5 skipped (4,468 total, exit 0); `tsc --noEmit` 0 errors;
 `eslint` 0 errors; `vite build` passes; JS bundle 4,928,590 / 6,000,000
 budget (1,071,410 B headroom). The live site
-(<https://pr3eve6ti2o.github.io/bawa/>) serves main `d436dfe3` (`index-CIFdVPkO.js`, gh-pages `5e2b8499`, republished 2026-12-04).
+(<https://pr3eve6ti2o.github.io/bawa/>) serves main `d436dfe3` (gh-pages `5e2b8499`, republished 2026-12-04).
 
 Verified on this tree on 2026-12-02 (fix-audit-3-b tip, Node v22.23.4, first-hand on mild-elm, fix-audit-3 Lane B): Vitest 164 files,
 4,182 passed + 5 skipped (4,187 total, exit 0, 86.89 s); `tsc --noEmit` 0 errors;
