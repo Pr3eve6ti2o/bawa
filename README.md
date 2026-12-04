@@ -82,6 +82,7 @@ Then open <http://localhost:4173>. No account, no API key, no funds needed — e
 
 Dated record of the build served by the live site (GitHub Pages). The live site always serves the latest published build of this branch; the bullets below record what was live, when. Bundle hashes belong here only — never in live claims (see `scripts/check-live-claim.mjs`).
 
+- **Live build (2026-12-04)** — main `1ba17bac`, `index-3mGo74Ci.js` (gh-pages `a66b816d`); Starknet payer-page poll 3s to 10s (owner-delegated decision), vitest 180 files / 4,680 passed + 5 skipped, bundle total JS 5,008,658 / 6,000,000.
 - **Live build (2026-12-04)** — main `cafe6cf0`, `index-CUfsEb2B.js` (gh-pages `d83dc134`); BSC + Base finish published (BSC via NodeReal, Base via Ankr Advanced API; payable 28 → 30), vitest 180 files / 4,678 passed + 5 skipped, bundle total JS 5,008,587 / 6,000,000.
 - **Live build (2026-12-04)** — main `a3a9a246`, `index-C9wBy08H.js` (gh-pages `e6c59778`); follow-ups merged (balances-cache mode-scope fix, drift inventory 223 → 226), vitest 178 files / 4,613 passed + 5 skipped, bundle total JS 4,997,569 / 6,000,000.
 - **Live build (2026-12-04)** — main `362ae228`, `index-BM0XGzmr.js` (gh-pages `5343647e`); residuals finish published.
