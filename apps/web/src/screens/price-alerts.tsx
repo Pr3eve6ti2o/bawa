@@ -243,6 +243,13 @@ export function PriceAlertsScreen() {
     setError(null);
     setErrorField(null);
     setNote(null);
+    // M-09 (waived, Redo 2 residuals): the save below is a synchronous
+    // localStorage write, so setIsSaving(true/false) batch in one
+    // handler and "Saving…" never paints. Deliberate, not a bug: a
+    // synchronous handler cannot double-submit, and the isSaving guard
+    // above is the real protection. Do NOT make this artificially async
+    // just to paint the indicator — that would add fake latency to an
+    // instant save for no user benefit.
     setIsSaving(true);
     try {
       // L-11: arm the alert on the side the live price is already on,
