@@ -97,13 +97,15 @@ test('the real registry validates with the expected counts', async () => {
   // capabilities, engines, ui, chains, tokens). The validator now loads the
   // chains/tokens schemas too (C-L12); the old count of 7 predates tokens.json.
   assert.equal(counts.files, 10);
-  // 148 = profiles 12 + capabilities 9 + engines 6 + ui 12 +
-  // chains 87 + tokens 22: validateAll counts every collection, not
+  // 149 = profiles 12 + capabilities 9 + engines 6 + ui 12 +
+  // chains 87 + tokens 23: validateAll counts every collection, not
   // profiles alone. Capabilities went 8 -> 9 with the C-M43 op-mainnet entry;
   // ui went 11 -> 12 with the style-b-polished-financial entry on the
-  // fix-audit-3 HEAD side (lanes A/D/F). Verified first-hand at the merge:
-  // node scripts/validate-registry.mjs reports 148 entries.
-  assert.equal(counts.entries, 148);
+  // fix-audit-3 HEAD side (lanes A/D/F). Tokens went 22 -> 23 with the
+  // Starknet ETH entry (DexScreener price fallback) on the registry-regen
+  // lane. Verified first-hand at the merge:
+  // node scripts/validate-registry.mjs reports 149 entries.
+  assert.equal(counts.entries, 149);
 });
 
 test('a profile missing its required status is rejected', async (t) => {
@@ -227,25 +229,31 @@ test('C-M44: the template profiles claim history PARTIAL, not IMPLEMENTED_AND_VE
       `${id}.operations.history must be PARTIAL — bsc, base, opbnb, metis and fantom are balance-only`,
     );
   }
-  // Control: multichain-extended-wallet was already PARTIAL (7 of 9).
+  // Control: multichain-extended-wallet is still PARTIAL (all 9 of its
+  // chains are now history-verified after the registry-regen bsc/base
+  // flips; re-rating the claim is a separate decision).
   const extended = profiles.find((entry) => entry.id === 'multichain-extended-wallet');
   assert.equal(extended.operations.history, 'PARTIAL');
 });
 
 test('C-M44: a profile claiming history IMPLEMENTED_AND_VERIFIED without full coverage is rejected', async (t) => {
   const fixture = makeRepoFixture(t);
-  mutateFixtureProfile(fixture, 'multichain-extended-wallet', (profile) => {
+  // Fixture profile: web-multichain-portfolio lists the still-blocked
+  // opbnb/metis/fantom chains. (multichain-extended-wallet was the fixture
+  // until the registry-regen lane verified bsc/base, leaving all 9 of its
+  // chains verified and the minimum rule with nothing to reject.)
+  mutateFixtureProfile(fixture, 'web-multichain-portfolio', (profile) => {
     profile.operations.history = 'IMPLEMENTED_AND_VERIFIED';
   });
   const { errors } = await validateAll(fixture.registry, undefined, fixture.root);
   assert.ok(
     errors.some((error) =>
-      error.includes('multichain-extended-wallet') && error.includes('PARTIAL'),
+      error.includes('web-multichain-portfolio') && error.includes('PARTIAL'),
     ),
     `Expected a history minimum-rule error; received:\n${errors.join('\n') || '(none)'}`,
   );
   assert.ok(
-    errors.some((error) => error.includes('bsc') && error.includes('base')),
+    errors.some((error) => error.includes('opbnb') && error.includes('metis')),
     `Expected the error to name the lacking chains; received:\n${errors.join('\n') || '(none)'}`,
   );
 });
