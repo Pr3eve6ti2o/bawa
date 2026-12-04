@@ -32,6 +32,7 @@ import {
   paymentDecimals,
   paymentExpectedBaseUnits,
   paymentPageExpiryState,
+  paymentPollIntervalMs,
   readPaymentPageRecords,
   savePaymentPageRecord,
   type PaymentIncomingTx,
@@ -1095,5 +1096,16 @@ describe('multi-token payment records', () => {
     const read = readPaymentPageRecords();
     expect(read[0]?.link).toBe(link);
     expect(read[0]?.label).toBe('Test multi payment');
+  });
+});
+
+describe('paymentPollIntervalMs (Starknet 10 s poll)', () => {
+  it('polls Starknet every 10 s — 12 getEvents/min, under the 20/min ceiling', () => {
+    expect(paymentPollIntervalMs('starknet')).toBe(10_000);
+  });
+  it('polls every other chain every 3 s', () => {
+    expect(paymentPollIntervalMs('eth')).toBe(3_000);
+    expect(paymentPollIntervalMs('base')).toBe(3_000);
+    expect(paymentPollIntervalMs('bsc')).toBe(3_000);
   });
 });

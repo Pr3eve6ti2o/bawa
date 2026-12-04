@@ -48,7 +48,6 @@ import type { AdapterTx } from '../wallet/adapters/types';
 import { buildBawaSendLink, buildPaymentUri } from '../wallet/payment-links';
 import {
   PAYMENT_POLL_BUDGET_MS,
-  PAYMENT_POLL_INTERVAL_MS,
   derivePaymentStatus,
   explorerAddressUrl,
   formatConfirmations,
@@ -59,6 +58,7 @@ import {
   parsePaymentPageLinkKind,
   paymentDecimals,
   paymentExpectedBaseUnits,
+  paymentPollIntervalMs,
   paymentSymbol,
   type PaymentIncomingTx,
   type PaymentPageParams,
@@ -367,7 +367,7 @@ function PayerPage({ params }: { params: PaymentPageParams }) {
   const checkNowRef = useRef(checkNow);
   checkNowRef.current = checkNow;
 
-  // Auto-poll: every 3 s for a 60 s budget, then pause for "Check again".
+  // Auto-poll: every 3 s (10 s on Starknet) for a 60 s budget, then pause for "Check again".
   useEffect(() => {
     if (!autoPolling) return undefined;
     budgetStartRef.current = Date.now();
@@ -378,7 +378,7 @@ function PayerPage({ params }: { params: PaymentPageParams }) {
         return;
       }
       void checkNowRef.current();
-    }, PAYMENT_POLL_INTERVAL_MS);
+    }, paymentPollIntervalMs(params.chain));
     return () => clearInterval(id);
     // paramsKey restarts the budget when the link changes.
   }, [autoPolling, paramsKey]);

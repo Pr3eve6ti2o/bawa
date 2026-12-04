@@ -57,7 +57,6 @@ import {
 } from '../wallet/payment-confirmation';
 import {
   PAYMENT_POLL_BUDGET_MS,
-  PAYMENT_POLL_INTERVAL_MS,
   convertPriceToBaseUnits,
   derivePaymentStatus,
   explorerAddressUrl,
@@ -70,6 +69,7 @@ import {
   multiPriceBaseUnits,
   multiPriceDecimals,
   multiPriceSymbol,
+  paymentPollIntervalMs,
   resolveMultiOptions,
   type PaymentIncomingTx,
   type PaymentPageMultiParams,
@@ -508,7 +508,7 @@ export function MultiPayerPage({
   const checkNowRef = useRef(checkNow);
   checkNowRef.current = checkNow;
 
-  // Auto-poll: every 3 s for a 60 s budget, then pause for "Check again".
+  // Auto-poll: every 3 s (10 s on Starknet) for a 60 s budget, then pause for "Check again".
   // The budget restarts when the selection changes.
   useEffect(() => {
     if (!autoPolling || selected === null) return undefined;
@@ -520,7 +520,7 @@ export function MultiPayerPage({
         return;
       }
       void checkNowRef.current();
-    }, PAYMENT_POLL_INTERVAL_MS);
+    }, paymentPollIntervalMs(selected.chain));
     return () => clearInterval(id);
   }, [autoPolling, selectedKey]);
 

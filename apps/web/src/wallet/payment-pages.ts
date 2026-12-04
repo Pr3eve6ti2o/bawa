@@ -82,6 +82,15 @@ export const DEFAULT_PAYMENT_EXPIRY_MINUTES = 30;
 
 /** Payer-page watcher: poll the fresh address this often… */
 export const PAYMENT_POLL_INTERVAL_MS = 3_000;
+/** …except on Starknet: starknet_getEvents is capped at 20/min and the
+ *  adapter makes two queries per poll (from=X, to=X), so 3 s polling
+ *  (40/min) trips the ceiling; 10 s polling is 12/min, safe margin. */
+export const STARKNET_PAYMENT_POLL_INTERVAL_MS = 10_000;
+
+/** Per-chain payer-page poll interval: 10 s on Starknet, 3 s elsewhere. */
+export function paymentPollIntervalMs(chain: ChainId): number {
+  return chain === 'starknet' ? STARKNET_PAYMENT_POLL_INTERVAL_MS : PAYMENT_POLL_INTERVAL_MS;
+}
 /** …for at most this long per auto-check run, then pause and offer "Check again" (OKX a2a pattern). */
 export const PAYMENT_POLL_BUDGET_MS = 60_000;
 
