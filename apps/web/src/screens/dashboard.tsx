@@ -1280,7 +1280,7 @@ export function DashboardScreen() {
     selectedWatchAddress !== undefined ||
     (primaryAddress === undefined && watchAddress !== undefined);
 
-  // P0-A (Lane E M8): the button's own label flips to "Copied!" for 2 s
+  // P0-A (Lane E M8): the button's own label flips to "Copied" for 2 s
   // after a successful copy — no separate status line. A failed write
   // (e.g. a denied clipboard) flips to "Couldn't copy" for the same 2 s.
   const [copyLabel, setCopyLabel] = useState<'copy' | 'copied' | 'failed'>('copy');
@@ -1812,7 +1812,7 @@ export function DashboardScreen() {
         })}
         {/* P1 item 6: the sixth money action copies the same primary
             address as the hero Copy button above (same label flip to
-            "Copied!" — one shared state, one address). Disabled with
+            "Copied" — one shared state, one address). Disabled with
             no address to copy (locked vault): 40% opacity, never
             dashed, per the Lane T button system. */}
         <button
