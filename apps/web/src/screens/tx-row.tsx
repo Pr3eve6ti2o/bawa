@@ -109,6 +109,7 @@ export function TxRow({
     <li className={className ?? 'rounded-flat-lg border border-ink bg-paper px-4 py-3'}>
       <Link
         to={`/transactions/${tx.hash}`}
+        state={{ tx, chain }}
         className="flex min-h-11 items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
       >
         <span

@@ -7,7 +7,7 @@
 // direction codes to words, and shows the requested ID in the not-found
 // state (the pre-existing test requires it).
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useParams } from 'react-router';
 import {
   humanReasonMessage,
   useWallet,
@@ -27,6 +27,7 @@ import {
   type TrackedTx,
 } from '../wallet/tracker';
 import type { ChainId } from '../engine/boundary';
+import type { AdapterTx } from '../wallet/adapters/types';
 import { TransactionDetails } from './track-transaction';
 
 const STATUS_CLASSES = {
@@ -192,6 +193,10 @@ function explorerUrlsFor(
 export function TransactionDetailScreen() {
   const { id } = useParams<{ id: string }>();
   const { history, refreshHistory, devnetEnabled } = useWallet();
+  // Deep Audit 2 (C-F2): the row that linked here may carry the
+  // transaction in router state (see TxRow) — read once, at the top,
+  // like every other hook.
+  const location = useLocation();
   const [check, setCheck] = useState<HistoryCheck | null>(null);
   const checkPromiseRef = useRef<Promise<HistoryCheck> | null>(null);
   // P0-6: the not-found state used to be a dead end even for a real,
@@ -265,6 +270,25 @@ export function TransactionDetailScreen() {
 
   const found = (() => {
     if (!id) return null;
+    // Deep Audit 2 (C-F2): the row that linked here already holds
+    // the transaction — in watch-only-only state the list renders
+    // from the direct-fetch history, which this screen never
+    // consults, so the detail used to say "Not in loaded history"
+    // about a row the user just saw. The link carries the row
+    // (TxRow state); it wins when its hash matches the URL, and the
+    // context-history lookup below stays the fallback for direct
+    // visits and refreshes.
+    const carried = location.state as
+      | { tx?: AdapterTx; chain?: ChainId }
+      | null;
+    if (
+      carried !== null &&
+      typeof carried === 'object' &&
+      carried.tx?.hash === id &&
+      typeof carried.chain === 'string'
+    ) {
+      return { tx: carried.tx, chain: carried.chain as ChainId };
+    }
     // Lane J: look up the hash on every history-verified chain, not
     // just the original four. refreshHistory loads history for all of
     // these (SOL, LTC and DOGE included), and transaction-history.tsx
