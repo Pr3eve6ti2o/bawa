@@ -250,7 +250,14 @@ function signedTxResult(
 }
 
 export function SendScreen() {
-  const { vaultState, vaultAddresses, vaultAccount, vaultAccounts: vaultAccountsRaw, vaultAccountNames: vaultAccountNamesRaw, selectVaultAccount, balances, selectedChain, customTokens, tokenBalances, devnetEnabled, refreshBalances, refreshTokenBalances, history, discoveredReceiveAddresses: discoveredReceiveAddressesRaw, receiveIndexForAddress: receiveIndexForAddressRaw } = useWallet();
+  const { vaultState, vaultAddresses, vaultAccount, vaultAccounts: vaultAccountsRaw, vaultAccountNames: vaultAccountNamesRaw, selectVaultAccount, balances, selectedChain, customTokens, tokenBalances, devnetEnabled, refreshBalances, refreshTokenBalances, history, discoveredReceiveAddresses: discoveredReceiveAddressesRaw, receiveIndexForAddress: receiveIndexForAddressRaw, xpubs: xpubsRaw } = useWallet();
+  // Deep Audit 2 (U-SEND-WO): the watch-only signal for the empty
+  // state below — a watched wallet IS a wallet, so "No wallet yet"
+  // is false when one exists. Older mocked contexts may not provide
+  // xpubs; default to none.
+  const hasWatchOnly = Object.values(xpubsRaw ?? {}).some(
+    (wallet) => wallet !== null,
+  );
   // W-03: older mocked contexts may not provide the discovery fields;
   // default them so the screen still renders (the account fields above
   // do the same). In production the provider always supplies them.
@@ -338,7 +345,15 @@ export function SendScreen() {
         ? lastUsedChain
         : chainsWithWallet.includes(selectedChain)
           ? selectedChain
-          : (chainsWithWallet[0] ?? 'eth');
+          : // Deep Audit 2 (B-F3): a fresh wallet's headline address
+            // is Ethereum, but the chain list starts with Bitcoin —
+            // Send opened on BTC without ever showing a chain
+            // choice. Ethereum leads when no last-used chain exists —
+            // mainnet only; in devnet mode the first chain with a
+            // wallet is the devnet fallback (see the devnet test).
+            !devnetEnabled && chainsWithWallet.includes('eth')
+            ? 'eth'
+            : (chainsWithWallet[0] ?? 'eth');
   const [chain, setChain] = useState<ChainId>(initialChain);
   // P1 (Lane S1): the common case needs no chain step — when the
   // starting chain has a wallet, Send opens straight on the amount
@@ -2606,6 +2621,31 @@ export function SendScreen() {
             >
               Unlock your wallet
             </Link>
+          </div>
+        </div>
+      );
+    }
+    // Deep Audit 2 (U-SEND-WO): a watch-only wallet IS imported —
+    // "No wallet yet" is false and Import cannot fix it (a watched
+    // wallet can never send). Say so plainly, with the actions that
+    // can: create a vault wallet, or manage the watched wallets.
+    if (hasWatchOnly) {
+      return (
+        <div className="space-y-6">
+          <h1 className="font-bold tracking-tight">Send</h1>
+          {pendingLink !== null && pendingLinkSummary(pendingLink)}
+          <p className="text-sm leading-5 text-muted-foreground">
+            This wallet is watch-only — it can receive but can’t sign
+            or send. Create or import a wallet with its recovery
+            phrase to send.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <Button asChild size="lg">
+              <Link to="/create-wallet">Create a wallet</Link>
+            </Button>
+            <Button asChild variant="secondary" size="md">
+              <Link to="/wallets">Manage watched wallets</Link>
+            </Button>
           </div>
         </div>
       );
