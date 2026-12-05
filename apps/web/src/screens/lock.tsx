@@ -13,7 +13,6 @@ import {
   humanReasonMessage,
   useWallet,
 } from '../state/wallet-context';
-import { isPassphraseUsed } from "../wallet/passphrase";
 
 const RETURN_TO_KEY = "bawa-lock-return-to";
 const VALIDATION_ORIGIN = "https://bawa.invalid";
@@ -170,6 +169,26 @@ function PadlockDoodle() {
   );
 }
 
+// U2b (§5.9): the unlock error used to wear bg-coral — the primary
+// button's colour, full-width and rounded — so a failure like
+// "Please try again later." read as a second primary button. An error
+// is a status message, not an action: plain destructive text, no
+// background, no border, no button shape. (The message itself is the
+// humanReasonMessage fallback, wallet-context.tsx — correct
+// behaviour, only the presentation was wrong.)
+function UnlockError({ message }: { message: string }) {
+  return (
+    <p
+      id="lock-error"
+      role="alert"
+      className="text-base text-destructive"
+      style={{ margin: 0, lineHeight: 1.5 }}
+    >
+      {message}
+    </p>
+  );
+}
+
 export function LockScreen() {
   const {
     unlockVault,
@@ -182,7 +201,6 @@ export function LockScreen() {
   const navigate = useNavigate();
 
   const [password, setPassword] = useState("");
-  const [passphrase, setPassphrase] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isUnlocking, setIsUnlocking] = useState(false);
 
@@ -191,7 +209,6 @@ export function LockScreen() {
   // and no lock state. Landing here (e.g. a saved link) offers a plain
   // "open" step instead of a password form — and says so.
   const noPassword = !noVault && !vaultHasPassword;
-  const usesPassphrase = isPassphraseUsed();
 
   const returnTo = useMemo(() => {
     const state = location.state as { from?: unknown } | null;
@@ -213,11 +230,9 @@ export function LockScreen() {
 
     try {
       // A passwordless vault opens with the empty password; a password
-      // vault with the typed one. The passphrase field, when used, is
-      // passed through unchanged in both cases.
+      // vault with the typed one.
       const result: unknown = await unlockVault(
         noPassword ? "" : password,
-        passphrase,
       );
 
       if (
@@ -240,7 +255,6 @@ export function LockScreen() {
     } catch (failure) {
       setError(vaultErrorMessage(failure));
       setPassword("");
-      setPassphrase("");
     } finally {
       setIsUnlocking(false);
     }
@@ -302,47 +316,7 @@ export function LockScreen() {
                 aria-busy={isUnlocking}
                 style={{ display: "grid", gap: "1.25rem" }}
               >
-                {usesPassphrase && (
-                  <div style={{ display: "grid", gap: "0.5rem" }}>
-                    <Label htmlFor="lock-passphrase">
-                      BIP-39 passphrase
-                    </Label>
-                    <Input
-                      id="lock-passphrase"
-                      name="passphrase"
-                      type="password"
-                      autoComplete="off"
-                      value={passphrase}
-                      onChange={(event) =>
-                        setPassphrase(event.currentTarget.value)
-                      }
-                      aria-describedby={error !== null ? "lock-error" : undefined}
-                      disabled={isUnlocking}
-                    />
-                    <p className="text-sm text-muted-foreground">
-                      The extra passphrase this wallet was created with. It
-                      is not your vault password — the wrong one opens a
-                      different wallet.
-                    </p>
-                  </div>
-                )}
-
-                {error !== null && (
-                  <p
-                    id="lock-error"
-                    role="alert"
-                    className="bg-coral text-ink border-ink rounded-flat-lg"
-                    style={{
-                      margin: 0,
-                      padding: "0.75rem",
-                      borderWidth: 1,
-                      borderStyle: "solid",
-                      lineHeight: 1.5,
-                    }}
-                  >
-                    {error}
-                  </p>
-                )}
+                {error !== null && <UnlockError message={error} />}
 
                 <Button
                   type="submit"
@@ -396,47 +370,7 @@ export function LockScreen() {
                   />
                 </div>
 
-                {usesPassphrase && (
-                  <div style={{ display: "grid", gap: "0.5rem" }}>
-                    <Label htmlFor="lock-passphrase">
-                      BIP-39 passphrase
-                    </Label>
-                    <Input
-                      id="lock-passphrase"
-                      name="passphrase"
-                      type="password"
-                      autoComplete="off"
-                      value={passphrase}
-                      onChange={(event) =>
-                        setPassphrase(event.currentTarget.value)
-                      }
-                      aria-describedby={error !== null ? "lock-error" : undefined}
-                      disabled={isUnlocking}
-                    />
-                    <p className="text-sm text-muted-foreground">
-                      The extra passphrase this wallet was created with. It
-                      is not your vault password — the wrong one opens a
-                      different wallet.
-                    </p>
-                  </div>
-                )}
-
-                {error !== null && (
-                  <p
-                    id="lock-error"
-                    role="alert"
-                    className="bg-coral text-ink border-ink rounded-flat-lg"
-                    style={{
-                      margin: 0,
-                      padding: "0.75rem",
-                      borderWidth: 1,
-                      borderStyle: "solid",
-                      lineHeight: 1.5,
-                    }}
-                  >
-                    {error}
-                  </p>
-                )}
+                {error !== null && <UnlockError message={error} />}
 
                 <Button
                   type="submit"
@@ -449,6 +383,14 @@ export function LockScreen() {
               </form>
 
               <p style={{ margin: 0, textAlign: "center", lineHeight: 1.5 }}>
+                {/* U2b (§5.9): forgetting the password does NOT restore
+                    the wallet — there is no password recovery. Only the
+                    seed phrase restores it (docs/vault-design.md). The
+                    old link said "Forgotten password? Restore wallet",
+                    which read as if forgetting the password restores
+                    the wallet. */}
+                A forgotten password cannot be recovered — only your seed
+                phrase restores the wallet.{' '}
                 <Link
                   to="/import-wallet"
                   className="text-ink py-3.5 -my-3.5"
@@ -457,32 +399,12 @@ export function LockScreen() {
                     textUnderlineOffset: "0.2em",
                   }}
                 >
-                  Forgotten password? Restore wallet
+                  Restore with your seed phrase
                 </Link>
               </p>
             </>
           )}
 
-          {/* Lane 5: the auto-lock note only applies with a vault. With
-              no vault it told a user with no wallet to "configure it in
-              Security settings" — dead guidance on the setup screen.
-              It also only applies with a password: a passwordless vault
-              has nothing to lock. */}
-          {!noVault && vaultHasPassword && (
-          <p
-            style={{
-              margin: 0,
-              fontSize: "0.875rem",
-              lineHeight: 1.5,
-              textAlign: "center",
-            }}
-          >
-            Auto-lock hides derived addresses and pauses signing.{' '}
-            <Link to="/security" className="text-ink underline underline-offset-4 py-3.5 -my-3.5">
-              Security settings
-            </Link>
-          </p>
-          )}
         </CardContent>
       </Card>
     </div>

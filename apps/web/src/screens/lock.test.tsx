@@ -111,7 +111,7 @@ describe('lock screen', () => {
       await act(async () => {
         button.click();
       });
-      expect(unlockVault).toHaveBeenCalledWith('correct horse', '');
+      expect(unlockVault).toHaveBeenCalledWith('correct horse');
       expect(mounted.div.textContent).toContain('Dashboard marker');
     } finally {
       await mounted.cleanup();
@@ -132,19 +132,27 @@ describe('lock screen', () => {
     // jsdom does no layout, so the test asserts the classes that set
     // the height: py-3.5 with -my-3.5 expands the inline links' hit
     // area without changing the line height.
+    // U2b (§5.9): the auto-lock note (and its Security settings link)
+    // is gone from the Unlock page — the explanation lives in
+    // Security now — so the locked state has no /security link any
+    // more; the restore link carries the corrected copy instead.
     setWallet('locked', vi.fn(async () => {}));
     const mounted = await mountScreen();
     try {
       const forgotten = mounted.div.querySelector(
         'a[href="/import-wallet"]',
       );
-      expect(forgotten?.textContent).toContain('Forgotten password?');
+      expect(forgotten?.textContent).toContain(
+        'Restore with your seed phrase',
+      );
       expect(forgotten?.className).toContain('py-3.5');
       expect(forgotten?.className).toContain('-my-3.5');
-      const security = mounted.div.querySelector('a[href="/security"]');
-      expect(security?.textContent).toContain('Security settings');
-      expect(security?.className).toContain('py-3.5');
-      expect(security?.className).toContain('-my-3.5');
+      expect(mounted.div.textContent).toContain(
+        'A forgotten password cannot be recovered',
+      );
+      expect(mounted.div.textContent).not.toContain(
+        'Auto-lock hides derived addresses and pauses signing.',
+      );
     } finally {
       await mounted.cleanup();
     }
@@ -221,22 +229,21 @@ describe('lock screen', () => {
     }
   });
 
-  it('shows the passphrase field only when a passphrase is used', async () => {
+  it('shows a single password option and no passphrase field', async () => {
     const unlockVault = vi.fn(async () => {});
     setWallet('locked', unlockVault);
     setPassphraseUsed(true);
     const mounted = await mountScreen();
     try {
-      const passphrase = mounted.div.querySelector(
-        '#lock-passphrase',
-      ) as HTMLInputElement;
-      expect(passphrase).not.toBeNull();
+      // U2b (§5.9): the Unlock page is a single password option only —
+      // no BIP-39 passphrase field, even for a wallet created with one.
+      expect(mounted.div.querySelector('#lock-passphrase')).toBeNull();
       const password = mounted.div.querySelector(
         '#lock-password',
       ) as HTMLInputElement;
+      expect(password).not.toBeNull();
       await act(async () => {
         setInputValue(password, 'correct horse');
-        setInputValue(passphrase, 'TREZOR');
       });
       const button = [...mounted.div.querySelectorAll('button')].find(
         (candidate) => candidate.textContent === 'Unlock',
@@ -244,7 +251,7 @@ describe('lock screen', () => {
       await act(async () => {
         button.click();
       });
-      expect(unlockVault).toHaveBeenCalledWith('correct horse', 'TREZOR');
+      expect(unlockVault).toHaveBeenCalledWith('correct horse');
       expect(mounted.div.textContent).toContain('Dashboard marker');
     } finally {
       await mounted.cleanup();
@@ -275,7 +282,7 @@ describe('lock screen', () => {
     const mounted = await mountScreen(['/lock?from=/assets/btc']);
     try {
       await unlockWith(mounted.div, 'correct horse');
-      expect(unlockVault).toHaveBeenCalledWith('correct horse', '');
+      expect(unlockVault).toHaveBeenCalledWith('correct horse');
       expect(mounted.div.textContent).toContain('Asset detail marker');
       expect(mounted.div.textContent).not.toContain('Dashboard marker');
     } finally {
@@ -355,7 +362,7 @@ describe('lock screen', () => {
       await act(async () => {
         button.click();
       });
-      expect(unlockVault).toHaveBeenCalledWith('', '');
+      expect(unlockVault).toHaveBeenCalledWith('');
       expect(mounted.div.textContent).toContain('Dashboard marker');
     } finally {
       await mounted.cleanup();
