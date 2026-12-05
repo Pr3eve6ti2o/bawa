@@ -371,7 +371,7 @@ export function PriceAlertsScreen() {
           Price alerts
         </h1>
         <p className="text-sm text-muted-foreground">
-          Get told when a token you hold crosses a price you pick.
+          Get told when a token crosses a price you pick.
         </p>
       </header>
 

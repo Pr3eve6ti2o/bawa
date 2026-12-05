@@ -182,7 +182,9 @@ describe('TrackTransactionScreen', () => {
     const input = div.querySelector<HTMLInputElement>('#track-chain');
     expect(input).not.toBeNull();
     // Closed, the picker shows only the selected chain.
-    expect(input?.value).toBe('Bitcoin');
+    // Deep Audit 2 (C-F15): the default chain is Ethereum now, not
+    // Bitcoin — the genesis-BTC example handler still picks BTC.
+    expect(input?.value).toBe('Ethereum');
     await act(async () => {
       input!.focus();
       input!.click();
@@ -214,6 +216,9 @@ describe('TrackTransactionScreen', () => {
     mounted = mount();
     const { div } = mounted;
 
+    // Deep Audit 2 (C-F15): the default chain is Ethereum now, so
+    // this BTC lookup picks Bitcoin first.
+    await pickChain(div, 'Bitcoin');
     setInputValue(div.querySelector<HTMLInputElement>('#transaction-hash'), btcHash);
     await clickButton(div, 'Look up');
 
@@ -539,6 +544,9 @@ describe('TrackTransactionScreen', () => {
     } as never);
     mounted = mount();
     const { div } = mounted;
+    // Deep Audit 2 (C-F15): the default chain is Ethereum now, so
+    // this BTC lookup picks Bitcoin first.
+    await pickChain(div, 'Bitcoin');
     const input = findInputByLabel(div, 'Transaction hash');
     setInputValue(input, btcHash);
     await act(async () => {
@@ -725,6 +733,9 @@ describe('TrackTransactionScreen — malformed hashes (S8-02b)', () => {
     mounted = mount();
     const { div } = mounted;
 
+    // Deep Audit 2 (C-F15): the default chain is Ethereum now, so
+    // this wrong-chain case picks Bitcoin first.
+    await pickChain(div, 'Bitcoin');
     setInputValue(div.querySelector<HTMLInputElement>('#transaction-hash'), `0x${'ab'.repeat(32)}`);
     await clickButton(div, 'Look up');
 

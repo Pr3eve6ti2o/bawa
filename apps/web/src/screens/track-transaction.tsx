@@ -20,7 +20,7 @@ import {
   type TrackerLookupResult,
   type TrackerActivityResult,
 } from '../wallet/tracker';
-import { detectAddressFormat } from '../wallet/address-detection';
+import { detectAddressFormat, shortenAddress } from '../wallet/address-detection';
 import { Button } from '../ui/components/button';
 import { Input } from '../ui/components/input';
 import { Label } from '../ui/components/label';
@@ -269,11 +269,13 @@ export function TrackTransactionScreen() {
   const [searchParams] = useSearchParams();
   // P1 (Lane S1): the chain starts at the last-used chain — the
   // shared last-used pick — unless the URL names one (?chain=).
+  // Deep Audit 2 (C-F15): the fallback is Ethereum, matching
+  // Address book and Price alerts — Track used to open on Bitcoin.
   const [chain, setChain] = useState<ChainId>(
     () =>
       SUPPORTED_CHAINS.find((id) => id === searchParams.get('chain')) ??
       readLastUsedChain(SUPPORTED_CHAINS) ??
-      'btc',
+      'eth',
   );
   const [hash, setHash] = useState(() => searchParams.get('hash') ?? '');
   const [tonAddress, setTonAddress] = useState('');
@@ -729,11 +731,24 @@ export function TrackTransactionScreen() {
                     to={`/transactions/${encodeURIComponent(tx.hash)}`}
                     className='flex flex-wrap items-center justify-between gap-2 rounded-flat-sm border p-3 text-base hover:bg-panel-hover'
                   >
+                    {/* Deep Audit 2 (C-F13): the row used to show
+                        only direction | amount | numeric date — no
+                        counterparty, no status — while Activity rows
+                        show both. The date was already spelled out
+                        (Batch 1 U-TRACKDATE); counterparty + status
+                        join it here. Full TxRow unification stays a
+                        follow-up (C U4). */}
                     <span className='font-medium'>{directionLabel(tx.direction)}</span>
                     {' '}
                     <span>{amountLabel(tx.amountBaseUnits, chain, true)}</span>
                     {' '}
-                    <span className='text-muted-foreground'>{dateLabel(tx.timestamp, true)}</span>
+                    <span className='text-muted-foreground'>
+                      {tx.counterparty !== null && tx.counterparty !== ''
+                        ? `${tx.direction === 'in' ? 'From ' : tx.direction === 'out' ? 'To ' : ''}${shortenAddress(tx.counterparty)} · `
+                        : ''}
+                      {dateLabel(tx.timestamp, true)}
+                      {` · ${tx.status === 'failed' ? 'Failed' : tx.status === 'pending' ? 'Pending' : 'Confirmed'}`}
+                    </span>
                   </Link>
                 </li>
               ))}

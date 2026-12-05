@@ -648,6 +648,11 @@ export function ActivityTimelineScreen() {
                             {day.labels.map((entry) => (
                               <li
                                 key={entry.label}
+                                // Deep Audit 2 (C-F14): long labels
+                                // truncate with "…" and were unreadable
+                                // anywhere — the full label rides on
+                                // title now.
+                                title={entry.label}
                                 className="min-w-0 rounded-flat-sm border border-ink bg-paper px-2 py-1 text-sm font-semibold text-ink"
                               >
                                 {entry.label}{" "}
