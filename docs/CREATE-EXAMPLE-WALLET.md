@@ -84,7 +84,7 @@ creation works.
 Open `http://localhost:4173`. You should see the Welcome screen, with
 options to create a wallet, import one, or add a watch-only wallet. Create
 a fresh wallet, write the 24-word phrase down on paper, and the dashboard
-opens with 22 native assets plus 22 default tokens (44 rows). A balance
+opens with 22 native assets plus 22 default tokens (22 grouped rows). A balance
 shows as unavailable when its provider cannot be reached; it is never
 shown as an invented figure.
 
