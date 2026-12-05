@@ -23,4 +23,4 @@ Generators:
 - `generate-llms-txt.mjs` — generates `apps/web/public/llms.txt` + `llms-full.txt`; `--check` is the freshness gate (never hand-edit the generated files).
 - `generate-templates/` — template generation.
 
-Tests in this directory: `build-wallet.test.mjs`, `plan-build.test.mjs`, `validate-registry.test.mjs`, `verify-token-bitget.test.mjs`, `crypto-architecture.test.js`. `scripts/setup.mjs` and `scripts/run-test-suites.mjs` no longer exist (removed 2026-12-02 as dead code).
+Tests in this directory: `build-wallet.test.mjs`, `plan-build.test.mjs`, `validate-registry.test.mjs`, `verify-token-bitget.test.mjs`, `crypto-architecture.test.js`. scripts/setup.mjs and scripts/run-test-suites.mjs no longer exist (removed 2026-12-02 as dead code).
