@@ -188,6 +188,11 @@ export function PaymentCreateScreen() {
     ];
   });
   const [tokenFilter, setTokenFilter] = useState('');
+  // Deep Audit 2 (D U4): each chain group collapses behind its header
+  // — all 30 chains fully expanded ran to ~5,000px. A group opens
+  // when it holds a selection, when the filter matches inside it, or
+  // when the merchant opened it; everything else starts collapsed.
+  const [expandedChains, setExpandedChains] = useState<ReadonlySet<ChainId>>(new Set());
   const [priceChain, setPriceChain] = useState<ChainId>(
     () => prefill?.chain ?? (payableChains.includes('eth') ? 'eth' : payableChains[0] ?? 'eth'),
   );
@@ -789,115 +794,7 @@ export function PaymentCreateScreen() {
             <p className="text-sm text-muted-foreground">{selectedSummary}</p>
           </fieldset>
 
-          {mode === 'specific' && (
-            <section aria-labelledby="pay-token-list-heading" className="space-y-3">
-              <h3 id="pay-token-list-heading" className="font-semibold text-ink">
-                Tokens
-              </h3>
-              <div className="space-y-1">
-                <Label htmlFor="payment-token-filter" className="sr-only">
-                  Find a token by ticker or name
-                </Label>
-                <Input
-                  id="payment-token-filter"
-                  type="text"
-                  value={tokenFilter}
-                  onChange={(event) => setTokenFilter(event.target.value)}
-                  placeholder="Find a token — e.g. USDC"
-                  height="md"
-                />
-              </div>
-              {devnetEnabled && (
-                <p className="text-sm text-muted-foreground">
-                  In devnet test mode only native coins are listed, plus any Sepolia
-                  token contracts you added — the default tokens are mainnet contracts
-                  that don&apos;t exist on Sepolia.
-                </p>
-              )}
-              {payableChains.map((chain) => {
-                const config = chainConfig(chain);
-                const tokens = tokensForChain(chain).filter(tokenMatchesFilter);
-                const nativeMatches = chainMatchesFilter(chain);
-                if (!nativeMatches && tokens.length === 0) return null;
-                const nativeKey = tokenOptionKey(chain);
-                return (
-                  <section key={chain} aria-label={`${config.displayName} tokens`} className="space-y-2">
-                    <h4 className="flex min-h-11 items-center gap-2 text-base font-semibold text-ink">
-                      <ChainLogo chain={chain} size={24} />
-                      {config.displayName}
-                    </h4>
-                    <ul className="space-y-2">
-                      {nativeMatches && (
-                        <li>
-                          <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-flat-sm border border-ink bg-paper hover:bg-sun px-2 text-base text-ink">
-                            <input
-                              type="checkbox"
-                              checked={selected.includes(nativeKey)}
-                              onChange={() => toggleSelected(chain)}
-                              aria-label={`${config.displayName} · ${config.symbol} · Native coin`}
-                              className="size-5 shrink-0 accent-ink"
-                            />
-                            <ChainLogo chain={chain} size={24} />
-                            <span className="min-w-0 flex-1 truncate font-semibold">
-                              {config.displayName} · {config.symbol} · Native coin
-                            </span>
-                          </label>
-                        </li>
-                      )}
-                      {tokens.map((candidate) => {
-                        const key = tokenOptionKey(chain, candidate.contract);
-                        return (
-                          <li key={key}>
-                            <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-flat-sm border border-ink bg-paper hover:bg-sun px-2 text-base text-ink">
-                              <input
-                                type="checkbox"
-                                checked={selected.includes(key)}
-                                onChange={() => toggleSelected(chain, candidate.contract)}
-                                aria-label={`${candidate.name} · ${candidate.symbol} · ${config.displayName}`}
-                                className="size-5 shrink-0 accent-ink"
-                              />
-                              <TokenLogo
-                                symbol={candidate.symbol}
-                                size={24}
-                                iconUrl={candidate.iconUrl ?? null}
-                                allowSymbolLogo={isDefaultToken(candidate)}
-                              />
-                              <span className="min-w-0 flex-1 truncate">
-                                {candidate.name} · {candidate.symbol}
-                                {isVerifiedToken(candidate) ? (
-                                  <Badge
-                                    size="sm"
-                                    variant="success"
-                                    className="ml-2 whitespace-nowrap"
-                                    icon={<BawaIcon name="check" aria-hidden="true" />}
-                                  >
-                                    Verified
-                                  </Badge>
-                                ) : (
-                                  <span className="ml-2">Unverified</span>
-                                )}
-                                <span className="font-normal text-ink">
-                                  {` · ${config.displayName} · ${shortContract(candidate.contract)}`}
-                                </span>
-                              </span>
-                            </label>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </section>
-                );
-              })}
-              {selected.length > 0 && (
-                <div>
-                  <Button type="button" variant="secondary" onClick={() => setSelected([])}>
-                    Clear selection
-                  </Button>
-                </div>
-              )}
-            </section>
-          )}
-
+          {/* Deep Audit 2 (D-F16): the Price fields sit directly under the selection summary now - they used to sit below the whole 30-chain token list, ~5,000px down. */}
           {(mode === 'all' || selected.length > 0) && (
             <section aria-labelledby="pay-create-price-heading" className="space-y-3">
               <h3 id="pay-create-price-heading" className="font-semibold text-ink">
@@ -1013,6 +910,149 @@ export function PaymentCreateScreen() {
                       payer picks one and sees its amount.
                     </p>
                   )}
+                </div>
+              )}
+            </section>
+          )}
+
+          {mode === 'specific' && (
+            <section aria-labelledby="pay-token-list-heading" className="space-y-3">
+              <h3 id="pay-token-list-heading" className="font-semibold text-ink">
+                Tokens
+              </h3>
+              <div className="space-y-1">
+                <Label htmlFor="payment-token-filter" className="sr-only">
+                  Find a token by ticker or name
+                </Label>
+                <Input
+                  id="payment-token-filter"
+                  type="text"
+                  value={tokenFilter}
+                  onChange={(event) => setTokenFilter(event.target.value)}
+                  placeholder="Find a token — e.g. USDC"
+                  height="md"
+                />
+              </div>
+              {devnetEnabled && (
+                <p className="text-sm text-muted-foreground">
+                  In devnet test mode only native coins are listed, plus any Sepolia
+                  token contracts you added — the default tokens are mainnet contracts
+                  that don&apos;t exist on Sepolia.
+                </p>
+              )}
+              {payableChains.map((chain) => {
+                const config = chainConfig(chain);
+                const tokens = tokensForChain(chain).filter(tokenMatchesFilter);
+                const nativeMatches = chainMatchesFilter(chain);
+                if (!nativeMatches && tokens.length === 0) return null;
+                const nativeKey = tokenOptionKey(chain);
+                // Deep Audit 2 (D U4): a group is open when it holds a
+                // selection, when the filter matches inside it, or
+                // when the merchant opened it — otherwise collapsed.
+                const selectedOnChain = selected.filter(
+                  (key) => key.split(':')[0] === chain,
+                ).length;
+                const expanded =
+                  filter !== '' || selectedOnChain > 0 || expandedChains.has(chain);
+                const optionCount = tokens.length + (nativeMatches ? 1 : 0);
+                return (
+                  <section key={chain} aria-label={`${config.displayName} tokens`} className="space-y-2">
+                    <button
+                      type="button"
+                      aria-expanded={expanded}
+                      aria-label={`${config.displayName} tokens${selectedOnChain > 0 ? `, ${selectedOnChain} selected` : ''}`}
+                      onClick={() =>
+                        setExpandedChains((current) => {
+                          const next = new Set(current);
+                          if (next.has(chain)) next.delete(chain);
+                          else next.add(chain);
+                          return next;
+                        })
+                      }
+                      className="flex min-h-11 w-full items-center gap-2 text-left text-base font-semibold text-ink"
+                    >
+                      <ChainLogo chain={chain} size={24} />
+                      <span className="min-w-0 flex-1 truncate">{config.displayName}</span>
+                      <span className="shrink-0 text-sm font-normal text-muted-foreground">
+                        {selectedOnChain > 0
+                          ? `${selectedOnChain} selected`
+                          : `${optionCount} token${optionCount === 1 ? '' : 's'}`}
+                      </span>
+                      <BawaIcon
+                        name="chevron-down"
+                        aria-hidden="true"
+                        className={expanded ? 'size-5 shrink-0 rotate-180' : 'size-5 shrink-0'}
+                      />
+                    </button>
+                    {expanded && (
+                    <ul className="space-y-2">
+                      {nativeMatches && (
+                        <li>
+                          <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-flat-sm border border-ink bg-paper hover:bg-sun px-2 text-base text-ink">
+                            <input
+                              type="checkbox"
+                              checked={selected.includes(nativeKey)}
+                              onChange={() => toggleSelected(chain)}
+                              aria-label={`${config.displayName} · ${config.symbol} · Native coin`}
+                              className="size-5 shrink-0 accent-ink"
+                            />
+                            <ChainLogo chain={chain} size={24} />
+                            <span className="min-w-0 flex-1 truncate font-semibold">
+                              {config.displayName} · {config.symbol} · Native coin
+                            </span>
+                          </label>
+                        </li>
+                      )}
+                      {tokens.map((candidate) => {
+                        const key = tokenOptionKey(chain, candidate.contract);
+                        return (
+                          <li key={key}>
+                            <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-flat-sm border border-ink bg-paper hover:bg-sun px-2 text-base text-ink">
+                              <input
+                                type="checkbox"
+                                checked={selected.includes(key)}
+                                onChange={() => toggleSelected(chain, candidate.contract)}
+                                aria-label={`${candidate.name} · ${candidate.symbol} · ${config.displayName}`}
+                                className="size-5 shrink-0 accent-ink"
+                              />
+                              <TokenLogo
+                                symbol={candidate.symbol}
+                                size={24}
+                                iconUrl={candidate.iconUrl ?? null}
+                                allowSymbolLogo={isDefaultToken(candidate)}
+                              />
+                              <span className="min-w-0 flex-1 truncate">
+                                {candidate.name} · {candidate.symbol}
+                                {isVerifiedToken(candidate) ? (
+                                  <Badge
+                                    size="sm"
+                                    variant="success"
+                                    className="ml-2 whitespace-nowrap"
+                                    icon={<BawaIcon name="check" aria-hidden="true" />}
+                                  >
+                                    Verified
+                                  </Badge>
+                                ) : (
+                                  <span className="ml-2">Unverified</span>
+                                )}
+                                <span className="font-normal text-ink">
+                                  {` · ${config.displayName} · ${shortContract(candidate.contract)}`}
+                                </span>
+                              </span>
+                            </label>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    )}
+                  </section>
+                );
+              })}
+              {selected.length > 0 && (
+                <div>
+                  <Button type="button" variant="secondary" onClick={() => setSelected([])}>
+                    Clear selection
+                  </Button>
                 </div>
               )}
             </section>

@@ -161,6 +161,19 @@ async function chooseSpecificMode(): Promise<void> {
   });
 }
 
+// Deep Audit 2 (D U4): chain groups start collapsed — open one by
+// its header before touching the rows inside it.
+async function expandChain(name: string): Promise<void> {
+  await act(async () => {
+    const header = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('button[aria-expanded]'),
+    ).find((button) => button.textContent?.includes(name));
+    expect(header).not.toBeUndefined();
+    header?.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
 async function fillAmountAndLabel(amount: string, label: string): Promise<void> {
   await act(async () => {
     const amountInput = document.querySelector<HTMLInputElement>('#payment-amount');
@@ -274,6 +287,7 @@ describe('payment create wizard', () => {
     try {
       await goToStep2();
       await chooseSpecificMode();
+      await expandChain('Ethereum');
       // Lane 6B (mobile): the token-filter placeholder must fit a
       // 390px input — the sr-only label keeps the full wording; the
       // placeholder stays short.
@@ -372,6 +386,8 @@ describe('payment create wizard', () => {
     try {
       await goToStep2();
       await chooseSpecificMode();
+      await expandChain('Ethereum');
+      await expandChain('Solana');
       const ethNative = document.querySelector<HTMLInputElement>(
         'input[aria-label="Ethereum · ETH · Native coin"]',
       );
@@ -503,6 +519,7 @@ describe('payment create wizard', () => {
     try {
       await goToStep2();
       await chooseSpecificMode();
+      await expandChain('Ethereum');
       const ethNative = document.querySelector<HTMLInputElement>(
         'input[aria-label="Ethereum · ETH · Native coin"]',
       );
@@ -538,6 +555,67 @@ describe('payment create wizard', () => {
       expect(amount?.closest('div')?.textContent ?? document.body.textContent).toContain(
         'Amount (USDC)',
       );
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('starts chain groups collapsed and opens them from the header or the filter (Deep Audit 2, D U4)', async () => {
+    setWallet();
+    const { cleanup } = await mount();
+    try {
+      await goToStep2();
+      await chooseSpecificMode();
+      // Collapsed: no token rows in the DOM yet.
+      expect(
+        document.querySelector('input[aria-label="Ethereum · ETH · Native coin"]'),
+      ).toBeNull();
+      await expandChain('Ethereum');
+      expect(
+        document.querySelector('input[aria-label="Ethereum · ETH · Native coin"]'),
+      ).not.toBeNull();
+      // Typing in the filter expands the matching group on its own.
+      await act(async () => {
+        const filter = document.querySelector<HTMLInputElement>('#payment-token-filter');
+        const setter = Object.getOwnPropertyDescriptor(
+          window.HTMLInputElement.prototype,
+          'value',
+        )?.set;
+        setter?.call(filter, 'solana');
+        filter?.dispatchEvent(new Event('input', { bubbles: true }));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(
+        document.querySelector('input[aria-label="Solana · SOL · Native coin"]'),
+      ).not.toBeNull();
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('renders the Price fields above the token list once a token is picked (Deep Audit 2, D-F16)', async () => {
+    setWallet();
+    const { cleanup } = await mount();
+    try {
+      await goToStep2();
+      await chooseSpecificMode();
+      await expandChain('Ethereum');
+      const ethNative = document.querySelector<HTMLInputElement>(
+        'input[aria-label="Ethereum · ETH · Native coin"]',
+      );
+      await act(async () => {
+        ethNative?.click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      const amount = document.querySelector('#payment-amount');
+      const filter = document.querySelector('#payment-token-filter');
+      expect(amount).not.toBeNull();
+      expect(filter).not.toBeNull();
+      // The Price fields come before the token list in the document.
+      expect(
+        (amount as Element).compareDocumentPosition(filter as Element) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).not.toBe(0);
     } finally {
       await cleanup();
     }
