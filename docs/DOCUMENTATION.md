@@ -186,7 +186,7 @@ literal-based, so multiline values (key on one line, value on the
 next) and indirect references (`const mnemonic = getMnemonic()`) are
 not detected.
 
-What a failure looks like: locations only — `  <file>:<line>` on
+What a failure looks like: locations only — indented `<file>:<line>` on
 stderr, never the matching text. An unreadable file fails at
 `<file>:0`. Scope is the tracked tree; tracked files are always
 scanned, even under build or dependency trees.
@@ -226,7 +226,7 @@ than passing vacuously, when `.git` is unavailable.
 ### Drift marker semantics
 
 The drift step extracts the marker from the FIRST line in
-`WALLET_BUILDER.md` containing `Generated `, with a greedy `sed`
+`WALLET_BUILDER.md` containing `Generated` (with a trailing space), with a greedy `sed`
 (`.github/workflows/ci.yml`, `docs-checks` job):
 
 ```text
@@ -236,12 +236,12 @@ marker=$(grep -F "Generated " WALLET_BUILDER.md | head -1 | sed -n 's/.*from cha
 Because `.*` is greedy, the LAST `from chains.ts at <hex>` on that
 line is the operative marker. At the 2026-12-05 tip there is exactly
 one such line (`WALLET_BUILDER.md:140`), and the extraction yields
-`cafe6cf0` — the newest re-verification on the line.
+`7741792d` — the newest re-verification on the line.
 
 Rule: when recording a re-verification, append the new `from
 chains.ts at <hex>` AFTER the newest one on the line — at the end,
 never before it. A note naming an older commit placed after the
 newest one silently regresses the marker, and the drift check would
 then compare against the older commit. Do not add a second
-`Generated ` line: `head -1` takes the first one and ignores the
+`Generated` line: `head -1` takes the first one and ignores the
 rest.
