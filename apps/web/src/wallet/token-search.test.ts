@@ -6,7 +6,10 @@
 // (a reviewed listing is the verification — here the CoinGecko
 // listing for that exact chain + contract).
 import { describe, expect, it, vi } from 'vitest';
-import { searchTokensByNameOrTicker } from './token-search';
+import {
+  searchTokensByContractAddress,
+  searchTokensByNameOrTicker,
+} from './token-search';
 
 function searchFetch(handlers: {
   search?: unknown;
@@ -477,5 +480,169 @@ describe('searchTokensByNameOrTicker', () => {
       expect(result.candidates[0]?.chain).toBe('eth');
       expect(result.candidates[0]?.verified).toBe(true);
     }
+  });
+});
+
+describe('searchTokensByContractAddress', () => {
+  // Pair fixtures in the DexScreener search shape (verified live
+  // 2026-12-05 for CAKE on bsc: pairs[].chainId + baseToken/
+  // quoteToken {address, name, symbol} + liquidity.usd).
+  const CAKE = '0x0E09FaBB73Bd3Ade0a17ECC321fD13a19e81cE82';
+  const CAKE_PAIR = {
+    chainId: 'bsc',
+    dexId: 'pancakeswap',
+    pairAddress: '0xAfB2Da14056725E3BA3a30dD846B6BBbd7886c56',
+    baseToken: {
+      address: CAKE,
+      name: 'PancakeSwap Token',
+      symbol: 'Cake',
+    },
+    quoteToken: {
+      address: '0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173',
+      name: 'Wrapped BNB',
+      symbol: 'WBNB',
+    },
+    liquidity: { usd: 1234567 },
+  };
+
+  function dexFetch(
+    payload: unknown,
+    status = 200,
+  ): typeof fetch {
+    return vi.fn(async (url: string) => {
+      if (!url.includes('/latest/dex/search?q=')) {
+        throw new Error(`unexpected url ${url}`);
+      }
+      return {
+        ok: status >= 200 && status < 300,
+        status,
+        json: async () => payload,
+        headers: { get: (_name: string): string | null => null },
+      };
+    }) as unknown as typeof fetch;
+  }
+
+  it('resolves a contract to its chain with name and symbol, unverified, decimals unknown', async () => {
+    const result = await searchTokensByContractAddress(
+      CAKE,
+      dexFetch({ schemaVersion: '1.0.0', pairs: [CAKE_PAIR] }),
+    );
+    expect(result).toEqual({
+      status: 'found',
+      candidates: [
+        {
+          chain: 'bsc',
+          contract: CAKE,
+          name: 'PancakeSwap Token',
+          symbol: 'Cake',
+          decimals: null,
+          coingeckoId: '',
+          verified: false,
+        },
+      ],
+    });
+  });
+
+  it('returns one candidate per chain, best-liquidity chain first', async () => {
+    const contract = '0x1111111111111111111111111111111111111111';
+    const token = { address: contract, name: 'Test Token', symbol: 'TEST' };
+    const other = {
+      address: '0x2222222222222222222222222222222222222222',
+      name: 'Other',
+      symbol: 'OTH',
+    };
+    const pairs = [
+      // Two eth pairs: one candidate, the higher liquidity wins.
+      {
+        chainId: 'ethereum',
+        baseToken: token,
+        quoteToken: other,
+        liquidity: { usd: 1000000 },
+      },
+      {
+        chainId: 'ethereum',
+        baseToken: token,
+        quoteToken: other,
+        liquidity: { usd: 2000000 },
+      },
+      // Quote-side match on base.
+      {
+        chainId: 'base',
+        baseToken: other,
+        quoteToken: token,
+        liquidity: { usd: 750000 },
+      },
+      // Lower-liquidity chain last.
+      {
+        chainId: 'bsc',
+        baseToken: token,
+        quoteToken: other,
+        liquidity: { usd: 5000 },
+      },
+      // Neither side matches — dropped.
+      {
+        chainId: 'bsc',
+        baseToken: other,
+        quoteToken: other,
+        liquidity: { usd: 99999999 },
+      },
+      // A chain the wallet does not support — dropped.
+      {
+        chainId: 'unknown-chain',
+        baseToken: token,
+        quoteToken: other,
+        liquidity: { usd: 99999999 },
+      },
+    ];
+    const result = await searchTokensByContractAddress(
+      contract,
+      dexFetch({ pairs }),
+    );
+    expect(result.status).toBe('found');
+    if (result.status === 'found') {
+      expect(result.candidates.map((c) => c.chain)).toEqual([
+        'eth',
+        'base',
+        'bsc',
+      ]);
+      expect(result.candidates.every((c) => c.verified === false)).toBe(true);
+      expect(result.candidates.every((c) => c.decimals === null)).toBe(true);
+    }
+  });
+
+  it('reports not-found when no pair carries the contract, or the query is blank', async () => {
+    const result = await searchTokensByContractAddress(
+      '0x0000000000000000000000000000000000000000',
+      dexFetch({ pairs: [CAKE_PAIR] }),
+    );
+    expect(result).toEqual({ status: 'not-found' });
+    expect(
+      await searchTokensByContractAddress(
+        '   ',
+        dexFetch({ pairs: [CAKE_PAIR] }),
+      ),
+    ).toEqual({ status: 'not-found' });
+    expect(
+      await searchTokensByContractAddress(
+        CAKE,
+        dexFetch({ pairs: [] }),
+      ),
+    ).toEqual({ status: 'not-found' });
+  });
+
+  it('reports an error, not not-found, when the search fails', async () => {
+    const rateLimited = await searchTokensByContractAddress(
+      CAKE,
+      dexFetch({}, 429),
+    );
+    expect(rateLimited.status).toBe('error');
+    if (rateLimited.status === 'error') {
+      expect(rateLimited.reason).toContain('rate-limiting');
+    }
+    const failing = vi.fn(async () => {
+      throw new Error('Network error: dexscreener unreachable');
+    }) as unknown as typeof fetch;
+    const failed = await searchTokensByContractAddress(CAKE, failing);
+    expect(failed.status).toBe('error');
   });
 });

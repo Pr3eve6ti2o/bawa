@@ -16,8 +16,9 @@
 // Transactions filter, Import, Address book, Networks, and (wired by
 // Lane S4) Swap and Receive. One component, one behaviour:
 // - search box (name, symbol or chain id);
-// - chain-family grouping (EVM / Solana / Bitcoin / TRON / TON / Other),
-//   with the Recent picks first — the list is grouped, never a flat 87;
+// - chain-family grouping (EVM / Solana / Bitcoin / TRON / TON /
+//   Cosmos / Other), with the Recent picks first — the list is
+//   grouped, never a flat 87;
 // - logo + name + chain on every row (ChainLogo, the real chain mark);
 // - the last-used chain is recorded on every pick (LAST_USED_CHAIN_KEY)
 //   so the flows can pre-select it and the common case needs no chain
@@ -128,17 +129,25 @@ export function recordLastUsedChain(chain: ChainId): void {
 /** The family a chain belongs to, as a stable id — one implementation
     shared by the picker and the Networks screen (T1-8): the two used
     to disagree on TRON (picker: "TRON", Networks: "Other"). */
-export type ChainFamily = 'evm' | 'solana' | 'bitcoin' | 'tron' | 'ton' | 'other';
+export type ChainFamily =
+  | 'evm'
+  | 'solana'
+  | 'bitcoin'
+  | 'tron'
+  | 'ton'
+  | 'cosmos'
+  | 'other';
 
 /** The order family groups render in: EVM first, then the
-    single-chain families, then everything else. Shared by the picker
-    and the Networks tabs. */
+    single-chain families, then Cosmos, then everything else. Shared
+    by the picker and the Networks tabs. */
 export const CHAIN_FAMILY_ORDER: readonly ChainFamily[] = [
   'evm',
   'solana',
   'bitcoin',
   'tron',
   'ton',
+  'cosmos',
   'other',
 ];
 
@@ -149,12 +158,18 @@ export const CHAIN_FAMILY_LABELS: Record<ChainFamily, string> = {
   bitcoin: 'Bitcoin',
   tron: 'TRON',
   ton: 'TON',
+  cosmos: 'Cosmos',
   other: 'Other',
 };
 
 /** The family a chain belongs to, derived from the registry data —
     evmChainId for EVM, coinTypeName for the rest — so a chain added
-    to the registry later groups itself without a code change. */
+    to the registry later groups itself without a code change.
+    Cosmos is its own family (§5.4: the nine Cosmos SDK chains used
+    to sit in Other next to Cardano and Starknet, which share nothing
+    with them — same SDK, same IBC ecosystem, same bech32 addresses).
+    'sei' here is the Cosmos side (Sei's coin type); the EVM side
+    ('seiEVM', chain 1329) is caught by the evmChainId check first. */
 export function chainFamilyId(chain: ChainId): ChainFamily {
   const config = chainConfig(chain);
   if (config.evmChainId !== null && config.evmChainId !== undefined) return 'evm';
@@ -169,6 +184,16 @@ export function chainFamilyId(chain: ChainId): ChainFamily {
       return 'tron';
     case 'ton':
       return 'ton';
+    case 'cosmos':
+    case 'osmosis':
+    case 'nativeInjective':
+    case 'tia':
+    case 'dydx':
+    case 'sei':
+    case 'axelar':
+    case 'noble':
+    case 'juno':
+      return 'cosmos';
     default:
       return 'other';
   }

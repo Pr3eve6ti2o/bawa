@@ -2,14 +2,17 @@
  * Add Token dialog (token discovery).
  *
  * One dialog, two modes:
- * - "Add token" (default): pick a chain (EVM → ERC-20, TRON → TRC-20;
- *   BTC/LTC/DOGE are native-coin only; TON Jettons and Solana SPL tokens
- *   are offered too, with the reason shown on a disabled option when a
- *   chain cannot take them),
- *   enter the contract, and add it with its real on-chain metadata and
- *   balance. Bad input gets a specific inline error (role="alert"),
- *   nothing is persisted, nothing is added, the input stays intact and
- *   keeps focus.
+ * - "Add token" (default): type a name, ticker, or contract address
+ *   and the wallet detects the token itself — no chain picker (§5.3).
+ *   A name/ticker resolves through the local registry then CoinGecko;
+ *   a contract resolves through the local registry then DexScreener
+ *   search, which says which chain(s) it trades on. TRON, Solana and
+ *   TON addresses carry their chain in their shape. A token whose
+ *   chain is turned off is not added silently — the dialog says which
+ *   chain is off and points at Networks, where chains turn on and off.
+ *   A token no source finds gets the same pointer, not a dead error.
+ *   The add is two steps: the first Add press checks the token and
+ *   shows a pre-add preview, the second press adds it.
  * - "Add chain": enable one of the 87 registry chains. No free-text
  *   chain field — an 88th chain is impossible by design. Lane E
  *   (2026-11-24): each row shows the chain's real logo (ChainLogo)
@@ -36,11 +39,21 @@
  * to try next) instead of a bare error line; a rate-limit stays a
  * distinct "Search failed" error, never "no token found".
  *
+ * U1 (§5.2/§5.3, 2026-12-05): the chain picker is gone from Add Token
+ * — detection resolves the chain (see detectTokenAddressKind in
+ * wallet/tokens.ts and searchTokensByContractAddress in
+ * wallet/token-search.ts). The preview shows the token, the chain
+ * beside it as a chip, and the contract below it — short form with a
+ * tap to expand and a Copy button for the full value, never a broken
+ * wrap. The Verified mark is the green success badge (trust, not
+ * clutter) with its source as adjacent text, in the Add Token flow
+ * only. The Add Chain list reuses the shared picker's family
+ * grouping (Cosmos is its own family since U1 — the nine Cosmos SDK
+ * chains no longer sit in Other).
+ *
  * Built on the existing dialog.tsx / Button / Input / Label primitives
- * and the 4-colour drawing-illustration style; the chain picker is the
- * shared searchable ChainSearchSelect (P1 Lane S1) — search, family
- * grouping, logo + name, last-used pre-selected — and the Add Chain
- * list reuses its family grouping.
+ * and the 4-colour drawing-illustration style; the Add Chain
+ * list reuses the shared picker's family grouping (P1 Lane S1).
  * The dialog content portals to document.body, as DialogContent does
  * for every dialog in this codebase.
  */
@@ -50,12 +63,12 @@ import { availableFor, chainConfig, filterChains } from '../wallet/chains';
 import { filterAllowedChains } from '../wallet/template';
 import { ChainLogo } from './token-logo';
 import {
-  ChainSearchSelect,
   groupChainsByFamily,
   readLastUsedChain,
   recordLastUsedChain,
 } from './chain-search-select';
 import { Badge } from '../ui/components/badge';
+import { CopyButton } from '../ui/components/copy-button';
 import { BawaIcon } from '../ui/components/icons';
 import {
   humanReasonMessage,
@@ -64,13 +77,14 @@ import {
 import {
   DEFAULT_TOKENS,
   COINGECKO_PLATFORM_FOR_CHAIN,
+  detectTokenAddressKind,
   isDefaultToken,
   isDuplicateToken,
   isVerifiedToken,
   resolveTokenByTickerOrName,
+  resolveTokensByContract,
   shortContract,
   tokenKey,
-  tokenStandardFor,
   validateEvmContractAddress,
   validateSolMintAddress,
   validateTonJettonAddress,
@@ -78,6 +92,7 @@ import {
   verificationSourceOf,
   verifiedSourceLabel,
   type AddressValidation,
+  type TokenAddressKind,
   type TokenRecord,
   type VerifiedSource,
 } from '../wallet/tokens';
@@ -95,6 +110,7 @@ import {
   resolveTokenListVerification,
 } from '../wallet/token-verification';
 import {
+  searchTokensByContractAddress,
   searchTokensByNameOrTicker,
   type TokenSearchCandidate,
 } from '../wallet/token-search';
@@ -136,30 +152,22 @@ function ownerAddressFor(
   return undefined;
 }
 
-/**
- * Lane 1: does this input look like an address the user tried to
- * paste, rather than a ticker? Address-shaped input keeps the strict
- * format error; anything else is resolved as a ticker/name. A ticker
- * is at most 11 characters, so the length rules below can never catch
- * one: EVM addresses start with 0x (or are 32+ hex chars without it),
- * TRON addresses are 34 chars starting with T, Solana mints are
- * 32–44 base58 chars, TON masters start with EQ/UQ/0: or are 48 chars.
- */
-function looksLikeAddressAttempt(raw: string, chain: ChainId): boolean {
-  if (chain === 'trx') return raw.startsWith('T') && raw.length >= 20;
-  if (chain === 'sol') return raw.length >= 32;
-  if (chain === 'ton') {
-    return (
-      raw.startsWith('EQ') ||
-      raw.startsWith('UQ') ||
-      raw.startsWith('0:') ||
-      raw.length >= 40
-    );
-  }
-  return raw.startsWith('0x') || raw.length >= 32;
+/** Format + checksum validation for a detected address kind (§5.3:
+    the chain comes from the shape now, not a picker — the kind is
+    what detectTokenAddressKind returned, so 'evm'/'trx'/'sol'/'ton'
+    are the only kinds that reach here). */
+function validateContractForKind(
+  kind: 'evm' | 'trx' | 'sol' | 'ton',
+  raw: string,
+): AddressValidation {
+  if (kind === 'trx') return validateTronContractAddress(raw);
+  if (kind === 'sol') return validateSolMintAddress(raw);
+  if (kind === 'ton') return validateTonJettonAddress(raw);
+  return validateEvmContractAddress(raw);
 }
 
-/** Format + checksum validation for one chain's contract input. */
+/** Format + checksum validation for a known chain — the preview
+    builder's check, where the chain was already detected. */
 function validateContractFor(chain: ChainId, raw: string): AddressValidation {
   if (chain === 'trx') return validateTronContractAddress(raw);
   if (chain === 'sol') return validateSolMintAddress(raw);
@@ -207,7 +215,11 @@ export function AddTokenDialog({
 }) {
   const wallet = useWallet();
   const [mode, setMode] = useState<'token' | 'chain'>('token');
-  const [chain, setChain] = useState<ChainId>('eth');
+  // U1 (§5.3): no chain state any more — the dialog never asks for
+  // the chain. It is detected from the input on submit (shape for
+  // TRON/Solana/TON, registry + DexScreener for an EVM contract,
+  // registry + CoinGecko for a name/ticker) and carried on the
+  // picked candidate / preview record after that.
   const [contract, setContract] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<ReactNode | null>(null);
@@ -240,13 +252,19 @@ export function AddTokenDialog({
   // but only when the chain + contract being added still match it.
   const [pickedCandidate, setPickedCandidate] =
     useState<TokenSearchCandidate | null>(null);
+  // U1 (§5.2): the preview's contract address is short until tapped
+  // — expanded shows the full value. Reset whenever the preview
+  // changes, so a new token never inherits the old one's expansion.
+  const [contractExpanded, setContractExpanded] = useState(false);
+  useEffect(() => {
+    setContractExpanded(false);
+  }, [preview]);
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Fresh state every time the dialog opens.
   useEffect(() => {
     if (!open) return;
     setMode('token');
-    setChain(readLastUsedChain(availableFor('derive')) ?? 'eth');
     setContract('');
     setError(null);
     setStatus(null);
@@ -271,7 +289,6 @@ export function AddTokenDialog({
   // The picker itself filters again.
   const addableChains = filterAllowedChains(availableFor('derive'));
   const enabledChains = wallet.enabledChains ?? [...addableChains];
-  const chainDisplayName = chainConfig(chain).displayName;
   // Lane 4: the previewed token's verification, for the preview card
   // — the same rule the asset row uses, so the card and the row can
   // never disagree about the tick.
@@ -338,6 +355,66 @@ export function AddTokenDialog({
     return { kind: 'error', reason: remote.reason };
   };
 
+  // U1 (§5.3): one contract-address resolution shared by the submit
+  // path — the local registry first (no network), then DexScreener
+  // search, which says which chain(s) the contract trades on. A
+  // contract that resolves nowhere says so honestly — a token is
+  // never invented, and no chain is ever guessed.
+  const resolveContract = async (
+    normalized: string,
+  ): Promise<QueryResolution> => {
+    const local = resolveTokensByContract(normalized, [
+      ...DEFAULT_TOKENS,
+      ...(wallet.customTokens ?? []),
+    ]);
+    if (local.length > 0) {
+      return {
+        kind: 'found',
+        candidates: local.map((record) => ({
+          chain: record.chain,
+          contract: record.contract,
+          name: record.name,
+          symbol: record.symbol,
+          decimals: record.decimals,
+          coingeckoId: record.coingeckoId ?? '',
+          // Lane 1: the local candidate's verified state, by the
+          // isVerifiedToken rule — a registry default is verified,
+          // an unlisted user-added token is not.
+          verified: isVerifiedToken(record),
+        })),
+      };
+    }
+    const remote = await searchTokensByContractAddress(
+      normalized,
+      globalThis.fetch,
+    );
+    if (remote.status === 'found') {
+      return { kind: 'found', candidates: remote.candidates };
+    }
+    if (remote.status === 'not-found') return { kind: 'not-found' };
+    return { kind: 'error', reason: remote.reason };
+  };
+
+  // U1 (§5.3): a token that is already in the wallet answers
+  // "Already added" even when its chain is off — the duplicate
+  // check runs before the turned-off guidance, so a re-add is never
+  // misread as a chain problem.
+  const isAlreadyAdded = (chainId: ChainId, contractValue: string): boolean =>
+    isDuplicateToken(
+      [...DEFAULT_TOKENS, ...(wallet.customTokens ?? [])],
+      chainId,
+      contractValue,
+    );
+
+  // U1 (§5.3): a token whose chain is turned off is not previewed
+  // or added silently — its rows would stay hidden until the chain
+  // is enabled, so the user would add a token and see nothing. The
+  // guidance names the chain and the Networks section where chains
+  // turn on and off, so the user knows where to enable it and retry.
+  // It is a status, not an error: the token is real, its chain is off.
+  const chainOffGuidance = (chainId: ChainId, tokenLabel: string): string =>
+    `${tokenLabel} is on ${chainConfig(chainId).displayName}, which is turned off. Turn on ${chainConfig(chainId).displayName} in Networks, then add the token.`;
+
   const onSearch = async () => {
     const query = searchQuery.trim();
     if (query === '') {
@@ -372,7 +449,23 @@ export function AddTokenDialog({
   };
 
   const onPickCandidate = (candidate: TokenSearchCandidate) => {
-    setChain(candidate.chain);
+    // U1 (§5.3): a token on a turned-off chain is not filled in for
+    // a silent add — its rows would stay hidden. Say which chain is
+    // off and where to turn it on instead. A token that is already
+    // added still fills the form, so the contract can be checked
+    // (the add then answers "Already added").
+    if (
+      !enabledChains.includes(candidate.chain) &&
+      !isAlreadyAdded(candidate.chain, candidate.contract)
+    ) {
+      setStatus(
+        chainOffGuidance(
+          candidate.chain,
+          `${candidate.name} (${candidate.symbol})`,
+        ),
+      );
+      return;
+    }
     setContract(candidate.contract);
     setSearchCandidates(null);
     setSearchError(null);
@@ -674,7 +767,11 @@ export function AddTokenDialog({
       isVerifiedToken(shown.record) && source !== null ? (
         <>
           Token added —{' '}
-          <Badge size="sm" icon={<BawaIcon name="check" aria-hidden="true" />}>
+          <Badge
+            size="sm"
+            variant="success"
+            icon={<BawaIcon name="check" aria-hidden="true" />}
+          >
             Verified
           </Badge>
           {` by ${verifiedSourceLabel(source)}`}
@@ -699,32 +796,47 @@ export function AddTokenDialog({
       return;
     }
     const raw = contract.trim();
-    // Lane 4: the confirm step — a preview for exactly this chain +
-    // contract is showing, so this press adds the token the user has
-    // just seen. Anything else (an edited contract, a changed chain)
-    // discards the preview on change, so this branch can only fire
-    // for the previewed token.
+    // Lane 4: the confirm step — a preview for exactly this contract
+    // is showing, so this press adds the token the user has just
+    // seen. Anything else (an edited contract) discards the preview
+    // on change, so this branch can only fire for the previewed
+    // token. Contract equality suffices: the preview's own record
+    // carries its chain, and the form no longer has a chain to drift.
     if (
       preview !== null &&
-      preview.record.chain === chain &&
       preview.record.contract.toLowerCase() === raw.toLowerCase()
     ) {
       confirmAdd(preview);
       return;
     }
-    const format = validateContractFor(chain, raw);
-    if (!format.ok) {
-      // Lane 1: the contract field also accepts a ticker/symbol
-      // ("sushi"). An address-shaped input keeps the strict format
-      // error; anything else is resolved as a ticker/name first — one
-      // match is filled in and previewed, several are shown for the
-      // user to pick, none says so honestly (Lane 4: a name that
+    if (raw === '') {
+      setError('Type a token name, ticker, or contract address.');
+      inputRef.current?.focus();
+      return;
+    }
+    // U1 (§5.3): the chain is detected from the input — never asked.
+    // The shape says which family an address is; a name or ticker
+    // resolves through the registry + CoinGecko.
+    const kind: TokenAddressKind = detectTokenAddressKind(raw);
+    if (kind === 'native-coin') {
+      setError(
+        'Bitcoin, Litecoin and Dogecoin are native coins — they have no tokens to add.',
+      );
+      inputRef.current?.focus();
+      return;
+    }
+    if (kind === 'malformed-address') {
+      setError(
+        'That does not look like a token name, ticker, or contract address — check it and try again.',
+      );
+      inputRef.current?.focus();
+      return;
+    }
+    if (kind === 'name-or-ticker') {
+      // Lane 1: the field also accepts a ticker/symbol ("sushi") —
+      // one match is filled in and previewed, several are shown for
+      // the user to pick, none says so honestly (Lane 4: a name that
       // resolves nowhere is not a mistyped address).
-      if (looksLikeAddressAttempt(raw, chain)) {
-        setError(format.error);
-        inputRef.current?.focus();
-        return;
-      }
       setChecking(true);
       try {
         const resolved = await resolveQuery(raw);
@@ -737,7 +849,7 @@ export function AddTokenDialog({
         }
         if (resolved.kind === 'not-found' || resolved.candidates.length === 0) {
           setError(
-            `No token found for "${raw}" — check the spelling, or paste a contract address.`,
+            `No token found for "${raw}" — check the spelling, or paste a contract address. If the token is on a chain that is turned off, turn it on in Networks and try again.`,
           );
           inputRef.current?.focus();
           return;
@@ -745,13 +857,27 @@ export function AddTokenDialog({
         if (resolved.candidates.length === 1) {
           const [only] = resolved.candidates;
           if (only === undefined) {
-            setError(format.error);
+            setError(
+              `No token found for "${raw}" — check the spelling, or paste a contract address.`,
+            );
             inputRef.current?.focus();
             return;
           }
           setPickedCandidate(only);
-          setChain(only.chain);
           setContract(only.contract);
+          // U1 (§5.3): a match on a turned-off chain is guidance,
+          // not a preview — the token would be added and never seen.
+          // A token that is already added still previews, so the
+          // add answers "Already added" instead.
+          if (
+            !isAlreadyAdded(only.chain, only.contract) &&
+            !enabledChains.includes(only.chain)
+          ) {
+            setStatus(
+              chainOffGuidance(only.chain, `${only.name} (${only.symbol})`),
+            );
+            return;
+          }
           const shown = await buildPreview(only.chain, only.contract, only);
           if (shown !== null) setPreview(shown);
           return;
@@ -767,17 +893,114 @@ export function AddTokenDialog({
         setChecking(false);
       }
     }
+    // Address kinds from here: 'evm' | 'trx' | 'sol' | 'ton'. An
+    // address-shaped input keeps the strict format error for its
+    // own family.
+    const format = validateContractForKind(kind, raw);
+    if (!format.ok) {
+      setError(format.error);
+      inputRef.current?.focus();
+      return;
+    }
+    const normalized = format.normalized;
     // The picked candidate still applies when the user pressed Use
     // and then Add without editing the contract. Lane 4: this press
     // only builds the preview — the token is added by the confirm
     // press that follows it.
     const picked =
       pickedCandidate !== null &&
-      pickedCandidate.chain === chain &&
-      pickedCandidate.contract.toLowerCase() === format.normalized.toLowerCase()
+      pickedCandidate.contract.toLowerCase() === normalized.toLowerCase()
         ? pickedCandidate
         : null;
-    const shown = await buildPreview(chain, raw, picked);
+    if (kind === 'evm') {
+      // EVM has 61 chains: the contract has to say which one(s).
+      // A picked candidate already names its chain — no detection
+      // round-trip for it.
+      if (picked !== null) {
+        if (
+          !isAlreadyAdded(picked.chain, normalized) &&
+          !enabledChains.includes(picked.chain)
+        ) {
+          setStatus(
+            chainOffGuidance(
+              picked.chain,
+              `${picked.name} (${picked.symbol})`,
+            ),
+          );
+          return;
+        }
+        const shown = await buildPreview(picked.chain, normalized, picked);
+        if (shown !== null) setPreview(shown);
+        return;
+      }
+      setChecking(true);
+      try {
+        const resolved = await resolveContract(normalized);
+        if (resolved.kind === 'error') {
+          setError(
+            `Search failed: ${humanReasonMessage(resolved.reason, 'general')}`,
+          );
+          inputRef.current?.focus();
+          return;
+        }
+        if (resolved.kind === 'not-found' || resolved.candidates.length === 0) {
+          setError(
+            `No token found for "${raw}" — no token at this contract on any supported chain. Check the address, or search by name or ticker. If the token is on a chain that is turned off, turn it on in Networks and try again.`,
+          );
+          inputRef.current?.focus();
+          return;
+        }
+        if (resolved.candidates.length === 1) {
+          const [only] = resolved.candidates;
+          if (only === undefined) {
+            setError(
+              `No token found for "${raw}" — no token at this contract on any supported chain.`,
+            );
+            inputRef.current?.focus();
+            return;
+          }
+          if (
+            !isAlreadyAdded(only.chain, normalized) &&
+            !enabledChains.includes(only.chain)
+          ) {
+            setPickedCandidate(only);
+            setStatus(
+              chainOffGuidance(only.chain, `${only.name} (${only.symbol})`),
+            );
+            return;
+          }
+          setPickedCandidate(only);
+          const shown = await buildPreview(only.chain, normalized, only);
+          if (shown !== null) setPreview(shown);
+          return;
+        }
+        setSearchCandidates(resolved.candidates);
+        setPickedCandidate(null);
+        setStatus(
+          `"${raw}" is on ${resolved.candidates.length} chains — pick one, then Add.`,
+        );
+        inputRef.current?.focus();
+        return;
+      } finally {
+        setChecking(false);
+      }
+    }
+    // TRON / Solana / TON: the chain is the address shape itself.
+    const chainId: ChainId = kind;
+    if (
+      !isAlreadyAdded(chainId, normalized) &&
+      !enabledChains.includes(chainId)
+    ) {
+      // The token's name is unknown until verification reads it, so
+      // the guidance names the chain, not the token.
+      setStatus(
+        `This token is on ${chainConfig(chainId).displayName}, which is turned off. Turn on ${chainConfig(chainId).displayName} in Networks, then add the token.`,
+      );
+      return;
+    }
+    const chainPicked =
+      picked !== null && picked.chain === chainId ? picked : null;
+    const shown = await buildPreview(chainId, normalized, chainPicked);
     if (shown !== null) setPreview(shown);
   };
 
@@ -787,7 +1010,8 @@ export function AddTokenDialog({
         <DialogHeader>
           <DialogTitle>Add token</DialogTitle>
           <DialogDescription>
-            Add a chain, or a token by ticker or contract.
+            Add a token by name, ticker or contract address — the wallet
+            finds its chain — or add a chain.
           </DialogDescription>
         </DialogHeader>
 
@@ -933,6 +1157,10 @@ export function AddTokenDialog({
                     Try checking the spelling, searching by ticker, or
                     adding the token by contract address below.
                   </p>
+                  <p className="text-sm text-ink/70">
+                    If the token lives on a chain that is turned off,
+                    turn the chain on in Networks and try again.
+                  </p>
                 </div>
               )}
               {searchCandidates !== null && searchCandidates.length > 0 && (
@@ -959,7 +1187,12 @@ export function AddTokenDialog({
                             contract: candidate.contract,
                             name: candidate.name,
                             symbol: candidate.symbol,
-                            decimals: candidate.decimals,
+                            // U1 (§5.3): a DexScreener contract match
+                            // carries no decimals (null until the
+                            // on-chain preview reads them). The check
+                            // only compares chain + contract, so the
+                            // fallback never affects the result.
+                            decimals: candidate.decimals ?? 0,
                             coingeckoId: candidate.coingeckoId,
                             addedAtMs: 0,
                           })}
@@ -984,7 +1217,7 @@ export function AddTokenDialog({
                             CoinGecko-confirmed match is verified, a
                             registry token without a listing is not. */}
                         {candidate.verified ? (
-                          <Badge size="sm" className="shrink-0 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />}>Verified</Badge>
+                          <Badge size="sm" variant="success" className="shrink-0 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />}>Verified</Badge>
                         ) : (
                           <span className="shrink-0 text-sm font-normal">Unverified</span>
                         )}
@@ -1009,31 +1242,14 @@ export function AddTokenDialog({
               )}
             </div>
 
-            <ChainSearchSelect
-              chains={addableChains}
-              value={chain}
-              onChange={(next) => {
-                setChain(next);
-                setError(null);
-                // A new chain retires the preview: it names the old chain.
-                setPreview(null);
-              }}
-              id="add-token-chain"
-              isDisabled={(chainId) => {
-                const standard = tokenStandardFor(chainId);
-                return standard.standard === null
-                  ? (standard.reason ?? 'Not supported')
-                  : null;
-              }}
-            />
+            {/* U1 (§5.3): no chain picker here any more — the wallet
+                detects the chain from the input on submit (shape for
+                TRON/Solana/TON, registry + DexScreener for an EVM
+                contract, registry + CoinGecko for a name/ticker). */}
 
             <div className="flex flex-col gap-2">
               <Label htmlFor="add-token-contract">
-                {chain === 'sol'
-                  ? 'Solana mint address'
-                  : chain === 'ton'
-                    ? 'TON Jetton master address'
-                    : `${chainDisplayName} contract address`}
+                Token name, ticker, or contract address
               </Label>
               <Input
                 id="add-token-contract"
@@ -1045,21 +1261,16 @@ export function AddTokenDialog({
                   // the old contract, and must never confirm the new one.
                   setPreview(null);
                 }}
-                placeholder={
-                  chain === 'trx'
-                    ? 'T…'
-                    : chain === 'sol'
-                      ? 'EPjF…'
-                      : chain === 'ton'
-                        ? 'EQ…'
-                        : '0x…'
-                }
+                placeholder="e.g. USDC, or 0x…"
                 autoComplete="off"
                 autoCorrect="off"
                 autoCapitalize="off"
                 spellCheck={false}
                 inputMode="text"
               />
+              <p className="text-xs text-ink/70">
+                The wallet finds the chain itself — no need to pick one.
+              </p>
             </div>
 
             {/* Lane 4: the pre-add preview — everything about the
@@ -1088,28 +1299,34 @@ export function AddTokenDialog({
                     allowSymbolLogo={isDefaultToken(preview.record)}
                   />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-base font-medium text-ink">
-                      {preview.record.name} ({preview.record.symbol})
-                    </span>
-                    <span className="block text-xs text-ink/70">
-                      {preview.record.symbol} ·{' '}
-                      {chainConfig(preview.record.chain).displayName} ·{' '}
-                      {shortContract(preview.record.contract)}
-                    </span>
-                    <span className="block break-all text-xs text-ink/70">
-                      {preview.record.contract}
+                    {/* U1 (§5.2): token first, the chain beside it as
+                        a chip — not buried in a middle line, and the
+                        symbol and contract are not repeated here. */}
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="min-w-0 truncate text-base font-medium text-ink">
+                        {preview.record.name} ({preview.record.symbol})
+                      </span>
+                      <Badge
+                        size="sm"
+                        variant="secondary"
+                        className="shrink-0"
+                      >
+                        {chainConfig(preview.record.chain).displayName}
+                      </Badge>
                     </span>
                     {previewVerified && previewSource !== null ? (
-                      <>
-                        <span className="mt-1 inline-flex">
-                          <Badge size="sm" icon={<BawaIcon name="check" aria-hidden="true" />}>
-                            Verified
-                          </Badge>
+                      <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                        <Badge
+                          size="sm"
+                          variant="success"
+                          icon={<BawaIcon name="check" aria-hidden="true" />}
+                        >
+                          Verified
+                        </Badge>
+                        <span className="text-xs text-ink/70">
+                          {` by ${verifiedSourceLabel(previewSource)}`}
                         </span>
-                        <span className="mt-1 block text-xs text-ink/70">
-                          {`Verified by ${verifiedSourceLabel(previewSource)}`}
-                        </span>
-                      </>
+                      </span>
                     ) : (
                       <span className="mt-1 block text-sm font-normal">
                         Unverified
@@ -1128,6 +1345,46 @@ export function AddTokenDialog({
                       <span className="block text-xs text-ink/70">{preview.changeText}</span>
                     )}
                   </span>
+                </div>
+                {/* U1 (§5.2): the contract below the token — short
+                    until tapped, copyable in full, never a broken
+                    wrap. The full value stays in the DOM (screen
+                    readers) while the visible line is one truncated
+                    row; tapping shows the full address, Copy copies
+                    it. */}
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setContractExpanded((current) => !current)
+                    }
+                    aria-expanded={contractExpanded}
+                    className={
+                      contractExpanded
+                        ? 'min-w-0 flex-1 break-all text-left font-mono text-xs text-ink/70'
+                        : 'min-w-0 flex-1 truncate text-left font-mono text-xs text-ink/70'
+                    }
+                  >
+                    {contractExpanded
+                      ? preview.record.contract
+                      : shortContract(preview.record.contract)}
+                    <span className="sr-only">
+                      {contractExpanded
+                        ? ' — show short address'
+                        : ' — show full address'}
+                    </span>
+                  </button>
+                  {!contractExpanded ? (
+                    <span className="sr-only">
+                      {preview.record.contract}
+                    </span>
+                  ) : null}
+                  <CopyButton
+                    value={preview.record.contract}
+                    label="Copy contract address"
+                    copyLabel="Copy"
+                    className="shrink-0"
+                  />
                 </div>
                 <p className="text-sm text-ink/70">
                   Your balance: {preview.amountText}

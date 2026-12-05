@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
 import { AddTokenDialog } from './add-token';
-import { LAST_USED_CHAIN_KEY } from './chain-search-select';
 import { useWallet } from '../state/wallet-context';
 import {
   resolveTokenCoingeckoId,
@@ -19,7 +18,6 @@ import {
 } from '../wallet/token-verification';
 import type { TokenRecord } from '../wallet/tokens';
 import {
-  templateAllowsAllChains,
   templateAllowsChain,
   templateExpectedChains,
 } from '../wallet/template-test';
@@ -161,27 +159,47 @@ function setInputValue(input: HTMLInputElement, value: string): void {
   });
 }
 
-function pickChain(root: ParentNode, name: string): void {
-  // P1 (Lane S1): the chain is picked through the shared search picker
-  // now, not a native select. Focus opens the list; the option is
-  // matched on its label (display name only).
-  const input = root.querySelector<HTMLInputElement>('#add-token-chain');
-  expect(input).not.toBeNull();
-  act(() => {
-    input!.focus();
-    input!.click();
-  });
-  const option = [...root.querySelectorAll('[role="option"]')].find((candidate) => {
-    const label =
-      candidate.querySelector('[data-chain-option-name]')?.textContent ?? '';
-    // The label span reads "<Display name> <CHAIN ID>".
-    return label.startsWith(`${name} `);
-  }) as HTMLElement | undefined;
-  expect(option, `chain picker offers ${name}`).not.toBeUndefined();
-  act(() => {
-    option!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-    option!.click();
-  });
+// U1 (§5.3): stub DexScreener's contract search — the dialog's EVM
+// chain detection. `chains` maps a lowercase contract to the chains
+// it trades on, with the pair's name/symbol per chain. Any other
+// fetch throws, so a test that needs CoinGecko uses
+// stubCoinGeckoSearch instead.
+function stubDexSearch(
+  chains: Record<
+    string,
+    { chainId: string; name: string; symbol: string; liquidity?: number }[]
+  >,
+): void {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => {
+      const match = url.match(/\/latest\/dex\/search\?q=([^&]+)/);
+      if (match === null) throw new Error(`unexpected url ${url}`);
+      const address = decodeURIComponent(match[1]!).toLowerCase();
+      const found = chains[address] ?? [];
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          pairs: found.map((entry) => ({
+            chainId: entry.chainId,
+            baseToken: {
+              address,
+              name: entry.name,
+              symbol: entry.symbol,
+            },
+            quoteToken: {
+              address: '0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173',
+              name: 'Wrapped BNB',
+              symbol: 'WBNB',
+            },
+            liquidity: { usd: entry.liquidity ?? 1000000 },
+          })),
+        }),
+        headers: { get: () => null },
+      };
+    }),
+  );
 }
 
 function clickButton(root: ParentNode, text: string): void {
@@ -370,15 +388,131 @@ describe('AddTokenDialog — add chain mode', () => {
 });
 
 describe('AddTokenDialog — add token mode', () => {
-  it('pre-selects the last-used chain when the dialog opens', async () => {
-    // P1 (Lane S1): the chain starts at the last-used chain, not
-    // always Ethereum.
-    window.localStorage.setItem(LAST_USED_CHAIN_KEY, JSON.stringify('ton'));
+  it('has no chain picker — the chain is detected from the contract', async () => {
+    // U1 (§5.3): Add Token never asks for the chain any more. The
+    // picker is gone; pasting an EVM contract detects Ethereum
+    // through DexScreener, with no chain step at all.
+    const SHIB_CONTRACT = '0x95aD61b0a150d79219dCF64E1E6Cc01f0B64C4cE';
+    stubDexSearch({
+      [SHIB_CONTRACT.toLowerCase()]: [
+        { chainId: 'ethereum', name: 'Shiba Inu', symbol: 'SHIB' },
+      ],
+    });
+    vi.mocked(verifyEvmToken).mockResolvedValue({
+      ok: true,
+      metadata: { name: 'Shiba Inu', symbol: 'SHIB', decimals: 18 },
+      balanceBaseUnits: '0',
+    });
     const mounted = await mountDialog();
     try {
-      const input = document.querySelector<HTMLInputElement>('#add-token-chain');
-      expect(input).not.toBeNull();
-      expect(input!.value).toBe('TON');
+      expect(document.querySelector('#add-token-chain')).toBeNull();
+      const label = document.querySelector('label[for="add-token-contract"]');
+      expect(label?.textContent).toContain('Token name, ticker, or contract address');
+      const input = document.querySelector<HTMLInputElement>('#add-token-contract');
+      setInputValue(input!, SHIB_CONTRACT);
+      await submitForm(document);
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      });
+      expect(previewRegion()).not.toBeNull();
+      expect(previewRegion()?.textContent).toContain('Shiba Inu (SHIB)');
+      expect(verifyEvmToken).toHaveBeenCalledTimes(1);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('says a pasted Bitcoin address is a native coin, not a token', async () => {
+    // U1 (§5.3): native coins have no tokens to add — a Bitcoin
+    // address gets that answer, not a token-contract format error.
+    const mounted = await mountDialog();
+    try {
+      const input = document.querySelector<HTMLInputElement>('#add-token-contract');
+      setInputValue(input!, '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa');
+      await submitForm(document);
+      expect(document.querySelector('[role="alert"]')?.textContent).toContain(
+        'native coins — they have no tokens to add',
+      );
+      expect(verifyEvmToken).not.toHaveBeenCalled();
+      expect(mockAddCustomToken).not.toHaveBeenCalled();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows the chains when a contract trades on more than one, and adds the picked one', async () => {
+    // U1 (§5.3): the same contract on Ethereum and BNB Smart Chain
+    // is a pick, never a guess — both chains are listed, and the
+    // picked one is the one previewed and added.
+    const SHIB_CONTRACT = '0x95aD61b0a150d79219dCF64E1E6Cc01f0B64C4cE';
+    stubDexSearch({
+      [SHIB_CONTRACT.toLowerCase()]: [
+        { chainId: 'ethereum', name: 'Shiba Inu', symbol: 'SHIB', liquidity: 2000000 },
+        { chainId: 'bsc', name: 'Shiba Inu', symbol: 'SHIB', liquidity: 5000 },
+      ],
+    });
+    vi.mocked(verifyEvmToken).mockResolvedValue({
+      ok: true,
+      metadata: { name: 'Shiba Inu', symbol: 'SHIB', decimals: 18 },
+      balanceBaseUnits: '0',
+    });
+    const mounted = await mountDialog();
+    try {
+      const input = document.querySelector<HTMLInputElement>('#add-token-contract');
+      setInputValue(input!, SHIB_CONTRACT);
+      await submitForm(document);
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      });
+      expect(document.body.textContent).toContain('is on 2 chains — pick one');
+      expect(document.body.textContent).toContain('Ethereum');
+      expect(document.body.textContent).toContain('BNB Smart Chain');
+      expect(previewRegion()).toBeNull();
+      expect(mockAddCustomToken).not.toHaveBeenCalled();
+      const useButton = [...document.querySelectorAll('button')].find((candidate) =>
+        candidate.textContent?.includes('Use'),
+      );
+      expect(useButton).not.toBeUndefined();
+      act(() => {
+        useButton!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      });
+      await submitAndConfirm(document);
+      expect(mockAddCustomToken).toHaveBeenCalledTimes(1);
+      const record = mockAddCustomToken.mock.calls[0]![0] as TokenRecord;
+      // The first row is the highest-liquidity chain (Ethereum).
+      expect(record.chain).toBe('eth');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('guides the user to Networks when the detected token is on a turned-off chain', async () => {
+    // U1 (§5.3): Celo is not enabled in this fixture. The token is
+    // real, its chain is off — the dialog says so and points at
+    // Networks instead of adding it silently (its rows would stay
+    // hidden) or calling it an error.
+    const SHIB_CONTRACT = '0x95aD61b0a150d79219dCF64E1E6Cc01f0B64C4cE';
+    stubDexSearch({
+      [SHIB_CONTRACT.toLowerCase()]: [
+        { chainId: 'celo', name: 'Shiba Inu', symbol: 'SHIB' },
+      ],
+    });
+    const mounted = await mountDialog();
+    try {
+      const input = document.querySelector<HTMLInputElement>('#add-token-contract');
+      setInputValue(input!, SHIB_CONTRACT);
+      await submitForm(document);
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      });
+      const status = document.querySelector('[role="status"]');
+      expect(status?.textContent).toContain('Shiba Inu (SHIB) is on Celo');
+      expect(status?.textContent).toContain('turned off');
+      expect(status?.textContent).toContain('Turn on Celo in Networks');
+      expect(document.querySelector('[role="alert"]')).toBeNull();
+      expect(previewRegion()).toBeNull();
+      expect(verifyEvmToken).not.toHaveBeenCalled();
+      expect(mockAddCustomToken).not.toHaveBeenCalled();
     } finally {
       await mounted.cleanup();
     }
@@ -409,6 +543,13 @@ describe('AddTokenDialog — add token mode', () => {
     // before any verification (see the duplicate test below). SHIB
     // is the non-default stand-in here.
     const SHIB_CONTRACT = '0x95aD61b0a150d79219dCF64E1E6Cc01f0B64C4cE';
+    // U1 (§5.3): the chain is detected, not picked — DexScreener
+    // resolves the contract to Ethereum.
+    stubDexSearch({
+      [SHIB_CONTRACT.toLowerCase()]: [
+        { chainId: 'ethereum', name: 'Shiba Inu', symbol: 'SHIB' },
+      ],
+    });
     vi.mocked(resolveTokenCoingeckoId).mockResolvedValue({ id: 'shiba-inu', image: null });
     vi.mocked(verifyEvmToken).mockResolvedValue({
       ok: true,
@@ -492,7 +633,7 @@ describe('AddTokenDialog — add token mode', () => {
     });
     const mounted = await mountDialog();
     try {
-      pickChain(document, 'TON');
+      // U1 (§5.3): no chain pick — the EQ… master shape detects TON.
       const input = document.querySelector<HTMLInputElement>('#add-token-contract');
       setInputValue(input!, NOT_MASTER);
       await submitAndConfirm(document);
@@ -521,6 +662,13 @@ describe('AddTokenDialog — add token mode', () => {
     // SHIB is not a default, so with no listing it is Unverified —
     // USDC would be verified by the default list even with no id.
     const SHIB_CONTRACT = '0x95aD61b0a150d79219dCF64E1E6Cc01f0B64C4cE';
+    // U1 (§5.3): the chain is detected, not picked — DexScreener
+    // resolves the contract to Ethereum.
+    stubDexSearch({
+      [SHIB_CONTRACT.toLowerCase()]: [
+        { chainId: 'ethereum', name: 'Shiba Inu', symbol: 'SHIB' },
+      ],
+    });
     vi.mocked(resolveTokenCoingeckoId).mockResolvedValue(null);
     vi.mocked(verifyEvmToken).mockResolvedValue({
       ok: true,
@@ -548,6 +696,17 @@ describe('AddTokenDialog — add token mode', () => {
   // and the add result names the list.
   it('verifies a token via 1inch when CoinGecko has no listing for it', async () => {
     const AAMPL_CONTRACT = '0x1e6bb68acec8fefbd87d192be09bb274170a0548';
+    // U1 (§5.3): the chain is detected, not picked — DexScreener
+    // resolves the contract to Ethereum.
+    stubDexSearch({
+      [AAMPL_CONTRACT.toLowerCase()]: [
+        {
+          chainId: 'ethereum',
+          name: 'Aave interest bearing AMPL',
+          symbol: 'aAMPL',
+        },
+      ],
+    });
     vi.mocked(resolveTokenCoingeckoId).mockResolvedValue(null);
     vi.mocked(resolveTokenListVerification).mockResolvedValue({
       verified: true,
@@ -584,6 +743,9 @@ describe('AddTokenDialog — add token mode', () => {
   it.skipIf(!templateAllowsChain('sol'))('refuses a banned Solana mint', async () => {
     const BANNED_MINT = '3mXx1bNiB5bhgwznk4eeqM9eoy6DU3CeCkm1LPabeoEh';
     setWallet({
+      // U1 (§5.3): the mint's shape detects Solana, but the chain
+      // must be enabled for the check to run at all.
+      enabledChains: [...FIXTURE_ENABLED_CHAINS, 'sol'],
       vaultAddresses: {
         eth: [ETH_ADDRESS],
         trx: [TRON_ADDRESS],
@@ -603,7 +765,6 @@ describe('AddTokenDialog — add token mode', () => {
     vi.mocked(checkBannedToken).mockResolvedValue('banned');
     const mounted = await mountDialog();
     try {
-      pickChain(document, 'Solana');
       const input = document.querySelector<HTMLInputElement>('#add-token-contract');
       setInputValue(input!, BANNED_MINT);
       await submitForm(document);
@@ -625,6 +786,9 @@ describe('AddTokenDialog — add token mode', () => {
   it.skipIf(!templateAllowsChain('sol'))('refuses to add when the banned list cannot be checked', async () => {
     const BANNED_MINT = '3mXx1bNiB5bhgwznk4eeqM9eoy6DU3CeCkm1LPabeoEh';
     setWallet({
+      // U1 (§5.3): the mint's shape detects Solana, but the chain
+      // must be enabled for the check to run at all.
+      enabledChains: [...FIXTURE_ENABLED_CHAINS, 'sol'],
       vaultAddresses: {
         eth: [ETH_ADDRESS],
         trx: [TRON_ADDRESS],
@@ -644,7 +808,6 @@ describe('AddTokenDialog — add token mode', () => {
     vi.mocked(checkBannedToken).mockResolvedValue('unknown');
     const mounted = await mountDialog();
     try {
-      pickChain(document, 'Solana');
       const input = document.querySelector<HTMLInputElement>('#add-token-contract');
       setInputValue(input!, BANNED_MINT);
       await submitForm(document);
@@ -675,6 +838,13 @@ describe('AddTokenDialog — add token mode', () => {
     // Lane 4: SHIB, not USDC — USDC is a default, so the preview
     // step refuses it as "Already added" before any verification runs.
     const SHIB_CONTRACT = '0x95aD61b0a150d79219dCF64E1E6Cc01f0B64C4cE';
+    // U1 (§5.3): the chain is detected, not picked — DexScreener
+    // resolves the contract to Ethereum.
+    stubDexSearch({
+      [SHIB_CONTRACT.toLowerCase()]: [
+        { chainId: 'ethereum', name: 'Shiba Inu', symbol: 'SHIB' },
+      ],
+    });
     vi.mocked(verifyEvmToken).mockResolvedValue({
       ok: false,
       error: 'This address is not a token contract on Ethereum',
@@ -699,6 +869,13 @@ describe('AddTokenDialog — add token mode', () => {
     // step refuses it as "Already added" before any verification
     // runs, and there is no Checking… state to observe.
     const SHIB_CONTRACT = '0x95aD61b0a150d79219dCF64E1E6Cc01f0B64C4cE';
+    // U1 (§5.3): the chain is detected, not picked — DexScreener
+    // resolves the contract to Ethereum.
+    stubDexSearch({
+      [SHIB_CONTRACT.toLowerCase()]: [
+        { chainId: 'ethereum', name: 'Shiba Inu', symbol: 'SHIB' },
+      ],
+    });
     let resolveVerify!: (value: {
       ok: true;
       metadata: { name: string; symbol: string; decimals: number };
@@ -753,8 +930,7 @@ describe('AddTokenDialog — add token mode', () => {
     // chain routing, not the address itself.
     const mounted = await mountDialog();
     try {
-      pickChain(document, 'TRON');
-      expect(document.querySelector('label[for="add-token-contract"]')?.textContent).toContain('TRON');
+      // U1 (§5.3): no chain pick — the T… address shape detects TRON.
       const input = document.querySelector<HTMLInputElement>('#add-token-contract');
       setInputValue(input!, TRON_ADDRESS);
       await submitAndConfirm(document);
@@ -774,42 +950,6 @@ describe('AddTokenDialog — add token mode', () => {
     }
   });
 
-  it.skipIf(!templateAllowsAllChains(['btc', 'ltc', 'doge', 'ton', 'sol']))('shows native-coin-only chains as disabled options with the reason, and SPL/Jetton chains as enabled', async () => {
-    const mounted = await mountDialog();
-    try {
-      // P1 (Lane S1): the chain is the shared search picker now, not
-      // a native select — open it and read the rows: a disabled row
-      // carries aria-disabled and its reason, an enabled row neither.
-      const input = document.querySelector<HTMLInputElement>('#add-token-chain');
-      expect(input).not.toBeNull();
-      act(() => {
-        input!.focus();
-        input!.click();
-      });
-      const rows = [...document.querySelectorAll('[role="option"]')];
-      const rowFor = (name: string) =>
-        rows.find((candidate) =>
-          candidate
-            .querySelector('[data-chain-option-name]')
-            ?.textContent?.startsWith(`${name} `),
-        );
-      for (const name of ['Bitcoin', 'Litecoin', 'Dogecoin']) {
-        const row = rowFor(name);
-        expect(row, `picker offers ${name}`).not.toBeUndefined();
-        expect(row?.getAttribute('aria-disabled')).toBe('true');
-        expect(row?.textContent).toContain('Native coin only');
-      }
-      // UI/UX fixes, item 13: Solana (SPL) and TON (Jetton) are selectable.
-      for (const name of ['TON', 'Solana']) {
-        const row = rowFor(name);
-        expect(row, `picker offers ${name}`).not.toBeUndefined();
-        expect(row?.getAttribute('aria-disabled')).toBeNull();
-      }
-    } finally {
-      await mounted.cleanup();
-    }
-  });
-
   it.skipIf(!templateAllowsChain('sol'))('adds a verified SPL token by mint with its real metadata', async () => {
     // Lane 4: Solana USDC is a default, so the preview step refuses
     // it as "Already added" before any verification. The mint below
@@ -817,6 +957,9 @@ describe('AddTokenDialog — add token mode', () => {
     // on-chain read is mocked, so it exercises the SPL verify path
     // and the chain routing, not the address itself.
     setWallet({
+      // U1 (§5.3): the mint's shape detects Solana, but the chain
+      // must be enabled for the check to run at all.
+      enabledChains: [...FIXTURE_ENABLED_CHAINS, 'sol'],
       vaultAddresses: {
         eth: [ETH_ADDRESS],
         trx: [TRON_ADDRESS],
@@ -835,7 +978,6 @@ describe('AddTokenDialog — add token mode', () => {
     });
     const mounted = await mountDialog();
     try {
-      pickChain(document, 'Solana');
       const input = document.querySelector<HTMLInputElement>('#add-token-contract');
       setInputValue(input!, SOL_ADDRESS);
       await submitAndConfirm(document);
@@ -889,7 +1031,7 @@ describe('AddTokenDialog — add token mode', () => {
     });
     const mounted = await mountDialog();
     try {
-      pickChain(document, 'TON');
+      // U1 (§5.3): no chain pick — the UQ… master shape detects TON.
       const input = document.querySelector<HTMLInputElement>('#add-token-contract');
       setInputValue(input!, TON_ADDRESS);
       await submitAndConfirm(document);
@@ -1024,6 +1166,9 @@ describe('AddTokenDialog — find by ticker or name', () => {
       expect(emptyState?.textContent).toContain('No token found for “zzzznonexistent”');
       expect(emptyState?.textContent).toContain('We searched your added tokens and CoinGecko');
       expect(emptyState?.textContent).toContain('adding the token by contract address below');
+      // U1 (§5.3): the empty state points at Networks — the token
+      // may live on a chain that is turned off.
+      expect(emptyState?.textContent).toContain('turn the chain on in Networks');
       expect(document.querySelector('[role="alert"]')).toBeNull();
       expect(mockAddCustomToken).not.toHaveBeenCalled();
     } finally {
@@ -1222,6 +1367,11 @@ describe('AddTokenDialog — ticker in the contract field', () => {
       expect(document.querySelector('[role="alert"]')?.textContent).toContain(
         'No token found for "zzzznonexistent"',
       );
+      // U1 (§5.3): the not-found message points at Networks — the
+      // token may live on a chain that is turned off.
+      expect(document.querySelector('[role="alert"]')?.textContent).toContain(
+        'turn it on in Networks',
+      );
       expect(verifyEvmToken).not.toHaveBeenCalled();
       expect(mockAddCustomToken).not.toHaveBeenCalled();
     } finally {
@@ -1336,6 +1486,40 @@ describe('AddTokenDialog — pre-add preview (Lane 4)', () => {
   }
 
   async function submitContract(value: string): Promise<void> {
+    // U1 (§5.3): an EVM contract detects its chain through
+    // DexScreener — every preview submit here resolves to Ethereum.
+    // (A local-registry hit, like USDC, never reaches the fetch.)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const match = url.match(/\/latest\/dex\/search\?q=([^&]+)/);
+        if (match === null) throw new Error(`unexpected url ${url}`);
+        const address = decodeURIComponent(match[1]!);
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            pairs: [
+              {
+                chainId: 'ethereum',
+                baseToken: {
+                  address,
+                  name: 'Shiba Inu',
+                  symbol: 'SHIB',
+                },
+                quoteToken: {
+                  address: '0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173',
+                  name: 'Wrapped BNB',
+                  symbol: 'WBNB',
+                },
+                liquidity: { usd: 1000000 },
+              },
+            ],
+          }),
+          headers: { get: () => null },
+        };
+      }),
+    );
     const input = document.querySelector<HTMLInputElement>('#add-token-contract');
     setInputValue(input!, value);
     await submitForm(document);
@@ -1358,23 +1542,23 @@ describe('AddTokenDialog — pre-add preview (Lane 4)', () => {
       // Phase 11, Lane F: the duplicate rule is checked per chain the
       // template offers — Ethereum always, the others only where
       // offered (the TRON/Solana/TON blocks are the same check on
-      // their chain's default token).
+      // their chain's default token). U1 (§5.3): no chain pick — the
+      // address shape detects the chain, and a duplicate answers
+      // "Already added" even when its chain is turned off (Solana
+      // is not enabled in this fixture).
       if (templateAllowsChain('trx')) {
-        pickChain(document, 'TRON');
         await submitContract(TRON_USDT);
         expect(document.querySelector('[role="alert"]')?.textContent).toContain('Already added');
         expect(verifyTronToken).not.toHaveBeenCalled();
         expect(previewRegion()).toBeNull();
       }
       if (templateAllowsChain('sol')) {
-        pickChain(document, 'Solana');
         await submitContract(SOL_USDC_MINT);
         expect(document.querySelector('[role="alert"]')?.textContent).toContain('Already added');
         expect(verifySplToken).not.toHaveBeenCalled();
         expect(previewRegion()).toBeNull();
       }
       if (templateAllowsChain('ton')) {
-        pickChain(document, 'TON');
         await submitContract(TON_USDT_MASTER);
         expect(document.querySelector('[role="alert"]')?.textContent).toContain('Already added');
         expect(verifyJettonToken).not.toHaveBeenCalled();
@@ -1421,6 +1605,49 @@ describe('AddTokenDialog — pre-add preview (Lane 4)', () => {
       expect(mockAddCustomToken).toHaveBeenCalledTimes(1);
       expect(previewRegion()).toBeNull();
       expect(document.body.textContent).toContain('Token added — Verified by CoinGecko');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows the contract short with a Copy button, and expands it on tap', async () => {
+    // U1 (§5.2): token first, the chain beside it as a chip, the
+    // contract below it — short, never a broken wrap, full value on
+    // tap or copy. The chain chip sits beside the name; the old
+    // "SYMBOL · chain · short" middle line is gone.
+    vi.mocked(resolveTokenCoingeckoId).mockResolvedValue({ id: 'shiba-inu', image: null });
+    mockShibVerify('0');
+    const mounted = await mountDialog();
+    try {
+      await submitContract(SHIB_CONTRACT);
+      const region = previewRegion();
+      expect(region).not.toBeNull();
+      expect(region?.textContent).toContain('Shiba Inu (SHIB)');
+      expect(region?.textContent).toContain('Ethereum');
+      // The chain is a chip beside the name, not a middle line.
+      expect(region?.textContent).not.toContain('SHIB · Ethereum');
+      // Short form visible, full value present, Copy button copies it.
+      expect(region?.textContent).toContain('0x95aD…C4cE');
+      expect(region?.textContent).toContain(SHIB_CONTRACT);
+      const copyButton = region?.querySelector(
+        'button[aria-label="Copy contract address"]',
+      );
+      expect(copyButton).not.toBeNull();
+      expect(copyButton?.textContent).toContain('Copy');
+      // Tap to expand: the toggle starts collapsed, expands to the
+      // full address, and collapses back.
+      const toggle = region?.querySelector('button[aria-expanded]');
+      expect(toggle).not.toBeNull();
+      expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+      act(() => {
+        toggle!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      });
+      expect(toggle?.getAttribute('aria-expanded')).toBe('true');
+      expect(toggle?.textContent).toContain(SHIB_CONTRACT);
+      act(() => {
+        toggle!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      });
+      expect(toggle?.getAttribute('aria-expanded')).toBe('false');
     } finally {
       await mounted.cleanup();
     }

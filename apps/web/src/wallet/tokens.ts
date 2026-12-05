@@ -535,6 +535,151 @@ export function resolveTokenByTickerOrName(
 }
 
 /**
+ * Resolve tokens by contract address against the in-repo registry
+ * (defaults + user-added), across every chain — the local half of
+ * Add Token's chain detection (§5.3: no chain picker). A contract
+ * that exists on several chains returns one record per chain, so
+ * the caller can offer the pick. Case-insensitive: EVM contracts
+ * compare checksummed-or-lowercase, and a TRON case-variant fails
+ * its checksum (see tokenKey), so lowercasing is safe for the
+ * lookup while the record keeps its canonical case.
+ */
+export function resolveTokensByContract(
+  contract: string,
+  tokens: readonly TokenRecord[],
+): TokenRecord[] {
+  const needle = contract.trim().toLowerCase();
+  if (needle === '') return [];
+  // One record per chain: the same token can appear twice in the
+  // list (a default and a user-added copy of it) — a duplicate is
+  // not a second chain, and the dialog must not offer it as one.
+  const seen = new Set<ChainId>();
+  return tokens.filter((token) => {
+    if (token.contract.toLowerCase() !== needle) return false;
+    if (seen.has(token.chain)) return false;
+    seen.add(token.chain);
+    return true;
+  });
+}
+
+/**
+ * Which token-address family a pasted value looks like — the
+ * chain-agnostic shape test for Add Token (§5.3: the dialog no
+ * longer asks for the chain, so the shape has to say which chain
+ * family it is). Order matters: each shape is claimed only when
+ * the value cannot be another family's address.
+ * - 'evm': 0x-prefixed (any length — a short one is a mistyped EVM
+ *   address and gets the EVM format error) or a bare 32+ hex
+ *   string (a 32+ hex string can never be a Solana mint: 40 base58
+ *   chars decode to at most ~29 bytes, a mint is 32).
+ * - 'trx': a T-prefixed 34-char address with a valid TRON
+ *   checksum, or a T-prefixed 20+ char mistyped attempt (the TRON
+ *   validator gives the specific error). A T-prefixed 34-char
+ *   string that fails the TRON checksum but decodes to 32 bytes is
+ *   a Solana mint starting with T, not a TRON address — and so is
+ *   any T-prefixed base58 string of mint length (32–44 chars) that
+ *   decodes to 32 bytes.
+ * - 'ton': the 0: raw form, or the 48-char EQ/UQ friendly form.
+ * - 'sol': base58, 32–44 chars, decoding to exactly 32 bytes — or
+ *   a base58 string of that length that decodes to anything else,
+ *   which is a mistyped mint and gets the Solana format error.
+ * - 'native-coin': a bc1 address, or a 25-byte base58 address
+ *   starting with 1/3/L/D — Bitcoin, Litecoin and Dogecoin have no
+ *   tokens to add.
+ * - 'malformed-address': long enough to be an address attempt but
+ *   no known family's shape.
+ * - 'name-or-ticker': anything else — resolve it by name or ticker.
+ */
+export type TokenAddressKind =
+  | 'evm'
+  | 'trx'
+  | 'ton'
+  | 'sol'
+  | 'native-coin'
+  | 'malformed-address'
+  | 'name-or-ticker';
+
+export function detectTokenAddressKind(raw: string): TokenAddressKind {
+  const value = raw.trim();
+  if (value === '') return 'name-or-ticker';
+  // EVM: 0x-prefixed, or a bare 32+ hex string.
+  if (value.startsWith('0x') || /^[0-9a-fA-F]{32,}$/.test(value)) return 'evm';
+  // TON raw form: 0: + 64 hex chars — ':' is in no other alphabet.
+  if (value.startsWith('0:')) return 'ton';
+  // TON friendly form: exactly 48 chars starting EQ/UQ. A Solana
+  // mint is at most 44 chars, so length alone separates them.
+  if (
+    (value.startsWith('EQ') || value.startsWith('UQ')) &&
+    value.length === 48
+  ) {
+    return 'ton';
+  }
+  // Bitcoin bech32.
+  if (value.startsWith('bc1')) return 'native-coin';
+  // TRON: T-prefixed. Exactly 34 chars with a valid checksum is
+  // TRON; a 34-char string that fails the checksum but decodes to
+  // 32 bytes is a Solana mint starting with T. A T-prefixed base58
+  // string of mint length (32–44) that decodes to 32 bytes is a
+  // Solana mint starting with T, not a TRON address; anything else
+  // T-prefixed and 20+ chars is a mistyped TRON attempt.
+  if (value.startsWith('T')) {
+    if (value.length === 34) {
+      if (isValidTronAddress(value)) return 'trx';
+      const decoded = decodeBase58(value);
+      if (decoded !== null && decoded.length === 32) return 'sol';
+      return 'trx';
+    }
+    if (
+      value.length >= 32 &&
+      value.length <= 44 &&
+      [...value].every((ch) => BASE58_ALPHABET.includes(ch))
+    ) {
+      const decoded = decodeBase58(value);
+      if (decoded !== null && decoded.length === 32) return 'sol';
+    }
+    if (value.length >= 20) return 'trx';
+    return 'name-or-ticker';
+  }
+  // Solana: base58, 32–44 chars. A 32-byte decode is a mint; a
+  // 25-byte decode starting with 1/3/L/D is a native-coin address;
+  // anything else of that shape is a mistyped mint.
+  if (
+    value.length >= 32 &&
+    value.length <= 44 &&
+    [...value].every((ch) => BASE58_ALPHABET.includes(ch))
+  ) {
+    const decoded = decodeBase58(value);
+    if (decoded !== null && decoded.length === 32) return 'sol';
+    if (
+      decoded !== null &&
+      decoded.length === 25 &&
+      (value.startsWith('1') ||
+        value.startsWith('3') ||
+        value.startsWith('L') ||
+        value.startsWith('D'))
+    ) {
+      return 'native-coin';
+    }
+    return 'sol';
+  }
+  // A long string that is none of the above: the old TON rule — a
+  // 40+ char attempt is most likely a mistyped Jetton master.
+  if (value.length >= 40) return 'ton';
+  if (value.length >= 32) return 'malformed-address';
+  // A 26–35 char native-coin address (too short for a mint).
+  if (
+    value.length >= 26 &&
+    (value.startsWith('1') ||
+      value.startsWith('3') ||
+      value.startsWith('L') ||
+      value.startsWith('D'))
+  ) {
+    return 'native-coin';
+  }
+  return 'name-or-ticker';
+}
+
+/**
  * URL slug for a token's detail route (/assets/:chain/:slug). Defaults
  * are identified by symbol (stable, readable); user-added tokens by
  * contract (unique). The detail screen resolves by slug + chain, so a

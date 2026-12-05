@@ -155,6 +155,9 @@ export function NetworkSelectionScreen() {
       bitcoin: [],
       tron: [],
       ton: [],
+      // U1 (§5.4): the Cosmos family — the 9 Cosmos SDK chains land
+      // here instead of Other, via the shared chainFamilyId helper.
+      cosmos: [],
       other: [],
     };
     for (const chain of sorted) lists[chainFamilyId(chain)].push(chain);

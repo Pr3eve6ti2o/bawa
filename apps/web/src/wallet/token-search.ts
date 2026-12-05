@@ -25,9 +25,21 @@
 // The local half — matching against the in-repo registry — is
 // resolveTokenByTickerOrName in tokens.ts. The Add Token dialog tries
 // the local registry first, then this remote search.
+//
+// Add Token §5.3: a pasted contract address resolves to its chain(s)
+// through DexScreener's keyless search (searchTokensByContractAddress
+// below) — the same pinned origin as the price fallback, no new
+// source, no new key. A DexScreener match is never a verified mark
+// (a pair exists for scam tokens too) and carries no decimals; both
+// are settled by the on-chain verification when the token is
+// previewed.
 import type { ChainId } from './chains';
 import { isRecord } from './guards';
 import { COINGECKO_PLATFORM_FOR_CHAIN, type TokenIconSource } from './tokens';
+import {
+  DEXSCREENER_BASE_URL,
+  DEXSCREENER_CHAIN_FOR_CHAIN,
+} from './dex-prices';
 
 /** CoinGecko timeout, same 10 s as prices.ts fetchJsonWithTimeout. */
 const TOKEN_SEARCH_TIMEOUT_MS = 10_000;
@@ -66,7 +78,11 @@ export interface TokenSearchCandidate {
   contract: string;
   name: string;
   symbol: string;
-  decimals: number;
+  /** Decimals when the source knows them (CoinGecko detail_platforms);
+   * null for a DexScreener contract match — a pair carries no
+   * decimals, and they are read on-chain when the token is previewed,
+   * never guessed. */
+  decimals: number | null;
   coingeckoId: string;
   /** Lane 1: true for every remote candidate — its contract was
    * confirmed by CoinGecko for this exact coin (see the header). */
@@ -237,5 +253,144 @@ export async function searchTokensByNameOrTicker(
     return 2;
   };
   candidates.sort((a, b) => rank(a) - rank(b));
+  return { status: 'found', candidates };
+}
+
+/**
+ * DexScreener chainId -> wallet chain (inverse of the price map in
+ * dex-prices.ts — the single source of truth, so a new chain's
+ * DexScreener id is added once and prices + contract detection see
+ * it). A DexScreener chain the wallet does not support is dropped.
+ */
+const CHAIN_FOR_DEXSCREENER_CHAIN: Partial<Record<string, ChainId>> =
+  Object.fromEntries(
+    Object.entries(DEXSCREENER_CHAIN_FOR_CHAIN).map(([chain, dexChain]) => [
+      dexChain as string,
+      chain as ChainId,
+    ]),
+  );
+
+/** At most this many chains one pasted contract can resolve to — one
+    candidate per chain, best-liquidity first. */
+const MAX_CONTRACT_CHAINS = 10;
+
+/**
+ * Resolve a pasted contract address to its chain(s) — Add Token
+ * §5.3, the detection half: the dialog no longer asks for the chain,
+ * so a contract has to say which chain(s) it lives on. DexScreener's
+ * keyless search (same pinned origin as the price fallback, already
+ * in the CSP) returns the pairs for the address across chains; the
+ * pair's own token entry carries the name and symbol, and the
+ * highest-liquidity pair orders the chains. A DexScreener match is
+ * NOT a verified mark — a pair exists for scam tokens too — so
+ * these candidates are unverified with no CoinGecko id; the
+ * verification step (CoinGecko contract lookup / trusted lists)
+ * still runs when the token is previewed, and decimals are read
+ * on-chain there (a pair carries none, so they stay null here).
+ * A search that finds no pair is not-found; a failed request is an
+ * error, never not-found.
+ */
+export async function searchTokensByContractAddress(
+  address: string,
+  fetchFn: typeof fetch,
+): Promise<TokenSearchResult> {
+  const needle = address.trim();
+  if (needle === '') return { status: 'not-found' };
+  let searchJson: unknown;
+  try {
+    const response = await fetchWithTimeout(
+      fetchFn,
+      `${DEXSCREENER_BASE_URL}/latest/dex/search?q=${encodeURIComponent(needle)}`,
+      { headers: { Accept: 'application/json' } },
+    );
+    if (!response.ok) {
+      return {
+        status: 'error',
+        reason:
+          response.status === 429
+            ? 'DexScreener is rate-limiting searches right now — try again in a minute.'
+            : `DexScreener search failed: HTTP ${response.status}`,
+      };
+    }
+    searchJson = await response.json();
+  } catch (error: unknown) {
+    return {
+      status: 'error',
+      reason:
+        error instanceof Error ? error.message : 'DexScreener search failed.',
+    };
+  }
+  const pairs =
+    isRecord(searchJson) && Array.isArray(searchJson['pairs'])
+      ? searchJson['pairs']
+      : [];
+  const lowerNeedle = needle.toLowerCase();
+  const byChain = new Map<
+    string,
+    { candidate: TokenSearchCandidate; liquidity: number }
+  >();
+  for (const pair of pairs) {
+    if (!isRecord(pair)) continue;
+    const dexChain = pair['chainId'];
+    if (typeof dexChain !== 'string') continue;
+    const chain = CHAIN_FOR_DEXSCREENER_CHAIN[dexChain];
+    if (chain === undefined) continue;
+    const baseToken = isRecord(pair['baseToken']) ? pair['baseToken'] : null;
+    const quoteToken = isRecord(pair['quoteToken'])
+      ? pair['quoteToken']
+      : null;
+    const baseAddress =
+      baseToken !== null && typeof baseToken['address'] === 'string'
+        ? baseToken['address']
+        : '';
+    const quoteAddress =
+      quoteToken !== null && typeof quoteToken['address'] === 'string'
+        ? quoteToken['address']
+        : '';
+    // The queried address is one side of the pair — the other side
+    // is a different token, never a match. Compare case-insensitively
+    // (EVM checksums vary by source); the candidate keeps the
+    // address as DexScreener returned it.
+    const matched =
+      baseAddress.toLowerCase() === lowerNeedle
+        ? { token: baseToken, address: baseAddress }
+        : quoteAddress.toLowerCase() === lowerNeedle
+          ? { token: quoteToken, address: quoteAddress }
+          : null;
+    if (matched === null || matched.token === null) continue;
+    const name =
+      typeof matched.token['name'] === 'string' ? matched.token['name'] : '';
+    const symbol =
+      typeof matched.token['symbol'] === 'string'
+        ? matched.token['symbol']
+        : '';
+    if (name === '' || symbol === '') continue;
+    const liquidity =
+      isRecord(pair['liquidity']) &&
+      typeof pair['liquidity']['usd'] === 'number'
+        ? pair['liquidity']['usd']
+        : 0;
+    const key = `${chain}:${lowerNeedle}`;
+    const existing = byChain.get(key);
+    if (existing === undefined || liquidity > existing.liquidity) {
+      byChain.set(key, {
+        candidate: {
+          chain,
+          contract: matched.address,
+          name,
+          symbol,
+          decimals: null,
+          coingeckoId: '',
+          verified: false,
+        },
+        liquidity,
+      });
+    }
+  }
+  if (byChain.size === 0) return { status: 'not-found' };
+  const candidates = [...byChain.values()]
+    .sort((a, b) => b.liquidity - a.liquidity)
+    .slice(0, MAX_CONTRACT_CHAINS)
+    .map((entry) => entry.candidate);
   return { status: 'found', candidates };
 }

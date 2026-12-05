@@ -7,12 +7,14 @@ import {
   ENABLED_CHAINS_KEY,
   addCustomTokenToList,
   removeCustomTokenFromList,
+  detectTokenAddressKind,
   isDuplicateToken,
   isVerifiedToken,
   orderAssetsByBalance,
   readCustomTokens,
   readEnabledChains,
   resolveTokenByTickerOrName,
+  resolveTokensByContract,
   shortContract,
   tokenKey,
   verificationSourceOf,
@@ -594,6 +596,147 @@ describe('resolveTokenByTickerOrName', () => {
 
   it('returns an empty list when nothing resolves — never invents a token', () => {
     expect(resolveTokenByTickerOrName('NOTATOKEN', list)).toEqual([]);
+  });
+});
+
+describe('resolveTokensByContract', () => {
+  const list: TokenRecord[] = [
+    USDC,
+    {
+      chain: 'trx',
+      contract: 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t',
+      name: 'Tether USD',
+      symbol: 'USDT',
+      decimals: 6,
+      coingeckoId: 'tether',
+      addedAtMs: 0,
+    },
+    {
+      chain: 'base',
+      contract: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
+      name: 'USD Coin',
+      symbol: 'USDC',
+      decimals: 6,
+      coingeckoId: 'usd-coin',
+      addedAtMs: 0,
+    },
+  ];
+
+  it('finds a token by contract, case-insensitive', () => {
+    const found = resolveTokensByContract(
+      '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+      list,
+    );
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({ chain: 'eth', symbol: 'USDC' });
+  });
+
+  it('finds a TRON contract by its base58 address', () => {
+    const found = resolveTokensByContract(
+      'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t',
+      list,
+    );
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({ chain: 'trx', symbol: 'USDT' });
+  });
+
+  it('returns one record per chain when the same contract is on several chains', () => {
+    // The same EVM contract on eth and base (lowercase vs checksummed
+    // in the list) — the caller offers the pick, it never guesses.
+    const shared: TokenRecord[] = [
+      { ...USDC, chain: 'eth' },
+      { ...USDC, chain: 'base' },
+    ];
+    const found = resolveTokensByContract(USDC.contract, shared);
+    expect(found.map((t) => t.chain).sort()).toEqual(['base', 'eth']);
+  });
+
+  it('returns one record when the same token appears twice on one chain', () => {
+    // U1 (§5.3): a default and a user-added copy of the same token
+    // share a chain — a duplicate is not a second chain, and the
+    // dialog must not offer it as a pick.
+    const doubled: TokenRecord[] = [
+      { ...USDC, chain: 'eth' },
+      { ...USDC, chain: 'eth', addedAtMs: 1 },
+      { ...USDC, chain: 'base' },
+    ];
+    const found = resolveTokensByContract(USDC.contract, doubled);
+    expect(found.map((t) => t.chain).sort()).toEqual(['base', 'eth']);
+  });
+
+  it('returns an empty list for an unknown contract or a blank query', () => {
+    expect(
+      resolveTokensByContract(
+        '0x0000000000000000000000000000000000000000',
+        list,
+      ),
+    ).toEqual([]);
+    expect(resolveTokensByContract('   ', list)).toEqual([]);
+  });
+});
+
+describe('detectTokenAddressKind', () => {
+  it('detects an EVM contract, checksummed or short or bare-hex', () => {
+    expect(
+      detectTokenAddressKind('0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48'),
+    ).toBe('evm');
+    // A short 0x value is a mistyped EVM address, not a ticker.
+    expect(detectTokenAddressKind('0xA0b8')).toBe('evm');
+    expect(
+      detectTokenAddressKind('A0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48'),
+    ).toBe('evm');
+  });
+
+  it('detects a TRON contract by checksum, and a mistyped one as a TRON attempt', () => {
+    expect(detectTokenAddressKind('TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t')).toBe(
+      'trx',
+    );
+    expect(detectTokenAddressKind('TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6')).toBe(
+      'trx',
+    );
+  });
+
+  it('detects a TON Jetton master in friendly and raw form', () => {
+    expect(
+      detectTokenAddressKind('EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs'),
+    ).toBe('ton');
+    expect(detectTokenAddressKind(`0:${'ab'.repeat(32)}`)).toBe('ton');
+  });
+
+  it('detects a Solana mint, including one starting with T', () => {
+    expect(
+      detectTokenAddressKind('EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'),
+    ).toBe('sol');
+    // 43 base58 chars decoding to 32 bytes, starting with T — a
+    // mint, not a TRON address (no valid TRON checksum).
+    expect(
+      detectTokenAddressKind('TDvk95qJzNGGG1PhJ3zNYSfc3uAnLKXyVjRmRxcQg24'),
+    ).toBe('sol');
+    // A short base58 string that decodes to the wrong length is a
+    // mistyped mint, and still gets the Solana format error.
+    expect(detectTokenAddressKind('EPjFWdd5AufqSSqeM2qN1xzybapC8G4wE')).toBe(
+      'sol',
+    );
+  });
+
+  it('detects native-coin addresses, which have no tokens to add', () => {
+    // Bitcoin genesis address: 34 chars, 25-byte decode.
+    expect(detectTokenAddressKind('1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa')).toBe(
+      'native-coin',
+    );
+    expect(
+      detectTokenAddressKind('bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq'),
+    ).toBe('native-coin');
+  });
+
+  it('calls a long shapeless string malformed, and short text a name or ticker', () => {
+    expect(detectTokenAddressKind('not-a-real-address-at-all-1234567890')).toBe(
+      'malformed-address',
+    );
+    expect(detectTokenAddressKind('sushi')).toBe('name-or-ticker');
+    expect(detectTokenAddressKind('USDC')).toBe('name-or-ticker');
+    expect(detectTokenAddressKind('')).toBe('name-or-ticker');
+    expect(detectTokenAddressKind('   ')).toBe('name-or-ticker');
   });
 });
 

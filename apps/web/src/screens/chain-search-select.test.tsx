@@ -526,9 +526,30 @@ describe('ChainSearchSelect', () => {
     expect(chainFamily('btc')).toBe('Bitcoin');
     expect(chainFamily('trx')).toBe('TRON');
     expect(chainFamily('ton')).toBe('TON');
+    // §5.4: the Cosmos SDK chains are their own family — Cosmos Hub,
+    // Osmosis, Injective, Celestia, dYdX, Axelar, Noble and Juno, and
+    // Sei's Cosmos side. A chain that shares nothing with them
+    // (Starknet) stays in Other, and Sei's EVM side stays EVM.
+    expect(chainFamily('cosmos')).toBe('Cosmos');
+    expect(chainFamily('osmosis')).toBe('Cosmos');
+    expect(chainFamily('injective')).toBe('Cosmos');
+    expect(chainFamily('celestia')).toBe('Cosmos');
+    expect(chainFamily('dydx')).toBe('Cosmos');
+    expect(chainFamily('axelar')).toBe('Cosmos');
+    expect(chainFamily('noble')).toBe('Cosmos');
+    expect(chainFamily('juno')).toBe('Cosmos');
+    expect(chainFamily('seicosmos')).toBe('Cosmos');
+    expect(chainFamily('sei')).toBe('EVM');
+    expect(chainFamily('starknet')).toBe('Other');
+    expect(chainFamily('cardano')).toBe('Other');
     expect(
       groupChainsByFamily(['ton', 'btc', 'eth', 'sol']).map((group) => group.heading),
     ).toEqual(['EVM', 'Solana', 'Bitcoin', 'TON']);
+    expect(
+      groupChainsByFamily(['starknet', 'cosmos', 'osmosis', 'eth']).map(
+        (group) => group.heading,
+      ),
+    ).toEqual(['EVM', 'Cosmos', 'Other']);
   });
 
   it('offers an All chains row when allowAll', () => {
@@ -596,6 +617,16 @@ describe('ChainSearchSelect', () => {
     expect(pickerFamilyTabs(['eth', 'base'])).toEqual([
       { id: 'all', label: 'All', count: 2 },
       { id: 'evm', label: 'EVM', count: 2 },
+    ]);
+    // §5.4: Cosmos splits out of Other — two Cosmos chains and one
+    // true Other (Starknet) tabulate separately.
+    expect(
+      pickerFamilyTabs(['cosmos', 'osmosis', 'starknet', 'eth']),
+    ).toEqual([
+      { id: 'all', label: 'All', count: 4 },
+      { id: 'evm', label: 'EVM', count: 1 },
+      { id: 'cosmos', label: 'Cosmos', count: 2 },
+      { id: 'other', label: 'Other', count: 1 },
     ]);
   });
 
