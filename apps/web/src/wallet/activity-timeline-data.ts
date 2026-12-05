@@ -1,5 +1,5 @@
 // GENERATED — do not hand-edit. Regenerate with: node scripts/generate-activity-timeline.mjs
-// Source: git history at 34bf768a4e425097c77093ed28c69bb8e347c1f3 (through 2026-12-05). Days are calendar days (author date);
+// Source: git history at d9f3d1489f965bf9debe7bfa6a25ca056f9f1e60 (through 2026-12-05). Days are calendar days (author date);
 // merges count as commits but carry no file/line counts (git reports no diff for them).
 export type ActivityTimelineLabel = { label: string; commits: number };
 export type ActivityTimelineDay = {
@@ -12,7 +12,7 @@ export type ActivityTimelineDay = {
 };
 export type ActivityTimeline = { generatedFrom: string; generatedAt: string; days: ActivityTimelineDay[] };
 export const ACTIVITY_TIMELINE: ActivityTimeline = {
-  "generatedFrom": "34bf768a4e425097c77093ed28c69bb8e347c1f3",
+  "generatedFrom": "d9f3d1489f965bf9debe7bfa6a25ca056f9f1e60",
   "generatedAt": "2026-12-05",
   "days": [
     {
@@ -670,21 +670,25 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
     },
     {
       "date": "2026-12-05",
-      "commits": 8,
-      "filesChanged": 97,
-      "insertions": 1006,
-      "deletions": 319,
+      "commits": 13,
+      "filesChanged": 121,
+      "insertions": 4704,
+      "deletions": 1143,
       "labels": [
         {
           "label": "Documentation",
-          "commits": 6
+          "commits": 7
         },
         {
-          "label": "Unslop deep pass: fix 2 stale Copied! comments…",
+          "label": "Chain support",
           "commits": 1
         },
         {
-          "label": "Unslop deep pass: plain wording, sentence-case…",
+          "label": "Lane F (gate fixes): remove dead eslint-disable…",
+          "commits": 1
+        },
+        {
+          "label": "Token verification",
           "commits": 1
         }
       ]
