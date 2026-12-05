@@ -1940,7 +1940,6 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
     });
     return [...nativeMembers, ...tokenMembers];
     // noWalletState closes over vaultState/vaultAddresses/addresses;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [balances, tokenBalances, watchBalances, watchTokenBalances, chains, memberRecords, canonical, watchAddress, vaultState, vaultAddresses, addresses]);
 
   // The summed amount: exact BigInt at the largest member decimals

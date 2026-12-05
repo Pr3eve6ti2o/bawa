@@ -998,7 +998,7 @@ Implementation: `apps/web/src/screens/qr-card.tsx`,
   and the Copy tile disables. The "Prices/Balances updated"
   stamps show for every settled hero, including a $0.00 vault
   (`:1641`, `:1656`). Send/Swap render disabled with the reason
-  when viewing watch-only (`dashboard.tsx:1780`). The per-chain allocation (OKX +
+  when viewing watch-only (`dashboard.tsx:1653-1657`). The per-chain allocation (OKX +
   Zerion pattern): each watched wallet shows its Top-5 chains with
   shares and its total — in the Watch-only section in State A and as
   a standalone section in State B, where the main rows ARE the
