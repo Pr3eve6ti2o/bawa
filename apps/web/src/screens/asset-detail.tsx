@@ -616,7 +616,17 @@ export function AssetDetailScreen() {
   // F5 (polish, D1): the viewed wallet is watch-only when the
   // selector (or the link that led here) picked a watched address —
   // or when there is no vault at all, as before.
-  const viewingWatchOnly = viewingWatch || (vaultState === 'no-vault' && hasWallet);
+  // Deep Audit 2 (A-F4): with no vault and only watched wallets,
+  // the watch-only context must survive onto chains the watched
+  // address does not cover (Bitcoin, Solana, …) — hasWallet is
+  // false there, so the old rule dropped the context and Swap even
+  // became a live link. Any watched wallet forces the mode.
+  const hasAnyWatchWallet = Object.values(xpubs ?? {}).some(
+    (wallet) => wallet !== null,
+  );
+  const viewingWatchOnly =
+    viewingWatch ||
+    (vaultState === 'no-vault' && (hasWallet || hasAnyWatchWallet));
   // Lane G: with no vault and no address for this chain, a balance
   // that can never be fetched renders as zero — the same rule as the
   // asset rows. A locked vault also has no addresses in state, so the
@@ -966,6 +976,14 @@ export function AssetDetailScreen() {
           <p className="flex items-center gap-2 text-sm font-medium text-ink">
             <BawaIcon name="eye" className="size-4 shrink-0" aria-hidden="true" />
             <span>{`Watching ${shortenAddress(viewedWatchAddress)} — view-only, can't send.`}</span>
+          </p>
+        ) : viewingWatchOnly && !hasWallet ? (
+          // Deep Audit 2 (A-F4): the watched address has no address
+          // on this chain — say so explicitly instead of showing a
+          // normal-looking wallet page with a live Swap link.
+          <p className="flex items-center gap-2 text-sm font-medium text-ink">
+            <BawaIcon name="eye" className="size-4 shrink-0" aria-hidden="true" />
+            <span>{`This watched address has no address on ${config.displayName} — nothing to show.`}</span>
           </p>
         ) : null}
         {effectiveBalance.status === 'loading' ? (
@@ -2076,7 +2094,10 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
           <p className="text-sm text-muted-foreground">Total balance</p>
           <p className="text-2xl font-bold text-ink">{totalAmount}</p>
           <p className="text-base text-ink">
-            {pricedTotal !== null ? `$${(pricedTotal / 100).toFixed(2)}` : 'Value unavailable'}
+            {/* Deep Audit 2 (E-F12): the total read "$12538.07" with
+                no thousands separator while every card on the screen
+                groups theirs. */}
+            {pricedTotal !== null ? `$${(pricedTotal / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : 'Value unavailable'}
           </p>
           {failedMembers.length > 0 ? (
             <p className="text-sm text-muted-foreground">
@@ -2164,7 +2185,10 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
                     </span>
                     <Link
                       to={detailHref}
-                      className="shrink-0 text-sm font-medium text-primary underline underline-offset-4"
+                      // Deep Audit 2 (E-F7): the link was 74x20px —
+                      // under the 24px WCAG 2.2 AA minimum. Same
+                      // visible size, 24px hit area.
+                      className="inline-flex min-h-6 shrink-0 items-center px-1 text-sm font-medium text-primary underline underline-offset-4"
                     >
                       View detail
                     </Link>
