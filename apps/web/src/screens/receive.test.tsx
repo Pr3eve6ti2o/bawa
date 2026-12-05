@@ -397,13 +397,16 @@ describe('receive screen', () => {
       expect(mounted.div.textContent).not.toContain('Watch-only account');
       expect(mounted.div.textContent).toContain('Mainnet only');
       // S1: on the details step the summary line sits above the QR card
-      // in the single column - the card keeps its centred 448px width.
+      // in the single column - the card keeps its centred width.
+      // Deep Audit 2 (B-F16): the step-3 container is wider now
+      // (3xl) so the QR card and the amount + actions sit side by
+      // side on desktop; the summary line still spans above them.
       const summaryP = [...mounted.div.querySelectorAll('p')].find((el) =>
         (el.textContent ?? '').includes('Ethereum · ETH'),
       );
       expect(summaryP?.parentElement?.className).not.toContain('lg:col-span-2');
       const cardCol = [...mounted.div.querySelectorAll('div')].find((el) =>
-        el.className.includes('lg:max-w-md'),
+        el.className.includes('lg:max-w-3xl'),
       );
       expect(cardCol).not.toBeUndefined();
       expect(cardCol?.className).not.toContain('lg:col-span-2');
@@ -1069,6 +1072,10 @@ describe('receive screen', () => {
     // width - no right column, no sticky QR column. Adapted from the
     // tag's test: HEAD's stepped flow only renders the QR card on the
     // details step, so the test drives there with reachDetails first.
+    // Deep Audit 2 (B-F16): the QR card itself is the exception — its
+    // inner layout goes two-column on desktop (QR left, amount +
+    // actions right), inside the wider centred container. The page
+    // root still stacks.
     setWallet();
     const mounted = await mountScreen();
     try {
@@ -1081,10 +1088,14 @@ describe('receive screen', () => {
       const heading = mounted.div.querySelector('h1');
       expect(heading?.className).not.toContain('lg:col-span-2');
       const qrColumn = [...mounted.div.querySelectorAll('div')].find((el) =>
-        el.className.includes('lg:max-w-md'),
+        el.className.includes('lg:max-w-3xl'),
       );
       expect(qrColumn).not.toBeUndefined();
       expect(qrColumn?.querySelector('#receive-amount')).not.toBeNull();
+      const qrGrid = [...mounted.div.querySelectorAll('div')].find((el) =>
+        el.className.includes('lg:grid-cols-2'),
+      );
+      expect(qrGrid).not.toBeUndefined();
     } finally {
       await mounted.cleanup();
     }
@@ -1378,7 +1389,10 @@ describe('receive screen', () => {
       expect(qrSvg?.getAttribute('width')).toBe('216');
       const link = mounted.div.querySelector('[data-testid="receive-share-link"]');
       expect(link).not.toBeNull();
-      expect(link?.className).toContain('truncate');
+      // Deep Audit 2 (B-F12): the share link wraps in full and stays
+      // selectable now — no more truncated, unselectable line.
+      expect(link?.className).toContain('break-all');
+      expect(link?.className).not.toContain('truncate');
       expect(link?.textContent).toContain('chain=eth');
     } finally {
       await mounted.cleanup();

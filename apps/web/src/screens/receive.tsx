@@ -1426,10 +1426,15 @@ export function ReceiveScreen() {
       </p>
 
       </div>
-      <div className="space-y-2 lg:mx-auto lg:w-full lg:max-w-md">
+      <div className="space-y-2 lg:mx-auto lg:w-full lg:max-w-3xl">
       <Card tone="card" borderTone="border">
         {address ? (
-          <div className="flex flex-col items-center gap-1.5">
+          <div className="flex flex-col items-center gap-1.5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
+            {/* Deep Audit 2 (B-F16): desktop gets two columns — the
+                QR card left, amount + actions right — so
+                Share/Download are visible without scrolling. Mobile
+                stays one column. */}
+            <div className="flex w-full flex-col items-center gap-1.5">
             {/* The QR card (UI/UX Round 2, item 1): QR, amount,
                 address, token + chain with both logos — the same
                 card the Share and Download buttons send out. */}
@@ -1470,6 +1475,8 @@ export function ReceiveScreen() {
               />
             </div>
             {cardTemplate === 'a' && <QrCardPageFooter />}
+            </div>
+            <div className="flex w-full flex-col items-center gap-1.5">
             {/* Lane 4 (redesign): the amount sits directly under the card —
                 it is displayed on the card and encoded in its QR, so its
                 control belongs beside the card, not a screen below the
@@ -1553,13 +1560,14 @@ export function ReceiveScreen() {
                 link below still carries the amount.)
               </p>
             )}
+            </div>
             {/* P1 (Lane S4, item 11): the template picker lives behind
                 Share now — the 7 card styles and the 3 QR types sit in
                 one "Customise card" disclosure, so the QR + Copy sit
                 above the fold and customisation costs one tap. The
                 templates themselves are untouched (QR-cards
                 programme). */}
-            <details className="w-full">
+            <details className="w-full lg:col-span-2">
               <summary className="min-h-11 cursor-pointer py-2.5 text-center text-base font-semibold text-ink">
                 Customise card
               </summary>
@@ -1651,16 +1659,18 @@ export function ReceiveScreen() {
             )}
             </details>
                         
-            {/* The share link is long; the row shows one truncated line
-                (the full link stays in the DOM and copies whole). */}
-            <p data-testid="receive-share-link" title={shareLink} className="w-full truncate text-center font-mono text-xs text-ink">
+            {/* Deep Audit 2 (B-F12): the share link used to render as
+                one truncated, unselectable line — the full URL was
+                only reachable through the Copy button. It now wraps
+                in full and stays selectable. */}
+            <p data-testid="receive-share-link" title={shareLink} className="w-full break-all text-center font-mono text-xs text-ink select-text lg:col-span-2">
               {shareLink}
             </p>
             {/* Lane 4 (redesign): address rotation lives here, with the
                 line it explains — not in the share row. "New address" is
                 address management, not sharing. */}
             {vaultAddress !== undefined && !isWatchOnly && (
-              <p className="w-full text-center text-xs text-ink">
+              <p className="w-full text-center text-xs text-ink lg:col-span-2">
                 {/* Q1 (S2-17, 2026-11-29): "Address 1." said nothing
                     about whose address or why there are several —
                     "Receiving address 1." names it, and the line
@@ -1669,7 +1679,7 @@ export function ReceiveScreen() {
               </p>
             )}
             {canRotate && (
-              <div className="flex w-full flex-col items-center gap-2">
+              <div className="flex w-full flex-col items-center gap-2 lg:col-span-2">
                 <Button
                   type="button"
                   variant="secondary"
