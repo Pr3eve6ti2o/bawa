@@ -13,7 +13,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { humanReasonMessage, useWallet } from '../state/wallet-context';
 import type { TrackerActivityResult } from '../wallet/tracker';
 import type { ChainId } from '../engine/boundary';
-import { availableFor, chainConfig, mainnetLabel } from '../wallet/chains';
+import { availableFor, chainConfig, mainnetLabel, resolveChainSlug } from '../wallet/chains';
 import { devnetChainConfigOrUndefined } from '../wallet/devnet-endpoints';
 import { shortenAddress } from '../wallet/address-detection';
 import { CHAIN_DECIMALS, formatListAmountWithSymbol, formatNativeWithSymbol } from '../wallet/chain-amount-format';
@@ -121,18 +121,22 @@ function MarketChangeRow({
 /**
  * S4-01: the market-stats error in words. The rate limit is the
  * provider's, not the connection's — the network line says so.
+ * Deep Audit 2 (A-F10): the stats block is CoinGecko-only (volume,
+ * market cap, supply) while the chart and spot price come from other
+ * providers — so a CoinGecko failure must never claim "no price
+ * provider could be reached" while the chart renders above it.
  */
 function marketStatsErrorText(reason: string): string {
   if (reason === 'rate-limited') {
     return 'CoinGecko is rate-limiting market data right now.';
   }
   if (reason === 'timeout') {
-    return 'the market-data request timed out.';
+    return 'the CoinGecko market-data request timed out.';
   }
   if (reason === 'network') {
-    return 'no price provider could be reached. Check your connection and try again.';
+    return 'CoinGecko could not be reached. Check your connection and try again.';
   }
-  return 'the market-data feed could not be read.';
+  return 'the CoinGecko market-data feed could not be read.';
 }
 
 /**
@@ -228,7 +232,9 @@ export function AssetDetailScreen() {
   // useParams types chain as string | undefined (the optional token
   // param widens it). After the unknown-chain early return below it
   // is a valid registry chain; chainId carries that assertion once.
-  const chainId = chain as ChainId;
+  // Deep Audit 2 (A-F12): display-name slugs resolve too —
+  // /assets/ethereum is /assets/eth, /assets/bitcoin is /assets/btc.
+  const chainId = resolveChainSlug(chain) ?? (chain as ChainId);
   const {
     xpubs,
     addresses,
@@ -329,9 +335,9 @@ export function AssetDetailScreen() {
   const tokenRecord: TokenRecord | undefined = useMemo(() => {
     if (tokenParam === undefined || config === undefined) return undefined;
     return [...DEFAULT_TOKENS, ...(customTokens ?? [])].find(
-      (candidate) => candidate.chain === chain && tokenSlug(candidate) === tokenParam,
+      (candidate) => candidate.chain === chainId && tokenSlug(candidate) === tokenParam,
     );
-  }, [tokenParam, config, customTokens, chain]);
+  }, [tokenParam, config, customTokens, chainId]);
   const isToken = tokenRecord !== undefined;
   // Only a user-added token can be removed: the 22 default tokens
   // are curated into the wallet and never sit in the custom list.
@@ -1422,7 +1428,7 @@ export function AssetDetailScreen() {
         ) : (
           <div className="space-y-2 rounded-flat-lg border border-ink bg-paper p-4">
             <p className="text-base">
-              {`Market data unavailable — ${marketStatsErrorText(marketStats.reason)}`}
+              {`24h volume, market cap and supply figures are unavailable — ${marketStatsErrorText(marketStats.reason)}`}
             </p>
             <Button
               type="button"

@@ -2176,6 +2176,35 @@ export function chainConfig(chain: ChainId): ChainConfig {
 }
 
 /**
+ * Deep Audit 2 (A-F12): resolve a URL chain slug to its registry id.
+ * The registry id resolves as-is; otherwise the slug is matched
+ * against display names with spaces/punctuation stripped, so
+ * /assets/ethereum, /assets/bitcoin and /assets/bnb-smart-chain
+ * land on the same detail as /assets/eth, /assets/btc and
+ * /assets/bsc. A few common aliases (bnb) are mapped too. Unknown
+ * slugs return undefined — the caller renders "Unknown chain".
+ */
+const CHAIN_SLUG_ALIASES: Record<string, ChainId> = {
+  bnb: 'bsc',
+};
+
+export function resolveChainSlug(slug: string | undefined): ChainId | undefined {
+  if (slug === undefined) return undefined;
+  if ((SUPPORTED_CHAINS as readonly string[]).includes(slug)) {
+    return slug as ChainId;
+  }
+  const alias = CHAIN_SLUG_ALIASES[slug.toLowerCase()];
+  if (alias !== undefined) return alias;
+  const squashed = slug.toLowerCase().replace(/[^a-z0-9]/g, '');
+  for (const chain of SUPPORTED_CHAINS) {
+    if (CHAINS[chain].displayName.toLowerCase().replace(/[^a-z0-9]/g, '') === squashed) {
+      return chain;
+    }
+  }
+  return undefined;
+}
+
+/**
  * F5 (polish, D2): the mainnet label for a chain's display name —
  * "Ethereum mainnet", but never "OP Mainnet mainnet": a name that
  * already ends in "Mainnet" is the label as-is.

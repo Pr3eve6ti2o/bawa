@@ -1573,7 +1573,10 @@ describe('asset detail screen', () => {
       const section = mounted.div.querySelector(
         'section[aria-labelledby="market-data-heading"]',
       );
-      expect(section?.textContent).toContain('Market data unavailable');
+      // Deep Audit 2 (A-F10): the error names the figures that are
+      // actually missing (CoinGecko volume/market cap/supply), not a
+      // blanket "Market data unavailable" while the chart renders.
+      expect(section?.textContent).toContain('24h volume, market cap and supply figures are unavailable');
       expect(section?.textContent).toContain('rate-limiting market data');
       const retry = [...(section?.querySelectorAll('button') ?? [])].find(
         (candidate) => candidate.textContent === 'Retry',

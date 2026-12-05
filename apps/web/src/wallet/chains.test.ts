@@ -17,6 +17,7 @@ import {
   promoteBackupEndpointsAll,
   removeRpcEndpoint,
   resetAllRpcEndpoints,
+  resolveChainSlug,
   resolveRpcEndpoints,
   rpcEndpointHost,
   RPC_OVERRIDES_KEY,
@@ -2206,5 +2207,25 @@ describe('canRotateReceiveAddress', () => {
     for (const chain of SUPPORTED_CHAINS) {
       expect(canRotateReceiveAddress(chain)).toBe(true);
     }
+  });
+});
+
+describe('resolveChainSlug (Deep Audit 2, A-F12)', () => {
+  it('resolves registry ids as-is', () => {
+    expect(resolveChainSlug('eth')).toBe('eth');
+    expect(resolveChainSlug('btc')).toBe('btc');
+  });
+
+  it('resolves display-name slugs', () => {
+    expect(resolveChainSlug('ethereum')).toBe('eth');
+    expect(resolveChainSlug('bitcoin')).toBe('btc');
+    expect(resolveChainSlug('bnb-smart-chain')).toBe('bsc');
+    expect(resolveChainSlug('op-mainnet')).toBe('op');
+  });
+
+  it('resolves the bnb alias and returns undefined for unknown slugs', () => {
+    expect(resolveChainSlug('bnb')).toBe('bsc');
+    expect(resolveChainSlug('not-a-chain')).toBeUndefined();
+    expect(resolveChainSlug(undefined)).toBeUndefined();
   });
 });
