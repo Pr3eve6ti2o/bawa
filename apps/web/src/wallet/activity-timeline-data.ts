@@ -1,5 +1,5 @@
 // GENERATED — do not hand-edit. Regenerate with: node scripts/generate-activity-timeline.mjs
-// Source: git history at 257ad8921a09b12179376c24114a72e42686b615 (through 2026-12-05). Days are calendar days (author date);
+// Source: git history at 34bf768a4e425097c77093ed28c69bb8e347c1f3 (through 2026-12-05). Days are calendar days (author date);
 // merges count as commits but carry no file/line counts (git reports no diff for them).
 export type ActivityTimelineLabel = { label: string; commits: number };
 export type ActivityTimelineDay = {
@@ -12,7 +12,7 @@ export type ActivityTimelineDay = {
 };
 export type ActivityTimeline = { generatedFrom: string; generatedAt: string; days: ActivityTimelineDay[] };
 export const ACTIVITY_TIMELINE: ActivityTimeline = {
-  "generatedFrom": "257ad8921a09b12179376c24114a72e42686b615",
+  "generatedFrom": "34bf768a4e425097c77093ed28c69bb8e347c1f3",
   "generatedAt": "2026-12-05",
   "days": [
     {
@@ -670,14 +670,18 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
     },
     {
       "date": "2026-12-05",
-      "commits": 7,
+      "commits": 8,
       "filesChanged": 97,
-      "insertions": 1004,
-      "deletions": 317,
+      "insertions": 1006,
+      "deletions": 319,
       "labels": [
         {
           "label": "Documentation",
           "commits": 6
+        },
+        {
+          "label": "Unslop deep pass: fix 2 stale Copied! comments…",
+          "commits": 1
         },
         {
           "label": "Unslop deep pass: plain wording, sentence-case…",
