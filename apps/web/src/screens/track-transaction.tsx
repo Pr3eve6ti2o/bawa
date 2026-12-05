@@ -10,7 +10,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Badge } from '../ui/components/badge';
 import { Link, useSearchParams } from 'react-router';
 import { chainConfig, SUPPORTED_CHAINS } from '../wallet/chains';
-import { CHAIN_DECIMALS, formatNativeWithSymbol } from '../wallet/chain-amount-format';
+import { CHAIN_DECIMALS, formatListAmountWithSymbol, formatNativeWithSymbol } from '../wallet/chain-amount-format';
+import { formatDate } from './tx-row';
 import {
   hashShape,
   lookupTransaction,
@@ -122,9 +123,14 @@ function invalidHashCopy(
 function amountLabel(
   amount: Parameters<typeof formatNativeWithSymbol>[0] | null,
   chain: ChainId,
+  // Deep Audit 2 (U-AMT): the recent-activity rows are list rows —
+  // cap at 6 decimals like Activity. The lookup-result table below
+  // keeps the exact amount (it is a detail view).
+  capped = false,
 ): string {
-  return amount === null
-    ? 'Not reported by the indexer'
+  if (amount === null) return 'Not reported by the indexer';
+  return capped
+    ? formatListAmountWithSymbol(amount, CHAIN_DECIMALS[chain], chainConfig(chain).symbol)
     : formatNativeWithSymbol(amount, CHAIN_DECIMALS[chain], chainConfig(chain).symbol);
 }
 
@@ -137,8 +143,11 @@ function dateLabel(value: number | string | null, short = false): string {
   if (value === null) return 'Unknown';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'Unknown';
+  // Deep Audit 2 (U-TRACKDATE): the short form is the shared
+  // spelled-out date ("4 Dec 2026"), never numeric "04/12/2026" —
+  // one transaction, one date format, on every screen.
   return short
-    ? date.toLocaleDateString('en-GB', { dateStyle: 'short' })
+    ? formatDate(date.getTime())
     : date.toLocaleString('en-GB');
 }
 
@@ -722,7 +731,7 @@ export function TrackTransactionScreen() {
                   >
                     <span className='font-medium'>{directionLabel(tx.direction)}</span>
                     {' '}
-                    <span>{amountLabel(tx.amountBaseUnits, chain)}</span>
+                    <span>{amountLabel(tx.amountBaseUnits, chain, true)}</span>
                     {' '}
                     <span className='text-muted-foreground'>{dateLabel(tx.timestamp, true)}</span>
                   </Link>

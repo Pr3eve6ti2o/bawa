@@ -13,7 +13,7 @@ import { ensureAdapters, useWallet } from "../state/wallet-context";
 import { accountPathFor, chainConfig, filterChains, hasExtendedPublicKeyAccount, pathFor, SUPPORTED_CHAINS, type ChainId } from "../wallet/chains";
 import {
   CHAIN_DECIMALS,
-  formatNativeWithSymbol,
+  formatNativeWithSymbolCapped,
 } from "../wallet/chain-amount-format";
 import { accountName, displayAccountName } from "../wallet/account-names";
 import {
@@ -148,10 +148,15 @@ function WatchOnlyBalance({
   return (
     <p className="text-base font-medium">
       Balance:{' '}
-      {formatNativeWithSymbol(
+      {/* Deep Audit 2 (U-AMT): list rows cap at 6 decimals — the
+          exact formatter printed 17 significant digits here
+          ("5.80602738123777884 ETH"). Full precision stays on the
+          asset detail screen. */}
+      {formatNativeWithSymbolCapped(
         balance.value,
         CHAIN_DECIMALS[chain],
         chainConfig(chain).symbol,
+        6,
       )}
       {fiatText !== undefined ? ` · ${fiatText}` : ''}
     </p>

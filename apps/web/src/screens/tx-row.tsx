@@ -2,10 +2,13 @@ import { Link } from 'react-router';
 import { BawaIcon, type BawaIconName } from '../ui/components/icons';
 import type { ChainId } from '../engine/boundary';
 import { chainConfig } from '../wallet/chains';
-import { CHAIN_DECIMALS, formatNativeWithSymbol } from '../wallet/chain-amount-format';
+import { CHAIN_DECIMALS, formatListAmountWithSymbol } from '../wallet/chain-amount-format';
 import type { AdapterTx } from '../wallet/adapters/types';
 
-function formatDate(timestamp: number): string {
+/** Shared "4 Dec 2026" date — Track reuses it so one transaction
+ *  never reads "04/12/2026" on one screen and "4 Dec 2026" on
+ *  another (Deep Audit 2, U-TRACKDATE). */
+export function formatDate(timestamp: number): string {
   return new Date(timestamp).toLocaleDateString('en-GB', {
     day: 'numeric',
     month: 'short',
@@ -85,10 +88,12 @@ export function TxRow({
       : tx.direction === 'out'
         ? 'Sent'
         : 'Self transfer';
+  // Deep Audit 2 (U-HASH): a bare shortened hash reads exactly
+  // like a counterparty address on the next row — label it.
   const secondLine =
     tx.counterparty !== null && tx.counterparty !== ''
       ? `${tx.direction === 'in' ? 'From ' : tx.direction === 'out' ? 'To ' : ''}${shorten(tx.counterparty)}`
-      : shorten(tx.hash);
+      : `Tx ${shorten(tx.hash)}`;
   const dateLine =
     tx.timestamp === null
       ? 'Pending'
@@ -127,8 +132,13 @@ export function TxRow({
           </span>
         </span>
         <span className="shrink-0 text-right">
-          <span className="block text-base font-semibold">
-            {formatNativeWithSymbol(tx.amountBaseUnits, amountDecimals, amountSymbol)}
+          {/* Deep Audit 2 (U-AMT): list rows cap at 6 decimals
+              (formatListAmountWithSymbol, dust-safe) — the exact
+              formatter wrapped mid-number at 390px and squeezed the
+              counterparty to "Fr…". Full precision stays on the
+              transaction-detail screen. */}
+          <span className="block text-base font-semibold whitespace-nowrap">
+            {formatListAmountWithSymbol(tx.amountBaseUnits, amountDecimals, amountSymbol)}
           </span>
           <span className="mt-0.5 block text-xs text-muted-foreground">
             {dateLine}
