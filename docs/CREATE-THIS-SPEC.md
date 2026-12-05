@@ -6,6 +6,14 @@ usable" programme, branch `usable-lane-g-guide`, base `token-gaps 7fea3e4`).
 an older guide section disagree, this spec wins for the items it covers, and
 the older section is listed as fixed or stale in the trace table (§17).
 
+**Free or Paid — read this first if you have no money, or if you have money.**
+[Free or Paid](FREE-PAID-GUIDE.md) is the guide's Free/Paid companion to this
+spec: every step written twice, once for someone broke and once for someone who
+can pay, with a decision table per chain and per service for the 30 payable
+chains, copy-pasteable setup, and the BSC/Base lesson (what is free on one
+chain is paid on another). This spec states what the wallet does; the Free/Paid
+guide states what each step costs.
+
 **How an AI agent must use this document.** Follow the sections in order.
 Do not skip a section because a capability sounds familiar. Every section
 names the real files, real function names, real numbers and real constraints.
@@ -258,15 +266,19 @@ for them beyond reference material.
 
 ### §2.5 Cardano, Starknet, Kaspa — IMPLEMENTED (Lane B)
 
-**Status: IMPLEMENTED.** All three are in the app as derive-only
-chains (87 total). Registration: `SUPPORTED_CHAINS` in
+**Status: IMPLEMENTED.** Cardano and Kaspa are in the app as derive-only
+chains. Starknet was derive-only until 2026-12-04, when its history went live
+via the Starkscan keyless JSON-RPC (`starknet_getEvents`,
+`HISTORY_EVIDENCE_2026_12_04_STARKNET` in `chains.ts`) — it is now in the
+30-chain payable set, though balance and send still have no adapter. Registration: `SUPPORTED_CHAINS` in
 `apps/web/src/wallet/chains.ts` ends with `cardano`, `kaspa`,
 `starknet`; full fact records in `apps/web/src/wallet/
 chains-expanded.ts` (cardano `:1836`, kaspa `:1863`, starknet
 `:1890`). Derive-only means receive works (an address is derived
-and shown); balance, history and send have no adapter and are
+and shown); for Cardano and Kaspa, balance, history and send have no adapter and are
 honestly unavailable, never faked (`availableFor` returns them for
-derive/receive only).
+derive/receive only). For Starknet, history is verified (see above) while
+balance and send have no adapter.
 
 - **Cardano (CIP-1852).** Path `m/1852'/1815'/{account}'/0/{index}`
   (payment; staking `m/1852'/1815'/0'/2/0`), via Wallet Core 4.9.3's
@@ -289,8 +301,11 @@ derive/receive only).
   hand-rolled BIP32 (lazy-loaded
   `apps/web/src/engine/starknet-derive.ts`); derivation verified
   against the SDK's test vectors. Coin type 9004
-  (`m/44'/9004'/0'`). CAIP-2 `starknet:SN_MAIN`. Receive-only
-  (counterfactual Argent proxy account). Icon from CoinGecko.
+  (`m/44'/9004'/0'`). CAIP-2 `starknet:SN_MAIN`. Receive works
+  (counterfactual Argent proxy account), and history is verified
+  since 2026-12-04 via the Starkscan keyless JSON-RPC (see the
+  status note above); balance and send still have no adapter.
+  Icon from CoinGecko.
 - **Reference, not bundle:** no `@okxweb3/crypto-lib` is bundled;
   `@noble/hashes` 1.8.0 is the only new direct dependency. The
   derivation/address logic was studied from the OKX `js-wallet-sdk`

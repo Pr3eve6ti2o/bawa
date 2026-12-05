@@ -86,7 +86,7 @@ Maintenance state and basis:
 Repeat the checks when you change the pin. Mark anything you cannot establish as unknown rather than inventing a value.
 ## 6. Current infrastructure examples
 
-Snapshot: 5 October 2026. See §10 for the pricing rule.
+Snapshot: 5 October 2026. See §10 for the pricing rule. For the Free/Paid decision tables per chain and per service — which option is free, which is paid, what the limit is, and what to do when the free tier runs out — see [Free or Paid](../FREE-PAID-GUIDE.md).
 
 | Provider | Entry point | Typical reason |
 | --- | --- | --- |
@@ -95,7 +95,7 @@ Snapshot: 5 October 2026. See §10 for the pricing rule.
 | Infura | Core tier | EVM RPC |
 | Chainstack | Developer tier | Multi-chain hosted RPC |
 | Helius | Free tier | Solana RPC/data |
-| Ankr | PAYG | Variable usage and indexed APIs |
+| Ankr | Freemium (free key, 200,000,000 credits/month) for the Advanced API; PAYG above that | Variable usage and indexed APIs; Base history source |
 | GetBlock | Published paid tiers | Multi-chain hosted RPC |
 | QuickNode | Paid plans | RPC/Streams and larger workloads |
 | Moralis | - | Higher-level wallet/token/NFT data |
@@ -152,6 +152,8 @@ Authority stays with the scheme: BIPs 32, 39, 43, 44, 49, 84 and SLIPs 0010, 004
 Prices appear in exactly ONE place in this guide set: the costs reference in `docs/08-security-recovery`, labelled as an indicative snapshot dated 30 October 2026, recheck-required, not current quotations, with the recheck warning kept verbatim. No price figure is copied anywhere else in the guide set. No pricing page is cited anywhere. Before relying on any figure, re-check it against the vendor's current published pricing and re-date the snapshot; never supply a revised price without a source check. Review trigger: any figure older than its stated snapshot date, or any vendor pricing change, triggers a re-check. `docs/06` and `docs/16` point here, not at figures.
 
 Lane C note, 2026-11-24 (owner order, FIX-ALL programme): this rule is scoped, not broken, by the service entries added the same day. The owner ordered every provider the wallet is built from documented with its free tier and what its paid tier gives, verified from the provider's own pages. Those tier figures — with their source pages and the 2026-11-24 check date — live only in the service entries in docs/13, docs/06 and ADR-0007, and nowhere else. This section still governs every other cost figure in the guide set: no other price figure is added anywhere, and a tier figure older than its stated check date (or changed on the vendor's page) triggers the same re-check.
+
+Amendment 2026-12-05 (UI + Docs 20h programme, Lane D, owner order §4): the rule is scoped a second time. The per-chain and per-service Free/Paid decision tables — the tables the owner ordered in §4 of the programme prompt — now live in the [Free or Paid guide](../FREE-PAID-GUIDE.md), which is the canonical home for Free/Paid tier figures alongside the service entries in docs/13, docs/06 and ADR-0007. The guide summarises those entries and links to them; it does not copy their numbers a second time. The same re-check rule applies to every figure in the guide: a figure older than its stated check date, or changed on the vendor's page, triggers a re-check. No price or limit figure is added anywhere else in the guide set.
 
 ## 11. Sources
 

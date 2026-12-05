@@ -6,6 +6,7 @@
 [![GitHub forks](https://img.shields.io/github/forks/Pr3eve6ti2o/bawa?style=social)](https://github.com/Pr3eve6ti2o/bawa/fork)
 [![Last commit](https://img.shields.io/github/last-commit/Pr3eve6ti2o/bawa/main)](https://github.com/Pr3eve6ti2o/bawa/commits/main)
 [![Live demo](https://img.shields.io/badge/demo-live-brightgreen)](https://pr3eve6ti2o.github.io/bawa)
+[![Free or Paid guide](https://img.shields.io/badge/free%20%2F%20paid-guide-blue)](docs/FREE-PAID-GUIDE.md)
 
 **One plain request in, a real, buildable wallet project out.**
 
@@ -196,6 +197,7 @@ The single entry point for Bawa documentation is [docs/index.md](docs/index.md).
 | --- | --- |
 | Docs index | [docs/index.md](docs/index.md) |
 | Guide map | [docs/README.md](docs/README.md) |
+| Free or Paid | [docs/FREE-PAID-GUIDE.md](docs/FREE-PAID-GUIDE.md) — Free and Paid paths side by side for every chain and service; the per-chain decision table for the 30 payable chains |
 | Full manual | [docs/README-FULL.md](docs/README-FULL.md) — the previous 1,333-line README (89,170 bytes), substantially reworked from the e3b65fb8 root README — not a verbatim copy |
 | How it works | [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) |
 | Create the example wallet | [docs/CREATE-EXAMPLE-WALLET.md](docs/CREATE-EXAMPLE-WALLET.md) |

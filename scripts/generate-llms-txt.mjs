@@ -43,6 +43,7 @@ const llmsTxt = `# Bawa
 - [CONSTRAINTS.md](${GH}/CONSTRAINTS.md): The written quality bar. Do not weaken it to make a change pass.
 - [Decisions](${GH}/docs/DECISIONS.md): Dated decision log (§1–§81 and later dated notes).
 - [Capability map](${GH}/docs/CAPABILITY-MAP.md): What the wallet can and cannot do, by capability.
+- [Free or Paid guide](${GH}/docs/FREE-PAID-GUIDE.md): Free and Paid paths side by side for every chain and service — per-chain decision table for the 30 payable chains, copy-pasteable setup, and the BSC/Base lesson.
 - [Testing guide](${GH}/docs/TESTING.md): Test commands, scope and dated verification records.
 - [Style guide](${GH}/docs/STYLE-GUIDE.md): Bawa writing style (Google developer docs style guide, adapted to en-GB).
 

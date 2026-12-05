@@ -37,6 +37,8 @@ Reference.
 
 **Purpose:** Interpret upstream registry data, define token identity and organise metadata contributions.
 
+**Cost:** which services are free and which are paid, per chain and per service, lives in [Free or Paid](../FREE-PAID-GUIDE.md) — the decision table for the 30 payable chains, with the exact RPC endpoints, the history indexer and its limit, and the paid route. The registry records what exists; the Free/Paid guide records what it costs.
+
 **Audience:** Maintainers preparing chain or asset metadata changes.
 
 **Prerequisites:** [Chain-specific rules and verified network scope](../02-chains/README.md); [Trust Wallet Core integration and independent verification](../11-trust-wallet-and-independent-verification/README.md).
@@ -215,7 +217,7 @@ balance adapter in the app (none is in the 21 derive-only chains,
 ```mermaid
 flowchart TB
     accTitle: Bawa chain support overview
-    accDescr: token-gaps supports BTC, ETH and TRX with all ten operations verified, plus TON with fee-quote and verify-signature documented but untested, plus eighteen additional chains with create, derive, restore, receive and balance verified and the remaining five operations unsupported (history verified for 13 of the 18 — SOL, LTC, DOGE, MATIC, ARB, OP, AVAX, CELO, Gnosis, Linea, Mantle, Scroll, Aurora — per chains.ts and docs/06). The registry grew from 13 chains (multichain-create) to 87 on token-gaps: 22 curated + 65 expansion.
+    accDescr: token-gaps supports BTC, ETH and TRX with all ten operations verified, plus TON with fee-quote and verify-signature documented but untested, plus eighteen additional chains with create, derive, restore, receive and balance verified and the remaining five operations unsupported (history verified for 15 of the 18 — SOL, BSC, MATIC, ARB, OP, Base, AVAX, LTC, DOGE, CELO, Gnosis, Linea, Mantle, Scroll, Aurora — per chains.ts and docs/06; BSC and Base joined 2026-12-04 via keyed indexers). The registry grew from 13 chains (multichain-create) to 87 on token-gaps: 22 curated + 65 expansion.
 
     S["Sources of truth<br/>registry/capabilities.json: chainSupport<br/>apps/web/src/wallet/chains.ts:<br/>ChainId, pathFor, per-chain capabilities with evidence"]
 
@@ -225,7 +227,7 @@ flowchart TB
 
     T["Partially verified: TON<br/>DOCUMENTED_NOT_TESTED: fee-quote, verify-signature<br/>IMPLEMENTED_AND_VERIFIED: other 8 operations"]
 
-    D["Extended: 18 additional chains<br/>SOL, BSC, Polygon (matic), Arbitrum (arb),<br/>OP Mainnet (op), Base, Avalanche C-Chain (avax),<br/>Litecoin (ltc), Dogecoin (doge), Gnosis, Celo,<br/>Linea, Mantle, Scroll, opBNB, Metis, Aurora, Fantom<br/>IMPLEMENTED_AND_VERIFIED: create, derive, restore, receive, balance<br/>History verified for 13 of the 18 (SOL, LTC, DOGE,<br/>MATIC, ARB, OP, AVAX, CELO, Gnosis, Linea,<br/>Mantle, Scroll, Aurora)<br/>NOT_SUPPORTED: history (other 5), fee-quote,<br/>plan-transfer, local-sign, verify-signature"]
+    D["Extended: 18 additional chains<br/>SOL, BSC, Polygon (matic), Arbitrum (arb),<br/>OP Mainnet (op), Base, Avalanche C-Chain (avax),<br/>Litecoin (ltc), Dogecoin (doge), Gnosis, Celo,<br/>Linea, Mantle, Scroll, opBNB, Metis, Aurora, Fantom<br/>IMPLEMENTED_AND_VERIFIED: create, derive, restore, receive, balance<br/>History verified for 15 of the 18 (SOL, BSC, MATIC, ARB, OP,<br/>Base, AVAX, LTC, DOGE, CELO, Gnosis, Linea,<br/>Mantle, Scroll, Aurora)<br/>NOT_SUPPORTED: history (other 3), fee-quote,<br/>plan-transfer, local-sign, verify-signature"]
 
     S --> A
     A --> F
@@ -244,7 +246,7 @@ are single-address: their paths ignore account and index. The fifty-five EVM cha
 | TRON (trx) | `m/44'/195'/a'/0/i` | Fully verified (10/10) |
 | TON (ton) | `m/44'/607'/0'` (one address) | Partial: fee-quote, verify-signature `DOCUMENTED_NOT_TESTED`; other 8 verified |
 | Solana (sol) | `m/44'/501'/0'` (one address) | Extended (6/10) |
-| BNB Smart Chain (bsc) | `m/44'/60'/a'/0/i` | Extended (5/10) |
+| BNB Smart Chain (bsc) | `m/44'/60'/a'/0/i` | Extended (6/10) |
 | Polygon (matic) | `m/44'/60'/a'/0/i` | Extended (6/10) |
 | Arbitrum One (arb) | `m/44'/60'/a'/0/i` | Extended (6/10) |
 | OP Mainnet (op) | `m/44'/60'/a'/0/i` | Extended (6/10) |
@@ -265,10 +267,10 @@ are single-address: their paths ignore account and index. The fifty-five EVM cha
 - **Fully verified** = all 10 operations `IMPLEMENTED_AND_VERIFIED`.
 - **Extended (5/10 or 6/10)** = create, derive, restore, receive, balance
   `IMPLEMENTED_AND_VERIFIED` in the registry for all 18 extended chains, plus
-  history `IMPLEMENTED_AND_VERIFIED` for 14 of them (the four without history —
-  bsc, opbnb, metis, fantom — stay 5/10). The n/10 label is the registry's
-  operation count: in the app, history is verified for the same 14 of the
-  18 extended chains (see the note above — Gnosis since `d06a224`), while
+  history `IMPLEMENTED_AND_VERIFIED` for 15 of them (the three without history —
+  opbnb, metis, fantom — stay 5/10). The n/10 label is the registry's
+  operation count: in the app, history is verified for the same 15 of the
+  18 extended chains (see the note above — Gnosis since `d06a224`; BSC and Base since 2026-12-04 via keyed indexers), while
   fee-quote, plan-transfer, local-sign and verify-signature remain
   `NOT_SUPPORTED`. An extended chain has no signing support in the repo — do not present it as a
   working wallet chain.

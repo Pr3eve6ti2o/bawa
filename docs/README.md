@@ -25,6 +25,7 @@ Each README is organised around a job. Read only what you need, then follow the 
 
 ## Additional documentation
 
+- [Free or Paid](FREE-PAID-GUIDE.md) — Free and Paid paths side by side for every chain and service; the per-chain decision table for the 30 payable chains.
 - [Mainnet guide](mainnet/MAINNET-GUIDE.md)
 - [Architecture decisions (ADRs)](adr/README.md)
 - [Implementation plan](AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md)

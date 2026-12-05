@@ -152,21 +152,30 @@ Per-chain history status (probed live 2026-11-23 unless noted):
 | Ethereum Classic | etc.blockscout.com | Verified (Blockscout v2 primary, probed live 2026-12-01, Phase 1A) |
 | Flare | flare-explorer.flare.network | Verified (Blockscout v2 primary, probed live 2026-12-01, Phase 1A) |
 | ZetaChain | zetascan.com | Verified (Blockscout v2 primary, probed live 2026-12-01, Phase 1A) |
+| Aptos | `https://api.mainnet.aptoslabs.com/v1/graphql` (Aptos Labs indexer) | Verified (keyless, anonymous, 40,000 compute units per 300 seconds per IP; probed live 2026-12-04, payment-chain allowlist Lane B2) |
+| Starknet | `https://starkscan.co/rpc/v0_10/SN_MAIN` (Starkscan keyless JSON-RPC, `starknet_getEvents`) | Verified (keyless; probed live 2026-12-04, payment-chain allowlist Lane B2) |
 | Fantom | — | **Blocked — no keyless indexer answers** |
 | Mode | — | **Blocked — no keyless indexer answers** (explorer API answered 503, probed 2026-12-01) |
 | Hemi | — | **Blocked — no keyless indexer answers** (Blockscout 404s every `/api/v2/addresses/*` route, probed 2026-12-01) |
 
 The five blocked chains — opBNB, Metis, Fantom, Mode and Hemi — were each probed and no keyless public history indexer answers for them (the Etherscan-family hosts 404 or 403; Mode’s explorer API answered 503; Hemi’s Blockscout 404s every `/api/v2/addresses/*` route). Their history stays blocked, never faked. (Linea was blocked until 2026-11-24, when it was wired via Etherscan V2 — see the table above — and Gnosis was blocked until 2026-11-28, when it was wired via gnosisscan.io keyless, `d06a224`. BNB Smart Chain was blocked until 2026-12-04, when it was wired via NodeReal MegaNode (keyed, `HISTORY_EVIDENCE_2026_12_04_BSC`), and Base was blocked until 2026-12-04, when it was wired via the Ankr Advanced API multichain (keyed, `HISTORY_EVIDENCE_2026_12_04_BASE`) — both keyed services provided by the owner.) Unblocking the remaining five needs an Etherscan API key or another indexer — an owner decision, because it is a keyed service.
 
+For the Free/Paid decision table — which of these indexers is free, which needs a key, what the limit is, and the paid route per chain — see [Free or Paid](../FREE-PAID-GUIDE.md).
+
 ### History keys — "I have a key, what do I do?" (2026-11-28, docs-audit Lane A)
 
 **Update (2026-12-04, docs-refresh-2, rebased onto cafe6cf0):** two key slots now exist — BSC history uses `VITE_NODEREAL_API_KEY` (NodeReal MegaNode) and Base history uses `VITE_ANKR_API_KEY` (Ankr Advanced API multichain), both keyed services provided by the owner and probed live 2026-12-04. The five still-blocked chains are opBNB, Metis, Fantom, Mode and Hemi. The 2026-11-28 record below stands as the keyless-probe evidence for all seven original chains. (Update 2026-12-05, docs-refresh-3: the registry is regenerated — history IMPLEMENTED_AND_VERIFIED for 30 chains, 23 tokens — so the lag noted above is closed; `node scripts/validate-registry.mjs` PASS. The five still-blocked chains are unchanged: opBNB, Metis, Fantom, Mode and Hemi.)
 
-**No key slot exists today.** No `apiKey` appears anywhere in
-`apps/web/src/wallet/adapters/` (verified 2026-11-28 at token-gaps
-`1a85258`). The seven blocked chains are balance-only; history is
-blocked, never faked. Per-chain probe reasons (DECISIONS §46): BSC —
-Etherscan V2 refuses keyless, no Blockscout, BscScan V1 needs a key;
+**Two key slots exist today (since 2026-12-04).** BSC history uses
+`VITE_NODEREAL_API_KEY` (NodeReal MegaNode) and Base history uses
+`VITE_ANKR_API_KEY` (Ankr Advanced API multichain), both keyed services
+provided by the owner and probed live 2026-12-04; the adapters are
+`apps/web/src/wallet/adapters/nodereal.ts` and `ankr.ts`. The five
+still-blocked chains (opBNB, Metis, Fantom, Mode, Hemi) have no key slot.
+The 2026-11-28 record below stands as the keyless-probe evidence for the
+original seven blocked chains. Per-chain probe reasons (DECISIONS §46,
+2026-11-28; BSC and Base are now unblocked via the keyed services above):
+BSC — Etherscan V2 refuses keyless, no Blockscout, BscScan V1 needs a key;
 opBNB — Etherscan V2 502s, opbnbscan is HTML-only with no JSON API, no
 Blockscout; Fantom — Etherscan V2 dropped the chain id, Blockscout
 503, ftmscout 522; Metis — Andromeda returns real transactions to
@@ -175,9 +184,10 @@ curl but sends no CORS header, so the browser blocks every fetch
 
 **Options for a user who has a key:** (a) a free Etherscan/BscScan API
 key, (b) a NodeReal free-tier key, or (c) Blockscout PRO. Which one,
-and where it goes, is an owner decision and code work — there is no
-env var or config file to drop a key into today, and no key value
-should be invented. **What the app shows without a key:** balances
+and where it goes, is an owner decision — for BSC and Base the env vars
+exist (`VITE_NODEREAL_API_KEY`, `VITE_ANKR_API_KEY`; see above), while
+for the five still-blocked chains there is no env var or config file to
+drop a key into today, and no key value should be invented. **What the app shows without a key:** balances
 load; history for these seven chains stays blocked with the honest
 blocked state. (Full "I have a key" section: CREATE-THIS-SPEC §20.1.)
 
