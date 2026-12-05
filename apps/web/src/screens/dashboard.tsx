@@ -1695,8 +1695,14 @@ export function DashboardScreen() {
           under the header, same row, same level; the NFTs view is the
           honest empty state until an indexer exists. §5.5 (U2a): no
           Breakdown section — see the note where its memo was. */}
-      <div className="grid gap-6 desktop:grid-cols-[minmax(0,1fr)_22rem] desktop:items-start">
-          <section aria-label="Assets">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 desktop:grid-cols-[minmax(0,1fr)_22rem] desktop:items-start">
+          {/* Deep Audit 2 (U-OVF): the grid had no base-breakpoint
+              column, so the implicit single column was `auto` and
+              sized to the largest min-content contribution — the
+              page measured 470px at a 390px viewport. The capped
+              base track plus min-w-0 on the section below keeps the
+              dashboard inside the viewport at 390/412px. */}
+          <section aria-label="Assets" className="min-w-0">
             {/* UX-major Lane 2: the row wraps below 360 px — at 320 px
                 "Assets" + the three controls are ~300 px against 280 px of
                 room, and the row ran past the viewport edge (probe:
