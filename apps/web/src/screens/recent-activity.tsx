@@ -150,6 +150,23 @@ export function RecentActivity() {
           );
         });
 
+        // Deep Audit 2 (A-F6): fast-path the empty case — when every
+        // chain that has answered so far is empty and no rows exist
+        // yet, the screen can already say "No activity yet" instead
+        // of churning on the slowest chains. The counted line stays,
+        // so the ongoing check is disclosed, and rows arriving later
+        // replace the card as before.
+        const settledEmpty =
+          settledCount > 0 &&
+          chains.every((chain) => {
+            const entry = history?.[chain];
+            if (entry === undefined || entry.status === 'loading') return true;
+            return (
+              (entry.status === 'loaded' || entry.status === 'empty') &&
+              (entry.txs ?? []).length === 0
+            );
+          });
+
         return (
           <>
             {rows.length > 0 ? (
@@ -190,7 +207,10 @@ export function RecentActivity() {
                     {`Showing the latest ${RECENT_ACTIVITY_ROW_LIMIT} of ${rows.length} — `}
                     <Link
                       to="/transactions"
-                      className="font-semibold text-ink underline underline-offset-4"
+                      // Deep Audit 2 (E-F10): the footer link was
+                      // 45x17px while the header link is 44px tall —
+                      // same hit area on both now.
+                      className="inline-flex min-h-6 items-center font-semibold text-ink underline underline-offset-4"
                     >
                       See all
                     </Link>
@@ -207,18 +227,37 @@ export function RecentActivity() {
                 ) : null}
               </>
             ) : loading ? (
-              // P0-6: the loading state was a plain bordered box with
-              // no words (a Skeleton overflowed here first-hand, so a
-              // bare div replaced it). The labelled Skeleton renders
-              // the compact loader — spinner + dots + the line — inside
-              // the box, so the wait is named.
-              // The counter rides inside the loading card
-              // (Skeleton children), not as a detached line below it.
-              <Skeleton className="h-20 w-full" label="Loading recent activity…">
-                <p className="text-sm text-panel-text-muted">
-                  {`Checked ${settledCount} of ${chains.length} chains…`}
-                </p>
-              </Skeleton>
+              settledEmpty ? (
+                // Deep Audit 2 (A-F6): the fast empty path — every
+                // chain that answered is empty, so the screen already
+                // says so instead of waiting on the slowest chains.
+                // The counted line stays, so the ongoing check is
+                // disclosed; rows arriving later replace the card.
+                <>
+                  <div className="rounded-flat-lg border border-ink bg-paper p-4">
+                    <p className="text-base font-semibold text-panel-text">No activity yet</p>
+                    <p className="mt-1 text-sm text-panel-text-soft">
+                      Transactions you send or receive will appear here.
+                    </p>
+                  </div>
+                  <p className="text-sm text-panel-text-muted">
+                    {`Checked ${settledCount} of ${chains.length} chains…`}
+                  </p>
+                </>
+              ) : (
+                // P0-6: the loading state was a plain bordered box with
+                // no words (a Skeleton overflowed here first-hand, so a
+                // bare div replaced it). The labelled Skeleton renders
+                // the compact loader — spinner + dots + the line — inside
+                // the box, so the wait is named.
+                // The counter rides inside the loading card
+                // (Skeleton children), not as a detached line below it.
+                <Skeleton className="h-20 w-full" label="Loading recent activity…">
+                  <p className="text-sm text-panel-text-muted">
+                    {`Checked ${settledCount} of ${chains.length} chains…`}
+                  </p>
+                </Skeleton>
+              )
             ) : anyLoaded ? (
               <div className="rounded-flat-lg border border-ink bg-paper p-4">
                 <p className="text-base font-semibold text-panel-text">No activity yet</p>
@@ -231,18 +270,16 @@ export function RecentActivity() {
               </div>
             ) : null}
 
-            {showUnavailable && unavailableChains.map((chain) => (
-              <div
-                key={`history-unavailable:${chain}`}
-                className="flex items-center justify-between gap-3 rounded-flat-lg border border-ink bg-paper px-4 py-3"
-              >
-                {/* One text node on purpose: the chain name used to render
-                    as an expression followed by a text node, which some text
-                    extraction reads back joined as "TONhistory". */}
+            {/* Deep Audit 2 (A-F6): one collapsed line instead of a
+                stack of full-width error cards — the per-chain names
+                stay in the sentence (so "TON history unavailable"
+                still reads), with a single Retry. */}
+            {showUnavailable && unavailableChains.length > 0 ? (
+              <div className="flex items-center justify-between gap-3 rounded-flat-lg border border-ink bg-paper px-4 py-3">
                 <p className="text-sm text-panel-text-soft">
-                  {`${chainConfig(chain).displayName} history unavailable`}
+                  {`History incomplete — ${unavailableChains.map((chain) => `${chainConfig(chain).displayName} history unavailable`).join('; ')}.`}
                 </p>
-                {!isLocked && history?.[chain]?.reason !== 'no-address' && (
+                {!isLocked && (
                   <Button
                     type="button"
                     variant="secondary"
@@ -253,7 +290,7 @@ export function RecentActivity() {
                   </Button>
                 )}
               </div>
-            ))}
+            ) : null}
             {/* S2-03: the locked notice names the lock only — no
                 second Unlock button. The hero above carries the
                 dashboard's one Unlock action. */}

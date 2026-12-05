@@ -121,10 +121,35 @@ describe('recent activity', () => {
     }
   });
 
-  it('shows one Retry per retryable chain and no row at all for no-address chains', async () => {
+  it('collapses several failed chains into one line with a single Retry (Deep Audit 2, A-F6)', async () => {
+    // The old code rendered one full-width error card per failed
+    // chain, each with its own Retry — a 9-chain failure pushed the
+    // rows off screen. Now the names stay in one sentence with one
+    // Retry; no-address chains still render no line at all.
+    setWallet(
+      historyFor({
+        btc: { status: 'error', reason: 'down', txs: [] },
+        eth: { status: 'error', reason: 'down', txs: [] },
+        trx: { status: 'unavailable', reason: 'no-address', txs: [] },
+      }),
+    );
+    const mounted = await mountComponent();
+    try {
+      expect(mounted.div.textContent).toContain('History incomplete');
+      expect(mounted.div.textContent).toContain('Bitcoin history unavailable');
+      expect(mounted.div.textContent).toContain('Ethereum history unavailable');
+      expect(mounted.div.textContent).not.toContain('TRON history unavailable');
+      expect(retryButtons(mounted.div)).toHaveLength(1);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('shows one Retry for the failed chain and no row at all for no-address chains', async () => {
     // 1B-F09: a no-address chain is not a failure — it renders no
     // "X history unavailable" line at all (the old code named it,
-    // with no Retry).
+    // with no Retry). Deep Audit 2 (A-F6): the failed chains share
+    // one collapsed line with a single Retry.
     setWallet(
       historyFor({
         btc: { status: 'error', reason: 'down', txs: [] },
