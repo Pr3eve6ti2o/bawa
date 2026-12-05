@@ -118,9 +118,13 @@ export function AutoLockSetting() {
 
             {hasVault && (
               <p className="text-base text-ink">
+                {/* U2b (§5.9): the one short auto-lock explanation lives
+                    here in Security now that the Unlock page note is
+                    removed — while locked, derived addresses are hidden
+                    and signing is paused. */}
                 {autoLockMinutes > 0
-                  ? `Auto-lock is on. Your wallet locks after ${AUTO_LOCK_LABELS[autoLockMinutes]} without activity. You will need your vault password to unlock it.`
-                  : 'Auto-lock is on. Your wallet locks immediately when you leave this page. You will need your vault password to unlock it.'}
+                  ? `Auto-lock is on. Your wallet locks after ${AUTO_LOCK_LABELS[autoLockMinutes]} without activity. You will need your vault password to unlock it. While locked, derived addresses are hidden and signing is paused.`
+                  : 'Auto-lock is on. Your wallet locks immediately when you leave this page. You will need your vault password to unlock it. While locked, derived addresses are hidden and signing is paused.'}
               </p>
             )}
           </div>
