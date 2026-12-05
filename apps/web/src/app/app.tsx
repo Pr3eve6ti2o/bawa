@@ -226,7 +226,12 @@ export function NetworkModePill() {
         onClick={() => {
           void handleToggle();
         }}
-        className="flex h-11 shrink-0 items-center rounded-flat-sm border border-ink bg-sun px-3 text-xs font-bold text-ink disabled:opacity-60"
+        // Deep Audit 2 (E-F6): disabled:opacity-60 dropped the
+        // Mainnet label to 3.52:1 (ink at 60% over sun) — below the
+        // 4.5:1 WCAG AA bar for 12px bold text. The disabled state is
+        // already conveyed by the button being non-interactive and by
+        // its title text; the label keeps full contrast.
+        className="flex h-11 shrink-0 items-center rounded-flat-sm border border-ink bg-sun px-3 text-xs font-bold text-ink disabled:cursor-not-allowed"
       >
         {devnetEnabled ? 'Devnet test mode' : 'Mainnet'}
       </button>
