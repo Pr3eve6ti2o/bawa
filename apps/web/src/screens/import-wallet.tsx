@@ -17,7 +17,7 @@ import {
   type WalletAddresses,
 } from '../wallet/core';
 import { accountName } from '../wallet/account-names';
-import { createVault, hasVault } from '../wallet/vault';
+import { createVault, deleteVault, hasVault } from '../wallet/vault';
 import { setPassphraseUsed } from '../wallet/passphrase';
 import {
   IMPORT_PHRASE_HINT,
@@ -332,6 +332,9 @@ export function ImportWalletScreen() {
   // True when a vault exists but its addresses are not in memory (it is
   // locked), so a pasted phrase cannot be compared with it yet.
   const [compareUnavailable, setCompareUnavailable] = useState(false);
+  // Deep Audit 2 (D-F6): the replace-vault confirm is armed, never
+  // one tap — deleting the current vault is destructive.
+  const [replaceArmed, setReplaceArmed] = useState(false);
 
   // Clear the phrase when the screen unmounts.
   useEffect(() => () => {
@@ -350,6 +353,7 @@ export function ImportWalletScreen() {
     setPhraseError(null);
     setAddedAccount(null);
     setCompareUnavailable(false);
+    setReplaceArmed(false);
     // One field takes every form: 12/15/18/21/24 words, or more words
     // where the rest is the BIP-39 passphrase (the 25-word form).
     // The input is cleared immediately: a rejected phrase must not linger.
@@ -803,10 +807,65 @@ export function ImportWalletScreen() {
               </p>
             ) : (
               <p className="text-base leading-6">
-                Delete the vault first — only with your phrase written down.
+                The addresses do not match your current wallet. You can
+                replace the vault with this phrase — the current wallet
+                is removed from this device, so only continue if you
+                have its recovery phrase written down.
               </p>
             )}
+            {/* Deep Audit 2 (D-F6): the different-phrase screen used
+                to dead-end at "delete the vault first" with no path
+                here — the user had to leave for Security, delete, and
+                start the import over. Replace is a two-step confirm:
+                arm, then confirm, and the screen drops into the
+                normal save flow (password choice included) with the
+                entered phrase still loaded. */}
+            {!compareUnavailable && replaceArmed && (
+              <Alert>
+                <AlertDescription>
+                  Replacing deletes the current wallet from this device.
+                  Its recovery phrase can still restore it — but only if
+                  you have it written down. Continue?
+                </AlertDescription>
+              </Alert>
+            )}
             <div className="flex flex-col gap-3">
+              {!compareUnavailable && !replaceArmed && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setReplaceArmed(true)}
+                >
+                  Replace vault with this phrase
+                </Button>
+              )}
+              {!compareUnavailable && replaceArmed && (
+                <>
+                  <Button
+                    type="button"
+                    variant="primary"
+                    onClick={() => {
+                      // Delete first, then hand the entered phrase to
+                      // the normal save flow — no duplicated create
+                      // logic, and the password choice is preserved.
+                      deleteVault();
+                      resetReceiveRotation();
+                      setVaultExists(false);
+                      setReplaceArmed(false);
+                      setPhraseStep('preview');
+                    }}
+                  >
+                    Yes, replace the vault
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => setReplaceArmed(false)}
+                  >
+                    Cancel
+                  </Button>
+                </>
+              )}
               {compareUnavailable ? (
                 <Button asChild size="wrap">
                   <Link to="/lock">Unlock your wallet</Link>
@@ -828,6 +887,7 @@ export function ImportWalletScreen() {
                   setNormalizedMnemonic(null);
                   setSplitPassphrase('');
                   setCompareUnavailable(false);
+                  setReplaceArmed(false);
                 }}
               >
                 Back

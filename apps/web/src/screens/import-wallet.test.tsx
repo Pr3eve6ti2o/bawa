@@ -802,10 +802,13 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
     }
   }, 60_000);
 
-  it('warns instead of replacing when a different phrase is imported', async () => {
+  it('offers a confirmed replace when a different phrase is imported', async () => {
     // Lane C, item 6: a DIFFERENT phrase still needs a vault replace —
     // one vault holds one phrase — but the screen now says so after
     // comparing, instead of blocking before the phrase is even read.
+    // Deep Audit 2 (D-F6): the replace is offered here, behind a
+    // two-step confirm, and lands back in the normal save flow with
+    // the entered phrase still loaded — no detour via Security.
     const { generateBip39Mnemonic } = await import('../wallet/bip39-validation');
     const other = generateBip39Mnemonic(
       256,
@@ -843,10 +846,17 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
       await waitFor(second.div, () =>
         (second.div.textContent ?? '').includes('This is a different recovery phrase'),
       );
-      // Lane X (Lane D #41): "Delete the vault first — only with your
-      // phrase written down."
-      expect(second.div.textContent).toContain('Delete the vault first');
+      expect(second.div.textContent).toContain('Replace vault with this phrase');
       expect(second.div.textContent).toContain('Add an account from your current phrase');
+      await clickButton(second.div, 'Replace vault with this phrase');
+      await waitFor(second.div, () =>
+        (second.div.textContent ?? '').includes('Replacing deletes the current wallet'),
+      );
+      await clickButton(second.div, 'Yes, replace the vault');
+      // Back in the normal save flow, phrase still loaded.
+      await waitFor(second.div, () =>
+        (second.div.textContent ?? '').includes('Check the restored addresses'),
+      );
     } finally {
       await second.cleanup();
     }
