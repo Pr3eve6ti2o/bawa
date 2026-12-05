@@ -593,4 +593,57 @@ describe('payer page', () => {
       await cleanup();
     }
   });
+
+  it('sandbox=detected shows the payment as detected, sandbox=confirmed completes the purchase (Deep Audit 2, D-F1)', async () => {
+    // The legacy page used to ignore ?sandbox= entirely — the multi
+    // page's fixture, mirrored here (dev only: the page gates it on
+    // import.meta.env.DEV, so a live link can never fake a payment).
+    const exp = Math.floor(Date.now() / 1000) + 1800;
+    const first = await mount(
+      `/pay?chain=eth&to=${ETH_ADDRESS}&amount=0.01&label=ETH%20payment&exp=${exp}&id=test-eth-sandbox-1&sandbox=detected`,
+    );
+    try {
+      expect(document.body.textContent).toContain('Payment detected');
+      expect(document.body.textContent).toContain('do not send it again');
+      // No network calls in sandbox mode.
+      expect(vi.mocked(getRecentActivity)).not.toHaveBeenCalled();
+      expect(vi.mocked(ensureAdapters)).not.toHaveBeenCalled();
+    } finally {
+      await first.cleanup();
+    }
+    const second = await mount(
+      `/pay?chain=eth&to=${ETH_ADDRESS}&amount=0.01&label=ETH%20payment&exp=${exp}&id=test-eth-sandbox-2&sandbox=confirmed`,
+    );
+    try {
+      expect(document.body.textContent).toContain('Payment received');
+      expect(document.body.textContent).toContain('Confirmed on-chain. Do not send more');
+      expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
+      expect(vi.mocked(getRecentActivity)).not.toHaveBeenCalled();
+    } finally {
+      await second.cleanup();
+    }
+  });
+
+  it('shows the pay-to address short until tapped, full on tap (Deep Audit 2, D-F17)', async () => {
+    // The full address used to wrap mid-string and leave a 2-char
+    // orphan line — short form now, full on tap.
+    vi.mocked(getRecentActivity).mockResolvedValue(okHistory([]) as never);
+    const exp = Math.floor(Date.now() / 1000) + 1800;
+    const { cleanup } = await mount(
+      `/pay?chain=eth&to=${ETH_ADDRESS}&amount=0.01&label=ETH%20payment&exp=${exp}&id=test-eth-addr-1`,
+    );
+    try {
+      const addressButton = [...document.querySelectorAll('button')].find((button) =>
+        button.textContent?.includes('0x742d…f44e'),
+      );
+      expect(addressButton).not.toBeUndefined();
+      expect(addressButton?.textContent).not.toContain(ETH_ADDRESS);
+      await act(async () => {
+        addressButton?.click();
+      });
+      expect(addressButton?.textContent).toContain(ETH_ADDRESS);
+    } finally {
+      await cleanup();
+    }
+  });
 });

@@ -35,7 +35,7 @@ import {
   type PriceEntry,
 } from '../wallet/prices';
 import { useTokenPrices } from '../wallet/token-prices';
-import { DEFAULT_TOKENS, tokenKey, type TokenRecord } from '../wallet/tokens';
+import { DEFAULT_TOKENS, shortContract, tokenKey, type TokenRecord } from '../wallet/tokens';
 import {
   getRecentActivity,
   getRecentTokenActivity,
@@ -165,10 +165,16 @@ export function PaymentPageScreen() {
   if (parsed.kind === 'multi') {
     return <MultiPayerPage params={parsed.params} sandbox={sandbox} />;
   }
-  return <PayerPage params={parsed.params} />;
+  return <PayerPage params={parsed.params} sandbox={sandbox} />;
 }
 
-function PayerPage({ params }: { params: PaymentPageParams }) {
+function PayerPage({
+  params,
+  sandbox,
+}: {
+  params: PaymentPageParams;
+  sandbox: 'detected' | 'confirmed' | null;
+}) {
   const chain = params.chain;
   const config = chainConfig(chain);
   const decimals = paymentDecimals(params);
@@ -234,6 +240,11 @@ function PayerPage({ params }: { params: PaymentPageParams }) {
   const [autoPolling, setAutoPolling] = useState(true);
   const [enriched, setEnriched] = useState<EnrichedTx | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  // Deep Audit 2 (D-F17): the pay-to address wrapped mid-string and
+  // left a 2-char orphan line — short form until tapped, full on tap
+  // (the Add Token preview's pattern), Copy still copies the full
+  // address. The full value stays in the DOM for screen readers.
+  const [addressExpanded, setAddressExpanded] = useState(false);
   const checkingRef = useRef(false);
   const budgetStartRef = useRef(Date.now());
   // C-M07: policy verdicts by transaction hash. A `confirmed`
@@ -254,6 +265,26 @@ function PayerPage({ params }: { params: PaymentPageParams }) {
     setChecking(true);
     setWatchError(null);
     try {
+      // Deep Audit 2 (D-F1): the legacy page ignored ?sandbox= — the
+      // multi page's fixture, mirrored here: one incoming transfer
+      // for the expected amount, already "confirmed" by the fixture
+      // when sandbox=confirmed. No network calls at all.
+      if (sandbox !== null) {
+        setIncoming([
+          {
+            hash: sandbox === 'confirmed' ? 'sandbox-confirmed' : 'sandbox-detected',
+            amountBaseUnits: expectedBaseUnits,
+            status: sandbox === 'confirmed' ? 'confirmed' : 'pending',
+            confirmations: null,
+            blockHeight: null,
+            feeBaseUnits: null,
+            explorerUrl: null,
+            timestamp: null,
+          },
+        ]);
+        setLastCheckedMs(Date.now());
+        return;
+      }
       await ensureAdapters();
       let nextIncoming: PaymentIncomingTx[] = [];
       if (params.tokenContract !== undefined) {
@@ -362,7 +393,7 @@ function PayerPage({ params }: { params: PaymentPageParams }) {
       checkingRef.current = false;
       setChecking(false);
     }
-  }, [params.chain, params.tokenContract, params.address, decimals]);
+  }, [params.chain, params.tokenContract, params.address, decimals, expectedBaseUnits, sandbox]);
 
   const checkNowRef = useRef(checkNow);
   checkNowRef.current = checkNow;
@@ -400,7 +431,7 @@ function PayerPage({ params }: { params: PaymentPageParams }) {
   // Enrich the completing transfer with confirmations / block / fee.
   useEffect(() => {
     const hash = status.completingTx?.hash;
-    if (hash === undefined || hash === '' || enriched?.hash === hash) return;
+    if (hash === undefined || hash === '' || hash.startsWith('sandbox-') || enriched?.hash === hash) return;
     let cancelled = false;
     void (async () => {
       try {
@@ -501,9 +532,24 @@ function PayerPage({ params }: { params: PaymentPageParams }) {
             <div className="space-y-2">
               <p className="text-sm text-muted-foreground">Pay to this address</p>
               <div className="flex items-center gap-2">
-                <code className="min-w-0 flex-1 break-all font-mono text-sm text-ink">
-                  {params.address}
-                </code>
+                <button
+                  type="button"
+                  onClick={() => setAddressExpanded((current) => !current)}
+                  aria-expanded={addressExpanded}
+                  className={
+                    addressExpanded
+                      ? 'min-w-0 flex-1 break-all text-left font-mono text-sm text-ink'
+                      : 'min-w-0 flex-1 truncate text-left font-mono text-sm text-ink'
+                  }
+                >
+                  {addressExpanded ? params.address : shortContract(params.address)}
+                  <span className="sr-only">
+                    {addressExpanded ? ' — show short address' : ' — show full address'}
+                  </span>
+                </button>
+                {!addressExpanded ? (
+                  <span className="sr-only">{params.address}</span>
+                ) : null}
                 <CopyButton value={params.address} label="Copy address" />
               </div>
             </div>

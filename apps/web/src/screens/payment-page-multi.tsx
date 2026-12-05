@@ -38,7 +38,7 @@ import {
   type PriceEntry,
 } from '../wallet/prices';
 import { useTokenPrices } from '../wallet/token-prices';
-import { tokenKey, tokenKeyOf, type TokenRecord } from '../wallet/tokens';
+import { shortContract, tokenKey, tokenKeyOf, type TokenRecord } from '../wallet/tokens';
 import {
   getRecentActivity,
   getRecentTokenActivity,
@@ -327,6 +327,11 @@ export function MultiPayerPage({
   const [autoPolling, setAutoPolling] = useState(true);
   const [enriched, setEnriched] = useState<EnrichedTx | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  // Deep Audit 2 (D-F17): the pay-to address wrapped mid-string and
+  // left a 2-char orphan line — short form until tapped, full on tap
+  // (the Add Token preview's pattern), Copy still copies the full
+  // address. The full value stays in the DOM for screen readers.
+  const [addressExpanded, setAddressExpanded] = useState(false);
   const checkingRef = useRef(false);
   const budgetStartRef = useRef(Date.now());
   const [verdicts, setVerdicts] = useState<Map<string, PaymentPolicyVerdict>>(
@@ -830,9 +835,24 @@ export function MultiPayerPage({
               <div className="space-y-2">
                 <p className="text-sm text-muted-foreground">Pay to this address</p>
                 <div className="flex items-center gap-2">
-                  <code className="min-w-0 flex-1 break-all font-mono text-sm text-ink">
-                    {selected.address}
-                  </code>
+                  <button
+                    type="button"
+                    onClick={() => setAddressExpanded((current) => !current)}
+                    aria-expanded={addressExpanded}
+                    className={
+                      addressExpanded
+                        ? 'min-w-0 flex-1 break-all text-left font-mono text-sm text-ink'
+                        : 'min-w-0 flex-1 truncate text-left font-mono text-sm text-ink'
+                    }
+                  >
+                    {addressExpanded ? selected.address : shortContract(selected.address)}
+                    <span className="sr-only">
+                      {addressExpanded ? ' — show short address' : ' — show full address'}
+                    </span>
+                  </button>
+                  {!addressExpanded ? (
+                    <span className="sr-only">{selected.address}</span>
+                  ) : null}
                   <CopyButton value={selected.address} label="Copy address" />
                 </div>
               </div>
