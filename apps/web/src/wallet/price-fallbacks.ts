@@ -686,6 +686,125 @@ export async function fetchCoinbasePrices(
 }
 
 /**
+ * Deep Audit 2 (U-PRICE): ChainId -> Coinbase Exchange USD product
+ * for the CoinLore cross-check. The products are exactly the
+ * COINBASE_CHART_PRODUCTS entries (verified live 2026-11-28),
+ * re-keyed by chain because PRICE_IDS (the CoinGecko-id map) lives
+ * in prices.ts and this module must not import values from it (the
+ * prices <-> price-fallbacks cycle stays broken). Only chains with
+ * a CoinLore id are listed — the check only runs on CoinLore
+ * quotes. Chains with no live product here (TRX, CELO, Gnosis,
+ * Fantom, Ronin, …) keep their CoinLore quote unchecked.
+ */
+const COINBASE_CROSSCHECK_PRODUCTS: Partial<Record<ChainId, string>> = {
+  btc: 'BTC-USD',
+  eth: 'ETH-USD',
+  arb: 'ETH-USD',
+  op: 'ETH-USD',
+  base: 'ETH-USD',
+  linea: 'ETH-USD',
+  scroll: 'ETH-USD',
+  aurora: 'ETH-USD',
+  zksync: 'ETH-USD',
+  zora: 'ETH-USD',
+  mode: 'ETH-USD',
+  arbnova: 'ETH-USD',
+  worldchain: 'ETH-USD',
+  manta: 'ETH-USD',
+  unichain: 'ETH-USD',
+  ink: 'ETH-USD',
+  abstract: 'ETH-USD',
+  soneium: 'ETH-USD',
+  boba: 'ETH-USD',
+  taiko: 'ETH-USD',
+  hemi: 'ETH-USD',
+  bob: 'ETH-USD',
+  bsc: 'BNB-USD',
+  opbnb: 'BNB-USD',
+  sol: 'SOL-USD',
+  avax: 'AVAX-USD',
+  doge: 'DOGE-USD',
+  cronos: 'CRO-USD',
+  kava: 'KAVA-USD',
+  filecoin: 'FIL-USD',
+  berachain: 'BERA-USD',
+  sei: 'SEI-USD',
+  seicosmos: 'SEI-USD',
+  apechain: 'APE-USD',
+  sonic: 'S-USD',
+  hyperevm: 'HYPE-USD',
+  immutable: 'IMX-USD',
+  chiliz: 'CHZ-USD',
+  etc: 'ETC-USD',
+  flare: 'FLR-USD',
+  flowevm: 'FLOW-USD',
+  cosmos: 'ATOM-USD',
+  osmosis: 'OSMO-USD',
+  xrp: 'XRP-USD',
+  stellar: 'XLM-USD',
+  polkadot: 'DOT-USD',
+  near: 'NEAR-USD',
+  aptos: 'APT-USD',
+  tezos: 'XTZ-USD',
+  algorand: 'ALGO-USD',
+  hedera: 'HBAR-USD',
+  injective: 'INJ-USD',
+  celestia: 'TIA-USD',
+  axelar: 'AXL-USD',
+  cardano: 'ADA-USD',
+  starknet: 'STRK-USD',
+  metis: 'METIS-USD',
+  mantle: 'MANTLE-USD',
+};
+
+/**
+ * Deep Audit 2 (U-PRICE): the CoinLore cross-check tickers. One
+ * fetch per distinct product; chains sharing a product share the
+ * quote. A failed or unparseable ticker yields an unavailable entry
+ * for its chains, never a throw — the caller keeps CoinLore then.
+ */
+export async function fetchCoinbaseCrosscheckTickers(
+  fetchFn: FetchFn,
+  chains: readonly ChainId[],
+  nowMs?: number,
+): Promise<Partial<Record<ChainId, PriceEntry>>> {
+  const resolvedNowMs = nowMs ?? Date.now();
+  const merged: Partial<Record<ChainId, PriceEntry>> = {};
+  const byProduct = new Map<string, ChainId[]>();
+  for (const chain of chains) {
+    const product = COINBASE_CROSSCHECK_PRODUCTS[chain];
+    if (product === undefined) {
+      merged[chain] = { status: 'unavailable', reason: 'missing' };
+      continue;
+    }
+    const list = byProduct.get(product) ?? [];
+    list.push(chain);
+    byProduct.set(product, list);
+  }
+  await Promise.all(
+    [...byProduct.entries()].map(async ([product, productChains]) => {
+      const result = await fetchJson(
+        fetchFn,
+        `${COINBASE_BASE_URL}/products/${product}/ticker`,
+      );
+      if (result.status === 'error') {
+        for (const chain of productChains) merged[chain] = { ...result.entries };
+        return;
+      }
+      const payload = result.payload;
+      const price = isRecord(payload) ? validUsdPrice(ownValue(payload, 'price')) : null;
+      for (const chain of productChains) {
+        merged[chain] =
+          price === null
+            ? { status: 'unavailable', reason: 'invalid-price' }
+            : buildFreshQuote(chain, PRICE_ASSET_IDS[chain], product, price, 'Coinbase', resolvedNowMs);
+      }
+    }),
+  );
+  return merged;
+}
+
+/**
  * Chart fallback: CoinGecko id -> Coinbase Exchange USD product for
  * the candles endpoint (chart reliability fix, 2026-11-28).
  * Each product below was verified live the same day from the
@@ -968,6 +1087,28 @@ export async function fetchBitstampChartHistory(
  * One provider's failure never blocks the others: each leg is
  * caught and the merge continues with the chains it did price.
  */
+/**
+ * Deep Audit 2 (U-PRICE): CoinLore carries no timestamp, so a stale
+ * provider value arrives stamped fresh — live, native ETH sat ~19%
+ * above the Coinbase chart while WETH priced live two rows below
+ * it. A Coinbase quote wins over a CoinLore quote when the two
+ * disagree by more than this: the live exchange ticker beats a
+ * timestamp-less aggregator. Pure, so the rule is unit-testable.
+ */
+export const PRICE_CROSSCHECK_DIVERGENCE = 0.05;
+
+export function coinbaseDivergesFromCoinLore(
+  coinloreUsd: string,
+  coinbaseUsd: string,
+): boolean {
+  const coinlore = Number(coinloreUsd);
+  const coinbase = Number(coinbaseUsd);
+  if (!Number.isFinite(coinlore) || !Number.isFinite(coinbase) || coinbase <= 0) {
+    return false;
+  }
+  return Math.abs(coinlore - coinbase) / coinbase > PRICE_CROSSCHECK_DIVERGENCE;
+}
+
 export async function applyPriceFallbacks(
   fetchFn: FetchFn,
   cgEntries: PriceMap,
@@ -990,10 +1131,12 @@ export async function applyPriceFallbacks(
     if (entry?.status === 'fresh') merged[chain] = entry;
   };
 
+  // Deep Audit 2 (U-PRICE): hoisted out of the try below — the
+  // cross-check after it needs the same chain list.
+  const coinLoreChains = needing.filter(
+    (chain) => COINLORE_NATIVE_IDS[chain] !== undefined,
+  );
   try {
-    const coinLoreChains = needing.filter(
-      (chain) => COINLORE_NATIVE_IDS[chain] !== undefined,
-    );
     if (coinLoreChains.length > 0) {
       const entries = await fetchCoinLorePrices(
         fetchFn,
@@ -1004,6 +1147,48 @@ export async function applyPriceFallbacks(
     }
   } catch {
     // CoinLore down: the DexScreener leg still runs below.
+  }
+
+  // Deep Audit 2 (U-PRICE): cross-check the CoinLore quotes just
+  // taken against the live Coinbase ticker where a product exists
+  // (COINBASE_CROSSCHECK_PRODUCTS — the verified chart products,
+  // re-keyed by chain). CoinLore has no timestamp, so a stale value
+  // would otherwise sit "fresh" and block every later leg — live,
+  // native ETH sat ~19% above the Coinbase chart while WETH priced
+  // live two rows below it. When the live ticker disagrees by more
+  // than 5% the Coinbase quote replaces the CoinLore one. A failed
+  // check keeps the CoinLore quote — a missing cross-check is not a
+  // failure.
+  try {
+    const checkChains = coinLoreChains.filter(
+      (chain) =>
+        merged[chain]?.status === 'fresh' &&
+        merged[chain].quote.source === 'CoinLore' &&
+        COINBASE_CROSSCHECK_PRODUCTS[chain] !== undefined,
+    );
+    if (checkChains.length > 0) {
+      const tickers = await fetchCoinbaseCrosscheckTickers(
+        fetchFn,
+        checkChains,
+        resolvedNowMs,
+      );
+      for (const chain of checkChains) {
+        const coinbase = tickers[chain];
+        const current = merged[chain];
+        if (
+          coinbase?.status === 'fresh' &&
+          current?.status === 'fresh' &&
+          coinbaseDivergesFromCoinLore(
+            current.quote.usdPrice,
+            coinbase.quote.usdPrice,
+          )
+        ) {
+          merged[chain] = coinbase;
+        }
+      }
+    }
+  } catch {
+    // Coinbase down: keep the CoinLore quotes.
   }
 
   try {

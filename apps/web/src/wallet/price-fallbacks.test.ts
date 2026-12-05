@@ -11,6 +11,7 @@ import {
   bitstampCandlesLimit,
   bitstampCandlesStep,
   coinbaseCandlesGranularity,
+  coinbaseDivergesFromCoinLore,
   fetchBitstampChartHistory,
   fetchCoinLorePrices,
   fetchCoinbaseChartHistory,
@@ -680,6 +681,14 @@ describe('applyPriceFallbacks', () => {
         match: 'tonapi.io',
         body: { rates: { TON: { prices: { USD: 1.0150255754475703 } } } },
       },
+      // Deep Audit 2 (U-PRICE): the CoinLore/Coinbase cross-check
+      // fetches the BTC and ETH tickers too — the per-product prices
+      // agree with CoinLore here (within 5%), so CoinLore stands.
+      // stubFetch matches first-route-wins, so these come before
+      // the generic Coinbase route below (which is the LTC ticker).
+      { match: 'products/BTC-USD/ticker', body: { price: '62966.86' } },
+      { match: 'products/ETH-USD/ticker', body: { price: '1779.75' } },
+      { match: 'products/MANTLE-USD/ticker', body: { price: '0.400541' } },
       { match: 'api.exchange.coinbase.com', body: coinbaseLtcTicker() },
       // Every other needing chain falls through to DexScreener, which
       // has no pair for it in this stub — honestly unavailable.
@@ -841,6 +850,64 @@ describe('applyPriceFallbacks', () => {
     }
     // CoinLore filled ETH, so no DexScreener call for it at all.
     expect(calls.some((u) => u.includes('tokens/v1'))).toBe(false);
+  });
+
+  // Deep Audit 2 (U-PRICE): the live 2026-12-05 case — CoinLore
+  // served the ~4 Dec ETH close ($1,643.95) while the market had
+  // fallen to ~$1,340. The cross-check replaces the stale CoinLore
+  // quote with the live Coinbase ticker when they diverge > 5%.
+  it('replaces a stale CoinLore ETH quote with the live Coinbase ticker', async () => {
+    const { fetchFn } = stubFetch([
+      {
+        match: 'api.coinlore.net',
+        body: [{ id: '80', price_usd: '1643.95' }],
+      },
+      { match: 'products/ETH-USD/ticker', body: { price: '1340.12' } },
+    ]);
+    const cg = cgEntries({ eth: { status: 'error', reason: 'rate-limited' } });
+    for (const chain of Object.keys(cg) as Array<keyof PriceMap>) {
+      if (chain !== 'eth') cg[chain] = freshCg(chain, '1');
+    }
+    const merged = await applyPriceFallbacks(fetchFn, cg, NOW_MS);
+    expect(merged.eth?.status).toBe('fresh');
+    if (merged.eth?.status === 'fresh') {
+      expect(merged.eth.quote.source).toBe('Coinbase');
+      expect(merged.eth.quote.usdPrice).toBe('1340.12');
+    }
+  });
+
+  it('keeps a CoinLore quote that agrees with Coinbase within 5%', async () => {
+    const { fetchFn } = stubFetch([
+      {
+        match: 'api.coinlore.net',
+        body: [{ id: '80', price_usd: '1340.12' }],
+      },
+      { match: 'products/ETH-USD/ticker', body: { price: '1338.79' } },
+    ]);
+    const cg = cgEntries({ eth: { status: 'error', reason: 'rate-limited' } });
+    for (const chain of Object.keys(cg) as Array<keyof PriceMap>) {
+      if (chain !== 'eth') cg[chain] = freshCg(chain, '1');
+    }
+    const merged = await applyPriceFallbacks(fetchFn, cg, NOW_MS);
+    expect(merged.eth?.status).toBe('fresh');
+    if (merged.eth?.status === 'fresh') {
+      expect(merged.eth.quote.source).toBe('CoinLore');
+      expect(merged.eth.quote.usdPrice).toBe('1340.12');
+    }
+  });
+});
+
+describe('coinbaseDivergesFromCoinLore', () => {
+  it('flags a 19% gap and passes a 1% gap', () => {
+    expect(coinbaseDivergesFromCoinLore('1643.95', '1340.12')).toBe(true);
+    expect(coinbaseDivergesFromCoinLore('1340.12', '1338.79')).toBe(false);
+    expect(coinbaseDivergesFromCoinLore('100', '105')).toBe(false);
+    expect(coinbaseDivergesFromCoinLore('100', '106')).toBe(true);
+  });
+
+  it('never flags an unparseable or non-positive comparison', () => {
+    expect(coinbaseDivergesFromCoinLore('abc', '1340.12')).toBe(false);
+    expect(coinbaseDivergesFromCoinLore('1643.95', '0')).toBe(false);
   });
 });
 
