@@ -73,7 +73,12 @@ function AssetRow({
               <span className="ml-2 shrink-0 text-sm font-normal text-muted-foreground">{ticker}</span>
             ) : null}
             {chainChip !== undefined ? (
-              <span className="ml-2 shrink-0 whitespace-nowrap rounded-flat-sm border border-ink px-1.5 py-0.5 text-xs font-semibold text-ink">{chainChip}</span>
+              // Deep Audit 2 (E-F2): the chip sat in the title flex
+              // row beside a capped value column and overprinted it
+              // at 390px (32px overlap). Below desktop it moves to
+              // its own line under the subline, freeing the title
+              // row for the name (also E-F15: mid-phrase wraps).
+              <span className="ml-2 shrink-0 whitespace-nowrap rounded-flat-sm border border-ink px-1.5 py-0.5 text-xs font-semibold text-ink max-desktop:hidden">{chainChip}</span>
             ) : null}
           </div>
           {' '}
@@ -85,6 +90,9 @@ function AssetRow({
               ) : null}
             </div>
           )}
+          {chainChip !== undefined ? (
+            <span className="mt-0.5 inline-flex w-fit shrink-0 whitespace-nowrap rounded-flat-sm border border-ink px-1.5 py-0.5 text-xs font-semibold text-ink desktop:hidden">{chainChip}</span>
+          ) : null}
           <div className="text-base tabular-nums text-ink">{amount}</div>
         </div>
       </div>
