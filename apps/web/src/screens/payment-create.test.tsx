@@ -233,8 +233,11 @@ describe('payment create wizard', () => {
       expect(document.body.textContent).toContain('Create a wallet first.');
       const walletLink = document.querySelector('a[href="/create-wallet"]');
       expect(walletLink).not.toBeNull();
-      expect(walletLink?.classList.contains('py-3.5')).toBe(true);
-      expect(walletLink?.classList.contains('-my-3.5')).toBe(true);
+      // Deep Audit 2 (E-F16): the no-wallet state offers the coral
+      // Button now, not a bare text link — the anchor carries the
+      // Button slot and the primary coral class.
+      expect(walletLink?.getAttribute('data-slot')).toBe('button');
+      expect(walletLink?.classList.contains('bg-coral')).toBe(true);
     } finally {
       await first.cleanup();
     }

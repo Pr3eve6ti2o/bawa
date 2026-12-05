@@ -578,11 +578,14 @@ export function PaymentCreateScreen() {
       <div className="space-y-4">
         <h1 className="text-2xl font-semibold text-ink">Create a payment page</h1>
         <p className="text-base leading-6 text-ink">Create a wallet first.</p>
-        <p>
-          <Link to="/create-wallet" className="py-3.5 -my-3.5 text-base font-semibold text-link underline">
-            Create a wallet
-          </Link>
-        </p>
+        <div>
+          {/* Deep Audit 2 (E-F16): the no-wallet state used to offer
+              only an underlined text link, while every other
+              no-wallet screen offers the coral Button. */}
+          <Button type="button" variant="primary" asChild>
+            <Link to="/create-wallet">Create a wallet</Link>
+          </Button>
+        </div>
       </div>
     );
   }
@@ -664,7 +667,12 @@ export function PaymentCreateScreen() {
 
       {step === 1 && (
         <div className="space-y-6">
-          <h2 ref={stepHeadingRef} tabIndex={-1} className="text-xl font-semibold text-ink">
+          {/* Deep Audit 2 (D-F5): the heading takes programmatic focus
+              on step change, and on first load the browser paints the
+              :focus-visible ring as a full-width box around it. The
+              outline is suppressed — focus still lands here for
+              screen readers and keyboard users. */}
+          <h2 ref={stepHeadingRef} tabIndex={-1} className="text-xl font-semibold text-ink focus:outline-none">
             Step 1 — Your key
           </h2>
           <p className="text-base leading-6 text-ink">
@@ -737,7 +745,7 @@ export function PaymentCreateScreen() {
 
       {step === 2 && (
         <div className="space-y-6">
-          <h2 ref={stepHeadingRef} tabIndex={-1} className="text-xl font-semibold text-ink">
+          <h2 ref={stepHeadingRef} tabIndex={-1} className="text-xl font-semibold text-ink focus:outline-none">
             Step 2 — Chains &amp; tokens
           </h2>
           {devnetEnabled && (
@@ -859,6 +867,7 @@ export function PaymentCreateScreen() {
                                 {isVerifiedToken(candidate) ? (
                                   <Badge
                                     size="sm"
+                                    variant="success"
                                     className="ml-2 whitespace-nowrap"
                                     icon={<BawaIcon name="check" aria-hidden="true" />}
                                   >
@@ -1076,7 +1085,7 @@ export function PaymentCreateScreen() {
             id="payment-ready-heading"
             ref={stepHeadingRef}
             tabIndex={-1}
-            className="text-xl font-semibold text-ink"
+            className="text-xl font-semibold text-ink focus:outline-none"
           >
             Step 3 — Embed &amp; share
           </h2>
