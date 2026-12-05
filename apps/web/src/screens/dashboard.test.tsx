@@ -6,6 +6,7 @@ import { MemoryRouter } from 'react-router';
 import { DashboardScreen } from './dashboard';
 import { useWallet } from '../state/wallet-context';
 import { availableFor, chainConfig } from '../wallet/chains';
+import { DEFAULT_TOKENS, tokenKeyOf } from '../wallet/tokens';
 import type { ChainId } from '../engine/boundary';
 import type { BalanceState } from '../state/wallet-context';
 import { templateAllowsFeature } from '../wallet/template-test';
@@ -160,9 +161,10 @@ async function mountScreen() {
 beforeEach(() => {
   vi.clearAllMocks();
   // Phase 4 (3B F9): the hide-zero preference persists in
-  // localStorage — clear it so the toggle test cannot hide the zero
-  // rows a later test asserts on.
-  window.localStorage.removeItem('bawa:hide-zero:v1');
+  // localStorage. Deep Audit 2 (A UG-3) made hide-zero default ON,
+  // so the suite pins it OFF here — most tests assert on zero rows.
+  // The UG-3 test itself removes the key to exercise the default.
+  window.localStorage.setItem('bawa:hide-zero:v1', 'false');
   mockRefreshBalances.mockResolvedValue(undefined);
   vi.mocked(availableFor).mockReturnValue(['btc', 'eth', 'trx', 'ton']);
   vi.mocked(chainConfig).mockImplementation(
@@ -209,6 +211,10 @@ describe('dashboard screen', () => {
   });
 
   it('shows an exact zero and hides it behind the toggle', async () => {
+    // Deep Audit 2 (A UG-3): hide-zero now defaults ON, so this
+    // test pins the stored preference off first — it tests the
+    // toggle from off, not the default.
+    window.localStorage.setItem('bawa:hide-zero:v1', 'false');
     setWallet(
       balancesFor({
         btc: { status: 'zero', value: '0' },
@@ -233,6 +239,66 @@ describe('dashboard screen', () => {
       expect(toggleAfter.getAttribute('aria-pressed')).toBe('true');
       expect(mounted.div.textContent).not.toContain('Zero balance');
       expect(mounted.div.textContent).toContain('1.5 ETH');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('hides zero balances by default and summarises an all-zero wallet (Deep Audit 2, A UG-3 + A-F9)', async () => {
+    // No stored preference: zero rows are hidden from the first
+    // paint, and "Show all" reveals them under the summary line —
+    // never a bare wall of $0.00 rows. The key is removed here
+    // (the suite pins it off by default) so this test exercises the
+    // true default. Token balances are settled to zero too — an
+    // unsettled (loading) token row keeps the list non-empty, and
+    // neither the "No non-zero balances" note nor the "No funds
+    // yet" summary renders while anything is still loading.
+    window.localStorage.removeItem('bawa:hide-zero:v1');
+    const zeroTokenBalances = Object.fromEntries(
+      DEFAULT_TOKENS.map((token) => [
+        tokenKeyOf(token),
+        { status: 'zero', value: '0' },
+      ]),
+    );
+    setWallet(
+      balancesFor({
+        btc: { status: 'zero', value: '0' },
+        eth: { status: 'zero', value: '0' },
+        trx: { status: 'zero', value: '0' },
+        ton: { status: 'zero', value: '0' },
+      }),
+      { tokenBalances: zeroTokenBalances },
+    );
+    const mounted = await mountScreen();
+    try {
+      // Loading settles fast (everything is mocked), but the note
+      // only appears once it has — poll briefly, well inside the
+      // test timeout, so a slow settle fails the assertion instead
+      // of timing the test out (a timeout mid-act poisons the
+      // tests that follow in this file).
+      const start = Date.now();
+      while (
+        Date.now() - start < 4000 &&
+        !(mounted.div.textContent ?? '').includes('No non-zero balances')
+      ) {
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        });
+      }
+      expect(mounted.div.textContent).toContain('No non-zero balances');
+      expect(mounted.div.textContent).not.toContain('0 BTC');
+      const showAll = [...mounted.div.querySelectorAll('button')].find(
+        (candidate) => candidate.textContent === 'Show all',
+      ) as HTMLButtonElement;
+      expect(showAll).not.toBeUndefined();
+      await act(async () => {
+        showAll.click();
+      });
+      // The summary judges balances, not fiat values (A-F9), so it
+      // fires here even though the mocked feed carries no token
+      // prices — Show all reveals the rows under the summary line.
+      expect(mounted.div.textContent).toContain('No funds yet');
+      expect(mounted.div.textContent).toContain('0 BTC');
     } finally {
       await mounted.cleanup();
     }
@@ -747,6 +813,8 @@ describe('dashboard screen', () => {
 
   it('shows real unit prices on failed balances without fabricating a total', async () => {
     window.localStorage.clear();
+    // Deep Audit 2 (A UG-3): clear() also wipes the hide-zero pin the suite sets — re-pin it off so these tests keep the old default-off behaviour they were written against.
+    window.localStorage.setItem('bawa:hide-zero:v1', 'false');
     setWallet(balancesFor({}));
     stubPriceFetch({
       ok: true,
@@ -802,6 +870,8 @@ describe('dashboard screen', () => {
 
   it('shows the real unit price on a zero balance, never a silent empty', async () => {
     window.localStorage.clear();
+    // Deep Audit 2 (A UG-3): clear() also wipes the hide-zero pin the suite sets — re-pin it off so these tests keep the old default-off behaviour they were written against.
+    window.localStorage.setItem('bawa:hide-zero:v1', 'false');
     setWallet(
       balancesFor({
         btc: { status: 'zero', value: '0' },
@@ -835,6 +905,8 @@ describe('dashboard screen', () => {
 
   it('names a failed price once above the list on zero balances when the feed is rate-limited (F4, I-19)', async () => {
     window.localStorage.clear();
+    // Deep Audit 2 (A UG-3): clear() also wipes the hide-zero pin the suite sets — re-pin it off so these tests keep the old default-off behaviour they were written against.
+    window.localStorage.setItem('bawa:hide-zero:v1', 'false');
     setWallet(
       balancesFor({
         btc: { status: 'zero', value: '0' },
@@ -872,6 +944,8 @@ describe('dashboard screen', () => {
     // BTC: OP Mainnet and Base natives are ETH too, so the symbol alone
     // cannot tell them apart.
     window.localStorage.clear();
+    // Deep Audit 2 (A UG-3): clear() also wipes the hide-zero pin the suite sets — re-pin it off so these tests keep the old default-off behaviour they were written against.
+    window.localStorage.setItem('bawa:hide-zero:v1', 'false');
     setWallet(
       balancesFor({
         btc: { status: 'available', value: '50000000' },
@@ -1112,6 +1186,8 @@ describe('dashboard screen', () => {
     // and clear again at the end so no later test inherits the hidden
     // state.
     window.localStorage.clear();
+    // Deep Audit 2 (A UG-3): clear() also wipes the hide-zero pin the suite sets — re-pin it off so these tests keep the old default-off behaviour they were written against.
+    window.localStorage.setItem('bawa:hide-zero:v1', 'false');
     setWallet(
       balancesFor({
         btc: { status: 'available', value: '100000000' },
@@ -1183,6 +1259,8 @@ describe('dashboard screen', () => {
       vi.unstubAllGlobals();
       await remounted.cleanup();
       window.localStorage.clear();
+      // Deep Audit 2 (A UG-3): clear() also wipes the hide-zero pin the suite sets — re-pin it off so these tests keep the old default-off behaviour they were written against.
+      window.localStorage.setItem('bawa:hide-zero:v1', 'false');
     }
   });
 
@@ -1244,6 +1322,8 @@ describe('dashboard screen', () => {
 
   it('shows an honest error on a rate-limited price feed, never $0.00', async () => {
     window.localStorage.clear();
+    // Deep Audit 2 (A UG-3): clear() also wipes the hide-zero pin the suite sets — re-pin it off so these tests keep the old default-off behaviour they were written against.
+    window.localStorage.setItem('bawa:hide-zero:v1', 'false');
     setWallet(
       balancesFor({
         btc: { status: 'available', value: '100000000' },
@@ -1276,6 +1356,8 @@ describe('dashboard screen', () => {
 
   it('loads the portfolio total on mount without clicking', async () => {
     window.localStorage.clear();
+    // Deep Audit 2 (A UG-3): clear() also wipes the hide-zero pin the suite sets — re-pin it off so these tests keep the old default-off behaviour they were written against.
+    window.localStorage.setItem('bawa:hide-zero:v1', 'false');
     setWallet(
       balancesFor({
         btc: { status: 'available', value: '100000000' },
@@ -1307,6 +1389,8 @@ describe('dashboard screen', () => {
 
   it('retries the price fetch about every minute while mounted', async () => {
     window.localStorage.clear();
+    // Deep Audit 2 (A UG-3): clear() also wipes the hide-zero pin the suite sets — re-pin it off so these tests keep the old default-off behaviour they were written against.
+    window.localStorage.setItem('bawa:hide-zero:v1', 'false');
     vi.useFakeTimers();
     try {
       setWallet(
@@ -1352,6 +1436,8 @@ describe('dashboard screen', () => {
 
   it('shows the rate-limited line even when a balance has failed', async () => {
     window.localStorage.clear();
+    // Deep Audit 2 (A UG-3): clear() also wipes the hide-zero pin the suite sets — re-pin it off so these tests keep the old default-off behaviour they were written against.
+    window.localStorage.setItem('bawa:hide-zero:v1', 'false');
     setWallet(
       balancesFor({
         btc: { status: 'error', reason: 'rpc-error' },
@@ -2020,6 +2106,8 @@ describe('dashboard screen', () => {
   // each failed row's own state.
   it('has no portfolio breakdown section', async () => {
     window.localStorage.clear();
+    // Deep Audit 2 (A UG-3): clear() also wipes the hide-zero pin the suite sets — re-pin it off so these tests keep the old default-off behaviour they were written against.
+    window.localStorage.setItem('bawa:hide-zero:v1', 'false');
     setWallet(
       balancesFor({
         btc: { status: 'available', value: '100000000' },

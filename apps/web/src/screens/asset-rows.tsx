@@ -1013,8 +1013,12 @@ function ListRow({ model, hideBalance }: { model: AssetRowModel; hideBalance?: b
       ticker={model.ticker}
       chainChip={model.chainChip}
       amount={hideBalance === true ? '••••••' : model.amount}
+      // Deep Audit 2 (A-F7): an undecidable value used to render
+      // nothing at all — the grouped ETH/BNB rows showed a blank
+      // cell while single-chain rows showed $0.00. An unknown value
+      // is a dash, never blank (same as the table variant).
       {...(model.valueText === undefined
-        ? {}
+        ? { value: '—' }
         : { value: hideBalance === true ? '••••••' : model.valueText })}
       detail={model.detail}
       {...(model.change24h === undefined ? {} : { change24h: model.change24h })}
@@ -2242,6 +2246,17 @@ export function AssetRows({
     visible.every(
       (model) => model.kind === 'ready' && model.valueText === '$0.00',
     );
+  // Deep Audit 2 (A-F9): the summary below must NOT reuse
+  // allZeroValue — a grouped row (ETH across 7 chains, USDT across
+  // 10) has no single fiat value when any member chain lacks a
+  // price, so its valueText is '—' and the summary could never
+  // fire on a real multi-chain wallet. A zero balance is $0.00
+  // regardless of price, so the summary judges balances, not fiat.
+  const allZeroBalances =
+    visible.length > 0 &&
+    visible.every(
+      (model) => model.kind === 'ready' && model.balanceStatus === 'zero',
+    );
   const provenance = priceProvenanceLine(prices, tokenPrices, nowMs);
   // Lane 4 (UX-major, data): the match count, next to the provenance
   // line — both counts are real (visible rows of all rows), so a
@@ -2265,6 +2280,19 @@ export function AssetRows({
       Loading balances…
     </p>
   ) : null;
+
+  // Deep Audit 2 (A-F9): an all-zero wallet used to show a wall of
+  // 22 × $0.00 rows with no summary anywhere. One line above the
+  // list says so, once loading has settled — the same line the
+  // hide-zero default (UG-3) needs as its safety net, so a user who
+  // taps "Show all" still reads the summary, not just zeros. It
+  // judges balances (allZeroBalances), not fiat values — see above.
+  const allZeroSummary =
+    allZeroBalances && !anyRowLoading ? (
+      <p className="px-4 pt-3 text-sm text-muted-foreground">
+        No funds yet — this address holds nothing on any enabled chain.
+      </p>
+    ) : null;
 
   // (3) The watch-only section: labelled, linked to the watched
   // details, with its own retry for failed rows (5a) and a pointer at
@@ -2307,7 +2335,11 @@ export function AssetRows({
               <span className="h-2 min-w-0 flex-1 rounded-full bg-muted" aria-hidden="true">
                 <span
                   className="block h-2 rounded-full bg-coral"
-                  style={{ width: `${entry.sharePct}%` }}
+                  // Deep Audit 2 (A-F15): a 1–2% share used to render
+                  // as a bare dot after the chain name — punctuation,
+                  // not a bar. A nonzero share gets at least 4px of
+                  // fill so it always reads as a bar.
+                  style={{ width: `${entry.sharePct}%`, minWidth: entry.sharePct > 0 ? '4px' : undefined }}
                 />
               </span>
               <span className="w-14 shrink-0 text-right text-panel-text-muted">
@@ -2406,6 +2438,11 @@ export function AssetRows({
               {watchLoading ? 'Retrying…' : 'Retry'}
             </Button>
           </div>
+        ) : null}
+        {watchAllZeroValue && !watchLoading ? (
+          <p className="px-4 pt-2 text-sm text-muted-foreground">
+            No funds yet — this watched address holds nothing on any enabled chain.
+          </p>
         ) : null}
         {watchVisible.length > 0 ? (
           variant === 'table' ? (
@@ -2589,6 +2626,7 @@ export function AssetRows({
         ) : null}
         {hideZero && visible.length === 0 && normalizedQuery === '' ? hideZeroEmpty : null}
         {loadingLine}
+        {allZeroSummary}
         {visible.length === 0 ? null : (
           // L-04: no aria-hidden here — this row is the list's only
           // column context for screen-reader users (the rows below
@@ -2639,6 +2677,7 @@ export function AssetRows({
       ) : null}
       {hideZero && visible.length === 0 && normalizedQuery === '' ? hideZeroEmpty : null}
       {loadingLine}
+      {allZeroSummary}
       <ul className="divide-y divide-border">
         {visible.map((model) => (
           <ListRow key={model.key} model={model} hideBalance={hideBalance} />

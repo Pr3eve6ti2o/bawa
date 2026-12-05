@@ -4,9 +4,14 @@ const HIDE_ZERO_KEY = 'bawa:hide-zero:v1';
 
 function readHideZero(): boolean {
   try {
-    return window.localStorage.getItem(HIDE_ZERO_KEY) === 'true';
+    // Deep Audit 2 (A UG-3): hide-zero defaults ON — a funded wallet
+    // used to lead with 8+ $0.00 rows. A stored 'false' (the user
+    // explicitly showed zeros) still wins; only a never-set
+    // preference defaults to hiding.
+    const stored = window.localStorage.getItem(HIDE_ZERO_KEY);
+    return stored === null ? true : stored === 'true';
   } catch {
-    return false;
+    return true;
   }
 }
 
