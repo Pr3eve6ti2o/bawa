@@ -7,6 +7,7 @@ import { Card } from '../ui/components/card';
 import { BawaIcon } from '../ui/components/icons';
 import { AssetRows } from './asset-rows';
 import { AddTokenDialog } from './add-token';
+import { NftEmptyState, TokensNftsSwitch, type AssetTab } from './tokens-nfts-switch';
 import { useLivePrices } from './use-live-prices';
 import { useLiveBalances } from './use-live-balances';
 import { useHideZero } from './use-hide-zero';
@@ -108,6 +109,9 @@ export function AssetListScreen() {
   useLiveBalances();
   const [hideZero, setHideZero] = useHideZero();
   const [addTokenOpen, setAddTokenOpen] = useState(false);
+  // §5.6 (U2a): which asset view is showing — Tokens (the list) or
+  // NFTs (the honest empty state until an indexer exists).
+  const [assetTab, setAssetTab] = useState<AssetTab>('tokens');
   // Lane 2: the filter bar's search — 44 rows are not scannable by
   // scrolling alone. Client-side only, matches name, symbol or chain.
   const [query, setQuery] = useState('');
@@ -230,8 +234,8 @@ export function AssetListScreen() {
         {/* Lane 4 (UX-major, data): while searching, name what the
             search matches — name, symbol, chain or the whole contract
             address — so an empty result reads as "not here", not as a
-            broken search. The verified mark stays on the token rows
-            themselves; this line only states the scope. */}
+            broken search. §5.3 (U2a): no Verified mark on any token
+            row — the mark lives only in the Add Token flow. */}
         {query.trim() !== '' ? (
           <p className="w-full px-2 text-xs leading-4 text-ink">
             Searching name, symbol, chain or contract address.
@@ -280,9 +284,18 @@ export function AssetListScreen() {
 
       <FailedBalancesRetry />
 
-      <Card>
-        <AssetRows variant="table" hideZero={hideZero} onShowAll={() => setHideZero(false)} prices={pricesState.entries} pricesNowMs={Date.now()} pricesLoading={pricesLoading} tokenPrices={tokenPricesState.entries} tokenPricesNowMs={Date.now()} tokenPricesLoading={tokenPricesLoading} query={query} onClearQuery={() => setQuery('')} onRefreshPrices={() => { refreshPrices(); refreshTokenPrices(); }} />
-      </Card>
+      {/* §5.6 (U2a): Tokens and NFTs, same row, same level — tapping
+          one switches the view. The NFTs view is the honest empty
+          state until an indexer exists. */}
+      <TokensNftsSwitch value={assetTab} onChange={setAssetTab} />
+
+      {assetTab === 'tokens' ? (
+        <Card>
+          <AssetRows variant="table" hideZero={hideZero} onShowAll={() => setHideZero(false)} prices={pricesState.entries} pricesNowMs={Date.now()} pricesLoading={pricesLoading} tokenPrices={tokenPricesState.entries} tokenPricesNowMs={Date.now()} tokenPricesLoading={tokenPricesLoading} query={query} onClearQuery={() => setQuery('')} onRefreshPrices={() => { refreshPrices(); refreshTokenPrices(); }} />
+        </Card>
+      ) : (
+        <NftEmptyState />
+      )}
         </>
       )}
       <AddTokenDialog open={addTokenOpen} onOpenChange={setAddTokenOpen} />

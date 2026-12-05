@@ -200,7 +200,7 @@ describe('dashboard screen', () => {
     const mounted = await mountScreen();
     try {
       const root = mounted.div.firstElementChild as Element | null;
-      expect(root?.className).toContain('space-y-8');
+      expect(root?.className).toContain('space-y-6');
       expect(root?.className).not.toContain('lg:grid');
       expect(root?.className).not.toContain('lg:grid-cols-[7fr_5fr]');
     } finally {
@@ -652,10 +652,11 @@ describe('dashboard screen', () => {
   it('shows the full token name on the row, not just the symbol (Lane 4)', async () => {
     // Owner report: the complete token name was not displayed on the
     // mobile homepage — a token row showed only its symbol (USDC),
-    // never its name (USD Coin). The row title is the full name; the
-    // symbol stays visible in the subline with the chain and the
-    // short contract. The title element must not truncate: a name
-    // that does not fit wraps instead of hiding behind an ellipsis.
+    // never its name (USD Coin). The row title is the full name; §5.2
+    // (U2a) puts the ticker and the chain chip on the title line too,
+    // and the short contract alone on the subline. The title element
+    // must not truncate: a name that does not fit wraps instead of
+    // hiding behind an ellipsis.
     setWallet(
       balancesFor({
         btc: { status: 'zero', value: '0' },
@@ -673,6 +674,18 @@ describe('dashboard screen', () => {
             status: 'zero',
             value: '0',
           },
+          // §5.8 (U2a): the USDT members on TRON and TON are settled
+          // too — a group with any member still loading renders
+          // skeleton bars with no title text at all, so the name
+          // assertion below needs a settled group.
+          'trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t': {
+            status: 'zero',
+            value: '0',
+          },
+          'ton:eqcxe6mutqjkfngfarotkot1lzbdiix1kcixrv7nw2id_sds': {
+            status: 'zero',
+            value: '0',
+          },
         },
       },
     );
@@ -680,7 +693,8 @@ describe('dashboard screen', () => {
     try {
       const rows = [...mounted.div.querySelectorAll('[data-slot="asset-row"]')];
       const usdcRow = rows.find((row) =>
-        (row.textContent ?? '').includes('USDC · Ethereum'),
+        (row.textContent ?? '').includes('USDC')
+        && (row.textContent ?? '').includes('Ethereum'),
       );
       expect(usdcRow).not.toBeUndefined();
       // The first .text-base in the row is the title (the value is the
@@ -688,9 +702,15 @@ describe('dashboard screen', () => {
       const title = usdcRow?.querySelectorAll('.text-base')[0] as HTMLElement | undefined;
       expect(title?.textContent).toContain('USD Coin');
       expect(title?.className).not.toContain('truncate');
-      expect(usdcRow?.textContent).toContain('USDC · Ethereum · 0xA0b8…eB48');
+      // §5.2 (U2a): name + ticker + chain chip on the title line, the
+      // short contract on the subline — the parts are separate now.
+      expect(usdcRow?.textContent).toContain('USD Coin');
+      expect(usdcRow?.textContent).toContain('USDC');
+      expect(usdcRow?.textContent).toContain('Ethereum');
+      expect(usdcRow?.textContent).toContain('0xA0b8…eB48');
       const usdtRow = rows.find((row) =>
-        (row.textContent ?? '').includes('USDT · Ethereum'),
+        (row.textContent ?? '').includes('Tether USD')
+        && (row.textContent ?? '').includes('3 chains'),
       );
       expect(usdtRow).not.toBeUndefined();
       const usdtTitle = usdtRow?.querySelectorAll('.text-base')[0] as HTMLElement | undefined;
@@ -1429,7 +1449,29 @@ describe('dashboard screen', () => {
           (candidate) => candidate.textContent === 'Activity',
         ),
       ).toBeUndefined();
-      expect(mounted.div.querySelector('[role="tablist"]')).toBeNull();
+      // §5.6 (U2a): the Tokens/NFTs switch IS a tablist now — Tokens
+      // selected by default, NFTs the honest empty state, back to
+      // Tokens. The "NFTs aren't listed yet" line lives on the NFTs
+      // tab only, not on the default view.
+      const tablist = mounted.div.querySelector('[role="tablist"]');
+      expect(tablist).not.toBeNull();
+      expect(mounted.div.textContent).not.toContain("NFTs aren't listed yet");
+      const nftTab = [...mounted.div.querySelectorAll('[role="tab"]')].find(
+        (candidate) => candidate.textContent === 'NFTs',
+      ) as HTMLButtonElement | undefined;
+      expect(nftTab).not.toBeUndefined();
+      await act(async () => {
+        nftTab?.click();
+      });
+      expect(mounted.div.textContent).toContain("NFTs aren't listed yet");
+      const tokensTab = [...mounted.div.querySelectorAll('[role="tab"]')].find(
+        (candidate) => candidate.textContent === 'Tokens',
+      ) as HTMLButtonElement | undefined;
+      expect(tokensTab).not.toBeUndefined();
+      await act(async () => {
+        tokensTab?.click();
+      });
+      expect(mounted.div.textContent).not.toContain("NFTs aren't listed yet");
       // The Recent activity section still shows the real tx.
       expect(mounted.div.textContent).toContain('Recent activity');
       expect(mounted.div.textContent).toContain('Sent');
@@ -1437,9 +1479,6 @@ describe('dashboard screen', () => {
       expect(
         mounted.div.querySelector('a[href="/transactions/0xabc"]'),
       ).not.toBeNull();
-      // No NFTs tab: no NFT support exists — the NFT line is one line
-      // of text, not a tab.
-      expect(mounted.div.textContent).toContain("NFTs aren't listed yet");
     } finally {
       await mounted.cleanup();
     }
@@ -1601,7 +1640,10 @@ describe('dashboard screen', () => {
     // any count of navigable rows dropped with the network. Every
     // main-list row is a link in every state now (ready, failed, still
     // loading), so the count is the full list whatever the network does.
-    // The mock's 4 balance chains + the 9 default tokens on them = 13 rows.
+    // The mock's 4 balance chains + the 9 default tokens on them = 13 rows
+    // before grouping; §5.8 (U2a) folds the three USDT rows (Ethereum,
+    // TRON, TON — USD₮ canonicalises to USDT) into one grouped row, so
+    // the list is 11 links. USDC stays single-chain here.
     setWallet(
       balancesFor({
         btc: { status: 'error', reason: 'rpc-error' },
@@ -1616,13 +1658,17 @@ describe('dashboard screen', () => {
         'section[aria-label="Assets"]',
       );
       const links = [...(assetsSection?.querySelectorAll('a[href^="/assets/"]') ?? [])];
-      expect(links).toHaveLength(13);
+      expect(links).toHaveLength(11);
       // The failed row links to its detail page (which shows the same
       // honest failure), and a still-loading token row links too.
       expect(assetsSection?.querySelector('a[href="/assets/btc"]')).not.toBeNull();
       expect(assetsSection?.querySelector('a[href="/assets/eth/usdc"]')).not.toBeNull();
       expect(assetsSection?.querySelector('a[href="/assets/eth/weth"]')).not.toBeNull();
       expect(assetsSection?.querySelector('a[href="/assets/ton"]')).not.toBeNull();
+      // §5.8 (U2a): the three USDT rows are one grouped link now.
+      expect(assetsSection?.querySelector('a[href="/assets/token/usdt"]')).not.toBeNull();
+      expect(assetsSection?.querySelector('a[href="/assets/eth/usdt"]')).toBeNull();
+      expect(assetsSection?.querySelector('a[href="/assets/trx/usdt"]')).toBeNull();
     } finally {
       await mounted.cleanup();
     }
@@ -1965,11 +2011,14 @@ describe('dashboard screen', () => {
     }
   });
 
-  // TEST-DATA-008 (rule: the portfolio breakdown lists funded
-  // holdings largest first with value, share and 24 h movement, counts
-  // zero balances in a footnote, and names NFTs as unconnected rather
-  // than valuing them at $0.00).
-  it('shows the portfolio breakdown with share and 24h movement', async () => {
+  // §5.5 (U2a): the portfolio Breakdown section is REMOVED. It
+  // duplicated the asset list above — the same holdings, largest
+  // first, with the same values — and its only unique content was
+  // each holding's share of the portfolio plus a zero-balance count.
+  // The list itself still shows both holdings with their values, and
+  // the failure information lives on the list as the retry line and
+  // each failed row's own state.
+  it('has no portfolio breakdown section', async () => {
     window.localStorage.clear();
     setWallet(
       balancesFor({
@@ -1993,27 +2042,22 @@ describe('dashboard screen', () => {
     const mounted = await mountScreen();
     try {
       await clickRefreshPrices(mounted);
-      const breakdown = mounted.div.querySelector(
-        '[aria-label="Portfolio breakdown"]',
-      );
-      expect(breakdown).not.toBeNull();
-      const text = breakdown?.textContent ?? '';
-      expect(text).toContain('Bitcoin');
-      expect(text).toContain('$62,683.00');
-      expect(text).toContain('97.2% of portfolio');
-      expect(text).toContain('24h +2.50%');
-      expect(text).toContain('Ethereum');
-      expect(text).toContain('$1,774.93');
-      expect(text).toContain('2.8% of portfolio');
-      expect(text).toContain('24h -1.00%');
-      expect(text.indexOf('Bitcoin')).toBeLessThan(text.indexOf('Ethereum'));
-      expect(text).toContain('2 assets at zero balance');
-      // P1 item 6 (F1): the NFT box is one line under the list now,
-      // with a link to the asset list — no owner-decision copy.
-      expect(mounted.div.textContent).toContain(
+      expect(
+        mounted.div.querySelector('[aria-label="Portfolio breakdown"]'),
+      ).toBeNull();
+      expect(mounted.div.textContent).not.toContain('of portfolio');
+      expect(mounted.div.textContent).not.toContain('Nothing to break down yet');
+      // The holdings themselves still show on the list, with values.
+      expect(mounted.div.textContent).toContain('Bitcoin');
+      expect(mounted.div.textContent).toContain('Ethereum');
+      expect(mounted.div.textContent).toContain('$62,683.00');
+      expect(mounted.div.textContent).toContain('$1,774.93');
+      // §5.6 (U2a): the NFT line lives on the NFTs tab now, not under
+      // the list.
+      expect(mounted.div.textContent).not.toContain(
         "NFTs aren't listed yet — no indexer connected.",
       );
-      expect(mounted.div.querySelector('a[href="/assets"]')).not.toBeNull();
+      expect(mounted.div.querySelector('[role="tablist"]')).not.toBeNull();
     } finally {
       vi.unstubAllGlobals();
       await mounted.cleanup();
@@ -2247,7 +2291,7 @@ describe('dashboard screen', () => {
       expect(section?.getAttribute('aria-label')).toBe('Quick actions');
       expect(section?.querySelector('h2')?.textContent).toBe('Quick actions');
       const heroGrid = section?.parentElement;
-      expect(heroGrid?.className).toContain('space-y-8');
+      expect(heroGrid?.className).toContain('space-y-6');
       expect(heroGrid?.className).not.toContain('lg:grid-cols-[7fr_5fr]');
       // The whole actions column is the template's money actions: the
       // gated links plus Buy, Scan and the Copy button, nothing added

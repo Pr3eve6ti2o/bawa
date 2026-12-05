@@ -786,9 +786,10 @@ describe('asset list screen', () => {
     }
   });
 
-  it('shows the verified tick and short contract on token rows', async () => {
-    // Token gaps, item 2: official tokens get a VERIFIED tick beside
-    // them, with the short contract just below the token.
+  it('shows no verification mark and the short contract on token rows', async () => {
+    // §5.3 (U2a): the Verified mark is gone from the list entirely —
+    // it lives only in the Add Token flow. The row still shows the
+    // short contract below the token.
     stubPriceFetch({
       ok: true,
       status: 200,
@@ -810,12 +811,12 @@ describe('asset list screen', () => {
     try {
       await waitForText(mounted, 'USDC');
       expect(mounted.div.textContent).toContain('USDC');
-      // 1B-F02: the Verified badge is plain text now — assert the
-      // visible text on the USDC row instead of the dead aria-label.
+      // §5.3 (U2a): no Verified mark, no Unverified text — the mark
+      // lives only in the Add Token flow.
       const usdcRow = [...mounted.div.querySelectorAll('li')].find((li) =>
         li.textContent?.includes('USDC'),
       );
-      expect(usdcRow?.textContent).toContain('Verified');
+      expect(usdcRow?.textContent).not.toContain('Verified');
       expect(usdcRow?.textContent).not.toContain('Unverified');
       expect(mounted.div.textContent).toContain('0xA0b8…eB48');
     } finally {
@@ -827,8 +828,9 @@ describe('asset list screen', () => {
     // Owner report: the complete token name was not displayed on the
     // mobile homepage — rows showed only the symbol. The table variant
     // also ellipsised long names ("Ethere…"). The row title is the
-    // full name and wraps instead of truncating; the symbol stays in
-    // the subline with the chain and the short contract.
+    // full name and wraps instead of truncating; §5.2 (U2a) puts the
+    // symbol (ticker) and the chain chip on the title line too, and
+    // the short contract alone on the subline.
     stubPriceFetch({
       ok: true,
       status: 200,
@@ -845,6 +847,18 @@ describe('asset list screen', () => {
           value: '0',
         },
         'eth:0xdac17f958d2ee523a2206206994597c13d831ec7': {
+          status: 'zero',
+          value: '0',
+        },
+        // §5.8 (U2a): the USDT members on TRON and TON are settled
+        // too — a group with any member still loading renders
+        // skeleton bars with no title text at all, so the name
+        // assertion below needs a settled group.
+        'trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t': {
+          status: 'zero',
+          value: '0',
+        },
+        'ton:eqcxe6mutqjkfngfarotkot1lzbdiix1kcixrv7nw2id_sds': {
           status: 'zero',
           value: '0',
         },
@@ -868,15 +882,25 @@ describe('asset list screen', () => {
       );
       expect(usdtTitle).not.toBeUndefined();
       expect(usdtTitle?.className).not.toContain('truncate');
-      expect(mounted.div.textContent).toContain('USDC · Ethereum · 0xA0b8…eB48');
+      // §5.2 (U2a): name + ticker + chain chip on the title line, the
+      // short contract on the subline — the parts are separate now,
+      // so assert them separately.
+      const usdcRow = [...mounted.div.querySelectorAll('li')].find((li) =>
+        li.textContent?.includes('USDC'),
+      );
+      expect(usdcRow?.textContent).toContain('USD Coin');
+      expect(usdcRow?.textContent).toContain('USDC');
+      expect(usdcRow?.textContent).toContain('Ethereum');
+      expect(usdcRow?.textContent).toContain('0xA0b8…eB48');
     } finally {
       await mounted.cleanup();
     }
   });
 
-  it('shows Unverified on a user-added token row with no CoinGecko listing', async () => {
-    // Lane 1: an unlisted token says Unverified on its row — and the
-    // verified default beside it keeps its tick.
+  it('shows no verification mark on a user-added token row with no CoinGecko listing', async () => {
+    // §5.3 (U2a): neither the unlisted token nor the verified default
+    // beside it carries a mark on the list — the mark lives only in
+    // the Add Token flow.
     stubPriceFetch({
       ok: true,
       status: 200,
@@ -914,23 +938,21 @@ describe('asset list screen', () => {
       const row = [...mounted.div.querySelectorAll('li')].find((li) =>
         li.textContent?.includes('UNL'),
       );
-      expect(row?.textContent).toContain('Unverified');
-      // 1B-F02: no 'Verified' badge (see add-token.test.tsx).
+      expect(row?.textContent).not.toContain('Unverified');
       expect(row?.textContent).not.toContain('Verified');
       const usdcRow = [...mounted.div.querySelectorAll('li')].find((li) =>
         li.textContent?.includes('USDC'),
       );
-      expect(usdcRow?.textContent).toContain('Verified');
+      expect(usdcRow?.textContent).not.toContain('Verified');
       expect(usdcRow?.textContent).not.toContain('Unverified');
     } finally {
       await mounted.cleanup();
     }
   });
 
-  it('shows the verified tick on a failed token row in the wide table', async () => {
-    // Lane 1: the wide table's failed row had no mark at all — the
-    // list variant already showed it. A default token that cannot
-    // load still shows its tick.
+  it('shows no verification mark on a failed token row in the wide table', async () => {
+    // §5.3 (U2a): a default token that cannot load shows its failure
+    // honestly and no mark — the mark lives only in the Add Token flow.
     stubPriceFetch({
       ok: true,
       status: 200,
@@ -955,8 +977,8 @@ describe('asset list screen', () => {
         li.textContent?.includes('USDC'),
       );
       expect(row?.textContent).toContain('USDC');
-      // 1B-F02: the Verified badge is plain text now (see above).
-      expect(row?.textContent).toContain('Verified');
+      // §5.3 (U2a): no mark on a failed row either.
+      expect(row?.textContent).not.toContain('Verified');
       expect(row?.textContent).not.toContain('Unverified');
     } finally {
       await mounted.cleanup();
@@ -970,8 +992,10 @@ describe('asset list screen', () => {
     // Every main-list row is a link in every state now (ready, failed,
     // still loading), in the table variant as on the dashboard, so the
     // count is the full list whatever the network does. The mock's 4
-    // balance chains + the 9 default tokens on them = 13 rows; the
-    // default mock leaves every native failed and every token loading.
+    // balance chains + the 9 default tokens on them = 13 rows before
+    // grouping; §5.8 (U2a) folds the three USDT rows into one, so the
+    // list is 11 links. The default mock leaves every native failed
+    // and every token loading.
     stubPriceFetch({
       ok: true,
       status: 200,
@@ -987,12 +1011,14 @@ describe('asset list screen', () => {
     try {
       await waitForText(mounted, 'Balance unavailable');
       const links = [...mounted.div.querySelectorAll('ul.divide-y a[href^="/assets/"]')];
-      expect(links).toHaveLength(13);
+      expect(links).toHaveLength(11);
       // The failed row links to its detail page (which shows the same
       // honest failure), and a still-loading token row links too.
       expect(mounted.div.querySelector('a[href="/assets/btc"]')).not.toBeNull();
       expect(mounted.div.querySelector('a[href="/assets/eth/usdc"]')).not.toBeNull();
       expect(mounted.div.querySelector('a[href="/assets/eth/weth"]')).not.toBeNull();
+      // §5.8 (U2a): the three USDT rows are one grouped link now.
+      expect(mounted.div.querySelector('a[href="/assets/token/usdt"]')).not.toBeNull();
     } finally {
       await mounted.cleanup();
     }
@@ -1307,7 +1333,9 @@ describe('asset list screen', () => {
       expect(watchEth?.textContent).not.toContain('4,774.551794456062094343');
       expect((watchEth?.textContent?.match(/Watch-only/g) ?? []).length).toBe(1);
       const watchUsdc = rows.find((row) =>
-        row.textContent?.includes('USDC · Ethereum · 0xA0b8…eB48'),
+        row.textContent?.includes('USDC')
+        && row.textContent?.includes('0xA0b8…eB48')
+        && row.textContent?.includes('Watch-only'),
       );
       expect(watchUsdc).not.toBeUndefined();
       // 1B-F02: the Watch-only badge is plain text now — its
@@ -1320,6 +1348,155 @@ describe('asset list screen', () => {
         ),
       ).not.toBeNull();
     } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('groups one token across three chains into a single row with the summed amount (§5.8)', async () => {
+    // USDT on Ethereum + TRON + TON is one row, not three — the
+    // amounts sum exactly (1 + 2 + 0.5 = 3.5 USDT, all 6 decimals),
+    // the chip names the chain count, and the link is the grouped
+    // detail. USDC stays a single-chain row beside it.
+    stubPriceFetch({
+      ok: true,
+      status: 200,
+      json: async () => freshPayload(),
+    });
+    vi.mocked(useWallet).mockReturnValue({
+      balances: balancesFor({}),
+      refreshBalances: vi.fn().mockResolvedValue(undefined),
+      vaultState: 'unlocked',
+      customTokens: [],
+      tokenBalances: {
+        'eth:0xdac17f958d2ee523a2206206994597c13d831ec7': {
+          status: 'available',
+          value: '1000000',
+        },
+        'trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t': {
+          status: 'available',
+          value: '2000000',
+        },
+        'ton:eqcxe6mutqjkfngfarotkot1lzbdiix1kcixrv7nw2id_sds': {
+          status: 'available',
+          value: '500000',
+        },
+      },
+    } as unknown as ReturnType<typeof useWallet>);
+    const mounted = await mountScreen();
+    try {
+      await waitForText(mounted, '3.5 USDT');
+      const usdtLinks = [...mounted.div.querySelectorAll('a[href="/assets/token/usdt"]')];
+      expect(usdtLinks).toHaveLength(1);
+      expect(mounted.div.querySelector('a[href="/assets/eth/usdt"]')).toBeNull();
+      expect(mounted.div.querySelector('a[href="/assets/trx/usdt"]')).toBeNull();
+      expect(mounted.div.querySelector('a[href="/assets/ton/usdt"]')).toBeNull();
+      const usdtRow = usdtLinks[0]?.closest('li');
+      expect(usdtRow?.textContent).toContain('3 chains');
+      expect(usdtRow?.textContent).toContain('3.5 USDT');
+      // The single-chain USDC row is untouched by the fold.
+      expect(mounted.div.querySelector('a[href="/assets/eth/usdc"]')).not.toBeNull();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('switches between the Tokens list and the NFTs empty state (§5.6)', async () => {
+    // Two buttons, same row, same level — Tokens by default, NFTs
+    // the honest empty state, back to Tokens. No NFT section buried
+    // below the list or on another screen.
+    stubPriceFetch({
+      ok: true,
+      status: 200,
+      json: async () => freshPayload(),
+    });
+    vi.mocked(useWallet).mockReturnValue({
+      balances: balancesFor({}),
+      refreshBalances: vi.fn().mockResolvedValue(undefined),
+      vaultState: 'unlocked',
+      customTokens: [],
+    } as unknown as ReturnType<typeof useWallet>);
+    const mounted = await mountScreen();
+    try {
+      await waitForText(mounted, 'Bitcoin');
+      expect(mounted.div.querySelector('[role="tablist"]')).not.toBeNull();
+      expect(mounted.div.textContent).not.toContain("NFTs aren't listed yet");
+      const nftTab = [...mounted.div.querySelectorAll('[role="tab"]')].find(
+        (candidate) => candidate.textContent === 'NFTs',
+      ) as HTMLButtonElement | undefined;
+      expect(nftTab).not.toBeUndefined();
+      await act(async () => {
+        nftTab?.click();
+      });
+      expect(mounted.div.textContent).toContain('No NFTs yet');
+      expect(mounted.div.textContent).toContain("NFTs aren't listed yet");
+      expect(mounted.div.textContent).not.toContain('Bitcoin');
+      const tokensTab = [...mounted.div.querySelectorAll('[role="tab"]')].find(
+        (candidate) => candidate.textContent === 'Tokens',
+      ) as HTMLButtonElement | undefined;
+      expect(tokensTab).not.toBeUndefined();
+      await act(async () => {
+        tokensTab?.click();
+      });
+      expect(mounted.div.textContent).toContain('Bitcoin');
+      expect(mounted.div.textContent).not.toContain("NFTs aren't listed yet");
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('copies the full contract address from a row without navigating (§5.2)', async () => {
+    // The contract is truncated on the row but the Copy button beside
+    // it copies the full address — and because the row is a link, the
+    // click must not navigate away from the list.
+    stubPriceFetch({
+      ok: true,
+      status: 200,
+      json: async () => freshPayload(),
+    });
+    vi.mocked(useWallet).mockReturnValue({
+      balances: balancesFor({}),
+      refreshBalances: vi.fn().mockResolvedValue(undefined),
+      vaultState: 'unlocked',
+      customTokens: [],
+      tokenBalances: {
+        'eth:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48': {
+          status: 'zero',
+          value: '0',
+        },
+      },
+    } as unknown as ReturnType<typeof useWallet>);
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    type ClipboardStub = {
+      clipboard?: { writeText: (value: string) => Promise<void> };
+    };
+    const navigatorStub = navigator as unknown as ClipboardStub;
+    const previousClipboard = navigatorStub.clipboard;
+    navigatorStub.clipboard = { writeText };
+    const mounted = await mountScreen();
+    try {
+      await waitForText(mounted, 'USDC');
+      const usdcRow = [...mounted.div.querySelectorAll('li')].find((li) =>
+        li.textContent?.includes('USDC'),
+      );
+      const copyButton = usdcRow?.querySelector(
+        'button[aria-label="Copy contract address"]',
+      ) as HTMLButtonElement | null;
+      expect(copyButton).not.toBeNull();
+      await act(async () => {
+        copyButton?.click();
+        // The copy is async (await clipboard.writeText) — the
+        // dashboard copy tests flush with a macrotask tick, not a
+        // microtask, before asserting the call landed.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(writeText).toHaveBeenCalledWith(
+        '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+      );
+      expect(copyButton?.textContent).toBe('Copied');
+      // Still on the list — the row link did not navigate.
+      expect(mounted.div.textContent).toContain('Bitcoin');
+    } finally {
+      navigatorStub.clipboard = previousClipboard;
       await mounted.cleanup();
     }
   });

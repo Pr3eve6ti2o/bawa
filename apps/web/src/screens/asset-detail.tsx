@@ -1,20 +1,22 @@
 // asset-detail.tsx — AssetDetailScreen: one asset's detail page.
 //
-// Balance, price (with chart), recent activity and the verified-source
-// detail for a single token on a single chain, reached from the Assets
-// list; Remove token lives here. Amounts and
-// history come from useWallet; the screen never invents a balance —
-// a chain that could not be checked says so.
+// Balance, price (with chart), recent activity and the contract detail
+// for a single token on a single chain, reached from the Assets list;
+// Remove token lives here. Amounts and history come from useWallet;
+// the screen never invents a balance — a chain that could not be
+// checked says so. §5.8 (U2a): a token on several chains has a
+// grouped detail too (/assets/token/:symbol), with All + the chain
+// names — GroupedAssetDetailScreen below.
 
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { humanReasonMessage, useWallet } from '../state/wallet-context';
 import type { TrackerActivityResult } from '../wallet/tracker';
 import type { ChainId } from '../engine/boundary';
-import { chainConfig, mainnetLabel } from '../wallet/chains';
+import { availableFor, chainConfig, mainnetLabel } from '../wallet/chains';
 import { devnetChainConfigOrUndefined } from '../wallet/devnet-endpoints';
 import { shortenAddress } from '../wallet/address-detection';
-import { CHAIN_DECIMALS, formatNativeWithSymbol } from '../wallet/chain-amount-format';
+import { CHAIN_DECIMALS, formatListAmountWithSymbol, formatNativeWithSymbol } from '../wallet/chain-amount-format';
 import { COMPARE_CHAINS } from '../wallet/swap-providers';
 import { AddressIdenticon } from '../ui/components/address-identicon';
 import { TxRow } from './tx-row';
@@ -33,15 +35,12 @@ import {
   DEFAULT_TOKENS,
   iconSourceLabel,
   isDefaultToken,
-  isVerifiedToken,
   tokenKeyOf,
   tokenSlug,
-  verificationSourceOf,
-  verifiedSourceLabel,
   type TokenRecord,
 } from '../wallet/tokens';
+import { canonicalTokenSymbol, formatSummedAmount } from './token-groups';
 import { Alert, AlertDescription } from '../ui/components/alert';
-import { Badge } from '../ui/components/badge';
 import { Button } from '../ui/components/button';
 import { BawaIcon } from '../ui/components/icons';
 import { Card, CardContent } from '../ui/components/card';
@@ -528,6 +527,12 @@ export function AssetDetailScreen() {
     }
   }, [chain, config, hydrating, refreshChain, refreshBalances, refreshHistory, tokenRecord, refreshTokenBalances]);
 
+  // §5.8 (U2a): the grouped detail — /assets/token/:symbol — is a
+  // separate screen reached through this route, not a new route.
+  if (chain === 'token' && tokenParam !== undefined) {
+    return <GroupedAssetDetailScreen symbol={tokenParam} />;
+  }
+
   if (config === undefined) {
     // V-2: a stale deep link used to strand the user on a bare
     // heading. Name the problem and offer the way back, as the
@@ -635,12 +640,8 @@ export function AssetDetailScreen() {
   const displaySymbol = tokenRecord !== undefined ? tokenRecord.symbol : config.symbol;
   const displayDecimals = tokenRecord !== undefined ? tokenRecord.decimals : CHAIN_DECIMALS[chainId];
   const displayTitle = tokenRecord !== undefined ? tokenRecord.symbol : config.displayName;
-  // S4-03: the header badge is the plain word "Verified" on every
-  // surface — the source lives in adjacent text, here the "Verified
-  // by" row in Details below — so the tick is never a mystery and
-  // never spells the source two different ways on one screen.
-  const verifiedDetailSource =
-    tokenRecord !== undefined ? verificationSourceOf(tokenRecord) : null;
+  // §5.3 (U2a): no Verified mark on the detail — the mark lives only
+  // in the Add Token flow, so the header is the bare title.
   // Round 2, item 6: in devnet mode the network is the test network, not
   // mainnet — the label must say so, now that live prices show here too.
   const devnetConfig = devnetEnabled
@@ -921,16 +922,6 @@ export function AssetDetailScreen() {
           <div>
             <h1 className="font-bold text-ink">
               {displayTitle}
-              {/* Lane 1: the verified mark on the token detail — the
-                  token header says whether it is verified or not. */}
-              {tokenRecord !== undefined &&
-                (isVerifiedToken(tokenRecord) ? (
-                  <Badge size="sm" className="ml-2 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />}>
-                    Verified
-                  </Badge>
-                ) : (
-                  <span className="ml-2 text-sm font-normal">Unverified</span>
-                ))}
             </h1>
             <p className="text-base text-ink">{displaySubtitle}</p>
           </div>
@@ -1310,14 +1301,6 @@ export function AssetDetailScreen() {
                     <dt className="text-muted-foreground">Decimals</dt>
                     <dd className="font-semibold">{tokenRecord.decimals}</dd>
                   </div>
-                  {verifiedDetailSource !== null && (
-                    <div className="flex items-center justify-between gap-3">
-                      <dt className="text-muted-foreground">Verified by</dt>
-                      <dd className="font-semibold">
-                        {verifiedSourceLabel(verifiedDetailSource)}
-                      </dd>
-                    </div>
-                  )}
                   {tokenRecord.iconSource !== undefined && tokenRecord.iconSource !== null && (
                     <div className="flex items-center justify-between gap-3">
                       <dt className="text-muted-foreground">Icon from</dt>
@@ -1327,19 +1310,10 @@ export function AssetDetailScreen() {
                 </>
               )}
             </dl>
-            {/* S4-03: the Verified rule, stated where the token is
-                shown — a verified token is on Bawa's curated list,
-                has a CoinGecko listing, or appears on a trusted list;
-                anything else is unverified. The source is named for
-                the verified case; the unverified case names what is
-                missing, so "Unverified" is never a bare verdict. */}
-            {tokenRecord !== undefined ? (
-              <p className="mt-3 text-sm text-muted-foreground">
-                {verifiedDetailSource !== null
-                  ? `Verified means this token is on Bawa's curated list, has a CoinGecko listing, or appears on a trusted list (Jupiter Strict, 1inch, Uniswap Default, PancakeSwap or Bitget). This one is verified by ${verifiedSourceLabel(verifiedDetailSource)}.`
-                  : 'Unverified — this token is not on Bawa\'s curated list, has no CoinGecko listing, and is on no trusted list. Check the contract address carefully before sending funds.'}
-              </p>
-            ) : null}
+            {/* §5.3 (U2a): the Verified rule paragraph is gone with the
+                mark itself — the detail shows the contract, not a
+                verification verdict. The Add Token flow is where a
+                token's verification is shown. */}
           </CardContent>
         </Card>
       </section>
@@ -1827,9 +1801,8 @@ export function AssetDetailScreen() {
         </div>
       </div>
 
-      {/* Lane C §6b fix: a user-added token can be removed from here —
-          verified or unverified alike. Two taps (address-book
-          pattern) so a stray tap never deletes. After removal the
+      {/* Lane C §6b fix: a user-added token can be removed from here.
+          Two taps (address-book pattern) so a stray tap never deletes. After removal the
           screen navigates to /assets: the token no longer exists, so
           staying here would show "Unknown token". */}
       {isCustomToken && tokenRecord !== undefined ? (
@@ -1854,6 +1827,391 @@ export function AssetDetailScreen() {
           </div>
         </section>
       ) : null}
+    </div>
+  );
+}
+
+// §5.8 (U2a): GroupedAssetDetailScreen — the detail view for one
+// token held on several chains, reached as /assets/token/:symbol
+// (the existing /assets/:chain/:token route with chain='token', so no
+// app.tsx change). The per-chain breakdown lives here: All + one chip
+// per chain, and one card per chain with that chain's balance, fiat
+// value, contract (copyable) and a link to the single-chain detail.
+// Amounts are exact BigInt sums (formatSummedAmount); a chain whose
+// balance could not be loaded is named, never silently folded into
+// the total. No wallet selector here — the selector lives on the
+// single-chain detail — and no price alerts or Swap; those live there
+// too.
+function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
+  const {
+    balances, tokenBalances, watchBalances, watchTokenBalances,
+    customTokens, enabledChains, vaultState, vaultAddresses, addresses,
+    refreshBalances, refreshTokenBalances, hydrating,
+  } = useWallet();
+  const { state: nativePricesState } = usePrices();
+  const [searchParams] = useSearchParams();
+  const [chainFilter, setChainFilter] = useState<string | null>(null);
+
+  const canonical = canonicalTokenSymbol(symbol);
+  const watchAddress = searchParams.get('wallet')?.startsWith('watch:')
+    ? searchParams.get('wallet')!.slice('watch:'.length)
+    : undefined;
+
+  // The chains the list shows (same rule as AssetRows): balance-capable
+  // chains, filtered by the Networks toggle when set.
+  const chains = useMemo(
+    () => availableFor('balance').filter(
+      (chain) => enabledChains === undefined || enabledChains.includes(chain),
+    ),
+    [enabledChains],
+  );
+  // The member token records: defaults + custom, on a listed chain,
+  // canonicalising to this symbol. The price feed is fed exactly
+  // these records (useTokenPrices takes its token list as an argument).
+  const memberRecords = useMemo(
+    () => [...DEFAULT_TOKENS, ...(customTokens ?? [])].filter(
+      (record) => chains.includes(record.chain) && canonicalTokenSymbol(record.symbol) === canonical,
+    ),
+    [customTokens, chains, canonical],
+  );
+  const { state: tokenPricesState } = useTokenPrices(memberRecords);
+
+  // Mount-adjacent refresh (the single detail does the same on its
+  // mount): a direct deep link here must not show stale or missing
+  // balances just because no list screen ran first.
+  useEffect(() => {
+    if (hydrating) return;
+    if (refreshBalances !== undefined) void refreshBalances();
+    if (refreshTokenBalances !== undefined) void refreshTokenBalances();
+  }, [hydrating, refreshBalances, refreshTokenBalances]);
+
+  // Lane G, same rule as the rows and the single detail: a balance
+  // that can never be fetched renders as zero — no vault and no
+  // address for the chain. A locked vault keeps its unavailable
+  // state, never a zero that would hide real funds. Watch members
+  // never take this branch: a watched address is a real fetch.
+  const noWalletState = (state: BalanceState, chain: ChainId): BalanceState => {
+    if (vaultState !== 'no-vault') return state;
+    const hasAddress = (vaultAddresses?.[chain] ?? []).length > 0
+      || (addresses?.[chain] ?? []).length > 0;
+    if (hasAddress) return state;
+    if (state.status === 'loading') return { status: 'zero', value: '0' };
+    if (
+      (state.status === 'unavailable' || state.status === 'error')
+      && (state.reason === 'no-address' || state.reason === 'devnet-no-tokens')
+    ) {
+      return { status: 'zero', value: '0' };
+    }
+    return state;
+  };
+
+  const members = useMemo(() => {
+    // Native members: listed chains whose native asset canonicalises
+    // to this symbol (ETH on Ethereum, OP, Arbitrum, Base, Starknet,
+    // … — the same fold the list applies to native rows).
+    const nativeMembers = chains
+      .filter((chain) => canonicalTokenSymbol(chainConfig(chain).symbol) === canonical)
+      .map((chain) => {
+        const raw = (watchAddress !== undefined ? watchBalances : balances)[chain]
+          ?? { status: 'loading' as const };
+        return {
+          chain,
+          symbol: chainConfig(chain).symbol,
+          name: chainConfig(chain).displayName,
+          decimals: CHAIN_DECIMALS[chain],
+          contract: null as string | null,
+          state: watchAddress !== undefined ? raw : noWalletState(raw, chain),
+          isNative: true as const,
+        };
+      });
+    const tokenMembers = memberRecords.map((record) => {
+      const key = tokenKeyOf(record);
+      const raw = (watchAddress !== undefined ? watchTokenBalances : tokenBalances)?.[key]
+        ?? { status: 'loading' as const };
+      return {
+        chain: record.chain as ChainId,
+        symbol: record.symbol,
+        name: record.name,
+        decimals: record.decimals,
+        contract: record.contract as string | null,
+        state: watchAddress !== undefined ? raw : noWalletState(raw, record.chain as ChainId),
+        isNative: false as const,
+      };
+    });
+    return [...nativeMembers, ...tokenMembers];
+    // noWalletState closes over vaultState/vaultAddresses/addresses;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [balances, tokenBalances, watchBalances, watchTokenBalances, chains, memberRecords, canonical, watchAddress, vaultState, vaultAddresses, addresses]);
+
+  // The summed amount: exact BigInt at the largest member decimals
+  // (formatSummedAmount). Only members with a value count — a
+  // loading or failed member is named below, never counted as zero.
+  const totalAmount = formatSummedAmount(
+    members
+      .filter((member) => member.state.value !== undefined)
+      .map((member) => ({
+        baseUnits: member.state.value as string,
+        decimals: member.decimals,
+      })),
+    canonical,
+  );
+
+  // The total fiat value: exact minor-unit sums, native members via
+  // the native price entries, token members via the token price
+  // entries. A member with no fresh price is left out — the total is
+  // a sum of what is priced, never a guess.
+  const pricedTotal = useMemo(() => {
+    let total: number | null = null;
+    for (const member of members) {
+      const result = member.isNative
+        ? fiatValueForBalance(
+            member.chain,
+            member.state,
+            nativePricesState.entries[member.chain],
+            Date.now(),
+          )
+        : member.contract !== null
+          ? fiatValueForTokenBalance(
+              member.state,
+              member.decimals,
+              tokenPricesState.entries[tokenKeyOf({
+                chain: member.chain,
+                contract: member.contract,
+                symbol: member.symbol,
+                name: member.name,
+                decimals: member.decimals,
+              } as TokenRecord)],
+              Date.now(),
+            )
+          : { kind: 'unavailable' as const };
+      if (result.kind === 'fiat') total = (total ?? 0) + result.minorUnits;
+    }
+    return total;
+  }, [members, nativePricesState, tokenPricesState]);
+
+  const failedMembers = members.filter(
+    (member) => member.state.status === 'unavailable' || member.state.status === 'error',
+  );
+
+  // The display name is the most frequent token member's name — the
+  // eth member's title first when one is present. Native-only groups
+  // (ETH with no token member) fall back to the symbol itself.
+  const displayName = (() => {
+    const ethMember = memberRecords.find((record) => record.symbol.toUpperCase() === 'ETH');
+    if (ethMember !== undefined) return ethMember.name;
+    const counts = new Map<string, number>();
+    for (const record of memberRecords) {
+      counts.set(record.name, (counts.get(record.name) ?? 0) + 1);
+    }
+    let best = canonical;
+    let bestCount = 0;
+    for (const [name, count] of counts) {
+      if (count > bestCount) {
+        best = name;
+        bestCount = count;
+      }
+    }
+    return best;
+  })();
+  const primaryRecord = memberRecords.find((record) => isDefaultToken(record))
+    ?? memberRecords[0];
+
+  if (members.length === 0) {
+    return (
+      <div className="space-y-4 px-4 py-8">
+        <h1 className="font-bold">{canonical}</h1>
+        <p className="text-base text-muted-foreground">
+          This token is not in the wallet — the link may be out of date,
+          or the token may have been removed.
+        </p>
+        <div className="flex flex-wrap gap-4">
+          <Link
+            to="/assets"
+            className="text-base font-medium text-primary underline underline-offset-4"
+          >
+            Back to Assets
+          </Link>
+          <Link
+            to="/"
+            className="text-base font-medium text-primary underline underline-offset-4"
+          >
+            Back to dashboard
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const chainsHeld = Array.from(new Set(members.map((member) => member.chain)));
+  const shownMembers = chainFilter === null
+    ? members
+    : members.filter((member) => member.chain === chainFilter);
+
+  return (
+    <div className="space-y-6">
+      <Link
+        to="/assets"
+        aria-label="Back to assets"
+        className="flex h-11 w-11 items-center justify-center rounded-full text-panel-text hover:bg-panel-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+      >
+        <BawaIcon name="arrow-left" className="size-5" aria-hidden="true" />
+      </Link>
+
+      <div className="flex items-center gap-3">
+        <span aria-hidden="true" className="inline-flex size-12 shrink-0 items-center justify-center rounded-flat-sm border border-ink bg-sun text-ink">
+          <TokenLogo
+            symbol={canonical}
+            size={40}
+            iconUrl={primaryRecord?.iconUrl ?? null}
+            allowSymbolLogo={primaryRecord !== undefined && isDefaultToken(primaryRecord)}
+          />
+        </span>
+        <div>
+          <h1 className="font-bold">{canonical}</h1>
+          <p className="text-base text-ink">{displayName}</p>
+        </div>
+      </div>
+
+      <Card>
+        <CardContent className="space-y-1">
+          <p className="text-sm text-muted-foreground">Total balance</p>
+          <p className="text-2xl font-bold text-ink">{totalAmount}</p>
+          <p className="text-base text-ink">
+            {pricedTotal !== null ? `$${(pricedTotal / 100).toFixed(2)}` : 'Value unavailable'}
+          </p>
+          {failedMembers.length > 0 ? (
+            <p className="text-sm text-muted-foreground">
+              {`· ${failedMembers.length} balance${failedMembers.length === 1 ? '' : 's'} unavailable — ${failedMembers.map((member) => chainConfig(member.chain).displayName).join(', ')} not included in the total.`}
+            </p>
+          ) : null}
+        </CardContent>
+      </Card>
+
+      {/* The chain filter: All, then one chip per chain the token is
+          held on. The per-chain cards below are the breakdown. */}
+      <div role="group" aria-label="Filter by chain" className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          size="sm"
+          variant={chainFilter === null ? 'primary' : 'secondary'}
+          aria-pressed={chainFilter === null}
+          onClick={() => setChainFilter(null)}
+        >
+          All
+        </Button>
+        {chainsHeld.map((chainId) => (
+          <Button
+            key={chainId}
+            type="button"
+            size="sm"
+            variant={chainFilter === chainId ? 'primary' : 'secondary'}
+            aria-pressed={chainFilter === chainId}
+            onClick={() => setChainFilter(chainId)}
+          >
+            {chainConfig(chainId).displayName}
+          </Button>
+        ))}
+      </div>
+
+      <ul className="space-y-4">
+        {shownMembers.map((member) => {
+          const key = member.isNative
+            ? `${member.chain}:native`
+            : tokenKeyOf({
+                chain: member.chain,
+                contract: member.contract as string,
+                symbol: member.symbol,
+                name: member.name,
+                decimals: member.decimals,
+              } as TokenRecord);
+          const fiat = member.isNative
+            ? fiatValueForBalance(
+                member.chain,
+                member.state,
+                nativePricesState.entries[member.chain],
+                Date.now(),
+              )
+            : member.contract !== null
+              ? fiatValueForTokenBalance(
+                  member.state,
+                  member.decimals,
+                  tokenPricesState.entries[tokenKeyOf({
+                    chain: member.chain,
+                    contract: member.contract,
+                    symbol: member.symbol,
+                    name: member.name,
+                    decimals: member.decimals,
+                  } as TokenRecord)],
+                  Date.now(),
+                )
+              : { kind: 'unavailable' as const };
+          const detailHref = member.isNative
+            ? `/assets/${member.chain}`
+            : `/assets/${member.chain}/${tokenSlug({
+                chain: member.chain,
+                contract: member.contract as string,
+                symbol: member.symbol,
+                name: member.name,
+                decimals: member.decimals,
+              } as TokenRecord)}${watchAddress !== undefined ? `?wallet=watch:${watchAddress}` : ''}`;
+          return (
+            <li key={key}>
+              <Card>
+                <CardContent className="space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <ChainLogo chain={member.chain} size={24} />
+                      <span className="font-semibold text-ink">{chainConfig(member.chain).displayName}</span>
+                    </span>
+                    <Link
+                      to={detailHref}
+                      className="shrink-0 text-sm font-medium text-primary underline underline-offset-4"
+                    >
+                      View detail
+                    </Link>
+                  </div>
+                  <dl className="space-y-2 text-sm">
+                    <div className="flex items-center justify-between gap-3">
+                      <dt className="text-muted-foreground">Balance</dt>
+                      <dd className="font-semibold">
+                        {member.state.value !== undefined
+                          ? formatListAmountWithSymbol(member.state.value, member.decimals, canonical)
+                          : member.state.status === 'loading'
+                            ? 'Loading…'
+                            : 'Could not load balance'}
+                      </dd>
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <dt className="text-muted-foreground">Value</dt>
+                      <dd className="font-semibold">
+                        {fiat.kind === 'fiat' ? fiat.text : 'Value unavailable'}
+                      </dd>
+                    </div>
+                    {!member.isNative && member.contract !== null ? (
+                      <div className="flex items-center justify-between gap-3">
+                        <dt className="text-muted-foreground">Contract</dt>
+                        <dd className="flex min-w-0 items-center justify-end gap-2">
+                          <span className="min-w-0 break-all font-mono text-xs font-semibold">
+                            {member.contract}
+                          </span>
+                          <CopyButton
+                            value={member.contract}
+                            label="Copy contract address"
+                          />
+                        </dd>
+                      </div>
+                    ) : null}
+                  </dl>
+                </CardContent>
+              </Card>
+            </li>
+          );
+        })}
+      </ul>
+
+      <p className="text-sm text-muted-foreground">
+        {`${members.length} holding${members.length === 1 ? '' : 's'} across ${chainsHeld.length} chain${chainsHeld.length === 1 ? '' : 's'} — amounts are summed exactly; a balance that could not be loaded is named above, never counted as zero.`}
+      </p>
     </div>
   );
 }

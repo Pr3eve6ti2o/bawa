@@ -17,7 +17,6 @@ import { availableFor, chainConfig } from '../wallet/chains';
 import type { ChainId } from '../engine/boundary';
 import {
   fiatValueForBalance,
-  formatChangePct,
   idlePriceEntries,
   portfolioTotal,
   PRICE_ATTRIBUTION_TEXT,
@@ -34,8 +33,8 @@ import { AssetRows } from './asset-rows';
 import { FailedBalancesRetry } from './asset-list';
 import { AddTokenDialog } from './add-token';
 import { RecentActivity } from './recent-activity';
+import { NftEmptyState, TokensNftsSwitch, type AssetTab } from './tokens-nfts-switch';
 import { Card } from '../ui/components/card';
-import { Skeleton } from '../ui/components/skeleton';
 import { useLivePrices } from './use-live-prices';
 import { useLiveBalances } from './use-live-balances';
 import { useHideZero } from './use-hide-zero';
@@ -166,6 +165,9 @@ export function DashboardScreen() {
   const isLocked = vaultState === 'locked';
   const [hideZero, setHideZero] = useHideZero();
   const [addTokenOpen, setAddTokenOpen] = useState(false);
+  // §5.6 (U2a): which asset view is showing — Tokens (the list) or
+  // NFTs (the honest empty state until an indexer exists).
+  const [assetTab, setAssetTab] = useState<AssetTab>('tokens');
   // Hide-balance toggle (Rabby's DashboardPanel): masks the hero total
   // and the strip amounts. Local state only — it never hides a state
   // label such as "Unavailable". Persisted in localStorage (Rabby
@@ -304,162 +306,17 @@ export function DashboardScreen() {
     return tokenContributionFor(tokenList, watchTokenBalances, tokenPricesState.entries, null);
   }, [devnetEnabled, tokenList, watchTokenBalances, tokenPricesState.entries]);
 
-  // Lane 4 (UX-major, data): the portfolio breakdown — one unified
-  // list across chains and tokens, sorted by fiat value, with each
-  // holding's share of the priced total and its 24 h movement where
-  // the feed sent one. A funded holding whose value cannot be priced
-  // stays in the list as "Value unavailable" (never $0.00, never
-  // dropped); zero balances are counted in the footnote, not listed.
-  // In devnet mode test tokens have no market value, so there is no
-  // breakdown at all — same rule as the hero total.
-  type BreakdownHolding = {
-    key: string;
-    label: string;
-    detail: string;
-    minorUnits: number | null;
-    valueText: string | null;
-    change24hPct: number | undefined;
-    /** Watch-only display programme: a holding of a watched wallet. */
-    watchOnly?: boolean;
-  };
-  type BreakdownMissing = {
-    label: string;
-    detail: string;
-  };
-  const breakdown = useMemo(() => {
-    if (devnetEnabled) {
-      return {
-        holdings: [] as BreakdownHolding[],
-        missing: [] as BreakdownMissing[],
-        zeroCount: 0,
-        pricedTotal: 0,
-      };
-    }
-    const holdings: BreakdownHolding[] = [];
-    const missing: BreakdownMissing[] = [];
-    let zeroCount = 0;
-    let pricedTotal = 0;
-    const nowMs = Date.now();
-    // One pass per wallet side — the vault's balances, then the
-    // watched wallets' — so the breakdown is the whole portfolio,
-    // largest first, with watched holdings marked as such. A holding
-    // whose balance failed (or whose price is missing) is never
-    // dropped silently: it lands in `missing`, named, so the hero's
-    // "(Partial)" always has an answer to "what's missing?".
-    const addNative = (
-      map: Partial<Record<string, BalanceState>>,
-      watchOnly: boolean,
-    ) => {
-      for (const chain of availableFor('balance')) {
-        const balance = map[chain];
-        if (balance === undefined) continue;
-        if (isNeverFetchable(balance)) continue;
-        const label = chainConfig(chain).displayName;
-        if (balance.status === 'loading') {
-          missing.push({ label, detail: 'balance still loading' });
-          continue;
-        }
-        if (balance.status === 'unavailable' || balance.status === 'error') {
-          missing.push({ label, detail: 'balance unavailable' });
-          continue;
-        }
-        if (balance.status === 'zero' || balance.value === '0') {
-          zeroCount += 1;
-          continue;
-        }
-        const entry = pricesState.entries[chain];
-        const fiat = fiatValueForBalance(chain, balance, entry, nowMs);
-        const change24hPct =
-          entry?.status === 'fresh' ? entry.quote.change24hPct : undefined;
-        if (fiat.kind === 'fiat') {
-          pricedTotal += fiat.minorUnits;
-          holdings.push({
-            key: `${watchOnly ? 'watch:' : ''}${chain}`,
-            label,
-            detail: watchOnly
-              ? `${chainConfig(chain).symbol} · Watch-only`
-              : chainConfig(chain).symbol,
-            minorUnits: fiat.minorUnits,
-            valueText: fiat.text,
-            change24hPct,
-            watchOnly: watchOnly || undefined,
-          });
-        } else {
-          missing.push({ label, detail: 'price unavailable' });
-          holdings.push({
-            key: `${watchOnly ? 'watch:' : ''}${chain}`,
-            label,
-            detail: watchOnly
-              ? `${chainConfig(chain).symbol} · Watch-only`
-              : chainConfig(chain).symbol,
-            minorUnits: null,
-            valueText: null,
-            change24hPct,
-            watchOnly: watchOnly || undefined,
-          });
-        }
-      }
-    };
-    const addTokens = (
-      map: Record<string, BalanceState> | undefined,
-      watchOnly: boolean,
-    ) => {
-      for (const token of tokenList) {
-        const balance = (map ?? {})[tokenKey(token.chain, token.contract)];
-        if (balance === undefined) continue;
-        if (isNeverFetchable(balance)) continue;
-        const label = token.name;
-        if (balance.status === 'loading') {
-          missing.push({ label, detail: `${token.symbol} · ${chainConfig(token.chain).displayName} — balance still loading` });
-          continue;
-        }
-        const detail = watchOnly
-          ? `${token.symbol} · ${chainConfig(token.chain).displayName} · Watch-only`
-          : `${token.symbol} · ${chainConfig(token.chain).displayName}`;
-        if (balance.status === 'unavailable' || balance.status === 'error') {
-          missing.push({ label, detail: `${detail} — balance unavailable` });
-          continue;
-        }
-        if (balance.status === 'zero' || balance.value === '0') {
-          zeroCount += 1;
-          continue;
-        }
-        const entry = tokenPricesState.entries[tokenKey(token.chain, token.contract)];
-        const fiat = fiatValueForTokenBalance(balance, token.decimals, entry, nowMs);
-        const change24hPct =
-          entry?.status === 'fresh' ? entry.quote.change24hPct : undefined;
-        if (fiat.kind === 'fiat') {
-          pricedTotal += fiat.minorUnits;
-          holdings.push({
-            key: `${watchOnly ? 'watch:' : ''}${tokenKey(token.chain, token.contract)}`,
-            label,
-            detail,
-            minorUnits: fiat.minorUnits,
-            valueText: fiat.text,
-            change24hPct,
-            watchOnly: watchOnly || undefined,
-          });
-        } else {
-          missing.push({ label, detail: `${detail} — price unavailable` });
-          holdings.push({
-            key: `${watchOnly ? 'watch:' : ''}${tokenKey(token.chain, token.contract)}`,
-            label,
-            detail,
-            minorUnits: null,
-            valueText: null,
-            change24hPct,
-            watchOnly: watchOnly || undefined,
-          });
-        }
-      }
-    };
-    addNative(balances, false);
-    addNative(watchBalances ?? {}, true);
-    addTokens(tokenBalances, false);
-    addTokens(watchTokenBalances, true);
-    holdings.sort((a, b) => (b.minorUnits ?? -1) - (a.minorUnits ?? -1));
-    return { holdings, missing, zeroCount, pricedTotal };
-  }, [devnetEnabled, balances, watchBalances, pricesState.entries, tokenList, tokenBalances, watchTokenBalances, tokenPricesState.entries]);
+  // §5.5 (U2a, 2026-12-05): the portfolio Breakdown section is
+  // REMOVED. It duplicated the asset list above — the same holdings,
+  // largest first, with the same values — and its only unique content
+  // was each holding's share of the portfolio (a "12.4% of portfolio"
+  // line) plus a count of zero balances. The owner could not see what
+  // it was for, and a section the owner cannot understand the purpose
+  // of does not stay: the failure information it also carried ("not
+  // included in the total") already lives on the list itself, as the
+  // FailedBalancesRetry line above and each failed row's own state.
+  // If share-of-portfolio ever matters, it belongs on the rows, not
+  // in a second copy of the list.
 
   // Only chains with a verified balance adapter count toward the hero.
   // The multichain-extension chains have no balance adapter yet, so their
@@ -638,8 +495,7 @@ export function DashboardScreen() {
   // follows the VIEWED wallet too — switching to "My wallet" while
   // a watched chain is still loading must not freeze the hero on
   // the old All-wallets total. The global heroLoading below still
-  // drives the Refresh button and the breakdown skeleton, which
-  // cover the whole portfolio.
+  // drives the Refresh button, which covers the whole portfolio.
   const viewedHeroLoading = viewingVaultOnly
     ? heroBalances.some((b) => b?.status === 'loading') ||
       tokenList.some(
@@ -1395,7 +1251,7 @@ export function DashboardScreen() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <h1 className="sr-only">Portfolio</h1>
 
       {/* P3-B (style B): the hero is a flat card — uniform 12px radius,
@@ -1832,12 +1688,14 @@ export function DashboardScreen() {
         </div>
       </section>
 
-      {/* P1 item 6 (F5): one Activity destination. The Activity tab is
-          gone — it is now a link to /transactions in the Assets header
-          below, and the inline activity feed with it. No NFTs tab: no
-          NFT support exists, and unimplemented features stay absent. */}
-      <div>
-          <div className="space-y-8">
+      {/* §5.7 (U2a): Recent Activity is back beside the Tokens list,
+          how it was before — a two-column desktop layout (assets
+          left, activity right), stacking with activity directly after
+          the list on phones. §5.6 (U2a): the Tokens/NFTs switch sits
+          under the header, same row, same level; the NFTs view is the
+          honest empty state until an indexer exists. §5.5 (U2a): no
+          Breakdown section — see the note where its memo was. */}
+      <div className="grid gap-6 desktop:grid-cols-[minmax(0,1fr)_22rem] desktop:items-start">
           <section aria-label="Assets">
             {/* UX-major Lane 2: the row wraps below 360 px — at 320 px
                 "Assets" + the three controls are ~300 px against 280 px of
@@ -1874,120 +1732,40 @@ export function DashboardScreen() {
                     link must not masquerade as a filter. */}
               </div>
             </div>
-            {/* P1 (Lane S4, P0-C follow-up): the list-level retry —
-                the dashboard renders AssetRows directly, so the line
-                lives here as well as on the Assets screen. */}
-            <div className="mt-4">
-              <FailedBalancesRetry />
+            {/* §5.6 (U2a): Tokens and NFTs, same row, same level —
+                tapping one switches the view. */}
+            <div className="mt-3">
+              <TokensNftsSwitch value={assetTab} onChange={setAssetTab} />
             </div>
-            <Card className="mt-4">
-              {devnetEnabled && (
-                <p className="border-b px-4 pt-4 text-base text-ink">
-                  Devnet: 4 test networks only. No total — test tokens have no value. Prices below are live market prices.
-                </p>
-              )}
-              <AssetRows hideLockedUnlock hideZero={hideZero} hideBalance={hideBalance} onShowAll={() => setHideZero(false)} prices={pricesState.entries} pricesNowMs={Date.now()} pricesLoading={pricesLoading} tokenPrices={tokenPricesState.entries} tokenPricesNowMs={Date.now()} tokenPricesLoading={tokenPricesLoading} walletFilter={viewingVaultOnly ? 'vault' : selectedWatchAddress !== undefined ? { kind: 'watch', address: selectedWatchAddress } : 'all'} onRefreshPrices={() => { refreshPrices(); refreshTokenPrices(); }} />
-            </Card>
-            {/* P1 item 6 (F1): the breakdown is a disclosure under the
-                list now, not a second copy of the holdings on the page
-                — the asset list above is the one list. Same content
-                inside (Lane 4, UX-major data): funded holdings only,
-                largest first; an unpriced holding reads "Value
-                unavailable", never $0.00. */}
-            <details aria-label="Portfolio breakdown" className="mt-6 rounded-flat-lg border border-ink bg-paper">
-              <summary className="cursor-pointer px-4 py-3 text-base font-semibold text-ink">Breakdown</summary>
-              <div className="px-4 pb-4">
-              {devnetEnabled ? (
-                <p className="mt-4 text-base text-ink">
-                  Devnet test mode — test tokens have no market value, so
-                  there is no breakdown.
-                </p>
-              ) : heroLoading ? (
-                <>
-                  {/* h-[140px], not 68px: Skeleton embeds BawaLoading
-                      (48px spinner + dots + 1.5rem label ≈ 130px tall),
-                      so a 68px box lets "Loading…" overflow and paint
-                      over the content below — seen in the CDP capture. */}
-                  <div role="status" className="mt-4">
-                    <Skeleton className="h-[140px] w-full" />
-                    <span className="sr-only">Loading portfolio breakdown…</span>
-                  </div>
-                </>
-              ) : breakdown.holdings.length === 0 ? (
-                <p className="mt-4 text-base text-ink">
-                  Nothing to break down yet — receive on any chain to get started.
-                </p>
-              ) : (
-                <>
-                  <ul className="mt-4 divide-y divide-border rounded-flat-lg border border-ink bg-paper">
-                    {breakdown.holdings.slice(0, 8).map((holding) => (
-                      <li key={holding.key} className="flex items-center justify-between gap-3 px-4 py-3">
-                        <span className="min-w-0">
-                          <span className="block truncate text-base font-semibold text-ink">{holding.label}</span>
-                          <span className="block text-xs text-panel-text-muted">
-                            {holding.detail}
-                            {holding.change24hPct !== undefined ? ` · 24h ${formatChangePct(holding.change24hPct)}` : ''}
-                          </span>
-                        </span>
-                        <span className="shrink-0 text-right">
-                          <span className="block text-base font-semibold text-ink">
-                            {hideBalance
-                              ? '••••••'
-                              : (holding.valueText ?? 'Value unavailable')}
-                          </span>
-                          <span className="block text-xs text-panel-text-muted">
-                            {holding.minorUnits !== null && breakdown.pricedTotal > 0 && !hideBalance
-                              ? `${((holding.minorUnits / breakdown.pricedTotal) * 100).toFixed(1)}% of portfolio`
-                              : holding.minorUnits === null
-                                ? 'Share unknown'
-                                : '—'}
-                          </span>
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                  {breakdown.holdings.length > 8 ? (
-                    <p className="mt-2 text-xs leading-4 text-panel-text-muted">
-                      {`And ${breakdown.holdings.length - 8} more holding${breakdown.holdings.length - 8 === 1 ? '' : 's'} — see Assets above for the full list.`}
+            {assetTab === 'tokens' ? (
+              <>
+                {/* P1 (Lane S4, P0-C follow-up): the list-level retry —
+                    the dashboard renders AssetRows directly, so the line
+                    lives here as well as on the Assets screen. */}
+                <div className="mt-3">
+                  <FailedBalancesRetry />
+                </div>
+                <Card className="mt-3">
+                  {devnetEnabled && (
+                    <p className="border-b px-4 pt-4 text-base text-ink">
+                      Devnet: 4 test networks only. No total — test tokens have no value. Prices below are live market prices.
                     </p>
-                  ) : null}
-                  {breakdown.zeroCount > 0 ? (
-                    <p className="mt-2 text-xs leading-4 text-panel-text-muted">
-                      {`${breakdown.zeroCount} asset${breakdown.zeroCount === 1 ? '' : 's'} at zero balance — not listed here.`}
-                    </p>
-                  ) : null}
-                  {/* Watch-only display programme: what the total is
-                      missing, named — a failed balance never reads as
-                      $0 inside the total without saying so. */}
-                  {breakdown.missing.length > 0 ? (
-                    <p className="mt-2 text-xs leading-4 text-panel-text-muted">
-                      {`Not included in the total: ${breakdown.missing.slice(0, 3).map((entry) => `${entry.label} (${entry.detail})`).join('; ')}${breakdown.missing.length > 3 ? `; and ${breakdown.missing.length - 3} more` : ''}.`}
-                    </p>
-                  ) : null}
-                </>
-              )}
+                  )}
+                  <AssetRows hideLockedUnlock hideZero={hideZero} hideBalance={hideBalance} onShowAll={() => setHideZero(false)} prices={pricesState.entries} pricesNowMs={Date.now()} pricesLoading={pricesLoading} tokenPrices={tokenPricesState.entries} tokenPricesNowMs={Date.now()} tokenPricesLoading={tokenPricesLoading} walletFilter={viewingVaultOnly ? 'vault' : selectedWatchAddress !== undefined ? { kind: 'watch', address: selectedWatchAddress } : 'all'} onRefreshPrices={() => { refreshPrices(); refreshTokenPrices(); }} />
+                </Card>
+              </>
+            ) : (
+              <div className="mt-3">
+                <NftEmptyState />
               </div>
-            </details>
-            {/* P1 item 6 (F1): the NFT box is one line now, with a link
-                to the asset list — where NFTs would list once an indexer
-                exists. No owner-decision copy on user UI. */}
-            <p className="mt-4 text-base text-ink">
-              NFTs aren&apos;t listed yet — no indexer connected.{' '}
-              <Link to="/assets" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
-                See assets
-              </Link>
-            </p>
+            )}
             <AddTokenDialog open={addTokenOpen} onOpenChange={setAddTokenOpen} />
           </section>
-            {/* H1 (S1 H7): the activity preview renders at every
-                width now. It used to be hidden on phones while desktop
-                showed it. S1: it stacks below the Assets section in
-                the single column at every width now - no right-column
-                place beside the list. One instance, one feed. */}
-            <div>
-              <RecentActivity />
-            </div>
-          </div>
+          {/* H1 (S1 H7): the activity preview renders at every width
+              now. It used to be hidden on phones while desktop showed
+              it. One instance, one feed — beside the list on desktop,
+              directly after it on phones. */}
+          <RecentActivity />
       </div>
 
     </div>

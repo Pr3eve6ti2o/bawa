@@ -1,12 +1,16 @@
 // asset-rows.tsx — AssetRows: the token rows of the Assets list.
 //
-// One row per token: logo (via token-logo.tsx), balance, price and the
-// verified-source mark; rows link to the asset-detail page and preload
-// its route (preloadRoute from ./route-preload). Lane G, Phase 11:
-// the preload registry moved from app/ to screens/ and the /assets
-// list loader out to app/asset-list-preload.ts, which broke the
-// asset-rows -> route-preload -> asset-list -> asset-rows cycle
-// (and the screens-imports-app layer violation with it).
+// One row per token: logo (via token-logo.tsx), balance, price; rows
+// link to the asset-detail page and preload its route (preloadRoute
+// from ./route-preload). §5.8 (U2a): one row per TOKEN, not per
+// chain — a token on several chains (USDT, USDC, ETH) is one grouped
+// row whose detail view breaks it down by chain. §5.3 (U2a): no
+// Verified mark on any row — the mark lives only in the Add Token
+// flow. Lane G, Phase 11: the preload registry moved from app/ to
+// screens/ and the /assets list loader out to
+// app/asset-list-preload.ts, which broke the asset-rows ->
+// route-preload -> asset-list -> asset-rows cycle (and the
+// screens-imports-app layer violation with it).
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
@@ -27,22 +31,20 @@ import type {
 import {
   DEFAULT_TOKENS,
   isDefaultToken,
-  isVerifiedToken,
   shortContract,
   tokenKeyOf,
   tokenSlug,
-  verificationSourceOf,
-  verifiedSourceLabel,
   type TokenRecord,
 } from '../wallet/tokens';
+import { canonicalTokenSymbol, formatSummedAmount } from './token-groups';
 import {
   fiatValueForTokenBalance,
   type TokenPriceMap,
 } from '../wallet/token-prices';
 import { AssetRow } from '../ui/components/asset-row';
+import { InlineCopyButton } from '../ui/components/inline-copy-button';
 import { Badge } from '../ui/components/badge';
 import { Button } from '../ui/components/button';
-import { BawaIcon } from '../ui/components/icons';
 import type { ChainId } from '../engine/boundary';
 import { ChainLogo, TokenLogo } from './token-logo';
 
@@ -132,6 +134,20 @@ function changeGlyph(change: RowChange24h): ReactNode {
  * marked — a failure never blanks the rest of the list (layout
  * findings §4, Lane B).
  */
+/**
+ * §5.8 (U2a): a grouped row — one token across chains. `members` are
+ * the single-chain rows the group folds; the group model itself
+ * carries the aggregates (title, amount, value, price) so the
+ * renderers treat it like any other row. A group with one member is
+ * never built — a single-chain token stays a plain row.
+ */
+type GroupInfo = {
+  canonicalSymbol: string;
+  members: AssetRowModel[];
+  /** Members whose balance failed — the group's value is partial then. */
+  failedCount: number;
+};
+
 type AssetRowModel =
   | {
       kind: 'loading';
@@ -144,6 +160,9 @@ type AssetRowModel =
       searchText?: string;
       link: string;
       isToken: boolean;
+      /** §5.8 (U2a): the chain this row is on — the grouping key
+          reads it, so a token's chains can be listed, not guessed. */
+      chain: ChainId;
       logoChain: ChainId | null;
       logoSymbol: string;
       /** Lane A: the token's resolved icon URL (null = no icon). */
@@ -156,6 +175,12 @@ type AssetRowModel =
        * rendered as a link, so it can never offer Send.
        */
       watchOnly?: boolean;
+      /** (3) The watched address behind a watch-only row — the group
+          link keeps it (?wallet=watch:<address>), so a watched group
+          never leads to a screen showing the vault's balances. */
+      watchAddress?: string;
+      /** §5.8 (U2a): set when this row is a group, not a single row. */
+      group?: GroupInfo;
     }
   | {
       kind: 'unavailable';
@@ -171,14 +196,24 @@ type AssetRowModel =
       change24h?: RowChange24h;
       link: string;
       isToken: boolean;
+      chain: ChainId;
       logoChain: ChainId | null;
       logoSymbol: string;
       logoIconUrl?: string | null;
       logoAllowSymbol?: boolean;
-      /** Token gaps, item 2: official token — show the VERIFIED tick. */
-      verified?: boolean;
+      /** §5.2 (U2a): the ticker beside the title, e.g. USDC. */
+      ticker?: string;
+      /** §5.2 (U2a): the chain beside the title — the chain name, or
+          "N chains" for a group. */
+      chainChip?: string;
+      /** §5.2 (U2a): the full contract behind the truncated subtitle,
+          for the row's Copy button. */
+      contractCopyValue?: string;
       /** (3) Watch-only row (see the loading variant). */
       watchOnly?: boolean;
+      watchAddress?: string;
+      /** §5.8 (U2a): set when this row is a group, not a single row. */
+      group?: GroupInfo;
     }
   | {
       kind: 'ready';
@@ -211,14 +246,31 @@ type AssetRowModel =
       change24h?: RowChange24h;
       link: string;
       isToken: boolean;
+      chain: ChainId;
       logoChain: ChainId | null;
       logoSymbol: string;
       logoIconUrl?: string | null;
       logoAllowSymbol?: boolean;
-      /** Token gaps, item 2: official token — show the VERIFIED tick. */
-      verified?: boolean;
+      /** §5.2 (U2a): the ticker beside the title, e.g. USDC. */
+      ticker?: string;
+      /** §5.2 (U2a): the chain beside the title — the chain name, or
+          "N chains" for a group. */
+      chainChip?: string;
+      /** §5.2 (U2a): the full contract behind the truncated subtitle,
+          for the row's Copy button. */
+      contractCopyValue?: string;
+      /**
+       * §5.8 (U2a): the amount in base units + its decimals, so a
+       * group can sum its members exactly (a float sum would drift).
+       * A zero balance carries '0'.
+       */
+      amountBaseUnits?: string;
+      amountDecimals?: number;
       /** (3) Watch-only row (see the loading variant). */
       watchOnly?: boolean;
+      watchAddress?: string;
+      /** §5.8 (U2a): set when this row is a group, not a single row. */
+      group?: GroupInfo;
     };
 
 function RowLogo({ model }: { model: AssetRowModel }) {
@@ -310,12 +362,9 @@ function fiatDetail(
   const effectiveFiat =
     devnet && fiat.kind === 'fiat' ? { kind: 'zero' as const } : fiat;
   // The per-unit price line, or the price state when the feed is not fresh.
-  // The row detail carries the "· Verified (source)" suffix; the price
-  // line replaces the detail, so the suffix is re-attached here instead
-  // of being dropped on every settled row (Phase 4, 3B F7).
-  const verifiedSuffix = initialDetail.includes(' · Verified (')
-    ? initialDetail.slice(initialDetail.indexOf(' · Verified ('))
-    : '';
+  // §5.3 (U2a): no "· Verified (source)" suffix on a row's detail any
+  // more — the mark lives only in the Add Token flow, so the detail
+  // is the bare price line, never a verification claim.
   const priceLine =
     displayUnit.kind === 'fresh'
       ? displayUnit.text
@@ -330,10 +379,7 @@ function fiatDetail(
     case 'fiat':
       return {
         fiatText: effectiveFiat.text,
-        detail:
-          priceLine === initialDetail
-            ? priceLine
-            : priceLine + verifiedSuffix,
+        detail: priceLine,
       };
     case 'zero':
       // A genuine zero balance is worth $0.00 whatever the feed says;
@@ -342,27 +388,18 @@ function fiatDetail(
       if (isGenuineZero) {
         return {
           fiatText: '$0.00',
-          detail:
-            priceLine === initialDetail
-              ? priceLine
-              : priceLine + verifiedSuffix,
+          detail: priceLine,
         };
       }
       return {
         fiatText:
           displayUnit.kind === 'fresh' ? displayUnit.text : undefined,
-        detail:
-          priceLine === initialDetail
-            ? priceLine
-            : priceLine + verifiedSuffix,
+        detail: priceLine,
       };
     case 'balance-unavailable':
       return {
         fiatText: undefined,
-        detail:
-          priceLine === initialDetail
-            ? priceLine
-            : priceLine + verifiedSuffix,
+        detail: priceLine,
       };
     case 'expired':
       return { fiatText: undefined, detail: 'Price expired' };
@@ -551,9 +588,11 @@ function getNativeRowModel(
       searchText,
       link,
       isToken: false,
+      chain,
       logoChain: chain,
       logoSymbol: config.symbol,
       ...(watch !== undefined ? { watchOnly: true as const } : {}),
+      ...(watch !== undefined ? { watchAddress: watch.address } : {}),
     };
   }
 
@@ -575,9 +614,12 @@ function getNativeRowModel(
       ...(change24h === undefined ? {} : { change24h }),
       link,
       isToken: false,
+      chain,
       logoChain: chain,
       logoSymbol: config.symbol,
+      ticker: config.symbol,
       ...(watch !== undefined ? { watchOnly: true as const } : {}),
+      ...(watch !== undefined ? { watchAddress: watch.address } : {}),
     };
   }
 
@@ -642,9 +684,15 @@ function getNativeRowModel(
     ...(change24h === undefined ? {} : { change24h }),
     link,
     isToken: false,
+    chain,
     logoChain: chain,
     logoSymbol: config.symbol,
+    ticker: config.symbol,
+    // §5.8 (U2a): the amount in base units, for a group sum.
+    amountBaseUnits: balance.value ?? '0',
+    amountDecimals: CHAIN_DECIMALS[chain],
     ...(watch !== undefined ? { watchOnly: true as const } : {}),
+    ...(watch !== undefined ? { watchAddress: watch.address } : {}),
   };
 }
 
@@ -671,15 +719,12 @@ function getTokenRowModel(
   const link = watch !== undefined
     ? `/assets/${token.chain}/${tokenSlug(token)}?wallet=watch:${watch.address.toLowerCase()}`
     : `/assets/${token.chain}/${tokenSlug(token)}`;
-  // Token gaps, item 2: official tokens carry the VERIFIED tick.
-  // Lane 2 (redesign): the short contract STAYS in the subtitle
-  // ("USDC · Ethereum · 0xA0b8…eB48") — the verified-tick and Lane 4
-  // tests pin it on the row, and it is the copycat check next to the
-  // tick. The row-height win comes from dropping the per-row
-  // provenance subline instead (see priceProvenanceLine): a token row
-  // is now title + subtitle + value, not four lines.
-  const subtitle = `${token.symbol} · ${chainName} · ${shortContract(token.contract)}`;
-  const verified = isVerifiedToken(token);
+  // §5.2 (U2a): the row reads token → chain beside it → contract
+  // below it. The symbol and chain live on the title line now
+  // (ticker + chain chip), so the subtitle is the short contract
+  // alone — the copycat check, with a Copy button beside it for the
+  // full address.
+  const subtitle = shortContract(token.contract);
   // Before the first token refresh lands, the entry is missing: show
   // the loading skeleton, not a premature failure (same rule as
   // natives — see getNativeRowModel). Lane G: no wallet for this
@@ -718,11 +763,13 @@ function getTokenRowModel(
       searchText: `${token.name} ${token.symbol} ${chainName} ${token.chain} ${token.contract}`,
       link,
       isToken: true,
+      chain: token.chain,
       logoChain: null,
       logoSymbol: token.symbol,
       logoIconUrl: token.iconUrl ?? null,
       logoAllowSymbol: isDefaultToken(token),
       ...(watch !== undefined ? { watchOnly: true as const } : {}),
+      ...(watch !== undefined ? { watchAddress: watch.address } : {}),
     };
   }
 
@@ -745,12 +792,16 @@ function getTokenRowModel(
       ...(change24h === undefined ? {} : { change24h }),
       link,
       isToken: true,
+      chain: token.chain,
       logoChain: null,
       logoSymbol: token.symbol,
       logoIconUrl: token.iconUrl ?? null,
       logoAllowSymbol: isDefaultToken(token),
-      verified,
+      ticker: token.symbol,
+      chainChip: chainName,
+      contractCopyValue: token.contract,
       ...(watch !== undefined ? { watchOnly: true as const } : {}),
+      ...(watch !== undefined ? { watchAddress: watch.address } : {}),
     };
   }
 
@@ -760,12 +811,9 @@ function getTokenRowModel(
       : formatListAmountWithSymbol(balance.value, token.decimals, token.symbol);
   let fiatText: string | undefined;
   let valueMinorUnits: number | undefined;
-  // Lane A: the row detail names who verified the token, so a
-  // Verified tick is never a mystery ("Verified (CoinGecko)").
-  const verifiedSource = verificationSourceOf(token);
-  let detail = `${chainName} · ${isDefaultToken(token) ? 'Default token' : 'Added token'}${
-    verifiedSource !== null ? ` · Verified (${verifiedSourceLabel(verifiedSource)})` : ''
-  }`;
+  // §5.3 (U2a): the detail names the token's kind (default / added),
+  // never its verification — the mark lives only in the Add Token flow.
+  let detail = `${chainName} · ${isDefaultToken(token) ? 'Default token' : 'Added token'}`;
 
   if (entry !== undefined) {
     const fiat = fiatValueForTokenBalance(balance, token.decimals, entry, nowMs);
@@ -812,13 +860,76 @@ function getTokenRowModel(
     ...(change24h === undefined ? {} : { change24h }),
     link,
     isToken: true,
+    chain: token.chain,
     logoChain: null,
     logoSymbol: token.symbol,
     logoIconUrl: token.iconUrl ?? null,
     logoAllowSymbol: isDefaultToken(token),
-    verified,
+    ticker: token.symbol,
+    chainChip: chainName,
+    contractCopyValue: token.contract,
+    // §5.8 (U2a): the amount in base units, for a group sum.
+    amountBaseUnits: balance.value ?? '0',
+    amountDecimals: token.decimals,
     ...(watch !== undefined ? { watchOnly: true as const } : {}),
+    ...(watch !== undefined ? { watchAddress: watch.address } : {}),
   };
+}
+
+/**
+ * §5.2 (U2a): the row title line, shared by the list and table
+ * variants and by the ready and failed states — token, then ticker,
+ * then chain. The watch label rides here too: a token watch row's
+ * subtitle is the contract line, so the badge is its only watch
+ * marker (F5, L5 — a native watch row's subtitle IS "Watch-only ·
+ * 0x…", so it needs no badge as well).
+ */
+function RowTitle({ model }: { model: AssetRowModel }) {
+  if (model.kind === 'loading') {
+    return (
+      <span className="block text-base font-bold text-foreground">
+        {model.title}
+      </span>
+    );
+  }
+  return (
+    <span className="block text-base font-bold text-foreground">
+      {model.title}
+      {model.ticker !== undefined ? (
+        <span className="ml-2 text-sm font-normal text-muted-foreground">{model.ticker}</span>
+      ) : null}
+      {model.chainChip !== undefined ? (
+        <span className="ml-2 whitespace-nowrap rounded-flat-sm border border-ink px-1.5 py-0.5 text-xs font-semibold text-ink">{model.chainChip}</span>
+      ) : null}
+      {model.watchOnly === true && model.isToken ? (
+        <Badge size="sm" className="ml-2 whitespace-nowrap">Watch-only</Badge>
+      ) : null}
+    </span>
+  );
+}
+
+/**
+ * §5.2 (U2a): the line under the title — the contract for a token
+ * row, with its Copy button for the full address; the symbol or the
+ * watch label for a native row, plain. A grouped row's line is the
+ * primary contract plus "· +N more" (and a failed-members note when
+ * the group's value is partial).
+ */
+function RowSubtitle({ model }: { model: AssetRowModel }) {
+  if (model.kind === 'loading') return null;
+  if (model.contractCopyValue === undefined) {
+    return (
+      <span className="block text-xs text-muted-foreground">{model.subtitle}</span>
+    );
+  }
+  return (
+    <span className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+      <span dir="auto" title={model.contractCopyValue} className="min-w-0 truncate">
+        {model.subtitle}
+      </span>
+      <InlineCopyButton value={model.contractCopyValue} label="Copy contract address" />
+    </span>
+  );
 }
 
 function ListRow({ model, hideBalance }: { model: AssetRowModel; hideBalance?: boolean }) {
@@ -843,32 +954,9 @@ function ListRow({ model, hideBalance }: { model: AssetRowModel; hideBalance?: b
       <div className="flex items-center gap-3 px-4 py-3">
         <RowLogo model={model} />
         <span className="min-w-0 flex-1">
-          <span className="block text-base font-bold text-foreground">
-            {model.title}
-            {/* (3) A watch-only row is labelled on every state — a
-                failed watched balance must still read as watched. */}
-            {/* F5 (polish, L5): the badge only when the subtitle does
-                not already say it — a native watch row's subtitle IS
-                "Watch-only · 0x…", so the badge next to it printed
-                the same fact twice. A token watch row's subtitle is
-                the contract line, so the badge stays as its only
-                watch marker. */}
-            {model.watchOnly === true && model.isToken ? (
-              <Badge size="sm" className="ml-2 whitespace-nowrap">Watch-only</Badge>
-            ) : null}
-            {/* Lane 4: the tick never splits from its label — "✓" on
-                one line and "Verified" on the next was the cramped
-                mobile row the owner saw. Lane 1: the verified mark
-                on a failed row too — a token that cannot load still
-                shows whether it is verified. */}
-            {model.verified === true ? (
-              <Badge size="sm" className="ml-2 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />}>Verified</Badge>
-            ) : model.verified === false ? (
-              <span className="ml-2 whitespace-nowrap text-sm font-normal">Unverified</span>
-            ) : null}
-          </span>
+          <RowTitle model={model} />
           {' '}
-          <span className="block text-xs text-muted-foreground">{model.subtitle}</span>
+          <RowSubtitle model={model} />
           {' '}
           {/* Lane 1A: the failed state reads as a state, not a subtitle
               — ink + medium, so "Could not load balance" is not
@@ -922,21 +1010,31 @@ function ListRow({ model, hideBalance }: { model: AssetRowModel; hideBalance?: b
     <AssetRow
       avatar={<RowLogo model={model} />}
       symbol={model.title}
+      ticker={model.ticker}
+      chainChip={model.chainChip}
       amount={hideBalance === true ? '••••••' : model.amount}
       {...(model.valueText === undefined
         ? {}
         : { value: hideBalance === true ? '••••••' : model.valueText })}
       detail={model.detail}
       {...(model.change24h === undefined ? {} : { change24h: model.change24h })}
-      {...(model.isToken ? { verified: model.verified === true } : {})}
+      contractCopyValue={model.contractCopyValue}
       // Lane X (Lane D #49): no "Zero balance" subline — the
       // amount ("0 BTC") + $0.00 already say it. A token row
       // keeps its contract subtitle here (the copycat check), so
       // its zero state reads from the "0 USDC" amount + $0.00.
       // A watch row keeps its watch label here for the same reason:
       // the label must survive on the row itself, not only in the
-      // section header above it.
-      subline={model.isToken || model.watchOnly === true ? model.subtitle : undefined}
+      // section header above it. A grouped row keeps its contract
+      // line here too — and a native-only group its failed-members
+      // note, when the group's value is partial.
+      subline={
+        model.isToken ||
+        model.watchOnly === true ||
+        (model.group !== undefined && model.group.failedCount > 0)
+          ? model.subtitle
+          : undefined
+      }
     />
   );
   return (
@@ -1015,31 +1113,12 @@ function TableRow({ model, hideValue, hideBalance }: { model: AssetRowModel; hid
             {/* Lane 4: the name wraps instead of truncating — the
                 narrow table used to ellipsise chain names ("Ethere…")
                 and hide the rest of the name. */}
-            <span className="block text-base font-bold text-foreground">
-              {model.title}
-              {/* (3) A watch-only row is labelled on every state. */}
-              {/* F5 (polish, L5): the badge only when the subtitle
-                  does not already say it — see the list row above. */}
-              {model.watchOnly === true && model.isToken ? (
-                <Badge size="sm" className="ml-2 whitespace-nowrap">Watch-only</Badge>
-              ) : null}
-              {/* Lane 1: the wide table's failed row had no mark at
-                  all — the list variant already showed it. Merge: the
-                  tick never splits from its label, as on the other
-                  rows. */}
-              {model.verified === true ? (
-                <Badge size="sm" className="ml-2 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />}>Verified</Badge>
-              ) : model.verified === false ? (
-                <span className="ml-2 whitespace-nowrap text-sm font-normal">Unverified</span>
-              ) : null}
-            </span>
-            {/* Merge: the subtitle (symbol · chain · contract) stays
+            <RowTitle model={model} />
+            {/* Merge: the subtitle (the short contract) stays
                 visible on a failed table row too — the ListRow already
-                shows it, and without it the symbol appears nowhere on
-                the row once the title is the full token name. */}
-            <span className="block text-xs text-muted-foreground">
-              {model.subtitle}
-            </span>
+                shows it, and without it the contract appears nowhere
+                on the row once the title is the full token name. */}
+            <RowSubtitle model={model} />
             {/* Lane 1A: the failed state reads as a state, not a
                 subtitle — ink + medium (see the list variant). */}
             <span className="block text-xs font-medium text-ink">
@@ -1112,26 +1191,8 @@ function TableRow({ model, hideValue, hideBalance }: { model: AssetRowModel; hid
           {/* Lane 4: the name wraps instead of truncating — the
               narrow table used to ellipsise chain names ("Ethere…")
               and hide the rest of the name. */}
-          <span className="block text-base font-bold text-foreground">
-            {model.title}
-            {/* (3) A watch-only row is labelled on every state. */}
-            {/* F5 (polish, L5): the badge only when the subtitle
-                does not already say it — see the list row above. */}
-            {model.watchOnly === true && model.isToken ? (
-              <Badge size="sm" className="ml-2 whitespace-nowrap">Watch-only</Badge>
-            ) : null}
-            {/* Lane 4: the tick never splits from its label (see
-                the list row above). Lane 1: an unverified token
-                reads "Unverified" instead of silence. */}
-            {model.verified === true ? (
-              <Badge size="sm" className="ml-2 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />}>Verified</Badge>
-            ) : model.verified === false ? (
-              <span className="ml-2 whitespace-nowrap text-sm font-normal">Unverified</span>
-            ) : null}
-          </span>
-          <span className="block text-xs text-muted-foreground">
-            {model.subtitle}
-          </span>
+          <RowTitle model={model} />
+          <RowSubtitle model={model} />
         </span>
       </span>
       <span className="col-start-1 row-start-2 truncate tabular-nums text-sm text-muted-foreground @md:col-start-auto @md:row-start-auto @md:text-right @md:text-base @md:font-semibold @md:text-foreground">
@@ -1233,6 +1294,281 @@ function sortByValueDesc(models: AssetRowModel[]): AssetRowModel[] {
       return a.index - b.index;
     })
     .map((entry) => entry.model);
+}
+
+/**
+ * §5.8 (U2a): one token name on Home/Assets — group the rows by
+ * canonical symbol, so USDT on ten chains is one row, USDC on seven
+ * chains is one row, and ETH (native plus the Starknet token) is one
+ * row. A symbol with a single row is never grouped — a lone token
+ * keeps its plain row and its plain detail link.
+ *
+ * The group carries the honest aggregates, never a merged fiction:
+ * the fiat value is the exact sum of the priced members' minor
+ * units, the amount is the exact BigInt sum of the members' amounts
+ * (see formatSummedAmount — BSC USDT is 18 decimals, the rest 6),
+ * the price is the primary member's price, and the per-chain truth
+ * — each chain's balance, contract and failure — lives in the
+ * grouped detail view the row links to. A group with a failed member
+ * is partial: its subtitle says so ("· 1 balance unavailable"), so
+ * a summed value is never presented as complete. A group with any
+ * member still loading stays a loading row — the same rule a single
+ * row follows — and a group whose every member failed is a failed
+ * row, with the same honest state. Watch rows group within their own
+ * section only: a watched USDT never folds into the vault's USDT.
+ * Natives group by their chain symbol too (ETH on Ethereum groups
+ * with ETH on the L2s and with the Starknet ETH token), because they
+ * are the same asset on different networks — WETH does not fold into
+ * ETH, it is a different asset.
+ */
+export function groupAssetModels(models: readonly AssetRowModel[]): AssetRowModel[] {
+  const byKey = new Map<string, AssetRowModel[]>();
+  const order: string[] = [];
+  for (const model of models) {
+    const symbol =
+      model.kind === 'loading' ? model.logoSymbol : model.symbol;
+    const key = canonicalTokenSymbol(symbol);
+    const list = byKey.get(key);
+    if (list === undefined) {
+      byKey.set(key, [model]);
+      order.push(key);
+    } else {
+      list.push(model);
+    }
+  }
+  const grouped: AssetRowModel[] = [];
+  for (const key of order) {
+    const members = byKey.get(key) ?? [];
+    if (members.length === 1) {
+      const only = members[0];
+      if (only !== undefined) grouped.push(only);
+      continue;
+    }
+    grouped.push(buildGroup(key, members));
+  }
+  return grouped;
+}
+
+function buildGroup(canonical: string, members: AssetRowModel[]): AssetRowModel {
+  // groupAssetModels only calls this with two or more members, but
+  // the index type says members[0] may be undefined — name the
+  // first member once, so every use below is narrowed.
+  const firstMember = members[0];
+  if (firstMember === undefined) {
+    throw new Error(`buildGroup called with no members for ${canonical}`);
+  }
+  const failedCount = members.filter((member) => member.kind === 'unavailable').length;
+  const anyLoading = members.some((member) => member.kind === 'loading');
+  const readyMembers = members.filter(
+    (member): member is Extract<AssetRowModel, { kind: 'ready' }> =>
+      member.kind === 'ready',
+  );
+  const tokenMembers = members.filter((member) => member.isToken);
+  const watchAddress = members.find(
+    (member) => member.watchAddress !== undefined,
+  )?.watchAddress;
+  const isWatchGroup = members.some((member) => member.watchOnly === true);
+  // The display name: the asset's own name, not a chain's. A native
+  // member's title is its chain ("Ethereum"); a token on Ethereum
+  // carries the canonical name ("Tether USD"). Ethereum first, then
+  // the most frequent name — never the name of whichever chain
+  // happened to settle first.
+  const ethMember = members.find((member) => member.chain === 'eth');
+  const title = (() => {
+    if (ethMember !== undefined) return ethMember.title;
+    const counts = new Map<string, number>();
+    for (const member of members) {
+      counts.set(member.title, (counts.get(member.title) ?? 0) + 1);
+    }
+    let best = firstMember.title;
+    let bestCount = 0;
+    for (const [name, count] of counts) {
+      if (count > bestCount) {
+        best = name;
+        bestCount = count;
+      }
+    }
+    return best;
+  })();
+  // The chains, in list order, for the chip and the search text.
+  const chainNames: string[] = [];
+  for (const member of members) {
+    const name = chainConfig(member.chain).displayName;
+    if (!chainNames.includes(name)) chainNames.push(name);
+  }
+  const chainChip =
+    chainNames.length === 1 ? chainNames[0] : `${chainNames.length} chains`;
+  const searchText = members
+    .map((member) => member.searchText ?? `${member.title} ${member.subtitle}`)
+    .join(' ');
+  const link =
+    watchAddress !== undefined
+      ? `/assets/token/${canonical.toLowerCase()}?wallet=watch:${watchAddress.toLowerCase()}`
+      : `/assets/token/${canonical.toLowerCase()}`;
+  // The primary member — whose price the group shows. A ready member
+  // on Ethereum first; then the largest priced holding; then the
+  // first ready member. A group with no ready member has no primary:
+  // the failed shape below falls back to a failed member's price.
+  const primary: AssetRowModel | undefined =
+    readyMembers.find((member) => member.chain === 'eth') ??
+    [...readyMembers].sort(
+      (a, b) => (b.valueMinorUnits ?? 0) - (a.valueMinorUnits ?? 0),
+    )[0] ??
+    readyMembers[0];
+  // The display member — whose logo and chain the group shows. The
+  // primary when there is one, else the Ethereum member, else the
+  // first member: a failed USDT group still shows the USDT logo, not
+  // a bare symbol tile.
+  const displayMember = primary ?? ethMember ?? firstMember;
+  // The price member — the primary's price, else a failed member's
+  // price (Ethereum first, then any), else no price at all.
+  const priceMember: AssetRowModel | undefined =
+    primary ??
+    members.find((member) => member.chain === 'eth' && member.kind === 'unavailable') ??
+    members.find((member) => member.kind === 'unavailable');
+  // The contract member — whose contract the group shows. A token on
+  // Ethereum first; then the largest priced token; then the first
+  // token member. A native-only group has none. Only ready and
+  // failed rows carry a contract — a loading row has none — so the
+  // accessor narrows the loading variant off before reading it.
+  const contractOf = (member: AssetRowModel | undefined): string | undefined =>
+    member !== undefined && member.kind !== 'loading'
+      ? member.contractCopyValue
+      : undefined;
+  const primaryToken: AssetRowModel | undefined =
+    tokenMembers.find(
+      (member) => member.kind === 'ready' && member.chain === 'eth',
+    ) ??
+    [...tokenMembers]
+      .filter(
+        (member): member is Extract<AssetRowModel, { kind: 'ready' }> =>
+          member.kind === 'ready',
+      )
+      .sort((a, b) => (b.valueMinorUnits ?? 0) - (a.valueMinorUnits ?? 0))[0] ??
+    tokenMembers[0];
+  const primaryContract = contractOf(primaryToken);
+  const contractLabel =
+    primaryContract === undefined
+      ? null
+      : tokenMembers.length > 1
+        ? `${shortContract(primaryContract)} · +${tokenMembers.length - 1} more`
+        : shortContract(primaryContract);
+  const failedNote =
+    failedCount === 0
+      ? ''
+      : ` · ${failedCount} balance${failedCount === 1 ? '' : 's'} unavailable`;
+  // The subtitle: the contract line for a token group (with the
+  // partial note when a member failed), the failed-members note
+  // alone for a native-only group, the symbol otherwise — the same
+  // shape a single native row's subtitle already has.
+  const subtitle =
+    contractLabel !== null
+      ? `${contractLabel}${failedNote}`
+      : failedCount > 0
+        ? `${failedCount} balance${failedCount === 1 ? '' : 's'} unavailable`
+        : displayMember.kind === 'loading'
+          ? canonical
+          : displayMember.symbol;
+  const group: GroupInfo = { canonicalSymbol: canonical, members, failedCount };
+  const base = {
+    title,
+    subtitle,
+    searchText,
+    link,
+    isToken: tokenMembers.length > 0,
+    chain: displayMember.chain,
+    logoChain: displayMember.logoChain,
+    logoSymbol: displayMember.logoSymbol,
+    ...(displayMember.logoIconUrl !== undefined
+      ? { logoIconUrl: displayMember.logoIconUrl }
+      : {}),
+    ...(displayMember.logoAllowSymbol !== undefined
+      ? { logoAllowSymbol: displayMember.logoAllowSymbol }
+      : {}),
+    ...(isWatchGroup ? { watchOnly: true as const } : {}),
+    ...(watchAddress !== undefined ? { watchAddress } : {}),
+    group,
+  };
+  if (anyLoading) {
+    return {
+      kind: 'loading',
+      key: `group:${canonical}`,
+      ...base,
+    };
+  }
+  if (readyMembers.length === 0) {
+    const anyError = members.some(
+      (member) =>
+        member.kind === 'unavailable' && member.statusText === 'Could not load balance',
+    );
+    return {
+      kind: 'unavailable',
+      key: `group:${canonical}`,
+      ...base,
+      symbol: canonical,
+      statusText: anyError ? 'Could not load balance' : 'Balance unavailable',
+      price:
+        priceMember !== undefined && priceMember.kind !== 'loading'
+          ? priceMember.price
+          : { kind: 'missing' },
+      ...(priceMember !== undefined &&
+      priceMember.kind !== 'loading' &&
+      priceMember.change24h !== undefined
+        ? { change24h: priceMember.change24h }
+        : {}),
+      ticker: canonical,
+      chainChip,
+      ...(primaryContract !== undefined
+        ? { contractCopyValue: primaryContract }
+        : {}),
+    };
+  }
+  // Ready: the sums. Fiat is the exact minor-unit sum of the priced
+  // members; the amount is the exact BigInt sum at the largest
+  // decimals (BSC USDT is 18, the rest 6). A member with no price
+  // contributes no fiat — the total is partial then, and the subtitle
+  // says so when the gap is a failed balance; an unpriced funded
+  // member is the same shape a single row already has (value
+  // unknown), so no extra marker is invented for it here.
+  const pricedMinorUnits = readyMembers
+    .map((member) => member.valueMinorUnits)
+    .filter((value): value is number => value !== undefined);
+  const valueMinorUnits =
+    pricedMinorUnits.length > 0
+      ? pricedMinorUnits.reduce((sum, value) => sum + value, 0)
+      : undefined;
+  const fundedMembers = readyMembers.filter(
+    (member) => member.balanceStatus === 'available',
+  );
+  const amount = formatSummedAmount(
+    fundedMembers.map((member) => ({
+      baseUnits: member.amountBaseUnits ?? '0',
+      decimals: member.amountDecimals ?? 0,
+    })),
+    canonical,
+  );
+  return {
+    kind: 'ready',
+    key: `group:${canonical}`,
+    ...base,
+    symbol: canonical,
+    balanceStatus: fundedMembers.length > 0 ? 'available' : 'zero',
+    amount,
+    listAmount: amount,
+    valueText:
+      valueMinorUnits === undefined ? undefined : formatFiatUSD(valueMinorUnits),
+    ...(valueMinorUnits === undefined ? {} : { valueMinorUnits }),
+    detail: primary?.detail ?? 'Price unavailable',
+    price: primary?.price ?? { kind: 'missing' },
+    ...(primary?.change24h !== undefined
+      ? { change24h: primary.change24h }
+      : {}),
+    ticker: canonical,
+    chainChip,
+    ...(primaryContract !== undefined
+      ? { contractCopyValue: primaryContract }
+      : {}),
+  };
 }
 
 interface AssetRowsProps {
@@ -1620,8 +1956,14 @@ export function AssetRows({
   // Lane 4 (UX-major, data): the match runs against the model's full
   // search text — chain id and the whole contract address included —
   // so a pasted contract or a chain id finds its row.
+  // §5.8 (U2a): group BEFORE the filters, so hide-zero drops an
+  // all-zero group whole and a search matches a group by any member's
+  // name, symbol, chain or contract.
+  const groupedModels = groupAssetModels(models);
   const normalizedQuery = query?.trim().toLowerCase() ?? '';
-  let visible = hideZero ? models.filter((model) => !isZeroBalance(model)) : models;
+  let visible = hideZero
+    ? groupedModels.filter((model) => !isZeroBalance(model))
+    : groupedModels;
   if (normalizedQuery !== '') {
     visible = visible.filter((model) =>
       (model.searchText ?? `${model.title} ${model.subtitle}`)
@@ -1685,7 +2027,11 @@ export function AssetRows({
             )),
       ]
     : [];
-  let watchFiltered = watchModels;
+  // §5.8 (U2a): the watch section groups within itself only — a
+  // watched USDT never folds into the vault's USDT, and the group
+  // keeps its ?wallet= link to the watched grouped detail.
+  const groupedWatchModels = groupAssetModels(watchModels);
+  let watchFiltered = groupedWatchModels;
   if (normalizedQuery !== '') {
     watchFiltered = watchFiltered.filter((model) =>
       (model.searchText ?? `${model.title} ${model.subtitle}`)
@@ -1830,7 +2176,7 @@ export function AssetRows({
   const searchCount =
     normalizedQuery !== '' ? (
       <p className="px-4 pt-3 pb-1 text-xs text-muted-foreground">
-        {`${visible.length} of ${models.length} assets match “${query?.trim()}”`}
+        {`${visible.length} of ${groupedModels.length} assets match “${query?.trim()}”`}
       </p>
     ) : null;
 
@@ -2024,12 +2370,12 @@ export function AssetRows({
     }
     // V-1: no rows exist at all, so "All zero — turn off Hide zero
     // balances." can never be right here: with hideZero off, visible
-    // IS models, so an empty visible means there are no rows, not
-    // that every row is zero. Distinguish the causes instead — a
+    // IS groupedModels, so an empty visible means there are no rows,
+    // not that every row is zero. Distinguish the causes instead — a
     // locked vault, a watched-wallet filter whose addresses match
     // the vault (so there are no separate watch rows), or, defensively,
     // no balances at all.
-    if (models.length === 0) {
+    if (groupedModels.length === 0) {
       if (isLocked) {
         // S2-03: on the dashboard the hero is the one Unlock action —
         // the list names the lock only. Every other caller keeps the

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-// DA-133: the verified mark's state is announced by its visible text
-// (no dead aria-label on a role-less element), and symbol/subline
-// truncate instead of running unbounded.
+// DA-133: no dead aria-label on a role-less element, and
+// symbol/subline truncate instead of running unbounded.
+// §5.3 (U2a): the Verified mark is gone from the row entirely —
+// it lives only in the Add Token flow.
 import { describe, expect, it } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
@@ -14,7 +15,6 @@ const testGlobal = globalThis as typeof globalThis & {
 
 async function mount(props: {
   symbol: string;
-  verified?: boolean;
   subline?: string;
   value?: string;
   detail?: string;
@@ -31,7 +31,6 @@ async function mount(props: {
         avatar={<span>AV</span>}
         symbol={props.symbol}
         amount="100"
-        verified={props.verified}
         subline={props.subline}
         value={props.value}
         detail={props.detail}
@@ -56,23 +55,27 @@ async function mount(props: {
 }
 
 describe('AssetRow (DA-133)', () => {
-  it('carries no aria-label on a role-less element; the visible text announces verification', async () => {
-    const mounted = await mount({ symbol: 'USDC', verified: true });
+  it('carries no aria-label on a role-less element and no verification mark', async () => {
+    const mounted = await mount({ symbol: 'USDC' });
     try {
       const labelled = [...mounted.div.querySelectorAll('[aria-label]')];
       expect(labelled).toHaveLength(0);
-      expect(mounted.div.textContent).toContain('Verified');
+      // §5.3 (U2a): no Verified mark, no Unverified text — the mark
+      // lives only in the Add Token flow.
+      expect(mounted.div.textContent).not.toContain('Verified');
+      expect(mounted.div.textContent).not.toContain('Unverified');
     } finally {
       await mounted.cleanup();
     }
-    const unverified = await mount({ symbol: 'SCAM', verified: false });
+    const other = await mount({ symbol: 'SCAM' });
     try {
       expect(
-        [...unverified.div.querySelectorAll('[aria-label]')],
+        [...other.div.querySelectorAll('[aria-label]')],
       ).toHaveLength(0);
-      expect(unverified.div.textContent).toContain('Unverified');
+      expect(other.div.textContent).not.toContain('Verified');
+      expect(other.div.textContent).not.toContain('Unverified');
     } finally {
-      await unverified.cleanup();
+      await other.cleanup();
     }
   });
 
@@ -80,7 +83,7 @@ describe('AssetRow (DA-133)', () => {
     const mounted = await mount({
       symbol: 'Bitcoin',
       value: '$0.00',
-      detail: '$61,706.00 per BTC · Verified (CoinGecko)',
+      detail: '$61,706.00 per BTC',
       change24h: { text: '24h -0.85%', stale: false, direction: 'down' },
     });
     try {

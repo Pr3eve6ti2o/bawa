@@ -1,6 +1,5 @@
 import { cn } from '../lib/utils'
-import { Badge } from "./badge";
-import { BawaIcon } from "./icons";
+import { InlineCopyButton } from './inline-copy-button'
 import type { ReactNode } from 'react'
 
 interface AssetRowProps extends React.ComponentProps<'div'> {
@@ -15,10 +14,20 @@ interface AssetRowProps extends React.ComponentProps<'div'> {
       old single line ("$59,248.00 · 24h -0.85%") wrapped inside the
       7rem mobile cap and orphaned the change on a second line. */
   change24h?: { text: string; stale: boolean; direction: 'up' | 'down' | 'flat' }
-  /** Token gaps, item 2: show the VERIFIED tick beside an official token. */
-  verified?: boolean
-  /** Token gaps, item 2: short contract under the token, e.g. 0xA0b8…eB48. */
+  /** §5.2 (U2a): the ticker beside the name, e.g. USDC — the token
+      reads as name + ticker + chain, in that order. */
+  ticker?: string
+  /** §5.2 (U2a): the chain beside the token — the chain name for a
+      single-chain row, "N chains" for a grouped row (§5.8). Natives
+      carry no chip: the row already is its chain. */
+  chainChip?: string
+  /** §5.2 (U2a): the token's short contract under the token, e.g.
+      0xA0b8…eB48 — or the primary contract plus "· +N more" for a
+      grouped row. */
   subline?: string
+  /** §5.2 (U2a): the full contract behind the truncated subline —
+      the Copy button beside it copies this, never the short form. */
+  contractCopyValue?: string
 }
 
 function AssetRow({
@@ -28,8 +37,10 @@ function AssetRow({
   value,
   detail,
   change24h,
-  verified,
+  ticker,
+  chainChip,
   subline,
+  contractCopyValue,
   className,
   ...props
 }: AssetRowProps) {
@@ -51,27 +62,28 @@ function AssetRow({
           {/* DA-133: the symbol truncates instead of running unbounded
               (a long or bidi/lookalike symbol can no longer wreck the
               row or spoof a neighbouring label — dir="auto" isolates
-              its direction), and the verified mark stays beside it.
-              The aria-labels on the Badge and the Unverified span are
-              gone: aria-label on a role-less element is ignored by
-              assistive tech, so they were dead attributes — the
-              visible "Verified"/"Unverified" text is what announces
-              the state. */}
+              its direction). §5.2 (U2a): the title line is token,
+              then ticker, then chain — the chain chip sits beside the
+              token, never below it. §5.3 (U2a): no Verified mark
+              anywhere on a wallet row — the mark lives only in the
+              Add Token flow. */}
           <div className="flex min-w-0 items-center text-base font-semibold">
             <span dir="auto" className="min-w-0 truncate">{symbol}</span>
-            {verified === true && (
-              // Lane 4: the tick never splits from its label.
-              <Badge size="sm" className="ml-2 shrink-0 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />}>Verified</Badge>
-            )}
-            {/* Lane 1: an unverified token says so — the mark shows
-                whether the token is verified or not, never silence. */}
-            {verified === false && (
-              <span className="ml-2 shrink-0 text-sm font-normal">Unverified</span>
-            )}
+            {ticker !== undefined ? (
+              <span className="ml-2 shrink-0 text-sm font-normal text-muted-foreground">{ticker}</span>
+            ) : null}
+            {chainChip !== undefined ? (
+              <span className="ml-2 shrink-0 whitespace-nowrap rounded-flat-sm border border-ink px-1.5 py-0.5 text-xs font-semibold text-ink">{chainChip}</span>
+            ) : null}
           </div>
           {' '}
           {subline !== undefined && (
-            <div dir="auto" title={subline} className="truncate text-xs text-ink">{subline}</div>
+            <div dir="auto" title={contractCopyValue ?? subline} className="flex min-w-0 items-center gap-1 text-xs text-ink">
+              <span className="min-w-0 truncate">{subline}</span>
+              {contractCopyValue !== undefined ? (
+                <InlineCopyButton value={contractCopyValue} label="Copy contract address" />
+              ) : null}
+            </div>
           )}
           <div className="text-base tabular-nums text-ink">{amount}</div>
         </div>

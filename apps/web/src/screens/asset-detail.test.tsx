@@ -6,7 +6,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { AssetDetailScreen } from './asset-detail';
 import { useWallet } from '../state/wallet-context';
 import { usePrices } from '../wallet/prices';
-import { chainConfig } from '../wallet/chains';
+import { availableFor, chainConfig } from '../wallet/chains';
 import { getRecentTokenActivity } from '../wallet/tracker';
 import type { ChainId } from '../engine/boundary';
 import type { BalanceState, HistoryState } from '../state/wallet-context';
@@ -21,15 +21,21 @@ vi.mock('../wallet/prices', async (importOriginal) => ({
   usePrices: vi.fn(),
 }));
 
-vi.mock('../wallet/token-prices', () => ({
+vi.mock('../wallet/token-prices', async (importOriginal) => {
   // Lane 1: the token price feed is stubbed idle — the detail tests
   // assert the header, never a live price, and the token route must
-  // not fire real network calls from the test.
-  useTokenPrices: () => ({
-    state: { status: 'idle', entries: {} },
-    refresh: vi.fn(),
-  }),
-}));
+  // not fire real network calls from the test. The real module stays
+  // underneath, so the grouped detail's fiat helpers
+  // (fiatValueForTokenBalance) keep working.
+  const actual = await importOriginal<typeof import('../wallet/token-prices')>();
+  return {
+    ...actual,
+    useTokenPrices: () => ({
+      state: { status: 'idle', entries: {} },
+      refresh: vi.fn(),
+    }),
+  };
+});
 
 vi.mock('../wallet/chains', async (importOriginal) => {
   // P1 (Lane S1): the import graph loads the shared chain picker,
@@ -745,9 +751,10 @@ describe('asset detail screen', () => {
     }
   });
 
-  it('shows the verified tick on a token detail header', async () => {
-    // Lane 1: the token detail header carries the mark — USDC is a
-    // curated default, so it reads Verified (Badge).
+  it('shows no verification mark on a token detail header', async () => {
+    // §5.3 (U2a): the mark is gone from the detail too — USDC is a
+    // curated default, and the header is the bare title now. The
+    // mark lives only in the Add Token flow.
     vi.mocked(useWallet).mockReturnValue({
       xpubs: { eth: { xpub: 'xpub6TestWallet1234567890abcdef' } },
       addresses: perChain([{ index: 0, address: '0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7' }]),
@@ -775,18 +782,19 @@ describe('asset detail screen', () => {
     try {
       const heading = mounted.div.querySelector('h1');
       expect(heading?.textContent).toContain('USDC');
-      // 1B-F02: the Verified badge is plain text now — assert the
-      // visible text instead of the dead aria-label.
-      expect(heading?.textContent).toContain('Verified');
+      // §5.3 (U2a): no Verified mark, no Unverified text, no rule
+      // paragraph — the detail shows the contract, not a verdict.
+      expect(heading?.textContent).not.toContain('Verified');
       expect(heading?.textContent).not.toContain('Unverified');
-      // S4-03: the badge is the plain word "Verified" — the source
-      // lives in adjacent text, never inside the badge.
       expect(heading?.textContent).not.toContain('(Curated list)');
-      expect(mounted.div.textContent).toContain(
+      expect(mounted.div.textContent).not.toContain(
         "Verified means this token is on Bawa's curated list",
       );
-      expect(mounted.div.textContent).toContain(
+      expect(mounted.div.textContent).not.toContain(
         'This one is verified by Curated list.',
+      );
+      expect(mounted.div.textContent).not.toContain(
+        "Unverified — this token is not on Bawa's curated list",
       );
     } finally {
       await mounted.cleanup();
@@ -935,9 +943,10 @@ describe('asset detail screen', () => {
     }
   });
 
-  it('shows Unverified on an unlisted token detail header', async () => {
-    // Lane 1: a user-added token with no CoinGecko listing says
-    // Unverified on its detail header.
+  it('shows no verification mark on an unlisted token detail header', async () => {
+    // §5.3 (U2a): a user-added token with no CoinGecko listing says
+    // nothing about verification on its detail header — the mark
+    // lives only in the Add Token flow.
     vi.mocked(useWallet).mockReturnValue({
       xpubs: { eth: { xpub: 'xpub6TestWallet1234567890abcdef' } },
       addresses: perChain([{ index: 0, address: '0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7' }]),
@@ -977,12 +986,10 @@ describe('asset detail screen', () => {
     try {
       const heading = mounted.div.querySelector('h1');
       expect(heading?.textContent).toContain('UNL');
-      expect(heading?.textContent).toContain('Unverified');
-      // 1B-F02: no 'Verified' badge (see add-token.test.tsx).
+      // §5.3 (U2a): no mark on the header, no rule paragraph.
+      expect(heading?.textContent).not.toContain('Unverified');
       expect(heading?.textContent).not.toContain('Verified');
-      // S4-03: the rule is stated where the token is shown — the
-      // unverified note names what is missing.
-      expect(mounted.div.textContent).toContain(
+      expect(mounted.div.textContent).not.toContain(
         "Unverified — this token is not on Bawa's curated list",
       );
     } finally {
@@ -1831,6 +1838,94 @@ describe('asset detail screen', () => {
       expect(link).toBeNull();
     } finally {
       await tonMounted.cleanup();
+    }
+  });
+
+  it('shows the grouped detail for a token on three chains: All + chain chips, per-chain cards (§5.8)', async () => {
+    // USDT on Ethereum + TRON + TON is one detail at
+    // /assets/token/usdt: the total is the exact sum (1 + 2 + 0.5 =
+    // 3.5 USDT), All + one chip per chain filter the cards, and each
+    // card shows that chain's balance, contract and a link to its
+    // single-chain detail. No verification mark anywhere.
+    vi.mocked(availableFor).mockReturnValue(['btc', 'eth', 'trx', 'ton']);
+    vi.mocked(useWallet).mockReturnValue({
+      xpubs: { eth: { xpub: 'xpub6TestWallet1234567890abcdef' } },
+      addresses: perChain([{ index: 0, address: '0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7' }]),
+      vaultAddresses: perChain([] as string[]),
+      hydrating: false,
+      uiState: perChain('loaded'),
+      errors: perChain(null),
+      balances: perChain({ status: 'unavailable', reason: 'no-adapter' }),
+      history: perChain(emptyHistory),
+      vaultState: 'unlocked',
+      customTokens: [],
+      tokenBalances: {
+        'eth:0xdac17f958d2ee523a2206206994597c13d831ec7': {
+          status: 'available',
+          value: '1000000',
+        },
+        'trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t': {
+          status: 'available',
+          value: '2000000',
+        },
+        'ton:eqcxe6mutqjkfngfarotkot1lzbdiix1kcixrv7nw2id_sds': {
+          status: 'available',
+          value: '500000',
+        },
+      },
+      refreshTokenBalances: vi.fn(async () => {}),
+      refreshChain: vi.fn(async () => {}),
+      refreshBalances: vi.fn(async () => {}),
+      refreshHistory: vi.fn(async () => {}),
+      setSelectedChain: vi.fn(),
+    } as unknown as ReturnType<typeof useWallet>);
+    const mounted = await mountScreen('/assets/token/usdt');
+    try {
+      const heading = mounted.div.querySelector('h1');
+      expect(heading?.textContent).toBe('USDT');
+      expect(mounted.div.textContent).toContain('Tether USD');
+      expect(mounted.div.textContent).toContain('3.5 USDT');
+      expect(mounted.div.textContent).toContain('3 holdings across 3 chains');
+      expect(mounted.div.textContent).not.toContain('Verified');
+      expect(mounted.div.textContent).not.toContain('Unverified');
+      // All + one chip per chain.
+      const chips = [...mounted.div.querySelectorAll('[role="group"] button')].map(
+        (button) => button.textContent,
+      );
+      expect(chips).toEqual(['All', 'Ethereum', 'TRON', 'TON']);
+      // One card per chain: balance, full contract, detail link.
+      expect(mounted.div.textContent).toContain('1 USDT');
+      expect(mounted.div.textContent).toContain('2 USDT');
+      expect(mounted.div.textContent).toContain('0.5 USDT');
+      expect(mounted.div.textContent).toContain('0xdAC17F958D2ee523a2206206994597C13D831ec7');
+      expect(mounted.div.textContent).toContain('TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t');
+      expect(mounted.div.textContent).toContain('EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs');
+      expect(mounted.div.querySelector('a[href="/assets/eth/usdt"]')).not.toBeNull();
+      expect(mounted.div.querySelector('a[href="/assets/trx/usdt"]')).not.toBeNull();
+      // The TON record's symbol is USD₮, so its slug is usd₮ — the
+      // same link the list itself produces for it.
+      expect(mounted.div.querySelector('a[href="/assets/ton/usd₮"]')).not.toBeNull();
+      // Filtering to one chain hides the other cards.
+      const tronChip = [...mounted.div.querySelectorAll('[role="group"] button')].find(
+        (button) => button.textContent === 'TRON',
+      ) as HTMLButtonElement | undefined;
+      expect(tronChip).not.toBeUndefined();
+      await act(async () => {
+        tronChip?.click();
+      });
+      expect(mounted.div.textContent).toContain('2 USDT');
+      expect(mounted.div.textContent).not.toContain('1 USDT');
+      expect(mounted.div.textContent).not.toContain('0.5 USDT');
+      const allChip = [...mounted.div.querySelectorAll('[role="group"] button')].find(
+        (button) => button.textContent === 'All',
+      ) as HTMLButtonElement | undefined;
+      await act(async () => {
+        allChip?.click();
+      });
+      expect(mounted.div.textContent).toContain('1 USDT');
+      expect(mounted.div.textContent).toContain('0.5 USDT');
+    } finally {
+      await mounted.cleanup();
     }
   });
 });
