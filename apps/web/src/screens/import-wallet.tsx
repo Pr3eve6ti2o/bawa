@@ -288,7 +288,10 @@ export function ImportWalletScreen() {
 
   // Mode B (watch-only) state — existing behaviour, unchanged.
   // P1 (Lane S1): the chain starts at the last-used chain.
-  const [chain, setChain] = useState<ChainId>(() => readLastUsedChain(chains) ?? 'btc');
+  // Deep Audit 2 (C-F15): the fallback is Ethereum, matching
+  // Address book and Price alerts — Track and Import used to open
+  // on Bitcoin instead.
+  const [chain, setChain] = useState<ChainId>(() => readLastUsedChain(chains) ?? 'eth');
   const [xpub, setXpub] = useState('');
   const [label, setLabel] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -516,6 +519,10 @@ export function ImportWalletScreen() {
     // a rejected submission; the old code returned on validation failure
     // with the input still populated.
     setXpub('');
+    // Deep Audit 2 (U-DET): the "Detected:" line describes the field,
+    // so it clears with the field — a successful add used to leave
+    // "Detected: Ethereum…" under an empty input.
+    setDetectedChain(null);
     // T43 r2b Fix (a): validate before setting the adding state, so a
     // rejected value reports its specific error and returns early.
     const validation = await validateWatchOnlyImport(chain, publicKey);
@@ -1109,6 +1116,11 @@ export function ImportWalletScreen() {
                   }
                   return [...groups.entries()].map(([value, wallets]) => (
                     <li key={value} className="space-y-2 rounded-flat-lg border bg-card p-4 text-foreground">
+                      {/* Deep Audit 2 (A-F8): the label used to sit in
+                          the same flex row as the badges + disclosure
+                          ("Show 51 more chains  Unlabelled wallet" as
+                          one jumbled phrase). It has its own line now. */}
+                      <span className="block text-base font-medium">{wallets[0]?.label || 'Unlabelled wallet'}</span>
                       <div className="flex flex-wrap items-center gap-2">
                         {/* Lane G1: one 0x import fanned out to 59 badges
                             over eleven rows, dominating the row. Show the
@@ -1130,8 +1142,6 @@ export function ImportWalletScreen() {
                             </div>
                           </details>
                         )}
-                        {' '}
-                        <span>{wallets[0]?.label || 'Unlabelled wallet'}</span>
                       </div>
                       <code className="block break-all text-sm">
                         {`${value.slice(0, 12)}…${value.slice(-8)}`}
