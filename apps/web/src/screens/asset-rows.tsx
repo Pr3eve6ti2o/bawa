@@ -1321,6 +1321,50 @@ function sortByValueDesc(models: AssetRowModel[]): AssetRowModel[] {
  * are the same asset on different networks — WETH does not fold into
  * ETH, it is a different asset.
  */
+/**
+ * Deep Audit 2 (A-F1): the chains a watch-only-only wallet is
+ * funded on, beyond the enabled list. The hero totals every balance
+ * chain, so a funded non-enabled chain must join the rows too —
+ * otherwise the hero exceeds the itemised list by exactly that
+ * holding. Pure, so the rule is unit-testable: a funded native or
+ * token balance on the chain qualifies it; loading, failed, zero
+ * and absent balances do not.
+ */
+export function watchOnlyOnlyFundedChains(
+  watchOnlyOnly: boolean,
+  balances: Partial<Record<ChainId, BalanceState>> | undefined,
+  tokenBalances: Record<string, BalanceState> | undefined,
+  tokens: readonly TokenRecord[],
+): ChainId[] {
+  if (!watchOnlyOnly) return [];
+  const funded: ChainId[] = [];
+  for (const chain of availableFor('balance')) {
+    const native = balances?.[chain];
+    if (
+      native?.status === 'available' &&
+      native.value !== undefined &&
+      native.value !== '0'
+    ) {
+      funded.push(chain);
+      continue;
+    }
+    if (tokenBalances === undefined) continue;
+    for (const token of tokens) {
+      if (token.chain !== chain) continue;
+      const balance = tokenBalances[tokenKeyOf(token)];
+      if (
+        balance?.status === 'available' &&
+        balance.value !== undefined &&
+        balance.value !== '0'
+      ) {
+        funded.push(chain);
+        break;
+      }
+    }
+  }
+  return funded;
+}
+
 export function groupAssetModels(models: readonly AssetRowModel[]): AssetRowModel[] {
   const byKey = new Map<string, AssetRowModel[]>();
   const order: string[] = [];
@@ -1722,8 +1766,43 @@ export function AssetRows({
   const enabledChains = wallet.enabledChains;
   const refreshTokenBalances = wallet.refreshTokenBalances;
 
+  // Deep Audit 2 (A-F1): moved up — the row-chain list below needs
+  // to know the watch-only-only state. In that state the main rows
+  // ARE the watched wallet, so the allocation reads the main
+  // balances instead of the watch maps.
+  const hasVault = wallet.vaultState !== 'no-vault';
+  const watchOnlyOnly =
+    wallet.devnetEnabled !== true &&
+    !hasVault &&
+    Object.values(wallet.addresses ?? {}).some(
+      (list) => (list?.length ?? 0) > 0,
+    );
+
+  // Deep Audit 2 (A-F1): a funded holding on a non-enabled chain
+  // counts in the hero but had no row — the hero exceeded the
+  // itemised list by exactly that holding ($3,074.25 in the live
+  // audit). In the watch-only-only state a non-enabled chain joins
+  // the rows when the watched wallet is actually funded on it
+  // (native or token); zero chains stay out, and the vault's
+  // curated 22-chain view is untouched.
+  const watchOnlyOnlyFunded = useMemo(
+    () =>
+      new Set(
+        watchOnlyOnlyFundedChains(
+          watchOnlyOnly,
+          wallet.balances,
+          wallet.tokenBalances,
+          [...DEFAULT_TOKENS, ...customTokens],
+        ),
+      ),
+    [watchOnlyOnly, wallet.balances, wallet.tokenBalances, customTokens],
+  );
+
   const chains = availableFor('balance').filter(
-    (chain) => enabledChains === undefined || enabledChains.includes(chain),
+    (chain) =>
+      enabledChains === undefined ||
+      enabledChains.includes(chain) ||
+      watchOnlyOnlyFunded.has(chain),
   );
   // A token row appears only for a chain whose balance capability is
   // verified (the same rule as the native rows) — when no chain can
@@ -1787,7 +1866,6 @@ export function AssetRows({
   // rows — 'vault' hides the watch section, one watched wallet shows
   // only its chains. In the watch-only-only state the main rows
   // already ARE the watched wallet, so a watch filter keeps them.
-  const hasVault = wallet.vaultState !== 'no-vault';
   const showMain =
     walletFilter === 'all' ||
     walletFilter === 'vault' ||
@@ -1800,19 +1878,6 @@ export function AssetRows({
         )
       : watchedChains;
 
-  // Watch-only display programme: in the watch-only-only state the
-  // main rows already ARE the watched wallet (watchedChains is empty
-  // there by design — it needs a vault address to differ from), so
-  // the allocation below reads the main balances instead of the
-  // watch maps. Without this the watched wallet has no allocation
-  // view at all in the state where it is the whole portfolio.
-  const watchOnlyOnly =
-    wallet.devnetEnabled !== true &&
-    !hasVault &&
-    Object.values(wallet.addresses ?? {}).some(
-      (list) => (list?.length ?? 0) > 0,
-    );
-
   // (3) The watched balances. The context serves them now
   // (refreshBalances reads the watched address alongside the vault's
   // — see state/wallet-context), so the direct fetch below is only
@@ -1823,6 +1888,11 @@ export function AssetRows({
   // adapter chunk loads lazily here, as everywhere else — no watch
   // addresses means no fetch and no chunk load.
   const [watchAttempt, setWatchAttempt] = useState(0);
+  // Deep Audit 2 (A-F5): the allocation breakdown shows the top 5
+  // chains — the rest open behind this disclosure instead of being
+  // promised by a line ("And 11 more chains below.") that led
+  // nowhere.
+  const [showAllAllocationChains, setShowAllAllocationChains] = useState(false);
   const [watchBalances, setWatchBalances] = useState<Record<string, BalanceState>>({});
   const contextWatchBalances = wallet.watchBalances;
   const effectiveWatchBalances: Record<string, BalanceState> =
@@ -2055,9 +2125,12 @@ export function AssetRows({
         : watchOnlyOnly
           ? availableFor('balance')
               .filter(
+                // Deep Audit 2 (A-F1): no enabled-chains filter here
+                // — this branch IS the watch-only-only state, where
+                // the hero totals every chain with a watched address.
+                // Filtering it to the 22 enabled chains dropped a
+                // funded holding from the allocation total too.
                 (chain) =>
-                  (enabledChains === undefined ||
-                    enabledChains.includes(chain)) &&
                   (wallet.addresses?.[chain]?.[0]?.address ?? '') !== '',
               )
               .map((chain) => ({
@@ -2216,7 +2289,10 @@ export function AssetRows({
     watchAllocation.chains.length > 0 ? (
       <>
         <ul className="space-y-1 px-4 pt-2" aria-label="Allocation by chain">
-          {watchAllocation.chains.slice(0, 5).map((entry) => (
+          {(showAllAllocationChains
+            ? watchAllocation.chains
+            : watchAllocation.chains.slice(0, 5)
+          ).map((entry) => (
             <li key={entry.chain} className="flex items-center gap-2 text-sm">
               {/* F5 (polish, L3): the label takes its natural width —
                   the fixed w-28 truncated "BNB Smart Ch…" at every
@@ -2241,8 +2317,17 @@ export function AssetRows({
           ))}
         </ul>
         {watchAllocation.chains.length > 5 ? (
-          <p className="px-4 pt-1 text-xs text-muted-foreground">
-            {`And ${watchAllocation.chains.length - 5} more chain${watchAllocation.chains.length - 5 === 1 ? '' : 's'} below.`}
+          <p className="px-4 pt-1">
+            <button
+              type="button"
+              aria-expanded={showAllAllocationChains}
+              onClick={() => setShowAllAllocationChains((current) => !current)}
+              className="inline-flex min-h-6 items-center text-xs font-semibold text-ink underline underline-offset-4"
+            >
+              {showAllAllocationChains
+                ? 'Show fewer chains'
+                : `Show all ${watchAllocation.chains.length} chains`}
+            </button>
           </p>
         ) : null}
       </>
@@ -2258,6 +2343,12 @@ export function AssetRows({
           {watchAllocation.totalMinorUnits > 0 ? (
             <p className="text-base font-semibold text-ink">
               {hideBalance ? '••••••' : formatFiatUSD(watchAllocation.totalMinorUnits)}
+              {/* Deep Audit 2 (E-F4): the card total looked final
+                  while balances were still loading — the hero said
+                  "Updating balances…" but this total did not. */}
+              {anyRowLoading ? (
+                <span className="ml-2 text-sm font-normal text-muted-foreground">Updating…</span>
+              ) : null}
             </p>
           ) : null}
         </div>
@@ -2274,6 +2365,9 @@ export function AssetRows({
           {watchAllocation.totalMinorUnits > 0 ? (
             <p className="text-base font-semibold text-ink">
               {hideBalance ? '••••••' : formatFiatUSD(watchAllocation.totalMinorUnits)}
+              {anyRowLoading ? (
+                <span className="ml-2 text-sm font-normal text-muted-foreground">Updating…</span>
+              ) : null}
             </p>
           ) : null}
         </div>

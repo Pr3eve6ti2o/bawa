@@ -4,9 +4,13 @@
 // These are pure helpers; the screens assert the rendered result in
 // dashboard.test.tsx, asset-list.test.tsx and asset-detail.test.tsx.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { groupAssetModels } from './asset-rows';
+import { groupAssetModels, watchOnlyOnlyFundedChains } from './asset-rows';
+import { availableFor } from '../wallet/chains';
+import { tokenKey } from '../wallet/tokens';
 import { canonicalTokenSymbol, formatSummedAmount } from './token-groups';
 import type { ChainId } from '../engine/boundary';
+import type { BalanceState } from '../state/wallet-context';
+import type { TokenRecord } from '../wallet/tokens';
 
 vi.mock('../state/wallet-context', () => ({
   useWallet: vi.fn(),
@@ -295,5 +299,62 @@ describe('groupAssetModels', () => {
     expect(watchGroup.link).toBe(
       `/assets/token/usdt?wallet=watch:${watchAddress.toLowerCase()}`,
     );
+  });
+});
+
+describe('watchOnlyOnlyFundedChains', () => {
+  // Deep Audit 2 (A-F1): the hero totals every balance chain, so a
+  // funded non-enabled chain must join the rows — otherwise the hero
+  // exceeds the itemised list by exactly that holding.
+  const etcToken: TokenRecord = {
+    chain: 'etc',
+    contract: '0x0000000000000000000000000000000000000000',
+    name: 'Ether',
+    symbol: 'ETC',
+    decimals: 18,
+    coingeckoId: 'ethereum-classic',
+    addedAtMs: 0,
+  };
+
+  function fundedChains(): ChainId[] {
+    return ['eth', 'etc', 'btc'];
+  }
+
+  it('includes a funded non-enabled chain and skips zero, loading and failed ones', () => {
+    vi.mocked(availableFor).mockReturnValue(fundedChains());
+    const balances: Partial<Record<ChainId, BalanceState>> = {
+      eth: { status: 'available', value: '1000000000000000000' },
+      etc: { status: 'available', value: '5000000000000000000' },
+      btc: { status: 'zero', value: '0' },
+    };
+    expect(watchOnlyOnlyFundedChains(true, balances, {}, [])).toEqual([
+      'eth',
+      'etc',
+    ]);
+  });
+
+  it('includes a chain funded only by a token balance', () => {
+    vi.mocked(availableFor).mockReturnValue(fundedChains());
+    const balances: Partial<Record<ChainId, BalanceState>> = {
+      eth: { status: 'zero', value: '0' },
+      btc: { status: 'zero', value: '0' },
+    };
+    const tokenBalances: Record<string, BalanceState> = {
+      [tokenKey('etc', etcToken.contract)]: {
+        status: 'available',
+        value: '1000000',
+      },
+    };
+    expect(
+      watchOnlyOnlyFundedChains(true, balances, tokenBalances, [etcToken]),
+    ).toEqual(['etc']);
+  });
+
+  it('returns nothing outside the watch-only-only state', () => {
+    vi.mocked(availableFor).mockReturnValue(fundedChains());
+    const balances: Partial<Record<ChainId, BalanceState>> = {
+      eth: { status: 'available', value: '1000000000000000000' },
+    };
+    expect(watchOnlyOnlyFundedChains(false, balances, {}, [])).toEqual([]);
   });
 });
