@@ -130,6 +130,10 @@ export function ApiKeySection() {
   const [verifyResult, setVerifyResult] = useState<
     'match' | 'nomatch' | 'error' | null
   >(null);
+  // Deep Audit 2 (C-F11): the key that was just checked, so the
+  // result line can name it — the input used to be cleared on every
+  // check, leaving an unattributable result.
+  const [verifiedCandidate, setVerifiedCandidate] = useState('');
   const [isVerifying, setIsVerifying] = useState(false);
   // S5-01: the stepped form. Steps are places, not tasks to complete —
   // `visited` only styles steps the user has opened (sun fill); it is
@@ -218,15 +222,17 @@ export function ApiKeySection() {
     if (candidate === '' || isVerifying) return;
     setIsVerifying(true);
     setVerifyResult(null);
+    setVerifiedCandidate(candidate);
     try {
       const matches = await verifyApiKeyForVault(candidate);
       setVerifyResult(matches ? 'match' : 'nomatch');
     } catch {
       setVerifyResult('error');
     } finally {
-      // The pasted key is cleared after every check — it lives in
-      // memory only, for the check itself.
-      setVerifyInput('');
+      // Deep Audit 2 (C-F11): the pasted key stays in the input
+      // after the check — clearing it left the result unattributable
+      // and forced a re-paste to check again. (The vaultState effect
+      // above still clears it when the vault locks.)
       setIsVerifying(false);
     }
   }
@@ -460,8 +466,9 @@ export function ApiKeySection() {
                     role="status"
                     className="text-base leading-6"
                   >
-                    This does not match your current API key. It may be an old
-                    key from before a regeneration, or from a different phrase.
+                    {verifiedCandidate.length > 8
+                      ? `${verifiedCandidate.slice(0, 4)}…${verifiedCandidate.slice(-4)} does not match your current API key. It may be an old key from before a regeneration, or from a different phrase.`
+                      : 'This does not match your current API key. It may be an old key from before a regeneration, or from a different phrase.'}
                   </p>
                 )}
                 {verifyResult === 'error' && (

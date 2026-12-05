@@ -441,6 +441,13 @@ export function TransactionHistoryScreen() {
             'No history adapter is available for this chain.')
       ),
   );
+  // Deep Audit 2 (C-F4): the distinct failure reasons, for the
+  // block below — when every failed chain shares one reason it is
+  // named once; when they differ, each chain gets its own line.
+  const failedReasons = failedChains.map((chain) => source[chain]?.reason);
+  const distinctFailedReasons = [
+    ...new Set(failedReasons.filter((reason): reason is string => typeof reason === 'string' && reason !== '')),
+  ];
   // Lane C: "No transactions yet" is earned only by a chain that
   // actually loaded (loaded/empty) with zero transactions. A failed
   // history is not an empty history — the two states are mutually
@@ -581,6 +588,16 @@ export function TransactionHistoryScreen() {
             </p>
           )}
         </div>
+      )}
+
+      {/* Deep Audit 2 (C-F16): with a single wallet there is no
+          switcher — but the screen still names whose history this
+          is, so a watched address is confirmable here, not only in
+          the global header. */}
+      {walletOptions.length === 1 && selectedWallet !== undefined && (
+        <p className="text-sm text-panel-text-muted">
+          {`Showing history for ${selectedWallet.label} — ${selectedWallet.sub}`}
+        </p>
       )}
 
       {chains.length === 0 ? (
@@ -802,13 +819,25 @@ export function TransactionHistoryScreen() {
                 {`${failedChains
                   .map((chain) => chainConfig(chain).displayName)
                   .join(', ')} history unavailable${
-                  failedChains.length === 1 &&
-                  failedChains[0] !== undefined &&
-                  source[failedChains[0]].reason
-                    ? ` ${humanReasonMessage(source[failedChains[0] as ChainId].reason, 'history')}`
+                  distinctFailedReasons.length === 1
+                    ? ` ${humanReasonMessage(distinctFailedReasons[0] as string, 'history')}`
                     : '.'
                 }`}
               </p>
+              {/* Deep Audit 2 (C-F4): when the failed chains do not
+                  share one reason, each chain names its own below
+                  instead of ending on a bare full stop. */}
+              {failedChains.length > 1 && distinctFailedReasons.length > 1
+                ? failedChains.map((chain) => (
+                    <p key={`failure-reason:${chain}`} className="text-sm text-muted-foreground">
+                      {`${chainConfig(chain).displayName}: ${
+                        source[chain]?.reason
+                          ? humanReasonMessage(source[chain].reason, 'history')
+                          : 'History unavailable.'
+                      }`}
+                    </p>
+                  ))
+                : null}
               {failedChains.map((chain) => {
                 const lastOkAt = source[chain]?.fetchedAtMs;
                 if (

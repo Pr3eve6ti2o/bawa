@@ -88,11 +88,36 @@ export function AutoLockSetting() {
           </p>
         )}
 
+        {/* Deep Audit 2 (C-F7): while locked the row leads with the
+            locked state, and the OFF sentence is conditional — the old
+            "your wallet stays unlocked" read directly above "Vault
+            locked. Unlock". */}
+        {isLocked && (
+          <p className="text-base text-ink">
+            Vault locked.{' '}
+            <Link
+              to="/lock"
+              // Lane 5B: prose-link hit-area expansion (Lane 1B/4B
+              // pattern) — the bare link measured 53x20 on mobile;
+              // py-3.5 -my-3.5 makes it a 44px target with no
+              // visual change.
+              className="py-3.5 -my-3.5 text-ink underline underline-offset-4"
+              aria-disabled={isToggling}
+              tabIndex={isToggling ? -1 : undefined}
+              onClick={(event) => {
+                if (isToggling) event.preventDefault();
+              }}
+            >
+              Unlock
+            </Link>
+          </p>
+        )}
+
         {hasPassword && !autoLockEnabled && (
           <p className="text-base text-ink">
-            Off — your wallet stays unlocked until you lock it or reload
-            this page. After a reload you will need your vault password
-            to unlock it.
+            {isLocked
+              ? 'Auto-lock is off — when unlocked, your wallet stays unlocked until you lock it or reload this page. After a reload you will need your vault password to unlock it.'
+              : 'Off — your wallet stays unlocked until you lock it or reload this page. After a reload you will need your vault password to unlock it.'}
           </p>
         )}
 
@@ -139,27 +164,6 @@ export function AutoLockSetting() {
               Lock now
             </Button>
           </div>
-        )}
-
-        {isLocked && (
-          <p className="text-base text-ink">
-            Vault locked.{' '}
-            <Link
-              to="/lock"
-              // Lane 5B: prose-link hit-area expansion (Lane 1B/4B
-              // pattern) — the bare link measured 53x20 on mobile;
-              // py-3.5 -my-3.5 makes it a 44px target with no
-              // visual change.
-              className="py-3.5 -my-3.5 text-ink underline underline-offset-4"
-              aria-disabled={isToggling}
-              tabIndex={isToggling ? -1 : undefined}
-              onClick={(event) => {
-                if (isToggling) event.preventDefault();
-              }}
-            >
-              Unlock
-            </Link>
-          </p>
         )}
 
         {actionError && (

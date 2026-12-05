@@ -205,25 +205,32 @@ export function SecuritySettingsScreen() {
           <AutoLockSetting />
         </li>
 
-        <li>
-          <Link
-            to="/mnemonic-backup"
-            className="flex min-h-11 items-center justify-between gap-4 px-4 py-3 text-base font-medium text-ink"
-          >
-            Mnemonic backup
-            <BawaIcon name="chevron-down" className="size-5 shrink-0 -rotate-90" />
-          </Link>
-        </li>
+        {/* Deep Audit 2 (C-F9): these lead to the backup empty state
+            with no vault — the sidebar already hides Mnemonic backup
+            then, so the Security list gates them the same way. */}
+        {hasVault && (
+          <li>
+            <Link
+              to="/mnemonic-backup"
+              className="flex min-h-11 items-center justify-between gap-4 px-4 py-3 text-base font-medium text-ink"
+            >
+              Mnemonic backup
+              <BawaIcon name="chevron-down" className="size-5 shrink-0 -rotate-90" />
+            </Link>
+          </li>
+        )}
 
-        <li>
-          <Link
-            to="/backup-shares"
-            className="flex min-h-11 items-center justify-between gap-4 px-4 py-3 text-base font-medium text-ink"
-          >
-            Backup shares
-            <BawaIcon name="chevron-down" className="size-5 shrink-0 -rotate-90" />
-          </Link>
-        </li>
+        {hasVault && (
+          <li>
+            <Link
+              to="/backup-shares"
+              className="flex min-h-11 items-center justify-between gap-4 px-4 py-3 text-base font-medium text-ink"
+            >
+              Backup shares
+              <BawaIcon name="chevron-down" className="size-5 shrink-0 -rotate-90" />
+            </Link>
+          </li>
+        )}
 
         <li>
           <Link
@@ -246,7 +253,10 @@ export function SecuritySettingsScreen() {
 
         {hasVault && (
           <li className="px-4 py-3">
-            <form onSubmit={handleChangePassword} className="space-y-4">
+            {/* Deep Audit 2 (C-F6): the password inputs stretched
+                ~950px wide on desktop — capped at max-w-xl so they
+                read as a form. Same cap on the remove form below. */}
+            <form onSubmit={handleChangePassword} className="max-w-xl space-y-4">
               <div>
                 <p className="text-base font-medium text-ink">
                   {vaultHasPassword ? "Change password" : "Set a password"}
@@ -346,7 +356,7 @@ export function SecuritySettingsScreen() {
 
         {hasVault && vaultHasPassword && (
           <li className="px-4 py-3">
-            <form onSubmit={handleRemovePassword} className="space-y-4">
+            <form onSubmit={handleRemovePassword} className="max-w-xl space-y-4">
               <div>
                 <p className="text-base font-medium text-ink">
                   Remove password

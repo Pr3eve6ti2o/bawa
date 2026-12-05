@@ -174,6 +174,7 @@ export function WalletManagementScreen() {
     vaultAccounts: vaultAccountsRaw,
     vaultAccountNames: vaultAccountNamesRaw,
     vaultPassphraseNeeded: vaultPassphraseNeededRaw,
+    vaultState: vaultStateRaw,
     createVaultAccounts,
     selectVaultAccount,
     renameVaultAccount,
@@ -190,6 +191,10 @@ export function WalletManagementScreen() {
   const vaultAccountNames = vaultAccountNamesRaw ?? {};
   const vaultPassphraseNeeded = vaultPassphraseNeededRaw ?? false;
   const hasVault = vaultAccounts.length > 0;
+  // Deep Audit 2 (C-F8): a locked vault used to show four bare "–"
+  // rows with nothing saying why. The locked line below names it,
+  // matching the Activity pattern ("Locked. Unlock to see activity.").
+  const isLocked = vaultStateRaw === 'locked';
   // S3-A (P1 item 8, F28): the backup-completion state — set when the
   // phrase is revealed on the Backup screen or a set of backup shares
   // is created. Read on mount; navigating back here re-reads it.
@@ -625,7 +630,7 @@ export function WalletManagementScreen() {
                   to="/security"
                   className="font-medium text-primary underline underline-offset-4 py-3.5 -my-3.5"
                 >
-                  security settings
+                  Security settings
                 </Link>
                 .
               </p>
@@ -1001,6 +1006,15 @@ export function WalletManagementScreen() {
               <p className="text-sm text-muted-foreground">
                 One address per chain, for the account you are using.
               </p>
+              {isLocked ? (
+                <p className="text-sm text-muted-foreground">
+                  Locked —{' '}
+                  <Link to="/lock" className="font-medium text-primary underline underline-offset-4">
+                    unlock to see addresses
+                  </Link>
+                  .
+                </p>
+              ) : null}
               {/* S3-03: each chain is one full-width Row — logo +
                   name, mono address, copy button — grouped in a
                   bordered row instead of a bare definition list, so
