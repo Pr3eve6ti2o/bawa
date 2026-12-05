@@ -931,7 +931,7 @@ interface QrCardTemplateMeta {
 
 export const QR_CARD_TEMPLATES: readonly QrCardTemplateMeta[] = [
   { id: 'b', label: 'Paper', hint: 'Clean light card' },
-  { id: 'a', label: 'Dark Teal', hint: 'Closest to the Bitget bar' },
+  { id: 'a', label: 'Dark Teal', hint: 'Dark teal card' },
   { id: 'e', label: 'Sun', hint: 'Bright sun field' },
   { id: 'f', label: 'Ink', hint: 'Dark card, safe code' },
   { id: 'g', label: 'Ticket', hint: 'Two-tone ticket stub' },

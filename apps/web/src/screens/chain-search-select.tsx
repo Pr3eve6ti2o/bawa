@@ -661,7 +661,7 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
                   <li
                     role="presentation"
                     aria-hidden="true"
-                    className="px-4 pb-1 pt-3 text-xs font-bold uppercase tracking-wide text-muted-foreground"
+                    className="px-4 pb-1 pt-3 text-xs font-bold text-muted-foreground"
                   >
                     {group.heading}
                   </li>

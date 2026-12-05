@@ -1,8 +1,7 @@
 # Development Timeline — Bawa Wallet
 
-A professional record of how this project evolved, presented the way
-professional sites present their history: milestones by date, what was built
-in each period, and the key numbers. This document is the written companion to
+A record of how this project evolved: milestones by date, what was built in
+each period, and the key numbers. This document is the written companion to
 the in-app **Development activity** section (`/activity-timeline`), which shows
 the same history as a chart and a day-by-day progress log.
 

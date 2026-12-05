@@ -1622,7 +1622,7 @@ export function DashboardScreen() {
               aria-live="polite"
               onClick={() => void copyPrimaryAddress()}
             >
-              {copyLabel === 'copied' ? 'Copied!' : copyLabel === 'failed' ? "Couldn't copy" : 'Copy'}
+              {copyLabel === 'copied' ? 'Copied' : copyLabel === 'failed' ? "Couldn't copy" : 'Copy'}
             </Button>
           </div>
         )}
@@ -1826,7 +1826,7 @@ export function DashboardScreen() {
             <BawaIcon name="copy" className="size-6" />
           </span>
           <span className="text-xs leading-4 font-medium text-ink">
-            {copyLabel === 'copied' ? 'Copied!' : copyLabel === 'failed' ? "Couldn't copy" : 'Copy'}
+            {copyLabel === 'copied' ? 'Copied' : copyLabel === 'failed' ? "Couldn't copy" : 'Copy'}
           </span>
         </button>
         </div>

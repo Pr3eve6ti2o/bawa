@@ -84,20 +84,20 @@ describe('toast store (Lane P2-B)', () => {
       });
       expect(mounted.div.textContent).toContain('Waiting for wallet…');
       act(() => {
-        toast.update(id, { message: 'Transaction confirmed!', kind: 'success', durationMs: 8000 });
+        toast.update(id, { message: 'Transaction confirmed', kind: 'success', durationMs: 8000 });
       });
       // One toast, rewritten — not a second toast stacked under it.
       expect(mounted.div.querySelectorAll('[role="status"]').length).toBe(1);
-      expect(mounted.div.textContent).toContain('Transaction confirmed!');
+      expect(mounted.div.textContent).toContain('Transaction confirmed');
       expect(mounted.div.textContent).not.toContain('Waiting for wallet…');
       await act(async () => {
         await vi.advanceTimersByTimeAsync(5000);
       });
-      expect(mounted.div.textContent).toContain('Transaction confirmed!');
+      expect(mounted.div.textContent).toContain('Transaction confirmed');
       await act(async () => {
         await vi.advanceTimersByTimeAsync(3000);
       });
-      expect(mounted.div.textContent).not.toContain('Transaction confirmed!');
+      expect(mounted.div.textContent).not.toContain('Transaction confirmed');
     } finally {
       await mounted.cleanup();
     }

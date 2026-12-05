@@ -304,7 +304,7 @@ export function createBtcAdapter(
       networkId,
       String(fee),
       'sat/vB',
-      'Rate per virtual byte; multiply by tx vsize in Phase 4',
+      'Rate per virtual byte; multiply by the transaction size',
       endpoint,
     );
   };

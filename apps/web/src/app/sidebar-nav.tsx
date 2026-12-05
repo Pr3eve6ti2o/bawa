@@ -155,7 +155,7 @@ export function SidebarNav({
             {!collapsed && (
               <p
                 aria-hidden="true"
-                className="px-3 pb-1 pt-4 text-xs font-bold uppercase tracking-wide text-ink/70"
+                className="px-3 pb-1 pt-4 text-xs font-bold text-ink/70"
               >
                 {group.heading}
               </p>

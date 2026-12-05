@@ -2768,11 +2768,11 @@ export function SendScreen() {
                       index < activeIndex
                         ? 'bg-sun'
                         : index === activeIndex
-                          ? 'bg-coral font-bold'
+                          ? 'bg-sun font-bold'
                           : 'bg-paper'
                     }`}
                   >
-                    {index < activeIndex ? '✓' : index + 1}
+                    {index < activeIndex ? <BawaIcon name="check" className="size-4" /> : index + 1}
                   </span>
                   {index < steps.length - 1 && (
                     <span aria-hidden="true" className="mx-1 flex-1 border-t border-ink" />

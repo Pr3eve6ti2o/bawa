@@ -827,7 +827,7 @@ export function AddTokenDialog({
               <Fragment key={group.heading}>
                 <li
                   aria-hidden="true"
-                  className="px-3 pb-1 pt-3 text-xs font-bold uppercase tracking-wide text-ink/70"
+                  className="px-3 pb-1 pt-3 text-xs font-bold text-ink/70"
                 >
                   {group.heading}
                 </li>

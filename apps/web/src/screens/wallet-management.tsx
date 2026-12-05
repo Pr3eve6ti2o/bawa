@@ -835,7 +835,7 @@ export function WalletManagementScreen() {
                                   {defaultName}
                                 </span>
                               )}
-                              {isCurrent && <Badge>Current</Badge>}
+                              {isCurrent && <Badge variant="primary">Current</Badge>}
                             </span>
                             <span className="flex flex-wrap items-center gap-2">
                               {!isCurrent && (

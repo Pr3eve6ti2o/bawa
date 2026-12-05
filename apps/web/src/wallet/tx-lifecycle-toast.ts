@@ -4,7 +4,7 @@
 //
 //   "Waiting for wallet…" → "Transaction submitted / Waiting for
 //   confirmation…" (with the tx hash and a "View on Explorer →" link)
-//   → "Transaction confirmed!" (auto-close 8 s) or "Transaction
+//   → "Transaction confirmed" (auto-close 8 s) or "Transaction
 //   failed" (auto-close 10 s).
 //
 // The toast lives in the module-level store behind the <Toaster />
@@ -94,7 +94,7 @@ export function beginTxLifecycleToast(deps?: TxLifecycleDeps): TxLifecycleHandle
           .then((result) => {
             if (!toast.exists(id)) return;
             if (result.status === 'ok' && result.data.status === 'confirmed') {
-              finish('Transaction confirmed!', 'success', TX_TOAST_CONFIRMED_MS);
+              finish('Transaction confirmed', 'success', TX_TOAST_CONFIRMED_MS);
               return;
             }
             if (result.status === 'ok' && result.data.status === 'failed') {

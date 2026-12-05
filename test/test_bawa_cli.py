@@ -179,7 +179,7 @@ class TestMenuRendering(unittest.TestCase):
     def test_main_menu(self):
         menu = bawa_cli.render_main_menu()
         self.assertIsInstance(menu, str)
-        self.assertIn("Welcome to Bawa!", menu)
+        self.assertIn("Bawa wallet tools.", menu)
 
         titles = (
             "Create an HD",

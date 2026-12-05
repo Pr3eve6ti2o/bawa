@@ -214,7 +214,7 @@ describe('welcome screen \u2014 Popular chains strip removed (Lane J)', () => {
       expect(text).not.toContain('0.123 BTC');
       expect(text).not.toContain('Zero balance');
       expect(text).not.toContain('per ETH');
-      expect(text).toContain('Welcome to Bawa');
+      expect(text).toContain('Your wallet');
       expect(text).toContain('Create a wallet');
       expect(text).toContain('Import a wallet');
     } finally {
@@ -241,7 +241,7 @@ describe('welcome screen — one headline, one line, two cards (P0-4)', () => {
     const mounted = await mountIntro();
     try {
       const text = mounted.div.textContent ?? '';
-      expect(text).toContain('Welcome to Bawa');
+      expect(text).toContain('Your wallet');
       // The one line (plan P0-4): the whole intro is this sentence.
       expect(text).toContain(
         'One recovery phrase for 87 chains. Your keys never leave this device.',

@@ -646,7 +646,7 @@ function CentredQrCard({
       </div>
       <h2
         data-testid="qr-card-title"
-        className={`text-center text-[30px] font-extrabold leading-tight ${titleClassName}`}
+        className={`text-center text-[30px] font-medium leading-tight ${titleClassName}`}
       >
         {title}
       </h2>
@@ -758,7 +758,7 @@ export function QrCardPageHeader({
         </div>
         <h2
           data-testid="qr-card-title"
-          className="font-display text-[22px] font-extrabold leading-tight text-ink"
+          className="font-display text-[22px] font-medium leading-tight text-ink"
         >
           {title}
         </h2>
@@ -957,7 +957,7 @@ export function QrCard({
           <BrandMark
             markClassName="size-10 rounded-[10px] bg-white text-xl"
             markTextClassName="text-qr-teal-deep"
-            textClassName="text-xl font-extrabold text-white"
+            textClassName="text-xl font-medium text-white"
           />
         </div>
       </div>
@@ -1044,7 +1044,7 @@ export function QrCard({
           <div className="min-w-0 space-y-3">
             <h2
               data-testid="qr-card-title"
-              className="font-display text-[34px] font-extrabold leading-tight text-ink"
+              className="font-display text-[34px] font-medium leading-tight text-ink"
             >
               {title}
             </h2>
@@ -1112,7 +1112,7 @@ export function QrCard({
         <QrCardFooter className="text-[15px] text-ink" />
         <BrandMark
           markClassName="size-9 rounded-[8px] bg-ink text-xl"
-          textClassName="font-display text-[22px] font-extrabold text-ink"
+          textClassName="font-display text-[22px] font-medium text-ink"
         />
       </div>
     );
@@ -1162,7 +1162,7 @@ export function QrCard({
         footerClassName="text-center text-[15px] text-ink"
         markClassName="size-9 rounded-[8px] bg-ink text-xl"
         markTextClassName="text-white"
-        brandTextClassName="font-display text-[22px] font-extrabold text-ink"
+        brandTextClassName="font-display text-[22px] font-medium text-ink"
         tokenLogo={tokenLogo}
         chainLogo={chainLogo}
         headerLogoAlt={headerLogoAlt}
@@ -1222,7 +1222,7 @@ export function QrCard({
         footerClassName="text-center text-[15px] text-qr-faint"
         markClassName="size-9 rounded-[8px] bg-sun text-xl"
         markTextClassName="text-ink"
-        brandTextClassName="font-display text-[22px] font-extrabold text-white"
+        brandTextClassName="font-display text-[22px] font-medium text-white"
         tokenLogo={tokenLogo}
         chainLogo={chainLogo}
         headerLogoAlt={headerLogoAlt}

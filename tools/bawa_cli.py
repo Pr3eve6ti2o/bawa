@@ -294,7 +294,7 @@ def route_request(request: str) -> dict | None:
 def render_main_menu() -> str:
     return "\n".join(
         [
-            "Welcome to Bawa! Your AI-powered cryptocurrency development guide.",
+            "Bawa wallet tools.",
             "What would you like to create or work on?",
             "1. [EXISTING TOOL] Create an HD Cryptocurrency Wallet",
             "2. [EXISTING TOOL] Create or Configure a Watch-Only Wallet",

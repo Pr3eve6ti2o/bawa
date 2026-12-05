@@ -264,7 +264,7 @@ Check your local law and keep records.
 
 ## 4. Choose your task and prerequisites
 
-Bawa is a practical open-source reference for HD-wallet generation, watch-only derivation, recovery, tracking and reconciliation—not a hosted wallet, custody service or exchange. The repo's *guide tooling* has **no transaction-construction, signing, broadcast or import tool** — but the example web wallet does: offline signing and EVM broadcast live in `apps/web/src/wallet/send.ts` (first live mainnet send 2026-11-29). This guide is prose only; it does not add those capabilities. This guide is prose only; it does not add those capabilities. [M16-F09]
+Bawa is a practical open-source reference for HD-wallet generation, watch-only derivation, recovery, tracking and reconciliation—not a hosted wallet, custody service or exchange. The repo's *guide tooling* has **no transaction-construction, signing, broadcast or import tool** — but the example web wallet does: offline signing and EVM broadcast live in `apps/web/src/wallet/send.ts` (first live mainnet send 2026-11-29). This guide is prose only; it does not add those capabilities. [M16-F09]
 
 ### Choose your task
 

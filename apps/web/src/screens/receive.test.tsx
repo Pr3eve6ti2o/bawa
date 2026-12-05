@@ -2386,7 +2386,7 @@ describe('receive screen — card style picker (QR-cards programme, Lane E; Lane
       expect(card()?.getAttribute('data-template')).toBe('a');
       expect(buttons[1]?.getAttribute('aria-pressed')).toBe('true');
       expect(buttons[0]?.getAttribute('aria-pressed')).toBe('false');
-      expect(mounted.div.textContent).toContain('Closest to the Bitget bar');
+      expect(mounted.div.textContent).toContain('Dark teal card');
       await act(async () => {
         buttons[2]?.click();
       });

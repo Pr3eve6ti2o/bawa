@@ -2023,7 +2023,7 @@ describe('dashboard screen', () => {
   it('copies the receiving address from the hero Copy button in one tap', async () => {
     // P0-A (plan P0-1, Lane E M8): copy address is 1 tap from Home —
     // the hero carries its own Copy button beside the shortened
-    // address, and the button itself flips to "Copied!" for 2 s on
+    // address, and the button itself flips to "Copied" for 2 s on
     // success, not a status line elsewhere. Receive keeps its own
     // copy button.
     const address = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e';
@@ -2049,7 +2049,7 @@ describe('dashboard screen', () => {
         await new Promise((resolve) => setTimeout(resolve, 0));
       });
       expect(writeText).toHaveBeenCalledWith(address);
-      expect(copy?.textContent).toBe('Copied!');
+      expect(copy?.textContent).toBe('Copied');
       // The label flips back after 2 s.
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 2100));
@@ -2063,7 +2063,7 @@ describe('dashboard screen', () => {
 
   it('copies the receiving address from the Copy action tile in one tap', async () => {
     // P1 item 6: the sixth money action is a Copy tile — same
-    // address, same one-tap copy as the hero button, same "Copied!"
+    // address, same one-tap copy as the hero button, same "Copied"
     // flip. The tile is disabled with no address to copy.
     const address = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e';
     const writeText = vi.fn().mockResolvedValue(undefined);
@@ -2093,7 +2093,7 @@ describe('dashboard screen', () => {
         await new Promise((resolve) => setTimeout(resolve, 0));
       });
       expect(writeText).toHaveBeenCalledWith(address);
-      expect(tile?.textContent).toBe('Copied!');
+      expect(tile?.textContent).toBe('Copied');
     } finally {
       navigatorStub.clipboard = previousClipboard;
       await mounted.cleanup();

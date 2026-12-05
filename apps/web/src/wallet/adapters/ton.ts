@@ -1045,7 +1045,7 @@ export function createTonAdapter(
     // exists. Never invent a fee number — Phase 4 estimates it per message.
     return {
       status: 'unavailable',
-      reason: 'TON fees depend on the unsigned message; estimated in the Phase 4 send flow',
+      reason: 'TON fees depend on the unsigned message; estimated at send time',
     };
   };
 

@@ -2,7 +2,7 @@
 // Lane P2-B (M4): the transaction lifecycle toast — one toast per
 // transaction, updated in place from "Waiting for wallet…" through
 // "Transaction submitted / Waiting for confirmation…" (hash +
-// explorer link) to "Transaction confirmed!" (8 s) or "Transaction
+// explorer link) to "Transaction confirmed" (8 s) or "Transaction
 // failed" (10 s). The confirmation poll is driven by the injected
 // lookup, so no network call fires here.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -130,12 +130,12 @@ describe('transaction lifecycle toast (Lane P2-B)', () => {
       expect(mounted.div.querySelectorAll('[role="status"]').length).toBe(1);
       await advance(mounted.div, 5000);
       expect(lookup).toHaveBeenCalledWith('op', TX_HASH, { devnet: true });
-      expect(mounted.div.textContent).toContain('Transaction confirmed!');
+      expect(mounted.div.textContent).toContain('Transaction confirmed');
       expect(mounted.div.textContent).not.toContain('Waiting for confirmation');
       await advance(mounted.div, 7999);
-      expect(mounted.div.textContent).toContain('Transaction confirmed!');
+      expect(mounted.div.textContent).toContain('Transaction confirmed');
       await advance(mounted.div, 1);
-      expect(mounted.div.textContent).not.toContain('Transaction confirmed!');
+      expect(mounted.div.textContent).not.toContain('Transaction confirmed');
     } finally {
       await mounted.cleanup();
     }
@@ -164,7 +164,7 @@ describe('transaction lifecycle toast (Lane P2-B)', () => {
       expect(mounted.div.textContent).toContain('Waiting for confirmation');
       await advance(mounted.div, 5000);
       expect(lookup).toHaveBeenCalledTimes(2);
-      expect(mounted.div.textContent).toContain('Transaction confirmed!');
+      expect(mounted.div.textContent).toContain('Transaction confirmed');
     } finally {
       await mounted.cleanup();
     }
@@ -314,7 +314,7 @@ describe('transaction lifecycle toast (Lane P2-B)', () => {
       await advance(mounted.div, 5000);
       expect(mounted.div.textContent).toContain('Waiting for confirmation');
       await advance(mounted.div, 5000);
-      expect(mounted.div.textContent).toContain('Transaction confirmed!');
+      expect(mounted.div.textContent).toContain('Transaction confirmed');
     } finally {
       await mounted.cleanup();
     }

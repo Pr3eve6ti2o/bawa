@@ -275,7 +275,7 @@ function readmeFor(profile) {
       ? [
           '## Template',
           '',
-          'This profile is a Phase 8 wallet template. The generator wrote its ' +
+          'This profile is a wallet template. The generator wrote its ' +
             'configuration into `template.json` in this directory: chain set ' +
             '`' + templateChainSummary(profile.template) + '` and features ' +
             templateFeatureSummary(profile.template) + '. The app reads that file at build time: ' +

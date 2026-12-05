@@ -266,7 +266,7 @@ export function createLtcAdapter(
       NETWORK_ID,
       String(Math.max(1, Math.trunc(fastest))),
       'sat/vB',
-      'Rate per virtual byte; multiply by tx vsize in Phase 4',
+      'Rate per virtual byte; multiply by the transaction size',
       endpoint,
     );
   };
