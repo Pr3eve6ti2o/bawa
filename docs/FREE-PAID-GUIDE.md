@@ -2,6 +2,7 @@
 
 > **Written:** 2026-12-05, Bawa UI + Docs 20h programme, Lane D (docs), hands-on, 0 Sol calls.
 > **Checked against:** the code at main `506b5d7f` (`apps/web/src/wallet/chains.ts`, `apps/web/src/wallet/adapters/`, `registry/chains.json`, `registry/capabilities.json`) and the live wallet (live site serves `index-BkxK6gTz.js`).
+> **Folded in 2026-12-05 (Lane DF):** Lane R research record — the gas-fee-optimizer verdict (§2.4) and the DeFiLlama Free rows (§2.9). The CoinGecko, DexScreener, Etherscan-free-tier, Ankr and NodeReal rows were verified against R and needed no change. awesome-coins and Luxas do not appear in this guide; their negative verdicts are recorded in Sources, and the per-finding record is in the Lane DF section report.
 > **What this guide is:** every step of building and running a Bawa wallet, written twice — once for someone with no money to spend (Free) and once for someone who can pay (Paid). No step ends in a dead end. No step says "sign up for X" without saying whether X is free.
 > **Prices and limits:** every figure names its check date. A figure older than its check date, or changed on the provider's page, needs a re-check before you rely on it. Never pay from a figure in this guide without opening the provider's own pricing page first.
 > **Rule this guide follows:** one home per fact. The full tier detail for each service lives where a reader of that service looks — RPCs in [docs/13](13-wallet-app-architecture/README.md#live-services-the-app-is-built-from), history indexers in [docs/06](06-tracking/README.md#3-rpc-is-not-an-indexer), prices in [ADR-0007](adr/0007-price-feed-provider.md). This guide summarises those entries and links to them; it does not copy their numbers a second time. The one thing that lives only here is the per-chain decision table (§3): one row per payable chain, Free and Paid side by side.
@@ -98,6 +99,24 @@ Two chains in the payable set have no free price fallback at all: **Songbird** a
 
 There is no gas API to buy. The wallet estimates gas with `eth_estimateGas` against the chain's own RPC (§2.1), and reads the gas price from the same RPC. Gas costs whatever the chain charges at the time — the RPC call itself is free (it is one of the calls in §2.1's budget). If the RPC is slow or throttled, the fee preview is slow too; the fix is a better RPC, not a gas service.
 
+The fee tiers are not missing. The wallet already has a Slow / Standard / Fast chooser on the Send screen (`apps/web/src/screens/send.tsx:528` `feeTierId`, `:3461` chooser), with the fee breakdown on the review screen (`screens/send-review.tsx:39-46`) and G-02 pre-send simulation live. Per the Lane R evaluation, the tiers are the same shape as the gas-fee-optimizer plugin's (Slow 10th percentile / Standard 50th / Fast 75th) with the same EIP-1559 maths — Max Fee = Base Fee + Priority Fee — so the plugin validates the existing design; it does not fill a gap.
+
+The gas price can also be read with `eth_feeHistory` from any no-key public RPC. The five public endpoints the gas-fee-optimizer plugin reads that way — `eth.llamarpc.com`, `polygon-rpc.com`, `arb1.arbitrum.io`, `mainnet.optimism.io`, `mainnet.base.org` — are verified Free evidence for this guide, with the reliability caveat: public endpoints carry no SLA, and the paid reliability tier is Alchemy / Infura / QuickNode (§2.1). Three of the five are already in §3 as those chains' own public RPCs.
+
+What a transaction costs in gas units (EVM-family reference, approximate — the chain and the contract decide the exact figure):
+
+| Operation | Gas units |
+| --- | --- |
+| ETH transfer | 21,000 |
+| ERC-20 transfer | about 65,000 |
+| DEX swap | about 150,000 |
+| NFT mint | about 200,000 |
+| Complex DeFi | 300,000+ |
+
+Two shapes from the same plugin are follow-ups, not built yet: (a) a multi-chain compare table (chain | standard | fast | source) on the Send fee step or the Swap quote screen — the wallet has no in-wallet cross-chain fee comparison today; (b) "wait vs execute now" timing advice with historical percentile context (current fee vs the 24-hour / 7-day average) — the tiers are live-derived only, with no historical timing. A timing prediction must never be presented as a promise: historical patterns do not guarantee future prices.
+
+The plugin itself was not adopted: it is a Python CLI for Claude Code, covers 5 chains against Bawa's 30, and cannot run in the wallet — only the shapes above were taken, re-implemented against Bawa's own RPCs.
+
 ### 2.5 Token list and token verification — free, no key
 
 The wallet checks whether a token is verified by membership in a curated list — the Uniswap token-list pattern, chain id + contract address (`apps/web/src/wallet/tokens.ts`, `isVerifiedToken`). No token-list package is imported, no key is needed, and there is nothing to pay for. Token logos are vendored copies of Trust Wallet Assets files (MIT, pinned commit `e8f61783ac6451fa8b7b1b4f72bf4a9607f6872e`) — the app never fetches a logo from the network. See [docs/12](12-chain-registry-and-assets/README.md#logos-actually-vendored-in-the-app).
@@ -119,6 +138,15 @@ Buying crypto inside the wallet goes through third-party providers (Ramp, MoonPa
 ### 2.8 Running your own indexer — the paid-in-work option
 
 If no free or paid hosted indexer covers your chain, the last option is self-hosting: Blockscout (source-available licence since 22 April 2026 — paid hosting and bundling into a product need a commercial licence), Esplora (AGPL-3.0), ElectrumX (open source). Free in licence terms; the cost is servers, an archive node, and the engineering time to keep it running. This is the only route for a chain no provider indexes — including the five blocked chains in §4, if the owner ever decides to unblock one that way.
+
+### 2.9 Free data sources the wallet does not call yet
+
+Two Free data sources belong in this guide even though the wallet does not call them yet: they are the verified Free answer for the next two features (cross-chain route comparison on Swap, staking data for a future Earn tab). They are listed here so a reader does not pay for what is free — and so a future lane does not re-derive them.
+
+| Service | Free | Limit | Paid | When Free runs out |
+| --- | --- | --- | --- | --- |
+| DeFiLlama Bridges (bridge-route data) | No key; lists bridge routes with fee and time per route | No limit is recorded in this record — check DeFiLlama's docs before relying on one | None documented | Nothing to buy. The wallet does not call it yet; it is the Free source for comparing cross-chain routes on the Swap screen (follow-up) |
+| DeFiLlama Yields (staking data) | No key; staking APY data | No limit is recorded in this record — check DeFiLlama's docs before relying on one | None documented | Nothing to buy. The wallet does not call it yet; it is the Free source for staking data, for a future Earn tab (the wallet has no staking UI) |
 
 ## 3. Per-chain decision table — the 30 payable chains
 
@@ -314,3 +342,4 @@ Every price and limit in this guide carries a check date. The rule, from [docs/0
 - Code: `apps/web/src/wallet/chains.ts` (chain records, endpoints, history evidence constants), `apps/web/src/wallet/adapters/` (`nodereal.ts`, `ankr.ts`, `starknet.ts`, `evm.ts`, `index.ts`), `apps/web/src/wallet/payment-chains.ts` (the 30-chain payable set), `apps/web/src/wallet/price-fallbacks.ts` (price order), `registry/chains.json` (87 chains, 174 RPC endpoints), `registry/capabilities.json` (history `IMPLEMENTED_AND_VERIFIED` for 30 chains).
 - Docs: [docs/13](13-wallet-app-architecture/README.md#live-services-the-app-is-built-from) (RPC provider entries), [docs/06](06-tracking/README.md#3-rpc-is-not-an-indexer) (history indexer entries), [ADR-0007](adr/0007-price-feed-provider.md) (price terms), [docs/03 §10](03-tools-and-repositories/README.md#10-canonical-pricing-note) (pricing rule), [CREATE-THIS-SPEC §2](CREATE-THIS-SPEC.md#2-chains--87-not-13-not-22-not-84) (chain counts and RPC verification), [CREATE-THIS-SPEC §7](CREATE-THIS-SPEC.md#7-prices--coingecko-first-never-coingecko-only) (prices), [CREATE-THIS-SPEC §20](CREATE-THIS-SPEC.md#20-owner-configured-api-keys-and-the-relay-proxy--i-have-a-key-what-do-i-do-2026-11-28-docs-audit-lane-a) (keys and proxy).
 - Live probes behind the rows: 2026-11-23 (Lane B keyless history probes), 2026-11-24 (Lane C tier re-checks + Etherscan V2 Linea), 2026-11-28 (Gnosis), 2026-12-01 (Phase 1A Blockscout v2, nine chains), 2026-12-02 (Base blocked re-probe), 2026-12-04 (BSC via NodeReal, Base via Ankr, Aptos indexer, Starknet Starkscan — all probed live against known funded addresses).
+- Research (Lane R, Bawa UI + Docs 20h programme, 2026-12-05; programme research record, not a file in this repo): gas-fee-optimizer evaluation — ADAPT, not adopt (§2.4); DeFiLlama Free rows (§2.9); A2UI audit, 16 findings — only the fee compare-table + historical-context follow-up applies to this guide (§2.4). Two negative verdicts, recorded so they are not re-derived: awesome-coins is stale (last commit 2022-01-11; Cryptopia/Bittrex dead) — taxonomy only, never as an API source; Luxas does not help (autonomous physics-literature → LaTeX-PDF agent, zero wallet/UI/docs relevance).
