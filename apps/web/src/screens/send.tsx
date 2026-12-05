@@ -914,11 +914,19 @@ export function SendScreen() {
         ? (balance.value ?? null)
         : null;
   const amountError =
-    amountBaseUnits !== null &&
-    amountBalanceBaseUnits !== null &&
-    BigInt(amountBaseUnits) > BigInt(amountBalanceBaseUnits)
-      ? 'Amount exceeds available balance.'
-      : null;
+    // Deep Audit 2 (B-F14): a zero amount used to show no inline
+    // error at all — the failure only surfaced as the "Check before
+    // you review" summary after tapping Continue. Zero is the most
+    // common fat-finger case; it gets the same immediate inline
+    // treatment as the over-balance case. (An empty field parses to
+    // null, so no error shows before anything is typed.)
+    amountBaseUnits !== null && BigInt(amountBaseUnits) === 0n
+      ? 'Enter an amount greater than 0.'
+      : amountBaseUnits !== null &&
+          amountBalanceBaseUnits !== null &&
+          BigInt(amountBaseUnits) > BigInt(amountBalanceBaseUnits)
+        ? 'Amount exceeds available balance.'
+        : null;
 
   // Per-row balance for the token picker: the balance is the decision
   // input at pick time, so each row shows its own (the old rows showed
@@ -3002,7 +3010,10 @@ export function SendScreen() {
             variant="secondary"
             onClick={() => setStep(step === 'details' ? 'token' : 'chain')}
           >
-            Change
+            {/* Deep Audit 2 (B-F9): one label, two destinations — the
+                details step changes the token, the token step changes
+                the network. Name the destination. */}
+            {step === 'details' ? 'Change token' : 'Change network'}
           </Button>
         </p>
       )}
@@ -3221,9 +3232,19 @@ export function SendScreen() {
               </p>
             )}
             {ensStatus === 'resolved' && resolvedRecipient !== null && (
-              <p aria-live="polite" className="text-base text-ink">
-                {ensName} → {shortAddress(resolvedRecipient)}
-              </p>
+              <>
+                <p aria-live="polite" className="text-base text-ink">
+                  {ensName} → {shortAddress(resolvedRecipient)}
+                </p>
+                {/* Deep Audit 2 (B-F13): the screen tells the user to
+                    "check the full address before sending" while only
+                    showing the shortened one — the full resolved
+                    address sits under the ENS line now, so the check
+                    can actually be done before Review. */}
+                <p className="break-all font-mono text-sm text-muted-foreground">
+                  {resolvedRecipient}
+                </p>
+              </>
             )}
             {/* Lane 3 (UX-major): what the pasted value looks like — the
                 network it belongs to, or a warning when it belongs to
@@ -3483,8 +3504,15 @@ export function SendScreen() {
             )}
             {feeDisplay?.kind === 'rate' && feeEstimate?.ok && (
               <p className="text-sm text-muted-foreground">
+                {/* Deep Audit 2 (B-F15): a rate-only fee cannot be
+                    totalled here — the total depends on the
+                    transaction size, which is only known once the
+                    transaction is built (UTXO selection happens on
+                    Review). Say so, instead of leaving the user to
+                    reach Review with no sense of the cost at all. */}
                 Network fee rate: {feeDisplay.rateText} — the final fee
-                depends on the transaction.
+                depends on the transaction size. The total is shown on
+                Review, once the transaction is built.
               </p>
             )}
             {feeDisplay?.kind === 'rate' && feeEstimate?.ok && (

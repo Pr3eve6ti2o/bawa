@@ -366,8 +366,9 @@ async function openChainPicker(div: HTMLDivElement): Promise<void> {
   // → chain) when it is not there yet.
   let input = div.querySelector('#chain-search') as HTMLInputElement | null;
   if (input === null) {
-    await click(div, 'Change');
-    await click(div, 'Change');
+    // Deep Audit 2 (B-F9): the two steps name their destination now.
+    await click(div, 'Change token');
+    await click(div, 'Change network');
     input = div.querySelector('#chain-search') as HTMLInputElement | null;
   }
   expect(input).not.toBeNull();
@@ -1463,6 +1464,25 @@ describe('send screen', () => {
     }
   });
 
+  it('flags a zero amount inline, before Review is pressed (Deep Audit 2, B-F14)', async () => {
+    // The zero amount used to show no inline error at all — the
+    // failure only surfaced as the "Check before you review" summary
+    // after tapping Continue. It gets the same immediate inline
+    // treatment as the over-balance case now.
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      const amount = await waitForInput(mounted.div, '#send-amount');
+      await act(async () => {
+        setInputValue(amount, '0');
+      });
+      await waitForText(mounted.div, 'Enter an amount greater than 0.');
+      expect(mounted.div.textContent).toContain('Enter an amount greater than 0.');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('flags an over-balance amount inline, before Review is pressed', async () => {
     // Redesign Lane 3: the typed amount is checked against the loaded
     // balance as soon as it parses (Bitget transfer-form pattern) —
@@ -2026,8 +2046,8 @@ describe('send screen', () => {
       expect(mounted.div.textContent).not.toContain('USD Coin');
       // The chain step is two Change taps back, and the picker still
       // offers every chain there.
-      await click(mounted.div, 'Change');
-      await click(mounted.div, 'Change');
+      await click(mounted.div, 'Change token');
+      await click(mounted.div, 'Change network');
       expect(mounted.div.querySelector('#send-chain-heading')).not.toBeNull();
       await openChainPicker(mounted.div);
       // Phase 11, Lane F: the picker offers the template's chains —
@@ -2144,9 +2164,9 @@ describe('send screen', () => {
       expect(mounted.div.textContent).toContain('Step 3 of 6: Address & amount');
       expect(mounted.div.querySelector('#send-recipient')).not.toBeNull();
       expect(mounted.div.querySelector('#send-amount')).not.toBeNull();
-      await click(mounted.div, 'Change');
+      await click(mounted.div, 'Change token');
       expect(mounted.div.textContent).toContain('Step 2 of 6: Token');
-      await click(mounted.div, 'Change');
+      await click(mounted.div, 'Change network');
       expect(mounted.div.textContent).toContain('Step 1 of 6: Chain');
       await pickChain(mounted.div, 'Ethereum');
       expect(mounted.div.textContent).toContain('Step 2 of 6: Token');
@@ -2363,8 +2383,8 @@ describe('send screen', () => {
       expect(rail?.className).not.toContain('lg:sticky');
       // P1 (Lane S1): Send opens on the amount form; step back to the
       // chain step for the heading check.
-      await click(mounted.div, 'Change');
-      await click(mounted.div, 'Change');
+      await click(mounted.div, 'Change token');
+      await click(mounted.div, 'Change network');
       const chainHeading = mounted.div.querySelector('#send-chain-heading');
       expect(chainHeading).not.toBeNull();
       expect(chainHeading?.closest('div')?.className).not.toContain('lg:col-span-3');
@@ -2556,8 +2576,8 @@ describe('send screen beforeunload guard (Lane G3, SE07)', () => {
       // typed yet, so leaving loses nothing.
       expect(dispatchBeforeUnload()).toBe(true);
       // Step back to the chain step: still nothing to lose.
-      await click(mounted.div, 'Change');
-      await click(mounted.div, 'Change');
+      await click(mounted.div, 'Change token');
+      await click(mounted.div, 'Change network');
       expect(mounted.div.textContent).toContain('Choose a network');
       expect(dispatchBeforeUnload()).toBe(true);
     } finally {
@@ -2602,8 +2622,8 @@ describe('send screen beforeunload guard (Lane G3, SE07)', () => {
     setWallet();
     const mounted = await mountScreen();
     try {
-      await click(mounted.div, 'Change');
-      await click(mounted.div, 'Change');
+      await click(mounted.div, 'Change token');
+      await click(mounted.div, 'Change network');
       expect(mounted.div.textContent).toContain('Choose a network');
       const receive = mounted.div.querySelector(
         'a[href="/receive"]',
