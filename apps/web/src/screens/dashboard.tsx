@@ -1686,6 +1686,15 @@ export function DashboardScreen() {
           </span>
         </button>
         </div>
+        {/* Deep Audit 2 (U-TILE): the disabled tiles used to explain
+            themselves only via hover title — on a phone there is no
+            hover, so greyed Send/Swap/Scan looked broken with no
+            explanation. The reason is visible under the row now. */}
+        {viewingWatchOnly ? (
+          <p className="text-sm text-muted-foreground">
+            Send, Swap and Scan need a wallet that can sign — this one is watch-only.
+          </p>
+        ) : null}
       </section>
 
       {/* §5.7 (U2a): Recent Activity is back beside the Tokens list,

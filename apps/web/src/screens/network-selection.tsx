@@ -218,11 +218,15 @@ export function NetworkSelectionScreen() {
               tabs. The old tablist/tab roles promised tabpanels that
               do not exist; the arrow-key nav is the radiogroup
               pattern, so it stays. */}
-          <div
-            role="radiogroup"
-            aria-label="Chain families"
-            className="flex flex-nowrap gap-1 overflow-x-auto rounded-flat-lg border border-ink bg-paper p-1"
-          >
+          {/* Deep Audit 2 (A-F14): the strip used to end mid-label
+              with no hint it scrolls. The right-edge fade + end
+              padding say so. */}
+          <div className="relative">
+            <div
+              role="radiogroup"
+              aria-label="Chain families"
+              className="flex flex-nowrap gap-1 overflow-x-auto rounded-flat-lg border border-ink bg-paper p-1 pe-6"
+            >
             {FAMILY_TABS.map((tab) => (
               <button
                 key={tab.id}
@@ -271,6 +275,8 @@ export function NetworkSelectionScreen() {
                 {`${tab.label} (${familyLists[tab.id].length})`}
               </button>
             ))}
+            </div>
+            <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-6 rounded-r-flat-lg bg-gradient-to-l from-paper to-transparent" />
           </div>
           {/* Desktop layout (desktop-layout-v2): the Mainnet lists run
               in two columns at lg — a single 87-row column stretched
@@ -517,10 +523,17 @@ function RpcEndpointManager() {
           value={selectedChain}
           onChange={setSelectedChain}
           id="rpc-chain"
+          // Deep Audit 2 (C-F5): the main Networks search is already
+          // "Search chains" — this picker takes its own name.
+          ariaLabel="Search chains for RPC settings"
         />
-        <p className="text-sm text-muted-foreground">
-          Dogecoin: built-in failover, no custom RPC.
-        </p>
+        {/* Deep Audit 2 (C-F12): the Dogecoin note is Dogecoin-only
+            — it used to show under every chain in the RPC picker. */}
+        {selectedChain === 'doge' && (
+          <p className="text-sm text-muted-foreground">
+            Dogecoin: built-in failover, no custom RPC.
+          </p>
+        )}
         <div className="flex flex-wrap items-end gap-2">
           <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-medium">
             Custom RPC URL

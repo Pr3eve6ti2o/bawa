@@ -289,6 +289,7 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
   allowAll = false,
   isDisabled,
   recordLastUsed = true,
+  ariaLabel = 'Search chains',
 }: {
   /** Every chain the picker may offer, in display order. */
   chains: readonly ChainId[];
@@ -314,6 +315,10 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
       chain used to rewrite `bawa:last-used-chain`, so the Swap
       screen's own From default moved with no Swap action at all. */
   recordLastUsed?: boolean;
+  /** Accessible name for the search combobox. The Networks screen
+      renders two "Search chains" controls (the main search and the
+      RPC manager's picker), so the RPC one takes its own name. */
+  ariaLabel?: string;
 }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
@@ -552,7 +557,7 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
             open && activeId !== null ? `${id}-option-${activeId}` : undefined
           }
           aria-autocomplete="list"
-          aria-label="Search chains"
+          aria-label={ariaLabel}
           value={inputValue}
           onChange={(event) => {
             const nextQuery = event.target.value;
