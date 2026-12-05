@@ -1,6 +1,6 @@
-# Bawa Documentation
+# Bawa Documentation — Docs 01–16 map
 
-The single entry point for Bawa documentation is [index.md](index.md); this guide remains the Docs 01–16 map.
+The single entry point for Bawa documentation is [index.md](index.md). This page maps only the sixteen numbered guide sections (Docs 01–16) and the supporting and platform guides listed below — it is not a second index.
 
 Each README is organised around a job. Read only what you need, then follow the links when you need to go deeper.
 

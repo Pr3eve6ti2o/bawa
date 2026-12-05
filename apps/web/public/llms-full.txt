@@ -3,9 +3,9 @@
 
 ## 1. Purpose and baseline
 
-Bawa (`Pr3eve6ti2o/bawa`, `main` line, tip `d436dfe3` (fix-audit-3 merged 2026-12-03 at `5679d67c`; fix-remainders merged 2026-12-04)) is the AI Wallet Builder’s wallet-engine and canonical-guide repository: one plain request should produce a real, buildable project. It is not a demonstrated full transaction wallet. (The `panel-rebuild/adopt-proper` line no longer exists on the remote — verified 2026-11-30: the remote carries `main`, `panel-rebuild/token-gaps`, `survey-followthrough-merge`, `gh-pages` and `dependabot/*` only. The `panel-rebuild/token-gaps` line was fully merged into `main` (tip `f386105f`, zero unique commits — verified 2026-12-02, fix-audit-2 Lane E) and is kept only as a remote branch by owner order. Its saved mobile UI is preserved as tag `save/mobile-2026-11-26` (`f5a5f19`); this file tracks the `main` line the guide is written against.)
+Bawa (`Pr3eve6ti2o/bawa`, `main` line, tip `5752aa86` (docs-refresh-3 merged 2026-12-05 at `a3a1f4e0`; timeline-regen commit `5752aa86`)) is the AI Wallet Builder’s wallet-engine and canonical-guide repository: one plain request should produce a real, buildable project. It is not a demonstrated full transaction wallet. (The `panel-rebuild/adopt-proper` line no longer exists on the remote — verified 2026-11-30: the remote also carries short-lived programme branches — `docs-followups`, `g02-presend-simulation`, `payment-allowlist-bscbase`, `registry-regen`, `starknet-poll-10s` (verified 2026-12-05, docs-completeness audit) — alongside `main`, `panel-rebuild/token-gaps`, `survey-followthrough-merge`, `gh-pages` and `dependabot/*`; this restructure runs on `docs-restructure`. The `panel-rebuild/token-gaps` line was fully merged into `main` (tip `f386105f`, zero unique commits — verified 2026-12-02, fix-audit-2 Lane E) and is kept only as a remote branch by owner order. Its saved mobile UI is preserved as tag `save/mobile-2026-11-26` (`f5a5f19`); this file tracks the `main` line the guide is written against.)
 
-**Honesty state:** As of 2026-11-30, offline signing for BTC/ETH/TRX/TON/SOL exists in `apps/web/src/wallet/send.ts` (`signBtcOffline`, `signTrxOffline`, `signTonOffline`, `signSolOffline` + `signSplOffline`), and the generalised EVM signer covers all 60 EVM chains; unsigned-transaction builders exist in `tools/mainnet-tx/unsigned-tx.mjs`. `broadcastSigned` submits for EVM chains when the user taps Send (single-tap flow, §73 — the two-step "Sign offline" → "Send now" is gone); non-EVM chains still cannot broadcast. The first two live mainnet attempts on OP Mainnet (2026-11-29) were both refused by the node; the third attempt (2026-11-29 ~21:52 IST) SUCCEEDED — 0.000048964274351392 ETH sent, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250, receipt status 1 (see `docs/DECISIONS.md` §73 "Live validation" and `docs/SEND-FLOW.md` §11.7). Swap execution is now implemented (§74, 2026-11-30): LI.FI + Velora quotes, exact-amount ERC-20 approval, offline signing, broadcast → submitted → confirmed with explorer link; gas.zip refuel and the Add Token rebuild are live too. Survey follow-through (§75, 2026-11-29) added the Kenning lookalike defence in Send and price alerts V1 (foreground only — no server, no background push). (Devnet TON test sends have run: `DEVNET-ISSUES.md:50-66` — repo root, not `docs/`.) A debug APK was built, installed and launched on an emulator at Step 3; welcome and import screens were verified visually. The current Step 6 debug APK has not been installed or launched. The on-device Add-button acceptance path remains **NOT VERIFIED** (taps were swallowed under TCG emulation). Android Steps 3–6 are done: the Step 3 data layer over the Step 1 JSON export (87 chains, 174 RPCs, 4 testnets, 22 tokens, 381 unit tests (re-counted and re-executed 2026-12-03 on the merged fix-audit-3 tree — 354 app + 27 core across 32 files, testDebugUnitTest 354/354 + testReleaseUnitTest 354/354 + core testDebugUnitTest 27/27 + testReleaseUnitTest 27/27, 0 failures; was 318 at main `0a1963f2`, fix-audit-2 Lane A — 303 app + 15 core; 295 at `41091d58` after the Lane 4C merge; 267 at the audit base + 28 new Lane 4C tests)); Step 4 Trust Wallet Core 4.8.4 AAR built from source, commit `f9f312b`, 2026-11-28 — `apps/android/core/libs/wallet-core-4.8.4.aar`, `ENGINE_BINDING_AVAILABLE` is `true`, on-device derivation is bound, not stubbed (see `apps/android/TWC-AAR.md`); Steps 5–6 live balances, prices and history over keyless sources, on-device derivation behind the fixture gate, Receive QR + scanner. The on-device fixture gate has run on-device on emulator AVD `p1c` and PASSED (Phase 1C, 2026-12-01; ETH index-0 from the repo test xpub = published fixture `0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7`); it has not run on physical hardware. Recovery rehearsal has never been executed. Existing helpers do not establish end-to-end transaction capability. Never describe documentation as implemented or untested features as working. Never mark mainnet/production readiness **PASS**.
+**Honesty state:** As of 2026-11-30, offline signing for BTC/ETH/TRX/TON/SOL exists in `apps/web/src/wallet/send.ts` (`signBtcOffline`, `signTrxOffline`, `signTonOffline`, `signSolOffline` + `signSplOffline`), and the generalised EVM signer covers all 60 EVM chains; unsigned-transaction builders exist in `tools/mainnet-tx/unsigned-tx.mjs`. `broadcastSigned` submits for EVM chains when the user taps Send (single-tap flow, §73 — the two-step "Sign offline" → "Send now" is gone); non-EVM chains still cannot broadcast. The first two live mainnet attempts on OP Mainnet (2026-11-29) were both refused by the node; the third attempt (2026-11-29 ~21:52 IST) SUCCEEDED — 0.000048964274351392 ETH sent, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250, receipt status 1 (see `docs/DECISIONS.md` §73 "Live validation" and `docs/SEND-FLOW.md` §11.7). Swap execution is now implemented (§74, 2026-11-30): LI.FI + Velora quotes, exact-amount ERC-20 approval, offline signing, broadcast → submitted → confirmed with explorer link; gas.zip refuel and the Add Token rebuild are live too. Survey follow-through (§75, 2026-11-29) added the Kenning lookalike defence in Send and price alerts V1 (foreground only — no server, no background push). (Devnet TON test sends have run: `DEVNET-ISSUES.md:50-66` — repo root, not `docs/`.) A debug APK was built, installed and launched on an emulator at Step 3; welcome and import screens were verified visually. The current Step 6 debug APK has not been installed or launched. The on-device Add-button acceptance path remains **NOT VERIFIED** (taps were swallowed under TCG emulation). Android Steps 3–6 are done: the Step 3 data layer over the Step 1 JSON export (87 chains, 174 RPCs, 4 testnets, 23 tokens, 381 unit tests (re-counted and re-executed 2026-12-03 on the merged fix-audit-3 tree — 354 app + 27 core across 32 files, testDebugUnitTest 354/354 + testReleaseUnitTest 354/354 + core testDebugUnitTest 27/27 + testReleaseUnitTest 27/27, 0 failures; was 318 at main `0a1963f2`, fix-audit-2 Lane A — 303 app + 15 core; 295 at `41091d58` after the Lane 4C merge; 267 at the audit base + 28 new Lane 4C tests)); Step 4 Trust Wallet Core 4.8.4 AAR built from source, commit `f9f312b`, 2026-11-28 — `apps/android/core/libs/wallet-core-4.8.4.aar`, `ENGINE_BINDING_AVAILABLE` is `true`, on-device derivation is bound, not stubbed (see `apps/android/TWC-AAR.md`); Steps 5–6 live balances, prices and history over keyless sources, on-device derivation behind the fixture gate, Receive QR + scanner. The on-device fixture gate has run on-device on emulator AVD `p1c` and PASSED (Phase 1C, 2026-12-01; ETH index-0 from the repo test xpub = published fixture `0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7`); it has not run on physical hardware. Recovery rehearsal has never been executed. Existing helpers do not establish end-to-end transaction capability. Never describe documentation as implemented or untested features as working. Never mark mainnet/production readiness **PASS**.
 
 ## 2. Read order
 
@@ -37,10 +37,10 @@ For Web/Android UI selection, consult `docs/UI-TEMPLATE-REGISTRY.yaml` and `docs
 | Request | Profile | Read first (exact doc paths) | Existing scripts/tools | Status/limits |
 | --- | --- | --- | --- | --- |
 | Create an HD wallet | `hd-wallet-cli` | `ai/prompts/create-hd-wallet.md`; `docs/01-fundamentals/README.md`; `docs/SECURITY.md` | Shared builder; `python3 tools/make_wallet.py`; `python3 tools/decrypt_seed.py` | Validated profile. Interactive generator uses Trust Wallet Core 4.9.3 WASM; this is not evidence of transaction functionality. |
-| Build the Android watch-only starter (no on-device wallet creation) | `android-wallet` | `ai/prompts/create-android-wallet.md`; `docs/android-wallet/ANDROID-GUIDE.md`; `templates/android/UPSTREAM.md` | Explicit-profile generation (`node scripts/generate-project.mjs android-wallet`), not the one-prompt builder; `apps/android` | On-device wallet creation is NOT available: no vault design, no screen wires `CoreWalletEngine.createWallet` — create wallets with the repo tools (`tools/make_wallet.py`, `tools/hdwallet-gen/generate.js`) and import only the extended public key. The one-prompt planner therefore rejects Android `create` requests (`create: NOT_SUPPORTED` in `registry/profiles.json`). Watch-only UI starter plus Steps 3–6: the Step 3 data layer (87 chains, 174 RPCs, 4 testnets, 22 tokens), Step 4 Trust Wallet Core 4.8.4 AAR (commit `f9f312b`, 2026-11-28 — AAR in-tree, `ENGINE_BINDING_AVAILABLE` is `true`, on-device derivation bound; see `apps/android/TWC-AAR.md`), Steps 5–6 live balances, prices and history over keyless sources, on-device derivation behind the fixture gate, Receive QR + scanner. 381 unit tests, all passing (354 app + 27 core across 32 files; re-counted and re-executed 2026-12-03 on the merged fix-audit-3 tree — testDebugUnitTest 354/354 + testReleaseUnitTest 354/354 + core testDebugUnitTest 27/27 + testReleaseUnitTest 27/27, 0 failures; was 318 at main `0a1963f2`, fix-audit-2 Lane A — 303 app + 15 core; 295 at `41091d58` after the Lane 4C merge; 267 at the audit base + 28 new Lane 4C tests). Debug APK built at Step 6; emulator launch was verified at Step 3 and has not been re-run for the Step 6 APK. On-device Add-button acceptance **NOT VERIFIED**; the fixture gate has run on-device on emulator AVD `p1c` and PASSED (Phase 1C, 2026-12-01); it has not run on physical hardware. “professional” is a target, not a readiness claim. |
+| Build the Android watch-only starter (no on-device wallet creation) | `android-wallet` | `ai/prompts/create-android-wallet.md`; `docs/android-wallet/ANDROID-GUIDE.md`; `templates/android/UPSTREAM.md` | Explicit-profile generation (`node scripts/generate-project.mjs android-wallet`), not the one-prompt builder; `apps/android` | On-device wallet creation is NOT available: no vault design, no screen wires `CoreWalletEngine.createWallet` — create wallets with the repo tools (`tools/make_wallet.py`, `tools/hdwallet-gen/generate.js`) and import only the extended public key. The one-prompt planner therefore rejects Android `create` requests (`create: NOT_SUPPORTED` in `registry/profiles.json`). Watch-only UI starter plus Steps 3–6: the Step 3 data layer (87 chains, 174 RPCs, 4 testnets, 23 tokens), Step 4 Trust Wallet Core 4.8.4 AAR (commit `f9f312b`, 2026-11-28 — AAR in-tree, `ENGINE_BINDING_AVAILABLE` is `true`, on-device derivation bound; see `apps/android/TWC-AAR.md`), Steps 5–6 live balances, prices and history over keyless sources, on-device derivation behind the fixture gate, Receive QR + scanner. 381 unit tests, all passing (354 app + 27 core across 32 files; re-counted and re-executed 2026-12-03 on the merged fix-audit-3 tree — testDebugUnitTest 354/354 + testReleaseUnitTest 354/354 + core testDebugUnitTest 27/27 + testReleaseUnitTest 27/27, 0 failures; was 318 at main `0a1963f2`, fix-audit-2 Lane A — 303 app + 15 core; 295 at `41091d58` after the Lane 4C merge; 267 at the audit base + 28 new Lane 4C tests). Debug APK built at Step 6; emulator launch was verified at Step 3 and has not been re-run for the Step 6 APK. On-device Add-button acceptance **NOT VERIFIED**; the fixture gate has run on-device on emulator AVD `p1c` and PASSED (Phase 1C, 2026-12-01); it has not run on physical hardware. “professional” is a target, not a readiness claim. |
 | Create a Bitcoin watch-only wallet | `watch-only-wallet` | `ai/prompts/create-watch-only-wallet.md`; `docs/01-fundamentals/README.md`; `docs/TESTING.md` | Shared builder; `tools/hdwallet-gen/derive.js`; `tools/hdwallet-gen/derive-daemon.js`; `tools/hdwallet-gen/compare.js` | Validated profile, scoped to BTC for this request. Public roots only; no secret inputs or signing. |
 | Create a Bitcoin wallet | `bitcoin-wallet` | `ai/prompts/create-bitcoin-wallet.md`; `docs/01-fundamentals/README.md`; `docs/SECURITY.md` | Shared builder | Validated profile; BTC scaffolding does not establish spending or broadcast capability. |
-| Create a Web wallet | `web-wallet` | `ai/prompts/create-web-wallet.md`; `docs/web-wallet/WEB-GUIDE.md`; `templates/web/UPSTREAM.md` | Shared builder; `apps/web` | Starter with in-browser wallet generation/recovery (`create-wallet` and `mnemonic-backup` screens), offline signing for BTC/ETH/TRX/TON/SOL + 60 EVM chains (broadcast implemented for EVM via `broadcastSigned`; non-EVM still cannot broadcast), swap execution (§74: LI.FI + Velora quotes, exact-amount approval, offline signing, broadcast and confirmation), and read-only balances/history via `apps/web/src/wallet/adapters/`. Vitest on 2026-12-04: 178 test files — 4,613 passed + 5 skipped at main `a3a9a246` (follow-ups, re-run first-hand on mild-elm, Node v22.23.4, 88.60 s; was 172 test files — 4,463 passed + 5 skipped at main `d436dfe3`, fix-remainders merge, CI web job run 47204035334 attempt 2; was 171 test files — 4,393 passed + 5 skipped at the merged fix-audit-3 tip `9a8c5477`, 2026-12-03, final re-pin pass, first-hand on mild-elm, Node v22.23.4, 90.43 s; was 163 test files — 4,151 passed + 5 skipped at main `4f9b33d9`, 2026-12-02, third deep audit, REDO 2; was 4,141 passed + 5 skipped at `0a1963f2`, 101.81 s, first-hand, fix-audit-2 Lane A on mild-elm, Node v22.23.4; was 137 files — 3,728 passed + 5 skipped at token-gaps `2675504a`, 2026-11-30, with 32 sandbox timeout failures proven environment artefacts by reference comparison against pristine `9ff381eb` — see DECISIONS §74). Full-suite runs in this sandbox are timeout-prone: the same code passes on a full VM, and an external audit run on a 1-CPU sandbox (Node 22.23.5) passed all 130 files, 3,599 passed + 5 skipped in 564 s — so sandbox results vary with machine load, not just CPU count. Treat a clean pass on a quieter/full VM as the reference, and a sandbox timeout cluster as an environment artefact until a reference comparison proves otherwise (earlier figure history: `docs/evidence/agents-table-history.md`). A price feed exists (CoinGecko, see ADR-0007, docs/adr/0007-price-feed-provider.md, and apps/web/src/wallet/prices.ts). The send preview estimates gas via `eth_estimateGas` (W-02, DECISIONS §77); the price feed is not a fee estimate. The first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250 — see `docs/DECISIONS.md` §73 "Live validation"); the first two attempts were node-refused (see `docs/SEND-FLOW.md` §11.7). |
+| Create a Web wallet | `web-wallet` | `ai/prompts/create-web-wallet.md`; `docs/web-wallet/WEB-GUIDE.md`; `templates/web/UPSTREAM.md` | Shared builder; `apps/web` | Starter with in-browser wallet generation/recovery (`create-wallet` and `mnemonic-backup` screens), offline signing for BTC/ETH/TRX/TON/SOL + 60 EVM chains (broadcast implemented for EVM via `broadcastSigned`; non-EVM still cannot broadcast), swap execution (§74: LI.FI + Velora quotes, exact-amount approval, offline signing, broadcast and confirmation), and read-only balances/history via `apps/web/src/wallet/adapters/`. Vitest on 2026-12-05: 184 test files — 4,722 passed + 5 skipped at main `1f8bcb64` (docs-refresh-3, registry regeneration + G-02 pre-send simulation, recorded in `docs/index.md` and `docs/CREATE-THIS-SPEC.md` §0; was 178 test files — 4,613 passed + 5 skipped at main `a3a9a246`, 2026-12-04, follow-ups, re-run first-hand on mild-elm, Node v22.23.4, 88.60 s; was 172 test files — 4,463 passed + 5 skipped at main `d436dfe3`, fix-remainders merge, CI web job run 47204035334 attempt 2; was 171 test files — 4,393 passed + 5 skipped at the merged fix-audit-3 tip `9a8c5477`, 2026-12-03, final re-pin pass, first-hand on mild-elm, Node v22.23.4, 90.43 s; was 163 test files — 4,151 passed + 5 skipped at main `4f9b33d9`, 2026-12-02, third deep audit, REDO 2; was 4,141 passed + 5 skipped at `0a1963f2`, 101.81 s, first-hand, fix-audit-2 Lane A on mild-elm, Node v22.23.4; was 137 files — 3,728 passed + 5 skipped at token-gaps `2675504a`, 2026-11-30, with 32 sandbox timeout failures proven environment artefacts by reference comparison against pristine `9ff381eb` — see DECISIONS §74). Full-suite runs in this sandbox are timeout-prone: the same code passes on a full VM, and an external audit run on a 1-CPU sandbox (Node 22.23.5) passed all 130 files, 3,599 passed + 5 skipped in 564 s — so sandbox results vary with machine load, not just CPU count. Treat a clean pass on a quieter/full VM as the reference, and a sandbox timeout cluster as an environment artefact until a reference comparison proves otherwise (earlier figure history: `docs/evidence/agents-table-history.md`). A price feed exists (CoinGecko, see ADR-0007, docs/adr/0007-price-feed-provider.md, and apps/web/src/wallet/prices.ts). The send preview estimates gas via `eth_estimateGas` (W-02, DECISIONS §77); the price feed is not a fee estimate. The first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250 — see `docs/DECISIONS.md` §73 "Live validation"); the first two attempts were node-refused (see `docs/SEND-FLOW.md` §11.7). |
 | Create a multi-chain (BTC/ETH/TRX/TON) wallet | `multichain-wallet` | `ai/prompts/create-multichain-wallet.md`; `docs/01-fundamentals/README.md`; `docs/TESTING.md` | Shared builder | Validated profile; scaffolding does not prove end-to-end operation on all four chains. |
 | Create an EVM wallet | `evm-wallet` | `ai/prompts/create-evm-wallet.md`; `docs/01-fundamentals/README.md`; `docs/SECURITY.md` | Shared builder | Validated profile; EVM scaffolding is not verified transaction functionality. |
 | Create a payment tracker | None — AI-guided implementation | `docs/06-tracking/README.md`; `docs/07-payment-tracking/README.md`; `docs/08-security-recovery/README.md`; `docs/RECOVERY.md` | No implemented tracker product; read-only transaction history display exists in `apps/web` via adapters | **DOCUMENTED_NOT_TESTED**. Implement from the guides; do not present documentation or a wallet scaffold as a working tracker. |
@@ -174,12 +174,17 @@ Numbered labels (Doc 01, Doc 02, and so on) follow the guide sequence in docs/01
 
 - [Doc 04 — Wallet Generation](04-wallet-generation/README.md) — `DOCUMENTED_NOT_TESTED`.
 - [Doc 05 — Watch-only Derivation](05-watch-only/README.md) — `DOCUMENTED_NOT_TESTED`.
+- [Doc 05 — Watch-only, GUI workflow](05-watch-only/gui-watch-only-workflow.md) — `DOCUMENTED_NOT_TESTED`: TON GUI watch-only import procedure; M-39 OPEN, no verified withdrawal.
+- [Doc 05 — Watch-only, TON testing](05-watch-only/ton-watch-only-testing.md) — `DOCUMENTED_NOT_TESTED`: TON watch-only wallet options, compatibility evidence and safe import procedure (lane T24).
 - [Doc 06 — Wallet Tracking](06-tracking/README.md) — `DOCUMENTED_NOT_TESTED`.
 - [Doc 07 — Payment Tracking](07-payment-tracking/README.md) — `DOCUMENTED_NOT_TESTED`.
 - [Doc 08 — Security & Recovery](08-security-recovery/README.md) — `DOCUMENTED_NOT_TESTED`.
 - [Doc 09 — Signing, Descriptors, PSBT & Hardware](09-signing-and-hardware/README.md) — `DOCUMENTED_NOT_TESTED`.
 - [Doc 10 — Operations & Testing](10-operations-and-testing/README.md) — `DOCUMENTED_NOT_TESTED`.
 - [Doc 14 — Wallet App Implementation](14-wallet-app-implementation/README.md) — `DOCUMENTED_NOT_TESTED`.
+- [Refresh failure runbook](runbooks/refresh-failure.md) — `DOCUMENTED_NOT_TESTED`: refresh failure states and triage.
+- [TON refresh runbook](runbooks/ton-refresh.md) — `DOCUMENTED_NOT_TESTED`: TON flakiness.
+- [Price feed runbook](runbooks/price-feed.md) — `DOCUMENTED_NOT_TESTED`: price feed by reference only.
 - [RECOVERY](RECOVERY.md) — `DOCUMENTED_NOT_TESTED`: recovery guidance, via the reference catalogue.
 - [Create the example wallet](CREATE-EXAMPLE-WALLET.md) — `DOCUMENTED_NOT_TESTED`: create the pre-built example web wallet from a clean checkout.
 
@@ -198,6 +203,18 @@ Numbered labels (Doc 01, Doc 02, and so on) follow the guide sequence in docs/01
 - [Tools](TOOLS.md) — persistent installs on the development VM (mmdc / Mermaid CLI path, install and verify commands); never install tools under `/tmp`.
 - [UI/UX catalogue](UI-UX-CATALOGUE.md) — `DOCUMENTED_NOT_TESTED`: design reference and the route into `docs/ui-ux-assets/`.
 - [UI template registry](UI-TEMPLATE-REGISTRY.yaml) — `DOCUMENTED_NOT_TESTED`: template metadata.
+- [Inventory](inventory.md) — `DOCUMENTED_NOT_TESTED`: who owns each doc and how fresh it is.
+- [Preview screenshots](preview/README.md) — `DOCUMENTED_NOT_TESTED`: index of the 47 preview PNGs used by the guides and the marketing programme.
+- [Review rules](review-rules.md) — `DOCUMENTED_NOT_TESTED`: per-path rules, severity taxonomy, review workflow.
+- [Style guide](STYLE-GUIDE.md) — `DOCUMENTED_NOT_TESTED`: Bawa style guide (Google developer docs style, adapted to en-GB).
+- [Vault design](vault-design.md) — `DOCUMENTED_NOT_TESTED`: vault envelope, backup/migration, error table, KDF evaluation.
+- [Wallet reference map](wallet-reference-map.md) — `DOCUMENTED_NOT_TESTED`: panel-rebuild research report, transcribed with repo-verified facts.
+- [Reference implementation](IMPLEMENTATION.md) — `DOCUMENTED_NOT_TESTED`: the small, security-conscious reference implementation for one-time creation and watch-only derivation.
+- [Rename map](RENAME-MAP.md) — `DOCUMENTED_NOT_TESTED`: rename map (env/file renames).
+- [Tutorial template](templates/tutorial.md) — `DOCUMENTED_NOT_TESTED`: tutorial template (evidence label, verified-at-commit, security note).
+- [How-to template](templates/how-to.md) — `DOCUMENTED_NOT_TESTED`: how-to template (evidence label, verified-at-commit, security note).
+- [Reference template](templates/reference.md) — `DOCUMENTED_NOT_TESTED`: reference template (evidence label, verified-at-commit, security note).
+- [Explanation template](templates/explanation.md) — `DOCUMENTED_NOT_TESTED`: explanation template (evidence label, verified-at-commit, security note).
 
 ## Explanation — concepts, context, reasons
 
@@ -205,11 +222,31 @@ Numbered labels (Doc 01, Doc 02, and so on) follow the guide sequence in docs/01
 - [Doc 15 — Threat Model & Theft Prevention](15-threat-model-and-theft-prevention/README.md) — `DOCUMENTED_NOT_TESTED`.
 - [Doc 16 — Security Decision Guide](16-security-decision-guide/README.md) — `DOCUMENTED_NOT_TESTED`.
 - [Mainnet](mainnet/MAINNET-GUIDE.md) — `DOCUMENTED_NOT_TESTED`: activation is `EXTERNALLY_DEPENDENT`; §5 SHA staleness is RESOLVED (M-33, 2026-11-10; T07 re-verification note 2026-11-12).
+- [Mainnet guards](mainnet/MAINNET-GUARDS.md) — `DOCUMENTED_NOT_TESTED`: gate mainnet test work (T25) so temporary unfunded credentials can never leak.
+- [Mainnet signing](mainnet/MAINNET-SIGNING.md) — `DOCUMENTED_NOT_TESTED`: local-only signing of T33 unsigned transactions (T35), 11-check preflight; no broadcast capability.
+- [Mainnet unsigned transactions](mainnet/MAINNET-UNSIGNED-TX.md) — `DOCUMENTED_NOT_TESTED`: offline unsigned native-asset transactions (T33), public inputs only.
+- [Mainnet vectors](mainnet/MAINNET-VECTORS.md) — `DOCUMENTED_NOT_TESTED`: pinned mainnet derivation vectors; published test fixtures, never fund.
+- [M-35 rehearsal procedure](mainnet/M35-REHEARSAL-PROCEDURE.md) — `DOCUMENTED_NOT_TESTED`: draft procedure, DO NOT EXECUTE — funding declined, addresses retired.
 - [Capability map](CAPABILITY-MAP.md) — `DOCUMENTED_NOT_TESTED`: what is implemented, implemented-and-tested, documented-but-needs-AI, needs-external, or not implemented.
 - [Mainnet gap assessment](archive/mainnet-gap-assessment.md) — `DOCUMENTED_NOT_TESTED`: honest mainnet readiness per chain; all four chains NOT ready. (Superseded in part 2026-11-29: the first live mainnet send ran on OP Mainnet, so the assessment's "M-35 remains OPEN" line is stale — see `CAPABILITY-MAP.md` §8–§9.)
 - [Branch audit](archive/branch-audit.md) — `DOCUMENTED_NOT_TESTED`: what each of the five branches holds and where they differ.
+- [Archive](archive/README.md) — `DOCUMENTED_NOT_TESTED`: frozen 2026-11-20 evidence map; the archive holds the 2026-11-20 programme reports, lane evidence, diagrams and web-verification records, reached through this index and the sub-indexes below.
+- [Archive — lane evidence](archive/lane-evidence-2026-11-20/README.md) — `DOCUMENTED_NOT_TESTED`: archived lane evidence index (2026-11-20).
+- [Archive — lane F layout evidence](archive/lane-f-layout-evidence-2026-11-20/README.md) — `DOCUMENTED_NOT_TESTED`: archived lane F layout evidence index (2026-11-20).
+- [Archive — web verification](archive/web-verification-2026-11-20/README.md) — `DOCUMENTED_NOT_TESTED`: archived web verification index — frozen 2026-11-20 evidence.
 - [Architecture](../ARCHITECTURE.md) — `DOCUMENTED_NOT_TESTED`: code map, invariants, and boundaries.
 - [Architecture decisions](adr/README.md) — `DOCUMENTED_NOT_TESTED`: numbered decision records (ADRs).
+- [ADR-0001 — Wallet Core pin](adr/0001-wallet-core-pin.md) — engine pin 4.9.3.
+- [ADR-0002 — AI Wallet Builder](adr/0002-ai-wallet-builder.md) — Bawa as AI Wallet Builder (owner pivot 2026-11-10).
+- [ADR-0003 — Mainnet-first](adr/0003-mainnet-first.md) — mainnet-first direction (owner order 2026-11-14).
+- [ADR-0004 — Monorepo by deployable](adr/0004-monorepo-by-deployable.md) — single repository organised by deployable.
+- [ADR-0005 — Adopted libraries](adr/0005-adopted-libraries.md) — adopted libraries for the guide and tools.
+- [ADR-0006 — Use-case split](adr/0006-use-case-split.md) — split the guide into numbered use-case sections.
+- [ADR-0007 — Price feed provider](adr/0007-price-feed-provider.md) — CoinGecko keyless price feed provider.
+- [ADR-0008 — ECDSA residual risk](adr/0008-ecdsa-residual-risk.md) — ECDSA residual-risk acceptance; review date 2027-05-20.
+- [ADR-0009 — fetchjson no-retry](adr/0009-fetchjson-no-retry.md) — single-attempt transport.
+- [ADR-0010 — Guide scope extension](adr/0010-guide-scope-extension.md) — guide scope extension beyond ten sections; supersedes ADR-0006's ten-section scope.
+- [ADR-0011 — E2E root-base build](adr/0011-e2e-root-base-build.md) — E2E root-base build.
 - [How Bawa works](HOW-IT-WORKS.md) — how the repository works, how it starts, and what it can do; three Mermaid diagrams with every box traced to a real file.
 - [Decisions](DECISIONS.md) — owner-delegated decisions register (ECDSA, confirmation policy, merges).
 - [UI/UX Fixes programme](UI-UX-FIXES-PROGRAMME.md) — programme record: 21 items, merged into `panel-rebuild/token-gaps` (merge commit `4eb0242`).
@@ -225,6 +262,11 @@ Numbered labels (Doc 01, Doc 02, and so on) follow the guide sequence in docs/01
 - [Scan QR Fix](SCAN-QR-FIX.md) — fix record: bare-address scan advances and prefills; merged into `panel-rebuild/token-gaps` (merge commit `2e8f128`).
 - [Expansion programme](EXPANSION-PROGRAMME.md) — programme record: diagrams redrawn, captcha merge + FuckCaptcha import onto `main`, Solana sending, 22 → 84 chains, cold-load −43%; merged into `token-gaps` (commit `6c93e66`); `main` `7f9d364`.
 - [Token Verify programme](TOKEN-VERIFY-PROGRAMME.md) — programme record: token verification by contract address, new-chains bug hunt, bundle gate kept, npm audit 9 → 0, all 28 icon-less chains get real icons; merged into `token-gaps` (commit `7f12de4`).
+- [Deep Audit + Devnet E2E programme](DEEP-AUDIT-DEVNET-PROGRAMME.md) — programme record: 5 lanes, merged into `panel-rebuild/token-gaps` (2026-11-23).
+- [Finish the Product programme](FINISH-PRODUCT-PROGRAMME.md) — programme record: merged into `panel-rebuild/token-gaps` (merge commit `8191b2c`).
+- [Send flow](SEND-FLOW.md) — fix-programme reference: the pre-fix send flow at `c631f65`; fix lanes recorded in DECISIONS §59–§60.
+- [Send-fix repo research](SENDFIX-REPO-RESEARCH.md) — research only: reference wallets for Send, fees and camera scan (Lane E); nothing copied.
+- [Custody](custody.md) — custody guarantees/non-guarantees, unlock behaviour, test identities.
 
 ## The builder
 
@@ -261,6 +303,19 @@ Numbered labels (Doc 01, Doc 02, and so on) follow the guide sequence in docs/01
 - [Launch checklist](launch-checklist.md) — `DOCUMENTED_NOT_TESTED`: pre-B-1 checklist.
 - [Release procedure](release-procedure.md) — `DOCUMENTED_NOT_TESTED`: tagged baseline + rollback (full ceremony deferred).
 - [Gap analysis](GAP-ANALYSIS.md) — `DOCUMENTED_NOT_TESTED`: what the wallet still lacks, which public repositories solve each gap (stars and licences checked live 2026-11-23), and where the fix belongs in the guide (Lane E, Deep Audit + Devnet E2E programme, 2026-11-23; gaps 21+ added by the coordinator from Lane B findings).
+- [Security findings](SECURITY-FINDINGS.md) — `DOCUMENTED_NOT_TESTED`: canonical findings register (14 items).
+- [Security audit toolchain](SECURITY-AUDIT-TOOLCHAIN.md) — `DOCUMENTED_NOT_TESTED`: audit toolchain (§6: ecdsa adjudication).
+- [Audit evidence trail](audits/README.md) — `DOCUMENTED_NOT_TESTED`: index of audit and review evidence, mapped to commits.
+- [Watch-only pin history](evidence/05-watch-only-pin-history.md) — `DOCUMENTED_NOT_TESTED`: evidence record: watch-only pin history.
+- [Agents-table history](evidence/agents-table-history.md) — `DOCUMENTED_NOT_TESTED`: evidence record: agents-table history.
+- [Bundle sonda](BUNDLE-SONDA.md) — `DOCUMENTED_NOT_TESTED`: bundle analysis snapshot (2026-11-29, base 6d60fb53); dated figures, not current.
+- [Caching pattern](CACHING-PATTERN.md) — `DOCUMENTED_NOT_TESTED`: caching pattern: history/token-balances/hero-total caches + service worker.
+- [VeloraDEX quote](VELORADEX-QUOTE.md) — `DOCUMENTED_NOT_TESTED`: VeloraDEX quote record (2026-11-29); Velora is wired into the swap UI.
+- [Survey L1 registry report](SURVEY-L1-REGISTRY-REPORT.md) — `DOCUMENTED_NOT_TESTED`: survey L1 registry report (2026-11-29 snapshot; PulseChain API-base split done).
+- [External-tools research notes](EXTERNAL-TOOLS-RESEARCH-NOTES.md) — `DOCUMENTED_NOT_TESTED`: lane D4 research notes: verification method and raw evidence locations.
+- [UI/UX reference research](UI-UX-REFERENCE-RESEARCH.md) — `DOCUMENTED_NOT_TESTED`: historical layout-page UI/UX research (2026-11-18, panel-rebuild/ui-ux).
+- [M9 not built](M9-NOT-BUILT.md) — `DOCUMENTED_NOT_TESTED`: dated M9 record: okx-dex-market NOT-BUILT (live probes 402/401).
+- [Value proposition](VALUE-PROPOSITION.md) — `DOCUMENTED_NOT_TESTED`: README-rewrite wording (marketing-fix Lane 3), claims checked against the build.
 
 ## Open items
 
@@ -276,7 +331,7 @@ The registry covers 87 chains: btc, eth, trx, ton, sol, bsc, matic, arb, op, bas
 
 ## Project structure
 
-Verified against main `1f8bcb64` (2026-12-05, docs-refresh-3; was `cafe6cf0`, 2026-12-04, docs-refresh-2 rebase; was `a3a9a246`, 2026-12-04, docs-refresh-2; was `d436dfe3`, 2026-12-04, fix-remainders R1-pins lane; was the fix-audit-3 merge, 2026-12-03; was `main` at `4f9b33d9`, re-counted 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F20; was `92f92909`, 2026-12-01, round-4 pass).
+Verified against main `5752aa86` (2026-12-05, docs-restructure; was `1f8bcb64`, 2026-12-05, docs-refresh-3; was `cafe6cf0`, 2026-12-04, docs-refresh-2 rebase; was `a3a9a246`, 2026-12-04, docs-refresh-2; was `d436dfe3`, 2026-12-04, fix-remainders R1-pins lane; was the fix-audit-3 merge, 2026-12-03; was `main` at `4f9b33d9`, re-counted 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F20; was `92f92909`, 2026-12-01, round-4 pass).
 Counts are tracked files (`git ls-files`).
 
 ```text
@@ -292,23 +347,23 @@ bawa/
     devnet issues log, performance and security-findings records, and
     the dated 2026-11-18 research reports.
   apps/
-    web/            (500 files) The wallet web app: React 19 + TypeScript
+    web/            (512 files) The wallet web app: React 19 + TypeScript
                     + Vite + vitest. Entry `src/main.tsx`; `src/app`
-                    (routing, shell), `src/screens` (91 files: 47 screens
+                    (routing, shell), `src/screens` (92 files: 47 screens
                     + tests), `src/state` (wallet context; the refresh lives
-                    in wallet-context), `src/wallet` (165 files: chains, vault,
+                    in wallet-context), `src/wallet` (175 files: chains, vault,
                     adapters, send, prices, tokens), `src/engine`
                     (address codecs, boundary,
                     confirmation policy), `src/ui` (components, styles),
-                    `src/assets` (chain/token icons), `e2e/` (21
-                    files: 18 Playwright specs, plus helpers, manifest and png-decode),
+                    `src/assets` (chain/token icons), `e2e/` (22
+                    files: 19 Playwright specs, plus helpers, manifest and png-decode),
                     `scripts/` (wasm copy,
                     palette audit, chains generation).
     android/        (194 files) The Android starter (Kotlin): app, core
                     (derivation/confirmation policy, key validation, the
                     Trust Wallet Core 4.8.4 AAR binding), data layer
                     over the Step 1 JSON export, ui screens and ViewModel.
-  docs/             (285 files) The guide and programme records, in
+  docs/             (303 files) The guide and programme records, in
                     Diátaxis order (see the sections above): numbered
                     docs 01-16, platform guides, reference, evidence,
                     archive. The single entry point is this index.
@@ -474,6 +529,141 @@ those in; do not delete them.
 Run Vale and markdownlint locally before pushing: `vale docs/ README.md
 AGENTS.md CONTRIBUTING.md` and `npx markdownlint-cli2 "**/*.md"`.
 Both must be clean — a red docs job is a red build.
+
+## Gate failure paths
+
+Three gates had no documented fix path (completeness audit 2026-12-05,
+finding #17). The conventions below are traced to the scripts and CI
+steps themselves; the script is the source of truth where they disagree.
+
+### check-wallet-cycles layer rules
+
+Command: `node scripts/check-wallet-cycles.mjs` from the repository
+root (CI `web` job, "Wallet dependency-cycle check"). Exit 0 when the
+graph is clean; exit 1 listing every violation.
+
+Layers are the first path segment under `apps/web/src`, and what each
+may import (`scripts/check-wallet-cycles.mjs:1-50`):
+
+| Layer | May import |
+| --- | --- |
+| `engine` | `engine` |
+| `wallet` | `engine`, `wallet`, `ui` |
+| `state` | `engine`, `wallet`, `state`, `ui` |
+| `screens` | `engine`, `wallet`, `state`, `screens`, `ui` |
+| `app` | `engine`, `wallet`, `state`, `screens`, `ui`, `app`, `assets` |
+| `ui` | `ui` |
+| `assets` | `assets` |
+| (root) | anything (`main.tsx` is the composition entry point) |
+
+Files under any other top-level directory have no layer rule and are
+only checked for cycles. Scope: relative imports only — package
+imports are outside this check, and asset imports (`.png` / `.css` /
+`.svg` / …) are not module edges. Test files (`*.test.*`) are skipped:
+test-only cycles do not ship.
+
+Type-only imports (`import type` / `export type`, or a braced list
+whose every specifier is `type`-prefixed) are not cycle edges —
+TypeScript erases them, so they cannot form a runtime module cycle.
+But the layer check still sees every import, type-only or not: turning
+an import into `import type` fixes a cycle, never a layer violation.
+
+What a failure looks like:
+
+- `path/to/file.ts:<line>: layer violation: <from> imports <to>` — the
+  import breaks the table above.
+- `CYCLE: a -> b -> a` — a runtime import cycle (type-only edges
+  excluded).
+
+How to fix one: remove the import, move the code to a layer the
+importer may use, or move the imported symbol to a layer the importer
+may reach. Do not weaken the check to make a change pass.
+
+### secret-scan failure path
+
+Command: `node scripts/secret-scan.mjs` from the repository root (CI
+`secret-scan` job, every push/PR; the same tool the pre-commit hook
+runs). Exit 0 prints `secret-scan: OK (no secrets found)`; exit 1 on
+any hit.
+
+What counts as a hit (`scripts/secret-scan.mjs`, `secretPatterns` —
+six patterns, indices 0–5): private extended keys (`xprv` / `yprv` /
+`zprv` / `Yprv` / `Zprv` / `tprv` / `uprv` / `vprv` plus 100 or more
+Base58 characters); WIF private keys (51 or 52 Base58 characters);
+seed-material assignment spellings (`mnemonic` / `recovery phrase` /
+`seed phrase` / `private key` / `passphrase` and aliases, with a
+literal value); PEM private-key block headers; a 64-or-longer hex value
+next to a key or seed name; a run of 12 or more consecutive BIP-39
+words.
+
+Deliberately not flagged: a bare 64-hex string (hex length alone
+cannot tell a secret from a hash), bare public addresses and hashes,
+and generic credential words (`password`, `api_key`, `token`, bare
+`secret`) — the gate's contract is wallet seed material. Published
+test vectors are scrubbed before matching. The gate is line-based and
+literal-based, so multiline values (key on one line, value on the
+next) and indirect references (`const mnemonic = getMnemonic()`) are
+not detected.
+
+What a failure looks like: locations only — `  <file>:<line>` on
+stderr, never the matching text. An unreadable file fails at
+`<file>:0`. Scope is the tracked tree; tracked files are always
+scanned, even under build or dependency trees.
+
+How to clear a failure:
+
+1. If it is real secret material, remove it from the file — never
+   commit it. If it is already committed, purge it from history as
+   well: the scanner sees the working tree only, so history alone
+   does not fail the gate, but the secret is still published.
+2. If it is a published test vector or fixture, add an allowlist entry
+   to `secretAllowlist` in `scripts/secret-scan.mjs` — one entry per
+   file + pattern + exact line (`linePrefix` only for
+   dependency-name lines whose version moves) — with a comment
+   recording why the line is not a real secret.
+3. There is no CLI flag to suppress a hit; the allowlist is the only
+   escape hatch. Do not reword a secret to dodge the pattern — that
+   hides the secret, it does not remove it.
+
+### Activity-timeline `--check` failure path
+
+Command: `node apps/web/scripts/generate-activity-timeline.mjs
+--check` from the repository root (CI `web` job, "Activity-timeline
+drift check (C-H01)"). Exit 1 when
+`apps/web/src/wallet/activity-timeline-data.ts` drifts from the
+checkout's git history.
+
+How to fix it: regenerate in the same change — from `apps/web`, run
+`node scripts/generate-activity-timeline.mjs` (no `--check`), which
+rewrites the data file from git history, and commit the regenerated
+file. Never hand-edit the data file. The file is also regenerated as
+an explicit step of `npm run build` in `apps/web`, so a build produces
+a fresh file — but the committed file is what `--check` verifies, so
+regenerate and commit it in the change. Note: `--check` fails, rather
+than passing vacuously, when `.git` is unavailable.
+
+### Drift marker semantics
+
+The drift step extracts the marker from the FIRST line in
+`WALLET_BUILDER.md` containing `Generated `, with a greedy `sed`
+(`.github/workflows/ci.yml`, `docs-checks` job):
+
+```text
+marker=$(grep -F "Generated " WALLET_BUILDER.md | head -1 | sed -n 's/.*from chains.ts at \([0-9a-f]*\).*/\1/p')
+```
+
+Because `.*` is greedy, the LAST `from chains.ts at <hex>` on that
+line is the operative marker. At the 2026-12-05 tip there is exactly
+one such line (`WALLET_BUILDER.md:140`), and the extraction yields
+`cafe6cf0` — the newest re-verification on the line.
+
+Rule: when recording a re-verification, append the new `from
+chains.ts at <hex>` AFTER the newest one on the line — at the end,
+never before it. A note naming an older commit placed after the
+newest one silently regresses the marker, and the drift check would
+then compare against the older commit. Do not add a second
+`Generated ` line: `head -1` takes the first one and ignores the
+rest.
 <!-- END docs/DOCUMENTATION.md -->
 
 <!-- BEGIN docs/STYLE-GUIDE.md -->

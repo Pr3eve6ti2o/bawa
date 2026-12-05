@@ -131,6 +131,14 @@ export interface StarknetAdapterOverrides {
   rpcUrls?: EndpointList;
 }
 
+/**
+ * Builds the Starknet ChainAdapter: STRK balance + history via Starkscan
+ * RPC (getEvents, 100-block windows, 10 events per page). Overrides
+ * inject a different RPC base URL, fetch transport or endpoint list
+ * (tests); defaults are the Starkscan RPC URL and httpFetchTransport.
+ * Receive and history only: broadcast stays disabled and send is
+ * blocked — the receive address is a counterfactual Argent proxy.
+ */
 export function createStarknetAdapter(
   overrides: StarknetAdapterOverrides = {},
 ): ChainAdapter {

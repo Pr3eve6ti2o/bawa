@@ -570,6 +570,11 @@ export async function createVault(
   unlockedPassphrase = passphrase;
 }
 
+/**
+ * True when a vault envelope is stored. A corrupt envelope still counts
+ * as a vault existing — it must never be treated as "no vault" and
+ * opened without a password.
+ */
 export function hasVault(): boolean {
   try {
     return readEnvelope() !== null;
@@ -658,6 +663,7 @@ export async function verifyVaultPassword(password: string): Promise<boolean> {
 }
 
 
+/** True when no vault key is held in memory (no vault, or locked). */
 export function isLocked(): boolean {
   return getUnlockedKey() === null;
 }
@@ -713,6 +719,12 @@ export async function openVaultIfPasswordless(): Promise<boolean> {
   }
 }
 
+/**
+ * Locks the vault: drops the in-memory key, mnemonic and passphrase,
+ * and revokes every outstanding PartialSigner (DA-011) so a signer
+ * created before the lock can never sign again. The stored envelope
+ * is untouched — lock() never deletes the vault.
+ */
 export function lock(): void {
   setUnlockedKey(null);
   unlockedMnemonic = null;
@@ -890,6 +902,13 @@ function cleanAccounts(value: unknown): number[] {
   return [...new Set(cleaned)].sort((a, b) => a - b);
 }
 
+/**
+ * Stored account indices (0-based) for the current phrase, sorted and
+ * de-duplicated. A fresh phrase starts with [0] ("Account 1"). Returns
+ * [] when nothing is stored, the stored value is corrupt, or its
+ * version is not 1 — never throws. Never returns more than
+ * MAX_VAULT_ACCOUNTS entries.
+ */
 export function readVaultAccounts(): number[] {
   try {
     const raw = localStorage.getItem(VAULT_ACCOUNTS_KEY);
@@ -912,6 +931,12 @@ export function readVaultAccounts(): number[] {
   }
 }
 
+/**
+ * Persists the account-index list (0-based; [0] is "Account 1"),
+ * stored versioned as { version: 1, accounts }. Throws RangeError for
+ * a negative or non-integer index, or for more than MAX_VAULT_ACCOUNTS
+ * accounts. Stored indices are cleaned (sorted, de-duplicated) first.
+ */
 export function writeVaultAccounts(accounts: number[]): void {
   if (
     accounts.some(
@@ -962,6 +987,7 @@ export function nextVaultAccounts(
   return next;
 }
 
+/** Removes the stored account-index list. The vault envelope and the account names are untouched. */
 export function clearVaultAccounts(): void {
   localStorage.removeItem(VAULT_ACCOUNTS_KEY);
 }
@@ -1002,6 +1028,12 @@ function cleanAccountNames(value: unknown): Record<number, string> {
   return out;
 }
 
+/**
+ * Custom display names keyed by 0-based account index ("Savings",
+ * "Trading"). Names are labels only — the account is still identified
+ * by its index, and a rename never touches the phrase or the keys.
+ * Returns {} when nothing is stored or the stored value is corrupt.
+ */
 export function readVaultAccountNames(): Record<number, string> {
   try {
     const raw = localStorage.getItem(VAULT_ACCOUNT_NAMES_KEY);
@@ -1022,6 +1054,13 @@ export function readVaultAccountNames(): Record<number, string> {
   }
 }
 
+/**
+ * Persists custom account display names, stored versioned as
+ * { version: 1, names }. Throws RangeError for a negative or
+ * non-integer account, a non-string name, or a name over
+ * MAX_ACCOUNT_NAME_LENGTH characters. Empty names are dropped, not
+ * stored — the account shows its default name again.
+ */
 export function writeVaultAccountNames(
   names: Record<number, string>,
 ): void {
@@ -1046,6 +1085,7 @@ export function writeVaultAccountNames(
   );
 }
 
+/** Removes the stored custom account names. The account-index list and the vault envelope are untouched. */
 export function clearVaultAccountNames(): void {
   localStorage.removeItem(VAULT_ACCOUNT_NAMES_KEY);
 }

@@ -808,6 +808,17 @@ export function invalidatePartialSigners(): void {
   partialSignerGeneration += 1;
 }
 
+/**
+ * Creates a signer for one chain bound to the current vault session.
+ * Returns a frozen { chain, address, signDigest, signMessage }.
+ * Security: the signer holds only this chain's 32-byte private key,
+ * derived once here — never the mnemonic — and the vault revokes every
+ * outstanding signer on lock, delete, password change or restore
+ * (invalidatePartialSigners, DA-011), so a signer created before the
+ * vault locks can never sign again. Callers must not retain a signer
+ * past a lock, export its key, or assume it stays valid across a
+ * vault session; a revoked sign attempt throws and wipes the key.
+ */
 export async function createPartialSigner(
   mnemonic: string,
   passphrase: string,

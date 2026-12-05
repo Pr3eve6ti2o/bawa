@@ -1,7 +1,7 @@
 ---
 title: Glossary
 description: Plain definitions for the terms used across the Bawa guide set, with the authority for each term; one term per concept, en-GB throughout.
-last-updated: 2026-12-01
+last-updated: 2026-12-05
 ---
 
 # Glossary
@@ -85,3 +85,14 @@ Reference. Terms are listed alphabetically in a single table.
 | **xpub** | A Bitcoin mainnet extended public key in BIP32 format, with version bytes `0x0488b21e`. The registry associates this serialisation with P2PKH or P2SH and path prefix `m/44'/0'`. It can derive descendant public keys only through an uninterrupted sequence of non-hardened steps; it cannot sign, derive hardened children or derive private keys. An xpub alone does not uniquely specify an address format. Treat an xpub as sensitive public material: exposing it discloses addresses, balances, payment history and relationships. Never store an xpub alongside a child private key: that combination can expose the parent. | BIP32; SLIP-0132; BIP44 (path convention) |
 | **ypub** | A Bitcoin mainnet extended public key in BIP32 format, with version bytes `0x049d7cb2`, registered for nested SegWit (P2WPKH in P2SH). Its registered path prefix is `m/49'/0'`. | BIP32; SLIP-0132; BIP49 |
 | **zpub** | A Bitcoin mainnet extended public key in BIP32 format, with version bytes `0x04b24746`, registered for native SegWit (P2WPKH). Its registered path prefix is `m/84'/0'`. | BIP32; SLIP-0132; BIP84 |
+
+## Programme codes
+
+Codes used in README.md, CAPABILITY-MAP.md and WALLET_BUILDER.md for audit findings and build items; each expands to the programme or lane that issued it.
+
+| Code | Plain definition | Authority |
+|---|---|---|
+| **G-02** | Next-build item from the audit-redo Phase 5 ranking: pre-send transaction simulation (EVM + Solana engines, review UI, tap-time revert gate); merged 2026-12-05 at main `1f8bcb64`. | `docs/DECISIONS.md` §83 |
+| **S1–S6** | UI/UX next-phase programme lanes: S1 tokens/prices, S2 live chart, S3 swap panel, S4 desktop shell, S5 API key, S6 payment pages. | `README.md:44` |
+| **1A-F35** | Audit-redo Lane A finding F35 (2026-12-03): pre-send simulation verified on 21 of 22 chains (`simulateSend`/`simulateTokenSend` live preview + freshness check before signing; Dogecoin stays candidate). | `WALLET_BUILDER.md:171` |
+| **C-M15** | Fix-audit-3 Lane C finding M15 (2026-12-02): Base history is blocked, not verified — the history count was corrected 27 → 26. | `README.md:150` |

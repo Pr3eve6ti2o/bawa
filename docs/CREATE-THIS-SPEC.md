@@ -142,10 +142,12 @@ thirteenth profile. Profile selection is routing, not a capability claim.
 | `web-wallet` | Browser wallet; starter scope only, not a complete wallet |
 | `android-wallet` | Android wallet; approved starter is UI layer only |
 | `watch-only-wallet` | Public-data-only observation; no secret intake, no signing |
-| `web-minimal-starter` | Phase 8 template: single-chain (Ethereum) HD wallet — create/import, balance, send, receive with QR |
-| `web-multichain-portfolio` | Phase 8 template: 22 curated chains, dashboard with progressive hero, prices with fallbacks, history where verified, watch-only add |
-| `web-merchant-receive` | Phase 8 template: receive-only — receive, QR cards, payment links, watch-only tracking, no send path |
-| `web-power-user` | Phase 8 template: all 87 chains, swaps, price alerts, address book, multi-account |
+| `web-minimal-starter` (T1) | Phase 8 template: single-chain (Ethereum) HD wallet — create/import, balance, send, receive with QR |
+| `web-multichain-portfolio` (T2) | Phase 8 template: 22 curated chains, dashboard with progressive hero, prices with fallbacks, history where verified, watch-only add |
+| `web-merchant-receive` (T3) | Phase 8 template: receive-only — receive, QR cards, payment links, watch-only tracking, no send path |
+| `web-power-user` (T4) | Phase 8 template: all 87 chains, swaps, price alerts, address book, multi-account |
+
+The four templates are labelled T1–T4 in briefs. Their definitions live as nested `template` objects in `registry/profiles.json` — T1 at `:747`, T2 at `:876`, T3 at `:999`, T4 at `:1194` — not as per-template `template.json` files in-tree: the generator writes a profile's `template` object out as `template.json` in the generated copy only (see `docs/04-wallet-generation/README.md` §14).
 
 **Route every request** through `WALLET_BUILDER.md`: parse → plan →
 profile → engine → chains → template → inspect → scaffold → implement →
@@ -221,7 +223,7 @@ pubkey covers all chains.
 
 ### §2.2 Chain data sources (only these)
 
-- Trust Wallet Core registry (168 coins — 168 entries re-counted at the 4.9.3 tag, 2026-12-02, fix-audit-2 Lane B) for derivation paths; Trust
+- Trust Wallet Core registry (168 coins — 168 entries re-counted at the 4.9.3 tag, 2026-12-02, fix-audit-2 Lane B) for derivation paths. The 168 is the upstream Trust Wallet Core `registry.json` entry count at tag 4.9.3, not a Bawa count — no file in this repo holds 168 chains: `registry/chains.json` holds 87. Trust
   Wallet Assets pinned at commit
   `e8f61783ac6451fa8b7b1b4f72bf4a9607f6872e`
   (`chains-expanded.ts: TRUST_WALLET_ASSETS_PIN`).
@@ -244,6 +246,8 @@ status probes). Do not swap in an unverified RPC.
 Explorer transaction pages: 45 of the 65 have
 `explorerTxLive: true` (live-clicked); `explorerTxLive: false`
 means the tx page was NOT live-clicked — do not claim it was.
+
+**Per-chain custom RPC overrides.** The owner can add a custom endpoint per chain in the RPC manager (`docs/13-wallet-app-architecture/README.md`, RPC section): add a custom RPC, promote a backup to primary, or reset to the registry defaults. `validateRpcEndpoint` (`chains.ts`) requires https only, no embedded credentials, no query or fragment, at most 3 endpoints per chain (`MAX_RPC_ENDPOINTS_PER_CHAIN`); registry endpoints can never be removed — only demoted. Dogecoin is explicitly excluded from overrides. The full behaviour lives in docs/13; this section states only that the mechanism exists and its guards.
 
 ### §2.4 XRP, Stellar, NEAR — already in the registry
 
@@ -326,11 +330,11 @@ registry" would rebuild what already exists; the work is completion, not creatio
 (`apps/android`) is a watch-only UI starter, not a wallet, and the
 guide must not let an agent assume otherwise:
 
-- Chain data: the Step 1 export is loaded in-app — 87 chains, 174 RPCs, 4 testnets, 22 tokens (`ChainRegistry.kt`, `TokenRepository.kt`), 87 chain logos + 8 token logos bundled. (Counts re-verified 2026-11-29 at `75429bb9`, bughunt fix-phase Lane D (docs) — was 169 RPCs / 21 tokens before the Lane B registry regeneration `ccad793e`, which added the DeFiBit BSC RPC and one token; now 171 RPCs after the survey Lane 4 regeneration `4bee1a5c` added the Tatum Fantom gateway; 174 RPCs after the Phase 1 merge regeneration (`56e5dfab`) added Lane 1A second RPCs for matic/arb/base; still 174 RPCs after the Phase 4 regeneration (`a7ad513e`, stamp `67ec8a21` at the time, re-verified 2026-12-01, Phase 5); stamp now `c4302cc1` (fix-remainders R2 regeneration `57e7534c`, 2026-12-04, stamp-only, data byte-identical; was `9a8c5477` (fix-audit-3 merge regeneration, 2026-12-03 — data: Litecoin M-prefix pattern, Filecoin pattern corrected to [a-z2-7], chainsWithAddressFormat stays 81; fix-audit-2 Lane A regeneration set `5d11eca3`, 2026-12-02, stamp-only, data byte-identical; DA-programme regeneration set `4619c09c`, 2026-12-01; Phase 11 Lane A regeneration `d4136703` set `a52e126d`; re-pinned 2026-12-02, fix-audit-3 C-M25, from `2b8b1bf3` (also recorded as corrected by fix-audit-3 Lane F, 1F-F54)).) The 4 derivation-path templates + confirmation-policy evaluator for BTC/ETH only remain as metadata (`DerivationPolicy.kt:5-10`, `ConfirmationPolicy.kt`).
+- Chain data: the Step 1 export is loaded in-app — 87 chains, 174 RPCs, 4 testnets, 23 tokens (`ChainRegistry.kt`, `TokenRepository.kt`), 87 chain logos + 8 token logos bundled. (The 23rd token is Starknet ETH, payment-picker only — see the Implemented paragraph above. Counts re-verified 2026-11-29 at `75429bb9`, bughunt fix-phase Lane D (docs) — was 169 RPCs / 21 tokens before the Lane B registry regeneration `ccad793e`, which added the DeFiBit BSC RPC and one token; now 171 RPCs after the survey Lane 4 regeneration `4bee1a5c` added the Tatum Fantom gateway; 174 RPCs after the Phase 1 merge regeneration (`56e5dfab`) added Lane 1A second RPCs for matic/arb/base; still 174 RPCs after the Phase 4 regeneration (`a7ad513e`, stamp `67ec8a21` at the time, re-verified 2026-12-01, Phase 5); stamp now `c4302cc1` (fix-remainders R2 regeneration `57e7534c`, 2026-12-04, stamp-only, data byte-identical; was `9a8c5477` (fix-audit-3 merge regeneration, 2026-12-03 — data: Litecoin M-prefix pattern, Filecoin pattern corrected to [a-z2-7], chainsWithAddressFormat stays 81; fix-audit-2 Lane A regeneration set `5d11eca3`, 2026-12-02, stamp-only, data byte-identical; DA-programme regeneration set `4619c09c`, 2026-12-01; Phase 11 Lane A regeneration `d4136703` set `a52e126d`; re-pinned 2026-12-02, fix-audit-3 C-M25, from `2b8b1bf3` (also recorded as corrected by fix-audit-3 Lane F, 1F-F54)).) The 4 derivation-path templates + confirmation-policy evaluator for BTC/ETH only remain as metadata (`DerivationPolicy.kt:5-10`, `ConfirmationPolicy.kt`).
 - Network permissions: `INTERNET` (`apps/android/app/src/main/AndroidManifest.xml:9`) and `CAMERA` (`:16`) are declared — INTERNET for the Step 5 network stack, CAMERA for the Step 5 QR scanner.
 - Data layer: OkHttp 4.12.0 + CameraX 1.3.4 (`app/build.gradle.kts:79-82`); live prices (`PriceRepository`, CoinGecko / DexScreener / TonAPI / CoinLore / Coinbase), live balances + history (`LiveBalanceRepository`, `LiveHistoryRepository`) and on-device address derivation (`CoreAddressDeriver`) are built and wired (Steps 5–6, below). No Room, Ktor or Retrofit in the build — the data layer reads the bundled JSON export, it does not run a local database.
 - On-device derivation: `ENGINE_BINDING_AVAILABLE = true` (`apps/android/core/src/main/java/com/bawa/wallet/core/DerivationPolicy.kt:205`, version 4.8.4 at `:201`) — the Trust Wallet Core 4.8.4 AAR is in `core/libs/` (Step 4, `f9f312b`) and Step 6 wires it through `CoreAddressDeriver(CoreWalletEngine())` in `MainActivity.kt`, deriving the index-0 address of the imported account. The on-device fixture gate runs lazily on first derivation. Phase 1C ran the on-device fixture gate on-device (emulator AVD p1c): PASSED — ETH index-0 from the repo test xpub = published fixture 0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7. Derivation is wired and device-verified.
-- Tests: 381 `@Test` annotations counted across the Android tree (re-confirmed 2026-12-04 at main `a3a9a246`, follow-ups merge, docs-refresh-2 — Gradle BUILD SUCCESSFUL on re-run; result XMLs 354 app + 27 core per variant, 0 failures; `@Test` grep 381 across 32 files; was 381 counted and re-executed 2026-12-03 on the merged fix-audit-3 tree — 354 app + 27 core across 32 files, testDebugUnitTest 354/354 + testReleaseUnitTest 354/354 + core testDebugUnitTest 27/27 + testReleaseUnitTest 27/27, 0 failures; was 318 at main `0a1963f2`, fix-audit-2 Lane A — 303 app + 15 core; 295 at `41091d58` after the Lane 4C merge — 267 at the audit base `131210d4` plus 28 added by the Phase 4 Lane 4C Android fixes; `./gradlew testDebugUnitTest` BUILD SUCCESSFUL, 295 tests, 0 failures, at the Lane 4C tip).
+- Tests: 381 `@Test` annotations counted across the Android tree (method: count of `@Test` annotations in `*.kt` files under `apps/android` — `grep -rho "@Test" apps/android --include="*.kt" | wc -l`; re-counted at `5752aa86`, still 381 — 354 app + 27 core across 32 files — and the Gradle executed-test counts per variant agree, 354/354 + 27/27, 0 failures. The 366 figure in `docs/sample-requests.md` §2 — 345 app + 21 core across 31 files — is the earlier count at the fix-audit-3 merge, before the 2026-12-03 re-count; that doc still needs the update) (re-confirmed 2026-12-04 at main `a3a9a246`, follow-ups merge, docs-refresh-2 — Gradle BUILD SUCCESSFUL on re-run; result XMLs 354 app + 27 core per variant, 0 failures; `@Test` grep 381 across 32 files; was 381 counted and re-executed 2026-12-03 on the merged fix-audit-3 tree — 354 app + 27 core across 32 files, testDebugUnitTest 354/354 + testReleaseUnitTest 354/354 + core testDebugUnitTest 27/27 + testReleaseUnitTest 27/27, 0 failures; was 318 at main `0a1963f2`, fix-audit-2 Lane A — 303 app + 15 core; 295 at `41091d58` after the Lane 4C merge — 267 at the audit base `131210d4` plus 28 added by the Phase 4 Lane 4C Android fixes; `./gradlew testDebugUnitTest` BUILD SUCCESSFUL, 295 tests, 0 failures, at the Lane 4C tip).
 - Toolchain — INSTALLED and proven (2026-11-27, loud-stone): JDK 17 (OpenJDK 17.0.21.1), Android SDK at `/home/boxd/Android/Sdk` with platform-tools 37.0.3, platforms `android-34` + `android-35`, build-tools 34.0.0 + 35.0.0, cmake 3.22.1, ndk 27.2.12479018. `./gradlew assembleDebug` succeeds (clean build re-run first-hand by the docs-currency lane, BUILD SUCCESSFUL in 32 s; the earlier proven run took 1 m 49 s). The build needs `ANDROID_HOME=/home/boxd/Android/Sdk` in the shell (or `sdk.dir` in `local.properties`) — without it Gradle fails with "SDK location not found". AGP is 8.2.2 with compileSdk 35 (`build.gradle.kts:3-4,12`). Step 3 of the Android programme is DONE (`e20cee6`, 2026-11-28, hands-on, 0 Sol calls): the data layer from the Step 1 export — 87 chains, 169 RPCs, 4 testnets, 21 tokens, 77 unit tests, APK 53,712,159 bytes. Step 4 is DONE (`f9f312b`, 2026-11-28): the Trust Wallet Core 4.8.4 AAR built from source + `:core` wired in. Step 5 is DONE (2026-11-28; the three lanes merged at `dc97f6b`, 126 tests green): live prices (Lane A, `5934887`), live balances + history (Lane B, `66f1708`), QR scanner (Lane C, `78d5475`). Step 6 is DONE (`f0a85aa`, 2026-11-28, merged `5d0bdc0`): the UI is wired to the live data — Portfolio / AssetList / AssetDetail / Receive / History show live balances, prices and history; Receive shows the derived address + QR and opens the scanner; Send takes a scanned recipient (sending itself is not implemented). Steps 3–6 were BLOCKED before Step 4: the Step 3 lane's report was removed by safety classifiers before the coordinator could see it, and the coordinator was instructed not to continue that request — the same pattern that blocked Step 2. The full record is `docs/DECISIONS.md` §70 and `apps/android/STEP5-STEP6.md`. (Fix-c: `82a8202` — “Fix lane C V-1, V-3, V-4, V-5, V-6, V-15 + Android registry-test pins”, where Gnosis history was fixed; `f0a85aa` is its ancestor. 1H-F53 resolved, fix-audit-3 Lane G, 2026-12-02.)
 - **Policy tension, recorded not resolved:** watch-only is
   mainnet-only by owner order 2026-11-23 (`docs/DECISIONS.md`,
@@ -498,17 +502,14 @@ implemented (owner order 2026-11-20). Implement and describe it as follows.
   invented) and post-sign-verify is blocked (the signed BOC is not
   re-parsed; no BOC parser is vendored; verification is no-error +
   32-byte hash + BOC magic only).
-- **Solana signs offline via `@solana/web3.js`** (`send.ts:4763`,
+- **Solana signs offline via `@solana/web3.js`** (`send.ts:4962`,
   "Solana signing (minimal wire format, Lane C)"): Wallet Core 4.9.3's
   Solana signer returns an `encoded` transaction that is not a valid
   Solana wire transaction, so the app builds and signs with
   `@solana/web3.js` instead. Broadcast stays disabled; native SOL and
   SPL USDC sign offline and verify in the browser.
-- **All other chains: local-sign, fee-quote, unsigned-plan and
-  post-sign-verify are blocked** — no adapter or send builder exists for
-  them yet, and no capability is ever faked. `simulate` is candidate on
-  all chains: declared, owned by the send lane in `send.ts`; no
-  simulation runs yet, and simulation is a pre-check, never confirmation.
+- **Other chains: a send builder exists — the "no adapter or send builder exists" claim was wrong.** The generalised EVM signer (`signEvmOffline`, `send.ts:1788`) covers all 60 EVM-transaction chains, and SOL offline signing exists (`signSolOffline`, `send.ts:4962`, stated in the bullet above). Beyond those builders, a capability the code does not verify stays blocked, and no capability is ever faked.
+- **Pre-send simulation shipped (G-02, 2026-12-04, §22).** `simulate` is no longer candidate-only: `apps/web/src/wallet/run-send-simulation.ts` runs a live preview + freshness check before every signing, and simulation is verified on 21 of the 22 curated chains — every chain with a mainnet adapter (the 60 EVM-transaction chains, SOL, LTC) except DOGE, whose preview refuses because its inputs are honestly unavailable (`simulateCovered`, `chains.ts:146`, 1A-F35). A chain without an adapter fails simulation closed (adapter-unavailable), so its `simulate` stays a candidate. Simulation is a pre-check, never confirmation.
 - EVM send builder: generalised EVM signer (chainId 56 for BSC;
   `docs/BSC-SEND-FIX.md`). The Receive/Send QR flow, the 22-button grid
   fix (single "Create wallet" button with a message saying what it is
@@ -516,6 +517,8 @@ implemented (owner order 2026-11-20). Implement and describe it as follows.
   `welcome.tsx`; the count is the full
   wired set, 22 enabled by default), and the Scan icon are covered by
   the finish-product programme (`docs/FINISH-PRODUCT-PROGRAMME.md`).
+- **Address book — Send recipient source.** The address book (`apps/web/src/wallet/address-book.ts`) stores named recipients the Send screen offers as a recipient source. Its behaviour — storage, add/edit/remove, use as a Send recipient — lives in `docs/SEND-FLOW.md` and `docs/web-wallet/WEB-GUIDE.md`; this section states only that it exists and where it is described.
+- **Kenning defence — address-poisoning guard on Send.** The Send flow checks the recipient against the address book, history and public labels with the Kenning lookalike rule (`apps/web/src/wallet/lookalike.ts`): two different addresses on the same chain are lookalikes when their bodies share at least 3 leading AND at least 3 trailing characters, reaching a minimum total of 7 against your own book/history and 8 against a public label. The full rule and its porting record live in §26.2 below, `docs/SEND-FLOW.md` and `docs/15-threat-model-and-theft-prevention/README.md`; this section states only that the guard exists and its thresholds.
 
 ## §6. Token verification by contract address
 
@@ -631,7 +634,7 @@ second deletes, the address-book pattern, DESIGN-SYSTEM §6):
 (`state/wallet-context.tsx:2988`) calls `removeCustomTokenFromList`
 (`wallet/tokens.ts:785`), which drops exactly that chain+contract
 entry and leaves the rest of the list alone; success navigates to
-/assets. Only custom-added tokens can be removed — the 22 default
+/assets. Only custom-added tokens can be removed — the 23 default
 tokens (`DEFAULT_TOKENS`, `tokens.ts:188`) have no Remove control.
 A removed token can be added again later from Add token.
 
@@ -1165,21 +1168,23 @@ and `https://verify.walletconnect.com` in
 `@walletconnect/sign-client` and `@walletconnect/utils` 2.21.0
 dependencies from `apps/web/package.json` (+ `package-lock.json`).
 The `VITE_WALLETCONNECT_PROJECT_ID` prompt went with the screen; the
-name now appears in five files (see below) — the live mention is the
+name now appears in seven files (see below) — the live mention is the
 Security-settings status row; the rest are comments, a test and a
 generated timeline label.
 ~348 KB lazy SDK chunk went away with the dependency (it measured
 348,194 B in the Lane C tree; see §0.2 — the merged-tree total there
 predates the removal). The screen list in `apps/web/README.md` was
-updated the same way. Five files still mention WalletConnect —
+updated the same way. Seven files still mention WalletConnect —
 `apps/web/src/screens/security-settings.tsx` (the live status row
 "WalletConnect — Not set up", plus comments),
 `apps/web/src/screens/security-settings.test.tsx` (the status-row test),
 `apps/web/src/wallet/activity-timeline-data.ts` (a generated timeline
-label), `apps/web/src/wallet/send.ts` (comment) and
+label), `apps/web/src/wallet/send.ts` (comment),
 `apps/web/src/app/security-headers.ts:172` (comment: the screen, client
-and `@walletconnect/*` dependencies were deleted) — none imports the
-package. `caip.ts` and `address-identicon.tsx` no longer mention it.
+and `@walletconnect/*` dependencies were deleted),
+`apps/web/src/wallet/caip.ts:6-11` (header comment: the CAIP helpers were written from public specs, no WalletConnect code taken) and
+`apps/web/src/ui/components/address-identicon.tsx:5` (research-source comment) — none imports the
+package.
 
 Why — proven from WalletConnect's own docs and a live test, not
 assumed (research: WalletConnect’s own docs and the live test below — the provider research directory cited here is not in this tree): the relay authenticates the Cloud
@@ -1465,6 +1470,7 @@ through the same one-tap mainnet path as Send. Implementation:
 `swap-quotes.ts` (LI.FI), `relay-quotes.ts`, `stonfi-quotes.ts`,
 `stonfi-signing.ts`, `velora-quotes.ts`, `swap-execution.ts`,
 `gaszip-refuel.ts`, rendered by `apps/web/src/screens/swap.tsx`.
+**Swap execution / ERC-20 allowance flow.** The execution leg lives in `apps/web/src/wallet/swap-execution.ts` and runs quote → allowance-check → approval → signing → broadcast → confirmation: `fetchErc20Allowance` (`:238`) and `allowanceCovers` (`:284`) check the current allowance, `buildErc20AllowanceData` (`:188`) builds the allowance call and `buildErc20ApproveData` (`:203`) the exact-amount approval, the approval and the swap are signed offline with the vault key, broadcast, and `waitForSwapConfirmation` (`:320`) follows the swap to confirmed. The §27.2 record carries the same flow for the LI.FI path.
 Route selection prefers Relay / STON.fi where they cover the pair and
 are cheaper, and falls back to Velora / LI.FI otherwise; "cheaper" is
 the highest expected output for the same pair, ties break toward
@@ -1750,6 +1756,7 @@ The survey's verified facts, which Lane F implemented from:
 - Follow Doc 14 §5.1's **14-screen contract**. **Review is a Send state;
   Lock is an app state**, not extra screens. Required states: **loading,
   empty, stale, locked, gate-failed, error**. The app now also ships Swap, Track, Address book and Lock as screens beyond the 14 (routed in `app.tsx`); Doc 14 §5.1 records them (updated 2026-11-28, Lane A docs audit; re-verified 2026-11-29 at `bcf180e` — the flag above was cleared 2026-11-29, bughunt fix-phase Lane D).
+- **In-app Development Activity Timeline.** The wallet renders its own Development Activity Timeline from generated data (`apps/web/src/wallet/activity-timeline-data.ts`). The timeline's content and history live in `docs/DEVELOPMENT-TIMELINE.md` and the README; its app-side home is `docs/13-wallet-app-architecture/README.md` and Doc 14. This section states only that the timeline exists and where it is documented.
 - Default visual direction: **style B** (owner pick, 2026-11-27 —
   polished financial style everywhere, illustration only for brand
   moments, plus a tiny bounded paper/comic fraction; §0.3). The
@@ -1759,7 +1766,7 @@ The survey's verified facts, which Lane F implemented from:
   **Apache-2.0**, in `apps/android`. The Android starter is a watch-only
   UI starter, not a wallet: 4 derivation-path templates + a
   confirmation-policy evaluator for BTC/ETH only as metadata, the
-  Step 1 JSON export loaded in-app (87 chains, 174 RPCs, 22 tokens),
+  Step 1 JSON export loaded in-app (87 chains, 174 RPCs, 23 tokens),
   `INTERNET` + `CAMERA` permissions, OkHttp + CameraX, live prices /
   balances / history repositories and on-device derivation through the
   Trust Wallet Core 4.8.4 AAR (`ENGINE_BINDING_AVAILABLE = true`),
@@ -1909,7 +1916,7 @@ were re-measured from that tree (see the rows below).
 | §2.3 RPCs verified live | `chains-expanded.ts` header (`rpcEvidence`) | Correct | Verified |
 | §2.4 XRP/Stellar/NEAR | Coordinator first-hand registry check, 2026-11-25 (survey) | Not previously recorded in the guide | Added |
 | §2.5 Cardano/Starknet/Kaspa | `chains.ts` `SUPPORTED_CHAINS` (ends with the three); `chains-expanded.ts:1836` (cardano), `:1863` (kaspa), `:1890` (starknet); `core.ts:479` (`getPublicKeyEd25519Cardano`); `kaspa-address.ts`, `starknet-derive.ts` (lazy) | `docs/02-chains` §2 called Cardano reference-only with the CIP-1852 path (kept); the three were absent from the app | Implemented (Lane B, derive-only; line numbers re-traced 2026-12-04 at `a3a9a246`, docs-refresh-2) |
-| §2.6 Android JSON export + toolchain | `registry/chains.json` (87 chains, 174 RPCs, 4 testnets, `sourceCommit c4302cc1`), `registry/tokens.json` (22 tokens); `apps/web/scripts/generate-android-registry.mjs`; `./gradlew assembleDebug` BUILD SUCCESSFUL (clean, 32 s, 2026-11-27) | Was "Proposal (not yet implemented)" with no SDK/JDK on loud-stone | Fixed in place (docs-currency Lane 2, 2026-11-27; export Step 1 commit `58d85c5`; steps 3–6 were BLOCKED, Step 3 report removed by safety classifiers; Steps 3–6 all DONE 2026-11-28 — Step 3 `e20cee6`, Step 4 `f9f312b`, Step 5 lanes `5934887` / `66f1708` / `78d5475`, Step 6 `f0a85aa`, merged `5d0bdc0`; 381 `@Test` annotations (re-counted and re-executed 2026-12-03 on the merged fix-audit-3 tree — 354 app + 27 core across 32 files, 354/354 ×2 + core 27/27 ×2, 0 failures; was 335 at the fix-audit-3-b tip, fix-audit-3 Lane B — 317 app + 18 core; was 318 at main `0a1963f2`, fix-audit-2 Lane A; 295 at `41091d58` after the Lane 4C merge; 267 at the audit base + 28 new Lane 4C tests); stamp re-pinned 2026-12-02, fix-audit-3 C-M25, from `2b8b1bf3`; Phase 1C ran the on-device fixture gate on-device (emulator AVD p1c): PASSED — Phase 4 Lanes 4D + 4E (docs), 2026-12-01) |
+| §2.6 Android JSON export + toolchain | `registry/chains.json` (87 chains, 174 RPCs, 4 testnets, `sourceCommit c4302cc1`), `registry/tokens.json` (23 tokens); `apps/web/scripts/generate-android-registry.mjs`; `./gradlew assembleDebug` BUILD SUCCESSFUL (clean, 32 s, 2026-11-27) | Was "Proposal (not yet implemented)" with no SDK/JDK on loud-stone | Fixed in place (docs-currency Lane 2, 2026-11-27; export Step 1 commit `58d85c5`; steps 3–6 were BLOCKED, Step 3 report removed by safety classifiers; Steps 3–6 all DONE 2026-11-28 — Step 3 `e20cee6`, Step 4 `f9f312b`, Step 5 lanes `5934887` / `66f1708` / `78d5475`, Step 6 `f0a85aa`, merged `5d0bdc0`; 381 `@Test` annotations (re-counted and re-executed 2026-12-03 on the merged fix-audit-3 tree — 354 app + 27 core across 32 files, 354/354 ×2 + core 27/27 ×2, 0 failures; was 335 at the fix-audit-3-b tip, fix-audit-3 Lane B — 317 app + 18 core; was 318 at main `0a1963f2`, fix-audit-2 Lane A; 295 at `41091d58` after the Lane 4C merge; 267 at the audit base + 28 new Lane 4C tests); stamp re-pinned 2026-12-02, fix-audit-3 C-M25, from `2b8b1bf3`; Phase 1C ran the on-device fixture gate on-device (emulator AVD p1c): PASSED — Phase 4 Lanes 4D + 4E (docs), 2026-12-01) |
 | §3 engine pins | `WALLET_BUILDER.md` "Verified 4.9.3 workflow"; `apps/web/package.json` pin | Test counts stale (40 files / 460 tests, 2026-11-20); engine smoke 217 stale; `dinero.js` listed as adopted but removed by token-verify Lane C (0 hits in `package-lock.json`) | Fixed in place (110 files — the 2,945 + 5 skipped figure is Lane C's loud-stone run, not reproduced in this sandbox, 2026-11-26; smoke 440; dinero.js dropped) |
 | §4 vault + auto-lock | `apps/web/src/wallet/vault.ts:127` (`PBKDF2_ITERATIONS`), `:172` (`hasPassword`); `auto-lock.ts:17-19` (`AUTO_LOCK_OPTIONS`, `AUTO_LOCK_LABELS`) | `WALLET_BUILDER.md` + `AGENTS.md` said "no lock exists" (5e7eb1d) | Fixed in place |
 | §5 offline signing | `apps/web/src/wallet/send.ts:4251` (Solana signing); capability table in `WALLET_BUILDER.md` | Correct; SOL `@solana/web3.js` route added from code | Verified; citation re-traced 2026-11-29, bughunt fix-phase Lane D (docs) |
@@ -1944,7 +1951,7 @@ were re-measured from that tree (see the rows below).
 | §15.2 mobile overflow pattern | `ui/components/dialog.tsx:155-166`; `add-token.tsx:970-987` (Verified/Unverified/Added/Use badges, `shrink-0`); `chain-search-select.tsx:306-308` (`scrollIntoView`, `block: 'nearest'`) | Overflow pattern undescribed; earlier "no overflow" claim wrong for the fixed dialog | Fixed in place (Lane A `aea4b58`, 2026-11-28) |
 | §19 Lane D audit | This lane, hands-on, 0 Sol calls; gates at `7f24ef1` | Not in the guide before | Added |
 | §9 watch-only display programme | `dashboard.tsx:1589-1590` (split), `:1641` (Prices updated), `:1656` (Balances updated), `:1665` (Missing note) — hero citations re-traced 2026-11-29 at `0b787f8`, were split `:1350-1352`, `:1400`, `:1409`, `:1416` at the §62 v2 merge tip `86a7f5f`; `asset-rows.tsx:1487` (`watchTokens`), `:1539-1655` (allocation memo), `:1694` (Allocation by chain) — were `:1424`, `:1486-1600`, `:1641` at `0b787f8`; `use-live-balances.ts:28` (45 s poll); `transaction-history.tsx:366-392` (Activity default); `wallet-management.tsx:1184`, `:1235` (/wallets disclosure + Forget); `track-transaction.tsx:215-219`, `:267` (/track prefill); `sidebar-nav.tsx:51` (Track link) | Watch-only invisible outside /wallets; hero vault-only; no allocation; no balance polling; /track unlinked | Implemented (watch-only display programme, 2026-11-28, `4728ff1`; DECISIONS.md §51); citations re-traced 2026-11-29, bughunt fix-phase Lane D (docs); re-traced 2026-12-01 at `b0a93982`, Phase 5; re-traced 2026-12-01 at `41091d58`, Lane B |
-| §20 Owner-configured API keys + Relay proxy | `apps/web/src/wallet/buy-providers.ts` (six `VITE_*` env vars, `readEnv`); `relay-quotes.ts` (`RELAY_PROXY_URL_ENV`, `relayProxyBaseUrl()` at `:121`, `fetchRelayQuote` at `:308-315`, `parseQuote`); `screens/swap.tsx:1152` (Relay quote call site); the proxy origin is added to the CSP `connect-src` at deploy time (`app/security-headers.ts`, §20.3); keyed history sources now exist for BSC (`VITE_NODEREAL_API_KEY`, `adapters/nodereal.ts`) and Base (`VITE_ANKR_API_KEY`, `adapters/ankr.ts`) — §20.1; no other `apiKey` in `apps/web/src/wallet/adapters/`; `stonfi-quotes.ts:307` (`flexibleIntegratorFee` only) | Not in the guide before | Added (docs-audit Lane A, 2026-11-28, owner orders 2026-11-28 ~20:40 IST; Relay proxy to AI-usable depth per the 2026-11-28 ~20:46 IST refinement); citation re-traced 2026-12-02, fix-audit-3 Lane C; §20.1 updated 2026-12-04 at `cafe6cf0` (BSC + Base keyed history sources), docs-refresh-2 |
+| §20 Owner-configured API keys + Relay proxy | `apps/web/src/wallet/buy-providers.ts` (five `VITE_*` env vars, `readEnv` — the sixth Buy env var, `VITE_COINBASE_ONRAMP_APP_ID`, is read in `onramp.ts:75`); `relay-quotes.ts` (`RELAY_PROXY_URL_ENV`, `relayProxyBaseUrl()` at `:121`, `fetchRelayQuote` at `:308-315`, `parseQuote`); `screens/swap.tsx:1152` (Relay quote call site); the proxy origin is added to the CSP `connect-src` at deploy time (`app/security-headers.ts`, §20.3); keyed history sources now exist for BSC (`VITE_NODEREAL_API_KEY`, `adapters/nodereal.ts`) and Base (`VITE_ANKR_API_KEY`, `adapters/ankr.ts`) — §20.1; no other `apiKey` in `apps/web/src/wallet/adapters/`; `stonfi-quotes.ts:307` (`flexibleIntegratorFee` only) | Not in the guide before | Added (docs-audit Lane A, 2026-11-28, owner orders 2026-11-28 ~20:40 IST; Relay proxy to AI-usable depth per the 2026-11-28 ~20:46 IST refinement); citation re-traced 2026-12-02, fix-audit-3 Lane C; §20.1 updated 2026-12-04 at `cafe6cf0` (BSC + Base keyed history sources), docs-refresh-2 |
 
 **Not verified first-hand (re-check pass, 2026-11-26; providers
 programme additions, 2026-11-26):** Relay quotes with a live proxy (no
@@ -2204,14 +2211,14 @@ blocked state. For BSC/Base, history without the key shows the honest `unavailab
 
 ### §20.2. Buy-provider keys
 
-Six build-time env vars, read via `readEnv` in
+Five build-time env vars, read via `readEnv` in
 `apps/web/src/wallet/buy-providers.ts` (trims whitespace; empty =
 unset) — full table in §12.1: `VITE_RAMP_HOST_API_KEY` (public by
 Ramp's design), `VITE_MOONPAY_API_KEY` (publishable `pk_live_…` only —
 the secret `sk_live_…` is never read), `VITE_ONRAMPER_API_KEY`,
 `VITE_BANXA_PARTNER_REF` (a partner subdomain, not a key),
-`VITE_MERCURYO_WIDGET_ID`, `VITE_COINBASE_ONRAMP_APP_ID`
-(`onramp.ts:73`). Transak has no env var and no builder: its widget
+`VITE_MERCURYO_WIDGET_ID`. A sixth Buy env var, `VITE_COINBASE_ONRAMP_APP_ID`, is read in `apps/web/src/wallet/onramp.ts:75`
+(`COINBASE_ONRAMP_APP_ID_ENV`), not in `buy-providers.ts`. Transak has no env var and no builder: its widget
 URL is minted server-side with the API secret (POST refresh-token →
 POST auth/session → widgetUrl, valid 5 minutes, single-use sessionId)
 and its readiness is always `needs-backend`. **What the app shows
@@ -2975,7 +2982,7 @@ called real.
 - §17 §2.6 row: registry `sourceCommit 56e5dfab` → `67ec8a21`.
 - §0: devnet test sends docs/DEVNET-ISSUES.md:50-66 → `DEVNET-ISSUES.md:50-66` (the file is at the repo root, not under `docs/`).
 - §18.6: the M-12 audit file bawa-audit-findings.md:95, :252 → `/home/boxd/workspace/bawa-audit-findings.md:95`, `:252` (the audit file lives outside this repo, in the programme workspace).
-- §2.6: registry export stamp `56e5dfab` → `67ec8a21` (Phase 4 regeneration `a7ad513e`); counts re-verified: 87 chains, 174 RPC endpoints, 22 tokens.
+- §2.6: registry export stamp `56e5dfab` → `67ec8a21` (Phase 4 regeneration `a7ad513e`); counts re-verified: 87 chains, 174 RPC endpoints, 23 tokens.
 - §4: `verifyVaultPassword` `vault.ts:647` → `:648`; `changePassword` `:775` → `:776`; `unlock()` `:676` → `:677`; `openVaultIfPasswordless()` `:672` → `:700`; `hasPassword` `:138` → `:140`.
 - §6.3: 1inch served-chains `token-verification.ts:101` → `:122`.
 - §6.8: Remove handler `asset-detail.tsx:1485` → `:754` (`handleRemoveToken`); `removeCustomToken` call site `state/wallet-context.tsx:1630` → `:2745`.

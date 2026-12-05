@@ -110,3 +110,138 @@ those in; do not delete them.
 Run Vale and markdownlint locally before pushing: `vale docs/ README.md
 AGENTS.md CONTRIBUTING.md` and `npx markdownlint-cli2 "**/*.md"`.
 Both must be clean — a red docs job is a red build.
+
+## Gate failure paths
+
+Three gates had no documented fix path (completeness audit 2026-12-05,
+finding #17). The conventions below are traced to the scripts and CI
+steps themselves; the script is the source of truth where they disagree.
+
+### check-wallet-cycles layer rules
+
+Command: `node scripts/check-wallet-cycles.mjs` from the repository
+root (CI `web` job, "Wallet dependency-cycle check"). Exit 0 when the
+graph is clean; exit 1 listing every violation.
+
+Layers are the first path segment under `apps/web/src`, and what each
+may import (`scripts/check-wallet-cycles.mjs:1-50`):
+
+| Layer | May import |
+| --- | --- |
+| `engine` | `engine` |
+| `wallet` | `engine`, `wallet`, `ui` |
+| `state` | `engine`, `wallet`, `state`, `ui` |
+| `screens` | `engine`, `wallet`, `state`, `screens`, `ui` |
+| `app` | `engine`, `wallet`, `state`, `screens`, `ui`, `app`, `assets` |
+| `ui` | `ui` |
+| `assets` | `assets` |
+| (root) | anything (`main.tsx` is the composition entry point) |
+
+Files under any other top-level directory have no layer rule and are
+only checked for cycles. Scope: relative imports only — package
+imports are outside this check, and asset imports (`.png` / `.css` /
+`.svg` / …) are not module edges. Test files (`*.test.*`) are skipped:
+test-only cycles do not ship.
+
+Type-only imports (`import type` / `export type`, or a braced list
+whose every specifier is `type`-prefixed) are not cycle edges —
+TypeScript erases them, so they cannot form a runtime module cycle.
+But the layer check still sees every import, type-only or not: turning
+an import into `import type` fixes a cycle, never a layer violation.
+
+What a failure looks like:
+
+- `path/to/file.ts:<line>: layer violation: <from> imports <to>` — the
+  import breaks the table above.
+- `CYCLE: a -> b -> a` — a runtime import cycle (type-only edges
+  excluded).
+
+How to fix one: remove the import, move the code to a layer the
+importer may use, or move the imported symbol to a layer the importer
+may reach. Do not weaken the check to make a change pass.
+
+### secret-scan failure path
+
+Command: `node scripts/secret-scan.mjs` from the repository root (CI
+`secret-scan` job, every push/PR; the same tool the pre-commit hook
+runs). Exit 0 prints `secret-scan: OK (no secrets found)`; exit 1 on
+any hit.
+
+What counts as a hit (`scripts/secret-scan.mjs`, `secretPatterns` —
+six patterns, indices 0–5): private extended keys (`xprv` / `yprv` /
+`zprv` / `Yprv` / `Zprv` / `tprv` / `uprv` / `vprv` plus 100 or more
+Base58 characters); WIF private keys (51 or 52 Base58 characters);
+seed-material assignment spellings (`mnemonic` / `recovery phrase` /
+`seed phrase` / `private key` / `passphrase` and aliases, with a
+literal value); PEM private-key block headers; a 64-or-longer hex value
+next to a key or seed name; a run of 12 or more consecutive BIP-39
+words.
+
+Deliberately not flagged: a bare 64-hex string (hex length alone
+cannot tell a secret from a hash), bare public addresses and hashes,
+and generic credential words (`password`, `api_key`, `token`, bare
+`secret`) — the gate's contract is wallet seed material. Published
+test vectors are scrubbed before matching. The gate is line-based and
+literal-based, so multiline values (key on one line, value on the
+next) and indirect references (`const mnemonic = getMnemonic()`) are
+not detected.
+
+What a failure looks like: locations only — `  <file>:<line>` on
+stderr, never the matching text. An unreadable file fails at
+`<file>:0`. Scope is the tracked tree; tracked files are always
+scanned, even under build or dependency trees.
+
+How to clear a failure:
+
+1. If it is real secret material, remove it from the file — never
+   commit it. If it is already committed, purge it from history as
+   well: the scanner sees the working tree only, so history alone
+   does not fail the gate, but the secret is still published.
+2. If it is a published test vector or fixture, add an allowlist entry
+   to `secretAllowlist` in `scripts/secret-scan.mjs` — one entry per
+   file + pattern + exact line (`linePrefix` only for
+   dependency-name lines whose version moves) — with a comment
+   recording why the line is not a real secret.
+3. There is no CLI flag to suppress a hit; the allowlist is the only
+   escape hatch. Do not reword a secret to dodge the pattern — that
+   hides the secret, it does not remove it.
+
+### Activity-timeline `--check` failure path
+
+Command: `node apps/web/scripts/generate-activity-timeline.mjs
+--check` from the repository root (CI `web` job, "Activity-timeline
+drift check (C-H01)"). Exit 1 when
+`apps/web/src/wallet/activity-timeline-data.ts` drifts from the
+checkout's git history.
+
+How to fix it: regenerate in the same change — from `apps/web`, run
+`node scripts/generate-activity-timeline.mjs` (no `--check`), which
+rewrites the data file from git history, and commit the regenerated
+file. Never hand-edit the data file. The file is also regenerated as
+an explicit step of `npm run build` in `apps/web`, so a build produces
+a fresh file — but the committed file is what `--check` verifies, so
+regenerate and commit it in the change. Note: `--check` fails, rather
+than passing vacuously, when `.git` is unavailable.
+
+### Drift marker semantics
+
+The drift step extracts the marker from the FIRST line in
+`WALLET_BUILDER.md` containing `Generated `, with a greedy `sed`
+(`.github/workflows/ci.yml`, `docs-checks` job):
+
+```text
+marker=$(grep -F "Generated " WALLET_BUILDER.md | head -1 | sed -n 's/.*from chains.ts at \([0-9a-f]*\).*/\1/p')
+```
+
+Because `.*` is greedy, the LAST `from chains.ts at <hex>` on that
+line is the operative marker. At the 2026-12-05 tip there is exactly
+one such line (`WALLET_BUILDER.md:140`), and the extraction yields
+`cafe6cf0` — the newest re-verification on the line.
+
+Rule: when recording a re-verification, append the new `from
+chains.ts at <hex>` AFTER the newest one on the line — at the end,
+never before it. A note naming an older commit placed after the
+newest one silently regresses the marker, and the drift check would
+then compare against the older commit. Do not add a second
+`Generated ` line: `head -1` takes the first one and ignores the
+rest.

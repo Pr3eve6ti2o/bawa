@@ -195,6 +195,15 @@ function parseBalance(raw: unknown): string | null {
   return parseAmount((rows[0] as Record<string, unknown>)['amount']);
 }
 
+/**
+ * Builds the Aptos ChainAdapter: native APT balance + history via the
+ * Aptos Labs indexer GraphQL API. Overrides inject a different indexer
+ * URL or fetch transport (tests); defaults are the keyless mainnet
+ * indexer and httpFetchTransport. History is capped at 10 rows with one
+ * attempt per call — the payer-page poll is the retry loop. Receive and
+ * history only: fee-quote and tx inputs report unavailable and
+ * broadcast stays disabled (Aptos sending is capability-blocked).
+ */
 export function createAptosAdapter(
   overrides: AptosAdapterOverrides = {},
 ): ChainAdapter {

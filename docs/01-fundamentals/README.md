@@ -26,7 +26,7 @@ The exact construction is:
 
 The English list has 2048 words, with indices 0–2047. A 24-word mnemonic holds 256 entropy bits plus 8 checksum bits — not 264 bits of randomness.
 
-Bawa generates 24-word mnemonics but the repository tools do not provide a mnemonic-import entry point; BIP-39 itself does not oblige an application to support all five.
+Bawa generates 24-word mnemonics. The repository's offline CLI tools do not provide a mnemonic-import entry point — but the web wallet does: it imports 24-word mnemonics and 25-word forms (the 25th word is the BIP-39 passphrase; see `apps/web/src/screens/import-wallet.tsx:354-368`). BIP-39 itself does not oblige an application to support all five.
 
 **Published checksum test — test data only, never fund.** The published English test vector in [trezor/python-mnemonic’s `vectors.json`](https://github.com/trezor/python-mnemonic/blob/b57a5ad77a981e743f4167ab2f7927a55c1e82a8/vectors.json) starts with 128 zero bits: 16 zero bytes.
 

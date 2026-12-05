@@ -12,9 +12,9 @@ For bug reports, include reproduction steps, expected behaviour and actual behav
 
 ## Branch workflow
 
-Create your change branch from `main`, the working line (currently `a3a9a246`, 2026-12-04; was `4f9b33d9`, 2026-12-02 — the fix-audit-2 merge; `panel-rebuild/token-gaps` is preserved at `f386105f` and is not the working line). Name the branch after the work, for example `fix-audit-3-b`. Target the pull request at the branch the work belongs to; ask in the issue if you are unsure. One short-lived branch per programme, deleted right after the merge.
+Create your change branch from `main`, the working line (currently `5752aa86`, 2026-12-05; was `a3a9a246`, 2026-12-04; `panel-rebuild/token-gaps` is preserved at `4668d8bd` and is not the working line). Name the branch after the work, for example `fix-audit-3-b`. Target the pull request at the branch the work belongs to; ask in the issue if you are unsure. One short-lived branch per programme, deleted right after the merge.
 
-The repo's branches are `main`, `panel-rebuild/token-gaps`, `survey-followthrough-merge` and `gh-pages`, plus the 15 `dependabot/*` branches (bot-managed) and one short-lived branch per programme. There are no `redesign/*` or `usable-*` branches. (Corrected 2026-12-02, fix-audit-3 C-M11.)
+The repo's branches are `main`, `panel-rebuild/token-gaps`, `survey-followthrough-merge` and `gh-pages`, plus the 15 `dependabot/*` branches (bot-managed) and one short-lived branch per programme. There are no `redesign/*` or `usable-*` branches. (Corrected 2026-12-02, fix-audit-3 C-M11; re-verified 2026-12-05, docs-restructure Lane E: the five programme branches named in the 2026-12-05 completeness audit — `docs-followups`, `g02-presend-simulation`, `payment-allowlist-bscbase`, `registry-regen`, `starknet-poll-10s` — were deleted after their merges; `git ls-remote origin refs/heads/<name>` returns no ref for any of them, while `main` is at `5752aa86`, `panel-rebuild/token-gaps` at `4668d8bd`, `survey-followthrough-merge` and `gh-pages` still exist, and the `dependabot/*` count is still 15.)
 
 ## Code style
 
@@ -46,6 +46,11 @@ The live demo at <https://pr3eve6ti2o.github.io/bawa/> serves the latest publish
 2. Publish the built output to the `gh-pages` branch with a message naming the source commit and the served bundle, for example: `Publish Bawa from main <commit> (..., index-<hash>.js)`.
 3. Verify first-hand with curl that the live root returns 200 and serves the published bundle (`curl -s https://pr3eve6ti2o.github.io/bawa/` — the page references `assets/index-<hash>.js`).
 4. Run `node scripts/check-live-claim.mjs` — it fails if any README pins a live build hash. The publish is recorded by the build-time timeline regeneration (`apps/web/src/wallet/activity-timeline-data.ts`, regenerated from git history at build time) and in `docs/DEVELOPMENT-TIMELINE.md` (source commit, `gh-pages` commit, served bundle, gates) — never in `README.md` (Project history was removed from the README by owner order 2026-12-05).
+5. Re-verify pins, citations, and index counts at the merge tip — not the branch tip. Every refresh's verification stamp lags the merge tip by one commit unless this step runs after the merge lands:
+   - Base pins: `git rev-parse --short HEAD` on `main` after the merge; CONTRIBUTING.md, AGENTS.md, and ARCHITECTURE.md must name that commit, not the branch tip.
+   - Line citations: re-trace the citations in `docs/CREATE-THIS-SPEC.md` (§0–§32), `docs/HOW-IT-WORKS.md`, `docs/sample-requests.md`, and `docs/14-…/README.md` against the merged files; prefer function names over line numbers where the file drifts every merge.
+   - Index counts: re-measure the project-structure counts in `docs/index.md`, the row dates in `docs/inventory.md` (`git log -1` per file, IST dates), the check-links file count in `docs/DOCUMENTATION.md`, and the validator totals in `docs/registry-maintenance.md` (`node scripts/validate-registry.mjs` prints the current totals).
+   - Gates: re-run the docs checks at the merge tip (`python tools/check-links.py`, `node scripts/generate-llms-txt.mjs --check`, `node scripts/check-live-claim.mjs`, markdownlint, Vale) — a green run on the branch tip does not cover what the merge changed.
 
 Never pin the live build in a present-tense claim: the README live-site claim always says "the latest published build of this branch", with no commit or bundle hash, so there is nothing to go stale. Bundle hashes belong only in the dated build record in `docs/DEVELOPMENT-TIMELINE.md`, which records what was live, when — never in `README.md`.
 

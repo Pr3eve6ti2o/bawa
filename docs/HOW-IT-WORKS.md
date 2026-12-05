@@ -150,10 +150,14 @@ What each part means, in the wallet's own terms:
   extended keys (`bawa-watch-only-xpubs`) and derives addresses from
   them, so it can show balances without ever holding a secret.
   Watch-only is mainnet-only.
-- **9 adapter modules** — one per family (Bitcoin, Ethereum, TRON,
-  TON, Solana, Litecoin, Dogecoin) plus the generic EVM adapter
-  (`evm.ts`), which serves all 61 EVM chains, and `token-balances`
-  for token reads — each talking to public RPC endpoints
+- **14 adapter modules** — one per family (Bitcoin, Ethereum, TRON,
+  TON, Solana, Litecoin, Dogecoin, Aptos, Starknet) plus the generic EVM adapter
+  (`evm.ts`), which serves all 61 EVM chains (every chain carrying an
+  `evmChainId`, Filecoin included — the transaction signer covers 60,
+  `EVM_TX_CHAINS`, Filecoin excluded), `token-balances`
+  for token reads, the shared UTXO helpers (`utxo-shared.ts`), and the
+  keyed history adapters (`ankr.ts` for Base, `nodereal.ts` for BNB Smart
+  Chain) — each talking to public RPC endpoints
   (up to three per chain in the registry, with fallbacks; a custom
   endpoint can be added per chain, at most three in total). The full
   per-chain endpoint table, the history indexers and the rate limits the

@@ -28,12 +28,17 @@ Numbered labels (Doc 01, Doc 02, and so on) follow the guide sequence in docs/01
 
 - [Doc 04 — Wallet Generation](04-wallet-generation/README.md) — `DOCUMENTED_NOT_TESTED`.
 - [Doc 05 — Watch-only Derivation](05-watch-only/README.md) — `DOCUMENTED_NOT_TESTED`.
+- [Doc 05 — Watch-only, GUI workflow](05-watch-only/gui-watch-only-workflow.md) — `DOCUMENTED_NOT_TESTED`: TON GUI watch-only import procedure; M-39 OPEN, no verified withdrawal.
+- [Doc 05 — Watch-only, TON testing](05-watch-only/ton-watch-only-testing.md) — `DOCUMENTED_NOT_TESTED`: TON watch-only wallet options, compatibility evidence and safe import procedure (lane T24).
 - [Doc 06 — Wallet Tracking](06-tracking/README.md) — `DOCUMENTED_NOT_TESTED`.
 - [Doc 07 — Payment Tracking](07-payment-tracking/README.md) — `DOCUMENTED_NOT_TESTED`.
 - [Doc 08 — Security & Recovery](08-security-recovery/README.md) — `DOCUMENTED_NOT_TESTED`.
 - [Doc 09 — Signing, Descriptors, PSBT & Hardware](09-signing-and-hardware/README.md) — `DOCUMENTED_NOT_TESTED`.
 - [Doc 10 — Operations & Testing](10-operations-and-testing/README.md) — `DOCUMENTED_NOT_TESTED`.
 - [Doc 14 — Wallet App Implementation](14-wallet-app-implementation/README.md) — `DOCUMENTED_NOT_TESTED`.
+- [Refresh failure runbook](runbooks/refresh-failure.md) — `DOCUMENTED_NOT_TESTED`: refresh failure states and triage.
+- [TON refresh runbook](runbooks/ton-refresh.md) — `DOCUMENTED_NOT_TESTED`: TON flakiness.
+- [Price feed runbook](runbooks/price-feed.md) — `DOCUMENTED_NOT_TESTED`: price feed by reference only.
 - [RECOVERY](RECOVERY.md) — `DOCUMENTED_NOT_TESTED`: recovery guidance, via the reference catalogue.
 - [Create the example wallet](CREATE-EXAMPLE-WALLET.md) — `DOCUMENTED_NOT_TESTED`: create the pre-built example web wallet from a clean checkout.
 
@@ -52,6 +57,18 @@ Numbered labels (Doc 01, Doc 02, and so on) follow the guide sequence in docs/01
 - [Tools](TOOLS.md) — persistent installs on the development VM (mmdc / Mermaid CLI path, install and verify commands); never install tools under `/tmp`.
 - [UI/UX catalogue](UI-UX-CATALOGUE.md) — `DOCUMENTED_NOT_TESTED`: design reference and the route into `docs/ui-ux-assets/`.
 - [UI template registry](UI-TEMPLATE-REGISTRY.yaml) — `DOCUMENTED_NOT_TESTED`: template metadata.
+- [Inventory](inventory.md) — `DOCUMENTED_NOT_TESTED`: who owns each doc and how fresh it is.
+- [Preview screenshots](preview/README.md) — `DOCUMENTED_NOT_TESTED`: index of the 47 preview PNGs used by the guides and the marketing programme.
+- [Review rules](review-rules.md) — `DOCUMENTED_NOT_TESTED`: per-path rules, severity taxonomy, review workflow.
+- [Style guide](STYLE-GUIDE.md) — `DOCUMENTED_NOT_TESTED`: Bawa style guide (Google developer docs style, adapted to en-GB).
+- [Vault design](vault-design.md) — `DOCUMENTED_NOT_TESTED`: vault envelope, backup/migration, error table, KDF evaluation.
+- [Wallet reference map](wallet-reference-map.md) — `DOCUMENTED_NOT_TESTED`: panel-rebuild research report, transcribed with repo-verified facts.
+- [Reference implementation](IMPLEMENTATION.md) — `DOCUMENTED_NOT_TESTED`: the small, security-conscious reference implementation for one-time creation and watch-only derivation.
+- [Rename map](RENAME-MAP.md) — `DOCUMENTED_NOT_TESTED`: rename map (env/file renames).
+- [Tutorial template](templates/tutorial.md) — `DOCUMENTED_NOT_TESTED`: tutorial template (evidence label, verified-at-commit, security note).
+- [How-to template](templates/how-to.md) — `DOCUMENTED_NOT_TESTED`: how-to template (evidence label, verified-at-commit, security note).
+- [Reference template](templates/reference.md) — `DOCUMENTED_NOT_TESTED`: reference template (evidence label, verified-at-commit, security note).
+- [Explanation template](templates/explanation.md) — `DOCUMENTED_NOT_TESTED`: explanation template (evidence label, verified-at-commit, security note).
 
 ## Explanation — concepts, context, reasons
 
@@ -59,11 +76,31 @@ Numbered labels (Doc 01, Doc 02, and so on) follow the guide sequence in docs/01
 - [Doc 15 — Threat Model & Theft Prevention](15-threat-model-and-theft-prevention/README.md) — `DOCUMENTED_NOT_TESTED`.
 - [Doc 16 — Security Decision Guide](16-security-decision-guide/README.md) — `DOCUMENTED_NOT_TESTED`.
 - [Mainnet](mainnet/MAINNET-GUIDE.md) — `DOCUMENTED_NOT_TESTED`: activation is `EXTERNALLY_DEPENDENT`; §5 SHA staleness is RESOLVED (M-33, 2026-11-10; T07 re-verification note 2026-11-12).
+- [Mainnet guards](mainnet/MAINNET-GUARDS.md) — `DOCUMENTED_NOT_TESTED`: gate mainnet test work (T25) so temporary unfunded credentials can never leak.
+- [Mainnet signing](mainnet/MAINNET-SIGNING.md) — `DOCUMENTED_NOT_TESTED`: local-only signing of T33 unsigned transactions (T35), 11-check preflight; no broadcast capability.
+- [Mainnet unsigned transactions](mainnet/MAINNET-UNSIGNED-TX.md) — `DOCUMENTED_NOT_TESTED`: offline unsigned native-asset transactions (T33), public inputs only.
+- [Mainnet vectors](mainnet/MAINNET-VECTORS.md) — `DOCUMENTED_NOT_TESTED`: pinned mainnet derivation vectors; published test fixtures, never fund.
+- [M-35 rehearsal procedure](mainnet/M35-REHEARSAL-PROCEDURE.md) — `DOCUMENTED_NOT_TESTED`: draft procedure, DO NOT EXECUTE — funding declined, addresses retired.
 - [Capability map](CAPABILITY-MAP.md) — `DOCUMENTED_NOT_TESTED`: what is implemented, implemented-and-tested, documented-but-needs-AI, needs-external, or not implemented.
 - [Mainnet gap assessment](archive/mainnet-gap-assessment.md) — `DOCUMENTED_NOT_TESTED`: honest mainnet readiness per chain; all four chains NOT ready. (Superseded in part 2026-11-29: the first live mainnet send ran on OP Mainnet, so the assessment's "M-35 remains OPEN" line is stale — see `CAPABILITY-MAP.md` §8–§9.)
 - [Branch audit](archive/branch-audit.md) — `DOCUMENTED_NOT_TESTED`: what each of the five branches holds and where they differ.
+- [Archive](archive/README.md) — `DOCUMENTED_NOT_TESTED`: frozen 2026-11-20 evidence map; the archive holds the 2026-11-20 programme reports, lane evidence, diagrams and web-verification records, reached through this index and the sub-indexes below.
+- [Archive — lane evidence](archive/lane-evidence-2026-11-20/README.md) — `DOCUMENTED_NOT_TESTED`: archived lane evidence index (2026-11-20).
+- [Archive — lane F layout evidence](archive/lane-f-layout-evidence-2026-11-20/README.md) — `DOCUMENTED_NOT_TESTED`: archived lane F layout evidence index (2026-11-20).
+- [Archive — web verification](archive/web-verification-2026-11-20/README.md) — `DOCUMENTED_NOT_TESTED`: archived web verification index — frozen 2026-11-20 evidence.
 - [Architecture](../ARCHITECTURE.md) — `DOCUMENTED_NOT_TESTED`: code map, invariants, and boundaries.
 - [Architecture decisions](adr/README.md) — `DOCUMENTED_NOT_TESTED`: numbered decision records (ADRs).
+- [ADR-0001 — Wallet Core pin](adr/0001-wallet-core-pin.md) — engine pin 4.9.3.
+- [ADR-0002 — AI Wallet Builder](adr/0002-ai-wallet-builder.md) — Bawa as AI Wallet Builder (owner pivot 2026-11-10).
+- [ADR-0003 — Mainnet-first](adr/0003-mainnet-first.md) — mainnet-first direction (owner order 2026-11-14).
+- [ADR-0004 — Monorepo by deployable](adr/0004-monorepo-by-deployable.md) — single repository organised by deployable.
+- [ADR-0005 — Adopted libraries](adr/0005-adopted-libraries.md) — adopted libraries for the guide and tools.
+- [ADR-0006 — Use-case split](adr/0006-use-case-split.md) — split the guide into numbered use-case sections.
+- [ADR-0007 — Price feed provider](adr/0007-price-feed-provider.md) — CoinGecko keyless price feed provider.
+- [ADR-0008 — ECDSA residual risk](adr/0008-ecdsa-residual-risk.md) — ECDSA residual-risk acceptance; review date 2027-05-20.
+- [ADR-0009 — fetchjson no-retry](adr/0009-fetchjson-no-retry.md) — single-attempt transport.
+- [ADR-0010 — Guide scope extension](adr/0010-guide-scope-extension.md) — guide scope extension beyond ten sections; supersedes ADR-0006's ten-section scope.
+- [ADR-0011 — E2E root-base build](adr/0011-e2e-root-base-build.md) — E2E root-base build.
 - [How Bawa works](HOW-IT-WORKS.md) — how the repository works, how it starts, and what it can do; three Mermaid diagrams with every box traced to a real file.
 - [Decisions](DECISIONS.md) — owner-delegated decisions register (ECDSA, confirmation policy, merges).
 - [UI/UX Fixes programme](UI-UX-FIXES-PROGRAMME.md) — programme record: 21 items, merged into `panel-rebuild/token-gaps` (merge commit `4eb0242`).
@@ -79,6 +116,11 @@ Numbered labels (Doc 01, Doc 02, and so on) follow the guide sequence in docs/01
 - [Scan QR Fix](SCAN-QR-FIX.md) — fix record: bare-address scan advances and prefills; merged into `panel-rebuild/token-gaps` (merge commit `2e8f128`).
 - [Expansion programme](EXPANSION-PROGRAMME.md) — programme record: diagrams redrawn, captcha merge + FuckCaptcha import onto `main`, Solana sending, 22 → 84 chains, cold-load −43%; merged into `token-gaps` (commit `6c93e66`); `main` `7f9d364`.
 - [Token Verify programme](TOKEN-VERIFY-PROGRAMME.md) — programme record: token verification by contract address, new-chains bug hunt, bundle gate kept, npm audit 9 → 0, all 28 icon-less chains get real icons; merged into `token-gaps` (commit `7f12de4`).
+- [Deep Audit + Devnet E2E programme](DEEP-AUDIT-DEVNET-PROGRAMME.md) — programme record: 5 lanes, merged into `panel-rebuild/token-gaps` (2026-11-23).
+- [Finish the Product programme](FINISH-PRODUCT-PROGRAMME.md) — programme record: merged into `panel-rebuild/token-gaps` (merge commit `8191b2c`).
+- [Send flow](SEND-FLOW.md) — fix-programme reference: the pre-fix send flow at `c631f65`; fix lanes recorded in DECISIONS §59–§60.
+- [Send-fix repo research](SENDFIX-REPO-RESEARCH.md) — research only: reference wallets for Send, fees and camera scan (Lane E); nothing copied.
+- [Custody](custody.md) — custody guarantees/non-guarantees, unlock behaviour, test identities.
 
 ## The builder
 
@@ -115,6 +157,19 @@ Numbered labels (Doc 01, Doc 02, and so on) follow the guide sequence in docs/01
 - [Launch checklist](launch-checklist.md) — `DOCUMENTED_NOT_TESTED`: pre-B-1 checklist.
 - [Release procedure](release-procedure.md) — `DOCUMENTED_NOT_TESTED`: tagged baseline + rollback (full ceremony deferred).
 - [Gap analysis](GAP-ANALYSIS.md) — `DOCUMENTED_NOT_TESTED`: what the wallet still lacks, which public repositories solve each gap (stars and licences checked live 2026-11-23), and where the fix belongs in the guide (Lane E, Deep Audit + Devnet E2E programme, 2026-11-23; gaps 21+ added by the coordinator from Lane B findings).
+- [Security findings](SECURITY-FINDINGS.md) — `DOCUMENTED_NOT_TESTED`: canonical findings register (14 items).
+- [Security audit toolchain](SECURITY-AUDIT-TOOLCHAIN.md) — `DOCUMENTED_NOT_TESTED`: audit toolchain (§6: ecdsa adjudication).
+- [Audit evidence trail](audits/README.md) — `DOCUMENTED_NOT_TESTED`: index of audit and review evidence, mapped to commits.
+- [Watch-only pin history](evidence/05-watch-only-pin-history.md) — `DOCUMENTED_NOT_TESTED`: evidence record: watch-only pin history.
+- [Agents-table history](evidence/agents-table-history.md) — `DOCUMENTED_NOT_TESTED`: evidence record: agents-table history.
+- [Bundle sonda](BUNDLE-SONDA.md) — `DOCUMENTED_NOT_TESTED`: bundle analysis snapshot (2026-11-29, base 6d60fb53); dated figures, not current.
+- [Caching pattern](CACHING-PATTERN.md) — `DOCUMENTED_NOT_TESTED`: caching pattern: history/token-balances/hero-total caches + service worker.
+- [VeloraDEX quote](VELORADEX-QUOTE.md) — `DOCUMENTED_NOT_TESTED`: VeloraDEX quote record (2026-11-29); Velora is wired into the swap UI.
+- [Survey L1 registry report](SURVEY-L1-REGISTRY-REPORT.md) — `DOCUMENTED_NOT_TESTED`: survey L1 registry report (2026-11-29 snapshot; PulseChain API-base split done).
+- [External-tools research notes](EXTERNAL-TOOLS-RESEARCH-NOTES.md) — `DOCUMENTED_NOT_TESTED`: lane D4 research notes: verification method and raw evidence locations.
+- [UI/UX reference research](UI-UX-REFERENCE-RESEARCH.md) — `DOCUMENTED_NOT_TESTED`: historical layout-page UI/UX research (2026-11-18, panel-rebuild/ui-ux).
+- [M9 not built](M9-NOT-BUILT.md) — `DOCUMENTED_NOT_TESTED`: dated M9 record: okx-dex-market NOT-BUILT (live probes 402/401).
+- [Value proposition](VALUE-PROPOSITION.md) — `DOCUMENTED_NOT_TESTED`: README-rewrite wording (marketing-fix Lane 3), claims checked against the build.
 
 ## Open items
 
@@ -130,7 +185,7 @@ The registry covers 87 chains: btc, eth, trx, ton, sol, bsc, matic, arb, op, bas
 
 ## Project structure
 
-Verified against main `1f8bcb64` (2026-12-05, docs-refresh-3; was `cafe6cf0`, 2026-12-04, docs-refresh-2 rebase; was `a3a9a246`, 2026-12-04, docs-refresh-2; was `d436dfe3`, 2026-12-04, fix-remainders R1-pins lane; was the fix-audit-3 merge, 2026-12-03; was `main` at `4f9b33d9`, re-counted 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F20; was `92f92909`, 2026-12-01, round-4 pass).
+Verified against main `5752aa86` (2026-12-05, docs-restructure; was `1f8bcb64`, 2026-12-05, docs-refresh-3; was `cafe6cf0`, 2026-12-04, docs-refresh-2 rebase; was `a3a9a246`, 2026-12-04, docs-refresh-2; was `d436dfe3`, 2026-12-04, fix-remainders R1-pins lane; was the fix-audit-3 merge, 2026-12-03; was `main` at `4f9b33d9`, re-counted 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F20; was `92f92909`, 2026-12-01, round-4 pass).
 Counts are tracked files (`git ls-files`).
 
 ```text
@@ -146,23 +201,23 @@ bawa/
     devnet issues log, performance and security-findings records, and
     the dated 2026-11-18 research reports.
   apps/
-    web/            (500 files) The wallet web app: React 19 + TypeScript
+    web/            (512 files) The wallet web app: React 19 + TypeScript
                     + Vite + vitest. Entry `src/main.tsx`; `src/app`
-                    (routing, shell), `src/screens` (91 files: 47 screens
+                    (routing, shell), `src/screens` (92 files: 47 screens
                     + tests), `src/state` (wallet context; the refresh lives
-                    in wallet-context), `src/wallet` (165 files: chains, vault,
+                    in wallet-context), `src/wallet` (175 files: chains, vault,
                     adapters, send, prices, tokens), `src/engine`
                     (address codecs, boundary,
                     confirmation policy), `src/ui` (components, styles),
-                    `src/assets` (chain/token icons), `e2e/` (21
-                    files: 18 Playwright specs, plus helpers, manifest and png-decode),
+                    `src/assets` (chain/token icons), `e2e/` (22
+                    files: 19 Playwright specs, plus helpers, manifest and png-decode),
                     `scripts/` (wasm copy,
                     palette audit, chains generation).
     android/        (194 files) The Android starter (Kotlin): app, core
                     (derivation/confirmation policy, key validation, the
                     Trust Wallet Core 4.8.4 AAR binding), data layer
                     over the Step 1 JSON export, ui screens and ViewModel.
-  docs/             (285 files) The guide and programme records, in
+  docs/             (303 files) The guide and programme records, in
                     Diátaxis order (see the sections above): numbered
                     docs 01-16, platform guides, reference, evidence,
                     archive. The single entry point is this index.

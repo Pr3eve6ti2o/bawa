@@ -1,12 +1,12 @@
 # Bawa
 
-> Bawa is the AI Wallet Builder's wallet-engine and canonical-guide repository: one plain request should produce a real, buildable crypto wallet project. It is not a demonstrated full transaction wallet. Offline signing exists for BTC/ETH/TRX/TON/SOL plus 60 EVM chains; mainnet broadcast is implemented for EVM chains behind the user's explicit Send-now tap. Watch-only is mainnet-only. Never describe documentation as implemented or untested features as working.
+> Bawa is the AI Wallet Builder's wallet-engine and canonical-guide repository: one plain request should produce a real, buildable crypto wallet project. It is not a demonstrated full transaction wallet. Offline signing exists for BTC/ETH/TRX/TON/SOL plus 60 EVM chains; mainnet broadcast is implemented for EVM chains behind the user's explicit Send tap. Watch-only is mainnet-only. Never describe documentation as implemented or untested features as working.
 
 ## Start here
 
 - [AGENTS.md](https://github.com/Pr3eve6ti2o/bawa/blob/main/AGENTS.md): Repository instructions — read first. Honesty state, routing table, fixed policy, evidence vocabulary, definition of done.
 - [Documentation index](https://github.com/Pr3eve6ti2o/bawa/blob/main/docs/index.md): The single entry point for Bawa documentation; Diátaxis map (tutorials, how-to, reference, explanation).
-- [Create-this spec](https://github.com/Pr3eve6ti2o/bawa/blob/main/docs/CREATE-THIS-SPEC.md): The canonical guide (§0–§32) — every capability as explicit, ordered, machine-readable instructions, each section traced to repo evidence.
+- [Create-this spec](https://github.com/Pr3eve6ti2o/bawa/blob/main/docs/CREATE-THIS-SPEC.md): The canonical guide (§0–§32) — every capability as explicit, ordered, machine-readable instructions, each section traced to repo evidence. §32 covers payment pages (/pay) and the per-phrase API key (bwk_, HKDF-SHA256-derived, one per phrase).
 - [Documentation system](https://github.com/Pr3eve6ti2o/bawa/blob/main/docs/DOCUMENTATION.md): How the docs are organised, written and checked (Diátaxis spine, context engineering, docs-as-code, the checks).
 
 ## Reference

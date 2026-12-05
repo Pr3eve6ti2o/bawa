@@ -209,7 +209,7 @@ Keep TON single-address from `m/44'/607'/0'` using ed25519. Provide a single dep
 
 ### Vault protection and unlock policy
 
-Keep local vault protection separate from BIP-39 seed construction. Treat the Web validation draft’s PBKDF2-600k vault as a draft implementation choice, not a repo requirement. Do not substitute its work factor for BIP-39’s fixed 2,048 iterations.
+Keep local vault protection separate from BIP-39 seed construction. Treat the Web vault’s PBKDF2-600k as a repo requirement, not a draft implementation choice — it is the implemented vault (`apps/web/src/wallet/vault.ts:127`, `PBKDF2_ITERATIONS = 600_000`; `docs/CREATE-THIS-SPEC.md` §4; fixed policy in `AGENTS.md` §4). Do not substitute its work factor for BIP-39’s fixed 2,048 iterations.
 
 Use the OWASP Password Storage Cheat Sheet’s FIPS-140 option as the basis for the 600,000-iteration PBKDF2-HMAC-SHA-256 figure. Match the rationale to its wording: “use PBKDF2 with a work factor of 600,000 or more and set with an internal hash function of HMAC-SHA-256” (verified live 2026-11-08). Treat 600,000 iterations as a defensible floor for that FIPS-140 branch, not as OWASP’s top recommendation. Recognise Argon2id as OWASP’s primary recommendation.
 
@@ -480,14 +480,15 @@ Two cross-checks against the code: the adapters hardcode the same defaults as th
 
 #### Buy-provider keys and the Relay proxy (owner-configured, 2026-11-28, docs-audit Lane A)
 
-**Buy-provider keys.** Six build-time env vars, read via `readEnv` in
+**Buy-provider keys.** Five build-time env vars, read via `readEnv` in
 `apps/web/src/wallet/buy-providers.ts` (trims whitespace; empty =
 unset): `VITE_RAMP_HOST_API_KEY` (public by Ramp's design),
 `VITE_MOONPAY_API_KEY` (publishable `pk_live_…` only — the secret
 `sk_live_…` is never read), `VITE_ONRAMPER_API_KEY`,
 `VITE_BANXA_PARTNER_REF` (a partner subdomain, not a key),
-`VITE_MERCURYO_WIDGET_ID`, `VITE_COINBASE_ONRAMP_APP_ID`
-(`onramp.ts:73`). Transak has no env var and no builder: its widget
+`VITE_MERCURYO_WIDGET_ID`. A sixth Buy env var,
+`VITE_COINBASE_ONRAMP_APP_ID`, is read in `apps/web/src/wallet/onramp.ts:75`
+(`COINBASE_ONRAMP_APP_ID_ENV`), not in `buy-providers.ts`. Transak has no env var and no builder: its widget
 URL is minted server-side with the API secret (POST refresh-token →
 POST auth/session → widgetUrl, valid 5 minutes, single-use sessionId)
 and its readiness is always `needs-backend`. Without a key, each
@@ -561,7 +562,7 @@ env var name for them.
 
 #### History indexers — summary
 
-The full per-chain history table and the indexer provider entries live in [docs/06](../06-tracking/README.md#3-rpc-is-not-an-indexer) ("RPC is not an indexer"), where a reader of history looks. The summary: 26 of 87 chains have a verified keyless history indexer — Bitcoin (mempool.space / Blockstream), Ethereum, Polygon, Arbitrum, Optimism, Celo, Scroll, Aurora (Blockscout instances), Avalanche and Mantle (Routescan), TRON (TronGrid), TON (TonCenter), Solana (Solana RPC), Litecoin (Litecoinspace / BlockCypher), Dogecoin (SoChain / BlockCypher), Linea (Etherscan V2, wired 2026-11-24), Gnosis (gnosisscan.io keyless, `d06a224`, 2026-11-28), Manta, Ronin, Fuse, Syscoin, Songbird, PulseChain, Ethereum Classic, Flare and ZetaChain (Blockscout v2 primary, probed live 2026-12-01, Phase 1A). Seven chains have **no** working keyless indexer and their history stays blocked, never faked: **BNB Smart Chain, opBNB, Metis, Fantom, Mode, Hemi, Base** — an Etherscan API key or another indexer is an owner decision, not a code fix. (Base corrected from verified to blocked 2026-12-02, fix-audit-3 Lane D — its Blockscout instance stopped answering browser fetches and Etherscan V2 refuses chain 8453.)
+The full per-chain history table and the indexer provider entries live in [docs/06](../06-tracking/README.md#3-rpc-is-not-an-indexer) ("RPC is not an indexer"), where a reader of history looks. The summary: 30 of 87 chains have verified history — 28 via verified keyless indexers and 2 via keyed ones. The keyless 28 are Bitcoin (mempool.space / Blockstream), Ethereum, Polygon, Arbitrum, Optimism, Celo, Scroll, Aurora (Blockscout instances), Avalanche and Mantle (Routescan), TRON (TronGrid), TON (TonCenter), Solana (Solana RPC), Litecoin (Litecoinspace / BlockCypher), Dogecoin (SoChain / BlockCypher), Linea (Etherscan V2, wired 2026-11-24), Gnosis (gnosisscan.io keyless, `d06a224`, 2026-11-28), Manta, Ronin, Fuse, Syscoin, Songbird, PulseChain, Ethereum Classic, Flare and ZetaChain (Blockscout v2 primary, probed live 2026-12-01, Phase 1A), Aptos (Aptos Labs indexer, live 2026-12-04) and Starknet (Starkscan keyless JSON-RPC, live 2026-12-04). The keyed 2 are BNB Smart Chain (NodeReal MegaNode) and Base (Ankr Advanced API), both live 2026-12-04. Five chains have **no** working indexer and their history stays blocked, never faked: **opBNB, Metis, Fantom, Mode, Hemi** — an Etherscan API key or another indexer is an owner decision, not a code fix. (Base was corrected from verified to blocked 2026-12-02, fix-audit-3 Lane D — its Blockscout instance stopped answering browser fetches and Etherscan V2 refuses chain 8453 — then went live 2026-12-04 via Ankr; BSC went live the same day via NodeReal.)
 
 One flag on the Blockscout and Scrollscan hosts: Blockscout moved all API traffic to its keyed Pro API on 1 July 2026 and retired the per-instance APIs the wallet calls keyless — but Lane B probed those same per-instance hosts live on 2026-11-23 and they returned real transactions with no key. The keyless calls work today and are documented as they are; if they stop answering, history on those chains needs a Pro key (free tier: 100,000 credits/day at 5 requests/second, key required; Builder $49/month). See docs/06 for the full note.
 

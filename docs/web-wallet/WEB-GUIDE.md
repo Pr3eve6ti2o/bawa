@@ -654,7 +654,7 @@ Payments to an address the wallet never showed (used from the same phrase by oth
 
 - **QR receive:** RESOLVED — keep receive-QR and scanning, user decision 2026-11-08. See Doc 3, Consolidated open-items register, `OI-037`.
 - **Browser validation:** the fourteen screens were written in the validation draft, and the integrated browser flow was run on 2026-11-08 (V2: 14 PASS / 0 FAIL / 3 INFO across 17 steps, real headless browser). Live spend was not exercised. See Doc 3, Consolidated open-items register, `OI-039`.
-- **Screenshots:** 29 preview PNGs exist in `docs/preview/` (18 root — 9 screens x mobile/desktop — + 11 in `lane4-bnb-header/`).
+- **Screenshots:** 47 preview PNGs exist in `docs/preview/` (36 root — 18 full-size + 18 thumbnails — + 11 in `lane4-bnb-header/`).
 
 ## H. Testing
 

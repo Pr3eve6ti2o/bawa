@@ -47,6 +47,15 @@ Generation requires a controlling terminal. At startup, `generate.js` opens `/de
 
 Recovery encryption uses AES-256-GCM with the additional authenticated data (AAD) string `nova-shop-seed-v1`. This is a legacy Nova Shop identifier used by the current code. `generate.js` and `decrypt_seed.py` use the same AAD bytes, and the recovery bundle records the value in its `aad` field. AAD is authenticated context, not an encryption secret; recovery must use the AAD used for encryption.
 
+## Per-phrase API key (`bwk_`)
+
+The example web wallet issues one API key per seed phrase, for generating payment pages (`/pay`); the full specification is `docs/CREATE-THIS-SPEC.md` §32 and the implementation is `apps/web/src/wallet/api-key.ts`.
+
+- **Derived, never stored.** The key is derived one-way from the BIP-39 seed with HKDF-SHA256, domain-separated per generation (`bawa/api-key/v1`; salt = SHA-256 of the domain, info = `bawa/api-key/v1/generation:<n>`): 32 bytes rendered as 43 base64url characters with the `bwk_` prefix. The HKDF output reveals nothing about the seed, and the key is never the phrase, the xpub, or a substring of either. The only stored record is a per-phrase `{ generation, createdAt }` pair in localStorage (`bawa-api-key:v1`), keyed by the SHA-256 fingerprint of the seed — a hash, not the seed.
+- **Rotation revokes.** Regenerating bumps the stored generation, so a new key is derived and the old one stops verifying (constant-time comparison at the stored generation). Verification fails closed: a key for a seed with no stored record does not verify.
+- **Display.** The key is shown persistently on the Security page, masked by default (`bwk_` + dots + last 4 characters) with an eye reveal and copy (clipboard auto-clears after 60 seconds). It is never logged, put in a URL, or printed by a test; seed bytes are wiped as soon as derivation returns.
+- **Scope.** One key, one job: generating payment pages. There is no server API, so there are no scopes and no rate limit to enforce.
+
 ## Dependency and supply chain
 
 - Trust Wallet Core is pinned to an exact tested package version.

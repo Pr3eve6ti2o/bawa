@@ -1,3 +1,18 @@
+/**
+ * Chain registry — the wallet's source of truth for per-chain metadata
+ * (mainnet only). Three central tables:
+ * - CHAINS: one ChainConfig per chain — display name, CAIP-2/CAIP-19 ids,
+ *   derivation path builder, RPC endpoints, history indexer, and the
+ *   capability table with its evidence. A path or profileId change
+ *   changes recovered addresses, so both are pinned recovery profiles.
+ * - SUPPORTED_CHAINS: the 87 chain ids the wallet supports, in order.
+ * - SOLANA_PROFILES: Solana recovery profiles that are NOT supported
+ *   (e.g. the Phantom bip44Change profile), recorded so a reader can
+ *   tell "unsupported on purpose" from "not yet added".
+ * Read a chain with chainConfig() / pathFor() below; to add a chain,
+ * add its CHAINS entry (generated facts live in GENERATED_CHAIN_FACTS,
+ * EVM chains share evmChainFacts) and its id to SUPPORTED_CHAINS.
+ */
 import type { ChainId } from '../engine/boundary';
 import { isEvmChain, isEvmTxChain } from '../engine/watch-only-families';
 import { clearPinnedEndpoint } from './adapters/evm';
@@ -2148,6 +2163,10 @@ for (const profile of Object.values(SOLANA_PROFILES)) {
   assertHardenedEd25519Path(profile.path.replace('{i}', '0'));
 }
 
+/**
+ * Returns the ChainConfig for a chain. Throws for an unsupported chain —
+ * never returns null — so callers can use the result without a check.
+ */
 export function chainConfig(chain: ChainId): ChainConfig {
   const config = CHAINS[chain];
   if (!config) {
@@ -2169,6 +2188,12 @@ export function profileFor(chain: ChainId): string {
   return chainConfig(chain).profileId;
 }
 
+/**
+ * Returns the BIP derivation path for (chain, account, index): account is
+ * the hardened account number, index the address index within it. Throws
+ * for an unsupported chain (via chainConfig). A path change changes the
+ * recovered address, so paths are pinned by the chain's profileId.
+ */
 export function pathFor(chain: ChainId, account: number, index: number): string {
   return chainConfig(chain).pathFor(account, index);
 }
