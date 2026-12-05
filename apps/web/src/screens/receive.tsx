@@ -349,24 +349,31 @@ export function ReceiveScreen() {
   // shortcut's chain leads them all: the user tapped Receive on that
   // asset's detail, so that asset's QR is the starting point.
   const lastUsedReceiveChain = readLastUsedChain(entryReceiveChains);
+  // Deep Audit 2 (U-RECV-BTC): "has an address" is any entry, not
+  // only a derivation-index-0 one — watch-only addresses live in
+  // the same map but never satisfied the index === 0 check, so
+  // Receive always fell back to Bitcoin (entryReceiveChains[0])
+  // for an EVM-only watched wallet.
+  const hasAddressOn = (chain: ChainId): boolean =>
+    (vaultAddresses[chain] ?? []).length > 0 ||
+    (addresses[chain] ?? []).length > 0;
+  // The chains this wallet can actually receive on, in registry
+  // order — the default entry chain comes from here, never from the
+  // bare list head.
+  const chainsWithAddress = entryReceiveChains.filter(hasAddressOn);
   const entryChain: ChainId | undefined = (() => {
     if (assetChain !== null) return assetChain;
-    if (
-      lastUsedReceiveChain !== null &&
-      ((vaultAddresses[lastUsedReceiveChain] ?? []).length > 0 ||
-        (addresses[lastUsedReceiveChain] ?? []).some(
-          (entry) => entry.index === 0,
-        ))
-    ) {
+    if (lastUsedReceiveChain !== null && hasAddressOn(lastUsedReceiveChain)) {
       return lastUsedReceiveChain;
     }
+    // First chain the wallet has an address on — an EVM-only
+    // watched wallet opens on Ethereum, not Bitcoin.
+    if (chainsWithAddress.length > 0) return chainsWithAddress[0];
     if (entryReceiveChains.includes(selectedChain)) return selectedChain;
     return entryReceiveChains[0];
   })();
   const entryChainHasAddress =
-    entryChain !== undefined &&
-    ((vaultAddresses[entryChain] ?? []).length > 0 ||
-      (addresses[entryChain] ?? []).some((entry) => entry.index === 0));
+    entryChain !== undefined && hasAddressOn(entryChain);
   const initialStep: 'chain' | 'token' | 'details' =
     entryChain !== undefined &&
     entryChainHasAddress &&
@@ -382,16 +389,27 @@ export function ReceiveScreen() {
   // effect, for exactly that reason; it is a no-op unless the entry
   // chain differs from the context selection.
   const [entryStep] = useState(initialStep);
+  // Deep Audit 2 (U-RECV-BTC): the shared selection is synced to
+  // the entry chain once, before paint — on the details step so the
+  // QR the screen opens on is the chain the picker shows, and on
+  // the chain step so the picker itself opens on the chain the
+  // wallet actually has an address on (an EVM-only watched wallet
+  // opened on Bitcoin before this, because the context selection
+  // defaults to it). Once-only by ref: a later manual pick must
+  // never be yanked back to the entry chain.
+  const entrySyncedRef = useRef(false);
   useLayoutEffect(() => {
     if (
-      entryStep === 'details' &&
+      !entrySyncedRef.current &&
       entryChain !== undefined &&
+      entryChainHasAddress &&
       entryChain !== selectedChain &&
       typeof setSelectedChain === 'function'
     ) {
+      entrySyncedRef.current = true;
       setSelectedChain(entryChain);
     }
-  }, [entryStep, entryChain, selectedChain, setSelectedChain]);
+  }, [entryStep, entryChain, entryChainHasAddress, selectedChain, setSelectedChain]);
   const [template, setTemplate] = useState<QrTemplate | null>(null);
   // QR-cards programme, Lane E: which of the seven card templates
   // the card renders in — and which one Share/Download draw to PNG.
@@ -1267,6 +1285,12 @@ export function ReceiveScreen() {
           id="receive-chain"
           recentKey={RECEIVE_RECENT_CHAINS_KEY}
         />
+        {/* Deep Audit 2 (E-F18): step 1 used to open on Bitcoin for
+            an EVM-only wallet with an empty page below and nothing
+            telling the user to pick a network. */}
+        <p className="text-sm text-muted-foreground">
+          Choose a network to see your address.
+        </p>
       </section>
       )}
 
