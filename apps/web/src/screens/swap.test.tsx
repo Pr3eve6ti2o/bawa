@@ -1677,7 +1677,10 @@ describe('SwapScreen', () => {
       await click(mounted.div, 'Get quote');
       await waitForText(mounted.div, 'You receive');
       await enterAmount(mounted.div, '0.2');
-      await waitForText(mounted.div, 'Enter an amount for a quote.');
+      // Deep Audit 2 (B-F7): the cleared-quote helper names the next
+      // step now — an amount IS entered, so "Enter an amount" would
+      // be wrong; the quote is idle until Get quote is tapped again.
+      await waitForText(mounted.div, 'Tap Get quote');
       expect(mounted.div.textContent).not.toContain('You receive');
     } finally {
       await mounted.cleanup();

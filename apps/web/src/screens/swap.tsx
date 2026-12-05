@@ -267,6 +267,18 @@ function TokenChips({
   const visible = choices.filter((choice) =>
     choice.symbol.toLowerCase().includes(needle),
   );
+  // Deep Audit 2 (B-F8): the check's meaning lived only in a hover
+  // tooltip — undiscoverable on touch. A visible legend names it.
+  const anyVerified = visible.some((choice) => {
+    if (choice.kind !== 'token') return false;
+    const record =
+      DEFAULT_TOKENS.find(
+        (token) =>
+          token.chain === chain &&
+          token.contract.toLowerCase() === choice.contract.toLowerCase(),
+      ) ?? null;
+    return record !== null && isVerifiedToken(record);
+  });
   return (
     <div className="space-y-2">
       <Input
@@ -350,6 +362,11 @@ function TokenChips({
       {visible.length === 0 && (
         <p className="text-sm text-muted-foreground">
           No token matches that search.
+        </p>
+      )}
+      {anyVerified && (
+        <p className="text-xs text-muted-foreground">
+          ✓ = verified by contract address.
         </p>
       )}
     </div>
@@ -3363,7 +3380,13 @@ export function SwapScreen() {
             </p>
           )}
           <p className="text-sm text-muted-foreground">
-            Sends to your {toConfig.displayName} address.
+            {/* Deep Audit 2 (B-F6): the old line claimed a destination
+                address the wallet does not have — with no Solana
+                address on file it read "Sends to your Solana
+                address." while Get quote correctly demanded one. */}
+            {toAddressDefault !== ''
+              ? `Sends to your ${toConfig.displayName} address.`
+              : `Enter the address that receives on ${toConfig.displayName} — this wallet has none on ${toConfig.displayName} yet.`}
           </p>
         </div>
       </section>
@@ -3474,8 +3497,17 @@ export function SwapScreen() {
           form column stands alone until then. */}
       <div className="space-y-3">
         {quoteState.status === 'idle' && (
+        // Deep Audit 2 (B-F7): the static "Enter an amount" line used
+        // to sit under the real blocker ("Recipient address is
+        // required.") even with an amount entered. It only carries
+        // the amount ask when the amount is the blocker; otherwise
+        // the actual blocker leads, with the standing note kept.
         <p className="text-sm text-muted-foreground">
-          Enter an amount for a quote. Free to check; signs nothing.
+          {quoteDisabledReason === 'Enter an amount to get a quote.'
+            ? 'Enter an amount for a quote. Free to check; signs nothing.'
+            : quoteDisabledReason !== null
+              ? `${quoteDisabledReason} Free to check; signs nothing.`
+              : 'Tap Get quote — free to check; signs nothing.'}
         </p>
       )}
       {quoteState.status === 'loading' && (
@@ -3571,6 +3603,13 @@ export function SwapScreen() {
               toToken.decimals,
               toToken.symbol,
             )}
+            {/* Deep Audit 2 (B-F5): slippage IS sent (1%), so when
+                LI.FI returns a minimum equal to the expected amount
+                the route is effectively fixed-rate — say so instead
+                of showing two identical figures with no explanation. */}
+            {quoteState.quote.toAmountMinBaseUnits === quoteState.quote.toAmountBaseUnits
+              ? ' — fixed-rate route, no slippage'
+              : null}
           </QuoteRow>
           {/* Lane 3A: neither LI.FI nor Velora reports a price-impact
               figure (verified against the live LI.FI response — its
@@ -3727,6 +3766,9 @@ export function SwapScreen() {
                   toToken.decimals,
                   toToken.symbol,
                 )}
+                {execState.toAmountMinBaseUnits === executableExpectedBaseUnits
+                  ? ' — fixed-rate route, no slippage'
+                  : null}
               </QuoteRow>
               <QuoteRow label="From network">
                 {fromConfig.displayName}
