@@ -347,7 +347,7 @@ function noWalletBalance(balance: BalanceState): BalanceState {
  * asset table headlined $0.00 for the same row) and repeated the
  * freshness + source ("per BTC · Updated just now · CoinGecko") on
  * every row; that provenance now lives once above the list (see
- * priceProvenanceLine), not on 44 rows.
+ * priceProvenanceLine), not on every row.
  * Devnet stays the exception it was: a funded test balance is
  * valueless, so its value slot shows the live per-unit price instead
  * (isGenuineZero false + devnet-forced zero), exactly as before.
