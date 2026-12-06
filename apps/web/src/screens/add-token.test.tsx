@@ -738,6 +738,73 @@ describe('AddTokenDialog — add token mode', () => {
     }
   });
 
+  // Deep Audit 2 (D-F18): the preview used to race the list
+  // verification against a 10 s timeout, so a slow-but-answering list
+  // previewed Unverified on the first run. The race is gone: the
+  // preview waits for the list verdict, however slow, and the token
+  // keeps the list's Verified mark. Fake timers make the 11 s wait
+  // instant; the submits are driven one at a time so the timer can
+  // advance while the first submit is pending.
+  it('waits for a slow list verification instead of timing out to Unverified', async () => {
+    vi.useFakeTimers();
+    try {
+      const AAMPL_CONTRACT = '0x1e6bb68acec8fefbd87d192be09bb274170a0548';
+      // U1 (§5.3): the chain is detected, not picked — DexScreener
+      // resolves the contract to Ethereum.
+      stubDexSearch({
+        [AAMPL_CONTRACT.toLowerCase()]: [
+          {
+            chainId: 'ethereum',
+            name: 'Aave interest bearing AMPL',
+            symbol: 'aAMPL',
+          },
+        ],
+      });
+      vi.mocked(resolveTokenCoingeckoId).mockResolvedValue(null);
+      vi.mocked(resolveTokenListVerification).mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            setTimeout(
+              () =>
+                resolve({
+                  verified: true,
+                  source: 'one-inch' as const,
+                  logoUri: null,
+                }),
+              11_000,
+            );
+          }),
+      );
+      vi.mocked(verifyEvmToken).mockResolvedValue({
+        ok: true,
+        metadata: { name: 'Aave interest bearing AMPL', symbol: 'aAMPL', decimals: 9 },
+        balanceBaseUnits: '0',
+      });
+      const mounted = await mountDialog();
+      try {
+        const input = document.querySelector<HTMLInputElement>('#add-token-contract');
+        setInputValue(input!, AAMPL_CONTRACT);
+        // First submit builds the preview; the list verdict arrives
+        // after 11 s of fake time, so advance past it while the
+        // submit is still pending.
+        const firstSubmit = submitForm(document);
+        await vi.advanceTimersByTimeAsync(11_000);
+        await firstSubmit;
+        expect(previewRegion()).not.toBeNull();
+        // Second submit confirms the previewed token.
+        await submitForm(document);
+        expect(mockAddCustomToken).toHaveBeenCalledTimes(1);
+        const record = mockAddCustomToken.mock.calls[0]![0] as TokenRecord;
+        expect(record.verifiedSource).toBe('one-inch');
+        expect(document.body.textContent).toContain('Token added — Verified by 1inch');
+      } finally {
+        await mounted.cleanup();
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   // Lane A (token-verify): a mint on Jupiter's banned list is refused
   // outright — it is never added, so it can never show a tick.
   it.skipIf(!templateAllowsChain('sol'))('refuses a banned Solana mint', async () => {

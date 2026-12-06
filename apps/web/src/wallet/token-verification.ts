@@ -725,6 +725,28 @@ async function bitgetTokenVerified(
  * token-info + clean security audit). CoinGecko is NOT checked here — the
  * Add Token dialog checks it first, because it also yields the price
  * id and image. A leg that fails is skipped, never verified.
+ *
+ * Deep Audit 2 (D-F18): the shared-list legs run CONCURRENTLY and the
+ * winner is picked by the fixed priority above — never by which fetch
+ * answers first. They used to run sequentially, so on a cold cache the
+ * lookups stacked (one 10 s fetch each) and the Add Token preview's
+ * 10 s race cut the resolution off before the later legs were even
+ * reached: a token on Uniswap, PancakeSwap or Bitget previewed
+ * Unverified on the first run and Verified once the lists were cached.
+ * The verdict depended on latency and cache warmth, not on the lists'
+ * answers. Now every leg starts at once and the resolution settles in
+ * ~one leg's time; the priority order is the same as the old sequential
+ * order, so the verdict for a token on several lists is unchanged.
+ * Bitget stays last-resort and sequential (it is a per-token signed
+ * check, not a shared list, so it only runs when no shared list
+ * verified — it is never fetched for a token an earlier leg verified).
+ * Each fetch still self-bounds at 10 s (fetchWithTimeout / the Bitget
+ * POST timeout); a leg that times out is skipped, never verified.
+ * Residual, stated honestly: a leg whose fetch exceeds its 10 s
+ * timeout, and a CoinGecko 429 on the dialog's own contract lookup,
+ * can still change the preview between runs — those are the feeds'
+ * answers that run, not the resolution order, and no reordering
+ * recovers an answer a rate-limited feed did not give.
  */
 export async function resolveTokenListVerification(input: {
   chain: ChainId;
@@ -736,49 +758,79 @@ export async function resolveTokenListVerification(input: {
     return { verified: false, source: null, logoUri: null };
   }
   const { chain, contract } = input;
+  const unverified: ListVerificationResult = {
+    verified: false,
+    source: null,
+    logoUri: null,
+  };
+  // One leg's verdict, or null when the leg does not verify this
+  // token. A leg never throws: the list loaders fail closed, so a
+  // failed fetch is a skip, not a verification.
+  const legs: Array<Promise<ListVerificationResult | null>> = [];
   // Jupiter Strict — Solana only.
   if (chain === 'sol') {
-    const validated = await jupiterValidatedTokens(fetchFn);
-    const logoUri = validated.get(contract);
-    if (logoUri !== undefined) {
-      return { verified: true, source: 'jupiter-strict', logoUri };
-    }
+    legs.push(
+      jupiterValidatedTokens(fetchFn).then((validated) => {
+        const logoUri = validated.get(contract);
+        return logoUri === undefined
+          ? null
+          : { verified: true, source: 'jupiter-strict' as const, logoUri };
+      }),
+    );
   }
-  // 1inch + Uniswap + PancakeSwap — EVM chains only.
+  // 1inch + Uniswap + PancakeSwap — EVM chains only, in priority order.
   const evmChainId = evmChainIdFor(chain);
-  if (evmChainId === null) return { verified: false, source: null, logoUri: null };
-  if (ONE_INCH_CHAIN_IDS.has(evmChainId)) {
-    const tokens = await oneInchTokens(evmChainId, fetchFn);
-    const entry = tokens[contract.toLowerCase()];
-    if (isRecord(entry)) {
-      const logoUri = entry['logoURI'];
-      return {
-        verified: true,
-        source: 'one-inch',
-        logoUri: typeof logoUri === 'string' && logoUri !== '' ? logoUri : null,
-      };
+  if (evmChainId !== null) {
+    if (ONE_INCH_CHAIN_IDS.has(evmChainId)) {
+      legs.push(
+        oneInchTokens(evmChainId, fetchFn).then((tokens) => {
+          const entry = tokens[contract.toLowerCase()];
+          if (!isRecord(entry)) return null;
+          const logoUri = entry['logoURI'];
+          return {
+            verified: true,
+            source: 'one-inch' as const,
+            logoUri:
+              typeof logoUri === 'string' && logoUri !== '' ? logoUri : null,
+          };
+        }),
+      );
+    }
+    legs.push(
+      uniswapDefaultList(fetchFn).then((uniswap) => {
+        const match = findInTokenList(uniswap, evmChainId, contract);
+        return match === null
+          ? null
+          : {
+              verified: true,
+              source: 'uniswap-default' as const,
+              logoUri: match.logoUri,
+            };
+      }),
+    );
+    if (chain === 'bsc') {
+      legs.push(
+        pancakeswapExtendedList(fetchFn).then((pancakeswap) => {
+          const match = findInTokenList(pancakeswap, 56, contract);
+          return match === null
+            ? null
+            : {
+                verified: true,
+                source: 'pancakeswap' as const,
+                logoUri: match.logoUri,
+              };
+        }),
+      );
     }
   }
-  const uniswap = await uniswapDefaultList(fetchFn);
-  const uniswapMatch = findInTokenList(uniswap, evmChainId, contract);
-  if (uniswapMatch !== null) {
-    return {
-      verified: true,
-      source: 'uniswap-default',
-      logoUri: uniswapMatch.logoUri,
-    };
+  // Promise.all keeps the legs' order, so the first non-null result
+  // is the highest-priority leg that verified — regardless of which
+  // fetch answered first.
+  const results = await Promise.all(legs);
+  for (const result of results) {
+    if (result !== null) return result;
   }
-  if (chain === 'bsc') {
-    const pancakeswap = await pancakeswapExtendedList(fetchFn);
-    const match = findInTokenList(pancakeswap, 56, contract);
-    if (match !== null) {
-      return {
-        verified: true,
-        source: 'pancakeswap',
-        logoUri: match.logoUri,
-      };
-    }
-  }
+  if (evmChainId === null) return unverified;
   // Bitget — EVM chains it indexes, last: token-info identity plus
   // a clean security audit. It never supplies a logoURI: Bitget's
   // icon host (cdn.jjdsn.site) is not an allowed image origin, so
@@ -786,7 +838,7 @@ export async function resolveTokenListVerification(input: {
   if (await bitgetTokenVerified(chain, contract, fetchFn)) {
     return { verified: true, source: 'bitget', logoUri: null };
   }
-  return { verified: false, source: null, logoUri: null };
+  return unverified;
 }
 
 /**

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { hexToBytes } from 'viem';
 import {
   deriveAssociatedTokenAddress,
@@ -8,6 +8,7 @@ import {
   fetchTokenBalance,
   fetchTronTokenMetadata,
   isValidTronAddress,
+  resetCoingeckoIdCache,
   resolveTokenCoingeckoId,
   tronAddressToHex,
   verifyEvmToken,
@@ -505,6 +506,13 @@ describe('fetchTronTokenMetadata', () => {
 });
 
 describe('resolveTokenCoingeckoId', () => {
+  // Deep Audit 2 (D-F18): the id cache is module state, so each test
+  // starts clean — otherwise a cached id from one fixture would
+  // answer the next test's lookup.
+  beforeEach(() => {
+    resetCoingeckoIdCache();
+  });
+
   it('returns the CoinGecko id for a known contract', async () => {
     const fetchFn = vi.fn(async (url: string) => {
       expect(url).toContain('/coins/ethereum/contract/0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48');
@@ -638,6 +646,87 @@ describe('resolveTokenCoingeckoId', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  // Deep Audit 2 (D-F18): a resolved id is cached for the page load —
+  // the (platform, contract) -> id mapping is immutable, so a later
+  // preview keeps the id (and the 'coingecko' verification source +
+  // CoinGecko price/24h line) even when CoinGecko 429s that run,
+  // instead of flipping to Unverified with a DexScreener price.
+  it('keeps a resolved id when a later lookup 429s (no re-fetch)', async () => {
+    const fetchFn = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ id: 'usd-coin' }),
+    }));
+    const first = await resolveTokenCoingeckoId({
+      platform: 'ethereum',
+      contract: USDC,
+      fetchFn: fetchFn as unknown as typeof fetch,
+    });
+    expect(first).toEqual({ id: 'usd-coin', image: null });
+    const rateLimited = vi.fn(async () => ({
+      ok: false,
+      status: 429,
+      json: async () => ({}),
+    }));
+    const second = await resolveTokenCoingeckoId({
+      platform: 'ethereum',
+      contract: USDC,
+      fetchFn: rateLimited as unknown as typeof fetch,
+    });
+    expect(second).toEqual({ id: 'usd-coin', image: null });
+    expect(rateLimited).not.toHaveBeenCalled();
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not cache a null — a 429 is retried on the next preview', async () => {
+    const rateLimited = vi.fn(async () => ({
+      ok: false,
+      status: 429,
+      json: async () => ({}),
+    }));
+    const first = await resolveTokenCoingeckoId({
+      platform: 'ethereum',
+      contract: USDC,
+      fetchFn: rateLimited as unknown as typeof fetch,
+    });
+    expect(first).toBeNull();
+    const fetchFn = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ id: 'usd-coin' }),
+    }));
+    const second = await resolveTokenCoingeckoId({
+      platform: 'ethereum',
+      contract: USDC,
+      fetchFn: fetchFn as unknown as typeof fetch,
+    });
+    expect(second).toEqual({ id: 'usd-coin', image: null });
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+  });
+
+  it('shares one in-flight lookup between concurrent previews', async () => {
+    const fetchFn = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ id: 'usd-coin' }),
+    }));
+    const [first, second] = await Promise.all([
+      resolveTokenCoingeckoId({
+        platform: 'ethereum',
+        contract: USDC,
+        fetchFn: fetchFn as unknown as typeof fetch,
+      }),
+      resolveTokenCoingeckoId({
+        platform: 'ethereum',
+        contract: USDC,
+        fetchFn: fetchFn as unknown as typeof fetch,
+      }),
+    ]);
+    expect(first).toEqual({ id: 'usd-coin', image: null });
+    expect(second).toEqual({ id: 'usd-coin', image: null });
+    expect(fetchFn).toHaveBeenCalledTimes(1);
   });
 });
 

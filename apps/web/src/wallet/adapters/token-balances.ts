@@ -1543,6 +1543,15 @@ export async function verifyTronToken(input: {
  * The response's image.small is returned alongside the id: it is the
  * token's CoinGecko image, the second icon source after Trust Wallet
  * Assets (see resolveTokenIcon in wallet/token-verification.ts).
+ *
+ * Deep Audit 2 (D-F18): a resolved id is cached for the page load (see
+ * coingeckoIdCache below). The (platform, contract) -> id mapping is an
+ * immutable fact — a contract belongs to one coin — so a cached success
+ * cannot go stale, and a later preview keeps the id (and the
+ * 'coingecko' verification source + CoinGecko price/24h line) even when
+ * CoinGecko 429s that run. Without the cache the lookup re-fetched on
+ * every preview and a 429 flipped the preview to Unverified with a
+ * DexScreener price for the same token.
  */
 export async function resolveTokenCoingeckoId(input: {
   platform: string;
@@ -1561,7 +1570,47 @@ export async function resolveTokenCoingeckoId(input: {
   const contract = input.contract.startsWith('0x')
     ? input.contract.toLowerCase()
     : input.contract;
-  const url = `${PRICE_PROVIDER_BASE_URL}/coins/${input.platform}/contract/${contract}`;
+  const cacheKey = `${input.platform}:${contract}`;
+  const cached = coingeckoIdCache.get(cacheKey);
+  if (cached !== undefined) return cached;
+  const pending = resolveTokenCoingeckoIdUncached({
+    platform: input.platform,
+    contract,
+    fetchFn,
+  });
+  coingeckoIdCache.set(cacheKey, pending);
+  const result = await pending;
+  if (result === null) {
+    // A null is never cached (same rule as the token-verification
+    // list caches): 404, 429, timeout or network failure is retried
+    // on the next preview instead of trusted for the session.
+    coingeckoIdCache.delete(cacheKey);
+  }
+  return result;
+}
+
+// --- CoinGecko id session cache (Deep Audit 2 D-F18) --------------------
+// (platform, contract) -> CoinGecko id, successes only: the mapping is
+// immutable, so a resolved id stays true for the page load, and the
+// in-flight promise is shared so concurrent previews fetch once.
+// resetCoingeckoIdCache clears it; it exists for the unit tests (fresh
+// fixtures per test), not for the app.
+type CoingeckoIdResult = { id: string; image: string | null } | null;
+const coingeckoIdCache = new Map<string, Promise<CoingeckoIdResult>>();
+
+/** Test-only: clear the CoinGecko id session cache. */
+export function resetCoingeckoIdCache(): void {
+  coingeckoIdCache.clear();
+}
+
+/** The uncached contract lookup: one CoinGecko call, 10 s timeout. */
+async function resolveTokenCoingeckoIdUncached(input: {
+  platform: string;
+  contract: string;
+  fetchFn: typeof fetch;
+}): Promise<CoingeckoIdResult> {
+  const { fetchFn } = input;
+  const url = `${PRICE_PROVIDER_BASE_URL}/coins/${input.platform}/contract/${input.contract}`;
   // 10 s timeout, same as prices.ts fetchJsonWithTimeout (Lane B L9):
   // one timer both aborts the fetch and rejects the race, so the call
   // settles even if the transport ignores the abort signal.
