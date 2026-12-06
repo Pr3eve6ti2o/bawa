@@ -16,6 +16,20 @@ export function formatDate(timestamp: number): string {
   });
 }
 
+/** Shared "5 Dec 2026, 22:20" date + time — the Activity detail
+ *  "Date" field and the Track result detail "Time" field render the
+ *  same instant the same way (Deep Audit 4, C-N1): spelled-out month,
+ *  no seconds, never numeric "05/12/2026, 22:20:47". */
+export function formatDateTime(timestamp: number): string {
+  return new Date(timestamp).toLocaleString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 /**
  * Lane 2: shorten a hash or address for the row. Short values (the
  * test hashes, a short counterparty) render whole; a real 66-char

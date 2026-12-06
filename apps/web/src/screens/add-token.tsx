@@ -470,12 +470,45 @@ export function AddTokenDialog({
     if (
       normalized.includes('network') ||
       normalized.includes('timeout') ||
+      // Deep Audit 4 (D-N2): the inner 10 s abort rejects with
+      // 'timed out', not 'timeout' — without this the stall path fell
+      // through to the generic message instead of the D-F7 one.
+      normalized.includes('timed out') ||
       normalized.includes('failed to fetch')
     ) {
       return 'Search is unavailable right now — check your connection and try again shortly.';
     }
     return `Search failed: ${humanReasonMessage(reason, 'general')}`;
   }
+
+  // Deep Audit 4 (F3, D-F18 gap (b)): the D-N1 45 s race as a shared
+  // helper for the submit resolutions below. resolveQuery /
+  // resolveContract bound each fetch at 10 s, but response.json() is
+  // unbounded and stacked detail fetches stretch past 40 s — a submit
+  // that hangs leaves the form locked on "Checking…" with no error
+  // and no retry. Racing the resolution against
+  // ADD_TOKEN_SEARCH_TIMEOUT_MS resolves a timeout as an 'error' with
+  // reason 'timeout', which searchFailureMessage maps to the D-F7
+  // message, and the existing finally unlocks the form. onSearch
+  // keeps its own ref-managed race: a search is re-runnable and its
+  // timer must be retired on a new search, a query edit or a dialog
+  // close — a submit is a single gesture, so it needs no generation
+  // cancellation. The timer is cleared when the race settles, so a
+  // fast resolution leaves no dangling timeout behind.
+  const withSearchTimeout = (
+    promise: Promise<QueryResolution>,
+  ): Promise<QueryResolution> => {
+    let timer: ReturnType<typeof setTimeout>;
+    const timeout = new Promise<QueryResolution>((resolve) => {
+      timer = setTimeout(
+        () => resolve({ kind: 'error', reason: 'timeout' }),
+        ADD_TOKEN_SEARCH_TIMEOUT_MS,
+      );
+    });
+    return Promise.race([promise, timeout]).finally(() =>
+      clearTimeout(timer),
+    );
+  };
 
   const onSearch = async () => {
     const query = searchQuery.trim();
@@ -954,7 +987,7 @@ export function AddTokenDialog({
       // resolves nowhere is not a mistyped address).
       setChecking(true);
       try {
-        const resolved = await resolveQuery(raw);
+        const resolved = await withSearchTimeout(resolveQuery(raw));
         if (resolved.kind === 'error') {
           setError(
             searchFailureMessage(resolved.reason),
@@ -1065,7 +1098,7 @@ export function AddTokenDialog({
       }
       setChecking(true);
       try {
-        const resolved = await resolveContract(normalized);
+        const resolved = await withSearchTimeout(resolveContract(normalized));
         if (resolved.kind === 'error') {
           setError(
             searchFailureMessage(resolved.reason),
@@ -1397,7 +1430,11 @@ export function AddTokenDialog({
                         ) ? (
                           <span className="shrink-0 text-sm font-medium text-ink/70" aria-label="Already added">Added</span>
                         ) : null}
-                        <span className="shrink-0 text-sm font-medium text-ink/70">Use</span>
+                        {/* Deep Audit 4 (D-N4): the whole row is already
+                            the button, so "Use" adds no action — and at
+                            390px it crowded the name down to "Su…".
+                            Hidden below sm; the name gets the space. */}
+                        <span className="hidden shrink-0 text-sm font-medium text-ink/70 sm:inline">Use</span>
                       </button>
                     </li>
                   ))}

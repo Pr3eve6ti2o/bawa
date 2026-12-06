@@ -11,7 +11,7 @@ import { Badge } from '../ui/components/badge';
 import { Link, useSearchParams } from 'react-router';
 import { chainConfig, SUPPORTED_CHAINS } from '../wallet/chains';
 import { CHAIN_DECIMALS, formatListAmountWithSymbol, formatNativeWithSymbol } from '../wallet/chain-amount-format';
-import { formatDate } from './tx-row';
+import { formatDate, formatDateTime } from './tx-row';
 import {
   hashShape,
   lookupTransaction,
@@ -125,7 +125,9 @@ function amountLabel(
   chain: ChainId,
   // Deep Audit 2 (U-AMT): the recent-activity rows are list rows —
   // cap at 6 decimals like Activity. The lookup-result table below
-  // keeps the exact amount (it is a detail view).
+  // keeps the exact amount (it is a detail view) — except the Fee
+  // (Deep Audit 4, C-N2), which caps at 6 decimals like the asset
+  // detail balance (A-N3); the exact fee stays in the title.
   capped = false,
 ): string {
   if (amount === null) return 'Not reported by the indexer';
@@ -146,9 +148,13 @@ function dateLabel(value: number | string | null, short = false): string {
   // Deep Audit 2 (U-TRACKDATE): the short form is the shared
   // spelled-out date ("4 Dec 2026"), never numeric "04/12/2026" —
   // one transaction, one date format, on every screen.
+  // Deep Audit 4 (C-N1): the full form is the same human formatter
+  // the Activity detail "Date" field uses ("5 Dec 2026, 22:20") —
+  // the bare toLocaleString used to render numeric "05/12/2026,
+  // 22:20:47" here.
   return short
     ? formatDate(date.getTime())
-    : date.toLocaleString('en-GB');
+    : formatDateTime(date.getTime());
 }
 
 function directionLabel(direction: string): string {
@@ -212,12 +218,15 @@ export function TransactionDetails({ data, chain, checkedAt }: {
   chain: ChainId;
   checkedAt: string;
 }) {
-  const rows: [string, string][] = [
+  // Deep Audit 4 (C-N2): the Fee caps at 6 decimals like every
+  // other list-style amount (A-N3); the exact fee is the row's title,
+  // one hover/tap away. The Amount keeps its exact figure.
+  const rows: [string, string, string?][] = [
     ['Block', data.blockHeight?.toLocaleString('en-GB') ?? 'Not in a block yet'],
     ['From', data.from ?? 'Unknown'],
     ['To', data.to ?? 'Unknown'],
     ['Amount', amountLabel(data.amountBaseUnits, chain)],
-    ['Fee', amountLabel(data.feeBaseUnits, chain)],
+    ['Fee', amountLabel(data.feeBaseUnits, chain, true), amountLabel(data.feeBaseUnits, chain)],
     ['Time', dateLabel(data.timestamp)],
   ];
 
@@ -234,13 +243,13 @@ export function TransactionDetails({ data, chain, checkedAt }: {
           Confirmations shown — not a finality guarantee.
         </p>
         <dl className='space-y-2 text-base'>
-          {rows.map(([label, value]) => (
+          {rows.map(([label, value, title]) => (
             <div key={label} className='grid grid-cols-[5rem_minmax(0,1fr)] gap-4'>
               <dt className='text-muted-foreground'>{label}</dt>
               {/* No truncate: on a phone there is no hover to reveal a
                   cut-off address, so From/To wrap in full (break-all)
                   instead of showing only their start. */}
-              <dd className='min-w-0 break-all' title={value}>{value}</dd>
+              <dd className='min-w-0 break-all' title={title ?? value}>{value}</dd>
             </div>
           ))}
         </dl>

@@ -2087,4 +2087,70 @@ describe('AddTokenDialog — search timeout (Deep Audit 3, D-N1)', () => {
       vi.useRealTimers();
     }
   });
+
+  // Deep Audit 4 (F3, D-F18 gap (b)): the submit resolutions used to
+  // await resolveQuery / resolveContract unbounded — a feed that
+  // stalls after headers (fetch resolves, json() never settles) left
+  // the form locked on "Checking…" forever, past every inner 10 s
+  // abort. Both now race the same 45 s time box as the search, so a
+  // stalled submit surfaces the D-F7 message and unlocks the form.
+  it('time-boxes the ticker submit at 45 s when the feed stalls after headers', async () => {
+    vi.useFakeTimers();
+    try {
+      stubStalledSearch();
+      const mounted = await mountDialog();
+      try {
+        // 'sushi' is not in the local registry, so the submit goes
+        // remote — and stalls there.
+        const input = document.querySelector<HTMLInputElement>('#add-token-contract');
+        setInputValue(input!, 'sushi');
+        // Awaiting the submit flushes the form into its locked
+        // "Checking…" state; the resolution itself is still pending
+        // on the stalled feed.
+        await submitForm(document);
+        expect(document.body.textContent).toContain('Checking…');
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(ADD_TOKEN_SEARCH_TIMEOUT_MS);
+        });
+        const alert = document.querySelector('[role="alert"]');
+        expect(alert?.textContent).toContain(
+          'Search is unavailable right now — check your connection and try again shortly.',
+        );
+        expect(document.body.textContent).not.toContain('Checking…');
+      } finally {
+        await mounted.cleanup();
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('time-boxes the contract submit at 45 s when the feed stalls after headers', async () => {
+    vi.useFakeTimers();
+    try {
+      stubStalledSearch();
+      const mounted = await mountDialog();
+      try {
+        // aAMPL is not in the local registry, so the contract submit
+        // goes to DexScreener — and stalls there.
+        const AAMPL_CONTRACT = '0x1e6bb68acec8fefbd87d192be09bb274170a0548';
+        const input = document.querySelector<HTMLInputElement>('#add-token-contract');
+        setInputValue(input!, AAMPL_CONTRACT);
+        await submitForm(document);
+        expect(document.body.textContent).toContain('Checking…');
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(ADD_TOKEN_SEARCH_TIMEOUT_MS);
+        });
+        const alert = document.querySelector('[role="alert"]');
+        expect(alert?.textContent).toContain(
+          'Search is unavailable right now — check your connection and try again shortly.',
+        );
+        expect(document.body.textContent).not.toContain('Checking…');
+      } finally {
+        await mounted.cleanup();
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

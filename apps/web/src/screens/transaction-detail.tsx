@@ -29,6 +29,7 @@ import {
 import type { ChainId } from '../engine/boundary';
 import type { AdapterTx } from '../wallet/adapters/types';
 import { TransactionDetails } from './track-transaction';
+import { formatDateTime } from './tx-row';
 
 const STATUS_CLASSES = {
   pending: 'text-warning-text',
@@ -56,15 +57,12 @@ function formatTransactionDate(
       )
     : new Date(timestamp);
 
+  // Deep Audit 4 (C-N1): the formatting itself lives in the shared
+  // formatDateTime (tx-row) now, so the Activity detail "Date" and
+  // the Track result detail "Time" can never drift apart again.
   return Number.isNaN(date.getTime())
     ? 'Unknown'
-    : date.toLocaleString('en-GB', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
+    : formatDateTime(date.getTime());
 }
 
 function directionLabel(direction: 'in' | 'out' | 'self'): string {
