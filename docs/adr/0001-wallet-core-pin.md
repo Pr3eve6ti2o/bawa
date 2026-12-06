@@ -39,40 +39,40 @@ up a newer release. The pinned WASM binary is the one whose size
 ## Options considered
 
 - **Pin 4.9.3 exactly (chosen).** Gives every install the same verified
-  binary, so derivation and addresses are reproducible. The cost is that
-  security fixes in later releases are not picked up automatically; each
-  upgrade becomes a deliberate, reviewed step.
+ binary, so derivation and addresses are reproducible. The cost is that
+ security fixes in later releases are not picked up automatically; each
+ upgrade becomes a deliberate, reviewed step.
 - **Allow a version range (for example `^4.9.3`).** Rejected. A range
-  would let a fresh install pull an unverified newer release, breaking the
-  guarantee that every install derives the same addresses from the same
-  seed.
+ would let a fresh install pull an unverified newer release, breaking the
+ guarantee that every install derives the same addresses from the same
+ seed.
 - **Stay on the older version that preceded 4.9.3.** Rejected. The older
-  version was not the one the review had verified, and the owner had
-  ordered the upgrade to 4.9.3.
+ version was not the one the review had verified, and the owner had
+ ordered the upgrade to 4.9.3.
 
 ## Consequences
 
 - Every install of the web wallet uses the same Wallet Core 4.9.3 WASM
-  binary, so address derivation is reproducible across machines and over
-  time.
+ binary, so address derivation is reproducible across machines and over
+ time.
 - Upgrading Wallet Core is a deliberate act: it needs a new review, a new
-  verification of the WASM size and hash, and a new ADR or amendment
-  recording the change. No upgrade happens by accident through a lockfile
-  refresh.
+ verification of the WASM size and hash, and a new ADR or amendment
+ recording the change. No upgrade happens by accident through a lockfile
+ refresh.
 - CVE-2023-31290 does not affect the pinned version, as verified in the
-  review. Any future CVE against Wallet Core must be checked against the
-  pinned version before it is dismissed.
+ review. Any future CVE against Wallet Core must be checked against the
+ pinned version before it is dismissed.
 - The prebuild step that copies the WASM binary into the web bundle must
-  keep serving the 4.9.3 binary with the 4.9.3 glue code. (A later incident
-  showed what happens when it does not: the `.npmrc` setting
-  `ignore-scripts=true` disabled the prebuild hook, and a 4.8.4 WASM binary
-  was served with 4.9.3 glue. The fix was to run the copy step explicitly
-  in the build; see the repository history for the full record.)
+ keep serving the 4.9.3 binary with the 4.9.3 glue code. (A later incident
+ showed what happens when it does not: the `.npmrc` setting
+ `ignore-scripts=true` disabled the prebuild hook, and a 4.8.4 WASM binary
+ was served with 4.9.3 glue. The fix was to run the copy step explicitly
+ in the build; see the repository history for the full record.)
 
 ## Related records
 
 - The WASM copy step and its fix are recorded in the repository's build
-  history (commit `0759a81` and the surrounding notes).
+ history (commit `0759a81` and the surrounding notes).
 - The wallet's derivation and address behaviour against this version is
-  verified by the test suites in `apps/web/src/wallet/` and by the
-  verification reports in `docs/archive/web-verification-2026-11-20/`.
+ verified by the test suites in `apps/web/src/wallet/` and by the
+ verification reports in `docs/archive/web-verification-2026-11-20/`.

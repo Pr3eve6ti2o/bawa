@@ -38,7 +38,7 @@ are reproducible.
 
 The main line at `74ae078` was behind the documentation lane's work: it
 did not contain the guide split, the ADR renumbering, or the archival
-structure. That was expected — the lane had not merged yet — but it meant
+structure. That was expected, the lane had not merged yet, but it meant
 that any reader on `main` was reading the old documentation shape, and
 that the merge would be the moment the new shape became the one readers
 saw.
@@ -70,24 +70,24 @@ recorded as they stood then; their later resolution (where it happened) is
 noted in the lane's follow-up, not by editing this file.
 
 - **M-31 test.** The M-31 test — the test that had been failing in the
-  root suite — was still open. It was fixed later (see
-  `programme-reports-2026-11-20/ORG-FINALISATION.md`, open item (c): the
-  fix landed at `9f06e41`).
+ root suite — was still open. It was fixed later (see
+ `programme-reports-2026-11-20/ORG-FINALISATION.md`, open item (c): the
+ fix landed at `9f06e41`).
 - **Quality gates FAILED.** The quality gates did not pass on the lane's
-  branch at the end of the day. The failures are recorded in the lane's
-  notes; the lane did not claim a green run it did not have.
+ branch at the end of the day. The failures are recorded in the lane's
+ notes; the lane did not claim a green run it did not have.
 - **Classifier sentence.** A sentence the classifier flagged — the
-  automated check that classifies text — was still to be fixed. The fix
-  landed later at `e10794b` (see ORG-FINALISATION.md, open item (d)).
+ automated check that classifies text — was still to be fixed. The fix
+ landed later at `e10794b` (see ORG-FINALISATION.md, open item (d)).
 - **Android 17 vs 57.** A count disagreement: the Android side reported
-  17 of something where 57 was expected (or the reverse — the lane's
-  note records the two numbers and the uncertainty). The discrepancy was
-  a count to be reconciled, not a code failure, and it is recorded here
-  so the reconciliation could be checked.
+ 17 of something where 57 was expected (or the reverse — the lane's
+ note records the two numbers and the uncertainty). The discrepancy was
+ a count to be reconciled, not a code failure, and it is recorded here
+ so the reconciliation could be checked.
 - **MAINNET-GUIDE pin.** The mainnet guide's pin — the reference that
-  fixes which version of the mainnet guide the documentation points at —
-  was still open. The pin needed setting so the guide would not drift
-  from the mainnet rules it describes.
+ fixes which version of the mainnet guide the documentation points at —
+ was still open. The pin needed setting so the guide would not drift
+ from the mainnet rules it describes.
 
 ## How to read this status
 
@@ -100,11 +100,11 @@ checking whether it was fixed after the lane's day ended.
 ## Where to look next
 
 - `branch-audit.md` (this directory) — the branch snapshot from
-  2026-11-14, including the five branches this file's findings touch.
+ 2026-11-14, including the five branches this file's findings touch.
 - `programme-reports-2026-11-20/ORG-FINALISATION.md` — the org
-  finalisation lane, which records the fixes for the M-31 test and the
-  classifier sentence.
+ finalisation lane, which records the fixes for the M-31 test and the
+ classifier sentence.
 - `lane-evidence-2026-11-20/report-b.md` — the Lane B report on the
-  13-chain registry this file cites.
+ 13-chain registry this file cites.
 - `docs/adr/0006-use-case-split.md` — the ADR numbering collision's
-  context.
+ context.

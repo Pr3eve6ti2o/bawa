@@ -25,11 +25,11 @@ and order that record gave them — and the guide grows around them.
 The guide's scope is:
 
 - Numbered sections `docs/01`–`docs/16` (sixteen sections, extending the
-  ten of ADR-0006).
+ ten of ADR-0006).
 - The web guide (the web wallet's guide material).
 - The Android guide (the Android wallet's guide material).
 - The mainnet guide (the mainnet rules from ADR-0003, written out as a
-  guide).
+ guide).
 - The implementation plan (the ordered plan for building the wallet).
 
 This record supersedes ADR-0006's ten-section scope. It does not repudiate
@@ -38,18 +38,18 @@ the ten-section split: sections 01–10 remain as ADR-0006 defined them.
 ## Consequences
 
 - The guide has sixteen numbered sections plus four named guides. A new
-  topic that does not fit an existing section gets a new section or a new
-  named guide, with its own record — it is not squeezed into a section
-  whose scope does not fit it.
+ topic that does not fit an existing section gets a new section or a new
+ named guide, with its own record — it is not squeezed into a section
+ whose scope does not fit it.
 - The numbered order is still the reading order: section 01 first,
-  section 16 last, with the named guides read alongside the sections they
-  belong to.
+ section 16 last, with the named guides read alongside the sections they
+ belong to.
 - ADR-0006 stays in the record as the history of the split, marked
-  superseded, so the growth from ten sections to sixteen is traceable.
+ superseded, so the growth from ten sections to sixteen is traceable.
 
 ## Related records
 
 - [ADR-0006](0006-use-case-split.md) — the superseded ten-section split.
 - [ADR-0003](0003-mainnet-first.md) — the mainnet rules the mainnet
-  guide writes out.
+ guide writes out.
 - `docs/` — the guide itself, in the scope this record defines.

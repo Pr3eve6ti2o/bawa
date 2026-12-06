@@ -15,17 +15,17 @@ standing at a glance.
 Every record in this directory follows the same shape:
 
 1. **Status** — `accepted`, `superseded`, `spent`, or `proposed`. A
-   superseded record names the ADR that replaced it. A spent record is one
-   whose decision no longer has live effect because the work it governed is
-   finished or the constraint it answered no longer exists.
+ superseded record names the ADR that replaced it. A spent record is one
+ whose decision no longer has live effect because the work it governed is
+ finished or the constraint it answered no longer exists.
 2. **Context** — the situation that made a decision necessary, with the
-   facts, dates, and constraints a later reader needs to understand why
-   the question was asked at all.
+ facts, dates, and constraints a later reader needs to understand why
+ the question was asked at all.
 3. **Decision** — what was decided, stated plainly and completely.
 4. **Options considered** — the alternatives that were weighed, including
-   the ones that were rejected, with the reason each one lost.
+ the ones that were rejected, with the reason each one lost.
 5. **Consequences** — what follows from the decision, both the intended
-   effects and the costs or obligations it creates.
+ effects and the costs or obligations it creates.
 
 ## Index
 

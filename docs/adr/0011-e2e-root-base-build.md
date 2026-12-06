@@ -36,11 +36,11 @@ miscount, not a different run.
 ## Decision
 
 - The E2E harness runs against the root-base production build, built with
-  `build:e2e` and served with `preview:e2e`.
+ `build:e2e` and served with `preview:e2e`.
 - The default E2E port is 4193, set by the `E2E_PORT` environment
-  variable.
+ variable.
 - E2E failures are read as route failures first: a 404 on a route, not
-  missing assets, is the expected failure shape.
+ missing assets, is the expected failure shape.
 
 ## Verified run
 
@@ -53,39 +53,39 @@ root-base build, and its failures are diagnosable.
 ## Options considered
 
 - **Root-base production build via `build:e2e` / `preview:e2e` (chosen).**
-  Tests the artifact closest to what users receive, on a stable port,
-  with a known failure shape.
+ Tests the artifact closest to what users receive, on a stable port,
+ with a known failure shape.
 - **Development server.** Rejected. The dev server serves unbundled
-  source with hot reloading; a test that passes there may fail against
-  the production bundle, and a test that fails there may be a dev-server
-  artefact rather than a real bug.
+ source with hot reloading; a test that passes there may fail against
+ the production bundle, and a test that fails there may be a dev-server
+ artefact rather than a real bug.
 - **The `/bawa/` subpath build (the GitHub Pages layout).** Rejected for
-  the harness. The subpath build is what the live site serves, but the
-  harness needs a root-base build so its routes resolve without the
-  subpath prefix; the live site's own serving is verified separately by
-  the live checks.
+ the harness. The subpath build is what the live site serves, but the
+ harness needs a root-base build so its routes resolve without the
+ subpath prefix; the live site's own serving is verified separately by
+ the live checks.
 
 ## Consequences
 
 - E2E results describe the production build, so a green E2E run is
-  evidence about the artifact users receive, not about the development
-  server.
+ evidence about the artifact users receive, not about the development
+ server.
 - The harness has a fixed port (4193 by default) and fixed build
-  commands, so any lane can run it the same way and get comparable
-  results.
+ commands, so any lane can run it the same way and get comparable
+ results.
 - When an E2E run fails, the first thing to check is routing — a 404 on
-  a route — before suspecting the bundle or the assets.
+ a route — before suspecting the bundle or the assets.
 
 ## Correction
 
 - **2026-12-02:** The verified run's count is corrected from 18 passed
-  / 6 failed to 17 passed / 7 failed. All 7 failures were diagnosed and
-  re-run to green. The earlier figure was a miscount of the same run.
+ / 6 failed to 17 passed / 7 failed. All 7 failures were diagnosed and
+ re-run to green. The earlier figure was a miscount of the same run.
 
 ## Related records
 
 - The E2E harness scripts (`build:e2e`, `preview:e2e`) live in
-  `apps/web/package.json`.
+ `apps/web/package.json`.
 - The verification run and its diagnoses are recorded in the testing
-  lane's notes; the harness's later use is covered by the guide's testing
-  sections.
+ lane's notes; the harness's later use is covered by the guide's testing
+ sections.

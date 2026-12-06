@@ -72,14 +72,14 @@ repository). The `desktop-layout-v2` branch was deleted after its merge
 on 2026-11-27 (see §4); its tag was not recorded here until fix-audit-2
 Lane E (2026-12-02).
 
-## 1. `archive/hd-wallet-professional`
+## 1`archive/hd-wallet-professional`
 
 - **Tag name:** `archive/hd-wallet-professional`
 - **Tag object SHA:** `cc028e05d44bed95f2eeb531629869770ba9fbef`
 - **Points at commit:** `4272a82340b0579c87f75c10d18b0fdb948939a3`
 - **Branch preserved:** `hd-wallet-professional` (deleted 2026-11-20)
 - **Tip commit:** 2026-11-14, `docs: rewrite README as 95-line front door
-  per repo-craft research (R2/R3/R4)`
+ per repo-craft research (R2/R3/R4)`
 - **Branch size:** 6 commits not on `main`, docs-only
 - **Tag created:** 2026-11-19 21:33 UTC, tagger Orion `<orion@bawa.local>`
 - **Owner ordered:** yes (stated in the tag message)
@@ -117,24 +117,24 @@ is gone.
 ### Verification evidence
 
 - `git ls-remote origin "refs/tags/archive/hd-wallet-professional"`
-  returns tag `cc028e05…` pointing at commit `4272a82…`.
+ returns tag `cc028e05…` pointing at commit `4272a82…`.
 - `git ls-tree archive/hd-wallet-professional -- docs/README-FULL.md`
-  returns `100644 blob 0495a44966e93a9222caa83e774a8dfdde0a5653`.
+ returns `100644 blob 0495a44966e93a9222caa83e774a8dfdde0a5653`.
 - `git cat-file blob 0495a44… | wc -l -c` returns `2834 81780`.
 - `git rev-list --count 4272a82… --not main` returns `6`.
 
-## 2. `archive/docs-usecase-split`
+## 2`archive/docs-usecase-split`
 
 - **Tag name:** `archive/docs-usecase-split`
 - **Tag object SHA:** `529da466fbe4307c504099e64d6ed30ea8fc08e0`
 - **Points at commit:** `7e543ec0d155d2bcd347d40df65fa16ae798327e`
 - **Branch preserved:** `docs-usecase-split` (deleted 2026-11-20)
 - **Tip commit:** 2026-11-14, `scripts: add docs link checker (stdlib
-  only, no network)`
+ only, no network)`
 - **Branch size:** 27 commits not on `main`
 - **Tag created:** 2026-11-20 08:27 UTC, tagger Orion `<orion@bawa.local>`
 - **Owner ordered:** yes — owner order 2026-11-20 (finalisation programme,
-  Phase 0), also stated in the tag message
+ Phase 0), also stated in the tag message
 
 ### What it preserves
 
@@ -150,14 +150,14 @@ and the 27-commit development sequence itself.
 ### Where the material survives now
 
 - The ADR was transferred to `panel-rebuild/adopt-proper` as
-  `docs/adr/0006-use-case-split.md` in commit
-  `e493720c4ab800036433cc9d85fde74fca7617bc`
-  (`docs: preserve use-case-split ADR as ADR-0006 from docs-usecase-split
-  (7e543ec)`). Per the loss audit, only the title line changed plus a
-  Provenance section, and the SHA-256 in Provenance matches the original
-  file exactly. `docs/adr/README.md` lists it as 0006.
+ `docs/adr/0006-use-case-split.md` in commit
+ `e493720c4ab800036433cc9d85fde74fca7617bc`
+ (`docs: preserve use-case-split ADR as ADR-0006 from docs-usecase-split
+ (7e543ec)`). Per the loss audit, only the title line changed plus a
+ Provenance section, and the SHA-256 in Provenance matches the original
+ file exactly. `docs/adr/README.md` lists it as 0006.
 - The link checker survives newer on `adopt-proper` at
-  `tools/check-links.py` (moved from `scripts/` to `tools/`).
+ `tools/check-links.py` (moved from `scripts/` to `tools/`).
 - The guides themselves survive on `main` as audit-rewritten blobs.
 
 ### Why the branch was deleted
@@ -172,27 +172,27 @@ one `gc` away from gone (loss audit §1). This tag closes that risk.
 ### Verification evidence
 
 - `git ls-remote origin "refs/tags/archive/docs-usecase-split"` returns
-  tag `529da466…` pointing at commit `7e543ec…`.
+ tag `529da466…` pointing at commit `7e543ec…`.
 - `git ls-tree archive/docs-usecase-split -- docs/adr/0001-use-case-split.md
-  docs/standards.md scripts/check-links.py` returns blobs `cdb9089…`,
-  `35aae8a0…`, `3a177f75…`.
+ docs/standards.md scripts/check-links.py` returns blobs `cdb9089…`,
+ `35aae8a0…`, `3a177f75…`.
 - `git rev-list --count 7e543ec… --not main` returns `27`.
 - `git ls-tree e493720 -- docs/adr/0006-use-case-split.md` confirms the
-  ADR transfer on `adopt-proper`.
+ ADR transfer on `adopt-proper`.
 
-## 3. `archive/feat-trust-wallet-reference-implementation`
+## 3`archive/feat-trust-wallet-reference-implementation`
 
 - **Tag name:** `archive/feat-trust-wallet-reference-implementation`
 - **Tag object SHA:** `89c0f97b102417d9032a4a0016cff0a042bfc076`
 - **Points at commit:** `39a98e531b419c20a97ab9bf36bcb496280e9a37`
 - **Branch preserved:** `feat/trust-wallet-reference-implementation`
-  (deleted 2026-11-20)
+ (deleted 2026-11-20)
 - **Tip commit:** 2026-11-14, `Rework docs per R5; fix two dead external
-  links`
+ links`
 - **Branch size:** 33 commits not on `main`
 - **Tag created:** 2026-11-20 08:27 UTC, tagger Orion `<orion@bawa.local>`
 - **Owner ordered:** yes — owner order 2026-11-20 (finalisation programme,
-  Phase 0), also stated in the tag message
+ Phase 0), also stated in the tag message
 
 ### What it preserves
 
@@ -239,32 +239,32 @@ This tag closes that risk.
 ### Verification evidence
 
 - `git ls-remote origin
-  "refs/tags/archive/feat-trust-wallet-reference-implementation"` returns
-  tag `89c0f97b…` pointing at commit `39a98e5…`.
+ "refs/tags/archive/feat-trust-wallet-reference-implementation"` returns
+ tag `89c0f97b…` pointing at commit `39a98e5…`.
 - `git ls-tree archive/feat-trust-wallet-reference-implementation --
-  tools/hdwallet-gen/generate.js` returns `100644 blob
-  4079afbe826c4c425715a34f8037d85a9e40b978`.
+ tools/hdwallet-gen/generate.js` returns `100644 blob
+ 4079afbe826c4c425715a34f8037d85a9e40b978`.
 - `git cat-file blob 4079afbe… | wc -l -c` returns `220 8293`.
 - `git rev-list --count 39a98e5… --not main` returns `33`.
 - `git log -1 49e4260` confirms the parallel re-implementation on `main`.
 
-## 4. `archive/desktop-layout-v2` (lightweight)
+## 4`archive/desktop-layout-v2` (lightweight)
 
 - **Tag name:** `archive/desktop-layout-v2`
 - **Tag object SHA:** none — this is a **lightweight** tag
-  (`git cat-file -t` returns `commit`); the ref points directly at the
-  tip commit.
+ (`git cat-file -t` returns `commit`); the ref points directly at the
+ tip commit.
 - **Points at commit:** `15af54cbc585125293eab8ec2d3750df67059790`
 - **Branch preserved:** `panel-rebuild/desktop-layout-v2` (deleted after
-  its merge on 2026-11-27)
+ its merge on 2026-11-27)
 - **Tip commit:** 2026-11-23, `docs: add CREATE-EXAMPLE-WALLET guide
-  (fixes index link)`
+ (fixes index link)`
 - **Branch size:** 0 commits not on `main` — the tip is a `main` ancestor
 - **Tag created:** unknown (lightweight, no message); recorded here by
-  fix-audit-2 Lane E on 2026-12-02 (second deep-audit finding L-05: the
-  tag was the only `archive/*` tag with no record)
+ fix-audit-2 Lane E on 2026-12-02 (second deep-audit finding L-05: the
+ tag was the only `archive/*` tag with no record)
 - **Owner ordered:** not recorded — the tag predates this file's record;
-  do not delete it without the owner's word (same rule as the others)
+ do not delete it without the owner's word (same rule as the others)
 
 ### What it preserves
 
@@ -292,9 +292,9 @@ routine; the tag keeps the tip named.
 ### Verification evidence
 
 - `git ls-remote origin "refs/tags/archive/desktop-layout-v2"` returns
-  `15af54cb…` pointing at commit `15af54cb…`.
+ `15af54cb…` pointing at commit `15af54cb…`.
 - `git cat-file -t archive/desktop-layout-v2` returns `commit`
-  (lightweight — no tag object, no message).
+ (lightweight — no tag object, no message).
 - `git rev-list --count 15af54cb… --not main` returns `0`.
 - `git merge-base --is-ancestor 15af54cb… main` exits 0.
 
@@ -318,15 +318,15 @@ deep-audit finding L-09.)
 ## What the tags do NOT preserve
 
 - The branch *names* as live refs. The branches are deleted from the
-  remote; only the tags remain. Restoring a branch is a deliberate act
-  (see "How to recover" above), not something that happens by fetching.
+ remote; only the tags remain. Restoring a branch is a deliberate act
+ (see "How to recover" above), not something that happens by fetching.
 - Exact pre-audit wording beyond what is listed above. Each tag preserves
-  its tip commit's full tree, so any file at the tip is recoverable —
-  the tables above list the files that mattered, not the only files
-  present. Use `git ls-tree -r archive/<name>` to see everything.
+ its tip commit's full tree, so any file at the tip is recoverable —
+ the tables above list the files that mattered, not the only files
+ present. Use `git ls-tree -r archive/<name>` to see everything.
 - Any claim that the preserved content is current. The tags are snapshots
-  of superseded work, kept for provenance and recovery — not for building
-  on. The live code is on `main`.
+ of superseded work, kept for provenance and recovery — not for building
+ on. The live code is on `main`.
 
 ## Re-verification
 
