@@ -97,6 +97,7 @@ import {
   type VerifiedSource,
 } from '../wallet/tokens';
 import { formatListAmountWithSymbol } from '../wallet/chain-amount-format';
+import { isZeroOrBurnAddress } from '../wallet/address-detection';
 import { formatChangePct, formatUnitPriceUsd, type PriceEntry } from '../wallet/prices';
 import {
   fetchTokenPrices,
@@ -415,6 +416,30 @@ export function AddTokenDialog({
   const chainOffGuidance = (chainId: ChainId, tokenLabel: string): string =>
     `${tokenLabel} is on ${chainConfig(chainId).displayName}, which is turned off. Turn on ${chainConfig(chainId).displayName} in Networks, then add the token.`;
 
+  // Deep Audit 2 (D-F7): a failed search used to read "Search failed:
+  // Please try again later." for every cause — the user could not
+  // tell a rate limit from a broken search. Name the cause and the
+  // retry; anything else falls back to the shared human message.
+  function searchFailureMessage(reason: string | undefined): string {
+    const normalized = (reason ?? '').toLowerCase();
+    if (
+      normalized.includes('429') ||
+      normalized.includes('rate-limit') ||
+      normalized.includes('rate limit') ||
+      normalized.includes('ratelimited')
+    ) {
+      return 'Search was rate-limited — try again in a minute.';
+    }
+    if (
+      normalized.includes('network') ||
+      normalized.includes('timeout') ||
+      normalized.includes('failed to fetch')
+    ) {
+      return 'Search is unavailable right now — check your connection and try again shortly.';
+    }
+    return `Search failed: ${humanReasonMessage(reason, 'general')}`;
+  }
+
   const onSearch = async () => {
     const query = searchQuery.trim();
     if (query === '') {
@@ -440,7 +465,7 @@ export function AddTokenDialog({
         setSearchNoMatch(query);
       } else {
         setSearchError(
-          `Search failed: ${humanReasonMessage(resolved.reason, 'general')}`,
+          searchFailureMessage(resolved.reason),
         );
       }
     } finally {
@@ -505,6 +530,22 @@ export function AddTokenDialog({
       return null;
     }
     const normalized = format.normalized;
+    // Deep Audit 2 (D-F9): the zero/burn address is not a token on
+    // any chain — reject it here instead of offering it as addable
+    // "Ether (ETH)" candidates. (buildPreview guards the same
+    // value again, so a picked candidate can never preview it.)
+    if (
+      isZeroOrBurnAddress('eth', normalized) ||
+      isZeroOrBurnAddress('trx', normalized) ||
+      isZeroOrBurnAddress('ton', normalized)
+    ) {
+      setError('That is the zero address, not a token contract.');
+      setSearchCandidates(null);
+      setPickedCandidate(null);
+      setPreview(null);
+      inputRef.current?.focus();
+      return null;
+    }
     // 2. Duplicate — checked against the defaults AND the user-added
     // list, the same rule the persistence boundary enforces, and
     // before any network call. A default token (USDC) is "Already
@@ -811,6 +852,12 @@ export function AddTokenDialog({
     }
     if (raw === '') {
       setError('Type a token name, ticker, or contract address.');
+      // Deep Audit 2 (D-F10): the candidates from the previous search
+      // used to stay visible under the empty-input error, describing
+      // a query that no longer exists.
+      setSearchCandidates(null);
+      setPickedCandidate(null);
+      setPreview(null);
       inputRef.current?.focus();
       return;
     }
@@ -842,7 +889,7 @@ export function AddTokenDialog({
         const resolved = await resolveQuery(raw);
         if (resolved.kind === 'error') {
           setError(
-            `Search failed: ${humanReasonMessage(resolved.reason, 'general')}`,
+            searchFailureMessage(resolved.reason),
           );
           inputRef.current?.focus();
           return;
@@ -903,6 +950,21 @@ export function AddTokenDialog({
       return;
     }
     const normalized = format.normalized;
+    // Deep Audit 2 (D-F9): the zero/burn address is not a token on
+    // any chain — reject it at the contract step, before any
+    // detection round-trip offers it as addable "Ether (ETH)".
+    if (
+      isZeroOrBurnAddress('eth', normalized) ||
+      isZeroOrBurnAddress('trx', normalized) ||
+      isZeroOrBurnAddress('ton', normalized)
+    ) {
+      setError('That is the zero address, not a token contract.');
+      setSearchCandidates(null);
+      setPickedCandidate(null);
+      setPreview(null);
+      inputRef.current?.focus();
+      return;
+    }
     // The picked candidate still applies when the user pressed Use
     // and then Add without editing the contract. Lane 4: this press
     // only builds the preview — the token is added by the confirm
@@ -938,7 +1000,7 @@ export function AddTokenDialog({
         const resolved = await resolveContract(normalized);
         if (resolved.kind === 'error') {
           setError(
-            `Search failed: ${humanReasonMessage(resolved.reason, 'general')}`,
+            searchFailureMessage(resolved.reason),
           );
           inputRef.current?.focus();
           return;
@@ -1198,12 +1260,19 @@ export function AddTokenDialog({
                           })}
                         />
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-base font-medium text-ink">
-                            {candidate.name} ({candidate.symbol})
+                          {/* Deep Audit 2 (D-F4): the name used to
+                              truncate to "USD…" with the symbol lost,
+                              and the short contract wrapped mid-value.
+                              The symbol is a shrink-0 sibling now, so
+                              it never ellipsises away; the contract
+                              rides in its own nowrap span. */}
+                          <span className="flex items-baseline gap-1 text-base font-medium text-ink">
+                            <span className="min-w-0 truncate">{candidate.name}</span>
+                            <span className="shrink-0"> ({candidate.symbol})</span>
                           </span>
                           <span className="block text-xs text-ink/70">
                             {chainConfig(candidate.chain).displayName} ·{' '}
-                            {shortContract(candidate.contract)}
+                            <span className="whitespace-nowrap">{shortContract(candidate.contract)}</span>
                           </span>
                         </span>
                         {/* Lane A (mobile overflow, 2026-11-28): the
@@ -1219,7 +1288,12 @@ export function AddTokenDialog({
                         {candidate.verified ? (
                           <Badge size="sm" variant="success" className="shrink-0 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />}>Verified</Badge>
                         ) : (
-                          <span className="shrink-0 text-sm font-normal">Unverified</span>
+                          // Deep Audit 2 (D-F14): the list used to say
+                          // "Unverified" for a token the preview then
+                          // verifies (PEPE via DexScreener carries no
+                          // verified flag) — verification has not run
+                          // yet at list time, so say so.
+                          <span className="shrink-0 text-sm font-normal">Not checked yet</span>
                         )}
                         {/* Lane 4: a candidate that is already in the
                             wallet (a default, or one added earlier)

@@ -1206,9 +1206,11 @@ describe('AddTokenDialog — find by ticker or name', () => {
     }
   });
 
-  it('shows Unverified on a search result with no CoinGecko listing', async () => {
-    // Lane 1: a user-added token with no listing is a local match —
-    // and its result says Unverified, never a tick.
+  it('shows "Not checked yet" on a search result with no CoinGecko listing', async () => {
+    // Lane 1: a user-added token with no listing is a local match.
+    // Deep Audit 2 (D-F14): the row used to say Unverified, but
+    // verification has not run yet at list time — the preview is
+    // what verifies — so the row says so instead of understating it.
     const UNLISTED_RECORD: TokenRecord = {
       chain: 'eth',
       contract: '0x00000000000000000000000000000000000000A1',
@@ -1230,9 +1232,8 @@ describe('AddTokenDialog — find by ticker or name', () => {
         await new Promise((resolve) => setTimeout(resolve, 100));
       });
       expect(document.body.textContent).toContain('Unlisted Token (UNL)');
-      expect(document.body.textContent).toContain('Unverified');
-      // 1B-F02: no 'Verified' badge ('Unverified' has a lowercase v,
-      // so this does not match it).
+      expect(document.body.textContent).toContain('Not checked yet');
+      // 1B-F02: no 'Verified' badge.
       expect(document.body.textContent).not.toContain('Verified');
     } finally {
       await mounted.cleanup();
@@ -1389,11 +1390,11 @@ describe('AddTokenDialog — ticker in the contract field', () => {
     const mounted = await mountDialog();
     try {
       await submitTicker('sushi');
-      // Phase 4 (3B F27): the raw provider reason is mapped through
-      // humanReasonMessage before display — a rate-limit now reads as
-      // the transient message, not the provider's wording.
+      // Deep Audit 2 (D-F7): the cause is named now — a rate-limit
+      // reads as a rate-limit with a retry, not the generic
+      // transient message.
       expect(document.querySelector('[role="alert"]')?.textContent).toContain(
-        'Search failed: The network is busy or unreachable. Please try again in a moment.',
+        'Search was rate-limited — try again in a minute.',
       );
       expect(verifyEvmToken).not.toHaveBeenCalled();
       expect(mockAddCustomToken).not.toHaveBeenCalled();
@@ -1564,6 +1565,78 @@ describe('AddTokenDialog — pre-add preview (Lane 4)', () => {
         expect(verifyJettonToken).not.toHaveBeenCalled();
         expect(previewRegion()).toBeNull();
       }
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('rejects the zero address at the contract step, never offering it as a token (Deep Audit 2, D-F9)', async () => {
+    const mounted = await mountDialog();
+    try {
+      await submitContract('0x0000000000000000000000000000000000000000');
+      expect(document.querySelector('[role="alert"]')?.textContent).toContain(
+        'That is the zero address, not a token contract.',
+      );
+      expect(document.body.textContent).not.toContain('Ether (ETH)');
+      expect(previewRegion()).toBeNull();
+      expect(mockAddCustomToken).not.toHaveBeenCalled();
+      await submitContract('0x000000000000000000000000000000000000dead');
+      expect(document.querySelector('[role="alert"]')?.textContent).toContain(
+        'That is the zero address, not a token contract.',
+      );
+      expect(previewRegion()).toBeNull();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('clears stale candidates when the contract field is submitted empty (Deep Audit 2, D-F10)', async () => {
+    // A contract on two chains shows two candidate rows; clearing
+    // the field and submitting empty used to keep them visible
+    // under the empty-input error.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const match = url.match(/\/latest\/dex\/search\?q=([^&]+)/);
+        if (match === null) throw new Error(`unexpected url ${url}`);
+        const address = decodeURIComponent(match[1]!);
+        const pairFor = (chainId: string) => ({
+          chainId,
+          baseToken: { address, name: 'Test Token', symbol: 'TEST' },
+          quoteToken: {
+            address: '0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173',
+            name: 'Wrapped BNB',
+            symbol: 'WBNB',
+          },
+          liquidity: { usd: 1000000 },
+        });
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ pairs: [pairFor('ethereum'), pairFor('base')] }),
+          headers: { get: () => null },
+        };
+      }),
+    );
+    const mounted = await mountDialog();
+    try {
+      const input = document.querySelector<HTMLInputElement>('#add-token-contract');
+      setInputValue(input!, '0x1111111111111111111111111111111111111111');
+      await submitForm(document);
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      });
+      expect(document.body.textContent).toContain('Test Token (TEST)');
+      expect(document.body.textContent).toContain('is on 2 chains');
+      setInputValue(input!, '');
+      await submitForm(document);
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      });
+      expect(document.querySelector('[role="alert"]')?.textContent).toContain(
+        'Type a token name, ticker, or contract address.',
+      );
+      expect(document.body.textContent).not.toContain('Test Token (TEST)');
     } finally {
       await mounted.cleanup();
     }
