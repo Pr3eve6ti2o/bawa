@@ -11,6 +11,19 @@
   were treated as leads, never as verified facts. Corrections Sol needed are
   listed in §6.
 
+How to read this record: it is the dated research report (2026-11-18) that picked Trust Wallet Core 4.9.3 as Bawa's single wallet-generation engine, preserved as written. Section 1 compares seven candidate engines, each verified first-hand against its GitHub page and licence on that date — the star counts, commit counts and licence labels are the 2026-11-18 state, not today's. Section 2 is the pick and its justification; §3 names what Wallet Core does not supply (balances, fees, broadcast, vault, differential tests) and the supplementary component for each; §4 is the hands-on proof (12/12 checks, fresh disposable mnemonic, public-vector cross-check); §6 lists nine errors the model made that were corrected first-hand — do not repeat them; §7 lists what stayed open for the fix lane, including the closure note added 2026-12-02 (SOL derivation proved live; Cosmos hands-on WASM proof still open). The pick itself still stands: Trust Wallet Core 4.9.3 remains the pinned engine (see [WALLET_BUILDER.md](WALLET_BUILDER.md)).
+
+## Contents
+
+- [§1 Comparison table — all verified first-hand unless marked otherwise](#1-comparison-table--all-verified-first-hand-unless-marked-otherwise)
+- [§2 The pick](#2-the-pick)
+- [§3 Per-chain gaps — stated explicitly](#3-per-chain-gaps--stated-explicitly)
+- [§4 Generation proof — hands-on, in this repo's environment](#4-generation-proof--hands-on-in-this-repos-environment)
+- [§5 Sol calls (record: RUN-LOG.jsonl)](#5-sol-calls-record-run-logjsonl)
+- [§6 Sol errors corrected first-hand (do not repeat them)](#6-sol-errors-corrected-first-hand-do-not-repeat-them)
+- [§7 Open / unverified (for the fix lane, not hidden)](#7-open--unverified-for-the-fix-lane-not-hidden)
+- [§8 Sources](#8-sources)
+
 ## §1 Comparison table — all verified first-hand unless marked otherwise
 
 "Generates" means: creates a BIP-39 mnemonic and derives mainnet addresses from

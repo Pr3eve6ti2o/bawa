@@ -4,6 +4,19 @@ Branch: `panel-rebuild/pr1-docs`, worktree `/home/boxd/workspace/bawa-panel-rebu
 based on `feature/ai-wallet-builder` at `0759a81`. Local commits only; nothing pushed.
 Lane model: gpt-6.1-sol, API 1 only. Run log: `RUN-LOG.jsonl`.
 
+How to read this record: it is the dated evidence log of the 2026-11-18 PR1 lane (truth and reproducibility), preserved as written. It records what was read first-hand (§1), what the model drafted (§2), what the quickstart verification actually ran and returned (§3, including a regression the final-tree re-run caught), the evidence behind each row of the supported-today table (§4), the raw-prompt retention bug — reproduced, then fixed (§5–§6) — and what was left open (§7). The numbers are the numbers at that branch and that date (217 smoke checks, 28 register-links, 144 web tests); they are history, not the current state — for the current figures, see [README.md](README.md) and [CHANGELOG.md](CHANGELOG.md). The fix in §5–§6 (raw request removed from builder reports, secret-input guard) is the part of this record that still governs current code.
+
+## Contents
+
+- [1. Sources read first-hand](#1-sources-read-first-hand)
+- [2. Sol calls (2 total)](#2-sol-calls-2-total)
+- [3. Quickstart verification (new README, Node 22.23.4, Python 3.12.3)](#3-quickstart-verification-new-readme-node-22234-python-3123)
+- [4. Supported-today table: evidence per row](#4-supported-today-table-evidence-per-row)
+- [5. Raw-prompt retention (P0): bug reproduced, then fixed](#5-raw-prompt-retention-p0-bug-reproduced-then-fixed)
+- [6. Canary verification (after fix)](#6-canary-verification-after-fix)
+- [7. Open / incomplete](#7-open--incomplete)
+- [8. Files changed](#8-files-changed)
+
 ## 1. Sources read first-hand
 
 - Guide files on muse-vm (`/home/boxd/workspace/bawa-panel-rebuild/`): `BAWA-REPO-GUIDE.md`
