@@ -62,34 +62,34 @@ anything from it.
 ## Wallet Core 4.9.3 (pinned)
 
 - npm `@trustwallet/wallet-core` **4.9.3** (`apps/web/package.json`),
-  WASM copied to `dist` by `scripts/copy-wasm.mjs` (pinned binary,
-  `scripts/wasm-integrity.mjs`). The pin is on the npm package, not
-  on master: master moves, and the research verified master
-  `7a21615` only as a reference point. The WASM binary is copied
-  into the build by an explicit script, and its integrity is checked
-  by a separate script — the binary that ships is the pinned one, not
-  whatever happened to be in `node_modules` at build time.
+ WASM copied to `dist` by `scripts/copy-wasm.mjs` (pinned binary,
+ `scripts/wasm-integrity.mjs`). The pin is on the npm package, not
+ on master: master moves, and the research verified master
+ `7a21615` only as a reference point. The WASM binary is copied
+ into the build by an explicit script, and its integrity is checked
+ by a separate script — the binary that ships is the pinned one, not
+ whatever happened to be in `node_modules` at build time.
 - Existing WASM init: `apps/web/src/engine/boundary.ts` `initWasm()`
-  (singleton, rejection does not poison the cache). The rebuild
-  extends the same WASM object for creation/signing; it does not add
-  a second engine. There is one engine in the app, and every chain
-  goes through it.
+ (singleton, rejection does not poison the cache). The rebuild
+ extends the same WASM object for creation/signing; it does not add
+ a second engine. There is one engine in the app, and every chain
+ goes through it.
 - Audit status: one published review only — TrustWallet's 2023 code
-  review by Kudelski Security (`2023-09-15_TrustWallet_SecureCodeReviewReport_Public_v2.00.pdf`,
-  v2.0, 15 September 2023; upstream wallet-core `audit/` directory).
-  The PDF is **not vendored in this repo** — no `audit/` directory
-  exists in the tree and no `*SecureCodeReview*` file is present; the
-  `audit/…` path this line previously cited does not resolve.
-  (2023 code review, **not** an audit of the 4.9.3 WASM artifact).
-  Check 4.9.3 security advisories before production. (Citation
-  corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F58;
-  the PDF was not restored into the repo — vendoring a third-party
-  PDF is a separate decision. Audit evidence belongs in the
-  `docs/audits/README.md` index.) The distinction matters: a 2023
-  review of the source code is not an audit of the 4.9.3 WASM binary
-  that actually ships, and no published audit of that binary exists.
-  Do not cite the Kudelski review as if it covered the shipped
-  artifact.
+ review by Kudelski Security (`2023-09-15_TrustWallet_SecureCodeReviewReport_Public_v2.00.pdf`,
+ v2.0, 15 September 2023; upstream wallet-core `audit/` directory).
+ The PDF is **not vendored in this repo** — no `audit/` directory
+ exists in the tree and no `*SecureCodeReview*` file is present; the
+ `audit/…` path this line previously cited does not resolve.
+ (2023 code review, **not** an audit of the 4.9.3 WASM artifact).
+ Check 4.9.3 security advisories before production. (Citation
+ corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F58;
+ the PDF was not restored into the repo — vendoring a third-party
+ PDF is a separate decision. Audit evidence belongs in the
+ `docs/audits/README.md` index.) The distinction matters: a 2023
+ review of the source code is not an audit of the 4.9.3 WASM binary
+ that actually ships, and no published audit of that binary exists.
+ Do not cite the Kudelski review as if it covered the shipped
+ artifact.
 
 ## API sequence (Wallet Core WASM)
 
@@ -117,21 +117,21 @@ Matching upstream tests (all under `wasm/tests/`, master — note the
 `Blockchain/` segment; `wasm/tests/Bitcoin.test.ts` is a wrong path):
 
 - `wasm/tests/HDWallet.test.ts` — creation, mnemonic, multi-coin derivation.
-  Published vector: `HDWallet.create(256, "password")` …
-  `getAddressForCoin(CoinType.ethereum)` →
-  `0x27Ef5cDBe01777D62438AfFeb695e33fC2335979`. A *published vector*
-  is a fixed input/output pair from upstream's own tests; it is the
-  fastest way to confirm your engine is behaving the same way theirs
-  does.
+ Published vector: `HDWallet.create(256, "password")`
+ `getAddressForCoin(CoinType.ethereum)` →
+ `0x27Ef5cDBe01777D62438AfFeb695e33fC2335979`. A *published vector*
+ is a fixed input/output pair from upstream's own tests; it is the
+ fastest way to confirm your engine is behaving the same way theirs
+ does.
 - `wasm/tests/Blockchain/Bitcoin.test.ts`, `Ethereum.test.ts`,
-  `TheOpenNetwork.test.ts` — signing examples per chain.
+ `TheOpenNetwork.test.ts` — signing examples per chain.
 - `wasm/tests/StoredKey.test.ts`, `KeyStore.test.ts`, `Mnemonic.test.ts` —
-  keystore / stored-key tests.
+ keystore / stored-key tests.
 - Derivation paths + chain metadata: Wallet Core `registry.json` (repo root)
-  per-coin derivation entries — consult instead of hardcoding one BIP-44 path
-  per chain. The registry is the source of truth for which path each
-  coin uses; hardcoding a path from memory is how a chain ends up
-  deriving the wrong addresses.
+ per-coin derivation entries — consult instead of hardcoding one BIP-44 path
+ per chain. The registry is the source of truth for which path each
+ coin uses; hardcoding a path from memory is how a chain ends up
+ deriving the wrong addresses.
 
 ## Per-chain table
 
@@ -166,9 +166,9 @@ Repo-verified test vectors (public fixtures, not secrets):
 
 - ETH (wallet-core `HDWallet.test.ts`): `0x27Ef5cDBe01777D62438AfFeb695e33fC2335979`.
 - TRX (repo-verified, main `74ae078`, 2026-11-18; also `apps/web/src/engine/boundary.test.ts`):
-  index 0 → `TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c`, index 1 → `TWuKAx5ibV2fa65UL4Rg4W4hke3LdE2G8B`.
+ index 0 → `TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c`, index 1 → `TWuKAx5ibV2fa65UL4Rg4W4hke3LdE2G8B`.
 - BTC/ETH watch-only fixtures in `apps/web/src/engine/boundary.test.ts`
-  (zpub/ypub/xpub + derived addresses) — public test data, already in the repo.
+ (zpub/ypub/xpub + derived addresses) — public test data, already in the repo.
 
 ## Mainnet network identity + providers
 
@@ -190,12 +190,12 @@ test-only and never merged into mainnet behaviour.)
 ## Vault parameters (Phase 1.1)
 
 - WebCrypto **AES-GCM + PBKDF2** (follow OneKey's secret-envelope layering and
-  MetaMask keyring-controller's unlock/lock lifecycle; do not invent crypto).
+ MetaMask keyring-controller's unlock/lock lifecycle; do not invent crypto).
 - Parameters (iterations, salt length, IV length) are recorded in
-  `apps/web/src/wallet/vault.ts` next to the implementation and in
-  `docs/archive/web-verification-2026-11-20/rebuild-evidence.md`; the vault stores only the encrypted envelope
-  in localStorage. Keys/mnemonic are NEVER in localStorage plaintext, NEVER in
-  React state, NEVER in logs.
+ `apps/web/src/wallet/vault.ts` next to the implementation and in
+ `docs/archive/web-verification-2026-11-20/rebuild-evidence.md`; the vault stores only the encrypted envelope
+ in localStorage. Keys/mnemonic are NEVER in localStorage plaintext, NEVER in
+ React state, NEVER in logs.
 
 The full vault design — envelope format, threat boundary, error codes,
 and the KDF evaluation that chose PBKDF2-600,000 — is in
@@ -206,14 +206,14 @@ numbers live next to the code, not only in this document.
 ## AGENTS.md acceptance rules (report §1.6 — local rules, enforced by this lane)
 
 1. No plaintext secret persistence or logging (no mnemonics/seeds/keys/passwords
-   in logs, telemetry, URLs, crash reports, React state or localStorage).
+ in logs, telemetry, URLs, crash reports, React state or localStorage).
 2. Transient secret memory only, inside an isolated keyring boundary; persist
-   only the encrypted vault.
+ only the encrypted vault.
 3. Mainnet allowlist, validate chain identity, no silent testnet fallback.
 4. Real balances only — loading/unavailable/error states, never fabricated
-   amounts or unverified zero.
+ amounts or unverified zero.
 5. Complete send flow (review → local sign → broadcast → report actual network
-   status), never simulate success. **Broadcast stays DISABLED until separately authorised; this lane builds no broadcast path.** (Superseded 2026-12-01, Phase 4 Lane 4E: EVM broadcast was separately authorised 2026-11-29 — first live mainnet send tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250. This rule is the 2026-11-18 lane record.)
+ status), never simulate success. **Broadcast stays DISABLED until separately authorised; this lane builds no broadcast path.** (Superseded 2026-12-01, Phase 4 Lane 4E: EVM broadcast was separately authorised 2026-11-29 — first live mainnet send tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250. This rule is the 2026-11-18 lane record.)
 6. Public fixtures stay in tests, never production defaults.
 
 Rule 5 deserves a careful read, because it changed. In the 2026-11-18
@@ -232,27 +232,27 @@ user could mistake for "you have nothing".
 ## Reference-file index (verified 2026-11-18, corrected paths)
 
 - OneKey: `packages/kit-bg/src/services/ServiceAccount/ServiceAccount.ts`
-  (`createHDWallet`/`createHDHiddenWallet`, PR #10412); `packages/kit-bg/src/dbs/local/localSecretEnvelope/service.ts`,
-  `wrapping.ts`, `aesGcmLayerAdapter.ts`; `packages/kit-bg/src/dbs/local/LocalDbBase.ts`,
-  `types.ts` (`IDBCredential`); `packages/kit-bg/src/vaults/impls/ton/KeyringHd.ts`,
-  `Vault.ts`, `sdkTon/`; `packages/kit-bg/src/vaults/base/KeyringHdBase.ts`;
-  `packages/kit-bg/src/vaults/base/VaultBase.ts`, `KeyringSoftwareBase.ts`;
-  `packages/kit-bg/src/services/ServiceSend.ts` (1,042 lines; ambiguous-tx rule);
-  `packages/core/src/chains/` + `packages/kit-bg/src/vaults/impls/` per chain.
-  Fix lane to list the exact `btc`/`evm`/`tron` impl files when opening that work.
+ (`createHDWallet`/`createHDHiddenWallet`, PR #10412); `packages/kit-bg/src/dbs/local/localSecretEnvelope/service.ts`,
+ `wrapping.ts`, `aesGcmLayerAdapter.ts`; `packages/kit-bg/src/dbs/local/LocalDbBase.ts`,
+ `types.ts` (`IDBCredential`); `packages/kit-bg/src/vaults/impls/ton/KeyringHd.ts`,
+ `Vault.ts`, `sdkTon/`; `packages/kit-bg/src/vaults/base/KeyringHdBase.ts`;
+ `packages/kit-bg/src/vaults/base/VaultBase.ts`, `KeyringSoftwareBase.ts`;
+ `packages/kit-bg/src/services/ServiceSend.ts` (1,042 lines; ambiguous-tx rule);
+ `packages/core/src/chains/` + `packages/kit-bg/src/vaults/impls/` per chain.
+ Fix lane to list the exact `btc`/`evm`/`tron` impl files when opening that work.
 - BlueWallet (corrected, case-sensitive): `screen/send/SendDetails.tsx`,
-  `screen/send/Confirm.tsx`, `screen/send/Broadcast.tsx`,
-  `screen/send/ScanQRCode.tsx`, `screen/receive/ReceiveDetails.tsx`,
-  `components/QRCode.tsx` (also `components/DynamicQRCode.tsx`),
-  `class/wallets/hd-segwit-bech32-wallet.ts`,
-  `class/wallets/abstract-hd-electrum-wallet.ts`,
-  `blue_modules/BlueElectrum.ts` (1,446 lines), `components/SeedWords.tsx`,
-  `components/AddressInputScanButton.tsx`, `components/CameraScreen.tsx`.
+ `screen/send/Confirm.tsx`, `screen/send/Broadcast.tsx`,
+ `screen/send/ScanQRCode.tsx`, `screen/receive/ReceiveDetails.tsx`,
+ `components/QRCode.tsx` (also `components/DynamicQRCode.tsx`),
+ `class/wallets/hd-segwit-bech32-wallet.ts`,
+ `class/wallets/abstract-hd-electrum-wallet.ts`,
+ `blue_modules/BlueElectrum.ts` (1,446 lines), `components/SeedWords.tsx`,
+ `components/AddressInputScanButton.tsx`, `components/CameraScreen.tsx`.
 - MetaMask/core: `packages/keyring-controller/` (`KeyringController.ts` —
-  content not read by the research lane; fix lane to read it before adopting
-  the pattern), `packages/network-controller/`,
-  `packages/transaction-controller/`, `packages/key-tree/`,
-  `packages/cryptography/`; agent skills via `@metamask/skills` CLI.
+ content not read by the research lane; fix lane to read it before adopting
+ the pattern), `packages/network-controller/`,
+ `packages/transaction-controller/`, `packages/key-tree/`,
+ `packages/cryptography/`; agent skills via `@metamask/skills` CLI.
 
 The paths above are case-sensitive and were corrected against the
 actual repositories — a wrong case in a path is a broken reference,
@@ -266,7 +266,7 @@ it is cited here as architecture reference, not copied.
 - MetaMask `KeyringController.ts` content not read — read it before adopting.
 - OneKey `ServiceAccount.ts` / `KeyringHd.ts` (TON) content not read line-by-line.
 - Wallet Core `TWMnemonic.h` / `TWCoinType.h` named by Sol, not re-opened —
-  confirm against 4.9.3.
+ confirm against 4.9.3.
 - No published audit of the 4.9.3 WASM artifact exists.
 - `@ton/crypto` source repo unresolved.
 - Upstream links are to moving branches unless a commit is named above.
@@ -377,27 +377,27 @@ below records what changed afterwards.
 ### Upstream additions from the guide (§3)
 
 - OKX JS Wallet SDK (`okx/js-wallet-sdk`, MIT, `8d5e808`) — Solana adapter
-  reference (`@okxweb3/coin-solana`, explicit derivation/address/signing).
-  PR4 only, not this lane. Do not install the whole SDK.
+ reference (`@okxweb3/coin-solana`, explicit derivation/address/signing).
+ PR4 only, not this lane. Do not install the whole SDK.
 - TON SDK / WalletKit (`ton-org/ton`, MIT, `311dc33`; `ton-connect/kit-android`,
-  MIT, `334abc3`) — TON per-family references; WalletKit documents V4R2/V5R1.
-  Do not silently migrate the pinned V4R2 profile to V5R1.
+ MIT, `334abc3`) — TON per-family references; WalletKit documents V4R2/V5R1.
+ Do not silently migrate the pinned V4R2 profile to V5R1.
 - Phantom (Connect SDK, MIT, `512f721`) — recovery-path compatibility ONLY
-  (published `bip44Change` paths). Never an on-device vault; never a
-  dependency of the local build.
+ (published `bip44Change` paths). Never an on-device vault; never a
+ dependency of the local build.
 - Trust Wallet Core 4.9.3 stays the reference catalogue and first engine
-  (registry snapshot: 168 rows, file SHA-256
-  `9b6d3202e009dc5634531b84b4590d3d3fe6d08f1205f93f8eaae98444017240`).
-  A registry row is not app coverage. The snapshot hash is recorded so
-  the catalogue can be checked for drift: if the registry file's hash
-  changes, something in the catalogue changed, and the change needs a
-  reason. And the last sentence is the standing caution for the whole
-  registry: a row in the catalogue says the chain exists in the
-  reference data; it does not say the app supports it.
+ (registry snapshot: 168 rows, file SHA-256
+ `9b6d3202e009dc5634531b84b4590d3d3fe6d08f1205f93f8eaae98444017240`).
+ A registry row is not app coverage. The snapshot hash is recorded so
+ the catalogue can be checked for drift: if the registry file's hash
+ changes, something in the catalogue changed, and the change needs a
+ reason. And the last sentence is the standing caution for the whole
+ registry: a row in the catalogue says the chain exists in the
+ reference data; it does not say the app supports it.
 
 ## Where to go next
 
 - For the vault design in full, read `docs/vault-design.md`.
 - For the registry the capability matrix feeds, read
-  `docs/registry-maintenance.md`.
+ `docs/registry-maintenance.md`.
 - For the audit evidence index, read `docs/audits/README.md`.

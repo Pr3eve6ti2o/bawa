@@ -72,8 +72,8 @@ Use this guide to build a non-custodial Web wallet for Bitcoin testnet4, Ethereu
 - [O. Address book and recipient safety](#o-address-book-and-recipient-safety) — The local address book and the lookalike (address-poisoning) guards.
 - [P. Accounts (multi-account)](#p-accounts-multi-account) — Many accounts from one phrase, switching, naming, deletion, and watch-only separation.
 - [Q. Address rotation](#q-address-rotation) — Fresh receiving addresses per chain, and the discovery limit that still applies.
-- [R. What a wallet needs — checklist](#r-what-a-wallet-needs--checklist) — Every item a wallet needs, marked implemented-and-verified, implemented-unverified, or missing.
-- [Appendix — Optional pre-existing UI templates](#appendix--optional-pre-existing-ui-templates) — Ranked templates and the vetting checklist; using one is optional.
+- [R. What a wallet needs, checklist](#r-what-a-wallet-needs--checklist), Every item a wallet needs, marked implemented-and-verified, implemented-unverified, or missing.
+- [Appendix, Optional pre-existing UI templates](#appendix--optional-pre-existing-ui-templates), Ranked templates and the vetting checklist; using one is optional.
 
 ### Pick a starting point
 
@@ -116,7 +116,7 @@ In this section you will find B. Prerequisites and toolchain.
 
 1. **Clone the repository and pin the checkout.**
 
-   Clone Bawa first; this guide does not assume that you already have the repository. Use this setup for testnet only. Pin with the canonical procedure in the repository guide (Doc 1, §4): clone, then create a separate detached worktree at the pin — do not check the pin out in the directory you cloned into, or the corrected guide you are reading is replaced by the older text.
+ Clone Bawa first; this guide does not assume that you already have the repository. Use this setup for testnet only. Pin with the canonical procedure in the repository guide (Doc 1, §4): clone, then create a separate detached worktree at the pin — do not check the pin out in the directory you cloned into, or the corrected guide you are reading is replaced by the older text.
 
    ```sh
    git clone https://github.com/Pr3eve6ti2o/bawa.git
@@ -125,7 +125,7 @@ In this section you will find B. Prerequisites and toolchain.
    cd ../bawa-pinned
    ```
 
-   Every repository reference in this guide is written against `e3b65fb832db287fdc8d54794980dd0b3456cc12`. First-hand verification of this pinned checkout on 2026-11-08 included reading the files cited in the guide. Use those pinned files when following later sections rather than substituting a different checkout.
+ Every repository reference in this guide is written against `e3b65fb832db287fdc8d54794980dd0b3456cc12`. First-hand verification of this pinned checkout on 2026-11-08 included reading the files cited in the guide. Use those pinned files when following later sections rather than substituting a different checkout.
 
 2. **Apply the runtime and dependency pins.**
 
@@ -137,55 +137,55 @@ In this section you will find B. Prerequisites and toolchain.
    | esbuild — dev dependency | `0.25.5` | Exact pin: no `^` or `~`. |
    | http-server — dev dependency | Exact installed version; record during setup | Install it, record the installed version in `package.json` without `^` or `~`, and commit the lockfile with it. No numeric version is supplied here. |
 
-   The repository now pins Trust Wallet Core (`@trustwallet/wallet-core`) to `4.9.3` (upgraded on 2026-11-13 after qualification run R08/E02; see Doc 4, section 21, M-21). The table above records the pins verified on 2026-11-08 at `e3b65fb8` for the demonstrated scope.
+ The repository now pins Trust Wallet Core (`@trustwallet/wallet-core`) to `4.9.3` (upgraded on 2026-11-13 after qualification run R08/E02; see Doc 4, section 21, M-21). The table above records the pins verified on 2026-11-08 at `e3b65fb8` for the demonstrated scope.
 
-   Use the declared Node range for your setup. Do not treat the observed out-of-range run as verification on a runtime within that range.
+ Use the declared Node range for your setup. Do not treat the observed out-of-range run as verification on a runtime within that range.
 
-   Core `4.8.4`, published 2026-09-24, is stale: six versions shipped between it and `4.9.2`. The upgrade matters because `4.8.7` fixed a keystore scrypt validation defect, and `4.9.1`/`4.9.2` added Zcash v5 transactions.
+ Core `4.8.4`, published 2026-09-24, is stale: six versions shipped between it and `4.9.2`. The upgrade matters because `4.8.7` fixed a keystore scrypt validation defect, and `4.9.1`/`4.9.2` added Zcash v5 transactions.
 
-   The Web/WASM integration itself is unchanged: `dist/index.js` and `dist/index.d.ts` are byte-identical between `4.8.4` and `4.9.2`, `Ethereum.proto` is unmodified, and `initWasm()` is still called with no arguments.
+ The Web/WASM integration itself is unchanged: `dist/index.js` and `dist/index.d.ts` are byte-identical between `4.8.4` and `4.9.2`, `Ethereum.proto` is unmodified, and `initWasm()` is still called with no arguments.
 
-   Before adopting any newer Core version, re-run the fixture gate (Section C) and the EIP-1559 signing proof (Section F) against that version, then record the date and version.
+ Before adopting any newer Core version, re-run the fixture gate (Section C) and the EIP-1559 signing proof (Section F) against that version, then record the date and version.
 
 3. **Create the app lockfile without overstating the repository’s state.**
 
-   The Bawa repository now ships a root `package-lock.json` (committed in the 2026-11-26 lockfile repair; present at token-gaps `ceade79`, 2026-11-28), so `npm ci` runs against the repository root and the former "missing root lockfile" release blocker is closed. `tools/hdwallet-gen/package-lock.json` exists at e3b65fb832db287fdc8d54794980dd0b3456cc12 (Core 4.8.4 exact); the tools lockfile is present at the documented clone pin e3b65fb832db287fdc8d54794980dd0b3456cc12. `npm ci` requires an existing lockfile and fails without one.
+ The Bawa repository now ships a root `package-lock.json` (committed in the 2026-11-26 lockfile repair; present at token-gaps `ceade79`, 2026-11-28), so `npm ci` runs against the repository root and the former "missing root lockfile" release blocker is closed. `tools/hdwallet-gen/package-lock.json` exists at e3b65fb832db287fdc8d54794980dd0b3456cc12 (Core 4.8.4 exact); the tools lockfile is present at the documented clone pin e3b65fb832db287fdc8d54794980dd0b3456cc12. `npm ci` requires an existing lockfile and fails without one.
 
-   For the Web app itself, generate `package-lock.json` from a clean install using the pins above. Install `http-server` as a development dependency, inspect its installed version, and record that exact value in `package.json` without `^` or `~`. This makes the version a recorded fact rather than a floating install. Pin Core and esbuild exactly as shown in the table, and keep the app’s lockfile consistent with its manifest.
+ For the Web app itself, generate `package-lock.json` from a clean install using the pins above. Install `http-server` as a development dependency, inspect its installed version, and record that exact value in `package.json` without `^` or `~`. This makes the version a recorded fact rather than a floating install. Pin Core and esbuild exactly as shown in the table, and keep the app’s lockfile consistent with its manifest.
 
-   Commit the app’s `package.json` and `package-lock.json` together. Use `npm ci` only for later app installs against those committed files.
+ Commit the app’s `package.json` and `package-lock.json` together. Use `npm ci` only for later app installs against those committed files.
 
-   Keep the app and repository claims separate: the app’s lockfile does not imply that the Bawa repository ships one. Until the repository lockfile is committed and pushed, treat every “reproducible install” statement about that repository as aspirational.
+ Keep the app and repository claims separate: the app’s lockfile does not imply that the Bawa repository ships one. Until the repository lockfile is committed and pushed, treat every “reproducible install” statement about that repository as aspirational.
 
 4. **Use the single canonical browser build path.**
 
-   Bundle for the browser with esbuild’s JavaScript API or CLI, using the `iife` output format. Keep this as one build recipe rather than maintaining separate, unconnected paths. Use `src/index.html` as the entry page and place the `.wasm` file beside the bundle.
+ Bundle for the browser with esbuild’s JavaScript API or CLI, using the `iife` output format. Keep this as one build recipe rather than maintaining separate, unconnected paths. Use `src/index.html` as the entry page and place the `.wasm` file beside the bundle.
 
-   Configure browser aliases for `fs`, `fs/promises` and `crypto`. The Core loader requires `fs` and `crypto`. Do not add a `path` alias: nothing in the shipped package imports `path`.
+ Configure browser aliases for `fs`, `fs/promises` and `crypto`. The Core loader requires `fs` and `crypto`. Do not add a `path` alias: nothing in the shipped package imports `path`.
 
-   Call `initWasm()` with no arguments. Upstream provides no URL parameter to pass to that call. When serving under a path prefix, use the loader’s `locateFile` mechanism to point it at the `.wasm` file; do not pass the prefix as an argument to `initWasm()`.
+ Call `initWasm()` with no arguments. Upstream provides no URL parameter to pass to that call. When serving under a path prefix, use the loader’s `locateFile` mechanism to point it at the `.wasm` file; do not pass the prefix as an argument to `initWasm()`.
 
-   Serve `.wasm` as `application/wasm`. The loader uses `WebAssembly.instantiateStreaming`, which needs that MIME type, but it also has an ArrayBuffer fallback. A wrong MIME type may therefore make loading slower instead of causing a failure. A successful load alone does not prove that the server sent the correct type: verify it in the deploy checklist (Section J).
+ Serve `.wasm` as `application/wasm`. The loader uses `WebAssembly.instantiateStreaming`, which needs that MIME type, but it also has an ArrayBuffer fallback. A wrong MIME type may therefore make loading slower instead of causing a failure. A successful load alone does not prove that the server sent the correct type: verify it in the deploy checklist (Section J).
 
-   Account for the changed asset size when checking the build: the `.wasm` grew from 10,386,536 bytes in `4.8.4` to 10,419,822 bytes in `4.9.2`.
+ Account for the changed asset size when checking the build: the `.wasm` grew from 10,386,536 bytes in `4.8.4` to 10,419,822 bytes in `4.9.2`.
 
 5. **Make the fixture gate a startup barrier.**
 
-   Run the differential test from the pinned repository, using the commands in Section C. Require the expected result: **`PASS`, exit `0`**.
+ Run the differential test from the pinned repository, using the commands in Section C. Require the expected result: **`PASS`, exit `0`**.
 
-   Make the app refuse wallet operations until the Section C fixture gate passes. Leave operations blocked if the gate has not run or has failed. Do not treat a successful dependency install, bundle or page load as a substitute for this check. Loading the interface must not, by itself, enable wallet operations.
+ Make the app refuse wallet operations until the Section C fixture gate passes. Leave operations blocked if the gate has not run or has failed. Do not treat a successful dependency install, bundle or page load as a substitute for this check. Loading the interface must not, by itself, enable wallet operations.
 
 6. **Serve the built files locally over HTTP.**
 
-   Use a static server for local development. From the directory containing the built files, start the installed, exactly pinned `http-server`:
+ Use a static server for local development. From the directory containing the built files, start the installed, exactly pinned `http-server`:
 
    ```sh
    http-server
    ```
 
-   This command serves the built files over HTTP. Open the app’s entry page through that server in your browser, using your own server’s local HTTP address. There is no shared localhost link to open on another machine.
+ This command serves the built files over HTTP. Open the app’s entry page through that server in your browser, using your own server’s local HTTP address. There is no shared localhost link to open on another machine.
 
-   Keep the fixture barrier active during local development. Opening the page does not remove the requirement for the gate to pass before you use wallet operations.
+ Keep the fixture barrier active during local development. Opening the page does not remove the requirement for the gate to pass before you use wallet operations.
 
 ### Sources
 
@@ -221,7 +221,7 @@ Treat the repo guide’s derivation contract, section 9, as the authority; use t
 
 ### Optional BIP-39 passphrase (25th word) — the web app only
 
-The web app offers an optional BIP-39 passphrase on the create and import screens ("BIP-39 passphrase (optional)"), and asks for it again on the lock screen when one is in use. It is a real BIP-39 passphrase, not a recovery aid: it changes the seed, so the same 24 words with a different passphrase — or none — derive different addresses on every chain (Cardano excepted: Cardano addresses do not change with the passphrase). It is never stored, not even in the vault envelope; it lives only in the unlocked session, so a reload locks a passphrase wallet until the passphrase is typed again. It is distinct from the vault password, which only encrypts the stored envelope — never use one where the other belongs.
+The web app offers an optional BIP-39 passphrase on the create and import screens ("BIP-39 passphrase (optional)"), and asks for it again on the lock screen when one is in use. It is a real BIP-39 passphrase, not a recovery aid: it changes the seed, so the same 24 words with a different passphrase, or none, derive different addresses on every chain (Cardano excepted: Cardano addresses do not change with the passphrase). It is never stored, not even in the vault envelope; it lives only in the unlocked session, so a reload locks a passphrase wallet until the passphrase is typed again. It is distinct from the vault password, which only encrypts the stored envelope — never use one where the other belongs.
 
 The CLI tools, the fixture gate above and the recovery docs (`docs/RECOVERY.md`, `docs/CREATE-THIS-SPEC.md` §2.1) all use the EMPTY passphrase. That is the reference policy, and it is a departure, not a default, when a web wallet carries a non-empty one: restoring the same 24 words in a CLI tool or from the recovery docs gives a DIFFERENT wallet, with different addresses and an apparently empty balance. To recover a passphrase wallet, reproduce the exact passphrase — and remember that a forgotten passphrase loses the funds as surely as a lost phrase: a wrong passphrase silently derives another valid wallet, so verify by comparing the restored addresses with the recorded originals, never by whether the restore "worked". The backup screen says this on the wallet itself when a passphrase is in use: the 24 words alone are not the whole backup.
 
@@ -244,9 +244,9 @@ Offline fixtures verify derivation conformance; they do not imply mainnet connec
    | `ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal` | Empty | `m/84'/0'/0'/0/0` | `bc1qpsp72plnsqe6e2dvtsetxtww2cz36ztmfxghpd` | Repo canonical pair; mnemonic from Core’s published HDWallet example. |
    | `ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal` | Empty | `m/44'/60'/0'/0/0` | `0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7` | Repo canonical pair; mnemonic from Core’s published HDWallet example. |
 
-   **Use the empty passphrase.** Core’s own test table uses `TREZOR`, which gives a different seed and, by BIP-39's construction, different addresses; Bawa uses the empty passphrase.
+ **Use the empty passphrase.** Core’s own test table uses `TREZOR`, which gives a different seed and, by BIP-39's construction, different addresses; Bawa uses the empty passphrase.
 
-   The fixture phrase is 15 words because it is a published test vector; real wallets you create with this guide are 24 words. The word count changes the seed. Never mix a 15-word test phrase into a 24-word wallet flow.
+ The fixture phrase is 15 words because it is a published test vector; real wallets you create with this guide are 24 words. The word count changes the seed. Never mix a 15-word test phrase into a 24-word wallet flow.
 
 2. **Round-trip the account-0 public nodes: parse, serialise, compare.** All three were Core-confirmed in a recorded run (D31, 2026-11-08); treat them as canonical.
 
@@ -287,13 +287,13 @@ The Android guide uses the same repo canonical ripple pair (Android guide, secti
    python3 test/differential_test.py
    ```
 
-   Expect `bip_utils reference checks: PASS`, BTC `bc1qpsp72…`, ETH `0xA3Dcd…` and exit status `0`.
+ Expect `bip_utils reference checks: PASS`, BTC `bc1qpsp72…`, ETH `0xA3Dcd…` and exit status `0`.
 
 A bare run without the virtual environment fails with `ModuleNotFoundError: No module named bip_utils`. Treat that as operator error against the documented procedure, not a repo defect.
 
 ### Create, import and enforce public-only boundaries
 
-1. **Run the fixture gate first.** For creation, use BIP-39 with 256-bit entropy, 24 words and an empty passphrase. (That is the reference policy for fixtures and validation. A real user wallet may carry an optional non-empty BIP-39 passphrase — see "Optional BIP-39 passphrase (25th word)" above — in which case restore with that exact passphrase, never with the empty one.)
+1. **Run the fixture gate first.** For creation, use BIP-39 with 256-bit entropy, 24 words and an empty passphrase. (That is the reference policy for fixtures and validation. A real user wallet may carry an optional non-empty BIP-39 passphrase, see "Optional BIP-39 passphrase (25th word)" above, in which case restore with that exact passphrase, never with the empty one.)
 2. **Validate an imported phrase before any derivation.** Keep the passphrase empty for fixture validation; for a real wallet, use the exact passphrase it was created with.
 3. **Keep public-only derivation public-only.** Let only public keys leave the engine. Reject private extended keys at every public-only boundary. Never log key material.
 4. **Use published BIP-32 test-vector private keys as negative fixtures for rejection tests, never for funds.** Include this BIP-32 test vector 1 root, derived from seed `000102030405060708090a0b0c0d0e0f`:
@@ -514,7 +514,7 @@ testnet scanning behaviour. Update 2026-11-28 (token-gaps `ceade79`, docs-audit-
 it with the device camera, without typing the address. Scanning runs on testnet
 only and never touches a mainnet network.
 
-**Scanning from the built app — how to use it.** From the Send details step, tap **Scan** next to the address field: the camera opens (front-facing camera is never used — the rear camera, `facingMode: "environment"`), and pointing it at a payment QR decodes the code with the phone camera (`apps/web/src/wallet/qr-scanner.tsx` — jsQR, lazy-loaded; camera loop plus image-file upload). A bare address scan advances and prefills the address field; a payment-request scan prefills chain, recipient, amount and token (`parsePaymentUri` in `send.tsx`: BIP-21, EIP-681, Solana Pay, TON; Bawa send links parsed). The parsed request is shown before it is applied — the full address, asset and amount — and is applied only after the user confirms it. If camera permission is denied or no camera is available, the failure message shows and the Send form returns with the address field unchanged. The live camera on a real phone is still unverified: the decoder is proven against the repo's own jsQR decode of exported PNGs, not against a phone-camera scan of a printed code. Do not claim phone-scan parity until a phone-camera scan is recorded.
+**Scanning from the built app, how to use it.** From the Send details step, tap **Scan** next to the address field: the camera opens (front-facing camera is never used, the rear camera, `facingMode: "environment"`), and pointing it at a payment QR decodes the code with the phone camera (`apps/web/src/wallet/qr-scanner.tsx` — jsQR, lazy-loaded; camera loop plus image-file upload). A bare address scan advances and prefills the address field; a payment-request scan prefills chain, recipient, amount and token (`parsePaymentUri` in `send.tsx`: BIP-21, EIP-681, Solana Pay, TON; Bawa send links parsed). The parsed request is shown before it is applied, the full address, asset and amount, and is applied only after the user confirms it. If camera permission is denied or no camera is available, the failure message shows and the Send form returns with the address field unchanged. The live camera on a real phone is still unverified: the decoder is proven against the repo's own jsQR decode of exported PNGs, not against a phone-camera scan of a printed code. Do not claim phone-scan parity until a phone-camera scan is recorded.
 
 **Entry.** From the Send flow, offer **Scan** next to the address field. The
 scanner opens only after the user taps Scan; it never opens automatically.
@@ -522,21 +522,21 @@ scanner opens only after the user taps Scan; it never opens automatically.
 **Steps.**
 
 1. **Request camera permission and a secure context.** Request `getUserMedia`
-   with `{ video: { facingMode: "environment" } }` and require a secure context
-   (HTTPS outside local development; loopback development only). If permission
-   is denied or no camera is available, show the failure message and return to
-   the Send form with the address field unchanged.
+ with `{ video: { facingMode: "environment" } }` and require a secure context
+ (HTTPS outside local development; loopback development only). If permission
+ is denied or no camera is available, show the failure message and return to
+ the Send form with the address field unchanged.
 2. **Decode with the guarded decoder.** Use `qr-scanner@1.4.2` with its bundled
-   worker. Native `BarcodeDetector` is an optimisation only: use it when
-   `getSupportedFormats()` includes `qr_code`, and only after the local
-   known-QR check passes. Never decode through a server.
+ worker. Native `BarcodeDetector` is an optimisation only: use it when
+ `getSupportedFormats()` includes `qr_code`, and only after the local
+ known-QR check passes. Never decode through a server.
 3. **Show the parsed request before applying it.** Stop capture, then display
-   the full address, asset and amount. Compare the full address against the
-   selected chain and network before applying. Apply only after the user
-   confirms the displayed request.
+ the full address, asset and amount. Compare the full address against the
+ selected chain and network before applying. Apply only after the user
+ confirms the displayed request.
 4. **Revalidate at signing.** The `signing` step revalidates the canonical
-   payload and freezes it; a scanned request is never signed from a stale or
-   re-decoded value.
+ payload and freezes it; a scanned request is never signed from a stale or
+ re-decoded value.
 
 **Guards.** Capture runs in the foreground only, and only after camera
 permission is granted. On success, error, timeout, Cancel, navigation, tab
@@ -605,7 +605,7 @@ Review (`screens/send-review.tsx`) is the last gate before signing, and it shows
 
 ### Gas estimation (W-02)
 
-Never sign an EVM send on a fixed gas limit. The fee preview calls `eth_estimateGas` for the exact call (sender, recipient, value, calldata) and `eth_getCode` on the recipient, then signs with the estimate plus a 20% safety margin. The fixed limits — 21,000 for a native transfer, 100,000 for an ERC-20 transfer — are fallbacks only, used when the adapter has no estimator or the estimate fails for an externally owned recipient, and the fee note says so. When the estimate fails for a contract recipient, the send is refused rather than signed with a guessed limit; an estimate (after margin) above 10,000,000 is refused the same way. The preview recomputes the fee from the estimated limit — the tier's stored total was derived at the fixed limit and is not reused — and the signer uses the simulation's re-estimated limit, so a stale details-step limit never signs.
+Never sign an EVM send on a fixed gas limit. The fee preview calls `eth_estimateGas` for the exact call (sender, recipient, value, calldata) and `eth_getCode` on the recipient, then signs with the estimate plus a 20% safety margin. The fixed limits, 21,000 for a native transfer, 100,000 for an ERC-20 transfer, are fallbacks only, used when the adapter has no estimator or the estimate fails for an externally owned recipient, and the fee note says so. When the estimate fails for a contract recipient, the send is refused rather than signed with a guessed limit; an estimate (after margin) above 10,000,000 is refused the same way. The preview recomputes the fee from the estimated limit, the tier's stored total was derived at the fixed limit and is not reused, and the signer uses the simulation's re-estimated limit, so a stale details-step limit never signs.
 
 A plain transfer is not always 21,000 gas: a live Arbitrum One probe (2026-11-30) estimates 21,893 for one, because Arbitrum's gas accounting includes an L1 data component (an earlier probe the same day read 21,968 — the figure moves with the L1 component). Any chain whose gas units include an L1 component needs the live estimate; never assume 21,000 there.
 
@@ -671,7 +671,7 @@ In this section you will find G. UI contract.
 
 ### Boundaries and guards
 
-Keep your UI at the presentation and intent boundary. Show public data and signed-payload status, never secrets. Keep secret input — the mnemonic, its display and its re-entry — in isolated ceremonies in the key module (Section D), never in a general-purpose form or a template’s state. Route phrase handling from your create, import and backup screens into those ceremonies rather than taking ownership of it.
+Keep your UI at the presentation and intent boundary. Show public data and signed-payload status, never secrets. Keep secret input, the mnemonic, its display and its re-entry, in isolated ceremonies in the key module (Section D), never in a general-purpose form or a template’s state. Route phrase handling from your create, import and backup screens into those ceremonies rather than taking ownership of it.
 
 Do not redefine derivation paths or introduce UI-owned key storage. Preserve transaction review: your UI cannot skip, hide or reorder it. Operate on testnets only and always show testnet status, including when a screen is empty or the vault is locked.
 
@@ -685,12 +685,12 @@ The canonical screen list and permitted-data contract are defined in docs/14 sec
 
 **Validation evidence:** the screen list and expected states come from the Web validation draft’s build log. The draft is local-only, in no repository: its fourteen screens were written and its 31 unit tests pass, and the integrated browser flow was run on 2026-11-08 (V2: 14 PASS / 0 FAIL / 3 INFO across 17 steps, real headless browser; Section D). Live spend was not exercised. Treat this as evidence for the screen list and expected states, not for a completed live-spend flow.
 
-Define both states — empty and locked — on each screen.
+Define both states, empty and locked, on each screen.
 If you want a starting point for the presentation layer, the UI-template appendix after Section K ranks nine pre-existing templates, gives a five-point vetting checklist and states plainly that using a template is optional. Ten further screen templates (T9–T18: Staking/Earn, NFTs, Buy/Sell, Networks and wallets management, Address book, Price alerts, Lock/Unlock, Connect wallet and dApp signing, Account panel, Multisig), drawn from 20 verified GitHub UI repositories, live in [`docs/WALLET-UI-TEMPLATES.md`](../WALLET-UI-TEMPLATES.md) — read the appendix first for the vetting rules, then that file for the screens.
 
-The screen-by-screen inventory of the live wallet — every route, every screen, every major flow, each traced to its file — is [`docs/WALLET-INVENTORY.md`](../WALLET-INVENTORY.md). The UI contract for the screens the inventory lists lives in the spec: Receive-fit layout behaviour (§15.4), the template system (§15.5), the Home dashboard (§15.6), and the asset list and asset detail screens (§15.7).
+The screen-by-screen inventory of the live wallet, every route, every screen, every major flow, each traced to its file, is [`docs/WALLET-INVENTORY.md`](../WALLET-INVENTORY.md). The UI contract for the screens the inventory lists lives in the spec: Receive-fit layout behaviour (§15.4), the template system (§15.5), the Home dashboard (§15.6), and the asset list and asset detail screens (§15.7).
 
-**Welcome — the first-run entry.** `/welcome` (`screens/welcome.tsx`) is the first-run entry point. It offers the two ways in — create a new wallet or import an existing one — and nothing here needs a vault yet. The screen is the front door, not a dashboard: no balances, no addresses, no vault state. A fresh install that opens the app lands here; a vault that already exists goes to Lock instead.
+**Welcome — the first-run entry.** `/welcome` (`screens/welcome.tsx`) is the first-run entry point. It offers the two ways in, create a new wallet or import an existing one, and nothing here needs a vault yet. The screen is the front door, not a dashboard: no balances, no addresses, no vault state. A fresh install that opens the app lands here; a vault that already exists goes to Lock instead.
 
 **Error boundary — "Unable to show your wallet".** If a screen crashes, the error boundary (`app/error-boundary.tsx`) shows "Unable to show your wallet" instead of a blank page. The boundary is a safety net, not a state: a screen that shows it has failed, and the failure is a defect to fix, not a state to design around. Never catch a crash silently and render an empty screen — the user must be able to tell that something broke.
 
@@ -708,7 +708,7 @@ QR payment-request scanning is specified in Section F. See Doc 3, Consolidated o
 
 ### Receive rotation and discovery (W-03, 2026-11-30)
 
-Tapping "New address" on Receive derives the next HD receive index for that chain (index 1, 2, …). Every address the wallet rotated to is owned: the dashboard total, the history list and the token totals aggregate across the main address (index 0) and every discovered receive address, and Send offers a From-address picker so a send can spend from any of them. One address funds one send — its own balance, nonce / UTXOs / seqno and signing key — and Max uses the chosen address's live balance, never the dashboard total.
+Tapping "New address" on Receive derives the next HD receive index for that chain (index 1, 2, …). Every address the wallet rotated to is owned: the dashboard total, the history list and the token totals aggregate across the main address (index 0) and every discovered receive address, and Send offers a From-address picker so a send can spend from any of them. One address funds one send, its own balance, nonce / UTXOs / seqno and signing key, and Max uses the chosen address's live balance, never the dashboard total.
 
 Payments to an address the wallet never showed (used from the same phrase by other tooling) are found by the on-demand scan on Receive, "Check for payments to older addresses": it probes receive indices past the highest known one, up to the BIP-44 gap limit of 20 consecutive unused addresses. Used means a non-zero balance or any history (a received-then-spent address still counts). Found addresses join the dashboard total and history at once. Discovery is mainnet-only: in devnet mode rotated addresses are derived in memory and never persisted, and the persisted mainnet record is not read.
 
@@ -721,7 +721,7 @@ Payments to an address the wallet never showed (used from the same phrase by oth
 
 - **QR receive:** RESOLVED — keep receive-QR and scanning, user decision 2026-11-08. See Doc 3, Consolidated open-items register, `OI-037`.
 - **Browser validation:** the fourteen screens were written in the validation draft, and the integrated browser flow was run on 2026-11-08 (V2: 14 PASS / 0 FAIL / 3 INFO across 17 steps, real headless browser). Live spend was not exercised. See Doc 3, Consolidated open-items register, `OI-039`.
-- **Screenshots:** 47 preview PNGs exist in `docs/preview/` (36 root — 18 full-size + 18 thumbnails — + 11 in `lane4-bnb-header/`).
+- **Screenshots:** 47 preview PNGs exist in `docs/preview/` (36 root, 18 full-size + 18 thumbnails, + 11 in `lane4-bnb-header/`).
 
 
 Next: H. Testing.
@@ -1173,13 +1173,13 @@ Build price tracking as a read-only market-data layer. It never touches keys, ne
 
 ### L.2. Fallbacks: CoinLore, DexScreener, TonAPI, Coinbase
 
-Apply fallbacks only to the chains whose CoinGecko quote is not fresh. A chain no source prices keeps its CoinGecko entry — expired, error or unavailable — and is never given a guessed price. Apply the fallbacks in this order:
+Apply fallbacks only to the chains whose CoinGecko quote is not fresh. A chain no source prices keeps its CoinGecko entry, expired, error or unavailable, and is never given a guessed price. Apply the fallbacks in this order:
 
 1. **CoinLore first** (`https://api.coinlore.net/api/ticker/?id=...`, one batched call for every mapped chain). It is first because one call covers many chains and its quotes track CoinGecko tightest. It does not cover TON, Polygon or Litecoin, and two of its listings are excluded as stale and must never be trusted: the TON listing and the legacy MATIC listing.
 2. **DexScreener second** for chains with a verified wrapped-native contract (`tokens/v1/<chain>/<wrapped>`). The price comes from the wrapped native's on-chain pair. A pair with no usable liquidity is not a price.
 3. **TonAPI for TON and Coinbase Exchange for Litecoin** (and the other chains Coinbase lists) — the chains CoinLore cannot cover.
 
-Coverage: 80 of 87 chains have at least one verified fallback. Seven chains are CoinGecko-only — Fraxtal, Velas, Telos, Songbird, Rootstock, PulseChain and XDC — because no CoinLore id, no Coinbase product and no verified DexScreener leg answers for them. Say so in the UI when one of those chains has no fresh quote; do not hide the gap behind another chain's price. No fallback source returns a timestamp, so treat a fallback quote as fresh from the moment it was fetched and expire it on the same 10-minute rule.
+Coverage: 80 of 87 chains have at least one verified fallback. Seven chains are CoinGecko-only, Fraxtal, Velas, Telos, Songbird, Rootstock, PulseChain and XDC, because no CoinLore id, no Coinbase product and no verified DexScreener leg answers for them. Say so in the UI when one of those chains has no fresh quote; do not hide the gap behind another chain's price. No fallback source returns a timestamp, so treat a fallback quote as fresh from the moment it was fetched and expire it on the same 10-minute rule.
 
 ### L.3. Token prices
 
@@ -1199,7 +1199,7 @@ Show a 7-day price chart on the asset detail screen, drawn from Coinbase Exchang
 
 Let the user set a price alert on a held token: a threshold and a direction, stored locally only, evaluated against the prices the wallet already fetches. The honest limit is part of the feature: alerts are foreground-only. There is no server to deliver a push while the app is closed, so an alert fires only while the app is open. Do not describe alerts as push notifications, and do not build a background delivery path without a server to run it on.
 
-**How to use the Price alerts screen.** Open `/alerts` from the sidebar, from the Assets filter bar, or from an asset detail screen's "Set alert" button, which prefills the asset. Set an alert on any priced token — not only a held one — with a threshold and a direction (above or below); one alert per asset + direction, cap 50. The screen lists the alerts and removes them from the list; removing stops evaluation at once. The checker runs against the prices the wallet already fetches (CoinGecko, ~60 s refresh — no extra network call, no new key, no background job). Firing is re-arming, once per crossing: an alert fires when the live price moves onto its trigger side, stays quiet while it stays there, and re-arms when the price moves back. Only a fresh quote fires — an expired or missing quote never triggers. The full rule set, including storage (`bawa:price-alerts:v1`) and the toast/notification behaviour, is spec §15.3.
+**How to use the Price alerts screen.** Open `/alerts` from the sidebar, from the Assets filter bar, or from an asset detail screen's "Set alert" button, which prefills the asset. Set an alert on any priced token, not only a held one, with a threshold and a direction (above or below); one alert per asset + direction, cap 50. The screen lists the alerts and removes them from the list; removing stops evaluation at once. The checker runs against the prices the wallet already fetches (CoinGecko, ~60 s refresh — no extra network call, no new key, no background job). Firing is re-arming, once per crossing: an alert fires when the live price moves onto its trigger side, stays quiet while it stays there, and re-arms when the price moves back. Only a fresh quote fires — an expired or missing quote never triggers. The full rule set, including storage (`bawa:price-alerts:v1`) and the toast/notification behaviour, is spec §15.3.
 
 
 Next: M. Swap.
@@ -1220,14 +1220,14 @@ Four quote providers are wired in `apps/web/src/wallet/swap-providers.ts`, with 
 
 A pair no provider covers shows "no route". Never invent a route, a quote or a price.
 
-**The comparison UI.** The Swap screen (`screens/swap.tsx`) is one screen with one button per provider comparison: for a chosen pair (chain and token on each side) it asks every covering provider for a quote and shows exactly what each returns — the amount out, the route, and the cost — as per-provider rows, so the user compares providers side by side rather than trusting one quote. The chain pickers offer only chains at least one provider covers; a pair no provider covers shows "no route" with the reason, never a dead button. A best quote from a non-executable route (Relay, until its proxy exists) leaves the execute control disabled with the reason stated. Every execution states its risk before it runs (`wallet/swap-risk.ts`).
+**The comparison UI.** The Swap screen (`screens/swap.tsx`) is one screen with one button per provider comparison: for a chosen pair (chain and token on each side) it asks every covering provider for a quote and shows exactly what each returns, the amount out, the route, and the cost, as per-provider rows, so the user compares providers side by side rather than trusting one quote. The chain pickers offer only chains at least one provider covers; a pair no provider covers shows "no route" with the reason, never a dead button. A best quote from a non-executable route (Relay, until its proxy exists) leaves the execute control disabled with the reason stated. Every execution states its risk before it runs (`wallet/swap-risk.ts`).
 
 ### M.2. The execution flow
 
 Execute in this order, with the user confirming at each step that moves value:
 
 1. **Quote.** Fetch a live quote for the exact from-amount, from-token and to-token. Show the provider, the expected output, the minimum received at the quoted slippage, and the fee the provider reports.
-2. **Allowance check (ERC-20 from-token only).** Read the current allowance of the router. Where the allowance is short, build an approval transaction for the exact amount only — never an unlimited approval — show it, and have the user confirm it separately.
+2. **Allowance check (ERC-20 from-token only).** Read the current allowance of the router. Where the allowance is short, build an approval transaction for the exact amount only, never an unlimited approval, show it, and have the user confirm it separately.
 3. **Review.** Show the exact transaction the app is about to sign: from-token and amount, to-token and minimum received, router contract, gas limit and gas price. The review is bound to that exact transaction; a changed quote or a changed input needs a fresh quote and a fresh review.
 4. **Sign offline.** Sign through the vault key with the offline signer (`signEvmCalldataOffline` in `apps/web/src/wallet/send.ts`). A stale quote never executes: re-check the quote's freshness at signing time and refuse a quote that has passed its deadline.
 5. **Broadcast, then track.** Broadcast through the chain's adapter (`broadcastSigned`) and track the result through the distinct states **submitted → confirmed**, with an explorer link. Broadcast acceptance is submitted, not confirmed; check inclusion and execution outcome separately, and show a failed execution as failed even though it was included and paid a fee.
@@ -1239,7 +1239,7 @@ Slippage is fixed at 1% for LI.FI quotes (`LIFI_SLIPPAGE` in `apps/web/src/walle
 
 Refuel through gas.zip: the deposit transaction is built (`buildGasZipDepositTx` in `apps/web/src/wallet/gaszip-refuel.ts`), signed offline and broadcast the same way as a swap. The deposit tops up a chain's native gas token from another chain. gas.zip's deposit liquidity is not verified live at this writing: re-check it live before claiming a refuel works end to end against a live quote.
 
-Refuel sits on the Swap screen as a separate action, never labelled a swap — a second, clearly labelled step ("Send deposit") after the quote card, with the deposit shown in Review before signing (spec §27.9). A watch-only wallet can start a refuel but cannot send the deposit — it has no key to sign with — and the screen says so.
+Refuel sits on the Swap screen as a separate action, never labelled a swap — a second, clearly labelled step ("Send deposit") after the quote card, with the deposit shown in Review before signing (spec §27.9). A watch-only wallet can start a refuel but cannot send the deposit, it has no key to sign with, and the screen says so.
 
 ### M.4. Honest limits
 
@@ -1255,7 +1255,7 @@ In this section you will find N. Buy / on-ramp.
 
 Buy is a provider picker on the Receive screen, not a built-in exchange. The wallet opens the provider's flow with the receive address; the provider takes the payment and sends the crypto. The wallet never holds card details and never takes custody of the purchase.
 
-The picker lives on Receive (`screens/receive.tsx:1163`), listing the seven providers in rank order below. Each row shows its real readiness — a provider with no key configured reads "Not set up yet" together with exactly what is needed — and tapping a row opens that provider's flow. The full picker UI, including the readiness states (`ready`, `ready-no-prefill`, `not-configured`, `needs-backend`) and the per-provider key rules, is spec §12.1.
+The picker lives on Receive (`screens/receive.tsx:1163`), listing the seven providers in rank order below. Each row shows its real readiness, a provider with no key configured reads "Not set up yet" together with exactly what is needed, and tapping a row opens that provider's flow. The full picker UI, including the readiness states (`ready`, `ready-no-prefill`, `not-configured`, `needs-backend`) and the per-provider key rules, is spec §12.1.
 
 1. **Offer seven providers in rank order:** Ramp, MoonPay, Onramper, Banxa, Transak, Mercuryo, Coinbase (`apps/web/src/wallet/buy-providers.ts`).
 2. **Show the real readiness of every row.** A provider with no key configured reads "Not set up yet" together with exactly what is needed (for example, Ramp's public API key, MoonPay's publishable key, Banxa's partner reference, Coinbase's on-ramp app id). Never show a provider as ready when its key is missing, and never invent a key.
@@ -1281,14 +1281,14 @@ Keep a short list of frequent recipients, stored locally only, never sent anywhe
 
 ### O.2. Address-poisoning (lookalike) guards
 
-An attacker poisons a wallet by sending a dust transaction from an address that looks like a real counterparty's address — same start and end characters, different middle — so the victim copies the poisoned address from history instead of the real one. Guard against that in Send (`apps/web/src/wallet/lookalike.ts`, rules ported from the Kenning wallet's lookalike detection):
+An attacker poisons a wallet by sending a dust transaction from an address that looks like a real counterparty's address, same start and end characters, different middle, so the victim copies the poisoned address from history instead of the real one. Guard against that in Send (`apps/web/src/wallet/lookalike.ts`, rules ported from the Kenning wallet's lookalike detection):
 
 1. **Compare every entered recipient against the address book and the wallet's history.** Two different addresses on the same chain are lookalikes when they share a long enough prefix and suffix; the thresholds depend on the address family.
 2. **Warn, do not silently block.** When the entered address is a lookalike of a saved or seen address, show the warning with both addresses side by side and let the user confirm or correct. A dismissed warning is recorded per address so the same warning does not nag on every send.
 3. **An exact book match always wins.** An address that exactly matches a saved entry is never flagged as a lookalike of another entry, however similar the two are.
 4. **Treat dust as a signal.** A tiny incoming transaction from an address that is a lookalike of a known address is the poisoning pattern: flag it, and never auto-save a dust sender into the book.
 
-All three are implemented (audit W-12): zero/burn addresses are blocked by `validateRecipient` (`address-detection.ts:237`, "This is a burn address — anything sent here is lost forever"); sending to the selected token's own contract warns (`address-detection.ts:332-338`); and a first-time-recipient note is shown (`send.tsx:3026`). (Lane C correction 2026-12-01 — the "not implemented" claim is superseded.) The Send flow's other recipient checks — local format validation and the chain check — are specified in Section F.
+All three are implemented (audit W-12): zero/burn addresses are blocked by `validateRecipient` (`address-detection.ts:237`, "This is a burn address — anything sent here is lost forever"); sending to the selected token's own contract warns (`address-detection.ts:332-338`); and a first-time-recipient note is shown (`send.tsx:3026`). (Lane C correction 2026-12-01 — the "not implemented" claim is superseded.) The Send flow's other recipient checks, local format validation and the chain check, are specified in Section F.
 
 
 Next: P. Accounts (multi-account).

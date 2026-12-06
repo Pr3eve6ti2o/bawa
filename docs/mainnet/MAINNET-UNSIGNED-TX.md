@@ -32,29 +32,29 @@ The safety boundary is absolute, and every point below is enforced in
 code, not just in prose:
 
 - **Public inputs only.** The module never accepts a private key, a
-  mnemonic, a seed phrase, a signature, or a signed envelope. Its
-  input schemas are *closed* — they reject unknown fields, including
-  any credential field. Passing a field named `privateKey` (or any
-  other credential-shaped field) is a validation error, not a silent
-  ignore.
+ mnemonic, a seed phrase, a signature, or a signed envelope. Its
+ input schemas are *closed* — they reject unknown fields, including
+ any credential field. Passing a field named `privateKey` (or any
+ other credential-shaped field) is a validation error, not a silent
+ ignore.
 - **No network access, no filesystem access, no clock or randomness
-  reads, and no persistence.** The module uses Node's standard library
-  only and adds no new dependencies. It cannot learn the current block
-  height, the current fee market, or whether an input is still unspent;
-  everything it needs must be supplied by the caller (see
-  "Caller-supplied context" below).
+ reads, and no persistence.** The module uses Node's standard library
+ only and adds no new dependencies. It cannot learn the current block
+ height, the current fee market, or whether an input is still unspent;
+ everything it needs must be supplied by the caller (see
+ "Caller-supplied context" below).
 - **No execution path.** The module contains **no send, broadcast,
-  token-transfer, contract-call, allowance-approval, or signing
-  execution path**. Those six operations exist only as stubs that
-  always throw — see "Disabled operations" below.
+ token-transfer, contract-call, allowance-approval, or signing
+ execution path**. Those six operations exist only as stubs that
+ always throw — see "Disabled operations" below.
 - **Every artifact is unsigned and must never be broadcast by this
-  module.** There is no broadcast function to call, so there is no
-  broadcast function to call by mistake.
+ module.** There is no broadcast function to call, so there is no
+ broadcast function to call by mistake.
 - **Nothing in this document authorises a send, a broadcast, or any
-  mainnet state change.** M-35 execution remains a separate gate, and
-  it is not authorised here. Do not claim transaction execution or
-  end-to-end payment is verified on the basis of anything in this
-  document.
+ mainnet state change.** M-35 execution remains a separate gate, and
+ it is not authorised here. Do not claim transaction execution or
+ end-to-end payment is verified on the basis of anything in this
+ document.
 
 If you are looking for the signing step, it lives in
 `docs/mainnet/MAINNET-SIGNING.md` (T35). If you are looking for the
@@ -109,36 +109,36 @@ surface later, at signing or at broadcast (which this module cannot
 do). Read the per-chain list below before supplying inputs:
 
 - **BTC:** UTXOs are caller assertions. A *UTXO* (unspent transaction
-  output) is a previous payment output that has not yet been spent;
-  it is the thing a Bitcoin transaction actually spends. Their
-  existence, unspent status, ownership and values cannot be verified
-  offline. All supplied UTXOs are consumed in caller order; there is
-  no coin selection — the module does not choose which UTXOs to spend,
-  it spends exactly the ones it is given, in the order given. The fee
-  is an absolute value, not a feerate; it is never estimated from the
-  unsigned byte length, so the caller must decide the fee itself.
+ output) is a previous payment output that has not yet been spent;
+ it is the thing a Bitcoin transaction actually spends. Their
+ existence, unspent status, ownership and values cannot be verified
+ offline. All supplied UTXOs are consumed in caller order; there is
+ no coin selection — the module does not choose which UTXOs to spend,
+ it spends exactly the ones it is given, in the order given. The fee
+ is an absolute value, not a feerate; it is never estimated from the
+ unsigned byte length, so the caller must decide the fee itself.
 - **ETH:** the nonce, the balance, base-fee adequacy and block capacity
-  are not checked. The *nonce* is the sender account's transaction
-  counter; the *base fee* is the per-gas price the network currently
-  requires. The recipient is validated for format and EIP-55 checksum
-  only; that cannot establish that it has no code (a contract address
-  would still pass format validation).
+ are not checked. The *nonce* is the sender account's transaction
+ counter; the *base fee* is the per-gas price the network currently
+ requires. The recipient is validated for format and EIP-55 checksum
+ only; that cannot establish that it has no code (a contract address
+ would still pass format validation).
 - **TRON:** `refBlockId`, timestamps and expiry are format-validated
-  synthetic inputs — in offline use they are fixtures, not live chain
-  data. The recipient is validated for format and distinctness only;
-  offline construction cannot prove recipient account state.
-  `feeLimitSun` must be `"0"` (native transfers do not use it as a
-  bandwidth-fee ceiling; zero does not imply fee-free execution).
-  `ref_block_num` is intentionally absent from the raw data; it is
-  derivable from `ref_block_bytes` at preparation time, so storing it
-  would be redundant.
+ synthetic inputs — in offline use they are fixtures, not live chain
+ data. The recipient is validated for format and distinctness only;
+ offline construction cannot prove recipient account state.
+ `feeLimitSun` must be `"0"` (native transfers do not use it as a
+ bandwidth-fee ceiling; zero does not imply fee-free execution).
+ `ref_block_num` is intentionally absent from the raw data; it is
+ derivable from `ref_block_bytes` at preparation time, so storing it
+ would be redundant.
 - **TON:** the sender must be a deployed Wallet V4 R2 address, the
-  seqno current, and the expiry fresh. None of these can be proven
-  offline; they remain caller assertions. TON has no broadcast-ready
-  unsigned Wallet V4 R2 external message: the BoC is explicitly a
-  template with a 512-bit zero signature placeholder, excluded from
-  the signing hash. The *seqno* is the wallet contract's sequence
-  number, TON's equivalent of a nonce.
+ seqno current, and the expiry fresh. None of these can be proven
+ offline; they remain caller assertions. TON has no broadcast-ready
+ unsigned Wallet V4 R2 external message: the BoC is explicitly a
+ template with a 512-bit zero signature placeholder, excluded from
+ the signing hash. The *seqno* is the wallet contract's sequence
+ number, TON's equivalent of a nonce.
 
 ## Validation
 
@@ -151,43 +151,43 @@ validation saw.
 ### Bitcoin validation
 
 - Mainnet BIP-173 Bech32 P2WPKH addresses only: 42 characters, `bc`
-  prefix, witness version 0, 20-byte program. Mixed case is rejected
-  (Bech32 addresses are case-sensitive in the checksum, so mixed case
-  is always an error, never a style choice). `changeAddress` is
-  validated whenever supplied.
+ prefix, witness version 0, 20-byte program. Mixed case is rejected
+ (Bech32 addresses are case-sensitive in the checksum, so mixed case
+ is always an error, never a style choice). `changeAddress` is
+ validated whenever supplied.
 - Each UTXO `txid` is 64 hex characters, `vout` is 0–4,294,967,295,
-  duplicate outpoints and the null coinbase outpoint are rejected, and
-  each `scriptPubKey` must be exactly `OP_0` plus a 20-byte push.
+ duplicate outpoints and the null coinbase outpoint are rejected, and
+ each `scriptPubKey` must be exactly `OP_0` plus a 20-byte push.
 - Amounts are at most 2,100,000,000,000,000 satoshis (21 million BTC,
-  the total supply cap).
+ the total supply cap).
 - The dust floor is a fixed local 294 satoshis: the payment must be at
-  least the floor, `0 ≤ fee ≤ maxFee`, and a remainder of 1–293
-  satoshis is rejected rather than silently donated to miners; a
-  remainder of at least 294 requires a `changeAddress`. *Dust* is an
-  output so small it costs more to spend than it is worth; the floor
-  exists so the builder never creates one by accident.
+ least the floor, `0 ≤ fee ≤ maxFee`, and a remainder of 1–293
+ satoshis is rejected rather than silently donated to miners; a
+ remainder of at least 294 requires a `changeAddress`. *Dust* is an
+ output so small it costs more to spend than it is worth; the floor
+ exists so the builder never creates one by accident.
 
 ### Ethereum validation
 
 - `chainId` must be exactly numeric `1` (Ethereum mainnet). Any other
-  chain ID is rejected — there is no testnet mode in this module.
+ chain ID is rejected — there is no testnet mode in this module.
 - `data` must be exactly `"0x"` (native transfer only), with an empty
-  access list for type 2. No contract call can be smuggled in as data.
+ access list for type 2. No contract call can be smuggled in as data.
 - `to` must carry the exact EIP-55 checksum (all-lowercase and
-  all-uppercase forms are rejected — a checksummed address is the only
-  accepted form, because the checksum is what catches a mistyped
-  character).
+ all-uppercase forms are rejected — a checksummed address is the only
+ accepted form, because the checksum is what catches a mistyped
+ character).
 - Bounds: value 0–2²⁵⁶−1, nonce 0–2⁶⁴−2, gas limit 21,000–16,777,216,
-  `0 ≤ maxPriorityFee ≤ maxFee`, and `value + gasLimit × feeCap ≤
-  2²⁵⁶−1` (the total cost must fit in a 256-bit unsigned integer, so
-  the arithmetic can never overflow the field).
+ `0 ≤ maxPriorityFee ≤ maxFee`, and `value + gasLimit × feeCap ≤
+ 2²⁵⁶−1` (the total cost must fit in a 256-bit unsigned integer, so
+ the arithmetic can never overflow the field).
 
 ### TRON validation
 
 - `T` Base58Check addresses decoding to 25 bytes with version byte 65
-  and canonical re-encoding (an address that decodes but does not
-  re-encode to itself is rejected — it is not a canonical address).
-  Owner and recipient must differ.
+ and canonical re-encoding (an address that decodes but does not
+ re-encode to itself is rejected — it is not a canonical address).
+ Owner and recipient must differ.
 - Amount is 1–2⁶³−1 SUN.
 - `refBlockId` is 64 lowercase hex characters.
 - Expiry must be after the timestamp and at most 24 hours later.
@@ -195,13 +195,13 @@ validation saw.
 ### TON validation
 
 - Sender tag 81 (non-bounceable `UQ` address form), destination tag 17
-  (`EQ`, bounceable) or 81, workchain 0, CRC16-XMODEM verified. The
-  *tag* is the address-form marker in TON's user-friendly address
-  encoding; the CRC is the checksum that catches transcription errors.
+ (`EQ`, bounceable) or 81, workchain 0, CRC16-XMODEM verified. The
+ *tag* is the address-form marker in TON's user-friendly address
+ encoding; the CRC is the checksum that catches transcription errors.
 - Amount is a positive decimal string up to 2¹²⁰−1 nanoTON.
 - `seqno` is 0–4,294,967,295; `validUntil` is 1–4,294,967,295 (Unix
-  seconds, with no clock-derived default — the caller must supply an
-  expiry explicitly, because the module never reads the clock).
+ seconds, with no clock-derived default — the caller must supply an
+ expiry explicitly, because the module never reads the clock).
 
 ## Disabled operations
 
@@ -209,7 +209,7 @@ These exports exist so any attempt to execute fails loudly at the call
 site instead of silently doing nothing:
 
 - `broadcastTransaction`, `sendTransaction`, `transferToken`,
-  `callContract`, `approveAllowance`, `signTransaction`
+ `callContract`, `approveAllowance`, `signTransaction`
 
 Each synchronously throws an `Error` with the exact message
 `Disabled operation: offline unsigned native transactions only.`
@@ -276,10 +276,10 @@ for one.
 ## Where to go next
 
 - To sign an unsigned artifact produced here, read
-  `docs/mainnet/MAINNET-SIGNING.md` (T35 local signing, with its
-  11-check preflight).
+ `docs/mainnet/MAINNET-SIGNING.md` (T35 local signing, with its
+ 11-check preflight).
 - To understand the guards that gate every mainnet test operation,
-  read `docs/mainnet/MAINNET-GUARDS.md` (T25).
+ read `docs/mainnet/MAINNET-GUARDS.md` (T25).
 - For the full mainnet procedure, including the rehearsal steps and
-  the safety rules in their operational context, read
-  `docs/mainnet/MAINNET-GUIDE.md`.
+ the safety rules in their operational context, read
+ `docs/mainnet/MAINNET-GUIDE.md`.

@@ -113,7 +113,7 @@ The Hardhat anchor is the Ethereum development world's standard first account. A
 | `m/0'/1/2'/2` | `xpub6FHa3pjLCk84BayeJxFW2SP4XRrFd1JYnxeLeU8EqN3vDfZmbqBqaGJAyiLjTAwm6ZLRQUMv1ZACTj37sR62cfN7fe5JnJ7dh8zL4fiyLHV` |
 | `m/0'/1/2'/2/1000000000` | `xpub6H1LXWLaKsWFhvm6RVpEL9P4KfRZSW7abD2ttkWP3SSQvnyA8FSVqNTEcYFgJS2UaFcxupHiYkro49S8yGasTvXEYBVPamhGW6cFJodrTHy` |
 
-The private extended keys are deliberately omitted: they are published in the BIP-32 specification itself, and copying private keys — even published test ones — into documentation is a habit that ends with a real private key in a doc one day. The public keys above are sufficient to check derivation, and the negative tests reference the private keys from the specification where rejection behaviour needs them.
+The private extended keys are deliberately omitted: they are published in the BIP-32 specification itself, and copying private keys, even published test ones, into documentation is a habit that ends with a real private key in a doc one day. The public keys above are sufficient to check derivation, and the negative tests reference the private keys from the specification where rejection behaviour needs them.
 
 ## Independent reproduction (2026-11-12, muse-vm)
 
