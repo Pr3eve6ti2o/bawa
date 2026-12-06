@@ -533,6 +533,12 @@ export function ActivityTimelineScreen() {
             visible; both axes start at zero. Exact counts are in the
             progress log below.
           </p>
+          {labelFilter !== "" ? (
+            <p className="text-xs leading-4 text-panel-text-muted">
+              Charts show all work areas — the filter below applies to
+              the progress log only.
+            </p>
+          ) : null}
         </section>
       ) : null}
 

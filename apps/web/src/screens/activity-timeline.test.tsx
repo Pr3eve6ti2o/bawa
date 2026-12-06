@@ -227,6 +227,12 @@ describe("development activity timeline screen", () => {
       expect(mounted.div.textContent).toContain(
         `Showing ${expected} of ${days.length} days in Documentation.`,
       );
+      // Deep Audit 2 (C U3): while a work area is filtered, the
+      // charts say they still show all work areas — the filter
+      // applies to the progress log only.
+      expect(mounted.div.textContent).toContain(
+        "Charts show all work areas",
+      );
       await act(async () => {
         setter?.call(select, "");
         select?.dispatchEvent(new Event("change", { bubbles: true }));
@@ -237,6 +243,9 @@ describe("development activity timeline screen", () => {
       expect(restored).toHaveLength(days.length);
       expect(mounted.div.textContent).toContain(
         `Showing ${days.length} of ${days.length} days.`,
+      );
+      expect(mounted.div.textContent).not.toContain(
+        "Charts show all work areas",
       );
     } finally {
       await mounted.cleanup();
