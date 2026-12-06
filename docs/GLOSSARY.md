@@ -14,7 +14,7 @@ This glossary gives one plain definition per term used across the Bawa guide set
 
 **Rules for using terms.** One term per concept: use **Mnemonic** instead of the deprecated **Recovery phrase** and **Seed phrase**. Use **Wallet** for the application, not for the mnemonic, the seed or the vault. Use **Vault** for the web vault (`vault.ts`) only — the CLI seed bundle (`seed.enc.json`) is a separate store and is not called the vault. Do not confuse the three passphrases: the **BIP-39 passphrase** (seed derivation, empty under Bawa policy), the **vault unlock passphrase** (unlocks the encrypted vault), and the **data key** (decrypts `seed.enc.json`, not derived from a passphrase). A symbol alone is never a token's identity — see **Token identity**. Spelling is en-GB throughout.
 
-**Scope.** This glossary covers the terms used in the guide set as of 2026-12-05. A term's authority column tells you where to check the definition: a BIP or SLIP number, a guide section, or a code path. If a term is missing, check the guide that introduces it first — [docs/01](../01-fundamentals/README.md) defines the foundations, [docs/02](../02-chains/README.md) the chain terms — and treat a missing entry as a gap to record, not a licence to invent a meaning.
+**Scope.** This glossary covers the terms used in the guide set as of 2026-12-05. A term's authority column tells you where to check the definition: a BIP or SLIP number, a guide section, or a code path. If a term is missing, check the guide that introduces it first, [docs/01](../01-fundamentals/README.md) defines the foundations, [docs/02](../02-chains/README.md) the chain terms, and treat a missing entry as a gap to record, not a licence to invent a meaning.
 
 | Term | Plain definition | Authority |
 |---|---|---|

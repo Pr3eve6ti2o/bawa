@@ -25,21 +25,21 @@ How to read that paragraph: a 403 or 429 from a shared egress IP is the provider
 
 These are the Bitcoin and Ethereum improvement proposals that define the formats the wallet implements. A BIP number is the specification's identity — when a guide says "BIP-44", it means this document, and the path structure it defines.
 
-- BIP-32 — https://bips.dev/32/ — Hierarchical deterministic wallets: how one seed derives a tree of keys.
-- BIP-39 — https://bips.dev/39/ — Mnemonic code words: how a seed is expressed as 12 or 24 words.
-- BIP-43 — https://bips.dev/43/ — Purpose field for deterministic wallets: the `m / purpose' / …` level that lets different standards share one seed.
-- BIP-44 — https://bips.dev/44/ — Multi-account hierarchy: the `m / 44' / coin' / account' / change / index` path the wallet uses for most chains.
-- BIP-84 — https://bips.dev/84/ — Native SegWit (`bc1q…`) derivation for Bitcoin.
-- BIP-141 — https://bips.dev/141/ — Segregated Witness: the transaction format behind native SegWit addresses.
-- BIP-173 — https://bips.dev/173/ — Bech32 address encoding: the `bc1…` address format.
-- BIP-174 / PSBT — https://bips.dev/174/ — Partially Signed Bitcoin Transactions: the format for passing an unsigned transaction between signers.
-- BIP-321 — https://bips.dev/321/ — Payment request URIs: the `bitcoin:…?amount=…` format a wallet scans from a QR code.
-- BIP-371 / Taproot PSBT — https://bips.dev/371/ — Taproot fields for PSBTs.
-- EIP-681 — https://eips.ethereum.org/EIPS/eip-681 — Payment request URIs for Ethereum: the `ethereum:…?value=…` format.
-- SLIP-0010 — https://github.com/satoshilabs/slips/blob/master/slip-0010.md — Universal private-key derivation from a master seed (the Ed25519 path used by Solana, TON, and others).
-- SLIP-0044 — https://github.com/satoshilabs/slips/blob/master/slip-0044.md — The registered coin-type registry: the number in the `coin'` level of a BIP-44 path.
-- SLIP-0132 — https://github.com/satoshilabs/slips/blob/master/slip-0132.md — Extended public/private key version bytes (xpub, ypub, zpub, …).
-- TON TEP-3 — https://github.com/ton-blockchain/TEPs/blob/master/text/0003-wallets.md — TON wallet contract conventions.
+- BIP-32, https://bips.dev/32/, Hierarchical deterministic wallets: how one seed derives a tree of keys.
+- BIP-39, https://bips.dev/39/, Mnemonic code words: how a seed is expressed as 12 or 24 words.
+- BIP-43, https://bips.dev/43/, Purpose field for deterministic wallets: the `m / purpose' / …` level that lets different standards share one seed.
+- BIP-44, https://bips.dev/44/, Multi-account hierarchy: the `m / 44' / coin' / account' / change / index` path the wallet uses for most chains.
+- BIP-84, https://bips.dev/84/, Native SegWit (`bc1q…`) derivation for Bitcoin.
+- BIP-141, https://bips.dev/141/, Segregated Witness: the transaction format behind native SegWit addresses.
+- BIP-173, https://bips.dev/173/, Bech32 address encoding: the `bc1…` address format.
+- BIP-174 / PSBT, https://bips.dev/174/, Partially Signed Bitcoin Transactions: the format for passing an unsigned transaction between signers.
+- BIP-321, https://bips.dev/321/, Payment request URIs: the `bitcoin:…?amount=…` format a wallet scans from a QR code.
+- BIP-371 / Taproot PSBT, https://bips.dev/371/, Taproot fields for PSBTs.
+- EIP-681, https://eips.ethereum.org/EIPS/eip-681, Payment request URIs for Ethereum: the `ethereum:…?value=…` format.
+- SLIP-0010, https://github.com/satoshilabs/slips/blob/master/slip-0010.md, Universal private-key derivation from a master seed (the Ed25519 path used by Solana, TON, and others).
+- SLIP-0044, https://github.com/satoshilabs/slips/blob/master/slip-0044.md, The registered coin-type registry: the number in the `coin'` level of a BIP-44 path.
+- SLIP-0132, https://github.com/satoshilabs/slips/blob/master/slip-0132.md, Extended public/private key version bytes (xpub, ypub, zpub, …).
+- TON TEP-3, https://github.com/ton-blockchain/TEPs/blob/master/text/0003-wallets.md, TON wallet contract conventions.
 
 ## Trust Wallet ecosystem
 
@@ -67,7 +67,7 @@ The last item is reference/research material only; its current npm page states t
 
 ## Live services the app calls
 
-Lane C, FIX-ALL programme, 2026-11-24. The full entries — what each service does for the wallet, which chains it covers, and its free and paid tiers with source pages — live in docs/13 (RPCs), docs/06 (history indexers) and ADR-0007 (price sources). This section is the link index only: if you need to know what a service costs or which chains it covers, go to the guide or ADR, not to this list.
+Lane C, FIX-ALL programme, 2026-11-24. The full entries, what each service does for the wallet, which chains it covers, and its free and paid tiers with source pages, live in docs/13 (RPCs), docs/06 (history indexers) and ADR-0007 (price sources). This section is the link index only: if you need to know what a service costs or which chains it covers, go to the guide or ADR, not to this list.
 
 Removed from this list 2026-12-01 (Phase 4 Lane 4E): 1RPC (no chain has a 1rpc.io endpoint configured — F51 root) and Blockstream Esplora (zero hits in `apps/web/src/`; the BTC adapter uses mempool.space). Esplora remains under 'Repositories the wallet draws from' as a study reference only — it was studied, it is not called.
 
@@ -76,22 +76,22 @@ Removed from this list 2026-12-01 (Phase 4 Lane 4E): 1RPC (no chain has a 1rpc.i
 An RPC provider answers the wallet's read calls: balances, chain state, and (for some chains) transaction submission. The wallet calls these directly from the browser, so each one must be keyless and CORS-open, or the call fails in the browser.
 
 - PublicNode — https://publicnode.com
-- TronGrid — https://www.trongrid.io — rate limits: https://developers.tron.network/reference/rate-limits
-- TonCenter — https://toncenter.com — rate limits: https://docs.ton.org/api/rate-limit
-- TonAPI — https://tonapi.io — pricing: https://console.tonapi.io
+- TronGrid, https://www.trongrid.io, rate limits: https://developers.tron.network/reference/rate-limits
+- TonCenter, https://toncenter.com, rate limits: https://docs.ton.org/api/rate-limit
+- TonAPI, https://tonapi.io, pricing: https://console.tonapi.io
 - mempool.space API — https://mempool.space/docs/api/rest
 - Litecoinspace — https://litecoinspace.org
-- SoChain — https://sochain.com — limits: https://sochain.com/docs/limits — pricing: https://sochain.com/pricing
-- BlockCypher — https://www.blockcypher.com — pricing: https://www.blockcypher.com/pricing.html — rate limits: https://www.blockcypher.com/dev/
+- SoChain, https://sochain.com, limits: https://sochain.com/docs/limits, pricing: https://sochain.com/pricing
+- BlockCypher, https://www.blockcypher.com, pricing: https://www.blockcypher.com/pricing.html, rate limits: https://www.blockcypher.com/dev/
 - Binance public dataseed — https://bsc-dataseed.binance.org
-- DeFiBit BSC dataseed — https://bsc-dataseed1.defibit.io — BSC third endpoint (Add Token fallback, 2026-11-28; probed live, keyless, CORS-open)
+- DeFiBit BSC dataseed, https://bsc-dataseed1.defibit.io, BSC third endpoint (Add Token fallback, 2026-11-28; probed live, keyless, CORS-open)
 
 ### History indexers
 
 A history indexer answers "what transactions touched this address". The wallet's history adapters call these; the per-chain choice of indexer is documented in guide 06.
 
-- Blockscout — https://blockscout.com — Pro API docs: https://docs.blockscout.com/devs/pro-api.md
-- Routescan — https://routescan.io — pricing: https://routescan.io/pricing
+- Blockscout, https://blockscout.com, Pro API docs: https://docs.blockscout.com/devs/pro-api.md
+- Routescan, https://routescan.io, pricing: https://routescan.io/pricing
 - Scrollscan — https://scrollscan.com
 - Etherscan API rate limits — https://info.etherscan.com/api-return-errors/
 
@@ -99,7 +99,7 @@ A history indexer answers "what transactions touched this address". The wallet's
 
 Price sources answer "what is this token worth". The price feed's failure modes are in the [price-feed runbook](runbooks/price-feed.md); the choice of price sources is ADR-0007.
 
-- CoinGecko API — https://api.coingecko.com/api/v3 — pricing: https://www.coingecko.com/en/api/pricing — terms: https://www.coingecko.com/en/api_terms
+- CoinGecko API, https://api.coingecko.com/api/v3, pricing: https://www.coingecko.com/en/api/pricing, terms: https://www.coingecko.com/en/api_terms
 - CoinLore API — https://www.coinlore.com/cryptocurrency-data-api
 - DexScreener API — https://docs.dexscreener.com/api/reference
 - TonAPI rates — https://tonapi.io
@@ -110,11 +110,11 @@ Price sources answer "what is this token worth". The price feed's failure modes 
 A token is verified by contract address, not by name or symbol — see `apps/web/src/wallet/token-verification.ts`. Raydium and DexScreener are deliberately not verifiers: any token with a pool is listable there, so listing there proves nothing about the token's legitimacy.
 
 - CoinGecko contract endpoint — https://api.coingecko.com/api/v3 (see Price sources above)
-- Jupiter Strict (Solana) — https://raw.githubusercontent.com/jup-ag/token-list/main/validated-tokens.csv — banned mints refused first: https://raw.githubusercontent.com/jup-ag/token-list/main/banned-tokens.csv
+- Jupiter Strict (Solana), https://raw.githubusercontent.com/jup-ag/token-list/main/validated-tokens.csv, banned mints refused first: https://raw.githubusercontent.com/jup-ag/token-list/main/banned-tokens.csv
 - 1inch token list (EVM, per chain) — https://tokens.1inch.io/v1.2/{chainId}
 - Uniswap Default (EVM) — https://tokens.uniswap.org
 - PancakeSwap Extended (BSC) — https://tokens.pancakeswap.finance/pancakeswap-extended.json
-- Bitget Agent API (EVM) — https://copenapi.bgwapi.io — agent-side script only; the browser leg cannot fire, so it is not a live in-app call
+- Bitget Agent API (EVM), https://copenapi.bgwapi.io, agent-side script only; the browser leg cannot fire, so it is not a live in-app call
 
 ## Repositories the wallet draws from
 

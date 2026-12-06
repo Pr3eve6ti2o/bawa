@@ -17,7 +17,7 @@ This guide is for a reader who builds or runs a Bawa wallet and needs every step
 
 ## Words used in this guide
 
-In this section you will find the words used in this guide — RPC, indexer, keyless, free key, paid, CU/credits, rate limit, SLA, CORS and self-host — defined in short before they are used.
+In this section you will find the words used in this guide, RPC, indexer, keyless, free key, paid, CU/credits, rate limit, SLA, CORS and self-host, defined in short before they are used.
 
 Short meanings first. Every other word in this guide is plain English.
 
@@ -36,9 +36,9 @@ Short meanings first. Every other word in this guide is plain English.
 Next: the one rule.
 ## The one rule
 
-In this section you will learn the one rule: never write — or follow — a single generic 'use an RPC' line. Each chain and each service gets its own free, paid, limit and fallback.
+In this section you will learn the one rule: never write, or follow, a single generic 'use an RPC' line. Each chain and each service gets its own free, paid, limit and fallback.
 
-Never write — or follow — a single generic "use an RPC" line. For each chain and each service, this guide says which option is free, which is paid, what the limit is, and what to do when the free tier runs out. The reason is the BSC and Base lesson (§5): what is free on one chain is paid on another. A generic line hides exactly the fact that decides whether your wallet works.
+Never write, or follow, a single generic "use an RPC" line. For each chain and each service, this guide says which option is free, which is paid, what the limit is, and what to do when the free tier runs out. The reason is the BSC and Base lesson (§5): what is free on one chain is paid on another. A generic line hides exactly the fact that decides whether your wallet works.
 
 
 Next: choosing in 30 seconds.
@@ -84,7 +84,7 @@ An RPC answers: balance, latest block, gas estimate, "is this transaction confir
 
 ### 2.2 History and explorer API — what happened to an address
 
-An RPC cannot list an address's past transactions. The wallet asks a history indexer instead. The full per-chain history record — with the live probes behind each row — is in [docs/06](06-tracking/README.md#3-rpc-is-not-an-indexer). The short form is in §3, one row per chain.
+An RPC cannot list an address's past transactions. The wallet asks a history indexer instead. The full per-chain history record, with the live probes behind each row, is in [docs/06](06-tracking/README.md#3-rpc-is-not-an-indexer). The short form is in §3, one row per chain.
 
 | Service the wallet uses | Free | Limit | Paid | When Free runs out |
 | --- | --- | --- | --- | --- |
@@ -121,7 +121,7 @@ Two chains in the payable set have no free price fallback at all: **Songbird** a
 
 There is no gas API to buy. The wallet estimates gas with `eth_estimateGas` against the chain's own RPC (§2.1), and reads the gas price from the same RPC. Gas costs whatever the chain charges at the time — the RPC call itself is free (it is one of the calls in §2.1's budget). If the RPC is slow or throttled, the fee preview is slow too; the fix is a better RPC, not a gas service.
 
-The fee tiers are not missing. The wallet already has a Slow / Standard / Fast chooser on the Send screen (`apps/web/src/screens/send.tsx:528` `feeTierId`, `:3461` chooser), with the fee breakdown on the review screen (`screens/send-review.tsx:39-46`) and G-02 pre-send simulation live. Per the Lane R evaluation, the tiers are the same shape as the gas-fee-optimizer plugin's (Slow 10th percentile / Standard 50th / Fast 75th) with the same EIP-1559 maths — Max Fee = Base Fee + Priority Fee — so the plugin validates the existing design; it does not fill a gap.
+The fee tiers are not missing. The wallet already has a Slow / Standard / Fast chooser on the Send screen (`apps/web/src/screens/send.tsx:528` `feeTierId`, `:3461` chooser), with the fee breakdown on the review screen (`screens/send-review.tsx:39-46`) and G-02 pre-send simulation live. Per the Lane R evaluation, the tiers are the same shape as the gas-fee-optimizer plugin's (Slow 10th percentile / Standard 50th / Fast 75th) with the same EIP-1559 maths, Max Fee = Base Fee + Priority Fee, so the plugin validates the existing design; it does not fill a gap.
 
 The gas price can also be read with `eth_feeHistory` from any no-key public RPC. The five public endpoints the gas-fee-optimizer plugin reads that way — `eth.llamarpc.com`, `polygon-rpc.com`, `arb1.arbitrum.io`, `mainnet.optimism.io`, `mainnet.base.org` — are verified Free evidence for this guide, with the reliability caveat: public endpoints carry no SLA, and the paid reliability tier is Alchemy / Infura / QuickNode (§2.1). Three of the five are already in §3 as those chains' own public RPCs.
 
@@ -135,7 +135,7 @@ What a transaction costs in gas units (EVM-family reference, approximate — the
 | NFT mint | about 200,000 |
 | Complex DeFi | 300,000+ |
 
-Two shapes from the same plugin are follow-ups, not built yet: (a) a multi-chain compare table (chain | standard | fast | source) on the Send fee step or the Swap quote screen — the wallet has no in-wallet cross-chain fee comparison today; (b) "wait vs execute now" timing advice with historical percentile context (current fee vs the 24-hour / 7-day average) — the tiers are live-derived only, with no historical timing. A timing prediction must never be presented as a promise: historical patterns do not guarantee future prices.
+Two shapes from the same plugin are follow-ups, not built yet: (a) a multi-chain compare table (chain | standard | fast | source) on the Send fee step or the Swap quote screen, the wallet has no in-wallet cross-chain fee comparison today; (b) "wait vs execute now" timing advice with historical percentile context (current fee vs the 24-hour / 7-day average), the tiers are live-derived only, with no historical timing. A timing prediction must never be presented as a promise: historical patterns do not guarantee future prices.
 
 The plugin itself was not adopted: it is a Python CLI for Claude Code, covers 5 chains against Bawa's 30, and cannot run in the wallet — only the shapes above were taken, re-implemented against Bawa's own RPCs.
 
@@ -224,7 +224,7 @@ How to read a row: **Free RPC** is the exact endpoint the wallet calls, in order
 Next: the five blocked chains.
 ## 4. The five blocked chains — no free history, and no verified paid route
 
-In this section you will learn about the five blocked chains — opBNB, Metis, Fantom, Mode and Hemi — which have no free history and no verified paid route.
+In this section you will learn about the five blocked chains, opBNB, Metis, Fantom, Mode and Hemi, which have no free history and no verified paid route.
 
 Five chains have no working history indexer at all, free or keyed, in this repo: **opBNB, Metis, Fantom, Mode, Hemi**. Each was probed and no keyless public history indexer answers for it (opBNB: Etherscan V2 502s; Metis: explorers 504, and the Andromeda explorer sends no CORS header so a browser cannot read it; Fantom: Etherscan V2 dropped the chain id, Blockscout 503; Mode: explorer API answered 503, probed 2026-12-01; Hemi: Blockscout 404s every `/api/v2/addresses/*` route, probed 2026-12-01). Their history stays blocked, never faked.
 
@@ -238,7 +238,7 @@ Next: the BSC and Base lesson.
 
 In this section you will learn the BSC and Base lesson: what is free on one chain is paid on another, so a generic 'use an RPC' line hides exactly the fact that decides whether your wallet works.
 
-This is the example the whole guide is built around. BSC and Base look alike — both EVM, both in the payable set, both with a free public RPC — and their history answers are completely different.
+This is the example the whole guide is built around. BSC and Base look alike, both EVM, both in the payable set, both with a free public RPC, and their history answers are completely different.
 
 - **BSC (chain 56).** There is no keyless free history indexer. Etherscan V2 is paywalled per-chain, public Blockscout instances are bot-gated, Routescan does not index chain 56, and no provider issues a free API key without an account. The wallet's history source is NodeReal MegaNode's `nr_getAssetTransfers` (BSCTrace, BNB Chain's official replacement for the retired BscScan API): `POST https://bsc-mainnet.nodereal.io/v1/{key}`. Free tier 10,000,000 CU/month, 250 CU per call. It needs a key (`VITE_NODEREAL_API_KEY`) — a free key, but a key all the same. Without the key, BSC history reports "not set up yet" and the chain is not payable.
 - **Base (chain 8453).** There is no keyless free history indexer either. Etherscan V2 is paywalled per-chain, public Blockscout instances are bot-gated, Routescan does not index the chain, and no provider issues a free API key without an account. The wallet's history source is the Ankr Advanced API multichain: `POST https://rpc.ankr.com/multichain/{token}`, methods `ankr_getTransactionsByAddress` (native) and `ankr_getTokenTransfers` (tokens). Freemium: one key, 200,000,000 credits/month, permanent, no card. It needs a key (`VITE_ANKR_API_KEY`) — a free key, but a key all the same. Without the key, Base history reports "not set up yet" and the chain is not payable.
@@ -392,4 +392,4 @@ In this section you will find the sources for this guide, including the negative
 - Code: `apps/web/src/wallet/chains.ts` (chain records, endpoints, history evidence constants), `apps/web/src/wallet/adapters/` (`nodereal.ts`, `ankr.ts`, `starknet.ts`, `evm.ts`, `index.ts`), `apps/web/src/wallet/payment-chains.ts` (the 30-chain payable set), `apps/web/src/wallet/price-fallbacks.ts` (price order), `registry/chains.json` (87 chains, 174 RPC endpoints), `registry/capabilities.json` (history `IMPLEMENTED_AND_VERIFIED` for 30 chains).
 - Docs: [docs/13](13-wallet-app-architecture/README.md#live-services-the-app-is-built-from) (RPC provider entries), [docs/06](06-tracking/README.md#3-rpc-is-not-an-indexer) (history indexer entries), [ADR-0007](adr/0007-price-feed-provider.md) (price terms), [docs/03 §10](03-tools-and-repositories/README.md#10-canonical-pricing-note) (pricing rule), [CREATE-THIS-SPEC §2](CREATE-THIS-SPEC.md#2-chains--87-not-13-not-22-not-84) (chain counts and RPC verification), [CREATE-THIS-SPEC §7](CREATE-THIS-SPEC.md#7-prices--coingecko-first-never-coingecko-only) (prices), [CREATE-THIS-SPEC §20](CREATE-THIS-SPEC.md#20-owner-configured-api-keys-and-the-relay-proxy--i-have-a-key-what-do-i-do-2026-11-28-docs-audit-lane-a) (keys and proxy).
 - Live probes behind the rows: 2026-11-23 (Lane B keyless history probes), 2026-11-24 (Lane C tier re-checks + Etherscan V2 Linea), 2026-11-28 (Gnosis), 2026-12-01 (Phase 1A Blockscout v2, nine chains), 2026-12-02 (Base blocked re-probe), 2026-12-04 (BSC via NodeReal, Base via Ankr, Aptos indexer, Starknet Starkscan — all probed live against known funded addresses).
-- Research (Lane R, Bawa UI + Docs 20h programme, 2026-12-05; programme research record, not a file in this repo): gas-fee-optimizer evaluation — ADAPT, not adopt (§2.4); DeFiLlama Free rows (§2.9); A2UI audit, 16 findings — only the fee compare-table + historical-context follow-up applies to this guide (§2.4). Two negative verdicts, recorded so they are not re-derived: awesome-coins is stale (last commit 2022-01-11; Cryptopia/Bittrex dead) — taxonomy only, never as an API source; Luxas does not help (autonomous physics-literature → LaTeX-PDF agent, zero wallet/UI/docs relevance).
+- Research (Lane R, Bawa UI + Docs 20h programme, 2026-12-05; programme research record, not a file in this repo): gas-fee-optimizer evaluation, ADAPT, not adopt (§2.4); DeFiLlama Free rows (§2.9); A2UI audit, 16 findings, only the fee compare-table + historical-context follow-up applies to this guide (§2.4). Two negative verdicts, recorded so they are not re-derived: awesome-coins is stale (last commit 2022-01-11; Cryptopia/Bittrex dead) — taxonomy only, never as an API source; Luxas does not help (autonomous physics-literature → LaTeX-PDF agent, zero wallet/UI/docs relevance).

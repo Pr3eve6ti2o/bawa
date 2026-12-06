@@ -17,36 +17,36 @@ where). Read it as the record of what happened on that date, and
 check the current tree before relying on any path it names.
 
 - **Lane:** renames, branch `panel-rebuild/layout-makeover`, base `a0495c1`
-  (Phase 3 committed)
+ (Phase 3 committed)
 - **Worktree:** `/home/boxd/workspace/bawa-layout-makeover` (gray-pinee)
 - **Date:** 2026-11-20
 - **Source:** Lane E §4 (`bawa-layout-study/lane-e-monorepo/FINDINGS.md`),
-  built on `NAMING-MAP.md` (Lane A, `panel-rebuild/org-naming`) — none of
-  Lane A's applied renames are repeated here.
+ built on `NAMING-MAP.md` (Lane A, `panel-rebuild/org-naming`) — none of
+ Lane A's applied renames are repeated here.
 - **Method (NAMING-MAP method, mandatory):** for each move, `grep -rn` for
-  the old path first, move with `git mv` (rename tracking preserved), update
-  every live reference the grep found, then verify. No file or directory was
-  deleted anywhere in this lane — archive, don't delete (coordinator
-  decision, which overrules Lane E §4.1 #7's delete proposal for the logs).
-  The method matters because it is what makes the rename log trustworthy:
-  the grep-before-move means no live reference was missed by accident, and
-  `git mv` means the history follows the file instead of recording a delete
-  plus an unrelated add.
+ the old path first, move with `git mv` (rename tracking preserved), update
+ every live reference the grep found, then verify. No file or directory was
+ deleted anywhere in this lane — archive, don't delete (coordinator
+ decision, which overrules Lane E §4.1 #7's delete proposal for the logs).
+ The method matters because it is what makes the rename log trustworthy:
+ the grep-before-move means no live reference was missed by accident, and
+ `git mv` means the history follows the file instead of recording a delete
+ plus an unrelated add.
 - **KEEPS:** the 12 items in Lane E §4.2 were not renamed
-  (`test/` vs `tests/`, `registry/ui.json`, `LICENSE-token-ui`,
-  `engine/boundary.ts`, `docs/index.md` vs `docs/README.md`, `docs/01–16`,
-  the `EXTERNAL-TOOLS.md` pair, kebab-case docs, `research/ui-candidates.md`,
-  `tools/mainnet-*/` single-file dirs, `gate-verdict` / `quality-gates` /
-  `classify-request` / `plan-build`, `fixture-oracle` / `oracle` /
-  `asset-rows` / `confirmation-policy` names). Each of these was
-  considered and kept, with a reason recorded in Lane E §4.2 — they are
-  not oversights.
+ (`test/` vs `tests/`, `registry/ui.json`, `LICENSE-token-ui`,
+ `engine/boundary.ts`, `docs/index.md` vs `docs/README.md`, `docs/01–16`,
+ the `EXTERNAL-TOOLS.md` pair, kebab-case docs, `research/ui-candidates.md`,
+ `tools/mainnet-*/` single-file dirs, `gate-verdict` / `quality-gates` /
+ `classify-request` / `plan-build`, `fixture-oracle` / `oracle` /
+ `asset-rows` / `confirmation-policy` names). Each of these was
+ considered and kept, with a reason recorded in Lane E §4.2 — they are
+ not oversights.
 - **`NAMING-MAP.md` stays at the root** until the makeover lands, then
-  archives with the programme reports — it was not moved in this lane.
+ archives with the programme reports — it was not moved in this lane.
 - **`docs/README-FULL.md` was not touched** (verbatim preservation).
-  The file is a verbatim historical snapshot, and editing it would
-  destroy the property it exists to preserve. Its stale links are a
-  known consequence, recorded below.
+ The file is a verbatim historical snapshot, and editing it would
+ destroy the property it exists to preserve. Its stale links are a
+ known consequence, recorded below.
 
 ## 1. Archive moves — `lane/` (14 tracked files, not 13 as Lane E counted)
 
@@ -105,8 +105,8 @@ path as it was on the day it was written is correct as written.
 | `lane-d/verify-diagrams.py` | `docs/archive/lane-d-diagrams-2026-11-20/verify-diagrams.py` |
 
 Topics come from each diagram's own `accTitle` (verified first-hand):
-1 — repository architecture, 2 — web wallet components and data flow,
-3 — chain support overview, 4 — one-prompt wallet build workflow.
+1, repository architecture, 2, web wallet components and data flow,
+3, chain support overview, 4, one-prompt wallet build workflow.
 The new filenames are descriptive because the source of the
 description is in the file itself (the `accTitle`), not a guess —
 contrast with the `el-*.json` files in §1, where no such source
@@ -144,7 +144,7 @@ historical record of the run — not updated. The run log is a record of
 what happened during the run, and the paths in it are the paths as they
 were during the run; updating them would falsify the log.
 
-The logs (`build-2.log` … `build-6.log`, `chrome2.log`, `pinggy.log`,
+The logs (`build-2.log` `build-6.log`, `chrome2.log`, `pinggy.log`,
 `baseline-npm-ci.log`, `baseline-home-390.log`, plus `baseline-build.log`,
 `serve-baseline.log`, `typecheck-*.log`, `vitest-*.log`, `sol-p*.log`) were
 **archived, not deleted**, on the coordinator decision — Lane E §4.1 #7
@@ -156,7 +156,7 @@ The coordinator's archive-don't-delete decision is the standing rule
 for this repo: a log that looks useless today may be the only evidence
 of what a build did, and storage is cheaper than reconstruction.
 
-## 4. `apps/web/src/screens/create.tsx` → `create-hub.tsx`
+## 4`apps/web/src/screens/create.tsx` → `create-hub.tsx`
 
 | Old path | New path |
 |---|---|
@@ -179,7 +179,7 @@ straight to `/create-wallet`, and no `/create` route. The rename above
 is the 2026-11-20 record. If you are looking for the current create
 flow, start at `create-wallet.tsx`, not at this section.
 
-## 5. `apps/web` verification reports → `docs/archive/web-verification-2026-11-20/`
+## 5`apps/web` verification reports → `docs/archive/web-verification-2026-11-20/`
 
 | Old path | New path |
 |---|---|
@@ -204,7 +204,7 @@ and by bare filename in `registry/profiles.json:377`,
 prose are not paths: they do not resolve to a location, so they do not
 break when the file moves, and updating them would rewrite history.
 
-## 6. `scripts/test.mjs` → `scripts/run-test-suites.mjs`
+## 6`scripts/test.mjs` → `scripts/run-test-suites.mjs`
 
 | Old path | New path |
 |---|---|
@@ -221,7 +221,7 @@ The script's own usage string is easy to miss in a rename — it is
 inside the file that moved, and it names the file itself — so it is
 listed explicitly here as a reference that was updated.
 
-## 7. `docs/handoff.md` → `docs/archive/handoff-2026-11-10.md`
+## 7`docs/handoff.md` → `docs/archive/handoff-2026-11-10.md`
 
 References updated: `docs/index.md:89,99` and
 `docs/AI-WALLET-BUILDER-IMPLEMENTATION-PLAN.md:512`. The two
@@ -284,7 +284,7 @@ case (unlike §8's lowercasing) because they moved as a group into a
 dated programme-reports directory, where the original filenames are the
 record of the reports as they were named when written.
 
-## 10. `docs/security-release-gates.md` → `docs/SECURITY-RELEASE-GATES.md`
+## 10`docs/security-release-gates.md` → `docs/SECURITY-RELEASE-GATES.md`
 
 Case consistency with its SECURITY group (`SECURITY.md`,
 `SECURITY-FINDINGS.md`, `SECURITY-AUDIT-TOOLCHAIN.md`). References updated:
@@ -330,20 +330,20 @@ That is why the correction is preserved here rather than silently
 fixed: the next reader needs to know the original justification does
 not hold.
 
-## 12. `docs/index.md` "Doc N" labels dropped
+## 12`docs/index.md` "Doc N" labels dropped
 
 - `[Doc 2 — Web wallet]` → `[Web wallet]`
 - `[Doc 3 — Android wallet]` → `[Android wallet]`
 - `[Doc 4 — Mainnet]` → `[Mainnet]` — same collision as Doc 2/3 (it
-  collides with numbered `Doc 04`), dropped on the same reasoning although
-  the lane brief named only Doc 2/3; revert this one line if strict scope is
-  wanted.
+ collides with numbered `Doc 04`), dropped on the same reasoning although
+ the lane brief named only Doc 2/3; revert this one line if strict scope is
+ wanted.
 - Inline references updated to match: `Doc 4 §21` → `Mainnet guide §21`
-  (2 occurrences), `Doc 4 §5` → `Mainnet guide §5`.
+ (2 occurrences), `Doc 4 §5` → `Mainnet guide §5`.
 - Convention documented in `docs/index.md` under "Tutorials — learn by
-  doing": numbered labels (`Doc 01`, `Doc 02`, …) follow the guide sequence
-  in `docs/01`–`docs/16`; the unnumbered entries (Web wallet, Android
-  wallet, Mainnet) are platform references, not steps in that sequence.
+ doing": numbered labels (`Doc 01`, `Doc 02`, …) follow the guide sequence
+ in `docs/01`–`docs/16`; the unnumbered entries (Web wallet, Android
+ wallet, Mainnet) are platform references, not steps in that sequence.
 - `docs/index.md` only. No directory was renumbered.
 
 The collision is the whole reason: "Doc 4" and "Doc 04" look like the
@@ -365,14 +365,14 @@ companion updates and verifications recorded within them.)
 ## Items with zero live references (moved with no reference updates)
 
 - #1 `lane/` — zero live references outside historical prose (the two live
-  probe-file references are listed in §1).
+ probe-file references are listed in §1).
 - #2 `lane-d/` — zero live references outside the directory (only
-  `ORG-FINALISATION.md`, which moved to the archive in §9).
+ `ORG-FINALISATION.md`, which moved to the archive in §9).
 - #3 `lane-f/` — zero references anywhere outside the directory.
 - #9/#10 VERIFY files — zero references outside `IMPLEMENTATION-REPORT.md`
-  itself (see §5).
+ itself (see §5).
 - #13 `MULTIBRANCH-REPORT.md`, `BRANCH-DOC-STATUS.md`, `ARCHIVAL-TAGS.md`,
-  `BAWA-ENV-RENAME-PLAN.md` — zero live references (see §8).
+ `BAWA-ENV-RENAME-PLAN.md` — zero live references (see §8).
 - #14 root reports — zero live links from `docs/index.md` (see §9).
 
 The numbering in this list follows Lane E's item numbering, not the
@@ -393,12 +393,12 @@ links in the tree.
 
 **Resolved (2026-11-28, Lane A docs audit):** the first option was
 taken — `tools/check-links.py` now excludes `docs/README-FULL.md`
-("Verbatim-preserved historical snapshots ... Excluded from the link
+("Verbatim-preserved historical snapshots... Excluded from the link
 check"), and `python tools/check-links.py` reports OK (181 files) at
 token-gaps `ceade79`. The 2 stale links still sit in the verbatim file
 by design; they are not checked.
 
-(Correction 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F60: the last two sentences above were already wrong when written — the two stale links (`docs/handoff.md`, lowercase `docs/security-release-gates.md`) were fixed on 2026-11-24 by `df48d9c` ("handoff.md -> archive/handoff-2026-11-10.md x2, security-release-gates.md case fix"); a grep of `docs/README-FULL.md` at main `4f9b33d9` finds 0 occurrences of either old path, and the §20 links use the corrected paths (`archive/handoff-2026-11-10.md` at :17 and :1318). The `check-links.py` exclusion of `README-FULL.md` still stands (verbatim preservation), but its stated reason — the 2 stale links — no longer holds.) The correction chain here is a good example of why dated corrections are kept in the record rather than silently applied: the original "known consequence" was already wrong when written, the fix predated it, and a reader who only saw the corrected version would never know the exclusion's stated reason had been overtaken.
+(Correction 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F60: the last two sentences above were already wrong when written — the two stale links (`docs/handoff.md`, lowercase `docs/security-release-gates.md`) were fixed on 2026-11-24 by `df48d9c` ("handoff.md -> archive/handoff-2026-11-10.md x2, security-release-gates.md case fix"); a grep of `docs/README-FULL.md` at main `4f9b33d9` finds 0 occurrences of either old path, and the §20 links use the corrected paths (`archive/handoff-2026-11-10.md` at:17 and:1318). The `check-links.py` exclusion of `README-FULL.md` still stands (verbatim preservation), but its stated reason, the 2 stale links, no longer holds.) The correction chain here is a good example of why dated corrections are kept in the record rather than silently applied: the original "known consequence" was already wrong when written, the fix predated it, and a reader who only saw the corrected version would never know the exclusion's stated reason had been overtaken.
 
 ## Verification per batch
 
@@ -426,28 +426,28 @@ untouched.
 ## Final full-suite verification (after all batches)
 
 - Full Node suite `tests/*.mjs`: **380 pass / 2 fail across 31 files** —
-  the same 380/382 totals NAMING-MAP recorded on its older base. Both
-  failures were reproduced identically on a pristine `a0495c1` worktree, so
-  neither is caused by this lane:
-  - `tests/clean-checkout.test.mjs` 2/3 (same failure NAMING-MAP recorded
-    on `e493720`: `build-wallet: PLAN REJECTED`, a registry/profile data
-    issue).
-  - `tests/diagram-references.test.mjs` 4/5 — the "Web Send signs offline"
-    test asserts `send.tsx` contains the literal string "not sent anywhere:
-    broadcast is disabled until separately"; Phase 2/3 moved that wording
-    into the `BROADCAST_DISABLED_MESSAGE` constant, so the literal is gone
-    from `send.tsx`. `send.tsx` itself is untouched by this lane (verified:
-    not in the staged diff). A test-or-copy update for the new phrasing,
-    owned by whoever owns that test — not a rename.
+ the same 380/382 totals NAMING-MAP recorded on its older base. Both
+ failures were reproduced identically on a pristine `a0495c1` worktree, so
+ neither is caused by this lane:
+ - `tests/clean-checkout.test.mjs` 2/3 (same failure NAMING-MAP recorded
+ on `e493720`: `build-wallet: PLAN REJECTED`, a registry/profile data
+ issue).
+ - `tests/diagram-references.test.mjs` 4/5 — the "Web Send signs offline"
+ test asserts `send.tsx` contains the literal string "not sent anywhere:
+ broadcast is disabled until separately"; Phase 2/3 moved that wording
+ into the `BROADCAST_DISABLED_MESSAGE` constant, so the literal is gone
+ from `send.tsx`. `send.tsx` itself is untouched by this lane (verified:
+ not in the staged diff). A test-or-copy update for the new phrasing,
+ owned by whoever owns that test — not a rename.
 - `stale-data.test.mjs` passes 7/7 in this tree (it failed on NAMING-MAP's
-  base; the fix came from Phase 2/3 content, not this lane).
+ base; the fix came from Phase 2/3 content, not this lane).
 - `python3 tools/check-links.py`: 2 broken links, both in verbatim
-  `docs/README-FULL.md:1300-1301` (see "Known consequence" above); 130
-  files checked.
+ `docs/README-FULL.md:1300-1301` (see "Known consequence" above); 130
+ files checked.
 - `verify-diagrams.py`: ALL OK (4/4).
 - Final staged diff: 111 renames + 20 modified + 3 added = 134 files,
-  0 deletions. Branch still `panel-rebuild/layout-makeover` at `a0495c1`;
-  nothing committed, nothing pushed.
+ 0 deletions. Branch still `panel-rebuild/layout-makeover` at `a0495c1`;
+ nothing committed, nothing pushed.
 
 The two failing tests deserve a note, because they are the kind of
 failure a reader might attribute to the rename lane. Both were
@@ -466,14 +466,14 @@ Run log: `/home/boxd/workspace/bawa-layout-study/lane-i-p4-renames/RUN-LOG.jsonl
 ## Skills used (read in full on gray-pinee, `/home/boxd/workspace/custom-skills/`)
 
 - **`file-organizer`** — the naming bar for the whole lane: descriptive
-  names, consistent patterns (kebab-case, dated archive dirs, lowercase
-  archive filenames), archive-don't-delete, and its "propose a plan before
-  moving, log all moves" discipline (this map is that log). It changed the
-  archive layout (dated `docs/archive/*-2026-11-20/` dirs) and the decision
-  to keep opaque `el-*.json` filenames instead of inventing names.
+ names, consistent patterns (kebab-case, dated archive dirs, lowercase
+ archive filenames), archive-don't-delete, and its "propose a plan before
+ moving, log all moves" discipline (this map is that log). It changed the
+ archive layout (dated `docs/archive/*-2026-11-20/` dirs) and the decision
+ to keep opaque `el-*.json` filenames instead of inventing names.
 - **`code-review-and-quality`** — the readability bar: names descriptive and
-  consistent with project conventions; a rename must reduce confusion, not
-  relocate it. It is the reason the `bawa-web-vault-v1` AAD and the
-  `bawa-web-wallet` database were left untouched (different identifiers
-  from the package name), and why historical prose keeps old names instead
-  of being rewritten. (Correction 2026-12-01, Phase 4 Lane 4E: neither identifier exists in code — the web vault uses no AAD and its localStorage keys are `bawa-vault` / `bawa-vault-backup`; the §11 safety justification is wrong.)
+ consistent with project conventions; a rename must reduce confusion, not
+ relocate it. It is the reason the `bawa-web-vault-v1` AAD and the
+ `bawa-web-wallet` database were left untouched (different identifiers
+ from the package name), and why historical prose keeps old names instead
+ of being rewritten. (Correction 2026-12-01, Phase 4 Lane 4E: neither identifier exists in code — the web vault uses no AAD and its localStorage keys are `bawa-vault` / `bawa-vault-backup`; the §11 safety justification is wrong.)

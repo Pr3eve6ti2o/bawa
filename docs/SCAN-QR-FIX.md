@@ -1,6 +1,6 @@
 # Scan QR fix (2026-11-24)
 
-> **Scope:** this page is the fix record for the Scan QR failure reported on 2026-11-24. It is retained as written, with a currency note at the top for what has changed since. The record covers two defects — a scan that went nowhere, and a camera that failed silently — and the verification of both.
+> **Scope:** this page is the fix record for the Scan QR failure reported on 2026-11-24. It is retained as written, with a currency note at the top for what has changed since. The record covers two defects, a scan that went nowhere, and a camera that failed silently, and the verification of both.
 >
 > **What you will be able to do after reading this page:** explain why scanning a bare-address QR appeared to do nothing, name the camera failure modes and what each now reports, and tell which parts of the fix are proven live and which are proven by unit test only.
 
@@ -23,12 +23,12 @@ This fix record is from 2026-11-24, retained as written below. Since then: a `0x
 
 Owner report 2026-11-24 ~04:52 IST: "scan Qr is not working find the cause and find the fix from where you found it from and find a fix and fix it." The diagnosis was delivered as Lane 7 of the token programme (see [TOKEN-EVERYWHERE-PROGRAMME.md](TOKEN-EVERYWHERE-PROGRAMME.md)); the owner gave the explicit go-ahead to execute it 2026-11-24 ~13:18 IST ("Yes, run the Scan QR fix").
 
-Agent: hands-on Muse, **0 Sol calls**. Branch `panel-rebuild/scan-qr-fix`, commit `b59d1f4` (on token-gaps `047232e`). Merged into `panel-rebuild/token-gaps` as merge commit `2e8f128` (the scan branch was based on 047232e and the agent had test-merged 89a5804 cleanly — the real merge auto-merged send.tsx with no conflicts) and pushed — token-gaps `2e8f128`, verified by fresh ls-remote. Orion reviewed the diff and the CDP screenshots first-hand, ran tsc 0 + qr-scanner/send-scan tests (14 passed) on the branch tree, and tsc 0 + qr-scanner/send-scan/send tests (41 passed) on the merged tree.
+Agent: hands-on Muse, **0 Sol calls**. Branch `panel-rebuild/scan-qr-fix`, commit `b59d1f4` (on token-gaps `047232e`). Merged into `panel-rebuild/token-gaps` as merge commit `2e8f128` (the scan branch was based on 047232e and the agent had test-merged 89a5804 cleanly, the real merge auto-merged send.tsx with no conflicts) and pushed, token-gaps `2e8f128`, verified by fresh ls-remote. Orion reviewed the diff and the CDP screenshots first-hand, ran tsc 0 + qr-scanner/send-scan tests (14 passed) on the branch tree, and tsc 0 + qr-scanner/send-scan/send tests (41 passed) on the merged tree.
 
 ## The cause (reproduced in CDP before fixing, exactly as Lane 7 diagnosed)
 
-1. **Primary:** `handleScan`'s plain-address fallthrough (`send.tsx`) set the recipient and validated it but never advanced the step — and the recipient/amount inputs only render on the details step. Scanning a bare-address QR from the chain step closed the scanner with nothing visibly changed. Reproduced at 390 and 1440: still "Step 1 of 6: Chain", recipient not visible, no note. (Payment-URI scans already worked — Step 3 with Base/USDC/25/recipient — and still do.) The defect was a missing step transition, not a missing scan: the QR was read correctly and the recipient was set, but the screen stayed on a step where the recipient is not shown, so the user saw nothing happen.
-2. **Secondary:** `qr-scanner.tsx` `start()` made one `getUserMedia({video:{facingMode:'environment'}})` attempt with no fallback; every failure collapsed into the generic "Camera access was denied or is unavailable."; a `play()` rejection was swallowed, so decoding never ran and the panel waited silently. Three distinct failures — denied permission, no camera, preview that would not start — all produced the same message, and the third produced no message at all: the panel sat waiting for a video that would never play.
+1. **Primary:** `handleScan`'s plain-address fallthrough (`send.tsx`) set the recipient and validated it but never advanced the step — and the recipient/amount inputs only render on the details step. Scanning a bare-address QR from the chain step closed the scanner with nothing visibly changed. Reproduced at 390 and 1440: still "Step 1 of 6: Chain", recipient not visible, no note. (Payment-URI scans already worked, Step 3 with Base/USDC/25/recipient, and still do.) The defect was a missing step transition, not a missing scan: the QR was read correctly and the recipient was set, but the screen stayed on a step where the recipient is not shown, so the user saw nothing happen.
+2. **Secondary:** `qr-scanner.tsx` `start()` made one `getUserMedia({video:{facingMode:'environment'}})` attempt with no fallback; every failure collapsed into the generic "Camera access was denied or is unavailable."; a `play()` rejection was swallowed, so decoding never ran and the panel waited silently. Three distinct failures, denied permission, no camera, preview that would not start, all produced the same message, and the third produced no message at all: the panel sat waiting for a video that would never play.
 
 ## The fix (4 files, +231/−16)
 
@@ -42,8 +42,8 @@ tsc **0** · build **0** (palette audit passed) · **vitest 1,949 passed / 5 ski
 
 ## CDP verification (skill followed, screenshots viewed by eye)
 
-- **Before** (dist `index-DS-ingCT.js`, sha `8cddf46a`, served :4295, hash-verified): bare-address scan → Step 1 unchanged, recipient invisible (390 + 1440); camera denied → generic message.
-- **After** (dist `index-Bfn_q8dX.js`, sha `ce8ae1ac`, served :4296, hash-verified): bare-address scan → **Step 3 details, recipient prefilled, amount empty** (390 + 1440); payment-URI scan unchanged; camera denied → **"Camera access was denied. Allow the camera, or upload a QR image instead."**; fake camera → 1 `getUserMedia` call with `facingMode:'environment'` (accepted first try), no failure message, video playing 640×480 with a live stream (green test pattern visible).
+- **Before** (dist `index-DS-ingCT.js`, sha `8cddf46a`, served:4295, hash-verified): bare-address scan → Step 1 unchanged, recipient invisible (390 + 1440); camera denied → generic message.
+- **After** (dist `index-Bfn_q8dX.js`, sha `ce8ae1ac`, served:4296, hash-verified): bare-address scan → **Step 3 details, recipient prefilled, amount empty** (390 + 1440); payment-URI scan unchanged; camera denied → **"Camera access was denied. Allow the camera, or upload a QR image instead."**; fake camera → 1 `getUserMedia` call with `facingMode:'environment'` (accepted first try), no failure message, video playing 640×480 with a live stream (green test pattern visible).
 
 ## Honest limits — state these plainly
 

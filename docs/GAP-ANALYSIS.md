@@ -18,20 +18,20 @@ not be checked, the document says so instead of filling the gap.
 > "five remain" in the summary table and in "Decisions needed" §1, and
 > the "17 verified / five blocked" in the §3 guide-update note, are
 > the pre-Gnosis state). [Correction 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F18: the blocked set is **seven**, not six — the six named above plus **Base**, whose history was blocked 2026-12-02 (M-26; Etherscan free tier refuses chain 8453, `capabilities.json` marks Base history NOT_SUPPORTED). The audit-redo finding 1F-F42 said six, omitting the M-26 Base block; the registry truth at main `4f9b33d9` is 7 blocked (bsc, base, opbnb, metis, fantom, mode, hemi). The "27 chains" history figure above is audit-redo finding 1F-F55, Lane D's — left as written here.] The "16 EVM chains" framing in §1 is the
-> curated-22 era — the tree now wires **61 EVM chains**. **Gap 8 —
+> curated-22 era, the tree now wires **61 EVM chains**. **Gap 8,
 > the dashboard Retry is gone:** the fix programme (`3db591e`,
 > `docs/DECISIONS.md` §47) made every main-list row a link in every
 > state, so the "single remaining Retry (`retryCount: 1`)" measured
 > 2026-11-23 no longer exists. **Gap 19 — Receive tagline kept:**
 > "Share the card, keep the keys." stays on every QR card
-  (`QR_CARD_FOOTER`, `payment-links.ts:770`); the Networks copy pick is decided-and-shipped (see §19; correction 2026-12-02, fix-audit-3 Lane G). Everything else in the summary table
-  stands as recorded.
+ (`QR_CARD_FOOTER`, `payment-links.ts:770`); the Networks copy pick is decided-and-shipped (see §19; correction 2026-12-02, fix-audit-3 Lane G). Everything else in the summary table
+ stands as recorded.
 
 ## Who this document is for
 
 This document is for a reader who needs to know what the wallet still lacks and where to find the fix — the gap analysis from Lane E of the Deep Audit + Devnet E2E programme (2026-11-23, branch `panel-rebuild/deep-audit-devnet` at `9fa1df6`, hands-on Muse, 0 Sol calls). After reading it you will be able to state each of the 24 gaps, why it matters, which public repository already solves it (or shows how), where the fix belongs in the guide, and what is still open — with the status updates that say what has changed since the record was written.
 
-**How to read the statuses.** The body is the 2026-11-23/24 Lane E record, left as written. The status update above states what has changed since — Gap 1 (Gnosis fixed), Gap 8 (dashboard Retry gone), Gap 19 (Receive tagline kept) — and the summary table stands as recorded except where the update says otherwise. Every star count, licence and file reference was checked live on 2026-11-23, on the repository itself or against the live endpoint, not guessed. Where a claim could not be checked, the document says so instead of filling the gap. Note the frame is dated: the "16 EVM chains" framing is the curated-22 era — the tree now wires 61 EVM chains, history is verified for 30 chains, and five chains stay blocked (opBNB, Metis, Fantom, Mode, Hemi).
+**How to read the statuses.** The body is the 2026-11-23/24 Lane E record, left as written. The status update above states what has changed since, Gap 1 (Gnosis fixed), Gap 8 (dashboard Retry gone), Gap 19 (Receive tagline kept), and the summary table stands as recorded except where the update says otherwise. Every star count, licence and file reference was checked live on 2026-11-23, on the repository itself or against the live endpoint, not guessed. Where a claim could not be checked, the document says so instead of filling the gap. Note the frame is dated: the "16 EVM chains" framing is the curated-22 era — the tree now wires 61 EVM chains, history is verified for 30 chains, and five chains stay blocked (opBNB, Metis, Fantom, Mode, Hemi).
 
 
 Next: how to read it.
@@ -44,28 +44,28 @@ Status words mean the same thing throughout:
 - **Open** — the work is not done and nobody is doing it.
 - **Fixed here** — this lane fixed it; the proof is in the section.
 - **Verification** — the code exists but nobody has seen it work on a
-  real device or a live network yet.
+ real device or a live network yet.
 - **Decision needed** — the owner has to choose (or approve a key, a
-  spend, or a licence) before the work can start.
+ spend, or a licence) before the work can start.
 
 Two corrections to the record come first, because later sections build
 on them:
 
 1. **Blockscout is not dead.** The standing note said no keyless public
-   history indexer exists because the Blockscout hosts were dead. Checked
-   live on 2026-11-23, `eth.blockscout.com` answers a real `txlist`
-   (HTTP 200, real transactions, slow at about 10 seconds), and the app
-   already reads Ethereum history from it
-   (`apps/web/src/wallet/adapters/eth.ts`). What is true is narrower:
-   only Ethereum has a history source. The other 15 EVM chains return
-   "History is not connected for … yet." And the public Blockscout hosts
-   are unreliable: `base.blockscout.com` answers 403, and the Ethereum
-   host is slow with no published availability promise.
+ history indexer exists because the Blockscout hosts were dead. Checked
+ live on 2026-11-23, `eth.blockscout.com` answers a real `txlist`
+ (HTTP 200, real transactions, slow at about 10 seconds), and the app
+ already reads Ethereum history from it
+ (`apps/web/src/wallet/adapters/eth.ts`). What is true is narrower:
+ only Ethereum has a history source. The other 15 EVM chains return
+ "History is not connected for … yet." And the public Blockscout hosts
+ are unreliable: `base.blockscout.com` answers 403, and the Ethereum
+ host is slow with no published availability promise.
 2. **The E2E failure was the route, not the assets.** The Round 2 record
-   said vite preview 404s `/bawa/assets/*.js`. Checked live, the assets
-   load (HTTP 200). What 404s is the route: `GET /create-wallet`
-   answers 404 on a `/bawa/` build, and every spec starts there. See
-   gap 4.
+ said vite preview 404s `/bawa/assets/*.js`. Checked live, the assets
+ load (HTTP 200). What 404s is the route: `GET /create-wallet`
+ answers 404 on a `/bawa/` build, and every spec starts there. See
+ gap 4.
 
 
 Next: the summary table.
@@ -121,8 +121,8 @@ Next: gap 1, EVM history.
 
 In this section you will learn gap 1: EVM history — which chains have it, which do not, and where the fix belongs.
 
-**Correction (2026-12-04, docs-refresh-2, rebased onto cafe6cf0).** Current state: history verified on 30 chains (22 EVM of 61) — BSC + Base joined 2026-12-04 (BSC via NodeReal MegaNode, Base via the Ankr Advanced API multichain — both keyed services provided by the owner, probed live); Aptos + Starknet joined earlier the same day (payment-chain allowlist, owner order "Add all of them"). The blocked set is now five — opbnb, metis, fantom, mode, hemi. The registry is regenerated (2026-12-05, docs-refresh-3): it now records history IMPLEMENTED_AND_VERIFIED for 30 chains and 23 tokens, so the lag is closed (`node scripts/validate-registry.mjs` PASS). The body below is the 2026-11-23 record as it stood.
-**Correction (2026-12-02, fix-audit-3 Lane G).** The 16-chain framing below is the curated-22 era record (2026-11-23). Current state: history verified on 26 chains (20 EVM of 61); the blocked set is seven — bsc, opbnb, metis, fantom, mode, hemi, base (Gnosis fixed 2026-11-28, `d06a224`; Base blocked 2026-12-02, M-26). The body below is the 2026-11-23 record as it stood.
+**Correction (2026-12-04, docs-refresh-2, rebased onto cafe6cf0).** Current state: history verified on 30 chains (22 EVM of 61), BSC + Base joined 2026-12-04 (BSC via NodeReal MegaNode, Base via the Ankr Advanced API multichain, both keyed services provided by the owner, probed live); Aptos + Starknet joined earlier the same day (payment-chain allowlist, owner order "Add all of them"). The blocked set is now five — opbnb, metis, fantom, mode, hemi. The registry is regenerated (2026-12-05, docs-refresh-3): it now records history IMPLEMENTED_AND_VERIFIED for 30 chains and 23 tokens, so the lag is closed (`node scripts/validate-registry.mjs` PASS). The body below is the 2026-11-23 record as it stood.
+**Correction (2026-12-02, fix-audit-3 Lane G).** The 16-chain framing below is the curated-22 era record (2026-11-23). Current state: history verified on 26 chains (20 EVM of 61); the blocked set is seven — bsc, opbnb, metis, fantom, mode, hemi, base (Gnosis fixed 2026-11-28, `d06a224`; Base blocked 2026-12-02, M-26).
 
 **What is missing.** The wallet reads balances on 16 EVM chains but
 history on one. Only `eth.ts` sets a `historyBaseUrl`
@@ -147,55 +147,55 @@ indexer, a log scan, or a keyed API.
 **What to take, in order of preference.**
 
 1. **Per-chain Blockscout public hosts (keyless, no new dependency).**
-   The pattern is already in the tree: `evm.ts` speaks the Blockscout
-   `?module=account&action=txlist` shape, and `eth.ts` pins the
-   Ethereum host. Extending it means one `historyBaseUrl` per chain
-   where the host answers — but each host must be probed first. Live
-   on 2026-11-23: `eth.blockscout.com` answers, `base.blockscout.com`
-   answers 403. No availability promise exists for any of them, and
-   the Ethereum host took about 10 seconds to answer. Use it where it
-   answers, and say so in the UI when it does not. Repository:
-   [blockscout/blockscout](https://github.com/blockscout/blockscout)
-   — 4,782 stars, custom Blockscout Software Licence v1.1 (effective
-   2026-11-20). Licence warning: that licence lets you create
-   derivative works for internal use only; distributing or making them
-   available to a third party needs a commercial licence. Calling the
-   public hosts as an API consumer is not a derivative work, so the
-   keyless read path is unaffected — but do not self-host Blockscout
-   or copy its code for this wallet without reading the licence first.
-   Versions released before 22 April 2026 fall outside that licence;
-   their terms need a separate check before use.
+ The pattern is already in the tree: `evm.ts` speaks the Blockscout
+ `?module=account&action=txlist` shape, and `eth.ts` pins the
+ Ethereum host. Extending it means one `historyBaseUrl` per chain
+ where the host answers — but each host must be probed first. Live
+ on 2026-11-23: `eth.blockscout.com` answers, `base.blockscout.com`
+ answers 403. No availability promise exists for any of them, and
+ the Ethereum host took about 10 seconds to answer. Use it where it
+ answers, and say so in the UI when it does not. Repository:
+ [blockscout/blockscout](https://github.com/blockscout/blockscout)
+ — 4,782 stars, custom Blockscout Software Licence v1.1 (effective
+ 2026-11-20). Licence warning: that licence lets you create
+ derivative works for internal use only; distributing or making them
+ available to a third party needs a commercial licence. Calling the
+ public hosts as an API consumer is not a derivative work, so the
+ keyless read path is unaffected — but do not self-host Blockscout
+ or copy its code for this wallet without reading the licence first.
+ Versions released before 22 April 2026 fall outside that licence;
+ their terms need a separate check before use.
 2. **Self-scan with `eth_getLogs` (keyless, no new dependency).**
-   The RPC already in use can answer history by scanning logs in
-   bounded block ranges. Pattern: viem's `getLogs` action. Repository:
-   [wevm/viem](https://github.com/wevm/viem) — 3,632 stars, MIT
-   (the licence file is MIT text; GitHub reports it as unclassified).
-   viem is already a dependency (`apps/web/package.json`), so this
-   takes no new licence. The cost is design, not code: block-range
-   paging, a local store for what was already seen, and honest
-   "unknown" states for internal transfers, which logs alone cannot
-   see. Doc 06 §3 already describes this route.
+ The RPC already in use can answer history by scanning logs in
+ bounded block ranges. Pattern: viem's `getLogs` action. Repository:
+ [wevm/viem](https://github.com/wevm/viem) — 3,632 stars, MIT
+ (the licence file is MIT text; GitHub reports it as unclassified).
+ viem is already a dependency (`apps/web/package.json`), so this
+ takes no new licence. The cost is design, not code: block-range
+ paging, a local store for what was already seen, and honest
+ "unknown" states for internal transfers, which logs alone cannot
+ see. Doc 06 §3 already describes this route.
 3. **Etherscan V2 with a key (needs the owner's decision).** One API
-   covers every EVM chain, with published rate limits. Keyless use is
-   refused — checked live 2026-11-23:
-   `{"status":"0","message":"NOTOK","result":"Missing/Invalid API Key"}`.
-   The V1 hosts redirect: `api.bscscan.com` and `api.polygonscan.com`
-   both answer 301. A key is a keyed service, so it needs the owner's
-   explicit approval, and the key must never ship in browser code.
+ covers every EVM chain, with published rate limits. Keyless use is
+ refused — checked live 2026-11-23:
+ `{"status":"0","message":"NOTOK","result":"Missing/Invalid API Key"}`.
+ The V1 hosts redirect: `api.bscscan.com` and `api.polygonscan.com`
+ both answer 301. A key is a keyed service, so it needs the owner's
+ explicit approval, and the key must never ship in browser code.
 4. **Self-hosted indexer (only if the wallet ever runs its own
-   backend).** Candidates, all verified live:
-   [otterscan/otterscan](https://github.com/otterscan/otterscan) —
-   1,427 stars, MIT — a read-only explorer front end that needs an
-   Erigon node with the Otterscan patches; check the Erigon licence
-   before use, it was not verified here.
-   [TrueBlocks/trueblocks-core](https://github.com/TrueBlocks/trueblocks-core) —
-   1,094 stars, GPL-3.0 — local indexing from a node; the copyleft
-   licence affects anything distributed with it, so take the pattern,
-   not the code, without a licence review.
-   [graphprotocol/graph-node](https://github.com/graphprotocol/graph-node) —
-   3,169 stars, Apache-2.0 — a self-hosted indexer that needs a
-   subgraph written per chain. None of these is a small job, and none
-   is needed while the keyless paths above are unproven.
+ backend).** Candidates, all verified live:
+ [otterscan/otterscan](https://github.com/otterscan/otterscan) —
+ 1,427 stars, MIT — a read-only explorer front end that needs an
+ Erigon node with the Otterscan patches; check the Erigon licence
+ before use, it was not verified here.
+ [TrueBlocks/trueblocks-core](https://github.com/TrueBlocks/trueblocks-core) —
+ 1,094 stars, GPL-3.0 — local indexing from a node; the copyleft
+ licence affects anything distributed with it, so take the pattern,
+ not the code, without a licence review.
+ [graphprotocol/graph-node](https://github.com/graphprotocol/graph-node) —
+ 3,169 stars, Apache-2.0 — a self-hosted indexer that needs a
+ subgraph written per chain. None of these is a small job, and none
+ is needed while the keyless paths above are unproven.
 
 **Where in the guide.** Doc 06 Tracking, §3 "RPC is not an indexer"
 and §2 (Levels 4–6, indexed APIs to self-hosted); Doc 02 Chain
@@ -240,26 +240,26 @@ wired, each probed live from the build VM with a real funded address
 on all 16 EVM chains):
 
 - Optimism — `https://explorer.optimism.io/api`; Scroll —
-  `https://scrollscan.com/api`; Celo —
-  `https://celo.blockscout.com/api`; Aurora —
-  `https://explorer.aurora.dev/api` (all Blockscout `txlist` shape,
-  HTTP 200 with real transactions).
+ `https://scrollscan.com/api`; Celo —
+ `https://celo.blockscout.com/api`; Aurora —
+ `https://explorer.aurora.dev/api` (all Blockscout `txlist` shape,
+ HTTP 200 with real transactions).
 - Avalanche — Routescan
-  `api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api`;
-  Mantle — Routescan
-  `api.routescan.io/v2/network/mainnet/evm/5000/etherscan/api`
-  (Etherscan-compatible `txlist`, HTTP 200 with real transactions;
-  no explorer base — Routescan's tx-URL format is unverified, so the
-  history rows link nowhere yet).
+ `api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api`;
+ Mantle — Routescan
+ `api.routescan.io/v2/network/mainnet/evm/5000/etherscan/api`
+ (Etherscan-compatible `txlist`, HTTP 200 with real transactions;
+ no explorer base — Routescan's tx-URL format is unverified, so the
+ history rows link nowhere yet).
 - Polygon — `https://polygon.blockscout.com/api`; Base —
-  `https://base.blockscout.com/api`; Arbitrum —
-  `https://arbitrum.blockscout.com/api`. These three answer HTTP 403
-  Cloudflare to plain curl but HTTP 200 with real transactions to a
-  headless-Chromium fetch — the block is curl-fingerprint bot
-  detection, not a missing indexer. Probed live in the browser, and
-  their Blockscout v2 tx-by-hash endpoints verified the same way
-  (`status: 'ok'`, `result: 'success'`, block, confirmations, value,
-  from/to/fee, timestamp — the exact shape `parseEthTx` reads).
+ `https://base.blockscout.com/api`; Arbitrum —
+ `https://arbitrum.blockscout.com/api`. These three answer HTTP 403
+ Cloudflare to plain curl but HTTP 200 with real transactions to a
+ headless-Chromium fetch — the block is curl-fingerprint bot
+ detection, not a missing indexer. Probed live in the browser, and
+ their Blockscout v2 tx-by-hash endpoints verified the same way
+ (`status: 'ok'`, `result: 'success'`, block, confirmations, value,
+ from/to/fee, timestamp — the exact shape `parseEthTx` reads).
 
 History verified is now 17 chains: btc, eth, trx, ton, sol, matic,
 arb, op, base, avax, ltc, doge, celo, linea, mantle, scroll, aurora. The
@@ -346,72 +346,72 @@ hands-on Muse, 0 Sol calls).** One more chain wired, five stay
 blocked, and the watch-only failures are fixed or honestly bounded:
 
 - **Linea wired — history verified is now 17 chains.** Etherscan V2
-  answers keyless for chain 59144
-  (`https://api.etherscan.io/v2/api?chainid=59144`, `txlist`,
-  status `"1"`, message `"OK-Missing/Invalid API Key, rate limit of
-  1/5sec applied"`, real transactions — Vitalik receiving
-  `20000000000000` wei, hash `0x75dfb5f5…`). Wired in `chains.ts`
-  (`historyBaseUrl`, `historyExplorerBase: https://lineascan.build`),
-  `evm.ts` (history URL joins with `&` when the base already carries
-  `?`), CSP (`api.etherscan.io` + `lineascan.build`). CDP proof:
-  `/assets/linea` renders the real transaction
-  `0x75dfb5f5c555ec25c87e3c7d0ff5401ec84fd7129ac8cfcb1935692435e97c9c`
-  ("Received 0.00002 ETH") in two separate CDP runs, viewed at
-  390 px. The other five stay blocked — evidence 2026-11-24:
-  Routescan v2 Etherscan API `"chain not supported"` and Routescan v2
-  REST `NO_BLOCKCHAINS_FOR_PARAMS` / `BLOCKCHAIN_NOTFOUND` for all
-  five; Etherscan V2 no-key "Free API access is not supported for
-  this chain" (bsc, gnosis), "Missing or unsupported chainid"
-  (metis, fantom), 502 twice (opbnb); Blockscout hosts 404
-  (bsc/linea/opbnb/metis/fantom) or 403 Cloudflare (gnosis —
-  the browser fetch fails too, `TypeError: Failed to fetch`, from a
-  no-CSP probe page, so it is not the app's CSP blocking it);
-  bscscan/lineascan V1 deprecated; `api.gnosisscan.io`,
-  `api.ftmscan.com`, `api.opbnbscan.com` unreachable from this
-  egress; Metis explorers 504 twice. Owner decision §1 still stands
-  for the five (keyed Etherscan V2 or accept balance-only).
+ answers keyless for chain 59144
+ (`https://api.etherscan.io/v2/api?chainid=59144`, `txlist`,
+ status `"1"`, message `"OK-Missing/Invalid API Key, rate limit of
+ 1/5sec applied"`, real transactions — Vitalik receiving
+ `20000000000000` wei, hash `0x75dfb5f5…`). Wired in `chains.ts`
+ (`historyBaseUrl`, `historyExplorerBase: https://lineascan.build`),
+ `evm.ts` (history URL joins with `&` when the base already carries
+ `?`), CSP (`api.etherscan.io` + `lineascan.build`). CDP proof:
+ `/assets/linea` renders the real transaction
+ `0x75dfb5f5c555ec25c87e3c7d0ff5401ec84fd7129ac8cfcb1935692435e97c9c`
+ ("Received 0.00002 ETH") in two separate CDP runs, viewed at
+ 390 px. The other five stay blocked — evidence 2026-11-24:
+ Routescan v2 Etherscan API `"chain not supported"` and Routescan v2
+ REST `NO_BLOCKCHAINS_FOR_PARAMS` / `BLOCKCHAIN_NOTFOUND` for all
+ five; Etherscan V2 no-key "Free API access is not supported for
+ this chain" (bsc, gnosis), "Missing or unsupported chainid"
+ (metis, fantom), 502 twice (opbnb); Blockscout hosts 404
+ (bsc/linea/opbnb/metis/fantom) or 403 Cloudflare (gnosis —
+ the browser fetch fails too, `TypeError: Failed to fetch`, from a
+ no-CSP probe page, so it is not the app's CSP blocking it);
+ bscscan/lineascan V1 deprecated; `api.gnosisscan.io`,
+ `api.ftmscan.com`, `api.opbnbscan.com` unreachable from this
+ egress; Metis explorers 504 twice. Owner decision §1 still stands
+ for the five (keyed Etherscan V2 or accept balance-only).
 - **TRX watch-only fixed.** Trongrid 429s under load; the adapter
-  now falls back to TronScan
-  (`https://apilist.tronscanapi.com`, balance + history, contractType
-  1 transfers only) and the registry gains the PublicNode full node
-  (`https://tron-rpc.publicnode.com`, `/wallet/*` identity/fee) as
-  second RPC. Three-way agreement in one probe run: Trongrid =
-  TronScan = PublicNode = 20032755932541 SUN. CDP proof: `/wallets`
-  shows `Balance: 20,032,755.932541 TRX` for
-  `TU3kjFuhtEo42tsCBtfYUAZxoqQ4yuSLQ5`, viewed at 390 px.
+ now falls back to TronScan
+ (`https://apilist.tronscanapi.com`, balance + history, contractType
+ 1 transfers only) and the registry gains the PublicNode full node
+ (`https://tron-rpc.publicnode.com`, `/wallet/*` identity/fee) as
+ second RPC. Three-way agreement in one probe run: Trongrid =
+ TronScan = PublicNode = 20032755932541 SUN. CDP proof: `/wallets`
+ shows `Balance: 20,032,755.932541 TRX` for
+ `TU3kjFuhtEo42tsCBtfYUAZxoqQ4yuSLQ5`, viewed at 390 px.
 - **TON: the 0 was genuine; the funded wallet renders.** TonCenter
-  and TonAPI agree the tested address holds 0 (active v4r2 wallet).
-  A funded address (`UQAXDV0lgZTFoAkp_pwBwJbY1Gg8yppMrp2rU7JF6dBG3B5B`,
-  41.293091416 TON, v5r1) renders `Balance: 41.293091416 TON` in CDP,
-  and the zero address renders `Balance: 0 TON` in a separate CDP
-  run — no adapter change needed. (One watch-only entry per chain:
-  the store holds a single TON slot, so the funded and zero
-  addresses cannot be watched in the same browser profile.)
+ and TonAPI agree the tested address holds 0 (active v4r2 wallet).
+ A funded address (`UQAXDV0lgZTFoAkp_pwBwJbY1Gg8yppMrp2rU7JF6dBG3B5B`,
+ 41.293091416 TON, v5r1) renders `Balance: 41.293091416 TON` in CDP,
+ and the zero address renders `Balance: 0 TON` in a separate CDP
+ run — no adapter change needed. (One watch-only entry per chain:
+ the store holds a single TON slot, so the funded and zero
+ addresses cannot be watched in the same browser profile.)
 - **DOGE: best honest state, not a fix.** dogechain.info was added
-  as a fallback and removed in the same lane: it returns the right
-  data in Node (200, exact agreement with BlockCypher) but sends no
-  `Access-Control-Allow-Origin`, so every browser fetch fails
-  (`net::ERR_FAILED` ×6 in CDP round 2; the `.info` host 301s to
-  dogechain.com, which also sends no CORS headers). Zelcore's
-  Blockbook and DogeSoft's explorer return the same correct balance
-  with the same no-CORS problem; Trezor Blockbook 403s, Blockchair
-  430s (IP blacklisted), NOWNodes/CryptoAPIs/Ankr need a key. The
-  adapter stays SoChain → BlockCypher (both CORS-clean). On
-  2026-11-24 both are quota-limited (SoChain 2,500/day/IP exhausted,
-  BlockCypher 429), so the row honestly shows "Could not load
-  balance" with Retry — verified in CDP, viewed at 390 px. The
-  decision (§6 below) is unchanged: Blockchair with a key, or accept
-  the outage whenever SoChain is exhausted.
+ as a fallback and removed in the same lane: it returns the right
+ data in Node (200, exact agreement with BlockCypher) but sends no
+ `Access-Control-Allow-Origin`, so every browser fetch fails
+ (`net::ERR_FAILED` ×6 in CDP round 2; the `.info` host 301s to
+ dogechain.com, which also sends no CORS headers). Zelcore's
+ Blockbook and DogeSoft's explorer return the same correct balance
+ with the same no-CORS problem; Trezor Blockbook 403s, Blockchair
+ 430s (IP blacklisted), NOWNodes/CryptoAPIs/Ankr need a key. The
+ adapter stays SoChain → BlockCypher (both CORS-clean). On
+ 2026-11-24 both are quota-limited (SoChain 2,500/day/IP exhausted,
+ BlockCypher 429), so the row honestly shows "Could not load
+ balance" with Retry — verified in CDP, viewed at 390 px. The
+ decision (§6 below) is unchanged: Blockchair with a key, or accept
+ the outage whenever SoChain is exhausted.
 - **Every RPC audited live through the app's adapters (38
-  endpoints).** All answer except two 1RPC backups, which return
-  `-32001` "usage limit" (shared free tier exhausted) and were
-  replaced with dRPC, verified live through the adapter with
-  Vitalik's exact balance: ETH `https://eth.drpc.org`,
-  Aurora `https://aurora.drpc.org`. The Solana backup
-  (`public.rpc.solanavibestation.com`), unreachable on 2026-11-23,
-  answers again (0.00236821 SOL). Every other primary + backup
-  returns the ground-truth balance for its funded address. CSP is
-  now 61 origins (56 mainnet + 5 temporary devnet).
+ endpoints).** All answer except two 1RPC backups, which return
+ `-32001` "usage limit" (shared free tier exhausted) and were
+ replaced with dRPC, verified live through the adapter with
+ Vitalik's exact balance: ETH `https://eth.drpc.org`,
+ Aurora `https://aurora.drpc.org`. The Solana backup
+ (`public.rpc.solanavibestation.com`), unreachable on 2026-11-23,
+ answers again (0.00236821 SOL). Every other primary + backup
+ returns the ground-truth balance for its funded address. CSP is
+ now 61 origins (56 mainnet + 5 temporary devnet).
 
 
 Next: gap 2.
@@ -437,32 +437,32 @@ owner's phrase cannot live in one vault.
 **What to take.**
 
 - **BlueWallet — the pattern to copy.** BlueWallet holds many wallets,
-  each with its own seed, each stored encrypted, with a wallet list to
-  switch between them. Repository:
-  [BlueWallet/BlueWallet](https://github.com/BlueWallet/BlueWallet) —
-  3,360 stars, MIT. Study `class/wallets/` (the wallet list and its
-  storage) and `class/wallet-import.ts`. MIT means the pattern and the
-  code can both be reused with attribution; take the shape — one
-  encrypted record per phrase, a list above them — not the React Native
-  storage calls, which do not apply to this web vault.
+ each with its own seed, each stored encrypted, with a wallet list to
+ switch between them. Repository:
+ [BlueWallet/BlueWallet](https://github.com/BlueWallet/BlueWallet) —
+ 3,360 stars, MIT. Study `class/wallets/` (the wallet list and its
+ storage) and `class/wallet-import.ts`. MIT means the pattern and the
+ code can both be reused with attribution; take the shape — one
+ encrypted record per phrase, a list above them — not the React Native
+ storage calls, which do not apply to this web vault.
 - **MetaMask — the behaviour to match, pattern only.** MetaMask now
-  supports several Secret Recovery Phrases in one wallet, each kept
-  isolated from the others (metamask.io feature update, "Multiple SRPs
-  in one wallet"). Repository:
-  [MetaMask/metamask-extension](https://github.com/MetaMask/metamask-extension) —
-  13,278 stars, custom ConsenSys licence ("All rights reserved"). That
-  licence is not open source: read it to learn the behaviour, do not
-  copy its code.
+ supports several Secret Recovery Phrases in one wallet, each kept
+ isolated from the others (metamask.io feature update, "Multiple SRPs
+ in one wallet"). Repository:
+ [MetaMask/metamask-extension](https://github.com/MetaMask/metamask-extension) —
+ 13,278 stars, custom ConsenSys licence ("All rights reserved"). That
+ licence is not open source: read it to learn the behaviour, do not
+ copy its code.
 - **OneKey — the behaviour to match, pattern only.** OneKey is built
-  around many mnemonics in one app. Repository:
-  [OneKeyHQ/app-monorepo](https://github.com/OneKeyHQ/app-monorepo) —
-  2,488 stars, ONEKEY STANDARD SOURCE LICENSE v1.1 (source-available,
-  not open source). Same rule as MetaMask: learn from it, do not copy.
+ around many mnemonics in one app. Repository:
+ [OneKeyHQ/app-monorepo](https://github.com/OneKeyHQ/app-monorepo) —
+ 2,488 stars, ONEKEY STANDARD SOURCE LICENSE v1.1 (source-available,
+ not open source). Same rule as MetaMask: learn from it, do not copy.
 - **Trust Wallet Core — the derivation half.** Per-phrase derivation
-  already exists in the tree through Wallet Core, but the reference
-  for a multi-account HDWallet is the core itself. Repository:
-  [trustwallet/wallet-core](https://github.com/trustwallet/wallet-core) —
-  3,599 stars, Apache-2.0.
+ already exists in the tree through Wallet Core, but the reference
+ for a multi-account HDWallet is the core itself. Repository:
+ [trustwallet/wallet-core](https://github.com/trustwallet/wallet-core) —
+ 3,599 stars, Apache-2.0.
 
 **Design questions the guide must settle before the code is written.**
 One password for all phrases, or one per phrase? One envelope with
@@ -510,34 +510,34 @@ close the gap chain by chain, not to hide the rows.
 **What to take.**
 
 - **EVM chains (BNB, Polygon, Arbitrum, OP, Base, Avalanche): the
-  adapter already exists.** The generic EVM adapter
-  (`apps/web/src/wallet/adapters/evm.ts`) plus the viem public client
-  covers them; each chain needs a config entry like `eth.ts`, a
-  history decision from gap 1, and a live cross-check, not a new
-  library. viem:
-  [wevm/viem](https://github.com/wevm/viem) — 3,632 stars, MIT —
-  already a dependency.
+ adapter already exists.** The generic EVM adapter
+ (`apps/web/src/wallet/adapters/evm.ts`) plus the viem public client
+ covers them; each chain needs a config entry like `eth.ts`, a
+ history decision from gap 1, and a live cross-check, not a new
+ library. viem:
+ [wevm/viem](https://github.com/wevm/viem), 3,632 stars, MIT,
+ already a dependency.
 - **Solana: `@solana/web3.js`.** Repository:
-  [solana-foundation/solana-web3.js](https://github.com/solana-foundation/solana-web3.js) —
-  2,781 stars, MIT. `getBalance`, `getSignaturesForAddress` and
-  `getParsedTransaction` cover balance and history; SPL token
-  accounts cover the SPL tokens in the default list. The Solana RPC
-  in the registry is already `solana-rpc.publicnode.com`.
+ [solana-foundation/solana-web3.js](https://github.com/solana-foundation/solana-web3.js) —
+ 2,781 stars, MIT. `getBalance`, `getSignaturesForAddress` and
+ `getParsedTransaction` cover balance and history; SPL token
+ accounts cover the SPL tokens in the default list. The Solana RPC
+ in the registry is already `solana-rpc.publicnode.com`.
 - **Litecoin and Dogecoin: follow the Bitcoin adapter.** The tree
-  already has the pattern: `btc.ts`, `ltc.ts` and `doge.ts` read
-  balances from SoChain and BlockCypher with no key
-  (`https://sochain.com/api/v3`, `https://api.blockcypher.com`).
-  Dogecoin's adapter exists and has `getBalance` and `getHistory`;
-  what is missing is the wiring that makes those chains testable
-  end to end, not the HTTP calls.
+ already has the pattern: `btc.ts`, `ltc.ts` and `doge.ts` read
+ balances from SoChain and BlockCypher with no key
+ (`https://sochain.com/api/v3`, `https://api.blockcypher.com`).
+ Dogecoin's adapter exists and has `getBalance` and `getHistory`;
+ what is missing is the wiring that makes those chains testable
+ end to end, not the HTTP calls.
 - **Token metadata: the lists, not the logos.** For the six ERC-20s
-  and any token added by contract, the metadata sources are
-  [Uniswap/token-lists](https://github.com/Uniswap/token-lists) —
-  1,747 stars, MIT — and
-  [trustwallet/assets](https://github.com/trustwallet/assets) —
-  5,421 stars, MIT. Balances come from `eth_call` (the tree already
-  has `fetchTokenBalance`); prices from the CoinGecko/DexScreener
-  path built for Add Token. No balance or price is ever invented.
+ and any token added by contract, the metadata sources are
+ [Uniswap/token-lists](https://github.com/Uniswap/token-lists) —
+ 1,747 stars, MIT — and
+ [trustwallet/assets](https://github.com/trustwallet/assets) —
+ 5,421 stars, MIT. Balances come from `eth_call` (the tree already
+ has `fetchTokenBalance`); prices from the CoinGecko/DexScreener
+ path built for Add Token. No balance or price is ever invented.
 
 **Where in the guide.** Doc 02 Chain guides — one section per chain
 family, with the adapter named and its testnet named; Doc 10
@@ -562,7 +562,7 @@ The devnet half (no devnet adapters for these chains) is unchanged
 by design: no devnet equivalent was pursued because the app cannot
 exercise them on devnet either.
 
-**Guide-update note (2026-11-26) — gap 1 reframed for the 87-chain tree.** The nine-chain gap above is closed on mainnet: all 22 curated chains have balance adapters, and history is verified for 17 of them (the five blocked are BNB Smart Chain, Gnosis, opBNB, Metis, Fantom). The missing-adapter gap now applies to the expansion chains: 44 of the 65 have balance adapters and 21 do not (`availableFor('balance')` is 66 of 87). History is verified for 17 chains overall. (Correction 2026-12-02, fix-audit-3 Lane G: history is now verified for 26 chains, and the blocked set is seven — bsc, opbnb, metis, fantom, mode, hemi, base — not the five listed above; Gnosis fixed 2026-11-28, Base blocked 2026-12-02.) The fix stays chain-by-chain; rows that cannot act must still say so.
+**Guide-update note (2026-11-26) — gap 1 reframed for the 87-chain tree.** The nine-chain gap above is closed on mainnet: all 22 curated chains have balance adapters, and history is verified for 17 of them (the five blocked are BNB Smart Chain, Gnosis, opBNB, Metis, Fantom). The missing-adapter gap now applies to the expansion chains: 44 of the 65 have balance adapters and 21 do not (`availableFor('balance')` is 66 of 87). History is verified for 17 chains overall. (Correction 2026-12-02, fix-audit-3 Lane G: history is now verified for 26 chains, and the blocked set is seven, bsc, opbnb, metis, fantom, mode, hemi, base, not the five listed above; Gnosis fixed 2026-11-28, Base blocked 2026-12-02.) The fix stays chain-by-chain; rows that cannot act must still say so.
 
 
 Next: gap 4.
@@ -586,18 +586,18 @@ runs to that lane's build.
 ADR-0011:
 
 - `npm run build:e2e` in `apps/web/package.json` — the same steps as
-  `build`, with `vite build --base /`.
+ `build`, with `vite build --base /`.
 - `npm run preview:e2e` — `vite preview --base /`. The preview
-  server takes its base from the Vite config, not from `dist/`, so
-  the build flag alone was not enough; the first attempt at this fix
-  proved that (routes still 404 until the preview flag was added).
+ server takes its base from the Vite config, not from `dist/`, so
+ the build flag alone was not enough; the first attempt at this fix
+ proved that (routes still 404 until the preview flag was added).
 - The CI `e2e` job builds with `npm run build:e2e`. The `web` job
-  and the Pages deploy still use the `/bawa/` build.
+ and the Pages deploy still use the `/bawa/` build.
 - `playwright.config.ts` reads `E2E_PORT` (default 4193) so runs on
-  a shared machine can move off a held port instead of silently
-  testing another lane's build.
+ a shared machine can move off a held port instead of silently
+ testing another lane's build.
 - `e2e/manifest.json` records the harness command as
-  `npm run build:e2e, then npm run test:e2e`.
+ `npm run build:e2e, then npm run test:e2e`.
 
 **Proof.** Full suite run against the root-base build on port 4213 —
 24 tests, 18 passed, 6 failed. The six failures were then each
@@ -627,37 +627,37 @@ runs on the root-base build, port 4223, plus isolated re-runs:
 
 - Run 1 (killed at 20/24): 19 passed, E2E-12 failed (devnet toggle).
 - Run 2: **22 passed / 2 failed** — E2E-05 (see below) and Item D
-  Jetton NOT (2.0 m timeout; passed alone in 3.2 s — live-network
-  pressure, not a code defect).
+ Jetton NOT (2.0 m timeout; passed alone in 3.2 s — live-network
+ pressure, not a code defect).
 - Run 3: **23 passed / 1 failed** — E2E-12 only (rewritten E2E-05
-  green; Jetton tests green).
+ green; Jetton tests green).
 - Run 4 (after the 15 s → 30 s E2E-12 wait bump): **22 passed / 2
-  failed** — E2E-12 again, plus Item D Jetton MY (2.0 m timeout;
-  passed in runs 2/3 — live-network flake again).
+ failed** — E2E-12 again, plus Item D Jetton MY (2.0 m timeout;
+ passed in runs 2/3 — live-network flake again).
 - Isolated: rewritten E2E-05 passed in 56.2 s; Item D NOT passed in
-  3.2 s.
+ 3.2 s.
 
-- **E2E-12 devnet toggle — FOUND BUG, not fixed in this lane.** (Note 2026-12-02, fix-audit-3 Lane G: Phase 11 Lane C recorded this race NOT-A-FLAW — 6/6 passed 2026-12-01, p9-merged base; boot re-derivation test passes 7/7; run 3 failed, run 5 passed — unreproduced, not confirmed as a real app bug. The failure record below stands as the 2026-11-23 observation.)
-  Failed in 3 of 4 full runs (15 s, 15 s, 32.1 s waits), passed in
-  run 2 (3.4 s) and alone. Failure screenshot viewed: after the
-  toggle + full reload, the Receive details step settles on "No
-  receiving address available for this chain" in devnet mode — the
-  devnet BTC address was never derived, not merely slow. Mechanism
-  (read first-hand): `address = hdAddress ?? vaultAddress ??
-  watchAddress` (`receive.tsx:110-118`); all three were empty.
-  `refreshVaultAccounts` falls back to the persisted devnet record
-  when the re-derivation cannot run, and the first toggle has no
-  devnet record yet; `refreshReceiveAddresses` runs only on rotation,
-  never on unlock/toggle/mount, so nothing retries. A timeout bump
-  (15 s → 30 s, kept as tolerance) does not fix it. Needs the devnet
-  lane: re-trigger/retry the devnet derivation when the Receive
-  screen mounts with no address, or surface the derivation error
-  instead of the settled empty state.
+- **E2E-12 devnet toggle, FOUND BUG, not fixed in this lane.** (Note 2026-12-02, fix-audit-3 Lane G: Phase 11 Lane C recorded this race NOT-A-FLAW, 6/6 passed 2026-12-01, p9-merged base; boot re-derivation test passes 7/7; run 3 failed, run 5 passed, unreproduced, not confirmed as a real app bug. The failure record below stands as the 2026-11-23 observation.)
+ Failed in 3 of 4 full runs (15 s, 15 s, 32.1 s waits), passed in
+ run 2 (3.4 s) and alone. Failure screenshot viewed: after the
+ toggle + full reload, the Receive details step settles on "No
+ receiving address available for this chain" in devnet mode — the
+ devnet BTC address was never derived, not merely slow. Mechanism
+ (read first-hand): `address = hdAddress ?? vaultAddress ??
+ watchAddress` (`receive.tsx:110-118`); all three were empty.
+ `refreshVaultAccounts` falls back to the persisted devnet record
+ when the re-derivation cannot run, and the first toggle has no
+ devnet record yet; `refreshReceiveAddresses` runs only on rotation,
+ never on unlock/toggle/mount, so nothing retries. A timeout bump
+ (15 s → 30 s, kept as tolerance) does not fix it. Needs the devnet
+ lane: re-trigger/retry the devnet derivation when the Receive
+ screen mounts with no address, or surface the derivation error
+ instead of the settled empty state.
 - **E2E-05 refresh-failure — FIXED (test rewrite, see above).**
-  Rewritten spec passed alone in 56.2 s and in run 3's full suite.
+ Rewritten spec passed alone in 56.2 s and in run 3's full suite.
 - **Item D Jetton MY/NOT — live-network flakes.** Each timed out at
-  2.0 m in one full run and passed (2.7–3.2 s) in the others;
-  TonAPI/CoinGecko pressure on the shared egress IP. No code change.
+ 2.0 m in one full run and passed (2.7–3.2 s) in the others;
+ TonAPI/CoinGecko pressure on the shared egress IP. No code change.
 
 Lane D verdict: the harness is fixed (O-01 closed); E2E-05 was a
 stale test contradicting the app's deliberate rule, rewritten in
@@ -676,7 +676,7 @@ In this section you will learn gap 5: the refresh burst — 43 rows fetched in p
 **What is missing.** Unlocking the wallet fires the whole dashboard
 at once. `refreshBalances` and `refreshHistory` in
 `apps/web/src/state/wallet-context.tsx` both run
-`Promise.all(ALL_CHAIN_IDS.map(...))` — 22 chains in parallel — and
+`Promise.all(ALL_CHAIN_IDS.map(...))`, 22 chains in parallel, and
 the token balances and prices go out alongside them. Each EVM chain
 hits the publicnode free endpoint for its chain, so one unlock is
 dozens of requests in the same instant against a shared, unpublished
@@ -706,31 +706,31 @@ three times over.
 **What to take.**
 
 - **Batch the EVM reads with viem multicall (no new dependency).**
-  viem's public client aggregates `eth_call` requests into one
-  Multicall3 call (`batch: { multicall: true }`, or the explicit
-  `client.multicall` action). That turns 21 token `balanceOf` reads
-  on one chain into a single RPC round trip. Documentation:
-  [viem.sh/docs/contract/multicall](https://viem.sh/docs/contract/multicall)
-  and
-  [viem.sh/docs/clients/public](https://viem.sh/docs/clients/public)
-  ("eth_call Aggregation (via Multicall)"). Multicall3 lives at
-  `0xcA11bde05977b3631167028862bE2a173976CA11` on the EVM chains in
-  the registry. This is the largest single saving available, and it
-  uses a dependency the tree already has.
+ viem's public client aggregates `eth_call` requests into one
+ Multicall3 call (`batch: { multicall: true }`, or the explicit
+ `client.multicall` action). That turns 21 token `balanceOf` reads
+ on one chain into a single RPC round trip. Documentation:
+ [viem.sh/docs/contract/multicall](https://viem.sh/docs/contract/multicall)
+ and
+ [viem.sh/docs/clients/public](https://viem.sh/docs/clients/public)
+ ("eth_call Aggregation (via Multicall)"). Multicall3 lives at
+ `0xcA11bde05977b3631167028862bE2a173976CA11` on the EVM chains in
+ the registry. This is the largest single saving available, and it
+ uses a dependency the tree already has.
 - **Cap concurrency with `p-limit` (small, MIT).** Repository:
-  [sindresorhus/p-limit](https://github.com/sindresorhus/p-limit) —
-  2,943 stars, MIT. One import, one number: run at most N chain
-  refreshes at once, queue the rest. The number itself needs
-  measuring against the observed 429 rate, not guessing — start low
-  (4 concurrent chains is a reasonable first measurement) and raise
-  it only while the 429 rate stays at zero.
+ [sindresorhus/p-limit](https://github.com/sindresorhus/p-limit) —
+ 2,943 stars, MIT. One import, one number: run at most N chain
+ refreshes at once, queue the rest. The number itself needs
+ measuring against the observed 429 rate, not guessing — start low
+ (4 concurrent chains is a reasonable first measurement) and raise
+ it only while the 429 rate stays at zero.
 - **Keep what already works.** The retry helper
-  (`apps/web/src/wallet/retry.ts`) already classifies 429 as
-  retryable with a bounded budget and jitter, and the
-  last-good/stale display shape (Safe's triple plus RTK Query's
-  `currentData` rule, cited in `wallet-context.tsx`) is the right
-  display contract. Staggering and batching change how many requests
-  go out, not what the screen shows when one fails.
+ (`apps/web/src/wallet/retry.ts`) already classifies 429 as
+ retryable with a bounded budget and jitter, and the
+ last-good/stale display shape (Safe's triple plus RTK Query's
+ `currentData` rule, cited in `wallet-context.tsx`) is the right
+ display contract. Staggering and batching change how many requests
+ go out, not what the screen shows when one fails.
 
 **Where in the guide.** Doc 13 Architecture, "Network/indexer
 boundary" and "Public does not mean unrestricted" — the section
@@ -786,39 +786,39 @@ visible, and both are the kind of thing that reads as a broken wallet.
 **What to take.**
 
 - **Issue 5 — build the V4R2 state init from `@ton/ton` and
-  `@ton/core` (both MIT, both already the TON stack the programme
-  used by hand).**
-  [ton-org/ton](https://github.com/ton-org/ton) — 244 stars, MIT —
-  `src/wallets/v4/WalletContractV4.ts`: `WalletContractV4.create(
-  { workchain, publicKey })` returns an instance whose `init`
-  field is `{ code, data }`.
-  [ton-org/ton-core](https://github.com/ton-org/ton-core) — 78
-  stars, MIT — `src/types/StateInit.ts` exports `storeStateInit`,
-  which serialises that init into a cell; the cell's BOC, base64,
-  is the `Transfer.state_init` value. Both packages are MIT, so
-  vendoring them as dependencies is licence-clean. The open design
-  question is whether to vendor them or to build the init cell with
-  Wallet Core's own cell builder — the guide should record the
-  choice, and the rule is the same either way: attach the init when
-  the wallet is uninitialised, or always (an init on an
-  already-active wallet is ignored by the network). Never guess a
-  seqno for an uninitialised wallet: issue 3 already fixed that by
-  rejecting a non-zero `exit_code` and returning seqno 0 only when
-  the account state reads `uninitialized`.
+ `@ton/core` (both MIT, both already the TON stack the programme
+ used by hand).**
+ [ton-org/ton](https://github.com/ton-org/ton), 244 stars, MIT,
+ `src/wallets/v4/WalletContractV4.ts`: `WalletContractV4.create(
+ { workchain, publicKey })` returns an instance whose `init`
+ field is `{ code, data }`.
+ [ton-org/ton-core](https://github.com/ton-org/ton-core) — 78
+ stars, MIT — `src/types/StateInit.ts` exports `storeStateInit`,
+ which serialises that init into a cell; the cell's BOC, base64,
+ is the `Transfer.state_init` value. Both packages are MIT, so
+ vendoring them as dependencies is licence-clean. The open design
+ question is whether to vendor them or to build the init cell with
+ Wallet Core's own cell builder — the guide should record the
+ choice, and the rule is the same either way: attach the init when
+ the wallet is uninitialised, or always (an init on an
+ already-active wallet is ignored by the network). Never guess a
+ seqno for an uninitialised wallet: issue 3 already fixed that by
+ rejecting a non-zero `exit_code` and returning seqno 0 only when
+ the account state reads `uninitialized`.
 - **Issue 6 — resolve the message hash with TonAPI (keyless, no new
-  dependency).** Checked live on 2026-11-23 against the testnet:
-  `GET https://testnet.tonapi.io/v2/blockchain/messages/97a806498152ff9003aabef57a84e1b702d3af99e2e4315fda964ed63c88a975/transaction`
-  returns the transaction `7745d7c2…` — the exact hash the tracker
-  failed to find. That endpoint is the fix: try the message hash
-  there before answering "not found". The cheaper alternative in the
-  issue — show the transaction hash on the result screen alongside
-  the message hash — is still worth doing, because the result screen
-  is where the user copies the hash from. A second path exists in
-  TonCenter V3 (`GET /transactionsByMessage?msg_hash=…`), but the
-  same hash returned an empty list there in the live check, so it is
-  not the path to rely on. TonCenter V2 also offers
-  `POST /tryLocateTx` (source, destination, `created_lt`), which the
-  app has from the send — a fallback, not the first choice.
+ dependency).** Checked live on 2026-11-23 against the testnet:
+ `GET https://testnet.tonapi.io/v2/blockchain/messages/97a806498152ff9003aabef57a84e1b702d3af99e2e4315fda964ed63c88a975/transaction`
+ returns the transaction `7745d7c2…` — the exact hash the tracker
+ failed to find. That endpoint is the fix: try the message hash
+ there before answering "not found". The cheaper alternative in the
+ issue — show the transaction hash on the result screen alongside
+ the message hash — is still worth doing, because the result screen
+ is where the user copies the hash from. A second path exists in
+ TonCenter V3 (`GET /transactionsByMessage?msg_hash=…`), but the
+ same hash returned an empty list there in the live check, so it is
+ not the path to rely on. TonCenter V2 also offers
+ `POST /tryLocateTx` (source, destination, `created_lt`), which the
+ app has from the send — a fallback, not the first choice.
 
 **Where in the guide.** Doc 02 Chain guides, §6 TON (both issues
 belong there, next to the send flow); `DEVNET-ISSUES.md` issues 5
@@ -885,40 +885,40 @@ In this section you will learn gap 8: the verification gaps — code exists, nob
 Four items are not missing code. They are missing a witness.
 
 - **Live-camera QR scan.** The scan button exists on the Send
-  recipient step, the camera path uses `navigator.mediaDevices.
-  getUserMedia` (`apps/web/src/wallet/qr-scanner.tsx`), and the
-  image-upload fallback uses jsQR. Generated QRs decode and prefill
-  in CDP. The live camera path has never run on a real device — it
-  needs the owner's phone. If the camera path proves flaky there,
-  the alternative worth trying is
-  [mebjas/html5-qrcode](https://github.com/mebjas/html5-qrcode) —
-  6,253 stars, Apache-2.0 — a camera-first scanner library. Do not
-  swap libraries without evidence from the phone; the current code
-  is unproven, not known-broken.
+ recipient step, the camera path uses `navigator.mediaDevices.
+ getUserMedia` (`apps/web/src/wallet/qr-scanner.tsx`), and the
+ image-upload fallback uses jsQR. Generated QRs decode and prefill
+ in CDP. The live camera path has never run on a real device — it
+ needs the owner's phone. If the camera path proves flaky there,
+ the alternative worth trying is
+ [mebjas/html5-qrcode](https://github.com/mebjas/html5-qrcode) —
+ 6,253 stars, Apache-2.0 — a camera-first scanner library. Do not
+ swap libraries without evidence from the phone; the current code
+ is unproven, not known-broken.
 - **Review and sign steps in CDP.** Covered by vitest only. The
-  send flow's review and sign screens have never been driven in a
-  real browser. The fix is E2E coverage, not a new library: extend
-  the harness in gap 4 with a review/sign spec once broadcast stays
-  provably disabled on mainnet.
+ send flow's review and sign screens have never been driven in a
+ real browser. The fix is E2E coverage, not a new library: extend
+ the harness in gap 4 with a review/sign spec once broadcast stays
+ provably disabled on mainnet.
 - **Non-zero DOGE watch-row render.** The Dogecoin adapter has
-  `getBalance` and `getHistory` (SoChain plus BlockCypher, no key),
-  and the new-chain spec covers the row settling at zero. **Lane D
-  (2026-11-23, CDP on this tree):** the abandon `dgub` added as a
-  watch-only DOGE wallet renders its row — but the balance fetch
-  still fails live (SoChain 429 + BlockCypher CORS-blocked, both in
-  the console log), so the row shows "Could not load balance" +
-  live price $0.058609 + the app's single remaining Retry
-  (`retryCount: 1` measured on the dashboard). The row renders; the
-  balance does not load. The underlying fix is still gap 12's
-  decision (Blockchair key or accept the outage). The hero total in
-  the same run ($83,881.97 Partial) is the abandon vault wallet's
-  real on-chain value across chains — not a bug.
+ `getBalance` and `getHistory` (SoChain plus BlockCypher, no key),
+ and the new-chain spec covers the row settling at zero. **Lane D
+ (2026-11-23, CDP on this tree):** the abandon `dgub` added as a
+ watch-only DOGE wallet renders its row — but the balance fetch
+ still fails live (SoChain 429 + BlockCypher CORS-blocked, both in
+ the console log), so the row shows "Could not load balance" +
+ live price $0.058609 + the app's single remaining Retry
+ (`retryCount: 1` measured on the dashboard). The row renders; the
+ balance does not load. The underlying fix is still gap 12's
+ decision (Blockchair key or accept the outage). The hero total in
+ the same run ($83,881.97 Partial) is the abandon vault wallet's
+ real on-chain value across chains — not a bug.
 - **1919 px settled-dashboard widths.** Captured at 390, 820 and
-  1440; not at 1919. **Lane D (2026-11-23, CDP on this tree):**
-  verified — 1,919 px dashboard, `scrollW` = `innerW` = 1,919, no
-  horizontal overflow; screenshot `05-dashboard-1919.png` viewed,
-  no clipping. (Lane 8 had already verified this on the marketing-fix
-  tree; this re-verifies it on the Lane D tree.)
+ 1440; not at 1919. **Lane D (2026-11-23, CDP on this tree):**
+ verified — 1,919 px dashboard, `scrollW` = `innerW` = 1,919, no
+ horizontal overflow; screenshot `05-dashboard-1919.png` viewed,
+ no clipping. (Lane 8 had already verified this on the marketing-fix
+ tree; this re-verifies it on the Lane D tree.)
 
 **Where in the guide.** Doc 10 Operations and testing — these are
 verification items, and the doc is where the programme records what
@@ -994,7 +994,7 @@ Tracking §10 for the scheduling half.
 
 
 Next: gap 11.
-## 11. `scripts/*.mjs` sit outside the lint gate
+## 11`scripts/*.mjs` sit outside the lint gate
 
 In this section you will learn gap 11: the scripts outside the lint gate.
 
@@ -1233,33 +1233,33 @@ byte-identical, so no existing address moves.
 **The four decisions, resolved.**
 
 - **SOL multi-address: FIXED.** Account 0 index 0 keeps
-  `m/44'/501'/0'`; new accounts use `m/44'/501'/<account>'/0'`
-  (the Phantom template) and rotations
-  `m/44'/501'/<account>'/0'/<index>'`. Trust Wallet's registry
-  (`registry.json`, master, 2026-11-23) lists Solana at
-  `m/44'/501'/0'` and `m/44'/501'/0'/0'` — account-level only —
-  which is the same shape as the new account paths.
+ `m/44'/501'/0'`; new accounts use `m/44'/501'/<account>'/0'`
+ (the Phantom template) and rotations
+ `m/44'/501'/<account>'/0'/<index>'`. Trust Wallet's registry
+ (`registry.json`, master, 2026-11-23) lists Solana at
+ `m/44'/501'/0'` and `m/44'/501'/0'/0'`, account-level only,
+ which is the same shape as the new account paths.
 - **TON second address: FIXED.** (0,0) keeps `m/44'/607'/0'`;
-  accounts `m/44'/607'/<account>'` (Tonkeeper template),
-  rotations `m/44'/607'/<account>'/<index>'`. A second key gives
-  a distinct V4R2 wallet contract, so the one-address limit was
-  a Wallet Core default-path convention, not a protocol limit.
-  `signTonOffline` now signs from the selected account's key.
+ accounts `m/44'/607'/<account>'` (Tonkeeper template),
+ rotations `m/44'/607'/<account>'/<index>'`. A second key gives
+ a distinct V4R2 wallet contract, so the one-address limit was
+ a Wallet Core default-path convention, not a protocol limit.
+ `signTonOffline` now signs from the selected account's key.
 - **CELO uses the shared `m/44'/60'`, not SLIP-44 527: PINNED.**
-  Derivation, export and the bot agreement already used the
-  shared path at the programme base; regression tests now pin
-  all three (CELO == ETH addresses, CELO xpub == ETH xpub,
-  export/import round-trip). The registry confirms it: Celo is
-  listed at `m/44'/60'/0'/0/0`, the same path as Ethereum.
+ Derivation, export and the bot agreement already used the
+ shared path at the programme base; regression tests now pin
+ all three (CELO == ETH addresses, CELO xpub == ETH xpub,
+ export/import round-trip). The registry confirms it: Celo is
+ listed at `m/44'/60'/0'/0/0`, the same path as Ethereum.
 - **LTC zpub: FIXED — now accepted.** A `zpub` is Bitcoin's
-  native-segwit version AND Trust Wallet's listed Litecoin
-  segwit xpub, so the prefix alone cannot distinguish them;
-  the chain chosen at import is the disambiguator — the same
-  accepted semantics as the `0488b21e` xpub shared by
-  BTC/ETH/TRX. Wallet Core already derived LTC addresses from
-  a zpub before the fix; only the validator allowlist blocked
-  it. The old "intentionally still rejected" decision is
-  superseded.
+ native-segwit version AND Trust Wallet's listed Litecoin
+ segwit xpub, so the prefix alone cannot distinguish them;
+ the chain chosen at import is the disambiguator — the same
+ accepted semantics as the `0488b21e` xpub shared by
+ BTC/ETH/TRX. Wallet Core already derived LTC addresses from
+ a zpub before the fix; only the validator allowlist blocked
+ it. The old "intentionally still rejected" decision is
+ superseded.
 
 **Where in the guide.** Doc 02 §6 (per-chain derivation paths,
 including the Celo note); `docs/DECISIONS.md` (the four decisions,
@@ -1268,7 +1268,7 @@ one-address-per-wallet chains, named explicitly).
 
 
 Next: gap 16.
-## 16. `derive.js` still BTC/ETH/TRX-only (Lane C)
+## 16`derive.js` still BTC/ETH/TRX-only (Lane C)
 
 In this section you will learn gap 16: `derive.js` still BTC/ETH/TRX-only.
 
@@ -1508,45 +1508,45 @@ Next: the decisions needed from the owner.
 In this section you will find the decisions needed from the owner.
 
 1. **EVM history: Etherscan key, or another indexer?** The in-code
-   record already frames it this way. Keyless paths now cover 20 of
-   61 EVM chains; a key covers the remaining 7 (bsc, opbnb, metis,
-   fantom, mode, hemi, base). [Correction 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F18: was "the remaining 5 (bsc, gnosis, opbnb, metis, fantom)" — Gnosis is fixed keyless (`d06a224`) and Linea is fixed (Etherscan V2 with retry), so neither needs a key; Mode and Hemi joined the blocked set in Phase 1A, and Base was blocked 2026-12-02 (M-26; Etherscan free tier refuses chain 8453). The audit finding 1F-F42 said six blocked, omitting Base; the registry truth at main `4f9b33d9` is 7.] A key
-   needs the owner's approval and a safe place to live.
+ record already frames it this way. Keyless paths now cover 20 of
+ 61 EVM chains; a key covers the remaining 7 (bsc, opbnb, metis,
+ fantom, mode, hemi, base). [Correction 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F18: was "the remaining 5 (bsc, gnosis, opbnb, metis, fantom)" — Gnosis is fixed keyless (`d06a224`) and Linea is fixed (Etherscan V2 with retry), so neither needs a key; Mode and Hemi joined the blocked set in Phase 1A, and Base was blocked 2026-12-02 (M-26; Etherscan free tier refuses chain 8453). The audit finding 1F-F42 said six blocked, omitting Base; the registry truth at main `4f9b33d9` is 7.] A key
+ needs the owner's approval and a safe place to live.
 2. **E1 renewal or removal by 2027-02-20.** Renew the devnet
-   exception or run the removal checklist in `docs/DECISIONS.md`.
+ exception or run the removal checklist in `docs/DECISIONS.md`.
 3. **Faucet captchas in the owner's browser.** Wallet-A devnet
-   addresses, the owner's own browser, a non-hosting IP for pk910.
-   Nothing else unblocks BTC/ETH/TRX devnet testing.
+ addresses, the owner's own browser, a non-hosting IP for pk910.
+ Nothing else unblocks BTC/ETH/TRX devnet testing.
 4. **TonCenter keyed tier.** Only if the 429s block real testing
-   rather than slow it down.
+ rather than slow it down.
 5. **Self-hosting Blockscout.** Not recommended. If it is ever
-   wanted, the v1.1 licence needs a commercial licence for
-   distribution — read it first.
+ wanted, the v1.1 licence needs a commercial licence for
+ distribution — read it first.
 6. **DOGE second source: Blockchair with a key, or accept the
-   outage.** Blockchair is CORS-friendly and its keyless tier is
-   1,440 requests a day, but this egress IP is already blacklisted
-   keyless (re-checked 2026-11-24 by Fix-All Lane A, still 430). A key
-   is a keyed service and needs approval. (Same lane confirmed
-   dogechain.info, Zelcore Blockbook and DogeSoft cannot serve a
-   browser at all — correct data, no CORS headers.)
+ outage.** Blockchair is CORS-friendly and its keyless tier is
+ 1,440 requests a day, but this egress IP is already blacklisted
+ keyless (re-checked 2026-11-24 by Fix-All Lane A, still 430). A key
+ is a keyed service and needs approval. (Same lane confirmed
+ dogechain.info, Zelcore Blockbook and DogeSoft cannot serve a
+ browser at all — correct data, no CORS headers.)
 7. **Fantom price: widen the window, switch source or id, or reword
-   "Price expired".** BlueWallet's comparison point is a 30-minute
-   window with no expiry label. The pick is the owner's.
+ "Price expired".** BlueWallet's comparison point is a 30-minute
+ window with no expiry label. The pick is the owner's.
 8. **Receive details scroll: smaller buttons or a top-stack
-   rework.** 426 px at 390 (corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F51 — was "40–90 px"; Gap 14 in this file records the Lane D measurement: 1,270 px of content in an 844 px viewport at 390 px). The trade-off is tap-target size
-   against layout churn on a locked mobile layout.
+ rework.** 426 px at 390 (corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F51 — was "40–90 px"; Gap 14 in this file records the Lane D measurement: 1,270 px of content in an 844 px viewport at 390 px). The trade-off is tap-target size
+ against layout churn on a locked mobile layout.
 9. **Networks copy: replace "Mainnet only. This wallet never
-   connects to a test network."** It sits directly above the devnet
-   switch. The replacement wording is the owner's.
+ connects to a test network."** It sits directly above the devnet
+ switch. The replacement wording is the owner's.
 10. **ETH history dual state: which state wins.** "No transactions
-    yet" and "history unavailable … Retry" cannot both show. The
-    pick belongs to Lane B's area as well.
+ yet" and "history unavailable … Retry" cannot both show. The
+ pick belongs to Lane B's area as well.
 11. **Derivation decisions (Lane C): SOL one address, TON one
-    address, CELO on `m/44'/60'`, LTC zpub rejected.** Recorded
-    above with the Trust Wallet registry citations; the owner
-    confirms them as final.
+ address, CELO on `m/44'/60'`, LTC zpub rejected.** Recorded
+ above with the Trust Wallet registry citations; the owner
+ confirms them as final.
 
-    **(Superseded — see DECISIONS §13 Lane A. Note added 2026-12-02, fix-audit-3 Lane G.)** These are decided, not awaiting the owner: SOL multi-address, TON second address, CELO on shared `m/44'/60'`, LTC zpub ACCEPTED. This closes 1F-D16 as an open item; do not re-ask these as open.
+ **(Superseded — see DECISIONS §13 Lane A. Note added 2026-12-02, fix-audit-3 Lane G.)** These are decided, not awaiting the owner: SOL multi-address, TON second address, CELO on shared `m/44'/60'`, LTC zpub ACCEPTED. This closes 1F-D16 as an open item; do not re-ask these as open.
 
 
 Next: Lane B's additions.
@@ -1616,10 +1616,10 @@ Gap 9, retried. Six attempts on 2026-11-23 (headless Playwright,
 VM egress 185.209.179.229), 0 tokens obtained anywhere:
 
 - Sepolia pk910: the 2026-11-22 IP block is GONE. The new block
-  is `Could not start session [INVALID_CAPTCHA] captcha check
-  failed: invalid token`.
+ is `Could not start session [INVALID_CAPTCHA] captcha check
+ failed: invalid token`.
 - TRX nileex: `Please perform human-machine authentication
-  first.` (Turnstile never completes).
+ first.` (Turnstile never completes).
 - BTC coinfaucet.eu: hCaptcha image grid, `Please try again.`
 - BTC/TRX ZalalenA: Turnstile "Secure Access" gate never clears.
 - GetSepolia: `getsepolia.pages.dev` ERR_NAME_NOT_RESOLVED.
@@ -1712,57 +1712,57 @@ Next: the lane record.
 In this section you will find the lane record.
 
 - Worktree: `/home/boxd/workspace/bawa-deep-audit-e-worktree`
-  (detached HEAD at `9fa1df6`), no branch created, nothing pushed.
+ (detached HEAD at `9fa1df6`), no branch created, nothing pushed.
 - Files changed: `docs/GAP-ANALYSIS.md` (this file),
-  `docs/adr/0011-e2e-root-base-build.md`,
-  `apps/web/package.json` (`build:e2e`, `preview:e2e`),
-  `apps/web/playwright.config.ts` (`E2E_PORT`, root-base note),
-  `.github/workflows/ci.yml` (e2e job builds with `build:e2e`),
-  `apps/web/e2e/manifest.json` (harness command, server note, and
-  the E2E-02 assert updated to the current Security copy),
-  `apps/web/e2e/refresh-failure.spec.ts` (same-origin check by
-  hostname, not a hardcoded port),
-  `apps/web/e2e/unlock-lock.spec.ts` (Security copy updated),
-  `apps/web/e2e/item2-devnet-toggle.spec.ts` (Receive button names
-  per step, `.first()` on the duplicated devnet pill),
-  `apps/web/e2e/item4-qr-share.spec.ts` (Receive button names per
-  step, "Download card").
+ `docs/adr/0011-e2e-root-base-build.md`,
+ `apps/web/package.json` (`build:e2e`, `preview:e2e`),
+ `apps/web/playwright.config.ts` (`E2E_PORT`, root-base note),
+ `.github/workflows/ci.yml` (e2e job builds with `build:e2e`),
+ `apps/web/e2e/manifest.json` (harness command, server note, and
+ the E2E-02 assert updated to the current Security copy),
+ `apps/web/e2e/refresh-failure.spec.ts` (same-origin check by
+ hostname, not a hardcoded port),
+ `apps/web/e2e/unlock-lock.spec.ts` (Security copy updated),
+ `apps/web/e2e/item2-devnet-toggle.spec.ts` (Receive button names
+ per step, `.first()` on the duplicated devnet pill),
+ `apps/web/e2e/item4-qr-share.spec.ts` (Receive button names per
+ step, "Download card").
 - Skills used, read in full on the VM: documentation-and-adrs (ADR
-  0011 follows the `docs/adr/NNNN-title.md` convention, next number
-  in sequence); markdown-mermaid-writing (the one flowchart above,
-  with accessibility title and description; the repo's own doc
-  conventions take precedence over the skill's house style);
-  copywriting and copy-editing (plain human en-GB, no AI tells,
-  claims tied to live checks); test-driven-development (the E2E
-  failure was reproduced first — 3 specs failing identically at
-  30.1 s — and the fix was proved by re-running the suite);
-  webapp-testing and browser-testing-with-devtools (the
-  reproduce-inspect-diagnose-fix-verify loop, run through the
-  repository's own Playwright harness in headless Chromium, since
-  no DevTools MCP session was available to this lane).
+ 0011 follows the `docs/adr/NNNN-title.md` convention, next number
+ in sequence); markdown-mermaid-writing (the one flowchart above,
+ with accessibility title and description; the repo's own doc
+ conventions take precedence over the skill's house style);
+ copywriting and copy-editing (plain human en-GB, no AI tells,
+ claims tied to live checks); test-driven-development (the E2E
+ failure was reproduced first — 3 specs failing identically at
+ 30.1 s — and the fix was proved by re-running the suite);
+ webapp-testing and browser-testing-with-devtools (the
+ reproduce-inspect-diagnose-fix-verify loop, run through the
+ repository's own Playwright harness in headless Chromium, since
+ no DevTools MCP session was available to this lane).
 - Gates on this worktree, before the E2E change: tsc 0, eslint 0,
-  `npm audit` 0 vulnerabilities, vitest 90 files, 1,718 passed,
-  5 skipped. Gates after the change, re-run on the worktree:
-  tsc exit 0, eslint exit 0, `npm audit` 0 vulnerabilities, vitest
-  90 files, 1,718 passed, 5 skipped (identical counts).
-  `playwright.config.ts` is covered by neither tsc nor eslint
-  (tsconfig includes `src`, `vite.config.ts`, `vitest.config.ts`
-  only; the lint command covers the same set) — its validity is
-  proved by Playwright loading it in every run above.
+ `npm audit` 0 vulnerabilities, vitest 90 files, 1,718 passed,
+ 5 skipped. Gates after the change, re-run on the worktree:
+ tsc exit 0, eslint exit 0, `npm audit` 0 vulnerabilities, vitest
+ 90 files, 1,718 passed, 5 skipped (identical counts).
+ `playwright.config.ts` is covered by neither tsc nor eslint
+ (tsconfig includes `src`, `vite.config.ts`, `vitest.config.ts`
+ only; the lint command covers the same set) — its validity is
+ proved by Playwright loading it in every run above.
 - E2E proof: full suite on the root-base build, port 4213 — 18 of
-  24 passed. The 6 failing spec files were diagnosed one by one
-  from the Playwright error-context snapshots: the Ethereum
-  failover and the two Jetton price tests failed on live-network
-  pressure (TonAPI / backup-RPC reads timing out late in a long
-  run), refresh-failure on a hardcoded 4193 origin, unlock-lock on
-  a stale Security string, and the devnet toggle and QR-share specs
-  on Receive button names that changed between steps. All seven
-  failing tests were re-run individually and passed. No full-suite
-  re-run after the last spec fix was done, for the reason given in
-  gap 4.
+ 24 passed. The 6 failing spec files were diagnosed one by one
+ from the Playwright error-context snapshots: the Ethereum
+ failover and the two Jetton price tests failed on live-network
+ pressure (TonAPI / backup-RPC reads timing out late in a long
+ run), refresh-failure on a hardcoded 4193 origin, unlock-lock on
+ a stale Security string, and the devnet toggle and QR-share specs
+ on Receive button names that changed between steps. All seven
+ failing tests were re-run individually and passed. No full-suite
+ re-run after the last spec fix was done, for the reason given in
+ gap 4.
 - Lane B arrived after finalisation; gaps 21–24 added by the
-  coordinator on 2026-11-23 (commit to follow in the programme
-  branch).
+ coordinator on 2026-11-23 (commit to follow in the programme
+ branch).
 
 
 Next: Lane D.
@@ -1776,40 +1776,40 @@ rebased onto token-gaps `d47d282`), nothing pushed, no branch
 created.
 
 - Gap 1: celo/op/scroll history wired (see §1). Gap 16: derive.js
-  + daemon + extended-key extended to 20 chains (see §16). Gap 24:
-  failed-broadcast result copy fixed (see §24). Gap 11: lint gate
-  widened + root config (see §11). Gap 7: E1 expiry in the launch
-  checklist (see §7). Gap 17: 18/21-word tests added; rotation
-  recorded as a decision (see §17). Gaps 3/5/6: verified already
-  fixed and statuses updated (see §3, §5, §6). Gap 21: closed by
-  owner decision (mainnet-only watch-only). Gaps 2/9/10/12/22/23:
-  decision needed, unchanged. Gaps 13/15/18/19 (Networks copy):
-  owned by Lanes A/C, not duplicated. Gap 4/8/14/20: E2E + CDP
-  verification (see the gates below).
+ + daemon + extended-key extended to 20 chains (see §16). Gap 24:
+ failed-broadcast result copy fixed (see §24). Gap 11: lint gate
+ widened + root config (see §11). Gap 7: E1 expiry in the launch
+ checklist (see §7). Gap 17: 18/21-word tests added; rotation
+ recorded as a decision (see §17). Gaps 3/5/6: verified already
+ fixed and statuses updated (see §3, §5, §6). Gap 21: closed by
+ owner decision (mainnet-only watch-only). Gaps 2/9/10/12/22/23:
+ decision needed, unchanged. Gaps 13/15/18/19 (Networks copy):
+ owned by Lanes A/C, not duplicated. Gap 4/8/14/20: E2E + CDP
+ verification (see the gates below).
 - Skills used, read in full on the VM: test-driven-development
-  (RED-first failing tests for gaps 16 and 24; smoke test run RED
-  then GREEN), code-review-and-quality (five-axis review of each
-  fix; verification story per gap), browser-testing-with-devtools
-  (run through the repo's own Playwright/CDP harness in headless
-  Chromium, since no DevTools MCP session was available),
-  verify_before_claim (live probes, screenshots viewed by eye, no
-  partial check upgraded to a full success).
+ (RED-first failing tests for gaps 16 and 24; smoke test run RED
+ then GREEN), code-review-and-quality (five-axis review of each
+ fix; verification story per gap), browser-testing-with-devtools
+ (run through the repo's own Playwright/CDP harness in headless
+ Chromium, since no DevTools MCP session was available),
+ verify_before_claim (live probes, screenshots viewed by eye, no
+ partial check upgraded to a full success).
 - Gates on this worktree: tsc 0; `npm run build` 0; vitest (full
-  suite counts in the commit record); `npm run lint` (apps/web,
-  widened) 0; root `npm run lint` 0; `npm audit` (counts in the
-  commit record); root `npm test` (smoke + register-links) PASSED.
-  E2E: full suite on the root-base build (see gap 4 note above for
-  the run record).
+ suite counts in the commit record); `npm run lint` (apps/web,
+ widened) 0; root `npm run lint` 0; `npm audit` (counts in the
+ commit record); root `npm test` (smoke + register-links) PASSED.
+ E2E: full suite on the root-base build (see gap 4 note above for
+ the run record).
 - Registry validator note: `scripts/validate-registry.mjs` reports
-  pre-existing errors for opbnb/metis/aurora/fantom ("unknown
-  chain") on the untouched baseline too — identical with and
-  without this lane's `capabilities.json` change. Not introduced
-  by this lane, not fixed here.
+ pre-existing errors for opbnb/metis/aurora/fantom ("unknown
+ chain") on the untouched baseline too — identical with and
+ without this lane's `capabilities.json` change. Not introduced
+ by this lane, not fixed here.
 - Owner-order scope note (2026-11-23 ~21:03 IST, six phone
-  screenshots): Lanes G–J were added to the programme after this
-  lane started (Popular-chains cards, Retry-as-zero, token icons,
-  Receive step-1 redesign, create-screen single button, 'Popular
-  chains' removal, remaining token Retry, slow loading, Scan icon,
-  QR-card polish). That work overlaps gaps 3/12/14/20 but was NOT
-  briefed to this lane; it is recorded here for the coordinator,
-  not done here.
+ screenshots): Lanes G–J were added to the programme after this
+ lane started (Popular-chains cards, Retry-as-zero, token icons,
+ Receive step-1 redesign, create-screen single button, 'Popular
+ chains' removal, remaining token Retry, slow loading, Scan icon,
+ QR-card polish). That work overlaps gaps 3/12/14/20 but was NOT
+ briefed to this lane; it is recorded here for the coordinator,
+ not done here.

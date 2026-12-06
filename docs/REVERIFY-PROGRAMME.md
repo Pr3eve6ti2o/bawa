@@ -67,28 +67,28 @@ Three missed items, all fixed in place, each RED-first (a failing
 test before the fix, passing after):
 
 - **F-1 — the 40 px Receive fix was missing from the token-gaps
-  tree.** The status `<p role="status">` under the Copy/Share buttons
-  rendered unconditionally again; the UI/UX Receive rework had
-  reintroduced the empty line the owner ordered kept on 2026-11-23
-  ~14:17. Now conditional on `copyStatus !== ''`
-  (`apps/web/src/screens/receive.tsx`). The 14:17 decision note
-  saying the fix was "already in the token-gaps tree" was wrong for
-  token-gaps; the checklist corrects it.
+ tree.** The status `<p role="status">` under the Copy/Share buttons
+ rendered unconditionally again; the UI/UX Receive rework had
+ reintroduced the empty line the owner ordered kept on 2026-11-23
+ ~14:17. Now conditional on `copyStatus !== ''`
+ (`apps/web/src/screens/receive.tsx`). The 14:17 decision note
+ saying the fix was "already in the token-gaps tree" was wrong for
+ token-gaps; the checklist corrects it.
 - **F-2 — the import path had no "Continue to your send" button.**
-  Round 2 item 2 fixed the shared-link deep-link failure for create
-  only; the import flow never got the button. Added to the "Wallet
-  restored" step, mirroring create exactly
-  (`apps/web/src/screens/import-wallet.tsx`). The same-phrase "add as
-  Account N" path lands on the wallets list, where the stored link
-  still resumes through the Send tab — noted, not rebuilt.
+ Round 2 item 2 fixed the shared-link deep-link failure for create
+ only; the import flow never got the button. Added to the "Wallet
+ restored" step, mirroring create exactly
+ (`apps/web/src/screens/import-wallet.tsx`). The same-phrase "add as
+ Account N" path lands on the wallets list, where the stored link
+ still resumes through the Send tab — noted, not rebuilt.
 - **F-3 — the item-14 cannot-add chain list was never recorded.**
-  `docs/UI-UX-FIXES-PROGRAMME.md` now records the 9 added chains with
-  chainId and both verified keyless endpoints, plus the bar and the
-  exclusion reasons. Stale "40 px question awaits the owner's pick"
-  bullets corrected in the programme docs and `docs/DECISIONS.md`
-  §§10–11. No per-chain enumeration of the other 146 Core chains was
-  preserved anywhere, and none is invented; the record says so
-  plainly.
+ `docs/UI-UX-FIXES-PROGRAMME.md` now records the 9 added chains with
+ chainId and both verified keyless endpoints, plus the bar and the
+ exclusion reasons. Stale "40 px question awaits the owner's pick"
+ bullets corrected in the programme docs and `docs/DECISIONS.md`
+ §§10–11. No per-chain enumeration of the other 146 Core chains was
+ preserved anywhere, and none is invented; the record says so
+ plainly.
 
 Lane 1 gates: focused tests 47 passed; `tsc` 0; full vitest 1722
 passed / 5 skipped (baseline 1718 — the delta is exactly the 4 new
@@ -105,12 +105,12 @@ disposable unfunded test wallet (zero balances, live prices), plus a
 README:
 
 - `web-wallet-dashboard-desktop.png` (1440 px) — dashboard, live
-  prices ($61,114/BTC, $1,715.54/ETH at capture).
+ prices ($61,114/BTC, $1,715.54/ETH at capture).
 - `web-wallet-dashboard-mobile.png` (390 px) — dashboard, marked
-  "$0.00 (Partial)" because public balance and price feeds were
-  rate-limited during capture; the README section says so explicitly.
+ "$0.00 (Partial)" because public balance and price feeds were
+ rate-limited during capture; the README section says so explicitly.
 - `web-wallet-receive-desktop.png` (1440 px) — Receive step 3, QR
-  card, Bitcoin native.
+ card, Bitcoin native.
 - `web-wallet-receive-mobile.png` (390 px) — Receive step 3, QR card.
 
 All four PNGs were viewed by the lane before committing. No layout
@@ -209,24 +209,24 @@ already applied), Lane 4 `d2417a0` (clean, `d8f431a`). `tsc --noEmit`
 base: 57 files, +705/−1180.
 
 - **The one conflict (README.md, Lane 3 first commit):** Lane 3's
-  `## Screenshots` section collided with Lane 2's canonical
-  `### Screenshots` section in the same spot. Resolved by keeping
-  Lane 2's section and dropping Lane 3's — the section Lane 3's own
-  follow-up removes, referencing filenames that do not exist. Lane
-  3's other README edits in the same commit (CI badge, clone branch,
-  Help link) merged cleanly and are all in the tree.
+ `## Screenshots` section collided with Lane 2's canonical
+ `### Screenshots` section in the same spot. Resolved by keeping
+ Lane 2's section and dropping Lane 3's — the section Lane 3's own
+ follow-up removes, referencing filenames that do not exist. Lane
+ 3's other README edits in the same commit (CI badge, clone branch,
+ Help link) merged cleanly and are all in the tree.
 - **The follow-up skip:** cherry-picking `2611056` conflicted
-  because its entire content (deleting Lane 3's Screenshots section)
-  was already in the tree from the conflict resolution above. It was
-  skipped with `git cherry-pick --skip`; nothing was dropped — the
-  change it carries is present in `5898d05`.
+ because its entire content (deleting Lane 3's Screenshots section)
+ was already in the tree from the conflict resolution above. It was
+ skipped with `git cherry-pick --skip`; nothing was dropped — the
+ change it carries is present in `5898d05`.
 - **Spot-checks after the merge:** `docs/REVERIFY-CHECKLIST.md`
-  present (268 lines); 4 images under `docs/images/` plus the single
-  Screenshots section present; all Lane 3 polish files present;
-  `wallet/guards.ts` and `state/ensure-adapters.ts` present; all 12
-  vendored files absent. The cycle-check edge count moved 349 → 350
-  after the merge (Lane 1's import-wallet change adds one import
-  edge); cycles and violations stay 0.
+ present (268 lines); 4 images under `docs/images/` plus the single
+ Screenshots section present; all Lane 3 polish files present;
+ `wallet/guards.ts` and `state/ensure-adapters.ts` present; all 12
+ vendored files absent. The cycle-check edge count moved 349 → 350
+ after the merge (Lane 1's import-wallet change adds one import
+ edge); cycles and violations stay 0.
 
 
 Next: the gates.
@@ -243,11 +243,11 @@ commit), Node 22.23.4, `apps/web` unless noted:
 - `npm run lint`: 0
 - `npm audit`: 0 vulnerabilities
 - Root `npm test`: 0 (after `npm ci` in `tools/hdwallet-gen`;
-  the repo root has no `package-lock.json`, so root `npm ci` is
-  impossible — `npm ci` in `apps/web` and `tools/hdwallet-gen`
-  instead, as in prior lanes)
+ the repo root has no `package-lock.json`, so root `npm ci` is
+ impossible — `npm ci` in `apps/web` and `tools/hdwallet-gen`
+ instead, as in prior lanes)
 - `node scripts/check-wallet-cycles.mjs`: OK (103 files, 350 edges,
-  0 cycles, 0 layer violations)
+ 0 cycles, 0 layer violations)
 - `python3 tools/check-links.py`: OK (156 files)
 
 ### The true vitest baseline
@@ -276,45 +276,45 @@ Skill `repo-hygiene-scan`, read in full on the VM. Scope
 listed for a separate in-place pass.
 
 - **Scan 1 — cycles (madge):** `npx -y madge --circular
-  --extensions ts,tsx src` — **no circular dependency found**
-  (215 files processed). Confirms Lane 4 and the repo's own cycle
-  script.
+ --extensions ts,tsx src` — **no circular dependency found**
+ (215 files processed). Confirms Lane 4 and the repo's own cycle
+ script.
 - **Scan 2 — dead code (ts-prune + knip):** ts-prune reports 117
-  lines: 113 are "used in module" (exported but only used inside
-  their own file — alive, over-exported, not dead) and 4 are
-  genuinely unreferenced: the `default` exports of `vite.config.ts`
-  and `vitest.config.ts` (framework entry points, false positives),
-  `BalanceStatus` in `state/wallet-context.tsx:37` (a duplicate
-  type definition — the same union is also defined in
-  `wallet/balance-state.ts` and `state/wallet-refresh.ts` — used
-  inside its own file), and `registerLookupHandler` in
-  `wallet/tracker.ts:326` (zero references anywhere; Lane 4 already
-  flagged it as a designed extension point, not deleted). Knip
-  agrees: 4 unused files, all false positives
-  (`scripts/generate-chains.mjs` is live through the DECISIONS.md
-  gate reference, `scripts/wasm-integrity.d.mts` is a type
-  declaration, 2 `__typetests__` files are tsc type tests); 8 unused
-  dependencies — 7 `@radix-ui/*` (`react-avatar`, `react-popover`,
-  `react-progress`, `react-radio-group`, `react-select`,
-  `react-separator`, `react-toggle`) plus `react-hook-form`, all
-  orphaned by Lane 4's deletions (the deleted `form.tsx` was the
-  last `react-hook-form` importer); 35 unused exports and 24 unused
-  exported types, mostly used-in-module or test-only.
+ lines: 113 are "used in module" (exported but only used inside
+ their own file — alive, over-exported, not dead) and 4 are
+ genuinely unreferenced: the `default` exports of `vite.config.ts`
+ and `vitest.config.ts` (framework entry points, false positives),
+ `BalanceStatus` in `state/wallet-context.tsx:37` (a duplicate
+ type definition — the same union is also defined in
+ `wallet/balance-state.ts` and `state/wallet-refresh.ts` — used
+ inside its own file), and `registerLookupHandler` in
+ `wallet/tracker.ts:326` (zero references anywhere; Lane 4 already
+ flagged it as a designed extension point, not deleted). Knip
+ agrees: 4 unused files, all false positives
+ (`scripts/generate-chains.mjs` is live through the DECISIONS.md
+ gate reference, `scripts/wasm-integrity.d.mts` is a type
+ declaration, 2 `__typetests__` files are tsc type tests); 8 unused
+ dependencies — 7 `@radix-ui/*` (`react-avatar`, `react-popover`,
+ `react-progress`, `react-radio-group`, `react-select`,
+ `react-separator`, `react-toggle`) plus `react-hook-form`, all
+ orphaned by Lane 4's deletions (the deleted `form.tsx` was the
+ last `react-hook-form` importer); 35 unused exports and 24 unused
+ exported types, mostly used-in-module or test-only.
 - **Scan 3 — duplicates (jscpd):** `npx -y jscpd src --min-lines 5
-  --min-tokens 50` — 449 clone groups, **78 with both sides in
-  production code** (the rest are test files, which mirror
-  production data by design and are not duplication). Largest
-  production clusters: `wallet/adapters/btc.ts` vs `ltc.ts` (64
-  lines, 457 tokens — the UTXO adapters are near-copies),
-  `wallet/prices.ts` vs `token-prices.ts` (many groups up to 44
-  lines — the two price modules share fetch and cache logic),
-  `screens/asset-list.tsx` vs `dashboard.tsx` (60 lines),
-  `engine/destination.ts` vs `wallet/devnet.ts` (25 + 32 + 18
-  lines), `wallet/send.ts` (3 BTC pairs: UTXO validation, UTXO to
-  signing-input mapping differing in one field, fee-result
-  assembly), and `wallet/adapters/token-balances.ts` internal
-  repeats. These are consolidation candidates for a future lane,
-  not this one.
+ --min-tokens 50` — 449 clone groups, **78 with both sides in
+ production code** (the rest are test files, which mirror
+ production data by design and are not duplication). Largest
+ production clusters: `wallet/adapters/btc.ts` vs `ltc.ts` (64
+ lines, 457 tokens — the UTXO adapters are near-copies),
+ `wallet/prices.ts` vs `token-prices.ts` (many groups up to 44
+ lines — the two price modules share fetch and cache logic),
+ `screens/asset-list.tsx` vs `dashboard.tsx` (60 lines),
+ `engine/destination.ts` vs `wallet/devnet.ts` (25 + 32 + 18
+ lines), `wallet/send.ts` (3 BTC pairs: UTXO validation, UTXO to
+ signing-input mapping differing in one field, fee-result
+ assembly), and `wallet/adapters/token-balances.ts` internal
+ repeats. These are consolidation candidates for a future lane,
+ not this one.
 
 
 Next: the CDP re-verification.
@@ -330,32 +330,32 @@ unfunded wallets. Script `verify.mjs`, screenshots viewed by eye.
 **16 of 17 checks passed.**
 
 - **Lane 1 F-1, live:** Receive step 3 shows no status `<p>`
-  before any copy action (`p[role="status"]` count 0); after
-  "Copy address" the line appears with "Address copied." Viewed in
-  the screenshot.
+ before any copy action (`p[role="status"]` count 0); after
+ "Copy address" the line appears with "Address copied." Viewed in
+ the screenshot.
 - **Lane 1 F-2, live end to end:** opening
-  `/send?chain=eth&to=0x742d35Cc6634C0532925a3b844Bc454e4438f44e&amount=0.01`
-  with no wallet stores the pending link (`bawa-pending-send-link`
-  in sessionStorage); importing the phrase shows "Continue to your
-  send" on the "Wallet restored" step (viewed in the screenshot);
-  clicking it lands on `/send` with the recipient and amount
-  prefilled. The imported wallet derived the same addresses as the
-  created one (same phrase).
+ `/send?chain=eth&to=0x742d35Cc6634C0532925a3b844Bc454e4438f44e&amount=0.01`
+ with no wallet stores the pending link (`bawa-pending-send-link`
+ in sessionStorage); importing the phrase shows "Continue to your
+ send" on the "Wallet restored" step (viewed in the screenshot);
+ clicking it lands on `/send` with the recipient and amount
+ prefilled. The imported wallet derived the same addresses as the
+ created one (same phrase).
 - **Lane 4 spot-checks, live:** dashboard renders at 390, 820,
-  1440 and 1919 with no horizontal overflow anywhere; Send renders;
-  the Add Token dialog opens from the dashboard; the watch-only
-  import tab renders.
+ 1440 and 1919 with no horizontal overflow anywhere; Send renders;
+ the Add Token dialog opens from the dashboard; the watch-only
+ import tab renders.
 - **Mobile dashboard re-shoot (one attempt):** still "$0.00
-  (Partial)" — CoinGecko 429s and TronGrid 403s in the console; the
-  shared VM egress was still rate-limited. The desktop dashboard
-  showed "(Partial)" in the same run. This is the app's honest
-  degraded-network state, not a layout defect: layout, live prices
-  where they loaded ($61,223/BTC, $1,722.08/ETH on mobile) and zero
-  balances all render correctly. Lane 2's shot stays, as the README
-  already states. No further retakes were attempted.
+ (Partial)" — CoinGecko 429s and TronGrid 403s in the console; the
+ shared VM egress was still rate-limited. The desktop dashboard
+ showed "(Partial)" in the same run. This is the app's honest
+ degraded-network state, not a layout defect: layout, live prices
+ where they loaded ($61,223/BTC, $1,722.08/ETH on mobile) and zero
+ balances all render correctly. Lane 2's shot stays, as the README
+ already states. No further retakes were attempted.
 - Console errors across all runs are external-feed noise (CoinGecko
-  rate-limit, TronGrid CORS/403, one CSP meta warning). No
-  pageerrors, no app exceptions.
+ rate-limit, TronGrid CORS/403, one CSP meta warning). No
+ pageerrors, no app exceptions.
 
 Not re-proven live by this programme: the review and sign steps
 (CDP-unverified, vitest only), the live camera scan path (needs the
@@ -391,16 +391,16 @@ Next: the preview and Pages pointers.
 In this section you will find the preview and Pages pointers.
 
 - Durable preview: GitHub Pages — https://pr3eve6ti2o.github.io/bawa/
-  — serves the saved adopt-proper-based build. It does **not**
-  include this programme: the reverify work lives on
-  `panel-rebuild/token-gaps` only. To preview the programme, check
-  out `panel-rebuild/token-gaps` and run the web starter locally
-  (`apps/web`: `npm ci`, `npm run dev`).
+ — serves the saved adopt-proper-based build. It does **not**
+ include this programme: the reverify work lives on
+ `panel-rebuild/token-gaps` only. To preview the programme, check
+ out `panel-rebuild/token-gaps` and run the web starter locally
+ (`apps/web`: `npm ci`, `npm run dev`).
 - The merge lane minted a hash-verified Pinggy tunnel for the merged
-  tree (see the coordinator's report for the link). Free tunnels
-  expire within about an hour and resolve IPv6-only; the owner's DNS
-  cannot resolve them. Do not rely on a tunnel link as the durable
-  preview.
+ tree (see the coordinator's report for the link). Free tunnels
+ expire within about an hour and resolve IPv6-only; the owner's DNS
+ cannot resolve them. Do not rely on a tunnel link as the durable
+ preview.
 
 
 Next: what is still open.
@@ -430,7 +430,7 @@ not listed here (see `docs/REVERIFY-CHECKLIST.md`).
 
 **Update (2026-12-01, docs-refresh Lane D):** history I&V is now 26 chains in both the registry and `chains.ts` — Lane 3 discrepancy (1) above is closed (the registry agrees with `chains.ts` at 26). The live site now serves main `41091d58` (`index-BS8f8g4v.js`), not the token-gaps `1a85258` build named above.
 
-**Update (2026-12-04, docs-refresh-2, rebased onto cafe6cf0):** history I&V is now 30 chains in `chains.ts` (BSC + Base joined 2026-12-04 — BSC via NodeReal MegaNode, Base via the Ankr Advanced API multichain; Aptos + Starknet joined earlier the same day, allowlist Lane B2) — but the registry still records 26, so Lane 3 discrepancy (1) is open again in the registry direction (app ahead by 4) until `capabilities.json` is regenerated. (Resolved 2026-12-05, docs-refresh-3: the registry is regenerated — history IMPLEMENTED_AND_VERIFIED for 30 chains, 23 tokens — so Lane 3 discrepancy (1) is closed in the registry direction; `node scripts/validate-registry.mjs` PASS.) The live site now serves main `cafe6cf0` (`index-CUfsEb2B.js`, gh-pages `d83dc134`, republished 2026-12-04). (Update 2026-12-05, docs-refresh-3: the live site now serves main `1f8bcb64` (`index-CePS6jUg.js`, gh-pages `b3956e10`, republished 2026-12-05).)
+**Update (2026-12-04, docs-refresh-2, rebased onto cafe6cf0):** history I&V is now 30 chains in `chains.ts` (BSC + Base joined 2026-12-04, BSC via NodeReal MegaNode, Base via the Ankr Advanced API multichain; Aptos + Starknet joined earlier the same day, allowlist Lane B2), but the registry still records 26, so Lane 3 discrepancy (1) is open again in the registry direction (app ahead by 4) until `capabilities.json` is regenerated. (Resolved 2026-12-05, docs-refresh-3: the registry is regenerated, history IMPLEMENTED_AND_VERIFIED for 30 chains, 23 tokens, so Lane 3 discrepancy (1) is closed in the registry direction; `node scripts/validate-registry.mjs` PASS.) The live site now serves main `cafe6cf0` (`index-CUfsEb2B.js`, gh-pages `d83dc134`, republished 2026-12-04). (Update 2026-12-05, docs-refresh-3: the live site now serves main `1f8bcb64` (`index-CePS6jUg.js`, gh-pages `b3956e10`, republished 2026-12-05).)
 **Update (2026-12-04, fix-remainders R1-pins lane):** history I&V is 26 chains. The live site now serves main `d436dfe3` (`index-CIFdVPkO.js`, gh-pages `5e2b8499`, republished 2026-12-04) — the post-republish tip the 2026-12-03 update left as a follow-up.
 
 **Update (2026-12-03, final re-pin pass):** history I&V is 26 chains. The live site still serves main `4f9b33d9` (`index-BNPSPtru.js`, gh-pages `ba312f8f`) until the fix-audit-3 merge is republished; no new gh-pages tip is invented here — the post-republish tip is a coordinator follow-up.
@@ -438,79 +438,79 @@ not listed here (see `docs/REVERIFY-CHECKLIST.md`).
 **Update (2026-12-02, fix-audit-3 Lane B):** history I&V is 26 chains, not 27 — the 27 in the 2026-12-01 note above was already wrong at that pin (Base is history-blocked; see fix-audit-3 C-M15/C-M44). The live site now serves main `4f9b33d9` (`index-BNPSPtru.js`, gh-pages `ba312f8f`).
 
 - **Lane 3's three discrepancies, recorded not resolved:**
-  (1) SOL/LTC/DOGE history: `chains.ts` records history verified,
-  `registry/capabilities.json` records it NOT_SUPPORTED for all 18
-  additional chains. Which source is right needs re-verification.
-  ✓ (1) RESOLVED (see "Resolved since" above): the registry now records history I&V including sol, doge and ltc (`registry/capabilities.json`, v4). (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
-  (2) Web vitest count: Round 2 recorded 1697, four first-hand runs
-  on the tip measure 1718 (see "The true vitest baseline"). (3)
-  ADR-0007's 2026-11-20 amendment says 12 unique CoinGecko ids for
-  the original 13 chains; the current `prices.ts` map yields 10 for
-  those 13. The 2026-11-23 amendment states the current verified map
-  (15 unique for 22); the old amendment was left as written.
+ (1) SOL/LTC/DOGE history: `chains.ts` records history verified,
+ `registry/capabilities.json` records it NOT_SUPPORTED for all 18
+ additional chains. Which source is right needs re-verification.
+ ✓ (1) RESOLVED (see "Resolved since" above): the registry now records history I&V including sol, doge and ltc (`registry/capabilities.json`, v4). (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
+ (2) Web vitest count: Round 2 recorded 1697, four first-hand runs
+ on the tip measure 1718 (see "The true vitest baseline"). (3)
+ ADR-0007's 2026-11-20 amendment says 12 unique CoinGecko ids for
+ the original 13 chains; the current `prices.ts` map yields 10 for
+ those 13. The 2026-11-23 amendment states the current verified map
+ (15 unique for 22); the old amendment was left as written.
 - **Reference-repo link still missing.** The owner never named the
-  repo or attached a link for the README showcase (item A). No layout
-  from it was used or invented. What depends on the link, once it
-  arrives: whether the README's section order, the docs landing
-  structure or the screenshots section should mirror that repo's
-  layout, and any visual or structural convention it sets.
+ repo or attached a link for the README showcase (item A). No layout
+ from it was used or invented. What depends on the link, once it
+ arrives: whether the README's section order, the docs landing
+ structure or the screenshots section should mirror that repo's
+ layout, and any visual or structural convention it sets.
 - **`send.ts` / `core.ts` split — still open.** ✓ RESOLVED (see "Resolved since" above): marketing-fix Lane 2 created `wallet/signing-intent.ts`. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.) The intent section
-  of `core.ts` is entangled with `core.ts`-private helpers and the
-  secret-handling path (`withSigningKey` wipes key bytes). A future
-  lane should move only the pure intent-value model to
-  `wallet/signing-intent.ts` and leave key-touching operations in
-  `core.ts`. The jscpd scan adds three more BTC near-duplicates in
-  `send.ts` to that lane's scope.
-- **`wallet-refresh.ts` re-wire — still open.** ✓ RESOLVED — moot (see "Resolved since" above): fix-all Lane H deleted `wallet-refresh.ts` (823 lines). (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.) `createRefresh` is
-  imported by nothing except its own tests; the context runs its own
-  inline refresh. The gaps are measured: 4 hardcoded chains vs 21
-  registry chains, mainnet-only vs devnet-aware, no
-  `refreshing`/`stale` flags or balance cache, different retry
-  policy. Wiring it in would change refresh behaviour for 18 chains,
-  devnet mode, caching and the stale/refreshing UI flags — a
-  functional change, not polish.
+ of `core.ts` is entangled with `core.ts`-private helpers and the
+ secret-handling path (`withSigningKey` wipes key bytes). A future
+ lane should move only the pure intent-value model to
+ `wallet/signing-intent.ts` and leave key-touching operations in
+ `core.ts`. The jscpd scan adds three more BTC near-duplicates in
+ `send.ts` to that lane's scope.
+- **`wallet-refresh.ts` re-wire, still open.** ✓ RESOLVED, moot (see "Resolved since" above): fix-all Lane H deleted `wallet-refresh.ts` (823 lines). (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.) `createRefresh` is
+ imported by nothing except its own tests; the context runs its own
+ inline refresh. The gaps are measured: 4 hardcoded chains vs 21
+ registry chains, mainnet-only vs devnet-aware, no
+ `refreshing`/`stale` flags or balance cache, different retry
+ policy. Wiring it in would change refresh behaviour for 18 chains,
+ devnet mode, caching and the stale/refreshing UI flags — a
+ functional change, not polish.
 - **Unwired modules (Lane 4):** `engine/destination.ts`,
-  `wallet/adapters/confirmation.ts`, `wallet/evm-typed-data.ts`,
-  `wallet/secret-handoff.ts` — wire them, or delete them by explicit
-  decision. Largest remaining dead-looking surface (1277 lines
-  combined).
-  ✓ RESOLVED (see "Resolved since" above): all four were deleted by fix-all Lane H. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
+ `wallet/adapters/confirmation.ts`, `wallet/evm-typed-data.ts`,
+ `wallet/secret-handoff.ts` — wire them, or delete them by explicit
+ decision. Largest remaining dead-looking surface (1277 lines
+ combined).
+ ✓ RESOLVED (see "Resolved since" above): all four were deleted by fix-all Lane H.
 - **Unused dependencies (merge-lane knip run):** 7 `@radix-ui/*`
-  packages plus `react-hook-form` have no importer left.
-  `package.json` + lockfile cleanup is a separate change; it needs
-  the owner's word only in the sense that it touches dependencies,
-  not because anything is blocked.
-  ✓ RESOLVED (see "Resolved since" above): the 7 orphaned `@radix-ui/*` packages plus `react-hook-form` are gone (5 Radix packages remain: checkbox, label, slot, switch, tabs). (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
+ packages plus `react-hook-form` have no importer left.
+ `package.json` + lockfile cleanup is a separate change; it needs
+ the owner's word only in the sense that it touches dependencies,
+ not because anything is blocked.
+ ✓ RESOLVED (see "Resolved since" above): the 7 orphaned `@radix-ui/*` packages plus `react-hook-form` are gone (5 Radix packages remain: checkbox, label, slot, switch, tabs).
 - **jscpd production clusters (merge lane):** btc/ltc adapters,
-  prices/token-prices, asset-list/dashboard, destination/devnet —
-  consolidation candidates for a future lane.
+ prices/token-prices, asset-list/dashboard, destination/devnet —
+ consolidation candidates for a future lane.
 - **Mobile dashboard clean re-shoot:** the README mobile shot still
-  shows "(Partial)". Re-shoot in a quiet window when the shared
-  egress is calm.
-  ✓ RESOLVED (see "Resolved since" above): the README mobile dashboard shot was re-shot clean (marketing-fix Lane 4). (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
+ shows "(Partial)". Re-shoot in a quiet window when the shared
+ egress is calm.
+ ✓ RESOLVED (see "Resolved since" above): the README mobile dashboard shot was re-shot clean (marketing-fix Lane 4).
 - **Checklist follow-ups O-01–O-12** (`docs/REVERIFY-CHECKLIST.md`):
-  E2E harness vs `base: '/bawa/'` (2 specs fail at boot — needs a
-  decision); devnet Issues 5 and 6 (deep-audit Lane B is checking
-  Issues 5–10); BTC/ETH/TRX faucets captcha-blocked (owner-side
-  only); non-zero DOGE watch-row render unproven; E2E-03/06
-  stable-network run and 1919 settled-dashboard widths; review and
-  sign steps CDP-unverified; live camera scan path (owner's phone);
-  Receive tagline removed (restore it somewhere, or leave it
-  removed); word grid at 1024 px (~34 px slack); publish the new
-  desktop build to GitHub Pages vs leave Pages on the saved
-  `67c48e2` build (offered 2026-11-22 ~18:26, never answered);
-  README wallet-UI showcase (blocked on the reference-repo link).
-  ✓ PARTLY RESOLVED (see "Resolved since" above): the E2E harness was fixed by deep-audit Lane E; devnet Issues 5 and 6 are closed/fixed (deep-audit Lane B); the Receive tagline was restored by fix-all Lane H; GitHub Pages now serves the token-gaps build (`1a85258`), not the saved `67c48e2` build; review/sign is closed by the first live mainnet send 2026-11-29 (see `docs/REVERIFY-CHECKLIST.md` O-07). Still open: faucets, DOGE watch-row, E2E-03/06, 1919 widths, live camera scan, word grid, reference-repo link. (Marked by fix-audit-3 Lane F, 2026-12-02, 1F-F18.)
+ E2E harness vs `base: '/bawa/'` (2 specs fail at boot — needs a
+ decision); devnet Issues 5 and 6 (deep-audit Lane B is checking
+ Issues 5–10); BTC/ETH/TRX faucets captcha-blocked (owner-side
+ only); non-zero DOGE watch-row render unproven; E2E-03/06
+ stable-network run and 1919 settled-dashboard widths; review and
+ sign steps CDP-unverified; live camera scan path (owner's phone);
+ Receive tagline removed (restore it somewhere, or leave it
+ removed); word grid at 1024 px (~34 px slack); publish the new
+ desktop build to GitHub Pages vs leave Pages on the saved
+ `67c48e2` build (offered 2026-11-22 ~18:26, never answered);
+ README wallet-UI showcase (blocked on the reference-repo link).
+ ✓ PARTLY RESOLVED (see "Resolved since" above): the E2E harness was fixed by deep-audit Lane E; devnet Issues 5 and 6 are closed/fixed (deep-audit Lane B); the Receive tagline was restored by fix-all Lane H; GitHub Pages now serves the token-gaps build (`1a85258`), not the saved `67c48e2` build; review/sign is closed by the first live mainnet send 2026-11-29 (see `docs/REVERIFY-CHECKLIST.md` O-07). Still open: faucets, DOGE watch-row, E2E-03/06, 1919 widths, live camera scan, word grid, reference-repo link.
 - Out of scope, unchanged: M-39 (GUI TON withdrawal), broadcast
-  authorisation (mainnet broadcast still disabled), Android Gradle
-  build (no SDK/JDK on gray-pinee), merging any branch into
-  adopt-proper or main.
+ authorisation (mainnet broadcast still disabled), Android Gradle
+ build (no SDK/JDK on gray-pinee), merging any branch into
+ adopt-proper or main.
 
-  Correction (2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F14):
-  "mainnet broadcast still disabled" no longer holds — EVM broadcast is
-  implemented via the single Send tap (DECISIONS.md §73); the first live
-  mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b…682a05`).
-  Non-EVM chains still cannot broadcast.
+ Correction (2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F14):
+ "mainnet broadcast still disabled" no longer holds — EVM broadcast is
+ implemented via the single Send tap (DECISIONS.md §73); the first live
+ mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b…682a05`).
+ Non-EVM chains still cannot broadcast.
 
 
 Next: safety.
