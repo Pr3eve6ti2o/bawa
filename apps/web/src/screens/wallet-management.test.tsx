@@ -514,20 +514,19 @@ describe('wallet management — vault account selection', () => {
       const aboutSummary = about?.querySelector('summary');
       expect(aboutSummary?.className).toContain('min-h-11');
       expect(aboutSummary?.className).toContain('py-3.5');
-      const securityLink = [...mounted.div.querySelectorAll('a[href="/security"]')].find(
-        (a) => a.textContent?.includes('Security settings'),
-      );
-      expect(securityLink?.textContent).toContain('Security settings');
-      expect(securityLink?.className).toContain('py-3.5');
-      expect(securityLink?.className).toContain('-my-3.5');
-      // The second security-settings link lives inside the (closed)
-      // "How accounts work" disclosure — same 44px treatment, so it
-      // is a full target when the disclosure is opened.
-      const securityLinkLower = [...mounted.div.querySelectorAll('a[href="/security"]')].find(
-        (a) => a.textContent?.includes('security settings'),
-      );
-      expect(securityLinkLower?.className).toContain('py-3.5');
-      expect(securityLinkLower?.className).toContain('-my-3.5');
+      // Both Security settings links — the vault-card one and the one
+      // inside the (closed) "How accounts work" disclosure — carry
+      // the same 44px treatment, so each is a full target when shown.
+      // (The disclosure link used to read "security settings" in
+      // lowercase; the copy is "Security settings" on both now, so
+      // the test asserts the pair instead of casing them apart.)
+      const securityLinks = [...mounted.div.querySelectorAll('a[href="/security"]')];
+      expect(securityLinks.length).toBe(2);
+      for (const link of securityLinks) {
+        expect(link.textContent).toContain('Security settings');
+        expect(link.className).toContain('py-3.5');
+        expect(link.className).toContain('-my-3.5');
+      }
       const assetsLink = mounted.div.querySelector('a[href="/assets"]');
       expect(assetsLink?.textContent).toContain('all assets');
       expect(assetsLink?.className).toContain('py-3.5');
@@ -850,6 +849,14 @@ describe('wallet management — accounts list and bulk creation', () => {
     try {
       expect(mounted.div.textContent).toContain(
         "You don't have a wallet yet",
+      );
+      // Deep Audit 2 (D-F13): with no vault the card subtitle must
+      // not claim the vault is "Made from your recovery phrase".
+      expect(mounted.div.textContent).toContain(
+        'Your accounts live here, made from one recovery phrase.',
+      );
+      expect(mounted.div.textContent).not.toContain(
+        'Made from your recovery phrase.',
       );
       expect(
         mounted.div.querySelector('a[href="/create-wallet"]'),

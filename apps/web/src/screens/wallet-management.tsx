@@ -520,7 +520,13 @@ export function WalletManagementScreen() {
               of one vault, not three loose blocks. */}
           <CardTitle>Your vault</CardTitle>
           <p className="text-sm text-muted-foreground">
-            Made from your recovery phrase. One phrase, every account.
+            {/* Deep Audit 2 (D-F13): the subtitle used to claim the
+                vault is "Made from your recovery phrase" directly
+                above "You don't have a wallet of your own yet" — it
+                described a vault the user does not have. */}
+            {hasVault
+              ? 'Made from your recovery phrase. One phrase, every account.'
+              : 'Your accounts live here, made from one recovery phrase.'}
           </p>
         </CardHeader>
         <CardContent className="space-y-4">
