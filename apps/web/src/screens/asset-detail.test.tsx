@@ -57,9 +57,16 @@ vi.mock('../wallet/chains', async (importOriginal) => {
 // Lane 4 (UX-major, data): the lazy chart is stubbed here so the
 // detail tests never fire a live CoinGecko market-chart fetch; the
 // chart's own states are covered by price-chart.test.tsx
-// (TEST-DATA-006).
+// (TEST-DATA-006). Calls are recorded so the grouped detail can
+// assert which CoinGecko id its chart receives (Deep Audit 2, A UG-1).
+const priceChartCalls = vi.hoisted(
+  () => [] as Array<{ coingeckoId: string | null; label: string }>,
+);
 vi.mock('./price-chart', () => ({
-  PriceChart: () => null,
+  PriceChart: (props: { coingeckoId: string | null; label: string }) => {
+    priceChartCalls.push(props);
+    return null;
+  },
 }));
 
 // F5 (polish, D6): the token-history direct fetch is stubbed — the
@@ -1886,6 +1893,13 @@ describe('asset detail screen', () => {
     try {
       const heading = mounted.div.querySelector('h1');
       expect(heading?.textContent).toBe('USDT');
+      // Deep Audit 2 (A UG-1): the grouped detail renders the
+      // 7-day price chart for the group's CoinGecko id — USDT's
+      // first member record carries 'tether'.
+      expect(priceChartCalls.at(-1)).toEqual({
+        coingeckoId: 'tether',
+        label: 'Tether USD',
+      });
       expect(mounted.div.textContent).toContain('Tether USD');
       expect(mounted.div.textContent).toContain('3.5 USDT');
       expect(mounted.div.textContent).toContain('3 holdings across 3 chains');

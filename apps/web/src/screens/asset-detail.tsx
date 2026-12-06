@@ -2039,6 +2039,21 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
   const primaryRecord = memberRecords.find((record) => isDefaultToken(record))
     ?? memberRecords[0];
 
+  // Deep Audit 2 (A UG-1): the grouped detail had no price chart
+  // while the single detail does. The chart's CoinGecko id is the
+  // first token member's id, or the native chain's PRICE_IDS id
+  // when the group is native-only. No id means no chart data, and
+  // the chart says so honestly (same as the single detail).
+  const groupedChartCoingeckoId = (() => {
+    const tokenId = memberRecords.find(
+      (record) => record.coingeckoId !== null,
+    )?.coingeckoId;
+    if (tokenId !== undefined) return tokenId;
+    const nativeMember = members.find((member) => member.isNative);
+    if (nativeMember === undefined) return null;
+    return PRICE_IDS[nativeMember.chain] ?? null;
+  })();
+
   if (members.length === 0) {
     return (
       <div className="space-y-4 px-4 py-8">
@@ -2112,6 +2127,16 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
           ) : null}
         </CardContent>
       </Card>
+
+      {/* Deep Audit 2 (A UG-1): the 7-day price chart, lazy-loaded
+          like the single detail's — the grouped detail had none. */}
+      <Suspense
+        fallback={
+          <Skeleton className="h-[280px] w-full" label="Loading price chart…" />
+        }
+      >
+        <PriceChart coingeckoId={groupedChartCoingeckoId} label={displayName} />
+      </Suspense>
 
       {/* The chain filter: All, then one chip per chain the token is
           held on. The per-chain cards below are the breakdown.
