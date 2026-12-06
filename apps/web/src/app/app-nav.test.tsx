@@ -86,7 +86,7 @@ describe('app nav — focused flows and sidebar collapse (Lane A)', () => {
   });
 
   it('collapses the sidebar to an icon rail and back', async () => {
-    const mounted = await mountApp('/', 'Your wallet');
+    const mounted = await mountApp('/', 'Welcome to Bawa');
     try {
       const aside = () => mounted.div.querySelector('aside');
       expect(aside()?.className).toContain('desktop:w-[224px]');
@@ -113,7 +113,7 @@ describe('app nav — focused flows and sidebar collapse (Lane A)', () => {
     // Phase 11, Lane F: the bottom nav is the template's nav — Send
     // takes its slot only where the template keeps send on (four
     // slots under a receive-only template).
-    const mounted = await mountApp('/', 'Your wallet');
+    const mounted = await mountApp('/', 'Welcome to Bawa');
     try {
       // Two navs share the label: the desktop sidebar (first in the DOM)
       // and the mobile bottom nav (second).

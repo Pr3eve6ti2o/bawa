@@ -35,7 +35,7 @@ export function WelcomeScreen() {
           // since the S4 rescale, so the face is explicit here.
           className="mt-3 font-display text-title-lg font-bold tracking-tight text-ink"
         >
-          Your wallet
+          Welcome to <span className="bawa-marker">Bawa</span>
         </h1>
         <p className="mt-2 max-w-xl text-base text-ink">
           One recovery phrase for 87 chains. Your keys never leave this device.
