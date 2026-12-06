@@ -96,7 +96,7 @@ import {
   formatNativeAmount,
   formatNativeWithSymbolCapped,
 } from '../wallet/chain-amount-format';
-import { DEFAULT_TOKENS, isVerifiedToken, tokenKey, tokenKeyOf, verificationSourceOf, verifiedSourceLabel } from '../wallet/tokens';
+import { DEFAULT_TOKENS, tokenKey, tokenKeyOf } from '../wallet/tokens';
 import {
   isFreshQuote,
   usdPriceToMinorUnitsPerWhole,
@@ -267,18 +267,6 @@ function TokenChips({
   const visible = choices.filter((choice) =>
     choice.symbol.toLowerCase().includes(needle),
   );
-  // Deep Audit 2 (B-F8): the check's meaning lived only in a hover
-  // tooltip — undiscoverable on touch. A visible legend names it.
-  const anyVerified = visible.some((choice) => {
-    if (choice.kind !== 'token') return false;
-    const record =
-      DEFAULT_TOKENS.find(
-        (token) =>
-          token.chain === chain &&
-          token.contract.toLowerCase() === choice.contract.toLowerCase(),
-      ) ?? null;
-    return record !== null && isVerifiedToken(record);
-  });
   return (
     <div className="space-y-2">
       <Input
@@ -300,41 +288,13 @@ function TokenChips({
         // sides are on one chain, is marked, not silently quotable —
         // the same-pair guard above blocks it, and the chip says so.
         const isFromToken = disabledKeys?.has(choiceKey(choice)) ?? false;
-        // Lane 3A: the verified mark is the real contract-address
-        // rule (isVerifiedToken — a curated default is verified), never
-        // the name or symbol alone. The native coin is the chain's own
-        // coin, not a token, so it carries no mark.
-        const record =
-          choice.kind === 'token'
-            ? (DEFAULT_TOKENS.find(
-                (token) =>
-                  token.chain === chain &&
-                  token.contract.toLowerCase() ===
-                    choice.contract.toLowerCase(),
-              ) ?? null)
-            : null;
-        const verified = record !== null && isVerifiedToken(record);
-        // S4-03: the chip's tooltip names the real source — the old
-        // text hardcoded "curated list" even for a token verified by
-        // its CoinGecko listing. The visible mark stays the plain
-        // "Verified" (sr-only here, a check icon on screen).
-        const verifiedSource =
-          record !== null ? verificationSourceOf(record) : null;
-        const verifiedTitle =
-          verified && verifiedSource !== null
-            ? `Verified by contract address — ${verifiedSourceLabel(verifiedSource)}`
-            : undefined;
         return (
           <button
             key={choiceKey(choice)}
             type="button"
             aria-pressed={isSelected}
             disabled={isFromToken}
-            title={
-              isFromToken
-                ? 'Same token as From — pick a different token or network'
-                : verifiedTitle
-            }
+            title={isFromToken ? 'Same token as From — pick a different token or network' : undefined}
             onClick={() => onSelect(choice)}
             className={`flex min-h-11 items-center gap-2 rounded-flat-sm border border-ink px-3 py-2 text-sm font-medium ${
               isSelected ? 'bg-sun' : 'bg-paper'
@@ -346,15 +306,6 @@ function TokenChips({
               <TokenLogo symbol={choice.symbol} size={24} />
             )}
             {choice.symbol}
-            {verified && (
-              <span
-                title={verifiedTitle}
-                className="inline-flex items-center"
-              >
-                <BawaIcon name="check" className="size-4" aria-hidden="true" />
-                <span className="sr-only">Verified</span>
-              </span>
-            )}
           </button>
         );
       })}
@@ -362,11 +313,6 @@ function TokenChips({
       {visible.length === 0 && (
         <p className="text-sm text-muted-foreground">
           No token matches that search.
-        </p>
-      )}
-      {anyVerified && (
-        <p className="text-xs text-muted-foreground">
-          ✓ = verified by contract address.
         </p>
       )}
     </div>

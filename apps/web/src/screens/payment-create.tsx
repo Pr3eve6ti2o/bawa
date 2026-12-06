@@ -64,7 +64,6 @@ import { useTokenPrices } from '../wallet/token-prices';
 import {
   DEFAULT_TOKENS,
   isDefaultToken,
-  isVerifiedToken,
   shortContract,
   tokenKeyOf,
   tokenSlug,
@@ -91,7 +90,6 @@ import {
 import { DEVNET_PAYMENT_CHAINS, payablePaymentChains } from '../wallet/payment-chains';
 import { ChainLogo, TokenLogo } from './token-logo';
 import { Alert, AlertDescription } from '../ui/components/alert';
-import { Badge } from '../ui/components/badge';
 import { Button } from '../ui/components/button';
 import { CopyButton } from '../ui/components/copy-button';
 import { BawaIcon } from '../ui/components/icons';
@@ -1023,18 +1021,6 @@ export function PaymentCreateScreen() {
                               />
                               <span className="min-w-0 flex-1 truncate">
                                 {candidate.name} · {candidate.symbol}
-                                {isVerifiedToken(candidate) ? (
-                                  <Badge
-                                    size="sm"
-                                    variant="success"
-                                    className="ml-2 whitespace-nowrap"
-                                    icon={<BawaIcon name="check" aria-hidden="true" />}
-                                  >
-                                    Verified
-                                  </Badge>
-                                ) : (
-                                  <span className="ml-2">Unverified</span>
-                                )}
                                 <span className="font-normal text-ink">
                                   {` · ${config.displayName} · ${shortContract(candidate.contract)}`}
                                 </span>

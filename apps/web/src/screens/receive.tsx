@@ -50,7 +50,6 @@ import { buildBawaSendLink, buildPaymentUri, DEFAULT_QR_CARD_TEMPLATE, QR_CARD_T
 import {
   DEFAULT_TOKENS,
   isDefaultToken,
-  isVerifiedToken,
   orderAssetsByBalance,
   resolveTokenByTickerOrName,
   shortContract,
@@ -68,9 +67,7 @@ import { QrCard, QrCardPageFooter, QrCardPageHeader, qrCardSubtitle, qrCardTitle
 import { ChainLogo, TokenLogo, chainLogoFor, qrCardHeaderLogoFor, tokenLogoFor } from './token-logo';
 import { TokenPickerRow } from './token-picker-row';
 import { Alert, AlertDescription } from '../ui/components/alert';
-import { Badge } from '../ui/components/badge';
 import { Button } from '../ui/components/button';
-import { BawaIcon } from '../ui/components/icons';
 import { Card } from '../ui/components/card';
 import { Input } from '../ui/components/input';
 import { Label } from '../ui/components/label';
@@ -1381,8 +1378,7 @@ export function ReceiveScreen() {
                 >
                   {/* Deep Audit 2 (E-F14): the row used to join its
                       parts with literal "·" separators, so a wrap
-                      stranded one at a line end ("USD Coin · USDC ✓
-                      Verified ·"). Each part is a nowrap unit now,
+                      stranded one at a line end. Each part is a nowrap unit now,
                       and the row wraps between units, never inside
                       one. */}
                   <span className="flex flex-wrap items-center gap-x-2">
@@ -1390,11 +1386,6 @@ export function ReceiveScreen() {
                       <span className="min-w-0 truncate">{token.name}</span>
                       <span className="shrink-0 whitespace-nowrap">{` · ${token.symbol}`}</span>
                     </span>
-                    {isVerifiedToken(token) ? (
-                      <Badge size="sm" className="shrink-0 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />}>Verified</Badge>
-                    ) : (
-                      <span className="shrink-0">Unverified</span>
-                    )}
                     <span className="shrink-0 whitespace-nowrap font-normal text-ink">
                       {`${tokenConfig.displayName} · ${shortContract(token.contract)}`}
                     </span>
@@ -1420,14 +1411,6 @@ export function ReceiveScreen() {
       <p className="flex items-center justify-between gap-3 text-base text-ink">
         <span>
           {`${config.displayName} · ${assetSymbol}`}
-          {/* Lane 1: the selected token's verified state on the
-              details step (the QR card itself is Lane 5's). */}
-          {effectiveToken !== null &&
-            (isVerifiedToken(effectiveToken) ? (
-              <Badge size="sm" className="ml-2 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />}>Verified</Badge>
-            ) : (
-              <span className="ml-2">Unverified</span>
-            ))}
         </span>
         <Button type="button" variant="secondary" onClick={() => setStep('token')}>
           Back

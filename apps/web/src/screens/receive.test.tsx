@@ -1017,7 +1017,7 @@ describe('receive screen', () => {
     }
   });
 
-  it('shows the full token list with verified ticks and short contracts', async () => {
+  it('shows the full token list with short contracts and no Verified mark', async () => {
     setWallet();
     const mounted = await mountScreen();
     try {
@@ -1026,8 +1026,9 @@ describe('receive screen', () => {
       expect(mounted.div.textContent).toContain('USD Coin');
       expect(mounted.div.textContent).toContain('Tether USD');
       expect(mounted.div.textContent).toContain('ChainLink Token');
-      // Verified tick + short contract under the token.
-      expect(mounted.div.textContent).toContain('Verified');
+      // Short contract under the token, and no Verified mark anywhere.
+      expect(mounted.div.textContent).not.toContain('Verified');
+      expect(mounted.div.textContent).not.toContain('Unverified');
       expect(mounted.div.textContent).toContain('0xA0b8…eB48');
       expect(mounted.div.textContent).toContain('Add token');
     } finally {
@@ -1035,10 +1036,10 @@ describe('receive screen', () => {
     }
   });
 
-  it('shows Unverified on an unlisted token in the picker', async () => {
-    // Lane 1: a user-added token with no CoinGecko listing says
-    // Unverified on its picker row — the filter results carry the
-    // mark too, since they render the same rows.
+  it('shows no Verified mark on an unlisted token in the picker', async () => {
+    // Lane 1 (follow-up): a user-added token with no CoinGecko
+    // listing carries no Verified mark on its picker row — the
+    // filter results render the same rows, so neither does.
     setWallet({
       customTokens: [
         {
@@ -1058,7 +1059,7 @@ describe('receive screen', () => {
       const row = [...mounted.div.querySelectorAll('li')].find((li) =>
         li.textContent?.includes('Unlisted Token'),
       );
-      expect(row?.textContent).toContain('Unverified');
+      expect(row?.textContent).not.toContain('Unverified');
       // 1B-F02: no 'Verified' badge (see add-token.test.tsx).
       expect(row?.textContent).not.toContain('Verified');
     } finally {

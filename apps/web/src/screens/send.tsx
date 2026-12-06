@@ -13,7 +13,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { AddressIdenticon } from '../ui/components/address-identicon';
-import { Badge } from '../ui/components/badge';
 import { Button } from '../ui/components/button';
 import { BawaIcon, ScanIcon } from '../ui/components/icons';
 import { Input } from '../ui/components/input';
@@ -78,7 +77,6 @@ import {
 import {
   DEFAULT_TOKENS,
   isDefaultToken,
-  isVerifiedToken,
   orderAssetsByBalance,
   tokenKey,
   tokenKeyOf,
@@ -2956,14 +2954,6 @@ export function SendScreen() {
                   }
                 >
                   {label}
-                  {/* Lane 1: the verified mark on every picker row —
-                      an unverified token reads "Unverified". */}
-                  {token !== null &&
-                    (isVerifiedToken(token) ? (
-                      <Badge size="sm" className="ml-2 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />}>Verified</Badge>
-                    ) : (
-                      <span className="ml-2">Unverified</span>
-                    ))}
                   {token === null && (
                     <span className="font-normal text-ink"> · Native coin</span>
                   )}
@@ -2995,14 +2985,6 @@ export function SendScreen() {
               {selectedToken === null
                 ? `${config.displayName} · ${config.symbol}`
                 : `${selectedToken.name} · ${selectedToken.symbol}`}
-              {/* Lane 1: the selected token's verified state, beside
-                  its name in the summary. */}
-              {selectedToken !== null &&
-                (isVerifiedToken(selectedToken) ? (
-                  <Badge size="sm" className="ml-2 whitespace-nowrap" icon={<BawaIcon name="check" aria-hidden="true" />}>Verified</Badge>
-                ) : (
-                  <span className="ml-2">Unverified</span>
-                ))}
             </span>
           </span>
           <Button

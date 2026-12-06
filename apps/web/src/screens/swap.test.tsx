@@ -631,11 +631,11 @@ async function pickToken(
     `[aria-label="${groupLabel}"]`,
   ) as HTMLElement | null;
   expect(group).not.toBeNull();
-  // Lane 3A: a token chip's text now carries its "Verified" mark
-  // (sr-only), so the symbol is matched with the mark stripped.
+  // Follow-up: a token chip's text is the plain symbol — no
+  // Verified mark — so the symbol matches directly.
   const chip = [...(group as HTMLElement).querySelectorAll('button')].find(
     (candidate) =>
-      (candidate.textContent ?? '').replace('Verified', '') === symbol,
+      (candidate.textContent ?? '') === symbol,
   );
   expect(chip).not.toBeUndefined();
   await act(async () => {
@@ -749,9 +749,8 @@ describe('SwapScreen', () => {
       ) as HTMLElement | null;
       expect(group).not.toBeNull();
       const usdc = [...(group as HTMLElement).querySelectorAll('button')].find(
-        // Lane 3A: the chip text carries the "Verified" mark (sr-only).
         (candidate) =>
-          (candidate.textContent ?? '').replace('Verified', '') === 'USDC',
+          (candidate.textContent ?? '') === 'USDC',
       );
       expect(usdc?.getAttribute('aria-pressed')).toBe('true');
       expect(mounted.div.textContent).toContain('Amount (USDC)');
@@ -1254,9 +1253,8 @@ describe('SwapScreen', () => {
       ) as HTMLElement | null;
       expect(fromGroup).not.toBeNull();
       const usdc = [...(fromGroup as HTMLElement).querySelectorAll('button')].find(
-        // Lane 3A: the chip text carries the "Verified" mark (sr-only).
         (candidate) =>
-          (candidate.textContent ?? '').replace('Verified', '') === 'USDC',
+          (candidate.textContent ?? '') === 'USDC',
       );
       expect(usdc).not.toBeUndefined();
       await act(async () => {
@@ -1477,19 +1475,18 @@ describe('SwapScreen', () => {
         '[aria-label="Token on Ethereum"]',
       ) as HTMLElement | null;
       expect(fromGroup).not.toBeNull();
-      // USDC and USDT carry the mark; the native coin does not.
+      // No chip carries a Verified mark — the chip text is the plain symbol.
       const chips = [...(fromGroup as HTMLElement).querySelectorAll('button')];
-      expect(chips.map((chip) => chip.textContent)).toContain('USDCVerified');
+      expect(chips.map((chip) => chip.textContent)).toContain('USDC');
       expect(chips.map((chip) => chip.textContent)).toContain('ETH');
-      expect(chips.map((chip) => chip.textContent)).not.toContain(
-        'ETHVerified',
-      );
+      expect(chips.map((chip) => chip.textContent)).not.toContain('USDCVerified');
+      expect(chips.map((chip) => chip.textContent)).not.toContain('ETHVerified');
       await act(async () => {
         setInputValue(search as HTMLInputElement, 'usd');
       });
       const visible = [
         ...(fromGroup as HTMLElement).querySelectorAll('button'),
-      ].map((chip) => (chip.textContent ?? '').replace('Verified', ''));
+      ].map((chip) => chip.textContent);
       expect(visible).toEqual(['USDC', 'USDT']);
       await act(async () => {
         setInputValue(search as HTMLInputElement, 'zzz');
@@ -1615,8 +1612,7 @@ describe('SwapScreen', () => {
       ) as HTMLElement | null;
       expect(group).not.toBeNull();
       const symbols = [...(group as HTMLElement).querySelectorAll('button')].map(
-        // Lane 3A: chip text carries the "Verified" mark (sr-only).
-        (candidate) => (candidate.textContent ?? '').replace('Verified', ''),
+        (candidate) => candidate.textContent,
       );
       expect(symbols).toEqual(['SOL', 'USDC', 'USDT']);
     } finally {
