@@ -1766,7 +1766,7 @@ export function DashboardScreen() {
                       Devnet: 4 test networks only. No total — test tokens have no value. Prices below are live market prices.
                     </p>
                   )}
-                  <AssetRows hideLockedUnlock hideZero={hideZero} hideBalance={hideBalance} onShowAll={() => setHideZero(false)} prices={pricesState.entries} pricesNowMs={Date.now()} pricesLoading={pricesLoading} tokenPrices={tokenPricesState.entries} tokenPricesNowMs={Date.now()} tokenPricesLoading={tokenPricesLoading} walletFilter={viewingVaultOnly ? 'vault' : selectedWatchAddress !== undefined ? { kind: 'watch', address: selectedWatchAddress } : 'all'} onRefreshPrices={() => { refreshPrices(); refreshTokenPrices(); }} />
+                  <AssetRows hideLockedUnlock hideZero={hideZero} hideBalance={hideBalance} onShowAll={() => setHideZero(false)} prices={pricesState.entries} pricesNowMs={Date.now()} pricesLoading={pricesLoading} tokenPrices={tokenPricesState.entries} tokenPricesNowMs={Date.now()} tokenPricesLoading={tokenPricesLoading} heroUpdating={viewedHeroLoading} walletFilter={viewingVaultOnly ? 'vault' : selectedWatchAddress !== undefined ? { kind: 'watch', address: selectedWatchAddress } : 'all'} onRefreshPrices={() => { refreshPrices(); refreshTokenPrices(); }} />
                 </Card>
               </>
             ) : (

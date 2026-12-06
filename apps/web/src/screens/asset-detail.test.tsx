@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { AssetDetailScreen } from './asset-detail';
 import { useWallet } from '../state/wallet-context';
 import { usePrices } from '../wallet/prices';
+import { useTokenPrices } from '../wallet/token-prices';
 import { availableFor, chainConfig } from '../wallet/chains';
 import { getRecentTokenActivity } from '../wallet/tracker';
 import type { ChainId } from '../engine/boundary';
@@ -30,10 +31,12 @@ vi.mock('../wallet/token-prices', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../wallet/token-prices')>();
   return {
     ...actual,
-    useTokenPrices: () => ({
+    // Deep Audit 3 (A-N1): a vi.fn so a test can drive the feed's
+    // status (loading vs settled) — the default stays idle + empty.
+    useTokenPrices: vi.fn(() => ({
       state: { status: 'idle', entries: {} },
       refresh: vi.fn(),
-    }),
+    })),
   };
 });
 
@@ -143,11 +146,23 @@ const unavailablePrices = perChain({ status: 'unavailable', reason: 'missing' } 
 
 function setPrices(
   entries: Record<ChainKey, unknown>,
+  status: 'ready' | 'loading' = 'ready',
 ): void {
   vi.mocked(usePrices).mockReturnValue({
-    state: { status: 'ready', entries, lastFetchedAtMs: Date.now() },
+    state: { status, entries, lastFetchedAtMs: Date.now() },
     refresh: vi.fn(),
   } as unknown as ReturnType<typeof usePrices>);
+}
+
+// Deep Audit 3 (A-N1): drives the mocked token feed's status, so a
+// test can pin loading vs settled. beforeEach resets it to idle.
+function setTokenPrices(
+  state: { status: 'idle' | 'loading' | 'ready'; entries: Record<string, unknown> },
+): void {
+  vi.mocked(useTokenPrices).mockReturnValue({
+    state: { ...state, lastFetchedAtMs: Date.now() },
+    refresh: vi.fn(),
+  } as unknown as ReturnType<typeof useTokenPrices>);
 }
 
 function setWallet(
@@ -227,6 +242,7 @@ beforeEach(() => {
     (chain: ChainId) => CHAINS[chain as ChainKey] as unknown as ReturnType<typeof chainConfig>,
   );
   setPrices(unavailablePrices);
+  setTokenPrices({ status: 'idle', entries: {} });
   // S4-01: the Market data section fetches /coins/markets on mount
   // — the default answers it, so no test fires a live CoinGecko
   // call and the section renders fixture figures. Tests that need
@@ -1952,6 +1968,241 @@ describe('asset detail screen', () => {
       });
       expect(mounted.div.textContent).toContain('1 USDT');
       expect(mounted.div.textContent).toContain('0.5 USDT');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  // Deep Audit 3 (A-N1): a grouped member whose balance is known to
+  // be zero is worth $0.00 — it used to read "Value unavailable",
+  // while the same zero balance on the single TRON detail correctly
+  // read $0.00. The funded members, whose prices have not arrived
+  // yet (token feed idle), read as loading, never "unavailable".
+  it('shows $0.00, never "Value unavailable", for zero-balance grouped members (Deep Audit 3, A-N1)', async () => {
+    vi.mocked(availableFor).mockReturnValue(['btc', 'eth', 'trx', 'ton', 'sol']);
+    vi.mocked(useWallet).mockReturnValue({
+      xpubs: { eth: { xpub: 'xpub6TestWallet1234567890abcdef' } },
+      addresses: perChain([{ index: 0, address: '0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7' }]),
+      vaultAddresses: perChain([] as string[]),
+      hydrating: false,
+      uiState: perChain('loaded'),
+      errors: perChain(null),
+      balances: perChain({ status: 'unavailable', reason: 'no-adapter' }),
+      history: perChain(emptyHistory),
+      vaultState: 'unlocked',
+      customTokens: [],
+      tokenBalances: {
+        'eth:0xdac17f958d2ee523a2206206994597c13d831ec7': {
+          status: 'available',
+          value: '1000000',
+        },
+        'trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t': {
+          status: 'zero',
+          value: '0',
+        },
+        'ton:eqcxe6mutqjkfngfarotkot1lzbdiix1kcixrv7nw2id_sds': {
+          status: 'available',
+          value: '500000',
+        },
+        'sol:es9vmfrzacermjfrf4h2fyd4kconky11mcce8benwnyb': {
+          status: 'zero',
+          value: '0',
+        },
+      },
+      refreshTokenBalances: vi.fn(async () => {}),
+      refreshChain: vi.fn(async () => {}),
+      refreshBalances: vi.fn(async () => {}),
+      refreshHistory: vi.fn(async () => {}),
+      setSelectedChain: vi.fn(),
+    } as unknown as ReturnType<typeof useWallet>);
+    const mounted = await mountScreen('/assets/token/usdt');
+    try {
+      expect(mounted.div.textContent).toContain('4 holdings across 4 chains');
+      // Two zero members (TRON, Solana) — two $0.00 values.
+      expect(mounted.div.textContent.match(/\$0\.00/g)?.length).toBe(2);
+      // The funded members' prices have not arrived yet: loading,
+      // never the final-sounding "unavailable".
+      expect(mounted.div.textContent).toContain('Loading…');
+      expect(mounted.div.textContent).not.toContain('Value unavailable');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  // Deep Audit 3 (A-N1): while the price feeds are still loading, a
+  // funded member and the total card read as loading — the transient
+  // sibling of the zero bug, where both read "Value unavailable".
+  it('shows Loading…, never "Value unavailable", for funded grouped members while prices load (Deep Audit 3, A-N1)', async () => {
+    vi.mocked(availableFor).mockReturnValue(['btc', 'eth', 'trx', 'ton', 'sol']);
+    vi.mocked(useWallet).mockReturnValue({
+      xpubs: { eth: { xpub: 'xpub6TestWallet1234567890abcdef' } },
+      addresses: perChain([{ index: 0, address: '0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7' }]),
+      vaultAddresses: perChain([] as string[]),
+      hydrating: false,
+      uiState: perChain('loaded'),
+      errors: perChain(null),
+      balances: perChain({ status: 'unavailable', reason: 'no-adapter' }),
+      history: perChain(emptyHistory),
+      vaultState: 'unlocked',
+      customTokens: [],
+      tokenBalances: {
+        'eth:0xdac17f958d2ee523a2206206994597c13d831ec7': {
+          status: 'available',
+          value: '1000000',
+        },
+        'trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t': {
+          status: 'available',
+          value: '2000000',
+        },
+        'ton:eqcxe6mutqjkfngfarotkot1lzbdiix1kcixrv7nw2id_sds': {
+          status: 'available',
+          value: '500000',
+        },
+        'sol:es9vmfrzacermjfrf4h2fyd4kconky11mcce8benwnyb': {
+          status: 'available',
+          value: '1000000',
+        },
+      },
+      refreshTokenBalances: vi.fn(async () => {}),
+      refreshChain: vi.fn(async () => {}),
+      refreshBalances: vi.fn(async () => {}),
+      refreshHistory: vi.fn(async () => {}),
+      setSelectedChain: vi.fn(),
+    } as unknown as ReturnType<typeof useWallet>);
+    setPrices(unavailablePrices, 'loading');
+    setTokenPrices({ status: 'loading', entries: {} });
+    const mounted = await mountScreen('/assets/token/usdt');
+    try {
+      // Four member values + the total card, all loading.
+      expect(mounted.div.textContent.match(/Loading…/g)?.length).toBe(5);
+      expect(mounted.div.textContent).not.toContain('Value unavailable');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  // Deep Audit 3 (A-N1): "Value unavailable" survives only where the
+  // value genuinely cannot be computed — settled feeds, no price.
+  it('keeps "Value unavailable" for a funded grouped member with no price once the feeds settle (Deep Audit 3, A-N1)', async () => {
+    vi.mocked(availableFor).mockReturnValue(['btc', 'eth', 'trx', 'ton', 'sol']);
+    vi.mocked(useWallet).mockReturnValue({
+      xpubs: { eth: { xpub: 'xpub6TestWallet1234567890abcdef' } },
+      addresses: perChain([{ index: 0, address: '0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7' }]),
+      vaultAddresses: perChain([] as string[]),
+      hydrating: false,
+      uiState: perChain('loaded'),
+      errors: perChain(null),
+      balances: perChain({ status: 'unavailable', reason: 'no-adapter' }),
+      history: perChain(emptyHistory),
+      vaultState: 'unlocked',
+      customTokens: [],
+      tokenBalances: {
+        'eth:0xdac17f958d2ee523a2206206994597c13d831ec7': {
+          status: 'available',
+          value: '1000000',
+        },
+        'trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t': {
+          status: 'available',
+          value: '2000000',
+        },
+        'ton:eqcxe6mutqjkfngfarotkot1lzbdiix1kcixrv7nw2id_sds': {
+          status: 'available',
+          value: '500000',
+        },
+        'sol:es9vmfrzacermjfrf4h2fyd4kconky11mcce8benwnyb': {
+          status: 'available',
+          value: '1000000',
+        },
+      },
+      refreshTokenBalances: vi.fn(async () => {}),
+      refreshChain: vi.fn(async () => {}),
+      refreshBalances: vi.fn(async () => {}),
+      refreshHistory: vi.fn(async () => {}),
+      setSelectedChain: vi.fn(),
+    } as unknown as ReturnType<typeof useWallet>);
+    setTokenPrices({ status: 'ready', entries: {} });
+    const mounted = await mountScreen('/assets/token/usdt');
+    try {
+      // Four member values + the total card, all genuinely unpriceable.
+      expect(mounted.div.textContent.match(/Value unavailable/g)?.length).toBe(5);
+      expect(mounted.div.textContent).not.toContain('Loading…');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  // Deep Audit 3 (A-N1): an all-zero group totals $0.00, not
+  // "Value unavailable" — the priced total is null when no member
+  // contributes fiat, but every member is a genuine zero.
+  it('totals an all-zero group at $0.00 (Deep Audit 3, A-N1)', async () => {
+    vi.mocked(availableFor).mockReturnValue(['btc', 'eth', 'trx', 'ton', 'sol']);
+    vi.mocked(useWallet).mockReturnValue({
+      xpubs: { eth: { xpub: 'xpub6TestWallet1234567890abcdef' } },
+      addresses: perChain([{ index: 0, address: '0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7' }]),
+      vaultAddresses: perChain([] as string[]),
+      hydrating: false,
+      uiState: perChain('loaded'),
+      errors: perChain(null),
+      balances: perChain({ status: 'unavailable', reason: 'no-adapter' }),
+      history: perChain(emptyHistory),
+      vaultState: 'unlocked',
+      customTokens: [],
+      tokenBalances: {
+        'eth:0xdac17f958d2ee523a2206206994597c13d831ec7': {
+          status: 'zero',
+          value: '0',
+        },
+        'trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t': {
+          status: 'zero',
+          value: '0',
+        },
+        'ton:eqcxe6mutqjkfngfarotkot1lzbdiix1kcixrv7nw2id_sds': {
+          status: 'zero',
+          value: '0',
+        },
+        'sol:es9vmfrzacermjfrf4h2fyd4kconky11mcce8benwnyb': {
+          status: 'zero',
+          value: '0',
+        },
+      },
+      refreshTokenBalances: vi.fn(async () => {}),
+      refreshChain: vi.fn(async () => {}),
+      refreshBalances: vi.fn(async () => {}),
+      refreshHistory: vi.fn(async () => {}),
+      setSelectedChain: vi.fn(),
+    } as unknown as ReturnType<typeof useWallet>);
+    const mounted = await mountScreen('/assets/token/usdt');
+    try {
+      // Four member values + the total card, all $0.00.
+      expect(mounted.div.textContent.match(/\$0\.00/g)?.length).toBe(5);
+      expect(mounted.div.textContent).not.toContain('Value unavailable');
+      expect(mounted.div.textContent).not.toContain('Loading…');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  // Deep Audit 3 (A-N3): the single detail caps the balance at 6
+  // decimals — the full 18-decimal figure wrapped mid-number on
+  // phones. The exact value stays in the title attribute.
+  it('caps the single-detail balance at 6 decimals and keeps the full value in the title (Deep Audit 3, A-N3)', async () => {
+    setWallet(
+      {
+        ...perChain({ status: 'unavailable', reason: 'no-adapter' }),
+        eth: { status: 'available', value: '1468927766030343079' },
+      } as Record<ChainKey, BalanceState>,
+      perChain(emptyHistory),
+    );
+    const mounted = await mountScreen('/assets/eth');
+    try {
+      expect(mounted.div.textContent).toContain('1.468927 ETH');
+      expect(mounted.div.textContent).not.toContain('1.468927766030343079');
+      const balanceDt = [...mounted.div.querySelectorAll('dt')].find(
+        (dt) => dt.textContent === 'Balance',
+      );
+      const balanceDd = balanceDt?.closest('div')?.querySelector('dd');
+      expect(balanceDd?.textContent).toBe('1.468927 ETH');
+      expect(balanceDd?.getAttribute('title')).toBe('1.468927766030343079 ETH');
     } finally {
       await mounted.cleanup();
     }

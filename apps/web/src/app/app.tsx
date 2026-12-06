@@ -503,8 +503,12 @@ function AppLayout() {
             <footer className="mt-8 border-t border-ink pt-4 pb-2 text-sm text-muted-foreground">
               <p>Bawa Web Wallet — self-custodial. Your keys never leave this device.</p>
               <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
-                <Link to="/networks" className="underline underline-offset-4">Networks</Link>
-                <Link to="/security" className="underline underline-offset-4">Security</Link>
+                {/* Deep Audit 3 (NEW-E1): the footer nav links were
+                    20px targets — the same 24px treatment as "See
+                    all" (E-F10) and the detail "View detail" links
+                    (E-F7). */}
+                <Link to="/networks" className="inline-flex min-h-6 items-center underline underline-offset-4">Networks</Link>
+                <Link to="/security" className="inline-flex min-h-6 items-center underline underline-offset-4">Security</Link>
               </p>
             </footer>
           </main>

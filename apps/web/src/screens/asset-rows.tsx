@@ -1671,6 +1671,16 @@ interface AssetRowsProps {
    * list IS the only Unlock on the page.
    */
   hideLockedUnlock?: boolean;
+  /**
+   * Deep Audit 3 (E-F4): the hero's progressive/updating state
+   * outlasts the row models' loading state — the rows settle while
+   * the hero total is still updating, so the Watch-only section
+   * total needs the hero's signal too, not just anyRowLoading, to
+   * carry its "Updating…" marker. The dashboard passes its
+   * viewedHeroLoading; the asset list has no hero and leaves this
+   * undefined (the marker then follows the rows alone, as before).
+   */
+  heroUpdating?: boolean;
 }
 
 /**
@@ -1748,6 +1758,7 @@ export function AssetRows({
   onRefreshPrices,
   hideBalance: hideBalanceProp,
   hideLockedUnlock,
+  heroUpdating,
 }: AssetRowsProps) {
   const wallet = useWallet();
   // H1 (S1 H3): the persisted eye-toggle value (dashboard.tsx keeps
@@ -2377,8 +2388,12 @@ export function AssetRows({
               {hideBalance ? '••••••' : formatFiatUSD(watchAllocation.totalMinorUnits)}
               {/* Deep Audit 2 (E-F4): the card total looked final
                   while balances were still loading — the hero said
-                  "Updating balances…" but this total did not. */}
-              {anyRowLoading ? (
+                  "Updating balances…" but this total did not.
+                  Deep Audit 3 (E-F4): the marker also follows the
+                  hero's updating state — the rows settle before the
+                  hero total finishes updating, so the row gate
+                  alone missed almost the whole mismatch window. */}
+              {anyRowLoading || heroUpdating === true ? (
                 <span className="ml-2 text-sm font-normal text-muted-foreground">Updating…</span>
               ) : null}
             </p>
@@ -2397,7 +2412,10 @@ export function AssetRows({
           {watchAllocation.totalMinorUnits > 0 ? (
             <p className="text-base font-semibold text-ink">
               {hideBalance ? '••••••' : formatFiatUSD(watchAllocation.totalMinorUnits)}
-              {anyRowLoading ? (
+              {/* Deep Audit 3 (E-F4): same as the allocation card
+                  above — the marker follows the hero's updating
+                  state as well as the rows' loading state. */}
+              {anyRowLoading || heroUpdating === true ? (
                 <span className="ml-2 text-sm font-normal text-muted-foreground">Updating…</span>
               ) : null}
             </p>

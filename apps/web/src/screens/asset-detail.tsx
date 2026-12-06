@@ -29,6 +29,7 @@ import {
   unitPriceForChain,
   usePrices,
   type CoinMarketStatsResult,
+  type FiatValueResult,
 } from '../wallet/prices';
 import { fiatValueForTokenBalance, useTokenPrices } from '../wallet/token-prices';
 import {
@@ -762,18 +763,29 @@ export function AssetDetailScreen() {
               }
             : null
       : null;
+  // Deep Audit 3 (A-N3): the balance caps at 6 decimals, like the
+  // list rows — the full 18-decimal figure wrapped mid-number on
+  // phones. The exact value stays one hover/tap away in the title.
   const detailsBalance =
     effectiveBalance.status === 'loading'
       ? 'Loading…'
       : effectiveBalance.status === 'zero'
         ? `0 ${displaySymbol}`
         : effectiveBalance.status === 'available'
-          ? formatNativeWithSymbol(
+          ? formatListAmountWithSymbol(
               effectiveBalance.value ?? '0',
               displayDecimals,
               displaySymbol,
             )
           : 'Balance unavailable';
+  const detailsBalanceFull =
+    effectiveBalance.status === 'available'
+      ? formatNativeWithSymbol(
+          effectiveBalance.value ?? '0',
+          displayDecimals,
+          displaySymbol,
+        )
+      : undefined;
   const detailsBalanceStale =
     (effectiveBalance.status === 'available' || effectiveBalance.status === 'zero') && effectiveBalance.stale === true
       ? ' (stale)'
@@ -1024,12 +1036,8 @@ export function AssetDetailScreen() {
           </>
         ) : effectiveBalance.status === 'available' ? (
           <>
-            <p className="break-words text-4xl font-semibold leading-10 text-panel-text">
-              {formatNativeWithSymbol(
-                effectiveBalance.value ?? '0',
-                displayDecimals,
-                displaySymbol,
-              )}
+            <p className="break-words text-4xl font-semibold leading-10 text-panel-text" title={detailsBalanceFull}>
+              {detailsBalance}
             </p>
             {heroFiatText !== undefined ? (
               <p className="text-base font-semibold text-panel-text">
@@ -1248,7 +1256,7 @@ export function AssetDetailScreen() {
             <dl className="space-y-2 text-base">
               <div className="flex items-center justify-between gap-3">
                 <dt className="text-muted-foreground">Balance</dt>
-                <dd className="font-semibold">
+                <dd className="font-semibold" title={detailsBalanceFull}>
                   {detailsBalance}
                   {detailsBalanceStale}
                 </dd>
@@ -1872,7 +1880,13 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
     customTokens, enabledChains, vaultState, vaultAddresses, addresses,
     refreshBalances, refreshTokenBalances, hydrating,
   } = useWallet();
-  const { state: nativePricesState } = usePrices();
+  // Deep Audit 3 (A-N1): the grouped detail used to read the price
+  // hooks' state without ever refreshing them — its prices came only
+  // from cache, so a cold deep link read "Value unavailable" until a
+  // reload. Same wiring as the single detail: auto-fetch on mount,
+  // then ~60 s refreshes.
+  const { state: nativePricesState, refresh: refreshNativePrices } = usePrices();
+  usePriceFeedAutoRefresh(nativePricesState.status, refreshNativePrices);
   const [searchParams] = useSearchParams();
   const [chainFilter, setChainFilter] = useState<string | null>(null);
 
@@ -1898,7 +1912,20 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
     ),
     [customTokens, chains, canonical],
   );
-  const { state: tokenPricesState } = useTokenPrices(memberRecords);
+  const { state: tokenPricesState, refresh: refreshTokenPrices } = useTokenPrices(memberRecords);
+  // Same as the single detail: the token feed auto-fetches on mount
+  // (idle → loading) — see the native feed above. Deep Audit 3 (A-N1).
+  useEffect(() => {
+    if (tokenPricesState.status !== 'idle') return;
+    refreshTokenPrices();
+  }, [tokenPricesState.status, refreshTokenPrices]);
+
+  // Deep Audit 3 (A-N1): a price feed that has not settled yet is
+  // loading, not missing — while either feed is idle/loading, a value
+  // that cannot be computed reads "Loading…", never the
+  // final-sounding "Value unavailable".
+  const pricesLoading =
+    nativePricesState.status !== 'ready' || tokenPricesState.status !== 'ready';
 
   // Mount-adjacent refresh (the single detail does the same on its
   // mount): a direct deep link here must not show stale or missing
@@ -1982,9 +2009,13 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
   // The total fiat value: exact minor-unit sums, native members via
   // the native price entries, token members via the token price
   // entries. A member with no fresh price is left out — the total is
-  // a sum of what is priced, never a guess.
+  // a sum of what is priced, never a guess. Deep Audit 3 (A-N1): the
+  // total also reports whether every member is a genuine zero — 0 x
+  // any price is $0.00, so an all-zero group totals $0.00 instead of
+  // "Value unavailable".
   const pricedTotal = useMemo(() => {
     let total: number | null = null;
+    let allZero = members.length > 0;
     for (const member of members) {
       const result = member.isNative
         ? fiatValueForBalance(
@@ -2008,9 +2039,17 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
             )
           : { kind: 'unavailable' as const };
       if (result.kind === 'fiat') total = (total ?? 0) + result.minorUnits;
+      if (result.kind !== 'zero') allZero = false;
     }
-    return total;
+    return { minorUnits: total, allZero };
   }, [members, nativePricesState, tokenPricesState]);
+
+  // Deep Audit 3 (A-N1): a member balance still loading means the
+  // total is not decidable yet either — it reads as loading, not as
+  // a final "Value unavailable".
+  const anyMemberBalanceLoading = members.some(
+    (member) => member.state.status === 'loading',
+  );
 
   const failedMembers = members.filter(
     (member) => member.state.status === 'unavailable' || member.state.status === 'error',
@@ -2085,6 +2124,19 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
     ? members
     : members.filter((member) => member.chain === chainFilter);
 
+  // Deep Audit 3 (A-N1): "Value unavailable" is reserved for a value
+  // that genuinely cannot be computed (price missing, balance
+  // failed). A zero balance is $0.00 whatever the feed says, and a
+  // price that has not arrived yet reads as loading.
+  const memberValueText = (fiat: FiatValueResult, state: BalanceState): string => {
+    if (fiat.kind === 'fiat') return fiat.text;
+    if (fiat.kind === 'zero') return '$0.00';
+    if (fiat.kind === 'balance-unavailable') {
+      return state.status === 'loading' ? 'Loading…' : 'Value unavailable';
+    }
+    return pricesLoading ? 'Loading…' : 'Value unavailable';
+  };
+
   return (
     <div className="space-y-6">
       <Link
@@ -2117,8 +2169,17 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
           <p className="text-base text-ink">
             {/* Deep Audit 2 (E-F12): the total read "$12538.07" with
                 no thousands separator while every card on the screen
-                groups theirs. */}
-            {pricedTotal !== null ? `$${(pricedTotal / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : 'Value unavailable'}
+                groups theirs. Deep Audit 3 (A-N1): an all-zero group
+                totals $0.00, and a total that cannot be computed yet
+                reads as loading — "Value unavailable" is reserved for
+                a value that genuinely cannot be computed. */}
+            {pricedTotal.minorUnits !== null
+              ? `$${(pricedTotal.minorUnits / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+              : pricedTotal.allZero
+                ? '$0.00'
+                : anyMemberBalanceLoading || pricesLoading
+                  ? 'Loading…'
+                  : 'Value unavailable'}
           </p>
           {failedMembers.length > 0 ? (
             <p className="text-sm text-muted-foreground">
@@ -2241,7 +2302,7 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
                     <div className="flex items-center justify-between gap-3">
                       <dt className="text-muted-foreground">Value</dt>
                       <dd className="font-semibold">
-                        {fiat.kind === 'fiat' ? fiat.text : 'Value unavailable'}
+                        {memberValueText(fiat, member.state)}
                       </dd>
                     </div>
                     {!member.isNative && member.contract !== null ? (

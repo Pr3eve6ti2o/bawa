@@ -420,4 +420,26 @@ describe.sequential('App', () => {
       expect(div.querySelector('.min-h-screen, .h-screen')).toBeNull();
     });
   });
+
+  it('gives the footer Networks and Security links a 24px target (Deep Audit 3, NEW-E1)', async () => {
+    // The footer nav links were 20px targets at every width. jsdom
+    // has no layout, so the 24px floor is asserted on the class —
+    // the same min-h-6 the detail "View detail" links use (E-F7).
+    await withRenderedApp('/', (div) => {
+      // Two footers render: the sidebar's and the page's. The page
+      // footer is the one carrying the self-custody line.
+      const footer = [...div.querySelectorAll('footer')].find((candidate) =>
+        candidate.textContent?.includes('Your keys never leave this device'),
+      );
+      expect(footer).not.toBeUndefined();
+      for (const label of ['Networks', 'Security']) {
+        const link = [...(footer?.querySelectorAll('a') ?? [])].find(
+          (candidate) => candidate.textContent === label,
+        );
+        expect(link).not.toBeUndefined();
+        expect(link?.className).toContain('min-h-6');
+        expect(link?.className).toContain('inline-flex');
+      }
+    });
+  });
 });

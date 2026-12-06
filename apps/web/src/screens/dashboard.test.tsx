@@ -596,6 +596,84 @@ describe('dashboard screen', () => {
     }
   });
 
+  // Deep Audit 3 (E-F4): the Watch-only section total must carry its
+  // "Updating…" marker while the HERO is still updating, even when no
+  // row is loading. The hero's loading signal covers more than the
+  // rows — here a BSC USDT token balance is still loading, and BSC
+  // has no row (it is outside the mocked balance chains), so the rows
+  // all settle while the hero total is still updating. Before the fix
+  // the marker was gated on row loading alone and never showed in
+  // this window (1/50 dense samples live). Every token on a row
+  // chain is settled to zero below — a token with no balance record
+  // renders as a loading row, which would hide the point.
+  it('marks the Watch-only total Updating… while the hero updates even with no row loading (Deep Audit 3, E-F4)', async () => {
+    const EF_ADDRESS = '0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe';
+    // Settled zero balances for every default token on a mocked
+    // row chain (Ethereum × 7, TRON USDT, TON USDT).
+    const zeroTokens: Record<string, BalanceState> = {
+      'eth:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48': { status: 'zero', value: '0' },
+      'eth:0xdac17f958d2ee523a2206206994597c13d831ec7': { status: 'zero', value: '0' },
+      'eth:0x6b175474e89094c44da98b954eedeac495271d0f': { status: 'zero', value: '0' },
+      'eth:0x514910771af9ca656af840dff83e8264ecf986ca': { status: 'zero', value: '0' },
+      'eth:0x1f9840a85d5af5bf1d1762f925bdaddc4201f984': { status: 'zero', value: '0' },
+      'eth:0x2260fac5e5542a773aa44fbcfedf7c193bc2c599': { status: 'zero', value: '0' },
+      'eth:0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2': { status: 'zero', value: '0' },
+      'trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t': { status: 'zero', value: '0' },
+      'ton:eqcxe6mutqjkfngfarotkot1lzbdiix1kcixrv7nw2id_sds': { status: 'zero', value: '0' },
+    };
+    setWallet(
+      balancesFor({
+        btc: { status: 'zero', value: '0' },
+        eth: { status: 'zero', value: '0' },
+        trx: { status: 'zero', value: '0' },
+        ton: { status: 'zero', value: '0' },
+      }),
+      {
+        watchBalances: balancesFor({
+          eth: { status: 'available', value: '1000000000000000000' },
+        }),
+        watchTokenBalances: zeroTokens,
+        // BSC USDT (a default token) still loading — BSC is outside
+        // the mocked balance chains, so no row model is loading.
+        tokenBalances: {
+          ...zeroTokens,
+          'bsc:0x55d398326f99059ff775485246999027b3197955': { status: 'loading' },
+        },
+        addresses: {
+          eth: [{ index: 0, address: EF_ADDRESS }],
+        },
+        xpubs: {
+          eth: {
+            chain: 'eth',
+            xpub: EF_ADDRESS,
+            label: 'Ethereum Foundation',
+            derivedCount: 1,
+          },
+        },
+        vaultAddresses: {
+          eth: ['0x5Cdd0fBa789b1BCcaab1CC6cEdFe8D9742077E26'],
+        },
+        vaultAccount: { account: 0, index: 0 },
+      },
+    );
+    const mounted = await mountScreen();
+    try {
+      await waitForHeroAmount(mounted, '$1,774.93');
+      expect(heroAmount(mounted)).toBe('$1,774.93');
+      // The hero is still updating (its progressive total), while no
+      // row is loading — the old row-only gate would show no marker.
+      expect(mounted.div.textContent).toContain('Updating balances…');
+      expect(mounted.div.textContent).not.toContain('Loading balances…');
+      const watchSection = mounted.div.querySelector(
+        'section[aria-label="Watch-only balances"]',
+      );
+      expect(watchSection?.textContent).toContain('$1,774.93');
+      expect(watchSection?.textContent).toContain('Updating…');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('shows no single-wallet address or banner on All wallets with two watched wallets and no vault (hero-switcher fix, D5)', async () => {
     // Lane 1 D5: All wallets used to show the chain-order-first
     // wallet's address and a "Watching <that>" banner while the
