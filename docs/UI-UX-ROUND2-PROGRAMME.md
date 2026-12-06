@@ -9,7 +9,23 @@ commit `6147b74`). No code merged into
 Doc-only updates from this programme (item 10) were pushed to `main`
 and every active remote branch the same day, per the owner's order.
 
+## Who this record is for
+
+This record is for a reader who needs the evidence for the UI/UX Round 2 programme (2026-11-23): the 10 items, worked one by one and reported per item, the gates on the merged tree, the merge notes, the branch state, the preview and Pages pointers, what is still open, and the safety rules it followed. After reading it you will be able to state each item's change and its verification, follow the merge into token-gaps (`6147b74`), and find what was left open.
+
+**Owner order.** 2026-11-23 ~15:28 IST: 10 items, worked one by one and reported per item. Coordinator `7a83a6c9`, hands-on Muse, 0 Sol calls. Branch `panel-rebuild/ui-ux-round2`, branched from token-gaps `231ecbf`. Merged into `panel-rebuild/token-gaps` by Lane E on 2026-11-23 (merge commit `6147b74`). No code merged into `panel-rebuild/adopt-proper` or `main` — those stay untouched for code. Doc-only updates from this programme (item 10) were pushed to `main` and every active remote branch the same day, per the owner's order. This is a programme record, not a guide — read it as evidence of what happened, in the order it happened.
+
+## Terminology
+
+- **Item:** one of the 10 ordered changes, worked one by one and reported per item.
+- **CDP verification:** checking the change in a live browser (Chrome DevTools Protocol) as a user sees it, at the widths named (390, 820, 1440, 1919 px).
+- **Merge commit:** `6147b74` — the merge into `panel-rebuild/token-gaps` by Lane E.
+
+
+Next: what was built.
 ## What was built
+
+In this section you will find what was built — the 10 items, one by one.
 
 | # | Item | What changed |
 |---|---|---|
@@ -24,7 +40,11 @@ and every active remote branch the same day, per the owner's order.
 | 9 | Scan icon | A scan icon matching the owner's reference (black disc, white corner brackets, centre line) replaces the "Scan QR" text button on Send, 44 by 44. The scanner panel gains "Upload a QR image" as a fallback, and a camera failure no longer closes the panel: the note shows inline and the upload stays available. Lane A, commit `1d433f8`. Verified in CDP at 1919/1440/820/390, including an uploaded QR prefilling the recipient and amount, and a blank image reporting "No QR code found in that image." |
 | 10 | Document everything | This file, the README section pointing at it, and `docs/DECISIONS.md` §11 (Lane F); propagated to `main` and the active remote branches (see below). |
 
+
+Next: the gates.
 ## Gates — merged ui-ux-round2 tree (Lane E, first-hand, 2026-11-23)
+
+In this section you will find the gates on the merged ui-ux-round2 tree, first-hand by Lane E.
 
 Run on the merged tree (commit `5da29a8`), Node 22.23.4,
 `apps/web`:
@@ -56,7 +76,11 @@ Run on the merged tree (commit `5da29a8`), Node 22.23.4,
   server or build with `--base /` for E2E runs. That change was not
   made here; it needs a decision.
 
+
+Next: the merge notes.
 ## Merge notes (Lane E)
+
+In this section you will find the merge notes from Lane E.
 
 - Cherry-pick order from the base `4d8afff`: A2 `95cad71` (clean),
   C2 `30e2819` (1 conflict), B `c6b1a5e` (2 conflicts), D2 `d370c58`
@@ -82,7 +106,11 @@ Run on the merged tree (commit `5da29a8`), Node 22.23.4,
 - The redundant `panel-rebuild/uiux-r2-mnemonic-watch` branch
   (`d5093f6`) was deleted after the port, on content equivalence.
 
+
+Next: the branch state.
 ## Branch state (2026-11-23, after the merge)
+
+In this section you will find the branch state on 2026-11-23, after the merge.
 
 | Branch | SHA | State |
 |---|---|---|
@@ -104,7 +132,11 @@ abandoned, they are not on the remote, and updating docs there would
 serve nothing. `panel-rebuild/pages-base` stays unpushed by design:
 its vite config change was reconciled into this tree instead.
 
+
+Next: the preview and Pages pointers.
 ## Preview / Pages pointers
+
+In this section you will find the preview and Pages pointers.
 
 - Durable preview: GitHub Pages — https://pr3eve6ti2o.github.io/bawa/
   — serves the saved adopt-proper-based build. It does **not** include
@@ -119,7 +151,11 @@ its vite config change was reconciled into this tree instead.
   DNS cannot resolve them. Do not rely on a tunnel link as the durable
   preview.
 
+
+Next: what is still open.
 ## Still open
+
+In this section you will find what is still open.
 
 **Resolved since (2026-11-28, Lane A docs audit):** the Receive
 tagline was restored by fix-all Lane H ("This is your address —
@@ -190,7 +226,11 @@ recorded 2026-11-23 unless noted.
   mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b…682a05`).
   Non-EVM chains still cannot broadcast.
 
+
+Next: safety.
 ## Safety
+
+In this section you will find the safety rules this programme followed.
 
 No transfer, send or broadcast of real (mainnet) crypto in this
 programme. No balances, prices or token metadata invented — every

@@ -12,7 +12,26 @@
   This reference gives that lane concrete, citable patterns — not vague advice
   and not a mock.
 
+## Who this reference is for
+
+This reference is for a reader — the fix lane that builds the layout page — who needs concrete, citable patterns from real wallet UIs, not vague advice and not a mock. After reading it you will be able to state what is being replaced, what MetaMask, Phantom and Rabby do on each of the six surfaces (account/header, balance, asset list, Receive, Send, lock/unlock), what the other major extensions offer (no extension UI code), what shared design resources exist (none reusable), the consolidated pattern list for the layout page, what NOT to copy, the screen map from the current panel to the replacement, and what is still open or unverified.
+
+**Historical record.** This is historical layout-page UI/UX research, originally the repository-root UI-UX-REFERENCE.md on branch `panel-rebuild/ui-ux` (research dated 2026-11-18; gpt-6.1-sol; API 1), preserved here when that branch was retired. This document is distinct from the later eight-screen specification at `apps/web/UI-UX-REFERENCE.md` (2026-11-19), which governs the build. References here to untransferred lane/prompt and lane/sol files are historical pointers, not current dependencies. Lane: UI/UX research, `panel-rebuild/ui-ux`, worktree `/home/boxd/workspace/bawa-panel-rebuild/ui-ux/`, base `0759a81` on `feature/ai-wallet-builder`. Date: 2026-11-18. Model: gpt-6.1-sol, API 1 only. Status: research only — no `apps/web` code was edited in this lane. Governs: the layout page (main wallet screen) the fix lane will build on the chosen SDK/core around real wallet state (Mandatory Correction §5). This reference gives that lane concrete, citable patterns — not vague advice and not a mock.
+
+**Scope.** The layout page (main wallet screen) only. The six surfaces per wallet: account/header, balance, asset list, Receive, Send, lock/unlock.
+
+## Terminology
+
+- **VERIFIED FIRST-HAND:** the live source was fetched (GitHub API / raw file, Help Center article, store listing) on 2026-11-18 and the exact file path or URL is quoted. The fix lane may rely on these.
+- **SOL (KNOWLEDGE):** gpt-6.1-sol's answer from its own knowledge, with a CONFIDENT / UNCERTAIN flag per pattern. Sol has no browsing in-session, so these are leads: use only the ones marked VERIFIED FIRST-HAND, or verify them yourself before building on them.
+- **UNVERIFIED:** could not be confirmed; listed in §9, not used as a pattern.
+- **Licence key:** two different things — (1) code reuse: only code under a licence that permits it (Rabby MIT, token-ui MIT) may be copied; (2) pattern inspiration: layout ideas taken from a closed or non-commercially licensed UI must be re-implemented in our own code, with no copied assets, text, branding or code. MetaMask's licence forbids commercial derivative use; Phantom / Trust Wallet / Coinbase / OKX publish no extension UI code at all.
+
+
+Next: how to read this reference.
 ## How to read this reference
+
+In this section you will learn how to read this reference — what VERIFIED FIRST-HAND, SOL (KNOWLEDGE) and UNVERIFIED each mean, and the licence key.
 
 - **VERIFIED FIRST-HAND** — I fetched the live source myself (GitHub API /
   raw file, Help Center article, store listing) on 2026-11-18 and quote the
@@ -31,7 +50,11 @@
   commercial derivative use; Phantom / Trust Wallet / Coinbase / OKX publish
   no extension UI code at all.
 
+
+Next: what is being replaced.
 ## What is being replaced (read first-hand, 2026-11-18)
+
+In this section you will learn what is being replaced — the current panel at `0759a81`, screen by screen, read first-hand on 2026-11-18.
 
 Current panel at `0759a81`, `apps/web/src/screens/`:
 
@@ -45,7 +68,11 @@ Current panel at `0759a81`, `apps/web/src/screens/`:
 | `wallet-management.tsx` (107 lines) | Per-chain xpub cards with "Forget stored key"; honest note that only xpubs are stored. No account name, no switching — one key per chain. |
 | `security-settings.tsx` (67 lines) | "What this starter does not do" list (no mnemonic, no keys, no signing, no vault, no PIN). Lock is "a UI state only … NOT a security boundary". |
 
+
+Next: MetaMask.
 ## 1. MetaMask extension — VERIFIED FIRST-HAND from live repo
+
+In this section you will learn MetaMask's patterns, verified first-hand from the live repo — account/header, balance, asset list, Receive, Send, lock/unlock.
 
 - **Source:** `https://github.com/MetaMask/metamask-extension` (repo live,
   `main` branch, inspected 2026-11-18).
@@ -167,7 +194,11 @@ Current panel at `0759a81`, `apps/web/src/screens/`:
   a banner on the home screen); unlock with the vault password (or passkey);
   auto-lock is a settings value (timeout), not a home-screen control.
 
+
+Next: Phantom.
 ## 2. Phantom extension — SOL (KNOWLEDGE), VERIFIED against Help Center
+
+In this section you will learn Phantom's patterns — Sol knowledge, verified against the Help Center.
 
 - **Source status — VERIFIED FIRST-HAND:** Phantom's wallet app and
   extension code are **not public**. Its GitHub organisation holds SDKs
@@ -274,7 +305,11 @@ Current panel at `0759a81`, `apps/web/src/screens/`:
   password entry; closing the popup ≠ locking — the rebuild must say so if
   its lock behaves that way.
 
+
+Next: Rabby.
 ## 3. Rabby extension — VERIFIED FIRST-HAND from live repo
+
+In this section you will learn Rabby's patterns, verified first-hand from the live repo — including its signature Send pattern.
 
 - **Source:** `https://github.com/RabbyHub/Rabby` (repo live, `develop`
   branch, tree 3,794 entries, inspected 2026-11-18).
@@ -374,7 +409,11 @@ Current panel at `0759a81`, `apps/web/src/screens/`:
 - **Take:** full-screen branded unlock (password or biometrics); auto-lock
   = a minutes preference reset by activity, persisted across restarts.
 
+
+Next: the other major extensions.
 ## 4. Other major extensions — VERIFIED FIRST-HAND: no extension UI code
+
+In this section you will learn the other major extensions — verified first-hand: no extension UI code is published.
 
 - **Trust Wallet:** extension and mobile apps are **closed**; only Wallet
   Core is public (`trustwallet/wallet-core`, Apache 2.0, latest release
@@ -410,7 +449,11 @@ Current panel at `0759a81`, `apps/web/src/screens/`:
   so §6 does not depend on them. Sol confirms Backpack's licence as unknown
   from memory, consistent with the 404 above.
 
+
+Next: the shared design resources.
 ## 5. Shared wallet UI/UX design resources — VERIFIED FIRST-HAND: none reusable
+
+In this section you will learn the shared wallet UI/UX design resources — verified first-hand: none reusable.
 
 - Searched Figma Community / Behance / Dribbble / CodeCanyon for wallet UI
   kits, 2026-11-18. What exists is **commercial, paid, mobile-app** work,
@@ -456,7 +499,11 @@ Current panel at `0759a81`, `apps/web/src/screens/`:
   Its demo `mock-data.ts` holds fake asset amounts only and must be replaced
   by the real engine boundary (same rule as §7).
 
+
+Next: the consolidated pattern list.
 ## 6. Consolidated pattern list for the layout page
+
+In this section you will find the consolidated pattern list for the layout page.
 
 The main wallet screen, in order, following the extensions. Each item names
 its source; the fix lane implements each against real wallet state
@@ -535,7 +582,11 @@ loading/zero/error treatment, never a fixture.
     The layout page needs a visible "connected site" state and a network
     error state, not a silent failure.
 
+
+Next: what NOT to copy.
 ## 7. What NOT to copy
+
+In this section you will learn what NOT to copy.
 
 Anything below conflicts with the Mandatory Correction. The fix lane must
 remove it, not restyle it.
@@ -577,7 +628,11 @@ remove it, not restyle it.
   BTC/ETH/TRX/TON together (Phantom/Rabby model) — do not put a global
   chain dropdown on the home screen.
 
+
+Next: the screen map.
 ## 8. Screen map: current panel → replacement
+
+In this section you will find the screen map: current panel to replacement.
 
 | Current screen | Replacement, per §6 |
 |---|---|
@@ -589,7 +644,11 @@ remove it, not restyle it.
 | `wallet-management.tsx` | Accounts view: account name + address + chain, switcher, add/import, forget. One account holds all chains (Phantom/Rabby model), not one xpub card per chain. |
 | `security-settings.tsx` | Security view: vault lock/unlock state, auto-lock timer setting, manual Lock, backup/recovery-phrase procedure. Lock is the real vault lock. |
 
+
+Next: what is open or unverified.
 ## 9. Open / unverified
+
+In this section you will find what is open or unverified.
 
 - **Sol call 1b (MetaMask, knowledge-based)** — landed (9,818 bytes,
   297,283 ms). Its patterns agree with the first-hand reads in §1 (account
@@ -627,7 +686,11 @@ remove it, not restyle it.
 - **No shared open wallet-UI kit** — none found (§5). If the fix lane finds
   one, it must record its URL and licence here before using it.
 
+
+Next: Appendix A, the verification log.
 ## Appendix A — Verification log (first-hand, 2026-11-18)
+
+In this section you will find Appendix A, the verification log (first-hand, 2026-11-18).
 
 | Source | Check | Result |
 |---|---|---|
@@ -658,7 +721,11 @@ remove it, not restyle it.
 | `github.com/family/connectkit` | GitHub API licence endpoint | 200; **BSD-2-Clause** — Sol said MIT; corrected first-hand |
 | Figma/Behance/CodeCanyon wallet kits | web search | only paid commercial mobile kits (Crista, CoinSpace $24, Binity $24, PayBank $19); no open extension kit |
 
+
+Next: Appendix B, the Sol calls.
 ## Appendix B — Sol calls (all gpt-6.1-sol, API 1, via `mcp-chat-sol-api1.mjs`)
+
+In this section you will find Appendix B, the Sol calls (all gpt-6.1-sol, API 1).
 
 | Call | Prompt | Words | Output | Result |
 |---|---|---|---|---|
