@@ -7,7 +7,7 @@ How to read this file: entries are newest first within [Unreleased], each naming
 ## Contents
 
 - [[Unreleased]](#unreleased)
-- [[1.1.0], Documentation and hardening pass, date not evidenced](#110--documentation-and-hardening-pass--date-not-evidenced)
+- [[1.1.0], Documentation and hardening pass, date not evidenced](#110-documentation-and-hardening-pass-date-not-evidenced)
 
 ## [Unreleased]
 

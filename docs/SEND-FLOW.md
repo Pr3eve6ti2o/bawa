@@ -25,8 +25,8 @@ This reference is for a reader who needs the send flow at AI-usable depth — th
 - **Send now:** the fix-programme path — EVM-only broadcast via `sendRawTransaction` on tap, nothing auto-sent.
 - **Fee tier:** the Slow / Medium / Fast selector (EVM only) that sets the fee estimate shown in the details step.
 
-
 Next: the stepped flow.
+
 ## 1. The stepped flow
 
 In this section you will learn the stepped flow: the six steps in order, what renders at each, and the entry points.
@@ -47,8 +47,8 @@ asset-detail Send / Receive / Swap deep links (prefill chain + token), and the
 dashboard Scan tile. A scanned payment prefill can land directly on `details`
 (§3). Back navigation: details → token → chain; review → details.
 
-
 Next: where sends come from.
+
 ## 2. Where sends come from — the vault only, no switcher on Send
 
 In this section you will learn where sends come from: the vault only, with no switcher on Send.
@@ -69,8 +69,8 @@ In this section you will learn where sends come from: the vault only, with no sw
  from `useWallet()` for prefill routing (`send.tsx:211,823`), but the From address
  is still the selected account's first address for the chain.
 
-
 Next: recipient and camera scan.
+
 ## 3. Recipient + camera scan
 
 In this section you will learn recipient entry and camera scan — how a scanned address is handled and how the scanner works.
@@ -130,8 +130,8 @@ In this section you will learn recipient entry and camera scan — how a scanned
  component. Contract follows BlueWallet's `ScanQRCode`: a decoded value + a cancel
  action (see `docs/SENDFIX-REPO-RESEARCH.md` §1).
 
-
 Next: fee estimation.
+
 ## 4. Fee estimation — gas-price source and per-chain behaviour
 
 In this section you will learn fee estimation: the gas-price source and the per-chain behaviour for EVM, Bitcoin family, TRON, Solana, TON and token sends.
@@ -172,6 +172,7 @@ error (or, for TON, an honest unknown) — never an invented number.
  measured. A legacy chain's priority fee of `0` omits the priority row downstream
  rather than showing a fake 0. `formatGwei` (`fee-tiers.ts:121-133`) formats wei as
  Gwei, half-up, trailing zeros trimmed; priority fees need 9 decimals to survive.
+
 - **When tiers load** (`send.tsx:1595-1640`): on the `details` step, for EVM chains
  only. A non-EVM chain clears them. The last fetched tiers are **kept** when the
  flow moves to review (the review fee was quoted from that tier, so the breakdown
@@ -243,8 +244,8 @@ error (or, for TON, an honest unknown) — never an invented number.
  SOL token sends pass the recipient so the rent is exact (the recipient token
  account is checked live, `send.tsx:1660-1666`).
 
-
 Next: preview, simulation and review.
+
 ## 5. Preview, simulation, review
 
 In this section you will learn preview, simulation and review — what the user sees before signing.
@@ -270,8 +271,8 @@ In this section you will learn preview, simulation and review — what the user 
  (external-audit W-12, 2026-11-30). A burn address never reaches Review:
  `validateRecipient` refuses it (see §3).
 
-
 Next: signing.
+
 ## 6. Signing — offline, intent-bound, per chain
 
 In this section you will learn signing: offline, intent-bound, per chain.
@@ -294,8 +295,8 @@ In this section you will learn signing: offline, intent-bound, per chain.
  is read `pending` (a second send while the first is pending reuses the nonce and
  replaces it — `evm.ts:806-813`, A-4).
 
-
 Next: broadcast.
+
 ## 7. Broadcast — disabled on mainnet, devnet-only path
 
 In this section you will learn broadcast: disabled on mainnet in the pre-fix state, with a devnet-only path.
@@ -339,8 +340,8 @@ Phase 6) are recorded in the guide §29.
  ServiceSend pattern) — an unknown outcome stays unresolved: never resend, never
  blindly compose a replacement; only independent reconciliation may resolve it.
 
-
 Next: the Receive / QR card pointer.
+
 ## 8. Receive / QR card (pointer — owned by its own lane)
 
 In this section you will find the Receive / QR card pointer — owned by its own lane.
@@ -351,8 +352,8 @@ In this section you will find the Receive / QR card pointer — owned by its own
  only as the scan source: a Receive QR is what the §3 scanner reads. Nothing about
  the Receive card changed in this reference; its lane records its own old/new.
 
-
 Next: what the user sees end to end.
+
 ## 9. What the user sees, end to end (mainnet)
 
 In this section you will learn what the user sees, end to end, on mainnet.
@@ -365,8 +366,8 @@ no funds for amount + fee never reaches review. A chain that cannot sign shows t
 unavailable state instead of a sign button. A scanned QR that names a chain with no
 wallet here says so on the screen.
 
-
 Next: the baseline observations.
+
 ## 10. Baseline observations at `c631f65` (not the fix list)
 
 In this section you will find the baseline observations at `c631f65` — observations, not the fix list.
@@ -392,8 +393,8 @@ changed. The lanes' reports are the authority for the new behaviour.
 6. **TON fee is unknown until broadcast** (§4): honest, but the user reviews and
  signs without knowing the fee.
 
-
 Next: what changed in the fix programme.
+
 ## 11. What changed in the fix programme (2026-11-29, dated addition)
 
 In this section you will learn what changed in the fix programme (2026-11-29, dated addition).
@@ -444,8 +445,8 @@ The pre-fix state above (§1–§10) is the record at `c631f65`. The fix program
 - **Standing consequence.** The wallet's Max calculation should leave a buffer for OP L1 fee volatility, that is a code fix, not part of the send, and it is now done (§12.2, Max = balance − fee − 1× L1 fee) and proven live by the third attempt above. `broadcastSigned` itself is verified working to the node: the refusals prove the `eth_sendRawTransaction` path reaches the OP node and the node answers, and the third attempt proves a send completes.
 - **Update (2026-11-29, §12).** The Max buffer this section calls for is now done (§12.2 — Max = balance − fee − 1× L1 fee). `broadcastSigned` (the submission primitive, `send.ts:2099`) is still called by the merged `handleSend` immediately after signing; only the separate 'Send now' step is gone (§12.3). The single Send tap submits via the same EVM `sendRawTransaction` path the refusals proved.
 
-
 Next: the send-flow fix.
+
 ## 12. The send-flow fix (2026-11-29, owner order ~14:14 IST, DECISIONS.md §73)
 
 In this section you will learn the send-flow fix of 2026-11-29 — why, the safety reserve, one-tap send, and the status after the fix.
